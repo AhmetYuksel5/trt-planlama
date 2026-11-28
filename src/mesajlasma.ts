@@ -101,6 +101,8 @@ export interface MesajOkuma {
   taban: string;
   /** Konu anahtarı → son bakış. */
   k: Record<string, string>;
+  /** "Yanıt gerekmez": konu anahtarı → o anki son mesajın zamanı; yeni mesaj gelince konu yeniden açılır (mesajKutusu.ts). */
+  kapali?: Record<string, string>;
 }
 
 export const okunmamisMi = (o: MesajOkuma | undefined, ben: Kisi, m: Mesaj): boolean => {

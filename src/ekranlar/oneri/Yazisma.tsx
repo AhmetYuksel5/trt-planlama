@@ -1,14 +1,16 @@
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { useEsitYazis } from "../../bilesenler/esitYazis";
-import { Lightbulb, MessageSquare, Send } from "lucide-react";
+import { Bell, Lightbulb, MessageSquare, Send } from "lucide-react";
+import { useHareketMetni } from "../../bilesenler/Hareket";
+import { birimAdi } from "../../yapi";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, Bos, Icerik, Kart, NotKutu, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { OneriDurumRozeti } from "../../bilesenler/Tablolar";
 import { metin, saatYaz, tarihYaz, useDil } from "../../dil";
 import { mesajGonder, mesajOkundu, muhabireOneriGonder, ulkesi } from "../../eylemler";
-import { konuAnahtari, konuKatilimcisi, konuMesajlari, konuMuhabiri, type MesajKonusu } from "../../mesajlasma";
-import { SECILEN_TURLER, kisiBul, useVeri, type Bicim, type IcerikTuru, type Kisi, type Oneri } from "../../veri";
+import { konuAnahtari, konuKatilimcisi, konuMesajlari, konuMuhabiri, mesajAlicilari, type MesajKonusu } from "../../mesajlasma";
+import { SECILEN_TURLER, kisiBul, useVeri, type Bicim, type BirimId, type IcerikTuru, type Kisi, type Oneri } from "../../veri";
 import { TUR_ADI } from "../../etiketler";
 import { bugun, gunEkle, yerelGun } from "../../tarih";
 import { yapabilir } from "../../yetki";
@@ -20,16 +22,23 @@ import { BicimSecici, MuhabirSecici } from "../nextday/Formlar";
  * Mesajlar sayfasında aynı konuşma. Mesaj ayrı kayıt (veri.ts → Mesaj).
  * Ekranda göründüğünde okunmuş sayılır (katlı bölümdeyken değil).
  */
-export function IsYazismasi({ ben, konu, kart = true }: { ben: Kisi; konu: MesajKonusu; kart?: boolean }) {
+export function IsYazismasi({ ben, konu, kart = true, olaylar = false }: { ben: Kisi; konu: MesajKonusu; kart?: boolean; olaylar?: boolean }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const [yazi, setYazi] = useState("");
   const { bekliyor, calistir } = useEsitYazis();
   const kutu = useRef<HTMLDivElement>(null);
+  const liste = useRef<HTMLOListElement>(null);
+  const hareketMetni = useHareketMetni();
   const mesajlar = konuMesajlari(v, konu);
   const yazabilir = konuKatilimcisi(ben, v, konu, yapabilir(ben, "oneriDegerlendir"));
   const anahtar = konuAnahtari(konu);
   const son = mesajlar.filter((m) => m.kisiId !== ben.id).pop()?.zaman;
+  // "n yeni" çizgisi açılıştaki bakışa göre: görünür görünmez okunmuş sayılıyor, çizgi yine de kalsın.
+  const [ilkBakis] = useState(() => {
+    const o = v.mesajOkunan?.[ben.id];
+    return o?.k[anahtar] ?? o?.taban ?? "";
+  });
   useEffect(() => {
     const el = kutu.current;
     if (!el || !son || !yazabilir) return;
@@ -39,52 +48,133 @@ export function IsYazismasi({ ben, konu, kart = true }: { ben: Kisi; konu: Mesaj
     g.observe(el);
     return () => g.disconnect();
   }, [ben, anahtar, son, yazabilir]);
+  // Konuşma sondan okunur: yeni mesajda liste dibe kayar (yalnız listenin kendi kaydırması).
+  useEffect(() => {
+    const el = liste.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [mesajlar.length]);
   if (!konuMuhabiri(v, konu)) return null;
   // Yazı yalnız yazılınca silinir; kayıt eşitlenmemişse eşitlenince gönderilir (esitYazis.ts).
   const gonder = () =>
     calistir(() => {
       if (mesajGonder(ben, konu, yazi)) setYazi("");
     });
+  /*
+   * İşin olayları (Mesajlar sayfasında): konuşma başladıktan sonra öneriye ya
+   * da paketlerine düşen hareketler, mesajların arasında ince satır. Kişi işin
+   * sayfasını açmadan konuşmanın neye göre ilerlediğini görür.
+   */
+  const paketler = new Set(konu.paketId ? [konu.paketId] : v.paketler.filter((p) => p.oneriId === konu.oneriId).map((p) => p.id));
+  const ilk = mesajlar[0]?.zaman ?? "";
+  const olayListesi = olaylar && ilk
+    ? v.hareketler.filter((h) => h.zaman >= ilk && h.tip !== "oneriMesaji" && h.tip !== "bahsedildi" && ((konu.oneriId && h.oneriId === konu.oneriId) || (!!h.paketId && paketler.has(h.paketId))))
+    : [];
+  type Oge = { tur: "mesaj"; m: (typeof mesajlar)[number] } | { tur: "olay"; h: (typeof olayListesi)[number] };
+  const akis: Oge[] = [...mesajlar.map((m) => ({ tur: "mesaj" as const, m })), ...olayListesi.map((h) => ({ tur: "olay" as const, h }))].sort((a, b) =>
+    (a.tur === "mesaj" ? a.m.zaman : a.h.zaman).localeCompare(b.tur === "mesaj" ? b.m.zaman : b.h.zaman),
+  );
+  const yeniler = ilkBakis ? mesajlar.filter((m) => m.kisiId !== ben.id && m.zaman > ilkBakis) : [];
+  const ilkYeni = yeniler[0]?.id;
+  const B = bugun();
+  const gunAdi = (g: string) => (g === B ? t("bugun") : g === gunEkle(B, -1) ? t("dun") : tarihYaz(g, dil));
+  const alicilar = mesajAlicilari(ben, v, konu);
+  const kimler = [
+    ...(alicilar.kime ?? "").split(",").filter(Boolean).map((id) => ad(kisiBul(v, id))),
+    ...(alicilar.sahip ?? "").split(",").filter(Boolean).map((b) => birimAdi(b as BirimId)),
+  ];
+  let oncekiGun = "";
+  let onceki: { kisiId: string; zaman: number } | null = null;
   const govde = (
     <div className="yazisma" data-yazisma={anahtar} ref={kutu}>
       {/* Yazabilen için boş yazışmada "mesaj yok" satırı yer kaplamasın: yazı kutusu yeter. */}
       {mesajlar.length === 0 ? (
         !yazabilir && <Bos kucuk metin={t("mesajYok")} />
       ) : (
-        <ol className="mesajlar">
-          {mesajlar.map((m) => {
+        <ol className="mesajlar" ref={liste}>
+          {akis.flatMap((o) => {
+            const zaman = o.tur === "mesaj" ? o.m.zaman : o.h.zaman;
+            const gun = yerelGun(zaman);
+            const ek = [];
+            if (gun !== oncekiGun) {
+              oncekiGun = gun;
+              onceki = null;
+              ek.push(
+                <li key={`g-${gun}`} className="mesaj-gun" data-mesaj-gun={gun}>
+                  <span>{gunAdi(gun)}</span>
+                </li>,
+              );
+            }
+            if (o.tur === "olay") {
+              const hm = hareketMetni(o.h, v);
+              onceki = null;
+              ek.push(
+                <li key={o.h.id} className="mesaj-olay" data-mesaj-olay={o.h.tip}>
+                  <span>
+                    {hm.once}
+                    <b>{hm.kisi ? ad(hm.kisi) : t("sistem")}</b>
+                    {hm.sonra}
+                  </span>
+                  <time dateTime={o.h.zaman}>{saatYaz(o.h.zaman, dil)}</time>
+                </li>,
+              );
+              return ek;
+            }
+            const m = o.m;
+            if (m.id === ilkYeni) {
+              onceki = null;
+              ek.push(
+                <li key="yeni" className="mesaj-yeni" data-mesaj-yeni={yeniler.length}>
+                  <span>{t("mjYeni", { n: yeniler.length })}</span>
+                </li>,
+              );
+            }
             const k = kisiBul(v, m.kisiId);
-            return (
-              <li key={m.id} className={m.kisiId === ben.id ? "benim" : ""} data-mesaj>
+            const ms = new Date(m.zaman).getTime();
+            // Aynı kişinin on dakika içindeki ardışık mesajları tek grup: ad ve avatar bir kez.
+            const devam = !!onceki && onceki.kisiId === m.kisiId && ms - onceki.zaman < 10 * 60_000;
+            onceki = { kisiId: m.kisiId, zaman: ms };
+            ek.push(
+              <li key={m.id} className={`${m.kisiId === ben.id ? "benim" : ""}${devam ? " devam" : ""}`} data-mesaj>
                 <Avatar kisi={k} boy="kucuk" />
                 <div>
-                  <small>
-                    <b>{ad(k)}</b> · {tarihYaz(yerelGun(m.zaman), dil, "kisa")} {saatYaz(m.zaman, dil)}
-                  </small>
+                  {!devam && (
+                    <small>
+                      <b>{ad(k)}</b>
+                    </small>
+                  )}
                   <p dir="auto">{m.metin}</p>
+                  <time dateTime={m.zaman}>{saatYaz(m.zaman, dil)}</time>
                 </div>
-              </li>
+              </li>,
             );
+            return ek;
           })}
         </ol>
       )}
       {yazabilir && (
-        <div className="mesaj-yaz">
-          <AnmaGirdisi
-            cokSatir
-            rows={mesajlar.length || yazi ? 2 : 1}
-            deger={yazi}
-            aria-label={t("mesaj")}
-            degistir={setYazi}
-            onKeyDown={(e) => {
-              // Ctrl/⌘+Enter gönderir; düz Enter satır açar (Arapça uzun yazışma).
-              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) gonder();
-            }}
-            data-mesaj-yazi
-          />
-          <button type="button" className="dugme" disabled={!yazi.trim() || bekliyor} onClick={gonder} data-mesaj-gonder>
-            <Send size={15} className="yon" /> {bekliyor ? t("esitleninceYazilacak") : t("gonder")}
-          </button>
+        <div className="mesaj-yaz-alani">
+          <div className="mesaj-yaz">
+            <AnmaGirdisi
+              cokSatir
+              rows={mesajlar.length || yazi ? 2 : 1}
+              deger={yazi}
+              aria-label={t("mesaj")}
+              degistir={setYazi}
+              onKeyDown={(e) => {
+                // Ctrl/⌘+Enter gönderir; düz Enter satır açar (Arapça uzun yazışma).
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) gonder();
+              }}
+              data-mesaj-yazi
+            />
+            <button type="button" className="dugme" disabled={!yazi.trim() || bekliyor} onClick={gonder} data-mesaj-gonder>
+              <Send size={15} className="yon" /> {bekliyor ? t("esitleninceYazilacak") : t("gonder")}
+            </button>
+          </div>
+          {kimler.length > 0 && (
+            <small className="sonuk mesaj-kime" data-mesaj-kime>
+              <Bell size={12} /> {t("mjBildirim", { kimler: kimler.join(", ") })}
+            </small>
+          )}
         </div>
       )}
     </div>

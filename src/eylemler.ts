@@ -7030,7 +7030,24 @@ export const mesajOkundu = (ben: Kisi, anahtar: string, zaman: string) => {
   const eski = d.mesajOkunan?.[ben.id];
   if (eski && (eski.k[anahtar] ?? eski.taban) >= zaman) return;
   const taban = eski?.taban ?? new Date(Date.now() - 24 * 3600_000).toISOString();
-  kaydet({ ...d, mesajOkunan: { ...d.mesajOkunan, [ben.id]: { taban, k: { ...eski?.k, [anahtar]: zaman } } } });
+  kaydet({ ...d, mesajOkunan: { ...d.mesajOkunan, [ben.id]: { ...eski, taban, k: { ...eski?.k, [anahtar]: zaman } } } });
+};
+
+/*
+ * "Yanıt gerekmez" (Mesajlar): konu kişinin kutusunda kapalıya iner, okunmuş
+ * sayılır; son mesajın zamanıyla tutulur, yeni mesaj gelince kendiliğinden
+ * açılır. Kişinin kendi okuma kaydı, başkasının kutusu değişmez.
+ */
+export const mesajKonusuKapat = (ben: Kisi, anahtar: string, zaman: string | null) => {
+  if (izlemede() || (GERCEK && !sunucuyaEsitMi())) return false;
+  const d = getir();
+  const eski = d.mesajOkunan?.[ben.id];
+  const taban = eski?.taban ?? new Date(Date.now() - 24 * 3600_000).toISOString();
+  const kapali = { ...eski?.kapali };
+  if (zaman) kapali[anahtar] = zaman;
+  else delete kapali[anahtar];
+  const k = zaman && (eski?.k[anahtar] ?? "") < zaman ? { ...eski?.k, [anahtar]: zaman } : { ...eski?.k };
+  return kaydet({ ...d, mesajOkunan: { ...d.mesajOkunan, [ben.id]: { taban, k, ...(Object.keys(kapali).length && { kapali }) } } });
 };
 
 /** Muhabire öneri gönderebilecek birimler: yalnız tam yönetici seçiyor. */

@@ -26,6 +26,9 @@ const ADIM_ADI: Record<YolAdimi, Anahtar> = {
   sonuc: "oySonuc",
 };
 
+/** Adımın adı; plan adımı haftalık gündemdeyse "Gündem". */
+export const yolAdimiAdi = (a: YolAdimi, gundem?: boolean): Anahtar => (a === "plan" && gundem ? "oyGundem" : ADIM_ADI[a]);
+
 /** Yolun şimdiki adımının adı (muhabir dosyası, özet satırları). */
 export const yolAdimAnahtari = (y: ReturnType<typeof oneriYolu>): Anahtar => {
   const a = y.adimlar.find((x) => x.durum === "simdi")?.adim;

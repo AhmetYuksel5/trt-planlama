@@ -2698,6 +2698,26 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (`bilesenler/MesajRozeti.tsx`: masanın İçerikler'i, Stok, muhabirin
     Yapılacaklar'ı; okunmamış sayısı vurgulu, basınca konuşma). Geri almaya
     girmez. Test `testler/mesajlar.cjs`.
+    Kutu (kullanıcı: sayfa iş akışının devamlılığı için önemli ama düz ve vurgusuz; beş tasarımcı ajanın
+    ortak önerisi; kurallar `mesajKutusu.ts`, saf): Hepsi/Okunmamış sekmeleri yerine sıra kimde üç bölüm:
+    "Yanıt sende" (en uzun bekleyen üstte), "Karşı tarafta", katlı "Kapalı". Taraf ikidir, muhabir ve ekip
+    (muhabir dışındaki herkes; `ayniTaraf`): ekipten biri yanıtlayınca konu bütün ekipte karşı tarafa geçer.
+    Bekleme sondaki aynı taraflı mesaj dizisinin ilkinden; vurgu (`beklemeTonu`) yanıt sende 2 saatte amber,
+    24 saatte kırmızı, karşı tarafta 24 saatte amber. Kapalı: "Yanıt gerekmez" (kişinin okuma kaydında
+    `MesajOkuma.kapali`, son mesajın zamanıyla; yeni mesaj gelince kendiliğinden açılır; `eylemler.ts →
+    mesajKonusuKapat`, `mesajOkundu` alanı korur), yalnız teşekkür ya da selamla biten (`eposta.ts →
+    selamMi`) ve işi bitmiş, son sözü bizde olan konu. Satır: karşı tarafın avatarı, adı ve yeri (dış
+    muhabirde şehir, ekipte birim), bekleme, Arapça başlık (`Icerik blok`, iki satır), işin çizgisi
+    (`konuIsi`: tür [Öneri ya da biçim kodu], masa noktası, yolun mini çubuğu, aşama, kimde · süre, teslim
+    yakınsa çip; süren pakette `muhabirDurumu`/`paketYolu`, öneride `oneriYolu`, kısıtlı kişide öneri durum
+    rozeti), son mesaj (metin `dir="auto"`, `text-align: start`: Arapça her arayüz dilinde sağdan sola ve
+    sağa yaslı). Okunmamış yalnız mavi (kalın başlık, sayı). Konuşmanın başında karşı taraf, büyük Arapça
+    başlık, işin çizgisinin geniş hali, "Yanıt gerekmez" / "Yeniden aç", "İşi aç". `IsYazismasi` (her
+    yerde): gün ayracı, aynı kişinin on dakika içindeki mesajları tek grup, açılıştaki bakışa göre "n yeni"
+    çizgisi, baloncukta saat, yazma kutusunun altında bildirimin kime gideceği (`mesajAlicilari`), liste
+    dibe kayar; Mesajlar sayfasında (`olaylar`) konuşma başladıktan sonra işe düşen hareketler mesajların
+    arasında ince satır. Okundu işareti, satır kaydırma ve hızlı metin çipleri bilerek yok. Test
+    `testler/mesaj-kutusu.cjs`.
   - Muhabire haber önerisi (`muhabireOneriGonder`): Planlama (onun "gibi"
     çalışan birim de) ve tam yönetici (`yetki.ts → muhabireOneriGonderebilir`;
     Ayarlar'daki birim seçimi kalktı, kullanıcı: havada kalıyordu) öneriler sayfasından
