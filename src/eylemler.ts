@@ -19,7 +19,7 @@ import { farkCikar, geriUygula, geriyeEkle, ileriAdimiAl, ileriyeEkle, sessizce,
 import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
 import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
-import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
+import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
 import { KISAYOL_EN_COK, kisayolGorebilir } from "./kisayol";
@@ -1312,6 +1312,13 @@ export const takdirSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "kon
 export const ozelGorevSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "konu" | "govde" | "cc" | "bcc">) => {
   if (!geriBildirimSablonuDuzenler(ben) || !s.konu.trim() || !s.govde.trim()) return false;
   sabitSablonYaz(getir(), { ...VARSAYILAN_OZEL_GOREV, ...s });
+  return true;
+};
+
+/* Programlar görevinin postası (Ayarlar ve posta penceresi): PKG geri bildirimiyle aynı yetki. */
+export const programGorevSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "konu" | "govde" | "cc" | "bcc">) => {
+  if (!geriBildirimSablonuDuzenler(ben) || !s.konu.trim() || !s.govde.trim()) return false;
+  sabitSablonYaz(getir(), { ...VARSAYILAN_PROGRAM_GOREV, ...s });
   return true;
 };
 
@@ -7804,6 +7811,28 @@ export const ozelGorevPostasiGitti = (ben: Kisi, paketId: string, e?: { konu: st
   const p = paketBul(d, paketId);
   if (!p || !p.ozelId || !ileriGorevVerebilir(ben)) return false;
   kaydet(paketGuncelle(d, paketId, (x) => ({ ...x, takdirBildirimi: postaIzi(ben, e) })));
+  return true;
+};
+
+/*
+ * Paket sayfasındaki görevlendirme postası (takdir.ts → gorevPostasi): muhabiri
+ * belli, onaylı ya da üretimdeki paket; görevi veren Planlama (ileri görev
+ * verebilen ya da plan düzenleyen) gönderir. İz paketin `takdirBildirimi`'nde,
+ * Next Day'in bildirim sayfası ve Görevlendirme kartı aynı izi okuyor.
+ */
+export const gorevPostasiGonderebilir = (ben: Kisi | undefined, p: Paket) =>
+  !!ben &&
+  !!p.muhabirId &&
+  !p.muhabirTbc &&
+  !eskiOzelPaket(p) &&
+  (p.durum === "onaylandi" || p.durum === "uretimde") &&
+  (p.ozelId ? ileriGorevVerebilir(ben) : ileriGorevVerebilir(ben) || yapabilir(ben, "planDuzenle"));
+export const gorevPostasiGitti = (ben: Kisi, paketId: string, e?: { konu: string; metin: string }) => {
+  const d = getir();
+  const p = paketBul(d, paketId);
+  if (!p || !gorevPostasiGonderebilir(ben, p)) return false;
+  const yeni = paketGuncelle(d, paketId, (x) => ({ ...x, takdirBildirimi: postaIzi(ben, e) }));
+  kaydet(hareketYaz(yeni, { kisiId: ben.id, tip: "takdirBildirildi", paketId, planId: p.planId, ...(p.oneriId && { oneriId: p.oneriId }) }));
   return true;
 };
 

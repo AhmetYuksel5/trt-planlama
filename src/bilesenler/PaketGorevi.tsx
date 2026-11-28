@@ -5,7 +5,7 @@ import { useState } from "react";
 import { AnmaGirdisi } from "./Anma";
 import { Icerik, Kart, Pencere, Rozet, bildir, icerikAlani } from "./Parcalar";
 import { metin, tarihYaz, useDil } from "../dil";
-import { gorevTalebiGeriCek, gorevTalebiGonder, gorevTalebiKarar, paketDurum, paketGorevVer, paketReddet } from "../eylemler";
+import { gorevTalebiGeriCek, gorevTalebiGonder, gorevTalebiKarar, paketGorevVer, paketReddet } from "../eylemler";
 import { sartliBekleyen } from "../haftalik";
 import { kisiBul, useVeri, type Bicim, type Kisi, type Paket } from "../veri";
 import { birimAdi } from "../yapi";
@@ -20,6 +20,7 @@ import {
   masaOneriGonderebilir,
 } from "../yetki";
 import { BicimSecici, MuhabirSecici } from "../ekranlar/nextday/Formlar";
+import { sartliKabulEt } from "./GorevlendirmeKarti";
 
 /*
  * Plansız paket görevi (kullanıcı): Planlama ve Newsdesk muhabire bir plana
@@ -275,7 +276,7 @@ export function SartliPaketler({ ben }: { ben: Kisi }) {
                   )}
                 </small>
               </div>
-              <button className="dugme dugme-kucuk dugme-iyi" onClick={() => confirm(t("paketKabulOnay")) && paketDurum(ben, p.id, "onaylandi")} data-sartli-kabul>
+              <button className="dugme dugme-kucuk dugme-iyi" onClick={() => confirm(t("paketKabulOnay")) && sartliKabulEt(ben, p, t)} data-sartli-kabul>
                 <Check size={14} /> {t("kabulEt")}
               </button>
               <button className="dugme dugme-kucuk dugme-kotu" onClick={() => confirm(t("paketRetOnay")) && paketReddet(ben, p.id)} data-sartli-ret>

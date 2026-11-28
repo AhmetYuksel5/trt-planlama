@@ -1,7 +1,8 @@
 import { muhabirAdresi } from "./muhabirIletisim";
 import { ciktiTarihi } from "./dil";
 import { kisiAr, paketYeri, sehirAr } from "./etiketler";
-import { OZEL_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
+import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
+import { paketinMasasi } from "./yetki";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type Kisi, type Paket } from "./veri";
 import { gundemde } from "./haftalik";
 
@@ -48,10 +49,12 @@ const teslimYaz = (teslim: string | undefined, gun: string | undefined) => (tesl
 const alanlar = (d: Durum, p: Paket, gonderen?: Kisi): Record<string, string> => {
   const plan = planBul(d, p.planId);
   const pb = plan?.basliklar.find((b) => b.id === p.planBaslikId);
+  // Plansız pakette (Weekly'den, plansız görev) gün teslim günü: "ليوم {gun}" satırı boş kalıp düşmesin.
+  const gun = plan?.tarih ?? p.sonTarih;
   return {
     muhabir: kisiAr(kisiBul(d, p.muhabirId)),
-    gun: plan ? ciktiTarihi(plan.tarih, "ar") : "",
-    teslim: teslimYaz(p.sonTarih ?? oneriBul(d, p.oneriId)?.teslimTahmini, plan?.tarih),
+    gun: gun ? ciktiTarihi(gun, "ar") : "",
+    teslim: teslimYaz(p.sonTarih ?? oneriBul(d, p.oneriId)?.teslimTahmini, gun),
     sehir: paketYeri(p),
     strap: p.baslik.trim(),
     baslik: baslikBul(d, pb?.baslikId)?.ad ?? "",
@@ -189,4 +192,76 @@ export const ozelGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBi
     konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(s.govde, a),
   };
+};
+
+/*
+ * Programlar'ın görevlendirme postası (kullanıcı: Programlar için görevlendirilen
+ * paketin postası ayrı şablonla; metin kurumun). Sabit kimlikle aynı koleksiyonda.
+ * Destek numarası depoda değil: {telefon} gönderenin kendi telefonu, yoksa satır düşer.
+ */
+export { PROGRAM_GOREV_SABLONU };
+
+export const VARSAYILAN_PROGRAM_GOREV: GeriBildirimSablonu = {
+  id: PROGRAM_GOREV_SABLONU,
+  ad: "Programlar görevi",
+  konu: "تكليف تقرير لبرنامج «{program}» | {strap}",
+  govde:
+    "الزميل العزيز {muhabir}،\nتحية طيبة،\n\nيرجى إنجاز تقرير حول المقترح أدناه لبرنامج «{program}» وإرسال ريلز وصور ثابتة.\n\nعنوان التقرير: {strap}\nالتفاصيل: {aciklama}\n\nموعد التسليم: {teslim}.\n\nملاحظة: لن يتم قبول أي تقرير دون إرسال الصور الثابتة.\n\nيرجى إرسال الستاند والنص والمقدمة والستراب ورابط التقرير رداً على إيميل التكليف حصراً، وعدم إرسالها عبر إيميلات جديدة.\n\nكما تعلم، نحن في مرحلة الانتقال إلى منصة PlannersFlow. يمكنك تنفيذ الإجراءات المذكورة أعلاه عبر المنصة أيضاً أثناء إنجاز التقارير الخاصة بالبرامج.\nوللحصول على الدعم والإرشاد اللازمين خلال مرحلة الانتقال إلى المنصة، يمكنكم التواصل عبر الرقم التالي: {telefon}.\nمع الشكر.",
+  cc: "",
+  bcc: "",
+};
+
+export const PROGRAM_GOREV_ALANLARI = ["muhabir", "program", "strap", "aciklama", "teslim", "yer", "not", "telefon", "gonderen"] as const;
+
+export const programGorevSablonu = (d: Pick<Durum, "geriBildirimSablonlari">): GeriBildirimSablonu =>
+  d.geriBildirimSablonlari?.find((s) => s.id === PROGRAM_GOREV_SABLONU) ?? VARSAYILAN_PROGRAM_GOREV;
+
+/* "25 نوفمبر 2026": kurumun postasındaki biçim (gün adı yok, yıl var). */
+const tamTarih = (iso: string) => {
+  const t = new Date(iso.slice(0, 10) + "T12:00:00");
+  return `${t.getDate()} ${new Intl.DateTimeFormat("ar", { month: "long" }).format(t)} ${t.getFullYear()}`;
+};
+
+/* Programın adı: içeriğin aktarıldığı bölüm, yoksa Planlama'nın seçtiği program, yoksa muhabirin adayları. */
+const programAdi = (d: Durum, p: Paket) => {
+  const o = oneriBul(d, p.oneriId);
+  const ad = (id?: string) => (d.programlar ?? []).find((x) => x.id === id)?.ad;
+  const kesin = ad(p.programBolumu?.programId) ?? ad(o?.programId);
+  return (kesin ?? (o?.programAdaylari ?? []).map(ad).filter(Boolean).join(" / ")).trim();
+};
+
+export const programGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildirimSablonu = programGorevSablonu(d)): TakdirEpostasi => {
+  const teslim = p.sonTarih ?? oneriBul(d, p.oneriId)?.teslimTahmini;
+  const a: Record<string, string> = {
+    muhabir: kisiAr(kisiBul(d, p.muhabirId)),
+    program: programAdi(d, p) || "البرامج",
+    strap: p.baslik.trim(),
+    aciklama: p.aciklama.trim(),
+    teslim: teslim ? tamTarih(teslim) : "",
+    yer: paketYeri(p),
+    not: (p.notlar ?? []).map((n) => n.metin.trim()).filter(Boolean).join(" - "),
+    telefon: (gonderen?.telefon ?? "").trim(),
+    gonderen: kisiAr(gonderen),
+  };
+  const adres = takdirAdresi(kisiBul(d, p.muhabirId));
+  return {
+    kime: adres ? [adres] : [],
+    cc: adresler(s.cc),
+    bcc: adresler(s.bcc),
+    konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
+    metin: takdirDoldur(s.govde, a),
+  };
+};
+
+/*
+ * Paketin görevlendirme postası (kullanıcı: paketin nereden geldiği fark etmesin,
+ * paket sayfası tek yer; şartlı kabul edilen Weekly paketi hiçbir yola düşmüyordu).
+ * Şablon paketin masasından: özel yayın içeriği kendi şablonu, Programlar paketi
+ * Programlar'ınki, öbürü PKG geri bildirimi.
+ */
+export type GorevPostasiTuru = "takdir" | "ozel" | "program";
+export const gorevPostasiTuru = (p: Paket): GorevPostasiTuru => (p.ozelId && p.gorev ? "ozel" : paketinMasasi(p) === "program" ? "program" : "takdir");
+export const gorevPostasi = (d: Durum, p: Paket, gonderen?: Kisi): TakdirEpostasi => {
+  const tur = gorevPostasiTuru(p);
+  return tur === "ozel" ? ozelGorevEpostasi(d, p, gonderen) : tur === "program" ? programGorevEpostasi(d, p, gonderen) : takdirEpostasi(d, p, gonderen);
 };

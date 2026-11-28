@@ -24,7 +24,7 @@ import { gfxBekliyor } from "../uretim";
 import { TamamlamaGeriAlDugmesi, tamamlandiBildir } from "../bilesenler/TamamlamaGeriAl";
 import { MuhabirSecici } from "./nextday/Formlar";
 import { GorevKunyesi } from "../bilesenler/PaketGorevi";
-import { GorevlendirmeDugmesi } from "../bilesenler/GorevlendirmeKarti";
+import { GorevlendirmeDugmesi, GorevPostasiDugmesi, sartliKabulEt } from "../bilesenler/GorevlendirmeKarti";
 import { MuhabirDurumSeridi } from "../bilesenler/MuhabirDurumSeridi";
 import { MuhabirAtaDugmesi, NewsdeskGorusleri, NewsdeskRedDugmesi, NewsdeskSatirlari, StogaDondurDugmesi } from "../bilesenler/NewsdeskIslemleri";
 import { TeslimSatiri } from "../bilesenler/TeslimGunu";
@@ -76,7 +76,7 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
           {/* Görevlendirmede ne söylendi: aşamadan bağımsız, her zaman açılır (kullanıcı). */}
           {paket.durum !== "taslak" && paket.durum !== "degerlendiriliyor" && (
             <p className="paket-gorevlendirme">
-              <GorevlendirmeDugmesi paket={paket} />
+              <GorevlendirmeDugmesi paket={paket} /> <GorevPostasiDugmesi ben={ben} paket={paket} />
             </p>
           )}
           {/* Stok, feature ve masa paketinin teslim günü (plansız görevde günü görev künyesinde, özel yayında yayının formunda). */}
@@ -237,7 +237,7 @@ function EylemIcerigi({ ben, paket }: { ben: Kisi; paket: Paket }) {
               <Hourglass size={15} /> {t("degerlendirmeyeAl")}
             </button>
           )}
-          <button className="dugme dugme-iyi" onClick={() => confirm(t("paketKabulOnay")) && paketDurum(ben, paket.id, "onaylandi")} data-paket-kabul>
+          <button className="dugme dugme-iyi" onClick={() => confirm(t("paketKabulOnay")) && (paket.kosul ? sartliKabulEt(ben, paket, t) : paketDurum(ben, paket.id, "onaylandi"))} data-paket-kabul>
             <CircleCheck size={15} /> {t("kabulEt")}
           </button>
           <button className="dugme dugme-kotu" onClick={() => confirm(t("paketRetOnay")) && paketReddet(ben, paket.id)} data-paket-reddet>

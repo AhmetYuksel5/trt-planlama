@@ -757,16 +757,18 @@ export interface PostaSablonu {
   duzenleFormu?: ReactNode;
 }
 
-function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [] }: { ben: Kisi; grup: string; kapat: () => void; acildi: (konuKimligi: string) => void; ilk?: { kime: string[]; konu: string; bcc?: string[]; yanitlanan?: string; konuKimligi?: string }; sablonlar?: PostaSablonu[] }) {
+function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { ben: Kisi; grup: string; kapat: () => void; acildi: (konuKimligi: string) => void; ilk?: { kime: string[]; konu: string; bcc?: string[]; yanitlanan?: string; konuKimligi?: string }; sablonlar?: PostaSablonu[]; secili?: string }) {
   const { t } = useDil();
-  const [secilen, setSecilen] = useState<string | null>(null);
+  // Görevlendirme postası şablonu seçili açılır (paket sayfası): konu, metin, CC ve BCC şablondan.
+  const ilkSablon = sablonlar.find((x) => x.id === secili);
+  const [secilen, setSecilen] = useState<string | null>(ilkSablon?.id ?? null);
   const [duzenlenen, setDuzenlenen] = useState<PostaSablonu | null>(null);
   const [kime, setKime] = useState<string[]>(ilk?.kime ?? []);
-  const [cc, setCc] = useState<string[]>([]);
-  const [bcc, setBcc] = useState<string[]>(ilk?.bcc ?? []);
-  const [bccAcik, setBccAcik] = useState(!!ilk?.bcc?.length);
-  const [konu, setKonu] = useState(ilk?.konu ?? "");
-  const [metin, setMetin] = useState("");
+  const [cc, setCc] = useState<string[]>(ilkSablon?.cc ?? []);
+  const [bcc, setBcc] = useState<string[]>(tekil([...(ilk?.bcc ?? []), ...(ilkSablon?.bcc ?? [])]));
+  const [bccAcik, setBccAcik] = useState(!!ilk?.bcc?.length || !!ilkSablon?.bcc?.length);
+  const [konu, setKonu] = useState(ilkSablon?.konu ?? ilk?.konu ?? "");
+  const [metin, setMetin] = useState(ilkSablon?.metin ?? "");
   const [gonderiliyor, setGonderiliyor] = useState(false);
   // Toplu postada alıcılar BCC'de (muhabirler birbirinin adresini görmesin), Kime boş: kapı grubu Kime'ye yazar.
   const hazir = (kime.length > 0 || bcc.length > 0) && !!konu.trim() && !!metin.trim() && !gonderiliyor;
@@ -896,7 +898,7 @@ export function TopluPostaPenceresi({ ben, adresler, kapat }: { ben: Kisi; adres
   return <YeniPosta ben={ben} grup={grup} kapat={kapat} acildi={() => undefined} ilk={{ kime: [], konu: "", bcc: adresler }} />;
 }
 
-export function IsPostasiPenceresi({ ben, kisi, konu, kapat, yanit, sablonlar }: { ben: Kisi; kisi: Kisi; konu: string; kapat: () => void; yanit?: PostaYaniti; sablonlar?: PostaSablonu[] }) {
+export function IsPostasiPenceresi({ ben, kisi, konu, kapat, yanit, sablonlar, secili }: { ben: Kisi; kisi: Kisi; konu: string; kapat: () => void; yanit?: PostaYaniti; sablonlar?: PostaSablonu[]; secili?: string }) {
   const [grup, setGrup] = useState("");
   useEffect(() => {
     if (GERCEK) void postaKimlikGetir().then((r) => r.tamam && setGrup((r.veri.grupAdresi || "").trim().toLowerCase()));
@@ -904,7 +906,7 @@ export function IsPostasiPenceresi({ ben, kisi, konu, kapat, yanit, sablonlar }:
   const ilk = yanit
     ? { kime: [yanit.kime], konu: yanit.konu, ...(yanit.mesajKimligi && { yanitlanan: yanit.mesajKimligi }), ...(yanit.konuKimligi && { konuKimligi: yanit.konuKimligi }) }
     : { kime: [muhabirAdresi(kisi)], konu };
-  return <YeniPosta ben={ben} grup={grup} kapat={kapat} acildi={() => undefined} ilk={ilk} sablonlar={sablonlar} />;
+  return <YeniPosta ben={ben} grup={grup} kapat={kapat} acildi={() => undefined} ilk={ilk} sablonlar={sablonlar} secili={secili} />;
 }
 
 /*

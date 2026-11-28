@@ -1,9 +1,15 @@
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Mail, MailCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { saatYaz, tarihYaz, useDil } from "../dil";
+import { gorevPostasiGitti, gorevPostasiGonderebilir, paketDurum } from "../eylemler";
 import { gorevBilgisi } from "../gorevBilgisi";
-import { kisiBul, useVeri, type Paket } from "../veri";
-import { Icerik, Pencere } from "./Parcalar";
+import { muhabirAdresi } from "../muhabirIletisim";
+import { gorevPostasi, gorevPostasiTuru } from "../takdir";
+import { getir, kisiBul, paketBul, useVeri, type Kisi, type Paket } from "../veri";
+import { geriBildirimSablonuDuzenler } from "../yetki";
+import { SABLON_BASLIGI, TakdirFormu } from "../ekranlar/GeriBildirimSablonlari";
+import { IsPostasiPenceresi, type PostaSablonu } from "../ekranlar/posta/Posta";
+import { Icerik, Pencere, bildir } from "./Parcalar";
 
 /*
  * Paketin görevlendirmesi (kullanıcı: paket yapılırken ya da sonra, muhabire
@@ -125,3 +131,73 @@ function GorevlendirmePenceresi({ paket, kapat }: { paket: Paket; kapat: () => v
     </Pencere>
   );
 }
+
+/*
+ * Görevlendirme postası (kullanıcı: Programlar için görevlendirilen, Weekly'de
+ * şartlı kabul edilip sonra kabul edilen paketin postası hiçbir yerden
+ * gönderilemiyordu; paket sayfası tek yer). Pencere paketin şablonuyla dolu
+ * açılır (takdir.ts → gorevPostasi), gönderilince iz pakette; gitmişse düğme
+ * yeşil, saati ipucunda, yeniden gönderim sorulur.
+ */
+let acilacakPaket: string | null = null;
+/** Şartlı kabulün bildirimindeki düğme: paketin sayfasına gidip postayı açar. */
+export const gorevPostasinaGit = (paketId: string) => {
+  acilacakPaket = paketId;
+  location.hash = `#/paketler/${paketId}`;
+};
+
+export function GorevPostasiDugmesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
+  const { t, dil } = useDil();
+  const v = useVeri();
+  const [acik, setAcik] = useState(() => {
+    const ac = acilacakPaket === paket.id;
+    if (ac) acilacakPaket = null;
+    return ac;
+  });
+  const muhabir = kisiBul(v, paket.muhabirId);
+  if (!muhabir || !gorevPostasiGonderebilir(ben, paket)) return null;
+  const adres = muhabirAdresi(muhabir);
+  const iz = paket.takdirBildirimi;
+  const tur = gorevPostasiTuru(paket);
+  const e = gorevPostasi(v, paket, ben);
+  const sablon: PostaSablonu = {
+    id: `gorev-${tur}`,
+    ad: t(SABLON_BASLIGI[tur]),
+    konu: e.konu,
+    metin: e.metin,
+    cc: e.cc,
+    bcc: e.bcc,
+    gitti: (x) => gorevPostasiGitti(ben, paket.id, x),
+    ...(geriBildirimSablonuDuzenler(ben) ? { duzenleFormu: <TakdirFormu ben={ben} tur={tur} /> } : {}),
+  };
+  const ac = () => {
+    if (!adres) return bildir(t("gpAdresYok"));
+    if (iz && !confirm(t("pgYenidenGonder"))) return;
+    setAcik(true);
+  };
+  return (
+    <>
+      <button
+        type="button"
+        className={`dugme dugme-kucuk ${iz ? "dugme-iyi" : "dugme-ikincil"}`}
+        onClick={ac}
+        aria-disabled={!adres || undefined}
+        title={!adres ? t("gpAdresYok") : iz ? `${t("gpGitti")} · ${tarihYaz(iz.zaman, dil)} ${saatYaz(iz.zaman, dil)}` : undefined}
+        data-gorev-postasi={iz ? "gitti" : "yok"}
+      >
+        {iz ? <MailCheck size={16} /> : <Mail size={16} />} {t(iz ? "gpGitti" : "gpDugme")}
+      </button>
+      {acik && <IsPostasiPenceresi ben={ben} kisi={muhabir} konu={paket.baslik} sablonlar={[sablon]} secili={sablon.id} kapat={() => setAcik(false)} />}
+    </>
+  );
+}
+
+/*
+ * Şartlı kabul bekleyen paketin kabulü (kullanıcı: görevlendirme postası şart
+ * kabul edildikten sonra atılsın): kabulün bildiriminde postaya götüren düğme.
+ */
+export const sartliKabulEt = (ben: Kisi, p: Paket, t: (k: "gpSartliKabul" | "gpDugme") => string) => {
+  if (!paketDurum(ben, p.id, "onaylandi")) return;
+  const yeni = paketBul(getir(), p.id);
+  if (yeni && gorevPostasiGonderebilir(ben, yeni)) bildir(t("gpSartliKabul"), { ad: t("gpDugme"), f: () => gorevPostasinaGit(p.id) });
+};

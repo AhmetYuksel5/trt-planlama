@@ -1234,6 +1234,22 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     konusu ve metni gönderildiği haliyle izde (`Paket.takdirBildirimi.konu`/`metin`; PKG geri bildirimi, Weekly
     zarfı, özel yayın görev postası, asistan); önceki postalarda yalnız an, "metni kaydedilmemiş". Test
     `testler/gorevlendirme.cjs`.
+  - Görevlendirme postası (kullanıcı: Weekly'de şartlı kabul edilip sonra kabul edilen, Programlar için
+    görevlendirilen paketin postası hiçbir yerden gönderilemiyordu: Next Day'in bildirim sayfası yalnız
+    plandakini, Weekly'nin penceresi yalnız doğrudan kabulü alıyor; paket sayfası tek yer):
+    Görevlendirme düğmesinin yanında "Görevlendirme postası" (`GorevlendirmeKarti.tsx →
+    GorevPostasiDugmesi`, `data-gorev-postasi` yok/gitti; yetki `eylemler.ts → gorevPostasiGonderebilir`:
+    muhabiri belli, onaylı ya da üretimdeki paket, Planlama ve tam yönetici). Posta penceresi şablon seçili
+    açılır (`YeniPosta secili`), şablon paketin masasından (`takdir.ts → gorevPostasi`): özel yayın
+    içeriği kendi şablonu, Programlar paketi "Programlar görevi" (`PROGRAM_GOREV_SABLONU`, metni
+    kurumun: hitap, «{program}», ريلز ve sabit görsel, teslim "25 نوفمبر 2026" biçiminde, PlannersFlow'a
+    geçiş notu; program adı bölümden, Planlama'nın seçtiği programdan ya da adaylardan; destek numarası
+    depoda değil, {telefon} gönderenin telefonu), öbürü PKG geri bildirimi (plansız pakette gün teslim
+    günü). Ayarlar › Muhabire geri bildirim'de ve pencerede düzenlenir (`TakdirFormu tur`). Gidince iz
+    `Paket.takdirBildirimi` (`gorevPostasiGitti`, hareket `takdirBildirildi`), düğme yeşil, yeniden
+    gönderim sorulur. Şartlı paket kabul edilince (Şartlı kabul bekleyenler, ana pano, paket sayfası;
+    `sartliKabulEt`) bildirimde "Görevlendirme postası" düğmesi paketin sayfasına gidip pencereyi açar
+    (`gorevPostasinaGit`). Test `testler/gorev-postasi.cjs`.
   - Ek masraflar (kullanıcı: muhabir girer, Planlama onaylar; "Yapıldı"nın onayı
     masrafı da onaylar, künyeyle Muhasebe'ye; `Paket.masraflar`, `Masraf`: çekim,
     ulaşım, konaklama, harcırah, diğer [açıklama zorunlu]; tutar, para birimi

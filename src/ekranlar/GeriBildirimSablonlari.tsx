@@ -3,10 +3,10 @@ import { useState } from "react";
 import { Kart, Pencere, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { metin, useDil } from "../dil";
 import { ONERI_DURUM_ADI } from "../etiketler";
-import { geriBildirimSablonuKaydet, geriBildirimSablonuSil, ozelGorevSablonuKaydet, planGonderSablonuKaydet, takdirSablonuKaydet } from "../eylemler";
+import { geriBildirimSablonuKaydet, geriBildirimSablonuSil, ozelGorevSablonuKaydet, planGonderSablonuKaydet, programGorevSablonuKaydet, takdirSablonuKaydet } from "../eylemler";
 import { PLAN_GONDER_ALANLARI, VARSAYILAN_PLAN_GONDER, planGonderSablonu, type PlanGonderTuru } from "../planGonder";
 import { sablonlar } from "../geriBildirim";
-import { OZEL_GOREV_ALANLARI, TAKDIR_ALANLARI, VARSAYILAN_OZEL_GOREV, VARSAYILAN_TAKDIR, ozelGorevSablonu, takdirSablonu } from "../takdir";
+import { OZEL_GOREV_ALANLARI, PROGRAM_GOREV_ALANLARI, TAKDIR_ALANLARI, VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_TAKDIR, ozelGorevSablonu, programGorevSablonu, takdirSablonu, type GorevPostasiTuru } from "../takdir";
 import { GERI_BILDIRIM_KARARLARI, kimlik, useVeri, type GeriBildirimKarari, type GeriBildirimSablonu, type Kisi } from "../veri";
 
 /*
@@ -21,7 +21,7 @@ export function GeriBildirimAyarlari({ ben }: { ben: Kisi }) {
   const v = useVeri();
   const liste = sablonlar(v);
   const [duzenlenen, setDuzenlenen] = useState<GeriBildirimSablonu | null>(null);
-  const [takdir, setTakdir] = useState<"takdir" | "ozel" | null>(null);
+  const [takdir, setTakdir] = useState<GorevPostasiTuru | null>(null);
   return (
     <Kart baslik={t("gbAyarBaslik")} ikon={<MailCheck size={18} />}>
       <ul className="liste" data-gb-sablonlari>
@@ -40,6 +40,15 @@ export function GeriBildirimAyarlari({ ben }: { ben: Kisi }) {
             <small>{t("oyIcerikGorevlendir")}</small>
           </div>
           <button type="button" className="dugme dugme-sade dugme-ikon" onClick={() => setTakdir("ozel")} title={t("duzenle")} aria-label={t("duzenle")} data-ozel-gorev-duzenle>
+            <Pencil size={15} />
+          </button>
+        </li>
+        <li data-gb-sablonu="program-gorev">
+          <div className="ad">
+            <b>{t("pgSablonBaslik")}</b>
+            <small>{t("pgSablonAlt")}</small>
+          </div>
+          <button type="button" className="dugme dugme-sade dugme-ikon" onClick={() => setTakdir("program")} title={t("duzenle")} aria-label={t("duzenle")} data-program-gorev-duzenle>
             <Pencil size={15} />
           </button>
         </li>
@@ -75,7 +84,7 @@ export function GeriBildirimAyarlari({ ben }: { ben: Kisi }) {
       </button>
       {duzenlenen && <SablonPenceresi ben={ben} sablon={duzenlenen} kapat={() => setDuzenlenen(null)} />}
       {takdir && (
-        <Pencere baslik={t(takdir === "ozel" ? "ozgSablonBaslik" : "tkAyarBaslik")} kapat={() => setTakdir(null)}>
+        <Pencere baslik={t(SABLON_BASLIGI[takdir])} kapat={() => setTakdir(null)}>
           <TakdirFormu ben={ben} tur={takdir} />
         </Pencere>
       )}
@@ -151,14 +160,22 @@ function SablonPenceresi({ ben, sablon, kapat }: { ben: Kisi; sablon: GeriBildir
  * "تكليف تقرير" postası. Konu, metin, CC ve BCC buradan; Kime muhabirin
  * adresi, planning grubu kapıda her zaman CC'de.
  */
-export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: "takdir" | "ozel" }) {
+export const SABLON_BASLIGI = { takdir: "tkAyarBaslik", ozel: "ozgSablonBaslik", program: "pgSablonBaslik" } as const;
+
+/* Görevlendirme postalarının şablonları (PKG geri bildirimi, özel yayın, Programlar): aynı form; şablon, alanlar ve kayıt eylemi değişiyor. */
+const SABLON_TURU = {
+  takdir: { kayitli: takdirSablonu, varsayilan: VARSAYILAN_TAKDIR, kaydet: takdirSablonuKaydet, alanlar: TAKDIR_ALANLARI },
+  ozel: { kayitli: ozelGorevSablonu, varsayilan: VARSAYILAN_OZEL_GOREV, kaydet: ozelGorevSablonuKaydet, alanlar: OZEL_GOREV_ALANLARI },
+  program: { kayitli: programGorevSablonu, varsayilan: VARSAYILAN_PROGRAM_GOREV, kaydet: programGorevSablonuKaydet, alanlar: PROGRAM_GOREV_ALANLARI },
+};
+
+export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) {
   const { t } = useDil();
   const v = useVeri();
-  // Özel yayın görevinin kalıp postası aynı form: şablon, alanlar ve kayıt eylemi değişiyor.
-  const ozel = tur === "ozel";
-  const kayitli = ozel ? ozelGorevSablonu(v) : takdirSablonu(v);
-  const varsayilan = ozel ? VARSAYILAN_OZEL_GOREV : VARSAYILAN_TAKDIR;
-  const takdirSablonuKaydet_ = ozel ? ozelGorevSablonuKaydet : takdirSablonuKaydet;
+  const st = SABLON_TURU[tur];
+  const kayitli = st.kayitli(v);
+  const varsayilan = st.varsayilan;
+  const takdirSablonuKaydet_ = st.kaydet;
   const [s, setS] = useState(kayitli);
   const degisti = s.konu !== kayitli.konu || s.govde !== kayitli.govde || s.cc !== kayitli.cc || s.bcc !== kayitli.bcc || (s.ek ?? "") !== (kayitli.ek ?? "");
   const kaydet = (x = s) => {
@@ -188,7 +205,7 @@ export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: "takdir" | "ozel" })
           <textarea {...icerikAlani} rows={12} value={s.govde} onChange={(e) => setS({ ...s, govde: e.target.value })} data-takdir-metin />
         </label>
         <small className="sonuk" dir="ltr">
-          {(ozel ? OZEL_GOREV_ALANLARI : TAKDIR_ALANLARI).map((a) => `{${a}}`).join(" ")}
+          {st.alanlar.map((a) => `{${a}}`).join(" ")}
         </small>
         <div className="form-alt">
           <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => kaydet({ ...varsayilan })} data-takdir-varsayilan>
