@@ -5114,3 +5114,15 @@ html.yeni-tasarim.yesil .hafta .gun-say { background: var(--yuzey-3); color: var
   .kp-nabiz .dugme { inline-size: 100%; justify-content: center; }
   .kp-sayilar { white-space: normal; }
 }
+
+/*
+ * Arapça başlık listeleri her arayüz dilinde sağdan dizilir (kullanıcı: kokpitte
+ * başlık satırın ortasında, numara solda duruyordu; Next Day başlık kartının
+ * kuralı): numara sağda, başlık sağa yaslı, sayılar solda. Sayıların ve
+ * arayüz yazısının (çip, kişi, "Planda aç") kendi içi arayüzün yönünde.
+ */
+.kp-ozet summary, .kp-ayrinti, .ap-basliklar { direction: rtl; }
+.kp-ozet summary .icerik-blok, .kp-ayrinti .icerik-blok, .ap-basliklar a { text-align: right; }
+.kp-sayilar { justify-content: flex-end; }
+:root:not([dir="rtl"]) :is(.kp-sayilar, .kp-cip, .kp-kisi, .kp-ac, .kp-gelisme > small) { direction: ltr; }
+.kp-ac { justify-self: start; }

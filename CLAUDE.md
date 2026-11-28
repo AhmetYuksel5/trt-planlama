@@ -4145,7 +4145,10 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
   Yönetim (raporlar, üretim panosu, görevler, yetkiliyse organizasyon ve muhasebe); öneriler, posta,
   stok, paketler aramada. Tam yöneticinin ana sayfası Planlama'nınki kaldı (kullanıcı isteği), kokpit
   `#/panel`'de. Sonraki partiler: telefonun alt çubuğu, yönetici bildirimleri ve akşam özeti, toplantı
-  odası ekranı. Test `testler/kokpit.cjs`.
+  odası ekranı. Başlık ve dosya satırları her arayüz dilinde sağdan dizilir (kullanıcı: Arapça başlık
+  satırın ortasında, numara solda duruyordu; Next Day başlık kartının kuralı): numara sağda, başlık sağa
+  yaslı, sayılar solda; sayılar, çipler ve "Planda aç" arayüzün yönünde. Planlama ana sayfasının Next Day
+  başlık listesi (`.ap-basliklar`) de. Test `testler/kokpit.cjs`.
 - Etkileşim ilkeleri (kullanıcı: dokuz ilkeden bizde olanlar, gerçek kullanımlardan örnek sayfa;
   `bilesenler/Etkilesim.tsx`, stiller `tasarim.css`'in sonunda "Etkileşim ilkeleri"): yerinde
   onaylanan işte satır bir kez nabız atar (`nabizAt`, `satiraNabiz`; "Bugün de geçerli" belgede ve
