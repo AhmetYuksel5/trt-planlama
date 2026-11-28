@@ -1,5 +1,5 @@
-// Hazır paketin yayını planın onayına bağlı (kullanıcı: stoka çevrilen paket yayınlanmış görünmüyor, başka planın
-// "Hazır paketler"inde yine seçiliyordu; önce yalnız kalkmış plan devrinde yayınlandı sayılıyordu).
+// Hazır pakete giren paket o an kullanılmış, arşivde (kullanıcı: Next Day planında yer almış stok artık arşivliktir;
+// önce plan onayı ya da günün geçmesi bekleniyordu, plana alınan stok yayınlanmamış gibi duruyordu).
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 let gec = 0, kal = 0;
@@ -50,9 +50,9 @@ const K = "trt-planlama-v25";
   ok((await p.locator(`[data-hazir-sec="${ids.a}"]`).count()) === 0, "yayınlanan paket başka planda seçilemiyor");
   ok((await p.locator(`[data-hazir-sec="${ids.b}"]`).count()) === 1, "stoktaki serbest paket seçilebiliyor");
 
-  // 3. Taslak plana seçilen paket öbür planda seçilmez; o plan onaylanınca yayınlanır
+  // 3. Taslak plana seçilen paket hemen arşivde ve öbür planda seçilmez
   await p.locator(`[data-hazir-sec="${ids.b}"]`).click(); await p.waitForTimeout(400);
-  ok(!(await paket(ids.b)).yayinlandi, "onaylanmamış plana seçilen paket henüz yayınlanmadı");
+  ok((await paket(ids.b)).yayinlandi?.planId === ids.bugun, "onaylanmamış plana seçilen paket hemen arşivde");
   await p.evaluate(([K, id]) => { const d = JSON.parse(localStorage.getItem(K)); d.planlar.find((x) => x.id === id).durum = "toplantida"; localStorage.setItem(K, JSON.stringify(d)); }, [K, ids.yarin]);
   await p.evaluate(([K, a]) => { const d = JSON.parse(localStorage.getItem(K)); d.paketler.find((x) => x.id === a).yayinlandi = undefined; localStorage.setItem(K, JSON.stringify(d)); }, [K, ids.a]);
   await ac(`#/nextday/${ids.yarin}`);
@@ -62,7 +62,7 @@ const K = "trt-planlama-v25";
   await p.waitForTimeout(300);
   ok((await p.locator(`[data-hazir-sec="${ids.b}"]`).count()) === 0, "başka planın hazırındaki paket ikinci plana seçilemiyor");
 
-  // 4. Onay yayınlar, onayı geri almak stoka döndürür (UI: tam yönetici)
+  // 4. Onay ve onayın geri alınması paketin arşivliğini değiştirmez (UI: tam yönetici)
   await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "yo3"));
   await ac(`#/nextday/${ids.yarin}`);
   const onayla = p.locator('button:has-text("Planı onayla")').first();
@@ -71,7 +71,7 @@ const K = "trt-planlama-v25";
   ok((await paket(ids.a)).yayinlandi?.planId === ids.yarin, "plan onayıyla hazır paket yayınlandı");
   if (await p.locator(".pb-uc button[aria-haspopup]").count()) { await p.locator(".pb-uc button[aria-haspopup]").click(); await p.waitForTimeout(200); }
   await p.locator("[data-onay-geri]").first().click(); await p.waitForTimeout(500);
-  ok(!(await paket(ids.a)).yayinlandi, "onay geri alınınca paket stoka döndü");
+  ok((await paket(ids.a)).yayinlandi?.planId === ids.yarin, "onay geri alınsa da paket planda, arşivde");
 
   ok(!hatalar.length, "sayfa hatası yok" + (hatalar.length ? ": " + hatalar[0] : ""));
   console.log(`\n${gec} geçti, ${kal} kaldı`);

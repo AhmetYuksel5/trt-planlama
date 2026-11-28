@@ -71,16 +71,11 @@ export const uretimAlani = (p: Paket): UretimAlani | null => {
 /* --- Stokta: kontrol ve planlara ekleme --- */
 
 /*
- * Stoktaki paketin seçildiği plan: Next Day'in hazır paketlerinde duruyor,
- * henüz yayına çıkmadı (plan onaylanınca ya da günü geçince yayınlandı olur,
- * eylemler.ts → hazirYayiniEsitle; paket o zaman arşive geçer).
+ * Stokta yalnız plana alınmamış paket: Next Day'in hazır paketlerine giren paket o an
+ * arşive geçer (kullanıcı; eylemler.ts → hazirYayiniEsitle). Önce "Plana alınan" ayrı
+ * alandı, plan onaylanana dek paket stokta bekliyordu.
  */
-export const stokPlani = (d: Pick<Durum, "planlar">, p: Paket): NextDayPlan | undefined => d.planlar.find((x) => x.hazirPaketler.includes(p.id));
-
-export const STOKTA_ALANLARI = ["bekleyen", "planda"] as const;
-export type StoktaAlani = (typeof STOKTA_ALANLARI)[number];
-export const stoktaAlani = (d: Pick<Durum, "planlar">, p: Paket): StoktaAlani | null =>
-  ozelIcerikMi(p) || stokDurumu(p) !== "stokta" ? null : stokPlani(d, p) ? "planda" : "bekleyen";
+export const stoktaMi = (p: Paket): boolean => !ozelIcerikMi(p) && stokDurumu(p) === "stokta";
 
 /** Stoka girdiği gün (bitişi) ve o günden bu yana geçen gün: uzun bekleyen gözden kaçmasın. */
 export const stoktaGun = (p: Paket, b: string) => Math.max(0, gunFarki(bitmisTarihi(p), b));

@@ -3140,19 +3140,22 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     günden: günsüz iş gecikmiş sayılmaz. Örnek veride plansız paketlerin teslim günü
     var, Bağdat'taki sahaf paketi bilerek günsüz (`PaketTanimi.sonGun`). Test
     `testler/teslim-gunu.cjs`.
-  - Stokta: plana alınmamış / plana alınan (`stoktaAlani`, `stokPlani`: hazır
-    paketlerinde durduğu Next Day planı; yayına çıkınca arşive). Kartta "n gündür
+  - Stokta: yalnız plana alınmamış paket (`stoktaMi`); Next Day'in hazır
+    paketlerine giren arşive geçer (aşağıda; "Plana alınan" alanı kalktı). Kartta "n gündür
     stokta" (`stoktaGun`, `STOK_BAYAT_GUN` 14'ten sonra uyarı rengi). "Plana ekle"
     penceresi açık Next Day planlarını listeler (`eklenebilirPlanlar`: bugün ve
     sonrası, içeriği düzenlenebilen), seçilen planın hazır paketlerine
-    (`hazirPaketEkle`, planın "Stoktan seç"iyle aynı eylem); plandakinde planın
-    çipi ve × (`hazirPaketCikar`).
+    (`hazirPaketEkle`, planın "Stoktan seç"iyle aynı eylem).
   - Programlar: masaların (Programlar, Ekonomi, Spor) paketleri, masa sayfasının
     İçerikler'iyle aynı alanlar, kural ve kart (`masaIcerikleri`,
     `icerikDurumAlani`, `ProgramMasasi.tsx → IcerikKarti`), takibi masada; başta
     masaların görev talepleri (`GorevTalepleri`).
-  - Arşiv: yayınlanan ve yapılmayan stok paketleri (`stokArsivAlani`), ay ay,
-    aranır, 40'ar.
+  - Arşiv: plana alınan ve yapılmayan stok paketleri (`stokArsivAlani`), ay ay,
+    aranır, 40'ar. Plana alınan satırda "Stoka geri al" (`data-stoga-geri-al`,
+    `eylemler.ts → stogaGeriAl`, `stogaGeriAlinabilir`; yetki `yetki.ts →
+    stokGeriAlabilir`: Planlama ve tam yönetici; kullanıcı): onay sorularak paket
+    planların hazırından çıkar, yayın izi silinir, yeniden Stokta; hareket
+    `stogaGeriAlindi`.
   - Sıra (`data-stok-sira`): tarihe göre (teklifler gün gün, paketler hafta hafta:
     "Bu hafta", "Gelecek hafta", "Geçen hafta" ve aralık; arşiv ay ay; ileriye bakan
     listede yakından uzağa, stok ve arşivde yeniden eskiye) ya da muhabire göre
@@ -3474,21 +3477,23 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     da, paket listesinde ve ayrıntıda şehrin yerine o. Şehir alanı kalır
     (muhabirinki; ülke ve süzgeçler ondan).
   - Next Day'in "Hazır paketler" bölümü (`hazirPaketler`) stoktan seçer;
-    seçili paket plan onaylanınca ya da planın günü geçince (kurumda plan her
-    zaman onaylanmıyor) `yayinlandi` alır, onay geri alınınca ya da
-    paket hazırdan çıkınca stoka döner (`eylemler.ts → hazirYayiniEsitle`;
-    kullanıcı: stoka çevrilen paket yayınlanmış görünmüyor, başka planda yine
-    seçiliyordu: yayın kalkmış plan devrine bağlıydı). Onaylıdan önce kalmışları
-    sistemin açılış işi eşitler (`hazirYayinlariniEsitle`). Başka planın
+    seçildiği an `yayinlandi` alır ve Stok'un arşivine geçer (kullanıcı: Next Day
+    planında yer almış stok artık arşivliktir; önce plan onaylanınca ya da günü
+    geçince yayınlandı sayılıyordu, kurumda plan çoğu zaman onaylanmadığı için
+    plana alınan stok yayınlanmamış gibi stokta bekliyordu). Onay ve onayın geri
+    alınması değiştirmez; paket hazırdan çıkınca ya da "Stoka geri al"la stoka
+    döner (`eylemler.ts → hazirYayiniEsitle`, tek kural). Yayın izi olmadan
+    hazırda kalmışları sistemin açılış işi eşitler (`hazirYayinlariniEsitle`).
+    Planın günü gelmeden hazır paketin metni yine düzeltilir
+    (`paketMetniDuzenlenebilir`). Başka planın
     hazırında duran paket ikinci plana seçilmez (`akis.ts → baskaPlandaHazir`).
     Test `testler/hazir-yayin.cjs`.
     Planın beklenen paketi (PKG) yapılmışsa satırındaki "Stok paket olarak
     ekle" (plan ekranında ve belgede; `eylemler.ts → paketStogaAl`,
     `paketStogaAlinabilir`: plan içeriğini düzenleyen, üretimde, iptal ve özel
     yayın paketi değil) onu stok paketi yapar (`tamamlandi`): bu planın hazır
-    paketlerine (التقارير الجاهزة) girer ve Stok'un Stokta kutusunda (Plana
-    alınan) durur, plan onaylanınca yayınlandı; başka planda "Stoktan seç"le de
-    seçilir; hareket `paketStogaAlindi`. Bir süre (10–12 Kasım) yalnız Stok'a
+    paketlerine (التقارير الجاهزة) girer, Stok'un arşivinde durur (plana
+    alınan); hareket `paketStogaAlindi`. Bir süre (10–12 Kasım) yalnız Stok'a
     gidiyordu: hazır listesinde olmayan paket "beklenen" sayılıp التقارير
     المتوقعة'da basılıyordu (kullanıcı: hazır paketlerde görünmeli); o arada
     alınanları sistemin açılış işi kendi planının hazırına koyar

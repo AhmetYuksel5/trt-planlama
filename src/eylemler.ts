@@ -243,6 +243,7 @@ import {
   teslimGunuBelirleyebilir,
   masaBirimi,
   masaOneriGonderebilir,
+  stokGeriAlabilir,
 } from "./yetki";
 import { SORU_MASALARI, SORULABILIR_DURUM, acikSoru, kabulSoru } from "./masaSorusu";
 import { programGunuMu } from "./programMasasi";
@@ -2718,26 +2719,25 @@ export const hareketSil = (ben: Kisi, id: string) => {
 export const gorevlendirmeOlustur = (ben: Kisi, planId: string, g: HareketGirdisi) => !!hareketKaydet(ben, g, { planId });
 
 /*
- * Hazır paketin yayını planın onayına bağlı (kullanıcı: stoka çevrilen paket
- * yayınlanmış görünmüyor, başka planın "Hazır paketler"inde yine seçiliyordu).
- * Önce plan Newsdesk'e devredilince yayınlandı sayılıyordu; devir kalktı, o an
- * hiç gelmiyordu. Onaylı plan hazırlarını yayınlar; plan onayı geri alınınca ya
- * da paket hazırdan çıkınca bu planın yayın izi silinir, paket stoka döner.
+ * Hazır pakete giren paket o an kullanılmış sayılır (kullanıcı: Next Day
+ * planında yer almış stok haber artık arşivliktir; plana alınan stoklar
+ * yayınlanmamış gibi stokta bekliyordu). Önce plan onaylanınca ya da günü
+ * geçince yayınlandı sayılıyordu; kurumda plan çoğu zaman onaylanmadığı için
+ * yarının, sonraki günlerin planındaki paket stokta duruyordu. Paket hazırdan
+ * çıkınca (ya da "Stoka geri al"la) bu planın izi silinir, paket stoka döner.
  * Her geçişte çağrılır, tek kural burada.
  */
-// Günü geçmiş plan da yayına çıkmıştır: kurumda plan her zaman onaylanmıyor, paketi yine de o gün yayınlandı (kullanıcı).
-const yayinda = (plan: NextDayPlan) => plan.durum === "onayli" || plan.durum === "devralindi" || plan.tarih < bugun();
 const hazirYayiniEsitle = (d: Durum, planId: string, kisiId: string): Durum => {
   const plan = planBul(d, planId);
   if (!plan) return d;
   for (const id of plan.hazirPaketler) {
     const p = paketBul(d, id);
-    if (!p || !yayinda(plan) || p.yayinlandi || !hazirSecilebilir(p)) continue;
+    if (!p || p.yayinlandi || !hazirSecilebilir(p)) continue;
     d = paketGuncelle(d, id, (x) => ({ ...x, yayinlandi: { planId, tarih: plan.tarih } }));
     d = hareketYaz(d, { kisiId, tip: "stokYayinlandi", paketId: id, planId, veri: { tarih: plan.tarih } });
   }
   for (const p of d.paketler) {
-    if (p.yayinlandi?.planId !== planId || (yayinda(plan) && plan.hazirPaketler.includes(p.id))) continue;
+    if (p.yayinlandi?.planId !== planId || plan.hazirPaketler.includes(p.id)) continue;
     d = paketGuncelle(d, p.id, (x) => ({ ...x, yayinlandi: undefined }));
   }
   return d;
@@ -2801,6 +2801,27 @@ export const stokPaketiSil = (ben: Kisi, planId: string, id: string) => {
   );
   // Hazır paket yapılmış iş; silindiği planın tarihçesinde dursun (paket kaydı gittiği için başlık veride).
   kaydet(hareketYaz(yeni, { kisiId: ben.id, tip: "stokPaketiSilindi", planId: plan.id, veri: { baslik: p.baslik } }));
+  return true;
+};
+
+/*
+ * Arşivden stoka geri al (kullanıcı: plana alınan stok arşive geçer, Planlama
+ * onu yeniden stoka alabilsin): paket bulunduğu planların hazırından çıkar,
+ * yayın izi silinir, yeniden seçilebilir. Plana yeniden girerse yeniden arşivde.
+ */
+export const stogaGeriAlinabilir = (ben: Kisi | undefined, p: Paket) =>
+  stokGeriAlabilir(ben) && !!p.stok && !p.ozelId && p.durum === "tamamlandi" && !!p.yayinlandi?.planId;
+export const stogaGeriAl = (ben: Kisi, id: string) => {
+  let d = getir();
+  const p = paketBul(d, id);
+  if (!p || !stogaGeriAlinabilir(ben, p)) return false;
+  const planId = p.yayinlandi!.planId;
+  d = {
+    ...d,
+    planlar: d.planlar.map((x) => (x.hazirPaketler.includes(id) ? { ...x, hazirPaketler: cikar(x.hazirPaketler, id) } : x)),
+  };
+  d = paketGuncelle(d, id, (x) => ({ ...x, yayinlandi: undefined }));
+  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "stogaGeriAlindi", paketId: id, planId }));
   return true;
 };
 
@@ -3846,7 +3867,9 @@ export const newsdeskDevredeKaydet = (ben: Kisi, devrede: boolean) => {
  */
 export const paketMetniDuzenlenebilir = (ben: Kisi | undefined, d: Durum, p: Paket): boolean => {
   // Stoka alınmış paket "tamamlandı" sayılıyor; yayına çıkana dek metni ve kodu düzeltilebilir (kullanıcı: stoka eklenen paket sonradan düzenlenemiyordu).
-  const stokta = !!p.stok && p.durum === "tamamlandi" && !p.yayinlandi;
+  // Hazıra girince arşive geçiyor (yayın izi); planın günü gelmeden metni yine düzeltilir.
+  const yayinPlani = p.yayinlandi?.planId ? planBul(d, p.yayinlandi.planId) : undefined;
+  const stokta = !!p.stok && p.durum === "tamamlandi" && (!p.yayinlandi || (!!yayinPlani && yayinPlani.tarih >= bugun()));
   if (!ben || eskiOzelPaket(p) || (p.durum !== "onaylandi" && !stokta) || !yapabilir(ben, "planDuzenle")) return false;
   const plan = p.planId ? planBul(d, p.planId) : undefined;
   return !plan || plan.durum !== "devralindi";
@@ -7143,13 +7166,13 @@ export const stokPaketleriniHazirlaraAl = (): number => {
 };
 
 /*
- * Devir kalktıktan sonra onaylanmış planların hazır paketleri yayınlandı
- * almamıştı, stokta seçilebilir duruyordu: açılışta bir kez eşitlenir.
+ * Planın hazırında durup yayın izi olmayan paket (önceki kuralda onay ya da günün
+ * geçmesi bekleniyordu): açılışta eşitlenir, arşive geçer.
  */
 export const hazirYayinlariniEsitle = (): number => {
   const ilk = getir();
   let d = ilk;
-  for (const plan of ilk.planlar) if (yayinda(plan) && plan.hazirPaketler.some((id) => !paketBul(ilk, id)?.yayinlandi)) d = hazirYayiniEsitle(d, plan.id, SISTEM);
+  for (const plan of ilk.planlar) if (plan.hazirPaketler.some((id) => !paketBul(ilk, id)?.yayinlandi)) d = hazirYayiniEsitle(d, plan.id, SISTEM);
   if (d === ilk) return 0;
   kaydet(d);
   return 1;

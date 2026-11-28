@@ -15,7 +15,7 @@ import { Avatar, Bos, Icerik, Pencere, Rozet, TurRozeti, icerikAlani } from "../
 import { metin, tarihYaz, useDil } from "../../dil";
 import { baslikEkle, canliSil, gelismeKaydet, kisiPlanAdi, ekipCikar, ekipEkle, ekipGuncelle, gelismeBasligaTasi, gelismeSil, hazirPaketCikar, hazirPaketEkle, oncekiOnayla, paketMetniDuzenlenebilir, stokPaketiSil, stokPaketiSilinebilir, planBaslikEkle, planGorevlendirmeCikar, planGorevlendirmeEkle, type OncekiHedef } from "../../eylemler";
 import { bicimEki, gelismeBicimEki, paketNotEki, adParcalari, ekipAdi, planAdiYaz, HAREKET_TURU_ADI, KAYNAK_ADI, kisiAr, muhabirUnvani, paketYeri, satir, sehirAr } from "../../etiketler";
-import { baskaPlandaHazir, hazirSecilebilir, stokDurumu } from "../../akis";
+import { baskaPlandaHazir, hazirSecilebilir } from "../../akis";
 import { useBen } from "../../oturum";
 import { vardiyaYaz, yerelGun } from "../../tarih";
 import { gelismeMuhabirleri, gelismeProgrami, kisiBul, paketBul, useVeri, type CanliYayin, type Durum, type EkipGoreviId, type Gelisme, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type PlanAdi } from "../../veri";
@@ -524,11 +524,10 @@ export function CanliBolumu({ plan, duzenler, d }: { plan: NextDayPlan; duzenler
 
 /*
  * Stoktaki paket (bitmiş feature, ekonomi ya da günü olmayan haber) plana
- * seçiliyor; plan Newsdesk'e devredilince yayınlanmış sayılıp stoktan
- * düşüyor. Çıktıdaki "التقارير الجاهزة" bölümü bunlar.
+ * seçiliyor; seçildiği an kullanılmış sayılıp stoktan arşive geçiyor
+ * (eylemler.ts → hazirYayiniEsitle). Çıktıdaki "التقارير الجاهزة" bölümü bunlar.
  */
 function HazirSatiri({ p, d }: { p: Paket; d: Durum }) {
-  const { t } = useDil();
   return (
     <>
       <a href={`#/paketler/${p.id}`} className="kalin-bag">
@@ -545,7 +544,6 @@ function HazirSatiri({ p, d }: { p: Paket; d: Durum }) {
           </span>
         )}
         {p.sure && <span>· {p.sure}</span>}
-        {stokDurumu(p) === "yayinlandi" && <Rozet ton="iyi">{t("sdYayinlandi")}</Rozet>}
       </small>
     </>
   );

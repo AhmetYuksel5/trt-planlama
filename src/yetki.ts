@@ -511,6 +511,9 @@ export const muhabireOneriGonderebilir = (
  */
 export const paketGorevVerebilir = (k: Kisi | undefined): boolean =>
   !!k && !k.pasif && !kisitliKisi(k) && (!!k.hesapYoneticisi || yapabilir(k, "paketGorevVer"));
+/** Arşivdeki (plana alınmış) stok paketini yeniden stoka alma: Planlama ve tam yönetici. */
+export const stokGeriAlabilir = (k: Kisi | undefined): boolean =>
+  !!k && !k.pasif && !kisitliKisi(k) && (!!k.hesapYoneticisi || izinBirimi(k.birim) === "planlama");
 /** İleri tarihe görev: Planlama ve tam yönetici; Newsdesk yalnız bugüne. */
 export const ileriGorevVerebilir = (k: Kisi | undefined): boolean =>
   !!k && paketGorevVerebilir(k) && (!!k.hesapYoneticisi || izinBirimi(k.birim) === "planlama");

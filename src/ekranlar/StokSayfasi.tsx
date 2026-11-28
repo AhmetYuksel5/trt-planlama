@@ -1,4 +1,4 @@
-import { Archive, CalendarRange, LayoutGrid, Table2, ChevronLeft, ChevronRight, CirclePlay, Clapperboard, Layers, Lightbulb, Plus, Search, Tv, X } from "lucide-react";
+import { Archive, CalendarRange, LayoutGrid, Table2, ChevronLeft, ChevronRight, CirclePlay, Clapperboard, Layers, Lightbulb, Plus, Search, Tv, Undo2 } from "lucide-react";
 import { MesajRozeti } from "../bilesenler/MesajRozeti";
 import { useState, type ReactNode } from "react";
 import { asamaListesi, geciktiMi, gorunenSahip, stokDurumu } from "../akis";
@@ -12,7 +12,7 @@ import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import type { PostaSablonu } from "./posta/Posta";
 import { aralikYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { BICIM_ADI, HAFTA_DURUM_ADI, HAFTA_DURUM_TONU, PLAN_DURUM_ADI, PLAN_DURUM_TONU, paketYeri } from "../etiketler";
-import { haftalikOlustur, hazirPaketCikar, hazirPaketEkle } from "../eylemler";
+import { haftalikOlustur, hazirPaketEkle, stogaGeriAl, stogaGeriAlinabilir } from "../eylemler";
 import { haftaSonu, kalemAdi } from "../haftalik";
 import {
   AKTIF_ALANLAR,
@@ -26,7 +26,6 @@ import {
   type MasaBirimi,
 } from "../programMasasi";
 import {
-  STOKTA_ALANLARI,
   OZEL_STOK_ALANLARI,
   ozelStokAlani,
   type OzelStokAlani,
@@ -42,9 +41,8 @@ import {
   stokArsivAlani,
   stokPaketGunu,
   stokPaketKisisi,
-  stokPlani,
   stokTeklifiMi,
-  stoktaAlani,
+  stoktaMi,
   stoktaGun,
   teklifGunu,
   teklifHaftasi,
@@ -54,13 +52,12 @@ import {
   type StokGrubu,
   type GrupBirimi,
   type StokSirasi,
-  type StoktaAlani,
   type UretimAlani,
 } from "../stokSayfasi";
 import { bugun, gunEkle, haftaBasi } from "../tarih";
 import { eskiOzelPaket, kisiBul, useVeri, type Kisi, type Paket } from "../veri";
 import { birimAdi } from "../yapi";
-import { gorevTalebiKarariVerebilir, planIcerikDuzenler, teslimGunuBelirleyebilir, uretimYoluBelirleyebilir, uretimeAlabilir, yapabilir } from "../yetki";
+import { gorevTalebiKarariVerebilir, teslimGunuBelirleyebilir, uretimYoluBelirleyebilir, uretimeAlabilir, yapabilir } from "../yetki";
 import { useAdimDurumu } from "../yol";
 import { SayfaBasi } from "./ana/Planlama";
 import { GundemeEkle } from "./haftalik/Plan";
@@ -101,12 +98,8 @@ const URETIM_ALAN_ADI: Record<UretimAlani, Anahtar> = {
   alinacak: "sdBekliyor",
   uretimde: "sdUretimde",
 };
-const STOKTA_ALAN_ADI: Record<StoktaAlani, Anahtar> = {
-  bekleyen: "skPlanaAlinmamis",
-  planda: "skPlanaAlinan",
-};
 const ARSIV_ALAN_ADI: Record<StokArsivAlani, Anahtar> = {
-  yayinlandi: "sdYayinlanan",
+  yayinlandi: "skArsivPlanda",
   yapilmadi: "skYapilmayan",
 };
 
@@ -137,9 +130,7 @@ export function StokSayfasi({ ben, ilk }: { ben: Kisi; ilk?: string }) {
   const hafta = teklifHaftasi(v, B);
   const teklif = haftaTeklifleri(v, hafta, B).filter(stokTeklifiMi).length;
   const uretim = v.paketler.map(uretimAlani);
-  const stok = v.paketler.map((p) => stoktaAlani(v, p));
-  const stokSayisi = stok.filter(Boolean).length;
-  const planda = stok.filter((a) => a === "planda").length;
+  const stokSayisi = v.paketler.filter(stoktaMi).length;
   const ozelSuren = v.paketler.filter((p) => ozelStokAlani(p) === "suren").length;
   const masaAktif = MASA_BIRIMLERI.reduce((n, b) => n + masaIcerikleri(v, b).filter((p) => icerikDurumAlani(p) !== "arsiv").length, 0);
   const bilgi: Record<StokBolumu, { alt: string; say: number }> = {
@@ -156,8 +147,8 @@ export function StokSayfasi({ ben, ilk }: { ben: Kisi; ilk?: string }) {
       say: v.paketler.filter((p) => uretimeAlabilir(ben, p) || (uretimAlani(p) && !stokPaketGunu(v, p) && teslimGunuBelirleyebilir(ben, p))).length,
     },
     stokta: {
-      alt: t("skStoktaAlt", { n: stokSayisi, m: planda }),
-      say: stokSayisi - planda,
+      alt: t("skStoktaAlt", { n: stokSayisi }),
+      say: stokSayisi,
     },
     ozel: {
       alt: t("skOzelAlt", { n: ozelSuren, m: new Set(v.paketler.filter((p) => ozelStokAlani(p)).map((p) => p.ozelId)).size }),
@@ -201,7 +192,7 @@ export function StokSayfasi({ ben, ilk }: { ben: Kisi; ilk?: string }) {
         {bolum === "stokta" && <Stokta ben={ben} sira={sira} siraSecimi={siraSecimi} />}
         {bolum === "ozel" && <OzelKutusu ben={ben} />}
         {bolum === "programlar" && <Programlar ben={ben} sira={sira} siraSecimi={siraSecimi} />}
-        {bolum === "arsiv" && <Arsiv sira={sira} siraSecimi={siraSecimi} />}
+        {bolum === "arsiv" && <Arsiv ben={ben} sira={sira} siraSecimi={siraSecimi} />}
       </div>
     </>
   );
@@ -645,66 +636,27 @@ function OzelKutusu({ ben }: { ben: Kisi }) {
 function Stokta({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; siraSecimi: ReactNode }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
-  const liste = v.paketler.filter((p) => stoktaAlani(v, p));
-  const [alan, setAlan] = useAdimDurumu<StoktaAlani>(
-    "stok:stoktaAlan",
-    () => STOKTA_ALANLARI.find((a) => liste.some((p) => stoktaAlani(v, p) === a)) ?? "bekleyen",
-  );
+  const liste = v.paketler.filter(stoktaMi);
   const [ekle, setEkle] = useState<Paket | null>(null);
   const ekleyebilir = yapabilir(ben, "planDuzenle");
   // Yeniden eskiye: en son stoka giren önce; uzun bekleyen rozetiyle (STOK_BAYAT_GUN) göze çarpar.
-  const gruplar = grupla(
-    liste.filter((p) => stoktaAlani(v, p) === alan),
-    sira,
-    {
-      tarih: (p) => stokPaketGunu(v, p),
-      kisi: stokPaketKisisi,
-      ad: (id) => ad(kisiBul(v, id)),
-      artan: false,
-      birim: "hafta",
-      dil,
-    },
-  );
-  const isi = (p: Paket) => {
-    const plan = stokPlani(v, p);
-    if (plan)
-      return (
-        <span className="stok-plan" data-stok-planda={p.id}>
-          <a className="rozet rozet-vurgu" href={`#/nextday/${plan.id}`}>
-            {t("skNextDay", { tarih: tarihYaz(plan.tarih, dil) })}
-          </a>
-          {planIcerikDuzenler(ben, plan) && (
-            <button
-              type="button"
-              className="dugme dugme-sade dugme-ikon"
-              onClick={() => hazirPaketCikar(ben, plan.id, p.id) && bildir(t("bKaydedildi"))}
-              aria-label={t("plandanCikar")}
-              title={t("plandanCikar")}
-              data-stok-plandan-cikar={p.id}
-            >
-              <X size={14} />
-            </button>
-          )}
-        </span>
-      );
-    return (
-      ekleyebilir && (
-        <button type="button" className="dugme dugme-yumusak dugme-kucuk" onClick={() => setEkle(p)} data-stok-plana-ekle={p.id}>
-          <Plus size={14} /> {t("planaEkle")}
-        </button>
-      )
+  const gruplar = grupla(liste, sira, {
+    tarih: (p) => stokPaketGunu(v, p),
+    kisi: stokPaketKisisi,
+    ad: (id) => ad(kisiBul(v, id)),
+    artan: false,
+    birim: "hafta",
+    dil,
+  });
+  const isi = (p: Paket) =>
+    ekleyebilir && (
+      <button type="button" className="dugme dugme-yumusak dugme-kucuk" onClick={() => setEkle(p)} data-stok-plana-ekle={p.id}>
+        <Plus size={14} /> {t("planaEkle")}
+      </button>
     );
-  };
   return (
     <Kart baslik={t("skStokta")} ikon={<Layers size={18} />} sagUc={siraSecimi}>
-      <Alanlar
-        alanlar={STOKTA_ALANLARI}
-        secili={alan}
-        sec={setAlan}
-        ad={(a) => STOKTA_ALAN_ADI[a]}
-        sayi={(a) => liste.filter((p) => stoktaAlani(v, p) === a).length}
-        veri="stok-stokta-alan"
-      />
+      {!liste.length && <Bos metin={t("kayitYok")} />}
       <PaketGruplari gruplar={gruplar} sira={sira} kart={(p) => <StokKarti key={p.id} ben={ben} p={p} ek={isi(p)} />} />
       {ekle && <PlanaEklePenceresi ben={ben} paket={ekle} kapat={() => setEkle(null)} />}
     </Kart>
@@ -829,7 +781,7 @@ function Programlar({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; si
 /* --- Arşiv: yayınlanan ve yapılmayan stok paketleri, aranır --- */
 
 const SAYFA = 40;
-function Arsiv({ sira, siraSecimi }: { sira: StokSirasi; siraSecimi: ReactNode }) {
+function Arsiv({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; siraSecimi: ReactNode }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const [alan, setAlan] = useAdimDurumu<StokArsivAlani>("stok:arsivAlan", "yayinlandi");
@@ -915,6 +867,16 @@ function Arsiv({ sira, siraSecimi }: { sira: StokSirasi; siraSecimi: ReactNode }
                       {nerede(p) && <span className="soluk">{nerede(p)}</span>}
                       <span className="soluk">{stokPaketKisisi(p) ? ad(kisiBul(v, stokPaketKisisi(p))) : t("psMuhabirsiz")}</span>
                     </span>
+                    {ben && stogaGeriAlinabilir(ben, p) && (
+                      <button
+                        type="button"
+                        className="dugme dugme-sade dugme-kucuk"
+                        onClick={() => confirm(t("skStogaGeriAlOnay", { plan: nerede(p) })) && stogaGeriAl(ben, p.id) && bildir(t("skStogaGeriAlindi"))}
+                        data-stoga-geri-al={p.id}
+                      >
+                        <Undo2 size={14} /> {t("skStogaGeriAl")}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -2100,6 +2100,7 @@ export const HAREKET_TIPLERI = [
   "haftaliktanAktarildi",
   "uretimeAlindi",
   "stokYayinlandi",
+  "stogaGeriAlindi",
   "paketStogaAlindi",
   "paketStogaDondu",
   "paketTeslimSaati",

@@ -98,9 +98,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const uretimdeIs = await p.locator(isli).count();
   ok(Number(say) === alinacakIs + uretimdeIs, `Üretim kutusunun sayısı yapılacak işler kadar: ${say} = ${alinacakIs} + ${uretimdeIs}`);
 
-  // 5. Stokta: plana alınmamış paketi açık Next Day'e ekle, sonra çıkar
+  // 5. Stokta: paketi açık Next Day'e ekle; plana giren arşive geçer, Planlama arşivden stoka geri alır
   await git("#/stok/stokta");
-  await p.locator('[data-stok-stokta-alan="bekleyen"]').click(); await p.waitForTimeout(300);
   const paketId = await p.locator("[data-stok-plana-ekle]").first().getAttribute("data-stok-plana-ekle");
   ok(!!paketId, "plana alınmamış stok paketi");
   await p.locator(`[data-stok-plana-ekle="${paketId}"]`).click(); await p.waitForTimeout(400);
@@ -109,13 +108,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator(`dialog [data-stok-plan="${planId}"]`).click(); await p.waitForTimeout(600);
   d = await durum();
   ok(d.planlar.find((x) => x.id === planId)?.hazirPaketler.includes(paketId), "paket planın hazır paketlerinde");
-  await p.locator('[data-stok-stokta-alan="planda"]').click(); await p.waitForTimeout(300);
-  ok((await p.locator(`[data-stok-planda="${paketId}"]`).count()) === 1, "Plana alınan'da planıyla");
-  await p.locator(`[data-stok-plandan-cikar="${paketId}"]`).click(); await p.waitForTimeout(600);
+  ok(d.paketler.find((x) => x.id === paketId)?.yayinlandi?.planId === planId, "plan onaylanmadan arşive geçti");
+  ok((await p.locator(`[data-stok-paket="${paketId}"]`).count()) === 0, "Stokta'dan düştü");
+  await git("#/stok/arsiv");
+  ok((await p.locator(`[data-stok-arsiv="${paketId}"]`).count()) === 1, "arşivde");
+  await p.locator(`[data-stoga-geri-al="${paketId}"]`).click(); await p.waitForTimeout(600);
   d = await durum();
-  ok(!d.planlar.find((x) => x.id === planId)?.hazirPaketler.includes(paketId), "plandan çıkarıldı");
-  await p.locator('[data-stok-stokta-alan="bekleyen"]').click(); await p.waitForTimeout(300);
-  ok((await p.locator(`[data-stok-plana-ekle="${paketId}"]`).count()) === 1, "yeniden plana alınmamışlarda");
+  ok(!d.planlar.some((x) => x.hazirPaketler.includes(paketId)) && !d.paketler.find((x) => x.id === paketId)?.yayinlandi, "stoka geri alındı, plandan çıktı");
+  await git("#/stok/stokta");
+  ok((await p.locator(`[data-stok-plana-ekle="${paketId}"]`).count()) === 1, "yeniden Stokta");
 
   // 6. Programlar: masaların paketleri, masa seçimi ve alanları
   await git("#/stok/programlar");
