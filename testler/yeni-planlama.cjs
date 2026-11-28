@@ -66,10 +66,12 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await gir("pl1", "#/");
   ok((await p.locator('.menu a[href="#/raporlar"]').count()) === 1, "yöneticide Yönetim grubu");
 
-  // Tam yönetici de yeni düzende; eski menüdeki kendi sayfaları (Muhasebe, Organizasyon…) kaybolmuyor.
-  await gir("yo3", "#/", false);
+  // Kademe dışındaki tam yönetici de yeni düzende; eski menüdeki kendi sayfaları (Muhasebe, Organizasyon…) kaybolmuyor.
+  // Demonun tam yöneticisi (yo3) kademede (kokpit, testler/kokpit.cjs); Planlama yöneticisi tam yönetici yapılır.
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem("trt-planlama-v25")); d.kisiler.find((k) => k.id === "pl1").hesapYoneticisi = true; localStorage.setItem("trt-planlama-v25", JSON.stringify(d)); });
+  await gir("pl1", "#/", false);
   const eskiMenu = await p.locator(".menu a[href^='#/']").evaluateAll((e) => e.map((a) => a.getAttribute("href")));
-  await gir("yo3", "#/");
+  await gir("pl1", "#/");
   ok((await p.locator('[data-birim-menusu="planlama"]').count()) === 1 && (await p.locator("[data-ana-pano]").count()) === 1, "tam yönetici yeni menü ve pano");
   const yeniMenu = await p.locator(".menu a[href^='#/']").evaluateAll((e) => e.map((a) => a.getAttribute("href")));
   const eksik = eskiMenu.filter((h) => !yeniMenu.includes(h));

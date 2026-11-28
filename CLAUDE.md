@@ -4143,8 +4143,15 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
   (`AnaMenu.tsx → yoneticiMenusu`, `birimMenusu` tür "yonetim"; yeni tasarımda kademedeki müdür ve
   koordinatör, tam yönetici değil): Kanal (ana sayfa), Yayın planları, Ekip (görevlendirmeler önde),
   Yönetim (raporlar, üretim panosu, görevler, yetkiliyse organizasyon ve muhasebe); öneriler, posta,
-  stok, paketler aramada. Tam yöneticinin ana sayfası Planlama'nınki kaldı (kullanıcı isteği), kokpit
-  `#/panel`'de. Sonraki partiler: telefonun alt çubuğu, yönetici bildirimleri ve akşam özeti, toplantı
+  stok, paketler aramada. Kademedeki tam yönetici de (kullanıcı: Input müdürü yönetici gibi tasarlanmamıştı,
+  Planlama'nın kutulu sayfasını görüyordu) kokpitte ve bu menüde, hesap sayfaları Yönetim'in sonunda
+  (`yoneticiMenusu`, Planlama menüsündeki gibi); kademe dışındaki tam yöneticinin (kurucu Planlama'da) ana
+  sayfası Planlama'nınki kaldı (kullanıcı isteği), kokpit `#/panel`'de. Bölümler sorumluluktan (kullanıcı:
+  Program müdürü Next Day başlıklarını görüyordu, onun işi programlar; başlıktaki "Sorumlu olduğu birimler"
+  satırı kalktı): plan başlıkları ve özel yayın kapsamda Planlama varsa, görevlendirme ve istatistik muhabir
+  varsa (nabzın "sahada"sı da); kapsamdaki her masaya (Programlar, Ekonomi, Spor) masa paneli
+  (`Kokpit.tsx → MasaPaneli`, `data-kp-masa`: masanın dört içerik alanının sayısı, yayın kararı, görüş
+  bekleyen soru, programa konmamış içerik, Programlar'da bugün yayında olan programlar; "Masayı aç"). Sonraki partiler: telefonun alt çubuğu, yönetici bildirimleri ve akşam özeti, toplantı
   odası ekranı. Başlık ve dosya satırları her arayüz dilinde sağdan dizilir (kullanıcı: Arapça başlık
   satırın ortasında, numara solda duruyordu; Next Day başlık kartının kuralı): numara sağda, başlık sağa
   yaslı, sayılar solda; sayılar, çipler ve "Planda aç" arayüzün yönünde. Planlama ana sayfasının Next Day

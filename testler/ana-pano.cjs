@@ -71,8 +71,9 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await p.waitForTimeout(300);
   await p.click(`[data-paket-yapildi="${pk.id}"]`);
   await p.waitForTimeout(400);
-  // Onay yetkisi (paketOnayi) demoda tam yöneticide.
-  await gir("yo3", "#/");
+  // Onay yetkisi (paketOnayi) tam yöneticide; demonun tam yöneticisi (yo3) kademede, kokpitte. Planlama yöneticisi tam yönetici yapılır.
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem("trt-planlama-v25")); d.kisiler.find((k) => k.id === "pl1").hesapYoneticisi = true; localStorage.setItem("trt-planlama-v25", JSON.stringify(d)); });
+  await gir("pl1", "#/");
   const onay = p.locator(`[data-ap-karar="onay"][data-ap-ref="${pk.id}"]`);
   ok((await onay.count()) === 1, "kuyrukta sonuç onayı");
   await onay.locator(".ap-satir-bas").click();

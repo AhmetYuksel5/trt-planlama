@@ -66,11 +66,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Program müdürü de kokpitte, kendi kapsamıyla
   await gir("#/", "yo2");
   ok((await p.locator("[data-kokpit]").count()) === 1 && (await p.locator(".birim-kartlari a[href='#/panel/program']").count()) === 1, "Program müdürü kendi kapsamıyla");
-  // Tam yönetici Planlama'nın sayfasında, kokpit #/panel'de
+  // Sorumluluğu dışındaki bölümler yok (kullanıcı: Program müdürü Next Day başlıklarını görüyordu)
+  ok((await p.locator("[data-kp-basliklar], [data-kp-ozel], [data-kp-gorevler]").count()) === 0, "Program müdüründe plan, özel yayın ve görevlendirme yok");
+  ok((await p.locator("[data-kp-masa='program'] [data-kp-masa-alan]").count()) === 4 && (await p.locator("[data-kp-masa='program'] a[href='#/programlar']").count()) === 1, "Program müdüründe masa paneli");
+  ok(!(await p.locator("[data-kokpit] .sayfa-basi").innerText()).includes("Sorumlu"), "başlıkta sorumluluk satırı yok");
+  // Kademedeki tam yönetici (koordinatör) de kokpitte, yöneticinin menüsünde; hesap sayfaları menüde kalır
   await gir("#/", "yo3");
-  ok((await p.locator("[data-kokpit]").count()) === 0, "tam yönetici ana sayfası değişmedi");
-  await gir("#/panel", "yo3");
-  ok((await p.locator("[data-kokpit]").count()) === 1, "tam yönetici kokpiti panelden açar");
+  ok((await p.locator("[data-kokpit]").count()) === 1 && (await p.locator("[data-kp-basliklar]").count()) === 1 && (await p.locator("[data-kp-masa]").count()) === 3, "kademedeki tam yönetici kokpitte, bütün kapsamla");
+  const y3 = await p.locator("#ana-menu a[href^='#/']").evaluateAll((l) => l.map((a) => a.getAttribute("href")));
+  ok(y3.includes("#/organizasyon") && y3.includes("#/muhasebe") && y3.includes("#/oneriler"), "tam yönetici yöneticinin menüsünde, kalan sayfaları Yönetim'de");
   // Eski tasarımda eski panel
   await p.evaluate(() => localStorage.setItem("trt-planlama-tasarim", "eski"));
   await gir("#/");

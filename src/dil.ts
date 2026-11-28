@@ -2222,6 +2222,7 @@ const M = {
   kpOzelGorev: m("Özel yayın", "التغطية الخاصة", "Special coverage"),
   kpIzin: m("İzin", "إجازة", "Leave"),
   kpSahaOzeti: m("Bugün sahada {s} · yolda {y} · izinde {i}", "اليوم في الميدان {s} · في الطريق {y} · في إجازة {i}", "Today in the field {s} · travelling {y} · on leave {i}"),
+  kpMasayiAc: m("Masayı aç", "فتح القسم", "Open desk"),
   kpTumHareketler: m("Bütün hareketler", "كل التحركات", "All movements"),
   kpIstatistik: m("Muhabir istatistikleri · {ay}", "إحصاءات المراسلين · {ay}", "Reporter statistics · {ay}"),
   kpIlkBes: m("Biten iş · ilk 5", "الأعمال المنجزة · أول 5", "Completed work · top 5"),

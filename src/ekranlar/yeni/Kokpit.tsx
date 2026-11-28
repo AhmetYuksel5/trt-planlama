@@ -20,6 +20,8 @@ import { birimAdi, gorevAdi } from "../../yapi";
 import { isEkleyebilir, kapsam, paketKapsamda, talimatVerebilir } from "../../yetki";
 import { useAdimDurumu } from "../../yol";
 import { SayfaBasi } from "../ana/Planlama";
+import { ALAN_ADI } from "../program/ProgramMasasi";
+import { AKTIF_ALANLAR, MASA_BIRIMLERI, MASA_YOLU, bolumIcerikleri, bugunkuProgramlar, icerikDurumAlani, masaIcerikleri, masaKararlari, type MasaBirimi } from "../../programMasasi";
 import { PanelOnInceleme, TALIMAT_ADIMLARI, TalimatVer, birimDurumu, talimatDurumu } from "../YoneticiPaneli";
 
 /*
@@ -47,7 +49,12 @@ export default function Kokpit({ ben, ana = false }: { ben: Kisi; ana?: boolean 
   const { v, ks, kolda } = useKapsam(ben);
   const durumlar = ks.birimler.map((b) => birimDurumu(v, b, kolda, t));
   const n = nabiz(durumlar);
-  const sahada = muhabirler(v).filter((k) => kisiBugunDurumu(v, k) === "sahada").length;
+  // Bölümler sorumluluktan (kullanıcı: Program müdürünün sayfası Next Day başlıklarıyla açılıyordu, onun işi programlar):
+  // plan, özel yayın Planlama'nın; görevlendirme ve istatistik muhabirlerin; masa paneli kapsamdaki her masanın.
+  const planli = ks.birimler.includes("planlama");
+  const muhabirli = ks.birimler.includes("muhabir");
+  const masalar = MASA_BIRIMLERI.filter((b) => ks.birimler.includes(b));
+  const sahada = !muhabirli ? 0 : muhabirler(v).filter((k) => kisiBugunDurumu(v, k) === "sahada").length;
   const parcalar = [
     n.geciken ? t("kpNabizGeciken", { n: n.geciken }) : "",
     n.bekleyen ? t("kpNabizBekleyen", { n: n.bekleyen }) : "",
@@ -60,7 +67,7 @@ export default function Kokpit({ ben, ana = false }: { ben: Kisi; ana?: boolean 
         sekme={!ana}
         ikon={<Gauge size={26} />}
         baslik={t("kpKanal")}
-        alt={`${gorevAdi(ben.gorev)} · ${t("ypKapsam", { birimler: ks.birimler.map((b) => birimAdi(b)).join(", ") })}`}
+        alt={gorevAdi(ben.gorev)}
       />
       <section className={`kp-nabiz kp-${n.isik}`} data-kp-nabiz={n.isik}>
         <span className="kp-nabiz-isik" aria-hidden="true" />
@@ -77,16 +84,27 @@ export default function Kokpit({ ben, ana = false }: { ben: Kisi; ana?: boolean 
       {talimat && <TalimatVer ben={ben} kapat={() => setTalimat(false)} />}
       <PanelOnInceleme ben={ben} />
       <GunCizgisi />
-      <div className="kp-izgara">
-        <PlanBasliklariPaneli />
-        <div className="kp-sutun">
-          <OzelPaneli />
+      {planli && (
+        <div className="kp-izgara">
+          <PlanBasliklariPaneli />
+          <div className="kp-sutun">
+            <OzelPaneli />
+          </div>
         </div>
-      </div>
-      <div className="kp-izgara">
-        <GorevPaneli />
-        <IstatistikPaneli />
-      </div>
+      )}
+      {masalar.length > 0 && (
+        <div className="kp-masalar">
+          {masalar.map((b) => (
+            <MasaPaneli key={b} birim={b} />
+          ))}
+        </div>
+      )}
+      {muhabirli && (
+        <div className="kp-izgara">
+          <GorevPaneli />
+          <IstatistikPaneli />
+        </div>
+      )}
       <div className="kp-alt">
         <section className="kp-panel birim-kartlari" aria-label={t("birimler")} data-kp-birimler>
           <h2 className="kp-baslik">{t("birimler")}</h2>
@@ -276,6 +294,66 @@ function BaslikSatiri({ b, no, planId }: { b: BaslikOzeti; no: number; planId: s
         </div>
       </details>
     </li>
+  );
+}
+
+/* --- Masa: içeriklerin alanları, masanın kararları, bugün yayında olan programlar --- */
+
+function MasaPaneli({ birim }: { birim: MasaBirimi }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const B = bugun();
+  const icerik = masaIcerikleri(v, birim);
+  const k = masaKararlari(v, birim);
+  const yol = MASA_YOLU[birim];
+  const programlar = birim === "program" ? bugunkuProgramlar(v, B) : [];
+  const kararlar: [number, Anahtar, string][] = [
+    [k.yayin, "pmKararYayin", "icerikler"],
+    [k.soru, "pmKararSoru", "oneriler"],
+    [k.programsiz, "pmKararProgramsiz", "icerikler"],
+  ];
+  return (
+    <section className={`kp-panel kp-masa masa-${birim}`} data-kp-masa={birim}>
+      <div className="kp-bas">
+        <h2 className="kp-baslik">{birimAdi(birim)}</h2>
+        <a className="kp-ac" href={`#/${yol}`}>
+          {t("kpMasayiAc")} <ChevronRight size={14} className="yon" />
+        </a>
+      </div>
+      <div className="kp-hat">
+        {AKTIF_ALANLAR.map((a) => (
+          <a key={a} href={`#/${yol}/icerikler`} data-kp-masa-alan={a}>
+            <b>{icerik.filter((p) => icerikDurumAlani(p) === a).length}</b>
+            <small>{t(ALAN_ADI[a])}</small>
+          </a>
+        ))}
+      </div>
+      {kararlar.some(([n]) => n) && (
+        <div className="kp-mini">
+          {kararlar
+            .filter(([n]) => n)
+            .map(([n, ad, b]) => (
+              <a key={ad} href={`#/${yol}/${b}`} className="kp-uyari-yazi">
+                <b>{n}</b> {t(ad)}
+              </a>
+            ))}
+        </div>
+      )}
+      {programlar.length > 0 && (
+        <ul className="kp-programlar" data-kp-programlar>
+          {programlar.map((p) => {
+            const n = bolumIcerikleri(v, p.id, B).length;
+            return (
+              <li key={p.id}>
+                {p.saat && <b>{p.saat}</b>}
+                <Icerik>{p.ad}</Icerik>
+                <small className={n ? "" : "kp-kotu-yazi"}>{n ? t("pmIcerikSayisi", { n }) : t("pmIcerikYok")}</small>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 

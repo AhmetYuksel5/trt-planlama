@@ -5126,3 +5126,17 @@ html.yeni-tasarim.yesil .hafta .gun-say { background: var(--yuzey-3); color: var
 .kp-sayilar { justify-content: flex-end; }
 :root:not([dir="rtl"]) :is(.kp-sayilar, .kp-cip, .kp-kisi, .kp-ac, .kp-gelisme > small) { direction: ltr; }
 .kp-ac { justify-self: start; }
+
+/* Kokpit: masa paneli (Program, Ekonomi, Spor müdürünün işi; kullanıcı: Program müdürü Next Day başlıklarını görüyordu) */
+.kp-masalar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.kp-masa { border-block-start: 3px solid var(--masa-renk, var(--cizgi)); }
+.kp-masa.masa-program { --masa-renk: var(--masa-program); }
+.kp-masa.masa-ekonomi { --masa-renk: var(--masa-ekonomi); }
+.kp-masa.masa-spor { --masa-renk: var(--masa-spor); }
+.kp-hat a { flex: 1 1 4.5rem; display: grid; text-align: center; padding: 6px 2px; border-radius: var(--yaricap); background: var(--yuzey-2); font-size: 10.5px; color: var(--sonuk); min-width: 0; text-decoration: none; }
+.kp-hat a b { font-size: 1.05rem; color: var(--murekkep); font-variant-numeric: tabular-nums; }
+.kp-masa .kp-mini a { text-decoration: none; color: var(--uyari, var(--murekkep)); }
+.kp-programlar { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.kp-programlar li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.kp-programlar li b { font-variant-numeric: tabular-nums; }
+.kp-programlar li small { margin-inline-start: auto; color: var(--sonuk); }

@@ -335,12 +335,19 @@ export const yoneticiMenusu = (ben: Kisi): Grup[] => {
     ad,
     maddeler: maddeler.filter((m): m is Madde => !!m && maddeGorunur(ben, m)),
   });
-  return [
+  const gruplar = [
     grup(undefined, [tablodan("ana", { ad: "kpKanal", kisa: "kpKanal", ikon: Gauge })]),
     grup("mgYayinPlanlari", [tablodan("nextday"), tablodan("haftalik"), tablodan("aylik"), tablodan("ozel"), tablodan("takvim")]),
     grup("mgEkip", [tablodan("hareketler"), tablodan("muhabirler"), tablodan("personel"), tablodan("izinler")]),
     grup("mgYonetim", [tablodan("raporlar"), tablodan("uretim"), tablodan("gorevler"), tablodan("organizasyon"), tablodan("muhasebe"), tablodan("gundem")]),
-  ].filter((g) => g.maddeler.length > 0);
+  ];
+  // Kademedeki tam yönetici (ör. Input müdürü) hesap sayfalarını kaybetmesin: Planlama menüsündeki gibi Yönetim'in sonunda.
+  if (ben.hesapYoneticisi) {
+    const var_ = new Set(gruplar.flatMap((g) => g.maddeler.map((m) => m.sayfa)));
+    const kalan = MENU.flatMap((g) => g.maddeler).filter((m) => !var_.has(m.sayfa) && !MUHABIR_ALT.includes(m.sayfa) && maddeGorunur(ben, m));
+    gruplar[3].maddeler.push(...kalan.map((m) => ({ ...m, say: undefined })));
+  }
+  return gruplar.filter((g) => g.maddeler.length > 0);
 };
 
 /* Yeni tasarımda Planlama'nın kendi menüsü ve ana sayfası: Planlama (ve onun "gibi" çalışan birim) ve tam yönetici (kullanıcı isteği; önce tam yönetici eski menüde kalıyordu). */
@@ -352,8 +359,8 @@ export const birimMenusu = (ben: Kisi, yeni: boolean): { tur: string; gruplar: G
   const masa = masaBirimi(ben);
   if (masa) return { tur: masa, gruplar: masaMenusu(ben, masa) };
   if (newsdeskMasasi(ben)) return { tur: "newsdesk", gruplar: newsdeskMenusu(ben) };
-  // Tam yönetici Planlama'nın menüsünde kalıyor (kullanıcı isteği); kokpit ona menüdeki "Yönetici paneli"nden.
-  if (yeni && yonetimdeMi(ben) && !ben.hesapYoneticisi) return { tur: "yonetim", gruplar: yoneticiMenusu(ben) };
+  // Kademedeki kişi (tam yönetici de: kullanıcı, Input müdürü yönetici gibi değildi) yöneticinin menüsünde; kademe dışındaki tam yönetici Planlama'nınkinde.
+  if (yeni && yonetimdeMi(ben)) return { tur: "yonetim", gruplar: yoneticiMenusu(ben) };
   if (planlamaYeniMi(ben, yeni)) return { tur: "planlama", gruplar: planlamaMenusu(ben) };
   return undefined;
 };
