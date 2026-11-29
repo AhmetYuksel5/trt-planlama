@@ -120,6 +120,7 @@ import {
   type Masraf,
   type ParcaTuru,
   type OzelYayin,
+  type OzelEkipGorevi,
   type OzelIz,
   type OzelDurum,
   type Konuk,
@@ -2015,7 +2016,7 @@ const haftaCanliNafizeAktar = (d: Durum, kisiId: string, haftaId: string, plan: 
     [d, pbId] = planBasligiSagla(d, plan, n.baslikId);
     const id = turet(plan.id, n.id);
     d = planGuncelle(d, plan.id, (p) =>
-      (p.nafizeler ?? []).some((x) => x.id === id) ? p : { ...p, nafizeler: [...(p.nafizeler ?? []), { id, planBaslikId: pbId, saat: n.saat, ...(n.bitis ? { bitis: n.bitis } : {}), yer: n.yer, sunucular: nafizeSunuculari(n), konuklar: nafizeKonuklari(n) }] },
+      (p.nafizeler ?? []).some((x) => x.id === id) ? p : { ...p, nafizeler: [...(p.nafizeler ?? []), { id, planBaslikId: pbId, saat: n.saat, ...(n.bitis ? { bitis: n.bitis } : {}), yer: n.yer, sunucular: nafizeSunuculari(n), ...(n.muhabirler?.length ? { muhabirler: n.muhabirler } : {}), konuklar: nafizeKonuklari(n) }] },
     );
   }
   const gecen = new Set([...canlilar, ...nafizeler].map((x) => x.id));
@@ -2906,8 +2907,9 @@ export const kayipBaslikGeriGetir = (ben: Kisi, planId: string, pbId: string, g:
 
 /* --- Nafize (PlanNafize): planın kendi kaydında, plan içeriğini düzenleyen yazar --- */
 
-/* Boş satır yazılmaz: saati, mekanı, sunucusu ya da konuğu olan nafize. */
-const nafizeDolu = (n: Pick<PlanNafize, "yer" | "saat" | "bitis" | "konuklar" | "sunucu" | "sunucular">) => !!(n.yer.trim() || n.saat || n.bitis || nafizeKonuklari(n).length || nafizeSunuculari(n).length);
+/* Boş satır yazılmaz: saati, mekanı, sunucusu, muhabiri ya da konuğu olan nafize. */
+const nafizeDolu = (n: Pick<PlanNafize, "yer" | "saat" | "bitis" | "konuklar" | "sunucu" | "sunucular" | "muhabirler">) =>
+  !!(n.yer.trim() || n.saat || n.bitis || nafizeKonuklari(n).length || nafizeSunuculari(n).length || n.muhabirler?.length);
 
 /* Formdaki her satır ayrı nafize (kullanıcı: bir sunucunun birkaç saatte nafizesi olur, teker teker girilmesin). */
 export const planNafizeleriEkle = (ben: Kisi, planId: string, kayitlar: Omit<PlanNafize, "id">[]) => {
@@ -7421,6 +7423,32 @@ export const ozelKunyeKaydet = (ben: Kisi, id: string, g: OzelKunye) => {
 };
 
 /*
+ * Yayının ekibi (kullanıcı: özel plana "Ekip ekle"): pencerede bütün liste birlikte
+ * düzenleniyor, tek yazış. Görevi ya da kişisi olmayan satır düşer; aynı kişi bir
+ * görevde iki kez yazılmaz.
+ */
+export const ozelEkipKaydet = (ben: Kisi, id: string, ekip: OzelEkipGorevi[]) => {
+  const d = getir();
+  if (!ozelDuzenler(ben) || !ozelBul(d, id)) return false;
+  const temiz = ekip
+    .map((g) => {
+      const goruldu = new Set<string>();
+      const kisiler = g.kisiler
+        .map((k) => ("kisiId" in k ? k : { ad: k.ad.trim() }))
+        .filter((k) => {
+          const anahtar = "kisiId" in k ? `k:${k.kisiId}` : `a:${k.ad}`;
+          if (("ad" in k && !k.ad) || goruldu.has(anahtar)) return false;
+          goruldu.add(anahtar);
+          return true;
+        });
+      return { id: g.id || kimlik("oe"), gorev: g.gorev.trim(), kisiler };
+    })
+    .filter((g) => g.gorev && g.kisiler.length);
+  kaydet(ozelGuncelle(d, id, (o) => ({ ...o, ekip: temiz.length ? temiz : undefined, iz: [...(o.iz ?? []), izYaz(ben, "duzenlendi")] })));
+  return true;
+};
+
+/*
  * Planın onayı: aşamalardan elle verilen tek adım (öbürleri kayıttan,
  * ozel.ts → ozelAsamaDurumlari). Kural Plan yetkileri'nde (ozOnay). Onay
  * eski düzenin onay bekleyen paket önerilerini de onaylıyor; geri alınınca
@@ -7651,6 +7679,8 @@ export interface NafizeGirdisi {
   bitisGmt?: string;
   yer: string;
   muhabirId?: string;
+  /** Bütün muhabirler (kullanıcı: birden çok); verilirse ilki `muhabirId`, gerisi `ekMuhabirler`. */
+  muhabirler?: string[];
   sunucular?: NafizeSunucusu[];
   /** Formdaki konuklar: var olanın kimliği ve durumu korunur, yenisi "aday". Verilmezse dokunulmaz. */
   konuklar?: (NafizeKonugu & { id?: string })[];
@@ -7659,7 +7689,8 @@ export interface NafizeGirdisi {
 export const nafizeKaydet = (ben: Kisi, ozelId: string, g: NafizeGirdisi): string | null => {
   let d = getir();
   if (!ozelBul(d, ozelId) || !ozelDuzenler(ben) || !g.konu.trim() || !g.tarih) return null;
-  const alanlar = { konu: g.konu.trim(), tarih: g.tarih, saatGmt: g.saatGmt, bitisGmt: g.bitisGmt || undefined, yer: g.yer.trim(), sunucular: g.sunucular?.length ? g.sunucular : undefined };
+  const muhabirler = [...new Set((g.muhabirler ?? [g.muhabirId ?? ""]).filter(Boolean))];
+  const alanlar = { konu: g.konu.trim(), tarih: g.tarih, saatGmt: g.saatGmt, bitisGmt: g.bitisGmt || undefined, yer: g.yer.trim(), sunucular: g.sunucular?.length ? g.sunucular : undefined, muhabirId: muhabirler[0], ekMuhabirler: muhabirler.length > 1 ? muhabirler.slice(1) : undefined };
   const konuklariKur = (eski: Konuk[]): Konuk[] =>
     (g.konuklar ?? [])
       .filter((k) => k.ad.trim())
@@ -7671,10 +7702,10 @@ export const nafizeKaydet = (ben: Kisi, ozelId: string, g: NafizeGirdisi): strin
   if (id) {
     const c = d.canliYayinlar.find((x) => x.id === id && x.ozelId === ozelId);
     if (!c) return null;
-    d = { ...d, canliYayinlar: d.canliYayinlar.map((x) => (x.id === id ? { ...x, ...alanlar, muhabirId: g.muhabirId || undefined, ...(g.konuklar ? { konuklar: konuklariKur(x.konuklar ?? []) } : {}) } : x)) };
+    d = { ...d, canliYayinlar: d.canliYayinlar.map((x) => (x.id === id ? { ...x, ...alanlar, ...(g.konuklar ? { konuklar: konuklariKur(x.konuklar ?? []) } : {}) } : x)) };
   } else {
     id = kimlik("cy");
-    const yeni: CanliYayin = { id, planId: "", ozelId, ...alanlar, aciklama: "", ...(g.muhabirId ? { muhabirId: g.muhabirId } : {}), notlar: "", konuklar: konuklariKur([]), ekleyen: { kisiId: ben.id, zaman: simdi() } };
+    const yeni: CanliYayin = { id, planId: "", ozelId, ...alanlar, aciklama: "", notlar: "", konuklar: konuklariKur([]), ekleyen: { kisiId: ben.id, zaman: simdi() } };
     d = { ...d, canliYayinlar: [...d.canliYayinlar, yeni] };
   }
   kaydet(ozelKayitlariEsitle(d));

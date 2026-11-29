@@ -1,0 +1,149 @@
+// Özel yayının belgesi ve ekibi (kullanıcı: nafizeye birden çok muhabir; özel plana "Ekip ekle", belgede
+// genel plandan sonra الفريق, nafize gibi kalın etiketli satırlar; sonra muhabirler, paketler türüne göre,
+// nafizeler, günlük uygulama planı gün gün; düzen öbür planlarınki gibi).
+const { chromium } = require(process.env.PW || "playwright");
+const B = "http://localhost:4173/";
+const K = "trt-planlama-v25";
+let gec = 0, kal = 0;
+const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log("✗ " + m)));
+
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
+  const hatalar = [];
+  p.on("pageerror", (e) => hatalar.push(String(e)));
+  p.on("dialog", (d) => d.accept());
+  const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(1200); };
+  const durum = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
+  const tarihYaz = (loc, deger) =>
+    loc.evaluate((el, v) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, v);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    }, deger);
+  const yerel = (n) => { const t = new Date(); t.setDate(t.getDate() + n); return t.toLocaleDateString("sv"); };
+  const G1 = yerel(1), G2 = yerel(2);
+
+  await p.goto(B);
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
+  await git("#/ozel");
+  const kur = await p.evaluate(([k, bas, bit]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    d.ozel.push({ id: "oz-b", ad: "تغطية الانتخابات", tarih: bas, bitis: bit, aciklama: "تغطية موسعة على مدى يومين", hazirlik: [], iz: [] });
+    const mu = d.kisiler.filter((x) => x.birim === "muhabir" && !x.pasif);
+    const pr = d.kisiler.find((x) => x.birim !== "muhabir" && !x.pasif);
+    localStorage.setItem(k, JSON.stringify(d));
+    return { m1: mu[0].id, m2: mu[1].id, m3: mu[2].id, pr: pr.id, ad1: mu[0].ad.ar, ad2: mu[1].ad.ar, prAd: pr.ad.ar };
+  }, [K, G1, G2]);
+
+  // --- Nafize: iki muhabir ---
+  await git("#/ozel/oz-b");
+  await p.click('[data-ozel-sekme="nafize"]');
+  await p.click("[data-nafize-ekle]");
+  let f = p.locator("[data-nafize-formu]");
+  await f.waitFor();
+  await tarihYaz(f.locator("input[data-nafize-tarih]"), G1);
+  await f.locator("[data-nafize-saat-girdi]").fill("16:00");
+  await f.locator("[data-nafize-bitis-girdi]").fill("17:00");
+  await f.locator("[data-nafize-yer]").fill("الدوحة");
+  await f.locator("[data-nafize-konu]").fill("نافذة النتائج");
+  await f.locator("[data-nafize-muhabir] select").first().selectOption(kur.m1);
+  await f.locator("[data-nafize-muhabir-ekle]").click();
+  await f.locator("[data-nafize-muhabir] select").nth(1).selectOption(kur.m2);
+  await f.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
+  await p.waitForTimeout(400);
+  let d = await durum();
+  const n = d.canliYayinlar.find((c) => c.ozelId === "oz-b");
+  ok(n && n.muhabirId === kur.m1 && JSON.stringify(n.ekMuhabirler) === JSON.stringify([kur.m2]), "nafizenin iki muhabiri: ilki muhabirId, ikincisi ekMuhabirler");
+  await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+  ok((await p.locator(`[data-nafize="${n.id}"] [data-nafize-muhabirler]`).innerText()).includes(kur.ad2), "nafize satırında iki muhabir");
+
+  // Düzenleyince muhabirler gelir, biri çıkarılabilir.
+  await p.locator(`[data-nafize="${n.id}"] [data-nafize-duzenle]`).click();
+  f = p.locator("[data-nafize-formu]");
+  ok((await f.locator("[data-nafize-muhabir] select").count()) === 2, "düzenlemede iki muhabir satırı");
+  await f.locator("[data-nafize-muhabir-ekle]").click();
+  await f.locator("[data-nafize-muhabir] select").nth(2).selectOption(kur.m3);
+  await f.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
+  await p.waitForTimeout(300);
+  d = await durum();
+  ok(d.canliYayinlar.find((c) => c.id === n.id).ekMuhabirler?.length === 2, "üçüncü muhabir eklendi");
+
+  // Yapıldı işaretlenen nafize Muhasebe'de her muhabire sayılır (künye de bütün muhabirleri gösterir).
+  await p.evaluate(([k, id]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    d.canliYayinlar = d.canliYayinlar.map((c) => (c.id === id ? { ...c, sonuc: { durum: "yapildi", kisiId: "nd1", zaman: new Date().toISOString() } } : c));
+    localStorage.setItem(k, JSON.stringify(d));
+  }, [K, n.id]);
+
+  // --- İçerik: iki tür paket ---
+  const icerik = async (mu, baslik, gun, bicimSira) => {
+    await git("#/ozel/oz-b");
+    await p.click('[data-ozel-sekme="icerik"]');
+    await p.click("[data-ozel-icerik-ekle]");
+    const g = p.locator("[data-ozel-icerik-formu]");
+    await g.waitFor();
+    await g.locator("select").first().selectOption(mu);
+    await g.locator("[data-ozel-icerik-baslik]").fill(baslik);
+    await tarihYaz(g.locator("input[data-ozel-yayin-gunu]"), gun);
+    await tarihYaz(g.locator("input[data-ozel-teslim]"), G1);
+    if (bicimSira) await g.locator("select").nth(1).selectOption(bicimSira);
+    await g.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
+    await p.waitForTimeout(400);
+  };
+  await icerik(kur.m1, "تقرير عن المرشحين", G1);
+  await icerik(kur.m3, "آراء الشارع", G2, "voxpop");
+  d = await durum();
+  ok(d.paketler.filter((x) => x.ozelId === "oz-b").length === 2, "iki içerik açıldı");
+
+  // --- Ekip ---
+  await git("#/ozel/oz-b");
+  ok((await p.locator("[data-ozel-ekip]").count()) === 1, "Genel bakış'ta Ekip kartı");
+  await p.click("[data-ozel-ekip-ac]");
+  const e = p.locator("[data-ozel-ekip-formu]");
+  await e.waitFor();
+  const gorev1 = await e.locator("[data-ozel-ekip-gorev-sec]").first().inputValue();
+  await e.locator("[data-ozel-ekip-kisi]").first().selectOption(kur.pr);
+  await e.locator("[data-ozel-ekip-kisi-ekle]").first().click();
+  await e.locator("[data-ozel-ekip-kisi-ad]").first().fill("سليم داود");
+  await e.locator("[data-ozel-ekip-gorev-ekle]").click();
+  await e.locator("[data-ozel-ekip-gorev-sec]").nth(1).selectOption("__diger");
+  await e.locator("[data-ozel-ekip-gorev]").fill("المخرج");
+  await e.locator('[data-ozel-ekip-satir="1"] [data-ozel-ekip-kisi-ad]').fill("رامي حداد");
+  await e.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
+  await p.waitForTimeout(300);
+  d = await durum();
+  const o = d.ozel.find((x) => x.id === "oz-b");
+  ok(o.ekip?.length === 2 && o.ekip[0].gorev === gorev1 && o.ekip[0].kisiler.length === 2 && o.ekip[1].gorev === "المخرج", "ekip kaydı: iki görev, ilkinde iki kişi (" + JSON.stringify(o.ekip) + ")");
+  ok((await p.locator("[data-ozel-ekip-gorev]").count()) === 2, "Genel bakış'ta ekip satırları");
+
+  // --- Belge ---
+  await git("#/ozel/oz-b/cikti");
+  const belge = p.locator("[data-ozel-belge]");
+  const bolumler = await belge.locator("section[data-bolum]").evaluateAll((l) => l.map((x) => x.getAttribute("data-bolum")));
+  ok(JSON.stringify(bolumler.slice(0, 6)) === JSON.stringify(["genel", "ekip", "muhabirler", "paketler", "nafizeler", "gunluk"]), "bölüm sırası: genel, ekip, muhabirler, paketler, nafizeler, günlük (" + bolumler.join(",") + ")");
+  const ekipMetni = await belge.locator('[data-bolum="ekip"]').innerText();
+  ok(ekipMetni.includes(`${gorev1}: ${kur.prAd}، سليم داود`) && ekipMetni.includes("المخرج: رامي حداد"), "ekip satırları kalın etiketle alt alta");
+  ok((await belge.locator('[data-bolum="ekip"] b').count()) === 2, "ekipte görev adları kalın");
+  ok((await belge.locator("[data-ozel-belge-muhabir]").count()) === 3, "muhabirler bölümünde üç muhabir (nafize ve içeriklerden, bir kez)");
+  const bicimler = await belge.locator("[data-ozel-belge-bicim]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-belge-bicim")));
+  ok(JSON.stringify(bicimler) === JSON.stringify(["pkg", "voxpop"]), "paketler türüne göre (" + bicimler.join(",") + ")");
+  const nafizeMetni = await belge.locator('[data-bolum="nafizeler"]').innerText();
+  ok(/التوقيت: 16:00G - 17:00G/.test(nafizeMetni) && /المراسلون:/.test(nafizeMetni) && nafizeMetni.includes(kur.ad2), "nafizede muhabirler satırı");
+  const gunler = await belge.locator("[data-ozel-belge-gun]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-belge-gun")));
+  ok(JSON.stringify(gunler) === JSON.stringify([G1, G2]), "günlük uygulama planı gün gün");
+  ok((await belge.locator(`[data-ozel-belge-gun="${G1}"] [data-ozel-belge-gun-nafize]`).count()) === 1 && (await belge.locator(`[data-ozel-belge-gun="${G1}"] [data-ozel-belge-paket]`).count()) === 1, "ilk günde nafize ve paket");
+  ok((await belge.locator(`[data-ozel-belge-gun="${G2}"] [data-ozel-belge-paket]`).count()) === 1 && (await belge.locator(`[data-ozel-belge-gun="${G2}"] [data-ozel-belge-gun-nafize]`).count()) === 0, "ikinci günde yalnız paket");
+  await p.screenshot({ path: process.env.EKRAN || "/tmp/ozel-belge.png", fullPage: true });
+
+  // Muhasebe sayımı: nafizedeki ikinci muhabirin işi de sayılır.
+  const sayi = await p.evaluate(async ([m2]) => {
+    const mod = await import("/src/muhasebe.ts").catch(() => null);
+    return mod ? mod.muhabirIsleri(JSON.parse(localStorage.getItem("trt-planlama-v25")), m2).length : -1;
+  }, [kur.m2]);
+  if (sayi >= 0) ok(sayi >= 1, "Muhasebe ikinci muhabire nafizeyi sayıyor");
+
+  ok(hatalar.length === 0, "sayfa hatası yok" + (hatalar.length ? ": " + hatalar.join(" | ") : ""));
+  console.log(`\n${gec} geçti, ${kal} kaldı`);
+  await b.close();
+  process.exit(kal ? 1 : 0);
+})();

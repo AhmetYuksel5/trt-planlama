@@ -3,14 +3,15 @@ import { useState, type ReactNode } from "react";
 import { Icerik, Pencere, icerikAlani } from "../../bilesenler/Parcalar";
 import { useDil } from "../../dil";
 import { planNafizeKaydet, planNafizeleriEkle, planNafizeSil } from "../../eylemler";
-import { kisiAr } from "../../etiketler";
+import { kisiAr, muhabirUnvani } from "../../etiketler";
 import { useBen } from "../../oturum";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { disMuhabirMi, ekipAdayi, icMuhabirMi } from "../../yapi";
 import { planIcerikDuzenler } from "../../yetki";
-import { kisiBul, nafizeKonuklari, nafizeSunuculari, useVeri, type Durum, type Kisi, type NafizeKonugu, type NafizeSunucusu, type NextDayPlan, type PlanNafize } from "../../veri";
+import { canliMuhabirleri, kisiBul, nafizeKonuklari, nafizeSunuculari, useVeri, type CanliYayin, type Durum, type Kisi, type NafizeKonugu, type NafizeSunucusu, type NextDayPlan, type PlanNafize } from "../../veri";
 import { BelgeSatiri, SatirSeridi } from "../belge/Parcalar";
 import { EkleDugmesi, IkonDugme } from "./Bolumler";
+import { MuhabirSecici } from "./Formlar";
 
 /*
  * Nafize (kullanıcı): "مباشر"da değil, başlığın gelişmelerinin altında "نافذة"
@@ -22,12 +23,21 @@ import { EkleDugmesi, IkonDugme } from "./Bolumler";
 export const baslikNafizeleri = (plan: NextDayPlan, pbId: string) =>
   (plan.nafizeler ?? []).filter((n) => n.planBaslikId === pbId).sort((a, b) => (a.saat || "99").localeCompare(b.saat || "99"));
 
-type NafizeIcerigi = Pick<PlanNafize, "saat" | "bitis" | "yer" | "sunucular" | "sunucu" | "konuklar">;
+type NafizeIcerigi = Pick<PlanNafize, "saat" | "bitis" | "yer" | "sunucular" | "sunucu" | "konuklar" | "muhabirler">;
 /** Ekranın okuduğu biçim: eski tek sunucu ve düz ad listesi de buna çevrilir. */
-export type NafizeGorunumu = { saat?: string; bitis?: string; yer?: string; sunucular: NafizeSunucusu[]; konuklar: NafizeKonugu[] };
-export const nafizeGorunumu = (n: NafizeIcerigi): NafizeGorunumu => ({ saat: n.saat, bitis: n.bitis, yer: n.yer, sunucular: nafizeSunuculari(n), konuklar: nafizeKonuklari(n) });
+export type NafizeGorunumu = { saat?: string; bitis?: string; yer?: string; sunucular: NafizeSunucusu[]; muhabirler?: string[]; konuklar: NafizeKonugu[] };
+/* Özel yayının nafizesi (CanliYayin): iptal edilen konuk basılmaz; kalemde konuklar ayrı listede, orada `konuklarla` kapalı. */
+export const ozelNafizeGorunumu = (n: CanliYayin, konuklarla = true): NafizeGorunumu => ({
+  saat: n.saatGmt,
+  bitis: n.bitisGmt,
+  yer: n.yer,
+  sunucular: n.sunucular ?? [],
+  muhabirler: canliMuhabirleri(n),
+  konuklar: konuklarla ? (n.konuklar ?? []).filter((k) => k.durum !== "iptal").map((k) => ({ ad: k.ad, unvan: k.unvan })) : [],
+});
+export const nafizeGorunumu = (n: NafizeIcerigi): NafizeGorunumu => ({ saat: n.saat, bitis: n.bitis, yer: n.yer, sunucular: nafizeSunuculari(n), muhabirler: n.muhabirler ?? [], konuklar: nafizeKonuklari(n) });
 
-const sunucuAdi = (v: Durum, s: NafizeSunucusu) => ("ad" in s ? s.ad : kisiAr(kisiBul(v, s.kisiId)) || "?");
+export const sunucuAdi = (v: Durum, s: NafizeSunucusu) => ("ad" in s ? s.ad : kisiAr(kisiBul(v, s.kisiId)) || "?");
 export const konukYazisi = (k: NafizeKonugu) => (k.unvan?.trim() ? `${k.ad} - ${k.unvan.trim()}` : k.ad);
 export const saatAraligi = (saat?: string, bitis?: string) => {
   const bas = saat ? `${saat}G` : "";
@@ -53,6 +63,14 @@ export const nafizeSatirlari = (v: Durum, n: NafizeGorunumu): ReactNode[] => {
     satirlar.push(
       <span data-nafize-sunucular>
         <b>{sunucular.length > 1 ? "المذيعون:" : "المذيع:"}</b> {sunucular.join("، ")}
+      </span>,
+    );
+  // Muhabirler (kullanıcı: nafizeye birden çok muhabir); unvan çıktıdaki gibi (المراسل، المراسلة، المراسلون).
+  const muhabirler = (n.muhabirler ?? []).map((id) => kisiBul(v, id)).filter((k): k is Kisi => !!k);
+  if (muhabirler.length)
+    satirlar.push(
+      <span data-nafize-muhabirler>
+        <b>{muhabirUnvani(muhabirler)}:</b> {muhabirler.map(kisiAr).join("، ")}
       </span>,
     );
   if (n.konuklar.length === 1)
@@ -89,7 +107,7 @@ export const nafizeBasligi = (sayi: number) => (sayi > 1 ? "نوافذ" : "نا�
 
 /* --- Sunucu ve konuk alanları: Next Day, Weekly ve özel yayının formu ortak --- */
 
-type SunucuSatiri = { kisiId: string; ad: string };
+export type SunucuSatiri = { kisiId: string; ad: string };
 export const sunucuSatirlari = (l: NafizeSunucusu[]): SunucuSatiri[] => l.map((s) => ("kisiId" in s ? { kisiId: s.kisiId, ad: "" } : { kisiId: "", ad: s.ad }));
 export const sunucularaCevir = (l: SunucuSatiri[]): NafizeSunucusu[] => l.map((x) => (x.kisiId ? { kisiId: x.kisiId } : { ad: x.ad.trim() })).filter((x) => "kisiId" in x || x.ad);
 
@@ -139,6 +157,32 @@ export function SunucuAlanlari({ deger, degistir, ekipSunuculari = [] }: { deger
   );
 }
 
+/* Birden çok muhabir (kullanıcı); her satır muhabir seçimi, boş satır kaydedilmez. */
+export function MuhabirAlanlari({ deger, degistir }: { deger: string[]; degistir: (l: string[]) => void }) {
+  const { t } = useDil();
+  const satirlar = deger.length ? deger : [""];
+  return (
+    <fieldset className="nafize-liste" data-nafize-muhabir-alani>
+      <legend>{t("nafizeMuhabirler")}</legend>
+      {satirlar.map((x, i) => (
+        <div key={i} className="satir nafize-liste-satiri" data-nafize-muhabir-satiri={i}>
+          <span data-nafize-muhabir>
+            <MuhabirSecici deger={x} degistir={(id) => degistir(satirlar.map((y, j) => (j === i ? id : y)))} bosEtiket="—" />
+          </span>
+          {satirlar.length > 1 && <IkonDugme ikon={<Trash2 size={15} />} etiket={t("cikar")} onClick={() => degistir(satirlar.filter((_, j) => j !== i))} />}
+        </div>
+      ))}
+      <div>
+        <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => degistir([...satirlar, ""])} data-nafize-muhabir-ekle>
+          <Plus size={15} /> {t("nafizeMuhabirEkle")}
+        </button>
+      </div>
+    </fieldset>
+  );
+}
+/** Formdaki muhabir satırları kayda: boş ve aynı kişi düşer. */
+export const muhabirlereCevir = (l: string[]) => [...new Set(l.filter(Boolean))];
+
 /* Birden çok konuk, ad ve sıfat ayrı (kullanıcı). `id` özel yayında konuğun durumunu korumak için taşınır. */
 export type KonukSatiri = NafizeKonugu & { id?: string };
 export function KonukAlanlari({ deger, degistir }: { deger: KonukSatiri[]; degistir: (l: KonukSatiri[]) => void }) {
@@ -183,15 +227,15 @@ export function SaatAraligi({ saat, bitis, degistir, saatEtiketi }: { saat: stri
   );
 }
 
-type FormSatiri = { saat: string; bitis: string; yer: string; sunucular: SunucuSatiri[]; konuklar: KonukSatiri[] };
-const bosSatir = (onceki?: FormSatiri): FormSatiri => ({ saat: "", bitis: "", yer: onceki?.yer ?? "", sunucular: onceki?.sunucular ?? [], konuklar: [] });
+type FormSatiri = { saat: string; bitis: string; yer: string; sunucular: SunucuSatiri[]; muhabirler: string[]; konuklar: KonukSatiri[] };
+const bosSatir = (onceki?: FormSatiri): FormSatiri => ({ saat: "", bitis: "", yer: onceki?.yer ?? "", sunucular: onceki?.sunucular ?? [], muhabirler: onceki?.muhabirler ?? [], konuklar: [] });
 const satirdan = (n: NafizeIcerigi): FormSatiri => {
   const g = nafizeGorunumu(n);
-  return { saat: g.saat ?? "", bitis: g.bitis ?? "", yer: n.yer, sunucular: sunucuSatirlari(g.sunucular), konuklar: g.konuklar };
+  return { saat: g.saat ?? "", bitis: g.bitis ?? "", yer: n.yer, sunucular: sunucuSatirlari(g.sunucular), muhabirler: g.muhabirler ?? [], konuklar: g.konuklar };
 };
 
 export const YENI_DOSYA = "__yeni";
-export type NafizeKaydi = Pick<PlanNafize, "saat" | "bitis" | "yer" | "sunucular" | "konuklar">;
+export type NafizeKaydi = Pick<PlanNafize, "saat" | "bitis" | "yer" | "sunucular" | "konuklar" | "muhabirler">;
 
 /*
  * Yeni nafizede satırlar: bir sunucunun birkaç saatte nafizesi tek formda; yeni satır öncekinin
@@ -231,6 +275,7 @@ export function NafizeFormu({
       ...(x.bitis ? { bitis: x.bitis } : {}),
       yer: x.yer,
       sunucular: sunucularaCevir(x.sunucular),
+      ...(muhabirlereCevir(x.muhabirler).length ? { muhabirler: muhabirlereCevir(x.muhabirler) } : {}),
       konuklar: konuklaraCevir(x.konuklar).map(({ ad, unvan }) => ({ ad, ...(unvan ? { unvan } : {}) })),
     }));
     kaydetFn(pbId === YENI_DOSYA ? "" : pbId, kayitlar, pbId === YENI_DOSYA ? yeniAd.trim() : undefined);
@@ -270,6 +315,7 @@ export function NafizeFormu({
               </label>
             </div>
             <SunucuAlanlari deger={x.sunucular} degistir={(l) => degis(i, { sunucular: l })} ekipSunuculari={ekipSunuculari} />
+            <MuhabirAlanlari deger={x.muhabirler} degistir={(l) => degis(i, { muhabirler: l })} />
             <KonukAlanlari deger={x.konuklar} degistir={(l) => degis(i, { konuklar: l })} />
             {satirlar.length > 1 && (
               <div className="form-alt">

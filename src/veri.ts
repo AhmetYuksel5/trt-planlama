@@ -438,6 +438,8 @@ export interface PlanNafize {
   /** İlk sürümün tek sunucusu; yalnız eski kaydı okumak için. */
   sunucu?: NafizeSunucusu;
   konuklar: (string | NafizeKonugu)[];
+  /** Nafizedeki muhabirler (kullanıcı: birden çok); kişi kimlikleri. */
+  muhabirler?: string[];
 }
 
 export const nafizeSunuculari = (n: { sunucular?: NafizeSunucusu[]; sunucu?: NafizeSunucusu }): NafizeSunucusu[] => n.sunucular ?? (n.sunucu ? [n.sunucu] : []);
@@ -480,6 +482,9 @@ export interface Gelisme {
   devir?: true;
 }
 
+/** Canlının bütün muhabirleri: `muhabirId` ve özel yayın nafizesinin ek muhabirleri. */
+export const canliMuhabirleri = (c: Pick<CanliYayin, "muhabirId" | "ekMuhabirler">): string[] => [...new Set([c.muhabirId, ...(c.ekMuhabirler ?? [])].filter((x): x is string => !!x))];
+
 export interface CanliYayin {
   id: string;
   planId: string;
@@ -519,6 +524,12 @@ export interface CanliYayin {
   /** Özel yayının nafizesinde bitiş saati (GMT) ve sunucular: Next Day nafizesiyle aynı alanlar (kullanıcı). */
   bitisGmt?: string;
   sunucular?: NafizeSunucusu[];
+  /*
+   * Nafizenin ikinci ve sonraki muhabirleri (kullanıcı: nafizeye birden çok muhabir).
+   * İlki `muhabirId`'de kalıyor: canlıyı okuyan her yer (Muhasebe, künye, Next Day
+   * satırı, sonuç işareti) onu okuyor; bütün liste `canliMuhabirleri`.
+   */
+  ekMuhabirler?: string[];
   rezervasyon?: KunyeIzi;
   yerHazir?: KunyeIzi;
 }
@@ -1580,6 +1591,7 @@ export interface HaftaNafize {
   sunucular?: NafizeSunucusu[];
   sunucu?: NafizeSunucusu;
   konuklar: (string | NafizeKonugu)[];
+  muhabirler?: string[];
   aktarim?: { planId: string };
 }
 
@@ -1817,8 +1829,20 @@ export interface OzelYayin {
   /** Eski düzen: açılış işi maddeye çeviriyor (eylemler.ts → ozelTalepleriMaddeyeCevir). */
   talepler?: OzelTalep[];
   paketOnerileri?: OzelPaketOnerisi[];
+  /*
+   * Yayının ekibi (kullanıcı: özel plana "Ekip ekle"; belgede genel plandan sonra
+   * "الفريق" başlığıyla, nafize gibi kalın etiketli satırlar). Görev serbest Arapça
+   * metin (المنتج التنفيذي، المخرج…), kişiler kayıtlı kişi ya da elle ad.
+   */
+  ekip?: OzelEkipGorevi[];
   /** Planın kendi izi: açılış, düzenleme, onay. */
   iz?: OzelIz[];
+}
+
+export interface OzelEkipGorevi {
+  id: string;
+  gorev: string;
+  kisiler: NafizeSunucusu[];
 }
 
 /*

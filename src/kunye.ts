@@ -1,5 +1,5 @@
 import type { UretimAdimi } from "./akis";
-import { SISTEM, type CanliYayin, type Durum, type KunyeIzi, type KunyeRolu, type Paket } from "./veri";
+import { SISTEM, canliMuhabirleri, type CanliYayin, type Durum, type KunyeIzi, type KunyeRolu, type Paket } from "./veri";
 
 /*
  * Künye (kullanıcı: biten paketin ve canlının kimlik kartı; "direkt kim
@@ -100,7 +100,7 @@ export const paketKunyesi = (d: Durum, p: Paket): KunyeSatiri[] => {
 export const canliKunyesi = (c: CanliYayin): KunyeSatiri[] => {
   const s: KunyeSatiri[] = [];
   if (c.ekleyen) s.push({ rol: "planlayan", kisiler: [c.ekleyen] });
-  if (c.muhabirId) s.push({ rol: "muhabir", kisiler: [{ kisiId: c.muhabirId, zaman: "" }] });
+  if (c.muhabirId) s.push({ rol: "muhabir", kisiler: canliMuhabirleri(c).map((kisiId) => ({ kisiId, zaman: "" })) });
   if (c.sonuc?.durum === "yapildi") s.push({ rol: "yapildi", kisiler: [{ kisiId: c.sonuc.kisiId, zaman: c.sonuc.zaman }] });
   return s;
 };

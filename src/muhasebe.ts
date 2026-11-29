@@ -1,6 +1,6 @@
 import { masrafToplami } from "./paketMetni";
 import { yerelGun } from "./tarih";
-import type { Durum, Kisi, Masraf, MuhasebeAnlasmasi, MuhasebeIs, MuhasebeKapanisi, MuhasebeTanimi } from "./veri";
+import { canliMuhabirleri, type Durum, type Kisi, type Masraf, type MuhasebeAnlasmasi, type MuhasebeIs, type MuhasebeKapanisi, type MuhasebeTanimi } from "./veri";
 
 /*
  * Muhasebe (News Gathering'in alt birimi) kuralları. Sayılar saklanmaz,
@@ -52,10 +52,10 @@ export const muhabirIsleri = (d: Durum, kisiId: string): MuhasebeIsi[] => {
     if (tarih) l.push({ id: p.id, kaynak: "paket", tur: p.bicim ?? "pkg", tarih, baslik: p.baslik, ...(p.masrafOnayi && p.masraflar?.length && { masraflar: p.masraflar }) });
   }
   for (const c of d.canliYayinlar) {
-    if (c.muhabirId !== kisiId || c.sonuc?.durum !== "yapildi") continue;
+    if (!canliMuhabirleri(c).includes(kisiId) || c.sonuc?.durum !== "yapildi") continue;
     l.push({ id: c.id, kaynak: "canli", tur: "canli", tarih: c.tarih || planTarihi(d, c.planId) || "", baslik: c.konu });
   }
-  // Özel yayının nafizesi de canlı kaydı (CanliYayin.ozelId): yukarıda "yapıldı" canlıyla sayılıyor.
+  // Özel yayının nafizesi de canlı kaydı (CanliYayin.ozelId): yukarıda "yapıldı" canlıyla, nafizedeki her muhabire sayılıyor.
   return l.filter((x) => x.tarih).sort((a, b) => a.tarih.localeCompare(b.tarih));
 };
 
@@ -88,7 +88,7 @@ export const muhabirAylari = (d: Durum, kisiId: string, buAy: string): string[] 
 
 /** Yapılıp yapılmadığı işaretlenmemiş, günü geçmiş canlı (Newsdesk'i bekleyen): sayıma girmiyor, ekranda uyarı. */
 export const isaretsizCanlilar = (d: Durum, kisiId: string, ayi: string, bugun: string) =>
-  d.canliYayinlar.filter((c) => c.muhabirId === kisiId && !c.sonuc && c.tarih && ay(c.tarih) === ayi && c.tarih < bugun);
+  d.canliYayinlar.filter((c) => canliMuhabirleri(c).includes(kisiId) && !c.sonuc && c.tarih && ay(c.tarih) === ayi && c.tarih < bugun);
 
 /** Muhasebenin listesi: dış muhabirler ve anlaşması olan herkes. */
 export const muhasebeKisileri = (d: Durum): Kisi[] => {

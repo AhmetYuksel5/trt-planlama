@@ -102,6 +102,7 @@ import {
   type OzelYayin,
   type Paket,
   type TalepDurum,
+  canliMuhabirleri,
 } from "../veri";
 import { altindaMi, birimAdi, birimListesi, grupMu } from "../yapi";
 import { geriBildirimSablonuDuzenler, ileriGorevVerebilir, uretimYoluBelirleyebilir, ozelDuzenler, ozelSilebilir, ozelPaketDagitabilir, ozelPaketTeslimEdebilir, paketTamamlayabilir, planAdimiYapabilir } from "../yetki";
@@ -109,12 +110,13 @@ import { SayfaBasi } from "./ana/Planlama";
 import { IslemMenusu } from "../bilesenler/IslemMenusu";
 import { PlanBasiKalibi, adimlariKur } from "../bilesenler/PlanBasi";
 import { BicimSecici, FormAlt, MuhabirSecici } from "./nextday/Formlar";
-import { KonukAlanlari, NafizeBilgileri, SaatAraligi, SunucuAlanlari, konuklaraCevir, nafizeSatirlari, sunucuSatirlari, sunucularaCevir, type KonukSatiri } from "./nextday/Nafize";
+import { KonukAlanlari, MuhabirAlanlari, NafizeBilgileri, SaatAraligi, SunucuAlanlari, konuklaraCevir, muhabirlereCevir, nafizeSatirlari, ozelNafizeGorunumu, sunucuSatirlari, sunucularaCevir, type KonukSatiri } from "./nextday/Nafize";
 import { PAKET_ASAMA_ADI } from "../bilesenler/OzelGorevler";
 import { AdimYetkilileri } from "./organizasyon/PlanYetkileri";
 import { TakdirFormu } from "./GeriBildirimSablonlari";
 import type { PostaSablonu } from "./posta/Posta";
 import { StokKarti } from "./StokSayfasi";
+import { OzelEkipKarti } from "./OzelEkip";
 import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import { TamamlamaGeriAlDugmesi } from "../bilesenler/TamamlamaGeriAl";
 
@@ -698,7 +700,12 @@ export function OzelSayfa({ ben, id }: { ben: Kisi; id: string }) {
           </button>
         ))}
       </nav>
-      {sekme === "genel" && <PlanAsamalari ben={ben} o={o} git={setSekme} kunyeAc={() => setKunye(true)} />}
+      {sekme === "genel" && (
+        <>
+          <PlanAsamalari ben={ben} o={o} git={setSekme} kunyeAc={() => setKunye(true)} />
+          <OzelEkipKarti ben={ben} o={o} />
+        </>
+      )}
       {sekme === "program" && <GunlukProgram ben={ben} o={o} />}
       {sekme === "nafize" && <Nafizeler ben={ben} o={o} />}
       {sekme === "icerik" && <Paketler ben={ben} o={o} />}
@@ -767,7 +774,7 @@ function GunlukProgram({ ben, o }: { ben: Kisi; o: OzelYayin }) {
         {g.nafizeler.length === 0 && <Bos kucuk metin={t("oyGunBos")} />}
         <ol className="ozel-zaman-cizelgesi">
           {g.nafizeler.map((n) => {
-            const muhabir = kisiBul(v, n.muhabirId);
+            const muhabirler = canliMuhabirleri(n).map((id) => kisiBul(v, id)).filter((k): k is Kisi => !!k);
             return (
               <li key={n.id}>
                 <span className="ozel-saat">{n.saatGmt ? `${n.saatGmt} GMT` : "TBC"}</span>
@@ -775,11 +782,11 @@ function GunlukProgram({ ben, o }: { ben: Kisi; o: OzelYayin }) {
                   <Icerik blok>{n.konu}</Icerik>
                   <span className="ozel-nafize-alt">
                     {n.yer && <Icerik>{n.yer}</Icerik>}
-                    {muhabir ? (
-                      <span className="ozel-kisi">
-                        <Avatar kisi={muhabir} boy="kucuk" /> {ad(muhabir)}
+                    {muhabirler.map((m) => (
+                      <span key={m.id} className="ozel-kisi">
+                        <Avatar kisi={m} boy="kucuk" /> {ad(m)}
                       </span>
-                    ) : null}
+                    ))}
                     {(n.konuklar ?? []).length > 0 && (
                       <span>
                         <Users size={14} /> {n.konuklar!.length}
@@ -1012,7 +1019,6 @@ function NafizeKalemi({ ben, n, duzenle }: { ben: Kisi; n: CanliYayin; duzenle: 
   const v = useVeri();
   const duzen = ozelDuzenler(ben);
   const [konuk, setKonuk] = useState({ ad: "", unvan: "" });
-  const muhabir = kisiBul(v, n.muhabirId);
   const konuklar = n.konuklar ?? [];
   const plan = n.planId ? v.planlar.find((p) => p.id === n.planId) : undefined;
   const isaret = (alan: "rezervasyon" | "yerHazir", ad_: Anahtar) => {
@@ -1032,11 +1038,9 @@ function NafizeKalemi({ ben, n, duzenle }: { ben: Kisi; n: CanliYayin; duzenle: 
         {n.konu}
       </Icerik>
       <div className="nafize-bilgileri" data-ozel-nafize-bilgi>
-        <NafizeBilgileri blok satirlar={nafizeSatirlari(v, { saat: n.saatGmt, bitis: n.bitisGmt, yer: n.yer, sunucular: n.sunucular ?? [], konuklar: [] })} />
+        <NafizeBilgileri blok satirlar={nafizeSatirlari(v, ozelNafizeGorunumu(n, false))} />
       </div>
-      <small className="sonuk-yazi">
-        {t("muhabir")}: {muhabir ? ad(muhabir) : t("atanmadi")}
-      </small>
+      {!n.muhabirId && <small className="sonuk-yazi">{t("muhabir")}: {t("atanmadi")}</small>}
       {/* Günün planı açıksa canlı orada; değilse plan açılınca kendiliğinden girer. */}
       <small className="sonuk-yazi" data-nafize-plan={plan ? plan.id : ""}>
         {plan ? (
@@ -1128,13 +1132,13 @@ function NafizePenceresi({ ben, o, n, gun, kapat }: { ben: Kisi; o: OzelYayin; n
     saatGmt: n?.saatGmt ?? "",
     bitisGmt: n?.bitisGmt ?? "",
     yer: n?.yer ?? "",
-    muhabirId: n?.muhabirId ?? "",
   });
+  const [muhabirler, setMuhabirler] = useState<string[]>(n ? canliMuhabirleri(n) : []);
   // Next Day nafizesinin alanları (kullanıcı: ikisi aynı olsun); konuğun durumu kimliğiyle korunur.
   const [sunucular, setSunucular] = useState(sunucuSatirlari(n?.sunucular ?? []));
   const [konuklar, setKonuklar] = useState<KonukSatiri[]>((n?.konuklar ?? []).map((k) => ({ id: k.id, ad: k.ad, unvan: k.unvan ?? "" })));
   const kaydet = () => {
-    if (nafizeKaydet(ben, o.id, { ...f, id: n?.id, sunucular: sunucularaCevir(sunucular), konuklar: konuklaraCevir(konuklar) })) bildir(t("bKaydedildi"));
+    if (nafizeKaydet(ben, o.id, { ...f, id: n?.id, muhabirler: muhabirlereCevir(muhabirler), sunucular: sunucularaCevir(sunucular), konuklar: konuklaraCevir(konuklar) })) bildir(t("bKaydedildi"));
     kapat();
   };
   return (
@@ -1157,11 +1161,8 @@ function NafizePenceresi({ ben, o, n, gun, kapat }: { ben: Kisi; o: OzelYayin; n
           {t("oyKonu")}
           <textarea {...icerikAlani} rows={2} value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} data-nafize-konu />
         </label>
-        <label>
-          {t("muhabir")}
-          <MuhabirSecici deger={f.muhabirId} degistir={(x) => setF({ ...f, muhabirId: x })} bosEtiket={t("atanmadi")} />
-        </label>
         <SunucuAlanlari deger={sunucular} degistir={setSunucular} />
+        <MuhabirAlanlari deger={muhabirler} degistir={setMuhabirler} />
         <KonukAlanlari deger={konuklar} degistir={setKonuklar} />
         <FormAlt kapat={kapat} kaydet={kaydet} devre={!f.konu.trim() || !f.tarih} />
       </div>

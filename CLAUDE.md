@@ -3770,9 +3770,24 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     `ozelGorevPostasiGitti`; kapıda `postaGonder`'in açıklaması onu gösterir. Test
     `testler/ozel-icerik.cjs`.
     Nafizenin alanları Next Day nafizesininkiyle aynı (kullanıcı: ikisi aynı olsun): formda başlangıç
-    ve bitiş (`CanliYayin.bitisGmt`), sunucular (`CanliYayin.sunucular`), konuklar ad ve sıfat ayrı
-    (`nafizeKaydet(…, { sunucular, konuklar })`; var olan konuğun durumu kimliğiyle korunur, yenisi
+    ve bitiş (`CanliYayin.bitisGmt`), sunucular (`CanliYayin.sunucular`), muhabirler, konuklar ad ve sıfat ayrı
+    (`nafizeKaydet(…, { sunucular, muhabirler, konuklar })`; var olan konuğun durumu kimliğiyle korunur, yenisi
     "aday"); kalemde ve çıktıda aynı kalın etiketli satırlar, başlıkta "16G-17G". Test `testler/ozel-nafize.cjs`.
+    Birden çok muhabir (kullanıcı): ortak `Nafize.tsx → MuhabirAlanlari` (Next Day, Weekly ve özel yayın formu),
+    satırda "**المراسل/المراسلون:** ad، ad" (`muhabirUnvani`). Next Day ve Weekly nafizesinde `muhabirler`
+    (kişi kimlikleri); özel yayının canlısında ilk muhabir `muhabirId`'de kalır (canlıyı okuyan her yer onu
+    okuyor), gerisi `ekMuhabirler`, bütün liste `veri.ts → canliMuhabirleri`: Muhasebe ve rapor işi her
+    muhabire sayar, künye ve muhabirin "Şimdi"si hepsini gösterir.
+    Ekip (kullanıcı: özel plana "Ekip ekle"): `OzelYayin.ekip` (`OzelEkipGorevi`: görev serbest Arapça metin,
+    kişiler kayıtlı kişi ya da elle ad), Genel bakış'ta Ekip kartı ve penceresi (`ekranlar/OzelEkip.tsx`;
+    görev seçiminde Plan ekibinin görev adları ve "Başka görev…"), tek yazış `eylemler.ts → ozelEkipKaydet`
+    (`ozelDuzenler`; boş satır ve aynı kişi düşer).
+    Belge (`OzelCikti.tsx → OzelBelgesi`; kullanıcı: diğer planlarımızın düzeninde): başlıkta plan ve tarih,
+    altında yayının adı kırmızı; sırayla الخطة العامة, الفريق (görev kalın, kişiler satırında), المراسلون
+    (içerik, eski paket, nafize ve dış görevlendirmenin muhabirleri, bir kez, "YER / ad"; `ozelMuhabirleri`),
+    التقارير (türüne göre alt başlıklı, `BICIMLER` sırası, "YER / strap / muhabir · يوم البث"), النوافذ
+    (nafize satırları), خطة التنفيذ اليومية (gün gün: o günün نافذة satırları "**saat** - konu - yer" ve
+    PKG'leri), sonra dış görevlendirmeler ve yapılacaklar. Test `testler/ozel-belge.cjs`.
     2. adım, nafize canlı yayın (kullanıcı: nafize canlı etkinlik biçiminde,
     saati sistemin öbür unsurlarıyla eş zamanlı; günün planına canlı eklemek
     gibi): nafize `CanliYayin` kaydı (`ozelId`, `konuklar`, `rezervasyon`,
@@ -3935,9 +3950,9 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (`ozelOzeti`, `yapilacaklar`; saklanmaz).
   - Çıktı (`ekranlar/OzelCikti.tsx`) Next Day ve Weekly'nin kağıdıyla aynı
     biçim ve araç çubuğu (`CiktiAraclari`: kopyala, Word, yazdır/PDF), her
-    arayüz dilinde Arapça: genel plan, nafizeler (başlık, konu, muhabir,
-    konuklar), paketler ("YER / strap / muhabir", son tarih),
-    görevlendirmeler, yapılacaklar (günüyle). İptal basılmaz, onay bekleyen öneri basılır.
+    arayüz dilinde Arapça: genel plan, ekip, muhabirler, paketler (türüne
+    göre), nafizeler, günlük uygulama planı, görevlendirmeler, yapılacaklar
+    (sıra yukarıda, "Belge"). İptal basılmaz, onay bekleyen öneri basılır.
   - Eski hazırlık maddeleri (`hazirlik`, takvimden aktarılan da) yerinde.
     Kayıt temizliğinde özel yayınla paketleri ve görevlendirmeleri de
     gider. Hareketin özel yayına bağı `Hareket.ozelId`.

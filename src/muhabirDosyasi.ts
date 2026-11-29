@@ -2,7 +2,7 @@ import { oneriArsivde } from "./oneriPlanlari";
 import { oneriYolu, type OneriYolu } from "./oneriYolu";
 import { paketSonucu } from "./paketSonucu";
 import { bugun, gunEkle } from "./tarih";
-import { gelismeMuhabirleri, type Durum, type Gorevlendirme, type NextDayPlan, type Oneri, type Paket } from "./veri";
+import { canliMuhabirleri, gelismeMuhabirleri, type Durum, type Gorevlendirme, type NextDayPlan, type Oneri, type Paket } from "./veri";
 
 /*
  * Muhabirin dosyası (yeni mimari, 2. aşama): profilin başındaki "Şimdi".
@@ -73,7 +73,7 @@ export function muhabirDosyasi(d: Durum, kisiId: string, b: string = bugun()): M
     for (const p of d.paketler)
       if (p.planId === plan.id && p.muhabirId === kisiId && p.durum !== "iptal") planda.push({ plan, planBaslikId: p.planBaslikId, tur: "paket", metin: p.baslik });
     for (const c of d.canliYayinlar)
-      if (c.planId === plan.id && c.muhabirId === kisiId) planda.push({ plan, planBaslikId: c.planBaslikId, tur: "canli", metin: c.konu || pbAdi(c.planBaslikId) });
+      if (c.planId === plan.id && canliMuhabirleri(c).includes(kisiId)) planda.push({ plan, planBaslikId: c.planBaslikId, tur: "canli", metin: c.konu || pbAdi(c.planBaslikId) });
   }
   const ufuk = gunEkle(b, 7);
   const izin = d.gorevlendirmeler

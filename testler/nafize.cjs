@@ -53,6 +53,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await s1.locator("[data-nafize-saat-girdi]").fill("1130");
   await s1.locator("[data-nafize-konuk-ad]").first().fill("ليلى سعيد");
   await s1.locator("[data-nafize-konuk-unvan]").first().fill("وزيرة");
+  // Birden çok muhabir (kullanıcı).
+  await s1.locator("[data-nafize-muhabir] select").first().selectOption({ index: 1 });
+  await s1.locator("[data-nafize-muhabir-ekle]").click();
+  await s1.locator("[data-nafize-muhabir] select").nth(1).selectOption({ index: 2 });
   await f.locator("[data-nafize-kaydet]").click();
   await p.waitForTimeout(500);
   const pl = (await oku()).planlar.find((x) => x.id === ids.plan);
@@ -62,6 +66,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(a.sunucular?.length === 2 && a.sunucular[0].ad === "سامر خليل" && !!a.sunucular[1].kisiId && !a.sunucu, "iki sunucu: elle ad ve kayıtlı kişi");
   ok(a.konuklar.length === 2 && a.konuklar[0].ad === "محمد علي" && a.konuklar[0].unvan === "محلل سياسي" && a.konuklar[1].ad === "أحمد حسن" && !a.konuklar[1].unvan, "konuklar ad ve sıfat ayrı");
   ok(c.yer === "استوديو الدوحة" && c.sunucular?.length === 2, "ikinci satır öncekinin mekanı ve sunucularıyla geldi");
+  ok(c.muhabirler?.length === 2 && !a.muhabirler, "ikinci nafizede iki muhabir, ilkinde yok");
   // Eski biçim (tek sunucu, düz ad) okunur: plana elle eski kayıt.
   await p.evaluate(([k, planId, pb]) => {
     const d = JSON.parse(localStorage.getItem(k));
@@ -88,6 +93,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(ilk[0] === "التوقيت: 08:00G - 09:00G" && ilk[1] === "المكان: استوديو الدوحة" && /^المذيعون: سامر خليل، /.test(ilk[2]), "saat aralığı, mekan, sunucular ayrı satırlarda (" + ilk.join(" | ") + ")");
   ok(ilk[3] === "الضيوف:" && ilk[4] === "محمد علي - محلل سياسي" && ilk[5] === "أحمد حسن", "konuklar alt alta, ad - sıfat");
   ok(satirlar[1].includes("الضيف: ليلى سعيد - وزيرة"), "tek konukta الضيف ve sıfatı");
+  ok(/(المراسلون|المراسلات): .+، .+/.test(satirlar[1]), "iki muhabir tek satırda, çoğul unvanla");
   ok(satirlar[2].includes("المذيع: رامي نور") && satirlar[2].includes("الضيف: هدى سالم"), "eski biçimli kayıt okunuyor");
   const kalin = await cikti.locator("[data-nafize]").first().locator("b").allInnerTexts();
   ok(["التوقيت:", "المكان:", "المذيعون:", "الضيوف:"].every((x) => kalin.includes(x)), "etiketler kalın (" + kalin + ")");
