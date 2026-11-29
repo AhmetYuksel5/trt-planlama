@@ -56,7 +56,8 @@ export function PlanBasiKalibi({
   /** Başlık masaüstünde sekmede de yazıyorsa sayfada tekrar etmez (sayfa-adi-tekrar). */
   baslikTekrar?: boolean;
   uc?: ReactNode;
-  adimlar: PlanAdimi[];
+  /** Yoksa "Sıradaki" kartı çizilmez (özel yayının aşamaları kalktı). */
+  adimlar?: PlanAdimi[];
   metin?: ReactNode;
   dugmeler?: ReactNode;
   kunye?: ReactNode;
@@ -69,15 +70,17 @@ export function PlanBasiKalibi({
       {geri}
       <h1 className={baslikTekrar ? "sayfa-adi-tekrar" : "pb-baslik-hep"}>{baslik}</h1>
       {uc && <span className="pb-uc">{uc}</span>}
-      <section className="siradaki-karti" aria-label={t("pbSiradaki")}>
-        <DurumAdimlari adimlar={adimlar} />
-        {(metin || dugmeler) && (
-          <div className="sk-is">
-            <span className="sk-metin">{metin}</span>
-            {dugmeler && <span className="sk-dugmeler">{dugmeler}</span>}
-          </div>
-        )}
-      </section>
+      {(adimlar?.length || metin || dugmeler) && (
+        <section className="siradaki-karti" aria-label={t("pbSiradaki")}>
+          {adimlar?.length ? <DurumAdimlari adimlar={adimlar} /> : null}
+          {(metin || dugmeler) && (
+            <div className="sk-is">
+              <span className="sk-metin">{metin}</span>
+              {dugmeler && <span className="sk-dugmeler">{dugmeler}</span>}
+            </div>
+          )}
+        </section>
+      )}
       {(kunye || araclar) && (
         <div className="pb-alt">
           {kunye && <p className="pb-kunye">{kunye}</p>}

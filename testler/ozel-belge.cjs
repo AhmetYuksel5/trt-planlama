@@ -55,11 +55,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   let d = await durum();
   const n = d.canliYayinlar.find((c) => c.ozelId === "oz-b");
   ok(n && n.muhabirId === kur.m1 && JSON.stringify(n.ekMuhabirler) === JSON.stringify([kur.m2]), "nafizenin iki muhabiri: ilki muhabirId, ikincisi ekMuhabirler");
-  await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
-  ok((await p.locator(`[data-nafize="${n.id}"] [data-nafize-muhabirler]`).innerText()).includes(kur.ad2), "nafize satırında iki muhabir");
+  // Nafizeler bölümü günün tablosu; nafizenin ayrıntısı kutuya basınca açılan pencerede.
+  await p.click(`[data-ozel-nafize-satir="${n.id}"]`);
+  ok((await p.locator(`dialog [data-nafize="${n.id}"] [data-nafize-muhabirler]`).innerText()).includes(kur.ad2), "nafize satırında iki muhabir");
 
   // Düzenleyince muhabirler gelir, biri çıkarılabilir.
-  await p.locator(`[data-nafize="${n.id}"] [data-nafize-duzenle]`).click();
+  await p.locator(`dialog [data-nafize="${n.id}"] [data-nafize-duzenle]`).click();
   f = p.locator("[data-nafize-formu]");
   ok((await f.locator("[data-nafize-muhabir] select").count()) === 2, "düzenlemede iki muhabir satırı");
   await f.locator("[data-nafize-muhabir-ekle]").click();
@@ -137,7 +138,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await belge.locator(`[data-ozel-belge-gun="${G2}"] [data-ozel-belge-paket]`).count()) === 1 && (await belge.locator(`[data-ozel-belge-gun="${G2}"] [data-ozel-belge-gun-nafize]`).count()) === 0, "ikinci günde yalnız paket");
   await p.screenshot({ path: process.env.EKRAN || "/tmp/ozel-belge.png", fullPage: true });
 
-  // --- Sayfa düzeni: dört kutucuk, Genel bakış'ta günler; Tüm plan belge, gün saatli tablo ---
+  // --- Sayfa düzeni: dört kutucuk, Genel bakış'ta günler; Tüm plan belge, gün o günün belgesi; Nafizeler günün tablosu ---
   await git("#/ozel/oz-b");
   const kutular = await p.locator("[data-ozel-sayfa] [data-prg-kutu]").evaluateAll((l) => l.map((x) => x.getAttribute("data-prg-kutu")));
   ok(JSON.stringify(kutular) === JSON.stringify(["genel", "nafize", "icerik", "hazirlik"]), "dört kutucuk: Genel bakış, Nafizeler, İçerikler, Yapılacaklar");
@@ -146,10 +147,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator("[data-ozel-tum] [data-ozel-belge]").count()) === 1, "Tüm plan: planın belgesi Genel bakış'ta");
   await p.click(`[data-ozel-gun="${G2}"]`);
   await p.waitForTimeout(300);
-  ok((await p.locator(`[data-ozel-gun-tablosu="${G2}"]`).count()) === 1 && (await p.locator("[data-ozel-tum]").count()) === 0, "güne basınca yalnız o günün tablosu");
+  ok((await p.locator(`[data-ozel-tum="${G2}"] [data-ozel-belge="${G2}"]`).count()) === 1, "güne basınca yalnız o günün belgesi");
+  await p.click('[data-ozel-sekme="nafize"]');
+  await p.waitForTimeout(300);
+  await p.click(`[data-ozel-gun="${G2}"]`);
+  await p.waitForTimeout(300);
+  ok((await p.locator(`[data-ozel-gun-tablosu="${G2}"]`).count()) === 1, "Nafizeler: günün tablosu");
   // Kendiliğinden saat satırı yok: yalnız saati olmayan içerik var
   ok((await p.locator("[data-ozel-saat-satiri]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-saat-satiri")))).join() === "yok", "boş saat satırı açılmadı");
-  ok((await p.locator(".ozel-saat-tablosu").evaluate((e) => getComputedStyle(e).direction)) === "rtl", "tablo sağdan sola");
+  ok((await p.locator(".ozel-tablo").evaluate((e) => getComputedStyle(e).direction)) === "rtl", "tablo sağdan sola");
   // Başlıktaki düğmeyle 14:00'e paket
   await p.click('[data-gun-ekle="paket"]');
   const pf = p.locator("[data-ozel-icerik-formu]");
@@ -164,12 +170,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const sp = d.paketler.find((x) => x.baslik === "تقرير الساعة الثانية");
   ok(sp && sp.ozelId === "oz-b" && sp.yayinGunu === G2 && sp.yayinSaati === "14:00", "saatten açılan paket yayının içeriği, gün ve saatiyle");
   ok((await p.locator(`[data-ozel-saat-satiri="14"] [data-program-icerik="${sp.id}"]`).count()) === 1, "paket tabloda 14:00 satırında");
-  // Dolu satırın "+"sıyla aynı saate nafize
-  await p.locator('[data-saat-ekle-menu="14"] button').first().click();
-  await p.click('[data-saat-ekle-menu="14"] [data-saat-ekle="nafize"]');
+  // Başlıktaki düğmeyle 18:00'e nafize
+  await p.click('[data-gun-ekle="nafize"]');
   const nf = p.locator("[data-nafize-formu]");
   await nf.waitFor();
-  ok((await nf.locator("[data-nafize-saat-girdi]").inputValue()) === "14:00", "satırdan açılan nafize formunda saat dolu");
   await nf.locator("[data-nafize-saat-girdi]").fill("18:00");
   await nf.locator("[data-nafize-konu]").fill("نافذة المساء");
   await nf.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
@@ -199,7 +203,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator(`[data-ozel-icerik="${sp.id}"]`).count()) === 1, "saatten eklenen paket İçerikler'de");
   await p.click('[data-ozel-sekme="nafize"]');
   await p.waitForTimeout(400);
-  ok((await p.locator(`[data-nafize="${sn.id}"]`).count()) === 1, "saatten eklenen nafize Nafizeler'de");
+  await p.click(`[data-ozel-gun="${G2}"]`);
+  await p.waitForTimeout(300);
+  ok((await p.locator(`[data-ozel-nafize-satir="${sn.id}"]`).count()) === 1, "saatten eklenen nafize Nafizeler'de");
   // Belgenin günlük planında sunucu ve saatli paket
   await git("#/ozel/oz-b/cikti");
   const gunMetni = await p.locator(`[data-ozel-belge-gun="${G2}"]`).innerText();

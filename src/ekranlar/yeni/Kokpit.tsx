@@ -10,7 +10,6 @@ import { IS_DURUM_ADI } from "../../etiketler";
 import { isListesi } from "../../gorevler";
 import { ayinKabulu, haftaGunleri, haftalikSeri, haftaninGorevleri, haftaOzeti, ilkMuhabirler, nabiz, ozelKartlari, paketKarariOzet, planBasliklari, uretimHatti, UZUN_BEKLEME, type BaslikOzeti } from "../../kokpit";
 import { kisiBugunDurumu } from "../../muhabirIletisim";
-import { OZEL_ASAMA_ADI } from "../../ozel";
 import { rapor } from "../../rapor";
 import { bugun, gunEkle } from "../../tarih";
 import { paketGunu } from "../../bitmisPaket";
@@ -372,30 +371,21 @@ function OzelPaneli() {
         </a>
       </div>
       {!kartlar.length && <p className="kp-bos">{t("kpOzelYok")}</p>}
-      {kartlar.map((k) => {
-        const simdi = k.asamalar.findIndex((a) => !a.tamam);
-        return (
-          <a key={k.o.id} className="kp-ozel" href={`#/ozel/${k.o.id}`} data-kp-ozel-kart={k.o.id}>
-            <div className="kp-ozel-ust">
-              <Icerik blok>{k.o.ad}</Icerik>
-              <span className={`kp-cip${k.kalanGun <= 3 ? " kp-cip-bekliyor" : ""}`}>{k.kalanGun ? t("kpKalanGun", { n: k.kalanGun }) : t("bugun")}</span>
-            </div>
-            <div className="kp-asamalar" role="img" aria-label={simdi < 0 ? t(OZEL_ASAMA_ADI.tamam) : t(OZEL_ASAMA_ADI[k.asamalar[simdi].asama])}>
-              {k.asamalar.map((a, i) => (
-                <span key={a.asama} className={a.tamam ? "gecti" : i === simdi ? "simdi" : ""}>
-                  <i />
-                  <small>{t(OZEL_ASAMA_ADI[a.asama])}</small>
-                </span>
-              ))}
-            </div>
-            <div className="kp-mini">
-              <span>{t("kpNafize", { n: k.nafize })}</span>
-              <span>{t("kpIcerikHazir", { h: k.hazir, n: k.icerik })}</span>
-              {k.eksik > 0 && <span className="kp-kotu-yazi">{t("kpEksik", { n: k.eksik })}</span>}
-            </div>
-          </a>
-        );
-      })}
+      {kartlar.map((k) => (
+        <a key={k.o.id} className="kp-ozel" href={`#/ozel/${k.o.id}`} data-kp-ozel-kart={k.o.id}>
+          <div className="kp-ozel-ust">
+            <Icerik blok>{k.o.ad}</Icerik>
+            <span className={`kp-cip${k.kalanGun <= 3 ? " kp-cip-bekliyor" : ""}`}>{k.kalanGun ? t("kpKalanGun", { n: k.kalanGun }) : t("bugun")}</span>
+          </div>
+          <div className="kp-mini">
+            <span className={k.planda ? "" : "kp-kotu-yazi"} data-kp-ozel-planda={k.planda ? "1" : "0"}>
+              {t(k.planda ? "oyPlanda" : "oyPlanaEklenmedi")}
+            </span>
+            <span>{t("kpNafize", { n: k.nafize })}</span>
+            <span>{t("kpIcerikHazir", { h: k.hazir, n: k.icerik })}</span>
+          </div>
+        </a>
+      ))}
     </section>
   );
 }

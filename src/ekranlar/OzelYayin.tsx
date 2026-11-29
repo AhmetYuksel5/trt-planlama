@@ -1,6 +1,6 @@
 import { SaatGirdisi, TarihGirdisi } from "../bilesenler/TarihSaat";
 import { AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
-import { git as sayfayaGit, useAdimDurumu, yerineGit } from "../yol";
+import { useAdimDurumu, yerineGit } from "../yol";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { ozelOnerileri } from "../aylik";
 import { useState, type ReactNode } from "react";
@@ -8,7 +8,7 @@ import { AnmaGirdisi } from "../bilesenler/Anma";
 import { Avatar, Bos, Icerik, Ilerleme, Kart, PaketDurumRozeti, Pencere, Rozet, TbcKutusu, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { aralikYaz, gunAdi, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { ozelGorevEpostasi } from "../takdir";
-import { GOREVLENDIRME_DURUM_ADI, HAREKET_TURU_ADI, TUR_ADI } from "../etiketler";
+import { GOREVLENDIRME_DURUM_ADI, HAREKET_TURU_ADI, TUR_ADI, kisiAr, muhabirUnvani } from "../etiketler";
 import {
   aylikOlaydanOzel,
   konukKaydet,
@@ -18,9 +18,6 @@ import {
   ozelSunucuKaydet,
   ozelSunucuSil,
   nafizeSil,
-  ozelOnayDegisebilir,
-  ozelOnayla,
-  ozelAsamaNotu,
   ozelGorevlendirme,
   ozelHazirlikIsaretle,
   ozelMaddeKaydet,
@@ -52,6 +49,10 @@ import {
   ozelGorevPostasiGitti,
   ozelSil,
   ozelSilmeSayisi,
+  ozelPlanaEkle,
+  ozelPlanaEklenebilir,
+  ozelPlanlari,
+  nafizeHazirlikNotu,
   type OzelKunye,
 } from "../eylemler";
 import {
@@ -61,22 +62,16 @@ import {
   nafizeBasligi,
   nafizeHazir,
   ozelNafizeleri,
-  ozelAsamasi,
-  ozelAsamaDurumlari,
   ozelGunu,
   yayinGunleri,
-  type OzelEksik,
   ozelGecti,
+  ozelPlanda,
   ozelGorevlendirmeleri,
-  ozelOnayli,
   ozelOzeti,
   ozelPaketAsamasi,
   ozelPaketSatirlari,
   ozelIcerikleri,
-  OZEL_ASAMA_ADI,
-  OZEL_ASAMALARI,
   OZEL_PAKET_ASAMALARI,
-  type OzelKalemTuru,
   type OzelPaketAsamasi,
   type OzelPaketSatiri,
 } from "../ozel";
@@ -111,11 +106,10 @@ import { altindaMi, birimAdi, birimListesi, grupMu } from "../yapi";
 import { geriBildirimSablonuDuzenler, ileriGorevVerebilir, uretimYoluBelirleyebilir, ozelDuzenler, ozelSilebilir, ozelPaketDagitabilir, ozelPaketTeslimEdebilir, paketTamamlayabilir, planAdimiYapabilir } from "../yetki";
 import { SayfaBasi } from "./ana/Planlama";
 import { IslemMenusu } from "../bilesenler/IslemMenusu";
-import { PlanBasiKalibi, adimlariKur } from "../bilesenler/PlanBasi";
+import { PlanBasiKalibi } from "../bilesenler/PlanBasi";
 import { BicimSecici, FormAlt, MuhabirSecici } from "./nextday/Formlar";
 import { KonukAlanlari, MuhabirAlanlari, NafizeBilgileri, SaatAraligi, SunucuAlanlari, konuklaraCevir, muhabirlereCevir, nafizeSatirlari, ozelNafizeGorunumu, sunucuAdi, sunucuSatirlari, sunucularaCevir, type KonukSatiri } from "./nextday/Nafize";
 import { PAKET_ASAMA_ADI } from "../bilesenler/OzelGorevler";
-import { AdimYetkilileri } from "./organizasyon/PlanYetkileri";
 import { TakdirFormu } from "./GeriBildirimSablonlari";
 import type { PostaSablonu } from "./posta/Posta";
 import { StokKarti } from "./StokSayfasi";
@@ -164,15 +158,6 @@ const PLAN_ADIM_ADI: Record<OzelDurum, Anahtar> = {
   uygulandi: "oyAdimUygulama",
   hazir: "oyAdimHazir",
 };
-const KALEM_IKONU: Record<OzelKalemTuru | "plan", ReactNode> = {
-  nafize: <Mic size={15} />,
-  paket: <Package size={15} />,
-  gorev: <Plane size={15} />,
-  madde: <ClipboardList size={15} />,
-  plan: <FileText size={15} />,
-};
-/* Eksiğe basınca açılan sekme: işi yapılacak yer. */
-const EKSIK_SEKMESI: Record<OzelKalemTuru | "plan", OzelSekme> = { nafize: "nafize", paket: "icerik", gorev: "hazirlik", madde: "hazirlik", plan: "icerik" };
 const DURUM_TONU: Record<string, string> = {
   yapildi: "iyi",
   tamam: "iyi",
@@ -316,20 +301,12 @@ function OzelKarti({ o, d }: { o: OzelYayin; d: Durum }) {
   );
 }
 
-const ASAMA_TONU: Record<string, string> = {
-  planlama: "",
-  onay: "uyari",
-  uygulama: "vurgu",
-  hazir: "vurgu",
-  tamam: "iyi",
-};
-
 function OzelDurumRozeti({ o }: { o: OzelYayin }) {
   const { t } = useDil();
-  const a = ozelAsamasi(o, useVeri());
+  const planda = ozelPlanda(o);
   return (
-    <span data-ozel-asama={a}>
-      <Rozet ton={ASAMA_TONU[a]}>{t(OZEL_ASAMA_ADI[a])}</Rozet>
+    <span data-ozel-planda={planda ? "1" : "0"}>
+      <Rozet ton={planda ? "iyi" : "uyari"}>{t(planda ? "oyPlanda" : "oyPlanaEklenmedi")}</Rozet>
     </span>
   );
 }
@@ -580,78 +557,82 @@ const OZEL_BOLUM_ADI: Record<OzelSekme, Anahtar> = { genel: "oySekGenel", nafize
 const OZEL_BOLUM_IKONU: Record<OzelSekme, ReactNode> = { genel: <FileText size={20} />, nafize: <Mic size={20} />, icerik: <Package size={20} />, hazirlik: <ClipboardList size={20} /> };
 
 /*
- * Özel yayının üst kısmı plan ekranlarının ortak kalıbıyla (bilesenler/PlanBasi):
- * yayının adı, ⋯ (çıktı, künyeyi düzenle), "Sıradaki" kartı: kayıttan okunan
- * aşamalar ve elle verilen tek adım, planın onayı. Eksikler Genel bakış'ta.
+ * Özel yayının üst kısmı plan ekranlarının ortak kalıbıyla (bilesenler/PlanBasi): yayının adı,
+ * ⋯ (Plana ekle, çıktı, künyeyi düzenle, sil). Aşamalar ve "Planı onayla" kartı kalktı
+ * (kullanıcı: havada kalan süreçlerdi); yerine "Plana ekle", masaüstünde ⋯'nin yanında da.
+ * Künyede planlardaki yeri: girdiği Next Day günleri.
  */
 function OzelBasi({ ben, o, duzen, kunyeAc }: { ben: Kisi; o: OzelYayin; duzen: boolean; kunyeAc: () => void }) {
   const { t, dil } = useDil();
   const v = useVeri();
-  const durumlar = ozelAsamaDurumlari(o, v);
-  const asama = ozelAsamasi(o, v);
-  const eksik = durumlar.find((a) => a.asama === asama)?.eksikler.length ?? 0;
-  const onaylayan = planAdimiYapabilir(ben, "ozOnay");
-  const asamalar = [...OZEL_ASAMALARI, "tamam"] as const;
+  const eklenir = ozelPlanaEklenebilir(ben, o);
+  const planlar = ozelPlanda(o) ? ozelPlanlari(v, o.id) : [];
+  const planaEkle = () => {
+    if (!confirm(t("oyPlanaEkleSoru", { ad: o.ad }))) return;
+    if (ozelPlanaEkle(ben, o.id)) bildir(t("oyPlanaEklendiB"));
+  };
   return (
     <PlanBasiKalibi
       geri={<GeriBag ikon href="#/ozel" metin={t("ozel")} />}
       baslik={<Icerik>{o.ad}</Icerik>}
       baslikTekrar={false}
       uc={
-        <IslemMenusu etiket={t("digerIslemler")} dugmeSinifi="dugme dugme-ikincil dugme-ikon" menuSinifi="plan-menusu" katman>
-          <a role="menuitem" className="acilir-satir" href={`#/ozel/${o.id}/cikti`} data-ozel-cikti>
-            <FileText size={16} /> {t("cikti")}
-          </a>
-          {duzen && (
-            <button type="button" role="menuitem" className="acilir-satir" onClick={kunyeAc} data-ozel-kunye-duzenle>
-              <Pencil size={16} /> {t("duzenle")}
+        <>
+          {eklenir && (
+            <button type="button" className="dugme telefonda-gizli" onClick={planaEkle} data-ozel-plana-ekle="ust">
+              <CalendarDays size={16} /> {t("oyPlanaEkle")}
             </button>
           )}
-          {ozelSilebilir(ben) && (
-            <button
-              type="button"
-              role="menuitem"
-              className="acilir-satir kotu-yazi"
-              onClick={() => {
-                if (!confirm(t("ozSilOnay", { ad: o.ad, n: ozelSilmeSayisi(v, o.id) })) || ozelSil(ben, o.id) === null) return;
-                bildir(t("ozSilindi"));
-                yerineGit("ozel");
-              }}
-              data-ozel-sil
-            >
-              <Trash2 size={16} /> {t("ozSil")}
-            </button>
-          )}
-        </IslemMenusu>
+          <IslemMenusu etiket={t("digerIslemler")} dugmeSinifi="dugme dugme-ikincil dugme-ikon" menuSinifi="plan-menusu" katman>
+            {eklenir && (
+              <button type="button" role="menuitem" className="acilir-satir" onClick={planaEkle} data-ozel-plana-ekle="menu">
+                <CalendarDays size={16} /> {t("oyPlanaEkle")}
+              </button>
+            )}
+            <a role="menuitem" className="acilir-satir" href={`#/ozel/${o.id}/cikti`} data-ozel-cikti>
+              <FileText size={16} /> {t("cikti")}
+            </a>
+            {duzen && (
+              <button type="button" role="menuitem" className="acilir-satir" onClick={kunyeAc} data-ozel-kunye-duzenle>
+                <Pencil size={16} /> {t("duzenle")}
+              </button>
+            )}
+            {ozelSilebilir(ben) && (
+              <button
+                type="button"
+                role="menuitem"
+                className="acilir-satir kotu-yazi"
+                onClick={() => {
+                  if (!confirm(t("ozSilOnay", { ad: o.ad, n: ozelSilmeSayisi(v, o.id) })) || ozelSil(ben, o.id) === null) return;
+                  bildir(t("ozSilindi"));
+                  yerineGit("ozel");
+                }}
+                data-ozel-sil
+              >
+                <Trash2 size={16} /> {t("ozSil")}
+              </button>
+            )}
+          </IslemMenusu>
+        </>
       }
-      adimlar={adimlariKur(asamalar, asama, (a) => ({ ad: t(a === "onay" ? "oyKisaOnay" : OZEL_ASAMA_ADI[a]), ipucu: t(OZEL_ASAMA_ADI[a]) }))}
-      metin={
-        asama === "onay" && !onaylayan ? (
-          <>
-            {t("oyOnaylayan")} <AdimYetkilileri adim="ozOnay" />
-          </>
-        ) : asama !== "onay" && eksik > 0 ? (
-          t("oyBekleyenIs", { n: eksik })
-        ) : null
+      kunye={
+        <>
+          {yayinAraligi(o, dil)}
+          {" · "}
+          <span className={ozelPlanda(o) ? "" : "uyari-yazi"} data-ozel-plan-durumu={ozelPlanda(o) ? "planda" : "bekliyor"}>
+            {t(ozelPlanda(o) ? "oyPlanda" : "oyPlanaEklenmedi")}
+          </span>
+          {planlar.map((p, i) => (
+            <span key={p.id}>
+              {i ? ", " : ": "}
+              <a href={`#/nextday/${p.id}`} data-ozel-plan-bag={p.id}>
+                {t("nextday")} {tarihYaz(p.tarih, dil, "kisa")}
+              </a>
+            </span>
+          ))}
+        </>
       }
-      dugmeler={!ozelOnayli(o) && ozelOnayDegisebilir(ben, o, true) && <OnayDugmesi ben={ben} o={o} />}
-      kunye={yayinAraligi(o, dil)}
     />
-  );
-}
-
-/* Planın onayı: elle verilen tek aşama. Eski düzenin onay bekleyen paket önerileri de onaylanıyor; soru kaçını söylüyor. */
-function OnayDugmesi({ ben, o }: { ben: Kisi; o: OzelYayin }) {
-  const { t } = useDil();
-  const onayla = () => {
-    const p = (o.paketOnerileri ?? []).filter((x) => x.durum === "oneri").length;
-    if (!confirm(p ? t("oyOnaySayili", { p }) : t("planOnaySoru"))) return;
-    if (ozelOnayla(ben, o.id, true)) bildir(t("bPlanOnaylandi"));
-  };
-  return (
-    <button type="button" className="dugme" onClick={onayla} data-ozel-onayla>
-      <CheckCircle size={16} /> {t("oyOnayla")}
-    </button>
   );
 }
 
@@ -662,7 +643,6 @@ export function OzelSayfa({ ben, id, bolum: istenen }: { ben: Kisi; id: string; 
   const o = v.ozel.find((x) => x.id === id);
   if (!o) return <Bos metin={t("oyYok")} />;
   const bolum: OzelSekme = (OZEL_BOLUMLERI as string[]).includes(istenen ?? "") ? (istenen as OzelSekme) : "genel";
-  const git = (b: OzelSekme) => sayfayaGit(`ozel/${o.id}/${b}`);
   const duzen = ozelDuzenler(ben);
   const nafizeler = ozelNafizeleri(v, o.id);
   const icerikler = [...ozelIcerikleri(v, o.id), ...ozelPaketSatirlari(o, v).map((x) => x.paket).filter((p): p is Paket => !!p)];
@@ -694,8 +674,8 @@ export function OzelSayfa({ ben, id, bolum: istenen }: { ben: Kisi; id: string; 
           </a>
         ))}
       </div>
-      {bolum === "genel" && <GenelBakis ben={ben} o={o} git={git} kunyeAc={() => setKunye(true)} />}
-      {bolum === "nafize" && <Nafizeler ben={ben} o={o} />}
+      {bolum === "genel" && <GenelBakis ben={ben} o={o} />}
+      {bolum === "nafize" && <NafizeTablosu ben={ben} o={o} />}
       {bolum === "icerik" && <Paketler ben={ben} o={o} />}
       {bolum === "hazirlik" && (
         <>
@@ -709,52 +689,59 @@ export function OzelSayfa({ ben, id, bolum: istenen }: { ben: Kisi; id: string; 
 }
 
 /*
- * Genel bakış (kullanıcı): solda yayının günleri; en üstte "Tüm plan" planın çıktısındaki
- * her şeyi (belge), aşamaları ve ekibi gösterir, güne basınca yalnız o günün saatli tablosu.
+ * Genel bakış (kullanıcı): solda yayının günleri; "Tüm plan" planın belgesini bütünüyle ve ekibi,
+ * güne basınca aynı belgenin yalnız o güne ayrılan kısmı (giriş, ekip, o günün nafizeleri,
+ * paketleri, sunucuları; OzelBelgesi gun).
  */
-function GenelBakis({ ben, o, git, kunyeAc }: { ben: Kisi; o: OzelYayin; git: (s: OzelSekme) => void; kunyeAc: () => void }) {
+function GunSecimi({ o, gun, sec, tum }: { o: OzelYayin; gun: string; sec: (g: string) => void; tum?: boolean }) {
   const { t, dil } = useDil();
   const v = useVeri();
-  const gunler = yayinGunleri(o, v);
-  const [secim, setSecim] = useAdimDurumu<string>(`ozel:gun:${o.id}`, "tum");
-  const gun = gunler.includes(secim) ? secim : "tum";
   const sayi = (g: string) => {
     const x = ozelGunu(o, v, g);
     return x.nafizeler.length + x.icerikler.length + x.sunucular.length;
   };
   return (
-    <div className="ozel-program" data-ozel-program>
-      <section className="kart ozel-gunler">
-        <h3>{t("oyGunler")}</h3>
-        <div className="ozel-gun-listesi">
-          <button className={`ozel-gun ozel-gun-tum${gun === "tum" ? " acik" : ""}`} aria-pressed={gun === "tum"} onClick={() => setSecim("tum")} data-ozel-gun="tum">
+    <section className="kart ozel-gunler">
+      <h3>{t("oyGunler")}</h3>
+      <div className="ozel-gun-listesi">
+        {tum && (
+          <button className={`ozel-gun ozel-gun-tum${gun === "tum" ? " acik" : ""}`} aria-pressed={gun === "tum"} onClick={() => sec("tum")} data-ozel-gun="tum">
             <b>{t("oyTumPlan")}</b>
           </button>
-          {gunler.map((x) => {
-            const n = sayi(x);
-            return (
-              <button key={x} className={`ozel-gun${x === gun ? " acik" : ""}`} aria-pressed={x === gun} onClick={() => setSecim(x)} data-ozel-gun={x}>
-                <span>{gunAdi(x, dil)}</span>
-                <b>{tarihYaz(x, dil)}</b>
-                {n > 0 && <em>{n}</em>}
-              </button>
-            );
-          })}
+        )}
+        {yayinGunleri(o, v).map((x) => {
+          const n = sayi(x);
+          return (
+            <button key={x} className={`ozel-gun${x === gun ? " acik" : ""}`} aria-pressed={x === gun} onClick={() => sec(x)} data-ozel-gun={x}>
+              <span>{gunAdi(x, dil)}</span>
+              <b>{tarihYaz(x, dil)}</b>
+              {n > 0 && <em>{n}</em>}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function GenelBakis({ ben, o }: { ben: Kisi; o: OzelYayin }) {
+  const v = useVeri();
+  const gunler = yayinGunleri(o, v);
+  const [secim, setSecim] = useAdimDurumu<string>(`ozel:gun:${o.id}`, "tum");
+  const gun = gunler.includes(secim) ? secim : "tum";
+  return (
+    <div className="ozel-program" data-ozel-program>
+      <GunSecimi o={o} gun={gun} sec={setSecim} tum />
+      <div className="ozel-tum" data-ozel-tum={gun}>
+        <div className="cikti-sarici ozel-genel-belge">
+          <OzelBelgesi o={o} gun={gun === "tum" ? undefined : gun} />
         </div>
-      </section>
-      {gun === "tum" ? (
-        <div className="ozel-tum" data-ozel-tum>
-          <div className="cikti-sarici ozel-genel-belge">
-            <OzelBelgesi o={o} />
-          </div>
+        {gun === "tum" && (
           <div className="ozel-tum-kartlar">
-            <PlanAsamalari ben={ben} o={o} git={git} kunyeAc={kunyeAc} />
             <OzelEkipKarti ben={ben} o={o} />
           </div>
-        </div>
-      ) : (
-        <GunTablosu ben={ben} o={o} gun={gun} />
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -762,14 +749,39 @@ function GenelBakis({ ben, o, git, kunyeAc }: { ben: Kisi; o: OzelYayin; git: (s
 type SaatliKayit = { saat: string; tur: "nafize"; n: CanliYayin } | { saat: string; tur: "paket"; p: Paket } | { saat: string; tur: "sunucu"; s: OzelSunucu };
 type SaatEki = { tur: "nafize" | "paket" | "sunucu"; saat: string; sunucu?: OzelSunucu };
 
+/* Nafizenin süresi Arapça (kullanıcı: saatin altında "20 دقيقة"); başlangıç ve bitişten, gece yarısını geçse de. */
+export const sureAr = (bas?: string, bit?: string): string => {
+  if (!bas || !bit || !/^\d{2}:\d{2}$/.test(bas) || !/^\d{2}:\d{2}$/.test(bit)) return "";
+  const dk = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3));
+  let n = dk(bit) - dk(bas);
+  if (n <= 0) n += 24 * 60;
+  const say = (k: number, bir: string, iki: string, az: string, cok: string) => (k === 1 ? bir : k === 2 ? iki : k <= 10 ? `${k} ${az}` : `${k} ${cok}`);
+  return n % 60 === 0 ? say(n / 60, "ساعة", "ساعتان", "ساعات", "ساعة") : say(n, "دقيقة", "دقيقتان", "دقائق", "دقيقة");
+};
+
 /*
- * Günün saatli tablosu (kullanıcı: tablonun tasarımı kalsın, "günün özeti" kalksın; her saate
- * nafize, paket ve sunucu eklenebilsin). Kayıtlar kendi yerlerinde: nafize canlı yayın
- * (Nafizeler'de), paket içerik (İçerikler'de, yayın saatiyle), sunucu yayının kaydında.
- * Satırlar yalnız kaydı olan saatler (kullanıcı: kendiliğinden saat açılmasın), saati olmayan
- * kayıt en üstte; yeni kayıt başlıktaki düğmelerden, aynı saate satırın "+"sından. Tablo Arapça
- * içerik taşıdığı için her arayüz dilinde sağdan sola (kullanıcı).
+ * Nafizeler bölümü günün saatli tablosu (kullanıcı: Genel bakış'taki günün tablosu Nafizeler'e
+ * geçsin). Satır başına bir kayıt, tablo her arayüz dilinde sağdan sola (içerik Arapça). Sağdaki
+ * sütunda saat, altında yeri, altında süresi; ortadaki kutuda kalın المذيع ve sunucular, kalın
+ * الضيف ve konuklar unvanlarıyla; altında ince şerit nafizenin hazırlığı (rezervasyon, yer, not).
+ * Kutuya basınca nafize penceresi: düzenle, sil, konuk, hazırlık. Paket ve sunucu da aynı tabloda
+ * kendi saatinde; yeni kayıt başlıktaki düğmelerle.
  */
+function NafizeTablosu({ ben, o }: { ben: Kisi; o: OzelYayin }) {
+  const v = useVeri();
+  const gunler = yayinGunleri(o, v);
+  const ilk = gunler.find((g) => ozelGunu(o, v, g).nafizeler.length) ?? (gunler.includes(bugun()) ? bugun() : gunler[0]);
+  const [secim, setSecim] = useAdimDurumu<string>(`ozel:nafizeGun:${o.id}`, ilk ?? "");
+  const gun = gunler.includes(secim) ? secim : ilk;
+  if (!gun) return null;
+  return (
+    <div className="ozel-program" data-ozel-nafize-tablosu>
+      <GunSecimi o={o} gun={gun} sec={setSecim} />
+      <GunTablosu ben={ben} o={o} gun={gun} />
+    </div>
+  );
+}
+
 function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
   const { t, dil, ad } = useDil();
   const v = useVeri();
@@ -783,97 +795,104 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
     ...g.nafizeler.map((n) => ({ saat: n.saatGmt, tur: "nafize" as const, n })),
     ...g.icerikler.map((p) => ({ saat: p.yayinSaati ?? "", tur: "paket" as const, p })),
     ...g.sunucular.map((x) => ({ saat: x.saat, tur: "sunucu" as const, s: x })),
-  ];
-  const saatOf = (x: string) => (/^\d{2}:/.test(x) ? Number(x.slice(0, 2)) : -1);
-  // Yalnız kaydı olan saatler (kullanıcı: kendiliğinden boş saat açılmasın); yenisi başlıktaki düğmelerle.
-  const saatler = [...new Set(kayitlar.map((k) => saatOf(k.saat)).filter((h) => h >= 0))].sort((a, b) => a - b);
-  const saatsiz = kayitlar.filter((k) => saatOf(k.saat) < 0);
+  ].sort((a, b) => (a.saat || "").localeCompare(b.saat || ""));
   const acik = g.nafizeler.find((n) => n.id === ac);
+  const etiketli = (etiket: string, adlar: ReactNode[]) =>
+    adlar.length > 0 && (
+      <div className="ozel-tablo-grup">
+        <b>{etiket}</b>
+        {adlar.map((x, i) => (
+          <span key={i}>{x}</span>
+        ))}
+      </div>
+    );
   const satir = (k: SaatliKayit) => {
     if (k.tur === "nafize") {
       const n = k.n;
+      const sunucular = (n.sunucular ?? []).map((s) => sunucuAdi(v, s));
+      const konuklar = (n.konuklar ?? []).filter((x) => x.durum !== "iptal");
       const muhabirler = canliMuhabirleri(n).map((id) => kisiBul(v, id)).filter((x): x is Kisi => !!x);
+      const sure = sureAr(n.saatGmt, n.bitisGmt);
+      const d = nafizeDurumu(n);
       return (
-        <button key={n.id} className="ozel-nafize-satiri ozel-tablo-kayit" onClick={() => setAc(n.id)} data-program-nafize={n.id}>
-          <span className="ozel-tablo-tur">
-            <Mic size={14} /> {t("oySaatNafize")} {n.saatGmt && <b>{`${n.saatGmt}${n.bitisGmt ? `–${n.bitisGmt}` : ""}`}</b>}
-          </span>
-          <Icerik blok>{n.konu}</Icerik>
-          <span className="ozel-nafize-alt">
-            {n.yer && <Icerik>{n.yer}</Icerik>}
-            {muhabirler.map((m) => (
-              <span key={m.id} className="ozel-kisi">
-                <Avatar kisi={m} boy="kucuk" /> {ad(m)}
+        <li key={n.id} className="ozel-tablo-satir" data-ozel-saat-satiri={n.saatGmt ? n.saatGmt.slice(0, 2) : "yok"}>
+          <div className="ozel-tablo-saat" dir="rtl" lang="ar">
+            <b>{n.saatGmt || t("oySaatsiz")}</b>
+            {n.yer && <span>{n.yer}</span>}
+            {sure && <small>{sure}</small>}
+          </div>
+          <div className="ozel-tablo-orta">
+            <button type="button" className="ozel-tablo-kutu" onClick={() => setAc(n.id)} data-program-nafize={n.id} data-ozel-nafize-satir={n.id}>
+              <span className="ozel-tablo-tur">
+                <Mic size={14} /> {t("oySaatNafize")}
               </span>
-            ))}
-            {(n.konuklar ?? []).length > 0 && (
-              <span>
-                <Users size={14} /> {n.konuklar!.length}
-              </span>
-            )}
-          </span>
-          <NafizeRozeti n={n} />
-        </button>
+              {n.konu && <Icerik blok>{n.konu}</Icerik>}
+              <div className="ozel-tablo-kisiler" dir="rtl" lang="ar">
+                {etiketli(sunucular.length > 1 ? "المذيعون" : "المذيع", sunucular)}
+                {etiketli(
+                  konuklar.length > 1 ? "الضيوف" : "الضيف",
+                  konuklar.map((x) => (x.unvan ? `${x.ad} - ${x.unvan}` : x.ad)),
+                )}
+                {etiketli(muhabirUnvani(muhabirler), muhabirler.map((m) => kisiAr(m)))}
+              </div>
+            </button>
+            <div className={`ozel-tablo-serit ton-${d === "yapilmadi" ? "kotu" : (DURUM_TONU[d] ?? "yok")}`} dir={dil === "ar" ? "rtl" : "ltr"} data-nafize-serit={d}>
+              {/* Yayın sonucu varsa o; yoksa hazırlığın iki işareti (durum adı onları tekrar ederdi). */}
+              {n.sonuc && <span className="ozel-tablo-sonuc">{t(d === "yapilmadi" ? "oyNfYapilmadi" : NAFIZE_DURUM_ADI[d])}</span>}
+              <span className={n.rezervasyon ? "tamam" : ""}>{n.rezervasyon ? "✓" : "○"} {t("oyNfRezervasyon")}</span>
+              <span className={n.yerHazir ? "tamam" : ""}>{n.yerHazir ? "✓" : "○"} {t("oyNfHazir")}</span>
+              {n.hazirlikNotu && <span className="ozel-tablo-not" dir="auto">{n.hazirlikNotu}</span>}
+            </div>
+          </div>
+        </li>
       );
     }
     if (k.tur === "paket") {
       const p = k.p;
       return (
-        <div key={p.id} className="ozel-nafize-satiri ozel-tablo-kayit ozel-tablo-paket" data-program-icerik={p.id}>
-          <span className="ozel-tablo-tur">
-            <Package size={14} /> {t("oySaatPaket")} {p.yayinSaati && <b>{p.yayinSaati}</b>}
-          </span>
-          <a href={`#/paketler/${p.id}`}>
-            <Icerik blok>{p.baslik}</Icerik>
-          </a>
-          <span className="ozel-nafize-alt">
-            <small className="sonuk-yazi">{ad(kisiBul(v, p.muhabirId ?? p.hazirlayanId))}</small>
-            <PaketDurumRozeti paket={p} />
-          </span>
-        </div>
+        <li key={p.id} className="ozel-tablo-satir" data-ozel-saat-satiri={p.yayinSaati ? p.yayinSaati.slice(0, 2) : "yok"}>
+          <div className="ozel-tablo-saat" dir="rtl" lang="ar">
+            <b>{p.yayinSaati || t("oySaatsiz")}</b>
+          </div>
+          <div className="ozel-tablo-orta">
+            <a className="ozel-tablo-kutu ozel-tablo-paket" href={`#/paketler/${p.id}`} data-program-icerik={p.id}>
+              <span className="ozel-tablo-tur">
+                <Package size={14} /> {t("oySaatPaket")} <PaketDurumRozeti paket={p} />
+              </span>
+              <Icerik blok>{p.baslik}</Icerik>
+              <small className="sonuk-yazi">{ad(kisiBul(v, p.muhabirId ?? p.hazirlayanId))}</small>
+            </a>
+          </div>
+        </li>
       );
     }
     const x = k.s;
     return (
-      <div key={x.id} className="ozel-nafize-satiri ozel-tablo-kayit ozel-tablo-sunucu" data-program-sunucu={x.id}>
-        <span className="ozel-tablo-tur">
-          <Tv size={14} /> {t("oySaatSunucu")} <b>{`${x.saat}${x.bitis ? `–${x.bitis}` : ""}`}</b>
-        </span>
-        <Icerik blok>{x.kisiler.map((s) => sunucuAdi(v, s)).join("، ")}</Icerik>
-        {duzen && (
-          <span className="dugmeler">
-            <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => setEkle({ tur: "sunucu", saat: x.saat, sunucu: x })} data-sunucu-duzenle>
-              <Pencil size={14} /> {t("duzenle")}
-            </button>
-            <button type="button" className="dugme dugme-sade dugme-kucuk kotu-yazi" onClick={() => confirm(t("silinsinMi")) && ozelSunucuSil(ben, o.id, x.id)} data-sunucu-sil>
-              <Trash2 size={14} /> {t("sil")}
-            </button>
-          </span>
-        )}
-      </div>
+      <li key={x.id} className="ozel-tablo-satir" data-ozel-saat-satiri={x.saat.slice(0, 2)}>
+        <div className="ozel-tablo-saat" dir="rtl" lang="ar">
+          <b>{x.saat}</b>
+          {x.bitis && <small>{sureAr(x.saat, x.bitis)}</small>}
+        </div>
+        <div className="ozel-tablo-orta">
+          <button
+            type="button"
+            className="ozel-tablo-kutu ozel-tablo-sunucu"
+            disabled={!duzen}
+            onClick={() => setEkle({ tur: "sunucu", saat: x.saat, sunucu: x })}
+            data-program-sunucu={x.id}
+            data-sunucu-duzenle
+          >
+            <span className="ozel-tablo-tur">
+              <Tv size={14} /> {t("oySaatSunucu")}
+            </span>
+            <div className="ozel-tablo-kisiler" dir="rtl" lang="ar">
+              {etiketli(x.kisiler.length > 1 ? "المذيعون" : "المذيع", x.kisiler.map((s) => sunucuAdi(v, s)))}
+            </div>
+          </button>
+        </div>
+      </li>
     );
   };
-  const ekleMenusu = (saat: string) =>
-    duzen || paketVerir ? (
-      <IslemMenusu etiket={t("oySaateEkle")} dugmeSinifi="dugme dugme-sade dugme-ikon ozel-saat-ekle" ikon={<Plus size={16} />}>
-        {duzen && (
-          <button type="button" onClick={() => setEkle({ tur: "nafize", saat })} data-saat-ekle="nafize">
-            <Mic size={15} /> {t("oySaatNafize")}
-          </button>
-        )}
-        {paketVerir && (
-          <button type="button" onClick={() => setEkle({ tur: "paket", saat })} data-saat-ekle="paket">
-            <Package size={15} /> {t("oySaatPaket")}
-          </button>
-        )}
-        {duzen && (
-          <button type="button" onClick={() => setEkle({ tur: "sunucu", saat })} data-saat-ekle="sunucu">
-            <Tv size={15} /> {t("oySaatSunucu")}
-          </button>
-        )}
-      </IslemMenusu>
-    ) : null;
-  const ikiHane = (h: number) => String(h).padStart(2, "0");
   return (
     <section className="kart ozel-akis" data-ozel-gun-tablosu={gun}>
       <div className="ozel-akis-ust">
@@ -883,7 +902,7 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
         {(duzen || paketVerir) && (
           <span className="dugmeler">
             {duzen && (
-              <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setEkle({ tur: "nafize", saat: "" })} data-gun-ekle="nafize">
+              <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setEkle({ tur: "nafize", saat: "" })} data-gun-ekle="nafize" data-nafize-ekle>
                 <Plus size={14} /> {t("oySaatNafize")}
               </button>
             )}
@@ -901,30 +920,20 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
         )}
       </div>
       {kayitlar.length === 0 && <Bos kucuk metin={t("oyGunBos")} />}
-      <ol className="ozel-zaman-cizelgesi ozel-saat-tablosu">
-        {saatsiz.length > 0 && (
-          <li data-ozel-saat-satiri="yok">
-            <span className="ozel-saat">{t("oySaatsiz")}</span>
-            <div className="ozel-saat-hucre">{saatsiz.map(satir)}</div>
-            <span />
-          </li>
-        )}
-        {saatler.map((h) => {
-          const bu = kayitlar.filter((k) => saatOf(k.saat) === h).sort((a, b) => a.saat.localeCompare(b.saat));
-          return (
-            <li key={h} data-ozel-saat-satiri={ikiHane(h)}>
-              <span className="ozel-saat">{`${ikiHane(h)}:00`}</span>
-              <div className="ozel-saat-hucre">{bu.map(satir)}</div>
-              <span className="ozel-saat-ekle-yeri" data-saat-ekle-menu={ikiHane(h)}>
-                {ekleMenusu(`${ikiHane(h)}:00`)}
-              </span>
-            </li>
-          );
-        })}
+      <ol className="ozel-tablo" dir="rtl">
+        {kayitlar.map(satir)}
       </ol>
       {acik && (
         <Pencere baslik={<Icerik>{nafizeBasligi(acik)}</Icerik>} kapat={() => setAc(null)} genis>
-          <NafizeKalemi ben={ben} n={acik} duzenle={() => { setAc(null); setNafizeForm(acik); }} />
+          <NafizeAyrintisi
+            ben={ben}
+            n={acik}
+            duzenle={() => {
+              setAc(null);
+              setNafizeForm(acik);
+            }}
+            silindi={() => setAc(null)}
+          />
         </Pencere>
       )}
       {nafizeForm && <NafizePenceresi ben={ben} o={o} n={nafizeForm} kapat={() => setNafizeForm(null)} />}
@@ -952,103 +961,22 @@ function SunucuPenceresi({ ben, o, gun, saat, mevcut, kapat }: { ben: Kisi; o: O
           <SaatAraligi saat={f.saat} bitis={f.bitis} degistir={(x) => setF({ ...f, ...x })} />
         </div>
         <SunucuAlanlari deger={kisiler} degistir={setKisiler} />
+        {mevcut && (
+          <button
+            type="button"
+            className="dugme dugme-sade dugme-kucuk kotu-yazi"
+            onClick={() => {
+              if (!confirm(t("silinsinMi")) || !ozelSunucuSil(ben, o.id, mevcut.id)) return;
+              kapat();
+            }}
+            data-sunucu-sil
+          >
+            <Trash2 size={14} /> {t("sil")}
+          </button>
+        )}
         <FormAlt kapat={kapat} kaydet={kaydet} devre={!/^\d{2}:\d{2}$/.test(f.saat) || !liste.length} />
       </div>
     </Pencere>
-  );
-}
-
-/*
- * Planın aşamaları kayıttan (ozel.ts → ozelAsamaDurumlari): her aşamanın
- * durumu ve altında eksikleri; eksiğe basınca işin sekmesi açılır. Elle
- * verilen tek adım planın onayı (Plan yetkileri › ozOnay).
- */
-function PlanAsamalari({ ben, o, git, kunyeAc }: { ben: Kisi; o: OzelYayin; git: (s: OzelSekme) => void; kunyeAc: () => void }) {
-  const { t, ad, dil } = useDil();
-  const v = useVeri();
-  const durumlar = ozelAsamaDurumlari(o, v);
-  const simdi = durumlar.find((a) => !a.tamam)?.asama;
-  const onaylayan = planAdimiYapabilir(ben, "ozOnay");
-  const onayIzi = ozelOnayli(o) ? isaretIzi(o.iz, "onayli") : undefined;
-  const geriAl = () => confirm(t("oyOnayGeriSoru")) && ozelOnayla(ben, o.id, false) && bildir(t("bKaydedildi"));
-  return (
-    <section className="kart" data-ozel-asamalar data-ozel-asama={simdi ?? "tamam"}>
-      <header className="kart-bas">
-        <h2>
-          <CheckCircle size={18} /> {t("oyAsamalar")}
-        </h2>
-        <span className="ek">{t(OZEL_ASAMA_ADI[simdi ?? "tamam"])}</span>
-      </header>
-      <ol className="ozel-asama-listesi">
-        {durumlar.map((a) => (
-          <li key={a.asama} className={a.tamam ? "tamam" : a.asama === simdi ? "simdi" : ""} data-asama={a.asama} data-tamam={a.tamam ? "1" : "0"}>
-            <div className="ozel-asama-bas">
-              {a.tamam ? <CheckCircle size={18} className="iyi-yazi" /> : <Circle size={18} className={a.asama === simdi ? "vurgu-yazi" : "sonuk-yazi"} />}
-              <b>{t(OZEL_ASAMA_ADI[a.asama])}</b>
-              {a.asama !== "onay" && a.eksikler.length > 0 && <span className="ek">{a.eksikler.length}</span>}
-              {a.asama === "onay" && ozelOnayDegisebilir(ben, o, false) && (
-                <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={geriAl} data-ozel-onay-geri>
-                  {t("onayiGeriAl")}
-                </button>
-              )}
-            </div>
-            {a.asama === "onay" ? (
-              onayIzi ? (
-                <small className="sonuk-yazi">
-                  <bdi>{ad(kisiBul(v, onayIzi.kisiId))}</bdi> · <bdi>{`${tarihYaz(onayIzi.zaman.slice(0, 10), dil, "kisa")} ${saatYaz(onayIzi.zaman, dil)}`}</bdi>
-                </small>
-              ) : (
-                !onaylayan && (
-                  <small className="sonuk-yazi">
-                    {t("oyOnaylayan")} <AdimYetkilileri adim="ozOnay" />
-                  </small>
-                )
-              )
-            ) : (
-              <EksikListesi eksikler={a.eksikler} git={(e) => (e.tur === "plan" && e.id === "aciklama" ? kunyeAc() : git(EKSIK_SEKMESI[e.tur]))} />
-            )}
-          </li>
-        ))}
-      </ol>
-      <Gecmis iz={o.iz ?? []} />
-      {(ozelDuzenler(ben) || onaylayan) && <NotSatiri ekle={(m) => ozelAsamaNotu(ben, o.id, simdi ?? "tamam", m)} veri="plan" />}
-    </section>
-  );
-}
-
-/* Aşamanın eksikleri: ilk altısı, gerisi "+n daha" ile; günü geçen kırmızı. */
-function EksikListesi({ eksikler, git }: { eksikler: OzelEksik[]; git: (e: OzelEksik) => void }) {
-  const { t, dil, ad } = useDil();
-  const v = useVeri();
-  const [hepsi, setHepsi] = useState(false);
-  if (!eksikler.length) return null;
-  const gorunen = hepsi ? eksikler : eksikler.slice(0, 6);
-  return (
-    <ul className="ozel-eksikler" data-ozel-eksikler>
-      {gorunen.map((e) => {
-        const gec = !!e.tarih && e.tarih < bugun();
-        const kisi = kisiBul(v, e.kisiId);
-        return (
-          <li key={`${e.tur}-${e.id}`} className={gec ? "gecikti" : ""} data-eksik={e.id} data-eksik-tur={e.tur}>
-            <button type="button" className="ozel-eksik" onClick={() => git(e)}>
-              <span className="sonuk-yazi">{KALEM_IKONU[e.tur]}</span>
-              <span className="ad">
-                {e.ad ? <Icerik>{e.ad}</Icerik> : t(e.neden)}
-                <small>{[e.ad ? t(e.neden) : "", e.tarih ? tarihYaz(e.tarih, dil, "kisa") : "", kisi ? ad(kisi) : ""].filter(Boolean).join(" · ")}</small>
-              </span>
-              {gec && <AlertTriangle size={15} className="kotu-yazi" aria-label={t("oyGecikti")} />}
-            </button>
-          </li>
-        );
-      })}
-      {!hepsi && eksikler.length > 6 && (
-        <li>
-          <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => setHepsi(true)}>
-            {t("oyEkDaha", { n: eksikler.length - 6 })}
-          </button>
-        </li>
-      )}
-    </ul>
   );
 }
 
@@ -1073,44 +1001,17 @@ function NafizeRozeti({ n }: { n: CanliYayin }) {
   );
 }
 
-function Nafizeler({ ben, o }: { ben: Kisi; o: OzelYayin }) {
-  const { t } = useDil();
-  const v = useVeri();
-  const [form, setForm] = useState<CanliYayin | "yeni" | null>(null);
-  const liste = ozelNafizeleri(v, o.id);
-  return (
-    <>
-      <Bolum
-        ad={t("oyNafizeler")}
-        ikon={<Mic size={18} />}
-        ek={`${liste.filter(nafizeHazir).length}/${liste.length}`}
-        ekle={
-          ozelDuzenler(ben)
-            ? {
-                metin: t("oyNafizeEkle"),
-                ac: () => setForm("yeni"),
-                veri: "data-nafize-ekle",
-              }
-            : undefined
-        }
-      >
-        {liste.length === 0 && <Bos kucuk metin={t("kayitYok")} />}
-        <div className="ozel-kalemler">
-          {liste.map((n) => (
-            <NafizeKalemi key={n.id} ben={ben} n={n} duzenle={() => setForm(n)} />
-          ))}
-        </div>
-      </Bolum>
-      {form && <NafizePenceresi ben={ben} o={o} n={form === "yeni" ? undefined : form} kapat={() => setForm(null)} />}
-    </>
-  );
-}
-
-function NafizeKalemi({ ben, n, duzenle }: { ben: Kisi; n: CanliYayin; duzenle: () => void }) {
+/*
+ * Nafizenin penceresi (tablodaki kutuya basınca): bilgileri, planı, hazırlık işaretleri ve notu,
+ * konuklar, düzenle ve sil. Hazırlık notu nafizenin planlanma aşaması (kullanıcı: kutunun altında
+ * şerit); yalnız özel yayında, Next Day satırına girmez.
+ */
+function NafizeAyrintisi({ ben, n, duzenle, silindi }: { ben: Kisi; n: CanliYayin; duzenle: () => void; silindi: () => void }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const duzen = ozelDuzenler(ben);
   const [konuk, setKonuk] = useState({ ad: "", unvan: "" });
+  const [not, setNot] = useState(n.hazirlikNotu ?? "");
   const konuklar = n.konuklar ?? [];
   const plan = n.planId ? v.planlar.find((p) => p.id === n.planId) : undefined;
   const isaret = (alan: "rezervasyon" | "yerHazir", ad_: Anahtar) => {
@@ -1125,7 +1026,8 @@ function NafizeKalemi({ ben, n, duzenle }: { ben: Kisi; n: CanliYayin; duzenle: 
     );
   };
   return (
-    <Kalem veri={{ "data-nafize": n.id }} baslik={<Icerik>{nafizeBasligi(n)}</Icerik>} rozet={<NafizeRozeti n={n} />}>
+    <div className="ozel-nafize-ayrinti" data-nafize={n.id}>
+      <NafizeRozeti n={n} />
       <Icerik blok className="ozel-nafize-konu">
         {n.konu}
       </Icerik>
@@ -1147,6 +1049,25 @@ function NafizeKalemi({ ben, n, duzenle }: { ben: Kisi; n: CanliYayin; duzenle: 
         {isaret("rezervasyon", "oyNfRezervasyon")}
         {isaret("yerHazir", "oyNfHazir")}
       </div>
+      {duzen ? (
+        <label className="ozel-hazirlik-notu">
+          {t("oyHazirlikNotu")}
+          <textarea
+            rows={2}
+            dir="auto"
+            value={not}
+            onChange={(e) => setNot(e.target.value)}
+            onBlur={() => not.trim() !== (n.hazirlikNotu ?? "") && nafizeHazirlikNotu(ben, n.id, not)}
+            data-nafize-hazirlik-notu
+          />
+        </label>
+      ) : (
+        n.hazirlikNotu && (
+          <p className="ozel-hazirlik-notu" dir="auto">
+            {n.hazirlikNotu}
+          </p>
+        )
+      )}
       <div className="ozel-konuklar">
         <span className="alan-etiket">
           <Users size={14} /> {t("oyKonuklar")} ({konuklar.filter((k) => k.durum !== "iptal").length})
@@ -1207,12 +1128,12 @@ function NafizeKalemi({ ben, n, duzenle }: { ben: Kisi; n: CanliYayin; duzenle: 
           <button className="dugme dugme-ikincil dugme-kucuk" onClick={duzenle} data-nafize-duzenle>
             <Pencil size={14} /> {t("duzenle")}
           </button>
-          <button className="dugme dugme-sade dugme-kucuk kotu-yazi" onClick={() => confirm(t("oyNfSilOnay")) && nafizeSil(ben, n.id)} data-nafize-sil>
+          <button className="dugme dugme-sade dugme-kucuk kotu-yazi" onClick={() => confirm(t("oyNfSilOnay")) && nafizeSil(ben, n.id) && silindi()} data-nafize-sil>
             <Trash2 size={14} /> {t("sil")}
           </button>
         </div>
       )}
-    </Kalem>
+    </div>
   );
 }
 

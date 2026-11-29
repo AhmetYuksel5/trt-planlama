@@ -5300,18 +5300,33 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .ozel-tum { display: grid; gap: var(--ara-3); min-width: 0; }
 .ozel-genel-belge { padding: var(--ara-4); }
 .ozel-tum-kartlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--ara-3); align-items: start; }
-/* Günün saatli tablosu: her saat bir satır; boş satır ince, eklenecek yer satırın sonunda. */
-.ozel-saat-tablosu { gap: 0; direction: rtl; }
-.ozel-saat-tablosu .ozel-nafize-satiri, .ozel-saat-tablosu .ozel-tablo-tur { text-align: start; }
-.ozel-saat-tablosu li { grid-template-columns: 72px minmax(0, 1fr) 44px; border-block-start: 1px solid var(--cizgi); padding-block: var(--ara-1); min-height: 40px; }
-.ozel-saat-tablosu .ozel-saat { padding-top: var(--ara-1); font-variant-numeric: tabular-nums; }
-.ozel-saat-hucre { display: grid; gap: var(--ara-1); min-width: 0; }
-.ozel-saat-ekle-yeri { display: flex; justify-content: center; }
-.ozel-saat-ekle { opacity: .55; }
-.ozel-saat-tablosu li:hover .ozel-saat-ekle, .ozel-saat-ekle:focus-visible, .ozel-saat-ekle[aria-expanded="true"] { opacity: 1; }
-@media (pointer: coarse) { .ozel-saat-ekle { opacity: .8; } }
-.ozel-tablo-tur { display: inline-flex; align-items: center; gap: 6px; font-size: var(--punto-mini); color: var(--sonuk); }
-.ozel-tablo-tur b { color: var(--murekkep); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
-.ozel-tablo-paket { cursor: default; border-inline-start: 3px solid var(--nextday); }
-.ozel-tablo-sunucu { cursor: default; border-inline-start: 3px solid var(--sonuk); }
-.ozel-tablo-kayit .dugmeler { display: flex; gap: var(--ara-1); }
+/*
+ * Nafizelerin günlük tablosu (kullanıcı): satır başına bir kayıt, her dilde sağdan sola. Sağ
+ * sütunda saat, yer ve süre alt alta; ortada kutu (المذيع / الضيف kalın), altında hazırlık şeridi.
+ */
+.ozel-tablo { list-style: none; margin: var(--ara-2) 0 0; padding: 0; display: grid; direction: rtl; }
+.ozel-tablo-satir { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: var(--ara-3); padding-block: var(--ara-2); border-block-start: 1px solid var(--cizgi); }
+.ozel-tablo-saat { display: grid; align-content: start; gap: 2px; text-align: start; border-inline-start: 3px solid var(--lacivert); padding-inline-start: var(--ara-2); }
+.ozel-tablo-saat b { font-size: 1.0625rem; color: var(--lacivert); font-variant-numeric: tabular-nums; }
+.ozel-tablo-saat span { font-weight: 600; }
+.ozel-tablo-saat small { color: var(--sonuk); }
+.ozel-tablo-orta { display: grid; gap: 0; min-width: 0; }
+.ozel-tablo-kutu { width: 100%; min-height: 44px; text-align: start; border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--yuzey); padding: var(--ara-2) var(--ara-3); display: grid; gap: var(--ara-2); color: var(--metin); cursor: pointer; font: inherit; text-decoration: none; }
+.ozel-tablo-kutu:hover:not(:disabled) { border-color: var(--lacivert); }
+.ozel-tablo-kutu:disabled { cursor: default; }
+.ozel-tablo-orta:has(.ozel-tablo-serit) .ozel-tablo-kutu { border-end-start-radius: 0; border-end-end-radius: 0; }
+.ozel-tablo-kisiler { display: grid; gap: var(--ara-2); text-align: start; }
+.ozel-tablo-grup { display: grid; gap: 2px; }
+.ozel-tablo-grup b { font-weight: 700; }
+.ozel-tablo-serit { display: flex; flex-wrap: wrap; gap: var(--ara-1) var(--ara-3); align-items: center; padding: 4px var(--ara-3); font-size: var(--punto-mini); color: var(--sonuk); border: 1px solid var(--cizgi); border-block-start: 0; border-radius: 0 0 var(--yaricap) var(--yaricap); background: var(--yuzey-2); }
+.ozel-tablo-sonuc { font-weight: 700; color: var(--murekkep); }
+.ozel-tablo-serit.ton-iyi .ozel-tablo-sonuc { color: var(--iyi); }
+.ozel-tablo-serit.ton-kotu .ozel-tablo-sonuc { color: var(--kotu); }
+.ozel-tablo-serit .tamam { color: var(--iyi); }
+.ozel-tablo-not { flex-basis: 100%; color: var(--metin); }
+.ozel-tablo-paket { border-inline-start: 3px solid var(--nextday); }
+.ozel-tablo-sunucu { border-inline-start: 3px solid var(--sonuk); }
+.ozel-nafize-ayrinti { display: grid; gap: var(--ara-3); }
+.ozel-nafize-ayrinti > .rozet, .ozel-nafize-ayrinti > :first-child { justify-self: start; }
+.ozel-hazirlik-notu { display: grid; gap: var(--ara-1); }
+@media (max-width: 760px) { .ozel-tablo-satir { grid-template-columns: 72px minmax(0, 1fr); gap: var(--ara-2); } }

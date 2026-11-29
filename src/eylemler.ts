@@ -6731,7 +6731,7 @@ export const faaliyetOzeleEkle = (ben: Kisi, id: string, tarih: string, ozelId?:
     return ozelId;
   }
   const yeniId = kimlik("oz");
-  d = { ...d, ozel: [...d.ozel, { id: yeniId, ad: f.baslik, tarih, hazirlik: [] }] };
+  d = { ...d, ozel: [...d.ozel, { id: yeniId, ad: f.baslik, tarih, hazirlik: [], planaBekliyor: true }] };
   kaydet(baglantiYaz(d, ben, f, { tur: "ozel", planId: yeniId, tarih }));
   return yeniId;
 };
@@ -7476,6 +7476,7 @@ export const ozelOlustur = (ben: Kisi, g: OzelKunye): string | null => {
     hazirlik: [],
     nafizeler: [],
     talepler: [],
+    planaBekliyor: true,
     iz: [izYaz(ben, "eklendi")],
   };
   const d = getir();
@@ -7604,13 +7605,42 @@ export const ozelOnayla = (ben: Kisi, id: string, tamam: boolean) => {
   if (!o || !ozelOnayDegisebilir(ben, o, tamam)) return false;
   const yeni: OzelDurum = tamam ? "onayli" : "hazirlik";
   // Geri alınınca izde kaldırılan onay ("↶"): kim geri aldı görünsün.
-  d = ozelGuncelle(d, id, (x) => ({ ...x, durum: yeni, iz: [...(x.iz ?? []), izYaz(ben, "durum", tamam ? { durum: "onayli" } : { durum: yeni, asama: "onayli", not: "↶" })] }));
-  if (tamam) {
-    for (const x of ozelBul(d, id)!.paketOnerileri ?? []) if (x.durum === "oneri") d = paketOnerisiniOnayla(d, ben, ozelBul(d, id)!, x);
-    for (const p of d.paketler.filter((x) => x.ozelId === id && x.durum === "taslak")) d = ozelPaketiOnayla(d, ben, p);
-  }
-  kaydet(hareketYaz(d, { kisiId: ben.id, tip: tamam ? "ozelOnaylandi" : "ozelHazirliga", ozelId: id, veri: { tarih: o.tarih, sahip: "planlama", ad: o.ad, asama: "onayli" } }));
+  d = ozelGuncelle(d, id, (x) => ({ ...x, durum: yeni, ...(tamam && { planaBekliyor: undefined }), iz: [...(x.iz ?? []), izYaz(ben, "durum", tamam ? { durum: "onayli" } : { durum: yeni, asama: "onayli", not: "↶" })] }));
+  if (tamam) d = ozelOnerileriOnayla(d, ben, id);
+  kaydet(hareketYaz(tamam ? ozelKayitlariEsitle(d) : d, { kisiId: ben.id, tip: tamam ? "ozelOnaylandi" : "ozelHazirliga", ozelId: id, veri: { tarih: o.tarih, sahip: "planlama", ad: o.ad, asama: "onayli" } }));
   return true;
+};
+
+/* Eski düzenin onay bekleyen paket önerileri ve taslak paketleri: planın onayıyla ya da plana eklenince onaylanıyor. */
+const ozelOnerileriOnayla = (d: Durum, ben: Kisi, id: string): Durum => {
+  for (const x of ozelBul(d, id)!.paketOnerileri ?? []) if (x.durum === "oneri") d = paketOnerisiniOnayla(d, ben, ozelBul(d, id)!, x);
+  for (const p of d.paketler.filter((x) => x.ozelId === id && x.durum === "taslak")) d = ozelPaketiOnayla(d, ben, p);
+  return d;
+};
+
+/*
+ * "Plana ekle" (kullanıcı: Planlama, Onay, Uygulama, Teslim aşamaları havada kalıyordu, kalktı; yerine
+ * tek seçenek): yayın hangi planların parçasıysa içerikleriyle oraya geçer. İçerikler yayın günlerinin
+ * Next Day planına yayının başlığı altında, nafizeler o günün "مباشر"ına (ozelKayitlariEsitle), yayın
+ * Weekly'nin "التغطيات الخاصة" bölümüne. Sonradan eklenen içerik ve nafize de kendiliğinden geçer.
+ * Eski düzenin onay bekleyen paket önerileri de onaylanır (planın eski onayının işi).
+ */
+export const ozelPlanaEklenebilir = (ben: Kisi | undefined, o: OzelYayin | undefined) => !!ben && !!o?.planaBekliyor && (ozelDuzenler(ben) || planAdimiYapabilir(ben, "ozOnay"));
+
+export const ozelPlanaEkle = (ben: Kisi, id: string) => {
+  let d = getir();
+  const o = ozelBul(d, id);
+  if (!o || !ozelPlanaEklenebilir(ben, o)) return false;
+  d = ozelGuncelle(d, id, (x) => ({ ...x, planaBekliyor: undefined, ...(ozelOnayli(x) ? {} : { durum: "onayli" as const }), iz: [...(x.iz ?? []), izYaz(ben, "durum", { durum: "onayli" })] }));
+  d = ozelKayitlariEsitle(ozelOnerileriOnayla(d, ben, id));
+  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "ozelPlanaEklendi", ozelId: id, veri: { tarih: o.tarih, sahip: "planlama", ad: o.ad } }));
+  return true;
+};
+
+/** Yayının planlardaki yeri: içeriklerinin ve nafizelerinin bağlandığı Next Day planları, gün sırasıyla. */
+export const ozelPlanlari = (d: Durum, id: string) => {
+  const idler = new Set([...d.paketler.filter((p) => p.ozelId === id && p.durum !== "iptal" && p.planId).map((p) => p.planId!), ...d.canliYayinlar.filter((c) => c.ozelId === id && c.planId).map((c) => c.planId)]);
+  return d.planlar.filter((p) => idler.has(p.id)).sort((a, b) => a.tarih.localeCompare(b.tarih));
 };
 
 /*
@@ -7710,11 +7740,13 @@ const ozelCanlisiPlani = (d: Durum, tarih: string) =>
 
 export const ozelCanlilariEsitle = (d: Durum): Durum => {
   let degisti = false;
+  const bekleyen = new Set(d.ozel.filter((o) => o.planaBekliyor).map((o) => o.id));
   const canlilar = d.canliYayinlar.map((c) => {
     if (!c.ozelId) return c;
     const simdiki = c.planId ? planBul(d, c.planId) : undefined;
-    if (simdiki && simdiki.tarih === c.tarih) return c;
-    const planId = ozelCanlisiPlani(d, c.tarih)?.id ?? "";
+    // Plana eklenmemiş yayının nafizesi hiçbir planda değil.
+    if (simdiki && simdiki.tarih === c.tarih && !bekleyen.has(c.ozelId)) return c;
+    const planId = bekleyen.has(c.ozelId) ? "" : (ozelCanlisiPlani(d, c.tarih)?.id ?? "");
     if (planId === c.planId) return c;
     degisti = true;
     const { planBaslikId: _b, ...k } = c;
@@ -7796,8 +7828,8 @@ const ozelPaketleriEsitle = (d: Durum): Durum => {
     if (!ozelIcerikMi(p) || p.durum === "iptal") continue;
     const o = ozelBul(d, p.ozelId!);
     if (!o) continue;
-    // Yayın günü TBC: hiçbir günün planında değil; önceden bağlandıysa çıkar.
-    if (!p.yayinGunu) {
+    // Yayın günü TBC ya da yayın plana eklenmemiş: hiçbir günün planında değil; önceden bağlandıysa çıkar.
+    if (!p.yayinGunu || o.planaBekliyor) {
       if (p.planId) d = ozelBaslikTemizle(paketGuncelle(d, p.id, (x) => ({ ...x, planId: undefined, planBaslikId: undefined })), p.planId, p.planBaslikId, p.ozelId);
       continue;
     }
@@ -7890,6 +7922,13 @@ export const nafizeIsaret = (ben: Kisi, id: string, alan: "rezervasyon" | "yerHa
   nafizeDegistir(ben, id, (c) => {
     const { [alan]: _, ...k } = c;
     return tamam ? { ...k, [alan]: { kisiId: ben.id, zaman: simdi() } } : k;
+  });
+
+/* Hazırlık notu (kullanıcı: tablodaki kutunun altında nafizenin planlanma aşaması not alınsın). */
+export const nafizeHazirlikNotu = (ben: Kisi, id: string, metin: string) =>
+  nafizeDegistir(ben, id, (c) => {
+    const { hazirlikNotu: _, ...k } = c;
+    return metin.trim() ? { ...k, hazirlikNotu: metin.trim() } : k;
   });
 
 /* İptal silmek: canlı plandan da kalkar (tek kayıt). */

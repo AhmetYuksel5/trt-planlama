@@ -39,7 +39,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Özel yayınlar, görevlendirmeler, istatistik, hat, verdiklerim
   ok((await p.locator("[data-kp-ozel]").count()) === 1, "özel yayınlar paneli");
   const kart = p.locator("[data-kp-ozel-kart]");
-  if (await kart.count()) ok((await kart.first().locator(".kp-asamalar span").count()) === 4, "özel yayın kartında dört aşama çubuğu");
+  if (await kart.count()) ok((await kart.first().locator("[data-kp-ozel-planda]").count()) === 1, "özel yayın kartında plan durumu");
   ok((await p.locator("[data-kp-gorevler]").count()) === 1, "görevlendirme paneli");
   ok((await p.locator(".kp-gant-cubuk").count()) >= 1 || (await p.locator("[data-kp-gorevler] .kp-bos").count()) === 1, "haftanın şeridi: " + (await p.locator(".kp-gant-cubuk").count()));
   ok((await p.locator("[data-kp-istatistik] svg").count()) >= 2, "istatistikte çizgi ve halka grafiği");

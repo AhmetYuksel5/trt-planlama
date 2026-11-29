@@ -7,7 +7,7 @@
  */
 import { muhabirRaporu } from "./muhabirRaporu";
 import { ayKaydir } from "./muhasebe";
-import { ozelAsamaDurumlari, ozelGecti, ozelIcerikleri, ozelNafizeleri, type OzelAsamaDurumu } from "./ozel";
+import { ozelGecti, ozelIcerikleri, ozelNafizeleri, ozelPlanda } from "./ozel";
 import { paketGunu } from "./bitmisPaket";
 import { PANO_SUTUNLARI, panoSutunu, type PanoSutunu } from "./uretim";
 import { gunEkle, haftaBasi, yerelGun } from "./tarih";
@@ -109,11 +109,10 @@ export const haftaninGorevleri = (d: Durum, gun: string): GorevSeridi[] => {
 export interface OzelKarti {
   o: OzelYayin;
   kalanGun: number;
-  asamalar: OzelAsamaDurumu[];
+  planda: boolean;
   nafize: number;
   icerik: number;
   hazir: number;
-  eksik: number;
 }
 
 const gunFarki = (a: string, b: string) => Math.round((new Date(b + "T12:00:00").getTime() - new Date(a + "T12:00:00").getTime()) / 86_400_000);
@@ -124,16 +123,14 @@ export const ozelKartlari = (d: Durum, gun: string, en = 3): OzelKarti[] =>
     .sort((a, b) => a.tarih.localeCompare(b.tarih))
     .slice(0, en)
     .map((o) => {
-      const asamalar = ozelAsamaDurumlari(o, d);
       const icerikler = ozelIcerikleri(d, o.id);
       return {
         o,
         kalanGun: Math.max(0, gunFarki(gun, o.tarih)),
-        asamalar,
+        planda: ozelPlanda(o),
         nafize: ozelNafizeleri(d, o.id).length,
         icerik: icerikler.length,
         hazir: icerikler.filter((p) => p.durum === "tamamlandi").length,
-        eksik: asamalar.reduce((n, a) => n + a.eksikler.length, 0),
       };
     });
 

@@ -255,7 +255,7 @@ function OzelYayinBolumu({ hafta }: { hafta: HaftalikPlan }) {
   const bas = hafta.baslangic;
   const bit = haftaSonu(bas);
   // Yalnız var olan yayınınki: silinmiş yayının kalmış kaydı bölümü boş başlıkla açıyordu.
-  const var_ = new Set(v.ozel.map((o) => o.id));
+  const var_ = new Set(v.ozel.filter((o) => !o.planaBekliyor).map((o) => o.id));
   const n = v.paketler.filter((p) => ozelIcerikMi(p) && var_.has(p.ozelId!) && p.durum !== "iptal" && !!p.yayinGunu && p.yayinGunu >= bas && p.yayinGunu <= bit).length + v.canliYayinlar.filter((x) => x.ozelId && var_.has(x.ozelId) && x.tarih >= bas && x.tarih <= bit).length;
   if (!n) return null;
   return (

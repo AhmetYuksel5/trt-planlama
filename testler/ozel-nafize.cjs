@@ -17,6 +17,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(1200); };
   const durum = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
   const ac = () => p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+  // Nafizeler bölümü günün tablosu: nafizenin ayrıntısı kutuya basınca açılan pencerede.
+  const pencere = async (id, gun) => {
+    await git("#/ozel/oz-n/nafize");
+    await p.click(`[data-ozel-gun="${gun}"]`);
+    await p.click(`[data-ozel-nafize-satir="${id}"]`);
+    const l = p.locator(`dialog [data-nafize="${id}"]`);
+    await l.waitFor();
+    return l;
+  };
   const tarihYaz = (loc, deger) =>
     loc.evaluate((el, v) => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, v);
@@ -77,10 +86,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(!!n2 && n2.planId === "", "planı açılmamış gündeki nafize bekliyor");
 
   // Yayının sayfasında: satır, planın bağı ya da "plan bekliyor"; konuk ve rezervasyon işareti.
-  await ac();
-  const k1 = p.locator(`[data-nafize="${n1.id}"]`);
+  const k1 = await pencere(n1.id, YARIN);
   ok((await k1.locator(`[data-nafize-plan="${yarinPlani.id}"]`).count()) === 1, "satırda günün planının bağlantısı");
-  ok((await p.locator(`[data-nafize="${n2.id}"] [data-nafize-plan=""]`).count()) === 1, "bekleyen nafizede 'plan açılınca girer'");
   await k1.locator("[data-konuk-ad]").fill("ضيف تجريبي");
   await k1.locator("[data-konuk-ekle]").click();
   await k1.locator('[data-nafize-isaret="rezervasyon"] input').check();
@@ -90,6 +97,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(n1b.konuklar?.some((x) => x.ad === "ضيف تجريبي"), "konuk canlının kaydında");
   ok(!!n1b.rezervasyon, "Satdesk rezervasyonu işaretlendi");
   ok((await k1.locator('[data-nafize-durum="rezervasyon"]').count()) >= 1, "durum rozeti rezervasyon");
+  const k2 = await pencere(n2.id, SONRA);
+  ok((await k2.locator('[data-nafize-plan=""]').count()) === 1, "bekleyen nafizede 'plan açılınca girer'");
 
   // Next Day: aynı kayıt "مباشر"da, özel yayının adıyla, silme düğmesi yok.
   await git("#/nextday/" + yarinPlani.id);
@@ -110,10 +119,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(d.canliYayinlar.find((c) => c.id === n2.id)?.planId === "nd-" + SONRA, "plan açılınca bekleyen nafize ona bağlandı");
 
   // Gün değişince yeni günün planına geçer.
-  await p.click('[data-ozel-sekme="nafize"]');
-  await p.waitForTimeout(400);
-  await ac();
-  await p.locator(`[data-nafize="${n2.id}"] [data-nafize-duzenle]`).click();
+  await (await pencere(n2.id, SONRA)).locator("[data-nafize-duzenle]").click();
   await tarihYaz(p.locator("[data-nafize-formu] input[data-nafize-tarih]"), YARIN);
   await p.locator("[data-nafize-formu] .form-alt button.dugme:not(.dugme-ikincil)").last().click();
   await p.waitForTimeout(300);
@@ -124,8 +130,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(!d.canliYayinlar.some((c) => c.ozelId === "oz-n" && c.devir), "nafize ertesi güne kopyalanmadı");
 
   // Silme özel yayından: canlı plandan da kalkar.
-  await ac();
-  await p.locator(`[data-nafize="${n2.id}"] [data-nafize-sil]`).click();
+  await (await pencere(n2.id, YARIN)).locator("[data-nafize-sil]").click();
   await p.waitForTimeout(300);
   d = await durum();
   ok(!d.canliYayinlar.some((c) => c.id === n2.id), "silinen nafize canlı kaydından da gitti");

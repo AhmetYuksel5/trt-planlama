@@ -1,4 +1,4 @@
-import { gunAy, type Anahtar } from "./dil";
+import { gunAy } from "./dil";
 import { bugun, gunEkle } from "./tarih";
 import { OZEL_SIRASI, eskiOzelPaket, type CanliYayin, type Durum, type Gorevlendirme, type Nafize, type OzelDurum, type OzelIz, type OzelPaketOnerisi, type OzelYayin, type Paket } from "./veri";
 
@@ -148,71 +148,18 @@ export const yapilacaklar = (o: OzelYayin, d: Pick<Durum, "paketler" | "gorevlen
     .sort((a, b) => (a.sonTarih ?? "9999").localeCompare(b.sonTarih ?? "9999"));
 
 /*
- * Planın aşamaları kayıttan (kullanıcı: elle işaretlenen aşamalar hiçbir
- * şeye bağlı değildi, iş bitse de "Planlama"da kalıyordu). Yalnız onay elle
- * (Plan yetkileri › ozOnay); öbürleri kalemlerin kendi durumundan:
- * - planlama: genel plan yazılmış, en az bir nafize ya da içerik var
- * - onay: plan onaylandı
- * - uygulama: nafizelerin rezervasyonu ve yeri, dış görevlendirmelerin onayı,
- *   yapılacak maddeler
- * - teslim: içerikler teslim edildi
- * Bütün aşamalar tamamsa "Yayına hazır". Şimdiki aşama tamamlanmamış ilk
- * aşama; eksikleri her aşamanın altında.
+ * Planın aşamaları (Planlama, Onay, Uygulama, Teslim) kalktı (kullanıcı: havada kalan, ne işe
+ * yaradığı belli olmayan süreçlerdi); yerine "Plana ekle" (eylemler.ts → ozelPlanaEkle). Yayın
+ * plana eklenene dek içerikleri ve nafizeleri hiçbir plana geçmez. Onay durumu yalnız eski düzenin
+ * paket önerileri için kayıtta.
  */
-export const OZEL_ASAMALARI = ["planlama", "onay", "uygulama", "hazir"] as const;
-export type OzelAsama = (typeof OZEL_ASAMALARI)[number];
-export const OZEL_ASAMA_ADI: Record<OzelAsama | "tamam", Anahtar> = { planlama: "oyAsamaPlanlama", onay: "oyAsamaOnay", uygulama: "oyAsamaUygulama", hazir: "oyAsamaHazir", tamam: "oyAsamaTamam" };
 export const ozelDurum = (o: OzelYayin): OzelDurum => o.durum ?? "hazirlik";
 /** Plan onaylandı mı: eski kayıttaki "uygulandı", "hazır" da onaydan sonra. */
 export const ozelOnayli = (o: OzelYayin) => isaretli(OZEL_SIRASI, ozelDurum(o), "onayli");
-
-export interface OzelEksik {
-  tur: OzelKalemTuru | "plan";
-  id: string;
-  /** Kalemin adı (içerik, Arapça); planın kendi eksiğinde yok. */
-  ad?: string;
-  neden: Anahtar;
-  tarih?: string;
-  kisiId?: string;
-}
-export interface OzelAsamaDurumu {
-  asama: OzelAsama;
-  tamam: boolean;
-  eksikler: OzelEksik[];
-}
+/** Yayın planlarda mı: işaretsiz eski kayıt da. */
+export const ozelPlanda = (o: OzelYayin) => !o.planaBekliyor;
 
 type OzelKaynak = Pick<Durum, "paketler" | "gorevlendirmeler" | "canliYayinlar">;
-
-export const ozelAsamaDurumlari = (o: OzelYayin, d: OzelKaynak): OzelAsamaDurumu[] => {
-  const nafizeler = ozelNafizeleri(d, o.id);
-  const icerikler = ozelIcerikleri(d, o.id);
-  const eskiler = ozelPaketSatirlari(o, d);
-  const planlama: OzelEksik[] = [];
-  if (!o.aciklama?.trim()) planlama.push({ tur: "plan", id: "aciklama", neden: "oyEkAciklama" });
-  if (!nafizeler.length && !icerikler.length && !eskiler.length) planlama.push({ tur: "plan", id: "icerik", neden: "oyEkIcerik" });
-  const onay: OzelEksik[] = ozelOnayli(o) ? [] : [{ tur: "plan", id: "onay", neden: "oyOnayBekliyor" }];
-  const uygulama: OzelEksik[] = [
-    ...nafizeler.filter((n) => !nafizeHazir(n) && !n.sonuc).map((n): OzelEksik => ({ tur: "nafize", id: n.id, ad: nafizeBasligi(n), neden: n.rezervasyon ? "oyEkYer" : "oyEkRezervasyon", tarih: n.tarih, kisiId: n.muhabirId })),
-    ...ozelGorevlendirmeleri(d, o.id).filter((g) => !gorevHazir(g)).map((g): OzelEksik => ({ tur: "gorev", id: g.id, ad: g.yer, neden: "oyEkGorevOnay", tarih: g.baslangic, kisiId: g.kisiId })),
-    ...eskiler.filter((x) => x.asama === "plan" || x.asama === "onayli").map((x): OzelEksik => ({ tur: "paket", id: x.id, ad: x.baslik, neden: "oyEkGorevVer", tarih: x.sonTarih, kisiId: x.muhabirId })),
-    // Yayın günü TBC bırakılan içerik henüz hiçbir günün planında değil.
-    ...icerikler.filter((p) => !p.yayinGunu).map((p): OzelEksik => ({ tur: "paket", id: `${p.id}-gun`, ad: p.baslik, neden: "oyEkYayinGunu", tarih: p.sonTarih, kisiId: p.muhabirId })),
-    ...o.hazirlik.filter((h) => !h.tamam).map((h): OzelEksik => ({ tur: "madde", id: h.id, ad: h.metin, neden: "oyEkMadde", tarih: h.gun })),
-  ];
-  const teslim: OzelEksik[] = [
-    ...icerikler.filter((p) => p.durum !== "tamamlandi").map((p): OzelEksik => ({ tur: "paket", id: p.id, ad: p.baslik, neden: "oyEkTeslim", tarih: p.sonTarih, kisiId: p.muhabirId })),
-    ...eskiler.filter((x) => x.asama === "gorevli" || x.asama === "hazirlaniyor").map((x): OzelEksik => ({ tur: "paket", id: x.id, ad: x.baslik, neden: "oyEkTeslim", tarih: x.sonTarih, kisiId: x.muhabirId ?? x.paket?.hazirlayanId })),
-  ];
-  const sirala = (l: OzelEksik[]) => l.sort((a, b) => (a.tarih ?? "9999").localeCompare(b.tarih ?? "9999"));
-  return [
-    { asama: "planlama", tamam: !planlama.length, eksikler: planlama },
-    { asama: "onay", tamam: !onay.length, eksikler: onay },
-    { asama: "uygulama", tamam: !uygulama.length, eksikler: sirala(uygulama) },
-    { asama: "hazir", tamam: !teslim.length, eksikler: sirala(teslim) },
-  ];
-};
-
-export const ozelAsamasi = (o: OzelYayin, d: OzelKaynak): OzelAsama | "tamam" => ozelAsamaDurumlari(o, d).find((a) => !a.tamam)?.asama ?? "tamam";
 
 /*
  * Günlük program: yayının her günü için nafizeler (saat sırasıyla), o gün

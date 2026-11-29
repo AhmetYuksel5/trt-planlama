@@ -132,9 +132,6 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const pt = d.paketler.find((x) => x.baslik === "تقرير بلا يوم");
   ok(!!pt && !pt.yayinGunu && !pt.planId && pt.durum === "onaylandi", "TBC içerik görevlendirildi, planda değil");
   ok((await p.locator(`[data-ozel-icerikler=""] [data-ozel-icerik="${pt.id}"]`).count()) === 1, "kart 'Yayın günü · TBC' grubunda");
-  await p.click('[data-ozel-sekme="genel"]');
-  await p.waitForTimeout(400);
-  ok((await p.locator(`[data-eksik="${pt.id}-gun"]`).count()) === 1, "aşamalarda eksik: yayın günü belirlenmedi");
   await p.click('[data-ozel-sekme="icerik"]');
   await p.waitForTimeout(400);
   await p.locator(`[data-ozel-icerik="${pt.id}"] [data-ozel-yayin-gunu-ac]`).click();

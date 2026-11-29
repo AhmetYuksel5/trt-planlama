@@ -531,6 +531,8 @@ export interface CanliYayin {
    */
   ekMuhabirler?: string[];
   rezervasyon?: KunyeIzi;
+  /** Özel yayın nafizesinin hazırlık notu (planlanma aşaması); Next Day satırına girmez. */
+  hazirlikNotu?: string;
   yerHazir?: KunyeIzi;
 }
 
@@ -1839,6 +1841,13 @@ export interface OzelYayin {
   ekip?: OzelEkipGorevi[];
   /** Saatli sunucu (kullanıcı: günün tablosunda saate sunucu): stüdyoda o saatten itibaren yayını sunan. */
   sunucular?: OzelSunucu[];
+  /*
+   * Yeni yayın planlara girmeden hazırlanıyor (kullanıcı: aşamalar havada kalıyordu, yerine
+   * "Plana ekle"): işaret dururken içerikleri ve nafizeleri Next Day'e, yayın Weekly'ye
+   * geçmez; "Plana ekle" işareti kaldırır, sonra eklenenler de kendiliğinden geçer. İşaretsiz
+   * eski kayıt planda sayılır.
+   */
+  planaBekliyor?: true;
   /** Planın kendi izi: açılış, düzenleme, onay. */
   iz?: OzelIz[];
 }
@@ -2132,6 +2141,7 @@ export const HAREKET_TIPLERI = [
   "ozelOlusturuldu",
   "ozelOnayaGonderildi",
   "ozelOnaylandi",
+  "ozelPlanaEklendi",
   "ozelAsama",
   "bahsedildi",
   "ozelHazirliga",

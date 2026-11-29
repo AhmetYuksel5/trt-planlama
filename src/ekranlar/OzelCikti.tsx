@@ -37,16 +37,23 @@ export default function OzelCikti({ id }: { id: string }) {
  * planı (gün gün nafize ve paket); sonra dış görevlendirmeler ve yapılacaklar. Biçim Next Day'in
  * kağıdı: başlıkta plan ve tarih, yeşil bölüm başlıkları, kalın etiketli satırlar.
  */
-export function OzelBelgesi({ o, belgeRef }: { o: OzelYayin; belgeRef?: RefObject<HTMLElement | null> }) {
+/*
+ * `gun` verilince yalnız o güne ayrılan kısım (kullanıcı: Genel bakış'ta güne basınca): giriş ve
+ * ekip her gün; muhabirler, paketler, nafizeler, günlük plan, görevlendirmeler ve yapılacaklar o
+ * günün kayıtlarından.
+ */
+export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: RefObject<HTMLElement | null>; gun?: string }) {
   const v = useVeri();
   const c = (k: Anahtar) => metin(k, "ar");
-  const tarih = o.bitis ? aralikYaz(o.tarih, o.bitis, "ar") : ciktiTarihi(o.tarih, "ar");
-  const nafizeler = ozelNafizeleri(v, o.id);
-  const gorevler = ozelGorevlendirmeleri(v, o.id);
+  const tarih = gun ? `${gunAdi(gun, "ar")} ${ciktiTarihi(gun, "ar")}` : o.bitis ? aralikYaz(o.tarih, o.bitis, "ar") : ciktiTarihi(o.tarih, "ar");
+  const nafizeler = ozelNafizeleri(v, o.id).filter((n) => !gun || n.tarih === gun);
+  const gorevler = ozelGorevlendirmeleri(v, o.id).filter((g) => !gun || (g.baslangic <= gun && (g.bitis ?? g.baslangic) >= gun));
   const ekip = ozelEkipSatirlari(v, o);
-  const paketler = ozelBelgePaketleri(v, o);
-  const muhabirler = ozelMuhabirleri(v, o);
+  const paketler = ozelBelgePaketleri(v, o).filter((p) => !gun || p.gun === gun);
+  const muhabirler = ozelMuhabirleri(v, o, gun);
+  const maddeler = o.hazirlik.filter((h) => !gun || h.gun === gun);
   const gunler = yayinGunleri(o, v)
+    .filter((g) => !gun || g === gun)
     .map((gun) => ({
       gun,
       nafizeler: nafizeler.filter((n) => n.tarih === gun),
@@ -61,7 +68,7 @@ export function OzelBelgesi({ o, belgeRef }: { o: OzelYayin; belgeRef?: RefObjec
     </p>
   );
   return (
-    <article className="cikti" ref={belgeRef} dir="rtl" lang="ar" data-ozel-belge>
+    <article className="cikti" ref={belgeRef} dir="rtl" lang="ar" data-ozel-belge={gun ?? "tum"}>
       <h1>
         {c("oyCiktiBaslik")} {tarih}
       </h1>
@@ -173,10 +180,10 @@ export function OzelBelgesi({ o, belgeRef }: { o: OzelYayin; belgeRef?: RefObjec
           ))}
         </section>
       )}
-      {o.hazirlik.length > 0 && (
+      {maddeler.length > 0 && (
         <section data-bolum="hazirlik">
           <h2 className="yesil">{c("oyHazirlik")}</h2>
-          {o.hazirlik.map((h) => (
+          {maddeler.map((h) => (
             <p key={h.id}>
               {h.tamam ? "✓ " : "☐ "}
               {h.metin}
@@ -219,12 +226,12 @@ const bicimGruplari = (l: BelgePaketi[]): [string, BelgePaketi[]][] => {
 };
 
 /* Yayının bütün muhabirleri: içerik ve eski paketler, nafizeler, dış görevlendirmeler; adıyla sıralı, bir kez. */
-export const ozelMuhabirleri = (v: Durum, o: OzelYayin): Kisi[] => {
+export const ozelMuhabirleri = (v: Durum, o: OzelYayin, gun?: string): Kisi[] => {
   const idler = new Set<string>();
-  for (const p of ozelIcerikleri(v, o.id)) if (p.muhabirId) idler.add(p.muhabirId);
-  for (const s of ozelPaketSatirlari(o, v)) if (s.muhabirId) idler.add(s.muhabirId);
-  for (const n of ozelNafizeleri(v, o.id)) for (const id of canliMuhabirleri(n)) idler.add(id);
-  for (const g of ozelGorevlendirmeleri(v, o.id)) if (g.kisiId) idler.add(g.kisiId);
+  for (const p of ozelIcerikleri(v, o.id)) if (p.muhabirId && (!gun || p.yayinGunu === gun)) idler.add(p.muhabirId);
+  for (const s of ozelPaketSatirlari(o, v)) if (s.muhabirId && (!gun || s.sonTarih?.slice(0, 10) === gun)) idler.add(s.muhabirId);
+  for (const n of ozelNafizeleri(v, o.id)) if (!gun || n.tarih === gun) for (const id of canliMuhabirleri(n)) idler.add(id);
+  for (const g of ozelGorevlendirmeleri(v, o.id)) if (g.kisiId && (!gun || (g.baslangic <= gun && (g.bitis ?? g.baslangic) >= gun))) idler.add(g.kisiId);
   return [...idler]
     .map((id) => kisiBul(v, id))
     .filter((k): k is Kisi => !!k)

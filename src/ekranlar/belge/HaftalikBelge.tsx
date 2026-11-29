@@ -387,7 +387,7 @@ export function HaftaOzelBolumu({ bas, bit }: { bas: string; bit: string }) {
   const v = useVeri();
   const icerik = v.paketler.filter((p) => ozelIcerikMi(p) && p.durum !== "iptal" && !!p.yayinGunu && p.yayinGunu >= bas && p.yayinGunu <= bit);
   const canli = v.canliYayinlar.filter((x) => x.ozelId && x.tarih >= bas && x.tarih <= bit);
-  const yayinlar = v.ozel.filter((o) => icerik.some((p) => p.ozelId === o.id) || canli.some((x) => x.ozelId === o.id)).sort((a, b) => a.tarih.localeCompare(b.tarih));
+  const yayinlar = v.ozel.filter((o) => !o.planaBekliyor && (icerik.some((p) => p.ozelId === o.id) || canli.some((x) => x.ozelId === o.id))).sort((a, b) => a.tarih.localeCompare(b.tarih));
   if (!yayinlar.length) return null;
   return (
     <section data-bolum="ozel" data-hafta-ozel>
