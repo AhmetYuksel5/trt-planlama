@@ -2124,14 +2124,28 @@ export const haftalikAktarimlariniTamamla = (): boolean => {
  * kabulü paket sayıp postasını gönderiyor, muhabir o işi paket diye biliyor. Muhabiri TBC olan kalemin
  * paketi de girer: "YER / strap / TBC", muhabir sonra atanır.
  */
-const kalemPaketAcar = (d: Durum, k: HaftalikKalem) => {
+/*
+ * Paketin muhabiri: kalemin, yoksa dosyanın tek muhabiri, yoksa TBC (kullanıcı: Weekly'de muhabir dosyaya
+ * yazılıp PKG dosyanın altına eklenince kalemde muhabir yoktu, paket Next Day'e hiç geçmiyordu). Strap'li
+ * kalem muhabirsiz de TBC paketle geçer: PKG satırı Weekly'de görünüp Next Day'de kayboluyordu.
+ */
+const kalemPaketMuhabiri = (d: Durum, haftaId: string, k: HaftalikKalem): { muhabirId?: string; tbc: boolean } | null => {
+  if (k.muhabirler[0]) return { muhabirId: k.muhabirler[0], tbc: false };
+  const h = haftaBul(d, haftaId);
+  const dosya = h && k.baslikId ? haftaDosyasi(h, k.tarih ?? "", k.baslikId) : undefined;
+  if (dosya?.muhabirler.length === 1) return { muhabirId: dosya.muhabirler[0].kisiId, tbc: false };
+  return k.muhabirTbc || dosya?.muhabirTbc || dosya?.muhabirler.length || kalemStrapPaketi(d, k) ? { tbc: true } : null;
+};
+
+const kalemPaketAcar = (d: Durum, haftaId: string, k: HaftalikKalem) => {
   const bicim = k.bicimler.length ? k.bicimler.find((b) => b !== "canli") : "pkg";
-  return !!(k.muhabirler[0] || k.muhabirTbc) && !!bicim && paketDogurur(k) && (!!kalemStrapPaketi(d, k) || !!k.takdirBildirimi);
+  return !!kalemPaketMuhabiri(d, haftaId, k) && !!bicim && paketDogurur(k) && (!!kalemStrapPaketi(d, k) || !!k.takdirBildirimi);
 };
 
 const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem, plan: NextDayPlan, pbId: string | undefined): [Durum, string | undefined] => {
-  if (!kalemPaketAcar(d, k)) return [d, undefined];
-  const muhabirId = k.muhabirler[0];
+  const kim = kalemPaketMuhabiri(d, haftaId, k);
+  if (!kim || !kalemPaketAcar(d, haftaId, k)) return [d, undefined];
+  const muhabirId = kim.muhabirId;
   const bicim = (k.bicimler.length ? k.bicimler.find((b) => b !== "canli") : "pkg")!;
   let kod: string;
   [kod, d] = yeniKod(d);
@@ -2145,7 +2159,7 @@ const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKal
     sehir: kisiBul(d, muhabirId)?.sehir ?? "istanbul",
     ...kalemPaketYeri(k, kisiBul(d, muhabirId)?.sehir ?? "istanbul"),
     muhabirId,
-    ...(!muhabirId && k.muhabirTbc ? { muhabirTbc: true as const } : {}),
+    ...(!muhabirId && kim.tbc ? { muhabirTbc: true as const } : {}),
     ...toplantidan(k),
     aciklama: k.metin,
     tur: k.tur,
@@ -2178,7 +2192,7 @@ const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKal
  */
 const eksikKalemPaketi = (d: Durum, haftaId: string, k: HaftalikKalem): Durum => {
   const plan = k.aktarim?.planId ? planBul(d, k.aktarim.planId) : undefined;
-  if (!plan || k.aktarim?.paketId || !planAktarimaAcik(plan) || !kalemPaketAcar(d, k) || d.paketler.some((p) => p.haftalikKalemId === k.id)) return d;
+  if (!plan || k.aktarim?.paketId || !planAktarimaAcik(plan) || !kalemPaketAcar(d, haftaId, k) || d.paketler.some((p) => p.haftalikKalemId === k.id)) return d;
   const baslikId = k.baslikId ?? oneriBul(d, k.oneriId)?.baslikId;
   const pbId = baslikId ? plan.basliklar.find((b) => b.baslikId === baslikId)?.id : undefined;
   let paketId: string | undefined;
@@ -2270,7 +2284,8 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
 
 /* Next Day'e gitmeyen kabul: plansız, onaylı paket; kolun sahibi (stok ekibi, Program) üretime alıyor. */
 const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem): Durum => {
-  const muhabirId = k.muhabirler[0];
+  const kim = kalemPaketMuhabiri(d, haftaId, k) ?? { tbc: !!k.muhabirTbc };
+  const muhabirId = kim.muhabirId;
   let kod: string;
   [kod, d] = yeniKod(d);
   const paketId = kimlik("p");
@@ -2281,7 +2296,7 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
     sehir: kisiBul(d, muhabirId)?.sehir ?? "istanbul",
     ...kalemPaketYeri(k, kisiBul(d, muhabirId)?.sehir ?? "istanbul"),
     muhabirId,
-    ...(!muhabirId && k.muhabirTbc ? { muhabirTbc: true as const } : {}),
+    ...(!muhabirId && kim.tbc ? { muhabirTbc: true as const } : {}),
     ...toplantidan(k),
     aciklama: k.metin,
     tur: k.tur,

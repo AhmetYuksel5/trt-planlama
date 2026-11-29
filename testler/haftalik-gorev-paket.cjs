@@ -28,7 +28,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const h = d.haftalik.find((x) => x.baslangic <= plan.tarih && gun(x.baslangic, 6) >= plan.tarih);
     h.durum = "kesinlesti";
     const ms = d.kisiler.filter((x) => x.birim === "muhabir" && !x.pasif);
-    const baslikId = (d.basliklar.find((x) => x.aktif !== false) || d.basliklar[0]).id;
+    const aktif = d.basliklar.filter((x) => x.aktif !== false);
+    const baslikId = aktif[0].id;
+    const dosyaId = aktif[1].id;
     const iz = { kisiId: "pl1", zaman: new Date().toISOString() };
     const ortak = { tarih: plan.tarih, tur: "haber", yer: "", bicimler: ["pkg"], baslikId, karar: "kabul" };
     h.kalemler = [
@@ -38,10 +40,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
       { ...ortak, id: "gp-gelisme", metin: "تطور بلا تقرير", muhabirler: [ms[1].id] },
       // Daha önce paketsiz geçmiş, postası gitmiş: açılışta paketi açılır
       { ...ortak, id: "gp-eski", metin: "تقرير قديم", muhabirler: [ms[2].id], takdirBildirimi: iz, aktarim: { planId: plan.id } },
+      // Muhabir dosyada, PKG dosyanın altında muhabirsiz: dosyanın muhabiriyle paket (önceden paketsiz geçmiş)
+      { ...ortak, id: "gp-dosya", baslikId: dosyaId, metin: "", paketBasligi: "تقرير الملف", muhabirler: [], aktarim: { planId: plan.id } },
+      // Strap'li, hiç muhabiri yok: TBC paket
+      { ...ortak, id: "gp-tbc", metin: "", paketBasligi: "تقرير بلا مراسل", muhabirler: [] },
     ];
+    h.dosyaBilgileri = [{ tarih: plan.tarih, baslikId: dosyaId, muhabirler: [{ kisiId: ms[3].id }] }];
     localStorage.setItem(k, JSON.stringify(d));
     localStorage.setItem(k + "-iz", String(Date.now()));
-    return { plan: plan.id, hid: h.id, m0: ms[0].id, m2: ms[2].id };
+    return { plan: plan.id, hid: h.id, m0: ms[0].id, m2: ms[2].id, m3: ms[3].id };
   }, K);
 
   await git("#/nextday/" + ids.plan);
@@ -53,6 +60,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(!pk("gp-gelisme") && d.gelismeler.some((g) => g.haftalikKalemId === "gp-gelisme"), "postasız Strap'siz kalem yalnız gelişme");
   ok(pk("gp-eski")?.planId === ids.plan && pk("gp-eski")?.muhabirId === ids.m2, "önceden paketsiz geçmiş kalemin paketi açılışta açıldı");
   ok(h.kalemler.find((x) => x.id === "gp-eski")?.aktarim?.paketId === pk("gp-eski")?.id, "kalemin aktarımı pakete bağlandı");
+  ok(pk("gp-dosya")?.planId === ids.plan && pk("gp-dosya")?.muhabirId === ids.m3, "muhabiri dosyada olan PKG dosyanın muhabiriyle pakete geçti");
+  ok(pk("gp-tbc")?.planId === ids.plan && !pk("gp-tbc")?.muhabirId && pk("gp-tbc")?.muhabirTbc === true, "muhabirsiz Strap'li kalem TBC paketle geçti");
 
   // İkinci açılış çoğaltmaz
   await git("#/nextday/" + ids.plan);

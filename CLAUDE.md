@@ -2853,7 +2853,10 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     Weekly'de paket için görevlendirildi, Next Day'de paket çıkmadı; "Kabul edilen paketler" Strap'siz
     muhabirli kabulün postasını da gönderiyordu; `kalemPaketAcar`, `kalemPaketiAc`). Bu düzeltmeden önce
     paketsiz geçmiş böyle kalemin paketini sistemin açılış işi açar (`haftalikAktarimlariniTamamla →
-    eksikKalemPaketi`). Test `testler/haftalik-gorev-paket.cjs`.
+    eksikKalemPaketi`). Paketin muhabiri kalemin, yoksa dosyanın tek muhabiri, yoksa TBC
+    (`kalemPaketMuhabiri`; kullanıcı: muhabir dosyaya yazılıp PKG dosyanın altına eklenince kalemde
+    muhabir yoktu, paket Next Day'e geçmiyordu); Strap'li kalem muhabirsiz de TBC paketle geçer.
+    Test `testler/haftalik-gorev-paket.cjs`.
   - Gün gündemi Next Day'in başlık altıyla eş (kullanıcı: Weekly'nin tasarımı kalsın, özellik ve
     yetenekler birebir aynı olsun): kalemde saat (metnin sonunda kalın "12G"), Schedule, Teams
     (`nextday/Formlar.tsx → TeamsAlani`, `ScheduleAlani`, iki form ortak), kaynak ve muhabirin o günkü
