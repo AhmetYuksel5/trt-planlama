@@ -56,7 +56,7 @@ export const konuBasligi = (d: Pick<Durum, "oneriler" | "paketler">, k: MesajKon
 export const konuSayfasi = (d: Pick<Durum, "oneriler" | "paketler">, k: MesajKonusu): string => {
   const p = konuPaketi(d, k);
   if (p && (p.durum !== "iptal" || !k.oneriId)) return `#/paketler/${p.id}`;
-  return k.oneriId ? `#/oneriler/${k.oneriId}` : "#/mesajlar";
+  return k.oneriId ? `#/oneriler/${k.oneriId}` : "#/anmalar";
 };
 
 /*

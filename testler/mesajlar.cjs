@@ -41,20 +41,20 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Programlar: menüde sayı, bildirim konuşmaya götürür.
   await kim("pr2");
   await git("#/programlar/icerikler");
-  const menu = p.locator('a[href="#/mesajlar"]').first();
+  const menu = p.locator('a[href="#/anmalar"]').first();
   ok((await menu.count()) === 1 && /1/.test(await menu.innerText()), `Programlar menüsünde Mesajlar · 1 (${await menu.innerText().catch(() => "")})`);
   ok((await p.locator('[data-mesaj-rozeti="1"]').count()) >= 1, "İçerikler kartında okunmamış mesaj simgesi");
   await p.locator('button[aria-label="Bildirimler"]').click();
   await p.waitForTimeout(300);
-  ok((await p.locator('a[href="#/mesajlar/o-o-beyrut"]').count()) >= 1, "bildirim doğrudan konuşmaya götürüyor");
-  await git("#/mesajlar");
+  ok((await p.locator('a[href="#/anmalar/o-o-beyrut"]').count()) >= 1, "bildirim doğrudan konuşmaya götürüyor");
+  await git("#/anmalar");
   ok((await p.locator('[data-mesaj-konu="o-o-beyrut"].okunmamis').count()) === 1, "listede okunmamış, kalın");
   await p.locator('[data-mesaj-konu="o-o-beyrut"]').click();
   await p.waitForTimeout(700);
   ok((await p.locator('[data-mesaj-konusma] [data-mesaj]').count()) === 1, "konuşma açıldı");
   d = await veri();
   ok(!!d.mesajOkunan?.pr2?.k["o-o-beyrut"], "göründü, okunmuş sayıldı");
-  ok(!/\d/.test(await p.locator('a[href="#/mesajlar"]').first().innerText()), "menüde sayı düştü");
+  ok(!/\d/.test(await p.locator('a[href="#/anmalar"]').first().innerText()), "menüde sayı düştü");
   // Programlar cevap yazar; muhabire gider.
   await p.locator("[data-mesaj-konusma] [data-mesaj-yazi]").fill("تمام، بانتظار المواد");
   await p.locator("[data-mesaj-konusma] [data-mesaj-gonder]").click();
@@ -66,14 +66,14 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // Masası olmayan birim katılamaz.
   await kim("nd1");
-  await git("#/mesajlar");
+  await git("#/anmalar");
   ok((await p.locator('[data-mesaj-konu="o-o-beyrut"]').count()) === 0, "katılımcı olmayanın listesinde yok");
 
   for (const dil of ["tr", "ar"]) {
     await p.setViewportSize({ width: 390, height: 844 });
     await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
     // Uzun Arapça mesajlı demo konuşmaları da (Planlama, muhabir): satır sütunu genişletiyordu.
-    for (const [kisi, yol] of [["pr2", "#/mesajlar"], ["pr2", "#/mesajlar/o-o-beyrut"], ["pl1", "#/mesajlar"], ["mu1", "#/mesajlar"]]) {
+    for (const [kisi, yol] of [["pr2", "#/anmalar"], ["pr2", "#/anmalar/o-o-beyrut"], ["pl1", "#/anmalar"], ["mu1", "#/anmalar"]]) {
       await kim(kisi);
       await git(yol);
       const tasma = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

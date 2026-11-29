@@ -14,6 +14,7 @@ import { kisiBugunDurumu } from "../../muhabirIletisim";
 import { oneriSekmesi } from "../../oneriSekmeleri";
 import { kararlariGetir } from "../../planlamaKararlari";
 import { okunmamisMesajSayisi } from "../../mesajlasma";
+import { dmOkunmamisSayisi } from "../../dogrudanMesaj";
 import { yapabilir } from "../../yetki";
 import { bugun, gunFarki } from "../../tarih";
 import { muhabirler, useVeri, type Kisi } from "../../veri";
@@ -70,7 +71,9 @@ function KutuluAna({ ben }: { ben: Kisi }) {
   const ay = v.aylik.find((x) => x.ay === b.slice(0, 7));
   const ozel = v.ozel.filter((o) => (o.bitis ?? o.tarih) >= b).length;
   const paketSayi = k.onay + k.sartli + k.gorevTalebi;
-  const mesaj = okunmamisMesajSayisi(v, ben, yapabilir(ben, "oneriDegerlendir"));
+  // Anmalar: görülmemiş anılma ve işlerin okunmamış yazışması (kullanıcı: işin yazışması aslında anma).
+  const anma = k.anma + okunmamisMesajSayisi(v, ben, yapabilir(ben, "oneriDegerlendir"));
+  const mesaj = dmOkunmamisSayisi(v, ben.id);
   // Süren muhabir hareketi (görev, izin): Hareketler sayfasının "Süren ve yaklaşan"ının bugünü.
   const hareket = v.gorevlendirmeler.filter((g) => g.durum !== "talep" && g.baslangic <= b && b <= g.bitis).length;
   const birimSayi = k.birimGorusu + k.birimYanitladi;
@@ -132,7 +135,7 @@ function KutuluAna({ ben }: { ben: Kisi }) {
           {mini("paket", t("pyKisaPaket"), paketSayi, "paket")}
           {mini("birim", t("pyKisaBirim"), birimSayi, "birim", k.birimYanitladi > 0)}
           {mini("gorev", t("pyGorevlerim"), k.isler, "gorev")}
-          {mini("anma", t("pyKisaAnma"), k.anma, "anma")}
+          {mini("anma", t("pyKisaAnma"), anma, "#/anmalar")}
           {k.hesapOnayi > 0 && mini("hesap", t("pyKisaHesap"), k.hesapOnayi, "hesap")}
         </div>
       </section>
@@ -179,7 +182,7 @@ const PANEL_SAYFASI: Partial<Record<PanelTuru, string>> = {
   paket: "#/paketler",
   birim: "#/oneriler",
   gorev: "#/gorevler",
-  anma: "#/gorevler",
+  anma: "#/anmalar",
   muhabir: "#/muhabirler",
   hesap: "#/organizasyon/kisiler",
 };

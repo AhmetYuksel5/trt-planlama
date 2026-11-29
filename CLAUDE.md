@@ -2724,7 +2724,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (`oneriYenidenGonder`) aynı öneriyi günceller ve "yeni"ye döndürür;
     önceki hal hareketin verisinde. Kurallar `yetki.ts →
     oneriDuzeltmeyeGider`, `oneriYenidenGonderebilir`.
-  - İşin yazışması ve Mesajlar (kullanıcı: muhabir görevlendirilen paketi için
+  - İşin yazışması ve Anmalar (kullanıcı: muhabir görevlendirilen paketi için
     yazdı, Programlar'a bildirim gitti ama mesaj bulunamadı; yazışma yalnız
     önerinin penceresinde katlıydı; Posta'ya karışmasın; kurallar
     `mesajlasma.ts`, kart `oneri/Yazisma.tsx → IsYazismasi`): konu öneri, öneri
@@ -2739,13 +2739,15 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     sarmalı): bildirim öbür taraflara (`mesajAlicilari`; muhabir yazınca
     Planlama ve masa birim olarak, `veri.sahip` virgülle, `yetki.ts →
     bildirimMi`; öbürü yazınca muhabire ve yazanın birimi olmayan Planlama/masaya),
-    bildirim konuşmanın kendisine götürür (`#/mesajlar/<konu>`,
+    bildirim konuşmanın kendisine götürür (`#/anmalar/<konu>`,
     `Hareket.tsx → useHareketKonusu`). Kart önerinin penceresinde ve paket
-    sayfasında (katılımcıya ya da mesajı varsa). Mesajlar sayfası
-    (`ekranlar/Mesajlar.tsx`, `#/mesajlar/<konu>`, `SAYFA_IZNI.mesajlar` herkes):
+    sayfasında (katılımcıya ya da mesajı varsa). Anmalar sayfası (kullanıcı: önce "Mesajlar"dı; işin
+    yazışması aslında anma, Mesajlar birebir yazışmaya geçti; `ekranlar/Anmalar.tsx`,
+    `#/anmalar/<konu>`, `SAYFA_IZNI.anmalar` herkes; başında "Senden bahsedilen notlar",
+    `AnildigimNotlar`):
     kişinin katıldığı konuşmalar en yeni mesaj önce, okunmamış kalın ve sayılı,
     Hepsi / Okunmamış (`useAdimDurumu`), sağda konuşma ve "İşi aç"
-    (`konuSayfasi`); telefonda tek ekran. Menüde "Mesajlar · okunmamış"
+    (`konuSayfasi`); telefonda tek ekran. Menüde "Anmalar · okunmamış yazışma + görülmemiş anma"
     (Planlama'da Gelenler, masada İletişim, muhabirde İşlerim). Okunmamış kişiye
     bağlı harita `Durum.mesajOkunan` (`HARITA_ALANLARI`, kuralda `kendiAyari`,
     kısıtlı kişi kendi belgesini dinler; taban ilk kayıtta dün): konuşma ekranda
@@ -2772,7 +2774,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     başlık, işin çizgisinin geniş hali, "Yanıt gerekmez" / "Yeniden aç", "İşi aç". `IsYazismasi` (her
     yerde): gün ayracı, aynı kişinin on dakika içindeki mesajları tek grup, açılıştaki bakışa göre "n yeni"
     çizgisi, baloncukta saat, yazma kutusunun altında bildirimin kime gideceği (`mesajAlicilari`), liste
-    dibe kayar; Mesajlar sayfasında (`olaylar`) konuşma başladıktan sonra işe düşen hareketler mesajların
+    dibe kayar; Anmalar sayfasında (`olaylar`) konuşma başladıktan sonra işe düşen hareketler mesajların
     arasında ince satır. Okundu işareti, satır kaydırma ve hızlı metin çipleri bilerek yok. Test
     `testler/mesaj-kutusu.cjs`.
     Emoji tepkisi (kullanıcı: mesajlara emoji bırakılabilsin): balonun saat satırında çipler (emoji ve
@@ -2784,6 +2786,19 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     değiştiremezdi; erişim listesi mesajınki. Kaldırmak emojiyi listeden çıkarır, kayıt kalır (muhabir
     "silindi" işareti yazamıyor). Hareket ve bildirim yok, okunmamışa ve kutuya girmez; temizlikte
     mesajla gider, eş öneri birleşince asıla geçer. Test `testler/mesaj-tepki.cjs`, kural `kurallar.mjs`.
+  - Mesajlar, kişiden kişiye (kullanıcı: "Ayşe Ali'ye mesaj gönderebilsin"; kurallar `dogrudanMesaj.ts`,
+    saf; ekran `ekranlar/Mesajlar.tsx`, `#/mesajlar/<kişi>`, `SAYFA_IZNI.mesajlar` herkes): işe bağlı değil,
+    konu iki kişi. Solda konuşmalar (en yeni önce, okunmamış sayılı, `data-dm-konu`), arama ve "Yeni mesaj"
+    (`data-dm-yeni`, kişi penceresi `data-dm-kisi-sec`); sağda konuşma (`data-dm-konusma`: gün ayracı, "n yeni"
+    çizgisi, Ctrl/⌘+Enter gönderir, `useEsitYazis`); telefonda tek ekran. Kime yazılır `dmYazabilir`: etkin,
+    hesabı olan başka kişi; kısıtlı kişi (dış muhabir, onay bekleyen) yalnız personele. Kayıt
+    `Durum.dogrudanMesajlar` (`DogrudanMesaj`: yazan, kime, metin, zaman; koleksiyon `dogrudanMesajlar`,
+    `eylemler.ts → dogrudanMesajGonder`): erişim listesi iki taraf, herkes "suz" kipinde yalnız kendi
+    konuşmalarını dinler; kural catch-all'dan çıkarıldı, okuma `erisir`, yazış yalnız kendi adıyla
+    (`yazanGecerli`), tam yönetici de başkasının yazışmasını okuyamaz. Hareket `dogrudanMesaj` yalnız alıcıya
+    (`kime`), metni taşımaz (hareketleri herkes okuyor), bildirimi konuşmayı açar. Okunmamış işin yazışmasıyla
+    aynı okuma kaydında (`mesajOkunan`, anahtar `d-<karşı kişi>`); menüde "Mesajlar · okunmamış"
+    (`dmOkunmamisSayisi`). Test `testler/dogrudan-mesaj.cjs`, kural `kurallar.mjs`.
   - Muhabire haber önerisi (`muhabireOneriGonder`): Planlama (onun "gibi"
     çalışan birim de) ve tam yönetici (`yetki.ts → muhabireOneriGonderebilir`;
     Ayarlar'daki birim seçimi kalktı, kullanıcı: havada kalıyordu) öneriler sayfasından
@@ -4306,7 +4321,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     görevlerim, anmalar, varsa hesap onayı; küçük sayı kutuları, panelde), Planlar
     2×2, altında Stok (üretime alınacak ve stokta, `stokSayfasi.ts`'in kuralı), Paketler (Karar bekleyen
     sekmesi) ve iki sütunu kaplayan Planlama takvimi; Ekip ikili ızgara: muhabir paneli, Mesajlar
-    (okunmamış), Posta, Hareketler (bugün süren) (kullanıcı: kutular düzensiz olmasın, simetrik).
+    (okunmamış birebir mesaj; anma kutusu Anmalar'ı açar ve okunmamış yazışmayı da sayar), Posta, Hareketler (bugün süren) (kullanıcı: kutular düzensiz olmasın, simetrik).
     Sayılar `anaPano.ts → oneriAkisi`'nde. Önce iPhone 13'te kaydırmasızdı; eklenen kutularla sayfa biraz
     kayıyor, öneriler, kararlar ve dört plan ilk ekranda. Test `testler/oneri-akisi.cjs`.
 - Yönetici kokpiti (kullanıcı: yöneticiler yoğun, karmaşık bölmeye ilgi göstermez; basit, havalı, genel

@@ -50,7 +50,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   `, { ...k, z: { 1: once(1), 2: once(2), 3: once(3), 4: once(4), 5: once(5), 30: once(30), 48: once(48) } });
   const ka = (id) => "o-" + id;
 
-  await git("#/mesajlar");
+  await git("#/anmalar");
   const bolumu = async (id) => p.locator(`[data-mesaj-konu="${ka(id)}"]`).getAttribute("data-mesaj-satir-bolum").catch(() => null);
   ok((await bolumu(A)) === "sende", "son mesaj muhabirden: yanıt sende");
   ok((await bolumu(Bk)) === "karsida", "son mesaj Planlama'dan: karşı tarafta");
@@ -95,27 +95,27 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.waitForTimeout(500);
   let d = await veri();
   ok(!!d.mesajOkunan.pl1.kapali?.[ka(A)], "işaret kişinin okuma kaydında");
-  await git("#/mesajlar");
+  await git("#/anmalar");
   ok((await bolumu(A)) === "kapali", "yanıt gerekmez: kapalı");
   await yaz(`d.mesajlar.push({ id: "t-yeni", oneriId: arg.A, kisiId: arg.m, metin: "سؤال آخر عن الموعد", zaman: new Date().toISOString() });`, { A, m: k.muh[0] });
-  await git("#/mesajlar");
+  await git("#/anmalar");
   ok((await bolumu(A)) === "sende", "yeni mesajla yeniden yanıt sende");
 
   // Ekip düzeyinde sıra: başka bir planlamacı yanıtlayınca pl1'de karşı tarafa geçer.
   await yaz(`d.mesajlar.push({ id: "t-pl2", oneriId: arg.A, kisiId: arg.pl2, metin: "سأتابع معك", zaman: new Date(Date.now() + 1000).toISOString() });`, { A, pl2: k.pl2 });
-  await git("#/mesajlar");
+  await git("#/anmalar");
   ok((await bolumu(A)) === "karsida", "ekipten biri yanıtlayınca karşı tarafta");
 
   // Muhabirin gözünden: Planlama'nın son mesajı ona "yanıt sende".
   await kim(k.muh[1]);
-  await git("#/mesajlar");
+  await git("#/anmalar");
   ok((await p.locator(`[data-mesaj-konu="${ka(Bk)}"]`).getAttribute("data-mesaj-satir-bolum")) === "sende", "muhabirde Planlama'nın son mesajı yanıt sende");
 
   // Arapça arayüz ve telefon: taşma yok.
   for (const dil of ["tr", "ar"]) {
     await p.setViewportSize({ width: 390, height: 844 });
     await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
-    for (const [kisi, yol] of [["pl1", "#/mesajlar"], ["pl1", "#/mesajlar/" + ka(A)], [k.muh[1], "#/mesajlar"]]) {
+    for (const [kisi, yol] of [["pl1", "#/anmalar"], ["pl1", "#/anmalar/" + ka(A)], [k.muh[1], "#/anmalar"]]) {
       await kim(kisi);
       await git(yol);
       const tasma = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

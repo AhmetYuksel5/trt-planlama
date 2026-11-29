@@ -878,6 +878,21 @@ export interface Mesaj {
 }
 
 /*
+ * Kişiden kişiye mesaj (kullanıcı: işin yazışması aslında anma; Mesajlar birebir olsun, Ayşe
+ * Ali'ye yazabilsin). İşe bağlı değil, iki kişi arasında (dogrudanMesaj.ts). Gerçek kipte
+ * yalnız iki taraf okur (firestore.rules, erişim listesi `m`): personelin bütün kaydı okuduğu
+ * genel kural bu koleksiyona uygulanmıyor.
+ */
+export interface DogrudanMesaj {
+  id: string;
+  /** Yazan (kural yalnız kendi adıyla açtırıyor, `k`). */
+  kisiId: string;
+  kime: string;
+  metin: string;
+  zaman: string;
+}
+
+/*
  * Mesaja emoji tepkisi (kullanıcı: mesajlara emoji bırakılabilsin). Mesajın içinde değil, kişi
  * başına mesaj başına ayrı kayıt: kural muhabire yalnız kendi adıyla belge yazdırıyor
  * (firestore.rules → yazanGecerli), başkasının mesajını değiştiremezdi. Kaldırmak emojiyi
@@ -2129,6 +2144,7 @@ export const HAREKET_TIPLERI = [
   "oneriArsiveGonderildi",
   "oneriArsivdenCikarildi",
   "oneriMesaji",
+  "dogrudanMesaj",
   "takipEklendi",
   "takipPlanaEklendi",
   "planToplantida",
@@ -2280,6 +2296,8 @@ export interface Durum {
   hareketler: Hareket[];
   mesajlar: Mesaj[];
   mesajTepkileri?: MesajTepkisi[];
+  /** Kişiden kişiye mesajlar (dogrudanMesaj.ts). */
+  dogrudanMesajlar?: DogrudanMesaj[];
   takipler: Takip[];
   geriBildirimSablonlari: GeriBildirimSablonu[];
   /** Yapay zekanın haber değeri görüşleri; eski kayıtta yok. */
@@ -2466,6 +2484,7 @@ export const bosDurum = (): Durum => ({
   hareketler: [],
   mesajlar: [],
   mesajTepkileri: [],
+  dogrudanMesajlar: [],
   takipler: [],
   geriBildirimSablonlari: [],
   yzGorusleri: [],

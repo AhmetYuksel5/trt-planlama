@@ -35,6 +35,7 @@ import PlanEkrani from "./ekranlar/nextday/Plan";
 import { Cagri, Yanitlar } from "./ekranlar/oneri/Eposta";
 import { Posta } from "./ekranlar/posta/Posta";
 import { Mesajlar } from "./ekranlar/Mesajlar";
+import { Anmalar } from "./ekranlar/Anmalar";
 import {
   OneriDetay,
   OnerilerListe,
@@ -376,6 +377,9 @@ export default function App() {
         break;
       case "mesajlar":
         icerik = <Mesajlar ben={ben} secili={yol.id} />;
+        break;
+      case "anmalar":
+        icerik = <Anmalar ben={ben} secili={yol.id} />;
         break;
       case "posta":
         icerik = postaGorebilir(ben) ? <Posta ben={ben} /> : <Yetkisiz />;

@@ -1,282 +1,279 @@
-import { ArrowUpRight, Check, CheckCheck, MessagesSquare, RotateCcw, Search } from "lucide-react";
-import { useState } from "react";
-import { sozcuklerUyar } from "../arama";
-import { sureYazisi } from "../bilesenler/AsamaKutulari";
+import { MessagesSquare, PenSquare, Search, Send } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { kisiUyar } from "../arama";
+import { useEsitYazis } from "../bilesenler/esitYazis";
 import { GeriBag } from "../bilesenler/GeriBag";
-import { yolAdimiAdi } from "../bilesenler/OneriYolu";
-import { Avatar, Bos, Icerik, Kart, bildir } from "../bilesenler/Parcalar";
-import { OneriDurumRozeti } from "../bilesenler/Tablolar";
-import { BICIM_KODU, sehirAdi } from "../etiketler";
-import { gecenSure, tarihYaz, useDil, type Anahtar } from "../dil";
-import { mesajKonusuKapat } from "../eylemler";
-import { anahtarKonusu, kisininKonulari, konuBasligi, konuMuhabiri, konuOnerisi, konuSayfasi, type MesajKonusu } from "../mesajlasma";
-import { beklemeTonu, karsiTaraf, konuIsi, kutuyuKur, type KapanmaNedeni, type KonuIsi, type KutuBolumu, type KutuSatiri } from "../mesajKutusu";
-import { teslimeKalan } from "../stokSayfasi";
-import { bugun } from "../tarih";
-import { kisiBul, useVeri, type Bicim, type Durum, type Kisi } from "../veri";
+import { Avatar, Bos, Kart, Pencere } from "../bilesenler/Parcalar";
+import { gecenSure, saatYaz, tarihYaz, useDil } from "../dil";
+import { dmAnahtari, dmKonulari, dmKonusmasi, dmYazabilir } from "../dogrudanMesaj";
+import { dogrudanMesajGonder, mesajOkundu } from "../eylemler";
+import { sehirAdi } from "../etiketler";
+import { bugun, gunEkle, yerelGun } from "../tarih";
+import { kisiBul, useVeri, type Kisi } from "../veri";
 import { birimAdi, disMuhabirMi } from "../yapi";
-import { useAdimDurumu } from "../yol";
-import { kisitliKisi, yapabilir } from "../yetki";
+import { penceredenGit } from "../yol";
 import { SayfaBasi } from "./ana/Planlama";
-import { IsYazismasi } from "./oneri/Yazisma";
 
 /*
- * Mesajlar (kullanıcı: yazışmanın nereden okunup takip edileceği belli
- * değildi; Posta'ya karışmasın; sonra: sayfa iş akışının devamlılığı için
- * önemli ama düz ve vurgusuz, beş tasarımcının ortak önerisi): kişinin
- * katıldığı iş yazışmaları sıraya göre üç bölümde (mesajKutusu.ts): yanıt
- * sende (en uzun bekleyen üstte), karşı tarafta, katlı kapalı. Satırda karşı
- * tarafın avatarı, Arapça başlık, işin tek çizgisi (tür, masa, yol, kimde,
- * teslim) ve son mesaj; konuşmanın başında aynı çizginin geniş hali. İçerik
- * her dilde sağdan sola ve sağa yaslı (`Icerik blok`, mesaj metni `dir="auto"`).
+ * Mesajlar: kişiden kişiye (kullanıcı: işin yazışması aslında anma, Anmalar'a geçti; Mesajlar
+ * birebir olsun, Ayşe Ali'ye yazabilsin; dogrudanMesaj.ts). Solda konuşmalar en yenisi üstte,
+ * okunmamış kalın ve sayılı; "Yeni mesaj" kişi seçtirir. Sağda konuşma, balonlar işin
+ * yazışmasının biçimiyle (`.yazisma`), altta yazma kutusu. Telefonda tek ekran.
  */
-
-const KAPANMA_ADI: Record<KapanmaNedeni, Anahtar> = { elle: "mjKapanmaElle", selam: "mjKapanmaSelam", bitti: "mjKapanmaBitti" };
-const BOLUM_ADI: Record<KutuBolumu, Anahtar> = { sende: "mjYanitSende", karsida: "mjKarsida", kapali: "mjKapali" };
-
-export function Mesajlar({ ben, secili }: { ben: Kisi; secili?: string }) {
-  const { t, ad } = useDil();
-  const v = useVeri();
-  const [ara, setAra] = useState("");
-  const [kapaliAcik, setKapaliAcik] = useAdimDurumu<boolean>("mesajlar:kapali", false);
-  const degerlendirir = yapabilir(ben, "oneriDegerlendir");
-  const konular = kisininKonulari(v, ben, degerlendirir);
-  const uyan = ara.trim()
-    ? konular.filter((k) => {
-        const m = kisiBul(v, konuMuhabiri(v, k.konu));
-        return sozcuklerUyar([konuBasligi(v, k.konu), m ? ad(m) : "", typeof m?.ad === "object" ? Object.values(m.ad).join(" ") : ""].join(" "), ara);
-      })
-    : konular;
-  const kutu = kutuyuKur(v, ben, uyan);
-  const konu = secili ? anahtarKonusu(secili) : null;
-  const seciliSatir = [...kutu.sende, ...kutu.karsida, ...kutu.kapali].find((k) => k.anahtar === secili);
-  const okunmamis = konular.reduce((n, k) => n + (k.okunmamis > 0 ? 1 : 0), 0);
-  const satirlar = (l: KutuSatiri[]) => (
-    <ul className="mesaj-konulari">
-      {l.map((s) => (
-        <KonuSatiri key={s.anahtar} ben={ben} s={s} secili={s.anahtar === secili} />
-      ))}
-    </ul>
-  );
-  const bolumBasi = (b: KutuBolumu, n: number) => (
-    <h3 className={`mk-bolum mk-bolum-${b}`} data-mesaj-bolum-basi={b}>
-      {t(BOLUM_ADI[b])} <em>{n}</em>
-    </h3>
-  );
-  return (
-    <>
-      <SayfaBasi ikon={<MessagesSquare size={26} />} baslik={t("mMesajlar")} />
-      <div className={`mesaj-duzen${konu ? " secili" : ""}`}>
-        <Kart className="mesaj-liste">
-          <div className="mk-ara">
-            <label className="arama arama-kutu">
-              <Search size={16} aria-hidden />
-              <input type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder={t("ara")} aria-label={t("ara")} data-mesaj-ara />
-            </label>
-            {okunmamis > 0 && (
-              <span className="mk-okunmamis-sayi" title={t("msOkunmamis")} data-mesaj-okunmamis-toplam={okunmamis}>
-                {okunmamis}
-              </span>
-            )}
-          </div>
-          {konular.length === 0 ? (
-            <Bos metin={t("msYok")} />
-          ) : uyan.length === 0 ? (
-            <Bos metin={t("mjAramaYok")} />
-          ) : (
-            <>
-              <section className="mk-grup" data-mesaj-bolum="sende">
-                {bolumBasi("sende", kutu.sende.length)}
-                {kutu.sende.length ? satirlar(kutu.sende) : <p className="mk-bos sonuk" data-mesaj-bekleyen-yok>
-                  <CheckCheck size={15} aria-hidden /> {t("mjBekleyenYok")}
-                </p>}
-              </section>
-              {kutu.karsida.length > 0 && (
-                <section className="mk-grup" data-mesaj-bolum="karsida">
-                  {bolumBasi("karsida", kutu.karsida.length)}
-                  {satirlar(kutu.karsida)}
-                </section>
-              )}
-              {kutu.kapali.length > 0 && (
-                <details
-                  className="mk-grup mk-kapali"
-                  data-mesaj-bolum="kapali"
-                  open={kapaliAcik || seciliSatir?.bolum === "kapali" || !!ara.trim()}
-                  onToggle={(e) => setKapaliAcik((e.target as HTMLDetailsElement).open)}
-                >
-                  <summary>{bolumBasi("kapali", kutu.kapali.length)}</summary>
-                  {satirlar(kutu.kapali)}
-                </details>
-              )}
-            </>
-          )}
-        </Kart>
-        {konu && (
-          <section className="kart mesaj-konusma" data-mesaj-konusma={secili}>
-            <KonusmaBasi ben={ben} konu={konu} satir={seciliSatir} />
-            {/* Katılmadığı konuyu personel okur (yazamaz); muhabir yalnız kendi işini. */}
-            {seciliSatir || (ben.birim !== "muhabir" && !ben.kontrolBekliyor && konuMuhabiri(v, konu)) ? (
-              <IsYazismasi key={secili} ben={ben} konu={konu} kart={false} olaylar />
-            ) : (
-              <Bos metin={t("msYok")} />
-            )}
-          </section>
-        )}
-      </div>
-    </>
-  );
-}
 
 /* Kişinin yanındaki yer: dış muhabirde şehir, ekipte birim. */
 const kisiYeri = (k?: Kisi) => (k ? (disMuhabirMi(k) && k.sehir ? sehirAdi(k.sehir) : birimAdi(k.birim)) : "");
 
-/* Satır: karşı tarafın avatarı; ad ve yer, bekleme; Arapça başlık; işin çizgisi; son mesaj. */
-function KonuSatiri({ ben, s, secili }: { ben: Kisi; s: KutuSatiri; secili: boolean }) {
+export function Mesajlar({ ben, secili }: { ben: Kisi; secili?: string }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
-  const karsi = kisiBul(v, karsiTaraf(v, ben, s));
-  const yazan = kisiBul(v, s.son.kisiId);
-  const is = konuIsi(v, s.konu, kisitliKisi(ben));
-  const ton = beklemeTonu(s);
-  const yer = kisiYeri(karsi);
+  const [ara, setAra] = useState("");
+  const [yeni, setYeni] = useState(false);
+  const konular = dmKonulari(v, ben.id);
+  const uyan = ara.trim()
+    ? konular.filter((k) => {
+        const kisi = kisiBul(v, k.karsi);
+        return kisi && kisiUyar(kisi, ara, v);
+      })
+    : konular;
+  const karsi = secili ? kisiBul(v, secili) : undefined;
   return (
-    <li>
-      <a
-        href={`#/mesajlar/${s.anahtar}`}
-        className={`mesaj-konu mk-${s.bolum}${s.okunmamis ? " okunmamis" : ""}${secili ? " secili" : ""}`}
-        aria-current={secili ? "true" : undefined}
-        data-mesaj-konu={s.anahtar}
-        data-mesaj-satir-bolum={s.bolum}
-      >
-        <Avatar kisi={karsi} />
-        <span className="mk-govde">
-          <span className="mk-ust">
-            <span className="mk-kim">
-              <b>{ad(karsi)}</b>
-              {yer && <span className="sonuk"> · {yer}</span>}
-            </span>
-            <span className={`mk-bekleme${ton ? ` ${ton}` : ""}`} data-mesaj-bekleme={ton || "sakin"}>
-              {s.bolum === "kapali" ? (
-                <>
-                  <time dateTime={s.son.zaman}>{gecenSure(s.son.zaman, dil)}</time>
-                  {s.kapanma && <small> · {t(KAPANMA_ADI[s.kapanma])}</small>}
-                </>
-              ) : (
-                <>
-                  <time dateTime={s.beri}>{sureYazisi(Math.max(60_000, Date.now() - new Date(s.beri).getTime()), t)}</time>{" "}
-                  <small>{t(s.bolum === "sende" ? "mjBekliyor" : "mjYanitYok")}</small>
-                </>
+    <>
+      <SayfaBasi ikon={<MessagesSquare size={26} />} baslik={t("mMesajlar")} />
+      <div className={`mesaj-duzen${secili ? " secili" : ""}`} data-dm>
+        <Kart className="mesaj-liste">
+          <div className="mk-ara">
+            <label className="arama arama-kutu">
+              <Search size={16} aria-hidden />
+              <input type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder={t("ara")} aria-label={t("ara")} data-dm-ara />
+            </label>
+            <button type="button" className="dugme dugme-kucuk" onClick={() => setYeni(true)} data-dm-yeni>
+              <PenSquare size={15} /> {t("dmYeni")}
+            </button>
+          </div>
+          {konular.length === 0 ? (
+            <Bos metin={t("dmYok")} />
+          ) : uyan.length === 0 ? (
+            <Bos metin={t("mjAramaYok")} />
+          ) : (
+            <ul className="mesaj-konulari">
+              {uyan.map((k) => {
+                const kisi = kisiBul(v, k.karsi);
+                const yer = kisiYeri(kisi);
+                const benim = k.son.kisiId === ben.id;
+                return (
+                  <li key={k.karsi}>
+                    <a
+                      href={`#/mesajlar/${k.karsi}`}
+                      className={`mesaj-konu${k.okunmamis ? " okunmamis" : ""}${k.karsi === secili ? " secili" : ""}`}
+                      aria-current={k.karsi === secili ? "true" : undefined}
+                      data-dm-konu={k.karsi}
+                    >
+                      <Avatar kisi={kisi} />
+                      <span className="mk-govde">
+                        <span className="mk-ust">
+                          <span className="mk-kim">
+                            <b>{ad(kisi)}</b>
+                            {yer && <span className="sonuk"> · {yer}</span>}
+                          </span>
+                          <span className="mk-bekleme">
+                            <time dateTime={k.son.zaman}>{gecenSure(k.son.zaman, dil)}</time>
+                          </span>
+                        </span>
+                        <span className="mk-son">
+                          {benim && <small className="mk-yazan">{t("mjSen")}:</small>}
+                          <span className="mk-metin" dir="auto">
+                            {k.son.metin}
+                          </span>
+                          {k.okunmamis > 0 && (
+                            <em className="dugme-sayi" data-dm-okunmamis>
+                              {k.okunmamis}
+                            </em>
+                          )}
+                        </span>
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Kart>
+        {secili && (
+          <section className="kart mesaj-konusma" data-dm-konusma={secili}>
+            <div className="mesaj-konusma-bas">
+              <div className="mkb-ust">
+                <GeriBag href="#/mesajlar" metin={t("mMesajlar")} />
+              </div>
+              {karsi && (
+                <span className="mkb-kim" data-dm-karsi={karsi.id}>
+                  <Avatar kisi={karsi} boy="kucuk" />
+                  <b>{ad(karsi)}</b>
+                  {kisiYeri(karsi) && <span className="sonuk">· {kisiYeri(karsi)}</span>}
+                </span>
               )}
-            </span>
-          </span>
-          <Icerik blok className="mk-baslik">
-            {konuBasligi(v, s.konu)}
-          </Icerik>
-          <IsCizgisi ben={ben} konu={s.konu} is={is} d={v} />
-          <span className="mk-son">
-            <small className="mk-yazan">{yazan?.id === ben.id ? t("mjSen") : ad(yazan)}:</small>
-            <span className="mk-metin" dir="auto">
-              {s.son.metin}
-            </span>
-            {s.okunmamis > 0 && (
-              <em className="dugme-sayi" data-mesaj-okunmamis>
-                {s.okunmamis}
-              </em>
-            )}
-          </span>
-        </span>
-      </a>
-    </li>
+            </div>
+            {karsi ? <Konusma key={karsi.id} ben={ben} karsi={karsi} /> : <Bos metin={t("dmYazamaz")} />}
+          </section>
+        )}
+      </div>
+      {yeni && <KisiSec ben={ben} kapat={() => setYeni(false)} />}
+    </>
   );
 }
 
-/*
- * İşin çizgisi: tür (öneri ya da biçim kodu), masa noktası, yolun mini
- * çubuğu, şimdiki aşama ve kimde · ne zamandan beri, teslim yakınsa çip.
- * Satırda tek satır; konuşmanın başında (`genis`) çubuk uzun, teslim günüyle.
- */
-function IsCizgisi({ ben, konu, is, d, genis = false }: { ben: Kisi; konu: MesajKonusu; is: KonuIsi; d: Durum; genis?: boolean }) {
+/* Konuşma: gün ayracı, aynı kişinin on dakika içindeki mesajları tek grup; görününce okunmuş sayılır. */
+function Konusma({ ben, karsi }: { ben: Kisi; karsi: Kisi }) {
   const { t, ad, dil } = useDil();
-  const tur = is.tur === "oneri" ? t("mjOneri") : is.bicim && is.bicim in BICIM_KODU ? BICIM_KODU[is.bicim as Bicim] : "PKG";
-  const kimKisi = is.kimde?.kisiId ? kisiBul(d, is.kimde.kisiId) : undefined;
-  const kim = kimKisi ? ad(kimKisi) : is.kimde?.birim ? birimAdi(is.kimde.birim) : "";
-  const asama = is.asama ?? (is.yolAdimi ? t(yolAdimiAdi(is.yolAdimi, is.gundem)) : is.bitti ? t("oyBitti") : "");
-  const kalan = is.teslim ? teslimeKalan(is.teslim, bugun()) : undefined;
-  const o = kisitliKisi(ben) && is.tur === "oneri" ? konuOnerisi(d, konu) : undefined;
-  const masa = is.masa === "program" || is.masa === "ekonomi" || is.masa === "spor" ? is.masa : undefined;
+  const v = useVeri();
+  const [yazi, setYazi] = useState("");
+  const { bekliyor, calistir } = useEsitYazis();
+  const kutu = useRef<HTMLDivElement>(null);
+  const liste = useRef<HTMLOListElement>(null);
+  const mesajlar = dmKonusmasi(v, ben.id, karsi.id);
+  const yazabilir = dmYazabilir(ben, karsi);
+  const anahtar = dmAnahtari(karsi.id);
+  const son = mesajlar.filter((m) => m.kisiId !== ben.id).pop()?.zaman;
+  // "n yeni" çizgisi açılıştaki bakışa göre: görünür görünmez okunmuş sayılıyor, çizgi yine de kalsın.
+  const [ilkBakis] = useState(() => {
+    const o = v.mesajOkunan?.[ben.id];
+    return o?.k[anahtar] ?? o?.taban ?? "";
+  });
+  useEffect(() => {
+    const el = kutu.current;
+    if (!el || !son) return;
+    const g = new IntersectionObserver((l) => {
+      if (l.some((x) => x.isIntersecting)) mesajOkundu(ben, anahtar, son);
+    });
+    g.observe(el);
+    return () => g.disconnect();
+  }, [ben, anahtar, son]);
+  useEffect(() => {
+    const el = liste.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [mesajlar.length]);
+  // Yazı yalnız yazılınca silinir; kayıt eşitlenmemişse eşitlenince gönderilir (esitYazis.ts).
+  const gonder = () =>
+    calistir(() => {
+      if (dogrudanMesajGonder(ben, karsi.id, yazi)) setYazi("");
+    });
+  const yeniler = ilkBakis ? mesajlar.filter((m) => m.kisiId !== ben.id && m.zaman > ilkBakis) : [];
+  const ilkYeni = yeniler[0]?.id;
+  const B = bugun();
+  const gunAdi = (g: string) => (g === B ? t("bugun") : g === gunEkle(B, -1) ? t("dun") : tarihYaz(g, dil));
+  let oncekiGun = "";
+  let onceki: { kisiId: string; zaman: number } | null = null;
   return (
-    <span className={`mk-is${genis ? " genis" : ""}`} data-mesaj-is-cizgisi>
-      <span className="mk-tur">{tur}</span>
-      {masa && (
-        <span className="mk-masa" data-masa={masa}>
-          {birimAdi(masa)}
-        </span>
+    <div className="yazisma" data-yazisma={anahtar} ref={kutu}>
+      {mesajlar.length === 0 ? (
+        <Bos kucuk metin={t(yazabilir ? "dmIlkMesaj" : "dmYazamaz")} />
+      ) : (
+        <ol className="mesajlar" ref={liste}>
+          {mesajlar.flatMap((m) => {
+            const ek = [];
+            const gun = yerelGun(m.zaman);
+            if (gun !== oncekiGun) {
+              oncekiGun = gun;
+              onceki = null;
+              ek.push(
+                <li key={`g-${gun}`} className="mesaj-gun">
+                  <span>{gunAdi(gun)}</span>
+                </li>,
+              );
+            }
+            if (m.id === ilkYeni) {
+              onceki = null;
+              ek.push(
+                <li key="yeni" className="mesaj-yeni">
+                  <span>{t("mjYeni", { n: yeniler.length })}</span>
+                </li>,
+              );
+            }
+            const k = m.kisiId === ben.id ? ben : karsi;
+            const ms = new Date(m.zaman).getTime();
+            const devam = !!onceki && onceki.kisiId === m.kisiId && ms - onceki.zaman < 10 * 60_000;
+            onceki = { kisiId: m.kisiId, zaman: ms };
+            ek.push(
+              <li key={m.id} className={`${m.kisiId === ben.id ? "benim" : ""}${devam ? " devam" : ""}`} data-dm-mesaj>
+                <Avatar kisi={k} boy="kucuk" />
+                <div>
+                  {!devam && (
+                    <small>
+                      <b>{ad(k)}</b>
+                    </small>
+                  )}
+                  <p dir="auto">{m.metin}</p>
+                  <div className="mesaj-alt">
+                    <time dateTime={m.zaman}>{saatYaz(m.zaman, dil)}</time>
+                  </div>
+                </div>
+              </li>,
+            );
+            return ek;
+          })}
+        </ol>
       )}
-      {is.adimlar.length > 0 && (
-        <span className="mk-serit" role="img" aria-label={asama}>
-          {is.adimlar.map((a, i) => (
-            <i key={i} className={`oy-${a}`} />
-          ))}
-        </span>
+      {yazabilir && (
+        <div className="mesaj-yaz-alani">
+          <div className="mesaj-yaz">
+            <textarea
+              rows={mesajlar.length || yazi ? 2 : 1}
+              dir="auto"
+              value={yazi}
+              aria-label={t("mesaj")}
+              onChange={(e) => setYazi(e.target.value)}
+              onKeyDown={(e) => {
+                // Ctrl/⌘+Enter gönderir; düz Enter satır açar (işin yazışmasıyla aynı).
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) gonder();
+              }}
+              data-dm-yazi
+            />
+            <button type="button" className="dugme" disabled={!yazi.trim() || bekliyor} onClick={gonder} data-dm-gonder>
+              <Send size={15} className="yon" /> {bekliyor ? t("esitleninceYazilacak") : t("gonder")}
+            </button>
+          </div>
+        </div>
       )}
-      {asama && <span className="mk-asama">{asama}</span>}
-      {kim && (
-        <span className="mk-kimde sonuk">
-          {kim}
-          {is.beri && <> · {sureYazisi(Math.max(60_000, Date.now() - new Date(is.beri).getTime()), t)}</>}
-        </span>
-      )}
-      {o && <OneriDurumRozeti oneri={o} />}
-      {kalan !== undefined && (genis || kalan <= 1) && (
-        <span className={`mk-teslim${kalan < 0 ? " kotu" : kalan <= 1 ? " dikkat" : ""}`} data-mesaj-teslim={kalan}>
-          {kalan < 0 ? t("skGunGecikti", { n: -kalan }) : kalan === 0 ? t("skBugunTeslim") : kalan === 1 ? t("mjTeslimYarin") : `${t("teslim")}: ${tarihYaz(is.teslim!, dil, "kisa")}`}
-        </span>
-      )}
-    </span>
+    </div>
   );
 }
 
-/* Konuşmanın başı: geri, Arapça başlık, işin çizgisi; "Yanıt gerekmez" ya da "Yeniden aç", "İşi aç". */
-function KonusmaBasi({ ben, konu, satir }: { ben: Kisi; konu: MesajKonusu; satir?: KutuSatiri }) {
+/* "Yeni mesaj": yazılabilen kişiler (dmYazabilir), adla, birimle, şehirle aranır. */
+function KisiSec({ ben, kapat }: { ben: Kisi; kapat: () => void }) {
   const { t, ad } = useDil();
   const v = useVeri();
-  const karsi = kisiBul(v, satir ? karsiTaraf(v, ben, satir) : konuMuhabiri(v, konu));
-  const yer = kisiYeri(karsi);
-  const is = konuIsi(v, konu, kisitliKisi(ben));
-  const elle = satir?.kapanma === "elle";
-  const kapat = () => {
-    if (!satir) return;
-    if (mesajKonusuKapat(ben, satir.anahtar, elle ? null : satir.son.zaman) && !elle) {
-      bildir(t("mjKapaliya"));
-      location.hash = "#/mesajlar";
-    }
-  };
+  const [ara, setAra] = useState("");
+  const adaylar = v.kisiler
+    .filter((k) => dmYazabilir(ben, k) && (!ara.trim() || kisiUyar(k, ara, v)))
+    .sort((a, b) => ad(a).localeCompare(ad(b)))
+    .slice(0, 60);
   return (
-    <div className="mesaj-konusma-bas">
-      <div className="mkb-ust">
-        <GeriBag href="#/mesajlar" metin={t("mMesajlar")} />
-        <span className="mkb-araclar">
-          {satir && (satir.bolum !== "kapali" || elle) && (
-            <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={kapat} data-mesaj-kapat={elle ? "ac" : "kapat"}>
-              {elle ? <RotateCcw size={14} /> : <Check size={14} />} {t(elle ? "mjYenidenAc" : "mjYanitGerekmez")}
-            </button>
-          )}
-          <a className="dugme dugme-ikincil dugme-kucuk" href={konuSayfasi(v, konu)} data-mesaj-is>
-            <ArrowUpRight size={14} /> {t("msIsiAc")}
-          </a>
-        </span>
+    <Pencere baslik={t("dmKisiSec")} kapat={kapat}>
+      <div className="dm-kisi-sec" data-dm-kisi-sec>
+        <label className="arama arama-kutu">
+          <Search size={16} aria-hidden />
+          <input type="search" autoFocus value={ara} onChange={(e) => setAra(e.target.value)} placeholder={t("ara")} aria-label={t("ara")} data-dm-kisi-ara />
+        </label>
+        {adaylar.length === 0 ? (
+          <Bos kucuk metin={t("dmKisiYok")} />
+        ) : (
+          <ul className="mesaj-konulari">
+            {adaylar.map((k) => (
+              <li key={k.id}>
+                <a href={`#/mesajlar/${k.id}`} className="mesaj-konu" onClick={(e) => penceredenGit(e, kapat, `#/mesajlar/${k.id}`)} data-dm-aday={k.id}>
+                  <Avatar kisi={k} />
+                  <span className="mk-govde">
+                    <span className="mk-kim">
+                      <b>{ad(k)}</b>
+                      {kisiYeri(k) && <span className="sonuk"> · {kisiYeri(k)}</span>}
+                    </span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      {karsi && (
-        <span className="mkb-kim" data-mesaj-karsi={karsi.id}>
-          <Avatar kisi={karsi} boy="kucuk" />
-          <b>{ad(karsi)}</b>
-          {yer && <span className="sonuk">· {yer}</span>}
-        </span>
-      )}
-      <Icerik blok className="mkb-baslik">
-        {konuBasligi(v, konu)}
-      </Icerik>
-      <IsCizgisi ben={ben} konu={konu} is={is} d={v} genis />
-    </div>
+    </Pencere>
   );
 }

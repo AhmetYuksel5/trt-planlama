@@ -21,7 +21,7 @@ export function MesajRozeti({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const ad = okunmamis ? t("msRozet", { sayi: String(okunmamis) }) : t("msRozetHepsi", { sayi: String(mesajlar.length) });
   return (
     <a
-      href={`#/mesajlar/${konuAnahtari(konu)}`}
+      href={`#/anmalar/${konuAnahtari(konu)}`}
       className={`dugme dugme-ikincil dugme-ikon mesaj-rozeti${okunmamis ? " okunmamis" : ""}`}
       title={ad}
       aria-label={ad}

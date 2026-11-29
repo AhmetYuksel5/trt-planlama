@@ -93,6 +93,19 @@ await t("muhabir kendi tepkisi", true, tp("t-ms0-mu", "mu", "mu"));
 await t("muhabir başkası adına tepki", false, tp("t-ms0-adm", "adm", "adm"));
 await t("muhabir erişim listesi dışında tepki", false, tp("t-ms1-mu", "mu", "mu", ["mu2"]));
 await t("muhabir tepkisini okur", true, getDoc(doc(db("mu"), "mesajTepkileri", "t-ms0-mu")));
+// Kişiden kişiye mesaj: yalnız iki taraf okur (personel de), yazan yalnız kendi adıyla açar.
+const dm = (u, id, kisiId, kime) => setDoc(doc(db(u), "dogrudanMesajlar", id), { s: 0, j: JSON.stringify({ id, kisiId, kime, metin: "x", zaman: "z" }), m: [kisiId, kime], k: kisiId });
+await t("personel muhabire mesaj yazar", true, dm("pl", "dm1", "pl", "mu"));
+await t("muhabir yanıt yazar", true, dm("mu", "dm2", "mu", "pl"));
+await t("başkası adına mesaj yazılmaz", false, dm("pl", "dm3", "kd", "mu"));
+await t("muhabir başkası adına yazamaz", false, dm("mu", "dm4", "mu2", "pl"));
+await t("alıcı mesajı okur", true, getDoc(doc(db("mu"), "dogrudanMesajlar", "dm1")));
+await t("yazan mesajı okur", true, getDoc(doc(db("pl"), "dogrudanMesajlar", "dm1")));
+await t("üçüncü personel okuyamaz", false, getDoc(doc(db("kd"), "dogrudanMesajlar", "dm1")));
+await t("tam yönetici de okuyamaz", false, getDoc(doc(db("adm"), "dogrudanMesajlar", "dm1")));
+await t("başka muhabir okuyamaz", false, getDoc(doc(db("mu2"), "dogrudanMesajlar", "dm1")));
+await t("kişi kendi konuşmalarını sorgular", true, getDocs(query(collection(db("kd"), "dogrudanMesajlar"), where("m", "array-contains", "kd"))));
+await t("bütün mesajlar listelenemez", false, getDocs(collection(db("kd"), "dogrudanMesajlar")));
 // Kullanım izi (kullanim.ts): kısıtlı muhabir yalnız kendi izini yazar.
 await t("muhabir kendi kullanım izi", true, setDoc(doc(db("mu"), "kullanim", "mu"), { j: JSON.stringify({ son: "z", ilk: "z", kanal: "apk", cihaz: "telefon", kanallar: ["apk"] }) }));
 await t("muhabir başkasının kullanım izi", false, setDoc(doc(db("mu"), "kullanim", "adm"), { j: "{}" }));

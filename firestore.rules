@@ -304,16 +304,24 @@ service cloud.firestore {
         || alan in ["takipler", "bahsetmeler"];
     }
 
+    // Kişiden kişiye mesaj (src/dogrudanMesaj.ts): yalnız iki taraf okur, yazan yalnız kendi adıyla açar
+    // (öbür kayıtlar gibi bütün personele açık değil). Silinmez; kısıtlı kişi de aynı kuralla.
+    match /dogrudanMesajlar/{belge} {
+      allow read: if etkin() && erisir(resource.data);
+      allow create, update: if etkin() && erisir(request.resource.data) && (resource == null || erisir(resource.data))
+        && request.resource.data.get("m", []).size() <= 3 && yazanGecerli(request.resource.data, resource);
+    }
+
     // Öbür bütün kayıt: etkin personel okur ve yazar. Kısıtlı kişi (muhabir) yalnız erişim listesinde (m)
     // adı geçen belgeyi okur; yalnız kendi işinin koleksiyonlarına, listesinde adı kalan belgeyi yazar
     // (src/depo/fark.ts → erisimListesi). Kişiye bağlı ayarlarda (bildirim okundu, ana sayfa, görünüm,
     // workspace) yalnız kendi belgesi; genel ayarı okur, yazamaz.
     match /{alan}/{belge} {
-      allow read: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari"]) && !kisitli();
+      allow read: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar"]) && !kisitli();
       // Gündem paylaşımı genel ayar belgesinde; herkes sayacı yazıyor, paylaşımı yalnız tam yönetici
       // değiştirir (yoksa her personel kendini ekleyip kapıdan akış okuyabilirdi). Öneri görsellerinin
       // adresi de (gorselAdresi): başkası değiştirse muhabirlerin görselleri kendi sunucusuna giderdi.
-      allow write: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari"]) && !kisitli()
+      allow write: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar"]) && !kisitli()
         && (!(alan == "ayar" && belge == "genel") || hesapYoneticisi()
             || (request.resource.data.get("gundemPaylasim", null) == (resource == null ? null : resource.data.get("gundemPaylasim", null))
                 && request.resource.data.get("gorselAdresi", null) == (resource == null ? null : resource.data.get("gorselAdresi", null))));

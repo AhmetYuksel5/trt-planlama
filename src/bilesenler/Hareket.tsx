@@ -85,6 +85,7 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   oneriArsiveGonderildi: "hrOneriArsiveGonderildi",
   oneriArsivdenCikarildi: "hrOneriArsivdenCikarildi",
   oneriMesaji: "hrOneriMesaji",
+  dogrudanMesaj: "hrDogrudanMesaj",
   takipEklendi: "hrTakipEklendi",
   takipPlanaEklendi: "hrTakipPlanaEklendi",
   planToplantida: "hrPlanToplantida",
@@ -260,8 +261,10 @@ export function useHareketKonusu() {
     // Yazışma: bildirim konuşmanın kendisine götürür (Mesajlar), işin sayfasına değil.
     if (h.tip === "oneriMesaji" && (h.oneriId || h.paketId)) {
       const konu = h.oneriId ? { oneriId: h.oneriId } : { paketId: h.paketId };
-      return { baslik: konuBasligi(d, konu), href: `#/mesajlar/${konuAnahtari(konu)}` };
+      return { baslik: konuBasligi(d, konu), href: `#/anmalar/${konuAnahtari(konu)}` };
     }
+    // Kişiden kişiye mesaj: konuşmanın kendisi (metin bildirime yazılmıyor).
+    if (h.tip === "dogrudanMesaj") return { href: `#/mesajlar/${h.kisiId}`, metin: "" };
     const tk = d.takipler.find((x) => x.id === h.veri?.takipId);
     if (tk) return { baslik: tk.konu, href: "#/takipler" };
     const p = paketBul(d, h.paketId);

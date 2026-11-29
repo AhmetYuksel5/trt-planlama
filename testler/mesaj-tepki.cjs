@@ -26,7 +26,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }, K);
 
   // Planlama muhabirin mesajına 👍 bırakır.
-  await git("#/mesajlar/o-o-beyrut");
+  await git("#/anmalar/o-o-beyrut");
   const mesaj = p.locator('[data-mesaj-konusma] [data-mesaj]').first();
   await mesaj.hover();
   await mesaj.locator("[data-mesaj-tepki-ac]").click();
@@ -44,7 +44,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // Muhabir aynı emojiyi ekler, sonra ✅; okunmamış sayısı tepkiyle artmaz.
   await kim("mu3");
-  await git("#/mesajlar/o-o-beyrut");
+  await git("#/anmalar/o-o-beyrut");
   const m2 = p.locator('[data-mesaj-konusma] [data-mesaj]').first();
   await m2.locator('[data-mesaj-tepki="👍"]').click();
   await p.waitForTimeout(300);
@@ -64,7 +64,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // Planlama'da tepki okunmamış konuşma doğurmuyor.
   await kim("pl1");
-  await git("#/mesajlar");
+  await git("#/anmalar");
   ok((await p.locator('[data-mesaj-konu="o-o-beyrut"].okunmamis').count()) === 0, "tepki okunmamış sayılmıyor");
 
   // Katılımcı olmayan bırakamaz (eylem de reddeder); çipi görmez.
@@ -77,7 +77,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await p.setViewportSize({ width: 390, height: 844 });
     await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
     await kim("mu3");
-    await git("#/mesajlar/o-o-beyrut");
+    await git("#/anmalar/o-o-beyrut");
     await p.locator("[data-mesaj-konusma] [data-mesaj-tepki-ac]").first().click();
     const tasma = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(tasma === 0, `390px taşma yok, seçici açık (${dil}): ${tasma}`);

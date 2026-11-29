@@ -1090,8 +1090,10 @@ export const SAYFA_IZNI: Record<string, readonly BirimId[]> = {
   gorevler: ["planlama", "yonetim"],
   // Gelen posta sohbeti: dış muhabirler hariç haber merkezi (route postaGorebilir soruyor).
   posta: MASA,
-  // İş yazışmaları (mesajlasma.ts): herkes kendi katıldığı konuşmaları görür.
+  // Kişiden kişiye mesaj (dogrudanMesaj.ts): herkes kendi konuşmalarını görür.
   mesajlar: HERKES,
+  // Anmalar: notlarda anılma ve işlerin yazışmaları (mesajlasma.ts); herkes kendi katıldıklarını.
+  anmalar: HERKES,
   basliklar: ["planlama", "newsdesk", "yonetim"],
   paketler: HERKES,
   feature: HABER_MERKEZI,

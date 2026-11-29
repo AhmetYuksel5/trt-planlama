@@ -536,7 +536,9 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
   if (!kisitli) {
     // Muhasebenin koleksiyonları yalnız okuyabilene: kuralın reddi bütün dinlemeyi durdururdu.
     const muhasebe = muhasebeOkur(kendi);
-    for (const alan of DIZI_ALANLARI) if (alan !== "postaMesajlari" && (muhasebe || !(MUHASEBE_ALANLARI as readonly string[]).includes(alan))) diziDinle(alan, farkAlaniMi(alan) ? "fark" : "tam");
+    // Kişiden kişiye mesajı yalnız iki taraf okur (kural): personel de yalnız kendi konuşmalarını dinler.
+    for (const alan of DIZI_ALANLARI)
+      if (alan !== "postaMesajlari" && (muhasebe || !(MUHASEBE_ALANLARI as readonly string[]).includes(alan))) diziDinle(alan, alan === "dogrudanMesajlar" ? "suz" : farkAlaniMi(alan) ? "fark" : "tam");
     let postaAcik = false;
     postaBaslat = () => {
       if (postaAcik || durdu) return;
@@ -637,7 +639,7 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
   function erisimiTazele() {
     const islemler: { alan: string; id: string; veri: Record<string, unknown> }[] = [];
     for (const alan of KISITLI_OKUR)
-      for (const o of d[alan] as { id: string }[]) {
+      for (const o of (d[alan] ?? []) as { id: string }[]) {
         const m = erisimListesi(alan, o, d);
         if (onbellek[alan]?.get(o.id)?.e !== JSON.stringify(m)) islemler.push({ alan, id: o.id, veri: { m } });
       }

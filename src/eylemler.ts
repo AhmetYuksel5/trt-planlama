@@ -39,6 +39,7 @@ import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
 import { ozelOnayli, ozelPaketAsamasi } from "./ozel";
 import { olayAyi, olayBaglantilari, olayBicimleri, olaydanOzele } from "./aylik";
+import { dmAnahtari, dmYazabilir } from "./dogrudanMesaj";
 import { yeniAnilanlar } from "./bahsetme";
 import {
   ORTAM_DUZENLERI,
@@ -61,6 +62,7 @@ import {
   type BirimId,
   type GorevId,
   type Mesaj,
+  type DogrudanMesaj,
   type MesajTepkisi,
   type YzGorus,
   type PlanAdi,
@@ -7173,7 +7175,7 @@ export const mesajGonder = (ben: Kisi, konu: MesajKonusu, metin: string) => {
   if (!metin.trim() || !konuKatilimcisi(ben, d, konu, yapabilir(ben, "oneriDegerlendir"))) return false;
   const mesaj: Mesaj = { id: kimlik("ms"), ...(konu.oneriId ? { oneriId: konu.oneriId } : { paketId: konu.paketId }), kisiId: ben.id, metin: metin.trim(), zaman: simdi() };
   d = { ...d, mesajlar: [...d.mesajlar, mesaj] };
-  d = bahset(d, ben, metin, { yol: `#/mesajlar/${konuAnahtari(konu)}`, baslik: konuBasligi(d, konu) });
+  d = bahset(d, ben, metin, { yol: `#/anmalar/${konuAnahtari(konu)}`, baslik: konuBasligi(d, konu) });
   const veri = mesajAlicilari(ben, d, konu);
   if (!kaydet(hareketYaz(d, { kisiId: ben.id, tip: "oneriMesaji", ...(konu.oneriId ? { oneriId: konu.oneriId } : { paketId: konu.paketId }), veri }))) return false;
   // Yazan kendi konuşmasını okumuş sayılır.
@@ -7203,6 +7205,20 @@ export const mesajTepkisi = (ben: Kisi, mesajId: string, emoji: string) => {
 };
 
 export const oneriMesajiGonder = (ben: Kisi, oneriId: string, metin: string) => mesajGonder(ben, { oneriId }, metin);
+
+/*
+ * Kişiden kişiye mesaj (dogrudanMesaj.ts): alıcıya tek hareket (`kime`), metni harekete yazılmaz
+ * (hareketleri bütün personel okuyor, mesajı yalnız iki taraf). Yazan kendi konuşmasını okumuş sayılır.
+ */
+export const dogrudanMesajGonder = (ben: Kisi, kimeId: string, metin: string) => {
+  const d = getir();
+  const kime = kisiBul(d, kimeId);
+  if (!metin.trim() || !dmYazabilir(ben, kime)) return false;
+  const mesaj: DogrudanMesaj = { id: kimlik("dm"), kisiId: ben.id, kime: kimeId, metin: metin.trim(), zaman: simdi() };
+  if (!kaydet(hareketYaz({ ...d, dogrudanMesajlar: [...(d.dogrudanMesajlar ?? []), mesaj] }, { kisiId: ben.id, tip: "dogrudanMesaj", veri: { kime: kimeId } }))) return false;
+  mesajOkundu(ben, dmAnahtari(kimeId), mesaj.zaman);
+  return true;
+};
 
 /*
  * Yazışmanın okunduğu an (Mesajlar sayfası, paket kartı): sessiz yazış, izlemede
