@@ -18,7 +18,11 @@ export function GorselAyari({ ben }: { ben: Kisi }) {
           <input dir="ltr" value={adres} onChange={(e) => setAdres(e.target.value)} placeholder="https://script.google.com/macros/s/…/exec" data-gorsel-adres />
         </label>
         <div className="form-alt">
-          <button type="button" className="dugme" disabled={adres.trim() === (v.gorselAdresi ?? "")} onClick={() => bildir(t(gorselAdresiKaydet(ben, adres) ? "grKaydedildi" : "grAdresHatali"))} data-gorsel-kaydet>
+          <button type="button" className="dugme" disabled={adres.trim() === (v.gorselAdresi ?? "")} onClick={() => {
+            // "yazilmadi"da kaydet kendi bildirimini veriyor (eşitleniyor, izleme).
+            const s = gorselAdresiKaydet(ben, adres);
+            if (s !== "yazilmadi") bildir(t(s === "tamam" ? "grKaydedildi" : "grAdresHatali"));
+          }} data-gorsel-kaydet>
             {t("kaydet")}
           </button>
         </div>

@@ -3845,13 +3845,16 @@ export const eskiOnerileriCevir = (): number => {
 };
 
 /** Günün notunun sayım başlangıcı (tam yönetici); boş tarih kaldırır. */
-/* Görsellerin Drive'a yazıldığı Apps Script adresi (gorsel.ts); yalnız tam yönetici, yalnız Google'ın adresi. */
-export const gorselAdresiKaydet = (ben: Kisi, adres: string) => {
-  if (!ben.hesapYoneticisi) return false;
+/*
+ * Görsellerin Drive'a yazıldığı Apps Script adresi (gorsel.ts); yalnız tam yönetici, yalnız Google'ın
+ * adresi. Eşitlenmemiş kayıtta kaydet yazmıyor: "kaydedildi" denip adres yazılmıyordu, muhabirde
+ * "Görsel ekle" hiç çıkmıyordu.
+ */
+export const gorselAdresiKaydet = (ben: Kisi, adres: string): "tamam" | "hatali" | "yazilmadi" => {
+  if (!ben.hesapYoneticisi) return "yazilmadi";
   const a = adres.trim();
-  if (a && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(a)) return false;
-  kaydet({ ...getir(), gorselAdresi: a || undefined });
-  return true;
+  if (a && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(a)) return "hatali";
+  return kaydet({ ...getir(), gorselAdresi: a || undefined }) ? "tamam" : "yazilmadi";
 };
 
 export const sayimBaslangiciKaydet = (ben: Kisi, tarih: string) => {
