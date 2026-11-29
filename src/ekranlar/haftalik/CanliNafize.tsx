@@ -151,7 +151,8 @@ export function GunCanliNafize({ h, tarih, duzen, klasik }: { h: HaftalikPlan; t
   if (!canlilar.length && !nafizeler.length) return null;
   const yazar = !!ben && haftalikDuzenler(ben, h);
   const dosyaAdi = (id?: string) => (id ? v.basliklar.find((b) => b.id === id)?.ad ?? "" : "");
-  const sil = (id: string) => ben && confirm(t("silinsinMi")) && haftaCanliNafizeSil(ben, h.id, id);
+  // Next Day'e geçmiş kayıt düzenlenmez ama silinir; plandaki kopyası da gider.
+  const sil = (id: string, aktarim?: boolean) => ben && confirm(t(aktarim ? "hfNdIleSilinsin" : "silinsinMi")) && haftaCanliNafizeSil(ben, h.id, id);
   const canliMetni = (c: HaftaCanli) => (
     <>
       {satir(c.yer, c.konu)} / <b>{c.saat ? `${c.saat}G` : "TBC"}</b>
@@ -180,16 +181,16 @@ export function GunCanliNafize({ h, tarih, duzen, klasik }: { h: HaftalikPlan; t
               </Icerik>
             ))}
           </div>
-          {yazar && !aktarim && (
+          {yazar && (
             <div className="islemler">
-              <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={ac} />
-              <IkonDugme ikon={<Trash2 size={15} />} etiket={t("sil")} onClick={() => sil(id)} />
+              {!aktarim && <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={ac} />}
+              <IkonDugme ikon={<Trash2 size={15} />} etiket={t("sil")} onClick={() => sil(id, aktarim)} />
             </div>
           )}
         </div>
       </div>
     ) : (
-      <BelgeSatiri key={id} duzen={!!duzen && yazar && !aktarim} serit={<SatirSeridi duzenle={ac} cikar={() => sil(id)} />}>
+      <BelgeSatiri key={id} duzen={!!duzen && yazar} serit={<SatirSeridi duzenle={aktarim ? undefined : ac} cikar={() => sil(id, aktarim)} />}>
         <div data-hf-cn={id}>
           {satirlar.map((x, i) => (
             <p key={i}>{x}</p>

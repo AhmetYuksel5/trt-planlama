@@ -1,6 +1,8 @@
 // Weekly'de günün gündemine canlı yayın ve nafize (kullanıcı: haftadan gün gündemine canlı yayın ve nafize eklensin).
 // Karar kalemi değil; çıktıda günün altında "مباشر" ve "نافذة"; hafta kesinleşince o günün Next Day planına geçer
 // (canlı مباشر'a ve dosyanın başlığına, nafize dosyanın başlığının altına), geçen kayıt Weekly'de kilitlenir.
+// Silme iki yönlü (kullanıcı: bir yerde silinen nafize öbür plandan da kalksın): Next Day'de silinen
+// Weekly'den kalkar, Weekly'de silinen (geçmiş kayıt yalnız silinir) Next Day'den.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -96,17 +98,41 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((plan.nafizeler || []).filter((n) => n.planBaslikId === pb?.id).length === 2, "nafizeler başlığın altına");
   ok(h.canlilar.every((c) => c.aktarim?.planId === ids.plan) && h.nafizeler.every((n) => n.aktarim), "haftada geçti işaretli");
 
+  // Next Day çıktısında başlığın altında
+  await git(`#/nextday/${ids.plan}/cikti`);
+  const nd = await p.locator(`article.cikti [data-nafizeler="${pb.id}"]`).count();
+  ok(nd >= 1, "Next Day çıktısında نوافذ");
+
   // İkinci açılış çoğaltmaz; geçen kayıt kilitli
   await git("#/haftalik/" + ids.hid);
   d = await oku();
   ok(d.canliYayinlar.filter((c) => c.konu === "القمة الخليجية").length === 1 && d.planlar.find((x) => x.id === ids.plan).nafizeler.length === 2, "ikinci açılışta çoğalmadı");
   await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
-  ok((await p.locator(`[data-hf-gun-cn="${ids.tarih}"] .islemler`).count()) === 0, "geçen kayıt düzenlenmiyor");
+  const islemler = p.locator(`[data-hf-gun-cn="${ids.tarih}"] .islemler`);
+  ok((await islemler.count()) === 3 && (await islemler.locator("button").count()) === 3, "geçen kayıt düzenlenmiyor, yalnız silinir");
 
-  // Next Day çıktısında başlığın altında
-  await git(`#/nextday/${ids.plan}/cikti`);
-  const nd = await p.locator(`article.cikti [data-nafizeler="${pb.id}"]`).count();
-  ok(nd >= 1, "Next Day çıktısında نوافذ");
+  // Next Day'de silinen nafize Weekly'den de kalkar
+  const ndNafize = d.planlar.find((x) => x.id === ids.plan).nafizeler[0].id;
+  await git("#/nextday/" + ids.plan);
+  await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+  await p.locator(`[data-nafize="${ndNafize}"] .islemler button`).last().click();
+  await p.waitForTimeout(400);
+  d = await oku();
+  h = d.haftalik.find((x) => x.id === ids.hid);
+  ok(!d.planlar.find((x) => x.id === ids.plan).nafizeler.some((n) => n.id === ndNafize) && h.nafizeler.length === 1, "Next Day'de silinen nafize Weekly'den kalktı");
+
+  // Weekly'de silinen canlı ve nafize Next Day'den de kalkar
+  await git("#/haftalik/" + ids.hid);
+  await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+  await p.locator(`[data-hf-cn="${h.canlilar[0].id}"] .islemler button`).last().click();
+  await p.waitForTimeout(400);
+  await p.locator(`[data-hf-cn="${h.nafizeler[0].id}"] .islemler button`).last().click();
+  await p.waitForTimeout(400);
+  d = await oku();
+  h = d.haftalik.find((x) => x.id === ids.hid);
+  ok(!h.canlilar.length && !d.canliYayinlar.some((c) => c.konu === "القمة الخليجية"), "Weekly'de silinen canlı Next Day'den kalktı");
+  ok(!h.nafizeler.length && !(d.planlar.find((x) => x.id === ids.plan).nafizeler || []).length, "Weekly'de silinen nafize Next Day'den kalktı");
+
 
   for (const dil of ["tr", "ar"]) {
     await p.setViewportSize({ width: 390, height: 840 });

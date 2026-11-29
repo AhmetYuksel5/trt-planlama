@@ -2085,12 +2085,48 @@ export const haftaNafizeKaydet = (ben: Kisi, haftaId: string, n: Omit<HaftaNafiz
   return true;
 };
 
+/*
+ * Weekly'nin canlısı ve nafizesi Next Day'e kopya olarak geçiyor (kimlik plandan ve kayıttan,
+ * `turet`). Kullanıcı: bir yerde silinen nafize öbür plandan da kalksın; yoksa silinen nafize
+ * Weekly'de kilitli kalıyor ya da Next Day'de duruyordu. Kopyanın kaynağı kimlikten bulunur.
+ */
+const haftaKaynagi = (d: Durum, planId: string, tur: "canli" | "nafize", id: string) => {
+  for (const h of d.haftalik) {
+    const l = tur === "canli" ? h.canlilar : h.nafizeler;
+    const k = l?.find((x) => x.aktarim?.planId === planId && (tur === "canli" ? `cy-${turet(planId, x.id)}` : turet(planId, x.id)) === id);
+    if (k) return { haftaId: h.id, id: k.id };
+  }
+  return undefined;
+};
+
+const haftaKaydiniSil = (d: Durum, haftaId: string, id: string): Durum =>
+  haftaGuncelle(d, haftaId, (x) => ({ ...x, canlilar: x.canlilar?.filter((y) => y.id !== id), nafizeler: x.nafizeler?.filter((y) => y.id !== id) }));
+
 export const haftaCanliNafizeSil = (ben: Kisi, haftaId: string, id: string) => {
-  const d = getir();
+  let d = getir();
   const h = haftaBul(d, haftaId);
-  const kayit = [...(h?.canlilar ?? []), ...(h?.nafizeler ?? [])].find((x) => x.id === id);
-  if (!h || !haftalikDuzenler(ben, h) || !kayit || kayit.aktarim) return false;
-  kaydet(haftaGuncelle(d, haftaId, (x) => ({ ...x, canlilar: x.canlilar?.filter((y) => y.id !== id), nafizeler: x.nafizeler?.filter((y) => y.id !== id) })));
+  const canli = h?.canlilar?.find((x) => x.id === id);
+  const kayit = canli ?? h?.nafizeler?.find((x) => x.id === id);
+  if (!h || !haftalikDuzenler(ben, h) || !kayit) return false;
+  // Next Day'e geçmişse plandaki kopyası da gider; onu silmek o planı düzenlemeyi ister.
+  const plan = planBul(d, kayit.aktarim?.planId);
+  if (plan) {
+    if (canli) {
+      const cid = `cy-${turet(plan.id, id)}`;
+      const c = d.canliYayinlar.find((x) => x.id === cid);
+      if (c) {
+        if (!planOperasyonDuzenler(ben, plan)) return false;
+        d = oneriBaglariniTazele({ ...d, canliYayinlar: d.canliYayinlar.filter((x) => x.id !== cid) }, [c.oneriId]);
+      }
+    } else {
+      const nid = turet(plan.id, id);
+      if (plan.nafizeler?.some((x) => x.id === nid)) {
+        if (!planIcerikDuzenler(ben, plan)) return false;
+        d = planGuncelle(d, plan.id, (p) => ({ ...p, nafizeler: (p.nafizeler ?? []).filter((x) => x.id !== nid) }));
+      }
+    }
+  }
+  kaydet(haftaKaydiniSil(d, haftaId, id));
   return true;
 };
 
@@ -3010,7 +3046,11 @@ export const planNafizeSil = (ben: Kisi, planId: string, id: string) => {
   const d = getir();
   const plan = planBul(d, planId);
   if (!plan || !planIcerikDuzenler(ben, plan) || !plan.nafizeler?.some((x) => x.id === id)) return false;
-  kaydet(planGuncelle(d, planId, (p) => ({ ...p, nafizeler: (p.nafizeler ?? []).filter((x) => x.id !== id) })));
+  let yeni = planGuncelle(d, planId, (p) => ({ ...p, nafizeler: (p.nafizeler ?? []).filter((x) => x.id !== id) }));
+  // Weekly'den geldiyse kaynağı da kalkar (haftaKaynagi).
+  const kaynak = haftaKaynagi(d, planId, "nafize", id);
+  if (kaynak) yeni = haftaKaydiniSil(yeni, kaynak.haftaId, kaynak.id);
+  kaydet(yeni);
   return true;
 };
 
@@ -3450,7 +3490,10 @@ export const canliSil = (ben: Kisi, id: string) => {
   const plan = planBul(d, c?.planId);
   // Özel yayının nafizesi planda tek kayıt: yalnız özel yayından silinir (nafizeSil).
   if (!c || c.ozelId || !plan || !planOperasyonDuzenler(ben, plan) || !oneriBagiSilinir(ben, c.oneriId)) return false;
-  kaydet(oneriBaglariniTazele({ ...d, canliYayinlar: d.canliYayinlar.filter((x) => x.id !== id) }, [c.oneriId]));
+  let yeni = oneriBaglariniTazele({ ...d, canliYayinlar: d.canliYayinlar.filter((x) => x.id !== id) }, [c.oneriId]);
+  const kaynak = haftaKaynagi(d, plan.id, "canli", id);
+  if (kaynak) yeni = haftaKaydiniSil(yeni, kaynak.haftaId, kaynak.id);
+  kaydet(yeni);
   return true;
 };
 

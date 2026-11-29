@@ -167,6 +167,7 @@ const M = {
   baslikPaketSayisi: m("{b} başlık · {p} paket", "{b} عنوانا · {p} تقريرا", "{b} headings · {p} packages"),
   yeniOneriSayisi: m("{n} yeni öneri", "{n} مقترح جديد", "{n} new proposals"),
   silinsinMi: m("Bu kayıt silinsin mi?", "هل تريد حذف هذا السجل؟", "Delete this record?"),
+  hfNdIleSilinsin: m("Next Day planındaki kopyası da silinecek. Silinsin mi?", "ستُحذف نسخته في خطة Next Day أيضًا. هل تريد الحذف؟", "Its copy in the Next Day plan will be deleted too. Delete?"),
   baslikCikarilsinMi: m("Başlık bu plandan çıkarılsın mı? Altındaki gelişmeler ve canlı yayınlar da silinir.", "هل تريد إزالة العنوان من هذه الخطة؟ ستُحذف التطورات والبث المباشر المرتبطة به.", "Remove this heading from the plan? Its developments and live slots are removed too."),
   kopyalanamadi: m("Panoya kopyalanamadı; metni elle seçin.", "تعذر النسخ؛ حدد النص يدويا.", "Could not copy; select the text manually."),
   taslakAkis: m("Taslak akış · birimle netleşecek", "مسار مبدئي · يُحدَّد مع الوحدة", "Draft flow · to be defined with the unit"),
