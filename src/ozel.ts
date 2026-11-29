@@ -37,9 +37,11 @@ export interface OzelKalemi {
 }
 
 /** Nafizenin başlığı kurumun yazımıyla, her arayüz dilinde Arapça: "25 أكتوبر - تل أبيب - 10G". */
-export const nafizeBasligi = (n: Pick<Nafize, "tarih" | "yer"> & { saat?: string; saatGmt?: string }) => {
-  const s = n.saatGmt ?? n.saat;
-  const saat = s ? `${s.endsWith(":00") ? String(Number(s.slice(0, 2))) : s}G` : "";
+export const nafizeBasligi = (n: Pick<Nafize, "tarih" | "yer"> & { saat?: string; saatGmt?: string; bitisGmt?: string }) => {
+  const kisa = (x?: string) => (x ? `${x.endsWith(":00") ? String(Number(x.slice(0, 2))) : x}G` : "");
+  const bas = kisa(n.saatGmt ?? n.saat);
+  const bit = kisa(n.bitisGmt);
+  const saat = bas && bit ? `${bas}-${bit}` : bas;
   return [gunAy(n.tarih, "ar"), n.yer, saat].filter(Boolean).join(" - ");
 };
 

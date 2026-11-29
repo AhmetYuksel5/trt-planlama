@@ -5,6 +5,7 @@ import { kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
 import { nafizeBasligi, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari } from "../ozel";
 import { kisiBul, useVeri, type OzelYayin } from "../veri";
 import { CiktiAraclari } from "./belge/Parcalar";
+import { NafizeBilgileri, nafizeSatirlari } from "./nextday/Nafize";
 
 /**
  * Özel yayın planının çıktısı: Next Day ve Weekly'nin kağıdıyla aynı biçim
@@ -60,16 +61,12 @@ export function OzelBelgesi({ o, belgeRef }: { o: OzelYayin; belgeRef?: RefObjec
               <div key={n.id}>
                 <h3>{nafizeBasligi(n)}</h3>
                 <p>{n.konu}</p>
+                {/* Next Day nafizesinin satırları: her bilgi kalın etiketiyle alt alta. */}
+                <NafizeBilgileri satirlar={nafizeSatirlari(v, { saat: n.saatGmt, bitis: n.bitisGmt, yer: n.yer, sunucular: n.sunucular ?? [], konuklar })} />
                 <p>
                   <b>{c("muhabir")}: </b>
                   {muhabirYeri([kisiAr(kisiBul(v, n.muhabirId))], !n.muhabirId)}
                 </p>
-                {konuklar.length > 0 && (
-                  <p>
-                    <b>{c("oyKonuklar")}: </b>
-                    {konuklar.map((k) => (k.unvan ? `${k.ad} (${k.unvan})` : k.ad)).join(" | ")}
-                  </p>
-                )}
               </div>
             );
           })}

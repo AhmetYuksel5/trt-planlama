@@ -1694,8 +1694,9 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (`gelismeMasaEtiketi`). Saklanmaz. Test `testler/plan-masa-etiketi.cjs`.
   - Nafize (kullanıcı: "Nafize ekle" başlığın canlı yayın kutusunda, "Canlı yayın ekle"nin
     yanında; üstteki "مباشر" bölümünde değil, onunla ilgisi yok; belgede başlığın ekleme
-    çubuğunda): `NextDayPlan.nafizeler` (`PlanNafize`: başlık, saat GMT "SS:DD", mekan,
-    sunucu [kayıtlı kişi ya da elle ad], konuklar), planın kendi kaydında; ertesi güne
+    çubuğunda): `NextDayPlan.nafizeler` (`PlanNafize`: başlık, başlangıç ve bitiş GMT "SS:DD"
+    [`saat`, `bitis`], mekan, sunucular [birden çok; kayıtlı kişi ya da elle ad], konuklar [birden
+    çok, ad ve sıfat ayrı, `NafizeKonugu`]; kullanıcı), planın kendi kaydında; ertesi güne
     taşınmaz. Sunucu seçiminde sunucular ve muhabirler (kullanıcı: sunucu yerinde muhabir de
     olur), adlar kayıttaki tam Arapça yazımla, ekip satırının kısa adıyla değil. Başlıktan
     açılınca başlık sorulmaz; birkaç saat satır satır girilir (yeni satır
@@ -1703,8 +1704,16 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     planNafizeleriEkle`, `planNafizeKaydet`, `planNafizeSil`, plan içeriğini düzenleyen).
     Plan ekranında, belgede ve çıktıda başlığın gelişmelerinin altında "نافذة" (birden çoksa
     "نوافذ") alt başlığı, saat sırasıyla her biri iki satır: "**08:00G** - mekan", altında
-    "**المذيع:** ad / **الضيف:** ad" (birden çok konukta الضيوف). Başlık çıkınca nafizesi
-    gider, başka başlığa katılınca onunla. `nextday/Nafize.tsx`; test `testler/nafize.cjs`.
+    "**المذيع:** ad / **الضيف:** ad" idi; şimdi her bilgi kalın etiketiyle kendi satırında (kullanıcı:
+    belge görünümünde başlıklar kalın, bilgiler alt alta; `Nafize.tsx → nafizeSatirlari`,
+    `NafizeBilgileri`): **التوقيت:** 08:00G - 09:00G, **المكان:**, **المذيع/المذيعون:** (virgülle),
+    **الضيف:** "ad - sıfat" ya da **الضيوف:** ve her konuk kendi satırında. Plan ekranı, belge, çıktı,
+    Weekly'nin günü (üstte **الملف:**) ve özel yayının nafizesi aynı satırlar. Formda sunucu ve konuk
+    listeleri ortak (`SunucuAlanlari`, `KonukAlanlari`, `SaatAraligi`; "+ Sunucu ekle", "+ Konuk ekle").
+    İlk sürümün tek `sunucu`'su ve düz ad konukları okurken çevrilir (`veri.ts → nafizeSunuculari`,
+    `nafizeKonuklari`); yazışta `sunucular` ve nesne konuk. Asistanın aracında konuk "ad - sıfat".
+    Başlık çıkınca nafizesi gider, başka başlığa katılınca onunla. `nextday/Nafize.tsx`; test
+    `testler/nafize.cjs`.
   - Pakete eklenen notlar (`Paket.notlar`: paket formundaki "Not" alanı,
     kimliği `eylemler.ts → formNotuKimligi`, düzenlemede o not değişir;
     not, yönetici notu, durak notu)
@@ -3760,6 +3769,10 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (`ozelGorevEpostasi`), konu ve metin onay kartında şablonla dolu, gidince
     `ozelGorevPostasiGitti`; kapıda `postaGonder`'in açıklaması onu gösterir. Test
     `testler/ozel-icerik.cjs`.
+    Nafizenin alanları Next Day nafizesininkiyle aynı (kullanıcı: ikisi aynı olsun): formda başlangıç
+    ve bitiş (`CanliYayin.bitisGmt`), sunucular (`CanliYayin.sunucular`), konuklar ad ve sıfat ayrı
+    (`nafizeKaydet(…, { sunucular, konuklar })`; var olan konuğun durumu kimliğiyle korunur, yenisi
+    "aday"); kalemde ve çıktıda aynı kalın etiketli satırlar, başlıkta "16G-17G". Test `testler/ozel-nafize.cjs`.
     2. adım, nafize canlı yayın (kullanıcı: nafize canlı etkinlik biçiminde,
     saati sistemin öbür unsurlarıyla eş zamanlı; günün planına canlı eklemek
     gibi): nafize `CanliYayin` kaydı (`ozelId`, `konuklar`, `rezervasyon`,

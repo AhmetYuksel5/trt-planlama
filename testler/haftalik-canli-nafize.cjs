@@ -56,7 +56,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await f.locator("[data-nafize-saat-girdi]").first().fill("9");
   await f.locator("[data-nafize-yer]").first().fill("استوديو 2");
   await f.locator("[data-nafize-sunucu-ad]").first().fill("سامر خليل");
-  await f.locator("[data-nafize-konuklar]").first().fill("محمد علي");
+  await f.locator("[data-nafize-konuk-ad]").first().fill("محمد علي");
   await f.locator("[data-nafize-satir-ekle]").click();
   await f.locator("[data-nafize-saat-girdi]").nth(1).fill("12");
   await f.locator("[data-nafize-kaydet]").click();
@@ -72,7 +72,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git(`#/haftalik/${ids.hid}/cikti`);
   const cikti = await p.locator(`article.cikti [data-hf-gun-cn="${ids.tarih}"]`).first().innerText();
   ok(cikti.includes("الدوحة / القمة الخليجية / 15:00G"), "çıktıda canlı satırı");
-  ok(/09:00G - استوديو 2/.test(cikti) && /المذيع: سامر خليل \/ الضيف: محمد علي/.test(cikti), "çıktıda nafize biçimi");
+  ok(/التوقيت: 09:00G/.test(cikti) && /المكان: استوديو 2/.test(cikti) && /المذيع: سامر خليل/.test(cikti) && /الضيف: محمد علي/.test(cikti), "çıktıda nafize biçimi (Next Day'inki)");
 
   // Belgede düzenleme düğmeleri
   await git(`#/haftalik/${ids.hid}/belge`);

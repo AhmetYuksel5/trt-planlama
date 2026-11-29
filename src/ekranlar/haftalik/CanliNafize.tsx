@@ -12,7 +12,7 @@ import { haftalikDuzenler } from "../../yetki";
 import { BelgeSatiri, SatirSeridi } from "../belge/Parcalar";
 import { EkleDugmesi, IkonDugme } from "../nextday/Bolumler";
 import { FormAlt, MuhabirSecici } from "../nextday/Formlar";
-import { NafizeFormu, YENI_DOSYA, nafizeBasligi, nafizeSatirlari } from "../nextday/Nafize";
+import { NafizeFormu, YENI_DOSYA, nafizeBasligi, nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
 
 /*
  * Weekly'de günün canlı yayını ve nafizesi (kullanıcı: haftadan günün gündemine
@@ -158,16 +158,17 @@ export function GunCanliNafize({ h, tarih, duzen, klasik }: { h: HaftalikPlan; t
       {c.muhabirId && <> / {kisiAr(kisiBul(v, c.muhabirId))}</>}
     </>
   );
-  const nafizeMetni = (n: HaftaNafize) => {
-    const [bir, iki] = nafizeSatirlari(v, n);
-    return [
-      <>
-        {bir}
-        {dosyaAdi(n.baslikId) && <> / {dosyaAdi(n.baslikId)}</>}
-      </>,
-      iki,
-    ] as const;
-  };
+  // Next Day'deki nafizenin satırları; dosyası (Next Day'de altına gireceği başlık) en üstte.
+  const nafizeMetni = (n: HaftaNafize): ReactNode[] => [
+    ...(dosyaAdi(n.baslikId)
+      ? [
+          <>
+            <b>الملف:</b> {dosyaAdi(n.baslikId)}
+          </>,
+        ]
+      : []),
+    ...nafizeSatirlari(v, nafizeGorunumu(n)),
+  ];
   const kayit = (id: string, aktarim: boolean, ac: () => void, satirlar: ReactNode[]) =>
     klasik ? (
       <div key={id} className="kayit" data-hf-cn={id} data-aktarildi={aktarim || undefined}>

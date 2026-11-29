@@ -280,9 +280,19 @@ const saatListesi = (x: unknown) => (typeof x === "string" ? x.split(/[,،;\s]+/
 /* Formun saatleri: her saat ayrı nafize, aynı sunucu, mekan ve konuklarla; saatsizse tek nafize (TBC). */
 const nafizeKayitlari = (v: Degerler) => {
   const saatler = saatListesi(vs(v, "saatler"));
-  const sunucu = vs(v, "sunucuId") ? { kisiId: vs(v, "sunucuId") } : vs(v, "sunucuAd") ? { ad: vs(v, "sunucuAd") } : undefined;
-  const konuklar = vs(v, "konuklar").split(/[،,؛;]/).map((x) => x.trim()).filter(Boolean);
-  return (saatler.length ? saatler : [""]).map((st) => ({ saat: st || undefined, yer: vs(v, "yer"), sunucu, konuklar }));
+  const sunucular = vs(v, "sunucuId") ? [{ kisiId: vs(v, "sunucuId") }] : vs(v, "sunucuAd") ? [{ ad: vs(v, "sunucuAd") }] : [];
+  // Konuk "ad - sıfat" ya da "ad (sıfat)": ad ve sıfat ayrı (kullanıcı).
+  const konuklar = vs(v, "konuklar")
+    .split(/[،,؛;]/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((x) => {
+      const m = x.match(/^(.+?)\s*(?:\((.+)\)|\s[-–]\s(.+))$/);
+      const ad = (m ? m[1] : x).trim();
+      const unvan = (m ? (m[2] ?? m[3]) : "")?.trim();
+      return { ad, ...(unvan ? { unvan } : {}) };
+    });
+  return (saatler.length ? saatler : [""]).map((st) => ({ saat: st || undefined, yer: vs(v, "yer"), sunucular, konuklar }));
 };
 const haftaVar = (g: Girdi, ben: Kisi) => {
   const d = getir();

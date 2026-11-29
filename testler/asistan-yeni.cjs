@@ -71,13 +71,13 @@ const SAHTE = () => {
   const plan = [...d.planlar].filter((x) => ["taslak", "toplantida", "onayli"].includes(x.durum)).sort((a, c) => c.tarih.localeCompare(a.tarih))[0];
   const pb = plan.basliklar[0];
   const nfOnce = (plan.nafizeler ?? []).length;
-  await arac("nafizeEkle", { planId: plan.id, planBaslikId: pb.id, saatler: "8, 11:30", yer: "استوديو 1", sunucuAd: "سامر خليل", konuklar: "محمد علي، أحمد حسن" });
+  await arac("nafizeEkle", { planId: plan.id, planBaslikId: pb.id, saatler: "8, 11:30", yer: "استوديو 1", sunucuAd: "سامر خليل", konuklar: "محمد علي - محلل سياسي، أحمد حسن" });
   ok((await alan("saatler").inputValue()).includes("11:30"), "saatler formda");
   await yaz("evet");
   d = await durum();
   const nf = d.planlar.find((x) => x.id === plan.id).nafizeler ?? [];
   ok(nf.length === nfOnce + 2, "iki saat iki nafize (" + (nf.length - nfOnce) + ")");
-  ok(nf.some((n) => n.saat === "11:30" && n.planBaslikId === pb.id && n.sunucu?.ad === "سامر خليل" && n.konuklar.length === 2), "saat, başlık, sunucu, konuklar doğru");
+  ok(nf.some((n) => n.saat === "11:30" && n.planBaslikId === pb.id && n.sunucular?.[0]?.ad === "سامر خليل" && n.konuklar.length === 2 && n.konuklar[0].ad === "محمد علي" && n.konuklar[0].unvan === "محلل سياسي" && n.konuklar[1].ad === "أحمد حسن"), "saat, başlık, sunucu, konuklar (ad ve sıfat) doğru");
 
   // Ekibe ekle: görev seçilince adaylar o görevin.
   await arac("ekibeEkle", { planId: plan.id, gorev: "sunucu", vardiya: "06:00" });

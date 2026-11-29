@@ -103,6 +103,10 @@ import {
   type Rol,
   type NextDayPlan,
   type PlanNafize,
+  type NafizeSunucusu,
+  type NafizeKonugu,
+  nafizeSunuculari,
+  nafizeKonuklari,
   type Oneri,
   type OneriGorseli,
   GORSEL_SINIRI,
@@ -2011,7 +2015,7 @@ const haftaCanliNafizeAktar = (d: Durum, kisiId: string, haftaId: string, plan: 
     [d, pbId] = planBasligiSagla(d, plan, n.baslikId);
     const id = turet(plan.id, n.id);
     d = planGuncelle(d, plan.id, (p) =>
-      (p.nafizeler ?? []).some((x) => x.id === id) ? p : { ...p, nafizeler: [...(p.nafizeler ?? []), { id, planBaslikId: pbId, saat: n.saat, yer: n.yer, sunucu: n.sunucu, konuklar: n.konuklar }] },
+      (p.nafizeler ?? []).some((x) => x.id === id) ? p : { ...p, nafizeler: [...(p.nafizeler ?? []), { id, planBaslikId: pbId, saat: n.saat, ...(n.bitis ? { bitis: n.bitis } : {}), yer: n.yer, sunucular: nafizeSunuculari(n), konuklar: nafizeKonuklari(n) }] },
     );
   }
   const gecen = new Set([...canlilar, ...nafizeler].map((x) => x.id));
@@ -2056,7 +2060,7 @@ export const haftaNafizeleriEkle = (ben: Kisi, haftaId: string, kayitlar: Omit<H
     [id, d] = dosyaAc(d, yeniDosya);
     kayitlar = kayitlar.map((n) => ({ ...n, baslikId: id ?? "" }));
   }
-  const temiz = kayitlar.filter((n) => n.yer.trim() || n.saat || n.konuklar.length || n.sunucu);
+  const temiz = kayitlar.filter(nafizeDolu);
   if (!h || !haftalikDuzenler(ben, h) || !temiz.length || temiz.some((n) => !n.baslikId || !haftaGunleri(h.baslangic).includes(n.tarih))) return false;
   d = haftaGuncelle(d, haftaId, (x) => ({ ...x, nafizeler: [...(x.nafizeler ?? []), ...temiz.map((n) => ({ ...n, yer: n.yer.trim(), id: kimlik("hn") }))] }));
   for (const n of temiz) d = haftayaDosya(d, haftaId, n.baslikId);
@@ -2902,11 +2906,14 @@ export const kayipBaslikGeriGetir = (ben: Kisi, planId: string, pbId: string, g:
 
 /* --- Nafize (PlanNafize): planın kendi kaydında, plan içeriğini düzenleyen yazar --- */
 
+/* Boş satır yazılmaz: saati, mekanı, sunucusu ya da konuğu olan nafize. */
+const nafizeDolu = (n: Pick<PlanNafize, "yer" | "saat" | "bitis" | "konuklar" | "sunucu" | "sunucular">) => !!(n.yer.trim() || n.saat || n.bitis || nafizeKonuklari(n).length || nafizeSunuculari(n).length);
+
 /* Formdaki her satır ayrı nafize (kullanıcı: bir sunucunun birkaç saatte nafizesi olur, teker teker girilmesin). */
 export const planNafizeleriEkle = (ben: Kisi, planId: string, kayitlar: Omit<PlanNafize, "id">[]) => {
   const d = getir();
   const plan = planBul(d, planId);
-  const temiz = kayitlar.filter((n) => n.yer.trim() || n.saat || n.konuklar.length || n.sunucu);
+  const temiz = kayitlar.filter(nafizeDolu);
   if (!plan || !planIcerikDuzenler(ben, plan) || !temiz.length || temiz.some((n) => !plan.basliklar.some((b) => b.id === n.planBaslikId))) return false;
   kaydet(planGuncelle(d, planId, (p) => ({ ...p, nafizeler: [...(p.nafizeler ?? []), ...temiz.map((n) => ({ ...n, yer: n.yer.trim(), id: kimlik("nf") }))] })));
   return true;
@@ -7641,22 +7648,33 @@ export interface NafizeGirdisi {
   konu: string;
   tarih: string;
   saatGmt: string;
+  bitisGmt?: string;
   yer: string;
   muhabirId?: string;
+  sunucular?: NafizeSunucusu[];
+  /** Formdaki konuklar: var olanın kimliği ve durumu korunur, yenisi "aday". Verilmezse dokunulmaz. */
+  konuklar?: (NafizeKonugu & { id?: string })[];
 }
 
 export const nafizeKaydet = (ben: Kisi, ozelId: string, g: NafizeGirdisi): string | null => {
   let d = getir();
   if (!ozelBul(d, ozelId) || !ozelDuzenler(ben) || !g.konu.trim() || !g.tarih) return null;
-  const alanlar = { konu: g.konu.trim(), tarih: g.tarih, saatGmt: g.saatGmt, yer: g.yer.trim() };
+  const alanlar = { konu: g.konu.trim(), tarih: g.tarih, saatGmt: g.saatGmt, bitisGmt: g.bitisGmt || undefined, yer: g.yer.trim(), sunucular: g.sunucular?.length ? g.sunucular : undefined };
+  const konuklariKur = (eski: Konuk[]): Konuk[] =>
+    (g.konuklar ?? [])
+      .filter((k) => k.ad.trim())
+      .map((k) => {
+        const e = k.id ? eski.find((x) => x.id === k.id) : undefined;
+        return { ...(e ?? { id: kimlik("kn"), durum: "aday" as const }), ad: k.ad.trim(), ...(k.unvan?.trim() ? { unvan: k.unvan.trim() } : { unvan: undefined }) };
+      });
   let id = g.id;
   if (id) {
     const c = d.canliYayinlar.find((x) => x.id === id && x.ozelId === ozelId);
     if (!c) return null;
-    d = { ...d, canliYayinlar: d.canliYayinlar.map((x) => (x.id === id ? { ...x, ...alanlar, muhabirId: g.muhabirId || undefined } : x)) };
+    d = { ...d, canliYayinlar: d.canliYayinlar.map((x) => (x.id === id ? { ...x, ...alanlar, muhabirId: g.muhabirId || undefined, ...(g.konuklar ? { konuklar: konuklariKur(x.konuklar ?? []) } : {}) } : x)) };
   } else {
     id = kimlik("cy");
-    const yeni: CanliYayin = { id, planId: "", ozelId, ...alanlar, aciklama: "", ...(g.muhabirId ? { muhabirId: g.muhabirId } : {}), notlar: "", konuklar: [], ekleyen: { kisiId: ben.id, zaman: simdi() } };
+    const yeni: CanliYayin = { id, planId: "", ozelId, ...alanlar, aciklama: "", ...(g.muhabirId ? { muhabirId: g.muhabirId } : {}), notlar: "", konuklar: konuklariKur([]), ekleyen: { kisiId: ben.id, zaman: simdi() } };
     d = { ...d, canliYayinlar: [...d.canliYayinlar, yeni] };
   }
   kaydet(ozelKayitlariEsitle(d));

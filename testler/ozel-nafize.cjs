@@ -42,20 +42,29 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const yarinPlani = d.planlar.find((x) => x.tarih === YARIN);
   ok(!!yarinPlani, "yarının planı açık");
 
-  const nafizeEkle = async (gun, saat, yer, konu) => {
+  const nafizeEkle = async (gun, saat, yer, konu, ek) => {
     await git("#/ozel/oz-n");
     await p.click('[data-ozel-sekme="nafize"]');
     await p.click("[data-nafize-ekle]");
     const f = p.locator("[data-nafize-formu]");
     await f.waitFor();
     await tarihYaz(f.locator("input[data-nafize-tarih]"), gun);
-    await f.locator("[data-nafize-saat]").fill(saat);
+    await f.locator("[data-nafize-saat-girdi]").fill(saat);
     await f.locator("[data-nafize-yer]").fill(yer);
     await f.locator("[data-nafize-konu]").fill(konu);
+    if (ek) {
+      // Next Day nafizesinin alanları: bitiş, birden çok sunucu, konuk ad ve sıfat ayrı.
+      await f.locator("[data-nafize-bitis-girdi]").fill("17:00");
+      await f.locator("[data-nafize-sunucu-ad]").first().fill("سامر خليل");
+      await f.locator("[data-nafize-sunucu-ekle]").click();
+      await f.locator("[data-nafize-sunucu-ad]").nth(1).fill("نور عباس");
+      await f.locator("[data-nafize-konuk-ad]").first().fill("محمد علي");
+      await f.locator("[data-nafize-konuk-unvan]").first().fill("محلل سياسي");
+    }
     await f.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
     await p.waitForTimeout(400);
   };
-  await nafizeEkle(YARIN, "16:00", "الدوحة", "نافذة مع ضيف من الدوحة");
+  await nafizeEkle(YARIN, "16:00", "الدوحة", "نافذة مع ضيف من الدوحة", true);
   await nafizeEkle(SONRA, "10:30", "عمّان", "نافذة من عمّان");
 
   d = await durum();
@@ -63,6 +72,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const n2 = d.canliYayinlar.find((c) => c.ozelId === "oz-n" && c.tarih === SONRA);
   ok(!!n1 && n1.saatGmt === "16:00" && n1.yer === "الدوحة", "nafize canlı kaydı olarak açıldı (GMT saat, yer)");
   ok(n1 && yarinPlani && n1.planId === yarinPlani.id, "günün planı açıkken ona bağlandı");
+  ok(n1?.bitisGmt === "17:00" && n1?.sunucular?.length === 2 && n1?.konuklar?.[0]?.ad === "محمد علي" && n1?.konuklar?.[0]?.unvan === "محلل سياسي" && n1?.konuklar?.[0]?.durum === "aday", "bitiş, iki sunucu, konuk ad ve sıfat (" + JSON.stringify(n1 && { b: n1.bitisGmt, s: n1.sunucular, k: n1.konuklar }) + ")");
   ok(!!n2 && n2.planId === "", "planı açılmamış gündeki nafize bekliyor");
 
   // Yayının sayfasında: satır, planın bağı ya da "plan bekliyor"; konuk ve rezervasyon işareti.
@@ -118,6 +128,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   d = await durum();
   ok(!d.canliYayinlar.some((c) => c.id === n2.id), "silinen nafize canlı kaydından da gitti");
 
+  // Özel yayının çıktısı Next Day nafizesinin satırlarıyla: etiket kalın, bilgiler alt alta.
+  await git("#/ozel/oz-n/cikti");
+  const oc = await p.locator("[data-ozel-belge]").innerText();
+  ok(/التوقيت: 16:00G - 17:00G/.test(oc) && /المذيعون: سامر خليل، نور عباس/.test(oc) && /الضيوف:/.test(oc) && /محمد علي - محلل سياسي/.test(oc), "özel yayın çıktısında aynı satırlar");
   ok(hatalar.length === 0, "sayfa hatası yok" + (hatalar.length ? ": " + hatalar.join(" | ") : ""));
   console.log(`\n${gec} geçti, ${kal} kaldı`);
   await b.close();

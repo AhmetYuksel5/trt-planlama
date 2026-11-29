@@ -417,17 +417,32 @@ export interface NextDayPlan {
 
 /**
  * Nafize (kullanıcı: canlı yayın değil, başlığın altında "نافذة / نوافذ"):
- * "08:00G - mekan", altında "المذيع: ad / الضيف: ad". Saat GMT, "SS:DD".
- * Sunucu kayıtlı kişi ya da elle yazılan ad; konuklar düz ad (Arapça).
+ * başlangıç ve bitiş (GMT "SS:DD"), mekan, sunucular, konuklar; belgede her
+ * biri kalın etiketle alt alta (ekranlar/nextday/Nafize.tsx → NafizeBilgileri).
+ * Sunucu kayıtlı kişi ya da elle yazılan ad, birden çok olur; konuk ad ve
+ * sıfatıyla (kullanıcı: ayrı ayrı). İlk sürümde tek sunucu (`sunucu`) ve düz
+ * ad listesiydi; okuma `nafizeSunuculari`, `nafizeKonuklari`'ndan.
  */
+export type NafizeSunucusu = { kisiId: string } | { ad: string };
+export interface NafizeKonugu {
+  ad: string;
+  unvan?: string;
+}
 export interface PlanNafize {
   id: string;
   planBaslikId: string;
   saat?: string;
+  bitis?: string;
   yer: string;
-  sunucu?: { kisiId: string } | { ad: string };
-  konuklar: string[];
+  sunucular?: NafizeSunucusu[];
+  /** İlk sürümün tek sunucusu; yalnız eski kaydı okumak için. */
+  sunucu?: NafizeSunucusu;
+  konuklar: (string | NafizeKonugu)[];
 }
+
+export const nafizeSunuculari = (n: { sunucular?: NafizeSunucusu[]; sunucu?: NafizeSunucusu }): NafizeSunucusu[] => n.sunucular ?? (n.sunucu ? [n.sunucu] : []);
+export const nafizeKonuklari = (n: { konuklar?: (string | NafizeKonugu)[] }): NafizeKonugu[] =>
+  (n.konuklar ?? []).map((k) => (typeof k === "string" ? { ad: k } : k)).filter((k) => k.ad.trim());
 
 /* "kurum": başka bir birimin ya da Planlama'nın kendi takibinden çıkan haber; dışarıdan gelmiyor ama muhabirin de değil. */
 export const KAYNAK_TURLERI = ["muhabir", "ajans", "resmi", "medya", "kurum", "diger"] as const;
@@ -501,6 +516,9 @@ export interface CanliYayin {
    */
   ozelId?: string;
   konuklar?: Konuk[];
+  /** Özel yayının nafizesinde bitiş saati (GMT) ve sunucular: Next Day nafizesiyle aynı alanlar (kullanıcı). */
+  bitisGmt?: string;
+  sunucular?: NafizeSunucusu[];
   rezervasyon?: KunyeIzi;
   yerHazir?: KunyeIzi;
 }
@@ -1557,9 +1575,11 @@ export interface HaftaNafize {
   /** Dosya (havuzdaki başlık): Next Day'de o başlığın altına girer. */
   baslikId: string;
   saat?: string;
+  bitis?: string;
   yer: string;
-  sunucu?: { kisiId: string } | { ad: string };
-  konuklar: string[];
+  sunucular?: NafizeSunucusu[];
+  sunucu?: NafizeSunucusu;
+  konuklar: (string | NafizeKonugu)[];
   aktarim?: { planId: string };
 }
 

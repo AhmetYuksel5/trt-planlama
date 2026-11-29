@@ -1,4 +1,4 @@
-import { SaatGirdisi, TarihGirdisi } from "../bilesenler/TarihSaat";
+import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
 import { useAdimDurumu, yerineGit } from "../yol";
 import { GeriBag } from "../bilesenler/GeriBag";
@@ -109,6 +109,7 @@ import { SayfaBasi } from "./ana/Planlama";
 import { IslemMenusu } from "../bilesenler/IslemMenusu";
 import { PlanBasiKalibi, adimlariKur } from "../bilesenler/PlanBasi";
 import { BicimSecici, FormAlt, MuhabirSecici } from "./nextday/Formlar";
+import { KonukAlanlari, NafizeBilgileri, SaatAraligi, SunucuAlanlari, konuklaraCevir, nafizeSatirlari, sunucuSatirlari, sunucularaCevir, type KonukSatiri } from "./nextday/Nafize";
 import { PAKET_ASAMA_ADI } from "../bilesenler/OzelGorevler";
 import { AdimYetkilileri } from "./organizasyon/PlanYetkileri";
 import { TakdirFormu } from "./GeriBildirimSablonlari";
@@ -1030,6 +1031,9 @@ function NafizeKalemi({ ben, n, duzenle }: { ben: Kisi; n: CanliYayin; duzenle: 
       <Icerik blok className="ozel-nafize-konu">
         {n.konu}
       </Icerik>
+      <div className="nafize-bilgileri" data-ozel-nafize-bilgi>
+        <NafizeBilgileri blok satirlar={nafizeSatirlari(v, { saat: n.saatGmt, bitis: n.bitisGmt, yer: n.yer, sunucular: n.sunucular ?? [], konuklar: [] })} />
+      </div>
       <small className="sonuk-yazi">
         {t("muhabir")}: {muhabir ? ad(muhabir) : t("atanmadi")}
       </small>
@@ -1122,11 +1126,15 @@ function NafizePenceresi({ ben, o, n, gun, kapat }: { ben: Kisi; o: OzelYayin; n
     konu: n?.konu ?? "",
     tarih: n?.tarih ?? gun ?? o.tarih,
     saatGmt: n?.saatGmt ?? "",
+    bitisGmt: n?.bitisGmt ?? "",
     yer: n?.yer ?? "",
     muhabirId: n?.muhabirId ?? "",
   });
+  // Next Day nafizesinin alanları (kullanıcı: ikisi aynı olsun); konuğun durumu kimliğiyle korunur.
+  const [sunucular, setSunucular] = useState(sunucuSatirlari(n?.sunucular ?? []));
+  const [konuklar, setKonuklar] = useState<KonukSatiri[]>((n?.konuklar ?? []).map((k) => ({ id: k.id, ad: k.ad, unvan: k.unvan ?? "" })));
   const kaydet = () => {
-    if (nafizeKaydet(ben, o.id, { ...f, id: n?.id })) bildir(t("bKaydedildi"));
+    if (nafizeKaydet(ben, o.id, { ...f, id: n?.id, sunucular: sunucularaCevir(sunucular), konuklar: konuklaraCevir(konuklar) })) bildir(t("bKaydedildi"));
     kapat();
   };
   return (
@@ -1141,10 +1149,9 @@ function NafizePenceresi({ ben, o, n, gun, kapat }: { ben: Kisi; o: OzelYayin; n
             {t("oyYer")}
             <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder="تل أبيب" data-nafize-yer />
           </label>
-          <label>
-            {t("oyNfSaatGmt")}
-            <SaatGirdisi value={f.saatGmt} onChange={(e) => setF({ ...f, saatGmt: e.target.value })} data-nafize-saat />
-          </label>
+        </div>
+        <div className="satir">
+          <SaatAraligi saat={f.saatGmt} bitis={f.bitisGmt} degistir={(x) => setF({ ...f, ...(x.saat !== undefined ? { saatGmt: x.saat } : {}), ...(x.bitis !== undefined ? { bitisGmt: x.bitis } : {}) })} />
         </div>
         <label>
           {t("oyKonu")}
@@ -1154,6 +1161,8 @@ function NafizePenceresi({ ben, o, n, gun, kapat }: { ben: Kisi; o: OzelYayin; n
           {t("muhabir")}
           <MuhabirSecici deger={f.muhabirId} degistir={(x) => setF({ ...f, muhabirId: x })} bosEtiket={t("atanmadi")} />
         </label>
+        <SunucuAlanlari deger={sunucular} degistir={setSunucular} />
+        <KonukAlanlari deger={konuklar} degistir={setKonuklar} />
         <FormAlt kapat={kapat} kaydet={kaydet} devre={!f.konu.trim() || !f.tarih} />
       </div>
     </Pencere>

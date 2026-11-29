@@ -5280,3 +5280,9 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
   :root .mobil-menu .dg-isler a { min-block-size: var(--dokunma); padding: 6px var(--ara-3); border-radius: var(--yaricap); color: var(--murekkep); }
   .mobil-menu .dg-isler a.acik { background: var(--vurgu-sis); color: var(--vurgu); }
 }
+
+/* --- Nafizenin sunucuları ve konukları (Next Day, Weekly, özel yayın ortak): birden çok satır, satırda seçim/ad ve sil --- */
+.nafize-liste { border: 0; padding: 0; margin: 0; min-inline-size: 0; display: grid; gap: var(--ara-2); }
+.nafize-liste > legend { padding: 0; margin-block-end: 5px; font-size: var(--punto-kucuk); color: var(--sonuk); font-weight: 600; }
+.form .nafize-liste-satiri { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); }
+.nafize-liste-satiri > .girdi { flex: 1 1 160px; min-inline-size: 0; }
