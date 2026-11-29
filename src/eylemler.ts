@@ -7634,6 +7634,44 @@ export const ozelYayinlananlariIsaretle = (): number => {
   return n;
 };
 
+/*
+ * Sistemin açılış işi: yayını silinmiş ama kayıtta kalmış özel yayın izleri (kullanıcı: silinen özel
+ * yayının bilgileri Weekly'de durmaya devam ediyor). Önceki silme Next Day'deki yayın başlığını yalnız
+ * boşsa kaldırıyordu; başka yoldan silinen yayının içerikleri, nafizeleri ve görevlendirmeleri de
+ * kalabiliyordu. `ozelSil`'in kuralı: hepsi gider, yayına ait olmayan paket başlıksız kalır.
+ */
+export const yetimOzelKayitlariniTemizle = (): number => {
+  let d = getir();
+  const var_ = new Set(d.ozel.map((o) => o.id));
+  const yetim = (id?: string) => !!id && !var_.has(id);
+  const idler = new Set<string>([
+    ...d.paketler.filter((p) => yetim(p.ozelId)).map((p) => p.ozelId!),
+    ...d.canliYayinlar.filter((c) => yetim(c.ozelId)).map((c) => c.ozelId!),
+    ...d.gorevlendirmeler.filter((g) => yetim(g.ozelId)).map((g) => g.ozelId!),
+    ...d.planlar.flatMap((p) => p.basliklar.filter((b) => b.id.startsWith(`${p.id}-oz-`)).map((b) => b.id.slice(`${p.id}-oz-`.length))).filter(yetim),
+  ]);
+  if (!idler.size) return 0;
+  const paketler = new Set(d.paketler.filter((p) => p.ozelId && idler.has(p.ozelId)).map((p) => p.id));
+  const kalkan = paketler.size + d.canliYayinlar.filter((c) => c.ozelId && idler.has(c.ozelId)).length + d.gorevlendirmeler.filter((g) => g.ozelId && idler.has(g.ozelId)).length;
+  d = {
+    ...d,
+    paketler: paketler.size ? d.paketler.filter((p) => !paketler.has(p.id)) : d.paketler,
+    canliYayinlar: d.canliYayinlar.some((c) => c.ozelId && idler.has(c.ozelId)) ? d.canliYayinlar.filter((c) => !c.ozelId || !idler.has(c.ozelId)) : d.canliYayinlar,
+    gorevlendirmeler: d.gorevlendirmeler.some((g) => g.ozelId && idler.has(g.ozelId)) ? d.gorevlendirmeler.filter((g) => !g.ozelId || !idler.has(g.ozelId)) : d.gorevlendirmeler,
+    planlar: paketler.size ? d.planlar.map((p) => (p.hazirPaketler.some((x) => paketler.has(x)) ? { ...p, hazirPaketler: p.hazirPaketler.filter((x) => !paketler.has(x)) } : p)) : d.planlar,
+  };
+  let sayi = kalkan;
+  for (const id of idler) {
+    const b = ozelBasliklariniSil(d, id);
+    d = b.yeni;
+    sayi += b.sayi;
+  }
+  if (d.aylik.some((a) => a.olaylar?.some((x) => yetim(x.ozelId))))
+    d = { ...d, aylik: d.aylik.map((a) => (a.olaylar?.some((x) => yetim(x.ozelId)) ? { ...a, olaylar: a.olaylar.map((x) => (yetim(x.ozelId) ? { ...x, ozelId: undefined } : x)) } : a)) };
+  if (sayi) kaydet(d);
+  return sayi;
+};
+
 /** Aşamanın notu: planın izinde, aşamaya bağlı. */
 export const ozelAsamaNotu = (ben: Kisi, id: string, asama: string, metin: string) => {
   const d = getir();

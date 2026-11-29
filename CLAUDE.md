@@ -3992,7 +3992,10 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (`<plan>-oz-<yayın>`) içindekilerle (gelişme, muhabir, LIVE, canlı, nafize) kalkar (kullanıcı: özel plan
     silinince ilgili planlardan kalksın; önce yalnız boşsa kalkıyordu, `ozelBasliklariniSil`), yayına ait
     olmayan paket silinmez, başlıksız (متابعات) kalır; aylık olayın `ozelId`'si düşer. Süren işin muhabirine hareket
-    `ozelSilindi` (`kime`); geri alınamaz, liste sayfasına dönülür. Test `testler/ozel-sil.cjs`.
+    `ozelSilindi` (`kime`); geri alınamaz, liste sayfasına dönülür. Yayını silinmiş ama kalmış izleri (içerik,
+    nafize, görevlendirme, yayın başlığı; kullanıcı: silinen yayının bilgileri Weekly'de duruyordu) sistemin
+    açılış işi aynı kuralla temizler (`eylemler.ts → yetimOzelKayitlariniTemizle`); Weekly'nin "Özel yayın"
+    bölümü yalnız var olan yayını sayar. Test `testler/ozel-sil.cjs`.
 - Notta kişi anma (`@`; `bahsetme.ts`, `bilesenler/Anma.tsx`): bütün not
   alanları `AnmaGirdisi` (özel yayın notları, paket notu, durak notu,
   yönetici notu, haftalık kalemin notu, karar notu ve ek talep, öneri
