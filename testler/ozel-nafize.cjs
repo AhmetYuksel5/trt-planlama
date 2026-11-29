@@ -45,6 +45,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const nafizeEkle = async (gun, saat, yer, konu, ek) => {
     await git("#/ozel/oz-n");
     await p.click('[data-ozel-sekme="nafize"]');
+  await p.waitForTimeout(400);
     await p.click("[data-nafize-ekle]");
     const f = p.locator("[data-nafize-formu]");
     await f.waitFor();
@@ -110,6 +111,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // Gün değişince yeni günün planına geçer.
   await p.click('[data-ozel-sekme="nafize"]');
+  await p.waitForTimeout(400);
   await ac();
   await p.locator(`[data-nafize="${n2.id}"] [data-nafize-duzenle]`).click();
   await tarihYaz(p.locator("[data-nafize-formu] input[data-nafize-tarih]"), YARIN);

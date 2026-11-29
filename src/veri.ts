@@ -1250,6 +1250,8 @@ export interface Paket {
    * günün Next Day planına bu günle giriyor.
    */
   yayinGunu?: string;
+  /** Özel yayının içeriğinde yayın saati (GMT, "SS:DD"): günün saatli tablosunda o satırda (kullanıcı). */
+  yayinSaati?: string;
   /** Listede olmayan yer ("Diğer"; muhabir başka yere gidip oradan yapıyor): Arapça, elle; çıktıda şehrin yerine. */
   yer?: string;
   muhabirId?: string;
@@ -1835,8 +1837,19 @@ export interface OzelYayin {
    * metin (المنتج التنفيذي، المخرج…), kişiler kayıtlı kişi ya da elle ad.
    */
   ekip?: OzelEkipGorevi[];
+  /** Saatli sunucu (kullanıcı: günün tablosunda saate sunucu): stüdyoda o saatten itibaren yayını sunan. */
+  sunucular?: OzelSunucu[];
   /** Planın kendi izi: açılış, düzenleme, onay. */
   iz?: OzelIz[];
+}
+
+export interface OzelSunucu {
+  id: string;
+  gun: string;
+  /** GMT "SS:DD". */
+  saat: string;
+  bitis?: string;
+  kisiler: NafizeSunucusu[];
 }
 
 export interface OzelEkipGorevi {

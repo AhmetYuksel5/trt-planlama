@@ -55,6 +55,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // Eksiğe basınca işin sekmesi açılıyor.
   await p.locator('[data-asama="uygulama"] [data-eksik="ot-1"] button').click();
+  await p.waitForTimeout(400);
   ok((await p.locator('[data-ozel-sekme="hazirlik"][aria-selected="true"]').count()) === 1, "maddeye basınca Yapılacaklar sekmesi");
 
   // Yeni madde: gün ve birimle; birime bildirim.
@@ -75,15 +76,19 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await yaz(`d.paketler.push({ id: "p-oz-a", kod: "X", baslik: "تقرير المراحل", sehir: "istanbul", tur: "ozel", bicim: "PKG", durum: "onaylandi", sahaGerekli: false,
     ozelId: "oz-a", gorev: { kisiId: "pl1", zaman: new Date().toISOString() }, yayinGunu: a, sonTarih: a, notlar: [], olusturma: new Date().toISOString(), guncelleme: new Date().toISOString() });`, YARIN);
   await git("#/ozel/oz-a");
-  await p.click('[data-ozel-sekme="program"]');
+  await p.click('[data-ozel-sekme="genel"]');
+  await p.waitForTimeout(400);
   await p.click(`[data-ozel-gun="${YARIN}"]`);
-  ok((await p.locator(`[data-program-nafize="cy-a"]`).count()) === 1, "programda günün nafizesi");
-  ok((await p.locator(`[data-program-icerik="p-oz-a"]`).count()) === 1, "programda o gün yayınlanacak içerik");
-  ok((await p.locator(`[data-program-maddeler] [data-madde-kutu="${m.id}"]`).count()) === 1, "programda o günün maddesi");
-  await p.locator(`[data-program-maddeler] [data-madde-kutu="${m.id}"] input`).check();
+  ok((await p.locator(`[data-program-nafize="cy-a"]`).count()) === 1, "günün tablosunda nafize");
+  ok((await p.locator(`[data-program-icerik="p-oz-a"]`).count()) === 1, "günün tablosunda o gün yayınlanacak içerik");
+  // Yapılacaklar kutucuğunda madde işaretlenir.
+  await p.click('[data-ozel-sekme="hazirlik"]');
+  await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+  await p.locator(`[data-madde-kutu="${m.id}"] input`).first().check();
   await p.waitForTimeout(300);
   d = await durum();
-  ok(d.ozel.find((x) => x.id === "oz-a").hazirlik.find((h) => h.id === m.id).tamam, "programdan işaretlenen madde tamam");
+  ok(d.ozel.find((x) => x.id === "oz-a").hazirlik.find((h) => h.id === m.id).tamam, "Yapılacaklar'da işaretlenen madde tamam");
 
   // Her şey tamam: teslim aşaması, sonra yayına hazır.
   await yaz(`const o = d.ozel.find((x) => x.id === "oz-a"); o.hazirlik.forEach((h) => (h.tamam = true));

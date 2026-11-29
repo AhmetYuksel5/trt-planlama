@@ -121,6 +121,7 @@ import {
   type ParcaTuru,
   type OzelYayin,
   type OzelEkipGorevi,
+  type OzelSunucu,
   type OzelIz,
   type OzelDurum,
   type Konuk,
@@ -7449,6 +7450,26 @@ export const ozelEkipKaydet = (ben: Kisi, id: string, ekip: OzelEkipGorevi[]) =>
 };
 
 /*
+ * Saatli sunucu (kullanıcı: günün tablosunda bir saate sunucu ekleyebileyim): yayının
+ * kaydında; günün tablosunda ve belgenin günlük planında o saatte.
+ */
+export const ozelSunucuKaydet = (ben: Kisi, ozelId: string, g: Omit<OzelSunucu, "id"> & { id?: string }) => {
+  const d = getir();
+  const kisiler = g.kisiler.filter((k) => ("kisiId" in k ? !!k.kisiId : !!k.ad.trim()));
+  if (!ozelDuzenler(ben) || !ozelBul(d, ozelId) || !g.gun || !/^\d{2}:\d{2}$/.test(g.saat) || !kisiler.length) return false;
+  const kayit: OzelSunucu = { id: g.id || kimlik("os"), gun: g.gun, saat: g.saat, ...(g.bitis ? { bitis: g.bitis } : {}), kisiler };
+  kaydet(ozelGuncelle(d, ozelId, (o) => ({ ...o, sunucular: [...(o.sunucular ?? []).filter((x) => x.id !== kayit.id), kayit] })));
+  return true;
+};
+
+export const ozelSunucuSil = (ben: Kisi, ozelId: string, id: string) => {
+  const d = getir();
+  if (!ozelDuzenler(ben) || !ozelBul(d, ozelId)?.sunucular?.some((x) => x.id === id)) return false;
+  kaydet(ozelGuncelle(d, ozelId, (o) => ({ ...o, sunucular: (o.sunucular ?? []).filter((x) => x.id !== id) })));
+  return true;
+};
+
+/*
  * Planın onayı: aşamalardan elle verilen tek adım (öbürleri kayıttan,
  * ozel.ts → ozelAsamaDurumlari). Kural Plan yetkileri'nde (ozOnay). Onay
  * eski düzenin onay bekleyen paket önerilerini de onaylıyor; geri alınınca
@@ -7909,6 +7930,8 @@ export const ozelKalemSil = (ben: Kisi, ozelId: string, tur: KalemTuru, id: stri
 /* Yayın günü boşsa TBC (kullanıcı: yayın günü sonradan ayarlanabiliyor): içerik hiçbir günün planına girmez, gün verilince girer. */
 export interface OzelIcerikGirdisi extends PaketGorevGirdisi {
   yayinGunu?: string;
+  /** GMT "SS:DD"; yalnız yayın günü varken. */
+  yayinSaati?: string;
 }
 
 export const ozelIcerikGunuUygun = (o: Pick<OzelYayin, "tarih" | "bitis">, gun: string) => !!gun && gun >= o.tarih && gun <= (o.bitis || o.tarih);
@@ -7943,7 +7966,7 @@ export const ozelIcerikGorevlendir = (ben: Kisi, ozelId: string, g: OzelIcerikGi
   if (teslim > sonGun || !gorevTarihiUygun(ben, teslim)) return null;
   const z = simdi();
   // Stok paketi değil: yayın gününün planına girer (ozelPaketleriEsitle), Stok'ta kendi kutusunda.
-  const k = gorevPaketi(d, ben, { ...g, tarih: teslim }, { durum: "onaylandi", tur: "ozel", ozelId, ozelAd: o.ad, yayinGunu: g.yayinGunu || undefined, gorev: { veren: ben.id, zaman: z }, gorevZamani: z, stok: undefined });
+  const k = gorevPaketi(d, ben, { ...g, tarih: teslim }, { durum: "onaylandi", tur: "ozel", ozelId, ozelAd: o.ad, yayinGunu: g.yayinGunu || undefined, ...(g.yayinGunu && g.yayinSaati ? { yayinSaati: g.yayinSaati } : {}), gorev: { veren: ben.id, zaman: z }, gorevZamani: z, stok: undefined });
   if (!k) return null;
   const [p, yeni] = k;
   let son = hareketYaz(yeni, { kisiId: ben.id, tip: "paketGorevVerildi", paketId: p.id, ozelId, veri: { kime: p.muhabirId!, muhabir: p.muhabirId!, tarih: teslim, ad: o.ad } });
@@ -7992,12 +8015,19 @@ export const paketiOzeleBagla = (ben: Kisi, paketId: string, ozelId: string, yay
  */
 export const ozelIcerikYayinGunuDegisebilir = (ben: Kisi, p: Paket) => ileriGorevVerebilir(ben) && ozelIcerikMi(p) && (p.durum === "onaylandi" || p.durum === "uretimde");
 
-export const ozelIcerikYayinGunu = (ben: Kisi, id: string, gun: string) => {
+export const ozelIcerikYayinGunu = (ben: Kisi, id: string, gun: string, saat?: string) => {
   const d = getir();
   const p = paketBul(d, id);
   const o = p?.ozelId ? ozelBul(d, p.ozelId) : undefined;
-  if (!p || !o || !ozelIcerikYayinGunuDegisebilir(ben, p) || (gun && !ozelIcerikGunuUygun(o, gun)) || (p.yayinGunu ?? "") === gun) return false;
-  let yeni = paketGuncelle(d, id, (x) => ({ ...x, yayinGunu: gun || undefined, ...(gun && x.sonTarih && x.sonTarih > gun ? { sonTarih: gun } : {}), guncelleme: simdi() }));
+  // Saat yalnız günle: TBC'ye dönen içeriğin saati de düşer; saat verilmezse eskisi kalır.
+  const yeniSaat = gun ? (saat ?? p?.yayinSaati ?? "") : "";
+  const gunAyni = (p?.yayinGunu ?? "") === gun;
+  if (!p || !o || !ozelIcerikYayinGunuDegisebilir(ben, p) || (gun && !ozelIcerikGunuUygun(o, gun)) || (gunAyni && (p.yayinSaati ?? "") === yeniSaat)) return false;
+  let yeni = paketGuncelle(d, id, (x) => ({ ...x, yayinGunu: gun || undefined, yayinSaati: yeniSaat || undefined, ...(gun && x.sonTarih && x.sonTarih > gun ? { sonTarih: gun } : {}), guncelleme: simdi() }));
+  if (gunAyni) {
+    kaydet(yeni);
+    return true;
+  }
   if (p.muhabirId) yeni = hareketYaz(yeni, { kisiId: ben.id, tip: "paketTeslimGunu", paketId: id, ozelId: o.id, veri: { kime: p.muhabirId, yayin: "1", ...(gun ? { tarih: gun } : {}), ad: o.ad } });
   kaydet(ozelKayitlariEsitle(yeni));
   return true;

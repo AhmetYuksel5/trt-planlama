@@ -224,6 +224,7 @@ export const ozelGunu = (o: OzelYayin, d: OzelKaynak, gun: string) => ({
   icerikler: [...ozelIcerikleri(d, o.id).filter((p) => p.yayinGunu === gun), ...ozelPaketSatirlari(o, d).filter((x) => x.sonTarih === gun).map((x) => x.paket).filter((p): p is Paket => !!p)],
   gorevler: ozelGorevlendirmeleri(d, o.id).filter((g) => g.baslangic <= gun && (g.bitis ?? g.baslangic) >= gun),
   maddeler: o.hazirlik.filter((h) => h.gun === gun),
+  sunucular: (o.sunucular ?? []).filter((x) => x.gun === gun),
 });
 
 /* Yayının günleri: künyedeki aralık; aralığın dışına düşen nafize, içerik ya da madde de kendi günüyle girer, kaybolmasın. */
@@ -234,6 +235,7 @@ export const yayinGunleri = (o: OzelYayin, d: OzelKaynak): string[] => {
   for (const n of ozelNafizeleri(d, o.id)) if (n.tarih) gunler.add(n.tarih);
   for (const p of ozelIcerikleri(d, o.id)) if (p.yayinGunu) gunler.add(p.yayinGunu);
   for (const h of o.hazirlik) if (h.gun) gunler.add(h.gun);
+  for (const x of o.sunucular ?? []) gunler.add(x.gun);
   return [...gunler].sort();
 };
 

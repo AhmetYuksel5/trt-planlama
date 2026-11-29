@@ -52,6 +52,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // Sayfa: çevrilen içerik İçerik listesinde, önerisi eski listede ikinci kez yok.
   await p.click('[data-ozel-sekme="icerik"]');
+  await p.waitForTimeout(400);
   await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
   ok((await p.locator('[data-ozel-icerik="p-g1"]').count()) === 1, "çevrilen paket içerikler arasında");
   ok((await p.getByText("تقرير مقترح قديم").count()) === 0, "önerisi eski listede ikinci kez yok");

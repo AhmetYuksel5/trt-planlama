@@ -357,7 +357,7 @@ export default function App() {
         icerik = <Takvim ben={ben} yol={yol} />;
         break;
       case "ozel":
-        icerik = !yol.id ? <OzelListe ben={ben} /> : yol.alt === "cikti" ? <OzelCikti id={yol.id} /> : <OzelSayfa ben={ben} id={yol.id} />;
+        icerik = !yol.id ? <OzelListe ben={ben} /> : yol.alt === "cikti" ? <OzelCikti id={yol.id} /> : <OzelSayfa ben={ben} id={yol.id} bolum={yol.alt} />;
         break;
       case "takipler":
         icerik = <Takipler ben={ben} />;

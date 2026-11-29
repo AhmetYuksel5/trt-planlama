@@ -5,7 +5,7 @@ import { BICIM_KODU, kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../e
 import { nafizeBasligi, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
 import { BICIMLER, canliMuhabirleri, kisiBul, useVeri, type Bicim, type Durum, type Kisi, type OzelYayin } from "../veri";
 import { CiktiAraclari } from "./belge/Parcalar";
-import { NafizeBilgileri, nafizeBasligi as baslikNafize, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi } from "./nextday/Nafize";
+import { NafizeBilgileri, nafizeBasligi as baslikNafize, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
 import { ozelEkipSatirlari } from "./OzelEkip";
 
 /**
@@ -47,10 +47,16 @@ export function OzelBelgesi({ o, belgeRef }: { o: OzelYayin; belgeRef?: RefObjec
   const paketler = ozelBelgePaketleri(v, o);
   const muhabirler = ozelMuhabirleri(v, o);
   const gunler = yayinGunleri(o, v)
-    .map((gun) => ({ gun, nafizeler: nafizeler.filter((n) => n.tarih === gun), paketler: paketler.filter((p) => p.gun === gun) }))
-    .filter((g) => g.nafizeler.length + g.paketler.length > 0);
+    .map((gun) => ({
+      gun,
+      nafizeler: nafizeler.filter((n) => n.tarih === gun),
+      paketler: paketler.filter((p) => p.gun === gun).sort((a, b) => (a.saat || "99").localeCompare(b.saat || "99")),
+      sunucular: (o.sunucular ?? []).filter((x) => x.gun === gun).sort((a, b) => a.saat.localeCompare(b.saat)),
+    }))
+    .filter((g) => g.nafizeler.length + g.paketler.length + g.sunucular.length > 0);
   const paketSatiri = (p: BelgePaketi) => (
     <p key={p.id} data-ozel-belge-paket={p.id}>
+      {p.saat && <b>{`${p.saat}G`} - </b>}
       {satir(p.yer, p.baslik, p.kim)}
     </p>
   );
@@ -128,6 +134,16 @@ export function OzelBelgesi({ o, belgeRef }: { o: OzelYayin; belgeRef?: RefObjec
           {gunler.map((g) => (
             <div key={g.gun} data-ozel-belge-gun={g.gun}>
               <h3>{`${gunAdi(g.gun, "ar")} ${ciktiTarihi(g.gun, "ar")}`}</h3>
+              {g.sunucular.length > 0 && (
+                <>
+                  <p className="alt-baslik">{g.sunucular.some((x) => x.kisiler.length > 1) || g.sunucular.length > 1 ? "المذيعون" : "المذيع"}</p>
+                  {g.sunucular.map((x) => (
+                    <p key={x.id} data-ozel-belge-sunucu={x.id}>
+                      <b>{saatAraligi(x.saat, x.bitis)}</b> - {x.kisiler.map((k) => sunucuAdi(v, k)).join("، ")}
+                    </p>
+                  ))}
+                </>
+              )}
               {g.nafizeler.length > 0 && (
                 <>
                   <p className="alt-baslik">{baslikNafize(g.nafizeler.length)}</p>
@@ -174,10 +190,10 @@ export function OzelBelgesi({ o, belgeRef }: { o: OzelYayin; belgeRef?: RefObjec
 }
 
 /* Belgedeki paket: yeni düzenin içeriği ve eski düzenin paket satırı aynı biçimde. */
-type BelgePaketi = { id: string; bicim: string; yer: string; baslik: string; kim?: string; gun?: string };
+type BelgePaketi = { id: string; bicim: string; yer: string; baslik: string; kim?: string; gun?: string; saat?: string };
 
 const ozelBelgePaketleri = (v: Durum, o: OzelYayin): BelgePaketi[] => [
-  ...ozelIcerikleri(v, o.id).map((p) => ({ id: p.id, bicim: p.bicim ?? "pkg", yer: paketYeri(p), baslik: p.baslik, kim: muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], p.muhabirTbc), gun: p.yayinGunu })),
+  ...ozelIcerikleri(v, o.id).map((p) => ({ id: p.id, bicim: p.bicim ?? "pkg", yer: paketYeri(p), baslik: p.baslik, kim: muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], p.muhabirTbc), gun: p.yayinGunu, saat: p.yayinSaati })),
   ...ozelPaketSatirlari(o, v).map((s) => {
     const yapan = kisiBul(v, s.muhabirId ?? s.paket?.hazirlayanId);
     return {

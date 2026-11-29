@@ -3787,7 +3787,8 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (içerik, eski paket, nafize ve dış görevlendirmenin muhabirleri, bir kez, "YER / ad"; `ozelMuhabirleri`),
     التقارير (türüne göre alt başlıklı, `BICIMLER` sırası, "YER / strap / muhabir · يوم البث"), النوافذ
     (nafize satırları), خطة التنفيذ اليومية (gün gün: o günün نافذة satırları "**saat** - konu - yer" ve
-    PKG'leri), sonra dış görevlendirmeler ve yapılacaklar. Test `testler/ozel-belge.cjs`.
+    PKG'leri, saatli sunucular ve saatli paketler saatiyle), sonra dış görevlendirmeler ve
+    yapılacaklar. Test `testler/ozel-belge.cjs` (sayfanın kutucukları ve gün tablosu da).
     2. adım, nafize canlı yayın (kullanıcı: nafize canlı etkinlik biçiminde,
     saati sistemin öbür unsurlarıyla eş zamanlı; günün planına canlı eklemek
     gibi): nafize `CanliYayin` kaydı (`ozelId`, `konuklar`, `rezervasyon`,
@@ -3845,10 +3846,10 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     birim, iz; `ozelMaddeKaydet` birime bildirim `ozelTalep`, `ozelMaddeSil`,
     `ozelHazirlikIsaretle`): sekmede gün gün gruplu, günsüzler sonda;
     eski talepleri açılış işi maddeye çevirir (`ozelTalepleriMaddeyeCevir`:
-    son tarih gün olur, iptal taşınmaz). Günlük program (`ozel.ts → ozelGunu`,
-    `yayinGunleri`): ortada günün nafizeleri ve o gün yayınlanacak içerikler,
-    sağda o gün sahada olanlar, o günün yapılacakları (oradan işaretlenir) ve
-    konuklar; gün düğmesinde toplam. Test `testler/ozel-asama.cjs`.
+    son tarih gün olur, iptal taşınmaz). Günün kayıtları (`ozel.ts → ozelGunu`,
+    `yayinGunleri`): nafizeler, o gün yayınlanacak içerikler, sahadakiler,
+    maddeler, saatli sunucular; Genel bakış'ın gün tablosu bunlardan (aşağıda),
+    gün düğmesinde toplam. Test `testler/ozel-asama.cjs`.
     5. adım, geçiş ve aylık bağı: eski düzende görevi verilmiş, süren paket
     (`eskiOzelPaket`, onaylı, muhabiri ya da hazırlayanı belli, görevi
     bekleyen değil) sistemin açılış işiyle yeni içerik olur
@@ -3895,12 +3896,22 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (çıktı `data-ozel-cikti`, künyeyi düzenle), "Sıradaki" kartında kayıttan
     okunan aşamalar (Planlama, Onay, Uygulama, Teslim, Yayına hazır), şimdiki
     aşamanın eksik sayısı ve onaysızsa "Planı onayla" (`data-ozel-onayla`);
-    eksikler ve notlar Genel bakış'ta.
-  - Künyede sayı kutuları (gün, nafize, paket, açık yapılacak) ve ilerleme
-    (`ozelOzeti`); altında sekmeler (`OZEL_SEKMELERI`): Genel bakış
-    (aşamalar ve eksikleri), Günlük program, Nafizeler, İçerik, Görevlendirmeler,
-    Yapılacaklar. Telefonda günlük programın günleri yatay şerit, sütunlar alt
-    alta.
+    eksikler ve notlar Genel bakış'ın "Tüm plan"ında.
+  - Sayfa Programlar'ın kalıbıyla (kullanıcı; `.prg-masa.masa-ozel`, rengi özel yayının):
+    dört kutucuk bağlantı (`#/ozel/<id>/<bölüm>`, `OZEL_BOLUMLERI`, `data-prg-kutu` ve
+    `data-ozel-sekme`): Genel bakış ("n gün"), Nafizeler, İçerikler, Yapılacaklar; ayrı
+    sekme düğmeleri ve künyedeki sayı kutuları kalktı. Genel bakış (`GenelBakis`): solda
+    günler, en üstte "Tüm plan" (seçim adımda, `ozel:gun:<id>`): planın belgesi
+    (`OzelBelgesi`, çıktıdaki her şey), altında aşamalar ve eksikleri ile Ekip kartı; güne
+    basınca yalnız o günün saatli tablosu (`GunTablosu`; "günün özeti" kalktı, kullanıcı):
+    satırlar 06–23 (dışına düşen kaydın saati de), saati olmayan kayıt en üstte; her satırın
+    sonundaki "+" o saate nafize (Nafizeler'deki kayıt), paket (içerik görevlendirmesi,
+    `Paket.yayinSaati` GMT; İçerikler'de, belgede saatiyle; yayın günü penceresinde de
+    değişir, `ozelIcerikYayinGunu(…, saat)`) ya da sunucu (`OzelYayin.sunucular`,
+    `OzelSunucu`: gün, saat, bitiş, sunucular; `eylemler.ts → ozelSunucuKaydet`,
+    `ozelSunucuSil`; belgenin günlük planında المذيع/المذيعون satırı) ekler. Yapılacaklar
+    şimdilik taslak (kullanıcı: sonra işlevsel geliştirilecek): maddeler ve dış
+    görevlendirmeler. Telefonda günler yatay şerit.
   - Sekmelerde bölümler (nafizeler, paketler, görevlendirmeler, yapılacaklar)
     ve içlerindeki her kalem kapalı gelir
     (`Bolum`, `Kalem`; `<details>`); kapalıyken başlık, sayı, aşama. Pencere
