@@ -281,6 +281,9 @@ export function KisiHesapMenusu({ ben, kisi: k }: { ben: Kisi; kisi: Kisi }) {
   const davet = davetYetkisi ? h.davetiOf(k) : undefined;
   // Şifresini unutan kod hesabına yeni kod: e-postayla sıfırlama yok (adres posta almıyor).
   const yeniKod = !!girisAdi(k.eposta) && davetYetkisi && epostaDegistirebilir(ben, k) && k.id !== ben.id && !k.pasif;
+  // E-postalı hesabı giriş koduna çevirme (kullanıcı: kurum postası kayboluyor): "Yeni kod"un yolu,
+  // kişi kodla girince kaydı taşınıyor, eski adresi kurum adresi olarak kalıyor (hesabaGecir).
+  const kodaCevir = !girisAdi(k.eposta) && !k.hesapsiz && !!k.eposta && davetYetkisi && epostaDegistirebilir(ben, k) && k.id !== ben.id && !k.pasif;
   const bagla = k.hesapsiz && davetYetkisi && !davet;
   // Şifre yenileme: e-postalı (kod hesabı değil), açık hesap; yönetici ve yetkilinin hesabına
   // yalnız tam yönetici (adres değiştirmeyle aynı kural, epostaDegistirebilir).
@@ -289,7 +292,7 @@ export function KisiHesapMenusu({ ben, kisi: k }: { ben: Kisi; kisi: Kisi }) {
   const kapatabilir = k.id !== ben.id && !k.hesapsiz && (!!ben.hesapYoneticisi || (hesapYetkisi(ben, "hesapAcKapa") && !k.hesapYoneticisi));
   const yetkiler = !!ben.hesapYoneticisi && k.id !== ben.id && !k.hesapsiz;
   const silebilir = k.id !== ben.id && (!!ben.hesapYoneticisi || (hesapYetkisi(ben, "kisiSil") && !k.hesapYoneticisi));
-  if (!davet && !yeniKod && !bagla && !sifreYenile && !kapatabilir && !yetkiler && !silebilir) return null;
+  if (!davet && !yeniKod && !kodaCevir && !bagla && !sifreYenile && !kapatabilir && !yetkiler && !silebilir) return null;
   return (
     <IslemMenusu etiket={t("hesapIslemleri", { ad: ad(k) })} dugmeSinifi="dugme dugme-sade dugme-kucuk dugme-ikon" menuSinifi="plan-menusu" katman>
       {bagla && (
@@ -301,6 +304,11 @@ export function KisiHesapMenusu({ ben, kisi: k }: { ben: Kisi; kisi: Kisi }) {
       {yeniKod && (
         <button type="button" role="menuitem" className="acilir-satir" onClick={() => h.ac({ tur: "yeniKod", kisi: k })} data-yeni-kod>
           <Ticket size={16} /> {t("yeniKodVer")}
+        </button>
+      )}
+      {kodaCevir && (
+        <button type="button" role="menuitem" className="acilir-satir" onClick={() => h.ac({ tur: "yeniKod", kisi: k })} data-koda-cevir>
+          <Ticket size={16} /> {t("kodaCevir")}
         </button>
       )}
       {sifreYenile && (
@@ -986,7 +994,10 @@ function BaglaPenceresi({ ben, kisi, alinmis, kodVerildi, kapat }: { ben: Kisi; 
 function YeniKodPenceresi({ ben, kisi, alinmis, kodVerildi, kapat }: { ben: Kisi; kisi: Kisi; alinmis: Set<string>; kodVerildi: (k: KodSonucu) => void; kapat: () => void }) {
   const { t, ad } = useDil();
   // Kullanıcı: yeni kodda ada 1, 2, 3 eklenmesin; kişi aynı adla girsin. Hesap arkada "ad+n"de (girisKodu.ts → hesapAdresi).
-  const kendi = girisAdi(kisi.eposta);
+  const kodHesabi = !!girisAdi(kisi.eposta);
+  const latin = typeof kisi.ad === "string" ? "" : kisi.ad.tr || kisi.ad.en;
+  // E-postalı hesap koda çevrilirken ad Latin addan önerilir (davetteki gibi).
+  const kendi = kodHesabi ? girisAdi(kisi.eposta) : kullaniciAdiOner(latin, alinmis);
   const kendiAdlari = new Set([kendi, girisAdi(kisi.yeniEposta)].filter(Boolean));
   const [kullanici, setKullanici] = useState("");
   const [bekle, setBekle] = useState(false);
@@ -1026,7 +1037,7 @@ function YeniKodPenceresi({ ben, kisi, alinmis, kodVerildi, kapat }: { ben: Kisi
     }
   };
   return (
-    <Pencere baslik={t("yeniKodVer")} alt={ad(kisi)} kapat={kapat}>
+    <Pencere baslik={t(kodHesabi ? "yeniKodVer" : "kodaCevir")} alt={ad(kisi)} kapat={kapat}>
       <form className="form" onSubmit={gonder} data-yeni-kod-formu>
         <label>
           {t("kullaniciAdi")}

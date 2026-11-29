@@ -171,7 +171,8 @@ npx firebase emulators:exec --only firestore --project demo-trt "node kurallar.m
 
 Giriş kodunun uçtan uca testi (`testler/giris-kodu.mjs`): yönetici kod verir,
 kişi kodla girip şifresini belirler, kullanıcı adıyla yeniden girer, kullanılmış
-kod reddedilir, yeni kodla kayıt yeni hesaba taşınır. Önizleme açıkken
+kod reddedilir, yeni kodla kayıt yeni hesaba taşınır; e-postayla açılmış hesap giriş
+koduna çevrilir, kodla girince kaydı taşınır, eski adres kurum adresi olarak kalır. Önizleme açıkken
 (`npx vite preview --port 4173`), aynı klasörde auth emülatörüyle:
 
 ```

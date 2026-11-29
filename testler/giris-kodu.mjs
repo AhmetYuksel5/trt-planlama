@@ -189,6 +189,77 @@ for (const [ara, beklenen, ad] of [["Sami", /Beyrut muhabiri/, "kodla gelen"], [
   dogrula(`${ad} dış muhabirin ünvanı şehrinden`, beklenen.test(metin), metin);
 }
 
+// 4. E-postayla açılmış hesap giriş koduna çevrilir (kullanıcı: kurum postası kayboluyor): kişi kodla
+// girince kaydı kod hesabına taşınır, eski adresi kurum adresi olarak kalır.
+const MERYEM = "meryem.davut@ornek.local";
+await yon.goto(ADRES + "#/organizasyon/kisiler");
+await yon.click("[data-kisi-ekle-ac]");
+await yon.click("[data-tur-davet]");
+await yon.fill("[data-davet-ad-ar]", "مريم داود");
+await yon.fill("[data-davet-ad]", "Meryem Davut");
+await yon.fill("[data-davet-eposta]", MERYEM);
+await yon.click("[data-davet-gonder]");
+await yon.waitForTimeout(3000);
+await yon.keyboard.press("Escape");
+// Şifre belirleme postası yerine: emülatörün yönetici ucuyla şifre verilip adres doğrulanıyor.
+const bul = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJE}/accounts:lookup`, {
+  method: "POST",
+  headers: { "content-type": "application/json", authorization: "Bearer owner" },
+  body: JSON.stringify({ email: [MERYEM] }),
+}).then((r) => r.json());
+await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJE}/accounts:update`, {
+  method: "POST",
+  headers: { "content-type": "application/json", authorization: "Bearer owner" },
+  body: JSON.stringify({ localId: bul.users?.[0]?.localId, password: "Meryem-1", emailVerified: true }),
+});
+const meryem = await yeniSayfa();
+await gir(meryem, MERYEM, "Meryem-1");
+await meryem.waitForSelector("header.ust", { timeout: 30000 });
+dogrula("e-postayla açılan hesap girdi", true);
+await yon.goto(ADRES + "#/organizasyon/kisiler");
+await yon.fill("[data-org-ara]", "meryem");
+const mSatir = yon.locator("[data-hesap]").first();
+await mSatir.waitFor({ timeout: 30000 });
+await mSatir.locator("button[aria-haspopup]").last().click();
+dogrula("e-postalı hesapta yeni kod yok", (await yon.locator("[data-yeni-kod]").count()) === 0);
+await yon.locator("[data-koda-cevir]").click();
+dogrula("çevirmede ad Latin addan", (await yon.getAttribute("[data-yeni-kod-kullanici]", "placeholder")) === "meryem.davut");
+await yon.click("[data-yeni-kod-olustur]");
+await yon.waitForSelector("[data-kod]", { timeout: 30000 });
+const kod4 = await yon.getAttribute("[data-kod]", "data-kod");
+await yon.keyboard.press("Escape");
+// Kod kullanılana dek eski adresle giriş sürer.
+const eski = await yeniSayfa();
+await gir(eski, MERYEM, "Meryem-1");
+await eski.waitForSelector("header.ust", { timeout: 30000 }).then(
+  () => dogrula("kod kullanılmadan eski adresle giriş", true),
+  () => dogrula("kod kullanılmadan eski adresle giriş", false),
+);
+const meryem2 = await yeniSayfa();
+await meryem2.goto(ADRES + `#/kod/${kod4}`);
+await meryem2.click("[data-kod-devam]");
+await meryem2.waitForSelector("[data-kod-sifre-formu]", { timeout: 30000 });
+await meryem2.fill("[data-kod-sifre]", "Meryem-2");
+await meryem2.fill("[data-kod-sifre2]", "Meryem-2");
+await meryem2.click("[data-kod-sifre-kaydet]");
+await meryem2.waitForSelector("header.ust", { timeout: 30000 });
+dogrula("çevrilen hesap kodla girdi", true);
+await yon.goto(ADRES + "#/organizasyon/kisiler");
+// Aramada kurum adresi de aranıyor: eski adresle bulunan satır artık kod hesabı.
+await yon.fill("[data-org-ara]", MERYEM);
+await yon
+  .waitForFunction(() => [...document.querySelectorAll("[data-hesap] [data-kod-hesap]")].some((e) => e.textContent?.includes("meryem.davut")), null, { timeout: 30000 })
+  .then(
+    () => dogrula("kayıt kod hesabına taşındı, eski adres kurum adresi", true),
+    () => dogrula("kayıt kod hesabına taşındı, eski adres kurum adresi", false),
+  );
+const meryem3 = await yeniSayfa();
+await gir(meryem3, "meryem.davut", "Meryem-2");
+await meryem3.waitForSelector("header.ust", { timeout: 30000 }).then(
+  () => dogrula("kullanıcı adıyla giriş", true),
+  () => dogrula("kullanıcı adıyla giriş", false),
+);
+
 await tarayici.close();
 console.log(`\n${gec} geçti, ${kal} kaldı`);
 process.exit(kal ? 1 : 0);

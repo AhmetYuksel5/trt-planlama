@@ -254,7 +254,11 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     sonra eski adresi dener: kişi yeni kodu kullanmadıysa eskisiyle girer. Eski
     kayıt `yeniEposta` işaretlenir (hesap açılınca, davetten önce; yazılamazsa
     davet ve kod yazılmaz, `kisiEpostasi` yazılmayan kayıtta başarı dönmez), kişi
-    yeni kodla girince kaydı `hesabaGecir`'le taşınır. Kod kişiye kendiliğinden
+    yeni kodla girince kaydı `hesabaGecir`'le taşınır. E-postayla açılmış hesap da
+    aynı yoldan koda çevrilir (kullanıcı: kurum postası kayboluyor; satırın ⋯'sinde "Giriş koduna
+    çevir", `data-koda-cevir`, yetkisi "Yeni kod"unki): kullanıcı adı Latin addan önerilir, kişi kodu
+    kullanana dek eski adresle girer, kodla girince kaydı taşınır, eski adresi kurum adresi
+    (`kurumEposta`) olur. Kod kişiye kendiliğinden
     gitmez, yöneticinin penceresinde çıkar, kopyala ya da WhatsApp'la verilir; hata
     pencerede kalır (`data-yeni-kod-hata`; kullanıcı: "yeni kod gelmiyor", hata
     kısa bildirimle kayboluyordu). Önceden numaralı ad almış kişi bir sonraki yeni
@@ -935,7 +939,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (davet, giriş kodu, hesapsız kişi aynı pencerede, `data-kisi-ekle-ac`) ve ⋯
     (Excel'den muhabir aktar, e-posta eşleştir, kayıt bağlantıları penceresi);
     kişinin satırında ⋯ (`KisiHesapMenusu`: hesaba bağla, bekleyen davetin kodu /
-    yeni kodu / yeniden gönderimi / iptali, yeni kod, şifre yenileme bağlantısı, yetkiler,
+    yeni kodu / yeniden gönderimi / iptali, yeni kod, giriş koduna çevir, şifre yenileme bağlantısı, yetkiler,
     hesabı kapat/aç, sil; yalnız yetkili maddeler, gerçek kipte). Şifre yenileme
     (kullanıcı: kullanıcılara şifre yenileme bağlantısı gönderebileyim; `data-sifre-yenile`,
     `depo/firebase.ts → sifreYenilemeGonder`): açık, e-postalı hesapta (kod hesabının adresi

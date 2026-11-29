@@ -4028,6 +4028,7 @@ const M = {
   kodOlustur: m("Kod oluştur", "إنشاء رمز", "Create code"),
   koduGoster: m("Kodu göster", "عرض الرمز", "Show code"),
   yeniKodVer: m("Yeni kod", "رمز جديد", "New code"),
+  kodaCevir: m("Giriş koduna çevir", "التحويل إلى رمز الدخول", "Switch to login code"),
   sifreYenile: m("Şifre yenileme bağlantısı gönder", "إرسال رابط إعادة تعيين كلمة المرور", "Send password reset link"),
   sifreYenileSoru: m("{eposta} adresine şifre yenileme bağlantısı gönderilsin mi?", "هل يُرسل رابط إعادة تعيين كلمة المرور إلى {eposta}؟", "Send a password reset link to {eposta}?"),
   sifreYenileGitti: m("Şifre yenileme bağlantısı gönderildi: {eposta}", "أُرسل رابط إعادة تعيين كلمة المرور: {eposta}", "Password reset link sent: {eposta}"),
