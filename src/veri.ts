@@ -1079,6 +1079,8 @@ export interface MetinParcasi {
   asil?: string;
   /** Editörün ya da dil denetmeninin onaylarken muhabire kısa notu (isteğe bağlı; kullanıcı). Son not kalır. */
   not?: string;
+  /** Parçayı düzelten (parcaUstlenme.ts): aşamasıyla; aşama değişince ya da süresi dolunca geçersiz. */
+  ustlenen?: { kisiId: string; zaman: string; asama: ParcaAsamasi };
 }
 
 /*

@@ -1,13 +1,14 @@
 import { useGonderimBildirimi } from "./MuhabirDurumSeridi";
-import { CircleCheck, Plus, Send, Undo2 } from "lucide-react";
+import { CircleCheck, Copy, Lock, Plus, Send, Undo2 } from "lucide-react";
 import { HarekeliAlan, HarekeliMetin } from "./Hareke";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMetinTaslagi } from "./metinTaslagi";
 import { sozcukFarki } from "../metinFarki";
 import { parcalarHazir } from "../akis";
-import { metin as dilMetni, useDil, type Anahtar } from "../dil";
-import { adimIlerle, parcaDuzelt, parcaGonder, parcaIade, parcaSonHal } from "../eylemler";
-import type { Kisi, MetinParcasi, Paket, ParcaTuru } from "../veri";
+import { gecenSure, metin as dilMetni, useDil, type Anahtar } from "../dil";
+import { adimIlerle, parcaBirak, parcaDuzelt, parcaGonder, parcaIade, parcaSonHal, parcaUstlen } from "../eylemler";
+import { getir, kisiBul, useVeri, type Durum, type Kisi, type MetinParcasi, type Paket, type ParcaTuru } from "../veri";
+import { baskasiUstlendi, parcaDevralabilir, ustlenenKisi, ustlenmeYenilenmeli } from "../parcaUstlenme";
 import { parcaYapabilir } from "../yetki";
 import { birimAdi } from "../yapi";
 import { parcaTuru } from "../paketMetni";
@@ -86,14 +87,57 @@ export function ParcaliMetin({ ben, paket }: { ben: Kisi; paket: Paket }) {
  * adımında onay sorulmaz: düzeltip geçirmek her gün onlarca kez yapılıyor.
  */
 export function ParcaSatiri({ ben, paket, parca }: { ben: Kisi; paket: Paket; parca: MetinParcasi }) {
-  const { t } = useDil();
+  const { t, ad: kisiAdi } = useDil();
+  const v = useVeri();
   const [metin, setMetin, taslakSil] = useMetinTaslagi(`${paket.id}:${parca.id}:${parca.asama}`, parca.metin);
   const [iade, setIade] = useState<string | null>(null);
   const [duzen, setDuzen] = useState(false);
   // Onaylarken muhabire isteğe bağlı kısa not (kullanıcı): onayın hareketiyle muhabire gider.
   const [not, setNot] = useState("");
+  const [cakisma, setCakisma] = useState<{ kisiId?: string; metin: string } | null>(null);
   const [ad, rozet] = ASAMA_ROZETI[parca.asama];
-  const elde = parca.asama !== "tamam" && parcaYapabilir(ben, paket, parca.asama);
+  const denetim = parca.asama === "newsdesk" || parca.asama === "dil";
+  const yetkili = parca.asama !== "tamam" && parcaYapabilir(ben, paket, parca.asama);
+  /*
+   * Üstlenme (parcaUstlenme.ts): başkası düzeltiyorsa alan kapalı, yalnız "X düzeltiyor"; süresi
+   * dolunca kendiliğinden açılsın diye yarım dakikada bir yeniden bakılır.
+   */
+  const tutan = denetim ? baskasiUstlendi(parca, ben) : undefined;
+  const bende = denetim && ustlenenKisi(parca) === ben.id;
+  const elde = yetkili && !tutan;
+  const [, setTik] = useState(0);
+  useEffect(() => {
+    if (!tutan) return;
+    const i = setInterval(() => setTik((x) => x + 1), 30_000);
+    return () => clearInterval(i);
+  }, [tutan]);
+  /*
+   * Açılıştaki metin (çakışma denetimi): gönderirken parça bu metinden değişmişse yazılmaz. Aşama
+   * değişince yeni aşamanın metni; o arada kişinin gönderilmemiş yazısı varsa ve aşamayı başkası
+   * geçirdiyse kaybolmasın diye çakışma satırı açılır.
+   */
+  const acilis = useRef({ asama: parca.asama, metin: parca.metin, yazi: metin });
+  useEffect(() => {
+    const o = acilis.current;
+    if (o.asama !== parca.asama) {
+      const yazdi = (o.asama === "newsdesk" || o.asama === "dil") && o.yazi.trim() && o.yazi !== o.metin;
+      const kim = sonDegistiren(getir(), paket.id, parca.ad);
+      if (yazdi && kim && kim !== ben.id) setCakisma({ kisiId: kim, metin: o.yazi });
+      acilis.current = { asama: parca.asama, metin: parca.metin, yazi: metin };
+    } else acilis.current.yazi = metin;
+  });
+  const yaz = (s: string) => {
+    setMetin(s);
+    if (denetim && yetkili && ustlenmeYenilenmeli(parca, ben)) parcaUstlen(ben, paket.id, parca.id);
+  };
+  /* Gönderim reddedildiyse nedeni: parça o arada değiştiyse kim değiştirdi, metin panoya. */
+  const reddedildi = (yazi: string) => {
+    const g = getir().paketler.find((x) => x.id === paket.id)?.parcalar?.find((x) => x.id === parca.id);
+    if (!g || (g.asama === parca.asama && g.metin === acilis.current.metin && !baskasiUstlendi(g, ben))) return;
+    setCakisma({ kisiId: baskasiUstlendi(g, ben) ?? sonDegistiren(getir(), paket.id, parca.ad), metin: yazi });
+    void navigator.clipboard?.writeText(yazi).catch(() => undefined);
+  };
+  const beklenen = acilis.current.metin;
   if (duzen) return <ParcaFormu ben={ben} paket={paket} parca={parca} kapat={() => setDuzen(false)} />;
   return (
     <div className="form-kutu form" data-parca={parca.ad} data-parca-asama={parca.asama}>
@@ -109,9 +153,45 @@ export function ParcaSatiri({ ben, paket, parca }: { ben: Kisi; paket: Paket; pa
           {parca.not}
         </small>
       )}
+      {cakisma && (
+        <NotKutu ton="uyari" ikon={<Copy size={16} />}>
+          <span data-parca-cakisma>
+            {t(cakisma.kisiId ? "puCakisma" : "puCakismaKimsiz", { kisi: kisiAdi(kisiBul(v, cakisma.kisiId)) })}{" "}
+            <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => void navigator.clipboard?.writeText(cakisma.metin).then(() => bildir(t("bKopyalandi")), () => undefined)} data-parca-cakisma-kopyala>
+              {t("puKopyala")}
+            </button>{" "}
+            <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => setCakisma(null)}>
+              {t("kapat")}
+            </button>
+          </span>
+        </NotKutu>
+      )}
+      {tutan && yetkili && (
+        <NotKutu ikon={<Lock size={16} />}>
+          <span data-parca-ustlenen={tutan}>
+            {t("puDuzeltiyor", { kisi: kisiAdi(kisiBul(v, tutan)), sure: gecenSure(parca.ustlenen!.zaman) })}
+            {parcaDevralabilir(ben) && (
+              <>
+                {" "}
+                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => confirm(t("puDevralOnay", { kisi: kisiAdi(kisiBul(v, tutan)) })) && parcaUstlen(ben, paket.id, parca.id, true)} data-parca-devral>
+                  {t("puDevral")}
+                </button>
+              </>
+            )}
+          </span>
+        </NotKutu>
+      )}
+      {bende && elde && (
+        <small className="sonuk-yazi" data-parca-bende>
+          {t("puSende")} ·{" "}
+          <button type="button" className="bag-dugme" onClick={() => parcaBirak(ben, paket.id, parca.id)} data-parca-birak>
+            {t("puBirak")}
+          </button>
+        </small>
+      )}
       {parca.ilk && parca.ilk !== parca.metin && parca.asama !== "muhabir" && <ParcaFarki eski={parca.ilk} yeni={parca.metin} />}
       {elde && parca.asama !== "muhabir" ? (
-        <HarekeliAlan {...icerikAlani} className="dd-alan" rows={6} value={metin} onChange={(e) => setMetin(e.target.value)} aria-label={parca.ad} data-parca-alan />
+        <HarekeliAlan {...icerikAlani} className="dd-alan" rows={6} value={metin} onChange={(e) => yaz(e.target.value)} aria-label={parca.ad} data-parca-alan />
       ) : (
         <div className="metin-kutu">
           <Icerik blok>
@@ -131,17 +211,17 @@ export function ParcaSatiri({ ben, paket, parca }: { ben: Kisi; paket: Paket; pa
       )}
       {elde && parca.asama === "newsdesk" && iade === null && (
         <div className="form-alt">
-          <button className="dugme dugme-kotu" onClick={() => setIade("")} data-parca-iade>
+          <button className="dugme dugme-kotu" onClick={() => (setIade(""), ustlenmeYenilenmeli(parca, ben) && parcaUstlen(ben, paket.id, parca.id))} data-parca-iade>
             <Undo2 size={15} /> {t("parcaIadeEt")}
           </button>
-          <button className="dugme dugme-iyi" disabled={!metin.trim()} onClick={() => parcaDuzelt(ben, paket.id, parca.id, metin, not) && (taslakSil(), setNot(""), bildir(t("bAdimTamam")))} data-parca-ilerlet>
+          <button className="dugme dugme-iyi" disabled={!metin.trim()} onClick={() => (parcaDuzelt(ben, paket.id, parca.id, metin, not, beklenen) ? (taslakSil(), setNot(""), bildir(t("bAdimTamam"))) : reddedildi(metin))} data-parca-ilerlet>
             <CircleCheck size={15} /> {t("parcaDuzeltGonder")}
           </button>
         </div>
       )}
       {elde && parca.asama === "dil" && (
         <div className="form-alt">
-          <button className="dugme dugme-iyi" disabled={!metin.trim()} onClick={() => parcaSonHal(ben, paket.id, parca.id, metin, not) && (taslakSil(), setNot(""), bildir(t("ddGonderildi")))} data-parca-ilerlet data-dd-gonder>
+          <button className="dugme dugme-iyi" disabled={!metin.trim()} onClick={() => (parcaSonHal(ben, paket.id, parca.id, metin, not, beklenen) ? (taslakSil(), setNot(""), bildir(t("ddGonderildi"))) : reddedildi(metin))} data-parca-ilerlet data-dd-gonder>
             <Send size={15} className="yon" /> {t("ddGonder")}
           </button>
         </div>
@@ -156,7 +236,7 @@ export function ParcaSatiri({ ben, paket, parca }: { ben: Kisi; paket: Paket; pa
             <button className="dugme dugme-ikincil" onClick={() => setIade(null)}>
               {t("iptal")}
             </button>
-            <button className="dugme dugme-kotu" disabled={!iade.trim()} onClick={() => parcaIade(ben, paket.id, parca.id, iade) && (setIade(null), bildir(t("bGeriGonderildi")))} data-parca-iade-gonder>
+            <button className="dugme dugme-kotu" disabled={!iade.trim()} onClick={() => (parcaIade(ben, paket.id, parca.id, iade, beklenen) ? (setIade(null), bildir(t("bGeriGonderildi"))) : reddedildi(metin))} data-parca-iade-gonder>
               {t("parcaIadeEt")}
             </button>
           </div>
@@ -242,3 +322,6 @@ function ParcaFarki({ eski, yeni }: { eski: string; yeni: string }) {
     </details>
   );
 }
+
+/* Parçayı en son değiştiren (gönderen, düzelten, iade eden): bu paketin o adlı parçasının son hareketi. */
+const sonDegistiren = (d: Durum, paketId: string, parcaAdi: string) => d.hareketler.find((h) => h.paketId === paketId && h.veri?.parca === parcaAdi)?.kisiId;

@@ -1091,6 +1091,19 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     Kart (`bilesenler/ParcaliMetin.tsx`) paket sayfasında herkese açık, düğme
     sırası gelende; dil denetmeninin sayfasında parça başına kart
     (`dilParcaSirasi`).
+    Üstlenme ve çakışma (kullanıcı: Script Editor'de iş paylaştırılmıyordu, aynı parçayı iki
+    kişi düzeltirse ilk gönderen geçiyor, ikincinin emeği sessizce kayboluyordu; gerçek kipte
+    aynı anda basılınca biri öbürünün üstüne yazıyordu; kurallar `parcaUstlenme.ts`):
+    editoryal kontrolde ve dil denetiminde parçanın metnine ilk dokunan (ya da "İade et"e
+    basan) üstlenir (`MetinParcasi.ustlenen`: kişi, an, aşama; `eylemler.ts → parcaUstlen`,
+    hareket yazılmaz, `guncelleme` değişmez), yazdıkça beş dakikada bir yenilenir, 30 dakika
+    dokunulmayan ya da aşaması değişen düşer. Öbürleri "X düzeltiyor · n dk"
+    (`data-parca-ustlenen`), alanı ve düğmeleri kapalı; yönetici rolü ya da tam yönetici onayla
+    devralır (`data-parca-devral`, `parcaDevralabilir`); üstlenen "Bırak"la bırakır
+    (`parcaBirak`). Gönderim (`parcaDuzelt`, `parcaIade`, `parcaSonHal`) başkasının üstlendiği ya
+    da açıldığından beri metni değişmiş parçayı yazmaz (`beklenen`); ekranda kimin değiştirdiği
+    ve "Metnimi kopyala" (`data-parca-cakisma`, metin panoya da), aşamayı başkası geçirince
+    kişinin gönderilmemiş yazısı için de. Test `testler/parca-ustlenme.cjs`.
   - Aşama kutuları (kullanıcı: kutular yalnız aşamayı göstermesin, iş kutunun
     içinde olsun, ilerleyince iş hangi kutudaysa oraya gidilsin; on iki ajanla
     brifing `belgeler/asama-kutulari-brifing.md`, 1. parti; `bilesenler/

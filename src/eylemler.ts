@@ -249,6 +249,7 @@ import {
 import { SORU_MASALARI, SORULABILIR_DURUM, acikSoru, kabulSoru } from "./masaSorusu";
 import { programGunuMu } from "./programMasasi";
 import { ADIM_ROLU, hareketlerdenKunye, kunyeYaz } from "./kunye";
+import { baskasiUstlendi, parcaDevralabilir } from "./parcaUstlenme";
 import { URETIM_ASAMALARI, VARSAYILAN_URETIM_SABLONLARI, gecenAsamalar, gorevVerilmis, ilkDurak, yeniDurak, gfxAcik, gfxBekliyor, parcaDilSonrasi, parcaIlkAsama, type UretimParcalari, type UretimSablonu, type UretimYolHaritasi, type UretimYolu } from "./uretim";
 
 /**
@@ -4524,6 +4525,44 @@ export const adimIlerle = (ben: Kisi, paketId: string, g: AdimGirdisi = {}) => {
 const parcaHareketi = (d: Durum, ben: Kisi, p: Paket, tip: Hareket["tip"], parca: MetinParcasi, sahip: string, ek: Record<string, string> = {}) =>
   hareketYaz(d, { kisiId: ben.id, tip, paketId: p.id, planId: p.planId, veri: { parca: parca.ad, sahip, ...ek } });
 
+/*
+ * Parçayı üstlenme ve çakışma (parcaUstlenme.ts): başkasının üstlendiği parça gönderilmez; kişinin
+ * açtığı andaki metin (`beklenen`) o arada değiştiyse de (başka biri gönderdi, iade edildi, muhabir
+ * yeniden yolladı) yazılmaz. Gönderilen parçadan üstlenme düşer.
+ */
+const parcaCakisti = (eski: MetinParcasi, ben: Kisi, beklenen?: string) => !!baskasiUstlendi(eski, ben) || (beklenen !== undefined && eski.metin !== beklenen);
+const ustlenmesiz = ({ ustlenen: _, ...x }: MetinParcasi): MetinParcasi => x;
+/* Üstlenme paketin son değişikliği sayılmaz (sıralama, "son değişen"): `guncelleme` yazılmaz. */
+const parcaYerine = (d: Durum, paketId: string, parca: MetinParcasi): Durum => ({
+  ...d,
+  paketler: d.paketler.map((p) => (p.id === paketId ? { ...p, parcalar: p.parcalar!.map((y) => (y.id === parca.id ? parca : y)) } : p)),
+});
+
+/**
+ * Editör ya da dil denetmeni parçayı üstlenir (metnine ilk dokununca; yazdıkça yenilenir).
+ * Başkasının geçerli üstlendiğini yalnız yönetici devralır (`devral`). Hareket yazılmaz: her
+ * yenilemede kayıt kalabalıklaşırdı.
+ */
+export const parcaUstlen = (ben: Kisi, paketId: string, parcaId: string, devral = false) => {
+  const d = getir();
+  const p = paketBul(d, paketId);
+  const eski = p?.parcalar?.find((x) => x.id === parcaId);
+  if (!p || !eski || (eski.asama !== "newsdesk" && eski.asama !== "dil") || !parcaYapabilir(ben, p, eski.asama)) return false;
+  if (baskasiUstlendi(eski, ben) && !(devral && parcaDevralabilir(ben))) return false;
+  const parca: MetinParcasi = { ...eski, ustlenen: { kisiId: ben.id, zaman: simdi(), asama: eski.asama } };
+  return kaydet(parcaYerine(d, paketId, parca));
+};
+
+/** Kişi üstlendiği parçayı bırakır: öbürlerine yeniden açılır. */
+export const parcaBirak = (ben: Kisi, paketId: string, parcaId: string) => {
+  const d = getir();
+  const p = paketBul(d, paketId);
+  const eski = p?.parcalar?.find((x) => x.id === parcaId);
+  if (!p || !eski || eski.ustlenen?.kisiId !== ben.id) return false;
+  const parca = ustlenmesiz(eski);
+  return kaydet(parcaYerine(d, paketId, parca));
+};
+
 /** Muhabir yeni parça ya da iade edilen parçayı gönderiyor; parça Newsdesk'e düşer. */
 export const parcaGonder = (ben: Kisi, paketId: string, g: { id?: string; ad: string; metin: string; tur?: ParcaTuru; asil?: string }) => {
   let d = getir();
@@ -4592,13 +4631,13 @@ const standHaberi = (d: Durum, ben: Kisi, p: Paket, parca: MetinParcasi, hazir: 
     : d;
 
 /** Newsdesk parçayı düzeltip Script Editor'e geçiriyor. */
-export const parcaDuzelt = (ben: Kisi, paketId: string, parcaId: string, metin: string, not?: string) => {
+export const parcaDuzelt = (ben: Kisi, paketId: string, parcaId: string, metin: string, not?: string, beklenen?: string) => {
   let d = getir();
   const p = paketBul(d, paketId);
   const eski = p?.parcalar?.find((x) => x.id === parcaId);
-  if (!p || !eski || eski.asama !== "newsdesk" || !parcaYapabilir(ben, p, "newsdesk") || !metin.trim()) return false;
+  if (!p || !eski || eski.asama !== "newsdesk" || !parcaYapabilir(ben, p, "newsdesk") || !metin.trim() || parcaCakisti(eski, ben, beklenen)) return false;
   const sonra = parcaDilSonrasi(p);
-  const parca: MetinParcasi = { ...eski, metin: metin.trim(), asama: sonra, ...(not?.trim() && { not: not.trim() }) };
+  const parca: MetinParcasi = { ...ustlenmesiz(eski), metin: metin.trim(), asama: sonra, ...(not?.trim() && { not: not.trim() }) };
   d = paketGuncelle(d, paketId, (x) => kunyeYaz(parcalariYaz(x, x.parcalar!.map((y) => (y.id === parcaId ? parca : y))), "metin", ben.id, simdi()));
   const hazir = parcalarHazir(paketBul(d, paketId)!);
   d = standHaberi(parcaHareketi(d, ben, p, "parcaDuzeltildi", parca, parcaSahibi(p, sonra), onayNotu(p, not)), ben, p, parca, hazir);
@@ -4607,12 +4646,12 @@ export const parcaDuzelt = (ben: Kisi, paketId: string, parcaId: string, metin: 
 };
 
 /** Newsdesk parçayı gerekçesiyle muhabire iade ediyor; muhabir düzeltip yeniden gönderir. */
-export const parcaIade = (ben: Kisi, paketId: string, parcaId: string, gerekce: string) => {
+export const parcaIade = (ben: Kisi, paketId: string, parcaId: string, gerekce: string, beklenen?: string) => {
   let d = getir();
   const p = paketBul(d, paketId);
   const eski = p?.parcalar?.find((x) => x.id === parcaId);
-  if (!p || !eski || eski.asama !== "newsdesk" || !parcaYapabilir(ben, p, "newsdesk") || !gerekce.trim()) return false;
-  const parca: MetinParcasi = { ...eski, asama: "muhabir", iade: gerekce.trim() };
+  if (!p || !eski || eski.asama !== "newsdesk" || !parcaYapabilir(ben, p, "newsdesk") || !gerekce.trim() || parcaCakisti(eski, ben, beklenen)) return false;
+  const parca: MetinParcasi = { ...ustlenmesiz(eski), asama: "muhabir", iade: gerekce.trim() };
   d = paketGuncelle(d, paketId, (x) => ({ ...x, parcalar: x.parcalar!.map((y) => (y.id === parcaId ? parca : y)), duzeltmeSayisi: (x.duzeltmeSayisi ?? 0) + 1, guncelleme: simdi() }));
   if (kaydet(parcaHareketi(d, ben, p, "parcaIade", parca, "muhabir", { gerekce: gerekce.trim() }))) muhabireTelefon(p, "parcaIade");
   return true;
@@ -4623,12 +4662,12 @@ export const parcaIade = (ben: Kisi, paketId: string, parcaId: string, gerekce: 
  * geri göndermiyor). Bütün parçalar hazırsa metin birleşir ve sıra montaja,
  * muhabire geçer.
  */
-export const parcaSonHal = (ben: Kisi, paketId: string, parcaId: string, metin: string, not?: string) => {
+export const parcaSonHal = (ben: Kisi, paketId: string, parcaId: string, metin: string, not?: string, beklenen?: string) => {
   let d = getir();
   const p = paketBul(d, paketId);
   const eski = p?.parcalar?.find((x) => x.id === parcaId);
-  if (!p || !eski || eski.asama !== "dil" || !parcaYapabilir(ben, p, "dil") || !metin.trim()) return false;
-  const parca: MetinParcasi = { ...eski, metin: metin.trim(), asama: "tamam", ...(not?.trim() && { not: not.trim() }) };
+  if (!p || !eski || eski.asama !== "dil" || !parcaYapabilir(ben, p, "dil") || !metin.trim() || parcaCakisti(eski, ben, beklenen)) return false;
+  const parca: MetinParcasi = { ...ustlenmesiz(eski), metin: metin.trim(), asama: "tamam", ...(not?.trim() && { not: not.trim() }) };
   const parcalar = p.parcalar!.map((y) => (y.id === parcaId ? parca : y));
   const hazir = parcalarHazir({ parcalar, uretim: p.uretim });
   d = paketGuncelle(d, paketId, (x) => kunyeYaz({ ...x, parcalar, ...(hazir && { metin: parcalar.map((y) => `${y.ad}\n${y.metin}`).join("\n\n") }), guncelleme: simdi() }, "dil", ben.id, simdi()));
