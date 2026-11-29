@@ -4466,6 +4466,14 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     işi sonraki durağa geçirir (`adimIlerle(…, { metin })`). Menüde yalnız bu
     sayfa (sayısı `dilSirasi`) ve Ayarlar; üst çubukta sekme ve kısayol yok,
     telefonda alt çubukta yalnız Menü. Başka ayrıntı yok.
+    Son 7 gün (kullanıcı: kontrol edilen işler 7 gün saklansın, sol menüde gün gün, basınca açılsın;
+    `dilGecmisi.ts`, saf, saklanmaz; `bilesenler/DilGecmisi.tsx`): menüde ana sayfanın altında
+    (telefonda menü panelinde) yedi gün, sayılarıyla; güne basınca o günün işleri açılır (bugün açık,
+    boş gün sönük), işe basınca `#/dil/<paket>~<parça>` (`SAYFA_IZNI.dil`): kontrol edilmiş son metin,
+    parça, muhabir, kontrol eden ve saat, başlık paketin sayfasına. Ekibin hepsinin işi, yapanın adıyla.
+    Kaynak parçanın izi (`MetinParcasi.dilDenetimi`, `parcaSonHal` yazar; künye kişi başına tek iz
+    tutuyor, parçayı söylemiyor); izden önce bitmiş parçada "parcaTamam" hareketi, parçasız eski yolda
+    künyenin dil satırları. Test `testler/dil-gecmisi.cjs`.
   - Masaüstünde sol menü. Gruplar katlanır: grup adına basınca açılıp
     kapanır, kapalı grubun yanında maddelerin sayıları toplanır, açık
     sayfanın grubu kendiliğinden açılır. Başlıksız grup (ana sayfa, panel)

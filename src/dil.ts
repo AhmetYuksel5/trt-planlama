@@ -1387,6 +1387,8 @@ const M = {
   bPaketEklendi: m("Paket önerisi eklendi.", "أُضيف مقترح التقرير.", "Package proposal added."),
   ddBaslik: m("Düzeltilecek metinler", "النصوص المطلوب تدقيقها", "Texts to edit"),
   ddBos: m("Düzeltilecek metin yok", "لا نصوص للتدقيق", "No texts to edit"),
+  ddGecmis: m("Son 7 gün", "آخر 7 أيام", "Last 7 days"),
+  ddKontrolEden: m("Kontrol eden", "دقّقه", "Checked by"),
   ddGonder: m("Düzelt ve gönder", "دقّق وأرسل", "Edit and send"),
   ddGonderildi: m("Metin gönderildi", "أُرسل النص", "Text sent"),
   bAdimTamam: m("Adım tamamlandı; iş sıradaki birime geçti.", "اكتملت الخطوة وانتقل العمل إلى الوحدة التالية.", "Step done; the work moved to the next unit."),

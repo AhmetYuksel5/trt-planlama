@@ -1099,6 +1099,8 @@ export interface MetinParcasi {
   not?: string;
   /** Parçayı düzelten (parcaUstlenme.ts): aşamasıyla; aşama değişince ya da süresi dolunca geçersiz. */
   ustlenen?: { kisiId: string; zaman: string; asama: ParcaAsamasi };
+  /** Dil denetimini bitiren ve anı (dilGecmisi.ts: Script Editor'ün son 7 günü). Künye kişi başına tek iz tutuyor, parçayı söylemiyor. */
+  dilDenetimi?: KunyeIzi;
 }
 
 /*

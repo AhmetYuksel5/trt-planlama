@@ -5244,3 +5244,36 @@ html.yeni-tasarim.yesil .hafta .gun-say { background: var(--yuzey-3); color: var
 .kp-programlar li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
 .kp-programlar li b { font-variant-numeric: tabular-nums; }
 .kp-programlar li small { margin-inline-start: auto; color: var(--sonuk); }
+
+/* --- Script Editor'ün son yedi günü (DilGecmisi.tsx): menüde gün gün, güne basınca işler --- */
+.dil-gecmisi .menu-grup-ad { display: flex; align-items: center; gap: 6px; }
+.dg-gun {
+  display: flex; align-items: center; gap: var(--ara-2); inline-size: 100%; min-block-size: 32px;
+  padding: 6px var(--ara-3); border: 0; border-radius: var(--yaricap); background: none;
+  font: inherit; font-size: var(--punto); font-weight: 500; color: inherit; text-align: start; cursor: pointer;
+}
+.dg-gun .say { margin-inline-start: auto; font-size: var(--punto-mini); font-variant-numeric: tabular-nums; opacity: .8; }
+.dg-gun .ok { flex: none; transition: transform .15s; }
+.dg-gun[aria-expanded="true"] .ok { transform: rotate(180deg); }
+.dg-gun.bos { opacity: .45; cursor: default; }
+.menu .dg-gun { color: var(--lacivert-yazi); }
+.menu .dg-gun:not(.bos):hover { background: var(--lacivert-2); color: #fff; }
+html.yeni-tasarim .menu .dg-gun { color: var(--sonuk); }
+html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); color: var(--murekkep); }
+.dg-isler { display: flex; flex-direction: column; gap: 1px; padding-inline-start: var(--ara-3); }
+:root .dg-isler a { display: grid; gap: 1px; min-inline-size: 0; padding-block: 5px; }
+/* Arapça başlık her dilde sağa yaslı, tek satır; parça adı ve saat altında sönük. */
+.dg-baslik { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: right; }
+.dg-isler small { font-size: var(--punto-mini); opacity: .75; }
+.dg-kunye { display: block; margin-block-end: var(--ara-3); }
+.dg-kart .kart-bas h2 { flex: 1; min-inline-size: 0; }
+.dg-kart .kart-bas h2 > a { flex: 1; min-inline-size: 0; display: block; }
+.dg-kart .kart-bas .icerik.blok { text-align: right; }
+.dg-metin { direction: rtl; text-align: right; }
+@media (max-width: 760px) {
+  .mobil-menu .dil-gecmisi { margin-block-start: var(--ara-4); background: var(--yuzey); border-radius: var(--yaricap-kart); box-shadow: var(--golge-kart); padding: var(--ara-2); }
+  .mobil-menu .dil-gecmisi .menu-grup-ad { color: var(--sonuk); }
+  .mobil-menu .dg-gun { min-block-size: var(--dokunma); }
+  :root .mobil-menu .dg-isler a { min-block-size: var(--dokunma); padding: 6px var(--ara-3); border-radius: var(--yaricap); color: var(--murekkep); }
+  .mobil-menu .dg-isler a.acik { background: var(--vurgu-sis); color: var(--vurgu); }
+}

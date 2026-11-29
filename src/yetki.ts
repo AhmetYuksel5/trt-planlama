@@ -1081,6 +1081,8 @@ export const SAYFA_IZNI: Record<string, readonly BirimId[]> = {
   takipler: ["planlama", "yonetim", "muhabir"],
   // Muhabirin yapılacakları: yalnız kendi paket görevleri (yapilacaklar.ts).
   yapilacaklar: ["muhabir"],
+  // Script Editor'ün son yedi günü (dilGecmisi.ts); dil denetmeninin birimi eski yapıda Output.
+  dil: ["scriptEditor", "output"],
   // Planlama görevleri ve iş taksimi: birimin kendi düzeni; Yönetim izliyor.
   gorevler: ["planlama", "yonetim"],
   // Gelen posta sohbeti: dış muhabirler hariç haber merkezi (route postaGorebilir soruyor).

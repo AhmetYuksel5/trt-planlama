@@ -15,6 +15,7 @@ import { bolmeyeGirer } from "../ortam";
 import { bekleyenHatirlatmalar, gorunenFaaliyetler } from "../takvim";
 import { newsdeskKararlari } from "../newsdesk";
 import { bugun } from "../tarih";
+import { DilGecmisiMenusu } from "./DilGecmisi";
 import { dilDenetmeniMi, kisitliKisi, masaBirimi, newsdeskMasasi, sadeEkranMi, dilParcaSirasi, dilSirasi, paketGorebilir, sayfaGorebilir, siramMi, uretimeAlabilir, yapabilir, yonetimdeMi } from "../yetki";
 import { bugunkuYapilacakSayisi } from "../yapilacaklar";
 import { GERCEK } from "../kip";
@@ -484,6 +485,7 @@ export default function AnaMenu({ ben, acik }: { ben: Kisi; acik: string }) {
               <MenuBagi key={m.sayfa} m={m} ben={ben} acik={acik} />
             ))}
           </div>
+          {dilDenetmeniMi(ben) && <DilGecmisiMenusu />}
           <div className="menu-grup menu-alta">
             {muhabirMaddeleri(ben, MUHABIR_ALT).map((m) => (
               <MenuBagi key={m.sayfa} m={m} ben={ben} acik={acik} />

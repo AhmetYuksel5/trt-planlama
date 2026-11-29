@@ -9,6 +9,7 @@ import { oturumdanCik } from "../oturum";
 import type { Kisi } from "../veri";
 import DilSecici from "./DilSecici";
 import { Avatar } from "./Parcalar";
+import { DilGecmisiMenusu } from "./DilGecmisi";
 import { dilDenetmeniMi, masaBirimi, sadeEkranMi } from "../yetki";
 import { MUHABIR_ALT, MUHABIR_MENUSU, maddeAdi, menuGruplari, muhabirMaddeleri, planlamaYeniMi } from "./AnaMenu";
 import { useYeniTasarim } from "../tasarimSecimi";
@@ -118,7 +119,9 @@ export default function MobilMenu({
             );
           })}
         </nav>
-      ) : masaBirimi(ben) || planlamaYeniMi(ben, yeniTasarim) ? null : (
+      ) : null}
+      {dilDenetmeniMi(ben) && <DilGecmisiMenusu sec={onKapat} />}
+      {muhabir ? null : masaBirimi(ben) || planlamaYeniMi(ben, yeniTasarim) ? null : (
         <>
           <h3>{t("kisayollarim")}</h3>
           <KisayolKutulari ben={ben} sec={onKapat} />

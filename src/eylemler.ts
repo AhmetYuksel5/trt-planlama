@@ -4668,7 +4668,7 @@ export const parcaSonHal = (ben: Kisi, paketId: string, parcaId: string, metin: 
   const p = paketBul(d, paketId);
   const eski = p?.parcalar?.find((x) => x.id === parcaId);
   if (!p || !eski || eski.asama !== "dil" || !parcaYapabilir(ben, p, "dil") || !metin.trim() || parcaCakisti(eski, ben, beklenen)) return false;
-  const parca: MetinParcasi = { ...ustlenmesiz(eski), metin: metin.trim(), asama: "tamam", ...(not?.trim() && { not: not.trim() }) };
+  const parca: MetinParcasi = { ...ustlenmesiz(eski), metin: metin.trim(), asama: "tamam", dilDenetimi: { kisiId: ben.id, zaman: simdi() }, ...(not?.trim() && { not: not.trim() }) };
   const parcalar = p.parcalar!.map((y) => (y.id === parcaId ? parca : y));
   const hazir = parcalarHazir({ parcalar, uretim: p.uretim });
   d = paketGuncelle(d, paketId, (x) => kunyeYaz({ ...x, parcalar, ...(hazir && { metin: parcalar.map((y) => `${y.ad}\n${y.metin}`).join("\n\n") }), guncelleme: simdi() }, "dil", ben.id, simdi()));

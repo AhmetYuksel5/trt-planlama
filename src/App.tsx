@@ -6,6 +6,7 @@ import { BolmeUyarisi, GomuluKabuk } from "./bilesenler/Gomulu";
 import Kabuk from "./bilesenler/Kabuk";
 import { MuhabirCerceve, MuhabirHaberlerim, MuhabirOnerilerim, MuhabirYapilacaklar } from "./ekranlar/ana/Muhabir";
 import AnaSayfa from "./ekranlar/AnaSayfa";
+import { DilIsiSayfasi } from "./bilesenler/DilGecmisi";
 import DilDenetimi from "./ekranlar/ana/DilDenetimi";
 import YoneticiPaneli from "./ekranlar/YoneticiPaneli";
 import { Ayarlar, Yetkisiz } from "./ekranlar/Ayarlar";
@@ -360,6 +361,9 @@ export default function App() {
         break;
       case "takipler":
         icerik = <Takipler ben={ben} />;
+        break;
+      case "dil":
+        icerik = <DilIsiSayfasi anahtar={yol.id ?? ""} />;
         break;
       case "yapilacaklar":
         icerik = <MuhabirYapilacaklar ben={ben} />;
