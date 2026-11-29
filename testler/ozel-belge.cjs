@@ -147,12 +147,14 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.click(`[data-ozel-gun="${G2}"]`);
   await p.waitForTimeout(300);
   ok((await p.locator(`[data-ozel-gun-tablosu="${G2}"]`).count()) === 1 && (await p.locator("[data-ozel-tum]").count()) === 0, "güne basınca yalnız o günün tablosu");
-  // 14:00'e paket
-  await p.locator('[data-saat-ekle-menu="14"] button').first().click();
-  await p.click('[data-saat-ekle-menu="14"] [data-saat-ekle="paket"]');
+  // Kendiliğinden saat satırı yok: yalnız saati olmayan içerik var
+  ok((await p.locator("[data-ozel-saat-satiri]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-saat-satiri")))).join() === "yok", "boş saat satırı açılmadı");
+  ok((await p.locator(".ozel-saat-tablosu").evaluate((e) => getComputedStyle(e).direction)) === "rtl", "tablo sağdan sola");
+  // Başlıktaki düğmeyle 14:00'e paket
+  await p.click('[data-gun-ekle="paket"]');
   const pf = p.locator("[data-ozel-icerik-formu]");
   await pf.waitFor();
-  ok((await pf.locator("[data-ozel-yayin-saati]").inputValue()) === "14:00", "paket formunda saat dolu");
+  await pf.locator("[data-ozel-yayin-saati]").fill("14:00");
   await pf.locator("select").first().selectOption(kur.m2);
   await pf.locator("[data-ozel-icerik-baslik]").fill("تقرير الساعة الثانية");
   await tarihYaz(pf.locator("input[data-ozel-teslim]"), G1);
@@ -162,12 +164,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const sp = d.paketler.find((x) => x.baslik === "تقرير الساعة الثانية");
   ok(sp && sp.ozelId === "oz-b" && sp.yayinGunu === G2 && sp.yayinSaati === "14:00", "saatten açılan paket yayının içeriği, gün ve saatiyle");
   ok((await p.locator(`[data-ozel-saat-satiri="14"] [data-program-icerik="${sp.id}"]`).count()) === 1, "paket tabloda 14:00 satırında");
-  // 18:00'e nafize
-  await p.locator('[data-saat-ekle-menu="18"] button').first().click();
-  await p.click('[data-saat-ekle-menu="18"] [data-saat-ekle="nafize"]');
+  // Dolu satırın "+"sıyla aynı saate nafize
+  await p.locator('[data-saat-ekle-menu="14"] button').first().click();
+  await p.click('[data-saat-ekle-menu="14"] [data-saat-ekle="nafize"]');
   const nf = p.locator("[data-nafize-formu]");
   await nf.waitFor();
-  ok((await nf.locator("[data-nafize-saat-girdi]").inputValue()) === "18:00", "nafize formunda saat dolu");
+  ok((await nf.locator("[data-nafize-saat-girdi]").inputValue()) === "14:00", "satırdan açılan nafize formunda saat dolu");
+  await nf.locator("[data-nafize-saat-girdi]").fill("18:00");
   await nf.locator("[data-nafize-konu]").fill("نافذة المساء");
   await nf.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
   await p.waitForTimeout(400);
@@ -175,11 +178,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const sn = d.canliYayinlar.find((c) => c.ozelId === "oz-b" && c.konu === "نافذة المساء");
   ok(sn && sn.tarih === G2 && sn.saatGmt === "18:00", "saatten açılan nafize o gün ve saatte");
   ok((await p.locator(`[data-ozel-saat-satiri="18"] [data-program-nafize="${sn.id}"]`).count()) === 1, "nafize tabloda 18:00 satırında");
-  // 09:00'a sunucu
-  await p.locator('[data-saat-ekle-menu="09"] button').first().click();
-  await p.click('[data-saat-ekle-menu="09"] [data-saat-ekle="sunucu"]');
+  // Başlıktaki düğmeyle 09:00'a sunucu
+  await p.click('[data-gun-ekle="sunucu"]');
   const sf = p.locator("[data-ozel-sunucu-formu]");
   await sf.waitFor();
+  await sf.locator("[data-nafize-saat-girdi]").fill("09:00");
   await sf.locator("[data-nafize-bitis-girdi]").fill("12:00");
   await sf.locator("[data-nafize-sunucu-ad]").first().fill("هالة يوسف");
   await sf.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
@@ -188,6 +191,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const ss = d.ozel.find((x) => x.id === "oz-b").sunucular?.[0];
   ok(ss && ss.gun === G2 && ss.saat === "09:00" && ss.bitis === "12:00" && ss.kisiler[0].ad === "هالة يوسف", "saatli sunucu yayının kaydında");
   ok((await p.locator(`[data-ozel-saat-satiri="09"] [data-program-sunucu="${ss.id}"]`).count()) === 1, "sunucu tabloda 09:00 satırında");
+  ok((await p.locator("[data-ozel-saat-satiri]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-saat-satiri")))).join() === "yok,09,14,18", "yalnız kaydı olan saatler, sırayla");
   await p.screenshot({ path: (process.env.EKRAN || "/tmp/ozel-belge.png").replace(".png", "-gun.png"), fullPage: true });
   // Koordinasyon: İçerikler ve Nafizeler kutucuklarında da
   await p.click('[data-ozel-sekme="icerik"]');

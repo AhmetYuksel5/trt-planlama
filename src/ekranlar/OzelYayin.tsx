@@ -766,7 +766,9 @@ type SaatEki = { tur: "nafize" | "paket" | "sunucu"; saat: string; sunucu?: Ozel
  * Günün saatli tablosu (kullanıcı: tablonun tasarımı kalsın, "günün özeti" kalksın; her saate
  * nafize, paket ve sunucu eklenebilsin). Kayıtlar kendi yerlerinde: nafize canlı yayın
  * (Nafizeler'de), paket içerik (İçerikler'de, yayın saatiyle), sunucu yayının kaydında.
- * Satırlar 06–23 ve dışına düşen kaydın saati; saati olmayan kayıt en üstte.
+ * Satırlar yalnız kaydı olan saatler (kullanıcı: kendiliğinden saat açılmasın), saati olmayan
+ * kayıt en üstte; yeni kayıt başlıktaki düğmelerden, aynı saate satırın "+"sından. Tablo Arapça
+ * içerik taşıdığı için her arayüz dilinde sağdan sola (kullanıcı).
  */
 function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
   const { t, dil, ad } = useDil();
@@ -783,9 +785,8 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
     ...g.sunucular.map((x) => ({ saat: x.saat, tur: "sunucu" as const, s: x })),
   ];
   const saatOf = (x: string) => (/^\d{2}:/.test(x) ? Number(x.slice(0, 2)) : -1);
-  const dolu = kayitlar.map((k) => saatOf(k.saat)).filter((h) => h >= 0);
-  const bas = Math.min(6, ...dolu);
-  const son = Math.max(23, ...dolu);
+  // Yalnız kaydı olan saatler (kullanıcı: kendiliğinden boş saat açılmasın); yenisi başlıktaki düğmelerle.
+  const saatler = [...new Set(kayitlar.map((k) => saatOf(k.saat)).filter((h) => h >= 0))].sort((a, b) => a - b);
   const saatsiz = kayitlar.filter((k) => saatOf(k.saat) < 0);
   const acik = g.nafizeler.find((n) => n.id === ac);
   const satir = (k: SaatliKayit) => {
@@ -872,8 +873,6 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
         )}
       </IslemMenusu>
     ) : null;
-  const saatler: number[] = [];
-  for (let h = bas; h <= son; h++) saatler.push(h);
   const ikiHane = (h: number) => String(h).padStart(2, "0");
   return (
     <section className="kart ozel-akis" data-ozel-gun-tablosu={gun}>
@@ -881,19 +880,39 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
         <h3>
           {gunAdi(gun, dil)} · {tarihYaz(gun, dil, "uzun")}
         </h3>
-        <small className="sonuk-yazi">GMT</small>
+        {(duzen || paketVerir) && (
+          <span className="dugmeler">
+            {duzen && (
+              <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setEkle({ tur: "nafize", saat: "" })} data-gun-ekle="nafize">
+                <Plus size={14} /> {t("oySaatNafize")}
+              </button>
+            )}
+            {paketVerir && (
+              <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setEkle({ tur: "paket", saat: "" })} data-gun-ekle="paket">
+                <Plus size={14} /> {t("oySaatPaket")}
+              </button>
+            )}
+            {duzen && (
+              <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setEkle({ tur: "sunucu", saat: "" })} data-gun-ekle="sunucu">
+                <Plus size={14} /> {t("oySaatSunucu")}
+              </button>
+            )}
+          </span>
+        )}
       </div>
+      {kayitlar.length === 0 && <Bos kucuk metin={t("oyGunBos")} />}
       <ol className="ozel-zaman-cizelgesi ozel-saat-tablosu">
         {saatsiz.length > 0 && (
           <li data-ozel-saat-satiri="yok">
             <span className="ozel-saat">{t("oySaatsiz")}</span>
             <div className="ozel-saat-hucre">{saatsiz.map(satir)}</div>
+            <span />
           </li>
         )}
         {saatler.map((h) => {
           const bu = kayitlar.filter((k) => saatOf(k.saat) === h).sort((a, b) => a.saat.localeCompare(b.saat));
           return (
-            <li key={h} className={bu.length ? "dolu" : "bos"} data-ozel-saat-satiri={ikiHane(h)}>
+            <li key={h} data-ozel-saat-satiri={ikiHane(h)}>
               <span className="ozel-saat">{`${ikiHane(h)}:00`}</span>
               <div className="ozel-saat-hucre">{bu.map(satir)}</div>
               <span className="ozel-saat-ekle-yeri" data-saat-ekle-menu={ikiHane(h)}>

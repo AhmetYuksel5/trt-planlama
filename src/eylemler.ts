@@ -2108,11 +2108,84 @@ export const haftalikAktarimlariniTamamla = (): boolean => {
       const plan = d.planlar.find((p) => p.tarih === k.tarih);
       if (plan && planAktarimaAcik(plan)) d = haftaliktanAktar(d, SISTEM, h.id, k, plan);
     }
+    for (const k of h.kalemler.filter((x) => nextDayeGider(x) && x.aktarim?.planId && !x.aktarim.paketId)) d = eksikKalemPaketi(d, h.id, k);
     d = haftaninCanliNafizeleriniAktar(d, SISTEM, h.id);
   }
   if (d === once) return false;
   kaydet(d);
   return true;
+};
+
+/*
+ * Weekly kaleminden Next Day paketi. Paket yalnız Strap'li (PKG) kalemden: gelişme Next Day'de gelişme
+ * kalır, muhabiri başlığa geçer (kullanıcı: Weekly'de başlık tek paketin işi gibiydi; muhabirli gelişme
+ * Strap'siz paket açıyordu). Görevlendirme postası gitmiş kalem Strap'siz de paket (kullanıcı: muhabire
+ * Weekly'den paket görevi gitti ama Next Day'de paket yoktu): "Kabul edilen paketler" muhabirli her
+ * kabulü paket sayıp postasını gönderiyor, muhabir o işi paket diye biliyor. Muhabiri TBC olan kalemin
+ * paketi de girer: "YER / strap / TBC", muhabir sonra atanır.
+ */
+const kalemPaketAcar = (d: Durum, k: HaftalikKalem) => {
+  const bicim = k.bicimler.length ? k.bicimler.find((b) => b !== "canli") : "pkg";
+  return !!(k.muhabirler[0] || k.muhabirTbc) && !!bicim && paketDogurur(k) && (!!kalemStrapPaketi(d, k) || !!k.takdirBildirimi);
+};
+
+const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem, plan: NextDayPlan, pbId: string | undefined): [Durum, string | undefined] => {
+  if (!kalemPaketAcar(d, k)) return [d, undefined];
+  const muhabirId = k.muhabirler[0];
+  const bicim = (k.bicimler.length ? k.bicimler.find((b) => b !== "canli") : "pkg")!;
+  let kod: string;
+  [kod, d] = yeniKod(d);
+  const paketId = `p-${turet(plan.id, k.id)}`;
+  const paket: Paket = {
+    id: paketId,
+    kod,
+    planId: plan.id,
+    planBaslikId: pbId,
+    baslik: kalemPaketBasligi(d, k),
+    sehir: kisiBul(d, muhabirId)?.sehir ?? "istanbul",
+    ...kalemPaketYeri(k, kisiBul(d, muhabirId)?.sehir ?? "istanbul"),
+    muhabirId,
+    ...(!muhabirId && k.muhabirTbc ? { muhabirTbc: true as const } : {}),
+    ...toplantidan(k),
+    aciklama: k.metin,
+    tur: k.tur,
+    bicim,
+    ...kalemPaketDurumu(k),
+    sahaGerekli: false,
+    oneriId: k.oneriId,
+    haftalikKalemId: k.id,
+    ...oneriMasrafi(d, k.oneriId),
+    ...oneriTeslimi(d, k.oneriId),
+    ...(k.takdirBildirimi ? { takdirBildirimi: k.takdirBildirimi } : {}),
+    notlar: [],
+    olusturma: simdi(),
+    guncelleme: simdi(),
+  };
+  // Görev haftalığın kesinleşmesiyle gidiyor; sistemin sonradan yaptığı aktarımda (SISTEM) künyeye yazılmaz.
+  d = { ...d, paketler: [kalemGoreviVar(k) ? kunyeYaz(paket, "gorevlendiren", kisiId, simdi()) : paket, ...d.paketler.filter((x) => x.id !== paketId)] };
+  // Paket ancak günlük plan açılınca da doğabiliyor (kesinleşmeden sonra); muhabir o an haberdar oluyor. Kimlik plandan: iki tarayıcı tek bildirim.
+  // Next Day'e bırakılan paket için bildirim yok: görev o günün planında verilecek.
+  if (muhabirId && !ndKarari(k))
+    d = sartliMi(k)
+      ? hareketYaz(d, { kisiId, tip: "paketSartliKabul", paketId, haftaId, planId: plan.id, veri: { kime: muhabirId, not: k.kosul ?? "" } }, `po-${turet(plan.id, k.id)}`)
+      : hareketYaz(d, { kisiId, tip: "paketOnaylandi", paketId, haftaId, planId: plan.id, veri: { kime: muhabirId } }, `po-${turet(plan.id, k.id)}`);
+  return [d, paketId];
+};
+
+/*
+ * Görevlendirme postası gitmiş ama Next Day'e Strap'siz geçtiği için paketi açılmamış kalem (bu kuraldan
+ * önce): aktarıldığı planda paketi açılır. Kalem aktarılınca Weekly'de kilitleniyor, düzeltilemiyordu.
+ */
+const eksikKalemPaketi = (d: Durum, haftaId: string, k: HaftalikKalem): Durum => {
+  const plan = k.aktarim?.planId ? planBul(d, k.aktarim.planId) : undefined;
+  if (!plan || k.aktarim?.paketId || !planAktarimaAcik(plan) || !kalemPaketAcar(d, k) || d.paketler.some((p) => p.haftalikKalemId === k.id)) return d;
+  const baslikId = k.baslikId ?? oneriBul(d, k.oneriId)?.baslikId;
+  const pbId = baslikId ? plan.basliklar.find((b) => b.baslikId === baslikId)?.id : undefined;
+  let paketId: string | undefined;
+  [d, paketId] = kalemPaketiAc(d, SISTEM, haftaId, k, plan, pbId);
+  if (!paketId) return d;
+  d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { planId: plan.id, paketId } }));
+  return k.oneriId ? { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, paketId } : o)) } : d;
 };
 
 const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem, plan: NextDayPlan): Durum => {
@@ -2189,48 +2262,7 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
   }
 
   let paketId: string | undefined;
-  const bicim = k.bicimler.length ? k.bicimler.find((b) => b !== "canli") : "pkg";
-  // Muhabiri TBC olan kalemin paketi de girer: "YER / strap / TBC", muhabir sonra atanır. Paketsiz takipte paket yok, yalnız gelişme.
-  // Paket yalnız Strap'li (PKG) kalemden: gelişme Next Day'de gelişme kalır, muhabiri başlığa geçer
-  // (kullanıcı: Weekly'de başlık tek paketin işi gibiydi; muhabirli gelişme Strap'siz paket açıyordu).
-  if ((muhabirId || k.muhabirTbc) && bicim && paketDogurur(k) && !!kalemStrapPaketi(d, k)) {
-    let kod: string;
-    [kod, d] = yeniKod(d);
-    paketId = `p-${turet(plan.id, k.id)}`;
-    const paket: Paket = {
-      id: paketId,
-      kod,
-      planId: plan.id,
-      planBaslikId: pbId,
-      baslik: kalemPaketBasligi(d, k),
-      sehir: kisiBul(d, muhabirId)?.sehir ?? "istanbul",
-      ...kalemPaketYeri(k, kisiBul(d, muhabirId)?.sehir ?? "istanbul"),
-      muhabirId,
-      ...(!muhabirId && k.muhabirTbc ? { muhabirTbc: true as const } : {}),
-      ...toplantidan(k),
-      aciklama: k.metin,
-      tur: k.tur,
-      bicim,
-      ...kalemPaketDurumu(k),
-      sahaGerekli: false,
-      oneriId: k.oneriId,
-      haftalikKalemId: k.id,
-      ...oneriMasrafi(d, k.oneriId),
-      ...oneriTeslimi(d, k.oneriId),
-      ...(k.takdirBildirimi ? { takdirBildirimi: k.takdirBildirimi } : {}),
-      notlar: [],
-      olusturma: simdi(),
-      guncelleme: simdi(),
-    };
-    // Görev haftalığın kesinleşmesiyle gidiyor; sistemin sonradan yaptığı aktarımda (SISTEM) künyeye yazılmaz.
-    d = { ...d, paketler: [kalemGoreviVar(k) ? kunyeYaz(paket, "gorevlendiren", kisiId, simdi()) : paket, ...d.paketler] };
-  }
-  // Paket ancak günlük plan açılınca da doğabiliyor (kesinleşmeden sonra); muhabir o an haberdar oluyor. Kimlik plandan: iki tarayıcı tek bildirim.
-  // Next Day'e bırakılan paket için bildirim yok: görev o günün planında verilecek.
-  if (paketId && muhabirId && !ndKarari(k))
-    d = sartliMi(k)
-      ? hareketYaz(d, { kisiId, tip: "paketSartliKabul", paketId, haftaId, planId: plan.id, veri: { kime: muhabirId, not: k.kosul ?? "" } }, `po-${turet(plan.id, k.id)}`)
-      : hareketYaz(d, { kisiId, tip: "paketOnaylandi", paketId, haftaId, planId: plan.id, veri: { kime: muhabirId } }, `po-${turet(plan.id, k.id)}`);
+  [d, paketId] = kalemPaketiAc(d, kisiId, haftaId, k, plan, pbId);
   d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { planId: plan.id, paketId } }));
   if (k.oneriId) d = { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, planId: plan.id, planTarihi: plan.tarih, paketId: paketId ?? o.paketId } : o)) };
   return hareketYaz(d, { kisiId, tip: "haftaliktanAktarildi", haftaId, planId: plan.id, paketId, veri: { tarih: plan.tarih, kalem: k.id } }, `h-${turet(plan.id, k.id)}`);

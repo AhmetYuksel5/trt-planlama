@@ -5297,17 +5297,17 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .ozel-genel-belge { padding: var(--ara-4); }
 .ozel-tum-kartlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--ara-3); align-items: start; }
 /* Günün saatli tablosu: her saat bir satır; boş satır ince, eklenecek yer satırın sonunda. */
-.ozel-saat-tablosu { gap: 0; }
+.ozel-saat-tablosu { gap: 0; direction: rtl; }
+.ozel-saat-tablosu .ozel-nafize-satiri, .ozel-saat-tablosu .ozel-tablo-tur { text-align: start; }
 .ozel-saat-tablosu li { grid-template-columns: 72px minmax(0, 1fr) 44px; border-block-start: 1px solid var(--cizgi); padding-block: var(--ara-1); min-height: 40px; }
-.ozel-saat-tablosu li.bos .ozel-saat { color: var(--silik); border-inline-end-color: var(--cizgi); }
 .ozel-saat-tablosu .ozel-saat { padding-top: var(--ara-1); font-variant-numeric: tabular-nums; }
 .ozel-saat-hucre { display: grid; gap: var(--ara-1); min-width: 0; }
 .ozel-saat-ekle-yeri { display: flex; justify-content: center; }
-.ozel-saat-ekle { opacity: .45; }
+.ozel-saat-ekle { opacity: .55; }
 .ozel-saat-tablosu li:hover .ozel-saat-ekle, .ozel-saat-ekle:focus-visible, .ozel-saat-ekle[aria-expanded="true"] { opacity: 1; }
 @media (pointer: coarse) { .ozel-saat-ekle { opacity: .8; } }
 .ozel-tablo-tur { display: inline-flex; align-items: center; gap: 6px; font-size: var(--punto-mini); color: var(--sonuk); }
-.ozel-tablo-tur b { color: var(--murekkep); font-variant-numeric: tabular-nums; }
+.ozel-tablo-tur b { color: var(--murekkep); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
 .ozel-tablo-paket { cursor: default; border-inline-start: 3px solid var(--nextday); }
 .ozel-tablo-sunucu { cursor: default; border-inline-start: 3px solid var(--sonuk); }
 .ozel-tablo-kayit .dugmeler { display: flex; gap: var(--ara-1); }

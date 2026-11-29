@@ -2849,6 +2849,11 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (`eylemler.ts → haftaliktanAktar`, `kalemStrapPaketi`: kalemin ya da önerinin Strap'i; önce
     muhabirli gelişme dosya adıyla paket açıyordu); gelişme gelişme olarak geçer, muhabiri başlığa.
     Stok ve programlar kalemi (günsüz) eskisi gibi paket. Test `testler/haftalik-baslik-duzeni.cjs`.
+    Muhabirine görevlendirme postası gitmiş kalem Strap'siz de paketle geçer (kullanıcı: muhabir
+    Weekly'de paket için görevlendirildi, Next Day'de paket çıkmadı; "Kabul edilen paketler" Strap'siz
+    muhabirli kabulün postasını da gönderiyordu; `kalemPaketAcar`, `kalemPaketiAc`). Bu düzeltmeden önce
+    paketsiz geçmiş böyle kalemin paketini sistemin açılış işi açar (`haftalikAktarimlariniTamamla →
+    eksikKalemPaketi`). Test `testler/haftalik-gorev-paket.cjs`.
   - Gün gündemi Next Day'in başlık altıyla eş (kullanıcı: Weekly'nin tasarımı kalsın, özellik ve
     yetenekler birebir aynı olsun): kalemde saat (metnin sonunda kalın "12G"), Schedule, Teams
     (`nextday/Formlar.tsx → TeamsAlani`, `ScheduleAlani`, iki form ortak), kaynak ve muhabirin o günkü
@@ -3904,8 +3909,10 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     günler, en üstte "Tüm plan" (seçim adımda, `ozel:gun:<id>`): planın belgesi
     (`OzelBelgesi`, çıktıdaki her şey), altında aşamalar ve eksikleri ile Ekip kartı; güne
     basınca yalnız o günün saatli tablosu (`GunTablosu`; "günün özeti" kalktı, kullanıcı):
-    satırlar 06–23 (dışına düşen kaydın saati de), saati olmayan kayıt en üstte; her satırın
-    sonundaki "+" o saate nafize (Nafizeler'deki kayıt), paket (içerik görevlendirmesi,
+    yalnız kaydı olan saatler (kullanıcı: saatleri kendiliğinden açma), saati olmayan kayıt en
+    üstte; tablo her arayüz dilinde sağdan sola (içerik Arapça; saat aralığı soldan sağa).
+    Başlıktaki "+ Nafize / Paket / Sunucu" (`data-gun-ekle`) saati formda sorar, dolu satırın
+    "+"sı o saati doldurur: nafize (Nafizeler'deki kayıt), paket (içerik görevlendirmesi,
     `Paket.yayinSaati` GMT; İçerikler'de, belgede saatiyle; yayın günü penceresinde de
     değişir, `ozelIcerikYayinGunu(…, saat)`) ya da sunucu (`OzelYayin.sunucular`,
     `OzelSunucu`: gün, saat, bitiş, sunucular; `eylemler.ts → ozelSunucuKaydet`,
