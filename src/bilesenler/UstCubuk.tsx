@@ -25,7 +25,7 @@ import { oturumdanCik } from "../oturum";
 import { useVeri, type Kisi } from "../veri";
 import { UstKisayollar } from "../ekranlar/ortam/Kisayollar";
 import { UstSekmeler } from "../ekranlar/ortam/Sekmeler";
-import { bildirimMi, masaBirimi, sadeEkranMi } from "../yetki";
+import { bildirimAni, masaBirimi, sadeEkranMi } from "../yetki";
 import { katmanBaglantisi, useGeriKapatir, type BolmeAramasi } from "../yol";
 import DilSecici from "./DilSecici";
 import { KonuMetni, useHareketKonusu, useHareketMetni } from "./Hareket";
@@ -120,11 +120,22 @@ export default function UstCubuk({
     };
   }, []);
 
+  // Mesai kuralında ilk vardiyaya düşen bildirim, kayıt değişmese de vardiya başlarken görünsün.
+  const [, setDakika] = useState(0);
+  useEffect(() => {
+    const i = setInterval(() => setDakika((x) => x + 1), 60_000);
+    return () => clearInterval(i);
+  }, []);
   const sonBakis = v.okundu[ben.id] ?? "";
+  /*
+   * Görünme anı (yetki.ts → bildirimAni): mesai kuralında ilk vardiyaya düşen bildirim vardiya
+   * başlarken görünür ve okunmamış sayılır; vardiyadan önce zile bakılmış olsa da.
+   */
   const bildirimler = v.hareketler
-    .filter((h) => bildirimMi(ben, h, v))
+    .map((h) => ({ h, an: bildirimAni(ben, h, v) }))
+    .filter((x): x is { h: (typeof v.hareketler)[number]; an: string } => x.an !== null)
     .slice(0, 25);
-  const okunmamis = bildirimler.filter((h) => h.zaman > sonBakis).length;
+  const okunmamis = bildirimler.filter((x) => x.an > sonBakis).length;
   useBildirimSesi(okunmamis);
 
   const ac = (n: typeof acik) => {
@@ -254,13 +265,14 @@ export default function UstCubuk({
             {bildirimler.length === 0 ? (
               <Bos kucuk metin={t("bildirimYok")} />
             ) : (
-              bildirimler.map((h) => {
+              bildirimler.map(({ h, an }) => {
                 const m = metni(h, v);
                 const k = konusu(h, v);
                 return (
                   <a
                     key={h.id}
-                    className={`acilir-satir ${h.zaman > sonBakis ? "yeni" : ""}`}
+                    className={`acilir-satir ${an > sonBakis ? "yeni" : ""}`}
+                    data-bildirim={h.id}
                     href={k?.href ?? "#/"}
                     onClick={() => setAcik("")}
                   >

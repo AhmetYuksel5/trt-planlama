@@ -117,6 +117,17 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
   - `storage` olayı öbür kopyaları yeniden çizer; dil ve oturum da öyle.
   - Eylem kaydı yazarken temeli `getir()`'den alır; ekrandaki `useVeri`
     kopyası bayat olabilir, onunla yazma.
+- Mesaiye göre bildirim (kullanıcı: personelin çalışma vakitleri belli, bildirim yalnız o an
+  mesaide olana gitsin; şimdilik yalnız Script Editor ve Newsdesk; kurallar `mesai.ts`, saf):
+  birime düşen bildirim (`veri.sahip`; `yetki.ts → bildirimAni`, `MESAI_BIRIMLERI`) o an
+  vardiyası süren kişilere görünür; vardiyalar rotadan aktarılan çalışma programından
+  (`Durum.rotaProgramlari`, İstanbul saati, gece yarısını geçen vardiya ertesi güne sayılır,
+  bitişi okunmamış eski vardiya 9 saat). Mesaide kimse yoksa ilk vardiyaya girene (aynı saatte
+  girenlerin hepsine), vardiyası başlarken (`birimBildirimAni`; zil dakikada bir yenilenir) ve
+  okunmamış sayılır (okunmamış görünme anıyla, vardiyadan önce zile bakılmış olsa da). Rotada
+  olmayan kişi (dönem aktarılmamış, ad eşleşmemiş) her bildirimi alır; kimsenin sonraki vardiyası
+  bulunamazsa herkes. Kişiye yazılan (`kime`) ve öbür birimler mesaiye bakmaz. İş sırada bekler,
+  "Sıradaki işlerim" değişmez. Telefon bildirimi bu birimlere zaten gitmiyor. Test `testler/mesai.cjs`.
 - Giriş demo: kişi seçiliyor, şifre yok. Muhabir yalnız kendi işini görür.
   Bildirimi de yalnız kendisiyle ilgili (`yetki.ts → muhabirBildirimi`):
   ona yazılan, alıcısı olduğu çağrı, kendi önerisine dönen karar ve yanıt,

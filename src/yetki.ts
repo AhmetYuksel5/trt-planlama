@@ -28,6 +28,7 @@ import { SORULABILIR_DURUM, acikSoru, kabulSoru, oneriGorevPaketi, oneriSorulari
 import { acikGundemde, oneriPlanKaydi } from "./oneriPlanlari";
 import { muhasebeOkur } from "./depo/fark";
 import { gfxAcik } from "./uretim";
+import { MESAI_BIRIMLERI, birimBildirimAni } from "./mesai";
 import {
   BIRIMLER,
   ICERIK_TURLERI,
@@ -795,15 +796,29 @@ export const hareketGorebilir = (
  * yönetici, ön incelemedeki müdürler) yalnız onlara; yanında birim de
  * yazılıysa (ön incelemede Ekonomi) o birime de.
  */
-export const bildirimMi = (k: Kisi, h: Hareket, d: Durum): boolean => {
-  if (h.kisiId === k.id) return false;
+export const bildirimMi = (k: Kisi, h: Hareket, d: Durum): boolean => bildirimAni(k, h, d) !== null;
+
+/**
+ * Bildirimin kişiye görünmeye başladığı an (ISO), null görünmez. Çoğunda hareketin anı; Script
+ * Editor ve Newsdesk'e birim olarak düşende mesai kuralı (mesai.ts): yalnız o an mesaidekiler,
+ * kimse yoksa ilk vardiyaya giren, vardiyası başlarken. Kişiye yazılan (`kime`) mesaiye bakmaz.
+ */
+export const bildirimAni = (k: Kisi, h: Hareket, d: Durum): string | null => {
+  if (h.kisiId === k.id) return null;
   const kime = h.veri?.kime ? h.veri.kime.split(",") : [];
-  if (kime.includes(k.id)) return true;
-  if (k.birim === "muhabir") return !kime.length && muhabirBildirimi(k, h, d);
+  if (kime.includes(k.id)) return h.zaman;
+  if (k.birim === "muhabir") return !kime.length && muhabirBildirimi(k, h, d) ? h.zaman : null;
   // "Gibi" çalışan birim (örnek aldığı yerleşik birim) ve kademedeki müdür de: işi yapabiliyor ama birime düşen bildirimi almıyordu.
   // Birden çok birim virgülle (yazışma: Planlama ve masa).
   const sahipler = h.veri?.sahip ? h.veri.sahip.split(",") : [];
-  return sahipler.includes(k.birim) || sahipler.includes(izinBirimi(k.birim));
+  const benim = izinBirimi(k.birim);
+  const eslesen = sahipler.filter((s) => s === k.birim || s === benim);
+  if (!eslesen.length) return null;
+  // Mesai kuralı dışındaki bir birim yoluyla da alıyorsa (yazışma) her zaman.
+  if (eslesen.some((s) => !MESAI_BIRIMLERI.includes(s))) return h.zaman;
+  const birim = eslesen[0];
+  const alicilar = d.kisiler.filter((x) => !x.pasif && !x.hesapsiz && x.id !== h.kisiId && (x.birim === birim || izinBirimi(x.birim) === birim)).map((x) => x.id);
+  return birimBildirimAni(d, k.id, alicilar, h);
 };
 
 /* Muhabirin önerisinde ona dönen karar ve yanıtlar; ara işler (paket önerisi, plan) değil. */
