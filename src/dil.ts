@@ -3423,6 +3423,8 @@ const M = {
   tkGitti: m("Gönderildi", "أُرسل", "Sent"),
   tkAdresYok: m("E-posta adresi yok", "لا يوجد بريد إلكتروني", "No email address"),
   tkOnizle: m("Postayı göster", "عرض البريد", "Show email"),
+  tkSablonaDon: m("Şablona dön", "العودة إلى القالب", "Back to template"),
+  tkDuzenlendi: m("Düzenlendi", "معدّل", "Edited"),
   tkHepsi: m("Hepsini seç", "تحديد الكل", "Select all"),
   tkHicbiri: m("Seçimi kaldır", "إلغاء التحديد", "Clear selection"),
   tkGonder: m("Gönder ({n})", "إرسال ({n})", "Send ({n})"),

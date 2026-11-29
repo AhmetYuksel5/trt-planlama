@@ -2388,6 +2388,10 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
   (`TakdirListesi`, `data-takdir-sablon-ac`; Next Day sayfası ve Weekly'nin
   penceresi, `geriBildirimSablonuDuzenler`) aynı formu (`TakdirFormu`) yerinde
   açar; kaydedilen önizlemeye ve gönderime hemen geçer.
+  Postanın kendisi de düzenlenir (kullanıcı: görevlendirmede şablondan gelen metin değişebilsin):
+  gönderilmemiş satırın önizlemesinde konu ve metin şablonla dolu yazı alanı (`data-takdir-posta-konu`,
+  `-metin`), değişiklik yalnız o postaya, şablon değişmez; "Şablona dön" (`data-takdir-sifirla`) geri
+  alır; gidince izde (`takdirBildirimi.konu`/`metin`) gönderilen hal. Weekly'nin penceresinde de.
   Test `testler/takdir.cjs`.
   Weekly'de de (kullanıcı: kesinleşen haftanın ⋯ menüsünde "Kabul edilen
   paketler", dilediğine posta; gönderilmeyen Next Day hazırlanırken karşıma
@@ -2856,7 +2860,10 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     eksikKalemPaketi`). Paketin muhabiri kalemin, yoksa dosyanın tek muhabiri, yoksa TBC
     (`kalemPaketMuhabiri`; kullanıcı: muhabir dosyaya yazılıp PKG dosyanın altına eklenince kalemde
     muhabir yoktu, paket Next Day'e geçmiyordu); Strap'li kalem muhabirsiz de TBC paketle geçer.
-    Test `testler/haftalik-gorev-paket.cjs`.
+    Sonradan açılan paketin başlığı kalemin Next Day'e geçmiş gelişmesinin başlığı, yoksa dosyası
+    (`kalemPlanBasligi`; kullanıcı: paket beklenenlerde çıkıp başlığın altında görünmüyordu, dosya
+    kimliğiyle bulunamayan başlıkta başlıksız kalıyordu); başlıksız açılmış kalem paketini açılış işi
+    bağlar (`basliksizKalemPaketleriniBagla`). Test `testler/haftalik-gorev-paket.cjs`.
   - Gün gündemi Next Day'in başlık altıyla eş (kullanıcı: Weekly'nin tasarımı kalsın, özellik ve
     yetenekler birebir aynı olsun): kalemde saat (metnin sonunda kalın "12G"), Schedule, Teams
     (`nextday/Formlar.tsx → TeamsAlani`, `ScheduleAlani`, iki form ortak), kaynak ve muhabirin o günkü

@@ -37,14 +37,25 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(await sec("tk1").isChecked(), "adresli paket işaretli gelir");
   ok(await sec("tk2").isDisabled(), "adressiz paket seçilemez");
   await p.locator('[data-takdir-paket="tk1"] [data-takdir-onizle]').click();
-  const on = await p.locator('[data-takdir-paket="tk1"] [data-takdir-onizleme]').innerText();
+  const alan = (x) => p.locator(`[data-takdir-paket="tk1"] [data-takdir-posta-${x}]`);
+  const on = (await alan("konu").inputValue()) + "\n" + (await alan("metin").inputValue());
   ok(on.includes("تكليف تقرير من") && on.includes("| عنوان التقرير الأول"), "konu: تكليف تقرير من şehir | strap");
   ok(on.includes("مرحبًا") && on.includes("نرجو منك") && !on.includes("الزميل"), "metin cinsiyetsiz hitap ve نرجو منك");
   ok(!on.includes("ملاحظة"), "notsuz pakette ملاحظة satırı yok");
   ok(!/\{\w+\}/.test(on), "doldurulmamış alan kalmadı");
+  // Şablondan gelen metin bu postaya özel değişir (kullanıcı); "Şablona dön" geri alır.
+  await alan("metin").fill(on.split("\n").slice(1).join("\n") + "\nسطر مضاف للمراسل");
+  ok((await p.locator('[data-takdir-paket="tk1"] [data-takdir-sifirla]').count()) === 1, "düzenlenen postada Şablona dön");
+  await p.locator('[data-takdir-paket="tk1"] [data-takdir-sifirla]').click();
+  ok(!(await alan("metin").inputValue()).includes("سطر مضاف"), "Şablona dön metni geri aldı");
+  await alan("konu").fill("تكليف خاص بالمراسل");
+  await alan("metin").fill("نص معدّل يدويًا");
   await p.locator("[data-takdir-gonder]").click();
   await p.waitForTimeout(700);
   d = await veri();
+  const iz = d.paketler.find((x) => x.id === "tk1").takdirBildirimi;
+  ok(iz?.konu === "تكليف خاص بالمراسل" && iz?.metin === "نص معدّل يدويًا", "elle düzeltilen konu ve metin gitti, izde de o hal");
+  ok(!d.geriBildirimSablonlari?.some((s) => s.id === "takdir-bildirimi" && s.govde.includes("نص معدّل")), "şablon değişmedi");
   ok(!!d.paketler.find((x) => x.id === "tk1").takdirBildirimi && !d.paketler.find((x) => x.id === "tk2").takdirBildirimi, "yalnız işaretlenen paket bildirildi");
   ok(d.hareketler.some((h) => h.tip === "takdirBildirildi" && h.paketId === "tk1"), "hareket kaydı");
   ok((await p.locator('[data-takdir-paket="tk1"] [data-takdir-gitti]').count()) === 1 && !(await sec("tk1").isChecked()), "gönderilen 'gönderildi' ve işaretsiz");

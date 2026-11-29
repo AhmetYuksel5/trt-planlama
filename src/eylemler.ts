@@ -2111,6 +2111,7 @@ export const haftalikAktarimlariniTamamla = (): boolean => {
     for (const k of h.kalemler.filter((x) => nextDayeGider(x) && x.aktarim?.planId && !x.aktarim.paketId)) d = eksikKalemPaketi(d, h.id, k);
     d = haftaninCanliNafizeleriniAktar(d, SISTEM, h.id);
   }
+  d = basliksizKalemPaketleriniBagla(d);
   if (d === once) return false;
   kaydet(d);
   return true;
@@ -2187,16 +2188,44 @@ const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKal
 };
 
 /*
+ * Kalemin Next Day'deki başlığı: önce aktarılan gelişmesinin durduğu başlık (aktarımdan sonra başlık
+ * birleştirilmiş, taşınmış ya da dosyasız kalem önerinin Header'ıyla açılmış olabilir), yoksa kalemin
+ * dosyası. Dosyanın kimliğiyle arayınca paket başlıksız kalıyor, beklenenlerde görünüp başlığın
+ * altında görünmüyordu (kullanıcı).
+ */
+const kalemPlanBasligi = (d: Durum, plan: NextDayPlan, k: HaftalikKalem) => {
+  const gelisme = d.gelismeler.find((g) => g.planId === plan.id && g.haftalikKalemId === k.id && g.planBaslikId);
+  const guncel = planBul(d, plan.id) ?? plan;
+  if (gelisme?.planBaslikId && guncel.basliklar.some((b) => b.id === gelisme.planBaslikId)) return gelisme.planBaslikId;
+  const baslikId = k.baslikId ?? oneriBul(d, k.oneriId)?.baslikId;
+  return baslikId ? guncel.basliklar.find((b) => b.baslikId === baslikId)?.id : undefined;
+};
+
+/* Kalemden doğmuş ama başlığa bağlanamamış paket (bir önceki düzeltmenin açtıkları): kalemin başlığına bağlanır. */
+const basliksizKalemPaketleriniBagla = (d: Durum): Durum => {
+  let degisti = false;
+  const paketler = d.paketler.map((p) => {
+    if (!p.haftalikKalemId || !p.planId || p.durum === "iptal") return p;
+    const plan = planBul(d, p.planId);
+    if (!plan || plan.basliklar.some((b) => b.id === p.planBaslikId)) return p;
+    const k = d.haftalik.flatMap((h) => h.kalemler).find((x) => x.id === p.haftalikKalemId);
+    const pbId = k && kalemPlanBasligi(d, plan, k);
+    if (!pbId) return p;
+    degisti = true;
+    return { ...p, planBaslikId: pbId, guncelleme: simdi() };
+  });
+  return degisti ? { ...d, paketler } : d;
+};
+
+/*
  * Görevlendirme postası gitmiş ama Next Day'e Strap'siz geçtiği için paketi açılmamış kalem (bu kuraldan
  * önce): aktarıldığı planda paketi açılır. Kalem aktarılınca Weekly'de kilitleniyor, düzeltilemiyordu.
  */
 const eksikKalemPaketi = (d: Durum, haftaId: string, k: HaftalikKalem): Durum => {
   const plan = k.aktarim?.planId ? planBul(d, k.aktarim.planId) : undefined;
   if (!plan || k.aktarim?.paketId || !planAktarimaAcik(plan) || !kalemPaketAcar(d, haftaId, k) || d.paketler.some((p) => p.haftalikKalemId === k.id)) return d;
-  const baslikId = k.baslikId ?? oneriBul(d, k.oneriId)?.baslikId;
-  const pbId = baslikId ? plan.basliklar.find((b) => b.baslikId === baslikId)?.id : undefined;
   let paketId: string | undefined;
-  [d, paketId] = kalemPaketiAc(d, SISTEM, haftaId, k, plan, pbId);
+  [d, paketId] = kalemPaketiAc(d, SISTEM, haftaId, k, plan, kalemPlanBasligi(d, plan, k));
   if (!paketId) return d;
   d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { planId: plan.id, paketId } }));
   return k.oneriId ? { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, paketId } : o)) } : d;

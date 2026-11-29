@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Loader2, MailCheck, Pencil, Send } from "lucide-react";
 import { useState } from "react";
-import { Bos, Icerik, Kart, Rozet, bildir } from "../../bilesenler/Parcalar";
+import { Bos, Icerik, Kart, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { ciktiTarihi, saatYaz, tarihYaz, useDil } from "../../dil";
 import { takdirBildirildi } from "../../eylemler";
 import { GERCEK } from "../../kip";
@@ -69,6 +69,12 @@ export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar:
   // Şablon gönderdiği ekranda düzenlenir (kullanıcı: Ayarlar'a gitmeden, varsayılanın üstüne);
   // önizleme ve gönderim kayıttan okuduğu için kaydedilen hemen geçerli.
   const [sablon, setSablon] = useState(false);
+  /*
+   * Postanın elle düzeltilmiş konu ve metni (kullanıcı: görevlendirmede şablondan gelen metin
+   * o postaya özel değişebilsin). Yalnız bu postaya; şablon değişmez. Gönderim ve izin metni bunu alır.
+   */
+  const [elle, setElle] = useState<Record<string, { konu: string; metin: string }>>({});
+  const postasi = (p: TakdirSatiri, d: Durum): TakdirEpostasi => ({ ...p.eposta(d, ben), ...elle[p.id] });
   const secilebilir = satirlar.filter((p) => adresi(p.muhabirId));
   const gidecek = satirlar.filter((p) => secili.has(p.id) && adresi(p.muhabirId));
 
@@ -91,7 +97,7 @@ export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar:
     const hatalar: string[] = [];
     // Sırayla: her posta ayrı EWS bağlantısı; aynı anda açılınca kapı sınırına takılıyordu.
     for (const p of gidecek) {
-      const e = p.eposta(getir(), ben);
+      const e = postasi(p, getir());
       const r = GERCEK ? await postaGonder({ kime: e.kime, cc: e.cc, bcc: e.bcc, konu: e.konu, metin: e.metin }) : { tamam: true as const };
       if (r.tamam) {
         p.isaretle(ben, e);
@@ -100,6 +106,7 @@ export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar:
     }
     setMesgul(false);
     setSecili(new Set());
+    setElle({});
     bildir(hatalar.length ? `${t("tkGonderildi", { n: String(tamam) })} · ${t("tkGonderilemedi")} (${hatalar.join("; ")})` : t("tkGonderildi", { n: String(tamam) }));
   };
 
@@ -117,7 +124,14 @@ export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar:
       <ul className="liste takdir-listesi" data-takdir-listesi>
         {satirlar.map((p) => {
           const adres = adresi(p.muhabirId);
-          const e = acik === p.id ? p.eposta(v, ben) : null;
+          const e = acik === p.id ? postasi(p, v) : null;
+          // Gönderilmemiş ve yetkiliyse önizleme yazı alanı; şablondan gelen metin bu postaya özel değişir.
+          const duzenlenir = yetkili && !p.gitti && !!adres && !mesgul;
+          const yaz = (alan: "konu" | "metin", deger: string) =>
+            setElle((x) => {
+              const once = x[p.id] ?? { konu: e?.konu ?? "", metin: e?.metin ?? "" };
+              return { ...x, [p.id]: { ...once, [alan]: deger } };
+            });
           return (
             <li key={p.id} data-takdir-paket={p.id}>
               <label className="takdir-sec">
@@ -136,11 +150,52 @@ export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar:
                   {muhabirAdi(p.muhabirId)}
                   {adres && <span dir="ltr"> · {adres}</span>}
                 </small>
-                {e && (
-                  <div className="takdir-onizleme" data-takdir-onizleme>
-                    <Icerik blok className="takdir-konu">{e.konu}</Icerik>
-                    <Icerik blok className="takdir-metin">{e.metin}</Icerik>
+                {e && duzenlenir ? (
+                  <div className="takdir-onizleme takdir-duzen" data-takdir-onizleme>
+                    <input
+                      {...icerikAlani}
+                      className="girdi takdir-konu"
+                      value={e.konu}
+                      onChange={(x) => yaz("konu", x.target.value)}
+                      aria-label={t("konu")}
+                      data-takdir-posta-konu
+                    />
+                    <textarea
+                      {...icerikAlani}
+                      className="girdi takdir-metin"
+                      rows={Math.min(18, Math.max(6, e.metin.split("\n").length + 1))}
+                      value={e.metin}
+                      onChange={(x) => yaz("metin", x.target.value)}
+                      aria-label={t("postaMetin")}
+                      data-takdir-posta-metin
+                    />
+                    {elle[p.id] && (
+                      <div className="takdir-duzen-alt">
+                        <Rozet ton="bilgi">{t("tkDuzenlendi")}</Rozet>
+                        <button
+                          type="button"
+                          className="dugme dugme-sade dugme-kucuk"
+                          onClick={() =>
+                            setElle((x) => {
+                              const y = { ...x };
+                              delete y[p.id];
+                              return y;
+                            })
+                          }
+                          data-takdir-sifirla
+                        >
+                          {t("tkSablonaDon")}
+                        </button>
+                      </div>
+                    )}
                   </div>
+                ) : (
+                  e && (
+                    <div className="takdir-onizleme" data-takdir-onizleme>
+                      <Icerik blok className="takdir-konu">{e.konu}</Icerik>
+                      <Icerik blok className="takdir-metin">{e.metin}</Icerik>
+                    </div>
+                  )
                 )}
               </div>
               {p.gitti ? (

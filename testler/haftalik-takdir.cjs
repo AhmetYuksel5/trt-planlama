@@ -52,7 +52,7 @@ const { chromium } = require(process.env.PW);
   const satirlar = await p.locator("dialog [data-takdir-paket]").evaluateAll((l) => l.map((e) => e.getAttribute("data-takdir-paket")));
   ok(satirlar.length === 1 && satirlar[0] === kid, "yalnız kabul edilen paket listede: " + satirlar);
   await p.locator("dialog [data-takdir-onizle]").first().click();
-  ok(/تقرير مقبول للاختبار/.test(await p.locator("dialog [data-takdir-onizleme]").innerText()), "önizlemede strap");
+  ok(/تقرير مقبول للاختبار/.test(await p.locator("dialog [data-takdir-posta-konu]").inputValue()), "önizlemede strap (düzenlenebilir konu)");
   await p.locator("dialog [data-takdir-gonder]").click();
   await p.waitForTimeout(600);
   ok((await p.locator("dialog [data-takdir-gitti]").count()) === 1, "gönderildi rozeti");

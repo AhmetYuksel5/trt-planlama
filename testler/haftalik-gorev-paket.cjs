@@ -46,6 +46,18 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
       { ...ortak, id: "gp-tbc", metin: "", paketBasligi: "تقرير بلا مراسل", muhabirler: [] },
     ];
     h.dosyaBilgileri = [{ tarih: plan.tarih, baslikId: dosyaId, muhabirler: [{ kisiId: ms[3].id }] }];
+    // Gelişmesi plandaki başka başlığa taşınmış kalem: paketi gelişmenin başlığına
+    const tasinan = aktif[2].id;
+    const pbHedef = { id: "pb-gp-hedef", baslikId: tasinan, muhabirler: [] };
+    plan.basliklar = [...plan.basliklar, pbHedef];
+    const ornekG = d.gelismeler.find((g) => g.planId === plan.id) || d.gelismeler[0];
+    d.gelismeler.push({ ...ornekG, id: "g-gp-tasindi", planId: plan.id, planBaslikId: pbHedef.id, haftalikKalemId: "gp-tasindi", oneriId: undefined, metin: "تطور منقول" });
+    d.gelismeler.push({ ...ornekG, id: "g-gp-basliksiz", planId: plan.id, planBaslikId: pbHedef.id, haftalikKalemId: "gp-basliksiz", oneriId: undefined, metin: "تطور آخر" });
+    h.kalemler.push({ ...ortak, id: "gp-tasindi", baslikId: aktif[3].id, metin: "تطور منقول", muhabirler: [ms[4].id], takdirBildirimi: iz, aktarim: { planId: plan.id } });
+    h.kalemler.push({ ...ortak, id: "gp-basliksiz", baslikId: aktif[3].id, metin: "تطور آخر", muhabirler: [ms[5].id], takdirBildirimi: iz, aktarim: { planId: plan.id, paketId: "p-gp-basliksiz" } });
+    // Bir önceki düzeltmenin başlıksız açtığı paket
+    const ornekP = d.paketler.find((x) => x.planId) || d.paketler[0];
+    d.paketler.push({ ...ornekP, id: "p-gp-basliksiz", kod: "TRT-AR-GP1", planId: plan.id, planBaslikId: undefined, gelismeId: undefined, haftalikKalemId: "gp-basliksiz", muhabirId: ms[5].id, durum: "onaylandi", stok: false, uretim: undefined, isaret: undefined, oneriId: undefined, baslik: "تقرير الباقة الأخرى" });
     localStorage.setItem(k, JSON.stringify(d));
     localStorage.setItem(k + "-iz", String(Date.now()));
     return { plan: plan.id, hid: h.id, m0: ms[0].id, m2: ms[2].id, m3: ms[3].id };
@@ -61,6 +73,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(pk("gp-eski")?.planId === ids.plan && pk("gp-eski")?.muhabirId === ids.m2, "önceden paketsiz geçmiş kalemin paketi açılışta açıldı");
   ok(h.kalemler.find((x) => x.id === "gp-eski")?.aktarim?.paketId === pk("gp-eski")?.id, "kalemin aktarımı pakete bağlandı");
   ok(pk("gp-dosya")?.planId === ids.plan && pk("gp-dosya")?.muhabirId === ids.m3, "muhabiri dosyada olan PKG dosyanın muhabiriyle pakete geçti");
+  ok(pk("gp-tasindi")?.planBaslikId === "pb-gp-hedef", "gelişmesi başka başlığa taşınmış kalemin paketi gelişmenin başlığında");
+  ok(d.paketler.find((x) => x.id === "p-gp-basliksiz")?.planBaslikId === "pb-gp-hedef", "başlıksız açılmış kalem paketi başlığına bağlandı");
+  await git("#/nextday/" + ids.plan + "/belge");
+  ok(await p.evaluate(() => (document.querySelector('[data-nd-baslik="pb-gp-hedef"]')?.textContent ?? "").includes("تقرير الباقة الأخرى")), "belgede paket başlığın altında");
   ok(pk("gp-tbc")?.planId === ids.plan && !pk("gp-tbc")?.muhabirId && pk("gp-tbc")?.muhabirTbc === true, "muhabirsiz Strap'li kalem TBC paketle geçti");
 
   // İkinci açılış çoğaltmaz

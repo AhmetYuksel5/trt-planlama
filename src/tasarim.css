@@ -538,6 +538,10 @@ p > .oneri-sil { margin-inline-start: var(--ara-2); }
 .takdir-onizleme { margin-block-start: var(--ara-2); padding: var(--ara-2) var(--ara-3); background: var(--yuzey-2); border-radius: var(--yaricap); display: grid; gap: var(--ara-2); }
 .takdir-konu { font-weight: 600; }
 .takdir-metin { white-space: pre-wrap; }
+/* Elle düzeltilen postada konu ve metin alanı satırın bütün enini alır; metin boyunca uzar. */
+.takdir-duzen .girdi { inline-size: 100%; }
+.takdir-duzen textarea.takdir-metin { resize: vertical; line-height: 1.6; }
+.takdir-duzen-alt { display: flex; align-items: center; gap: var(--ara-2); flex-wrap: wrap; }
 .sayfa-basi .plan-araclari { flex-basis: 100%; margin-inline-start: 0; justify-content: center; }
 /* Yazılı düğmelerin yanında simge düğmesi de aynı boyda dursun. */
 @media (min-width: 761px) { .plan-araclari .dugme-ikon, .dugmeler .dugme-ikon { width: 36px; height: 36px; } }
