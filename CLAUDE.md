@@ -2909,6 +2909,11 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     olmayan kalemde plansız paket "Karar bekleyen"de. "Plandan kaldır" (`ret`,
     önce "Ret"): kesinleşince kalem gelişmesi ve paket önerisiyle plandan çıkar,
     öneri reddedilir. Test `testler/haftalik-karar.cjs`.
+  - Karar hazırlıkta da verilir (kullanıcı: gün gündemine eklenen paket toplantıdan önce de onaylanabilsin;
+    `yetki.ts → kararVerebilir` haftanın durumuna bakmaz, yalnız Plan yetkilerinin `hfKarar`'ı): karar
+    kalemde durur, toplantıda yerinde gelir ve değiştirilebilir, kesinleşmede işlenir (paket o zaman
+    doğar). Plan ekranında, belgede ve stok tablosunda aynı. "Kalanları kabul et" yalnız toplantıda.
+    Test `testler/haftalik-hazirlik-karar.cjs`.
   - Şartlı kabul (kullanıcı: toplantıda paket bazen o an onaylanmıyor,
     "duruma göre onaylayalım" deniyor; karar `sartli`, `HaftalikKalem.kosul`,
     `haftalik.ts → kabulMu`): kalem kartında ve belgede "Şartlı kabul" koşul
@@ -3263,7 +3268,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (`TABLO_SUTUNLARI`, başlıklar her dilde Arapça), sonda ekranda Durum. Muhabire göre gruplu,
     dört açık ton sırayla (`grupTonlari`; kurumun koyu tonları okunmuyordu), ad grubun ilk
     satırında; uzun metin üç satırda kesik, seçili satır açılır, düğmeler yalnız onda: "+ Weekly"
-    (`GundemeEkle`, hafta yoksa önce açar; teslim günü önerinin tahmininden), toplantıda ✓/✕
+    (`GundemeEkle`, hafta yoksa önce açar; teslim günü önerinin tahmininden), ✓/✕ (hazırlıkta da)
     (`kalemKarar`), "Üretime al", ⋯ önerinin penceresi. Hücre çift tık ya da Enter'la yerinde
     düzeltilir (Enter kaydeder, Shift+Enter alt satır, Esc vazgeçer; `eylemler.ts →
     tabloHucresiKaydet`): teslim günü doğmuş paketin (`paketTeslimGunu`), yoksa günsüz kalemin,

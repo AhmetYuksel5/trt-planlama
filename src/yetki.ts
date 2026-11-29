@@ -397,8 +397,11 @@ export const planAdimiYapabilir = (
   !!k && !k.pasif && (adimYetkilisi(k, planYetkisi(adim)) || (adim === "ndOnayGeri" && !!k.hesapYoneticisi));
 
 /** Toplantının kararı: varsayılanda planlamacı kaydediyor, toplantıyı yöneten yönetici de verebiliyor. */
-export const kararVerebilir = (k: Kisi | undefined, h: HaftalikPlan) =>
-  (h.durum === "toplantida" || h.durum === "kesinlesti") && planAdimiYapabilir(k, "hfKarar");
+/*
+ * Kalem kararı hazırlıkta da (kullanıcı: gün gündemine eklenen paket toplantıdan önce de onaylanabilsin):
+ * karar kalemde durur, kesinleşmede işlenir; toplantıda yeniden ele alınmaz, değiştirilebilir.
+ */
+export const kararVerebilir = (k: Kisi | undefined, _h: HaftalikPlan) => planAdimiYapabilir(k, "hfKarar");
 
 /** Ön incelemeyi kim yapar: kolu kapsamında olan müdür; ekonomi kaleminde Ekonomi birimi de. */
 export const onIncelemeci = (
