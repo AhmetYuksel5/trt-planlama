@@ -1,0 +1,173 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "oneriler",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "z",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "paketler",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "z",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "takipler",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "z",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "gorevlendirmeler",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "z",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faaliyetler",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "z",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mesajlar",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "z",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mesajTepkileri",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "z",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "dogrudanMesajlar",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "z",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "yanitlar",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "z",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "cagrilar",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "z",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "hareketler",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "z",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "bahsetmeler",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "z",
+          "order": "ASCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

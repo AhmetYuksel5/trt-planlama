@@ -508,6 +508,20 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
       kendi kaydını, yapıyı, genel ayarı ve kendi ayar belgelerini dinler
       (`depo/firebase.ts → kayitBagla`). Planları, başlıkları, öbür
       muhabirleri hiç almaz.
+    - Bu süzülü okuma da yalnız yenileri alır (kullanıcı: Firestore okuma
+      faturasının tamamı okumaydı, "yalnız yenilerini okusun"; muhabir her
+      açılışta kendi bütün kaydını baştan okuyordu): bir kez tam okununca
+      (işaret kişiye bağlı, `suz:<uid>:<alan>` aynı `tam-okunan` listesinde)
+      açılışta önbellekteki kendi belgeleri (`getDocsFromCache` aynı süzgeçle,
+      paylaşılan tarayıcıda başkasınınki girmez), sunucudan yalnız `m` + `z`
+      sorgusu. Kişiden kişiye mesaj herkeste böyle. Sorgu bileşik dizin ister
+      (`firestore.indexes.json`, yayın işinin "Firestore dizinleri" adımı,
+      başarısızsa yayını durdurmaz); dizin yoksa (`failed-precondition`) eski
+      tam okumaya döner. Dinlerken listesinden çıkılan belge ("removed",
+      bekleyen yazış değil) silinir. Tam yöneticinin erişim listesi
+      düzeltmesi (`erisimiTazele`) fark koleksiyonunda `z` de yazar: yoksa
+      muhabir kendisine sonradan açılan kaydı görmezdi. Emülatörle
+      `testler/okuma-fark.mjs`.
     - Yazış: yalnız öneri, paket, takip, mesaj, hareket (listesinde adı
       kalan) ve kendi ayarları; kendi kişi kaydında kısıtı değiştiremez
       (birim, onay işareti yalnız kişi düzenleme yetkisiyle).

@@ -85,6 +85,15 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/anahtar.json
         run: npx --yes firebase-tools@13 deploy --only firestore:rules --project planners-flow-2026 --non-interactive
 
+      # Muhabirin "yalnız yenileri" sorgusunun bileşik dizinleri (m + z). Kurulamazsa site eski tam okumayla
+      # çalışmaya devam ediyor (depo/firebase.ts); bu yüzden adım yayını durdurmuyor.
+      - name: Firestore dizinleri
+        if: steps.anahtar.outputs.var == 'evet'
+        continue-on-error: true
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/anahtar.json
+        run: npx --yes firebase-tools@13 deploy --only firestore:indexes --project planners-flow-2026 --non-interactive
+
       - name: Anahtarı sil
         if: always() && steps.anahtar.outputs.var == 'evet'
         run: rm -f "$RUNNER_TEMP/anahtar.json"

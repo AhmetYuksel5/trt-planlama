@@ -444,23 +444,60 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
      * karşılaştırılmıyor); silinmiş sayılsaydı kayıt o an ekrandan kalkıyor,
      * sayfa boşalıp başa dönüyordu (haftalık toplantıda her kararda).
      */
-    const isle = (anahtar: string, zamanSorgusu = false) => (snap: QuerySnapshot<DocumentData>) => {
+    /*
+     * Süzülü zaman sorgusunda "removed" iki şey olabilir: kendi bekleyen yazışımız (yukarıdaki gibi, geçici)
+     * ya da belgenin erişim listesinden çıkmamız (öneri başka muhabire verildi). İkincisi silme sayılır.
+     */
+    const isle = (anahtar: string, zamanSorgusu = false, suzulu = false) => (snap: QuerySnapshot<DocumentData>) => {
       let degisti = false;
       for (const c of snap.docChanges()) {
-        if (c.type === "removed" && zamanSorgusu) continue;
+        if (c.type === "removed" && zamanSorgusu && (!suzulu || c.doc.metadata.hasPendingWrites)) continue;
         degisti = belgeIsle(alan, anahtarKimligi(c.doc.id), c.type === "removed" ? undefined : (c.doc.data() as OgeBelgesi)) || degisti;
       }
       if (degisti || !bagli) diziKur(alan);
       // Sunucudan bir kez tam gelen koleksiyon bu cihazda bundan sonra farkla okunur.
-      if (fark && !snap.metadata.fromCache) tamOkunduYaz(alan);
+      if (!zamanSorgusu && !snap.metadata.fromCache) {
+        if (fark) tamOkunduYaz(alan);
+        else if (mod === "suz") tamOkunduYaz(suzAnahtari);
+      }
       sunucuGeldi(alan, snap);
       geldi(anahtar, degisti);
     };
+    // Süzülü okumanın işareti kişiye bağlı: aynı tarayıcıda başka kişinin süzgeci bu kişinin belgelerini kapsamaz.
+    const suzAnahtari = `suz:${uid}:${alan}`;
     bekle(alan);
     if (mod === "suz") {
-      // Kısıtlı kişi: erişim listesinde kendisi (ya da hesaba bağlanmadan önceki kaydı) olan belgeler.
-      const kosul = kimlikler.length > 1 ? where("m", "array-contains-any", kimlikler) : where("m", "array-contains", uid);
-      iptal.push(onSnapshot(query(collection(db, alan), kosul), { includeMetadataChanges: true }, isle(alan), hata));
+      // Kısıtlı kişi (ve herkeste kişiden kişiye mesaj): erişim listesinde kendisi (ya da hesaba bağlanmadan önceki kaydı) olan belgeler.
+      const kosul = () => (kimlikler.length > 1 ? where("m", "array-contains-any", kimlikler) : where("m", "array-contains", uid));
+      const suzTamDinle = () => {
+        if (durdu) return;
+        iptal.push(onSnapshot(query(collection(db, alan), kosul()), { includeMetadataChanges: true }, isle(alan), hata));
+      };
+      /*
+       * Bir kez tam okunduysa: önce önbellekteki kendi belgeleri, sunucudan yalnız sonra değişenler (z). Muhabir
+       * uygulamayı her açışta kendi bütün önerilerini, hareketlerini, mesajlarını baştan okuyordu; okuma
+       * faturasının çoğu buydu. Sorgu m + z bileşik dizinini istiyor (firestore.indexes.json); dizin henüz
+       * kurulmadıysa (failed-precondition) eski tam okumaya döner, dinleme durmaz.
+       */
+      if (!tamOkundu(suzAnahtari)) return suzTamDinle();
+      getDocsFromCache(query(collection(db, alan), kosul()))
+        .then((snap) => {
+          if (durdu) return;
+          if (snap.empty) return suzTamDinle();
+          let enSon = 0;
+          for (const b of snap.docs) {
+            const v = b.data() as OgeBelgesi & { silindi?: boolean; z?: Timestamp | null };
+            if (v.z) enSon = Math.max(enSon, v.z.toMillis());
+            belgeIsle(alan, anahtarKimligi(b.id), v);
+          }
+          const esik = Timestamp.fromMillis(Math.max(0, enSon - FARK_PAYI));
+          iptal.push(
+            onSnapshot(query(collection(db, alan), kosul(), where("z", ">", esik)), { includeMetadataChanges: true }, isle(alan, true, true), (e) =>
+              hataKodu(e) === "failed-precondition" ? suzTamDinle() : void hata(e),
+            ),
+          );
+        })
+        .catch(suzTamDinle);
       return;
     }
     const tamDinle = () => {
@@ -656,7 +693,8 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
     }
     for (let i = 0; i < islemler.length; i += 450) {
       const b = writeBatch(db);
-      for (const x of islemler.slice(i, i + 450)) b.update(doc(db, x.alan, belgeKimligi(x.id)), x.veri);
+      // Fark okunan koleksiyonda zaman da: muhabir yalnız yeni z'li belgeleri istiyor, listesine eklendiğini başka türlü görmezdi.
+      for (const x of islemler.slice(i, i + 450)) b.update(doc(db, x.alan, belgeKimligi(x.id)), farkAlaniMi(x.alan) ? { ...x.veri, z: serverTimestamp() } : x.veri);
       b.commit().catch((e) => console.error(e));
     }
   }
