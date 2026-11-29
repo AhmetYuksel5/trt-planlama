@@ -40,6 +40,7 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   kisiSilindi: "hrKisiSilindi",
   kayitTemizlendi: "hrKayitTemizlendi",
   oneriSilindi: "hrOneriSilindi",
+  ozelSilindi: "hrOzelSilindi",
   baslikBirlestirildi: "hrBaslikBirlestirildi",
   planlarBirlestirildi: "hrPlanlarBirlestirildi",
   gorevKaydedildi: "hrGorevKaydedildi",

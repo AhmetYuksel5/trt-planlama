@@ -26,6 +26,7 @@ import { KISAYOL_EN_COK, kisayolGorebilir } from "./kisayol";
 import { BOLME_EN_COK, ORTAM_EN_COK, bolmeyeGirer, kisininOrtamlari, varsayilanDuzen, yolTemizle } from "./ortam";
 import { TAKVIM_KAYNAGI } from "./takvim";
 import { temizle, type TemizlikSecimi } from "./temizlik";
+import { bitmisMi } from "./bitmisPaket";
 import { planCiftleriniBirlestir } from "./planCiftleri";
 import { kisiAr, satir, sehirAdi, sehirAr, sehirListesi, sehirUlkesi } from "./etiketler";
 import { gecisOnizlemesi, gecisUygula } from "./gecis";
@@ -218,6 +219,7 @@ import {
   paketTamamlayabilir,
   planAdimiYapabilir,
   ozelDuzenler,
+  ozelSilebilir,
   ozelPaketDagitabilir,
   ozelPaketTeslimEdebilir,
   gundemGorebilir,
@@ -7561,6 +7563,28 @@ export const ozelCanlilariEsitle = (d: Durum): Durum => {
  * çıkarılamıyor, bu yüzden başlık da kalır.
  */
 /* Yayının plandaki başlığı (`<plan>-oz-<yayın>`) boş kaldıysa kalkar: içerik geri alındı ya da günü değişti. */
+/*
+ * Özel yayını izleriyle sil (kullanıcı: özel yayınlar silinemiyordu, komple silinsin): kayıt
+ * temizliğinin kuralı yalnız bu yayına (temizlik.ts, `idler`): içerik paketleri, nafizeler (canlı),
+ * görevlendirmeler ve yayına değen hareketler gider; planların hazır listesinden düşer. Ayrıca Next
+ * Day planlarında yayının adıyla açılmış başlık (`<plan>-oz-<yayın>`) boş kaldıysa kalkar, aylık
+ * olayın yayın bağı kopar. Süren işin muhabirine tek hareket (`ozelSilindi`, `kime`).
+ */
+export const ozelSilmeSayisi = (d: Durum, id: string) => temizle(d, { turler: ["aylikOzel"], idler: [id] }).toplam;
+
+export const ozelSil = (ben: Kisi, id: string): number | null => {
+  const d = getir();
+  const o = ozelBul(d, id);
+  if (!o || !ozelSilebilir(ben)) return null;
+  const muhabirler = [...new Set(d.paketler.filter((p) => p.ozelId === id && p.muhabirId && !bitmisMi(p) && p.durum !== "iptal").map((p) => p.muhabirId!))];
+  let { yeni, toplam } = temizle(d, { turler: ["aylikOzel"], idler: [id] });
+  for (const plan of yeni.planlar) if (plan.basliklar.some((b) => b.id === `${plan.id}-oz-${id}`)) yeni = ozelBaslikTemizle(yeni, plan.id, `${plan.id}-oz-${id}`, id);
+  if (yeni.aylik.some((a) => a.olaylar?.some((x) => x.ozelId === id)))
+    yeni = { ...yeni, aylik: yeni.aylik.map((a) => (a.olaylar?.some((x) => x.ozelId === id) ? { ...a, olaylar: a.olaylar.map((x) => (x.ozelId === id ? { ...x, ozelId: undefined } : x)) } : a)) };
+  kaydet(hareketYaz(yeni, { kisiId: ben.id, tip: "ozelSilindi", veri: { baslik: o.ad, sayi: String(toplam), ...(muhabirler.length && { kime: muhabirler.join(",") }) } }));
+  return toplam;
+};
+
 const ozelBaslikTemizle = (d: Durum, planId: string | undefined, pbId: string | undefined, ozelId: string | undefined): Durum => {
   const plan = planId ? planBul(d, planId) : undefined;
   if (!plan || !pbId || pbId !== `${plan.id}-oz-${ozelId}`) return d;

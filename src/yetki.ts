@@ -1232,6 +1232,8 @@ export const siramMi = (k: Kisi, p: Paket) =>
  */
 export const ozelDuzenler = (k: Kisi | undefined): boolean =>
   yapabilir(k, "planDuzenle");
+/* Özel yayını izleriyle silmek (kullanıcı: silinemiyordu): planı düzenleyen ya da tam yönetici. */
+export const ozelSilebilir = (k: Kisi | undefined): boolean => !!k && !k.pasif && (ozelDuzenler(k) || !!k.hesapYoneticisi);
 
 /*
  * In-house paketi Planlama'nın stok ekibi dağıtıyor (kullanıcı: özel yayının

@@ -1,6 +1,6 @@
 import { SaatGirdisi, TarihGirdisi } from "../bilesenler/TarihSaat";
 import { AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
-import { useAdimDurumu } from "../yol";
+import { useAdimDurumu, yerineGit } from "../yol";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { ozelOnerileri } from "../aylik";
 import { useState, type ReactNode } from "react";
@@ -48,6 +48,8 @@ import {
   ozelPaketOnayiGeriAlinabilir,
   ozelIcerikGunuUygun,
   ozelGorevPostasiGitti,
+  ozelSil,
+  ozelSilmeSayisi,
   type OzelKunye,
 } from "../eylemler";
 import {
@@ -102,7 +104,7 @@ import {
   type TalepDurum,
 } from "../veri";
 import { altindaMi, birimAdi, birimListesi, grupMu } from "../yapi";
-import { geriBildirimSablonuDuzenler, ileriGorevVerebilir, uretimYoluBelirleyebilir, ozelDuzenler, ozelPaketDagitabilir, ozelPaketTeslimEdebilir, paketTamamlayabilir, planAdimiYapabilir } from "../yetki";
+import { geriBildirimSablonuDuzenler, ileriGorevVerebilir, uretimYoluBelirleyebilir, ozelDuzenler, ozelSilebilir, ozelPaketDagitabilir, ozelPaketTeslimEdebilir, paketTamamlayabilir, planAdimiYapabilir } from "../yetki";
 import { SayfaBasi } from "./ana/Planlama";
 import { IslemMenusu } from "../bilesenler/IslemMenusu";
 import { PlanBasiKalibi, adimlariKur } from "../bilesenler/PlanBasi";
@@ -596,6 +598,21 @@ function OzelBasi({ ben, o, duzen, kunyeAc }: { ben: Kisi; o: OzelYayin; duzen: 
           {duzen && (
             <button type="button" role="menuitem" className="acilir-satir" onClick={kunyeAc} data-ozel-kunye-duzenle>
               <Pencil size={16} /> {t("duzenle")}
+            </button>
+          )}
+          {ozelSilebilir(ben) && (
+            <button
+              type="button"
+              role="menuitem"
+              className="acilir-satir kotu-yazi"
+              onClick={() => {
+                if (!confirm(t("ozSilOnay", { ad: o.ad, n: ozelSilmeSayisi(v, o.id) })) || ozelSil(ben, o.id) === null) return;
+                bildir(t("ozSilindi"));
+                yerineGit("ozel");
+              }}
+              data-ozel-sil
+            >
+              <Trash2 size={16} /> {t("ozSil")}
             </button>
           )}
         </IslemMenusu>

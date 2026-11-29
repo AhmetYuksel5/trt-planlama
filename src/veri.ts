@@ -2018,6 +2018,7 @@ export const HAREKET_TIPLERI = [
   "kisiSilindi",
   "kayitTemizlendi",
   "oneriSilindi",
+  "ozelSilindi",
   "onerilerBirlestirildi",
   "oneriPlandakineBaglandi",
   "aylikOlayKaydedildi",
