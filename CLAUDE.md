@@ -4624,7 +4624,9 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
   görselleri (Google Drive)" (tam yönetici; `Durum.gorselAdresi`, genel ayar
   belgesinde, kural yalnız tam yöneticiye yazdırır; yalnız `script.google.com/
   macros/s/…/exec`); boşken "Görsel ekle" çizilmez. Formda `bilesenler/
-  OneriGorselleri.tsx → GorselEkleAlani` (öneri formu), öneri penceresinin Özet'inde
+  OneriGorselleri.tsx → GorselEkleAlani` (öneri formu; önerinin "Düzenle"si ve muhabirin "Düzelt ve
+  yeniden gönder"i de, `KisaOneriFormu`, kullanıcı: düzenlemede görsel ekleme yoktu; `oneriDuzenle` ve
+  `oneriYenidenGonder` görselleri yazar; klasör Planlama düzenlese de muhabirin, `klasor`), öneri penceresinin Özet'inde
   `GorselListesi` (basınca büyük hali). Test `testler/gorsel-bildirim.cjs`.
 - Telefonda kayıt kutusunda (gelişme, paket, canlı…; `.kayit > .kayit-bas`)
   işlem simgeleri metnin üstünde yatay satır, metin bütün genişlikte; başlık

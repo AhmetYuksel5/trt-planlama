@@ -450,9 +450,11 @@ const oneriEkleri = (g: Pick<OneriGirdisi, "masraflar" | "baglantilar" | "progra
   const programAdaylari = takip ? [] : [...new Set(g.programAdaylari ?? [])];
   return { ...(masraflar.length && { masraflar }), ...(baglantilar.length && { baglantilar }), ...(programAdaylari.length && { programAdaylari }) };
 };
-const oneriEkGuncelle = (g: Pick<OneriGirdisi, "masraflar" | "baglantilar" | "programAdaylari">, takip: boolean, kisiId: string): Partial<Oneri> => {
+const oneriEkGuncelle = (g: Pick<OneriGirdisi, "masraflar" | "baglantilar" | "programAdaylari" | "gorseller">, takip: boolean, kisiId: string): Partial<Oneri> => {
   const e = oneriEkleri(g, takip, kisiId);
   return {
+    // Görsel takipte de kalır: yeni öneri formu da takipte görsel alıyor.
+    ...(g.gorseller !== undefined && { gorseller: g.gorseller.length ? g.gorseller.slice(0, GORSEL_SINIRI) : undefined }),
     ...(g.masraflar !== undefined && { masraflar: e.masraflar }),
     ...(g.baglantilar !== undefined && { baglantilar: e.baglantilar }),
     ...(g.programAdaylari !== undefined && { programAdaylari: e.programAdaylari }),
@@ -5392,6 +5394,8 @@ export interface YanitOneriGirdisi {
   masraflar?: OneriMasrafGirdisi[];
   baglantilar?: string[];
   programAdaylari?: string[];
+  /** Düzenleme formunda görseller (verilmezse önerinin görsellerine dokunulmaz). */
+  gorseller?: OneriGorseli[];
   tur: IcerikTuru;
   bicim?: OneriBicimi;
   sahaGerekli: boolean;

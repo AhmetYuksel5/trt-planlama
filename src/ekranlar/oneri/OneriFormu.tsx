@@ -296,7 +296,7 @@ export function OneriAlanlari({ ben, f, setF, hedef }: { ben: Kisi; f: OneriForm
       {f.sahaGerekli && !baskaKaynak && ulkeSecici}
       {!takip && <MasrafKalemleri l={f.masraflar} degistir={(masraflar) => setF({ ...sonF.current, masraflar })} />}
       <BaglantiAlani l={f.baglantilar} degistir={(baglantilar) => setF({ ...sonF.current, baglantilar })} />
-      <GorselEkleAlani ben={ben} gorseller={f.gorseller ?? []} degistir={(gorseller) => setF({ ...sonF.current, gorseller })} />
+      <GorselEkleAlani ben={ben} klasor={muhabir ? ben : kisiBul(v, f.muhabirId)} gorseller={f.gorseller ?? []} degistir={(gorseller) => setF({ ...sonF.current, gorseller })} />
       </EkBilgiler>
     </>
   );

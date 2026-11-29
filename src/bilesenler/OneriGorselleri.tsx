@@ -8,8 +8,12 @@ import { kisiAr } from "../etiketler";
 import { yaz } from "../dil";
 import { Pencere, bildir } from "./Parcalar";
 
-/* Formda görsel ekleme: küçük resimler, kaldırma ve "Görsel ekle". Adres tanımlı değilse (gerçek kip) çizilmez. */
-export function GorselEkleAlani({ ben, gorseller, degistir }: { ben: Kisi; gorseller: OneriGorseli[]; degistir: (g: OneriGorseli[]) => void }) {
+/*
+ * Formda görsel ekleme: küçük resimler, kaldırma ve "Görsel ekle". Adres tanımlı
+ * değilse (gerçek kip) çizilmez. `klasor`: Drive'daki klasörün kişisi; Planlama
+ * muhabirin önerisini düzenlerken görsel muhabirin klasörüne gitsin.
+ */
+export function GorselEkleAlani({ ben, klasor, gorseller, degistir }: { ben: Kisi; klasor?: Kisi; gorseller: OneriGorseli[]; degistir: (g: OneriGorseli[]) => void }) {
   const { t } = useDil();
   const v = useVeri();
   const [yukleniyor, setYukleniyor] = useState(0);
@@ -21,7 +25,8 @@ export function GorselEkleAlani({ ben, gorseller, degistir }: { ben: Kisi; gorse
     let yeni = gorseller;
     for (const f of l) {
       // Klasör kişinin adıyla: Latin yazımı varsa o (Drive'da aranırken), yoksa Arapça.
-      const r = await gorselYukle(f, v.gorselAdresi, { id: ben.id, ad: yaz(ben.ad, "tr") || kisiAr(ben) });
+      const k = klasor ?? ben;
+      const r = await gorselYukle(f, v.gorselAdresi, { id: k.id, ad: yaz(k.ad, "tr") || kisiAr(k) });
       if (r.tamam) {
         yeni = [...yeni, r.gorsel];
         degistir(yeni);

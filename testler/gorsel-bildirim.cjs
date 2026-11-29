@@ -41,6 +41,27 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
   await p.locator("[data-gorsel]").first().click();
   await p.waitForTimeout(400);
   ok((await p.locator("dialog[open] .gorsel-buyuk img").count()) === 1, "büyük hali pencerede");
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(300);
+
+  // Düzenleme formunda da (kullanıcı: önerinin "Düzenle"sinde görsel ekleme yoktu): eklenir, kaldırılır, kaydedilir.
+  await p.locator("[data-oneri-duzenle]").first().click();
+  await p.waitForTimeout(400);
+  const df = p.locator("[data-oneri-duzenle-formu]");
+  ok((await df.locator("[data-gorsel-alani] .gorsel-kucuk img").count()) === 1, "düzenle formunda önerinin görseli");
+  ok((await df.locator("[data-gorsel-ekle]").count()) === 1, "düzenle formunda Görsel ekle");
+  await df.locator("[data-gorsel-dosya]").setInputFiles([dosya("c.png"), dosya("d.png")]);
+  await p.waitForTimeout(900);
+  ok((await df.locator("[data-gorsel-alani] .gorsel-kucuk img").count()) === 3, "iki görsel daha eklendi (sırayla yüklenen ikisi de)");
+  await df.locator("[data-kisa-kaydet]").click();
+  await p.waitForTimeout(600);
+  ok((await durum()).oneriler.find((x) => x.id === o.id).gorseller?.length === 3, "düzenlemede görseller kayda geçti");
+  await p.locator("[data-oneri-duzenle]").first().click();
+  await p.waitForTimeout(400);
+  await df.locator("[data-gorsel-kaldir]").first().click();
+  await df.locator("[data-kisa-kaydet]").click();
+  await p.waitForTimeout(600);
+  ok((await durum()).oneriler.find((x) => x.id === o.id).gorseller?.length === 2, "düzenlemede kaldırılan görsel kayıttan da gitti");
 
   // Servis betiği ve uygulama tanımı.
   await git("#/");

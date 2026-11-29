@@ -19,6 +19,7 @@ import { indir } from "../../bilesenler/indir";
 import { YzBicimle } from "../../bilesenler/YzOneri";
 import { OneriMetinAlanlari } from "./OneriFormu";
 import { BaglantiAlani, EkBilgiler, MasrafKalemleri, ProgramAdaylari, ekOzeti } from "./OneriEkleri";
+import { GorselEkleAlani } from "../../bilesenler/OneriGorselleri";
 
 /**
  * Öneri çağrısı ve gelen yanıtlar.
@@ -655,6 +656,8 @@ export function KisaOneriFormu({
   muhabirId?: string;
 }) {
   const { t } = useDil();
+  const ben = useBen();
+  const v = useVeri();
   /*
    * Muhabirin yeniden gönderdiği (strapGerekli) formu yeni öneri formuyla aynı:
    * Header yok, 1. alan strap (takipte takibin başlığı). Eski öneride Header
@@ -715,13 +718,18 @@ export function KisaOneriFormu({
         </label>
       </div>
       {f.tur === "program" && !takipte && <ProgramAdaylari secili={f.programAdaylari ?? []} degistir={(programAdaylari) => setF({ ...f, programAdaylari })} />}
-      <EkBilgiler ozet={ekOzeti(t, f)} dolu={f.sahaGerekli || !!f.masraflar?.length || !!f.baglantilar?.length}>
+      <EkBilgiler ozet={ekOzeti(t, f)} dolu={f.sahaGerekli || !!f.masraflar?.length || !!f.baglantilar?.length || !!f.gorseller?.length}>
         <label className="secim">
           <input type="checkbox" checked={f.sahaGerekli} onChange={(e) => setF({ ...f, sahaGerekli: e.target.checked })} />
           {t("sahaGerekli")}
         </label>
         {!takipte && <MasrafKalemleri l={f.masraflar ?? []} degistir={(masraflar) => setF({ ...f, masraflar })} />}
         <BaglantiAlani l={f.baglantilar ?? []} degistir={(baglantilar) => setF({ ...f, baglantilar })} />
+        {/* Yalnız görseli kaydeden çağıranda (düzenle, yeniden gönder; yanıttan ayırma değil). Yükleme
+            birkaç dosyada sırayla bitiyor: işlevsel güncelleme, aradaki yazışı ezmesin. */}
+        {ben && ilk.gorseller !== undefined && (
+          <GorselEkleAlani ben={ben} klasor={kisiBul(v, muhabirId) ?? ben} gorseller={f.gorseller ?? []} degistir={(gorseller) => setF((x) => ({ ...x, gorseller }))} />
+        )}
       </EkBilgiler>
       <div className="form-alt">
         <button className="dugme dugme-ikincil dugme-kucuk" onClick={kapat}>
