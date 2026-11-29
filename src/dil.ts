@@ -2077,6 +2077,7 @@ const M = {
   mjKapanmaBitti: m("İş bitti", "انتهى العمل", "Work finished"),
   mjYeni: m("{n} yeni", "{n} جديدة", "{n} new"),
   mjBildirim: m("Bildirim: {kimler}", "يصل الإشعار إلى: {kimler}", "Notifies: {kimler}"),
+  mjTepkiBirak: m("Tepki bırak", "أضف تفاعلًا", "Add reaction"),
   mjAramaYok: m("Eşleşen yazışma yok", "لا توجد محادثات مطابقة", "No matching conversations"),
   mjTeslimYarin: m("Teslim yarın", "التسليم غداً", "Due tomorrow"),
   msRozet: m("Mesajlar · {sayi} okunmamış", "الرسائل · {sayi} غير مقروءة", "Messages · {sayi} unread"),

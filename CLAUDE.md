@@ -2758,6 +2758,15 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     dibe kayar; Mesajlar sayfasında (`olaylar`) konuşma başladıktan sonra işe düşen hareketler mesajların
     arasında ince satır. Okundu işareti, satır kaydırma ve hızlı metin çipleri bilerek yok. Test
     `testler/mesaj-kutusu.cjs`.
+    Emoji tepkisi (kullanıcı: mesajlara emoji bırakılabilsin): balonun saat satırında çipler (emoji ve
+    sayı, ipucunda kimler, kişinin kendisininki vurgulu, basınca kalkar) ve 😊+ (fareli ekranda mesajın
+    üstündeyken) yerinde açılan altı emoji (`eylemler.ts → TEPKI_EMOJILERI`, `mesajTepkisi`; konunun
+    katılımcısı, kendi mesajına da). Mesajın içinde değil, kişi başına mesaj başına ayrı kayıt
+    (`Durum.mesajTepkileri`, `MesajTepkisi`, kimlik `t-<mesaj>-<kişi>`, koleksiyon `mesajTepkileri`):
+    kural muhabire yalnız kendi adıyla belge yazdırıyor (`yazanGecerli`, düz `k`), başkasının mesajını
+    değiştiremezdi; erişim listesi mesajınki. Kaldırmak emojiyi listeden çıkarır, kayıt kalır (muhabir
+    "silindi" işareti yazamıyor). Hareket ve bildirim yok, okunmamışa ve kutuya girmez; temizlikte
+    mesajla gider, eş öneri birleşince asıla geçer. Test `testler/mesaj-tepki.cjs`, kural `kurallar.mjs`.
   - Muhabire haber önerisi (`muhabireOneriGonder`): Planlama (onun "gibi"
     çalışan birim de) ve tam yönetici (`yetki.ts → muhabireOneriGonderebilir`;
     Ayarlar'daki birim seçimi kalktı, kullanıcı: havada kalıyordu) öneriler sayfasından

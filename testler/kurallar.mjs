@@ -87,6 +87,12 @@ await t("muhabir başkası adına hareket", false, hr("h2", "adm", "adm"));
 await t("muhabir düz k ile j çelişkili", false, hr("h3", "adm", "mu"));
 await t("muhabir çift kisiId", false, hr("h4", null, "mu", '{"id":"h4","kisiId":"mu","kisiId":"adm"}'));
 await t("muhabir eski hareketi taşır (kisiId aynı)", true, hr("h0", "adm", "adm", JSON.stringify({ id: "h0", kisiId: "adm", tip: "x", veri: { kime: "mu" } })));
+// Mesaja emoji tepkisi (veri.ts → MesajTepkisi): muhabir başkasının mesajına kendi adıyla ayrı kayıt yazar.
+const tp = (id, kisiId, k, m = ["mu"]) => setDoc(doc(db("mu"), "mesajTepkileri", id), { s: 0, j: JSON.stringify({ id, mesajId: "ms0", oneriId: "o1", kisiId, emojiler: ["👍"], zaman: "z" }), m, k });
+await t("muhabir kendi tepkisi", true, tp("t-ms0-mu", "mu", "mu"));
+await t("muhabir başkası adına tepki", false, tp("t-ms0-adm", "adm", "adm"));
+await t("muhabir erişim listesi dışında tepki", false, tp("t-ms1-mu", "mu", "mu", ["mu2"]));
+await t("muhabir tepkisini okur", true, getDoc(doc(db("mu"), "mesajTepkileri", "t-ms0-mu")));
 // Kullanım izi (kullanim.ts): kısıtlı muhabir yalnız kendi izini yazar.
 await t("muhabir kendi kullanım izi", true, setDoc(doc(db("mu"), "kullanim", "mu"), { j: JSON.stringify({ son: "z", ilk: "z", kanal: "apk", cihaz: "telefon", kanallar: ["apk"] }) }));
 await t("muhabir başkasının kullanım izi", false, setDoc(doc(db("mu"), "kullanim", "adm"), { j: "{}" }));

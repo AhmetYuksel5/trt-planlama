@@ -847,6 +847,24 @@ export interface Mesaj {
 }
 
 /*
+ * Mesaja emoji tepkisi (kullanıcı: mesajlara emoji bırakılabilsin). Mesajın içinde değil, kişi
+ * başına mesaj başına ayrı kayıt: kural muhabire yalnız kendi adıyla belge yazdırıyor
+ * (firestore.rules → yazanGecerli), başkasının mesajını değiştiremezdi. Kaldırmak emojiyi
+ * listeden çıkarmak; kayıt kalır (muhabir "silindi" işareti yazamıyor). Mesaj sayılmaz:
+ * okunmamışa, kutuya ve bildirime girmez.
+ */
+export interface MesajTepkisi {
+  /** `t-<mesaj>-<kişi>`: aynı kişi aynı mesaja ikinci kayıt açmasın. */
+  id: string;
+  mesajId: string;
+  oneriId?: string;
+  paketId?: string;
+  kisiId: string;
+  emojiler: string[];
+  zaman: string;
+}
+
+/*
  * Yapay zekanın önerinin haber değeri hakkındaki görüşü (src/yz.ts); yalnız
  * tavsiye, kararı Planlama veriyor. Öneri belgesinden ayrı kayıt (mesaj gibi):
  * görüş alınırken öneri başkasınca değiştirilirse ezilmesin. Öneri başına
@@ -2191,6 +2209,7 @@ export interface Durum {
   dosyalar: Dosya[];
   hareketler: Hareket[];
   mesajlar: Mesaj[];
+  mesajTepkileri?: MesajTepkisi[];
   takipler: Takip[];
   geriBildirimSablonlari: GeriBildirimSablonu[];
   /** Yapay zekanın haber değeri görüşleri; eski kayıtta yok. */
@@ -2376,6 +2395,7 @@ export const bosDurum = (): Durum => ({
   dosyalar: [],
   hareketler: [],
   mesajlar: [],
+  mesajTepkileri: [],
   takipler: [],
   geriBildirimSablonlari: [],
   yzGorusleri: [],

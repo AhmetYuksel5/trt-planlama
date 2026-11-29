@@ -1,6 +1,6 @@
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { useEsitYazis } from "../../bilesenler/esitYazis";
-import { Bell, Lightbulb, MessageSquare, Send } from "lucide-react";
+import { Bell, Lightbulb, MessageSquare, Send, SmilePlus } from "lucide-react";
 import { useHareketMetni } from "../../bilesenler/Hareket";
 import { birimAdi } from "../../yapi";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
@@ -8,9 +8,9 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar, Bos, Icerik, Kart, NotKutu, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { OneriDurumRozeti } from "../../bilesenler/Tablolar";
 import { metin, saatYaz, tarihYaz, useDil } from "../../dil";
-import { mesajGonder, mesajOkundu, muhabireOneriGonder, ulkesi } from "../../eylemler";
+import { TEPKI_EMOJILERI, mesajGonder, mesajOkundu, mesajTepkisi, muhabireOneriGonder, ulkesi } from "../../eylemler";
 import { konuAnahtari, konuKatilimcisi, konuMesajlari, konuMuhabiri, mesajAlicilari, type MesajKonusu } from "../../mesajlasma";
-import { SECILEN_TURLER, kisiBul, useVeri, type Bicim, type BirimId, type IcerikTuru, type Kisi, type Oneri } from "../../veri";
+import { SECILEN_TURLER, kisiBul, useVeri, type Durum, type Bicim, type BirimId, type IcerikTuru, type Kisi, type Oneri } from "../../veri";
 import { TUR_ADI } from "../../etiketler";
 import { bugun, gunEkle, yerelGun } from "../../tarih";
 import { yapabilir } from "../../yetki";
@@ -143,7 +143,11 @@ export function IsYazismasi({ ben, konu, kart = true, olaylar = false }: { ben: 
                     </small>
                   )}
                   <p dir="auto">{m.metin}</p>
-                  <time dateTime={m.zaman}>{saatYaz(m.zaman, dil)}</time>
+                  {/* Tepkiler saatin satırında: tepkisiz mesaj balonu uzamasın. */}
+                  <div className="mesaj-alt">
+                    <MesajTepkileri ben={ben} v={v} mesajId={m.id} yazabilir={yazabilir} />
+                    <time dateTime={m.zaman}>{saatYaz(m.zaman, dil)}</time>
+                  </div>
                 </div>
               </li>,
             );
@@ -185,6 +189,59 @@ export function IsYazismasi({ ben, konu, kart = true, olaylar = false }: { ben: 
     </Kart>
   ) : (
     govde
+  );
+}
+
+/*
+ * Mesajın emoji tepkileri (veri.ts → MesajTepkisi): emoji başına sayı, ipucunda kimler; kişinin
+ * kendi tepkisi vurgulu, basınca kaldırır. "+" küçük seçiciyi açar. Yazamayan yalnız görür.
+ */
+function MesajTepkileri({ ben, v, mesajId, yazabilir }: { ben: Kisi; v: Durum; mesajId: string; yazabilir: boolean }) {
+  const { t, ad } = useDil();
+  const [acik, setAcik] = useState(false);
+  const kayitlar = (v.mesajTepkileri ?? []).filter((x) => x.mesajId === mesajId && x.emojiler.length);
+  const gruplar = TEPKI_EMOJILERI.map((e) => ({ e, kisiler: kayitlar.filter((x) => x.emojiler.includes(e)).map((x) => x.kisiId) })).filter((g) => g.kisiler.length);
+  if (!gruplar.length && !yazabilir) return null;
+  const bas = (e: string) => {
+    mesajTepkisi(ben, mesajId, e);
+    setAcik(false);
+  };
+  return (
+    <div className="mesaj-tepkiler" data-mesaj-tepkiler>
+      {gruplar.map((g) => {
+        const benim = g.kisiler.includes(ben.id);
+        return (
+          <button
+            key={g.e}
+            type="button"
+            className={`mesaj-tepki${benim ? " benim" : ""}`}
+            title={g.kisiler.map((id) => ad(kisiBul(v, id))).join(", ")}
+            aria-pressed={benim}
+            disabled={!yazabilir}
+            onClick={() => bas(g.e)}
+            data-mesaj-tepki={g.e}
+          >
+            <span aria-hidden>{g.e}</span> {g.kisiler.length}
+          </button>
+        );
+      })}
+      {yazabilir && (
+        <span className="mesaj-tepki-ekle">
+          <button type="button" className="ikon-dugme" title={t("mjTepkiBirak")} aria-label={t("mjTepkiBirak")} aria-expanded={acik} onClick={() => setAcik(!acik)} data-mesaj-tepki-ac>
+            <SmilePlus size={14} />
+          </button>
+          {acik && (
+            <span className="mesaj-tepki-secici" role="group" aria-label={t("mjTepkiBirak")} data-mesaj-tepki-secici>
+              {TEPKI_EMOJILERI.map((e) => (
+                <button key={e} type="button" onClick={() => bas(e)} data-mesaj-tepki-sec={e}>
+                  {e}
+                </button>
+              ))}
+            </span>
+          )}
+        </span>
+      )}
+    </div>
   );
 }
 

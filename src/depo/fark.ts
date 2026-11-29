@@ -34,6 +34,7 @@ export const DIZI_ALANLARI = [
   "dosyalar",
   "hareketler",
   "mesajlar",
+  "mesajTepkileri",
   "takipler",
   "geriBildirimSablonlari",
   "yzGorusleri",
@@ -92,7 +93,7 @@ const KISITLI_DESENLERI = [/"birim":"muhabir"[,}]/, /"kontrolBekliyor":true[,}]/
 export const kisitliJson = (j: string) => KISITLI_DESENLERI.some((d) => d.test(j));
 
 /** Kısıtlı kişinin okuyabildiği koleksiyonlar (kendi belgeleri; kişiler ve yapı ayrıca). */
-export const KISITLI_OKUR = ["oneriler", "paketler", "takipler", "gorevlendirmeler", "faaliyetler", "mesajlar", "yanitlar", "cagrilar", "hareketler", "bahsetmeler"] as const;
+export const KISITLI_OKUR = ["oneriler", "paketler", "takipler", "gorevlendirmeler", "faaliyetler", "mesajlar", "mesajTepkileri", "yanitlar", "cagrilar", "hareketler", "bahsetmeler"] as const;
 
 type Kayit = { id: string; durum?: string; masa?: string; gorevTalebi?: unknown; muhabirId?: string; kisiId?: string; yazanId?: string; oneriId?: string; paketId?: string; bcc?: string[]; veri?: Record<string, string>; tur?: string; tarih?: string };
 const bul = (d: Durum, alan: keyof Durum, id?: string) => (id ? ((d[alan] ?? []) as unknown as Kayit[]).find((x) => x.id === id) : undefined);
@@ -119,7 +120,7 @@ export const erisimListesi = (alan: string, oge: Oge, d: Durum): string[] => {
   else if (alan === "gorevlendirmeler" || alan === "yanitlar") l = [o.kisiId];
   // Notta anma: anılan ve yazan (muhabir planlamacıyı da anabiliyor).
   else if (alan === "bahsetmeler") l = [o.kisiId, o.yazanId];
-  else if (alan === "mesajlar") l = o.oneriId ? [oneriMuhabiri(o.oneriId)] : paketMuhabirleri(o.paketId);
+  else if (alan === "mesajlar" || alan === "mesajTepkileri") l = o.oneriId ? [oneriMuhabiri(o.oneriId)] : paketMuhabirleri(o.paketId);
   else if (alan === "cagrilar") l = [...(o.bcc ?? [])];
   else if (alan === "hareketler") {
     const v = o.veri ?? {};
@@ -240,7 +241,7 @@ export const ogeBelgesi = (alan: string, oge: Oge, s: number, d?: Durum): OgeBel
   const b: OgeBelgesi = { s, j: JSON.stringify(oge) };
   if (d && (KISITLI_OKUR as readonly string[]).includes(alan)) b.m = erisimListesi(alan, oge, d);
   // Yazanın kimliği: kural kısıtlı kişiye yalnız kendi adıyla kayıt açtırıyor (firestore.rules → yazanGecerli).
-  if ((alan === "hareketler" || alan === "mesajlar") && typeof (oge as { kisiId?: unknown }).kisiId === "string") b.k = (oge as unknown as { kisiId: string }).kisiId;
+  if ((alan === "hareketler" || alan === "mesajlar" || alan === "mesajTepkileri") && typeof (oge as { kisiId?: unknown }).kisiId === "string") b.k = (oge as unknown as { kisiId: string }).kisiId;
   if (alan === "kisiler") {
     b.kisitli = kisitliJson(b.j);
     // Pozisyon düz alanda da: kural j ile karşılaştırıp kişinin kendi birimini, rolünü değiştirmesini engelliyor.

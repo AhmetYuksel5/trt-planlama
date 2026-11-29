@@ -150,6 +150,7 @@ export const temizle = (d: Durum, s: TemizlikSecimi): { yeni: Durum; sayilar: Te
     gelismeler: kalanGelismeler,
     canliYayinlar: d.canliYayinlar.filter((c) => !canlilar.has(c.id)),
     mesajlar: d.mesajlar.filter((m) => !mesajlar.has(m.id)),
+    ...(d.mesajTepkileri?.some((t) => mesajlar.has(t.mesajId)) ? { mesajTepkileri: d.mesajTepkileri.filter((t) => !mesajlar.has(t.mesajId)) } : {}),
     // Görüş önerinin izi; sayılmıyor, öneriyle gidiyor.
     ...(d.yzGorusleri?.some((g) => oneriler.has(g.oneriId)) ? { yzGorusleri: d.yzGorusleri.filter((g) => !oneriler.has(g.oneriId)) } : {}),
     ...(d.masaSorulari?.some((m) => oneriler.has(m.oneriId)) ? { masaSorulari: d.masaSorulari.filter((m) => !oneriler.has(m.oneriId)) } : {}),

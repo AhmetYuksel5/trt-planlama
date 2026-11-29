@@ -60,6 +60,7 @@ import {
   type BirimId,
   type GorevId,
   type Mesaj,
+  type MesajTepkisi,
   type YzGorus,
   type PlanAdi,
   type BolmeEkseni,
@@ -4914,6 +4915,7 @@ export const oneriBirlestir = (ben: Kisi, asilId: string, kopyaId: string) => {
     canliYayinlar: tasi(d.canliYayinlar),
     paketler: tasi(d.paketler),
     mesajlar: tasi(d.mesajlar ?? []),
+    ...(d.mesajTepkileri && { mesajTepkileri: tasi(d.mesajTepkileri) }),
     hareketler: tasi(d.hareketler),
     haftalik: d.haftalik.some((h) => h.kalemler.some((k) => k.oneriId === kopyaId)) ? d.haftalik.map((h) => (h.kalemler.some((k) => k.oneriId === kopyaId) ? { ...h, kalemler: tasi(h.kalemler) } : h)) : d.haftalik,
     // Asılın yapay zeka görüşü varsa kopyanınki gider (öneri başına bir görüş).
@@ -7089,6 +7091,27 @@ export const mesajGonder = (ben: Kisi, konu: MesajKonusu, metin: string) => {
   // Yazan kendi konuşmasını okumuş sayılır.
   mesajOkundu(ben, konuAnahtari(konu), mesaj.zaman);
   return true;
+};
+
+/** Mesaja bırakılabilen emojiler: az ve iş diline uygun (onay, görüldü, teşekkür). */
+export const TEPKI_EMOJILERI = ["👍", "✅", "👀", "🙏", "❤️", "😂"] as const;
+
+/*
+ * Mesaja emoji tepkisi (veri.ts → MesajTepkisi): aynı emojiye ikinci basış kaldırır. Konunun
+ * katılımcısı bırakır, kendi mesajına da; hareket ve bildirim yazılmaz (sohbeti doldurmasın).
+ */
+export const mesajTepkisi = (ben: Kisi, mesajId: string, emoji: string) => {
+  const d = getir();
+  const m = d.mesajlar.find((x) => x.id === mesajId);
+  if (!m || !(TEPKI_EMOJILERI as readonly string[]).includes(emoji)) return false;
+  const konu: MesajKonusu = m.oneriId ? { oneriId: m.oneriId } : { paketId: m.paketId };
+  if (!konuKatilimcisi(ben, d, konu, yapabilir(ben, "oneriDegerlendir"))) return false;
+  const id = `t-${m.id}-${ben.id}`;
+  const liste = d.mesajTepkileri ?? [];
+  const eski = liste.find((x) => x.id === id);
+  const emojiler = eski?.emojiler.includes(emoji) ? eski.emojiler.filter((e) => e !== emoji) : [...(eski?.emojiler ?? []), emoji];
+  const yeni: MesajTepkisi = { id, mesajId: m.id, ...(m.oneriId ? { oneriId: m.oneriId } : { paketId: m.paketId }), kisiId: ben.id, emojiler, zaman: simdi() };
+  return kaydet({ ...d, mesajTepkileri: eski ? liste.map((x) => (x.id === id ? yeni : x)) : [...liste, yeni] });
 };
 
 export const oneriMesajiGonder = (ben: Kisi, oneriId: string, metin: string) => mesajGonder(ben, { oneriId }, metin);
