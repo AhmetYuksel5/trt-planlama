@@ -2891,11 +2891,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     Hafta kesinleşince, kesinleşmiş haftaya eklenince, yarının planı açılınca ve sistemin açılış
     işinde o günün Next Day planına geçer (`haftaCanliNafizeAktar`; kimlik plandan ve kayıttan):
     canlı "مباشر"a, dosyası varsa başlığın LIVE'ına; nafize dosyanın başlığının altına (başlık
-    planda yoksa açılır). Geçen kayıt haftada `aktarim`'lı, kilitli: düzenlenmez ama silinir. Silme iki
-    yönlü (kullanıcı: bir yerde silinen nafize öbür plandan da kalksın): Weekly'de silinen geçmiş kaydın
-    Next Day'deki kopyası da gider (onay sorusu söyler, plan düzenleme yetkisi ister), Next Day'de silinen
-    nafize ya da canlının Weekly'deki kaynağı da (`eylemler.ts → haftaKaynagi`: kopyanın kimliği plandan
-    ve kayıttan, `turet`). Test
+    planda yoksa açılır). Geçen kayıt haftada `aktarim`'lı, kilitli. Test
     `testler/haftalik-canli-nafize.cjs`.
   - Dosya seçimleri (kalem formu, "Gündeme ekle", ana dosya) her hafta boş
     başlar: yalnız o haftanın dosyaları (`haftalik.ts → haftaninDosyalari`:
