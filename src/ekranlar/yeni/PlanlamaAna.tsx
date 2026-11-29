@@ -13,6 +13,8 @@ import { gorunenFaaliyetler, yaklasanlar } from "../../takvim";
 import { kisiBugunDurumu } from "../../muhabirIletisim";
 import { oneriSekmesi } from "../../oneriSekmeleri";
 import { kararlariGetir } from "../../planlamaKararlari";
+import { okunmamisMesajSayisi } from "../../mesajlasma";
+import { yapabilir } from "../../yetki";
 import { bugun, gunFarki } from "../../tarih";
 import { muhabirler, useVeri, type Kisi } from "../../veri";
 import { BugunkuGorevlerim, GununNotu } from "../ana/Planlama";
@@ -68,6 +70,9 @@ function KutuluAna({ ben }: { ben: Kisi }) {
   const ay = v.aylik.find((x) => x.ay === b.slice(0, 7));
   const ozel = v.ozel.filter((o) => (o.bitis ?? o.tarih) >= b).length;
   const paketSayi = k.onay + k.sartli + k.gorevTalebi;
+  const mesaj = okunmamisMesajSayisi(v, ben, yapabilir(ben, "oneriDegerlendir"));
+  // Süren muhabir hareketi (görev, izin): Hareketler sayfasının "Süren ve yaklaşan"ının bugünü.
+  const hareket = v.gorevlendirmeler.filter((g) => g.durum !== "talep" && g.baslangic <= b && b <= g.bitis).length;
   const birimSayi = k.birimGorusu + k.birimYanitladi;
   // Küçük sayı kutusu: panel açar ya da sayfaya götürür; boşken sönük (panel açılmaz).
   const mini = (id: string, ad: string, sayi: number, ac: PanelTuru | string, vurgu = sayi > 0, hep = false) => {
@@ -89,8 +94,8 @@ function KutuluAna({ ben }: { ben: Kisi }) {
       </button>
     );
   };
-  const plan = (id: string, ad: Anahtar, href: string, alt: string, uyari: boolean) => (
-    <a key={id} href={href} className="py-kutu py-plan" data-py-kutu={id}>
+  const plan = (id: string, ad: Anahtar, href: string, alt: string, uyari: boolean, genis = false) => (
+    <a key={id} href={href} className={`py-kutu py-plan${genis ? " py-genis" : ""}`} data-py-kutu={id}>
       <b>{t(ad)}</b>
       <small className={uyari ? "uyari" : undefined}>{alt}</small>
     </a>
@@ -138,14 +143,20 @@ function KutuluAna({ ben }: { ben: Kisi }) {
           {plan("weekly", "mHaftalik", hf ? `#/haftalik/${hf.id}` : "#/haftalik", hf ? `${tarihYaz(hf.baslangic, dil, "kisa")} · ${k.weeklyKarar ? t("pyKararBekleyen", { n: k.weeklyKarar }) : t(HAFTA_DURUM_ADI[hf.durum])}` : t("pyPlanYok"), k.weeklyKarar > 0)}
           {plan("aylik", "mAylik", "#/aylik", ay ? `${tarihYaz(b, dil, "ay")} · ${t(ay.durum === "onayli" ? "ayOnayli" : "hazirlaniyor")}` : t("pyPlanYok"), false)}
           {plan("ozel", "mOzel", "#/ozel", ozel ? `${ozel} · ${t("pyYaklasan")}` : t("pyPlanYok"), false)}
+          {plan("stok", "kaStok", "#/stok", t("pyStokAlt", { a: a.stokAlinacak, s: a.stokta }), false)}
+          {plan("paketler", "kaPaketler", "#/paketler/karar", t("pyKararBekleyen", { n: a.paketKarar }), a.paketKarar > 0)}
+          {/* Yedinci kutu iki sütunu kaplar: ızgara simetrik kalsın (kullanıcı). */}
+          {plan("takvim", "mTakvim", "#/takvim", t("pyTakvimAlt", { n: takvim }), false, true)}
         </div>
       </section>
       <section className="py-bolum" aria-labelledby="py-b-ekip">
         <h2 id="py-b-ekip">{t("pyBolumEkip")}</h2>
-        <div className="py-kutular py-sira">
+        {/* Planlar gibi ikili; takvim Planlar'a geçti, yerine Mesajlar ve Hareketler (kullanıcı). */}
+        <div className="py-kutular py-ikili">
           {mini("muhabir", t("pyKisaMuhabir", { i: izinde }), muh.length, "muhabir", false, true)}
+          {mini("mesajlar", t("kaMesajlar"), mesaj, "#/mesajlar", mesaj > 0, true)}
           {mini("posta", t("mPosta"), k.posta, "#/posta", k.posta > 0, true)}
-          {mini("takvim", t("pyKisaTakvim"), takvim, "#/takvim", false, true)}
+          {mini("hareketler", t("kaHareketler"), hareket, "#/hareketler", false, true)}
         </div>
       </section>
       {panel && <KararPaneli ben={ben} tur={panel} kapat={() => setPanel(null)} />}

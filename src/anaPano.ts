@@ -5,6 +5,7 @@ import { oneriSekmesi } from "./oneriSekmeleri";
 import { oneriArsivde, oneriSonGunu, takibinOnerisi } from "./oneriPlanlari";
 import { surenPaketGunu } from "./bitmisPaket";
 import { arsivSonucu, arsivdeYeni, paketArsivGunu, paketSekmesi } from "./paketSekmeleri";
+import { stoktaMi, uretimAlani } from "./stokSayfasi";
 import { gunEkle, yerelGun } from "./tarih";
 import type { BirimId, Durum, Kisi, Paket } from "./veri";
 import { gorevTalebiKarariVerebilir, hesapYetkisi, paketGorebilir, paketIsaretOnaylayabilir, yapabilir } from "./yetki";
@@ -34,6 +35,11 @@ export interface OneriAkisi {
   arsivOneri: number;
   arsivPaket: number;
   yapilmadi: number;
+  /** Paketler › Karar bekleyen (telefondaki Paketler kutusu). */
+  paketKarar: number;
+  /** Stok sayfasının Üretim (üretime alınacak) ve Stokta alanları (stokSayfasi.ts). */
+  stokAlinacak: number;
+  stokta: number;
 }
 
 export function oneriAkisi(d: Durum, ben: Kisi, b: string): OneriAkisi {
@@ -61,6 +67,9 @@ export function oneriAkisi(d: Durum, ben: Kisi, b: string): OneriAkisi {
     arsivOneri,
     arsivPaket: arsiv.length,
     yapilmadi: arsiv.filter((p) => arsivSonucu(p) === "yapilmadi").length,
+    paketKarar: gorunen.filter((p) => paketSekmesi(p) === "karar").length,
+    stokAlinacak: d.paketler.filter((p) => uretimAlani(p) === "alinacak").length,
+    stokta: d.paketler.filter(stoktaMi).length,
   };
 }
 

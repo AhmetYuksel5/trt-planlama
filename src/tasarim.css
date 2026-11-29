@@ -4050,6 +4050,9 @@ html.yeni-tasarim .menu.masa-newsdesk a.acik svg { color: var(--masa-newsdesk); 
 .py-tek .py-kutular.py-sira { display: flex; gap: var(--ara-2); }
 .py-tek .py-kutular.py-sira > .py-kutu { flex: 1 1 0; min-width: 0; }
 .py-tek .py-kutular.py-ikili { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ara-2); }
+.py-tek .py-kutular.py-ikili > .py-genis { grid-column: 1 / -1; }
+/* Yüzen asistan düğmesi son satırın (Hareketler) köşesini örtmesin. */
+.py-tek { padding-block-end: 64px; }
 .py-tek .py-kutu.py-mini, .py-tek .py-kutular > .py-kutu.py-mini.sonuk { display: grid; justify-items: center; align-content: center; gap: 0; min-height: 54px; padding: var(--ara-1); text-align: center; }
 .py-tek .py-mini .py-sayi { font-size: 1.25rem; }
 .py-tek .py-mini b { font-size: 0.75rem; font-weight: 500; color: var(--ikincil, var(--sonuk)); line-height: 1.2; overflow-wrap: anywhere; }

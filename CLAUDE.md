@@ -4208,8 +4208,11 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     `KutuluAna` tek ekran (`.py-tek`, Sıradaki yok): Öneriler (ham öneri satırı panel
     açar, altında akışın dört kutusu), Kararlar ve işlerim (paket, birim görüşü,
     görevlerim, anmalar, varsa hesap onayı; küçük sayı kutuları, panelde), Planlar
-    2×2, Ekip (muhabir paneli, Posta, Takvim). iPhone 13'te (görünür 664 piksel,
-    prototip şeridiyle) kaydırmasız. Test `testler/oneri-akisi.cjs`.
+    2×2, altında Stok (üretime alınacak ve stokta, `stokSayfasi.ts`'in kuralı), Paketler (Karar bekleyen
+    sekmesi) ve iki sütunu kaplayan Planlama takvimi; Ekip ikili ızgara: muhabir paneli, Mesajlar
+    (okunmamış), Posta, Hareketler (bugün süren) (kullanıcı: kutular düzensiz olmasın, simetrik).
+    Sayılar `anaPano.ts → oneriAkisi`'nde. Önce iPhone 13'te kaydırmasızdı; eklenen kutularla sayfa biraz
+    kayıyor, öneriler, kararlar ve dört plan ilk ekranda. Test `testler/oneri-akisi.cjs`.
 - Yönetici kokpiti (kullanıcı: yöneticiler yoğun, karmaşık bölmeye ilgi göstermez; basit, havalı, genel
   akışı ve kim ne yapıyor onu görsün, kontrol hissi versin; planın yalnız başlıkları, seçince ayrıntı;
   muhabir görevlendirmeleri, özel yayınlar ve muhabir istatistikleri önemli; üç yönetici asistanı ajanla,

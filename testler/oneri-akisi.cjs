@@ -1,5 +1,5 @@
 // Öneri akışı (kullanıcının çizimi: ham öneri, görevlendirilmiş, takip, arşiv öneri ve paket): masaüstü panoda zaman
-// çizgisinin altında şerit, sütunlar yerinde; telefonda Planlama ana sayfası tek ekran (kaydırmasız) ve sayılar iki
+// çizgisinin altında şerit, sütunlar yerinde; telefonda Planlama ana sayfası (ilk ekranda öneriler, kararlar ve planlar) ve sayılar iki
 // ekranda aynı kuraldan (anaPano.ts → oneriAkisi). Telefonda "Sıradaki" yok, masaüstünde var.
 const { chromium, devices } = require(process.env.PW);
 const B = "http://localhost:4173/";
@@ -76,8 +76,14 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
     await gir(p, "pl1", dil);
     ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${dil}: yatay taşma yok`);
     // Prototip şeridi gerçek kipte yok: sayfa ona rağmen görünür alana (birkaç piksel payla) sığıyor.
-    const fazla = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-    ok(fazla <= 8, `${dil}: telefonda kaydırmasız (${fazla} px fazla)`);
+    // Planların altına Stok, Paketler ve Takvim, Ekip'e Mesajlar ve Hareketler eklendi (kullanıcı): sayfa artık
+    // biraz kayıyor; öneriler, kararlar ve dört plan yine ilk ekranda.
+    const alt = await p.evaluate(() => document.querySelector('[data-py-kutu="ozel"]').getBoundingClientRect().bottom - innerHeight);
+    ok(alt <= 0, `${dil}: öneriler, kararlar ve dört plan ilk ekranda (${alt})`);
+    ok((await p.locator('[data-py-kutu="stok"], [data-py-kutu="paketler"], [data-py-kutu="takvim"], [data-py-kutu="mesajlar"], [data-py-kutu="hareketler"]').count()) === 5, `${dil}: Stok, Paketler, Takvim, Mesajlar, Hareketler kutuları`);
+    // Kutular simetrik: Ekip ikili, takvim iki sütunu kaplıyor.
+    const enler = await p.evaluate(() => ["stok", "paketler", "takvim", "muhabir", "mesajlar", "posta", "hareketler"].map((x) => Math.round(document.querySelector(`[data-py-kutu="${x}"]`).getBoundingClientRect().width)));
+    ok(enler[0] === enler[1] && enler[2] > enler[0] * 1.8 && new Set(enler.slice(3)).size === 1 && Math.abs(enler[3] - enler[0]) <= 1, `${dil}: kutu enleri simetrik (${enler})`);
     ok((await p.locator(".ap-sira, [data-ana-pano]").count()) === 0, `${dil}: telefonda Sıradaki ve pano yok`);
     ok((await p.locator("[data-py-akis]").count()) === 4, `${dil}: akışın dört kutusu`);
     const tel = await p.evaluate(() => ({
