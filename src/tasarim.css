@@ -4430,6 +4430,16 @@ a.ap-plan:hover { border-color: var(--vurgu); }
 .ap-kisiler .ikon-dugme.whatsapp svg { width: 16px; height: 16px; }
 .paket-muhabir { margin: var(--ara-1) 0 0; }
 .paket-muhabir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); }
+/* Paket sayfasının başı: Arapça başlık bütün genişlikte sağa yaslı, muhabirin adı kesilmez, işlemler menüde. */
+.paket-basi > div { flex: 1; min-inline-size: 0; }
+.paket-basi h1 .icerik.blok { white-space: normal; text-align: right; }
+.paket-muhabir .kisi-cipi bdi { overflow: visible; text-overflow: clip; }
+.paket-muhabir .kisi-cipi { max-width: none; }
+.paket-muhabir .kisi-cipi-kap { max-width: none; }
+.paket-islemleri .dugme { gap: 6px; }
+.paket-islem-menusu.acilir { min-width: 220px; }
+.paket-islem-menusu .acilir-satir { align-items: center; min-block-size: 44px; }
+.paket-islem-menusu .acilir-satir[aria-disabled] { opacity: .55; }
 /* Newsdesk: stoka dönüş ve red satırları, paket sayfasındaki düğmeleri. */
 .paket-newsdesk { display: flex; flex-wrap: wrap; gap: var(--ara-2); margin: 0 0 var(--ara-3); }
 .newsdesk-satir { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ara-2); padding: var(--ara-2) var(--ara-3); margin: 0 0 var(--ara-3); border: 1px solid var(--cizgi); border-radius: var(--yaricap-kart); background: var(--yuzey); }

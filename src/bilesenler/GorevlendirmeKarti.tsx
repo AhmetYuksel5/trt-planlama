@@ -30,7 +30,7 @@ export function GorevlendirmeDugmesi({ paket }: { paket: Paket }) {
   );
 }
 
-function GorevlendirmePenceresi({ paket, kapat }: { paket: Paket; kapat: () => void }) {
+export function GorevlendirmePenceresi({ paket, kapat }: { paket: Paket; kapat: () => void }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const g = gorevBilgisi(v, paket);
@@ -146,7 +146,12 @@ export const gorevPostasinaGit = (paketId: string) => {
   location.hash = `#/paketler/${paketId}`;
 };
 
-export function GorevPostasiDugmesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
+/*
+ * Görevlendirme postası (paket sayfasının işlem menüsünde "Bildir"): kime
+ * gideceği, şablonu, izi ve penceresi. Şartlı kabulün bildiriminden gelince
+ * (gorevPostasinaGit) sayfa açılır açılmaz pencere açık gelir.
+ */
+export function useGorevPostasi(ben: Kisi, paket: Paket) {
   const { t, dil } = useDil();
   const v = useVeri();
   const [acik, setAcik] = useState(() => {
@@ -155,39 +160,51 @@ export function GorevPostasiDugmesi({ ben, paket }: { ben: Kisi; paket: Paket })
     return ac;
   });
   const muhabir = kisiBul(v, paket.muhabirId);
-  if (!muhabir || !gorevPostasiGonderebilir(ben, paket)) return null;
-  const adres = muhabirAdresi(muhabir);
+  const gorunur = !!muhabir && gorevPostasiGonderebilir(ben, paket);
+  const adres = muhabir ? muhabirAdresi(muhabir) : "";
   const iz = paket.takdirBildirimi;
-  const tur = gorevPostasiTuru(paket);
-  const e = gorevPostasi(v, paket, ben);
-  const sablon: PostaSablonu = {
-    id: `gorev-${tur}`,
-    ad: t(SABLON_BASLIGI[tur]),
-    konu: e.konu,
-    metin: e.metin,
-    cc: e.cc,
-    bcc: e.bcc,
-    gitti: (x) => gorevPostasiGitti(ben, paket.id, x),
-    ...(geriBildirimSablonuDuzenler(ben) ? { duzenleFormu: <TakdirFormu ben={ben} tur={tur} /> } : {}),
-  };
   const ac = () => {
     if (!adres) return bildir(t("gpAdresYok"));
     if (iz && !confirm(t("pgYenidenGonder"))) return;
     setAcik(true);
   };
+  const ipucu = !adres ? t("gpAdresYok") : iz ? `${t("gpGitti")} · ${tarihYaz(iz.zaman, dil)} ${saatYaz(iz.zaman, dil)}` : undefined;
+  let pencere: ReactNode = null;
+  if (gorunur && acik && muhabir) {
+    const tur = gorevPostasiTuru(paket);
+    const e = gorevPostasi(v, paket, ben);
+    const sablon: PostaSablonu = {
+      id: `gorev-${tur}`,
+      ad: t(SABLON_BASLIGI[tur]),
+      konu: e.konu,
+      metin: e.metin,
+      cc: e.cc,
+      bcc: e.bcc,
+      gitti: (x) => gorevPostasiGitti(ben, paket.id, x),
+      ...(geriBildirimSablonuDuzenler(ben) ? { duzenleFormu: <TakdirFormu ben={ben} tur={tur} /> } : {}),
+    };
+    pencere = <IsPostasiPenceresi ben={ben} kisi={muhabir} konu={paket.baslik} sablonlar={[sablon]} secili={sablon.id} kapat={() => setAcik(false)} />;
+  }
+  return { gorunur, adres, iz, ac, ipucu, pencere };
+}
+
+export function GorevPostasiDugmesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
+  const { t } = useDil();
+  const g = useGorevPostasi(ben, paket);
+  if (!g.gorunur) return null;
   return (
     <>
       <button
         type="button"
-        className={`dugme dugme-kucuk ${iz ? "dugme-iyi" : "dugme-ikincil"}`}
-        onClick={ac}
-        aria-disabled={!adres || undefined}
-        title={!adres ? t("gpAdresYok") : iz ? `${t("gpGitti")} · ${tarihYaz(iz.zaman, dil)} ${saatYaz(iz.zaman, dil)}` : undefined}
-        data-gorev-postasi={iz ? "gitti" : "yok"}
+        className={`dugme dugme-kucuk ${g.iz ? "dugme-iyi" : "dugme-ikincil"}`}
+        onClick={g.ac}
+        aria-disabled={!g.adres || undefined}
+        title={g.ipucu}
+        data-gorev-postasi={g.iz ? "gitti" : "yok"}
       >
-        {iz ? <MailCheck size={16} /> : <Mail size={16} />} {t(iz ? "gpGitti" : "gpDugme")}
+        {g.iz ? <MailCheck size={16} /> : <Mail size={16} />} {t(g.iz ? "gpGitti" : "gpDugme")}
       </button>
-      {acik && <IsPostasiPenceresi ben={ben} kisi={muhabir} konu={paket.baslik} sablonlar={[sablon]} secili={sablon.id} kapat={() => setAcik(false)} />}
+      {g.pencere}
     </>
   );
 }

@@ -705,6 +705,20 @@ export const paketinMasasi = (p: Paket): BirimId | undefined => p.masaTakibi ?? 
  * paket ve masanın akışında tamamlanıp yayın kararı verilmemiş masa paketi;
  * masanın üyesi ya da tam yönetici.
  */
+/*
+ * Paketi iptal edebilen (kullanıcı: herhangi bir aşamada; paket sayfasının
+ * işlem menüsü): karar veren (Planlama, kendi planında Newsdesk), tam yönetici,
+ * masanın takibindeki pakette masa. Biten paket ve özel yayın içeriği değil:
+ * özel yayın kendi listesinden geri alınır (ozelIcerikGeriAl).
+ */
+export const paketIptalEdilebilir = (k: Kisi | undefined, d: Pick<Durum, "planlar">, p: Paket): boolean =>
+  !!k &&
+  !k.pasif &&
+  !kisitliKisi(k) &&
+  !["tamamlandi", "iptal"].includes(p.durum) &&
+  !p.ozelId &&
+  (paketKararVerebilir(k, d, p) || !!k.hesapYoneticisi || (!!p.masaTakibi && masaYayinKarariVerebilir(k, p)));
+
 export const masaYayinKarariVerebilir = (k: Kisi | undefined, p: Paket): boolean => {
   const birim = paketinMasasi(p);
   if (!k || !birim || p.ozelId) return false;

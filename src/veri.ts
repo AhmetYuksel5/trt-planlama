@@ -1302,6 +1302,12 @@ export interface Paket {
   devredildi?: { muhabirId: string; oneriId: string; zaman: string; kisiId: string };
   /** Onaylanmış "yapılmadı": Yapılmayan paketler listesinde sebebiyle. */
   yapilmadi?: { sebep: string; zaman: string; kisiId: string; onaylayan: string; neden?: YapilmamaNedeni };
+  /*
+   * Elle iptal (kullanıcı: paket her aşamada iptal edilebilsin, sebep isteğe
+   * bağlı; iptal edilen arşive kalksın): kim, ne zaman, neden. Paket sayfasında
+   * satır, Paketler'in arşivinde "iptal" sonucu (eylemler.ts → paketIptalEt).
+   */
+  iptal?: { kisiId: string; zaman: string; sebep?: string };
   /** Haftalık toplantıda kabul edilen kalemden doğduysa: "Haftalık plandan" rozeti. */
   haftalikKalemId?: string;
   /*

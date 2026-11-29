@@ -20,7 +20,6 @@ export function MuhabirAtaDugmesi({ ben, paket, kucuk = true, ikon = false }: { 
   const { t } = useDil();
   const v = useVeri();
   const [acik, setAcik] = useState(false);
-  const [id, setId] = useState("");
   if (!paketMuhabirAtayabilir(ben, v, paket)) return null;
   const tbc = paket.muhabirTbc || !paket.muhabirId;
   return (
@@ -35,36 +34,44 @@ export function MuhabirAtaDugmesi({ ben, paket, kucuk = true, ikon = false }: { 
           <UserRoundPen size={15} /> {t(tbc ? "nkMuhabirAta" : "nkMuhabirDegistir")}
         </button>
       )}
-      {acik && (
-        <Pencere baslik={t(tbc ? "nkMuhabirAta" : "nkMuhabirDegistir")} kapat={() => setAcik(false)}>
-          <div className="form" data-paket-muhabir-formu>
-            <label>
-              {t("muhabir")}
-              <MuhabirSecici deger={id} degistir={setId} />
-            </label>
-            <div className="dugmeler">
-              <button type="button" className="dugme dugme-ikincil" onClick={() => setAcik(false)}>
-                {t("iptal")}
-              </button>
-              <button
-                type="button"
-                className="dugme"
-                disabled={!id || id === paket.muhabirId}
-                onClick={() => {
-                  if (paketMuhabirAta(ben, paket.id, id)) {
-                    bildir(t("nkMuhabirAtandi"));
-                    setAcik(false);
-                  }
-                }}
-                data-paket-muhabir-kaydet
-              >
-                {t("kaydet")}
-              </button>
-            </div>
-          </div>
-        </Pencere>
-      )}
+      {acik && <MuhabirAtaPenceresi ben={ben} paket={paket} kapat={() => setAcik(false)} />}
     </>
+  );
+}
+
+/* Muhabir atama penceresi: paket sayfasının işlem menüsü de açar. */
+export function MuhabirAtaPenceresi({ ben, paket, kapat }: { ben: Kisi; paket: Paket; kapat: () => void }) {
+  const { t } = useDil();
+  const [id, setId] = useState("");
+  const tbc = paket.muhabirTbc || !paket.muhabirId;
+  return (
+    <Pencere baslik={t(tbc ? "nkMuhabirAta" : "nkMuhabirDegistir")} kapat={() => kapat()}>
+      <div className="form" data-paket-muhabir-formu>
+        <label>
+          {t("muhabir")}
+          <MuhabirSecici deger={id} degistir={setId} />
+        </label>
+        <div className="dugmeler">
+          <button type="button" className="dugme dugme-ikincil" onClick={() => kapat()}>
+            {t("iptal")}
+          </button>
+          <button
+            type="button"
+            className="dugme"
+            disabled={!id || id === paket.muhabirId}
+            onClick={() => {
+              if (paketMuhabirAta(ben, paket.id, id)) {
+                bildir(t("nkMuhabirAtandi"));
+                kapat();
+              }
+            }}
+            data-paket-muhabir-kaydet
+          >
+            {t("kaydet")}
+          </button>
+        </div>
+      </div>
+    </Pencere>
   );
 }
 

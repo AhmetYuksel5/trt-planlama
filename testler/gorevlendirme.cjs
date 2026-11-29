@@ -40,7 +40,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   });
 
   await gir("pl2", "#/paketler/" + pk.id);
-  await p.click("[data-gorevlendirme-ac]");
+  await p.click("[data-paket-islemler] .acilir-kap > button"); await p.click("[data-gorevlendirme-ac]");
   const kart = p.locator("[data-gorevlendirme]");
   ok(await kart.isVisible(), "pencere açıldı");
   const metin = await kart.innerText();
@@ -58,7 +58,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   const iz = await p.evaluate((id) => JSON.parse(localStorage.getItem("trt-planlama-v25")).paketler.find((x) => x.id === id).takdirBildirimi, pk.id);
   ok(!!iz?.konu && !!iz?.metin, "posta izinde konu ve metin");
   await gir(pk.muhabirId, "#/paketler/" + pk.id);
-  await p.click("[data-gorevlendirme-ac]");
+  await p.click("[data-paket-islemler] .acilir-kap > button"); await p.click("[data-gorevlendirme-ac]");
   const posta = await p.locator('[data-gk="posta"]').innerText().catch(() => "");
   ok(iz && posta.includes(iz.konu), "muhabir postanın konusunu görüyor");
   ok((await p.locator('[data-gk="plan-notu"]').count()) === 1, "muhabir planlamacının notunu görüyor");
@@ -67,7 +67,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await p.setViewportSize({ width: 390, height: 844 });
   await p.evaluate(() => localStorage.setItem("trt-planlama-dil", "ar"));
   await gir(pk.muhabirId, "#/paketler/" + pk.id);
-  await p.click("[data-gorevlendirme-ac]");
+  await p.click("[data-paket-islemler] .acilir-kap > button"); await p.click("[data-gorevlendirme-ac]");
   ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, "390'da taşma yok");
 
   console.log(`gorevlendirme: ${gec} geçti, ${kal} kaldı`);

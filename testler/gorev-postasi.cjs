@@ -33,6 +33,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 1. Onaylı Programlar paketi: düğme, Programlar şablonu seçili ve dolu
   await git(`#/paketler/${ids.a}`);
+  // Bildir paket sayfasının "İşlemler" menüsünde (kullanıcı: dört düğme tek menüde).
+  const menu = () => p.click("[data-paket-islemler] .acilir-kap > button");
+  await menu();
   const dugme = p.locator("[data-gorev-postasi]");
   ok((await dugme.getAttribute("data-gorev-postasi")) === "yok", "paket sayfasında görevlendirme postası, gitmemiş");
   await dugme.click(); await p.waitForTimeout(400);
@@ -47,10 +50,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await dlg.locator("[data-posta-yeni-gonder]").click(); await p.waitForTimeout(600);
   let d = await veri();
   ok(!!d.paketler.find((x) => x.id === ids.a).takdirBildirimi?.konu?.includes("لبرنامج"), "iz pakette, gönderilen konuyla");
+  await menu();
   ok((await p.locator("[data-gorev-postasi]").getAttribute("data-gorev-postasi")) === "gitti", "düğme gitti");
 
   // 2. Şartlı paket: kabul edilene dek düğme yok; kabulün bildiriminden postaya
   await git(`#/paketler/${ids.s}`);
+  if (await p.locator("[data-paket-islemler]").count()) await menu();
   ok((await p.locator("[data-gorev-postasi]").count()) === 0, "şartlı (taslak) pakette düğme yok");
   await git("#/paketler");
   const kabul = p.locator("[data-sartli-kabul]").first();

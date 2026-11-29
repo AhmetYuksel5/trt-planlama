@@ -1234,6 +1234,22 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     konusu ve metni gönderildiği haliyle izde (`Paket.takdirBildirimi.konu`/`metin`; PKG geri bildirimi, Weekly
     zarfı, özel yayın görev postası, asistan); önceki postalarda yalnız an, "metni kaydedilmemiş". Test
     `testler/gorevlendirme.cjs`.
+  - Paket sayfasının başı (kullanıcı: Arapça başlık sağa yaslansın, TRT-AR koduna gerek yok, muhabirin adı
+    kesilmesin; dört düğme basınca açılan tek menüde, "Görevlendirme" Görev, postası Bildir olsun; iptal de
+    gelsin): başlık `Icerik blok` (sağa yaslı), kod başlıkta yok, muhabirin adı tek satırda kesilmeden
+    (`.paket-basi`). Muhabir ata/değiştir, Görev (görevlendirme penceresi), Bildir (görevlendirme postası,
+    gitmişse "Bildirildi"), teslim günü ve "Paketi iptal et" tek "İşlemler" menüsünde (`bilesenler/
+    PaketIslemleri.tsx`, `data-paket-islemler`; yalnız yapabildikleri, hiçbiri yoksa düğme yok); pencereleri
+    dışarı açık (`MuhabirAtaPenceresi`, `GorevlendirmePenceresi`, `TeslimGunuPenceresi`, posta
+    `GorevlendirmeKarti.tsx → useGorevPostasi`), teslim satırı yalnız durumu söyler (`TeslimSatiri dugmesiz`).
+    İptal (kullanıcı: herhangi bir aşamada, sebep isteğe bağlı, genel işleyişe uysun, havada durmasın,
+    arşive kalksın; `eylemler.ts → paketIptalEt`, yetki `yetki.ts → paketIptalEdilebilir`: karar veren
+    [Planlama, kendi planında Newsdesk], tam yönetici, masanın takibindekinde masa; biten ve özel yayın
+    paketi değil): paket iptal (`Paket.iptal`: kim, ne zaman, sebep), bekleyen işaret silinir, hazır
+    paketlerden çıkar, plan çizmez; önerinin planda başka canlı izi yoksa öneri karar listesine dönmesin diye
+    arşive (`Oneri.arsiv`); muhabire ve masaya `paketIptal` (sebep `veri.not`, metin `hrPaketIptalSebep`).
+    Sayfada iptal satırı (`IptalSatiri`, `data-paket-iptal-satiri`), Paketler › Arşiv'de "iptal" sonucu.
+    Test `testler/paket-iptal.cjs`.
   - Görevlendirme postası (kullanıcı: Weekly'de şartlı kabul edilip sonra kabul edilen, Programlar için
     görevlendirilen paketin postası hiçbir yerden gönderilemiyordu: Next Day'in bildirim sayfası yalnız
     plandakini, Weekly'nin penceresi yalnız doğrudan kabulü alıyor; paket sayfası tek yer):

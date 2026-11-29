@@ -101,7 +101,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 4. Paket sayfası: teslim günü başta, yetkiliye değiştirme düğmesi
   await git("#/paketler/" + varId);
-  ok((await p.locator(`.paket-teslim [data-teslim-satiri="${yerel(9)}"]`).count()) === 1 && (await p.locator(`.paket-teslim [data-teslim-degistir="${varId}"]`).count()) === 1, "paket sayfasında teslim günü ve değiştirme");
+  await p.click("[data-paket-islemler] .acilir-kap > button");
+  ok((await p.locator(`.paket-teslim [data-teslim-satiri="${yerel(9)}"]`).count()) === 1 && (await p.locator(`[data-paket-islemler] [data-teslim-belirle="${varId}"]`).count()) === 1, "paket sayfasında teslim günü, değiştirme İşlemler menüsünde");
 
   // 5. Muhabir: Yapılacaklar teslim gününden; günsüz iş kendi grubunda (son değişikliğin günüyle "Geciken" değil)
   await p.evaluate(({ k, mu }) => {
@@ -112,7 +113,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }, { k: K, mu: kur.mu });
   await oturum(kur.mu);
   await git("#/paketler/" + varId);
-  ok((await p.locator(`.paket-teslim [data-teslim-satiri="${yerel(9)}"]`).count()) === 1 && (await p.locator("[data-teslim-degistir]").count()) === 0, "muhabir teslim gününü görür, değiştiremez");
+  ok((await p.locator(`.paket-teslim [data-teslim-satiri="${yerel(9)}"]`).count()) === 1 && (await p.locator("[data-teslim-degistir], [data-teslim-belirle]").count()) === 0, "muhabir teslim gününü görür, değiştiremez");
   await git("#/yapilacaklar");
   ok((await p.locator(`[data-yk-grup="yarin"] [data-yapilacak="${yokId}"]`).count()) === 1, "Yapılacaklar: teslimi yarın olan iş Yarın'da");
   ok((await p.locator('[data-yk-grup="teslimsiz"] [data-yapilacak="p-tg-gunsuz"]').count()) === 1, "günsüz iş 'Teslim günü belirlenmedi'de");

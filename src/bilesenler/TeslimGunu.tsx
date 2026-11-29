@@ -15,10 +15,11 @@ import { TarihGirdisi } from "./TarihSaat";
  * kalan gün; yaklaşınca turuncu, geçince kırmızı. Gün yoksa "belirlenmedi".
  * Yetkiliye (Planlama, tam yönetici) belirleme ya da değiştirme düğmesi.
  */
-export function TeslimSatiri({ ben, p, gun }: { ben: Kisi; p: Paket; gun?: string }) {
+export function TeslimSatiri({ ben, p, gun, dugmesiz = false }: { ben: Kisi; p: Paket; gun?: string; dugmesiz?: boolean }) {
   const { t, dil } = useDil();
   const [acik, setAcik] = useState(false);
-  const yetki = teslimGunuBelirleyebilir(ben, p);
+  // Paket sayfasında belirleme işlem menüsünde (dugmesiz): satır yalnız durumu söyler.
+  const yetki = !dugmesiz && teslimGunuBelirleyebilir(ben, p);
   const kalan = gun ? teslimeKalan(gun, bugun()) : 0;
   return (
     <span className="teslim-satiri" data-teslim-satiri={gun ?? ""}>
@@ -52,7 +53,7 @@ export function TeslimSatiri({ ben, p, gun }: { ben: Kisi; p: Paket; gun?: strin
   );
 }
 
-function TeslimGunuPenceresi({ ben, p, gun, kapat }: { ben: Kisi; p: Paket; gun?: string; kapat: () => void }) {
+export function TeslimGunuPenceresi({ ben, p, gun, kapat }: { ben: Kisi; p: Paket; gun?: string; kapat: () => void }) {
   const { t } = useDil();
   const B = bugun();
   const [tarih, setTarih] = useState(gun && gun >= B ? gun : "");

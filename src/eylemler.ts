@@ -189,6 +189,7 @@ import {
   paketSilinebilir,
   planOperasyonDuzenler,
   paketKararVerebilir,
+  paketIptalEdilebilir,
   paketTeslimSaatiDegisebilir,
   paketMuhabirAtayabilir,
   paketStogaDonebilir,
@@ -3939,6 +3940,44 @@ export const paketDurum = (ben: Kisi, id: string, yeni: "degerlendiriliyor" | "o
   // Görevi duymuş muhabir (onaylı ya da üretimdeki paket) iptali de duysun.
   const duyurulur = yeni === "iptal" && !!p.muhabirId && ["onaylandi", "uretimde"].includes(p.durum);
   kaydet(hareketYaz(d, { kisiId: ben.id, tip, paketId: id, planId: p.planId, ...(duyurulur && { veri: { kime: p.muhabirId! } }) }));
+  return true;
+};
+
+/*
+ * Paketi iptal et (kullanıcı: bir paket herhangi bir aşamada iptal edilebilsin,
+ * sebep isteğe bağlı; genel işleyişe uysun, havada kalmasın, arşive kalksın):
+ * paket iptal (Paketler'in arşivi, "iptal" sonucu), bekleyen işareti silinir,
+ * planların hazır paketlerinden çıkar (iptal paketi planda zaten çizilmiyor).
+ * Önerinin planda başka canlı izi (gelişme, canlı, başka paket) kalmadıysa öneri
+ * karar listesine dönmesin diye arşive gider. Muhabire ve masaya bildirim, sebep notta.
+ */
+export const paketIptalEt = (ben: Kisi, id: string, sebep = "") => {
+  let d = getir();
+  const p = paketBul(d, id);
+  if (!p || !paketIptalEdilebilir(ben, d, p)) return false;
+  const z = simdi();
+  const s = sebep.trim();
+  d = paketGuncelle(d, id, (x) => {
+    const { isaret: _i, ...kalan } = x;
+    return { ...kalan, durum: "iptal" as const, adim: undefined, iptal: { kisiId: ben.id, zaman: z, ...(s && { sebep: s }) }, guncelleme: z };
+  });
+  if (d.planlar.some((pl) => pl.hazirPaketler.includes(id))) d = { ...d, planlar: d.planlar.map((pl) => (pl.hazirPaketler.includes(id) ? { ...pl, hazirPaketler: pl.hazirPaketler.filter((x) => x !== id) } : pl)) };
+  const o = p.oneriId ? oneriBul(d, p.oneriId) : undefined;
+  if (o && o.durum === "planaEklendi") {
+    const yeni = oneriPlanaGore(d, o);
+    const sonu = yeni.durum === "planaEklendi" ? yeni : { ...yeni, arsiv: o.arsiv ?? { zaman: z, kisiId: ben.id } };
+    if (sonu !== o) d = { ...d, oneriler: d.oneriler.map((x) => (x.id === o.id ? sonu : x)) };
+  }
+  const kime = p.muhabirId && !p.muhabirTbc ? p.muhabirId : "";
+  kaydet(
+    hareketYaz(d, {
+      kisiId: ben.id,
+      tip: "paketIptal",
+      paketId: id,
+      planId: p.planId,
+      veri: { ...(kime && { kime }), ...(p.masaTakibi && { sahip: p.masaTakibi }), ...(s && { not: s }) },
+    }),
+  );
   return true;
 };
 

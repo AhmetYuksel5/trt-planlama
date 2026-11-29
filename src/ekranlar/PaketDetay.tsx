@@ -18,15 +18,16 @@ import { sartliBekleyen } from "../haftalik";
 
 import { bugun, girdidenIso, yerelGirdi, yerelGun } from "../tarih";
 import { eskiOzelPaket, kisiBul, oneriBul, planBul, useVeri, type Kisi, type Paket } from "../veri";
-import { adimYapabilir, masaYayinKarariVerebilir, paketIsaretOnaylayabilir, paketIsaretleyebilir, paketTamamlayabilir, tamamlamaGeriAlabilir, uretimYoluBelirleyebilir, uretimiKapatabilir, yapabilir, newsdeskReddedebilir, paketMuhabirAtayabilir, paketStogaDonebilir } from "../yetki";
+import { adimYapabilir, masaYayinKarariVerebilir, paketIsaretOnaylayabilir, paketIsaretleyebilir, paketTamamlayabilir, tamamlamaGeriAlabilir, uretimYoluBelirleyebilir, uretimiKapatabilir, yapabilir, newsdeskReddedebilir, paketStogaDonebilir } from "../yetki";
 import { UretimBalonuDugmesi, UretimiKapatDugmesi } from "../bilesenler/UretimBalonu";
 import { gfxBekliyor } from "../uretim";
 import { TamamlamaGeriAlDugmesi, tamamlandiBildir } from "../bilesenler/TamamlamaGeriAl";
 import { MuhabirSecici } from "./nextday/Formlar";
 import { GorevKunyesi } from "../bilesenler/PaketGorevi";
-import { GorevlendirmeDugmesi, GorevPostasiDugmesi, sartliKabulEt } from "../bilesenler/GorevlendirmeKarti";
+import { sartliKabulEt } from "../bilesenler/GorevlendirmeKarti";
+import { IptalSatiri, PaketIslemleri } from "../bilesenler/PaketIslemleri";
 import { MuhabirDurumSeridi } from "../bilesenler/MuhabirDurumSeridi";
-import { MuhabirAtaDugmesi, NewsdeskGorusleri, NewsdeskRedDugmesi, NewsdeskSatirlari, StogaDondurDugmesi } from "../bilesenler/NewsdeskIslemleri";
+import { NewsdeskGorusleri, NewsdeskRedDugmesi, NewsdeskSatirlari, StogaDondurDugmesi } from "../bilesenler/NewsdeskIslemleri";
 import { TeslimSatiri } from "../bilesenler/TeslimGunu";
 import { AsamaKutulari } from "../bilesenler/AsamaKutulari";
 import { MasrafKarti, PaketMetniKarti } from "../bilesenler/PaketMetni";
@@ -53,41 +54,34 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
   return (
     <>
       <GeriBag href="#/paketler" metin={t(ben.birim === "muhabir" ? "mPaketlerim" : "mPaketler")} />
-      <header className="sayfa-basi">
+      <header className="sayfa-basi paket-basi">
         <span className="ikon-kutu">
           <Workflow size={26} />
         </span>
         <div>
+          {/* Arapça başlık her dilde sağa yaslı; paket kodu başlıkta yok (kullanıcı: gerek yok). */}
           <h1>
-            <Icerik>{paket.baslik}</Icerik>
+            <Icerik blok>{paket.baslik}</Icerik>
           </h1>
           <p>
-            {paket.kod} · <TurRozeti tur={paket.tur} /> {paket.bicim && <BicimRozeti bicim={paket.bicim} />} <PaketDurumRozeti paket={paket} />{" "}
+            <TurRozeti tur={paket.tur} /> {paket.bicim && <BicimRozeti bicim={paket.bicim} />} <PaketDurumRozeti paket={paket} />{" "}
             {geciktiMi(paket) && <Rozet ton="kotu">{t("gecikti")}</Rozet>} {paket.oncelikli && <OncelikRozeti />} {paket.haftalikKalemId && <HaftalikRozeti />}
           </p>
-          {/* Muhabir yalnız adıyla; basınca iletişim kartı (ayrı bilgi kartı kalktı). */}
-          {/* Muhabir atama Newsdesk'te de (kullanıcı): TBC pakete ata ya da değiştir. */}
-          {(muhabir || paketMuhabirAtayabilir(ben, v, paket)) && (
-            <p className="paket-muhabir">
-              {muhabir && !paket.muhabirTbc ? <KisiCipi ben={ben} kisi={muhabir} konu={paket.baslik} /> : <Rozet ton="uyari">TBC</Rozet>} <MuhabirAtaDugmesi ben={ben} paket={paket} />
-            </p>
-          )}
+          {/* Muhabir adı kesilmeden; muhabir atama, görev, bildirim, teslim günü ve iptal tek "İşlemler" menüsünde. */}
+          <p className="paket-muhabir">
+            {muhabir && !paket.muhabirTbc ? <KisiCipi ben={ben} kisi={muhabir} konu={paket.baslik} /> : (muhabir || paket.muhabirTbc) && <Rozet ton="uyari">TBC</Rozet>}{" "}
+            <PaketIslemleri ben={ben} paket={paket} />
+          </p>
           <GorevKunyesi p={paket} />
-          {/* Görevlendirmede ne söylendi: aşamadan bağımsız, her zaman açılır (kullanıcı). */}
-          {paket.durum !== "taslak" && paket.durum !== "degerlendiriliyor" && (
-            <p className="paket-gorevlendirme">
-              <GorevlendirmeDugmesi paket={paket} /> <GorevPostasiDugmesi ben={ben} paket={paket} />
-            </p>
-          )}
-          {/* Stok, feature ve masa paketinin teslim günü (plansız görevde günü görev künyesinde, özel yayında yayının formunda). */}
           {!paket.planId && !paket.ozelId && !paket.gorev && (paket.durum === "onaylandi" || paket.durum === "uretimde") && (
             <div className="paket-teslim">
-              <TeslimSatiri ben={ben} p={paket} gun={surenPaketGunu(v, paket)} />
+              <TeslimSatiri ben={ben} p={paket} gun={surenPaketGunu(v, paket)} dugmesiz />
             </div>
           )}
           <OzelBag paket={paket} />
         </div>
       </header>
+      <IptalSatiri paket={paket} />
       {/* Haftalıkta şartlı kabul: muhabire ön bilgi, Planlama'ya bekleyen karar. Kabul ya da retle konu kapanıyor. */}
       {sartliBekleyen(paket) && (
         <NotKutu>
