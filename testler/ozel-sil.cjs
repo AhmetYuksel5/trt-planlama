@@ -1,6 +1,7 @@
 // Özel yayını izleriyle silme (kullanıcı: özel yayınlar silinemiyordu, komple silinsin): ⋯ › "Yayını sil",
 // onay sorusunda kayıt sayısı; yayın, içerik paketleri, nafizeleri, görevlendirmeleri ve hareketleri gider,
-// planda yayının adıyla açılmış boş başlık kalkar, aylık olayın bağı kopar; süren işin muhabirine hareket.
+// planda yayının adıyla açılmış başlık içindekilerle kalkar (kullanıcı: özel plan silinince ilgili planlardan
+// kalksın; önce yalnız boşsa kalkıyordu), yayına ait olmayan paket başlıksız kalır, aylık olayın bağı kopar; süren işin muhabirine hareket.
 // Yetkisi olmayanda (Output personeli) düğme yok.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
@@ -28,7 +29,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const mu = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif);
     const pb = `${plan.id}-oz-oz-sil`;
     d.ozel.push({ id: "oz-sil", ad: "تغطية للحذف", tarih: plan.tarih, hazirlik: [], iz: [] });
-    plan.basliklar.push({ id: pb, baslikId: d.basliklar[0].id, muhabirler: [] });
+    plan.basliklar.push({ id: pb, baslikId: d.basliklar[0].id, muhabirler: [{ kisiId: mu.id }], live: true });
+    plan.nafizeler = [...(plan.nafizeler || []), { id: "pn-oz-sil", planBaslikId: pb, saat: "09:00", yer: "استوديو", sunucular: [], konuklar: [] }];
+    d.gelismeler.push({ id: "g-pb-oz-sil", planId: plan.id, planBaslikId: pb, metin: "تطور داخل التغطية", tarih: plan.tarih, kaynakTuru: "ajans", sira: 0 });
+    d.canliYayinlar.push({ id: "cy-pb-oz-sil", planId: plan.id, planBaslikId: pb, tarih: plan.tarih, saatGmt: "11:00", konu: "بث", yer: "", notlar: "", aciklama: "" });
+    d.paketler.push({ id: "p-baska", durum: "onaylandi", tur: "haber", bicim: "pkg", baslik: "تقرير آخر", muhabirId: mu.id, sehir: mu.sehir, planId: plan.id, planBaslikId: pb, olusturma: new Date().toISOString(), guncelleme: new Date().toISOString(), notlar: [] });
     d.paketler.push({ id: "p-oz-sil", ozelId: "oz-sil", gorev: { kisiId: "pl1", zaman: new Date().toISOString() }, durum: "onaylandi", tur: "ozel", bicim: "pkg", baslik: "تقرير التغطية", muhabirId: mu.id, sehir: mu.sehir, planId: plan.id, planBaslikId: pb, yayinGunu: plan.tarih, sonTarih: plan.tarih, olusturma: new Date().toISOString(), guncelleme: new Date().toISOString(), notlar: [] });
     d.canliYayinlar.push({ id: "cy-oz-sil", ozelId: "oz-sil", planId: plan.id, tarih: plan.tarih, saat: "10:00", konu: "نافذة", yer: "", muhabirId: mu.id });
     d.gorevlendirmeler.push({ id: "g-oz-sil", ozelId: "oz-sil", kisiId: mu.id, baslangic: plan.tarih, bitis: plan.tarih, durum: "talep", tur: "gorev" });
@@ -57,7 +62,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(!d.canliYayinlar.some((x) => x.id === "cy-oz-sil"), "nafize gitti");
   ok(!d.gorevlendirmeler.some((x) => x.id === "g-oz-sil"), "görevlendirme gitti");
   ok(!d.hareketler.some((x) => x.id === "h-oz-sil"), "yayının hareketi gitti");
-  ok(!d.planlar.find((x) => x.id === ids.plan).basliklar.some((x) => x.id === ids.pb), "plandaki boş yayın başlığı kalktı");
+  const plan = d.planlar.find((x) => x.id === ids.plan);
+  ok(!plan.basliklar.some((x) => x.id === ids.pb), "plandaki yayın başlığı (muhabirli, LIVE) kalktı");
+  ok(!d.gelismeler.some((x) => x.id === "g-pb-oz-sil") && !d.canliYayinlar.some((x) => x.id === "cy-pb-oz-sil") && !(plan.nafizeler || []).some((x) => x.id === "pn-oz-sil"), "başlığın gelişmesi, canlısı ve nafizesi gitti");
+  const baska = d.paketler.find((x) => x.id === "p-baska");
+  ok(baska && baska.durum === "onaylandi" && !baska.planBaslikId && baska.planId === ids.plan, "yayına ait olmayan paket başlıksız kaldı");
   ok(!d.aylik.some((a) => (a.olaylar || []).some((x) => x.ozelId === "oz-sil")), "aylık olayın bağı koptu");
   const h = d.hareketler.find((x) => x.tip === "ozelSilindi");
   ok(h && h.veri.baslik === "تغطية للحذف" && (h.veri.kime || "").split(",").includes(ids.mu), `silme hareketi, muhabire (${h && JSON.stringify(h.veri)})`);

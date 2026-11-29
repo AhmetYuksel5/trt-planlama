@@ -7742,18 +7742,47 @@ export const ozelCanlilariEsitle = (d: Durum): Durum => {
  * Özel yayını izleriyle sil (kullanıcı: özel yayınlar silinemiyordu, komple silinsin): kayıt
  * temizliğinin kuralı yalnız bu yayına (temizlik.ts, `idler`): içerik paketleri, nafizeler (canlı),
  * görevlendirmeler ve yayına değen hareketler gider; planların hazır listesinden düşer. Ayrıca Next
- * Day planlarında yayının adıyla açılmış başlık (`<plan>-oz-<yayın>`) boş kaldıysa kalkar, aylık
+ * Day planlarında yayının adıyla açılmış başlık (`<plan>-oz-<yayın>`) içindekilerle kalkar, aylık
  * olayın yayın bağı kopar. Süren işin muhabirine tek hareket (`ozelSilindi`, `kime`).
  */
-export const ozelSilmeSayisi = (d: Durum, id: string) => temizle(d, { turler: ["aylikOzel"], idler: [id] }).toplam;
+/*
+ * Yayının Next Day'deki başlığı (`<plan>-oz-<yayın>`) yayınla bütünüyle gider (kullanıcı: özel plan
+ * silinince ilgili planlardan kalksın). Önce yalnız boşsa kalkıyordu; planlamacının içine eklediği
+ * gelişme, muhabir, LIVE, canlı ya da nafize başlığı planda tutuyordu. Yayına ait olmayan paket
+ * silinmez (onaylı paket izsiz kaybolmasın), başlıksız (متابعات) kalır.
+ */
+const ozelBasliklariniSil = (d: Durum, id: string): { yeni: Durum; sayi: number } => {
+  const pbler = new Set(d.planlar.flatMap((p) => p.basliklar.filter((b) => b.id === `${p.id}-oz-${id}`).map((b) => b.id)));
+  if (!pbler.size) return { yeni: d, sayi: 0 };
+  const icinde = (x: { planBaslikId?: string }) => !!x.planBaslikId && pbler.has(x.planBaslikId);
+  const gelismeler = d.gelismeler.filter(icinde);
+  const canlilar = d.canliYayinlar.filter((c) => icinde(c) && !c.ozelId);
+  const nafizeSayisi = d.planlar.reduce((t, p) => t + (p.nafizeler ?? []).filter(icinde).length, 0);
+  let yeni: Durum = {
+    ...d,
+    gelismeler: d.gelismeler.filter((g) => !icinde(g)),
+    canliYayinlar: d.canliYayinlar.filter((c) => !icinde(c) || c.ozelId),
+    paketler: d.paketler.some((x) => icinde(x) && x.ozelId !== id) ? d.paketler.map((x) => (icinde(x) && x.ozelId !== id ? { ...x, planBaslikId: undefined, gelismeId: undefined } : x)) : d.paketler,
+    planlar: d.planlar.map((p) => (p.basliklar.some((b) => pbler.has(b.id)) ? { ...p, basliklar: p.basliklar.filter((b) => !pbler.has(b.id)), ...(p.nafizeler && { nafizeler: p.nafizeler.filter((n) => !icinde(n)) }) } : p)),
+  };
+  yeni = oneriBaglariniTazele(yeni, [...gelismeler.map((g) => g.oneriId), ...canlilar.map((c) => c.oneriId)]);
+  return { yeni, sayi: pbler.size + gelismeler.length + canlilar.length + nafizeSayisi };
+};
+
+export const ozelSilmeSayisi = (d: Durum, id: string) => {
+  const { yeni, toplam } = temizle(d, { turler: ["aylikOzel"], idler: [id] });
+  return toplam + ozelBasliklariniSil(yeni, id).sayi;
+};
 
 export const ozelSil = (ben: Kisi, id: string): number | null => {
   const d = getir();
   const o = ozelBul(d, id);
   if (!o || !ozelSilebilir(ben)) return null;
   const muhabirler = [...new Set(d.paketler.filter((p) => p.ozelId === id && p.muhabirId && !bitmisMi(p) && p.durum !== "iptal").map((p) => p.muhabirId!))];
-  let { yeni, toplam } = temizle(d, { turler: ["aylikOzel"], idler: [id] });
-  for (const plan of yeni.planlar) if (plan.basliklar.some((b) => b.id === `${plan.id}-oz-${id}`)) yeni = ozelBaslikTemizle(yeni, plan.id, `${plan.id}-oz-${id}`, id);
+  const temiz = temizle(d, { turler: ["aylikOzel"], idler: [id] });
+  const baslik = ozelBasliklariniSil(temiz.yeni, id);
+  let yeni = baslik.yeni;
+  const toplam = temiz.toplam + baslik.sayi;
   if (yeni.aylik.some((a) => a.olaylar?.some((x) => x.ozelId === id)))
     yeni = { ...yeni, aylik: yeni.aylik.map((a) => (a.olaylar?.some((x) => x.ozelId === id) ? { ...a, olaylar: a.olaylar.map((x) => (x.ozelId === id ? { ...x, ozelId: undefined } : x)) } : a)) };
   kaydet(hareketYaz(yeni, { kisiId: ben.id, tip: "ozelSilindi", veri: { baslik: o.ad, sayi: String(toplam), ...(muhabirler.length && { kime: muhabirler.join(",") }) } }));

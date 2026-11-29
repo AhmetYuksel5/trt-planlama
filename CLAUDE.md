@@ -3992,8 +3992,10 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (`data-ozel-sil`; yetki `yetki.ts → ozelSilebilir`: planı düzenleyen ya da tam yönetici), onay
     sorusunda kaç kayıt gideceği (`eylemler.ts → ozelSilmeSayisi`). `ozelSil` kayıt temizliğinin kuralını
     yalnız o yayına uygular (`temizle(…, { turler: ["aylikOzel"], idler })`): içerik paketleri, nafizeler,
-    görevlendirmeler, yayına değen hareketler; ayrıca Next Day'de yayının adıyla açılmış boş başlık
-    (`<plan>-oz-<yayın>`) kalkar, aylık olayın `ozelId`'si düşer. Süren işin muhabirine hareket
+    görevlendirmeler, yayına değen hareketler; ayrıca Next Day'de yayının adıyla açılmış başlık
+    (`<plan>-oz-<yayın>`) içindekilerle (gelişme, muhabir, LIVE, canlı, nafize) kalkar (kullanıcı: özel plan
+    silinince ilgili planlardan kalksın; önce yalnız boşsa kalkıyordu, `ozelBasliklariniSil`), yayına ait
+    olmayan paket silinmez, başlıksız (متابعات) kalır; aylık olayın `ozelId`'si düşer. Süren işin muhabirine hareket
     `ozelSilindi` (`kime`); geri alınamaz, liste sayfasına dönülür. Test `testler/ozel-sil.cjs`.
 - Notta kişi anma (`@`; `bahsetme.ts`, `bilesenler/Anma.tsx`): bütün not
   alanları `AnmaGirdisi` (özel yayın notları, paket notu, durak notu,
