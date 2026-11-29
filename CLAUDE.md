@@ -2794,11 +2794,22 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     hesabı olan başka kişi; kısıtlı kişi (dış muhabir, onay bekleyen) yalnız personele. Kayıt
     `Durum.dogrudanMesajlar` (`DogrudanMesaj`: yazan, kime, metin, zaman; koleksiyon `dogrudanMesajlar`,
     `eylemler.ts → dogrudanMesajGonder`): erişim listesi iki taraf, herkes "suz" kipinde yalnız kendi
-    konuşmalarını dinler; kural catch-all'dan çıkarıldı, okuma `erisir`, yazış yalnız kendi adıyla
-    (`yazanGecerli`), tam yönetici de başkasının yazışmasını okuyamaz. Hareket `dogrudanMesaj` yalnız alıcıya
-    (`kime`), metni taşımaz (hareketleri herkes okuyor), bildirimi konuşmayı açar. Okunmamış işin yazışmasıyla
-    aynı okuma kaydında (`mesajOkunan`, anahtar `d-<karşı kişi>`); menüde "Mesajlar · okunmamış"
-    (`dmOkunmamisSayisi`). Test `testler/dogrudan-mesaj.cjs`, kural `kurallar.mjs`.
+    konuşmalarını dinler; kural catch-all'dan çıkarıldı, okuma `erisir`, açış yalnız kendi adıyla
+    (`yazanGecerli`), tam yönetici de başkasının yazışmasını okuyamaz. Hareket yazılmaz (kullanıcı: maliyet;
+    hareketleri her personelin tarayıcısı dinliyor, her mesaj açık bütün tarayıcılarda okuma yiyordu): alıcının
+    zili gelen mesajdan, hareket biçiminde kurulur (`UstCubuk.tsx → gelenMesajlar`, `data-bildirim="dm-<id>"`,
+    metni ve bağlantısı `Hareket.tsx`'in `dogrudanMesaj`ından; ilk sürümün hareketleri zilde ikinci kez
+    çıkmaz). Telefona Web Push (genel anahtar açık ve alıcı abone ise): kapıda `POST /bildirim/mesaj`
+    (`worker/src/bildirim.ts → mesajYuku`: başlık gönderenin adı abonenin dilinde, kapı kişi kaydından okur,
+    taklit edilemez; metin mesajın başı; etiket `dm-<gönderen>`, aynı kişinin mesajları tek bildirimde,
+    `sw.js → renotify` ile yenisi de çalar; kısıtlı kişi kısıtlı aboneye göndermez; mesaj başına bir kez,
+    çağıran başına günde 300), tarayıcıda `bildirim.ts → mesajBildir`. Okunmamış işin yazışmasıyla aynı okuma
+    kaydında (`mesajOkunan`, anahtar `d-<karşı kişi>`); menüde "Mesajlar · okunmamış" (`dmOkunmamisSayisi`).
+    Görüldü (kullanıcı): alıcı konuşmayı görünce (`eylemler.ts → dmOkundu`, okuma kaydıyla tek yazış) karşının
+    mesajlarına `DogrudanMesaj.goruldu`; yazanın son mesajının altında "Görüldü · saat" (`data-dm-goruldu`).
+    Kural alıcıya yalnız bunu yazdırır (`dmJ`: j'den goruldu ayıklanınca eskisiyle aynı; `m` ve `k`
+    değişmez); önce alıcı gönderenin metnini de değiştirebiliyordu. Test `testler/dogrudan-mesaj.cjs`, kural
+    `kurallar.mjs`, kapıda `bildirim.test.ts`.
   - Muhabire haber önerisi (`muhabireOneriGonder`): Planlama (onun "gibi"
     çalışan birim de) ve tam yönetici (`yetki.ts → muhabireOneriGonderebilir`;
     Ayarlar'daki birim seçimi kalktı, kullanıcı: havada kalıyordu) öneriler sayfasından
@@ -4766,7 +4777,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
   `ekranlar/BildirimAyari.tsx`): tam yöneticide "Herkes için bildirimler", herkeste
   "Bu cihazda bildirim al" (tarayıcı izni cihaza bağlı) ve "Deneme bildirimi".
   `oneriGonder` yazınca (takip değil) `oneriBildir`: gönderen ve kısıtlı kişiler
-  almaz; demoda ve izlemede gitmez. Bildirimin başlığı abonenin dilinde. iPhone'da
+  almaz; demoda ve izlemede gitmez. Kişiden kişiye mesaj da (`/bildirim/mesaj`, yukarıda Mesajlar). Bildirimin başlığı abonenin dilinde. iPhone'da
   yalnız ana ekrana eklenmiş uygulamada. Kapı testi `worker/test/bildirim.test.ts`.
 - Öneri görselleri (kullanıcı: muhabir öneriye görsel eklesin; Cloudflare kotasını
   patlatmasın, Drive'da kişi adına klasörde toplansın): `Oneri.gorseller`

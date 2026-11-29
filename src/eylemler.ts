@@ -1,5 +1,5 @@
 import { parcaTuru } from "./paketMetni";
-import { kisiyeBildir, oneriBildir, type KisiOlayi } from "./bildirim";
+import { kisiyeBildir, mesajBildir, oneriBildir, type KisiOlayi } from "./bildirim";
 import { girisAdi, postaAdresi } from "./girisKodu";
 import { staffingAdAnahtari, staffingEkibi, staffingOrnegi, staffingPostasi } from "./staffing";
 import { adiylaBaslik } from "./baslikSecimi";
@@ -7207,17 +7207,47 @@ export const mesajTepkisi = (ben: Kisi, mesajId: string, emoji: string) => {
 export const oneriMesajiGonder = (ben: Kisi, oneriId: string, metin: string) => mesajGonder(ben, { oneriId }, metin);
 
 /*
- * Kişiden kişiye mesaj (dogrudanMesaj.ts): alıcıya tek hareket (`kime`), metni harekete yazılmaz
- * (hareketleri bütün personel okuyor, mesajı yalnız iki taraf). Yazan kendi konuşmasını okumuş sayılır.
+ * Kişiden kişiye mesaj (dogrudanMesaj.ts). Hareket yazılmaz: hareketleri her personelin tarayıcısı
+ * dinliyor, her mesaj açık bütün tarayıcılarda okuma yerdi (kullanıcı: maliyet); alıcının zili
+ * mesajın kendisinden kuruluyor (UstCubuk.tsx). Telefona bildirim kapıdan. Yazan kendi
+ * konuşmasını okumuş sayılır.
  */
 export const dogrudanMesajGonder = (ben: Kisi, kimeId: string, metin: string) => {
   const d = getir();
   const kime = kisiBul(d, kimeId);
   if (!metin.trim() || !dmYazabilir(ben, kime)) return false;
   const mesaj: DogrudanMesaj = { id: kimlik("dm"), kisiId: ben.id, kime: kimeId, metin: metin.trim(), zaman: simdi() };
-  if (!kaydet(hareketYaz({ ...d, dogrudanMesajlar: [...(d.dogrudanMesajlar ?? []), mesaj] }, { kisiId: ben.id, tip: "dogrudanMesaj", veri: { kime: kimeId } }))) return false;
+  if (!kaydet({ ...d, dogrudanMesajlar: [...(d.dogrudanMesajlar ?? []), mesaj] })) return false;
   mesajOkundu(ben, dmAnahtari(kimeId), mesaj.zaman);
+  mesajBildir({ kime: kimeId, mesajId: mesaj.id, metin: mesaj.metin });
   return true;
+};
+
+/*
+ * Konuşma alıcının ekranında göründü: okuma kaydı ve karşının mesajlarına "görüldü" tek yazışta.
+ * Sessiz yazış, izlemede ve eşitlenmeden yazılmaz (mesajOkundu gibi); yalnız işaretsiz mesaj
+ * değişir (fark nesne kimliğiyle çıkıyor).
+ */
+export const dmOkundu = (ben: Kisi, karsiId: string, son: string) => {
+  if (izlemede() || (GERCEK && !sunucuyaEsitMi())) return;
+  const d = getir();
+  const anahtar = dmAnahtari(karsiId);
+  const eski = d.mesajOkunan?.[ben.id];
+  const okunmus = eski && (eski.k[anahtar] ?? eski.taban) >= son;
+  const an = simdi();
+  let degisti = false;
+  const dogrudanMesajlar = (d.dogrudanMesajlar ?? []).map((m) => {
+    if (m.kisiId !== karsiId || m.kime !== ben.id || m.goruldu) return m;
+    degisti = true;
+    return { ...m, goruldu: an };
+  });
+  if (okunmus && !degisti) return;
+  const taban = eski?.taban ?? new Date(Date.now() - 24 * 3600_000).toISOString();
+  kaydet({
+    ...d,
+    ...(degisti ? { dogrudanMesajlar } : {}),
+    ...(okunmus ? {} : { mesajOkunan: { ...d.mesajOkunan, [ben.id]: { ...eski, taban, k: { ...eski?.k, [anahtar]: son } } } }),
+  });
 };
 
 /*

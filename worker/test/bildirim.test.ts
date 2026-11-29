@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aboneEkle, aboneleriOku, b64uCoz, gonder, kisiOlayiMi, kisiOlayYuku, pushAdresiUygun, vapidAl, yeniOneriYuku, yukSifrele, type Abonelik } from "../src/bildirim.ts";
+import { aboneEkle, aboneleriOku, b64uCoz, gonder, kisiOlayiMi, kisiOlayYuku, mesajYuku, pushAdresiUygun, vapidAl, yeniOneriYuku, yukSifrele, type Abonelik } from "../src/bildirim.ts";
 
 /* Web Push (worker/src/bildirim.ts): şifreleme alıcıda RFC 8291'e göre çözülüyor mu, VAPID imzası, abonelik kuralları. */
 
@@ -93,4 +93,16 @@ test("kişiye olay: yalnız sabit olaylar, başlık abonenin dilinde, paketin sa
   assert.equal(y.baslik, "اعتُمد نص الستاند (PTC)");
   assert.equal(y.yol, "#/paketler/p1");
   assert.equal(kisiOlayYuku({ ...a, dil: "tr" }, "parcaIade", "x".repeat(300), "p1").metin.length, 180);
+});
+
+test("kişiden kişiye mesaj: başlık gönderenin adı abonenin dilinde, konuşmaya gider, aynı kişi tek bildirim", () => {
+  const a: Abonelik = { endpoint: "https://fcm.googleapis.com/fcm/send/1", p256dh: "", auth: "", uid: "m1", kisitli: false, dil: "tr", zaman: 1 };
+  const ad = { tr: "Ayşe Örnek", ar: "عائشة" };
+  const y = mesajYuku(a, ad, "Merhaba", "k1");
+  assert.equal(y.baslik, "Ayşe Örnek");
+  assert.equal(y.yol, "#/mesajlar/k1");
+  assert.equal(y.etiket, "dm-k1");
+  assert.equal(mesajYuku({ ...a, dil: "en" }, ad, "x", "k1").baslik, "عائشة", "İngilizcesi yoksa Arapçası");
+  assert.equal(mesajYuku(a, undefined, "x", "k1").baslik, "Yeni mesaj", "adı bilinmeyen eski önbellek kaydı");
+  assert.equal(mesajYuku(a, ad, "x".repeat(300), "k1").metin.length, 180);
 });

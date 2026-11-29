@@ -2098,6 +2098,7 @@ const M = {
   mjKapanmaElle: m("Yanıt gerekmez", "لا يلزم ردّ", "No reply needed"),
   mjKapanmaSelam: m("Teşekkür", "شكر", "Thanks"),
   mjKapanmaBitti: m("İş bitti", "انتهى العمل", "Work finished"),
+  dmGoruldu: m("Görüldü · {saat}", "شوهدت · {saat}", "Seen · {saat}"),
   mjYeni: m("{n} yeni", "{n} جديدة", "{n} new"),
   mjBildirim: m("Bildirim: {kimler}", "يصل الإشعار إلى: {kimler}", "Notifies: {kimler}"),
   mjTepkiBirak: m("Tepki bırak", "أضف تفاعلًا", "Add reaction"),

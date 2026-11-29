@@ -94,6 +94,15 @@ export const oneriBildir = (o: { id: string; baslik: string; kaynak: string }) =
 };
 
 /*
+ * Kişiden kişiye mesaj alıcının telefonuna (kullanıcı: mesaj gelince telefon çalsın). Başlığı
+ * (gönderenin adı) kapı kişi kaydından kurar; demoda ve izlemede gitmez, sonucu beklenmez.
+ */
+export const mesajBildir = (g: { kime: string; mesajId: string; metin: string }) => {
+  if (!GERCEK || izlemede()) return;
+  void kapiIstek("/bildirim/mesaj", "POST", g).catch(() => {});
+};
+
+/*
  * Muhabirin işindeki önemli olay telefonuna da (kullanıcı: muhabir askıda
  * kalmasın): işi ilerletenin tarayıcısı kapıya olayın adını bildirir, başlığı
  * kapı abonenin dilinde kurar (worker/src/bildirim.ts → KISI_OLAYLARI). Demoda

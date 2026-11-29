@@ -131,9 +131,19 @@ export default function UstCubuk({
    * Görünme anı (yetki.ts → bildirimAni): mesai kuralında ilk vardiyaya düşen bildirim vardiya
    * başlarken görünür ve okunmamış sayılır; vardiyadan önce zile bakılmış olsa da.
    */
-  const bildirimler = v.hareketler
-    .map((h) => ({ h, an: bildirimAni(ben, h, v) }))
-    .filter((x): x is { h: (typeof v.hareketler)[number]; an: string } => x.an !== null)
+  /*
+   * Kişiden kişiye mesajın hareketi yok (maliyet: hareketleri herkes okuyor); zile gelen mesajın
+   * kendisinden, hareket biçiminde katılır (metin ve bağlantı Hareket.tsx'in "dogrudanMesaj"ından).
+   */
+  const gelenMesajlar = (v.dogrudanMesajlar ?? [])
+    .filter((m) => m.kime === ben.id)
+    .map((m) => ({ h: { id: `dm-${m.id}`, zaman: m.zaman, kisiId: m.kisiId, tip: "dogrudanMesaj" as const, veri: { kime: ben.id } }, an: m.zaman }));
+  const bildirimler = [
+    // İlk sürümün yazdığı mesaj hareketleri ikinci kez çıkmasın.
+    ...v.hareketler.filter((h) => h.tip !== "dogrudanMesaj").map((h) => ({ h, an: bildirimAni(ben, h, v) })).filter((x): x is { h: (typeof v.hareketler)[number]; an: string } => x.an !== null),
+    ...gelenMesajlar,
+  ]
+    .sort((a, b) => b.an.localeCompare(a.an))
     .slice(0, 25);
   const okunmamis = bildirimler.filter((x) => x.an > sonBakis).length;
   useBildirimSesi(okunmamis);

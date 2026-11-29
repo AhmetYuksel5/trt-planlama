@@ -1,4 +1,4 @@
-import { aboneCikar, aboneEkle, aboneleriOku, ayarOku as bildirimAyarOku, ayarYaz as bildirimAyarYaz, denemeYuku, gonder as bildirimGonder, kisiOlayiMi, kisiOlayYuku, pushAdresiUygun, vapidAl, yeniOneriYuku } from "./bildirim.ts";
+import { aboneCikar, aboneEkle, aboneleriOku, ayarOku as bildirimAyarOku, ayarYaz as bildirimAyarYaz, denemeYuku, gonder as bildirimGonder, kisiOlayiMi, kisiOlayYuku, mesajYuku, pushAdresiUygun, type KisiAdi, vapidAl, yeniOneriYuku } from "./bildirim.ts";
 import { ayarBirlestir, bosAyar, gorunur, OZELLIKLER, ozellikSaglayicisi, type Ayar, type Ozellik } from "./ayar.ts";
 import { googleAnahtarlari, oturumuDogrula, type AnahtarBul, type Kimlik } from "./dogrula.ts";
 import { istekKur, sonucCoz } from "./ozellikler.ts";
@@ -78,6 +78,8 @@ interface Kisi {
   yonetici: boolean;
   /** Dış muhabir ya da onay bekleyen: gündem paylaşılmaz (src/yetki.ts → kisitliKisi). */
   kisitli: boolean;
+  /** Adı (üç yazım): kişiden kişiye mesajın bildirim başlığı. Eski önbellek kaydında yok. */
+  ad?: KisiAdi;
 }
 
 const AYAR_ANAHTARI = "ayar";
@@ -239,14 +241,19 @@ const kisiOku = async (belge: string, kimlik: Kimlik, env: Env, d: Bagimlilik): 
   // Birim önce düz alandan: kural onu j ile tutarlı tutuyor (firestore.rules → jTutarli); eski belgede j'den.
   let birim = f.birim?.stringValue ?? "";
   let bekliyor = false;
+  let ad: KisiAdi | undefined;
   try {
-    const j = JSON.parse(f.j?.stringValue ?? "{}") as { birim?: unknown; kontrolBekliyor?: unknown };
+    const j = JSON.parse(f.j?.stringValue ?? "{}") as { birim?: unknown; kontrolBekliyor?: unknown; ad?: unknown };
     if (!birim) birim = String(j.birim ?? "");
     bekliyor = j.kontrolBekliyor === true;
+    if (j.ad && typeof j.ad === "object") {
+      const a = j.ad as Record<string, unknown>;
+      ad = Object.fromEntries((["tr", "ar", "en"] as const).filter((k) => typeof a[k] === "string" && a[k]).map((k) => [k, String(a[k]).slice(0, 80)]));
+    }
   } catch {
     /* bozuk kayıt: birimsiz */
   }
-  return { kimlik, birim, yonetici: f.hesapYoneticisi?.booleanValue === true, kisitli: birim === "muhabir" || bekliyor };
+  return { kimlik, birim, yonetici: f.hesapYoneticisi?.booleanValue === true, kisitli: birim === "muhabir" || bekliyor, ad };
 };
 
 /*
@@ -558,6 +565,31 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
     const hedef = (await aboneleriOku(env.YZ)).filter((a) => a.uid === kime);
     if (!hedef.length) return yanit({ giden: 0 });
     return yanit(await bildirimGonder(env.YZ, env.POSTA_ANAHTARI, hedef, (a) => kisiOlayYuku(a, olay, metin, paketId), d.fetch, d.simdi()));
+  }
+  /*
+   * Kişiden kişiye mesaj: yalnız alıcının cihazlarına. Kısıtlı kişi (dış muhabir) yalnız personele
+   * yazabildiği için (src/dogrudanMesaj.ts → dmYazabilir) kısıtlı alıcıya göndermez; mesaj başına
+   * bir kez, çağıran başına günde 300.
+   */
+  if (req.method === "POST" && yol === "/bildirim/mesaj") {
+    const ba = await bildirimAyarOku(env.YZ);
+    if (!ba.acik) return yanit({ giden: 0, kapali: true });
+    const g = (await req.json().catch(() => null)) as { kime?: unknown; mesajId?: unknown; metin?: unknown } | null;
+    const kime = typeof g?.kime === "string" ? g.kime.slice(0, 128) : "";
+    const mesajId = typeof g?.mesajId === "string" ? g.mesajId.slice(0, 80) : "";
+    const metin = typeof g?.metin === "string" ? g.metin : "";
+    if (!kime || !mesajId || !metin.trim()) return yanit({ hata: "istek" }, 400);
+    if (kime === kisi.kimlik.uid) return yanit({ giden: 0 });
+    const tekAnahtar = `bildirim:mesaj:${mesajId}`;
+    const sayAnahtar = `bildirim:mesaj-sayi:${kisi.kimlik.uid}:${bugun}`;
+    if (await d.onbellek?.get(tekAnahtar).catch(() => null)) return yanit({ giden: 0, tekrar: true });
+    const sayi = Number((await d.onbellek?.get(sayAnahtar).catch(() => null)) ?? 0);
+    if (sayi >= 300) return yanit({ hata: "sinir" }, 429);
+    await d.onbellek?.put(tekAnahtar, "1", 86400).catch(() => {});
+    await d.onbellek?.put(sayAnahtar, String(sayi + 1), 86400).catch(() => {});
+    const hedef = (await aboneleriOku(env.YZ)).filter((a) => a.uid === kime && !(kisi.kisitli && a.kisitli));
+    if (!hedef.length) return yanit({ giden: 0 });
+    return yanit(await bildirimGonder(env.YZ, env.POSTA_ANAHTARI, hedef, (a) => mesajYuku(a, kisi.ad, metin, kisi.kimlik.uid), d.fetch, d.simdi()));
   }
   if (req.method === "POST" && yol === "/bildirim/oneri") {
     const ba = await bildirimAyarOku(env.YZ);

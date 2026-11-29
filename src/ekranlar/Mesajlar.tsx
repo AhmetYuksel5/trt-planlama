@@ -6,7 +6,7 @@ import { GeriBag } from "../bilesenler/GeriBag";
 import { Avatar, Bos, Kart, Pencere } from "../bilesenler/Parcalar";
 import { gecenSure, saatYaz, tarihYaz, useDil } from "../dil";
 import { dmAnahtari, dmKonulari, dmKonusmasi, dmYazabilir } from "../dogrudanMesaj";
-import { dogrudanMesajGonder, mesajOkundu } from "../eylemler";
+import { dmOkundu, dogrudanMesajGonder } from "../eylemler";
 import { sehirAdi } from "../etiketler";
 import { bugun, gunEkle, yerelGun } from "../tarih";
 import { kisiBul, useVeri, type Kisi } from "../veri";
@@ -143,11 +143,11 @@ function Konusma({ ben, karsi }: { ben: Kisi; karsi: Kisi }) {
     const el = kutu.current;
     if (!el || !son) return;
     const g = new IntersectionObserver((l) => {
-      if (l.some((x) => x.isIntersecting)) mesajOkundu(ben, anahtar, son);
+      if (l.some((x) => x.isIntersecting)) dmOkundu(ben, karsi.id, son);
     });
     g.observe(el);
     return () => g.disconnect();
-  }, [ben, anahtar, son]);
+  }, [ben, karsi.id, son]);
   useEffect(() => {
     const el = liste.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -159,6 +159,8 @@ function Konusma({ ben, karsi }: { ben: Kisi; karsi: Kisi }) {
     });
   const yeniler = ilkBakis ? mesajlar.filter((m) => m.kisiId !== ben.id && m.zaman > ilkBakis) : [];
   const ilkYeni = yeniler[0]?.id;
+  // "Görüldü" yalnız benim son mesajımın altında, karşı onu gördüyse.
+  const benimSon = mesajlar.filter((m) => m.kisiId === ben.id).pop();
   const B = bugun();
   const gunAdi = (g: string) => (g === B ? t("bugun") : g === gunEkle(B, -1) ? t("dun") : tarihYaz(g, dil));
   let oncekiGun = "";
@@ -205,6 +207,11 @@ function Konusma({ ben, karsi }: { ben: Kisi; karsi: Kisi }) {
                   <p dir="auto">{m.metin}</p>
                   <div className="mesaj-alt">
                     <time dateTime={m.zaman}>{saatYaz(m.zaman, dil)}</time>
+                    {m.id === benimSon?.id && m.goruldu && (
+                      <small className="dm-goruldu" data-dm-goruldu title={`${tarihYaz(yerelGun(m.goruldu), dil)} ${saatYaz(m.goruldu, dil)}`}>
+                        {t("dmGoruldu", { saat: saatYaz(m.goruldu, dil) })}
+                      </small>
+                    )}
                   </div>
                 </div>
               </li>,

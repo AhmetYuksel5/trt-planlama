@@ -222,6 +222,20 @@ export const KISI_OLAYLARI = {
   videoIade: { tr: "Video revizyona döndü", ar: "أُعيد الفيديو للتعديل", en: "Video returned for revision" },
   tamam: { tr: "Paketin tamamlandı", ar: "اكتمل تقريرك", en: "Your package is complete" },
 } as const;
+/*
+ * Kişiden kişiye mesaj (src/dogrudanMesaj.ts; kullanıcı: mesaj gelince telefon da çalsın).
+ * Başlık gönderenin adı abonenin dilinde, kapı onu çağıranın kişi kaydından okur (tarayıcının
+ * yazdığı ad başkası taklit edilmesin); aynı kişinin mesajları tek bildirimde toplanır, yenisi
+ * eskisinin yerine çalar (sw.js → renotify).
+ */
+export type KisiAdi = Partial<Record<"tr" | "ar" | "en", string>>;
+const YENI_MESAJ = { tr: "Yeni mesaj", ar: "رسالة جديدة", en: "New message" } as const;
+export const mesajYuku = (a: Abonelik, ad: KisiAdi | undefined, metin: string, gonderen: string): Yuk => ({
+  baslik: (ad?.[a.dil] || ad?.ar || ad?.tr || YENI_MESAJ[a.dil] || YENI_MESAJ.tr).slice(0, 80),
+  metin: metin.slice(0, 180),
+  yol: `#/mesajlar/${encodeURIComponent(gonderen)}`,
+  etiket: `dm-${gonderen}`,
+});
 export type KisiOlayi = keyof typeof KISI_OLAYLARI;
 export const kisiOlayiMi = (x: unknown): x is KisiOlayi => typeof x === "string" && Object.prototype.hasOwnProperty.call(KISI_OLAYLARI, x);
 export const kisiOlayYuku = (a: Abonelik, olay: KisiOlayi, metin: string, paketId: string): Yuk => ({

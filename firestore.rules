@@ -306,10 +306,16 @@ service cloud.firestore {
 
     // Kişiden kişiye mesaj (src/dogrudanMesaj.ts): yalnız iki taraf okur, yazan yalnız kendi adıyla açar
     // (öbür kayıtlar gibi bütün personele açık değil). Silinmez; kısıtlı kişi de aynı kuralla.
+    // Kişiden kişiye mesaj: yalnız iki taraf okur; yazan kendi adıyla açar. Alıcı yalnız "görüldü"yü
+    // yazar: metin, taraflar ve erişim listesi değişmez (j, goruldu ayıklanınca eskisiyle aynı).
+    function dmJ(x) { return x.get("j", "").replace(',"goruldu":"[^"]*"', ''); }
     match /dogrudanMesajlar/{belge} {
       allow read: if etkin() && erisir(resource.data);
-      allow create, update: if etkin() && erisir(request.resource.data) && (resource == null || erisir(resource.data))
-        && request.resource.data.get("m", []).size() <= 3 && yazanGecerli(request.resource.data, resource);
+      allow create: if etkin() && erisir(request.resource.data) && request.resource.data.get("m", []).size() <= 3
+        && yazanGecerli(request.resource.data, null);
+      allow update: if etkin() && erisir(request.resource.data) && erisir(resource.data)
+        && request.resource.data.get("m", []) == resource.data.get("m", []) && request.resource.data.get("k", "") == resource.data.get("k", "")
+        && (request.resource.data.k in kimliklerim() || dmJ(request.resource.data) == dmJ(resource.data));
     }
 
     // Öbür bütün kayıt: etkin personel okur ve yazar. Kısıtlı kişi (muhabir) yalnız erişim listesinde (m)

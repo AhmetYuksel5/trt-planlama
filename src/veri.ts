@@ -890,6 +890,8 @@ export interface DogrudanMesaj {
   kime: string;
   metin: string;
   zaman: string;
+  /** Alıcının konuşmayı ilk gördüğü an (yazana "Görüldü"); kuralda alıcı yalnız bunu yazabilir. */
+  goruldu?: string;
 }
 
 /*

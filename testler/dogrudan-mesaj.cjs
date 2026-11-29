@@ -35,12 +35,18 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   let d = await durum();
   const m = (d.dogrudanMesajlar ?? []).find((x) => x.kisiId === "pl1" && x.kime === "mu1");
   ok(!!m, "mesaj kaydedildi");
-  ok(d.hareketler.some((h) => h.tip === "dogrudanMesaj" && h.kisiId === "pl1" && h.veri?.kime === "mu1" && !JSON.stringify(h.veri).includes("المؤتمر")), "alıcıya bildirim, metin bildirimde yok");
+  // Maliyet: hareketleri herkes okuyor, mesaj hareket yazmaz; alıcının zili mesajdan kurulur.
+  ok(!d.hareketler.some((h) => h.tip === "dogrudanMesaj"), "mesaj hareket yazmadı");
+  ok(!m.goruldu, "henüz görülmedi");
   ok((await p.locator('[data-dm-konu="mu1"]').count()) === 1 && (await p.locator("[data-dm-mesaj]").count()) === 1, "konuşma listede ve sağda");
 
   // Alıcı: menüde sayı, açınca okunmuş, yanıt.
   await kim("mu1");
   await git("#/mesajlar");
+  await p.locator('button[aria-label="Bildirimler"]').first().click();
+  ok((await p.locator(`[data-bildirim="dm-${m.id}"]`).count()) === 1, "alıcının zilinde mesaj");
+  ok((await p.locator(`[data-bildirim="dm-${m.id}"]`).getAttribute("href")) === "#/mesajlar/pl1", "zil konuşmayı açar");
+  await p.keyboard.press("Escape");
   ok(/1/.test(await p.locator('a[href="#/mesajlar"]').first().innerText()), "muhabirin menüsünde okunmamış 1");
   ok((await p.locator('[data-dm-konu="pl1"] [data-dm-okunmamis]').count()) === 1, "listede okunmamış");
   await p.click('[data-dm-konu="pl1"]');
@@ -51,6 +57,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.waitForTimeout(400);
   d = await durum();
   ok((d.dogrudanMesajlar ?? []).some((x) => x.kisiId === "mu1" && x.kime === "pl1"), "muhabir yanıtladı");
+  ok(!!(d.dogrudanMesajlar ?? []).find((x) => x.id === m.id)?.goruldu, "alıcı açınca görüldü yazıldı");
   // Muhabir muhabire yazamaz; seçimde muhabir yok.
   await git("#/mesajlar/mu2");
   ok((await p.locator("[data-dm-yazi]").count()) === 0, "muhabir muhabire yazamaz");
@@ -68,8 +75,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/anmalar");
   ok((await p.locator('[data-mesaj-bolum="sende"]').count()) + (await p.locator("[data-mesaj-konu]").count()) + (await p.locator(".bos").count()) >= 1, "Anmalar sayfası işlerin yazışmalarıyla açıldı");
 
-  // Telefonda tek ekran.
+  // Yazan "Görüldü"yü son mesajının altında görür (yanıttan önceki kendi mesajı).
   await kim("pl1");
+  await git("#/mesajlar/mu1");
+  ok((await p.locator("[data-dm-goruldu]").count()) === 1, "yazana görüldü");
+
+  // Telefonda tek ekran.
   await p.setViewportSize({ width: 390, height: 844 });
   await git("#/mesajlar/mu1");
   ok(!(await p.locator(".mesaj-liste").isVisible()) && (await p.locator("[data-dm-yazi]").isVisible()), "telefonda konuşma tek ekran");

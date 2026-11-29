@@ -19,6 +19,8 @@ self.addEventListener("push", (e) => {
       icon: "uygulama-192.png",
       badge: "uygulama-192.png",
       tag: y.etiket || undefined,
+      // Aynı etiketli yeni bildirim (aynı kişinin ikinci mesajı) eskisinin yerine sessiz geçmesin, çalsın.
+      renotify: !!y.etiket,
       dir: "auto",
       data: { yol: y.yol || "" },
     }),

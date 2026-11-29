@@ -104,6 +104,11 @@ await t("yazan mesajı okur", true, getDoc(doc(db("pl"), "dogrudanMesajlar", "dm
 await t("üçüncü personel okuyamaz", false, getDoc(doc(db("kd"), "dogrudanMesajlar", "dm1")));
 await t("tam yönetici de okuyamaz", false, getDoc(doc(db("adm"), "dogrudanMesajlar", "dm1")));
 await t("başka muhabir okuyamaz", false, getDoc(doc(db("mu2"), "dogrudanMesajlar", "dm1")));
+const dmJson = (o) => JSON.stringify({ id: "dm1", kisiId: "pl", kime: "mu", metin: "x", zaman: "z", ...o });
+const dmYaz = (u, o, m = ["pl", "mu"]) => setDoc(doc(db(u), "dogrudanMesajlar", "dm1"), { s: 0, j: dmJson(o), m, k: "pl" });
+await t("alıcı görüldü yazar", true, dmYaz("mu", { goruldu: "z2" }));
+await t("alıcı metni değiştiremez", false, dmYaz("mu", { metin: "başka", goruldu: "z2" }));
+await t("alıcı erişim listesini değiştiremez", false, dmYaz("mu", { goruldu: "z2" }, ["pl", "mu", "mu2"]));
 await t("kişi kendi konuşmalarını sorgular", true, getDocs(query(collection(db("kd"), "dogrudanMesajlar"), where("m", "array-contains", "kd"))));
 await t("bütün mesajlar listelenemez", false, getDocs(collection(db("kd"), "dogrudanMesajlar")));
 // Kullanım izi (kullanim.ts): kısıtlı muhabir yalnız kendi izini yazar.

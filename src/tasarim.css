@@ -1446,6 +1446,7 @@ dialog.pencere .alanlar { grid-template-columns: repeat(auto-fill, minmax(min(12
 .mesajlar li > div > .mesaj-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-block-start: 2px; }
 .mesajlar li > div > .mesaj-alt > time, .mesajlar li > div > time { display: block; margin-block-start: 2px; font-size: var(--punto-mini); color: var(--sonuk); text-align: end; font-variant-numeric: tabular-nums; }
 .mesajlar li > div > .mesaj-alt > time { margin-inline-start: auto; margin-block-start: 0; }
+.mesajlar li > div > .mesaj-alt > .dm-goruldu { flex-basis: 100%; text-align: end; font-size: var(--punto-mini); color: var(--sonuk); }
 .mesajlar :is(.mesaj-gun, .mesaj-olay, .mesaj-yeni) { max-width: none; justify-content: center; }
 .mesaj-gun span { font-size: var(--punto-mini); font-weight: 600; color: var(--sonuk); padding: 2px 10px; border-radius: var(--yaricap-hap); background: var(--yuzey-2); }
 .mesaj-olay { gap: 6px; align-items: baseline; font-size: var(--punto-kucuk); color: var(--sonuk); text-align: center; flex-wrap: wrap; }
