@@ -54,21 +54,38 @@ const oran = (a, b) => { const [x, y] = [parlaklik(a), parlaklik(b)].sort((m, n)
       const maddeler = await p.locator(".islem-menusu [role=menuitem], .islem-menusu button, .islem-menusu a").count();
       ok(maddeler > 0, `${k}: ⋯ menüsünde maddeler görünüyor`);
       await p.keyboard.press("Escape");
-      // M-20: pencerenin kendi boşluğuna dokunmak kapatmaz; alt satır dipte.
+      // Muhabir kutusu panel açmadan Dış muhabirler sayfasına gider (kullanıcı: önce panel, oradan sayfa; iki adım saçmaydı).
       await gir("pl2", "#/", dil);
       await p.locator('[data-py-kutu="muhabir"]').tap();
+      await p.waitForTimeout(500);
+      ok(p.url().endsWith("#/muhabirler") && (await p.locator("dialog.pencere[open]").count()) === 0, `${k}: Muhabir kutusu doğrudan sayfayı açıyor (${p.url().split("#")[1]})`);
+      await p.goBack();
+      await p.waitForTimeout(500);
+      // M-20: pencerenin kendi boşluğuna dokunmak kapatmaz; alt satır dipte (panel kutusu: ham öneri).
+      await p.locator('[data-py-kutu="oneri"]').tap();
       await p.waitForTimeout(400);
       const pen = await p.locator("dialog.pencere[open]").boundingBox();
       const alt = await p.locator("dialog.pencere[open] > footer").boundingBox();
       ok(alt && pen && Math.abs(alt.y + alt.height - (pen.y + pen.height)) <= 2, `${k}: pencerenin alt satırı dipte`);
-      const govde = await p.locator("dialog.pencere[open] .pencere-govde").boundingBox();
-      await p.mouse.click(govde.x + govde.width / 2, govde.y + govde.height - 8);
+      // Pencerenin içinde etkileşimsiz bir nokta (kart, düğme, bağlantı değil): oraya dokunmak bir şey açmamalı, kapatmamalı.
+      const nokta = await p.evaluate(() => {
+        const d = document.querySelector("dialog.pencere[open]");
+        const r = d.getBoundingClientRect();
+        for (let y = r.bottom - 4; y > r.top; y -= 6)
+          for (let x = r.left + 4; x < r.right; x += 12) {
+            const e = document.elementFromPoint(x, y);
+            if (e && d.contains(e) && !e.closest("a, button, input, textarea, select, summary, label, [role=button], [data-oneri]")) return [x, y];
+          }
+        return null;
+      });
+      ok(!!nokta, `${k}: pencerede boş nokta var`);
+      if (nokta) await p.mouse.click(nokta[0], nokta[1]);
       await p.waitForTimeout(300);
       ok((await p.locator("dialog.pencere[open]").count()) === 1, `${k}: pencerenin boşluğuna dokunmak kapatmıyor`);
       // M-03: "Sayfayı aç" sayfayı açar, geri tuşu ana sayfaya döner.
       await p.locator("[data-py-sayfa]").tap();
       await p.waitForTimeout(600);
-      ok(p.url().endsWith("#/muhabirler") && (await p.locator("dialog.pencere[open]").count()) === 0, `${k}: "Sayfayı aç" sayfayı açıyor (${p.url().split("#")[1]})`);
+      ok(p.url().endsWith("#/oneriler") && (await p.locator("dialog.pencere[open]").count()) === 0, `${k}: "Sayfayı aç" sayfayı açıyor (${p.url().split("#")[1]})`);
       await p.goBack();
       await p.waitForTimeout(500);
       ok(/#\/$/.test(p.url()), `${k}: geri tuşu ana sayfaya dönüyor (${p.url().split("#")[1]})`);

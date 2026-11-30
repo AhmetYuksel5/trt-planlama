@@ -56,10 +56,11 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await p.goBack();
   await p.waitForTimeout(300);
   ok((await p.locator("dialog[open]").count()) === 0, "geri tuşu paneli kapatıyor");
+  // Muhabir kutusu panel açmaz, doğrudan Dış muhabirler sayfası (kullanıcı: önce panel, oradan sayfa; iki adım saçmaydı).
+  ok((await p.locator('a[data-py-kutu="muhabir"]').getAttribute("href")) === "#/muhabirler", "Muhabir kutusu Dış muhabirler sayfasının bağlantısı");
   await p.click('[data-py-kutu="muhabir"]');
-  await p.waitForTimeout(300);
-  ok((await p.locator('[data-py-panel="muhabir"] [data-kisi-cipi]').count()) > 5, "muhabir panelinde kişi çipleri");
-  await p.keyboard.press("Escape");
+  await p.waitForTimeout(400);
+  ok(p.url().endsWith("#/muhabirler") && (await p.locator("dialog[open]").count()) === 0, "Muhabir kutusu panel açmadan sayfaya gidiyor");
   await p.setViewportSize({ width: 1400, height: 900 });
 
   // Yönetici: Yönetim grubu.

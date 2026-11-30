@@ -4011,7 +4011,6 @@ html.yeni-tasarim .menu.masa-newsdesk a.acik svg { color: var(--masa-newsdesk); 
 .py-panel { display: grid; gap: var(--ara-3); min-width: 0; }
 .py-panel > .kart { box-shadow: none; }
 .py-oneriler { display: grid; gap: var(--ara-2); }
-.py-muhabirler li { display: flex; align-items: center; justify-content: space-between; gap: var(--ara-2); }
 /*
  * Kutular aralarında delik bırakmadan dolar (kullanıcı: "düzensiz"; boş kutu tek satıra iniyor, yanında ve geniş
  * kutudan önce boşluk kalıyordu): satırdaki kutular aynı yükseklikte, boş kutu da; tek kalan yer sonraki tek kutuyla dolar.

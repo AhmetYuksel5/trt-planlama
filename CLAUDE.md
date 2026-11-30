@@ -4208,8 +4208,8 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     - Ana sayfa `ekranlar/yeni/PlanlamaAna.tsx`: kutular (başlık, büyük sayı,
       tek satır durum; yeri sabit, boşken sönük). Kısa karar kutuları
       (karar bekleyen öneriler, paket kararları [onay kuyruğu, şartlı, görev
-      talebi], birim görüşleri, görevlerim, anmalar, muhabirler,
-      hesap onayı) sağdan açılan pencerede (yeni tasarımda `Pencere` zaten
+      talebi], birim görüşleri, görevlerim, hesap onayı) sağdan açılan
+      pencerede (yeni tasarımda `Pencere` zaten
       sağdan), içinde var olan bileşenler; öneri kartına basınca önerinin
       penceresi üstüne açılır, kapatınca panele dönülür, geri tuşu paneli
       kapatır; altta "Sayfayı aç". Uzun işler (Next Day, Weekly, Aylık, Özel,
@@ -4345,7 +4345,9 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     açar, altında akışın dört kutusu), Kararlar ve işlerim (paket, birim görüşü,
     görevlerim, anmalar, varsa hesap onayı; küçük sayı kutuları, panelde), Planlar
     2×2, altında Stok (üretime alınacak ve stokta, `stokSayfasi.ts`'in kuralı), Paketler (Karar bekleyen
-    sekmesi) ve iki sütunu kaplayan Planlama takvimi; Ekip ikili ızgara: muhabir paneli, Mesajlar
+    sekmesi) ve iki sütunu kaplayan Planlama takvimi; Ekip ikili ızgara: Muhabirler (doğrudan Dış muhabirler sayfası,
+    `#/muhabirler`; kullanıcı: önce ad ve durum listesi panelde açılıyor, sayfaya oradan geçiliyordu, iki adım
+    saçmaydı; panel kalktı), Mesajlar
     (okunmamış birebir mesaj; anma kutusu Anmalar'ı açar ve okunmamış yazışmayı da sayar), Posta, Hareketler (bugün süren) (kullanıcı: kutular düzensiz olmasın, simetrik).
     Sayılar `anaPano.ts → oneriAkisi`'nde. Önce iPhone 13'te kaydırmasızdı; eklenen kutularla sayfa biraz
     kayıyor, öneriler, kararlar ve dört plan ilk ekranda. Test `testler/oneri-akisi.cjs`.

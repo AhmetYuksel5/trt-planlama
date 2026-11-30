@@ -2,12 +2,11 @@ import { useSessizPosta } from "../../bilesenler/sessizPosta";
 import { useState } from "react";
 import { AnildigimNotlar } from "../../bilesenler/Anma";
 import { OnayBekleyenHesaplar } from "../../bilesenler/HesapOnayi";
-import { KisiCipi } from "../../bilesenler/KisiCipi";
 import { GorevTalepleri, SartliPaketler } from "../../bilesenler/PaketGorevi";
 import { OnayKuyrugu } from "../../bilesenler/PaketSonucu";
 import { Bos, Pencere } from "../../bilesenler/Parcalar";
 import { tarihYaz, useDil, type Anahtar } from "../../dil";
-import { HAFTA_DURUM_ADI, KISI_DURUM_ADI, PLAN_DURUM_ADI } from "../../etiketler";
+import { HAFTA_DURUM_ADI, PLAN_DURUM_ADI } from "../../etiketler";
 import { oneriAkisi } from "../../anaPano";
 import { gorunenFaaliyetler, yaklasanlar } from "../../takvim";
 import { kisiBugunDurumu } from "../../muhabirIletisim";
@@ -37,7 +36,7 @@ import AnaPano from "./AnaPano";
  * menüyle aynı.
  */
 
-type PanelTuru = "oneri" | "paket" | "birim" | "gorev" | "anma" | "gunNotu" | "muhabir" | "hesap";
+type PanelTuru = "oneri" | "paket" | "birim" | "gorev" | "anma" | "gunNotu" | "hesap";
 
 /* Masaüstünde pano (AnaPano: sabit, yerinde açılan), telefonda ve tablette kutular (mobil denetimde onaylanan düzen). */
 export default function YeniPlanlamaAna({ ben }: { ben: Kisi }) {
@@ -156,7 +155,9 @@ function KutuluAna({ ben }: { ben: Kisi }) {
         <h2 id="py-b-ekip">{t("pyBolumEkip")}</h2>
         {/* Planlar gibi ikili; takvim Planlar'a geçti, yerine Mesajlar ve Hareketler (kullanıcı). */}
         <div className="py-kutular py-ikili">
-          {mini("muhabir", t("pyKisaMuhabir", { i: izinde }), muh.length, "muhabir", false, true)}
+          {/* Doğrudan Dış muhabirler sayfası (kullanıcı: önce ad ve durum listesi panelde açılıyor, sayfaya oradan
+              geçiliyordu; iki adım saçmaydı, sayfa aynı bilgiyi zaten gösteriyor). */}
+          {mini("muhabir", t("pyKisaMuhabir", { i: izinde }), muh.length, "#/muhabirler", false, true)}
           {mini("mesajlar", t("kaMesajlar"), mesaj, "#/mesajlar", mesaj > 0, true)}
           {mini("posta", t("mPosta"), k.posta, "#/posta", k.posta > 0, true)}
           {mini("hareketler", t("kaHareketler"), hareket, "#/hareketler", false, true)}
@@ -174,7 +175,6 @@ const PANEL_ADI: Record<PanelTuru, Anahtar> = {
   gorev: "pyGorevlerim",
   anma: "pyAnmalar",
   gunNotu: "gunNotu",
-  muhabir: "pyMuhabirler",
   hesap: "pyHesapOnayi",
 };
 const PANEL_SAYFASI: Partial<Record<PanelTuru, string>> = {
@@ -183,7 +183,6 @@ const PANEL_SAYFASI: Partial<Record<PanelTuru, string>> = {
   birim: "#/oneriler",
   gorev: "#/gorevler",
   anma: "#/anmalar",
-  muhabir: "#/muhabirler",
   hesap: "#/organizasyon/kisiler",
 };
 
@@ -216,7 +215,6 @@ function KararPaneli({ ben, tur, kapat }: { ben: Kisi; tur: PanelTuru; kapat: ()
         {tur === "gorev" && <BugunkuGorevlerim ben={ben} />}
         {tur === "anma" && <AnildigimNotlar ben={ben} />}
         {tur === "gunNotu" && <GununNotu ben={ben} />}
-        {tur === "muhabir" && <MuhabirPaneli ben={ben} />}
         {tur === "hesap" && <OnayBekleyenHesaplar ben={ben} />}
       </div>
     </Pencere>
@@ -243,27 +241,5 @@ function OneriPaneli({ ben }: { ben: Kisi }) {
     <div className="py-oneriler">
       <OneriListesi ben={ben} d={v} oneriler={liste} gorunum="kart" pencere={pencere} setPencere={setPencere} ekleMetni={t("planaEkle")} ertelenebilir />
     </div>
-  );
-}
-
-/* Muhabirler: bugün sahada ve izinde olanlar önce (kayıttan), her satırda çip (iletişim kartı). */
-function MuhabirPaneli({ ben }: { ben: Kisi }) {
-  const { t } = useDil();
-  const v = useVeri();
-  const b = bugun();
-  const sira = { sahada: 0, yolda: 1, izinli: 2, gorevde: 3 } as const;
-  const liste = muhabirler(v)
-    .filter((x) => !x.pasif)
-    .map((x) => ({ k: x, durum: kisiBugunDurumu(v, x, b) }))
-    .sort((a, c) => sira[a.durum] - sira[c.durum]);
-  return (
-    <ul className="liste py-muhabirler">
-      {liste.map(({ k, durum }) => (
-        <li key={k.id} data-py-muhabir={k.id}>
-          <KisiCipi ben={ben} kisi={k} />
-          <span className={`durum-hap kd-${durum}`}>{t(KISI_DURUM_ADI[durum])}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
