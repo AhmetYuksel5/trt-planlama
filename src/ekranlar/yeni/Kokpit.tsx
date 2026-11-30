@@ -1,3 +1,4 @@
+import { OneriRaporuKarti } from "../OneriRaporu";
 import { CalendarRange, ChevronRight, Gauge, MapPin, PenLine, Radio, Sparkles, Users } from "lucide-react";
 import { useState } from "react";
 import { geciktiMi } from "../../akis";
@@ -81,6 +82,7 @@ export default function Kokpit({ ben, ana = false }: { ben: Kisi; ana?: boolean 
         )}
       </section>
       {talimat && <TalimatVer ben={ben} kapat={() => setTalimat(false)} />}
+      <OneriRaporuKarti />
       <PanelOnInceleme ben={ben} />
       <GunCizgisi />
       {planli && (

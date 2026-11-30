@@ -1,8 +1,9 @@
 import { Karakutu } from "./ekranlar/Karakutu";
+import { OneriRaporuSayfasi, RaporDriveYukleyici } from "./ekranlar/OneriRaporu";
 import { Building } from "lucide-react";
 import { SayfaBasi } from "./ekranlar/ana/Planlama";
 import { PAKET_SEKMELERI, type PaketSekmesi } from "./paketSekmeleri";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BolmeUyarisi, GomuluKabuk } from "./bilesenler/Gomulu";
 import Kabuk from "./bilesenler/Kabuk";
 import { MuhabirCerceve, MuhabirHaberlerim, MuhabirOnerilerim, MuhabirYapilacaklar } from "./ekranlar/ana/Muhabir";
@@ -81,7 +82,7 @@ import { NewsdeskSayfasi } from "./ekranlar/ana/Newsdesk";
 import { NEWSDESK_BOLUMLERI, type NewsdeskBolumu } from "./newsdesk";
 import { MASA_YOLU, PROGRAM_BOLUMLERI, type MasaBirimi, type ProgramBolumu } from "./programMasasi";
 import { rotaAktarabilir, rotaDoneminiAktar } from "./rotaAktar";
-import { demoStaffingPostasi, demoTakvimAdaylari, dilDenetmenleriniTasi, eskiOnerileriCevir, eskiTakipleriSil, haftalikAktarimlariniTamamla, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, muhabirUnvanlariniEsitle, ozelNafizeleriCevir, ozelCanlilariniBagla, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, onerileriPlanlaEsitle, planCiftleriniTopla, yarinPlaniniAc, yonetimiAgacaTasi, kullanimYaz } from "./eylemler";
+import { demoStaffingPostasi, demoTakvimAdaylari, dilDenetmenleriniTasi, eskiOnerileriCevir, eskiTakipleriSil, haftalikAktarimlariniTamamla, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, muhabirUnvanlariniEsitle, ozelNafizeleriCevir, ozelCanlilariniBagla, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, onerileriPlanlaEsitle, planCiftleriniTopla, yarinPlaniniAc, yonetimiAgacaTasi, kullanimYaz, oneriRaporuHazirla } from "./eylemler";
 import { izlemede } from "./izleme";
 import { cihazAlgila, kanalAlgila } from "./kullanim";
 import { otoCagriEsitle, otoHataYeni } from "./otoCagri";
@@ -161,6 +162,7 @@ export default function App() {
   // Next Day her gün sürüyor: yarının planı yoksa sistem önceki planın şablonuyla açıyor.
   // Bölmeler değil üst pencere yokluyor: dört bölme aynı işi dört kez yapmasın. Gerçek kipte kayıt gelince.
   // Gerçek kipte kısıtlı kişi (muhabir) kaydın yalnız kendi parçasını görüyor: planı yok sanıp gerçeğinin üstüne boş plan yazardı.
+  const [driveHafta, setDriveHafta] = useState<string | null>(null);
   const sistemYazar = !GERCEK || (!!ben && !kisitliKisi(ben));
   // Kişi taşıyan işler (birim değişir) gerçek kipte yalnız kişi düzenleme yetkilisinde: kural öbürünün yazışını reddediyor, her yoklamada "kayıt hatası" çıkıyordu.
   const kisiTasir = !GERCEK || (!!ben && hesapYetkisi(ben, "kisiDuzenle"));
@@ -184,6 +186,13 @@ export default function App() {
         } catch (hata) {
           console.error(is.name, hata);
         }
+      }
+      // Haftalık öneri raporu: Perşembe 15:00'ten sonra yöneticilere bildirim; işareti bu tarayıcı yazdıysa Drive kopyası da buradan.
+      try {
+        const hafta = oneriRaporuHazirla();
+        if (hafta && GERCEK) setDriveHafta(hafta);
+      } catch (hata) {
+        console.error("oneriRaporuHazirla", hata);
       }
     };
     yokla();
@@ -318,6 +327,9 @@ export default function App() {
         break;
       case "panel":
         icerik = <YoneticiPaneli ben={ben} birim={yol.id} />;
+        break;
+      case "oneri-raporu":
+        icerik = <OneriRaporuSayfasi ben={ben} hafta={yol.id} />;
         break;
       case "karakutu":
         icerik = <Karakutu ben={ben} />;
@@ -531,6 +543,7 @@ export default function App() {
       ortamAcik={sayfa === "ortam" && yol.id !== "yeni"}
     >
       {icerik}
+      {driveHafta && v.gorselAdresi && <RaporDriveYukleyici hafta={driveHafta} adres={v.gorselAdresi} bitti={() => setDriveHafta(null)} />}
     </Kabuk>
   );
 }

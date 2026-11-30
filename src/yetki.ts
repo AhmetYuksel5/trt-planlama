@@ -1122,6 +1122,9 @@ export const sayfaGorebilir = (k: Kisi | undefined, sayfa: string): boolean =>
     : sayfa === "karakutu"
     ? // Gizli sayfa (karakutu.ts): menüde yok, yalnız tam yönetici; kural da yalnız ona okutuyor.
       GERCEK && !k.pasif && !!k.hesapYoneticisi
+    : sayfa === "oneri-raporu"
+    ? // Haftalık öneri raporu (oneriRaporu.ts): yönetici kapsamı olan ya da tam yönetici.
+      !k.pasif && k.birim !== "muhabir" && (!!kapsam(k) || !!k.hesapYoneticisi)
     : sayfa === "panel"
     ? !!kapsam(k)
     : sayfa === "muhasebe"

@@ -257,6 +257,8 @@ import {
   masaOneriGonderebilir,
   stokGeriAlabilir,
 } from "./yetki";
+import { kapsam as yoneticiKapsami } from "./yetki";
+import { raporAlicilari, sonRaporHaftasi } from "./oneriRaporu";
 import { SORU_MASALARI, SORULABILIR_DURUM, acikSoru, kabulSoru } from "./masaSorusu";
 import { programGunuMu } from "./programMasasi";
 import { ADIM_ROLU, hareketlerdenKunye, kunyeYaz } from "./kunye";
@@ -2517,6 +2519,22 @@ export const kayipPlaniGeriGetir = (ben: Kisi, id: string): boolean => {
   d = { ...d, planlar: [plan, ...d.planlar] };
   kaydet(hareketYaz(d, { kisiId: ben.id, tip: "planGeriGetirildi", planId: id, veri: { tarih: k.tarih } }));
   return true;
+};
+
+/*
+ * Haftalık öneri raporu (oneriRaporu.ts): Perşembe 15:00 geçince sistem
+ * yöneticilere bildirim yazar (kullanıcı). Rapor hesaplanır, saklanmaz; burada
+ * yalnız haftanın işareti (aynı hafta ikinci kez bildirilmesin) ve bildirim.
+ * Geçmiş haftalar için bildirim yağmasın: yalnız saati gelmiş son hafta.
+ * Döndürdüğü hafta, bu tarayıcının yazdığı: Drive kopyasını o yükler (App.tsx).
+ */
+export const oneriRaporuHazirla = (): string | null => {
+  const hafta = sonRaporHaftasi();
+  const d = getir();
+  if (d.oneriRaporlari?.includes(hafta)) return null;
+  const kime = raporAlicilari(d, (k) => !!yoneticiKapsami(k));
+  const y = { ...d, oneriRaporlari: [...(d.oneriRaporlari ?? []), hafta].slice(-60) };
+  return kaydet(hareketYaz(y, { kisiId: SISTEM, tip: "oneriRaporuHazir", veri: { hafta, kime: kime.join(","), yol: `#/oneri-raporu/${hafta}` } })) ? hafta : null;
 };
 
 export const yarinPlaniniAc = (): string | null => {

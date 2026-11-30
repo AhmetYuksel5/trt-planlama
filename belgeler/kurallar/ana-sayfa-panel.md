@@ -107,3 +107,28 @@
   satırın ortasında, numara solda duruyordu; Next Day başlık kartının kuralı): numara sağda, başlık sağa
   yaslı, sayılar solda; sayılar, çipler ve "Planda aç" arayüzün yönünde. Planlama ana sayfasının Next Day
   başlık listesi (`.ap-basliklar`) de. Test `testler/kokpit.cjs`.
+
+## Haftalık öneri raporu
+
+- Haftalık öneri raporu (kullanıcı: her Perşembe 15:00, yönetici panelinde üstte,
+  basınca açılsın, PDF indirilsin, yöneticiye bildirim, Drive'da "Muhabir
+  raporları" klasörüne haftalık insin): `oneriRaporu.ts` (hesap),
+  `ekranlar/OneriRaporu.tsx` (sayfa `#/oneri-raporu/<Perşembe>`, panel kartı
+  `OneriRaporuKarti`, Drive yükleyici). Hafta önceki Perşembe 15:00 → bu Perşembe
+  15:00, İstanbul saati; kimliği bittiği Perşembe.
+  - Saklanmaz, kayıttan hesaplanır. Bildirimi gitmiş haftalar `Durum.oneriRaporlari`
+    (genel ayar belgesi; hareket kaydı sınırlı olduğu için orada değil).
+  - Sunucu zamanlayıcısı yok: sistem işi (`eylemler.ts → oneriRaporuHazirla`,
+    `App.tsx` yoklaması) saati gelmiş son haftayı işaretler, `oneriRaporuHazir`
+    hareketiyle yöneticilere (kapsamı olan ve tam yönetici) zil bildirimi yazar.
+    İşareti yazan tarayıcı raporu ekran dışında çizip Drive'a gönderir
+    (`RaporDriveYukleyici`); olmazsa tam yönetici sayfadan "Drive'a kaydet".
+    Betik `belgeler/gorsel-apps-script.md`.
+  - İçerik sırası kullanıcının seçtiği şablon: özet (önceki hafta ve 4 haftalık
+    ortalamayla), dikkat gerektirenler, süreç ve eğilim (önerinin yolu, güne,
+    kola, kaynağa ve kanala göre), muhabirlerin öneri performansı (göstergeler,
+    ayrıntılı tablo, öne çıkanlar, muhabir kartları), gözlemler; ekler: bütün
+    öneriler gün gün, retler ve gerekçeleri, karar bekleyenler, en sonda bütün
+    öneriler gönderildiği gibi. Karar süresi yok (kullanıcı: gereksiz).
+  - Sayfa izni `yetki.ts → sayfaGorebilir("oneri-raporu")`: kapsamı olan yönetici
+    ya da tam yönetici; muhabir değil. Test `testler/oneri-raporu.cjs`.

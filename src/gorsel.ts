@@ -72,3 +72,25 @@ export const gorselYukle = async (dosya: File, adres: string | undefined, kisi: 
 /* Drive'daki görselin küçük ve tam hali; dosya "bağlantıya sahip olan görüntüler" ile paylaşılıyor. */
 export const gorselAdresi = (g: OneriGorseli, boy = 640) => g.veri ?? `https://drive.google.com/thumbnail?id=${encodeURIComponent(g.id)}&sz=w${boy}`;
 export const gorselSayfasi = (g: OneriGorseli) => (g.veri ? g.veri : `https://drive.google.com/file/d/${encodeURIComponent(g.id)}/view`);
+
+/*
+ * Haftalık öneri raporunun Drive kopyası (kullanıcı: Drive'da "Muhabir raporları"
+ * klasörüne haftalık insin). Görsellerle aynı Apps Script: HTML'i PDF'e çevirip
+ * klasöre yazar, aynı adlı eskisini çöpe atar (belgeler/gorsel-apps-script.md).
+ */
+export const raporuDriveaYukle = async (adres: string, html: string, ad: string): Promise<{ tamam: true; id: string } | { tamam: false; hata: string }> => {
+  if (!GERCEK) return { tamam: false, hata: "demo" };
+  const belge = await (await firebaseYukle()).oturumBelgesi().catch(() => null);
+  if (!belge) return { tamam: false, hata: "oturum" };
+  try {
+    const r = await fetch(adres, {
+      method: "POST",
+      headers: { "content-type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ belge, tur: "rapor", ad: ad.replace(/[\\/:*?"<>|]/g, "_") + ".pdf", html }),
+    });
+    const j = (await r.json().catch(() => null)) as { id?: string; hata?: string } | null;
+    return j?.id ? { tamam: true, id: j.id } : { tamam: false, hata: j?.hata ?? `HTTP ${r.status}` };
+  } catch {
+    return { tamam: false, hata: "baglanti" };
+  }
+};

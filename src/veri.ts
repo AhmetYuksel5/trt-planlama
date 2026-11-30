@@ -2176,6 +2176,7 @@ export const HAREKET_TIPLERI = [
   "ozelPlanaEklendi",
   "ozelAsama",
   "bahsedildi",
+  "oneriRaporuHazir",
   "ozelHazirliga",
   "ozelPaketTalebi",
   "ozelPaketAtandi",
@@ -2384,6 +2385,13 @@ export interface Durum {
    * yöneticiye yazdırır). Boşsa görsel eklenmez.
    */
   gorselAdresi?: string;
+  /**
+   * Üretilmiş haftalık öneri raporları (oneriRaporu.ts): haftanın bittiği
+   * Perşembe, "YYYY-AA-GG". Rapor saklanmaz, kayıttan hesaplanır; burada yalnız
+   * bildirimi gitmiş haftalar (aynı hafta ikinci kez bildirilmesin). Gerçek kipte
+   * genel ayar belgesinde; hareket kaydı sınırlı olduğu için orada değil.
+   */
+  oneriRaporlari?: string[];
   /**
    * Staffing postasındaki adın elle seçilmiş kişisi (kullanıcı: tanınmayanı bir
    * kez seçeyim, sonra hep o gelsin). Anahtar `staffing.ts → staffingAdAnahtari`.

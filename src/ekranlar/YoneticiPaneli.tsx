@@ -22,6 +22,7 @@ import { FormAlt } from "./nextday/Formlar";
 import PanelPlanlari from "./PanelPlanlari";
 import { CalismaAlani, type Alan } from "./ana/Calisma";
 import Kokpit from "./yeni/Kokpit";
+import { OneriRaporuKarti } from "./OneriRaporu";
 import { useYeniTasarim } from "../tasarimSecimi";
 
 /**
@@ -361,6 +362,7 @@ export default function YoneticiPaneli({ ben, birim, ana = false }: { ben: Kisi;
         }
       />
       {talimat && <TalimatVer ben={ben} kapat={() => setTalimat(false)} />}
+      <OneriRaporuKarti />
       <CalismaAlani ben={ben} duzen="panel" />
     </>
   );

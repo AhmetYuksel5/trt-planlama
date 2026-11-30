@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { ADIM_ADI, ASAMALAR, ASAMA_ADI, adimAdi, type UretimAdimi } from "../akis";
 import { aralikYaz, gecenSure, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { haftaSonu, kalemAdi } from "../haftalik";
-import { yerelGun } from "../tarih";
+import { gunEkle, yerelGun } from "../tarih";
 import { IS_DURUM_ADI, ONERI_DURUM_ADI } from "../etiketler";
 import { SISTEM, faaliyetBul, haftaBul, kisiBul, oneriBul, paketBul, planBul, type BaglantiTuru, type Birim, type Durum, type Hareket, type HareketTipi, type IsDurumu, type OneriDurum, type Paket } from "../veri";
 import { Avatar, Icerik, Rozet } from "./Parcalar";
@@ -158,6 +158,7 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   ozelPlanaEklendi: "hrOzelPlanaEklendi",
   ozelAsama: "hrOzelUygulandi",
   bahsedildi: "hrBahsedildi",
+  oneriRaporuHazir: "hrOneriRaporuHazir",
   ozelHazirliga: "hrOzelHazirliga",
   ozelPaketTalebi: "hrOzelPaketTalebi",
   ozelPaketAtandi: "hrOzelPaketAtandi",
@@ -254,6 +255,8 @@ export function useHareketKonusu() {
      */
     if (h.tip === "planaMuhabirEklendi" && !sayfaGorebilir(ben, "nextday")) return { baslik: h.veri?.baslik || undefined, href: "#/takipler", ...(h.veri?.baslik ? {} : { metin: "" }) };
     // Notta anma: konu notun yazıldığı sayfa (özel yayın, paket, öneri, haftalık plan).
+    // Haftalık öneri raporu: konu raporun kendisi, haftanın aralığıyla.
+    if (h.tip === "oneriRaporuHazir" && h.veri?.yol) return { href: h.veri.yol, metin: h.veri.hafta ? aralikYaz(gunEkle(h.veri.hafta, -7), h.veri.hafta, dil) : "" };
     if (h.tip === "bahsedildi" && h.veri?.yol) return { href: h.veri.yol, ...(h.veri.baslik ? { baslik: h.veri.baslik } : { metin: "" }) };
     /* Takvim hareketinde konu faaliyetin kendisi; plana alındıysa da plan değil, faaliyet. */
     const f = faaliyetBul(d, h.veri?.faaliyetId);

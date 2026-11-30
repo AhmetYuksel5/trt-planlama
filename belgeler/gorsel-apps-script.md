@@ -18,6 +18,17 @@ Kurulduktan sonra web uygulamasının `/exec` ile biten adresi Ayarlar ›
 "Öneri görselleri (Google Drive)" kartına girilir (yalnız tam yönetici). Adres
 boşken görsel ekleme düğmesi görünmez.
 
+## Haftalık öneri raporu
+
+Aynı betik haftalık öneri raporunu da Drive'a yazar (`src/gorsel.ts →
+raporuDriveaYukle`, `ekranlar/OneriRaporu.tsx`). Perşembe 15:00'ten sonra raporu
+işaretleyen tarayıcı raporu çizer ve HTML olarak gönderir; betik PDF'e çevirip kök
+klasördeki `Muhabir raporları` klasörüne `Öneri raporu <başlangıç> – <bitiş>.pdf`
+adıyla yazar (klasör ilk raporda kendiliğinden açılır, aynı adlı eskisi çöpe gider).
+Tam yönetici rapor sayfasındaki "Drive'a kaydet" ile elle de yükleyebilir. Bu bölüm
+betiğe sonradan eklendi: kod güncellenince "Manage deployments → Edit → Version: New
+version → Deploy" ile aynı dağıtımın yeni sürümü yayınlanmalı (adres değişmez).
+
 ## Betiğin kodu (Code.gs)
 
 ```javascript
@@ -26,12 +37,15 @@ boşken görsel ekleme düğmesi görünmez.
 const FIREBASE_ANAHTARI = "AIzaSyB2HmZgg1J_kXqszuBuRAUA7vAZ_X3OyHM";
 const KOK_KLASOR = "Plannersflow · Öneri görselleri";
 const EN_BUYUK = 6 * 1024 * 1024; // base64 metin; ~4.5 MB görsel
+const RAPOR_KLASORU = "Muhabir raporları";
+const EN_BUYUK_HTML = 8 * 1024 * 1024;
 
 function doPost(e) {
   try {
     const g = JSON.parse(e.postData.contents);
     const kullanici = dogrula(g.belge);
     if (!kullanici) return cikti({ hata: "oturum" });
+    if (g.tur === "rapor") return rapor(g);
     if (typeof g.veri !== "string" || !g.veri || g.veri.length > EN_BUYUK) return cikti({ hata: "boyut" });
     const bayt = Utilities.base64Decode(g.veri);
     // Yalnız JPEG (tarayıcı her görseli JPEG'e çeviriyor): başka dosya yüklenemesin.
@@ -44,6 +58,18 @@ function doPost(e) {
   } catch (x) {
     return cikti({ hata: String(x).slice(0, 200) });
   }
+}
+
+// Haftalık öneri raporu: gelen HTML PDF'e çevrilir, "Muhabir raporları" klasörüne yazılır;
+// aynı adlı eski kopya çöpe gider (rapor yeniden yüklenince ikilenmesin).
+function rapor(g) {
+  if (typeof g.html !== "string" || !g.html || g.html.length > EN_BUYUK_HTML) return cikti({ hata: "boyut" });
+  const ad = String(g.ad || "rapor.pdf").replace(/[\\/:*?"<>|]/g, "_").slice(0, 150);
+  const klasor = klasorBul(DriveApp.getRootFolder(), RAPOR_KLASORU, null);
+  const eski = klasor.getFilesByName(ad);
+  while (eski.hasNext()) eski.next().setTrashed(true);
+  const pdf = Utilities.newBlob(g.html, "text/html", ad.replace(/\.pdf$/, ".html")).getAs("application/pdf").setName(ad);
+  return cikti({ id: klasor.createFile(pdf).getId() });
 }
 
 // Oturum belgesi Plannersflow'un Firebase projesinin mi: Google'ın kendi ucuna sorulur.
