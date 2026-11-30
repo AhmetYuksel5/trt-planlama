@@ -1041,6 +1041,22 @@ const plandanCikarilmis = (
     const paketler = d.paketler.filter((p) => p.oneriId === o.id && p.planId === plan.id);
     if (paketler.some((p) => p.durum !== "iptal" && !paketPlandanKaldirilir(p))) return "paketIlerledi";
     const gidenG = new Set(d.gelismeler.filter((g) => g.oneriId === o.id && g.planId === plan.id).map((g) => g.id));
+    const gidenC = new Set(d.canliYayinlar.filter((c) => c.oneriId === o.id && c.planId === plan.id).map((c) => c.id));
+    /*
+     * Ertesi günün planına taşınan kopya öneriyle bağını taşımıyor (yarinPlaniniAc);
+     * dokunulmamış kopya (`devir`) plandan çıkmayınca bağsız kaldı, "Bu öneriye bağla"
+     * listesine düşüyordu (kullanıcı: kaldırdığım öneri bağlama listesinde duruyor).
+     * Kopyanın kimliği kaynaktan türetildiği için zincir izlenir; düzenlenmiş kopya
+     * planlamacınındır, kalır.
+     */
+    for (const [liste, giden] of [[d.gelismeler, gidenG], [d.canliYayinlar, gidenC]] as const) {
+      let yeni = [...giden];
+      while (yeni.length) {
+        const kaynaklar = yeni;
+        yeni = liste.filter((x) => x.devir && !giden.has(x.id) && kaynaklar.some((k) => turet(x.planId ?? "", k) === x.id)).map((x) => x.id);
+        for (const id of yeni) giden.add(id);
+      }
+    }
     // Karar verilmemiş paket gider; onaylı paket iptal edilip tarihçede kalır, muhabiri duyar (yetki.ts → paketSilinebilir).
     const gidenP = new Set(paketler.filter((p) => p.durum !== "onaylandi").map((p) => p.id));
     const iptaller = paketler.filter((p) => p.durum === "onaylandi");
@@ -1056,7 +1072,7 @@ const plandanCikarilmis = (
           const { isaret: _i, ...kalan } = p;
           return { ...kalan, durum: "iptal" as const, adim: undefined, guncelleme: z };
         }),
-      canliYayinlar: d.canliYayinlar.filter((c) => !(c.oneriId === o.id && c.planId === plan.id)),
+      canliYayinlar: d.canliYayinlar.filter((c) => !gidenC.has(c.id)),
     };
     for (const p of iptaller) d = hareketYaz(d, { kisiId: ben.id, tip: "paketIptal", paketId: p.id, planId: plan.id, ...(p.muhabirId && { veri: { kime: p.muhabirId } }) });
     const muhabirId = o.muhabirId;

@@ -230,7 +230,8 @@ export const baglanabilirKayitlar = (d: Durum, o: Oneri): BaglanabilirKayit[] =>
       .filter((x) => !x.oneriId && x.planId && planlar.has(x.planId) && x.durum !== "iptal" && x.muhabirId === o.muhabirId)
       .map((x) => ({ tur: "paket" as const, id: x.id, plan: planlar.get(x.planId!)!, metin: x.baslik, benzer: benzer(x.baslik) })),
     ...(glm ? d.gelismeler : [])
-      .filter((g) => !g.oneriId && planlar.has(g.planId) && gelismeninMuhabirleri(g, planlar.get(g.planId)!).includes(o.muhabirId!))
+      // Önceki günden taşınmış dokunulmamış kopya (bağı kaynakta) ve başlığı plandan kalkmış gelişme aday değil.
+      .filter((g) => !g.oneriId && !g.devir && planlar.has(g.planId) && (!g.planBaslikId || planlar.get(g.planId)!.basliklar.some((b) => b.id === g.planBaslikId)) && gelismeninMuhabirleri(g, planlar.get(g.planId)!).includes(o.muhabirId!))
       .map((g) => ({ tur: "gelisme" as const, id: g.id, plan: planlar.get(g.planId)!, metin: g.metin, benzer: benzer(g.metin) })),
   ];
   return l.sort((a, b) => Number(b.benzer) - Number(a.benzer) || b.plan.tarih.localeCompare(a.plan.tarih));

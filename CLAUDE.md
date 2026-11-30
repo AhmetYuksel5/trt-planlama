@@ -2031,7 +2031,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
   gitmez; öneri kayda göre "plana eklendi" (`oneriPlanaGore`), hareket
   `oneriPlandakineBaglandi`. Adaylar yalnız bugünün ve sonraki günlerin
   planlarında (`BAGLAMA_GUNU` 0; kullanıcı: geçmiş planlara dokunulmuyor,
-  önce son 7 gündü). Önerinin ayrıntısında "Planda bu muhabirin
+  önce son 7 gündü). Önceki günden taşınmış dokunulmamış gelişme kopyası (`devir`; bağı kaynakta kalıyor) ve başlığı plandan kalkmış gelişme aday değil; öneri plandan çıkınca sonraki planlardaki dokunulmamış kopyaları (gelişme ve canlı, kimlik `turet` zinciri) da gider (kullanıcı: kaldırdığı öneri bağlama listesinde duruyordu; test `testler/bagla-kopya.cjs`). Önerinin ayrıntısında "Planda bu muhabirin
   kayıtları" (`Oneriler.tsx → PlandakineBagla`), plandaki bağsız PKG satırında
   benzer başlıklı bekleyen öneri varsa 🔗 (`BaslikKarti.tsx → PaketOneriBagi`);
   Planlama (öneri değerlendiren) ve tam yönetici. PKG için plandaki öneri de
