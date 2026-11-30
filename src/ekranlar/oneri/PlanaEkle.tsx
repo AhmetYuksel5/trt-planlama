@@ -45,18 +45,26 @@ export default function PlanaEkle({ ben, oneri, planId, baslikId, kapat }: { ben
     });
   // Haftanın gündemi: önerinin günleri bu haftaya düşüyor ve henüz gündemde değil.
   const hafta = planId ? undefined : v.haftalik.find((h) => oneriHaftada(oneri, h) && haftalikDuzenler(ben, h) && !h.kalemler.some((k) => k.oneriId === oneri.id));
-  const gunlerinde = planId || (oneri.hafta && !oneri.hedefTarih) ? [] : acikGunPlanlari(v).filter((p) => oneriGunde(oneri, p.tarih));
+  /*
+   * Haftalık öneride de o haftanın açık Next Day planları seçilebilir (kullanıcı: "Başka plana da ekle"
+   * kopyası asılın haftasını taşıyordu, form yalnız Weekly gündemini sunuyordu; Next Day'e eklenmek
+   * istenen gün Weekly'nin gün gündemine giriyordu). Varsayılan hedef haftalık öneride Weekly, kopyada Next Day.
+   */
+  const haftalikOneri = !!oneri.hafta && !oneri.hedefTarih;
+  const gunlerinde = planId
+    ? []
+    : haftalikOneri
+      ? acikGunPlanlari(v).filter((p) => p.tarih >= oneri.hafta! && p.tarih <= gunEkle(oneri.hafta!, 6))
+      : acikGunPlanlari(v).filter((p) => oneriGunde(oneri, p.tarih));
   const planlar = (
     planId
       ? v.planlar.filter((p) => p.id === planId)
-      : oneri.hafta && !oneri.hedefTarih
-        ? []
-        : gunlerinde.length || hafta
-          ? tekGun(gunlerinde)
-          : // Önerinin günü çalışılan planlara düşmüyorsa Planlama yine bugünün ya da yarının planına alabilsin.
-            tekGun(v.planlar.filter((p) => p.tarih === B || p.tarih === gunEkle(B, 1)))
+      : gunlerinde.length
+        ? tekGun(gunlerinde)
+        : // Önerinin günü çalışılan planlara düşmüyorsa Planlama yine bugünün ya da yarının planına alabilsin.
+          tekGun(v.planlar.filter((p) => p.tarih === B || p.tarih === gunEkle(B, 1)))
   ).filter((p) => planIcerikDuzenler(ben, p));
-  const [secim, setSecim] = useState<"nextday" | "haftalik">(planlar.length ? "nextday" : "haftalik");
+  const [secim, setSecim] = useState<"nextday" | "haftalik">(planlar.length && !(haftalikOneri && hafta && !oneri.kopyaKaynagi) ? "nextday" : "haftalik");
   if (!planlar.length && !hafta) return <p className="bos-kucuk">{t("duzenlenebilirPlanYok")}</p>;
   return (
     <>

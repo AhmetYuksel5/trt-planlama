@@ -355,6 +355,11 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
     (`oneriKopyala`): kopya değerlendirmeden başlar, `kopyaKaynagi` asılı
     gösterir; plan bağı, takip, satırlar, arşiv, geri bildirim geçmez.
     İkisi ayrıntıda "Bağlı öneriler"de (`BagliOneriler`).
+    Plana ekleme formu (`PlanaEkle.tsx`) haftalık öneride de (haftası olan, günü olmayan) o
+    haftanın açık Next Day planlarını sunar, üstte Next Day / Weekly seçimi (kullanıcı: kopya
+    asılın haftasını taşıyor, form yalnız Weekly gündemini sunuyordu; Next Day'e istenen gün
+    Weekly'nin gün gündemine giriyordu). Varsayılan hedef haftalık öneride Weekly, kopyada
+    (`kopyaKaynagi`) Next Day. Test `testler/kopya-plana.cjs`.
 
 ## Muhabirin takipleri
 
