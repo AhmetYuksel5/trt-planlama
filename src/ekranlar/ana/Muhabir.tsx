@@ -2,7 +2,7 @@ import { useDurumSatiri } from "../../bilesenler/MuhabirDurumSeridi";
 import type { MuhabireIs } from "../../muhabirDurumu";
 import { AnildigimNotlar } from "../../bilesenler/Anma";
 import { MesajRozeti } from "../../bilesenler/MesajRozeti";
-import { BitmisPaketSeridi } from "../../bilesenler/BitmisPaket";
+import { PaketSeridi } from "../../bilesenler/BitmisPaket";
 import { PaketSonucDugmeleri } from "../../bilesenler/PaketSonucu";
 import { ArrowRight, Binoculars, CheckCircle, Lightbulb, ListTodo, MapPinned, Newspaper } from "lucide-react";
 import type { ReactNode } from "react";
@@ -355,7 +355,7 @@ export function MuhabirHaberlerim({ ben }: { ben: Kisi }) {
                 <div className="bp-liste">
                   {l.map(({ p }) => (
                     <div key={p.id} data-haber={p.id}>
-                      <BitmisPaketSeridi ben={ben} paket={p} />
+                      <PaketSeridi ben={ben} paket={p} />
                     </div>
                   ))}
                 </div>
@@ -371,9 +371,6 @@ export function MuhabirHaberlerim({ ben }: { ben: Kisi }) {
 type HaberGrubu = "ay" | "hafta" | "hepsi";
 const HABER_GRUPLARI: HaberGrubu[] = ["ay", "hafta", "hepsi"];
 const HABER_GRUP_ADI: Record<HaberGrubu, Anahtar> = { ay: "hbAylik", hafta: "hbHaftalik", hepsi: "hbHepsi" };
-
-/* Menüde "Öneri gönder": muhabirin asıl işi, menünün başında. */
-export const ONERI_GONDER_IKONU = Lightbulb;
 
 /* --- Muhabirin sayfası, masaların kalıbıyla (kullanıcı: "muhabir sayfasının tasarımı program birimi gibi") --- */
 

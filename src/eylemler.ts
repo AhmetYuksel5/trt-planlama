@@ -210,7 +210,6 @@ import {
   sayfaGorebilir,
   takipEkleyebilir,
   talimatVerebilir,
-  uretimeAlabilir,
   yapabilir,
   yapiDuzenleyebilir,
   kayitTemizleyebilir,
@@ -2813,9 +2812,6 @@ export const hareketSil = (ben: Kisi, id: string) => {
   return true;
 };
 
-/** Plan ekranından yeni muhabir hareketi (eski çağrı): ortak kayda gider. */
-export const gorevlendirmeOlustur = (ben: Kisi, planId: string, g: HareketGirdisi) => !!hareketKaydet(ben, g, { planId });
-
 /*
  * Hazır pakete giren paket o an kullanılmış sayılır (kullanıcı: Next Day
  * planında yer almış stok haber artık arşivliktir; plana alınan stoklar
@@ -3957,14 +3953,6 @@ export const sayimBaslangiciKaydet = (ben: Kisi, tarih: string) => {
   return true;
 };
 
-/** Newsdesk'in sisteme katılıp katılmadığı (tam yönetici); yarım paketler kendi yolunda kalıyor. */
-export const newsdeskDevredeKaydet = (ben: Kisi, devrede: boolean) => {
-  if (!ben.hesapYoneticisi) return false;
-  const d = getir();
-  kaydet({ ...d, newsdeskDevrede: devrede || undefined });
-  return true;
-};
-
 /*
  * Onaylanmış (ya da Weekly'den onaylı gelmiş) paketin yalnız metni: Strap ve
  * açıklama. Durum, muhabir, akış ve onay olduğu gibi kalır; paket formu
@@ -4212,23 +4200,6 @@ export const newsdeskGorusEkle = (ben: Kisi, paketId: string, metin: string): bo
   if (!p || !metin.trim() || !newsdeskGorusYazabilir(ben, p)) return false;
   const not: AsamaNotu = { id: kimlik("an"), paketId, asama: GORUS_ASAMASI, kisiId: ben.id, zaman: simdi(), metin: metin.trim() };
   kaydet(bahset({ ...d, asamaNotlari: [...(d.asamaNotlari ?? []), not] }, ben, metin, { yol: `#/paketler/${paketId}`, baslik: p.baslik }));
-  return true;
-};
-
-/**
- * Plansız onaylı paketi üretime alır: haftalık toplantıda kabul edilen
- * feature, ekonomi, günü olmayan haber ya da program. Next Day paketinde
- * bunu planın devri yapıyor; plansız paketin devri kolun sahibinde.
- */
-export const uretimeAl = (ben: Kisi, paketId: string) => {
-  let d = getir();
-  const p = paketBul(d, paketId);
-  if (!p || !uretimeAlabilir(ben, p)) return false;
-  const adim = ilkAdim(p);
-  const akis = akisDamgasi(p);
-  d = paketGuncelle(d, paketId, (x) => ({ ...x, durum: "uretimde", adim, akis }));
-  const sahip = paketSahibi({ ...p, durum: "uretimde", adim, akis });
-  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "uretimeAlindi", paketId, veri: { adim, sahip: sahip ?? "" } }));
   return true;
 };
 
@@ -7746,16 +7717,6 @@ export const yetimOzelKayitlariniTemizle = (): number => {
     d = { ...d, aylik: d.aylik.map((a) => (a.olaylar?.some((x) => yetim(x.ozelId)) ? { ...a, olaylar: a.olaylar.map((x) => (yetim(x.ozelId) ? { ...x, ozelId: undefined } : x)) } : a)) };
   if (sayi) kaydet(d);
   return sayi;
-};
-
-/** Aşamanın notu: planın izinde, aşamaya bağlı. */
-export const ozelAsamaNotu = (ben: Kisi, id: string, asama: string, metin: string) => {
-  const d = getir();
-  const n = metin.trim();
-  const o = ozelBul(d, id);
-  if (!n || !o || !(ozelDuzenler(ben) || planAdimiYapabilir(ben, "ozOnay"))) return false;
-  kaydet(bahset(ozelGuncelle(d, id, (x) => ({ ...x, iz: [...(x.iz ?? []), izYaz(ben, "not", { not: n, asama })] })), ben, n, { yol: `#/ozel/${id}`, baslik: o.ad }));
-  return true;
 };
 
 /* Nafize, talep, konuk: aynı kalıp; kalemin kendi izine yazılıyor. */

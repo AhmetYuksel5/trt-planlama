@@ -145,7 +145,6 @@ export const erisimListesi = (alan: string, oge: Oge, d: Durum): string[] => {
 };
 
 export const HARITA_ALANLARI = ["okundu", "anaSayfa", "oneriGorunumu", "ortamlar", "kisayollar", "yapiTaslaklari", "gundemSepetleri", "postaOkunan", "mesajOkunan", "kullanim"] as const satisfies readonly (keyof Durum)[];
-export type HaritaAlani = (typeof HARITA_ALANLARI)[number];
 
 /** Tekil değerler (paket kodu sayacı) tek belgede. */
 export const GENEL = { koleksiyon: "ayar", id: "genel" } as const;

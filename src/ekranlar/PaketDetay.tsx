@@ -33,7 +33,7 @@ import { AsamaKutulari } from "../bilesenler/AsamaKutulari";
 import { MasrafKarti, PaketMetniKarti } from "../bilesenler/PaketMetni";
 import { konuKatilimcisi, konuMesajlari, paketKonusu } from "../mesajlasma";
 import { IsYazismasi } from "./oneri/Yazisma";
-import { BitmisPaketSeridi } from "../bilesenler/BitmisPaket";
+import { PaketSeridi } from "../bilesenler/BitmisPaket";
 import { bitmisMi, surenPaketGunu } from "../bitmisPaket";
 
 /**
@@ -104,7 +104,7 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
       {/* Biten paket: aşama kutuları yerine yapım aşamalarının ince özeti; kalan işlem (geri alma, masa kararı) altında. */}
       {bitmisMi(paket) ? (
         <>
-          <BitmisPaketSeridi ben={ben} paket={paket} sayfada />
+          <PaketSeridi ben={ben} paket={paket} sayfada />
           <YapilmadiSatiri ben={ben} paket={paket} />
           <EylemKarti ben={ben} paket={paket} />
         </>

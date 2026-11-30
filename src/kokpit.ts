@@ -6,7 +6,6 @@
  * asistanı ajanla çalışıldı. Saf: kayda bakar, yazmaz; her şey kayıttan hesaplanır.
  */
 import { muhabirRaporu } from "./muhabirRaporu";
-import { ayKaydir } from "./muhasebe";
 import { ozelGecti, ozelIcerikleri, ozelNafizeleri, ozelPlanda } from "./ozel";
 import { paketGunu } from "./bitmisPaket";
 import { PANO_SUTUNLARI, panoSutunu, type PanoSutunu } from "./uretim";
@@ -168,8 +167,6 @@ export const haftalikSeri = (d: Durum, gun: string, n = 8) => {
     };
   });
 };
-
-export const oncekiAy = (ayi: string) => ayKaydir(ayi, -1);
 
 /* --- Üretim hattı: kapsamdaki paketler aşama aşama --- */
 

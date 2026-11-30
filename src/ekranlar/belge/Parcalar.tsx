@@ -169,16 +169,6 @@ export function EkleDugmesi({ metin, onClick }: { metin: string; onClick: () => 
   );
 }
 
-/** Belgede yalnız ekranda görünen kısa açıklama. */
-export function BelgeNotu({ children }: { children: ReactNode }) {
-  const arayuz = useArayuz();
-  return (
-    <p className="belge-not" {...arayuz}>
-      {children}
-    </p>
-  );
-}
-
 /** Onay sorup çalıştırır: belgede çıkarma bugünkü plan ekranındaki gibi soruluyor. */
 export const onayla = (mesaj: string, f: () => unknown) => () => {
   if (confirm(mesaj)) f();

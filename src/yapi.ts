@@ -1,7 +1,7 @@
 import type { Asama, UretimAdimi } from "./akis";
 import { metin, yaz, type Anahtar, type Dil, type Metin, type Yazi } from "./dil";
 import { BIRIM_ADI, EKIP_GOREV_ADI, GOREV_ADI, sehirAdi } from "./etiketler";
-import { BIRIMLER, EKIP_GOREVLERI, GOREVLER, anlik, type Birim, type BirimId, type Durum, type EkipGorevi, type EkipGoreviId, type Gorev, type GorevId, type IcerikTuru, type Rol, type Sehir, type Ulke } from "./veri";
+import { BIRIMLER, EKIP_GOREVLERI, GOREVLER, anlik, type Birim, type BirimId, type Durum, type EkipGorevi, type EkipGoreviId, type Gorev, type GorevId, type IcerikTuru, type Rol, type Sehir } from "./veri";
 
 /**
  * Kurumun yapısı veri olarak: birimler, ünvanlar ve haber üretim akışları.
@@ -653,7 +653,6 @@ export const unvanMuhabirMi = (id: GorevId, y: Yapi = yapi()) => y.unvanlar.find
  * Eski ülke ünvanı (`muhabir-<ülke>`) okunur, yenisi verilmez.
  */
 const SEHIR_UNVANI = "muhabir-s-";
-export const ulkeMuhabirUnvaniId = (ulke: Ulke): GorevId => `muhabir-${ulke}`;
 export const sehirMuhabirUnvaniId = (sehir: Sehir): GorevId => `${SEHIR_UNVANI}${sehir}`;
 
 /* Yerin adı dile göre: eklenen şehrin adı dil tablosunda değil kayıtta. */
@@ -769,11 +768,6 @@ export const birimEtkisi = (y: Yapi, kisiler: { birim: BirimId }[], id: BirimId)
     Object.values(y.kolSahibi).filter((b) => b === id).length,
 });
 
-export const unvanEtkisi = (y: Yapi, kisiler: { gorev: GorevId }[], id: GorevId): Etki => ({
-  kisiler: kisiler.filter((k) => k.gorev === id).length,
-  duraklar: y.akislar.flatMap((a) => a.duraklar).filter((d) => d.sorumlu.tur === "unvan" && d.sorumlu.unvan === id).length,
-});
-
 /** Yerleşik olmayan, hiçbir kişinin ve durağın bağlı olmadığı birim silinebilir; öbürü gizlenir. */
 export const silinebilir = (e: Etki) => e.kisiler === 0 && e.duraklar === 0;
 
@@ -807,8 +801,6 @@ export const unvanTasi = (y: Yapi, birim: BirimId, i: number, j: number): Yapi =
     k.splice(j, 0, x);
     return k;
   });
-
-export const akisGuncelle = (y: Yapi, id: string, f: (a: Akis) => Akis): Yapi => ({ ...y, akislar: y.akislar.map((a) => (a.id === id ? f(a) : a)) });
 
 /** Birimi başka birimin altına (ya da köke) taşıyor; kendi altına taşınamaz (döngü). */
 export const birimTasi = (y: Yapi, id: BirimId, ust: BirimId | undefined): Yapi => {

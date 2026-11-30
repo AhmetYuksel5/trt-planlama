@@ -1,8 +1,7 @@
 import { IdCard } from "lucide-react";
-import { Kart } from "./Parcalar";
 import { saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { canliKunyesi, paketKunyesi, type KunyeSatiri } from "../kunye";
-import { kisiBul, useVeri, type CanliYayin, type Paket } from "../veri";
+import { kisiBul, useVeri, type CanliYayin } from "../veri";
 import { yerelGun } from "../tarih";
 
 /*
@@ -47,20 +46,6 @@ export function KunyeListesi({ satirlar }: { satirlar: KunyeSatiri[] }) {
         </div>
       ))}
     </dl>
-  );
-}
-
-/** Paket sayfasında biten paketin künyesi. */
-export function PaketKunyeKarti({ p }: { p: Paket }) {
-  const { t } = useDil();
-  const v = useVeri();
-  if (p.durum !== "tamamlandi") return null;
-  const satirlar = paketKunyesi(v, p);
-  if (!satirlar.length) return null;
-  return (
-    <Kart baslik={t("knBaslik")} ikon={<IdCard size={18} />}>
-      <KunyeListesi satirlar={satirlar} />
-    </Kart>
   );
 }
 

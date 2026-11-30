@@ -2,7 +2,7 @@ import { muhabirAdresi } from "./muhabirIletisim";
 import { ciktiTarihi } from "./dil";
 import type { GidenEposta } from "./eposta";
 import { kisiAr } from "./etiketler";
-import { kisiBul, planBul, type Durum, type GeriBildirimKarari, type GeriBildirimSablonu, type Oneri } from "./veri";
+import { kisiBul, planBul, type Durum, type GeriBildirimSablonu, type Oneri } from "./veri";
 
 /*
  * Muhabire geri bildirim e-postası ve deneme sürecindeki e-postayla takip.
@@ -55,10 +55,6 @@ export const sablonlar = (d: Durum): GeriBildirimSablonu[] => {
   const l = (d.geriBildirimSablonlari ?? []).filter((s) => !SABIT_SABLONLAR.has(s.id));
   return l.length ? l : VARSAYILAN_SABLONLAR;
 };
-/** Geri bildirim kararı verilmiş öneride ve muhabiri varsa (talimat, ajans önerisinde dönülecek muhabir yok). */
-export const geriBildirimKarari = (o: Oneri): GeriBildirimKarari | undefined =>
-  o.muhabirId && (o.durum === "planaEklendi" || o.durum === "reddedildi" || o.durum === "sonra") ? o.durum : undefined;
-
 /** Karara uyan ilk şablon; yoksa ilk şablon. */
 export const kararSablonu = (d: Durum, o: Oneri): GeriBildirimSablonu | undefined => {
   const l = sablonlar(d);

@@ -5,8 +5,8 @@ import { BICIM_KODU, KARAR_ADI, KARAR_TONU } from "../etiketler";
 import { onIncelemeGorusu, onIncelemeReddet } from "../eylemler";
 import { haftaSonu, kabulMu, kalemAdi, onIncelemeBekleyenler, teslimGunuSorulur } from "../haftalik";
 import { yerelGun } from "../tarih";
-import { masaBirimleri, masaEtiketi } from "../masaEtiketi";
-import { kisiBul, useVeri, type BirimId, type Durum, type HaftalikKalem, type Kisi } from "../veri";
+import { masaEtiketi } from "../masaEtiketi";
+import { kisiBul, useVeri, type Durum, type HaftalikKalem, type Kisi } from "../veri";
 import { yapabilir } from "../yetki";
 import { Avatar, Bos, Icerik, Kart, Rozet, TurRozeti, bildir } from "./Parcalar";
 
@@ -72,7 +72,6 @@ export const kalemPkgEtiketi = (k: HaftalikKalem) => (k.karar === "kabul" ? "PKG
  * koluysa kolun sahibi, önerisi bir masaya sorulup "Uygundur" dendiyse o masa.
  */
 // Weekly ve Next Day aynı kuraldan (masaEtiketi.ts): masanın önerisi de etiketlenir.
-export const kalemMasalari = (k: HaftalikKalem, d: Pick<Durum, "masaSorulari" | "oneriler">): BirimId[] => masaBirimleri(d, k.tur, k.oneriId);
 /* Plan metninde her arayüz dilinde Arapça (çıktının dili). */
 export const kalemMasaEtiketi = (k: HaftalikKalem, d: Pick<Durum, "masaSorulari" | "oneriler">) => masaEtiketi(d, k.tur, k.oneriId);
 

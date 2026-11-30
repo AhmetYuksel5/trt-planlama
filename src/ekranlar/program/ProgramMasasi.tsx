@@ -72,9 +72,6 @@ export const ALAN_ADI: Record<IcerikAlani, Anahtar> = { planlamada: "pmAlanPlanl
 export const MASA_ADI: Record<MasaBirimi, Anahtar> = { program: "biProgram", ekonomi: "biEkonomi", spor: "biSpor" };
 export const MASA_IKONU: Record<MasaBirimi, ReactNode> = { program: <Clapperboard size={26} />, ekonomi: <Landmark size={26} />, spor: <Trophy size={26} /> };
 
-/** Programlar'ın sayfası (eski ad; ana sayfa katalogu ve testler). */
-export const ProgramMasasi = ({ ben, ilk }: { ben: Kisi; ilk?: ProgramBolumu }) => <MasaSayfasi ben={ben} birim="program" ilk={ilk} />;
-
 /*
  * Masanın sayfası: kutucuklar bağlantı (menü ve telefondaki alt çubuk adresten
  * vurgulanıyor; kutucuk adres değiştirmeseydi menüde başka bölüm yanardı).

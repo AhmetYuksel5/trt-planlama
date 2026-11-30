@@ -1,6 +1,6 @@
 import { aralikYaz, ciktiTarihi, gunAdi, metin } from "./dil";
 import { adresler } from "./geriBildirim";
-import { haftaAraligiAr } from "./eposta";
+import { haftaAraligiAr, kac } from "./eposta";
 import { gunEkle } from "./tarih";
 import type { Durum, GeriBildirimSablonu } from "./veri";
 
@@ -79,7 +79,6 @@ export const planPostasi = (d: Pick<Durum, "geriBildirimSablonlari">, tur: PlanG
  * (kurumun metni iki dilli; "auto" Outlook'ta hizayı değiştirmiyordu). Boş satır
  * öncekinin yönünde.
  */
-const kac = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // Kapıdaki kuralın aynısı (worker/src/ews.ts → satirYonu): harflerin çoğunluğu, eşitlikte ilk harf.
 const SAG_HARF = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 const satirYonu = (x: string, onceki: "rtl" | "ltr"): "rtl" | "ltr" => {

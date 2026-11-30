@@ -1749,8 +1749,6 @@ export interface OzelIz {
  */
 export const NAFIZE_DURUMLARI = ["planlandi", "onayli", "rezervasyon", "hazir", "yapildi", "iptal"] as const;
 export type NafizeDurum = (typeof NAFIZE_DURUMLARI)[number];
-/** Kontrol listesinin sırası: başta işaretsiz durum, sonra aşamalar. */
-export const NAFIZE_SIRASI: readonly NafizeDurum[] = ["planlandi", "onayli", "rezervasyon", "hazir", "yapildi"];
 export const KONUK_DURUMLARI = ["aday", "davetEdildi", "teyitli", "iptal"] as const;
 export type KonukDurum = (typeof KONUK_DURUMLARI)[number];
 
@@ -1779,7 +1777,6 @@ export interface Nafize {
 
 export const TALEP_DURUMLARI = ["acik", "suruyor", "tamam", "iptal"] as const;
 export type TalepDurum = (typeof TALEP_DURUMLARI)[number];
-export const TALEP_SIRASI: readonly TalepDurum[] = ["acik", "suruyor", "tamam"];
 
 /*
  * Paket önerisi: özel yayının içinde, genel önerilerden ayrı. Yazılınca
@@ -2673,13 +2670,6 @@ export const SISTEM = "sistem";
 /** Yarının planı: sistem her gün açtığı için hep var. */
 export const yarinPlani = (d: Durum) => d.planlar.find((p) => p.tarih === gunEkle(bugun(), 1));
 
-/** Planda önceki günden gelip henüz dokunulmamış kayıt sayısı. */
-export const oncekiSayisi = (d: Durum, p: NextDayPlan) =>
-  p.ekip.filter((e) => e.onceki).length +
-  (p.oncekiHareketler?.length ?? 0) +
-  p.basliklar.reduce((n, b) => n + b.muhabirler.filter((m) => m.onceki).length, 0) +
-  d.gelismeler.filter((g) => g.planId === p.id && g.onceki).length +
-  d.canliYayinlar.filter((c) => c.planId === p.id && c.onceki).length;
 export const paketBul = (d: Durum, id?: string) => d.paketler.find((p) => p.id === id);
 export const oneriBul = (d: Durum, id?: string) => d.oneriler.find((o) => o.id === id);
 export const haftaBul = (d: Durum, id?: string) => d.haftalik.find((h) => h.id === id);

@@ -1982,7 +1982,6 @@ const YAZMA: Record<string, Yurutucu> = {
 };
 
 export const ARAC_YURUTUCULERI: Record<string, Yurutucu> = { ...OKUMA, ...YAZMA };
-export const YAZMA_ARACLARI = Object.keys(YAZMA);
 
 /* Formun eksik zorunlu alanları (görünenler). */
 export const gorunurMu = (a: FormAlani, v: Degerler) => !a.kosul || v[a.kosul.alan] === a.kosul.deger;

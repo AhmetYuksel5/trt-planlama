@@ -609,19 +609,6 @@ export const baskaMuhabireVerebilir = (
   !p.isaret;
 
 /*
- * Önerinin yazışması iki taraf arasında: muhabiri, öneriyi gönderen ya da
- * giren, talimatı veren ve önerileri değerlendiren Planlama. Muhabiri
- * olmayan (ajans, kurum) öneride yazışacak kimse yok.
- */
-export const oneriYazisabilir = (k: Kisi | undefined, o: Oneri): boolean =>
-  !!k &&
-  !!o.muhabirId &&
-  (k.id === o.muhabirId ||
-    k.id === o.giren ||
-    k.id === o.talimatVeren ||
-    yapabilir(k, "oneriDegerlendir"));
-
-/*
  * Yapay zekanın haber değeri görüşü Planlama'nın iç tavsiyesi: muhabir kendi
  * önerisinin puanını görmüyor. Görüşü kimin alabileceğini (özelliğin açık
  * olduğu birimler) kapı denetliyor.
@@ -778,30 +765,13 @@ export const ucretGorebilir = (k: Kisi | undefined, p: Paket): boolean => {
   return yapabilir(k, "ucretGor");
 };
 
-export const hareketGorebilir = (
-  k: Kisi | undefined,
-  h: Hareket,
-  d: Durum,
-): boolean => {
-  if (!k) return false;
-  if (k.birim !== "muhabir") return true;
-  if (h.kisiId === k.id || h.tip === "cagriHazirlandi") return true;
-  const p = paketBul(d, h.paketId);
-  if (p) return paketGorebilir(k, p, d);
-  const o = oneriBul(d, h.oneriId);
-  return !!o && oneriGorebilir(k, o);
-};
-
 /**
  * Bildirim ayrıca saklanmıyor: hareket kaydı kimin önüne iş düşürdüyse
  * (veri.sahip) o birime, muhabirse kendi işindeki her harekete bildirim.
  * Kişilere özel olan (veri.kime, virgülle ayrılmış: talimatı veren
  * yönetici, ön incelemedeki müdürler) yalnız onlara; yanında birim de
  * yazılıysa (ön incelemede Ekonomi) o birime de.
- */
-export const bildirimMi = (k: Kisi, h: Hareket, d: Durum): boolean => bildirimAni(k, h, d) !== null;
-
-/**
+ *
  * Bildirimin kişiye görünmeye başladığı an (ISO), null görünmez. Çoğunda hareketin anı; Script
  * Editor ve Newsdesk'e birim olarak düşende mesai kuralı (mesai.ts): yalnız o an mesaidekiler,
  * kimse yoksa ilk vardiyaya giren, vardiyası başlarken. Kişiye yazılan (`kime`) mesaiye bakmaz.

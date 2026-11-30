@@ -81,7 +81,7 @@ export const konuKatilimcisi = (k: Kisi | undefined, d: Pick<Durum, "oneriler" |
  * Bildirim: yazan dışındaki taraflara. Muhabir yazdıysa Planlama'ya ve
  * masaya (birim), öneriyi Planlama dışından giren kişiye; öbürü yazdıysa
  * muhabire ve yazanın birimi olmayan Planlama/masaya. Birden çok birim
- * virgülle (`veri.sahip`, yetki.ts → bildirimMi).
+ * virgülle (`veri.sahip`, yetki.ts → bildirimAni).
  */
 export const mesajAlicilari = (ben: Kisi, d: Pick<Durum, "oneriler" | "paketler" | "kisiler">, konu: MesajKonusu): Record<string, string> => {
   const muhabir = konuMuhabiri(d, konu);

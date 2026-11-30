@@ -218,8 +218,6 @@ export const olusumHaftalari = (d: Durum, o: Olusum) => d.haftalik.filter((h) =>
 export const plandakiFaaliyetler = (d: Durum, ben: Kisi, bas: string, bit: string) =>
   aralikOlusumlari(gorunenFaaliyetler(d, ben), bas, bit).filter((o) => o.f.durum !== "iptal");
 
-export const sureGun = (f: Faaliyet) => gunFarki(f.baslangic, f.bitis) + 1;
-
 /** Kimliği ve günüyle tekrarı yeniden kuruyor (ayrıntı penceresi, adres). Tek seferlikte gün faaliyetin kendi günü. */
 export const olusumAc = (f: Faaliyet, bas?: string): Olusum => {
   const b = f.tekrar && bas ? bas : f.baslangic;

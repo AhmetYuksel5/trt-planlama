@@ -1,22 +1,20 @@
 import { birimAdi, guncelYapi, type DurakTuru } from "../yapi";
 import { PAKET_SIRALARI, PaketListesi, type PaketSirasi } from "../bilesenler/BitmisPaket";
-import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import { useAdimDurumu } from "../yol";
 import { ARSIV_SONUCLARI, PAKET_SEKMELERI, arsivSonucu, arsivdeYeni, paketArsivGunu, paketSekmesi, type ArsivSonucu, type PaketSekmesi } from "../paketSekmeleri";
-import { Clapperboard, Landmark, Layers, MonitorPlay, Package, Search, SpellCheck, TrendingUp, Wallet, Workflow } from "lucide-react";
+import { Clapperboard, Landmark, MonitorPlay, Package, Search, SpellCheck, TrendingUp, Wallet, Workflow } from "lucide-react";
 import { type ReactNode } from "react";
 import { ADIM_ADI, adimAdi, adimTuru, durakSahibi, geciktiMi, sorumluBirimi } from "../akis";
-import { AsamaCubugu, Avatar, Bos, HaftalikRozeti, Icerik, Kart, Kilitli, Rozet, TaslakEtiketi, Tumu, TurRozeti } from "../bilesenler/Parcalar";
+import { AsamaCubugu, Avatar, Bos, Icerik, Kart, Kilitli, Rozet, TaslakEtiketi, TurRozeti } from "../bilesenler/Parcalar";
 import { GorevTalepleri, SartliPaketler, GorevlendirDugmesi } from "../bilesenler/PaketGorevi";
 import { MasaOnerileri, MasaTakibi } from "./oneri/MasaSorusu";
-import { PaketTablosu } from "../bilesenler/Tablolar";
 import { gecenSure, saatYaz, tarihYaz, useDil, yaz, type Anahtar } from "../dil";
 import { ASAMA_ADI, PANO_SUTUNLARI, gfxAcik, panoMasasi, panoSutunu, type PanoSutunu } from "../uretim";
 import { UZUN_DAKIKA } from "../anaPano";
 import { PAKET_DURUM_ADI, TUR_ADI } from "../etiketler";
-import { ICERIK_TURLERI, kisiBul, masaPaketi, useVeri, type IcerikTuru, type Kisi, type Paket } from "../veri";
+import { ICERIK_TURLERI, kisiBul, useVeri, type IcerikTuru, type Kisi, type Paket } from "../veri";
 import { bugun } from "../tarih";
-import { paketGorebilir, ucretGorebilir, uretimeAlabilir } from "../yetki";
+import { paketGorebilir, ucretGorebilir } from "../yetki";
 import { SayfaBasi } from "./ana/Planlama";
 
 /*
@@ -272,61 +270,6 @@ function DurakPanosu({ sayfa }: { sayfa: string }) {
         })}
       </div>
     </>
-  );
-}
-
-/*
- * Masanın paketleri (Ekonomi, Program, Spor; kullanıcı: Newsdesk'in bülten
- * için yaptığını kendi bülteni ya da programı için yapıyor): üretime
- * alınacaklar ("Üretime al" masada), üretimdekiler ve yayına hazırlar.
- * Weekly'den de Next Day'den de gelen paket burada; stoka düşmez. Hazır
- * olanı Next Day "Hazır paketler"den seçer.
- */
-export function MasaPaketleri({ ben, kol, baslik }: { ben: Kisi; kol: IcerikTuru; baslik: Anahtar }) {
-  const { t, ad } = useDil();
-  const v = useVeri();
-  const kolun = v.paketler.filter((p) => p.tur === kol && masaPaketi(p));
-  const bekleyen = kolun.filter((p) => p.durum === "onaylandi" && !p.adim);
-  const uretimde = kolun.filter((p) => p.durum === "uretimde");
-  const hazir = kolun.filter((p) => p.durum === "tamamlandi" && !p.yayinlandi).sort((a, b) => b.guncelleme.localeCompare(a.guncelleme));
-  return (
-    <Kart baslik={t(baslik)} ikon={<Layers size={18} />} ek={String(bekleyen.length + uretimde.length)} sagUc={<Tumu href="#/uretim" />}>
-      <div data-masa={kol}>
-        <div className="alan-etiket">
-          {t("uretimeAlinacaklar")} <em>{bekleyen.length}</em>
-        </div>
-        {bekleyen.length === 0 ? (
-          <Bos kucuk metin={t("kayitYok")} />
-        ) : (
-          <ul className="liste" data-masa-bekleyen>
-            {bekleyen.map((p) => (
-              <li key={p.id}>
-                <div className="ad">
-                  <a href={`#/paketler/${p.id}`}>
-                    <Icerik blok>{p.baslik}</Icerik>
-                  </a>
-                  <small>
-                    {p.kod} · {p.muhabirId ? ad(kisiBul(v, p.muhabirId)) : t("atanmadi")}
-                  </small>
-                </div>
-                {p.haftalikKalemId && <HaftalikRozeti />}
-                {uretimeAlabilir(ben, p) && <UretimeAlDugmesi ben={ben} paket={p} />}
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="alan-etiket ara-ust-2">
-          {t("sdUretimde")} <em>{uretimde.length}</em>
-        </div>
-        <PaketTablosu paketler={uretimde} d={v} sutunlar={["baslik", "muhabir", "asama", "kimde", "teslim"]} bosMetin={t("kayitYok")} />
-        <div className="alan-etiket ara-ust-2">
-          {t("masaHazir")} <em>{hazir.length}</em>
-        </div>
-        <div data-masa-hazir>
-          <PaketTablosu paketler={hazir} d={v} sutunlar={["baslik", "muhabir", "sure"]} bosMetin={t("kayitYok")} />
-        </div>
-      </div>
-    </Kart>
   );
 }
 

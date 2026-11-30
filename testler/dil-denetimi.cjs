@@ -14,7 +14,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.goto(B);
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-oturum", "ou2"); localStorage.setItem("trt-planlama-dil", "tr"); });
   await git("#/");
-  ok((await p.locator("[data-dil-menusu] a").count()) === 1 && (await p.locator(".menu .menu-grup").count()) === 2, "menüde yalnız sayfası ve Ayarlar");
+  // Menü: sayfası, son 7 günün işleri (testler/dil-gecmisi.cjs) ve Ayarlar; başka sayfa yok.
+  ok((await p.locator("[data-dil-menusu] a").count()) === 1 && (await p.locator(".menu .menu-grup:not([data-dil-gecmisi])").count()) === 2, "menüde yalnız sayfası ve Ayarlar");
   const kartlar = p.locator("[data-dd-metin]");
   const n = await kartlar.count();
   ok(n >= 1, "sırası gelen metinler listede: " + n);

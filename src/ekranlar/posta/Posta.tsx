@@ -869,26 +869,6 @@ function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { 
   );
 }
 
-/*
- * İşin muhabirine posta (kullanıcı: masa bütün muhabirlere ulaşmasın, çalıştığı
- * muhabire iş bazında, paketin yapımında pratikçe ulaşsın): Kime muhabirin
- * adresi, konu paketin başlığı; yazışma kişinin grubunda sohbet olarak kalır.
- */
-export function IsPostasi({ ben, kisi, konu }: { ben: Kisi; kisi: Kisi; konu: string }) {
-  const { t } = useDil();
-  const [acik, setAcik] = useState(false);
-  if (!muhabirAdresi(kisi)) return null;
-  return (
-    <>
-      <button type="button" className="ikon-dugme" onClick={() => setAcik(true)} title={t("postaYeni")} aria-label={t("postaYeni")} data-is-postasi>
-        <Mail size={17} />
-      </button>
-      {acik && <IsPostasiPenceresi ben={ben} kisi={kisi} konu={konu} kapat={() => setAcik(false)} />}
-    </>
-  );
-}
-
-/* Pencerenin kendisi: düğmesi açılır kartın içinde kalan yerler (kişi çipi) pencereyi kartın dışında tutsun, kart kapanınca gitmesin. */
 /** Seçilen muhabirlere tek posta, adresleri BCC'de (toplu iletişim). */
 export function TopluPostaPenceresi({ ben, adresler, kapat }: { ben: Kisi; adresler: string[]; kapat: () => void }) {
   const [grup, setGrup] = useState("");
@@ -898,6 +878,7 @@ export function TopluPostaPenceresi({ ben, adresler, kapat }: { ben: Kisi; adres
   return <YeniPosta ben={ben} grup={grup} kapat={kapat} acildi={() => undefined} ilk={{ kime: [], konu: "", bcc: adresler }} />;
 }
 
+/* Pencerenin kendisi: düğmesi açılır kartın içinde kalan yerler (kişi çipi) pencereyi kartın dışında tutsun, kart kapanınca gitmesin. */
 export function IsPostasiPenceresi({ ben, kisi, konu, kapat, yanit, sablonlar, secili }: { ben: Kisi; kisi: Kisi; konu: string; kapat: () => void; yanit?: PostaYaniti; sablonlar?: PostaSablonu[]; secili?: string }) {
   const [grup, setGrup] = useState("");
   useEffect(() => {

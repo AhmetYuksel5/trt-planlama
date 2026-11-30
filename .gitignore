@@ -1,2 +1,5 @@
 node_modules/
 tsconfig.tsbuildinfo
+# Testlerin ve önizlemenin kökte bıraktığı çıktılar (ekran görüntüsü, günlük)
+/*.log
+/*.png

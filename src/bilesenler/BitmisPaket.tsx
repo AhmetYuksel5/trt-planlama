@@ -56,8 +56,6 @@ export function PaketSeridi({ ben, paket, sayfada = false }: { ben: Kisi; paket:
     </div>
   );
 }
-/** Eski ad (paket sayfası ve Haberlerim). */
-export const BitmisPaketSeridi = PaketSeridi;
 
 const SERIT_ADI: Record<SeritTuru, Anahtar> = { yayin: "sdYayinlandi", stok: "sdStokta", yapilmadi: "psYapilmayan", aktif: "aktif", iptal: "pdIptal" };
 

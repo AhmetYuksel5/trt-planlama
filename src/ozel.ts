@@ -15,9 +15,6 @@ import { OZEL_SIRASI, eskiOzelPaket, type CanliYayin, type Durum, type Gorevlend
  * kimin yaptığını göstermezdi.
  */
 export const isaretli = <T extends string>(sira: readonly T[], simdi: T, adim: T) => sira.indexOf(simdi) >= sira.indexOf(adim);
-export const siradaki = <T extends string>(sira: readonly T[], simdi: T): T | undefined => sira[sira.indexOf(simdi) + 1];
-/** İşaret kaldırılınca dönülen durum; yalnız son işaretlenen kaldırılabiliyor. */
-export const oncesi = <T extends string>(sira: readonly T[], simdi: T, adim: T): T | undefined => (simdi === adim && sira.indexOf(adim) > 0 ? sira[sira.indexOf(adim) - 1] : undefined);
 /** Aşamayı kim, ne zaman işaretledi: izdeki son "durum" kaydı. */
 export const isaretIzi = (iz: OzelIz[] | undefined, adim: string) => [...(iz ?? [])].reverse().find((x) => x.olay === "durum" && x.durum === adim);
 export const asamaNotlari = (iz: OzelIz[] | undefined, adim: string) => (iz ?? []).filter((x) => x.olay === "not" && x.asama === adim);
@@ -107,7 +104,6 @@ export const ozelNafizeleri = (d: Pick<Durum, "canliYayinlar">, ozelId: string):
 /* Nafize hazır: yayınlandı ya da rezervasyonu ve yeri hazır. */
 export const nafizeHazir = (c: CanliYayin) => c.sonuc?.durum === "yapildi" || (!!c.rezervasyon && !!c.yerHazir);
 
-export const ozelPaketleri = (d: Pick<Durum, "paketler">, id: string): Paket[] => d.paketler.filter((p) => p.ozelId === id && p.durum !== "iptal");
 export const ozelGorevlendirmeleri = (d: Pick<Durum, "gorevlendirmeler">, id: string): Gorevlendirme[] => d.gorevlendirmeler.filter((g) => g.ozelId === id);
 
 /** Görevlendirmenin genel aşaması: News Gathering onaylayana dek planlama, sonra hazır. */

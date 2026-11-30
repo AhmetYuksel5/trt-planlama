@@ -916,7 +916,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     yapıdaki eski yer ünvanlarını toplar. Yer birim değil ünvan: yetki ve
     ekranlar birimin "muhabir" olmasına bakıyor.
   - Yerleşik birim ve ünvan silinmez, gizlenir; kişisi ya da durağı bağlı olan
-    da (`birimEtkisi`, `unvanEtkisi`). Birime özel davranış (Planlama planı
+    da (`birimEtkisi`; ünvanın kişisi ve durağı kartta sayılır). Birime özel davranış (Planlama planı
     yapar…) yerleşikte kalır; yeni birim seçilen yerleşik birim "gibi" çalışır
     (`BirimTanimi.ornek`, `izinBirimi`: sayfa ve işlem izinleri, ana sayfanın
     varsayılanı), örneksizse yalnız herkese açık sayfalar (`SAYFA_IZNI` `HERKES`;
@@ -1296,7 +1296,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     görevlendirilen paketin postası hiçbir yerden gönderilemiyordu: Next Day'in bildirim sayfası yalnız
     plandakini, Weekly'nin penceresi yalnız doğrudan kabulü alıyor; paket sayfası tek yer):
     Görevlendirme düğmesinin yanında "Görevlendirme postası" (`GorevlendirmeKarti.tsx →
-    GorevPostasiDugmesi`, `data-gorev-postasi` yok/gitti; yetki `eylemler.ts → gorevPostasiGonderebilir`:
+    useGorevPostasi`, bugün paketin İşlemler menüsünde "Bildir", `data-gorev-postasi` yok/gitti; yetki `eylemler.ts → gorevPostasiGonderebilir`:
     muhabiri belli, onaylı ya da üretimdeki paket, Planlama ve tam yönetici). Posta penceresi şablon seçili
     açılır (`YeniPosta secili`), şablon paketin masasından (`takdir.ts → gorevPostasi`): özel yayın
     içeriği kendi şablonu, Programlar paketi "Programlar görevi" (`PROGRAM_GOREV_SABLONU`, metni
@@ -2752,7 +2752,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     `eylemler.ts → mesajGonder` (hareket `oneriMesaji`, `oneriMesajiGonder`
     sarmalı): bildirim öbür taraflara (`mesajAlicilari`; muhabir yazınca
     Planlama ve masa birim olarak, `veri.sahip` virgülle, `yetki.ts →
-    bildirimMi`; öbürü yazınca muhabire ve yazanın birimi olmayan Planlama/masaya),
+    bildirimAni`; öbürü yazınca muhabire ve yazanın birimi olmayan Planlama/masaya),
     bildirim konuşmanın kendisine götürür (`#/anmalar/<konu>`,
     `Hareket.tsx → useHareketKonusu`). Kart önerinin penceresinde ve paket
     sayfasında (katılımcıya ya da mesajı varsa). Anmalar sayfası (kullanıcı: önce "Mesajlar"dı; işin
@@ -3100,7 +3100,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     unvan ve "YER / ad" (önce "ad / YER"di). Plan ekranının kalemi de aynı
     (`Kalem.tsx`). Test `testler/haftalik-muhabir.cjs`. Masaya önerilen kalemin üstünde
     o birimin Arapça adı kalın alt başlıkla (kullanıcı; `bilesenler/Haftalik.tsx →
-    kalemMasalari`, `kalemMasaEtiketi`: kalemin kolu Ekonomi/Program/Spor ise kolun
+    kalemMasaEtiketi`: kalemin kolu Ekonomi/Program/Spor ise kolun
     sahibi, önerisi bir masaya sorulup "Uygundur" dendiyse o masa; belge, çıktı ve
     plan ekranı). Paketli kalemin alt başlığı kabul edilmişse "PKG", değilse
     (bekleyen, şartlı, bilgi) "PKG PROPOSAL" (`kalemPkgEtiketi`, Next Day'deki
@@ -3505,8 +3505,8 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     hazır (teslim edilmiş ya da masanın akışında bitmiş, yayın kararı bekleyen).
     Kartta tür, yer, gün, durum, muhabir; işin muhabirine WhatsApp ve posta
     (kullanıcı: bütün muhabirlere değil, çalıştığı muhabire iş bazında;
-    `data-prg-iletisim`, yalnız masanın üyesi; posta `posta/Posta.tsx →
-    IsPostasi`: yeni posta penceresi Kime muhabirin adresi, konu paketin
+    `data-prg-iletisim`, yalnız masanın üyesi; posta `KisiCipi.tsx →
+    KisiIletisim`, `posta/Posta.tsx → IsPostasiPenceresi`: yeni posta penceresi Kime muhabirin adresi, konu paketin
     başlığı, kişinin grubu CC'de); "Programa aktar" (Programlar) ve masanın
     yayın kararı (`MasaYayinDugmeleri`; masa paketinin tamamlanmış halinde de,
     `masaYayinKarariVerebilir`, `paketinMasasi`). "Yayınlanmadı" denen masa
@@ -3587,7 +3587,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     Öneren ve muhabir (teslim saatiyle) kayıttan okunur (`paketKunyesi`).
   - Canlı: `CanliYayin.ekleyen` (`canliKaydet`, öneriden ve haftalıktan açılan),
     muhabir, yapıldı işaretleyen (`sonuc`; `canliKunyesi`).
-  - Görünür: paket sayfasında biten pakette kart (`PaketKunyeKarti`), plan
+  - Görünür: paket sayfasında biten paketin aşama listesinde (künye kartı kalktı), plan
     ekranında yapılmış canlının satırında katlanır (`CanliKunyesi`), Muhasebe
     dökümünde ve muhabir sekmesinde iş satırı açılınca (`IsKunyesi`;
     muhasebeci paket sayfasını açamıyor, kart satırın içinde). Ücret yok, yalnız
@@ -3605,7 +3605,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
   Yapılmadı"sı ve sade akış yok (`sadeAkis`, `paketTamamlayabilir`), Günün
   notunun "sonuç bekleyen"ine girmez. Masanın paketleri masa sayfasının
   İçerikler'inde (yukarıda, Masaların sayfası; eski `MasaPaketleri` kartı
-  katalogdan kalktı). Bitmiş masa paketi Next Day "Hazır
+  kalktı). Bitmiş masa paketi Next Day "Hazır
   paketler"den seçilir (`akis.ts → hazirSecilebilir`; stoktakiyle birlikte,
   `StoktanSecici`, `hazirPaketEkle`, devirde yayınlandı). Spor yeni yerleşik
   birim ve kol, Output'un altında, ünvanları yönetici ve editör; onsuz
@@ -3619,7 +3619,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     "Feature / ekonomi" tek sayfaydı); şimdi masa sayfası (yukarıda).
     "Feature / stok" yalnız feature.
   - Masa paketinin aşamaları beş sabit aşama değil, kendi yolu (`akis.ts →
-    masaYolu`, `Parcalar.tsx → AsamaCubugu`, `AsamaBuyuk`, `data-masa-asama`):
+    paketYolu`, `Parcalar.tsx → AsamaCubugu`, `data-masa-asama`):
     Planlama → "<masa> · üretime alma" → akışın durakları → Tamamlandı
     (kullanıcı: işin Planlama'dan sonra doğrudan masaya gittiği görünmüyordu,
     News Gathering ve Newsdesk "sırada" duruyordu). Kolun "newsdesk" türlü
@@ -3737,7 +3737,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     paket kimliği değil), varsayılan Görevlendirilmiş; başlıkta açık sekme
     ("Haber paketleri · Arşiv"). Sayılar arama ve tür süzgecinden geçmiş listeden.
     Muhabirde Haberlerim.
-  - "Başka muhabire ver" (paket sayfası, `PaketSonucu.tsx → BaskaMuhabireVer`,
+  - "Başka muhabire ver" (düğmesi sade paket sayfasında kalktı;
     `eylemler.ts → paketBaskaMuhabireVer`, hesap yetkisi `baskaMuhabire`):
     onaylı paket yeni muhabire teklif olarak gider (`Oneri.kaynakPaketId`,
     teklif akışı); eski paket iptal, `Paket.devredildi` iziyle eski muhabirin
@@ -3992,12 +3992,12 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     ve içlerindeki her kalem kapalı gelir
     (`Bolum`, `Kalem`; `<details>`); kapalıyken başlık, sayı, aşama. Pencere
     bölümün dışında çizilir (kapalı `<details>` içini göstermiyor).
-  - Kontrol listesi (`KontrolListesi`; sıra `ozel.ts → isaretli`,
-    `siradaki`, `oncesi`) yalnız eski düzenin paket önerilerinde: sırayla
+  - Kontrol listesi (`KontrolListesi`; sıra `ozel.ts → isaretli`)
+    yalnız eski düzenin paket önerilerinde: sırayla
     işaretlenir, yalnız sonuncu geri alınır; işaretleyen ve zaman izden
     (`isaretIzi`), her aşamanın notu kendi satırında (`OzelIz.asama`,
     `asamaNotlari`). Planın aşamaları kayıttan (yukarıda, 4. adım).
-    - Nafize (eski düzen, açılış işi canlıya çevirdi) (`NAFIZE_SIRASI`): onay (tek başına da, `ozOnay`), Satdesk
+    - Nafize (eski düzen, açılış işi canlıya çevirdi): onay (tek başına da, `ozOnay`), Satdesk
       rezervasyonu, yer hazır, yayınlandı; iptal ayrı (`nafizeIptal`).
       Başlığı her dilde Arapça "25 أكتوبر - تل أبيب - 10G" (`nafizeBasligi`,
       `dil.ts → gunAy`); konu, muhabir (ya da TBC) ve konuklar içeride.
@@ -4417,7 +4417,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
   (`html.kilavuz-baskisi`, baskıda yalnız o; belge adı PDF'in adı). Başta "Kısaca" (`kl0`, kullanıcı: muhabire
   sistemin kısa Arapça anlatımı kılavuza da girsin); öneri formu dört alanla (`kl1b`), e-posta yanıtı
   (`kl1e`), parçalı metin ve masraf (`kl7e`), Mesajlar (`kl6a`), "eşitleniyor" düğmesi (`kl9d`). Paket
-  kapanışı anlatımı Newsdesk anahtarına göre (`kl7b`/`kl7bNewsdesk`);
+  kapanışı anlatımı `kl7b` (Newsdesk anahtarıyla birlikte `kl7bNewsdesk` kalktı);
   muhabirin akışı değişince kılavuz da güncellenir.
 - Workspace (`ekranlar/ortam/`, `#/ortam/:id`): kişinin birkaç sayfayı bir
   arada açtığı çalışma ortamı. Kod adı `ortam`, bölme `Bolme`; `Pano` iş
@@ -4896,7 +4896,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
   (`App.tsx → kisiTasir`); `yarinPlaniniAc` İstanbul'un yarınından ileri günü
   açmaz; sıralı görevde izin, izin kaydından ve sorulan günden
   (`gorevler.ts → izinde`); birime düşen bildirim "gibi" çalışan birime de
-  (`bildirimMi`); kayıttan gelen bağlantı `bahsetme.ts → icYol`'dan geçer.
+  (`bildirimAni`); kayıttan gelen bağlantı `bahsetme.ts → icYol`'dan geçer.
 - Yeni sürüm kendiliğinden (kullanıcı: güncellemeler yapılıyor ama kullanıcılar
   sayfayı yenilemiyor; `src/surum.ts`): derleme kimliği uygulamada (`__SURUM__`,
   `vite.config.ts → surumDosyasi`) ve `docs/surum.json`'da (Firebase'de önbelleksiz).

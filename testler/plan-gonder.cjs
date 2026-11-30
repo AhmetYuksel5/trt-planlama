@@ -21,7 +21,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Ayarlar: Next Day şablonu.
   await git("#/ayarlar");
   await p.locator("details:has([data-gb-sablonlari]) > summary").click();
-  ok((await p.locator('[data-gb-sablonlari] [data-gb-sablonu]:not([data-gb-sablonu="takdir"]):not([data-gb-sablonu="ozel-gorev"])').count()) === 3, "geri bildirim listesi karışmadı");
+  ok((await p.locator('[data-gb-sablonlari] [data-gb-sablonu]:not([data-gb-sablonu="takdir"]):not([data-gb-sablonu="ozel-gorev"]):not([data-gb-sablonu="program-gorev"])').count()) === 3, "geri bildirim listesi karışmadı");
   ok((await p.locator("[data-gb-sablonlari] [data-plan-gonder-duzenle]").count()) === 0, "planların postası geri bildirim kartında değil");
   await p.locator("details:has([data-plan-postasi]) > summary").click();
   await p.locator('[data-plan-gonder-duzenle="haftalik"]').click();

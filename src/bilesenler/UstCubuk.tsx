@@ -43,7 +43,7 @@ import { useYeniSurum, yeniSurumuYukle } from "../surum";
  * prototip etiketi, arama, dil, bildirimler, kullanıcı. Arama büyük bir
  * kutu değil, pencere (Ctrl/⌘+K, "/"): yalnız kişinin görebildiği
  * kayıtlarda geziyor. Bildirimler hareket kaydından süzülüyor
- * (yetki.ts → bildirimMi); zil açılınca okundu sayılıyor.
+ * (yetki.ts → bildirimAni); zil açılınca okundu sayılıyor.
  */
 /*
  * Menü düğmesi masaüstünde sol menüyü gizleyip gösteriyor, tablette

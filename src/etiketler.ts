@@ -288,13 +288,6 @@ export const faaliyetDurumAdi = (d: FaaliyetDurum): Anahtar => `fd_${d}`;
 export const bolgeAdi = (b: Bolge): Anahtar => `bl_${b}`;
 export const hatirlatmaAdi = (h: HatirlatmaSuresi): Anahtar => `ht_${h}`;
 export const tekrarAdi = (t: TekrarSikligi): Anahtar => `tk_${t}`;
-export const FAALIYET_DURUM_TONU: Record<FaaliyetDurum, string> = {
-  taslak: "",
-  takipte: "vurgu",
-  planaAlindi: "iyi",
-  tamamlandi: "",
-  iptal: "kotu",
-};
 export const ulkeAdi = (u: Ulke): Anahtar => `u_${u}`;
 
 /*

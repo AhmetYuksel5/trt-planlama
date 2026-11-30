@@ -356,15 +356,6 @@ export interface StaffingOnerisi extends StaffingKaydi {
   vardiya: string;
 }
 
-/** Ekibe girecek satırlar: eşlemesi olan grupta, o gün vardiyası olan kişiler. */
-export const staffingOnerileri = (
-  metin: string,
-  kisiler: Kisi[],
-  ekip: EkipUyesi[] = [],
-  ogrenilen: Record<string, string> = {},
-  uygun: (k: Kisi, gorev: EkipGorevi) => boolean = () => true,
-): StaffingOnerisi[] => kayitlardanOneriler(staffingCoz(metin), kisiler, ekip, ogrenilen, uygun);
-
 /* Postadan ya da rota tablosundan çözülmüş kayıtlar: eşleme ve öğrenme ikisinde aynı. */
 export const kayitlardanOneriler = (
   kayitlar: StaffingKaydi[],

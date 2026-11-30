@@ -1,12 +1,10 @@
 import { KisiCipi } from "./KisiCipi";
-import { CheckCircle, CircleSlash, Undo2, UserRoundCog } from "lucide-react";
+import { CheckCircle, CircleSlash, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { useDil } from "../dil";
-import { masaYayinKarari, paketBaskaMuhabireVer, paketIsaretKarar, paketIsaretle, yapilmamaNedeni } from "../eylemler";
-import { MuhabirSecici } from "../ekranlar/nextday/Formlar";
-import { git } from "../yol";
+import { masaYayinKarari, paketIsaretKarar, paketIsaretle, yapilmamaNedeni } from "../eylemler";
 import { kisiBul, useVeri, type Kisi, type Paket, type YapilmamaNedeni } from "../veri";
-import { baskaMuhabireVerebilir, masaYayinKarariVerebilir, paketIsaretOnaylayabilir, paketIsaretleyebilir } from "../yetki";
+import { masaYayinKarariVerebilir, paketIsaretOnaylayabilir, paketIsaretleyebilir } from "../yetki";
 import { Icerik, Kart, Rozet, bildir } from "./Parcalar";
 
 /*
@@ -159,47 +157,6 @@ export function OnayKuyrugu({ ben }: { ben: Kisi }) {
         ))}
       </ul>
     </Kart>
-  );
-}
-
-/*
- * Onaylı paketi başka muhabire verme: muhabir seçilir, onay sorulur; paket
- * yeni muhabire teklif olarak gider, sayfa o teklife geçer.
- */
-export function BaskaMuhabireVer({ ben, paket: p }: { ben: Kisi; paket: Paket }) {
-  const { t } = useDil();
-  const [ac, setAc] = useState(false);
-  const [muhabirId, setMuhabirId] = useState("");
-  if (!baskaMuhabireVerebilir(ben, p)) return null;
-  const ver = () => {
-    if (!confirm(t("baskaMuhabireOnay"))) return;
-    const id = paketBaskaMuhabireVer(ben, p.id, muhabirId);
-    if (id) {
-      bildir(t("bBaskaMuhabire"));
-      git(`oneriler/${id}`);
-    }
-  };
-  return ac ? (
-    <div className="form form-kutu ara-ust-2" data-baska-muhabire-formu>
-      <label>
-        {t("muhabir")}
-        <MuhabirSecici deger={muhabirId} degistir={setMuhabirId} bosEtiket="—" ic={false} />
-      </label>
-      <div className="form-alt">
-        <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setAc(false)}>
-          {t("iptal")}
-        </button>
-        <button type="button" className="dugme dugme-kucuk" disabled={!muhabirId || muhabirId === p.muhabirId} onClick={ver} data-baska-muhabire-gonder>
-          {t("baskaMuhabireVer")}
-        </button>
-      </div>
-    </div>
-  ) : (
-    <div className="dugmeler ara-ust-2">
-      <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => setAc(true)} data-baska-muhabire>
-        <UserRoundCog size={14} /> {t("baskaMuhabireVer")}
-      </button>
-    </div>
   );
 }
 

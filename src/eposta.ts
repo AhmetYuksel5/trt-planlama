@@ -83,7 +83,8 @@ export const haftalikGovde = (bas: string, adres: string) => metin("haftalikCagr
 /** Haftalık e-postanın ekindeki tablo: muhabir her olayı bir satıra yazıyor. */
 export const HAFTALIK_TABLO = ["الدولة | المدينة", "اليوم", "التاريخ", "الحدث و أهميته", "مقترح التعامل مع الحدث"];
 
-const kac = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/* HTML'e giren metnin kaçışı: e-posta gövdesi, plan postası, stok tablosunun kopyası. */
+export const kac = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const KIRMIZI = "#c00000";
 

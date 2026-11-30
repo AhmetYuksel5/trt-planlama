@@ -105,9 +105,6 @@ export const durakSahibi = (p: AkisPaketi, id: string): BirimId => {
 /** Varsayılan akışta adımın sahibi (örnek veri, yetki tablosu). */
 export const adimSahibi = (adim: string, tur: IcerikTuru): BirimId => durakSahibi({ tur, sahaGerekli: true }, adim);
 
-/** Durakta sorumluyla birlikte çalışan birimler. */
-export const yardimciBirimler = (p: AkisPaketi, id: string): BirimId[] => durakBul(p, id)?.yardimci ?? [];
-
 export const ADIM_ADI: Record<UretimAdimi, Anahtar> = {
   gorevlendirme: "adGorevlendirme",
   newsdesk: "adNewsdesk",
@@ -143,24 +140,6 @@ export const adimAdi = (adim: string | undefined, p: AkisPaketi): string => {
   if (d?.sorumlu.tur === "kol" && sahip !== "newsdesk" && sahip !== "planlama" && tur === "newsdesk") return metin("adMasaGorev", undefined, { birim: birimAdi(sahip) });
   const anahtar = (sahip !== "newsdesk" && d?.sorumlu.tur === "kol" && STOK_ADIM_ADI[tur]) || ADIM_ADI[tur];
   return anahtar ? metin(anahtar) : adim;
-};
-
-/** Raporun Next Day şemasındaki kutu numarası; yöneticinin eklediği genel durakta yok. */
-const ADIM_KUTUSU: Record<UretimAdimi, number> = {
-  gorevlendirme: 4,
-  newsdesk: 4,
-  metin: 5,
-  kontrol: 6,
-  dil: 6,
-  video: 7,
-  videoKontrol: 7,
-  iletim: 7,
-  media: 8,
-  inews: 9,
-};
-export const adimKutusu = (p: AkisPaketi, adim: string): number | undefined => {
-  const tur = durakBul(p, adim)?.tur;
-  return tur && tur !== "is" ? ADIM_KUTUSU[tur] : undefined;
 };
 
 /** Paketin üretimde izleyeceği duraklar; koşulu tutmayan (saha yokken görevlendirme) atlanıyor. */
@@ -212,14 +191,6 @@ export const ASAMA_ADI: Record<Asama, Anahtar> = {
 };
 
 
-/** Paket hangi aşamada; iptal edilmişse null. Tamamlanan paket beşinci aşamanın sonunda sayılıyor. */
-export const asamaBul = (p: Paket): number | null => {
-  if (p.durum === "iptal") return null;
-  if (p.durum === "uretimde" && p.adim) return ASAMALAR.indexOf(durakBul(p, p.adim)?.asama ?? "uretim");
-  if (p.durum === "tamamlandi") return ASAMALAR.length;
-  return 0;
-};
-
 /**
  * Şu an işi elinde tutan birim; bitmiş ya da iptal edilmiş pakette kimse.
  * Haftalık toplantıda kabul edilen, bir Next Day planına bağlı olmayan
@@ -268,7 +239,6 @@ export interface GorunenAsama {
   /** Adımı yapacak birim (kutunun satırında); "tamam"da yok. */
   masa?: BirimId;
 }
-export const masaYolu = (p: Paket): GorunenAsama[] | null => (masaPaketi(p) && p.durum !== "iptal" ? paketYolu(p) : null);
 
 /*
  * Paketin ekranda görünen yolu: Planlama, (masa paketinde masanın üretime

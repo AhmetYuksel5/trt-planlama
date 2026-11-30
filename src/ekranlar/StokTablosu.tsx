@@ -5,6 +5,7 @@ import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import { zenginKopyala } from "../bilesenler/indir";
 import { useDil, type Anahtar } from "../dil";
+import { kac as kacis } from "../eposta";
 import { haftalikOlustur, kalemKarar, tabloHucresiDuzenlenir, tabloHucresiKaydet, type TabloAlani } from "../eylemler";
 import { haftaSonu, kalemKilitli } from "../haftalik";
 import { oneriSekmesi } from "../oneriSekmeleri";
@@ -75,7 +76,6 @@ const GENISLIK: Record<TabloSutunu, number> = { n: 5, muhabir: 18, ulke: 16, str
 /* Ekranda sütunlar Excel'deki oranla; durum sütunu kalan yüzde 12. */
 const TOPLAM = TABLO_SUTUNLARI.reduce((t, [c]) => t + GENISLIK[c], 0);
 const sutunAdi = (c: TabloSutunu) => TABLO_SUTUNLARI.find(([x]) => x === c)![1];
-const kacis = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const TON_RENGI = ["#eef3fb", "#f7f1e6", "#f1edf8", "#eef5ec"];
 
 /*

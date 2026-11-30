@@ -378,15 +378,6 @@ export function EpostaOneriSil({ oneri, ikon = false, sonra }: { oneri: Oneri; i
   );
 }
 
-/** Muhabirin şehri: çıktıda "ŞEHİR / ad" satırının ilk yarısı. */
-export const useSehir = () => {
-  const { dil } = useDil();
-  return (d: Durum, kisiId?: string) => {
-    const k = kisiBul(d, kisiId);
-    return k ? sehirAdi(k.sehir, dil, d) : "";
-  };
-};
-
 /**
  * Önerinin düştüğü planların etiketleri (Next Day, Weekly, Özel yayın):
  * kartta, listede ve ayrıntıda. Renk planın kendi rengi; etiket her an

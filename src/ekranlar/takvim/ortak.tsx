@@ -25,7 +25,7 @@ import { Bos, Icerik, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, ayAdi, metin, saatYaz, tarihYaz, useDil } from "../../dil";
 import { faaliyetDurumAdi, faaliyetTuruAdi, oncelikAdi, ulkeAdi } from "../../etiketler";
 import { faaliyetTasi, faaliyetUcu } from "../../eylemler";
-import { bekleyenHatirlatmalar, hatirlatmaZamani, olusumBaglantilari, olusumDurumu, yaklasanlar, type Olusum } from "../../takvim";
+import { bekleyenHatirlatmalar, hatirlatmaZamani, olusumDurumu, yaklasanlar, type Olusum } from "../../takvim";
 import { gunEkle, gunFarki } from "../../tarih";
 import { faaliyetBul, getir, type Faaliyet, type FaaliyetTuru, type Kisi, type Oncelik } from "../../veri";
 
@@ -285,9 +285,6 @@ export function YaklasanListe({ liste, ac, kac = 8 }: { liste: Faaliyet[]; ac: (
     <Bos kucuk metin={t("yaklasanYok")} />
   );
 }
-
-/** Plana alınmış mı: tekrarın kendi bağlantısından. */
-export const planaAlindiMi = (o: Olusum) => olusumBaglantilari(o).length > 0;
 
 /** Arapça yer tutucu: içerik alanı her dilde Arapça örnek gösteriyor. */
 export const arapcaIpucu = (k: Parameters<typeof metin>[0]) => metin(k, "ar");

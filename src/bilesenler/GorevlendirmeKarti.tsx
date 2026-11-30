@@ -1,4 +1,3 @@
-import { ClipboardList, Mail, MailCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { saatYaz, tarihYaz, useDil } from "../dil";
 import { gorevPostasiGitti, gorevPostasiGonderebilir, paketDurum } from "../eylemler";
@@ -10,25 +9,6 @@ import { geriBildirimSablonuDuzenler } from "../yetki";
 import { SABLON_BASLIGI, TakdirFormu } from "../ekranlar/GeriBildirimSablonlari";
 import { IsPostasiPenceresi, type PostaSablonu } from "../ekranlar/posta/Posta";
 import { Icerik, Pencere, bildir } from "./Parcalar";
-
-/*
- * Paketin görevlendirmesi (kullanıcı: paket yapılırken ya da sonra, muhabire
- * görevlendirmede ne söylendiği, ne üzerine görevlendirildiği istenince
- * görülsün). Sayfanın başında düğme, içerik pencerede: aşamadan bağımsız,
- * muhabir de kendi paketinde görüyor. Bilgiler kayıttan (gorevBilgisi.ts).
- */
-export function GorevlendirmeDugmesi({ paket }: { paket: Paket }) {
-  const { t } = useDil();
-  const [acik, setAcik] = useState(false);
-  return (
-    <>
-      <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setAcik(true)} data-gorevlendirme-ac>
-        <ClipboardList size={16} /> {t("gkBaslik")}
-      </button>
-      {acik && <GorevlendirmePenceresi paket={paket} kapat={() => setAcik(false)} />}
-    </>
-  );
-}
 
 export function GorevlendirmePenceresi({ paket, kapat }: { paket: Paket; kapat: () => void }) {
   const { t, ad, dil } = useDil();
@@ -186,27 +166,6 @@ export function useGorevPostasi(ben: Kisi, paket: Paket) {
     pencere = <IsPostasiPenceresi ben={ben} kisi={muhabir} konu={paket.baslik} sablonlar={[sablon]} secili={sablon.id} kapat={() => setAcik(false)} />;
   }
   return { gorunur, adres, iz, ac, ipucu, pencere };
-}
-
-export function GorevPostasiDugmesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
-  const { t } = useDil();
-  const g = useGorevPostasi(ben, paket);
-  if (!g.gorunur) return null;
-  return (
-    <>
-      <button
-        type="button"
-        className={`dugme dugme-kucuk ${g.iz ? "dugme-iyi" : "dugme-ikincil"}`}
-        onClick={g.ac}
-        aria-disabled={!g.adres || undefined}
-        title={g.ipucu}
-        data-gorev-postasi={g.iz ? "gitti" : "yok"}
-      >
-        {g.iz ? <MailCheck size={16} /> : <Mail size={16} />} {t(g.iz ? "gpGitti" : "gpDugme")}
-      </button>
-      {g.pencere}
-    </>
-  );
 }
 
 /*

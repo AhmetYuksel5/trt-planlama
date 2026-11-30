@@ -25,8 +25,6 @@ export const tasarimDiliOku = (): TasarimDili => {
   }
 };
 
-export const yeniTasarimAcik = (): boolean => tasarimDiliOku() !== "eski";
-
 const uygula = (d: TasarimDili) => {
   const html = document.documentElement;
   html.classList.toggle("yeni-tasarim", d !== "eski");

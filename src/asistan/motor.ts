@@ -108,7 +108,6 @@ const kapiModeli: Model = async (mesajlar, baglam) => {
   return r.tamam ? { icerik: r.veri.icerik } : { hata: r.hata, ...(r.ayrinti ? { ayrinti: r.ayrinti } : {}) };
 };
 const model = (): Model | null => window.__asistanModeli ?? (GERCEK ? kapiModeli : null);
-export const asistanHazir = () => !!model();
 
 interface Oturum {
   ben: Kisi;
