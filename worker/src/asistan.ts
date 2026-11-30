@@ -183,6 +183,8 @@ export const sistemYonergesi = (b: AsistanBaglami, yonerge?: string) =>
 /* Konuşma sınırları: maliyet kişinin elinde değil. */
 export const EN_COK_ILETI = 30;
 export const EN_COK_KARAKTER = 60_000;
+/* Bir kullanıcı iletisinin en çok araç turu (src/asistan/motor.ts → EN_COK_TUR): günlük araç turu sınırı sinir × bu. */
+export const ARAC_TURU_CARPANI = 12;
 
 type Blok =
   | { type: "text"; text: string }

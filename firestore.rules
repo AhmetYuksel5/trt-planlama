@@ -60,12 +60,21 @@ service cloud.firestore {
         ? !jVar(k, '"' + a + '":')
         : adGuvenli(k.get(a, "")) && jVar(k, '"' + a + '":"' + k.get(a, "") + '"[,}]') && !jVar(k, '"' + a + '":.*"' + a + '":');
     }
+    // j programın yazdığı biçimde (JSON.stringify): anahtarla iki nokta arasında ve iki noktadan sonra boşluk yok,
+    // anahtarda kaçış (\u…) yok. JSON.parse boşluğu yok sayıyor, kaçışı çözüyor ve aynı anahtarın sonuncusunu
+    // alıyor: '"rol" :"yonetici"' ya da '"r\u006fl":"yonetici"' bütün desenlerden (tek değer, tek anahtar) kaçıp
+    // programda geçerli oluyordu. Metin içindeki tırnak kaçışlı (\") olduğu için değerlerdeki ': ' sayılmıyor.
+    function jDuz(k) {
+      return !jVar(k, '[^\\\\]"\\s+:') && !jVar(k, '[^\\\\]"\\s*:\\s') && !jVar(k, '[{,\\[]\\s*"[^"]*\\\\u');
+    }
     function jTutarli(k) {
-      return jAlan(k, "birim") && jAlan(k, "rol") && jAlan(k, "gorev")
+      return jDuz(k) && jAlan(k, "birim") && jAlan(k, "rol") && jAlan(k, "gorev")
         && (!jVar(k, '"hesapYoneticisi":true') || k.get("hesapYoneticisi", false) == true)
         && (!jVar(k, '"yetkiler":\\[[^\\]]') || k.get("yetkiler", []).size() > 0)
         && (!jVar(k, '"pasif":true') || k.get("pasif", false) == true)
-        && !jVar(k, '"hesapYoneticisi":.*"hesapYoneticisi":');
+        && !jVar(k, '"hesapYoneticisi":.*"hesapYoneticisi":')
+        // Onay işareti de bir kez: '"kontrolBekliyor":true,"kontrolBekliyor":false' kuralda kısıtlı, programda onaylı.
+        && !jVar(k, '"kontrolBekliyor":.*"kontrolBekliyor":');
     }
     // Pozisyon (birim, rol, görev) ve ücret yetkisi değişmedi: yalnız tam yönetici ve kişi düzenleme yetkilisi
     // değiştirir. İstisna: dış muhabirin şehirden gelen ünvanı (muhabir-…), şehir profilde değişince değişiyor.
@@ -277,7 +286,10 @@ service cloud.firestore {
     // Yazanın kimliği (k, src/depo/fark.ts → ogeBelgesi): kendisi ya da değişmemiş.
     function yazanGecerli(n, eski) {
       return adGuvenli(n.get("k", "")) && jVar(n, '"kisiId":"' + n.k + '"') && !jVar(n, '"kisiId":.*"kisiId":')
-        && (n.k in kimliklerim() || (eski != null && jVar(eski.data, '"kisiId":"' + n.k + '"')));
+        // Var olan kaydı kendi adına çevirmek yok: eski yazan da kendisi (ya da önceki kimliği) olmalı. Yoksa
+        // muhabir listesinde adı geçen başkasının hareketini, mesajını ya da tepkisini kendi adıyla eziyordu.
+        && ((n.k in kimliklerim() && (eski == null || eski.data.get("k", n.k) in kimliklerim()))
+            || (eski != null && jVar(eski.data, '"kisiId":"' + n.k + '"')));
     }
     // Paketin masraf onayı ve onaydan sonra masraflar (kullanıcı: muhabir girer, Planlama onaylar): muhabir onayı
     // kendisi yazamaz, onaylanmış tutarı değiştiremez. j'den aynı desenle çıkarılıp karşılaştırılıyor.
@@ -288,7 +300,7 @@ service cloud.firestore {
             || jParca(n.get("j", ""), '"masraflar":\\[[^\\]]*\\]') == jParca(o.get("j", ""), '"masraflar":\\[[^\\]]*\\]'));
     }
     function kisitliIcerik(alan, n, eski) {
-      return (alan == "oneriler" && tekDurum(n)
+      return jDuz(n) && ((alan == "oneriler" && tekDurum(n)
               && (eski == null
                   // Yeni öneri ya da takip.
                   ? (durumu(n, "yeni") || durumu(n, "takip"))
@@ -301,7 +313,7 @@ service cloud.firestore {
                   // Özel yayın paketini işi yapan teslim ediyor (ozelPaketTeslimEdebilir); öbürü işaret ve onayla kapanır.
                   || (durumu(n, "tamamlandi") && jVar(n, '"ozelId":"') && jVar(eski.data, '"ozelId":"') && (durumu(eski.data, "onaylandi") || durumu(eski.data, "uretimde")))))
         || (alan in ["hareketler", "mesajlar", "mesajTepkileri"] && yazanGecerli(n, eski))
-        || alan in ["takipler", "bahsetmeler"];
+        || alan in ["takipler", "bahsetmeler"]);
     }
 
     // Kişiden kişiye mesaj (src/dogrudanMesaj.ts): yalnız iki taraf okur, yazan yalnız kendi adıyla açar
@@ -312,7 +324,7 @@ service cloud.firestore {
     match /dogrudanMesajlar/{belge} {
       allow read: if etkin() && erisir(resource.data);
       allow create: if etkin() && erisir(request.resource.data) && request.resource.data.get("m", []).size() <= 3
-        && yazanGecerli(request.resource.data, null);
+        && jDuz(request.resource.data) && yazanGecerli(request.resource.data, null);
       allow update: if etkin() && erisir(request.resource.data) && erisir(resource.data)
         && request.resource.data.get("m", []) == resource.data.get("m", []) && request.resource.data.get("k", "") == resource.data.get("k", "")
         && (request.resource.data.k in kimliklerim() || dmJ(request.resource.data) == dmJ(resource.data));

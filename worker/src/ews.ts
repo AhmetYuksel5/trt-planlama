@@ -188,12 +188,15 @@ export const guvenliHtml = (html: string): string => {
         if (a === "style" && /url\s*\(|expression|javascript:|@import|behavior/i.test(deger)) continue;
         if ((a === "dir" || a === "lang") && !/^[a-zA-Z-]{1,10}$/.test(deger)) continue;
         if (a === "align" && !/^(left|right|center)$/i.test(deger)) continue;
-        kalan.push(`${a}="${deger.replace(/"/g, "&quot;")}"`);
+        // Değerdeki "<" ve ">" de kaçar: tırnak içindeki "<img …" son adımda etiket başı sanılıp
+        // öznitelik bağlamı bozulmasın (izinli etiketin içinde ham "<" ya da ">" kalmaz).
+        kalan.push(`${a}="${deger.replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}"`);
       }
       return `<${etiket}${kalan.length ? " " + kalan.join(" ") : ""}>`;
     })
-    // Kalan "<" (yarım etiket) metin olsun.
-    .replace(/<(?![a-z/])/gi, "&lt;");
+    // Kalan "<" (yarım etiket) metin olsun. Kapanmamış etiket de: sondaki "<img src=x onerror=…"
+    // süzgeçten geçiyor, sarmalayan "</body>"un ">"siyle tamamlanıp olay özniteliğiyle postaya gidiyordu.
+    .replace(/<(?![a-z/][^<>]*>)/gi, "&lt;");
   return `<html><body>${govde}</body></html>`;
 };
 

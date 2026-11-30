@@ -106,7 +106,12 @@ const bul = (d: Durum, alan: keyof Durum, id?: string) => (id ? ((d[alan] ?? [])
  */
 export const erisimListesi = (alan: string, oge: Oge, d: Durum): string[] => {
   const o = oge as Kayit;
-  const oneriMuhabiri = (id?: string) => bul(d, "oneriler", id)?.muhabirId;
+  // Masanın gizli önerisinin muhabiri (masaOnerisiGizli) ona bağlı mesaj ve hareketin listesine de girmez:
+  // yalnız önerinin kendisi süzülüyordu, ekibin yazışması ve hareketleri muhabirin tarayıcısına gidiyordu.
+  const oneriMuhabiri = (id?: string) => {
+    const x = bul(d, "oneriler", id);
+    return x && !masaOnerisiGizli(x as unknown as Pick<Oneri, "masa" | "durum">) ? x.muhabirId : undefined;
+  };
   // Planlama'nın onayını bekleyen görev talebi muhabire görev değil: onaya dek muhabirin tarayıcısına gitmesin.
   const talepte = (p: Kayit) => !!p.gorevTalebi && p.durum === "taslak";
   const paketMuhabirleri = (id?: string) => {

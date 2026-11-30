@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { ARAC_ADLARI, ARACLAR, asistanIstegiCoz, derinMi, sistemYonergesi, EN_COK_KARAKTER } from "../src/asistan.ts";
+import { ARAC_ADLARI, ARAC_TURU_CARPANI, ARACLAR, asistanIstegiCoz, derinMi, sistemYonergesi, EN_COK_KARAKTER } from "../src/asistan.ts";
 
 /* Asistanın kapı tarafı (belgeler/asistan.md): konuşma denetimi, araç listesi, yönerge. Ağ yok. */
 
@@ -73,4 +73,9 @@ test("uzun ya da çok turlu istekte derin düşünme", () => {
   ];
   assert.equal(derinMi([{ role: "user", content: "kısa" }, ...tur(1)]), false);
   assert.equal(derinMi([{ role: "user", content: "kısa" }, ...tur(1), ...tur(2)]), true);
+});
+
+test("asistan: araç turu sınırının çarpanı motorun tur sınırıyla aynı", () => {
+  const kaynak = readFileSync(new URL("../../src/asistan/motor.ts", import.meta.url), "utf8");
+  assert.equal(Number(kaynak.match(/const EN_COK_TUR = (\d+)/)?.[1]), ARAC_TURU_CARPANI);
 });

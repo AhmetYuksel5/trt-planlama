@@ -510,3 +510,18 @@ test("postalariCek: okunmamışlar aynı bağlantıda sorulur, Message-ID'leri d
   assert.deepEqual(r.okunmamis, ["bir@ornek.test"]);
   assert.equal(istekler.length, 5);
 });
+
+test("guvenliHtml: kapanmamış etiket metin olur", async () => {
+  const { guvenliHtml } = await import("../src/ews.ts");
+  const x = guvenliHtml(`<p>نص</p><img src=x onerror=alert(1)`);
+  assert.ok(!/<img/i.test(x), x);
+  assert.ok(x.includes("&lt;img src=x onerror=alert(1)</body>"), x);
+  assert.ok(x.includes("<p>نص</p>"), x);
+});
+
+test("guvenliHtml: öznitelik değerindeki etiket metin kalır, izinli etiket bozulmaz", async () => {
+  const { guvenliHtml } = await import("../src/ews.ts");
+  const x = guvenliHtml(`<p style="x<img src=x onerror=alert(1) ">a</p>`);
+  assert.ok(!/<img/i.test(x), x);
+  assert.ok(x.includes(`<p style="x&lt;img src=x onerror=alert(1) ">a</p>`), x);
+});

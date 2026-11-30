@@ -477,10 +477,15 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
       gelen muhabir ünvanı hariç). Yetkili dallar kuralda önce: pozisyon
       karşılaştırması pahalı, reddedilen dal 1000 ifade sınırını doldurup
       meşru yazışı düşürüyordu.
+      Metin programın yazdığı biçimde olmalı (`jDuz`; saldırı testi `testler/saldiri.mjs`): JSON.parse anahtarın
+      çevresindeki boşluğu yok sayıyor, anahtardaki `\u` kaçışını çözüyor, aynı anahtarın sonuncusunu alıyor;
+      '"rol" :"yonetici"' ya da ikinci bir "kontrolBekliyor" desenlerden kaçıp programda geçerli oluyordu. Anahtarın
+      çevresinde boşluk ve anahtarda (ya da dizideki metinde) `\u` reddedilir; kısıtlı içerikte ve doğrudan mesajda da.
     - Kısıtlı kişinin yazdığı içerik (`kisitliIcerik`): önerinin durumu yalnız
       yeni/takip açma, düzeltip yeniden gönderme, takibi öneriye çevirme ve
       geri çekmeyle; paketin durumu değişmez (özel yayın paketinin teslimi
-      hariç); hareket ve mesaj yalnız kendi adıyla (düz `k`, `ogeBelgesi`).
+      hariç); hareket ve mesaj yalnız kendi adıyla (düz `k`, `ogeBelgesi`). Var olan kaydı kendi adına çeviremez: eski yazan da kendisi
+      olmalı (`yazanGecerli`; muhabir listesinde adı geçen başkasının hareketini, mesajını, tepkisini eziyordu).
     - Davetle ilk kayıt (kod incelemesi, `belgeler/kod-inceleme.md`): adres doğrulanmış olmalı (giriş kodu
       adresi hariç); davet edilecek adresle önceden hesap açan daveti üstleniyordu. Şifre belirleme bağlantısı
       doğruluyor; doğrulanmamış hesap `ilkKayit → "dogrulanmadi"`. Rol ve görev de davetteki (davetli kendini
@@ -638,7 +643,9 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     vazgeçirir (`onayYaniti`). Asistanın yanıtı biçimli çizilir (kullanıcı: "**…**" yıldızlarıyla görünüyordu; `bilesenler/AsistanMetni.tsx`: kalın, eğik, kod, madde ve sıralı liste, başlık satırı; HTML enjekte edilmez). Ekranın düğmeyi göstermediği halde araç form açmaz, nedenini döner. Kapıda
     "YAZMA" açıklı araç tarayıcıda formlu tarafta olmak zorunda (kapı testi). Asistan da yapay zeka
     özelliği (`asistan`; Ayarlar › Yapay zeka'da açılır, birimler, günlük sınır yalnız kişinin kendi
-    iletisinde artar). Demoda kapıya gidilmez ("gerçek kipte çalışır"); test sahte modelle
+    iletisinde artar); kapı kısıtlı kişiye 403 döner (ekranın gizlemesi yetmez, birimsiz özellik herkese açık), araç turları da
+    sayılır: günlük sınır × 12 (`worker/src/asistan.ts → ARAC_TURU_CARPANI`, motorun en çok turu), sayaç önbellekte
+    (KV yazma kotası; hata avı: uydurma araç sonucuyla sınır hiç dolmuyordu). Demoda kapıya gidilmez ("gerçek kipte çalışır"); test sahte modelle
     (`window.__asistanModeli`): `testler/asistan.cjs` (form, düzeltme, eksik alan, bağlı seçim, çoklu
     seçim, her yazma aracının formu), kapıda `worker/test/asistan.test.ts`.
     Yeni araçlar (kullanıcı: asistan muhabir ekleyebilsin, yetenekleri artsın): `muhabirEkle` (hesapsız dış
@@ -2436,7 +2443,8 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
   varsa planın üstünde (`govdeliHtml`). Kişinin EWS kimliğiyle `POST /posta/gonder`
   `html`'le: kapı tarayıcıdan gelen HTML'i izin listesiyle süzer (`ews.ts →
   guvenliHtml`: biçim etiketleri ve style/dir/lang; betik, bağlantı, resim, olay
-  özniteliği, url() atılır; önce kapı tarayıcıdan HTML hiç almıyordu); grup yine
+  özniteliği, url() atılır; önce kapı tarayıcıdan HTML hiç almıyordu); öznitelik değerindeki "<" ve ">" kaçar, tam etiket
+  olmayan her "<" metin olur: kapanmamış `<img … onerror` sarmalayan `</body>`la tamamlanıyordu; grup yine
   CC'de, Kime boşsa grup Kime'ye. Gönderilince planda `gonderildi` (zaman, kişi;
   `eylemler.ts → planGonderildi`), zarf yeşil, saati ipucunda; yeniden gönderim
   sorulur. Demoda posta gitmez, yalnız iz. Şablonlar Ayarlar › "Planların postası"
@@ -2903,7 +2911,9 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     Sonradan açılan paketin başlığı kalemin Next Day'e geçmiş gelişmesinin başlığı, yoksa dosyası
     (`kalemPlanBasligi`; kullanıcı: paket beklenenlerde çıkıp başlığın altında görünmüyordu, dosya
     kimliğiyle bulunamayan başlıkta başlıksız kalıyordu); başlıksız açılmış kalem paketini açılış işi
-    bağlar (`basliksizKalemPaketleriniBagla`). Test `testler/haftalik-gorev-paket.cjs`.
+    bağlar (`basliksizKalemPaketleriniBagla`). Test `testler/haftalik-gorev-paket.cjs`. Kalemin gelişmesi o planda başlıksız
+    (متابعات) duruyorsa paket bağlanmaz: planlamacının taşıması her açılışta geri alınıyordu. `haftaDosyaKat` Next
+    Day'e geçmiş (kilitli) dosyanın muhabir, TBC ve LIVE bilgisine dokunmaz.
   - Gün gündemi Next Day'in başlık altıyla eş (kullanıcı: Weekly'nin tasarımı kalsın, özellik ve
     yetenekler birebir aynı olsun): kalemde saat (metnin sonunda kalın "12G"), Schedule, Teams
     (`nextday/Formlar.tsx → TeamsAlani`, `ScheduleAlani`, iki form ortak), kaynak ve muhabirin o günkü
@@ -3530,7 +3540,9 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     gitmez (muhabir yazmadı). Karar aşamasında (yeni, değerlendirme, ret, geri
     çekilmiş) muhabir görmez (`veri.ts → masaOnerisiGizli`, `oneriGorebilir`,
     gerçek kipte erişim listesi boş), görev talebindeki gibi. Masa kendi önerisinin
-    sayfasını açar (`masaOneriyiGorur`). Test `testler/masa-onerisi.cjs`.
+    sayfasını açar (`masaOneriyiGorur`). Test `testler/masa-onerisi.cjs`. Gizliyken ona bağlı yazışma, tepki ve hareketin erişim
+    listesine de muhabir girmez (`depo/fark.ts → erisimListesi`), konuşmanın katılımcısı değil, bildirim almaz
+    (`mesajlasma.ts → konuKatilimcisi`, `mesajAlicilari`; hata avı: ekibin yazışması muhabirin tarayıcısına gidiyordu).
   - Programlar (yalnız Programlar; `Durum.programlar`, `ProgramTanimi`,
     koleksiyon `programlar`): ad (Arapça), yayın saati (24 saat), süre, yayın
     günleri (Cumartesi 0); `eylemler.ts → programKaydet`, `programKaldir`
@@ -4054,7 +4066,10 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     `ozelSilindi` (`kime`); geri alınamaz, liste sayfasına dönülür. Yayını silinmiş ama kalmış izleri (içerik,
     nafize, görevlendirme, yayın başlığı; kullanıcı: silinen yayının bilgileri Weekly'de duruyordu) sistemin
     açılış işi aynı kuralla temizler (`eylemler.ts → yetimOzelKayitlariniTemizle`); Weekly'nin "Özel yayın"
-    bölümü yalnız var olan yayını sayar. Test `testler/ozel-sil.cjs`.
+    bölümü yalnız var olan yayını sayar. Test `testler/ozel-sil.cjs`. Yayının Next Day başlığı yarının planına içeriği ya da nafizesi yüzünden taşınmaz; planlamacının
+    eklediği gelişme, muhabir, canlı ya da özel olmayan paket yüzünden taşınırsa kimliği yine `<plan>-oz-<yayın>`
+    (`yarinPlaniniAc → ozelEki`; hata avı: `turet` kimliğiyle her gün boş taşınıyor, yayın silinince kalıyordu).
+    `ozelBaslikTemizle` başlığın muhabirini, TBC, LIVE ve nafizesini de dolu sayar.
 - Notta kişi anma (`@`; `bahsetme.ts`, `bilesenler/Anma.tsx`): bütün not
   alanları `AnmaGirdisi` (özel yayın notları, paket notu, durak notu,
   yönetici notu, haftalık kalemin notu, karar notu ve ek talep, öneri

@@ -7,7 +7,7 @@ import { geciktiMi, gorunenSahip, stokDurumu } from "../akis";
 import { aralikYaz, saatYaz, tarihYaz, useDil } from "../dil";
 import { BICIM_ADI, KANAL_ADI, KAYNAK_ADI, ONERI_DURUM_ADI, ONERI_ETIKET_ADI, ONERI_DURUM_TONU, STOK_DURUM_ADI, sehirAdi, ulkeAdi } from "../etiketler";
 import { bugun, yerelGun } from "../tarih";
-import { oneriAraligi, oneriEtiketPlanlari, oneriEtiketleri } from "../oneriPlanlari";
+import { oneriAraligi, oneriEtiketPlanlari, oneriEtiketleri, oneriYeri } from "../oneriPlanlari";
 import { haftaSonu } from "../haftalik";
 import { git } from "../yol";
 import { kisiBul, useVeri, type Durum, type KaynakTuru, type Oneri, type Paket } from "../veri";
@@ -170,7 +170,9 @@ export function OneriDurumRozeti({ oneri, planaGizle = false }: { oneri: Oneri; 
   // görünüyor, ret hiçbir yerde yazmıyordu. Başka geçerli paketi yoksa ret yanında yazılı.
   const pk = v.paketler.filter((p) => p.oneriId === oneri.id);
   const paketRet = oneri.durum === "planaEklendi" && pk.some((p) => p.reddedildi) && !pk.some((p) => p.durum !== "iptal");
-  if (planaGizle && oneri.durum === "planaEklendi" && !paketRet) return null;
+  // Bilgi satırının notu plandaki kayıttan (oneriYeri); muhabir planı okuyamadığı için not çıkmıyor, rozet de
+  // gizlenince gerçek kipte "plana eklendi" muhabirin ekranında hiçbir yerde görünmüyordu (gercek-coklu.mjs).
+  if (planaGizle && oneri.durum === "planaEklendi" && !paketRet && oneriYeri(v, oneri)) return null;
   // Paketsiz giren öneri: rozetin yanında yalnız gelişmesinin plana girdiği (paket beklenmiyor).
   const paketsiz =
     oneri.durum === "planaEklendi" &&

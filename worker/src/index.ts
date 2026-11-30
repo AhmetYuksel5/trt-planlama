@@ -5,7 +5,7 @@ import { istekKur, sonucCoz } from "./ozellikler.ts";
 import { makaleCoz, yonlendirmeCoz, type Makale } from "./makale.ts";
 import { akisAdresiGecerli, akisCoz, telegramCoz, telegramKanali, type AkisOgesi } from "./rss.ts";
 import { asistanCagir, cagir, modelleriGetir } from "./saglayici.ts";
-import { ARACLAR, asistanIstegiCoz, derinMi, sistemYonergesi } from "./asistan.ts";
+import { ARAC_TURU_CARPANI, ARACLAR, asistanIstegiCoz, derinMi, sistemYonergesi } from "./asistan.ts";
 import { cfBaglan, ekIndirOtomatik, grubaUygun, guvenliHtml, postalariCekOtomatik, postaGonderOtomatik, mesajKimligiGecerli, type EwsAyar, type EwsMesaj, type GidenPosta } from "./ews.ts";
 import { bosOtoCagri, gecmiseEkle, gununKalemi, istanbulGunu, istanbulSaati, otoCagriBirlestir, otoCagriNormal, otoCagriGorunur, type OtoCagriAyar, type OtoCagriKaydi, type OtoCagriTuru } from "./oto-cagri.ts";
 import { coz, sifrele, sifreliMi } from "./gizli.ts";
@@ -377,6 +377,9 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
    * Günlük sınır yalnız kişinin kendi yazdığı iletide artar, araç turlarında değil.
    */
   if (req.method === "POST" && yol === "/asistan") {
+    // Asistan kısıtlı kişide (dış muhabir, onay bekleyen) yok (src/bilesenler/Asistan.tsx); birim listesi
+    // boşken ozellikSaglayicisi herkese açtığı için kapı da sormalı, ekranın gizlemesi yetmez.
+    if (kisi.kisitli) return yanit({ hata: "kapali" }, 403);
     const saglayici = ozellikSaglayicisi(ayar, "asistan", kisi.birim, kisi.yonetici);
     if (!saglayici) return yanit({ hata: "kapali" }, 403);
     const g = asistanIstegiCoz(await req.json().catch(() => null));
@@ -385,8 +388,16 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
     const kullanilan = await sayiOku(env, kAnahtar);
     const sinir = ayar.ozellikler.asistan.gunlukSinir;
     if (g.yeni && kullanilan >= sinir) return yanit({ hata: "gunlukSinir", kalan: 0 }, 429);
+    // Araç turu da sayılır (iletinin en çok ARAC_TURU_CARPANI turu): "yeni" istemcinin gönderdiği son
+    // iletiden çıkıyor, kendi uydurduğu araç sonucuyla her isteği araç turu yapan sınırı hiç yemiyordu.
+    // Sayaç KV'de değil önbellekte (bildirim sayaçları gibi): ücretsiz planda KV'ye günde 1000 yazma var,
+    // her araç turu yazsa kota dolardı.
+    const tAnahtarArac = kullanimAnahtari(bugun, kisi.kimlik.uid, "asistan-arac");
+    const aracTuru = g.yeni ? 0 : Number((await d.onbellek?.get(tAnahtarArac).catch(() => null)) ?? 0) || 0;
+    if (!g.yeni && aracTuru >= sinir * ARAC_TURU_CARPANI) return yanit({ hata: "gunlukSinir", kalan: 0 }, 429);
     const s = await asistanCagir(saglayici, sistemYonergesi(g.baglam, ayar.ozellikler.asistan.yonerge), g.mesajlar as never, ARACLAR as never, d.fetch, derinMi(g.mesajlar));
     if (!s.tamam) return yanit({ hata: s.hata, ...(s.ayrinti ? { ayrinti: s.ayrinti } : {}) }, 502);
+    if (!g.yeni) await d.onbellek?.put(tAnahtarArac, String(aracTuru + 1), IKI_GUN).catch(() => {});
     if (g.yeni) {
       await env.YZ.put(kAnahtar, String(kullanilan + 1), { expirationTtl: IKI_GUN });
       const tAnahtar = toplamAnahtari(bugun, "asistan");

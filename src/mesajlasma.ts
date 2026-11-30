@@ -1,6 +1,6 @@
 import { izinBirimi } from "./yapi";
 import { paketinMasasi } from "./yetki";
-import type { BirimId, Durum, Kisi, Mesaj, Oneri, Paket } from "./veri";
+import { masaOnerisiGizli, type BirimId, type Durum, type Kisi, type Mesaj, type Oneri, type Paket } from "./veri";
 
 /*
  * Mesajlar (kullanıcı: muhabir görevlendirilen paketi için yazışmaya yazdı,
@@ -68,9 +68,10 @@ export const konuKatilimcisi = (k: Kisi | undefined, d: Pick<Durum, "oneriler" |
   if (!k || k.pasif) return false;
   const muhabir = konuMuhabiri(d, konu);
   if (!muhabir) return false;
-  if (k.id === muhabir) return true;
-  if (k.birim === "muhabir" || k.kontrolBekliyor) return false;
   const o = konuOnerisi(d, konu);
+  // Masanın önerisi karar verilene dek muhabire gizli (veri.ts → masaOnerisiGizli): ekibin yazışması da.
+  if (k.id === muhabir) return !o || !masaOnerisiGizli(o);
+  if (k.birim === "muhabir" || k.kontrolBekliyor) return false;
   if (o && (k.id === o.giren || k.id === o.talimatVeren)) return true;
   if (degerlendirir || k.hesapYoneticisi) return true;
   const masa = konuMasasi(d, konu);
@@ -89,7 +90,8 @@ export const mesajAlicilari = (ben: Kisi, d: Pick<Durum, "oneriler" | "paketler"
   const o = konuOnerisi(d, konu);
   const benimBirim = izinBirimi(ben.birim);
   const disaridan = o?.giren && o.giren !== ben.id && d.kisiler.find((x) => x.id === o.giren)?.birim !== "planlama" ? o.giren : "";
-  const kime = [ben.id === muhabir ? "" : muhabir, disaridan].filter((x): x is string => !!x);
+  // Gizli masa önerisinde muhabire bildirim gitmez (konuKatilimcisi'yle aynı kural).
+  const kime = [ben.id === muhabir || (o && masaOnerisiGizli(o)) ? "" : muhabir, disaridan].filter((x): x is string => !!x);
   const sahip = (["planlama", masa] as (BirimId | undefined)[]).filter((b): b is BirimId => !!b && b !== benimBirim);
   return { ...(kime.length && { kime: [...new Set(kime)].join(",") }), ...(sahip.length && { sahip: [...new Set(sahip)].join(",") }) };
 };

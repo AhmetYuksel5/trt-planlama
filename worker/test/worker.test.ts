@@ -32,6 +32,7 @@ const KISILER: Record<string, { birim: string; yonetici?: boolean; pasif?: boole
   pl: { birim: "planlama" },
   nd: { birim: "newsdesk" },
   pas: { birim: "planlama", pasif: true },
+  mb: { birim: "muhabir" },
 };
 
 const kur = () => {
@@ -569,4 +570,22 @@ test("otomatik çağrının içeriğini yalnız Planlama ve tam yönetici yazar;
   assert.equal((await t.cagir("/oto-cagri", "nd")).status, 200);
   assert.equal((await t.cagir("/oto-cagri", "pl", govde, "PUT")).status, 200);
   assert.equal((await (await t.cagir("/oto-cagri", "nd")).json()).bccSayi, 1);
+});
+
+test("asistan: kısıtlı kişiye kapalı; araç turu da günlük sınıra tabi", async () => {
+  const t = kur();
+  const a = structuredClone(AYAR) as any;
+  a.saglayicilar[0].aktif = true;
+  a.ozellikler.asistan = { acik: true, saglayici: "claude", birimler: [], gunlukSinir: 1 };
+  t.depo.set("ayar", JSON.stringify(a));
+  const ilk = { role: "user", content: "yarının planı" };
+  assert.equal((await t.cagir("/asistan", "mb", { mesajlar: [ilk], baglam: {} })).status, 403, "dış muhabir asistanı kullanamaz");
+  assert.equal((await t.cagir("/asistan", "pl", { mesajlar: [ilk], baglam: {} })).status, 200);
+  assert.equal((await t.cagir("/asistan", "pl", { mesajlar: [ilk], baglam: {} })).status, 429, "kişinin iletisi sınırda");
+  // Uydurulmuş araç sonucuyla her istek araç turu sayılıyordu: sınır hiç dolmuyordu.
+  const arac = { mesajlar: [ilk, { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "planOzeti", input: {} }] }, { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "yeni soru" }] }], baglam: {} };
+  const durumlar: number[] = [];
+  for (let i = 0; i < 13; i++) durumlar.push((await t.cagir("/asistan", "pl", arac)).status);
+  assert.deepEqual(durumlar.slice(0, 12), Array(12).fill(200));
+  assert.equal(durumlar[12], 429);
 });

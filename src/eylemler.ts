@@ -1633,12 +1633,18 @@ export const haftaDosyaKat = (ben: Kisi, haftaId: string, tarih: string, kaynak:
     if (birlesik.muhabirler.length) delete birlesik.muhabirTbc;
     else if (hd.muhabirTbc || k.muhabirTbc) birlesik.muhabirTbc = true;
     const dosyalar = (h.dosyaBilgileri ?? []).filter((x) => !(x.tarih === tarih && (x.baslikId === kaynak || x.baslikId === hedef)));
+    /*
+     * Next Day'e geçmiş dosyanın bilgisi kilitli (haftaDosyasiDegistir'in kuralı): kaynağın aktarılmış
+     * kalemleri yerinde kalırken muhabirleri silinip hedefe yazılıyor, hedef aktarılmışsa kilitli bilgisi
+     * değişiyordu. O durumda muhabir/TBC/LIVE yerinde kalır, yalnız açık kayıtlar geçer.
+     */
+    const kilit = haftaDosyasiKilitli(h, tarih, kaynak) || haftaDosyasiKilitli(h, tarih, hedef);
     return {
       ...h,
       kalemler: h.kalemler.map((x) => (ayni(x) && !x.aktarim?.planId ? { ...x, baslikId: hedef } : x)),
       canlilar: h.canlilar?.map((x) => (ayni(x) && !x.aktarim ? { ...x, baslikId: hedef } : x)),
       nafizeler: h.nafizeler?.map((x) => (ayni(x) && !x.aktarim ? { ...x, baslikId: hedef } : x)),
-      dosyaBilgileri: birlesik.muhabirler.length || birlesik.muhabirTbc || birlesik.live ? [...dosyalar, birlesik] : dosyalar,
+      dosyaBilgileri: kilit ? h.dosyaBilgileri : birlesik.muhabirler.length || birlesik.muhabirTbc || birlesik.live ? [...dosyalar, birlesik] : dosyalar,
       dosyalar: h.dosyalar?.includes(hedef) ? h.dosyalar : [...(h.dosyalar ?? []), hedef],
     };
   });
@@ -2209,6 +2215,12 @@ const basliksizKalemPaketleriniBagla = (d: Durum): Durum => {
     if (!p.haftalikKalemId || !p.planId || p.durum === "iptal") return p;
     const plan = planBul(d, p.planId);
     if (!plan || plan.basliklar.some((b) => b.id === p.planBaslikId)) return p;
+    /*
+     * Kalemin gelişmesi bu planda başlıksız (متابعات) duruyorsa paket onunla oraya taşınmıştır
+     * (gelismeBasligaTasi, gelismeSurukle): planlamacının taşıması; yoksa her açılışta paket eski
+     * başlığa geri bağlanıyordu.
+     */
+    if (d.gelismeler.some((g) => g.planId === plan.id && g.haftalikKalemId === p.haftalikKalemId && !g.planBaslikId)) return p;
     const k = d.haftalik.flatMap((h) => h.kalemler).find((x) => x.id === p.haftalikKalemId);
     const pbId = k && kalemPlanBasligi(d, plan, k);
     if (!pbId) return p;
@@ -2523,15 +2535,25 @@ export const yarinPlaniniAc = (): string | null => {
    * bir öncekinin hepsi geçiyor, eski başlıklar birikiyordu. "Devir" işareti
    * onayla silinmiyor (onay `onceki`yi siliyor), bu yüzden ayrı.
    */
+  /*
+   * Özel yayının başlığı (`<plan>-oz-<yayın>`) yayının o günkü içeriğiyle kurulur
+   * (ozelPaketleriEsitle): içerik ve nafize yarına kopyalanmadığı için başlık onlar
+   * yüzünden taşınmaz; taşınırsa (planlamacı içine gelişme, muhabir eklediyse) yayının
+   * kimlik kalıbıyla taşınır. Önce `turet` kimliğiyle her gün yarına geçiyordu: yayının
+   * günü bitince de boş yayın başlığı planda kalıyor, yayın silinince (ozelBasliklariniSil,
+   * yalnız `-oz-` kimliğini tanıyor) gitmiyordu.
+   */
+  const ozelEki = (b: PlanBasligi) => (kaynak && b.id.startsWith(`${kaynak.id}-oz-`) ? b.id.slice(`${kaynak.id}-oz-`.length) : undefined);
   const kullanildi = (b: PlanBasligi) =>
     !!kaynak &&
-    (!b.devir ||
+    ((!b.devir && !ozelEki(b)) ||
       (b.muhabirler ?? []).some((m) => !m.devir) ||
       d.gelismeler.some((g) => g.planId === kaynak.id && g.planBaslikId === b.id && !g.devir) ||
-      d.canliYayinlar.some((c) => c.planId === kaynak.id && c.planBaslikId === b.id && !c.devir) ||
-      d.paketler.some((p) => p.planId === kaynak.id && p.planBaslikId === b.id && p.durum !== "iptal"));
+      d.canliYayinlar.some((c) => c.planId === kaynak.id && c.planBaslikId === b.id && !c.devir && !(ozelEki(b) && c.ozelId)) ||
+      d.paketler.some((p) => p.planId === kaynak.id && p.planBaslikId === b.id && p.durum !== "iptal" && !(ozelEki(b) && ozelIcerikMi(p))));
   const basliklar = (kaynak?.basliklar ?? []).filter(kullanildi).map((b) => {
-    const yeniId = turet(id, b.id);
+    const ek = ozelEki(b);
+    const yeniId = ek ? `${id}-oz-${ek}` : turet(id, b.id);
     pbEsle.set(b.id, yeniId);
     return { id: yeniId, baslikId: b.baslikId, muhabirler: (b.muhabirler ?? []).map((m) => ({ ...m, onceki: true as const, devir: true as const })), devir: true as const };
   });
@@ -7826,7 +7848,9 @@ export const ozelSil = (ben: Kisi, id: string): number | null => {
 const ozelBaslikTemizle = (d: Durum, planId: string | undefined, pbId: string | undefined, ozelId: string | undefined): Durum => {
   const plan = planId ? planBul(d, planId) : undefined;
   if (!plan || !pbId || pbId !== `${plan.id}-oz-${ozelId}`) return d;
-  const dolu = d.paketler.some((x) => x.planBaslikId === pbId && x.durum !== "iptal") || d.gelismeler.some((x) => x.planBaslikId === pbId) || d.canliYayinlar.some((x) => x.planBaslikId === pbId);
+  // Planlamacının başlığa eklediği muhabir, LIVE ve nafize de başlığı tutar: yoksa başlıkla birlikte gidiyor (nafize başlıksız kalıyordu).
+  const pb = plan.basliklar.find((b) => b.id === pbId);
+  const dolu = d.paketler.some((x) => x.planBaslikId === pbId && x.durum !== "iptal") || d.gelismeler.some((x) => x.planBaslikId === pbId) || d.canliYayinlar.some((x) => x.planBaslikId === pbId) || !!pb?.muhabirler?.length || !!pb?.live || !!pb?.muhabirTbc || (plan.nafizeler ?? []).some((n) => n.planBaslikId === pbId);
   return dolu ? d : planGuncelle(d, plan.id, (x) => ({ ...x, basliklar: x.basliklar.filter((b) => b.id !== pbId) }));
 };
 
