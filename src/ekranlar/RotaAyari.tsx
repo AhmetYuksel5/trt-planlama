@@ -163,7 +163,15 @@ function RotaAdlari() {
   // Tek adaylı hazır seçili; birden çoklu boş (yanlış kişiye ad yazılmasın).
   const [secim, setSecim] = useState<Record<string, string> | null>(null);
   const s = secim ?? Object.fromEntries(l.filter((x) => x.adaylar.length === 1).map((x) => [x.kisiId, x.adaylar[0]]));
-  if (!l.length || !ben || !hesapYetkisi(ben, "kisiDuzenle")) return null;
+  if (!ben || !hesapYetkisi(ben, "kisiDuzenle")) return null;
+  // Boşken de görünür (kullanıcı: bölüm yoktu): dönem adsız (eski sürüm) ya da aday yok.
+  const son = [...(v.rotaProgramlari ?? [])].sort((a, b) => b.bas.localeCompare(a.bas))[0];
+  if (!l.length)
+    return (
+      <p className="sonuk-yazi" data-rota-adlari={son?.adlar ? "bos" : "aktar"}>
+        {t(son?.adlar ? "rpAdlarBos" : "rpAdlarAktar")}
+      </p>
+    );
   const n = Object.values(s).filter(Boolean).length;
   const uygula = () => {
     const r = rotaAdlariniUygula(ben, s);

@@ -3098,6 +3098,8 @@ const M = {
   rpRotaKaynak: m("Rota · {bas} – {bit} · İstanbul saati", "الجدول · {bas} – {bit} · بتوقيت إسطنبول", "Rota · {bas} – {bit} · Istanbul time"),
   rpRotaDonem: m("Rota dönemi {bas} – {bit} · {n} kişi", "دورة الجدول {bas} – {bit} · {n} شخص", "Rota period {bas} – {bit} · {n} people"),
   rpAdlar: m("Tam adı rotada bulunan {n} kayıtlı kişi", "{n} من المسجلين وُجد اسمهم الكامل في الجدول", "{n} registered people with a full name in the rota"),
+  rpAdlarBos: m("Tam adlar: rotada tam adı bulunan kayıtlı kişi yok.", "الأسماء الكاملة: لا يوجد مسجلون اسمهم الكامل في الجدول.", "Full names: no registered person has a fuller name in the rota."),
+  rpAdlarAktar: m("Tam adlar: rotadaki adların okunması için programı şimdi aktarın.", "الأسماء الكاملة: انقل البرنامج الآن لقراءة الأسماء من الجدول.", "Full names: transfer the programme now to read the names from the rota."),
   rpAdlariGuncelle: m("Adları güncelle ({n})", "تحديث الأسماء ({n})", "Update names ({n})"),
   rpEslesmeyen: m("Kayıtla eşleşmeyen {n} ad: {adlar}", "{n} أسماء لم تطابق السجل: {adlar}", "{n} names not matched: {adlar}"),
   rpAktar: m("Programı şimdi aktar", "نقل الجدول الآن", "Import schedule now"),
