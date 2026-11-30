@@ -5245,5 +5245,5 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 [data-ozel-genel-tablo] .ozel-tablo-satir.surukleniyor { opacity: 0.5; }
 [data-ozel-genel-tablo] .ozel-tablo-satir.sur-hedef { outline: 2px dashed var(--lacivert); outline-offset: 2px; border-radius: var(--yaricap); }
 .karakutu-json { max-block-size: 60vh; overflow: auto; padding: var(--ara-3); background: var(--zemin); border-radius: var(--yaricap); font-size: var(--punto-kucuk); white-space: pre-wrap; overflow-wrap: anywhere; text-align: start; }
-/* Karakutunun gizli girişi (KayitTemizligi.tsx): art arda dokunuş yazıyı seçmesin, telefonda yakınlaştırmasın. */
-[data-karakutu-girisi] .kart-bas { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+/* Karakutunun gizli girişi (KayitTemizligi.tsx): pasif sil düğmesi aria-disabled; art arda tık yazı seçmesin, yakınlaştırmasın. */
+[data-kt-sil][aria-disabled="true"] { opacity: .5; cursor: not-allowed; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }

@@ -73,7 +73,7 @@
   - Kural yalnız ekleme: değiştirme ve silme kimseye yok, tam yöneticiye de;
     okuma yalnız tam yönetici. Kayıt temizliği, öneri silme ve hareket
     sınırı ona dokunmaz. Menüde ve aramada yok; Ayarlar'dan gizli giriş:
-    Kayıt temizliği kartının başlık satırına 1,5 saniyede üç tık (telefonda
-    simge parmağa küçük; kart arada açılıp kapanabilir) (yalnız
+    hiçbir şey seçili değilken Kayıt temizliği'nin pasif "Seçilenleri sil"
+    düğmesine 1,5 saniyede üç tık (düğme bu yüzden aria-disabled) (yalnız
     gerçek kipte tam yönetici, öbüründe tepkisiz).
   - Okuma elle, dinleme yok (kota). Süzgeç için `o`+`z` ve `m`+`z` dizinleri.
