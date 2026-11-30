@@ -3344,8 +3344,10 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     olmayan satır önerinin ya da kalemin haftasında. Satır tablodan düşmez, durumu ilerler (yeni → gündemde → karar → üretimde →
     stokta → yayınlandı; kaldırılan çizili, çıktıya girmez). Kurumun dokuz sütunu sırasıyla
     (`TABLO_SUTUNLARI`, başlıklar her dilde Arapça), sonda ekranda Durum. Muhabire göre gruplu,
-    dört açık ton sırayla (`grupTonlari`; kurumun koyu tonları okunmuyordu), ad grubun ilk
-    satırında; uzun metin üç satırda kesik, seçili satır açılır, düğmeler yalnız onda: "+ Weekly"
+    ad grubun ilk satırında; satırın rengi yayın yerinden (kullanıcı; `stokTablosu.ts → jihaRengi`,
+    `TabloSatiri.renk`; ekran, kopya ve Excel aynı açık tonlar): haber beyaz, ekonomi sarı, spor yeşil,
+    adında "صباح" geçen program (صباح جديد) mavi, öbür programlar (القصة وما فيها) mor; programın renk
+    kaydı yok, ad kuralı; uzun metin üç satırda kesik, seçili satır açılır, düğmeler yalnız onda: "+ Weekly"
     (`GundemeEkle`, hafta yoksa önce açar; teslim günü önerinin tahmininden), ✓/✕ (hazırlıkta da)
     (`kalemKarar`), "Üretime al", ⋯ önerinin penceresi. Hücre çift tık ya da Enter'la yerinde
     düzeltilir (Enter kaydeder, Shift+Enter alt satır, Esc vazgeçer; `eylemler.ts →
