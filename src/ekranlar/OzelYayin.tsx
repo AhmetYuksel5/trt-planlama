@@ -1437,7 +1437,7 @@ function IcerikPenceresi({ ben, o, gun, saat = "", kapat }: { ben: Kisi; o: Ozel
       <div className="form" data-ozel-icerik-formu>
         <label>
           {t("muhabir")}
-          <MuhabirSecici deger={f.muhabirId} degistir={(m) => setF({ ...f, muhabirId: m })} bosEtiket={t("seciniz")} />
+          <MuhabirSecici deger={f.muhabirId} degistir={(m) => setF({ ...f, muhabirId: m })} bosEtiket={t("seciniz")} output />
         </label>
         <label>
           {t("paketBasligi")}

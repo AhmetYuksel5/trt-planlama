@@ -51,6 +51,21 @@
   - Weekly'de "Aylık plandan" bölümü (`haftayaDusenler`): haftayla kesişen
     olaylar, "Gündeme ekle" karar bekleyen kalem açar (`aylikOlayiGundemeEkle`,
     `HaftalikKalem.aylikOlayId`); toplantıda yeniden değerlendirilir.
+  - Olayın Weekly karşılığı (kullanıcı: aylıkta girilen bilgilerin haftalıkta karşılığı
+    olsun, aylıkta değişen haftalığa da yansısın; `aylik.ts → olayKalemGunleri`,
+    `olaydanKalem`, `olayHareketleri`): kapsam satırı olan her gün ayrı kalem, satırsız
+    olayda haftaya düşen her gün (bitiş kaybolmasın). Metin açıklama + önem; PKG/LIVE/W&T
+    biçimde, ilk PKG satırı paket başlığı; kayıtlı muhabir kalemde, TBC işaretle; ECONOMY
+    türde. Kalem alanı olmayanlar sarı notta, kurum kodlarıyla: olayın notu, öbür kapsam
+    satırları, muhabir dışı ekip ve kayıtta olmayan kişi, öbür kategoriler, kayıtlı kişisi
+    olmayan görevlendirme. Görevlendirme ekipteki kayıtlı kişilere onaylı muhabir hareketi
+    (`Gorevlendirme.aylikOlayId`). Bağlantıların Weekly'de karşılığı yok.
+  - Eşitleme (`eylemler.ts → aylikKalemleriEsitle`; olay kaydı, silme ve gündeme ekleme):
+    olayın gündeme alındığı haftalarda kalemler olaydan yeniden yazılır (Weekly'de elle
+    yapılan içerik değişikliği ezilir; karar, karar notu, ek talep kalır), yeni güne kalem
+    açılır; günü düşen ya da olayı silinen kalem karar bekliyorsa kalkar, kararlıysa kalır.
+    Next Day'e aktarılmış ya da kilitli kalem olduğu gibi kalır. Olay gündemde değilse ya da
+    görevlendirme kalkınca hareket de gider. Test `testler/aylik-weekly.cjs`.
   - "SPECIAL COVERAGE" etiketli olay Özel yayın sayfasında öneri
     (`ozelOnerileri`); "Özel yayın olarak aç" yayını açar (`aylikOlaydanOzel`),
     yayın kendi onayına (`ozOnay`) tabi.
@@ -86,7 +101,9 @@
   `ozel`, sahibi Planlama, `TUR_ADI → turOzel`); öneri ve plan formlarında
   seçilmez (`veri.ts → SECILEN_TURLER`; paketi bir yayına bağlı). İçerik
   sekmesinde "Görevlendir" (`data-ozel-icerik-ekle`, `IcerikPenceresi`):
-  muhabir, Strap, yayın günü (`Paket.yayinGunu`, yayının aralığında,
+  muhabir (listede Output birimindeki kişiler de, adının yanında "Output";
+  kullanıcı: Output'un prodüksiyonları; `Formlar.tsx → MuhabirSecici output`),
+  Strap, yayın günü (`Paket.yayinGunu`, yayının aralığında,
   `ozelIcerikGunuUygun`), teslim günü (`sonTarih`, yayın gününden sonra
   değil; boşsa yayın günü), haber türü, not; `eylemler.ts →
   ozelIcerikGorevlendir` (yetki `ileriGorevVerebilir`: Planlama, tam

@@ -278,7 +278,7 @@ function AyliktanBolumu({ ben, hafta, ekleyebilir }: { ben: Kisi; hafta: Haftali
   return (
     <Bolum no="▤" baslik={t("ayAylikPlandan")} ek={String(l.length)}>
       <ul className="liste" data-aylik-plandan>
-        {l.map(({ olay, gun, kalemId }) => (
+        {l.map(({ olay, kalemId }) => (
           <li key={olay.id}>
             <div className="ad">
               <b>
@@ -290,7 +290,7 @@ function AyliktanBolumu({ ben, hafta, ekleyebilir }: { ben: Kisi; hafta: Haftali
               <Rozet ton="iyi">{t("ayGundemde")}</Rozet>
             ) : (
               ekleyebilir && (
-                <button className="dugme dugme-ikincil dugme-kucuk" data-aylik-gundeme={olay.id} onClick={() => aylikOlayiGundemeEkle(ben, hafta.id, olay.id, gun) && bildir(t("bAyGundemeAlindi"))}>
+                <button className="dugme dugme-ikincil dugme-kucuk" data-aylik-gundeme={olay.id} onClick={() => aylikOlayiGundemeEkle(ben, hafta.id, olay.id) && bildir(t("bAyGundemeAlindi"))}>
                   {t("gundemeEkle")}
                 </button>
               )

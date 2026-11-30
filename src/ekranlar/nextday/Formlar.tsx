@@ -7,7 +7,7 @@ import { Lightbulb, Plus } from "lucide-react";
 import { metin, tarihYaz, useDil } from "../../dil";
 import { canliKaydet, gelismeKaydet, hareketKaydet, hareketSil, oneriPaketsizGirer, oneriPlanaEkle, paketKaydet, formNotuKimligi } from "../../eylemler";
 import { gelismeOneriAdaylari, oneriPaketBasligi } from "../../oneriPlanlari";
-import { BICIM_ADI, HAREKET_TURU_ADI, KAYNAK_ADI, TUR_ADI, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
+import { BICIM_ADI, BIRIM_ADI, HAREKET_TURU_ADI, KAYNAK_ADI, TUR_ADI, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
 import { useBen } from "../../oturum";
 import { girdidenIso, saatCoz, yerelGirdi, zaman } from "../../tarih";
 import {
@@ -124,24 +124,35 @@ export function OneriBicimSecici({ deger, degistir, takipli = true }: { deger: O
  * "muhabir seçimlerinde" işaretli); öneri akışında yalnız dış muhabirler,
  * çünkü öneriyi muhabir kendi ekranından gönderiyor ve yanıtlıyor.
  */
-export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true }: { deger: string; degistir: (id: string) => void; bosEtiket?: string; ic?: boolean }) {
+/*
+ * `output`: Output birimindeki kişiler (prodüksiyon) de seçilir, adının yanında "Output"
+ * (kullanıcı: özel yayına içerik eklerken Output'un prodüksiyonları da muhabir listesinde olsun).
+ */
+export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = false }: { deger: string; degistir: (id: string) => void; bosEtiket?: string; ic?: boolean; output?: boolean }) {
   const { t, ad } = useDil();
   const v = useVeri();
   const sirali = (l: Kisi[]) => [...l].sort((a, b) => ad(a).localeCompare(ad(b)));
   const dis = sirali(muhabirler(v));
   const icler = ic ? sirali(v.kisiler.filter((k) => !k.pasif && icMuhabirMi(k))) : [];
+  const outputlar = output ? sirali(v.kisiler.filter((k) => !k.pasif && k.birim === "output" && !icler.includes(k))) : [];
   const secenek = (k: Kisi) => (
     <option key={k.id} value={k.id}>
       {ad(k)} · {sehirAdi(k.sehir)}
     </option>
   );
+  const outputSecenegi = (k: Kisi) => (
+    <option key={k.id} value={k.id} data-output-kisi>
+      {ad(k)} · {t(BIRIM_ADI.output)}
+    </option>
+  );
   return (
     <select value={deger} onChange={(e) => degistir(e.target.value)}>
       <option value="">{bosEtiket ?? t("seciniz")}</option>
-      {icler.length ? (
+      {icler.length || outputlar.length ? (
         <>
           <optgroup label={t("orgKokDis")}>{dis.map(secenek)}</optgroup>
-          <optgroup label={t("icMuhabirler")}>{icler.map(secenek)}</optgroup>
+          {icler.length > 0 && <optgroup label={t("icMuhabirler")}>{icler.map(secenek)}</optgroup>}
+          {outputlar.length > 0 && <optgroup label={t(BIRIM_ADI.output)}>{outputlar.map(outputSecenegi)}</optgroup>}
         </>
       ) : (
         dis.map(secenek)

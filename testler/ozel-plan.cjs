@@ -52,6 +52,23 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await gorevlendir(YARIN, "تقرير اليوم الأول");
   await gorevlendir(SONRA, "تقرير اليوم الثالث");
 
+  // Output'un prodüksiyonları da listede, adının yanında "Output" (kullanıcı); seçilen kişiye görev verilir.
+  await git("#/ozel/oz-p");
+  await p.click('[data-ozel-sekme="icerik"]');
+  await p.waitForTimeout(400);
+  await p.click("[data-ozel-icerik-ekle]");
+  const of = p.locator("[data-ozel-icerik-formu]");
+  await of.waitFor();
+  const out = of.locator("option[data-output-kisi]");
+  ok((await out.count()) > 0 && (await out.first().innerText()).includes("Output"), `içerik formunda Output kişileri "Output" ile (${await out.count()})`);
+  const outId = await out.first().getAttribute("value");
+  await of.locator("select").first().selectOption(outId);
+  await of.locator("[data-ozel-icerik-baslik]").fill("تقرير الإنتاج");
+  await tarihYaz(of.locator("input[data-ozel-yayin-gunu]"), YARIN);
+  await of.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
+  await p.waitForTimeout(500);
+  ok((await durum()).paketler.some((x) => x.ozelId === "oz-p" && x.muhabirId === outId), "Output kişisine içerik görevi verildi");
+
   let d = await durum();
   const plan = d.planlar.find((x) => x.tarih === YARIN);
   const p1 = d.paketler.find((x) => x.ozelId === "oz-p" && x.yayinGunu === YARIN);

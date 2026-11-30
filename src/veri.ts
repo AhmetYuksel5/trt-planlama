@@ -611,6 +611,8 @@ export interface Gorevlendirme {
   durum: GorevlendirmeDurum;
   /** Özel yayın için: genel görevlendirme kaydında, özel yayına bağlı. */
   ozelId?: string;
+  /** Aylık olayın görevlendirmesinden doğdu (aylik.ts → olayHareketleri): olay değişince eşitlenir, silinince gider. */
+  aylikOlayId?: string;
 }
 
 /*

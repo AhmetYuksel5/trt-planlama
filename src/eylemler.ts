@@ -38,7 +38,7 @@ import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, 
 import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
 import { ozelOnayli, ozelPaketAsamasi } from "./ozel";
-import { olayAyi, olayBaglantilari, olayBicimleri, olaydanOzele } from "./aylik";
+import { olayAyi, olayBaglantilari, olayHareketleri, olayKalemGunleri, olaydanKalem, olaydanOzele } from "./aylik";
 import { dmAnahtari, dmYazabilir } from "./dogrudanMesaj";
 import { yeniAnilanlar } from "./bahsetme";
 import {
@@ -2818,7 +2818,7 @@ const hareketPlanlariEsitle = (d: Durum, id: string, tut?: string): Durum => {
   return d;
 };
 
-export type HareketGirdisi = Omit<Gorevlendirme, "id" | "durum" | "ozelId">;
+export type HareketGirdisi = Omit<Gorevlendirme, "id" | "durum" | "ozelId" | "aylikOlayId">;
 export const hareketKaydet = (ben: Kisi, g: HareketGirdisi, ek: { id?: string; planId?: string } = {}): string | null => {
   let d = getir();
   const plan = ek.planId ? planBul(d, ek.planId) : undefined;
@@ -6646,14 +6646,14 @@ export const aylikOlayKaydet = (ben: Kisi, g: AylikOlayGirdisi): string | null =
   if (!aylikDuzenler(ben) || !g.baslik.trim() || !g.tarih) return null;
   if (ayKilitli(getir(), olayAyi(g.tarih)) || olayinAyiKilitli(getir(), g.id)) return null;
   const [y, id] = aylikOlayYaz(getir(), ben, g);
-  kaydet(y);
+  kaydet(aylikKalemleriEsitle(y, id));
   return id;
 };
 
 export const aylikOlaySil = (ben: Kisi, olayId: string) => {
   const d = getir();
   if (!aylikDuzenler(ben) || !d.aylik.some((a) => a.olaylar?.some((o) => o.id === olayId)) || olayinAyiKilitli(d, olayId)) return false;
-  kaydet({ ...d, aylik: d.aylik.map((a) => (a.olaylar?.some((o) => o.id === olayId) ? { ...a, olaylar: a.olaylar.filter((o) => o.id !== olayId) } : a)) });
+  kaydet(aylikKalemleriEsitle({ ...d, aylik: d.aylik.map((a) => (a.olaylar?.some((o) => o.id === olayId) ? { ...a, olaylar: a.olaylar.filter((o) => o.id !== olayId) } : a)) }, olayId));
   return true;
 };
 
@@ -6672,39 +6672,68 @@ export const aylikDurum = (ben: Kisi, planId: string, durum: AylikPlan["durum"])
  * karar bekleyen kalem (yeniden değerlendirilir). Yer, açıklama, biçimler,
  * strap (ilk PKG satırı), muhabir (ya da TBC) ve not olaydan; kalem olayı gösterir.
  */
-export const aylikOlayiGundemeEkle = (ben: Kisi, haftaId: string, olayId: string, tarih?: string): string | null => {
+export const aylikOlayiGundemeEkle = (ben: Kisi, haftaId: string, olayId: string): string | null => {
   const d = getir();
   const h = haftaBul(d, haftaId);
   const olay = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === olayId);
-  if (!h || !olay || h.kalemler.some((k) => k.aylikOlayId === olayId)) return null;
-  const muhabirler = olay.ekip.filter((e) => e.gorev === "muhabir" && e.kisiId).map((e) => e.kisiId!);
-  /*
-   * Çok günlü olay (yeni mimari, 3. aşama): haftaya düşen her kapsam günü kendi
-   * kalemi, o günün satırlarıyla (PKG başlığı, biçimler). Önce tek kalem
-   * açılıyordu, öbür günlerin paketleri ve canlıları toplantıda görünmüyordu.
-   * Satırsız olayda ya da tek günde eskisi gibi tek kalem.
-   */
-  const bas = h.baslangic, bit = haftaSonu(h.baslangic);
-  const gunler = olay.gunler.filter((g) => g.tarih >= bas && g.tarih <= bit && g.satirlar.length).sort((a, b) => a.tarih.localeCompare(b.tarih));
-  const parcalar = gunler.length > 1 ? gunler.map((g) => ({ tarih: g.tarih, olay: { ...olay, gunler: [g] } })) : [{ tarih, olay }];
-  let ilk: string | null = null;
-  for (const x of parcalar) {
-    const id = kalemKaydet(ben, haftaId, {
-      tarih: x.tarih,
-      baslik: olay.baslik,
-      yer: olay.yer,
-      metin: (olay.aciklama || olay.baslik).trim(),
-      tur: olay.etiketler.includes("ekonomi") ? "ekonomi" : "haber",
-      bicimler: olayBicimleri(x.olay),
-      paketBasligi: x.olay.gunler.flatMap((g) => g.satirlar).find((s) => s.tur === "pkg" && s.metin.trim())?.metin,
-      muhabirler,
-      muhabirTbc: !muhabirler.length && olay.ekip.some((e) => e.gorev === "muhabir" && e.tbc),
-      not: olay.not,
-      aylikOlayId: olayId,
-    });
-    ilk ??= id;
+  if (!h || !olay || !haftalikDuzenler(ben, h) || h.kalemler.some((k) => k.aylikOlayId === olayId)) return null;
+  if (!olayKalemGunleri(olay, h.baslangic, haftaSonu(h.baslangic)).length) return null;
+  // Gündeme alınan olay eşitlemenin kapsamına girer: kalemler (gün gün) ve görevlendirmenin hareketi.
+  const y = aylikKalemleriEsitle(d, olayId, [haftaId]);
+  kaydet(y);
+  return haftaBul(y, haftaId)?.kalemler.find((k) => k.aylikOlayId === olayId)?.id ?? null;
+};
+
+/*
+ * Aylık olay Weekly'deki kalemlerine yansır (kullanıcı: aylıkta girilen bilgilerin haftalıkta
+ * karşılığı olsun; önce gündeme alınırken bir kez kopyalanıyordu, sonraki değişiklik kalemde yoktu).
+ * Olayın gündeme alındığı her haftada (`ekle` ile yeni hafta): haftaya düşen her güne bir kalem
+ * (`aylik.ts → olayKalemGunleri`), alanları `olaydanKalem`'den; kararı, notları ve Next Day bağı
+ * kalemde kalır. Günü düşen ya da olayı silinen kalem karar bekliyorsa kalkar, karar verilmişse
+ * kalır. Next Day'e aktarılmış kalem (`aktarim`) olduğu gibi kalır: iş artık Next Day'de.
+ * Görevlendirme ekipteki kayıtlı kişilere muhabir hareketi (`aylikOlayId`); olay gündemde değilse
+ * ya da görevlendirme kalkınca hareket de gider.
+ */
+const aylikKalemleriEsitle = (d: Durum, olayId: string, ekle: string[] = []): Durum => {
+  const olay = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === olayId);
+  const ekipAdi = (e: AylikOlay["ekip"][number]) => (e.kisiId ? kisiAr(kisiBul(d, e.kisiId)) : e.ad?.trim() ?? "");
+  const gorevAdi = (g: AylikOlay["ekip"][number]["gorev"]) => metin(`ayEkip_${g}` as Anahtar, "ar");
+  let gundemde = false;
+  for (const h of d.haftalik) {
+    if (!ekle.includes(h.id) && !h.kalemler.some((k) => k.aylikOlayId === olayId)) continue;
+    const gunler = olay ? olayKalemGunleri(olay, h.baslangic, haftaSonu(h.baslangic)) : [];
+    if (gunler.length) gundemde = true;
+    const kalemler: HaftalikKalem[] = [];
+    for (const k of h.kalemler) {
+      if (k.aylikOlayId !== olayId || k.aktarim || kalemKilitli(h, k)) { kalemler.push(k); continue; }
+      if (!olay || !k.tarih || !gunler.includes(k.tarih)) { if (k.karar !== "bekliyor") kalemler.push(k); continue; }
+      const a = olaydanKalem(olay, k.tarih, gunler.length, ekipAdi, gorevAdi);
+      kalemler.push({ ...k, ...a, yer: a.yer, paketBasligi: a.paketBasligi, muhabirTbc: a.muhabirTbc, not: a.not });
+    }
+    const bos = olay ? gunler.filter((g) => !h.kalemler.some((k) => k.aylikOlayId === olayId && k.tarih === g)) : [];
+    for (const g of bos) kalemler.push({ id: kimlik("hk"), tarih: g, ...olaydanKalem(olay!, g, gunler.length, ekipAdi, gorevAdi), aylikOlayId: olayId, karar: "bekliyor" });
+    const ayni = kalemler.length === h.kalemler.length && kalemler.every((k, i) => k === h.kalemler[i]);
+    if (!ayni) d = haftaGuncelle(d, h.id, (x) => ({ ...x, kalemler }));
   }
-  return ilk;
+  // Görevlendirme → muhabir hareketi (yalnız gündemdeki olayın).
+  const istenen = olay && gundemde ? olayHareketleri(olay) : [];
+  const eskiler = d.gorevlendirmeler.filter((g) => g.aylikOlayId === olayId);
+  const kalkan = eskiler.filter((g) => !istenen.some((x) => x.kisiId === g.kisiId)).map((g) => g.id);
+  if (kalkan.length) {
+    d = { ...d, gorevlendirmeler: d.gorevlendirmeler.filter((g) => !kalkan.includes(g.id)) };
+    d = { ...d, planlar: d.planlar.map((p) => (p.gorevlendirmeler.some((x) => kalkan.includes(x)) ? { ...p, gorevlendirmeler: p.gorevlendirmeler.filter((x) => !kalkan.includes(x)), oncekiHareketler: bosIse((p.oncekiHareketler ?? []).filter((x) => !kalkan.includes(x))) } : p)) };
+  }
+  for (const x of istenen) {
+    const eski = eskiler.find((g) => g.kisiId === x.kisiId);
+    const alanlar = { tur: "gorevlendirme" as const, yer: (olay!.yer || olay!.baslik).trim(), aciklama: olay!.baslik.trim(), baslangic: x.baslangic, bitis: x.bitis };
+    if (eski && (Object.keys(alanlar) as (keyof typeof alanlar)[]).every((a) => eski[a] === alanlar[a])) continue;
+    const id = eski?.id ?? kimlik("gr");
+    d = eski
+      ? { ...d, gorevlendirmeler: d.gorevlendirmeler.map((g) => (g.id === id ? { ...g, ...alanlar } : g)) }
+      : { ...d, gorevlendirmeler: [{ id, kisiId: x.kisiId, ...alanlar, durum: "onayli", aylikOlayId: olayId }, ...d.gorevlendirmeler] };
+    d = hareketPlanlariEsitle(d, id);
+  }
+  return d;
 };
 
 /** Aylık plandaki özel yayın önerisi Özel yayın bölümünde açılır; yayın kendi onayına (ozOnay) tabi. */

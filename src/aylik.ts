@@ -1,5 +1,6 @@
 import { haftaSonu } from "./haftalik";
-import type { AylikEtiketi, AylikOlay, AylikPlan, AylikSatirTuru, Durum, HaftalikPlan } from "./veri";
+import { gunEkle } from "./tarih";
+import type { AylikEkip, AylikEtiketi, AylikOlay, AylikPlan, AylikSatirTuru, Bicim, Durum, HaftalikPlan, IcerikTuru } from "./veri";
 
 /*
  * Aylık planın okuma kuralları. Saklanmaz, kayıttan hesaplanır: olayların
@@ -113,3 +114,75 @@ export function olaydanOzele(o: AylikOlay, ekipAdi: (e: AylikOlay["ekip"][number
   if (o.gorev?.gidis || o.gorev?.donus) g.hazirlik.push({ metin: `DEPLOYMENT: ${o.gorev.gidis ?? "?"} – ${o.gorev.donus ?? "?"}` });
   return g;
 }
+
+/*
+ * Aylık olayın Weekly'deki karşılığı (kullanıcı: aylıkta girilen bilgilerin haftalıkta
+ * karşılığı olsun, aylıkta değişen haftalığa da yansısın). Saf; eylemler
+ * (`aylikOlayiGundemeEkle`, `aylikKalemleriEsitle`) yazar.
+ *
+ * Haftadaki günler: kapsam satırı olan her gün ayrı kalem (o günün satırlarıyla);
+ * satırsız olayda olayın haftaya düşen her günü (önce yalnız ilk gün açılıyordu,
+ * çok günlü olayın bitişi kayboluyordu).
+ */
+export const olayKalemGunleri = (o: AylikOlay, bas: string, bit: string): string[] => {
+  const satirli = o.gunler.filter((g) => g.satirlar.length && g.tarih >= bas && g.tarih <= bit).map((g) => g.tarih);
+  if (satirli.length) return [...new Set(satirli)].sort();
+  const l: string[] = [];
+  for (let g = o.tarih < bas ? bas : o.tarih; g <= olaySonu(o) && g <= bit; g = gunEkle(g, 1)) l.push(g);
+  return l;
+};
+
+export interface OlayKalemi {
+  baslik: string;
+  yer?: string;
+  metin: string;
+  tur: IcerikTuru;
+  bicimler: Bicim[];
+  paketBasligi?: string;
+  muhabirler: string[];
+  muhabirTbc?: true;
+  not?: string;
+}
+
+/*
+ * Kalemin alanları: açıklama ve önem metinde; PKG/LIVE/Walk & Talk biçimde (ilk PKG
+ * satırı paket başlığı); kayıtlı muhabirler kalemde, TBC işaretiyle. Kalemin alanı
+ * olmayanlar sarı notta, kurumun kodlarıyla: öbür kapsam satırları (konuk, grafik…),
+ * muhabir dışındaki ekip ve kayıtta olmayan kişi, kategoriler (ECONOMY türde) ve
+ * kayıtlı kişisi olmayan görevlendirme (kayıtlısınınki muhabir hareketinde).
+ */
+export function olaydanKalem(o: AylikOlay, gun: string, gunSayisi: number, ekipAdi: (e: AylikEkip) => string, gorevAdi: (g: AylikEkip["gorev"]) => string): OlayKalemi {
+  // Birden çok satırlı gün varsa her kalem kendi gününün satırları; yoksa olayın bütün satırları.
+  const gunler = gunSayisi > 1 && o.gunler.some((g) => g.tarih === gun && g.satirlar.length) ? o.gunler.filter((g) => g.tarih === gun) : o.gunler;
+  const parca = { ...o, gunler };
+  const satirlar = gunler.flatMap((g) => g.satirlar);
+  const muhabirler = o.ekip.filter((e) => e.gorev === "muhabir" && e.kisiId).map((e) => e.kisiId!);
+  const bicimler = olayBicimleri(parca) as Bicim[];
+  const notlar = [
+    o.not?.trim(),
+    ...satirlar.filter((x) => !["pkg", "live", "walktalk"].includes(x.tur)).map((x) => [SATIR_KODU[x.tur], x.metin.trim()].filter(Boolean).join(" · ")),
+    ...o.ekip.filter((e) => e.gorev !== "muhabir" || (!e.kisiId && !e.tbc)).map((e) => `${gorevAdi(e.gorev)}: ${e.tbc ? "TBC" : ekipAdi(e)}`).filter((x) => !x.endsWith(": ")),
+    o.etiketler.filter((e) => e !== "ekonomi").map((e) => ETIKET_KODU[e]).join(" · "),
+    (o.gorev?.gidis || o.gorev?.donus) && !o.ekip.some((e) => e.kisiId) ? `DEPLOYMENT: ${o.gorev.gidis ?? "?"} – ${o.gorev.donus ?? "?"}` : "",
+  ].filter(Boolean);
+  const paketBasligi = bicimler.some((b) => b !== "canli") ? satirlar.find((x) => x.tur === "pkg" && x.metin.trim())?.metin.trim() : undefined;
+  return {
+    baslik: o.baslik.trim(),
+    ...(o.yer?.trim() && { yer: o.yer.trim() }),
+    metin: [(o.aciklama || o.baslik).trim(), o.onem?.trim()].filter(Boolean).join("\n\n"),
+    tur: o.etiketler.includes("ekonomi") ? "ekonomi" : "haber",
+    bicimler,
+    ...(paketBasligi && { paketBasligi }),
+    muhabirler,
+    ...(!muhabirler.length && o.ekip.some((e) => e.gorev === "muhabir" && e.tbc) && { muhabirTbc: true as const }),
+    ...(notlar.length && { not: notlar.join("\n") }),
+  };
+}
+
+/* Olayın görevlendirmesi muhabir hareketi olur: ekipteki her kayıtlı kişiye, gidişten dönüşe. */
+export const olayHareketleri = (o: AylikOlay): { kisiId: string; baslangic: string; bitis: string }[] => {
+  const bas = o.gorev?.gidis || o.gorev?.donus;
+  if (!bas) return [];
+  const bit = o.gorev?.donus && o.gorev.donus > bas ? o.gorev.donus : bas;
+  return [...new Set(o.ekip.filter((e) => e.kisiId).map((e) => e.kisiId!))].map((kisiId) => ({ kisiId, baslangic: bas, bitis: bit }));
+};
