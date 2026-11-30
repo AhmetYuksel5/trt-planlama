@@ -8,7 +8,7 @@ import { hataAnahtari, hataKodu } from "./GercekGiris";
 import type { Davet, GirisKodu, KayitBaglantisi } from "../depo/firebase";
 import { girisAdi, kodYaz, kullaniciAdiGecerli, kullaniciAdiOner } from "../girisKodu";
 import { sehirAdi } from "../etiketler";
-import { epostaListesiUygula, hesapsizKisiEkle, sehirEkle, kisiEpostasi, kisiHesabi, kisiSehri, kisiSil, kisiPozisyonu, kisiYetkileri, muhabirleriIceAktar } from "../eylemler";
+import { adGuncellemeleri, epostaListesiUygula, hesapsizKisiEkle, sehirEkle, kisiEpostasi, kisiHesabi, kisiSehri, kisiSil, kisiPozisyonu, kisiYetkileri, muhabirleriIceAktar } from "../eylemler";
 import { muhabirTaslaklari, xlsxOku, type MuhabirTaslagi } from "../iceAktar";
 import { bosAlan, epostaListesiniEslestir, listedenAdresler, type EpostaAlani, type EslesmeSatiri } from "../epostaEslestir";
 import { izlemeBaslat } from "../izleme";
@@ -680,11 +680,15 @@ function AktarPenceresi({ ben, kapat }: { ben: Kisi; kapat: () => void }) {
   const adlar = new Set(v.kisiler.map((k) => (typeof k.ad === "string" ? k.ad : k.ad.ar).trim()));
   const kayitli = (m: MuhabirTaslagi) => (!!m.eposta && epostalar.has(m.eposta)) || (!!m.kisiselEposta && epostalar.has(m.kisiselEposta)) || adlar.has(m.adAr.trim());
   const yeni = (liste ?? []).filter((m) => !kayitli(m));
+  // Kayıtlı kişinin adı listedekinden farklıysa (e-postayla eşleşen); kutu işaretliyse güncellenir.
+  const guncellemeler = adGuncellemeleri(v, liste ?? []);
+  const [adGuncelle, setAdGuncelle] = useState(false);
+  const guncellenecek = (m: MuhabirTaslagi) => guncellemeler.find((g) => g.ad.ar === m.adAr.trim() && v.kisiler.some((k) => k.id === g.kisiId && [k.eposta, k.kisiselEposta].some((e) => e && [m.eposta, m.kisiselEposta].includes(e.toLowerCase()))));
   const taninmayan = (liste ?? []).filter((m) => m.taninmadi);
   const ekle = () => {
-    const r = muhabirleriIceAktar(ben, liste ?? []);
+    const r = muhabirleriIceAktar(ben, liste ?? [], adGuncelle);
     if (r) {
-      bildir(t("aktarSonuc", { n: String(r.eklenen), atlanan: String(r.atlanan) }));
+      bildir(t("aktarSonuc", { n: String(r.eklenen), atlanan: String(r.atlanan) }) + (r.guncellenen ? ` · ${t("aktarAdGuncellendi", { n: String(r.guncellenen) })}` : ""));
       kapat();
     }
   };
@@ -700,6 +704,12 @@ function AktarPenceresi({ ben, kapat }: { ben: Kisi; kapat: () => void }) {
         {liste && liste.length > 0 && (
           <>
             <p data-aktar-ozet>{t("aktarOzet", { n: String(liste.length), yeni: String(yeni.length), kayitli: String(liste.length - yeni.length) })}</p>
+            {guncellemeler.length > 0 && (
+              <label className="secim" data-aktar-ad-guncelle>
+                <input type="checkbox" checked={adGuncelle} onChange={(e) => setAdGuncelle(e.target.checked)} />
+                {t("aktarAdGuncelle", { n: String(guncellemeler.length) })}
+              </label>
+            )}
             {taninmayan.length > 0 && (
               <p className="not-kutu uyari" data-aktar-taninmayan>
                 {t("aktarTaninmayan", { liste: taninmayan.map((m) => m.konum || "—").join(", ") })}
@@ -735,7 +745,20 @@ function AktarPenceresi({ ben, kapat }: { ben: Kisi; kapat: () => void }) {
                       <td data-etiket={t("eposta")}>
                         <bdi>{m.eposta || "—"}</bdi>
                       </td>
-                      <td data-etiket={t("durum")}>{kayitli(m) ? <Rozet>{t("aktarKayitli")}</Rozet> : <Rozet ton="iyi">{t("aktarYeni")}</Rozet>}</td>
+                      <td data-etiket={t("durum")}>
+                        {guncellenecek(m) ? (
+                          <span data-aktar-ad-farki>
+                            <Rozet ton="uyari">{t("aktarAdFarkli")}</Rozet>{" "}
+                            <small className="sonuk">
+                              <bdi>{guncellenecek(m)!.eskiAr}</bdi> → <bdi>{m.adAr}</bdi>
+                            </small>
+                          </span>
+                        ) : kayitli(m) ? (
+                          <Rozet>{t("aktarKayitli")}</Rozet>
+                        ) : (
+                          <Rozet ton="iyi">{t("aktarYeni")}</Rozet>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -747,7 +770,7 @@ function AktarPenceresi({ ben, kapat }: { ben: Kisi; kapat: () => void }) {
           <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={kapat}>
             {t("iptal")}
           </button>
-          <button type="button" className="dugme dugme-kucuk" disabled={!yeni.length} onClick={ekle} data-aktar-ekle>
+          <button type="button" className="dugme dugme-kucuk" disabled={!yeni.length && !(adGuncelle && guncellemeler.length)} onClick={ekle} data-aktar-ekle>
             <FileSpreadsheet size={14} /> {t("aktarEkle", { n: String(yeni.length) })}
           </button>
         </div>

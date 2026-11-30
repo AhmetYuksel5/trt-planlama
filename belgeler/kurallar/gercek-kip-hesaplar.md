@@ -172,6 +172,12 @@
   Aynı e-posta ya da Arapça ad kayıtlıysa atlanır; liste ikinci kez
   yüklenince çoğalmaz. Listedeki konum yazımları `KONUM` tablosuyla
   şehre bağlanır; tanınmayan İstanbul'a yazılır ve önizlemede uyarılır.
+  Kayıtlı kişinin adı (kullanıcı: kişiler kısa adla kayıtlıydı, her yerde kısa görünüyordu;
+  ekip satırının kısalığı `Kisi.planAdi`'nin işi): e-postayla (iş ya da kişisel) eşleşen
+  kişinin listedeki tam adı farklıysa önizlemede "Ad farklı" (eski → yeni), kutu
+  "Kayıtlı n kişinin adını güncelle" (`data-aktar-ad-guncelle`) işaretlenince Arapça ve
+  Latin ad yazılır (Latin boşsa eskisi kalır; `eylemler.ts → adGuncellemeleri`,
+  `muhabirleriIceAktar(…, adGuncelle)`). Ada göre eşleşme yok.
 
 ### E-posta listesiyle eşleştirme
 

@@ -6251,9 +6251,30 @@ export const postaKisileriUygula = (ben: Kisi, satirlar: PostaKisiKaydi[]): { ek
   return { eklenen: yeniler.length, guncellenen: degisen.size, atlanan };
 };
 
-export const muhabirleriIceAktar = (ben: Kisi, taslaklar: MuhabirTaslagi[]) => {
+/*
+ * Listedeki kayıtlı kişinin adı (kullanıcı: kişiler kısa adla kayıtlı, sistemde her yerde kısa görünüyor;
+ * ekip satırının kısalığı "Planda: ad/soyad"ın işi): e-postayla eşleşen kişinin Arapça ve Latin adı listedeki
+ * tam ad farklıysa. Ada göre eşleşme yok (ad zaten farklı). Saf; önizleme ve eylem aynı listeyi kullanır.
+ */
+export const adGuncellemeleri = (d: Pick<Durum, "kisiler">, taslaklar: MuhabirTaslagi[]) => {
+  const l: { kisiId: string; eskiAr: string; ad: { ar: string; tr: string; en: string } }[] = [];
+  for (const t of taslaklar) {
+    const ep = [t.eposta, t.kisiselEposta].filter(Boolean).map((x) => x!.toLowerCase());
+    const k = ep.length ? d.kisiler.find((x) => [x.eposta, x.kisiselEposta ?? ""].some((e) => e && ep.includes(e.toLowerCase()))) : undefined;
+    if (!k || !t.adAr.trim() || l.some((x) => x.kisiId === k.id)) continue;
+    const eski = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad;
+    const ad = { ar: t.adAr.trim(), tr: t.adLatin?.trim() || eski.tr || "", en: t.adLatin?.trim() || eski.en || "" };
+    if (ad.ar !== (eski.ar ?? "") || ad.tr !== (eski.tr ?? "") || ad.en !== (eski.en ?? "")) l.push({ kisiId: k.id, eskiAr: eski.ar || eski.tr || "", ad });
+  }
+  return l;
+};
+
+/* `adGuncelle`: e-postayla eşleşen kayıtlı kişilerin adı listedekiyle güncellenir (adGuncellemeleri). */
+export const muhabirleriIceAktar = (ben: Kisi, taslaklar: MuhabirTaslagi[], adGuncelle = false) => {
   if (!GERCEK || !hesapYetkisi(ben, "hesapsizKisi")) return null;
-  const d = getir();
+  const d0 = getir();
+  const guncel = adGuncelle ? adGuncellemeleri(d0, taslaklar) : [];
+  const d = guncel.length ? { ...d0, kisiler: d0.kisiler.map((k) => { const g = guncel.find((x) => x.kisiId === k.id); return g ? { ...k, ad: g.ad } : k; }) } : d0;
   const epostalar = new Set(d.kisiler.flatMap((k) => [k.eposta, k.kisiselEposta ?? ""]).filter(Boolean).map((e) => e.toLowerCase()));
   const adlar = new Set(d.kisiler.map((k) => (typeof k.ad === "string" ? k.ad : k.ad.ar).trim()));
   const eklenen: Kisi[] = [];
@@ -6278,8 +6299,8 @@ export const muhabirleriIceAktar = (ben: Kisi, taslaklar: MuhabirTaslagi[]) => {
     if (t.eposta) epostalar.add(t.eposta);
     adlar.add(t.adAr.trim());
   });
-  if (eklenen.length) kaydet({ ...d, kisiler: [...d.kisiler, ...eklenen] });
-  return { eklenen: eklenen.length, atlanan };
+  if (eklenen.length || guncel.length) kaydet({ ...d, kisiler: [...d.kisiler, ...eklenen] });
+  return { eklenen: eklenen.length, atlanan, guncellenen: guncel.length };
 };
 
 /*
