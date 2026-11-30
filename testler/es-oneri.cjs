@@ -74,6 +74,25 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/oneriler");
   ok((await p.locator("[data-es-ciftleri], [data-es-oneriler]").count()) === 0, "muhabir eş araçlarını görmüyor");
 
+  // 5b. Muhabirin yeni önerisi eski önerisine katılınca (kullanıcı: katınca öneri kayboldu): yeni metin asılda,
+  // eski metin satırlarda, arşivdeki asıl arşivden çıkar.
+  d = await veri();
+  const eski = d.oneriler.find((o) => o.id !== asil.id && o.muhabirId && !o.giren && ["yeni", "degerlendiriliyor"].includes(o.durum));
+  eski.zaman = new Date(Date.now() - 3 * 3600e3).toISOString();
+  const yeniO = { ...eski, id: "o-es-yeni", zaman: new Date().toISOString(), haberBasligi: eski.haberBasligi + " تحديث", gelisme: "تطور جديد من المراسل" };
+  d.oneriler.push(yeniO);
+  await yaz(d);
+  await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "pl1"));
+  await git("#/oneriler/" + eski.id);
+  if (await p.locator("[data-es-birlestir]").count()) {
+    await p.click("[data-es-birlestir]");
+    await p.waitForTimeout(300);
+    d = await veri();
+    const bir = d.oneriler.find((o) => o.id === eski.id);
+    ok(!d.oneriler.some((o) => o.id === "o-es-yeni") && bir.haberBasligi === yeniO.haberBasligi && bir.gelisme === "تطور جديد من المراسل", "katılan yeni önerinin metni asılda");
+    ok((bir.satirlar || []).some((x) => x.metin.includes(eski.gelisme)), "eski metin satırlarda");
+  } else ok(false, "eski önerinin ayrıntısında eş birleştirme yok");
+
   // 6. 390px
   await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "pl1"));
   d = await veri();

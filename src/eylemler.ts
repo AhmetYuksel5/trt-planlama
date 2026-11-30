@@ -5033,6 +5033,37 @@ export const oneriBirlestir = (ben: Kisi, asilId: string, kopyaId: string) => {
     }),
     ...((kopya.satirlar?.length ?? 0) > 0 && { satirlar: [...(asil.satirlar ?? []), ...kopya.satirlar!].sort((a, b) => a.zaman.localeCompare(b.zaman)) }),
   };
+  /*
+   * Yeni gelen öneri katılınca içeriği kaybolmasın (kullanıcı: muhabir "önceki benzer önerime kat" dedi,
+   * katınca öneri kayboldu: asılın eski metni kalıyor, kopyanın metni siliniyordu; asıl arşivdeyse
+   * birleşen öneri de arşivde görünmüyordu). Kopya daha yeniyse metin alanları ondan; asılın eski
+   * metni satırlara not olarak düşer; bağlantı ve görseller birleşir. Asıl arşivde, kopya değilse
+   * birleşen öneri arşivden çıkar, kopyanın durumunu alır. Planlamacının elle yeniden girdiği kopya
+   * (`giren`) muhabirin metnini değiştirmez.
+   */
+  if (kopya.zaman > asil.zaman && !kopya.giren) {
+    const icerik = (["haberBasligi", "gelisme", "paketBasligi", "islemeFikri", "gorselIsleme", "teslimTahmini", "ekMasraf", "masraflar", "programId", "programAdaylari", "bicim", "tur", "sahaGerekli", "hedefTarih", "bitisTarih", "hafta", "haftaGunu", "ulke", "baslikId"] as const).reduce(
+      (o, a) => (kopya[a] !== undefined && kopya[a] !== "" ? { ...o, [a]: kopya[a] } : o),
+      {} as Partial<Oneri>,
+    );
+    const eski = { zaman: asil.zaman, metin: [asil.haberBasligi, asil.gelisme].filter((x) => x?.trim()).join(" — ") };
+    const birlesik = <T,>(a?: T[], b?: T[], anahtar: (x: T) => string = (x) => JSON.stringify(x)) => {
+      const l = [...(a ?? []), ...(b ?? [])].filter((x, i, t) => t.findIndex((y) => anahtar(y) === anahtar(x)) === i);
+      return l.length ? l : undefined;
+    };
+    yeniAsil = {
+      ...yeniAsil,
+      ...icerik,
+      zaman: kopya.zaman,
+      satirlar: [...(yeniAsil.satirlar ?? []), ...(eski.metin ? [eski] : [])].sort((a, b) => a.zaman.localeCompare(b.zaman)),
+      baglantilar: birlesik(asil.baglantilar, kopya.baglantilar),
+      gorseller: birlesik(asil.gorseller, kopya.gorseller),
+    };
+  }
+  if (oneriArsivde(asil) && !oneriArsivde(kopya)) {
+    const { arsiv: _a, ...x } = yeniAsil;
+    yeniAsil = { ...x, ...(["reddedildi", "geriCekildi"].includes(asil.durum) && { durum: kopya.durum }), arsivdenCikti: simdi() };
+  }
   const yzVar = d.yzGorusleri?.some((x) => x.oneriId === asilId);
   let y: Durum = {
     ...d,

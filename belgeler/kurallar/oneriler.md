@@ -231,7 +231,12 @@ kat" (`Oneriler.tsx → EsOneriler`), öneriler sayfasında "N eş öneri" şeri
 gelişme, canlı, paket, haftalık kalem, yazışma, hareket ve takip satırları
 asıla (muhabirin gönderdiği, `esAsili`) geçer, asıl karar bekliyorsa kopyanın
 kararı da; durum kayda göre (`oneriPlanaGore`), kopya silinir, hareket
-`onerilerBirlestirildi`.
+`onerilerBirlestirildi`. Muhabirin kendi gönderdiği daha yeni öneri katılınca metni
+kaybolmaz (kullanıcı: "önceki benzer önerime kat" denince öneri kayboldu): başlık,
+gelişme, paket başlığı, tarih ve öbür içerik alanları yeniden, asılın eski metni satırlara
+not, bağlantı ve görseller birleşir, zaman yeninin; asıl arşivde, kopya değilse birleşen
+öneri arşivden çıkar. Planlamacının elle girdiği kopya (`giren`) muhabirin metnini
+değiştirmez. Test `testler/es-oneri.cjs`.
 
 Plandakine bağlama (`oneriPlanlari.ts → baglanabilirKayitlar`,
 `paketinOneriAdaylari`; eylem `eylemler.ts → oneriPlandakineBagla`): planlamacı
