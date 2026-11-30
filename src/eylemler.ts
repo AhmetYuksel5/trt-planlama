@@ -6280,6 +6280,44 @@ export const adGuncellemeleri = (d: Pick<Durum, "kisiler">, taslaklar: MuhabirTa
   return l;
 };
 
+/*
+ * Rotadan personel (rotaProgrami.ts → rotaPersoneli): kayıtlı kişinin Latin adı rotadaki tam adla
+ * (kartLatinAdi), yeni kişi hesapsız (gerçek kipte) Latin adıyla, birim ve ünvanı satırdan; Arapça adı
+ * sonra yapay zeka (arapcaAd.ts). Döner: Arapçası istenecek kişiler (Latin adıyla).
+ */
+export const rotaPersoneliUygula = (ben: Kisi, satirlar: { ad: string; kisiId?: string; birim?: BirimId; gorev?: GorevId }[]) => {
+  const duzenler = hesapYetkisi(ben, "kisiDuzenle");
+  const ekler = hesapYetkisi(ben, "hesapsizKisi");
+  if (!duzenler && !ekler) return null;
+  const d = getir();
+  const guncel = new Map<string, Kisi>();
+  const yeniler: Kisi[] = [];
+  const arapca: { kisiId: string; latin: string; kisa?: string }[] = [];
+  satirlar.forEach((s, i) => {
+    const latin = s.ad.trim();
+    if (!latin) return;
+    if (s.kisiId) {
+      const k = d.kisiler.find((x) => x.id === s.kisiId);
+      const l = k && duzenler ? kartLatinAdi(k, latin) : undefined;
+      if (!k || !l) return;
+      const a = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad;
+      guncel.set(k.id, { ...k, ad: { ...a, tr: l, en: l } });
+      arapca.push({ kisiId: k.id, latin: l, kisa: a.ar });
+      return;
+    }
+    if (!ekler || !s.birim || !s.gorev || grupMu(s.birim) || !unvanListesi(s.birim).includes(s.gorev)) return;
+    const k: Kisi = {
+      ...yeniKisi({ id: `${kimlik("kr")}${i}`, ad: { tr: latin, ar: "", en: latin }, eposta: "", birim: s.birim, gorev: s.gorev, rol: unvandanRol(s.gorev), hesapYoneticisi: false }),
+      ...(GERCEK ? { hesapsiz: true } : {}),
+    };
+    yeniler.push(k);
+    arapca.push({ kisiId: k.id, latin });
+  });
+  if (!guncel.size && !yeniler.length) return { eklenen: 0, guncellenen: 0, arapca: [] };
+  kaydet({ ...d, kisiler: [...d.kisiler.map((k) => guncel.get(k.id) ?? k), ...yeniler] });
+  return { eklenen: yeniler.length, guncellenen: guncel.size, arapca };
+};
+
 /* Kartın Arapça adı yapay zekanın yazımıyla (arapcaAd.ts); yalnız kayıttaki kısa adı tamamlıyorsa. */
 export const kisiArapcaAdiTamamla = (ben: Kisi, kisiId: string, ar: string) => {
   const d = getir();

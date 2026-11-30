@@ -1207,6 +1207,8 @@ export interface RotaProgrami {
   eslesmeyen: string[];
   /** Eşleşen kişinin rotadaki yazımı (kişi → ad; kullanıcı: kısa kayıtlı adlar rotadan tamamlansın). */
   adlar?: Record<string, string>;
+  /** Rotadaki bütün personel, ünvanıyla (izinli günü olan da; kullanıcı: haber merkezi personeli rotadan çekilsin). */
+  personel?: { ad: string; unvan: string; grup?: string }[];
   /** Kuralın sürümü (rotaProgrami.ts → ROTA_SURUMU); eskisi bir kez yeniden aktarılır. */
   surum?: number;
   kisiId: string;

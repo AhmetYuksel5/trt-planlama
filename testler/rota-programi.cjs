@@ -89,8 +89,27 @@ const SAHTE = () => {
   await git("#/personel/" + kisiler.b);
   await p.waitForTimeout(1500);
   d = await oku();
-  ok(d.rotaProgramlari.length === 1 && d.rotaProgramlari[0].surum === 3, "eski sürümlü dönem yeniden aktarıldı");
+  ok(d.rotaProgramlari.length === 1 && d.rotaProgramlari[0].surum === 4, "eski sürümlü dönem yeniden aktarıldı");
   ok((await p.locator(`[data-rota-program="${kisiler.b}"] [data-rota-saat]`).innerText()).includes("13:45–22:45"), "yeniden aktarımla bitiş saati görünüyor");
+
+  // Rotadan personel (kullanıcı: haber merkezi personeli rota tablosundan çekilsin): Organizasyon › Kişiler.
+  await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "yo3"));
+  await git("#/organizasyon/kisiler");
+  await p.locator("[data-rp-ac]").click();
+  await p.waitForTimeout(300);
+  ok((await p.locator('[data-rp-kume="yeni"]').count()) === 1 && (await p.locator('[data-rp-satir="Zeynep Qwerty"]').getAttribute("data-rp-durum")) === "yeni", "rotada olup kayıtta olmayan yeni");
+  const zy = p.locator('[data-rp-satir="Zeynep Qwerty"]');
+  await zy.locator("[data-rp-birim]").selectOption("newsdesk");
+  await p.waitForTimeout(100);
+  if (!(await zy.locator("[data-rp-sec]").isChecked())) await zy.locator("[data-rp-sec]").check();
+  await p.click('[data-rp-kume="kayitli"]');
+  ok((await p.locator('[data-rp-satir][data-rp-durum="kayitli"]').count()) >= 2, "eşleşen personel kayıtlı");
+  await p.click("[data-rp-kaydet]");
+  await p.waitForTimeout(800);
+  d = await oku();
+  const yk = d.kisiler.find((k) => k.ad.tr === "Zeynep Qwerty");
+  ok(!!yk && yk.birim === "newsdesk", "yeni kişi rotadan eklendi, birimiyle");
+  ok(!!yk && yk.ad.ar && /[\u0600-\u06FF]/.test(yk.ad.ar), "Arapça adı yapay zekadan (demoda sabit): " + (yk && yk.ad.ar));
 
   ok(!hatalar.length, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();

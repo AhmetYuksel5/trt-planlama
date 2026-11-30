@@ -1,6 +1,6 @@
 import { kayitlariBirlestir, rotaKayitlari, staffingKisisi, sunucuKayitlari } from "./staffing";
 import { bugun, gunEkle } from "./tarih";
-import { dahaTamAd } from "./postaKisileri";
+import { birimUnvanTahmini, dahaTamAd, kartLatinAdi } from "./postaKisileri";
 import type { Durum, Kisi, RotaProgrami } from "./veri";
 
 /*
@@ -26,8 +26,8 @@ export const EN_COK_GUN = 35;
  * Kuralın sürümü: 2'de vardiyanın bitişi de yazılıyor. Önceki sürümle aktarılmış dönemde
  * yalnız başlangıç saati var (kullanıcı: bitiş görünmüyordu); o dönem bir kez yeniden okunur.
  */
-/* 3: eşleşen kişinin rotadaki adı da (`adlar`). */
-export const ROTA_SURUMU = 3;
+/* 3: eşleşen kişinin rotadaki adı da (`adlar`); 4: bütün personel ünvanıyla (`personel`). */
+export const ROTA_SURUMU = 4;
 
 /** Bugünü kapsayan, bu sürümle aktarılmış dönem kayıtta var mı (aktarım gerekmez). */
 export const rotaGuncel = (d: Pick<Durum, "rotaProgramlari">, gun = bugun()) =>
@@ -40,14 +40,16 @@ export const rotaGuncel = (d: Pick<Durum, "rotaProgramlari">, gun = bugun()) =>
  * kendisi ("07:00-16:00"); bitişi okunmamışsa yalnız başlangıç. Başlangıç başta olduğu
  * için metin karşılaştırması erken vardiyayı seçer.
  */
-export const rotaDonemiKur = (gunler: RotaGunu[], kisiler: Kisi[], ogrenilen: Record<string, string> = {}): Pick<RotaProgrami, "sekme" | "bas" | "bit" | "kisiler" | "eslesmeyen" | "surum" | "adlar"> => {
+export const rotaDonemiKur = (gunler: RotaGunu[], kisiler: Kisi[], ogrenilen: Record<string, string> = {}): Pick<RotaProgrami, "sekme" | "bas" | "bit" | "kisiler" | "eslesmeyen" | "surum" | "adlar" | "personel"> => {
   const harita: Record<string, Record<string, string>> = {};
   const adlar: Record<string, string> = {};
+  const personel = new Map<string, { ad: string; unvan: string; grup?: string }>();
   const eslesmeyen = new Set<string>();
   const etkin = kisiler.filter((k) => !k.pasif);
   for (const g of gunler) {
     const kayitlar = kayitlariBirlestir(rotaKayitlari(g.satirlar), g.sunucu ? sunucuKayitlari(g.sunucu) : null);
     for (const k of kayitlar) {
+      if (k.ad?.trim() && !personel.has(k.ad.trim())) personel.set(k.ad.trim(), { ad: k.ad.trim(), unvan: k.unvan, ...(k.grup && { grup: k.grup }) });
       if (!k.calisiyor || !k.saat || !k.ad) continue;
       const { kisiId } = staffingKisisi(k.ad, etkin, new Set(), ogrenilen);
       if (!kisiId) {
@@ -61,7 +63,7 @@ export const rotaDonemiKur = (gunler: RotaGunu[], kisiler: Kisi[], ogrenilen: Re
       if (!gunleri[g.tarih] || vardiya < gunleri[g.tarih]) gunleri[g.tarih] = vardiya;
     }
   }
-  return { sekme: gunler[0]?.sekme ?? "", bas: gunler[0]?.tarih ?? "", bit: gunler[gunler.length - 1]?.tarih ?? "", kisiler: harita, eslesmeyen: [...eslesmeyen].sort(), surum: ROTA_SURUMU, adlar };
+  return { sekme: gunler[0]?.sekme ?? "", bas: gunler[0]?.tarih ?? "", bit: gunler[gunler.length - 1]?.tarih ?? "", kisiler: harita, eslesmeyen: [...eslesmeyen].sort(), surum: ROTA_SURUMU, adlar, personel: [...personel.values()].sort((a, b) => a.ad.localeCompare(b.ad)) };
 };
 
 /*
@@ -156,3 +158,35 @@ export const rotaAdTamamlamalari = (d: Pick<Durum, "rotaProgramlari" | "kisiler"
   return l;
 };
 export const rotaArapca = (ad: string) => /[\u0600-\u06FF]/.test(ad);
+
+/*
+ * Rotadan personel (kullanıcı: haber merkezi personeli rota tablosundan çekilsin): son dönemin bütün adları.
+ * Kayıtlı kişi rotanın eşleştirmesiyle (öğrenilenler dahil), yoksa kayıttaki kısa adı tamamlayan tek adayla
+ * bulunur; adı tamamlanacaksa "tamamlanacak". Bulunmayan "yeni": birim ve ünvan rotadaki ünvandan tahmin.
+ */
+export interface RotaPersoneli {
+  ad: string;
+  unvan: string;
+  grup?: string;
+  durum: "kayitli" | "tamamlanacak" | "yeni";
+  kisiId?: string;
+  birim?: string;
+  gorev?: string;
+}
+export const rotaPersoneli = (d: Pick<Durum, "rotaProgramlari" | "kisiler" | "staffingEslesmeleri">): RotaPersoneli[] => {
+  const son = [...(d.rotaProgramlari ?? [])].sort((a, b) => b.bas.localeCompare(a.bas))[0];
+  const etkin = d.kisiler.filter((k) => !k.pasif);
+  return (son?.personel ?? []).map((p): RotaPersoneli => {
+    let kisiId = staffingKisisi(p.ad, etkin, new Set(), d.staffingEslesmeleri ?? {}).kisiId;
+    if (!kisiId) {
+      const adaylar = etkin.filter((k) => {
+        const a = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad } : k.ad;
+        return dahaTamAd(p.ad, rotaArapca(p.ad) ? a.ar : a.tr);
+      });
+      if (adaylar.length === 1) kisiId = adaylar[0].id;
+    }
+    const k = kisiId ? etkin.find((x) => x.id === kisiId) : undefined;
+    if (k) return { ...p, kisiId: k.id, durum: kartLatinAdi(k, p.ad) ? "tamamlanacak" : "kayitli" };
+    return { ...p, durum: "yeni", ...birimUnvanTahmini(`${p.unvan} ${p.grup ?? ""}`) };
+  });
+};

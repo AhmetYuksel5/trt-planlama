@@ -229,6 +229,19 @@
   başka ad önerilmez. Gerçek bilgiler depoya girmez, kayıtta kalır. Testler
   `testler/posta-kisileri.cjs`, `testler/posta-ad.cjs`.
 
+### Rotadan personel
+
+- Rotadan personel (kullanıcı: haber merkezi personeli rota tablosundan çekilsin; Organizasyon ›
+  Kişiler'de "Postadan kişiler"in yanında, `organizasyon/RotaPersoneli.tsx`, kurallar
+  `rotaProgrami.ts → rotaPersoneli`): rotanın son dönemindeki her ad ünvanıyla (dönem
+  `RotaProgrami.personel`, izinli olan da; `ROTA_SURUMU` 4). Kayıtlı kişi rotanın eşleştirmesiyle
+  (öğrenilenler dahil), yoksa kayıttaki kısa adı tamamlayan tek adayla; kümeler yeni, adı
+  tamamlanacak (`kartLatinAdi`), kayıtlı. Yeni kişide birim ve ünvan rotadaki ünvandan tahmin
+  (`birimUnvanTahmini`), satırda değişir. "Seçilenleri kaydet" tek yazış (`eylemler.ts →
+  rotaPersoneliUygula`): yeni kişi hesapsız (gerçek kipte, `hesapsizKisi`), Latin adıyla; kayıtlıda
+  Latin ad (`kisiDuzenle`); Arapça adlar sonra yapay zekadan (`arapcaAd.ts`, yapay-zeka.md).
+  Düğme rota dönemi varken. Test `testler/rota-programi.cjs`.
+
 ### Muhabirin görev yaptığı şehir profil formunda
 
 - Muhabirin görev yaptığı şehir profil formunda ("Profili düzenle"; kişinin

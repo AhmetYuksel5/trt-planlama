@@ -109,6 +109,7 @@ import { hesapYetkisi, yapiDuzenleyebilir } from "../../yetki";
 import { SayfaBasi } from "../ana/Planlama";
 import { EkipSekmesi } from "./EkipSekmesi";
 import { PostaKisileriDugmesi } from "./PostaKisileri";
+import { RotaPersoneliDugmesi } from "./RotaPersoneli";
 import { DavetSatiri, HesapAraclari, HesapIsleriSaglayici, HesapRozeti, IzleDugmesi, KisiHesapMenusu, KullaniciAdi, PozisyonPenceresi, hesapDurumu, hesapIsiVar, useHesapIsleri, type HesapDurumu } from "../Kullanicilar";
 import { UretimSablonlari } from "./UretimSablonlari";
 import { PLAN_ADIMI_ADI, PlanYetkileriSekmesi } from "./PlanYetkileri";
@@ -874,6 +875,7 @@ function KisilerSekmesi({ ben }: { ben: Kisi }) {
           {kullanimGorur && suzgecDugmesi("girmedi", v.kisiler.filter(girmedi).length, "kulSuzGirmedi")}
           {kullanimGorur && suzgecDugmesi("uygulama", v.kisiler.filter(uygulamada).length, "kulSuzUygulama")}
           <PostaKisileriDugmesi ben={ben} />
+          <RotaPersoneliDugmesi ben={ben} />
           {yapiDuzenleyebilir(ben) && ulkeBekleyen.length > 0 && (
             <button
               type="button"
