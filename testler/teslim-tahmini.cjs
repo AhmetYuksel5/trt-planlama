@@ -50,7 +50,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await gir("pl1", `#/nextday/${yarin.id}/takdir`);
   await p.click(`[data-takdir-paket="${pk.id}"] [data-takdir-onizle]`);
   await p.waitForTimeout(300);
-  const onizleme = await p.locator(`[data-takdir-paket="${pk.id}"] [data-takdir-onizleme]`).innerText();
+  // Gönderilmemiş postanın önizlemesi düzenlenebilir: metin yazı alanında, innerText onu içermiyor.
+  const onizleme = await p.locator(`[data-takdir-paket="${pk.id}"] [data-takdir-onizleme]`).evaluate((e) => e.innerText + "\n" + [...e.querySelectorAll("textarea, input")].map((x) => x.value).join("\n"));
   ok(onizleme.includes("موعد التسليم"), "geri bildirim postasında teslim satırı");
 
   // 3. Görevlendirme formu teslim tahminiyle açılır.

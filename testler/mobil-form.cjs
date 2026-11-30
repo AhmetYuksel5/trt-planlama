@@ -24,7 +24,8 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
     await p.waitForTimeout(200);
 
     // Gelişme formu.
-    await kart.locator(".ekle-satiri button").first().tap();
+    // Başlık kartının "Gelişme ekle"si gelişmeler bölümünde (eski `.ekle-satiri` kalktı).
+    await kart.locator(".alt-alan button").filter({ hasText: dil === "tr" ? "Gelişme ekle" : "إضافة تطور" }).first().tap();
     await p.waitForTimeout(700);
     const form = kart.locator(".form-kutu").first();
     const alanlar = await form.evaluate((f) => [...f.querySelectorAll("textarea, input:not([type=checkbox]), select")].filter((e) => e.checkVisibility()).map((e) => e.hasAttribute("data-gelisme-metni")));
@@ -98,7 +99,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await p.evaluate(() => document.querySelectorAll("main details").forEach((d) => (d.open = true)));
   ok((await p.locator("[data-ekip-uye]").count()) === 0 && (await p.locator(".cip .vardiya-girdi").count()) > 0, "masaüstünde ekip denetimleri çipte");
   const kart = p.locator(".baslik-karti").first();
-  await kart.locator(".ekle-satiri button").first().click();
+  await kart.locator(".alt-alan button").filter({ hasText: "Gelişme ekle" }).first().click();
   await p.waitForTimeout(400);
   ok((await kart.locator("[data-form-ayrintilari]").count()) === 0, "masaüstünde form katlanmıyor");
   await b.close();
