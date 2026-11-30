@@ -1888,6 +1888,11 @@ export interface OzelEkipGorevi {
   id: string;
   gorev: string;
   kisiler: NafizeSunucusu[];
+  /*
+   * Kişinin o yayındaki yeri (kullanıcı: Next Day'deki gibi muhabirin şehri değiştirilebilsin);
+   * anahtar `k:<kisiId>` ya da `a:<ad>` (OzelEkip.tsx → ekipAnahtari). Yoksa kişinin şehri.
+   */
+  yerler?: Record<string, string>;
 }
 
 /*

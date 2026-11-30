@@ -3,8 +3,8 @@ import { useState, type ReactNode } from "react";
 import { Bos, Icerik, Pencere, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { useDil } from "../dil";
 import { ozelEkipKaydet } from "../eylemler";
-import { kisiAr } from "../etiketler";
-import { useVeri, type Durum, type Kisi, type OzelEkipGorevi, type OzelYayin } from "../veri";
+import { kisiAr, sehirAr } from "../etiketler";
+import { kisiBul, useVeri, type Durum, type Kisi, type NafizeSunucusu, type OzelEkipGorevi, type OzelYayin } from "../veri";
 import { disMuhabirMi, ekipGorevAdi, ekipGorevListesi } from "../yapi";
 import { ozelDuzenler } from "../yetki";
 import { FormAlt } from "./nextday/Formlar";
@@ -24,7 +24,15 @@ import { sunucuAdi, sunucuSatirlari, sunucularaCevir, type SunucuSatiri } from "
  * "المراسلون" bölümünde.
  */
 export const OZEL_MUHABIR_GOREVI = "المراسلون";
-export const ozelEkipMuhabirleri = (o: OzelYayin) => (o.ekip ?? []).filter((g) => g.gorev === OZEL_MUHABIR_GOREVI).flatMap((g) => g.kisiler);
+export const ekipAnahtari = (k: NafizeSunucusu) => ("kisiId" in k ? `k:${k.kisiId}` : `a:${k.ad.trim()}`);
+/* Muhabirler, yerleriyle: elle verilen yer (kullanıcı: Next Day'deki gibi değiştirilebilir) ya da kişinin şehri. */
+export const ozelEkipMuhabirleri = (o: OzelYayin) =>
+  (o.ekip ?? []).filter((g) => g.gorev === OZEL_MUHABIR_GOREVI).flatMap((g) => g.kisiler.map((k) => ({ k, yer: g.yerler?.[ekipAnahtari(k)] })));
+/* Belgedeki satır: "yer / ad"; yer elle verilmediyse kayıtlı kişinin şehri. */
+export const ozelMuhabirSatiri = (v: Durum, m: { k: NafizeSunucusu; yer?: string }) => {
+  const kisi = "kisiId" in m.k ? kisiBul(v, m.k.kisiId) : undefined;
+  return [m.yer || (kisi ? sehirAr(kisi.sehir) : ""), kisi ? kisiAr(kisi) : sunucuAdi(v, m.k)].filter(Boolean).join(" / ");
+};
 
 /** Belgenin ve Genel bakış'ın satırları: "**المهمة:** ad، ad"; muhabirler kendi bölümünde. */
 export const ozelEkipSatirlari = (v: Durum, o: OzelYayin, muhabirlerle = false): ReactNode[] =>
@@ -65,22 +73,23 @@ export function OzelEkipKarti({ ben, o }: { ben: Kisi; o: OzelYayin }) {
   );
 }
 
-type Satir = { id: string; gorev: string; elle: boolean; kisiler: SunucuSatiri[] };
+type Satir = { id: string; gorev: string; elle: boolean; kisiler: SunucuSatiri[]; yerler: Record<string, string> };
+const satirAnahtari = (k: SunucuSatiri) => (k.kisiId ? `k:${k.kisiId}` : `a:${k.ad.trim()}`);
 const DIGER = "__diger";
 
 function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () => void }) {
   const { t } = useDil();
   const v = useVeri();
   const hazir = [...new Set([OZEL_MUHABIR_GOREVI, ...ekipGorevListesi().map((id) => ekipGorevAdi(id, "ar"))])];
-  const ilk = (g: OzelEkipGorevi): Satir => ({ id: g.id, gorev: g.gorev, elle: !hazir.includes(g.gorev), kisiler: sunucuSatirlari(g.kisiler) });
-  const [satirlar, setSatirlar] = useState<Satir[]>(o.ekip?.length ? o.ekip.map(ilk) : [{ id: "", gorev: hazir[0] ?? "", elle: !hazir.length, kisiler: [] }]);
+  const ilk = (g: OzelEkipGorevi): Satir => ({ id: g.id, gorev: g.gorev, elle: !hazir.includes(g.gorev), kisiler: sunucuSatirlari(g.kisiler), yerler: g.yerler ?? {} });
+  const [satirlar, setSatirlar] = useState<Satir[]>(o.ekip?.length ? o.ekip.map(ilk) : [{ id: "", gorev: hazir[0] ?? "", elle: !hazir.length, kisiler: [], yerler: {} }]);
   const degis = (i: number, f: Partial<Satir>) => setSatirlar((l) => l.map((x, j) => (j === i ? { ...x, ...f } : x)));
   const adSirasi = (a: Kisi, b: Kisi) => kisiAr(a).localeCompare(kisiAr(b), "ar");
   const etkin = v.kisiler.filter((k) => !k.pasif);
   const merkez = etkin.filter((k) => !disMuhabirMi(k)).sort(adSirasi);
   const dis = etkin.filter((k) => disMuhabirMi(k)).sort(adSirasi);
   const kaydet = () => {
-    if (ozelEkipKaydet(ben, o.id, satirlar.map((x) => ({ id: x.id, gorev: x.gorev, kisiler: sunucularaCevir(x.kisiler) })))) bildir(t("bKaydedildi"));
+    if (ozelEkipKaydet(ben, o.id, satirlar.map((x) => ({ id: x.id, gorev: x.gorev, kisiler: sunucularaCevir(x.kisiler), yerler: x.yerler })))) bildir(t("bKaydedildi"));
     kapat();
   };
   return (
@@ -134,6 +143,18 @@ function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () =
                       )}
                     </select>
                     {!k.kisiId && <input {...icerikAlani} className="girdi" value={k.ad} onChange={(e) => kisiDegis(kisiler.map((y, n) => (n === j ? { ...y, ad: e.target.value } : y)))} placeholder={t("teamsElleAd")} aria-label={t("teamsElleAd")} data-ozel-ekip-kisi-ad />}
+                    {/* Muhabirin yayındaki yeri: şehrinden başka yerdeyse (Next Day'deki gibi). */}
+                    {x.gorev === OZEL_MUHABIR_GOREVI && (k.kisiId || k.ad.trim()) && (
+                      <input
+                        {...icerikAlani}
+                        className="girdi"
+                        value={x.yerler[satirAnahtari(k)] ?? ""}
+                        placeholder={sehirAr(kisiBul(v, k.kisiId)?.sehir) || t("yer")}
+                        aria-label={t("yer")}
+                        onChange={(e) => degis(i, { yerler: { ...x.yerler, [satirAnahtari(k)]: e.target.value } })}
+                        data-ozel-ekip-yer={j}
+                      />
+                    )}
                     {kisiler.length > 1 && <IkonDugme ikon={<Trash2 size={15} />} etiket={t("cikar")} onClick={() => kisiDegis(kisiler.filter((_, n) => n !== j))} />}
                   </div>
                 ))}
@@ -152,7 +173,7 @@ function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () =
           );
         })}
         <div>
-          <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setSatirlar((l) => [...l, { id: "", gorev: hazir[0] ?? "", elle: !hazir.length, kisiler: [] }])} data-ozel-ekip-gorev-ekle>
+          <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setSatirlar((l) => [...l, { id: "", gorev: hazir[0] ?? "", elle: !hazir.length, kisiler: [], yerler: {} }])} data-ozel-ekip-gorev-ekle>
             <Plus size={15} /> {t("oyEkipGorevEkle")}
           </button>
         </div>

@@ -109,6 +109,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await e.waitFor();
   const gorev1 = await e.locator("[data-ozel-ekip-gorev-sec]").first().inputValue();
   await e.locator("[data-ozel-ekip-kisi]").first().selectOption(kur.pr);
+  // Muhabirin yayındaki yeri değiştirilebilir (kullanıcı: Next Day'deki gibi).
+  await e.locator("[data-ozel-ekip-yer]").first().fill("واشنطن");
   await e.locator("[data-ozel-ekip-kisi-ekle]").first().click();
   await e.locator("[data-ozel-ekip-kisi-ad]").first().fill("سليم داود");
   await e.locator("[data-ozel-ekip-gorev-ekle]").click();
@@ -134,7 +136,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(!ekipMetni.includes("المراسلون") && ekipMetni.includes("المخرج: رامي حداد"), "ekip satırları kalın etiketle, muhabirler ekipte değil");
   ok((await belge.locator('[data-bolum="ekip"] b').count()) === 1, "ekipte görev adları kalın");
   const muMetni = await belge.locator('[data-bolum="muhabirler"]').innerText();
-  ok((await belge.locator("[data-ozel-belge-muhabir]").count()) === 2 && muMetni.includes(kur.prAd) && muMetni.includes("سليم داود") && !muMetni.includes(kur.ad1), `muhabirler yalnız ekipten, muhabir olmayan da (${muMetni.replace(/\n/g, " | ")})`);
+  ok((await belge.locator("[data-ozel-belge-muhabir]").count()) === 2 && muMetni.includes(`واشنطن / ${kur.prAd}`) && muMetni.includes("سليم داود") && !muMetni.includes(kur.ad1), `muhabirler yalnız ekipten, muhabir olmayan da (${muMetni.replace(/\n/g, " | ")})`);
   const bicimler = await belge.locator("[data-ozel-belge-bicim]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-belge-bicim")));
   ok(JSON.stringify(bicimler) === JSON.stringify(["pkg", "voxpop"]), "paketler türüne göre (" + bicimler.join(",") + ")");
   const nafizeMetni = await belge.locator('[data-bolum="nafizeler"]').innerText();

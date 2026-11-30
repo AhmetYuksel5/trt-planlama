@@ -6,7 +6,7 @@ import { nafizeGunBasligi, ozelGunPlani, ozelGunSirasiAr, ozelGorevlendirmeleri,
 import { BICIMLER, kisiBul, useVeri, type Bicim, type Durum, type OzelYayin } from "../veri";
 import { CiktiAraclari } from "./belge/Parcalar";
 import { NafizeBilgileri, nafizeBasligi as baslikNafize, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
-import { ozelEkipMuhabirleri, ozelEkipSatirlari } from "./OzelEkip";
+import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
 
 /**
  * Özel yayın planının çıktısı: Next Day ve Weekly'nin kağıdıyla aynı biçim
@@ -140,14 +140,11 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
         {muhabirler.length > 0 && (
           <section data-bolum="muhabirler">
             <h2 className="yesil">{c("oyMuhabirler")}</h2>
-            {muhabirler.map((k, i) => {
-              const kisi = "kisiId" in k ? kisiBul(v, k.kisiId) : undefined;
-              return (
-                <p key={i} data-ozel-belge-muhabir={kisi?.id ?? i}>
-                  {kisi ? satir(sehirAr(kisi.sehir), kisiAr(kisi)) : sunucuAdi(v, k)}
-                </p>
-              );
-            })}
+            {muhabirler.map((m, i) => (
+              <p key={i} data-ozel-belge-muhabir={"kisiId" in m.k ? m.k.kisiId : i}>
+                {ozelMuhabirSatiri(v, m)}
+              </p>
+            ))}
           </section>
         )}
         {gorevler.length > 0 && (
@@ -202,14 +199,11 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
       {muhabirler.length > 0 && (
         <section data-bolum="muhabirler">
           <h2 className="yesil">{c("oyMuhabirler")}</h2>
-          {muhabirler.map((k, i) => {
-            const kisi = "kisiId" in k ? kisiBul(v, k.kisiId) : undefined;
-            return (
-              <p key={i} data-ozel-belge-muhabir={kisi?.id ?? i}>
-                {kisi ? satir(sehirAr(kisi.sehir), kisiAr(kisi)) : sunucuAdi(v, k)}
+          {muhabirler.map((m, i) => (
+              <p key={i} data-ozel-belge-muhabir={"kisiId" in m.k ? m.k.kisiId : i}>
+                {ozelMuhabirSatiri(v, m)}
               </p>
-            );
-          })}
+            ))}
         </section>
       )}
       {(

@@ -7623,7 +7623,8 @@ export const ozelEkipKaydet = (ben: Kisi, id: string, ekip: OzelEkipGorevi[]) =>
           goruldu.add(anahtar);
           return true;
         });
-      return { id: g.id || kimlik("oe"), gorev: g.gorev.trim(), kisiler };
+      const yerler = Object.fromEntries(Object.entries(g.yerler ?? {}).map(([a, y]) => [a, y.trim()] as const).filter(([a, y]) => y && goruldu.has(a)));
+      return { id: g.id || kimlik("oe"), gorev: g.gorev.trim(), kisiler, ...(Object.keys(yerler).length && { yerler }) };
     })
     .filter((g) => g.gorev && g.kisiler.length);
   kaydet(ozelGuncelle(d, id, (o) => ({ ...o, ekip: temiz.length ? temiz : undefined, iz: [...(o.iz ?? []), izYaz(ben, "duzenlendi")] })));

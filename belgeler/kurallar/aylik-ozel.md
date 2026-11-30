@@ -280,7 +280,9 @@
   yayını takip edecek muhabirler, `OzelEkip.tsx → OZEL_MUHABIR_GOREVI`, `ozelEkipMuhabirleri`;
   kullanıcı: paketi yapan ayrı, yayını takip eden muhabir ayrı; muhabirler içerikten ya da
   nafizeden kendiliğinden eklenmez, herkesten ya da elle adla seçilir, belgede ekipte değil
-  "المراسلون" bölümünde; paketi yapanın adı paket satırında), Yapılacaklar; ayrı sekme
+  "المراسلون" bölümünde; paketi yapanın adı paket satırında; muhabirin yeri Next Day'deki gibi
+  değiştirilir: kişinin yanında yer kutusu, boşsa şehri, `OzelEkipGorevi.yerler`, satır
+  `ozelMuhabirSatiri` "yer / ad"), Yapılacaklar; ayrı sekme
   düğmeleri ve künyedeki sayı kutuları kalktı. Genel bakış (`GenelBakis`, `GenelTablo`,
   `data-ozel-genel-tablo`; kullanıcı: belge görünümü olmasın, belge çıktının işi; Nafizeler'in
   tasarımıyla): solda günler, en üstte "Tüm plan" (seçim adımda, `ozel:gun:<id>`); tabloda satır

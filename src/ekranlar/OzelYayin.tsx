@@ -118,7 +118,7 @@ import { PAKET_ASAMA_ADI } from "../bilesenler/OzelGorevler";
 import { TakdirFormu } from "./GeriBildirimSablonlari";
 import type { PostaSablonu } from "./posta/Posta";
 import { StokKarti } from "./StokSayfasi";
-import { OzelEkipKarti, ozelEkipMuhabirleri, ozelEkipSatirlari } from "./OzelEkip";
+import { OzelEkipKarti, ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
 import { ozelBelgePaketleri } from "./OzelCikti";
 import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import { TamamlamaGeriAlDugmesi } from "../bilesenler/TamamlamaGeriAl";
@@ -852,8 +852,8 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
     muhabir: muhabirler.length > 0 && (
       <a className="ozel-tablo-kutu" href={`#/ozel/${o.id}/ekip`} data-ozel-genel-muhabirler>
         <div className="ozel-tablo-kisiler" dir="rtl" lang="ar">
-          {muhabirler.map((k, i) => (
-            <span key={i}>{sunucuAdi(v, k)}</span>
+          {muhabirler.map((m, i) => (
+            <span key={i}>{ozelMuhabirSatiri(v, m)}</span>
           ))}
         </div>
       </a>
