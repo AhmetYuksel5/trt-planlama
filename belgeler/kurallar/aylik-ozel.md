@@ -276,7 +276,11 @@
 - Sayfa Programlar'ın kalıbıyla (kullanıcı; `.prg-masa.masa-ozel`, rengi özel yayının):
   beş kutucuk bağlantı (`#/ozel/<id>/<bölüm>`, `OZEL_BOLUMLERI`, `data-prg-kutu` ve
   `data-ozel-sekme`): Genel bakış ("n gün"), Nafizeler, İçerikler, Ekip ("n görev"; kullanıcı:
-  ekip ve ekip ekleme Genel bakış'tan buraya, `OzelEkipKarti`), Yapılacaklar; ayrı sekme
+  ekip ve ekip ekleme Genel bakış'tan buraya, `OzelEkipKarti`; ilk görev "المراسلون":
+  yayını takip edecek muhabirler, `OzelEkip.tsx → OZEL_MUHABIR_GOREVI`, `ozelEkipMuhabirleri`;
+  kullanıcı: paketi yapan ayrı, yayını takip eden muhabir ayrı; muhabirler içerikten ya da
+  nafizeden kendiliğinden eklenmez, herkesten ya da elle adla seçilir, belgede ekipte değil
+  "المراسلون" bölümünde; paketi yapanın adı paket satırında), Yapılacaklar; ayrı sekme
   düğmeleri ve künyedeki sayı kutuları kalktı. Genel bakış (`GenelBakis`): solda günler, en
   üstte "Tüm plan" (seçim adımda, `ozel:gun:<id>`): planın belgesi (`OzelBelgesi`, çıktıdaki
   her şey); güne basınca aynı belgenin yalnız o güne ayrılan kısmı (`OzelBelgesi gun`,

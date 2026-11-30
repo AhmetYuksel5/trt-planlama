@@ -128,9 +128,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const bolumler = await belge.locator("section[data-bolum]").evaluateAll((l) => l.map((x) => x.getAttribute("data-bolum")));
   ok(JSON.stringify(bolumler.slice(0, 6)) === JSON.stringify(["genel", "ekip", "muhabirler", "paketler-beklenen", "nafizeler", "gunluk"]), "bölüm sırası: genel, ekip, muhabirler, paketler, nafizeler, günlük (" + bolumler.join(",") + ")");
   const ekipMetni = await belge.locator('[data-bolum="ekip"]').innerText();
-  ok(ekipMetni.includes(`${gorev1}: ${kur.prAd}، سليم داود`) && ekipMetni.includes("المخرج: رامي حداد"), "ekip satırları kalın etiketle alt alta");
-  ok((await belge.locator('[data-bolum="ekip"] b').count()) === 2, "ekipte görev adları kalın");
-  ok((await belge.locator("[data-ozel-belge-muhabir]").count()) === 3, "muhabirler bölümünde üç muhabir (nafize ve içeriklerden, bir kez)");
+  // Ekip penceresinin ilk görevi "المراسلون": muhabirler ekipten (kullanıcı: içerikten kendiliğinden değil; muhabir
+  // tanımında olmayan da seçilir). Belgede ekipte değil, kendi bölümünde.
+  ok(gorev1 === "المراسلون", "ekipte ilk görev المراسلون");
+  ok(!ekipMetni.includes("المراسلون") && ekipMetni.includes("المخرج: رامي حداد"), "ekip satırları kalın etiketle, muhabirler ekipte değil");
+  ok((await belge.locator('[data-bolum="ekip"] b').count()) === 1, "ekipte görev adları kalın");
+  const muMetni = await belge.locator('[data-bolum="muhabirler"]').innerText();
+  ok((await belge.locator("[data-ozel-belge-muhabir]").count()) === 2 && muMetni.includes(kur.prAd) && muMetni.includes("سليم داود") && !muMetni.includes(kur.ad1), `muhabirler yalnız ekipten, muhabir olmayan da (${muMetni.replace(/\n/g, " | ")})`);
   const bicimler = await belge.locator("[data-ozel-belge-bicim]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-belge-bicim")));
   ok(JSON.stringify(bicimler) === JSON.stringify(["pkg", "voxpop"]), "paketler türüne göre (" + bicimler.join(",") + ")");
   const nafizeMetni = await belge.locator('[data-bolum="nafizeler"]').innerText();

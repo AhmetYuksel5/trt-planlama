@@ -17,9 +17,18 @@ import { sunucuAdi, sunucuSatirlari, sunucularaCevir, type SunucuSatiri } from "
  * serbest Arapça metin; seçimde Plan ekibinin görev adları (منتج تنفيذي…) hazır gelir.
  */
 
-/** Belgenin ve Genel bakış'ın satırları: "**المهمة:** ad، ad". */
-export const ozelEkipSatirlari = (v: Durum, o: OzelYayin): ReactNode[] =>
-  (o.ekip ?? []).map((g) => (
+/*
+ * Yayını takip edecek muhabirler ekibin bir görevi (kullanıcı: paketi yapan ayrı, yayını takip eden
+ * muhabir ayrı; muhabirler kendiliğinden içerikten değil, ekipten eklenir, muhabir tanımında olmayan
+ * biri de seçilebilir ve seçilince muhabirler arasında yer alır). Belgede ekipte değil, kendi
+ * "المراسلون" bölümünde.
+ */
+export const OZEL_MUHABIR_GOREVI = "المراسلون";
+export const ozelEkipMuhabirleri = (o: OzelYayin) => (o.ekip ?? []).filter((g) => g.gorev === OZEL_MUHABIR_GOREVI).flatMap((g) => g.kisiler);
+
+/** Belgenin ve Genel bakış'ın satırları: "**المهمة:** ad، ad"; muhabirler kendi bölümünde. */
+export const ozelEkipSatirlari = (v: Durum, o: OzelYayin, muhabirlerle = false): ReactNode[] =>
+  (o.ekip ?? []).filter((g) => muhabirlerle || g.gorev !== OZEL_MUHABIR_GOREVI).map((g) => (
     <span key={g.id} data-ozel-ekip-gorev={g.id}>
       <b>{g.gorev}:</b> {g.kisiler.map((k) => sunucuAdi(v, k)).join("، ")}
     </span>
@@ -29,7 +38,7 @@ export function OzelEkipKarti({ ben, o }: { ben: Kisi; o: OzelYayin }) {
   const { t } = useDil();
   const v = useVeri();
   const [acik, setAcik] = useState(false);
-  const satirlar = ozelEkipSatirlari(v, o);
+  const satirlar = ozelEkipSatirlari(v, o, true);
   return (
     <section className="kart" data-ozel-ekip>
       <header className="kart-bas">
@@ -62,7 +71,7 @@ const DIGER = "__diger";
 function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () => void }) {
   const { t } = useDil();
   const v = useVeri();
-  const hazir = ekipGorevListesi().map((id) => ekipGorevAdi(id, "ar"));
+  const hazir = [...new Set([OZEL_MUHABIR_GOREVI, ...ekipGorevListesi().map((id) => ekipGorevAdi(id, "ar"))])];
   const ilk = (g: OzelEkipGorevi): Satir => ({ id: g.id, gorev: g.gorev, elle: !hazir.includes(g.gorev), kisiler: sunucuSatirlari(g.kisiler) });
   const [satirlar, setSatirlar] = useState<Satir[]>(o.ekip?.length ? o.ekip.map(ilk) : [{ id: "", gorev: hazir[0] ?? "", elle: !hazir.length, kisiler: [] }]);
   const degis = (i: number, f: Partial<Satir>) => setSatirlar((l) => l.map((x, j) => (j === i ? { ...x, ...f } : x)));

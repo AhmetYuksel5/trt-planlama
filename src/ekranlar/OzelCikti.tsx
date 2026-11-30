@@ -3,10 +3,10 @@ import { Bos } from "../bilesenler/Parcalar";
 import { aralikYaz, ciktiTarihi, gunAdi, gunAy, metin, useDil, type Anahtar } from "../dil";
 import { BICIM_KODU, kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
 import { nafizeBasligi, nafizeGunBasligi, ozelGunPlani, ozelGunSirasiAr, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
-import { BICIMLER, canliMuhabirleri, kisiBul, useVeri, type Bicim, type Durum, type Kisi, type OzelYayin } from "../veri";
+import { BICIMLER, kisiBul, useVeri, type Bicim, type Durum, type OzelYayin } from "../veri";
 import { CiktiAraclari } from "./belge/Parcalar";
 import { NafizeBilgileri, nafizeBasligi as baslikNafize, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
-import { ozelEkipSatirlari } from "./OzelEkip";
+import { ozelEkipMuhabirleri, ozelEkipSatirlari } from "./OzelEkip";
 
 /**
  * Özel yayın planının çıktısı: Next Day ve Weekly'nin kağıdıyla aynı biçim
@@ -50,7 +50,7 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
   const gorevler = ozelGorevlendirmeleri(v, o.id).filter((g) => !gun || (g.baslangic <= gun && (g.bitis ?? g.baslangic) >= gun));
   const ekip = ozelEkipSatirlari(v, o);
   const paketler = ozelBelgePaketleri(v, o).filter((p) => !gun || p.gun === gun);
-  const muhabirler = ozelMuhabirleri(v, o, gun);
+  const muhabirler = ozelEkipMuhabirleri(o);
   const maddeler = o.hazirlik.filter((h) => !gun || h.gun === gun);
   const gunler = yayinGunleri(o, v)
     .filter((g) => !gun || g === gun)
@@ -140,11 +140,14 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
         {muhabirler.length > 0 && (
           <section data-bolum="muhabirler">
             <h2 className="yesil">{c("oyMuhabirler")}</h2>
-            {muhabirler.map((k) => (
-              <p key={k.id} data-ozel-belge-muhabir={k.id}>
-                {satir(sehirAr(k.sehir), kisiAr(k))}
-              </p>
-            ))}
+            {muhabirler.map((k, i) => {
+              const kisi = "kisiId" in k ? kisiBul(v, k.kisiId) : undefined;
+              return (
+                <p key={i} data-ozel-belge-muhabir={kisi?.id ?? i}>
+                  {kisi ? satir(sehirAr(kisi.sehir), kisiAr(kisi)) : sunucuAdi(v, k)}
+                </p>
+              );
+            })}
           </section>
         )}
         {gorevler.length > 0 && (
@@ -199,11 +202,14 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
       {muhabirler.length > 0 && (
         <section data-bolum="muhabirler">
           <h2 className="yesil">{c("oyMuhabirler")}</h2>
-          {muhabirler.map((k) => (
-            <p key={k.id} data-ozel-belge-muhabir={k.id}>
-              {satir(sehirAr(k.sehir), kisiAr(k))}
-            </p>
-          ))}
+          {muhabirler.map((k, i) => {
+            const kisi = "kisiId" in k ? kisiBul(v, k.kisiId) : undefined;
+            return (
+              <p key={i} data-ozel-belge-muhabir={kisi?.id ?? i}>
+                {kisi ? satir(sehirAr(kisi.sehir), kisiAr(kisi)) : sunucuAdi(v, k)}
+              </p>
+            );
+          })}
         </section>
       )}
       {(
@@ -335,17 +341,4 @@ const bicimGruplari = (l: BelgePaketi[]): [string, BelgePaketi[]][] => {
   const gruplar = new Map<string, BelgePaketi[]>();
   for (const p of l) gruplar.set(p.bicim, [...(gruplar.get(p.bicim) ?? []), p]);
   return [...gruplar.entries()].sort((a, b) => sira(a[0]) - sira(b[0])).map(([b, x]) => [b, [...x].sort((p, q) => (p.gun || "9").localeCompare(q.gun || "9"))]);
-};
-
-/* Yayının bütün muhabirleri: içerik ve eski paketler, nafizeler, dış görevlendirmeler; adıyla sıralı, bir kez. */
-export const ozelMuhabirleri = (v: Durum, o: OzelYayin, gun?: string): Kisi[] => {
-  const idler = new Set<string>();
-  for (const p of ozelIcerikleri(v, o.id)) if (p.muhabirId && (!gun || p.yayinGunu === gun)) idler.add(p.muhabirId);
-  for (const s of ozelPaketSatirlari(o, v)) if (s.muhabirId && (!gun || s.sonTarih?.slice(0, 10) === gun)) idler.add(s.muhabirId);
-  for (const n of ozelNafizeleri(v, o.id)) if (!gun || n.tarih === gun) for (const id of canliMuhabirleri(n)) idler.add(id);
-  for (const g of ozelGorevlendirmeleri(v, o.id)) if (g.kisiId && (!gun || (g.baslangic <= gun && (g.bitis ?? g.baslangic) >= gun))) idler.add(g.kisiId);
-  return [...idler]
-    .map((id) => kisiBul(v, id))
-    .filter((k): k is Kisi => !!k)
-    .sort((a, b) => kisiAr(a).localeCompare(kisiAr(b), "ar"));
 };
