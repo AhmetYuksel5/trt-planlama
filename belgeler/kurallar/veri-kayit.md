@@ -63,3 +63,14 @@
   açmaz; sıralı görevde izin, izin kaydından ve sorulan günden
   (`gorevler.ts → izinde`); birime düşen bildirim "gibi" çalışan birime de
   (`bildirimAni`); kayıttan gelen bağlantı `bahsetme.ts → icYol`'dan geçer.
+- Karakutu (`src/karakutu.ts`, gizli sayfa `#/karakutu`, `ekranlar/Karakutu.tsx`):
+  muhabir önerilerinin silinmez kaydı; uluorta değil, sıkıntıda dönüp bakmak
+  için. Yalnız gerçek kipte, Firestore'da ayrı `karakutu` koleksiyonu.
+  - Eylemler yamanmıyor: `depo/firebase.ts → yaz` eski ve yeni kaydı nesne
+    kimliğiyle karşılaştırır (`karakutuSatirlari`); muhabire bağlı her öneri
+    için eklendi/değişti/silindi/hareket satırı, önerinin o anki tam
+    kopyası, hareket tipleri, yapan, yazan uid ve sunucu zamanı.
+  - Kural yalnız ekleme: değiştirme ve silme kimseye yok, tam yöneticiye de;
+    okuma yalnız tam yönetici. Kayıt temizliği, öneri silme ve hareket
+    sınırı ona dokunmaz. Menüde ve aramada yok.
+  - Okuma elle, dinleme yok (kota). Süzgeç için `o`+`z` ve `m`+`z` dizinleri.

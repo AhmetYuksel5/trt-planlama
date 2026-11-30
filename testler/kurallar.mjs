@@ -1,7 +1,7 @@
 // Firestore kuralları: güvenlik incelemesindeki saldırılar reddediliyor, programın olağan yazışları geçiyor.
 // Çalıştırma belgeler/gercek-kip.md'de (emülatör, @firebase/rules-unit-testing).
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, setDoc, getDoc, updateDoc, getDocs, deleteDoc, query, collection, where } from "firebase/firestore";
+import { doc, setDoc, getDoc, updateDoc, getDocs, deleteDoc, query, collection, where, serverTimestamp } from "firebase/firestore";
 import fs from "node:fs";
 const env = await initializeTestEnvironment({ projectId: "demo-trt", firestore: { rules: fs.readFileSync(new URL("../firestore.rules", import.meta.url), "utf8"), host: "127.0.0.1", port: 8080 } });
 const kisi = (id, o, duz = {}) => ({ s: 0, j: JSON.stringify({ id, ad: { tr: id, ar: id, en: id }, telefon: "1", ...o }), eposta: id + "@x.test", pasif: false, hesapYoneticisi: !!o.hesapYoneticisi, kisitli: o.birim === "muhabir", ...(o.birim ? { birim: o.birim, rol: o.rol, gorev: o.gorev } : {}), ...duz });
@@ -192,6 +192,20 @@ await t("doğrulanmamış adres daveti üstlenemez", false, setDoc(doc(davetli("
 await t("davetli kendini yönetici kuramaz", false, setDoc(doc(davetli("da1", true), "kisiler", "da1"), dKisi("da1", { rol: "yonetici" })));
 await t("davetli görevini değiştiremez", false, setDoc(doc(davetli("da1", true), "kisiler", "da1"), dKisi("da1", { gorev: "yonetici" })));
 await t("doğrulanmış davetli kaydını kurar", true, setDoc(doc(davetli("da1", true), "kisiler", "da1"), dKisi("da1")));
+// Karakutu: yalnız ekleme; değiştirme ve silme kimseye yok, okuma yalnız tam yöneticiye.
+const kk = (u, ek = {}) => ({ o: "o1", m: "mu", olay: "degisti", h: "oneriGeldi", k: u, j: "{}", u, z: serverTimestamp(), ...ek });
+await t("muhabir karakutuya ekler", true, setDoc(doc(db("mu"), "karakutu", "kk1"), kk("mu")));
+await t("personel karakutuya ekler", true, setDoc(doc(db("pl"), "karakutu", "kk2"), kk("pl")));
+await t("başkasının uid'siyle eklenmez", false, setDoc(doc(db("pl"), "karakutu", "kk3"), kk("pl", { u: "adm" })));
+await t("elle zamanla eklenmez", false, setDoc(doc(db("pl"), "karakutu", "kk4"), kk("pl", { z: 1 })));
+await t("fazla alanla eklenmez", false, setDoc(doc(db("pl"), "karakutu", "kk5"), kk("pl", { x: 1 })));
+await t("personel karakutuyu değiştiremez", false, setDoc(doc(db("pl"), "karakutu", "kk2"), kk("pl", { j: "x" })));
+await t("tam yönetici karakutuyu değiştiremez", false, updateDoc(doc(db("adm"), "karakutu", "kk1"), { j: "x" }));
+await t("tam yönetici karakutudan silemez", false, deleteDoc(doc(db("adm"), "karakutu", "kk1")));
+await t("muhabir karakutudan silemez", false, deleteDoc(doc(db("mu"), "karakutu", "kk1")));
+await t("personel karakutuyu okuyamaz", false, getDoc(doc(db("pl"), "karakutu", "kk1")));
+await t("muhabir karakutuyu okuyamaz", false, getDoc(doc(db("mu"), "karakutu", "kk1")));
+await t("tam yönetici karakutuyu okur", true, getDoc(doc(db("adm"), "karakutu", "kk1")));
 console.log(`\n${gec} geçti, ${kal} kaldı`);
 await env.cleanup();
 process.exit(kal ? 1 : 0);

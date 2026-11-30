@@ -1,3 +1,4 @@
+import { Karakutu } from "./ekranlar/Karakutu";
 import { Building } from "lucide-react";
 import { SayfaBasi } from "./ekranlar/ana/Planlama";
 import { PAKET_SEKMELERI, type PaketSekmesi } from "./paketSekmeleri";
@@ -317,6 +318,9 @@ export default function App() {
         break;
       case "panel":
         icerik = <YoneticiPaneli ben={ben} birim={yol.id} />;
+        break;
+      case "karakutu":
+        icerik = <Karakutu ben={ben} />;
         break;
       case "nextday": {
         // "yarin": ana sayfadaki kısayol hangi kimlik olduğunu bilmeden yarının planına gidiyor.

@@ -26,12 +26,15 @@ import {
   getDocs,
   getDocsFromCache,
   initializeFirestore,
+  limit,
+  orderBy,
   onSnapshot,
   persistentLocalCache,
   persistentMultipleTabManager,
   query,
   serverTimestamp,
   setDoc,
+  startAfter,
   updateDoc,
   where,
   writeBatch,
@@ -42,6 +45,7 @@ import {
 } from "firebase/firestore";
 import type { Metin, Yazi } from "../dil";
 import { firebaseAyari } from "../firebase-ayar";
+import { karakutuSatirlari, type KarakutuSatiri } from "../karakutu";
 import { bekleyenGecisleriTamamla, dilDenetmenleriniTasi, hesabaGecir, kendiKayitlariniTasi, muhabirUnvanlariniEsitle, yonetimiAgacaTasi } from "../eylemler";
 import { baglantiCanli, gercekDurumuYaz, sunucuyaEsitOlunca, sunucuyaEsitlendi } from "../kip";
 import { cikisYap, girisYap } from "../oturum";
@@ -706,7 +710,9 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
   function yaz(eski: Durum, yeni: Durum) {
     const sonuc = farkCikar(eski, yeni, siralar);
     siralar = sonuc.siralar;
+    const kutu = karakutuSatirlari(eski, yeni, auth?.currentUser?.uid ?? "");
     d = yeni;
+    if (kutu.length) karakutuyaYaz(kutu);
     if (!sonuc.islemler.length) return;
     const nesne = (alan: string, id: string): unknown => {
       const deger = yeni[alan as keyof Durum];
@@ -744,6 +750,55 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
     postaGeldi = false;
     iptal.forEach((f) => f());
   };
+};
+
+/* --- Karakutu (karakutu.ts) --- */
+
+/*
+ * Kayıt yazışından ayrı toplu yazış: karakutu yazılamazsa (kural, ağ) asıl iş
+ * durmasın. Belge kimliği rastgele; kural yalnız eklemeye izin verdiği için
+ * aynı kimlik ikinci kez yazılamıyor, ezilme olmuyor.
+ */
+const karakutuyaYaz = (satirlar: KarakutuSatiri[]) => {
+  const uid = auth?.currentUser?.uid;
+  if (!uid) return;
+  for (let i = 0; i < satirlar.length; i += 450) {
+    const b = writeBatch(db);
+    for (const x of satirlar.slice(i, i + 450)) b.set(doc(collection(db, "karakutu")), { ...x, u: uid, z: serverTimestamp() });
+    b.commit().catch((e) => console.error("karakutu", e));
+  }
+};
+
+export interface KarakutuKaydi extends KarakutuSatiri {
+  id: string;
+  /** Sunucu zamanı, ms */
+  zaman: number;
+  /** Yazan hesabın uid'si */
+  u: string;
+}
+
+export interface KarakutuSayfasi {
+  kayitlar: KarakutuKaydi[];
+  /** Devamı varsa bir sonraki sayfanın başlangıcı */
+  devam: unknown;
+}
+
+/* Yalnız tam yönetici okur (kural); en yeniden eskiye, sayfa sayfa. Öneri ya da muhabir verilirse ona göre süzülür. */
+export const karakutuOku = async (s: { oneriId?: string; muhabirId?: string; devam?: unknown; adet?: number }): Promise<KarakutuSayfasi> => {
+  const adet = s.adet ?? 100;
+  const kosullar = [
+    ...(s.oneriId ? [where("o", "==", s.oneriId)] : s.muhabirId ? [where("m", "==", s.muhabirId)] : []),
+    orderBy("z", "desc"),
+    ...(s.devam ? [startAfter(s.devam)] : []),
+    limit(adet),
+  ];
+  const snap = await getDocs(query(collection(db, "karakutu"), ...kosullar));
+  okumaSay("karakutu", snap.size);
+  const kayitlar = snap.docs.map((b) => {
+    const v = b.data() as KarakutuSatiri & { u: string; z?: Timestamp | null };
+    return { o: v.o, m: v.m, olay: v.olay, h: v.h, k: v.k, j: v.j, u: v.u, id: b.id, zaman: v.z ? v.z.toMillis() : 0 };
+  });
+  return { kayitlar, devam: snap.size === adet ? snap.docs[snap.size - 1] : null };
 };
 
 /* --- Giriş, etkinleştirme, şifre --- */

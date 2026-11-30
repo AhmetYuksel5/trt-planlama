@@ -167,6 +167,34 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "karakutu",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "o",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "z",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "karakutu",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "m",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "z",
+          "order": "DESCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

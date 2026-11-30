@@ -5244,3 +5244,4 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .ozel-genel-tutamac:active { cursor: grabbing; }
 [data-ozel-genel-tablo] .ozel-tablo-satir.surukleniyor { opacity: 0.5; }
 [data-ozel-genel-tablo] .ozel-tablo-satir.sur-hedef { outline: 2px dashed var(--lacivert); outline-offset: 2px; border-radius: var(--yaricap); }
+.karakutu-json { max-block-size: 60vh; overflow: auto; padding: var(--ara-3); background: var(--zemin); border-radius: var(--yaricap); font-size: var(--punto-kucuk); white-space: pre-wrap; overflow-wrap: anywhere; text-align: start; }

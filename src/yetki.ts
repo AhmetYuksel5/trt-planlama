@@ -1119,6 +1119,9 @@ export const sayfaGorebilir = (k: Kisi | undefined, sayfa: string): boolean =>
   (sayfa === "plan"
     ? // Proje planı kurumun iç tartışma notları (açık sorular, altyapı, yol haritası): demo şifresiz ve herkese açık, orada yok.
       GERCEK
+    : sayfa === "karakutu"
+    ? // Gizli sayfa (karakutu.ts): menüde yok, yalnız tam yönetici; kural da yalnız ona okutuyor.
+      GERCEK && !k.pasif && !!k.hesapYoneticisi
     : sayfa === "panel"
     ? !!kapsam(k)
     : sayfa === "muhasebe"
