@@ -1,0 +1,422 @@
+# Üretim akışı ve paket sayfası
+
+> CLAUDE.md'den bölündü (30 Kasım 2026). Bu alanda çalışmadan önce oku. Yerini yenisine bırakmış eski kararlar ayıklandı; kalan bölümler geçerli kuraldır.
+
+## İçindekiler
+
+- Üretim balonu
+- Üretim şablonları
+- Varsayılan paket yolu
+- Parçalı metin
+- Aşama kutuları
+- Newsdesk
+- Muhabir askıda kalmasın
+- Biten paket şeridi
+- Sade paket sayfası
+- Görevlendirme kartı
+- Paket sayfasının başı
+- Görevlendirme postası
+- Ek masraflar
+- Harekeler kırmızı
+- Davranış durağın kimliğinden değil türünden
+- Haber üretimi panosu
+- Üretime giren paket akışın sürümünü taşır
+- veri.ts kaydı tembel kurar
+
+## Üretim balonu
+
+- Üretim balonu (kullanıcı: paketin onayından sonra üretimin her aşamasını
+  hangi masanın yapacağı tiklerle seçilsin, tekrarlanan düzen bir kez şablon
+  olsun; "İş akışları" havada kalıyordu, kullanıcının çizimi; kurallar
+  `uretim.ts`, ekran `bilesenler/UretimBalonu.tsx`). Aşamalar: görevlendirme,
+  editoryal kontrol (parçalar: metin hep, stand ve gfx "varsa"), dil
+  denetimi, gfx hazırlama (gfx varsa; dil denetiminden sonra video
+  kontrolüyle yan yana), video kontrolü, yükleme (grafik montajda; gfx'i
+  bekler), yayın kararı. Masalar (`URETIM_MASALARI`): Planlama, Newsdesk,
+  Program, Ekonomi, Spor, Script Editor, Grafik ya da "Atla". Balon
+  (`Pencere`, aşama × masa tik tablosu `UretimTablosu`) paketin şablonuyla
+  açılır (`paketSablonu`: stok paketi stok şablonu, öbürü kolunun şablonu);
+  şablondan farklı satır sarı "istisna" (`istisnaAsamalari`); "Şablon olarak
+  kaydet" (`uretimSablonuKaydet`; ilk kayıtta yerleşikler de kayda geçer).
+  "Üretime başlat" (`eylemler.ts → uretimiBaslat`, yetki `yetki.ts →
+  uretimYoluBelirleyebilir`: onaylı paket, Planlama [paket değerlendiren],
+  tam yönetici ya da plansızı üretime alabilen masa; özel yayın ve masanın
+  takibindeki paket değil) yolu pakete yazar (`Paket.uretim`: şablon, yol,
+  parçalar, `gfxTamam`), ilk durağı açar. Muhabiri belli (TBC değil)
+  paketin görevi kabulde verildi (künyede görevlendiren, muhabire bildirim):
+  üretim görev durağını geçip metin durağıyla, sıra muhabirde başlar
+  (`uretim.ts → gorevVerilmis`, `ilkDurak`; kullanıcı: kabul edilmiş paket
+  üretime başlatınca görevlendirmede havada kalıyordu); muhabir TBC ya da
+  boşsa görev durağında atanır. Görev durağında kalmış eskileri sistemin
+  açılış işi geçirir (`eylemler.ts → gorevDuragindaKalanlariGecir`). Akış motoru yolu kolun akışı
+  yerine okur (`akis.ts → paketAkisi` → `uretimAkisi`: görev, parçalı metin,
+  video kontrolü, yükleme, "Yayın kararı" genel işi; atlanan durak yok).
+  Editoryal kontrol ve dil denetimi parçalı metnin aşamaları: tetkikçi ve
+  dilci yoldan (`parcaYapabilir`), atlanan aşamayı parça geçer
+  (`parcaIlkAsama`, `parcaDilSonrasi`). Gfx yan iş: gfx parçası dil denetiminden
+  geçince Grafik'e haber (`gfxSirada`, `gfxAcik`; öbür parçaları beklemez), paket sayfasının gfx kutusunda "Gfx
+  hazır" (`gfxTamamla`, `gfxYapabilir`), "Sıradaki işlerim"de de; yükleme
+  düğmesi o zamana dek pasif (`gfxBekliyor`, eylem de reddeder). Üretimdeki
+  pakette "Yolu düzenle" (`uretimYoluDegistir`): geçmiş aşamalar kilitli
+  (`gecenAsamalar`), bulunduğu durak yoldan çıkarsa sonrakine
+  (`yeniDurak`), hareket `uretimYoluDegisti`. Yol bitmeden "Yapıldı olarak kapat" (kullanıcı: yol yanlışlıkla
+  verilmiş, öbür birimler sistemde değil, paket metinde bekliyordu ama
+  yayınlandı; metin durağı her yolda olduğu için "Yolu düzenle" kapatamıyor):
+  şimdiki aşamanın kutusunda, işin altında (`PaketDetay.tsx → EylemKarti`,
+  `UretimiKapatDugmesi`, `data-uretim-kapat`), onaylı; `eylemler.ts →
+  uretimiKapat`, yetki `yetki.ts → uretimiKapatabilir` ("Yapıldı"nın onay
+  yetkisi `paketOnayi`; masa takibi ve özel yayın değil). Paket tamamlanır,
+  künyede onaylayan, masraf onaylanır, hareket `uretimKapatildi` (muhabire);
+  kaldığı durak `UretimYolu.kapandi`'da, "Tamamlamayı geri al" paketi oraya
+  döndürür. Test `testler/uretim-kapat.cjs`. Ayrı "Üretim yolu" kartı
+  kalktı: aşama ve masa kutularda, şablon ve istisna Planlama kutusunda. Listelerdeki ve masa sayfasındaki "Üretime al" balonu açar
+  (`UretimeAlDugmesi`). Paket sayfasının "Aşamalar"ı, durum rozeti ve
+  listedeki çubuk (`AsamaCubugu`) paketin kendi yolu (`akis.ts → paketYolu`:
+  Planlama, masa paketinde masanın üretime alması, durakların balondaki
+  adları, Tamamlandı); eski beş sabit aşama (News Gathering, Newsdesk,
+  Teknik), "Newsdesk devraldı" adları ve "akış kutusu" kalktı, sıradakinin
+  birimi `durakSahibi`'nden. Demoda üretimdeki örnek paketler de balonla
+  başlamış (`ornek.ts → balonlaKur`, `BALON_YERI`: eski durak balonun
+  yerine, şablon `PaketTanimi.sablon`, parçalar ve hareketler ondan); kayıt
+  anahtarı bunun için v25 oldu, eski demo kaydı yeni örnekle açılır.
+  Parça formunda tür seçimi (aşağıda, sade paket sayfası). Balonsuz onaylı paket eskisi gibi muhabirin "Yapıldı"sıyla
+  kapanır; üretimdeki eski paket kolun akışıyla biter.
+
+## Üretim şablonları
+
+- Üretim şablonları (`organizasyon/UretimSablonlari.tsx`,
+  `#/organizasyon/uretim`; eski "İş akışları" sekmesinin ve
+  `#/organizasyon/akislar` adresinin yerinde, `Akislar.tsx` silindi):
+  kayıtta (`Durum.uretimSablonlari`, koleksiyon `uretimSablonlari`; boşsa
+  yerleşik altısı `VARSAYILAN_URETIM_SABLONLARI`: Günlük haber · Newsdesk,
+  Günlük haber · Planlama, Stok · Planlama [tetkik Newsdesk, yükleme
+  Planlama], Ekonomi, Program, Spor masası). Satırda aşamalar ve masaları;
+  "Düzenle" adı, tikleri ve balonun hangi kol ya da stok pakette bu şablonla
+  açılacağını değiştirir (`uretimSablonuGuncelle`), silinir (son şablon
+  değil). Şablonu Planlama ve tam yönetici yönetir
+  (`uretimSablonuDuzenler`); şablonla başlamış paketin yolu kendi kaydında.
+  Test `testler/uretim-balonu.cjs`.
+
+## Varsayılan paket yolu
+
+- Varsayılan paket yolu (akış kimliği `yol`, `yapi.ts → VARSAYILAN_DURAKLAR`):
+  Newsdesk görev verir → parçalı metin (muhabir) → video kontrolü (Newsdesk,
+  revizyona iade: `geriHedefi` video durağına, yoksa metin durağına;
+  gerekçe `Paket.videoIade`) → sisteme yükleme (Newsdesk; kod isteğe bağlı,
+  `klipKodu`) → yayına hazır (`tamamlandi`). Output'un metin kontrolü,
+  iletim, Media Manager ve News Gathering saha görevlendirmesi bu yolda yok.
+  Eski yol `uretim` kimliğiyle kolsuz duruyor: damgasız üretimdeki ve eski
+  damgalı paket onunla biter (`akis.ts → paketAkisi`); yeni yoldan önce
+  yayınlanmış yapıya okurken yeni yol eklenir, kollar ona geçer
+  (`yapi.ts → yeniYoluKur`, `tamamla` içinde).
+
+## Parçalı metin
+
+- Parçalı metin (`Durak.parcali`, `Paket.parcalar`, `MetinParcasi`): muhabir
+  metni bölüm bölüm gönderir (ad şimdilik serbest; intro, text, PTC türleri
+  sonra), PTC çekimden önce denetime girebilsin diye parçalar birbirini
+  beklemez. Her parça muhabir → Newsdesk (düzeltip Script Editor'e geçirir
+  ya da gerekçeyle iade eder) → Script Editor (yalnız düzeltip ilerletir) →
+  hazır (`eylemler.ts → parcaGonder`, `parcaDuzelt`, `parcaIade`,
+  `parcaSonHal`; yetki `yetki.ts → parcaYapabilir`, durağın yardımcısı
+  yok). Video bağlantısı ancak bütün parçalar hazırken gönderilir
+  (`akis.ts → parcalarHazir`, `adimIlerle`), metin parçalardan birleşir.
+  Hazır: balonun beklediği parçalar gelmiş (`uretim.ts → eksikParcalar`:
+  metin her zaman, intro, metin ya da röportaj türünden en az biri; balonda
+  işaretliyse stand ve gfx) ve gönderilen her parça denetimden geçmiş
+  (kullanıcı: muhabir intro'yu gönderip o onaylanınca metin bitmiş sayılıyor,
+  video açılıyor, Grafik'e haber gidiyordu; balonun stand ve gfx işaretleri
+  beklenmiyordu). Gelmeyen parça kartta "bekleniyor" satırı
+  (`data-parca-bekleniyor`); balonsuz pakette beklenen yok. Test
+  `testler/parca-beklenen.cjs`.
+  Kart (`bilesenler/ParcaliMetin.tsx`) paket sayfasında herkese açık, düğme
+  sırası gelende; dil denetmeninin sayfasında parça başına kart
+  (`dilParcaSirasi`).
+  Üstlenme ve çakışma (kullanıcı: Script Editor'de iş paylaştırılmıyordu, aynı parçayı iki
+  kişi düzeltirse ilk gönderen geçiyor, ikincinin emeği sessizce kayboluyordu; gerçek kipte
+  aynı anda basılınca biri öbürünün üstüne yazıyordu; kurallar `parcaUstlenme.ts`):
+  editoryal kontrolde ve dil denetiminde parçanın metnine ilk dokunan (ya da "İade et"e
+  basan) üstlenir (`MetinParcasi.ustlenen`: kişi, an, aşama; `eylemler.ts → parcaUstlen`,
+  hareket yazılmaz, `guncelleme` değişmez), yazdıkça beş dakikada bir yenilenir, 30 dakika
+  dokunulmayan ya da aşaması değişen düşer. Öbürleri "X düzeltiyor · n dk"
+  (`data-parca-ustlenen`), alanı ve düğmeleri kapalı; yönetici rolü ya da tam yönetici onayla
+  devralır (`data-parca-devral`, `parcaDevralabilir`); üstlenen "Bırak"la bırakır
+  (`parcaBirak`). Gönderim (`parcaDuzelt`, `parcaIade`, `parcaSonHal`) başkasının üstlendiği ya
+  da açıldığından beri metni değişmiş parçayı yazmaz (`beklenen`); ekranda kimin değiştirdiği
+  ve "Metnimi kopyala" (`data-parca-cakisma`, metin panoya da), aşamayı başkası geçirince
+  kişinin gönderilmemiş yazısı için de. Test `testler/parca-ustlenme.cjs`.
+
+## Aşama kutuları
+
+- Aşama kutuları (kullanıcı: kutular yalnız aşamayı göstermesin, iş kutunun
+  içinde olsun, ilerleyince iş hangi kutudaysa oraya gidilsin; on iki ajanla
+  brifing `belgeler/asama-kutulari-brifing.md`, 1. parti; `bilesenler/
+  AsamaKutulari.tsx`): paket sayfasının "Aşamalar"ı dikey liste
+  (`asamaListesi`: balonlu, masa ve üretimdeki pakette `paketYolu`, balonsuz
+  onaylıda sade akışın üç adımı; `GorunenAsama.id`, `masa`), tek kutu açık.
+  Masaüstünde (961+) liste solda, içerik sağda; telefonda içerik açık kutunun
+  içinde, açık kutuya basınca kapanır. Şimdiki kutuda kimde satırı, teslim ve
+  sayfanın işlem kartı (`EylemKarti`, çerçevesiz); geçmiş kutuda adımı yapanlar
+  (künye satırları adımın türünden, `TUR_ROLLERI`), yoksa "Yapıldı"; gelecekte
+  "<birim> yapacak". Seçim geçmiş adımında (`paket:<id>:asama`); seçim yokken
+  şimdiki kutu açık, iş ilerleyince yeni kutuya kayılır. Eski `AsamaBuyuk` ve
+  "Şimdi kimde" bloğu kalktı. Test `testler/asama-kutu.cjs`.
+  2. parti, içerikler: adımın bilgisi yalnız kendi kutusunda, Bilgiler
+  kartında tekrar edilmez (`bilgi`): Planlama kutusunda öneri, plan ve
+  başlık, karar notu ve ek talep, balonun şablonu ve istisnaları, "Yolu
+  düzenle"; video kutusunda bağlantı (kontrolde katlı birleşik metin ve
+  revizyonda dönülecek adım, `iadeDonecek`); yükleme kutusunda klip kodu ve
+  "gfx bekleniyor"; son kutuda yayın ya da stok satırı, işlem (geri alma, masa
+  kararı) ve bütün künye (yan sütundaki künye kartı ve ayrı "Üretim yolu"
+  kartı kalktı). Gfx yan iş kutusu (`gfx`, kesik kenarlı, numarasız "+"):
+  metin durağının arkasında, yolun şimdisini değiştirmez; içinde dil
+  denetiminden geçmiş gfx parçası salt okunur ve kopyalanır, "Gfx hazır"
+  (`gfxYapabilir`) ya da kimin bitirdiği; sırası grafikteyse varsayılan kutu
+  o. Özel yayın paketi kendi beş aşamasıyla (`oz-*`, `ozelPaketAsamasi`).
+  İptal pakette kutular sönük, açılmaz. Parçanın satırı (`ParcaliMetin.tsx →
+  ParcaSatiri`) dil denetmeninin sayfasında da aynısı; editörün, dil
+  denetmeninin ve muhabirin parça adımında onay sorulmaz (video gönderiminde
+  sorulur).
+  3. parti, iz ve bağlantı: aşamanın süresi ve iade sayısı pakette
+  (`Paket.asamaIzi`, durak başına `giris`, `sure`, `iade`): adımı değiştiren
+  eylemlere dokunulmadan `veri.ts → kaydet` yazıştan önce eski ve yeni paketi
+  karşılaştırır (`asamaIzi.ts → asamaIziIsle`, saf): çıkışta süre eklenir,
+  girişte an, yolda geriye gidişte ve parça iadesinde çıkılan aşamanın iadesi
+  artar; kutu satırında süre ("25 dk", "3 sa", "2 gün") ve ↶ iade. Ekibe özel
+  aşama notu ayrı kayıtta (`Durum.asamaNotlari`, `AsamaNotu`, koleksiyon
+  `asamaNotlari`; kısıtlı kişi dinlemiyor, kural okutmuyor; `yetki.ts →
+  asamaNotuGorur`, `eylemler.ts → asamaNotuEkle`, `asamaNotuSil`; anma
+  çalışır, temizlikte paketle gider): her açık kutunun altında, muhabirde
+  yok. Parçada muhabirin gönderdiği hal (`MetinParcasi.ilk`, `parcaGonder`)
+  ve editörde/dilde "Değişiklikleri göster" (`metinFarki.ts → sozcukFarki`,
+  sözcükler harekesiz karşılaştırılır: harekeleme fark sayılmaz). Bildirimden
+  kutuya: `#/paketler/<id>/<kutu>` (`akis.ts → hareketKutusu`: gfx haberi gfx,
+  parça haberi metin durağı; ekip notunun anması da). Kişi başka kutuya
+  bakarken üstte "Şimdi: X ›" (`data-asama-simdi`); açık tuttuğu kutuyu
+  başkası geçirince "az önce X tarafından geçildi", sayfa kaymaz. Parça
+  metni taslak olarak tarayıcıda kalır (`bilesenler/metinTaslagi.ts`,
+  `trt-planlama-taslak:<paket>:<parça>:<aşama>`; gönderilince silinir).
+  Masaüstünde görünüm ayarları (⚙ `data-ak-gorunum`: yazı boyu, Arapça metin
+  boyu, sıklık, adım sütunu, karşıtlık; tarayıcıda
+  `trt-planlama-asama-gorunum`).
+
+## Newsdesk
+
+- Newsdesk (kullanıcı: Next Day planlamadan çıkınca Newsdesk'in kontrolüne giriyor, güncellemek onun işi,
+  Planlama yine müdahale edebilsin; Newsdesk'te EP yok; ücret ve nitelik puanı kalktı; kurallar
+  `newsdesk.ts`, ana sayfa `ekranlar/ana/Newsdesk.tsx`, düğmeler `bilesenler/NewsdeskIslemleri.tsx`):
+  onaylı (ve eski devralınmış) planın içeriğini Newsdesk (`operasyon`) de Planlama da düzenler
+  (`yetki.ts → newsdeskteMi`, `planIcerikDuzenler`; önce onaylı plan kimseye açık değildi), PKG kararı
+  da (`paketKararVerebilir`: onaydan sonra eklenen PKG kararsız kalmasın). Sayfa masaların kalıbıyla
+  (kullanıcı: Programlar'ın tasarım dili; Planlama'daki gibi sabit ana sayfa, ama özelleştirilebilir de;
+  `Newsdesk.tsx → NewsdeskSayfasi`, `.prg-masa.masa-newsdesk`, rengi üretim balonunun mavisi
+  `--masa-newsdesk`): kendi menüsü (`AnaMenu.tsx → newsdeskMenusu`, `yetki.ts → newsdeskMasasi`: birimi
+  Newsdesk olan, tam yönetici değil; Masam, Yayın planları, Ekip, İletişim) ve telefonda alt çubuğu
+  (`AltCubuk.tsx → newsdeskSekmeleri`). Dört kutucuk bağlantı (`#/newsdesk/<bölüm>`, `SAYFA_IZNI.newsdesk`,
+  `data-nd-kutu`): Sıradaki işlerim (`newsdeskSirasi`: Newsdesk'in durağı ya da editoryal denetimdeki
+  parça), Planın paketleri (bugün/yarın; sekmeler muhabiri belli değil, sürüyor, teslim edildi,
+  reddedilen, stoka dönen; ilk açılışta dolu ilk sekme), Canlı yayınlar (bugünün, ✓/✕, konuya basınca
+  form), Arşiv (son 7 günün planlarında teslim edilen, reddedilen, stoka dönen; `newsdeskArsivi`);
+  paketler masaların içerik kartı biçiminde (`NdPaketKarti`, `.prg-icerik`), satır düğmeleri simge (adı
+  ipucunda). Sayılar tek kuraldan (`newsdeskKararlari`: sırada iş, bugün ve yarın TBC paket, sonucu
+  işaretsiz canlı). Ana sayfa sabit: "Bugün karar vereceklerim" (`KararOzeti`), Planlama'nın zaman
+  çizgisi beklenen paketlerle (`gunOlaylari(…, { paketler })`: bugünün planının, teslimi bugün olan
+  paketi), kutucuklar ve Sıradaki işlerim; altında "Kendi alanım" (`data-nd-kendi`, `CalismaAlani`,
+  "Sayfayı düzenle"yle kişinin alanları; varsayılan verilen işler, uygulanacak plan, geciken). Çizgide
+  canlıya basınca formu ve ✓/✕, pakete basınca pencerede teslim saati (`eylemler.ts →
+  paketTeslimSaati`, GMT, muhabire bildirim), muhabir, aşama, stok ve ret; telefonda ray okunmadığı için
+  yerine şimdiden sonraki olayların listesi (`.ap-cizgi-liste`), aynı yerinde düzenleme. Muhabir atama (`paketMuhabirAta`, `paketMuhabirAtayabilir`:
+  Newsdesk'e gelen paket [onaylı planın ya da üretimde]; TBC kalkar, künyede görevlendiren, yeni ve
+  önceki muhabire bildirim) paket sayfasında da. Planlanan ama yayınlanmayan paket Planlama'nın
+  stoğuna döner (`paketStogaDondur`, isteğe bağlı sebep; stok paketi olur, başlıktan ve hazırlardan
+  çıkar, `Paket.stogaDondu`; Planlama'ya [`sahip`] ve muhabire bildirim, paket sayfasında satır).
+  Teslim alınan paket gerekçeyle reddedilir (`paketNewsdeskReddet`, `Paket.newsdeskRed`; gerekçesiz
+  olmaz, Muhasebe saymaz, ödeme yapılmaz; geri alınır; sonra ne olacağı sonra konuşulacak). Stoka dönüş
+  sürmekte olan pakette de (kullanıcı). Görüş
+  nitelik puanının yerinde (`newsdeskGorusEkle`: aşama notu, kutusu `gorus`, muhabir görmez); rapor ve
+  profilde nitelik yerine "Newsdesk reddetti" sayısı. Test `testler/newsdesk.cjs`.
+
+## Muhabir askıda kalmasın
+
+- Muhabir askıda kalmasın (kullanıcı: muhabir metni gönderiyor, sonra ne olacağı, işin kimde olduğu
+  belli değildi; tasarımcı, planlamacı ve sistem mühendisi ajanlarıyla; kararlar: süre vaadi yok,
+  yalnız olgu; telefona bildirim; PTC onayı ayrı bildirim; onayda kısa not; fark muhabire de):
+  "sıra kimde" tek kural `muhabirDurumu.ts` (saf): metin durağında paketin adımı muhabirin durağı
+  kalıyor, sıra parçalardan: iade edilen ya da beklenip gelmeyen parça varsa ya da metin hazırsa
+  (video) muhabirde, yoksa en geride kalan parçanın masasında (editoryal, sonra dil); "x itibarıyla"
+  son parça hareketinden; öbür duraklarda `paketYolu` ve `asamaIzi`. Yapılacaklar'ın `sirasi`'si ve
+  menü sayısı ondan (önce parçalar Newsdesk'teyken de "sıra sende" ve "Metni gönder" görünüyordu),
+  satırda birim, aşama, olgu, "metin n/m hazır"; aşama kutusunun "Şimdi kimde"si de. Paket sayfasının
+  başında muhabire şerit (`bilesenler/MuhabirDurumSeridi.tsx`, `data-muhabir-durum`: sende/baska;
+  sıra sende ve iş, değilse birim · aşama · olgu, "Sonra: …", "Sana dönünce: video bağlantısı").
+  Parça ve video gönderiminde bildirim "Gönderildi · Şimdi: X · Sonra: Y" (`useGonderimBildirimi`).
+  Editör ve dil denetmeni onaylarken isteğe bağlı "Muhabire not" (`data-parca-not`,
+  `MetinParcasi.not`, `parcaDuzelt`/`parcaSonHal(…, not)`): parçanın altında (`data-parca-onay-notu`),
+  hareket muhabire de (`veri.kime`, ayrı bildirim değil). Stand metni hazır olunca (bütün metin hazır
+  değilse) ayrı hareket `parcaStandOnaylandi` (muhabire, "çekebilirsin"); video kontrolü geçince
+  (`videoOnaylandi`) muhabirin ziline. "Değişiklikleri göster" parçada herkese, muhabire de.
+  Telefona (Web Push, genel anahtar açıksa ve muhabir abone olduysa): kapıda `POST /bildirim/kisi`
+  (`worker/src/bildirim.ts → KISI_OLAYLARI`: parça iadesi, stand onayı, metin hazır/video sende,
+  video iadesi, paket tamamlandı; başlık abonenin dilinde sabit listeden, tarayıcı yalnız olayı ve
+  Strap'i gönderir; kısıtlı kişi çağıramaz, olay başına tek anahtar, çağıran başına günde 300),
+  tarayıcıda `bildirim.ts → kisiyeBildir`, eylemlerde `muhabireTelefon`. Test
+  `testler/muhabir-sira.cjs`, kapıda `worker/test/bildirim.test.ts`.
+
+## Biten paket şeridi
+
+- Biten paket şeridi (kullanıcı: aşama bittikten sonra kutular yerine ince,
+  düzenli şerit; başlık, muhabir, tarih; basınca yapım aşamaları, birim ne
+  kadar görmeliyse o kadar; `bilesenler/BitmisPaket.tsx`, kurallar
+  `bitmisPaket.ts`): tamamlanan ya da "yapılmadı"yla kapanan paket
+  (`bitmisMi`). Kapalı satırda sonucun noktası (yeşil yayın, gri stok, kırmızı
+  yapılmadı), başlık, muhabir, tarih; açılınca aşama kutularının listesi
+  (`listeKur`) zaman çizgisi olarak: yapan künyeden (`TUR_ROLLERI`), saat,
+  süre ve ↶ iade (`asamaIzi`), son metin, video, klip kodu, ekip notları,
+  "Sayfayı aç". Görünürlük `bitmisGorunum`: süre Planlama, kademe ve tam
+  yöneticide hepsi, masada yalnız kendi aşaması; ekip notu `asamaNotuGorur`;
+  muhabir süre ve not görmez; muhasebeci yalnız yapanlar. Paket sayfasında
+  aşama kutularının yerinde aynı içerik ve tam künye; muhabirin
+  Haberlerim'inde şerit listesi. Paketler sayfasının her sekmesi de şerit
+  (kullanıcı: paketler dağınık durmasın, yalnız başlık, gün, muhabir;
+  öneriden ayırt edilsin, muhabire ve güne göre sıralansın; `PaketSeridi`,
+  `PaketListesi`): her paket ayrı kutu, kenarı ve paket simgesi durumunun
+  renginde (`paketSeritTuru`: süren mavi, yayın yeşil, stok gri, yapılmadı
+  ve iptal kırmızı), altında ince aşama çizgisi; gün `paketGunu` (biten
+  pakette bittiği gün, sürende teslim günü, yoksa planın günü). Açılınca
+  süren pakette şimdiki aşama ve kimde, sıradakiler sönük. "Sırala"
+  (`data-paket-sira`, `useAdimDurumu`): güne (gruplu; her sekmede yeniden
+  eskiye, aşağı doğru; kullanıcı, önce Aktif'te yakından uzağaydı), muhabire, aşamaya (gruplu),
+  başlığa, son değişene. Tablo kalktı. Test `testler/bitmis-paket.cjs`.
+
+## Sade paket sayfası
+
+- Sade paket sayfası (kullanıcı: biten paketin sayfasında koordinasyon notları,
+  muhabirin bilgileri, önerinin özeti, Strap kartı saçma; metnin kendisi sırasıyla,
+  künye, video ve ek masraf yeter; `ekranlar/PaketDetay.tsx`): koordinasyon notları,
+  "Bilgiler" kartı (şehir, yayın saati, saha, nitelik puanı, ücret, kısa açıklama),
+  Strap düzenleme kartı ve "Başka muhabire ver" sayfadan kalktı (eylemleri yerinde);
+  muhabir başlığın altında yalnız çip, özel yayın bağı başlıkta (`OzelBag`), hareket
+  geçmişi katlı (`data-paket-gecmis`). "Paket metni" kartı (`bilesenler/PaketMetni.tsx
+  → PaketMetniKarti`, kurallar `paketMetni.ts → paketSenaryosu`): Strap → intro →
+  metin (röportajlar girildiği yerde, aslı sönük üstte) → stand; gfx grafiğin içeriği,
+  kendi kutusunda. Parçanın türü `MetinParcasi.tur` (intro, metin, röportaj, stand,
+  balonda gfx seçildiyse gfx; formda düğme, adı türden gelir, serbest), röportajda
+  konuşmanın aslı `asil`; eski parçada addan tahmin (`parcaTuru`: INTRO, PTC, SOT,
+  مقابلة…). Biten paketin şeridi sayfada metni tekrar etmez.
+
+## Görevlendirme kartı
+
+- Görevlendirme kartı (kullanıcı: paket yapılırken ya da sonra muhabire görevlendirmede ne söylendiği,
+  ne üzerine görevlendirildiği istenince görülsün; `gorevBilgisi.ts`, saf, saklanmaz;
+  `bilesenler/GorevlendirmeKarti.tsx`): paket sayfasının başında "Görevlendirme" (`data-gorevlendirme-ac`;
+  taslak ve değerlendirmede değil), pencerede görevlendiren ve anı (künye, yoksa `Paket.gorev`), nereden
+  (Next Day günü ve başlığı, Weekly, özel yayın, plansız görev, öneriye bağlantı), Strap, yer, açıklama,
+  teslim ve yayın günü, فكرة المعالجة/المعالجة البصرية (paketten, yoksa öneriden), planlamacının başlıktaki
+  muhabire notu, karar notu, ek talep, koşul, paket notları ve görevlendirme postası. Muhabir planı ve
+  başlık havuzunu okuyamadığı için başlığın adı ve not onay hareketinden (`planaMuhabirEklendi`). Postanın
+  konusu ve metni gönderildiği haliyle izde (`Paket.takdirBildirimi.konu`/`metin`; PKG geri bildirimi, Weekly
+  zarfı, özel yayın görev postası, asistan); önceki postalarda yalnız an, "metni kaydedilmemiş". Test
+  `testler/gorevlendirme.cjs`.
+
+## Paket sayfasının başı
+
+- Paket sayfasının başı (kullanıcı: Arapça başlık sağa yaslansın, TRT-AR koduna gerek yok, muhabirin adı
+  kesilmesin; dört düğme basınca açılan tek menüde, "Görevlendirme" Görev, postası Bildir olsun; iptal de
+  gelsin): başlık `Icerik blok` (sağa yaslı), kod başlıkta yok, muhabirin adı tek satırda kesilmeden
+  (`.paket-basi`). Muhabir ata/değiştir, Görev (görevlendirme penceresi), Bildir (görevlendirme postası,
+  gitmişse "Bildirildi"), teslim günü ve "Paketi iptal et" tek "İşlemler" menüsünde (`bilesenler/
+  PaketIslemleri.tsx`, `data-paket-islemler`; yalnız yapabildikleri, hiçbiri yoksa düğme yok); pencereleri
+  dışarı açık (`MuhabirAtaPenceresi`, `GorevlendirmePenceresi`, `TeslimGunuPenceresi`, posta
+  `GorevlendirmeKarti.tsx → useGorevPostasi`), teslim satırı yalnız durumu söyler (`TeslimSatiri dugmesiz`).
+  İptal (kullanıcı: herhangi bir aşamada, sebep isteğe bağlı, genel işleyişe uysun, havada durmasın,
+  arşive kalksın; `eylemler.ts → paketIptalEt`, yetki `yetki.ts → paketIptalEdilebilir`: karar veren
+  [Planlama, kendi planında Newsdesk], tam yönetici, masanın takibindekinde masa; biten ve özel yayın
+  paketi değil): paket iptal (`Paket.iptal`: kim, ne zaman, sebep), bekleyen işaret silinir, hazır
+  paketlerden çıkar, plan çizmez; önerinin planda başka canlı izi yoksa öneri karar listesine dönmesin diye
+  arşive (`Oneri.arsiv`); muhabire ve masaya `paketIptal` (sebep `veri.not`, metin `hrPaketIptalSebep`).
+  Sayfada iptal satırı (`IptalSatiri`, `data-paket-iptal-satiri`), Paketler › Arşiv'de "iptal" sonucu.
+  Test `testler/paket-iptal.cjs`.
+
+## Görevlendirme postası
+
+- Görevlendirme postası (kullanıcı: Weekly'de şartlı kabul edilip sonra kabul edilen, Programlar için
+  görevlendirilen paketin postası hiçbir yerden gönderilemiyordu: Next Day'in bildirim sayfası yalnız
+  plandakini, Weekly'nin penceresi yalnız doğrudan kabulü alıyor; paket sayfası tek yer):
+  Görevlendirme düğmesinin yanında "Görevlendirme postası" (`GorevlendirmeKarti.tsx →
+  useGorevPostasi`, bugün paketin İşlemler menüsünde "Bildir", `data-gorev-postasi` yok/gitti; yetki `eylemler.ts → gorevPostasiGonderebilir`:
+  muhabiri belli, onaylı ya da üretimdeki paket, Planlama ve tam yönetici). Posta penceresi şablon seçili
+  açılır (`YeniPosta secili`), şablon paketin masasından (`takdir.ts → gorevPostasi`): özel yayın
+  içeriği kendi şablonu, Programlar paketi "Programlar görevi" (`PROGRAM_GOREV_SABLONU`, metni
+  kurumun: hitap, «{program}», ريلز ve sabit görsel, teslim "25 نوفمبر 2026" biçiminde, PlannersFlow'a
+  geçiş notu; program adı bölümden, Planlama'nın seçtiği programdan ya da adaylardan; destek numarası
+  depoda değil, {telefon} gönderenin telefonu), öbürü PKG geri bildirimi (plansız pakette gün teslim
+  günü). Ayarlar › Muhabire geri bildirim'de ve pencerede düzenlenir (`TakdirFormu tur`). Gidince iz
+  `Paket.takdirBildirimi` (`gorevPostasiGitti`, hareket `takdirBildirildi`), düğme yeşil, yeniden
+  gönderim sorulur. Şartlı paket kabul edilince (Şartlı kabul bekleyenler, ana pano, paket sayfası;
+  `sartliKabulEt`) bildirimde "Görevlendirme postası" düğmesi paketin sayfasına gidip pencereyi açar
+  (`gorevPostasinaGit`). Test `testler/gorev-postasi.cjs`.
+
+## Ek masraflar
+
+- Ek masraflar (kullanıcı: muhabir girer, Planlama onaylar; "Yapıldı"nın onayı
+  masrafı da onaylar, künyeyle Muhasebe'ye; `Paket.masraflar`, `Masraf`: çekim,
+  ulaşım, konaklama, harcırah, diğer [açıklama zorunlu]; tutar, para birimi
+  [Muhasebe'nin tanımları, muhabir okuyamadığı için yoksa USD/EUR/TRY,
+  `paraBirimleri`], açıklama). Paket sayfasında `MasrafKarti`; girer/siler
+  `yetki.ts → masrafGirebilir` (onaylı ya da üretimdeki paketin muhabiri, onun
+  adına paket değerlendiren; onaydan sonra kimse). Onay `Paket.masrafOnayi`:
+  `isaretUygula` "yapıldı"yı onaylarken yazar; üretimden (işaretsiz) biten pakette
+  "Masrafları onayla" (`masrafOnaylayabilir`, hesap yetkisi `paketOnayi`). Onay
+  kuyruğunda ve panonun onay satırında tutar görünür. Muhasebe: onaylı masraf işin
+  satırında ve künyesinin altında (`MuhasebeIsi.masraflar`), ayın satırında para
+  birimine göre toplam (`AylikDokum.masraf`, ödemeye katılmaz), CSV'de sütun. Kural:
+  kısıtlı kişi `masrafOnayi`'ni yazamaz, onaylanmış masrafı değiştiremez
+  (`firestore.rules → masrafAyni`, j'den desenle). Test `testler/paket-metni.cjs`.
+
+## Harekeler kırmızı
+
+- Harekeler kırmızı (kullanıcı: dil denetimi harekeliyor; `bilesenler/
+  Hareke.tsx`): harekeyi ayrı `<span>`'da boyamak Chrome'da çalışmıyor (harf
+  ve hareke tek parça çiziliyor), bu yüzden iki katman üst üste: altta tam
+  metin `--hareke` renginde, üstte harekesiz metin (`harekesiz`) yazı
+  renginde; hareke eni sıfır, harfler çakışır, açıkta harekeler kalır.
+  Okunur metin `HarekeliMetin` (parçanın okunur hali, paket metni; ekran
+  okuyucu ve kopya alttaki tam metni alır), yazı alanı `HarekeliAlan`
+  (parçalı metnin denetim alanı, dil denetmeni ekranı): alanın yazısı
+  saydam, imleç görünür, arkadaki katmanlar alanın o anki ölçülerini kopyalar
+  (yazı alanı stili sayfaya göre değişiyor), alan metinle uzar. Yalnız
+  ekranda; kayıt, çıktı, Word ve posta düz metin. Test `testler/hareke.cjs`.
+
+## Davranış durağın kimliğinden değil türünden
+
+- Davranış durağın kimliğinden değil türünden: ekran ve eylem `adimTuru(p)`
+  sorar, `p.adim === "kontrol"` yazılmaz. Geri gönderilen iş geride kalan son
+  metin durağına, yoksa bir öncekine döner (`geriHedefi`). Genel iş
+  `adimIlerle` ile ilerler, notu pakete, `durakTamamlandi` hareketi.
+
+## Haber üretimi panosu
+
+- Haber üretimi panosu (`#/uretim`, `Listeler.tsx → UretimPanosu`; kullanıcı:
+  güncel sisteme göre, önce yapının eski akış durakları sütundu): sütunlar
+  üretim balonunun aşamaları (`uretim.ts → PANO_SUTUNLARI`, `panoSutunu`):
+  görevlendirme, muhabir, editoryal kontrol, dil, video, (gfx sırası varsa)
+  grafik, yükleme, yayın kararı; metin durağındaki paket en geride kalan
+  parçasının aşamasında, bütün parçalar hazırsa muhabirde (video). Kartta
+  işin masası (`panoMasasi`) ve aşamada geçen süre (`asamaIzi`, 180 dakikayı
+  aşan kırmızı); balonsuz eski üretim paketi "Eski akışla süren" sütununda.
+  Metin kontrolü ve video panoları yapının durakları. Test
+  `testler/uretim-panosu.cjs`. Sırası gelen işler her birimin
+  kataloğunda "Sıradaki işlerim" (`genSiram`); örneksiz yeni birimin ana
+  sayfası onunla açılır.
+
+## Üretime giren paket akışın sürümünü taşır
+
+- Üretime giren paket akışın sürümünü taşır (`Paket.akis`, `akisDamgasi`):
+  sonradan yayınlanan düzen yalnız yeni paketlere uygulanır. Damgasız ama
+  üretimdeki paket (damgadan önce girmiş) başlangıç düzeniyle (sürüm 0) sürer.
+
+## veri.ts kaydı tembel kurar
+
+- `veri.ts` kaydı tembel kurar: örnek veri akış kurallarını kullanıyor,
+  `akis → yapi → veri` döngüsünde açılışta akış henüz tanımsız olurdu.
+  Kurulurken `anlik()` null döner, yapı o an varsayılan.

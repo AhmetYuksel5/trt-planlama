@@ -1168,7 +1168,7 @@ export const oneriKopyala = (ben: Kisi, oneriId: string): string | null => {
     geriBildirim: _gb,
     geriDonus: _gd,
     satirlar: _s,
-    // Takip, e-posta yanıtı ve düzeltme turu asılın geçmişi; kopya yeni karar (CLAUDE.md: "geçmez").
+    // Takip, e-posta yanıtı ve düzeltme turu asılın geçmişi; kopya yeni karar (belgeler/kurallar/oneriler.md: "geçmez").
     takipId: _ti,
     yanitId: _yi,
     duzeltmeNotu: _dn,

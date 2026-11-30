@@ -1,0 +1,677 @@
+# Next Day
+
+> CLAUDE.md'den bölündü (30 Kasım 2026). Bu alanda çalışmadan önce oku. Yerini yenisine bırakmış eski kararlar ayıklandı; kalan bölümler geçerli kuraldır.
+
+## İçindekiler
+
+- Next Day her gün kesintisiz sürer
+- Next Day'in iki görünümü
+- Next Day plan ekranı
+-   Tek satır başlık
+-   Altında Sıradaki kartı
+-   Künye ve sayılı Öneri / Takip / Takvim düğmeleri
+-   ⋯
+-   Akış adımları tek kancada
+-   Toplantı görünümü
+-   Başlığa gelişme muhabir önerisinden ve takibinden de eklenir
+-   Gelişme başka başlığa ya da başlıksız متابعات'e taşınır
+-   Başlık başka başlığa katılır
+-   Başlık kartının satırı ve açılınca içindeki kutular her…
+-   Geri al
+-   Geçmiş plandan aktar
+-   Geçmiş planları toplu yükleme
+-   Muhabir henüz belli değilse TBC
+-   Başlıkta LIVE kutusu
+-   Canlı yayın satırı
+-   Başlığa bağlı canlı yayın
+-   Gelişmeye özel muhabir
+-   Gelişmeye isteğe bağlı Teams
+-   Başlığın altındaki paketler iki alt başlıkta
+-   Gelişmeye bağlı PKG
+-   Gelişme ve PKG formunda gün varsayılan olarak planın günü
+-   Gelişmeye isteğe bağlı Schedule
+-   Haber türü PKG değilse Next Day'de haberin satırının…
+-   Masanın işi plan metninde etiketli
+-   Nafize
+-   Pakete eklenen notlar
+-   Önerinin فكرة المعالجة ve المعالجة البصرية metni
+-   Başlıktaki muhabire planlamacının notu
+-   Muhabirin plandaki yeri her yerde değişir
+-   Ekip staffing postasından
+-   Ekip satırında ad uzamasın diye kurum kişinin adını ya da…
+-   Muhabir hareketi tek kayıt
+-   Muhabir hareketleri
+-   Dosyasız kayıt çıktının sonundaki yeşil متابعات bölümünde
+-   1–6 bölüm adları kurumun terimi
+- Next Day çıktısında baskı tasarımları
+- Belge görünümü
+
+## Next Day her gün kesintisiz sürer
+
+- Next Day her gün kesintisiz sürer: yarının planını kullanıcı değil sistem
+  açar (`eylemler.ts → yarinPlaniniAc`, `App.tsx`'te açılışta ve arada bir;
+  hareket kaydında kişi `SISTEM`). Plan açma düğmesi ve neyin taşınacağını
+  seçtiren form yok; plan önceki planın şablonuyla gelir. Yalnız önceki gün
+  kullanılan başlık taşınır (`yarinPlaniniAc → kullanildi`): o gün eklenen,
+  ya da gelişmesi, muhabiri, canlısı eklenen/düzenlenen/"bugün de geçerli"
+  denen, paketi olan. Dokunulmadan devreden başlık düşer; yoksa eski
+  başlıklar her gün birikiyordu. Bunun için taşınan kayıtta ayrıca `devir`
+  (başlık, muhabir, gelişme, canlı): onay silmez (`onceki`yi siler),
+  düzenleme ve "bugün de geçerli" siler. Taşınan kayıt `onceki` işaretli
+  (hareket bağlantısında `NextDayPlan.oncekiHareketler`) ve ekranda
+  `.onceki` fonuyla ve başında mavi kenar şeridiyle (`--onceki-serit`)
+  görünür (kullanıcı: hafif fon seçilmiyordu). Fon düzenleyince, "Bugün de geçerli"
+  (`oncekiOnayla`) deyince ya da plan onaylanınca kalkar; çıktıda yoktur.
+  Paket önerisi ve hazır paket taşınmaz.
+  - Gün başına tek plan. Sistemin açtığı planın kimliği tarihten
+    (`eylemler.ts → gunPlaniKimligi`, `nd-<tarih>`); içindeki taşınan
+    kayıtların kimliği plandan ve kaynağından (`turet`, özetli). Gün dönünce
+    açık duran her tarayıcı yarının planını yokluyor; rastgele kimlikle her
+    biri ayrı plan açıyordu, şimdi aynı belgeyi yazıyorlar. Haftalıktan
+    aktarılanlar da öyle. Eskiden birikmiş çiftleri açılışta sistem toplar
+    (`planCiftleri.ts`, `planCiftleriniTopla`, hareket
+    `planlarBirlestirildi`): en ilerideki plan kalır, öbürünün başlıkları
+    (aynı başlık birleşir), gelişmeleri (şablondan ikisinde olan bir kez),
+    canlıları, paketleri ve ona bağlı kayıtlar (öneri, hareket, takvim,
+    haftalık aktarım) ona geçer.
+  - "Plana ekle" (`oneri/PlanaEkle.tsx`): plan ekranından açılınca yalnız o
+    plan (seçim yok); öneriler sayfasından önerinin günlerine düşen çalışılan
+    Next Day planları (gün başına bir; düşmüyorsa bugün ve yarın) ve haftası
+    kesişen haftalık plan, ikisi de varsa üstte Next Day / Weekly seçimi.
+    Haftalıkta "Gündeme ekle": haftanın günü ve dosya
+    (`haftalik/Plan.tsx → GundemeEkle`).
+
+## Next Day'in iki görünümü
+
+- Next Day'in iki görünümü (deneme; `nextday/Plan.tsx → PlanEkrani`): plan
+  başlığındaki "Klasik / Yeni" geçişi, seçim tarayıcıda (`trt-planlama-nd-gorunum`).
+  Yeni görünüm (`YeniPlan`, `belgeler/kimlik.md`): tek yüzey, ortada planın
+  belgesi düzenleme kipinde (`NextDayBelgesi`, satır yerinde yazılır), solda
+  içindekiler (başlıklar, sayılarıyla, `data-nd-baslik`'a kayar), sağda sekmeli
+  panel (gelen öneriler, takipler, takvim, plan durumu); ayrıntı penceresi
+  ortada değil yandan açılan panel (`.yeni-plan dialog.pencere`). Klasiğin
+  özellikleri eksilmesin diye içindekilerde her başlığın ⋯ düğmesi klasik
+  başlık kartını (`BaslikKarti acik`: paket kararları, LIVE/TBC, muhabire not,
+  başlık menüsü, 🔗, stok paket) yan panelde açar; başlıkta sorumlu, öneri
+  çağrısı ve geçmiş plandan aktar da var. Belgede her başlığın altında hızlı
+  ekleme satırı (`NdDuzen.hizli`, `NextDayBelge.tsx → HizliEkle`): yazıp Enter
+  gelişme ("YER / metin" ise yer ayrılır, kaynak ajans), "/" menüsü gelişme,
+  PKG, muhabir ve canlı pencerelerini açar. Sağ paneldeki öneri kartı
+  sürüklenip belgedeki başlığa bırakılır (`OneriKarti.tsx → ONERI_TURU`):
+  "Plana ekle" o başlık seçili açılır (`PlanaEkle baslikId`), PKG/canlı kararı
+  ve onay formda kalır. Ekranda
+  içerik Naskh, başlık Kufi; baskı ve Word klasik çıktıdan, Calibri'yle.
+  Beğenilirse klasik görünüm (`KlasikPlan`) ve ayrı belge sayfası silinecek.
+  Üçüncü deneme "Sütunlu" (kullanıcının çizimi; `YeniPlan sutunlu`): aynı
+  sade belge iki sütunda (`NextDayBelgesi sutunlu`, `.cikti-sutunlu`):
+  başlıklar ve beklenen paketler geniş alanda, her başlık ince çizgili
+  kutuda; ekip, hareketler, canlı, hazır paketler ve متابعات sağda dar,
+  yapışkan sütunda. İçindekiler yok; öneriler, takipler, takvim ve durum
+  "Öneriler ve takvim" çekmecesinde (kipsiz, öneri belgeye sürüklenir).
+  Çıktı, baskı ve Word tek sütunda kalır.
+
+## Next Day plan ekranı
+
+- Next Day plan ekranı (`nextday/Plan.tsx`) doğrudan doldurulan
+  bölümlerle (1–6) başlar. Üst kısım klasik görünümde `PlanBasi` (kullanıcı:
+  "üstte gereksiz kalabalık"; üç tasarım önerisinin birleşimi). Kalıp ortak:
+  `bilesenler/PlanBasi.tsx → PlanBasiKalibi` (başlık, `uc`, `adimlar`
+  [`adimlariKur`, `DurumAdimlari`], `metin`, `dugmeler`, `kunye`, `araclar`);
+  Weekly, Aylık ve Özel yayın da onu kullanır (aşağıda):
+
+### Tek satır başlık
+
+- Tek satır başlık (telefonda; masaüstünde sekmede), sağda ↶ ve ⋯.
+
+### Altında Sıradaki kartı
+
+- Altında "Sıradaki" kartı (`SiradakiKarti`): kısa durum çizgisi
+  (`DurumCizgisi kisa`; Newsdesk sistemde değilken "devraldı" adımı yok) ve
+  planın o anki tek işi. Taslakta "Toplantıya götür"; toplantıda "Kararsız n PKG · m muhabire görev · Planı onayla"
+  (+ Taslağa geri al); onaylıda "Kabul edilen n paket · PKG geri bildirimi"
+  (+ devral). Rutin iş yumuşak düğme (`.dugme-yumusak`, mavinin açık tonu),
+  dolu mavi yalnız onayda; akış düğmeleri önce sayfanın dibindeydi.
+  "Hepsini bugüne al" kalktı (kullanıcı: dünden gelenler renkli duruyor,
+  yeter); `.onceki` fonu düzenleyince, satırdaki "bugün de geçerli"yle ya da
+  onayla kalkar.
+
+### Künye ve sayılı Öneri / Takip / Takvim düğmeleri
+
+- Künye ve sayılı Öneri / Takip / Takvim düğmeleri (pencerede açılır):
+  Öneri "bekleyen/toplam", kırmızı yalnız karar bekleyen varken.
+
+### ⋯
+
+- ⋯ (`PlanMenusu`, `IslemMenusu katman`): çıktı önizleme
+  (`data-arac="cikti"`), belgede düzenle, öneri çağrısı, geçmiş plandan
+  aktar, onayı geri al (`data-onay-geri`), Klasik/Yeni/Sütunlu seçimi.
+
+### Akış adımları tek kancada
+
+- Akış adımları tek kancada (`usePlanAkisi`): kart ve yeni görünümün durum
+  sekmesi (`PlanDurumKarti`) aynı eylemi aynı soruyla çağırır.
+
+### Toplantı görünümü
+
+- Toplantı görünümü (kullanıcı: Weekly için yapılanlar Next Day'de de;
+  `nextday/Toplanti.tsx`, `#/nextday/:id/toplanti`): toplantıdaki planın
+  "Sıradaki" kartında (`data-toplanti-ac`) ve ⋯'de (taslak dışında).
+  Ortada planın tam belgesi (`NextDayBelgesi toplanti`): PKG satırı
+  (`paketSatiri` → `ToplantiPaketi`, `data-toplanti-kalem`, `data-karar`
+  bekliyor/kabul, `paketKarari`) tıklanınca seçilir, altında durum rozeti
+  ve notları; yanda seçili paketin kartı (`PaketKarari`: Kabul et / Reddet
+  onay sorularak, toplantıda ve `paketDegerlendir`; "Not / ek talep"
+  `Paket.kararNotu`/`ekTalep`, `eylemler.ts → paketKararNotu`, onaydan
+  sonra da) ve toplantı notları (`ToplantiNotlari planId`; `toplantiNotuEkle`
+  Next Day planını da tanır, kayıt temizliğinde planla gider). Klavye ↑/↓
+  (j/k), 1 kabul, 4 ret, N not; kararla sonraki pakete. Üstte ilerleme
+  (belgede çizilen PKG'lerden), Hepsi / Karar bekleyen, "Planı onayla"
+  (`usePlanAkisi`). Reddedilen paket iptal olduğu için belgeden çıkar.
+  Onaydan sonra kabul edilen paketin solunda zarf (`haftalik/Takdir.tsx →
+  ZarfDugmesi`, Weekly'yle ortak; `takdirPaketleri`, `takdirBildirildi`);
+  ⋯'de "Kabul edilen paketler" planın bildirim sayfasını açar. Notlar
+  çıktıya girmez. Şartlı kabul Next Day'de yok. Test `testler/nd-toplanti.cjs`.
+
+### Başlığa gelişme muhabir önerisinden ve takibinden de eklenir
+
+- Başlığa gelişme muhabir önerisinden ve takibinden de eklenir: "Gelişme ekle"nin
+  sağında ve gelişme formunun sağ üstünde "Öneri ve takiplerden al" (sayısıyla;
+  `Formlar.tsx → OneridenAl`), `Pencere`de öneri kartları, her birinde
+  "Ekle". Adaylar `oneriPlanlari.ts → gelismeOneriAdaylari`: karar bekleyen
+  muhabir önerileri, önce bu planın gününe düşenler, sonra öbür
+  günlerinkiler; talimat ve gündemdeki yok. "Ekle" "Plana ekle" ile aynı
+  eylem (`oneriPlanaEkle`: öneri plana eklendi, başlığa bağlı, muhabir
+  başlıkta, muhabire bildirim, PKG önerisi). PKG'nin adı
+  `oneriPlanlari.ts → oneriPaketBasligi`: strap, yoksa muhabirin kendi
+  önerisinde (uygulama, e-posta yanıtı) Header; e-posta yanıtında strap
+  yok, paket hiç açılmıyordu. Planlama'nın elle girdiği strap'siz öneri
+  yalnız gelişme; Live canlı yayın, takip paket değil. "Plana ekle"
+  formundaki PKG işareti de aynı kuraldan. Formun içinde
+  seçim kutusu denendi, beğenilmedi; form yalnız elle yazma.
+
+### Gelişme başka başlığa ya da başlıksız متابعات'e taşınır
+
+- Gelişme başka başlığa ya da başlıksız متابعات'e taşınır
+  (`eylemler.ts → gelismeBasligaTasi`, `Bolumler.tsx →
+  BaslikaTasiPenceresi`; plan ekranında gelişmenin yanında, belgede
+  şeritte): hedefin sonuna; öneriden geldiyse önerinin başlığı ve bu
+  plandaki PKG'si (eski başlıktaysa) de gider.
+
+### Başlık başka başlığa katılır
+
+- Başlık başka başlığa katılır (`eylemler.ts → planBaslikBirlestir`):
+  başlığın "+" menüsünde "Başka başlığa kat" (hedef pencereden); onay
+  sorulur, ↶ geri alır. Başlığı sürükleyip bırakmak katmaz, sıralar:
+  bırakıldığı başlığın yerine geçer (`eylemler.ts → planBaslikYerine`). Belgede de (Yeni,
+  Sütunlu, belge sayfası; kullanıcı: başlıktan tutunca içeriğiyle bütün
+  bölgesi taşınsın, belli olsun, başka başlığın içine girmesin): başlık
+  satırında tutamak (`NextDayBelge.tsx → BaslikTutamagi`, satır `suruklenir
+  ("baslik")`), sürüklenen görüntü ve işaret bölgenin kendisi
+  (`.baslik-tasiniyor`), hedefte içi değil geçeceği kenar (`.sur-araya-ust`/
+  `-alt`; `planSurukle.ts`). Alt satırlar (gelişme, muhabir, canlı, PKG)
+  başka başlığın içine yine taşınır. Test `testler/belge-baslik-surukle.cjs`.
+  Gelişmeler, PKG önerileri ve canlılar hedefin kendi kayıtlarının
+  arkasına (kendi sıralarıyla), muhabirler yoksa saat ve yerleriyle;
+  bu plandaki öneriler hedef başlığa bağlanır. Pencere kartın dışında
+  çizilir (kapalı `<details>` içini göstermiyor).
+
+### Başlık kartının satırı ve açılınca içindeki kutular her…
+
+- Başlık kartının satırı ve açılınca içindeki kutular her arayüz dilinde
+  sağdan sola (`.baslik-karti > summary`, `.baslik-govde { direction: rtl }`,
+  kutunun içi arayüzün yönünde): numara başlığın sağında, Gelişmeler sağda.
+  Telefonda sayaçlar başlığın altında, düğmeler kenarda 2×2. Düğmeleri 36
+  piksele sabitleyen kural "+" menüsünün satırlarına uymaz (`:not(.acilir *)`;
+  kullanıcı: menü dar şeride sıkışıp yazılar kesiliyordu; `testler/baslik-menusu.cjs`).
+
+### Geri al
+
+- Geri al (↶, Ctrl/⌘+Z yazı alanı dışında; `bilesenler/GeriAl.tsx`)
+  Next Day, haftalık ve belge görünümünde. Kişinin o plandaki son
+  düzenlemesini geri alır (`geriAl.ts`, `eylemler.ts → planGeriAl`):
+  kaydın tamamı değil, yalnız o yazışta değişen öğeler eski haline
+  döner; öğe o arada başkasınca değiştiyse geri alınmaz. Yığın bellekte,
+  pencereye bağlı; hareket kaydı geri alınmaz, geri alma ayrı hareket.
+  Sistemin yazışı (yarının planı) yığına girmez.
+  Kayıt silecek (iç içe dizide de: Weekly kalemi planın içinde) ya da paket, öneri,
+  görevlendirmeye dokunacak geri alma önce sorulur (kullanıcı: Weekly'de paket ekleyip
+  görevlendirdi, ↶ sormadan hepsini sildi; `geriAl.ts → adimOzeti`, `sorulmali`; soru kaç
+  kaydın gideceğini ve giden bildirimlerin geri alınmadığını söyler); yalnız plan içindeki
+  silmeyen düzeltme sorulmaz. Geri alınan "Yinele"yle döner (bildirimdeki düğme, ↶'nin yanında
+  yalnız yinelenecek varken `data-yinele`, Ctrl/⌘+Shift+Z ve Ctrl+Y; `eylemler.ts →
+  planYinele`, hareket `planYinelendi`); yeni düzenleme ileri yığını boşaltır. Posta izi
+  (`takdirBildirimi`, planın `gonderildi`'si, çağrının `hatirlatmalar`'ı; `geriAl.ts → POSTA_IZI`)
+  geri alınmaz (kullanıcı: geri alma görevlendirme postasının "gitti" işaretini siliyordu, posta
+  geri alınmıyor): yalnız izi değiştiren yazış yığına girmez, eski haline dönen öğe izi şimdiki
+  halinden alır (iç içe dizilerde de, `izleriKoru`), sonradan giden posta geri almayı
+  engellemez; postası gitmiş kaydı silecek geri almanın sorusu bunu söyler (`postaGitti`, kaydın
+  şimdiki halinden). Test `testler/geri-al-onay.cjs`.
+
+### Geçmiş plandan aktar
+
+- Geçmiş plandan aktar (yalnız simge; `nextday/IceAktar.tsx`,
+  `planAktar.ts`, `eylemler.ts → planIceAktar`): kurumun eski
+  الأجندة الإخبارية belgesi (.docx) ya da Plannersflow'un Word/HTML
+  çıktısı satırlarına ayrılıp bölüm adlarıyla eşlenir. Ekip, canlı,
+  başlık (havuzda aynı adla varsa o), gelişme, muhabir ve takip gelir;
+  hareket ve paket gelmez. Kişi Arapça adla eşleşir, bulunamayan
+  önizlemede yazılır. Gelenler şablondan gelen gibi `onceki` işaretli;
+  eski ikili .doc okunmaz, .docx istenir. Haber başlığı satırı belgede
+  biçimle ayrılır: .docx'te altı çizili paragraf, HTML'de h3, düz
+  metinde "## " (`BASLIK_ISARETI`); işaretli satır varsa yalnız onlar
+  başlık, yoksa eğik çizgisiz satır başlık.
+
+### Geçmiş planları toplu yükleme
+
+- Geçmiş planları toplu yükleme (tek seferlik, gerçek kip; Next Day
+  planları sayfasında simge; `eylemler.ts → gecmisPlanlariYukle`):
+  dosya `{tur: "plannersflow-gecmis-planlar", gunler: [{tarih,
+  satirlar}]}`, satırlar belgenin kendisi ve aynı okuyucudan geçer.
+  Ekipte adı geçip kayıtta olmayan hesapsız kişi olarak açılır
+  (`kontrolBekliyor`; birimi ve görevi ekip görevinden, `ekipKisisi`),
+  yönetici tam adını Kullanıcılar'da düzeltir. Günün planı yoksa açılır
+  (geçmiş gün devredilmiş), varsa içine eklenir; ikinci yüklemede kişi,
+  başlık, gelişme ve canlı çoğalmaz. Muhabir yalnız kayıttakiyle eşleşir:
+  önce muhabir listesi (Excel), sonra planlar. Gerçek adlar depoya ve
+  demoya girmez; dosya gerçek sitede yüklenir.
+
+### Muhabir henüz belli değilse TBC
+
+- Muhabir henüz belli değilse "TBC" (`TbcKutusu`, muhabir seçiminin
+  yanında): Next Day'de başlığın muhabirleri (`PlanBasligi.muhabirTbc`,
+  `eylemler.ts → planMuhabirTbc`; belgede muhabir ata penceresinde de) ve
+  PKG formu (`Paket.muhabirTbc`), Weekly'de kalem formu
+  (`HaftalikKalem.muhabirTbc`). Çıktıda adın yerinde "TBC"
+  (`etiketler.ts → muhabirYeri`); muhabir atanınca kalkar. Sahte kişi
+  değil işaret: paketin muhabiri akışta görev ve bildirim alıyor.
+  Weekly'den Next Day'e geçen kalemde TBC başlığa ve pakete taşınır.
+
+### Başlıkta LIVE kutusu
+
+- Başlıkta "LIVE" kutusu (`LiveKutusu`, muhabirlerin altında, muhabir olsa
+  da; `PlanBasligi.live`, `eylemler.ts → planBaslikLive`): o haberden canlı
+  yayın alınabilir. Belgede ve çıktıda muhabirlerin altında "LIVE" satırı.
+  Saatli canlı yayın (`CanliYayin`, "مباشر" bölümü) ayrı; işaret ertesi güne
+  taşınmaz.
+
+### Canlı yayın satırı
+
+- Canlı yayın satırı ("مباشر" ve başlığın altındaki LIVE) "YER / etkinlik /
+  saat" (kullanıcı; saat kalın, "16G" biçiminde `vardiyaYaz`, yoksa "TBC";
+  önce "ŞEHİR / saat / konu / ayrıntı / muhabir"dı). Klasik plan ekranında da.
+
+### Başlığa bağlı canlı yayın
+
+- Başlığa bağlı canlı yayın (`CanliYayin.planBaslikId`) belgede ve çıktıda
+  üstteki "مباشر" bölümünde ve başlığın altında "LIVE" alt başlığıyla, iki
+  yerde de.
+
+### Gelişmeye özel muhabir
+
+- Gelişmeye özel muhabir (`Gelisme.muhabirler`, gelişme formunda "Bu gelişmeyi
+  takip eden muhabirler", her muhabire o günkü yer): başlığın içindeki ayrı
+  konuyu takip eden muhabir plan ekranında, belgede ve çıktıda o paragrafın
+  hemen altında, kurumun biçimiyle: unvan satırı "المراسل" (kişide `kadin`
+  işaretliyse "المراسلة", birden çoksa çoğul; `etiketler.ts →
+  muhabirUnvani`), altında "YER / ad". `kadin` kişi Düzenle penceresinde
+  (`kisiPozisyonu`); Excel'in cinsiyet sütunu yine okunmuyor. İlk sürümde
+  kayıt düz kimlikti, okuma `veri.ts → gelismeMuhabirleri`'nden. Başlığın
+  genel muhabirleri (`PlanBasligi.muhabirler`) ayrı kalır.
+
+### Gelişmeye isteğe bağlı Teams
+
+- Gelişmeye isteğe bağlı "Teams" (`Gelisme.teams`, gelişme formunda):
+  kayıtlı personelden seçilir (dış muhabir değil), kayıtta yoksa ad elle
+  yazılır (`{ ad }`). Plan ekranında, belgede ve çıktıda muhabirlerin altında
+  kalın "TEAMS", altında her ad bir satır (`Bolumler.tsx →
+  gelismeTeamAdlari`, `GelismeTeamSatirlari`).
+
+### Başlığın altındaki paketler iki alt başlıkta
+
+- Başlığın altındaki paketler iki alt başlıkta (`etiketler.ts →
+  pkgGruplari`; belge ve çıktı): kabul edilenler "PKG", karar bekleyenler
+  (taslak, değerlendirmede) "PKG PROPOSAL"; boş grup yazılmaz. Beklenen
+  paketler (التقارير المتوقعة) yalnız kabul edilenler (`pkgOnerisiMi` değil;
+  kullanıcı): öneri yalnız başlığının ya da gelişmesinin altında.
+  Beklenenlerin sırası aşağıdaki başlıklarınki (kullanıcı; `NextDayBelge.tsx →
+  beklenenSirasi`): başlık sırası, başlığın içinde gelişme altındakiler
+  gelişme sırasıyla, sonra başlığın PKG'leri; başlıksız sonda. Saklanmaz,
+  başlık ya da PKG yer değiştirince kendiliğinden. Test `testler/beklenen-sira.cjs`.
+  Planlamacı sırayı belgede elle değiştirir (kullanıcı: varsayılan başlık
+  sırası kalsın ama sürükle-bırakla değişsin): satır `suruklenir("beklenen")`,
+  oklar da; planın elle sırası `NextDayPlan.beklenenSira` (`eylemler.ts →
+  beklenenSiraKaydet`, kural `beklenenSira.ts → beklenenDuzeni`: sonradan
+  eklenen paket varsayılandaki yerine, kendinden önceki paketin arkasına;
+  plandan çıkan düşer). Elle sıra varken bölüm başlığında "Başlık sırasına
+  dön" (`data-beklenen-varsayilan`). Beklenendeki satır aşağıdaki PKG'yle
+  aynı kayıt, belgede yerinde düzenlenir (taslakta `paketKaydet`, onaylıda
+  `paketMetniDuzenle`; şeritte düzenle penceresi), aşağısı da düzelir. Test
+  `testler/beklenen-elle.cjs`.
+
+### Gelişmeye bağlı PKG
+
+- Gelişmeye bağlı PKG (kullanıcı: başlık bazen genel, altında daha özel
+  konular var; PKG başlığın en altında değil o gelişmenin altında görünsün;
+  `Paket.gelismeId`): gelişmenin satırında "Bu gelişmeye PKG ekle" (plan
+  ekranı ve belgede şerit), paket formunda "Planda yeri" (başlığın PKG
+  bölümü ya da başlığın gelişmelerinden biri, `data-paket-gelisme`). Plan
+  ekranında gelişmenin hemen altında (`GelismeListesi gelismeAlti`,
+  `BaslikKarti → paketSatiri`, `.gelisme-alti`), belgede ve çıktıda
+  paragrafın (schedule, muhabir, teams) ardından "PKG"/"PKG PROPOSAL" alt
+  başlığıyla (`NextDayBelge.tsx → gelismeSatiri`, ortak `paketSatiri`);
+  başlığın PKG bölümünde yalnız öbürleri. Gelişme silinince paket başlığın
+  PKG'sine iner (`gelismeSil`), başka başlığa taşınınca onunla gider
+  (`gelismeBasligaTasi`); sıralama aynı yerdeki paketler arasında
+  (`paketTasi`). Beklenen paketler (التقارير المتوقعة) listesinde kabul
+  edilmiş her PKG yine var. Test `testler/gelisme-pkg.cjs`.
+  Yeri sürükle-bırakla da değişir (kullanıcı: geri almak da kolay olsun;
+  `nextday/paketSurukle.ts`, eylem `eylemler.ts → paketYerineTasi`, plan
+  içeriğini düzenleyen): PKG satırı (`data-pkg-surukle`) gelişmenin üstüne
+  bırakılınca onun altına, başlığın başka yerine (klasikte PKG bölümü
+  `data-pkg-bolum`, belgede başlık satırı) bırakılınca başlığın PKG'sine;
+  başka başlığa da (o başlığın PKG'si), başka PKG'nin üstüne bırakılınca onun
+  yerine (sıralama); durum ve onay değişmez. Belgede gelişme ve altı
+  `.pkg-hedef` (yalnız düzenlerken; çıktı ve Word'de sarmal yok), bırakılacak
+  yer kesik çizgiyle (`.pkg-birakilir`). Telefonda sürükleme yok, formdaki
+  "Planda yeri" kalır. Test `testler/pkg-surukle.cjs`.
+  Planın öbür satırları da sürüklenir (kullanıcı: plan hazırlarken her işlem
+  sürükle-bırakla; `nextday/planSurukle.ts`): gelişme başka gelişmenin yerine
+  (sıralama), başka başlığa ya da متابعات'e (`eylemler.ts → gelismeSurukle`,
+  taşımada "Başka başlığa taşı"nın kuralı, PKG'si de gider); başlığın muhabiri
+  yeri ve notuyla başka başlığa ya da başka muhabirin yerine
+  (`planMuhabirSurukle`, plan içeriğini düzenleyen); canlı yayın başlığa,
+  başlıktan "مباشر"a (`canliBasligaBagla`). Satır yalnız işaret taşır
+  (`suruklenir`: `data-sur`, `data-sur-id`, `data-sur-pb`), hedefi planın kabındaki
+  tek dinleyici çözer (`planSurukleKabi`; klasikte `.plan-surukle`, belgede
+  `<article>`): başlık `[data-plan-baslik]`/`[data-nd-baslik]`, متابعات
+  `[data-sur-takip]`, مباشر `[data-sur-canli]`; hedef `.sur-hedef`. Yazı
+  alanında başlayan sürükleme (muhabirin yeri, yerinde yazılan metin) metin
+  seçimidir, satırı taşımaz. Taşınan kaydın "önceki gün" izi kalkar. Test
+  `testler/plan-surukle.cjs`.
+
+### Gelişme ve PKG formunda gün varsayılan olarak planın günü
+
+- Gelişme ve PKG formunda gün varsayılan olarak planın günü (kullanıcı:
+  Next Day ertesi günün planı, eklenen bugünün tarihini taşıyordu): gelişmede
+  `TarihGirdisi` ve ayrı, isteğe bağlı saat (`Gelisme.saat`, "SS:DD"); boş
+  tarihle kaydedilen (hızlı ekleme, "Son gelişmeler") planın gününü alır
+  (`eylemler.ts → gelismeKaydet`). Saat girildiyse plan ekranında, belgede ve
+  çıktıda metnin sonunda kalın "12G" (`vardiyaYaz`, `data-gelisme-saat-eki`),
+  girilmediyse hiçbir şey; kayıt satırında yalnız gün. PKG'de teslim günü
+  planın günüyle açılır, saati boş; saatsiz teslim yazılmaz. Test
+  `testler/gelisme-saat.cjs`.
+
+### Gelişmeye isteğe bağlı Schedule
+
+- Gelişmeye isteğe bağlı "Schedule" (`Gelisme.program`, saat + olay
+  satırları; gelişme formunda kutu işaretlenince açılır): ziyaret, zirve
+  gibi olayın saat saat programı. Plan ekranında, belgede ve çıktıda
+  paragrafın hemen altında kalın "SCHEDULE" satırı, sonra "SAAT / olay" (saat kalın), saat
+  sırasıyla (`veri.ts → gelismeProgrami`, `Bolumler.tsx → GelismeProgrami`).
+
+### Haber türü PKG değilse Next Day'de haberin satırının…
+
+- Haber türü PKG değilse Next Day'de haberin satırının sonunda kodu
+  (`etiketler.ts → bicimEki`, `BICIM_KODU`: "… / ad VideoWall"): paket
+  satırında paketin türü; paketsiz plana giren önerinin gelişmesinde
+  önerinin türü (`gelismeBicimEki`; paketi varsa yalnız pakette). PKG
+  yazılmaz, bölümün adı zaten o.
+
+### Masanın işi plan metninde etiketli
+
+- Masanın işi plan metninde etiketli (kullanıcı: plana eklenen öneri ekonomi için
+  yapılıyorsa ekonomi etiketiyle plan metnine girsin, öbür birimler için de; sonra:
+  paketin yer, başlık, muhabir satırı bittikten sonra tire ve kalın): PKG satırının
+  ("YER / Strap / muhabir") arkasında " - " ve kalın birimin Arapça adı (الاقتصاد، البرامج، الرياضة; `masaEtiketi.ts`, `nextday/MasaEki.tsx`,
+  `data-plan-masa`; klasik plan ekranı, belge, çıktı, beklenen paketler, متابعات, Word ve
+  kopya). Kural tek (Weekly de onu kullanır, orada alt başlık): kolu masanınsa kolun
+  sahibi, masanın önerisiyse (`Oneri.masa`) o masa, öneri bir masaya sorulup "Uygundur"
+  dendiyse o masa. Aynı öneriden (ya da Weekly kaleminden) gelen PKG aynı başlıkta
+  etiketi taşıyorsa gelişmede tekrar edilmez; paketsiz gelişmede metnin sonunda
+  (`gelismeMasaEtiketi`). Saklanmaz. Test `testler/plan-masa-etiketi.cjs`.
+
+### Nafize
+
+- Nafize (kullanıcı: "Nafize ekle" başlığın canlı yayın kutusunda, "Canlı yayın ekle"nin
+  yanında; üstteki "مباشر" bölümünde değil, onunla ilgisi yok; belgede başlığın ekleme
+  çubuğunda): `NextDayPlan.nafizeler` (`PlanNafize`: başlık, başlangıç ve bitiş GMT "SS:DD"
+  [`saat`, `bitis`], mekan, sunucular [birden çok; kayıtlı kişi ya da elle ad], konuklar [birden
+  çok, ad ve sıfat ayrı, `NafizeKonugu`]; kullanıcı), planın kendi kaydında; ertesi güne
+  taşınmaz. Sunucu seçiminde sunucular ve muhabirler (kullanıcı: sunucu yerinde muhabir de
+  olur), adlar kayıttaki tam Arapça yazımla, ekip satırının kısa adıyla değil. Başlıktan
+  açılınca başlık sorulmaz; birkaç saat satır satır girilir (yeni satır
+  öncekinin sunucusu ve mekanıyla; her satır ayrı nafize; `eylemler.ts →
+  planNafizeleriEkle`, `planNafizeKaydet`, `planNafizeSil`, plan içeriğini düzenleyen).
+  Plan ekranında, belgede ve çıktıda başlığın gelişmelerinin altında "نافذة" (birden çoksa
+  "نوافذ") alt başlığı, saat sırasıyla her biri iki satır: "**08:00G** - mekan", altında
+  "**المذيع:** ad / **الضيف:** ad" idi; şimdi her bilgi kalın etiketiyle kendi satırında (kullanıcı:
+  belge görünümünde başlıklar kalın, bilgiler alt alta; `Nafize.tsx → nafizeSatirlari`,
+  `NafizeBilgileri`): **التوقيت:** 08:00G - 09:00G, **المكان:**, **المذيع/المذيعون:** (virgülle),
+  **الضيف:** "ad - sıfat" ya da **الضيوف:** ve her konuk kendi satırında. Plan ekranı, belge, çıktı,
+  Weekly'nin günü (üstte **الملف:**) ve özel yayının nafizesi aynı satırlar. Formda sunucu ve konuk
+  listeleri ortak (`SunucuAlanlari`, `KonukAlanlari`, `SaatAraligi`; "+ Sunucu ekle", "+ Konuk ekle").
+  İlk sürümün tek `sunucu`'su ve düz ad konukları okurken çevrilir (`veri.ts → nafizeSunuculari`,
+  `nafizeKonuklari`); yazışta `sunucular` ve nesne konuk. Asistanın aracında konuk "ad - sıfat".
+  Başlık çıkınca nafizesi gider, başka başlığa katılınca onunla. `nextday/Nafize.tsx`; test
+  `testler/nafize.cjs`.
+
+### Pakete eklenen notlar
+
+- Pakete eklenen notlar (`Paket.notlar`: paket formundaki "Not" alanı,
+  kimliği `eylemler.ts → formNotuKimligi`, düzenlemede o not değişir;
+  not, yönetici notu, durak notu)
+  planda paket satırının sonunda parantez içinde (`etiketler.ts →
+  paketNotEki`; PKG, başlıksız ve hazır paket; plan ekranı, belge, çıktı).
+
+### Önerinin فكرة المعالجة ve المعالجة البصرية metni
+
+- Önerinin فكرة المعالجة ve المعالجة البصرية metni (kullanıcı: plana yalnız
+  gelişme giriyordu): "Plana ekle" formunda paket açılıyorsa iki işaretsiz
+  kutu (`data-pe-isleme`, `data-pe-gorsel`), işaretlenen pakete kopyalanır
+  (`Paket.planIsleme`, `planGorsel`; `oneriPlanaEkle(…, { isleme, gorsel })`).
+  Plan ekranında, belgede ve çıktıda PKG satırının (ve kodunun) altında
+  içeriden, italik, alt alta (`nextday/PaketPlanNotlari.tsx`, `.cikti-pkg-not`,
+  Word ve e-posta kopyasında da); plan içeriğini düzenleyen satırın ×'iyle
+  kaldırır (`eylemler.ts → paketPlanNotuSil`), öneri değişmez. Test
+  `testler/pkg-isleme.cjs`.
+
+### Başlıktaki muhabire planlamacının notu
+
+- Başlıktaki muhabire planlamacının notu (`PlanMuhabiri.not`; plan ekranında
+  çipteki not simgesi, doluysa ipucunda notun kendisi; belgede muhabir
+  penceresinde): neyi takip edeceği, işiyle ilgili. Çıktıya girmez. Plan
+  onaylanınca başlıktaki ve başlığın gelişmelerindeki her muhabire
+  `planaMuhabirEklendi` hareketi (`eylemler.ts → planMuhabirBildirimleri`;
+  `veri.kime`, başlığın adı ve not içinde: kısıtlı muhabir planı okuyamıyor);
+  zilde ve muhabirin Takiplerim'inde "Planda eklendiğin başlıklar"
+  (`Takipler.tsx → PlandaEklendiklerim`; başlık başına son kayıt, en yenisi
+  üstte, eklenişinden 7 gün sonra listeden düşer). Planı göremeyene (muhabir) başlık ve
+  plan bağlantı değil (kullanıcı: "başlığa eklendi"deki başlığa basınca "erişimin yok"
+  açılıyordu): öneri penceresinin "Plana eklendi" satırı ve plan etiketi düz yazı
+  (`sayfaGorebilir`), bildirim Takiplerim'e, öbür plan bildirimleri ana sayfaya
+  (`Hareket.tsx → useHareketKonusu`). Onay geri alınıp yeniden verilince aynı başlık aynı
+  notla ikinci kez gitmez; not değiştiyse yenisi gider.
+
+### Muhabirin plandaki yeri her yerde değişir
+
+- Muhabirin plandaki yeri her yerde değişir: başlık muhabirinin çipinde yazı
+  alanı (plan ekranı, çıkınca kaydedilir; belgede muhabir penceresinde),
+  gelişme muhabirinde formda; boşsa muhabirin şehri.
+
+### Ekip staffing postasından
+
+- Ekip staffing postasından (kullanıcı: kurumun her gün gelen "TRT Arabi News
+  Staffing <gün> <17th Nov 2026>" postası; `staffing.ts`, ekran
+  `nextday/Staffing.tsx`): posta Posta'ya düşünce konudaki tarihin Next Day
+  planında, ekibin üstünde "Staffing postası · n kişi" şeridi
+  (`data-staffing-seridi`; plan içeriğini düzenleyen, klasik ve yeni
+  görünüm). Gövde HTML tablosundan düz metne inmiş: PRESENTER (saat, ad;
+  program satırı ve "SB" girmez), NEWSROOM (grup başlığı ardından tek "1",
+  ünvan, saat, ad), NEWSGATHERING ve VISUAL TEAM (büyük harfli grup, ünvan,
+  ad, durum "0900+", "OFF"…). Postada bütün personel yok; yalnız eşlemesi
+  olan gruplar ekibe (`staffingGorevi`): PRESENTER → مذيعون, EP TEAM → منتج
+  تنفيذي, PE … TEAM (siyasi programlar hariç) → منتج نشرات, Interpreter →
+  مترجم, INTERVIEW TEAM → منتج مقابلات, SCRIPT EDITORS → محرر, NEWSDESK → قسم
+  المراسلين (kullanıcı: önce PLANNING'den alınıyordu, yanlıştı); izinli/rapor/telafi ve saatsiz girmez. Saat İstanbul,
+  vardiya GMT (−3). Ad Latin yazımla kayıttaki kişiye (`staffingKisisi`: en az
+  iki parça, en iyisi tek; yoksa "Kayıtta yok", elle seçilir). Kişinin Latin
+  adı, e-postalarının yerel kısmı ve Arapça adının ünsüz iskeleti (`iskelet`:
+  ünlüler, و ve ي düşer, aynı sesin harfleri birleşir; "عبد الرحمن" bileşik
+  okunuşlarıyla) karşılaştırılır (kullanıcı: plana ekli kişiler eşleşmiyordu,
+  kayıtta çoğunun yalnız Arapça adı var); eşit adaylardan yalnız biri planın
+  ekibindeyse o. Önizlemede elle seçilen ya da değiştirilen kişi öğrenilir
+  (kullanıcı: bilinmeyeni bir kez seçeyim, sonra hep o gelsin; `Durum.
+  staffingEslesmeleri`, anahtar `staffingAdAnahtari`, gerçek kipte genel ayar
+  belgesinde, bütün planlamacılara ortak; `ekipPostadanYaz(…, ogren)`): o ad
+  bir daha gelince tahmin yerine o kişi (`data-ogrenildi`); sistemin kendi
+  bulduğu öğrenilmez. Satırın kişi seçiminde yalnız görevin Plan ekibi kuralına
+  uyanlar (`ekipAdayi`; kullanıcı: sunucu satırında bütün personel değil
+  sunucular), seçili olan uymasa da kalır; eşit adaylardan yalnız biri kurala
+  uyuyorsa o. Kendiliğinden
+  yazılmaz: önizlemede işaretlenenler "Ekibe yaz"la (`eylemler.ts →
+  ekipPostadanYaz`): postadaki görevlerin ekibi postadakiyle değişir, öbür
+  görevler kalır; "Yoksay" yalnız işaretler (`NextDayPlan.staffingPosta`,
+  düzeltilmiş posta gelince şerit yeniden). Gerçek adlar depoya girmez;
+  posta grup adresine değil kurumun dağıtım listesine gidiyor: kapı konusunda "News Staffing" geçen postayı grup süzgecinden geçirir (`worker/src/ews.ts → STAFFING_KONUSU`, `grubaUygun`). Kapı kutunun en yeni 25 postasını okuyor; staffing postası üstüne daha çok posta gelince okunmuyordu (kullanıcı: grup CC'de olsa da Posta'ya düşmedi): son 36 saatte gelen, konusunda "News Staffing" geçen postalar (en çok altı) ayrıca aranır (FindItem sıralamıyor; tarihsiz aramada kutuda biriken eski staffing postaları günün postasını örtüyordu) (`staffingAramaIstegi`, sunucu reddederse yok sayılır) ve her biri tek başına, önce okunur (gövdesi büyük tablo). Okunamayan GetItem grubu bırakılmaz: postalar tek tek denenir, sonraki gruplara geçilir; arka arkaya iki bağlantı kopmasında durur, alınanlar uyarıyla döner. GetItem'in posta başına hatası (`ResponseClass="Error"`, yanıt yine 200) da uyarıya yazılır (`getItemHatalari`; önce posta sessizce düşüyordu), staffing aramasının hatası da; metne çevrilemeyen staffing postası HTML olarak istenip kapıda satır satır metne çevrilir (`htmlMetin`). Arama yalnız gelen kutusunda, tek deneme: gereksiz (junk) klasörünü de kapsayan arama kurumun sunucusunda çekişi bütünüyle düşürdü (kullanıcı: posta çekilemiyor). Her "Postaları çek" bildiriminde tanı satırı (kullanıcı: düzeltmelere rağmen posta gelmiyordu, nedeni görünmüyordu; kapıda `StaffingDurumu`, istemcide `posta-kapi.ts → StaffingTanisi`, `dil.ts → bStaffingTani`): kutuda kaç staffing postası bulundu, kaçı okundu, kaçı kayda yeni girdi, arama hatası. Staffing postası herkese gittiği ve Message-ID'si bir kez işlendiği için önce çekenin grubuna yazılıyordu; Posta listesi, menü sayısı ve ana sayfa onu her grupta gösterir (`postaOkuma.ts → gorunenPostalar`). Postalar yalnız Posta'yı açan tarayıcıda yüklendiği için Next Day'i düzenleyen planı açınca postalar yüklenir, posta kimliği olan kişide kutu sessizce çekilir, tarayıcıda 15 dakikada bir (`Staffing.tsx → useStaffingPostasi` → `bilesenler/sessizPosta.ts`, `trt-planlama-nd-posta-cek`; kullanıcı: Posta'ya girmeyen planlamacı şeridi hiç görmüyordu); demoda kurgusal posta (`staffing.ts → staffingOrnegi`; yarının planına, önceden kurulmuş demo kaydına sistemin açılış işi ekler: `eylemler.ts → demoStaffingPostasi`, kullanıcı demoda şeridi göremedi). Gerçek kipte posta
+  yalnız Posta'yı kullanan tarayıcıda yüklü. Rota tablosu (kullanıcı: staffing'i haber merkezinin Google tablosundan, "Newsroom Rota", günde bir okuyarak çeksin): tablo herkese açılmaz, Google Cloud'daki yalnız okuma yetkili hizmet hesabıyla "Görüntüleyici" olarak paylaşılır; tam yönetici Ayarlar › "Rota tablosu"nda (`ekranlar/RotaAyari.tsx`) tablonun adresini ve hesabın JSON anahtarını bir kez girer (kapının KV'sinde `rota-ayar`, özel anahtar `POSTA_ANAHTARI`yla şifreli, ekrana yalnız hesabın adresi; "Yarını dene"). Kapı (`worker/src/rota.ts`, `POST /rota`, kısıtlı kişi hariç) hizmet hesabının JWT'siyle (RS256, WebCrypto, kapsam yalnız okuma) erişim alır, sekmeyi adından seçer (`sekmeAraligi`: "2026: NOV16-DEC13", yıl dönen "2026: DEC14-2027:JAN10"), 1. satırdaki tarihle günün sütununu bulur, yalnız [ünvan, vardiya, o günün hücresi] satırlarını döndürür (tablonun gerisi tarayıcıya gitmez); sonuç kapıda 6 saat önbellekte (Google'a gün başına bir iki okuma, ücretsiz). Tarayıcı (`staffing.ts → rotaKayitlari`: grup başlığı A dolu B boş satır, "COMP/OFF" izinli; `kayitlardanOneriler` postayla ortak eşleme ve öğrenme) şeridi "Rota tablosu · n kişi" diye açar (`data-staffing-kaynak="rota"`), rota yoksa postaya döner; kimlik `rotaKimligi` (tablo değişince şerit yeniden). Sunucular ayrı tablodan (kullanıcı; aynı hizmet hesabıyla paylaşılır, Ayarlar'da ikinci adres "Sunucular tablosu", `RotaAyar.sunucuTabloId`, `POST /rota {tur: "sunucu"}`): tarih satırı ilk on satırda aranır ("16 November" yılsız, `gunSutunu`), altında A vardiya ("05.00-15.00"), hücrede günün sunucusu; yedek (SB) satırları tarihin üstünde, program satırları ("20.00-20.25 - …"), izin ve COMP vardiya biçiminde olmadığı için girmez (`staffing.ts → sunucuKayitlari`); ilk günün sütunu B olduğu için kapı B'yi boş döndürür. Asıl tabloyu paylaşamayan (yalnız görüntüleyici) kendi kopyasını verir: IMPORTRANGE'li "Bu dönem" / "Sonraki dönem" sekmeleri, sekme adı formülde tarihten (28 günlük dönem); adı tarih aralığı olmayan sekmelerde kapı günü tek tek arar (`rotaOku`, en çok dört sekme). Sunucular tablosu varsa مذيعون yalnız ondan, rota ya da postanın sunucu satırları düşer (`kayitlariBirlestir`). Kapı testi `worker/test/rota.test.ts`. Test `testler/staffing.cjs`. Rotadan çalışma programı (kullanıcı: kayıtlı haber merkezi personelinin hangi gün, hangi saatte çalıştığı rotadan çekilsin; rota ayda bir ya da iki haftada bir değişiyor, dönemin ilk günü sistemi ilk açanın tarayıcısı doldursun; `rotaProgrami.ts`, saf; `rotaAktar.ts`): `Durum.rotaProgramlari` (`RotaProgrami`, dönem başına bir kayıt, koleksiyon `rotaProgramlari`; kişi → gün → işe başlama saati İstanbul; o gün yoksa çalışmıyor; kayıtla eşleşmeyen adlar `eslesmeyen`). Açılışta (`App.tsx`, Planlama ya da tam yönetici, `rotaAktarabilir`) bugünü kapsayan dönem kayıtta yoksa bugünden başlayıp rotanın sekmesi değişene (en çok 35 gün, `EN_COK_GUN`) gün gün okunur (`rotaGunleriniOku`; sunucular tablosu ilk günün okumasıyla anlaşılır, rota ayarını yalnız tam yönetici okuyabiliyor), kişiler staffing şeridinin eşlemesi ve öğrenilmiş eşleşmelerle (`rotaDonemiKur`: yalnız kesin eşleşen yazılır; kişi aynı gün iki satırdaysa erken saat) kayda yazılır (`eylemler.ts → rotaProgramiKaydet`; son üç dönem kalır). Dönem içinde yeniden okunmaz; okunamayan gün o tarayıcıda o gün yeniden denenmez (`trt-planlama-rota-denendi`). Değer vardiyanın kendisi ("07:00-16:00", `StaffingKaydi.bitis`). Dönem kuralın sürümünü taşır (`RotaProgrami.surum`, `ROTA_SURUMU` 2); yalnız başlangıç saatli eski dönem `rotaGuncel` sayılmaz, bir kez yeniden aktarılır (kullanıcı: bitiş görünmüyordu); kart aynı günü kapsayan dönemlerden en son aktarılanı okur. Profilde personelin "Çalışma programı" kartı (`bilesenler/RotaProgrami.tsx`, `rotaProgrami.ts → calismaOzeti`; kullanıcı: izin günleri düzenli, gün gün cetvel gereksiz): bugünün dönemi, yoksa en yenisi; izin günleri (haftanın o gününün yarısından azında çalışıyorsa), en sık vardiya, ondan farklı saatler gün sayısıyla, altta rotanın dönemi. Ayarlar › Rota tablosu'nda son dönem, kişi sayısı, eşleşmeyen adlar ve "Programı şimdi aktar". Demoda kapı yok, test sahte okumayla (`window.__rotaGetir`): `testler/rota-programi.cjs`.
+
+### Ekip satırında ad uzamasın diye kurum kişinin adını ya da…
+
+- Ekip satırında ad uzamasın diye kurum kişinin adını ya da soyadını
+  yazar: `Kisi.planAdi` ("ad" | "soyad", yoksa tam ad), `etiketler.ts →
+  ekipAdi`; "عبد المنعم", "أبو جهاد" gibi bileşik ad tek parça. Bütün
+  planlamacılar seçer (`kisiPlanAdi`, `planDuzenle`): ekip çipinde ve
+  belgedeki ekip penceresinde, seçenekler adın kendisiyle.
+
+### Muhabir hareketi tek kayıt
+
+- Muhabir hareketi tek kayıt (`Durum.gorevlendirmeler`; kullanıcı: menüde
+  ayrı başlık, Next Day ve Weekly aynı yeri açsın, hareket güncellenip
+  silinsin): sayfa `#/hareketler` (`ekranlar/Hareketler.tsx`, menüde
+  Görevlendirme grubunda ve Planlama menüsünün Ekip'inde; izin
+  `SAYFA_IZNI.hareketler`: Planlama, News Gathering, Yönetim; News Gathering
+  etkinleşince onun da işi), "Süren ve yaklaşan" / "Geçmiş" sekmeleri. Ekleme,
+  düzeltme ve silme tek pencerede (`nextday/Formlar.tsx → HareketPenceresi`,
+  `GorevlendirmeFormu`): sayfa, Next Day'in hareket bölümü (yeni ve satırdaki
+  ✎) ve Weekly'nin bölümü (`haftalik/Plan.tsx → MuhabirHareketleri`, ✎ ve
+  "Yeni hareket") aynısını açar; her iki bölümde "Bütün hareketler". Eylemler
+  `eylemler.ts → hareketKaydet` (yeni/düzelt; yetki `yetki.ts →
+  hareketDuzenleyebilir` ya da Next Day'den açılınca planı düzenleyen),
+  `hareketSil` (kayıt ve bütün planlardaki bağı). Hareket gününe düşen açık
+  Next Day planlarına (bugün ve sonrası, devredilmemiş) kendiliğinden girer,
+  tarihi değişince düşmeyenden çıkar (`hareketPlanlariEsitle`; talep girmez);
+  yarının planı önceki günden süreni taşır, o gün başlayanı da alır
+  (`yarinPlaniniAc`). Weekly kayıttan okur. Test `testler/hareketler.cjs`.
+
+### Muhabir hareketleri
+
+- Muhabir hareketleri (تحركات وإجازات المراسلين) belgede ve çıktıda
+  "مكان / اسم / نوع / تاريخ" (Next Day ve Weekly; kullanıcı): tür Arapça
+  adıyla (مهمة، إجازة، أخرى), süre tek günse o gün, değilse aralık
+  (`dil.ts → sureYaz`); açıklama satıra yazılmaz, formda kalır. Türler
+  görevlendirme, izin, diğer (`veri.ts → SECILEN_HAREKET_TURLERI`; seyahat
+  kalktı, eski seyahat kaydı adıyla görünür). Test `testler/canli-satiri.cjs`.
+
+### Dosyasız kayıt çıktının sonundaki yeşil متابعات bölümünde
+
+- Dosyasız kayıt çıktının sonundaki yeşil "متابعات" bölümünde: başlıksız
+  gelişmeler ve plana başlıksız giren haberler (paket, "YER / haber /
+  muhabir"; hazır paketler kendi bölümünde).
+
+### 1–6 bölüm adları kurumun terimi
+
+- 1–6 bölüm adları kurumun terimi: her arayüz dilinde çıktıdaki
+  Arapçasıyla (`Bolum ar`, `metin(k, "ar")`); çevrilmez. Başlık satırı
+  da çıktıdaki gibi sağdan başlar (`.bolum.ar > summary`), gövde
+  arayüz dilinde kalır.
+
+## Next Day çıktısında baskı tasarımları
+
+- Next Day çıktısında baskı tasarımları (kullanıcı kurumun çıktısının görselinden
+  memnun değil; `nextday/Cikti.tsx`, `NextDayBelgesi baski`, CSS `.cikti.baski-1…4`):
+  "Kurum" (eski düzen) · 1 klasik (ölçülü aralık, numaralı başlık, alt başlık
+  altındakinden ayrılmaz) · 2 manşetli iki sütun (sağda ekip, hareketler, canlı,
+  hazır; solda beklenen ve başlıklar; متابعات sonda tam genişlikte; `Manset`) ·
+  3 gazete akışı (künye bandı, canlı yayın zaman çizgisi, başlıklar iki sütunda) ·
+  4 künye bandı ve üç sütun (sayfa sütunlara bölününce ilk bakılan ekip, hareketler
+  ve canlı en üstte üç kutuda; başlıklar üç sütunda akar). Plan ekranındaki
+  "Çıktı" önizleme penceresi açar (`CiktiOnizleme`: küçültülmüş kağıt, üstte
+  seçim; "Yazdır" tam sayfaya gidip baskıyı açar, `trt-planlama-hemen-yazdir`).
+  Seçim tarayıcıda (`trt-planlama-baski`). Ekranda ve baskıda aynı; `@page`
+  kenarı seçilince eklenen `<style>`da. Sütunlu akışta başlık bölünebilir, başlık
+  satırı gövdesinden ayrılmaz; ızgara içinde sütun kullanılmaz (Chrome sayfaya
+  bölmüyor). Word ve "metni kopyala" her zaman kurumun düz kopyasından
+  (`.word-kaynagi`, gizli). Bölümler `data-bolum` (ekip, hareket, canlı) ile seçilir.
+  Baskılarda kurumun logosu TRT عربي (`varliklar/trt-arabi.svg`, manşette
+  `trt-arabi-beyaz.svg`); kurum düzeninde ve Word'de yok. Test `testler/baski.cjs`.
+  Weekly de aynı seçeneklerle (kullanıcı: Next Day'in çıktı seçenekleri
+  Weekly'de de olsun): seçim, önizleme penceresi ("Tam sayfa" ve "Yazdır"
+  pencereyi kapatmadan gider: kapanan pencere geçmiş adımını geri alıp gidişi
+  iptal ediyordu, `baski.cjs` bu yüzden kırıktı), `@page` ve hemen yazdır
+  ortak parçada (`belge/Baski.tsx`: `BaskiSecimi`, `useBaski`, `BaskiOnizleme`,
+  `useHemenYazdir`; seçim iki planda aynı), Weekly'nin ⋯ › "Çıktı önizleme"
+  pencere açar (`haftalik/Cikti.tsx → HaftalikCiktiOnizleme`).
+  `HaftalikBelgesi baski` (`.cikti.hf.baski-N`): 2'de manşet (`HaftaManset`:
+  haftanın günleri, dosya, PKG, LIVE sayısı) ve iki sütun (sağda hareketler
+  ve zamana bağlı olmayanlar); numara yalnız ana dosyalarda (`data-bolum="ana"`); 3 ve 4'te günler sütunlara akar; hareketler `data-bolum`.
+  Test `testler/haftalik-baski.cjs`.
+
+## Belge görünümü
+
+- Belge görünümü (`ekranlar/belge/`, `#/nextday/:id/belge`,
+  `#/haftalik/:id/belge`): plan çıktı belgesinin üzerinde düzenleniyor;
+  girişi çıktı önizlemesinde ve plan başlığında "Belgede düzenle".
+  - Belge bileşeni tek (`NextDayBelgesi`, `HaftalikBelgesi`): `duzen`
+    verilmezse çıktı, verilirse aynı kağıt düzenlenebilir. Çıktı sayfaları
+    da bunu çağırır; belge ile çıktı ayrışmaz. Bileşenin içinde bileşen
+    tanımlanmaz, yoksa yazı kutusu her kayıtta sıfırlanır.
+  - Belge ile plan ekranının işlemleri aynı (kullanıcı: eşitlensin). Satırın
+    işi iki yerde ayrı yazılmaz, ortak bileşenden (`nextday/SatirIslemleri.tsx`):
+    PKG kararı (değerlendirmeye al, kabul, ret, iptal: `PaketKararDugmeleri`),
+    öneriye bağlama (`PaketOneriBagi`), canlının yapıldı/yapılmadı
+    (`CanliSonucDugmeleri`), başlığa gelen öneriler (`BaslikOnerileri`; belgede
+    şeritte sayılı simge), başka başlığa katma, son gelişmeler, başlığın adı
+    (pencereleri). Belgede ayrıca onaylı paketin metni ("Düzenle" →
+    `PaketMetniFormu`), başlığa canlı ekleme ve "Öneri ve takiplerden al"
+    (ekleme çubuğunda), canlıda "bugün de geçerli", belge sayfasında hızlı ekleme
+    satırı; klasikte başlığın adı (+ menüsü), gelişmede ✨, muhabirde "bugün de
+    geçerli". Weekly'de belgenin kalemi kartın kurallarıyla: seçili karara
+    basmak kararı kaldırır, ön incelemeye gönder, karar notu ve ek talep (kilitli
+    kalemde de, `kalemGirdisi` ortak), görüşler ve teslim günü düzenlerken;
+    klasikte kalem ve ana dosyada ✨. Yeni işlem iki yüzeye birden girer. Test
+    `testler/belge-esit.cjs`.
+  - Satır `BelgeSatiri` + `SatirSeridi` (taşı, altına ekle, düzenle, bugün
+    de geçerli, çıkar); yazılar `YerindeMetin`, seçimler plan ekranının
+    formlarıyla `Pencere`de. Yeni satır türü eklenince hem belgeye hem
+    şeride girer; eylemi plan ekranınınki.
+  - Sıra dizinin sırası: taşıma aynı grubun komşusuyla yer değiştirir
+    (`komsuylaDegis`), "altına ekle" `sonra` ile satırın arkasına koyar
+    (`arkasina`). Canlı yayın saatle sıralı, taşınmaz; ekip de (sunucular
+    dahil) görevin içinde vardiya saatiyle (`nextday/Bolumler.tsx →
+    gorevEkibi`; plan ekranı, belge, çıktı; saatsiz sonda), saat değişince
+    yerine geçer; haftalık hareketler
+    saha görevlendirmelerinden türer, belgede salt.
+  - Yetki plan ekranıyla aynı (`planIcerikDuzenler`/`planOperasyonDuzenler`,
+    `haftalikDuzenler`, toplantıda `kararVerebilir`). Haftalıkta belgede
+    yedi gün ve karar bekleyen kalem (soluk) de var; çıktıda yok.
+  - Baskı, Word ve kopya ekranda görünmeyen temiz kopyadan (`.belge-temiz`);
+    Word ortak (`bilesenler/indir.ts → wordIndir`), Next Day'de de var.
+  - "E-posta için kopyala" (`CiktiAraclari`; Next Day, Weekly, Özel yayın):
+    panoya Word'ün biçimi satır içi stil olarak yazılmış HTML ve düz metin
+    birlikte (`indir.ts → epostaHtml`, `zenginKopyala`; Clipboard API, olmazsa
+    seçip kopyalama). E-posta istemcisi stil dosyasını almıyor; düz metin
+    kopyası ve sayfadan seçme biçimi bozuyordu, Word'e indirip oradan
+    kopyalanıyordu. Biçimin tek kaynağı Word'ünki (`WORD_BICIMI`; önce elle tutulan
+    ikinci liste `EPOSTA_STILI` vardı): belge o biçimle görünmez çerçevede çizilir,
+    her öğenin hesaplanmış biçimi kendi style'ına yazılır; yazı tipi ve punto her
+    paragrafta, başlıklar aynı biçimle paragrafa, `bdi`/`mark` span'e (kullanıcı:
+    yapıştırınca boyut ve biçim değişiyordu: biçim yalnız dış kutudaydı, Outlook
+    paragraflara kendi varsayılanını, başlıklara mavi "Başlık" stilini veriyordu).
+    Planı gönder de bu HTML'le gider. Test `testler/kopya.cjs`.
+  - Aralık kurumun kuralı: aynı başlığın altındaki satırlar 1,15; başlıklar
+    ve bölümler arasında tek boş satır (kullanıcı: satır aralığını artırarak
+    değil, birer boş satırla; önce 1,30 satırdı). Word dosyasında ve e-posta
+    kopyasında başlığın (h2, h3, h4) önüne gerçek boş paragraf girer, başlığın
+    üst boşluğu yok (`indir.ts → bosSatirlaAyir`; belgenin ilk satırında
+    değil); ekranda ve baskıda bir gövde satırı (`--cikti-bos`, 14,5px ×
+    1,15). Satırlar arasına başka boşluk girmez. Test `testler/bos-satir.cjs`.

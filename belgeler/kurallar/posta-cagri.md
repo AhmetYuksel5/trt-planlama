@@ -1,0 +1,479 @@
+# Posta, çağrı ve plan postaları
+
+> CLAUDE.md'den bölündü (30 Kasım 2026). Bu alanda çalışmadan önce oku. Yerini yenisine bırakmış eski kararlar ayıklandı; kalan bölümler geçerli kuraldır.
+
+## İçindekiler
+
+- Gelen posta sohbeti
+-   Yanıtta
+-   Sohbetlerin yanında + yeni posta
+-   Adres girdisi çip + yazı alanı
+-   Kim kime yazdı
+-   Gönderim kapıda EWS CreateItem
+-   Grup CC'de olduğu için gönderilen posta kutuya geri düşer
+-   Çağrı yanıtı öneriye de aktarılır
+-   İçe aktarma kartı
+-   Sohbet gruba göre ayrı
+-   Gerçek kipte otomatik besleme EWS köprüsüyle
+-   Otomatik öneri çağrısı
+- Çağrıya hatırlatma
+- PKG geri bildirimi
+- Planı gönder
+
+## Gelen posta sohbeti
+
+- Gelen posta sohbeti (`ekranlar/posta/Posta.tsx`, `#/posta`; dış muhabir ve
+  onay bekleyen dışında haber merkezinin herkesi, `yetki.ts → postaGorebilir`,
+  `SAYFA_IZNI.posta` `MASA`): kişinin grup kutusuna düşen postalar, eklerinden arındırılmış (yalnız ad) ve alıntı/imza
+  ayıklanmış (`eposta.ts → yeniMetin`; kapıda `ews.ts → yeniMetin` aynı kurallar,
+  iletilen posta ayracı "Forwarded Message" ve Yahoo imzası da; ekran eski kayda
+  da yeniden uygular) biçimde, konuya göre sohbet
+  iplikçiklerinde. Öneri-yanıt akışından ayrı (`Durum.postaMesajlari`,
+  `PostaMesaji`, `eylemler.ts → postaIsle`, `postaSil`); çağrıya bağlı değil,
+  öneri doğurmuyor. İplik `konuKimligi`: sunucuda Graph'ın conversationId'si,
+  içe aktarmada konu çekirdeğinden. Yahoo'dan ya da Rusça Outlook'tan gelen
+  yanıt yeni yazışma kimliğiyle geliyor, ayrı sohbet açıyordu: kimliği yeni
+  olan posta aynı konu çekirdeğiyle (12+ harf) var olan sohbete katılır
+  (`postaIsle → ayniKonu`), ekranda da aynı çekirdekli iplikler tek sohbet
+  (`Posta.tsx → sohbetleriKur`, `kimlikler`; silme hepsini). Konu öneki
+  Rusça "Отв.:", Almanca "AW:", Türkçe "YNT:" de (`KONU_ON_EK`). İmza
+  kuyruğunda Rusça "Отправлено из Yahoo Почты" (`IMZA`, kapıda da) ve dört
+  sözcüklü Latin ad (`adGibiSatir`; balona adın Latin yazımı da gider). Aynı Message-ID iki kez işlenmiyor.
+  Görünüm (kullanıcının gösterdiği örnekten; `.posta-govde`/`.posta-balon`/`.posta-yaz`):
+  gelen balon başta, giden sonda, aralarında girinti; her gönderenin hafif tonu
+  (`Posta.tsx → gonderenTonu`, `--ton`; giden kırmızımsı, gelen o tona düşmez),
+  az yuvarlak köşe; gönderenin adı grup başına bir kez (adres görünmez: kayıtlı
+  kişiyse adı, yoksa `kimdenAd`/adresin yerel kısmı; `gonderenAdi`), altta gün
+  ve saat (gün ayracı yok). Ek balonda türünün renkli ikonuyla (`DosyaIkonu`:
+  PDF kırmızı, XLS yeşil, DOC mavi; .xlsx da "XLS"). Sohbetin dosyaları yanda
+  dikey sütunda (`SohbetDosyalari`, `.posta-dosyalar`; kullanıcı: üstte yatay
+  şerit değil), en yenisi üstte, basınca mesajına kayar; telefonda dar sütun. Balonda gövde ekranda
+  `eposta.ts → postaMetniSadelestir` ile daha da sadeleşiyor: gömülü görsel
+  izleri ([cid:…], <logo.png>), yasal uyarı/tarama footer'ı ve sondaki imza
+  bloğu atılıyor; tam metin `tamMetin`'de duruyor. İmza bloğu "bölge" olarak
+  kesiliyor: en alttaki kesintisiz blok (boş / güçlü çıpa / gönderen adı / kısa
+  ad-gibi / yalnız-bağlantı satırları) toplanır, blokta gerçek bir çıpa varsa
+  atılır; yoksa hiçbir şey kesilmez (içerik korunur). Çıpa: e-posta, telefon,
+  sosyal, kurum [TRT/قناة], ünvan/iletişim sözcüğü, kapanış selamı [مع التحية/
+  Saygılarımla] ya da gönderen adı (adın sözcükleriyle bulanık eşleşme, altında
+  ünvan/telefon olmasa da en sondaki ismi yakalar). JS `\b` yalnız ASCII sınırı
+  olduğu için sözcük sınırı Unicode harf/rakam lookaround'u (`(?<![\p{L}\p{N}])`).
+  İçerik sözcüğü taşıyan satır isim sanılıp kesilmiyor. **Bağlantılar koşulsuz
+  silinmiyor:** ana metindeki bağlantı içeriktir, korunuyor; yalnız imza
+  bölgesindeki (neredeyse tümüyle linkten ibaret) site/sosyal bağlantısı
+  atılıyor (`baglantiSatiri`). Gövde tümüyle imza çıkarsa (ör. muhabir metni
+  mail üzerinden düzeltip yalnız imzasıyla dönmüş) ham imza dökülmüyor: bölgede
+  "sert çıpa" (e-posta, telefon, bağlantı, ünvan, kurum) varsa gövde boş
+  bırakılıp ekranda sönük "yalnızca imza" işareti (`.posta-bos`, `postaBosGovde`)
+  çıkıyor; yalnız kapanış/ad ise (ör. "شكرا") kısa metin korunuyor. Yeni metin
+  boşsa düzeltilip dönen metin alıntıdadır: `postaAlintiMetni` tamMetin'deki ilk
+  alıntı bloğunu çıkarıyor (From/Sent/To/Subject başlıkları ve "> " ön ekleri
+  atılır, ikinci/iç içe alıntıda durulur, kalan imza temizliğinden geçer) ve
+  balonda ince kenarlı alıntı stiliyle (`.posta-alinti`) gösteriliyor; böylece
+  muhabirin mail üzerinden harekeleyip/düzeltip döndüğü metin görünüyor. Ekler başlıksız, dosya
+  biçiminde kutu (`.posta-ek`, dosya ikonu + ad; basınca dosya iner, aşağıda "Ekin kendisi");
+  imza/gömülü görsel ekleri (`gizliEkMi`: svg/ico/gif/bmp/webp/tiff, GUID'li
+  otomatik adlar [trtlogo_<guid>.png], image001.png, logo/sosyal/imza geçen
+  png/jpg) gösterilmiyor, pdf/docx gibi gerçek dosyalar kalıyor. Sohbet listesi kontürlü ayrı kartlar
+  (`.posta-sohbet`: renkli avatar harfi, başlık, `@gönderen`, mesaj sayısı). Telefonda tek ekran:
+  sohbet seçilince liste gizlenir, "← Sohbetler"le dönülür (`.posta-duzen.secili`).
+  Boşluksuz uzun konu ve gönderen adı (gerçek postada "RE:FW:TRT_Arabi_…",
+  adsız gönderenin adresi) kırılır (kullanıcı: telefonda Posta sağa taşıyordu;
+  `.posta-duzen { overflow-wrap: anywhere }`, esnek öğeler `min-inline-size: 0`),
+  saat ve sayılar tek satırda. Demonun örnek postaları boşluklu olduğu için
+  testler yakalamıyordu; `testler/posta.cjs` uzun konulu posta ekliyor.
+  Sohbetin başlığında 🔍 (kullanıcı: sohbet içinde arama; `Posta.tsx →
+  useSohbetAramasi`, `SohbetAramaCubugu`): balonda görünen metin, gönderenin
+  adı ve ek adları aranır (`balonIcerigi`, `arama.ts → sozcuklerUyar`: hareke
+  ve hemze fark etmez; gizli imza ya da alıntı eşleşip boş görünen balonu
+  işaretlemesin diye ham metin değil). Eşleşen balon çerçeveli, gezilen dolu;
+  en yeni eşleşmeden başlar, sayaç "1/n", oklar ve Enter/Shift+Enter gezer,
+  Esc kapatır; başka sohbete geçince kapanır.
+  Bütün postalarda arama (kullanıcı: sohbet içi değil, hepsinde; "Sohbetler"
+  kartının başlığında "+"nın hemen solunda 🔍, `Posta.tsx → useGenelArama`):
+  konu, balonun metni, gönderen ve ek adları; liste eşleşen sohbetlere süzülür,
+  satırda eşleşen son mesaj ve eşleşme sayısı; açılan sohbette aynı sorgu sohbet
+  içi aramada açık gelir (`useSohbetAramasi(…, onSorgu)`).
+  Okunmamış (kullanıcı: hangisi okunmuş görünmüyordu; kurallar `postaOkuma.ts`):
+  kişiye bağlı harita `Durum.postaOkunan` (`HARITA_ALANLARI`, kuralda
+  `kendiAyari`): taban, grup ve iplik başına son bakış; ondan yeni gelen posta
+  okunmamış, giden sayılmaz. İlk açılışta taban dün (`ILK_TABAN_SAAT`): eski
+  postalar birden okunmamış görünmesin. Açılan sohbet okunmuş sayılır; sohbette
+  "Okunmadı yap", listede "Okunmamış · n" süzgeci ve "Hepsini okundu say".
+  Okunmamış sohbet kalın, kenarı vurgulu, sayılı; menüde Posta'nın sayısı
+  (`okunmamisSayisi`, grubu kayıttan: kapıyı beklemesin). Bakış kendiliğinden
+  yazıldığı için izlemede ve eşitlenmeden sessizce yazılmaz
+  (`eylemler.ts → postaOkumaYaz`). Outlook'la eşit
+  (kullanıcı: ana sayfadaki Posta sayısı okunmamışlar olsun; postalar Outlook'ta okununca burada
+  okunmamış kalıyor, sayı her postayla büyüyüp toplam gibi görünüyordu): çekişte kapı kişinin gelen
+  kutusundaki okunmamışların Message-ID'lerini de sorar (`worker/src/ews.ts → okunmamisIstegi`,
+  `IsRead=false`, en çok 200; aynı doğrulanmış bağlantıda tek deneme, `okumaOturumu → iste(…, tek)`;
+  reddedilirse yok sayılır), tarayıcı kayıttakilerle kesişenleri okuma kaydına yazar
+  (`PostaOkuma.outlook`, `eylemler.ts → postaOutlookOkunmamis`; küme değişmedikçe ve yeni posta
+  yokken yazılmaz). Okunmamış: burada açılmamış ve Outlook'ta da okunmamış; Message-ID'siz ya da son
+  çekişten sonra gelen posta yalnız ilk kurala göre (`okunmamisMi`). "Okunmadı yap" Outlook'ta
+  okunmuşu da okunmamış yapar. Planlama'nın ana sayfası açılınca kutu sessizce çekilir (Next Day'le
+  ortak, 15 dakikada bir; `bilesenler/sessizPosta.ts → useSessizPosta`). Test `testler/posta-okuma.cjs`,
+  kapıda `ews.test.ts`.
+  Basit mesaj mantığı (kullanıcı: "karmaşık olmasın, ama kim kime yazdı
+  bilinsin"):
+
+### Yanıtta
+
+- Yanıtta (`Yazma`, `.posta-yaz-alani`) alıcılar metne yazılır (kullanıcı):
+  "@Ali, Veli" satırı Kime, "cc: …" (ya da "cc …") CC, "bcc: …" BCC; Arapça
+  klavyede "نسخة:" CC, "مخفية:" BCC (iki nokta şart: "نسخة من التقرير…"
+  cümlesi CC sanılmasın). Virgülle (Arapça "،", ";") birden çok, satır
+  nerede olursa olsun; bu satırlar postanın metnine girmez (`eposta.ts →
+  postaKomutlari`, `komutSatiri`). Ad ya da adres: `adresCoz` (tam ad
+  Arapça/Latin/yerel kısım, yoksa adın geçtiği tek kişi; birden çok uyarsa
+  yazışmadakiler öncelikli, yine çoksa bulunamadı). Satırda yazarken öneri
+  (`yarimOge`; önce yazışmadakiler), seçilen satıra yazılır (ad tek kişiye
+  çözülüyorsa ad, değilse adres). @ yoksa "tümünü yanıtla" (`yanitAlicilari`:
+  son gelen postanın göndereni ve Kime'si Kime'ye, CC'si CC'ye; kendi adresi
+  ve grup çıkar; gelen yoksa gidenin alıcıları). @ varsa Kime o; yazışmanın
+  CC'si kalır, cc satırı eklenir. Kime/CC/BCC kutunun üstünde çip satırında
+  (`data-posta-alicilar`); bulunamayan ad kırmızı çip, gönder pasif
+  (`aria-disabled`, nedeni ipucunda ve basınca). BCC kayda yazılmaz: kayıt
+  grupta ortak, CC'deki grup BCC'yi görürdü. Konu "RE: …".
+
+### Sohbetlerin yanında + yeni posta
+
+- "Sohbetler"in yanında "+" yeni posta (`YeniPosta`, `Pencere`): Kime, CC
+  (grup kilitli çip), "BCC ekle"yle BCC, konu, metin; alıcısız gönderilmez.
+  Sohbet konunun çekirdeğiyle açılır.
+
+### Adres girdisi çip + yazı alanı
+
+- Adres girdisi çip + yazı alanı; Enter/virgül çipe çevirir, geçersiz adres
+  çip olmaz ve bildirilir; öneriler (e-postası olan kayıtlı kişiler ve
+  yazışmalarda geçen adresler; Arapça, Latin ad ya da adresle) kutunun
+  altında düğme (`datalist` değil, Android).
+
+### Kim kime yazdı
+
+- Kim kime yazdı: her balonun altında sönük "→ kime · CC: …"
+  (`AliciSatiri`, `PostaMesaji.kime`/`cc`; adres yerine kayıtlı kişinin adı,
+  yoksa yerel kısmı, tamamı ipucunda). Kapı gelen postanın To ve Cc'sini ayrı
+  okuyor (`ews.ts → getItemCoz`, `EwsMesaj.kime`/`cc`).
+
+### Gönderim kapıda EWS CreateItem
+
+- Gönderim kapıda EWS `CreateItem` (`SendAndSaveCopy`; `worker/src/ews.ts →
+  createItemIstegi`, `GidenPosta`: çoklu Kime, CC, BCC; şema sırası To, Cc,
+  Bcc). Gövde her zaman HTML: düz metin `ews.ts → metinHtml` ile satır
+  satır yönlü (`satirYonu`: harflerin çoğunluğu Arapçaysa `dir="rtl"` ve sağa
+  yaslı, değilse sola, eşitlikte ilk harf; harfsiz satır öncekinin yönünde;
+  kullanıcı: karışık postada Latin satırlar sağa yaslanıyordu). Satır `<p>`,
+  yönü `dir`, `align` ve `direction`/`text-align` ile (`satirHtml`): Arapça
+  çağrıya yanıtta Outlook'un Word motoru div'in hizasını ezebiliyor; plan
+  postasının metni de aynı kuralla (`planGonder.ts → govdeliHtml`), süzgeç
+  `align`'ı tutar. Düz metin gövdede
+  Outlook Arapça postayı karşıya sola yaslı gönderiyordu; PKG geri
+  bildirimi de bu yoldan, `POST /posta/gonder` (dış muhabir ve onay bekleyen hariç).
+  **Grup adresini kapı her zaman CC'ye ekler** (tarayıcıya bırakılmıyor:
+  yazışma grupta kalsın, yanıtlar kutudan geri gelsin); adreslerden biri
+  bile geçersizse gönderim reddedilir (`index.ts → adresListesi`), en çok 50
+  alıcı. Kapı gerçekten gönderdiği Kime/CC'yi döndürür; giden balon onunla
+  eklenir (`eylemler.ts → postaGidenEkle`, `PostaMesaji.giden`, sağda yeşil).
+  Demoda yalnız ekrana.
+
+### Grup CC'de olduğu için gönderilen posta kutuya geri düşer
+
+- Grup CC'de olduğu için gönderilen posta kutuya geri düşer:
+  `postaIsle` onu Message-ID'siz giden balonla (metnin başı aynı, 6 saat
+  içinde) eşleştirip yeni mesaj saymaz, yalnız Message-ID'sini ve sunucudaki
+  yazışma kimliğini öğrenir; konudan açılmış iplik o kimliğe taşınır. Kendi
+  postası dönmeden yanıt gelirse sunucu kimliğinde sohbet yoksa aynı konuyla
+  buradan açılmış sohbete katılır.
+
+### Çağrı yanıtı öneriye de aktarılır
+
+- Çağrı yanıtı öneriye de aktarılır (kullanıcı: sohbet olduğu gibi dursun,
+  işe yarayan öneriye geçsin; öneri her halükarda Planlama'nın
+  kontrolünden geçiyor): kutudan çekilen her posta sohbete yazıldıktan
+  sonra `eylemler.ts → cagriYanitiysaIsle`'den geçer, çağrıya verilmiş
+  muhabir yanıtıysa mevcut yanıt akışına (`epostaYanitiIsle`, "Gelen
+  yanıtlar", `yanittanOneriTaslagi`) girer. Konuda `ND-`/`HP-` etiketi
+  varsa o çağrı: gönderen tanınmıyorsa "eşleşmedi" (elle bağlanır),
+  tanınıyor ama çağrının BCC'sinde değil ve muhabir (dış ya da iç) değilse
+  alınmaz (planlamacının kendi yanıtı, grubun geri dönen postası onun adına
+  öneri açardı). Etiket silinmişse gönderen o çağrının BCC'sinde ve konu
+  çağrının konusuyla (`cagriKonusu`, etiketsiz çekirdek; kurumun başlığı "طلب خطة اليوم التالي / 06 نوفمبر - الجمعة", "طلب الخطة الأسبوعية للفترة بين 14 - 20 نوفمبر", önceki başlık da `cagriKonulari`'nda) aynı olmalı; yoksa
+  muhabirin her postası öneri olurdu. Aynı muhabirin aynı çağrıya sonraki
+  postası (reddedilmemiş, geri çekilmemiş e-posta önerisi varken) yeni öneri
+  açmaz: metni önerinin `satirlar`'ına girer, hareket `takipSatiriEklendi`
+  (Planlama'ya); elle içe aktarmada da aynı. "Önerim yok" önerisiz.
+  Yalnız selam ya da teşekkürden oluşan kısa yanıt ("günaydın", "صباح الخير",
+  "شكرا"; `eposta.ts → selamMi`, `bosYanitMi` içinde) öneri olmaz, "önerisi
+  yok" sayılır. E-postadan doğmuş, karara girmemiş öneriyi (yeni ya da
+  değerlendirmede, planda kaydı yok) planlamacı her yerde "Sil"le izsiz
+  siler (`Tablolar.tsx → EpostaOneriSil`: kartta ve satırda çöp simgesi, ana
+  sayfa tablosunda, plan ekranının öneri penceresinde, ayrıntıda; ilk sürümde
+  yalnız ayrıntıdaydı, Planlama orada aramıyordu; `eylemler.ts →
+  epostaOnerisiSil`, `epostaOnerisiSilinir`; öneri değerlendiren ya da
+  `oneriSilme` yetkili): öneri, yazışması ve hareketleri gider, "silindi"
+  hareketi yazılmaz; e-posta Gelen yanıtlar'da "önerisi yok" olarak kalır.
+  Bildirimde "N yeni posta · M öneriye aktarıldı". Gerçek kipte, Node'da
+  denendi; e2e'ye girmiyor (demoda kutu yok).
+
+### İçe aktarma kartı
+
+- İçe aktarma kartı (Outlook'tan sürükle-bırak, `.eml`, yapıştır) kalktı:
+  posta kutudan geliyor. Demoda örnek yazışmalar `ornek.ts → ornekPosta`
+  (kurgusal). Kısıtlı muhabir görmez (koleksiyon `KISITLI_OKUR`'da değil;
+  kural catch-all'u kapsıyor). Test `testler/posta.cjs`; `postaIsle`'nin
+  geri dönüş ve iplik kuralı gerçek kipte, e2e'ye girmiyor.
+
+### Sohbet gruba göre ayrı
+
+- Sohbet gruba göre ayrı (gerçek kip): her mesaj çekildiği grup adresine
+  etiketleniyor (`PostaMesaji.grup`, küçük harf; `postaIsle`/`postaGidenEkle`/
+  `postalariCek` grubu yazıyor, giden yanıt ipliğin grubuna); Posta ekranı
+  yalnız kişinin kendi grubunu (`postaKimlikGetir().grupAdresi`) gösteriyor,
+  biri kendi hesabıyla çekince başka birimin postası karışmasın. Koleksiyon
+  hâlâ ortak (herkes okuyabiliyor), ayrım ekranda süzgeçle; demoda süzgeç
+  yok. Kişiye özel kimliğe geçmeden önce admin hesabından çekilip ortak
+  havuzda kalan etiketsiz mesajları, admin Posta'yı açınca bir kez kendi
+  grubuna mal ediyor (`eylemler.ts → postaEtiketsizleriGruba`, yalnız tam
+  yönetici, yalnız etiketsize dokunur).
+
+### Gerçek kipte otomatik besleme EWS köprüsüyle
+
+- Gerçek kipte otomatik besleme EWS köprüsüyle (`worker/src/ews.ts`,
+  `ntlm.ts`, `posta-ayar.ts`): kurumun Exchange'i (posta.trt.net.tr) yalnız
+  NTLM/Negotiate kabul ettiği ve Worker'ın fetch'i NTLM el sıkışmasını tek
+  bağlantıya sabitleyemediği için ham TLS soketinde (`cloudflare:sockets`)
+  elle NTLMv2 + minimal HTTP/1.1 yürütülüyor. Worker FindItem+GetItem ile
+  gelen kutusunu okuyor (GetItem küçük gruplar hâlinde, aynı bağlantıda:
+  tek büyük yanıt okuma zaman aşımına düşüyordu; her okumada 20 sn sınır;
+  sunucu bağlantıyı yanıtsız kapatırsa ya da okuma zaman aşımına düşerse
+  `ews.ts → okumaOturumu` yeni bağlantıda el sıkışıp aynı isteği yineler
+  (en çok iki kez), "Connection: close"da sonraki istek yeni bağlantıda; "bağlantı
+  yanıt gelmeden kapandı" uyarısı böyle çıkıyordu. Hata adımıyla döner
+  ("GetItem 2/5: … (0 bayt) · 3 bağlantı denendi"): sunucu mu kesiyor görülsün.
+  Bir grup alınamazsa alınan postalar `uyari`yla yine döner, bildirimde
+  "bir kısmı alınamadı"; bağlantı kopunca hepsi gitmiyor. Gönderim yinelenmez,
+  posta iki kez gidebilirdi),
+  planlama grubu adresine (To/Cc) gelenleri süzüyor,
+  ekleri ad olarak bırakıp gövdeyi `yeniMetin`le temizliyor. **Servis hesabı
+  istemiyoruz:** Worker Firestore'a kendi yazmıyor, çektiğini döndürüyor;
+  tarayıcı (`src/posta-kapi.ts → postalariCek`) kişinin kendi oturumuyla
+  `postaIsle` ile yazıyor. Yani otomatik çekme bir Planlama tarayıcısı
+  açıkken olur (bilgisayar tümüyle kapalıyken değil). Posta ekranı gerçek
+  kipte açılışta bir kez ve "Postaları çek" düğmesiyle çekiyor. **Kimlik
+  kişiye özel:** ortak ayar (sunucu, alan, açık/kapalı) tam yöneticide
+  (`posta-ayar` KV; Ayarlar › "E-posta kutusu (EWS)", `ekranlar/PostaAyari.tsx`);
+  kullanıcı adı, parola ve grup adresi herkesin kendisinde (kapının KV'sinde
+  uid'ye bağlı `posta-kimlik:<uid>`, parola tarayıcıya hiç gelmiyor). Parola
+  KV'de AES-GCM ile şifreli (`worker/src/gizli.ts`; kullanıcı: şifreler düz mü
+  duruyor): anahtar Worker'ın gizli değeri `POSTA_ANAHTARI`, dağıtım işi yoksa
+  rastgele üretip yazar, varsa dokunmaz (değişse kayıtlı şifreler çözülemez,
+  çözülemeyen boş sayılır, kişi yeniden girer). Düz kalmış eski kayıt anahtar
+  varken ilk okumada şifrelenir. Test `worker/test/gizli.test.ts`. Şifre reddi (kullanıcı: şifresi değişen kişi yeni şifreyi girip kaydedince kabul edilmiyordu):
+  "Bağlantıyı dene" kayıtlı eski şifreyi deniyordu, kapı da eskisiyle her 15 dakikada iki kez giriş
+  deneyip kurumun sunucusunda hesabı kilitleyebiliyordu. Exchange 401 dönünce kimlik işaretlenir
+  (`PostaKimlik.reddedildi`, `index.ts → kimlikReddiniYaz`), işaret dururken çekme, gönderme, ek ve
+  otomatik çağrı o şifreyle denemez (`kimlikReddedildi`, ekranda `kapiParolaReddi`); yanıt gönderiminde
+  iki yolda da reddedilen şifreyle yeni posta denenmez. Yeni şifre ya da kullanıcı adı işareti kaldırır
+  (`postaKimlikBirlestir`). "Bağlantıyı dene" formda yazılmış, kaydedilmemiş şifreyi dener
+  (`/posta/dene {kullanici, parola}`, kaydetmez); kayıtlı şifreyle denemede başarı işareti kaldırır.
+  Kaydet yeni şifreyi hemen sınar, kart reddi satırla söyler (`data-posta-parola-reddi`). Her kişi
+  kendi kurumsal hesabını ve kendi biriminin grup adresini girer (planlamacı
+  planlama grubunu, Newsdesk kendi grubunu), böylece herkes kendi grubunun
+  yazışmalarını görür. Kimlik formu Ayarlar'da (`ekranlar/posta/
+  PostaKimlik.tsx`, Ayarlar'da `GERCEK && postaGorebilir(ben)`); dileyen
+  girer, zorlama ve hatırlatma yok (Posta sayfasındaki zorunlu kart, zilde
+  hatırlatma ve `posta-kimlik-durum.ts` kalktı). Posta sayfası açılışta parola
+  varsa sessizce çeker, yoksa hiçbir şey yapmaz; kimliksiz kişi Ayarlar'dan
+  girer. `/posta/cek`, `/posta/gonder`, `/posta/dene` çağıranın
+  kendi kimliğini (uid) + ortak sunucu/alanı kullanır, çağıranın grup
+  adresiyle süzer. Worker uçları: `GET/PUT /posta/ayar` (tam yönetici, ortak),
+  `GET/PUT /posta/kimlik` ve `POST /posta/dene` (Planlama/yönetici, kendi),
+  `POST /posta/cek` (Planlama/yönetici).
+  Ekin kendisi (`POST /posta/ek`, `ews.ts → ekIndir`, istemcide `posta-kapi.ts →
+  postaEkiGetir`, `Posta.tsx → useEkIndir`): kayıtta yalnız adı var; kişi
+  ekte ya da yandaki dosya sütununda basınca kapı postayı onun kendi
+  kutusunda (gelen kutusu) Message-ID'siyle bulur (EWS kimlikleri kutuya
+  özgü, sohbet ortak), ekleri listeler, adı tutanı GetAttachment ile çekip
+  olduğu gibi döndürür; tarayıcı indirir, hiçbir yere saklanmaz. 20 MB üstü
+  reddedilir (Worker belleği); kişinin kutusunda olmayan posta "bulunamadı".
+  Yanıt okuyucu parçaları biriktirip yalnız tamamlanınca birleştiriyor
+  (`yanitOku`): her parçada bütün tamponu kopyalamak büyük ekte işlemciyi
+  bitiriyordu. Demoda kutu yok, iner yerine bildirim.
+  NTLMv2 kriptosu MS-NLMP §4.2.4 vektörleriyle sınanıyor; testler
+  `worker/test/ntlm.test.ts`, `ews.test.ts`, `posta-ayar.test.ts`
+  (`cd worker && npm test`). Microsoft Graph yolu (dinleyici kutu +
+  abonelik) ileride aynı `postaIsle`'yi besleyebilir
+  (`belgeler/eposta-entegrasyonu.md`).
+
+### Otomatik öneri çağrısı
+
+- Otomatik öneri çağrısı (kullanıcı: çağrıyı her gün elle göndermek
+  istemiyor; sonra: metin, saat ve takvimde kimin göndereceği ayarlansın,
+  ekran kalabalık olmasın; `src/otoCagri.ts`, kapıda `worker/src/oto-cagri.ts`):
+  Next Day her gün ertesi günün planı için, haftalık haftada bir sonraki
+  haftadan sonraki hafta için (`hpHaftasi`; Cuma'dan 8 gün sonraki
+  Cumartesi). Ayar kapının KV'sinde (`OtoCagriAyar`): `zaman` (Next Day
+  saati, haftalığın günü ve saati, yanıt için son saat; varsayılan 09:00,
+  Cuma 10:00, 15:00), `sablon` (Next Day ve Weekly metni; boşsa kurumun
+  metni `cagriGovdesi`/`haftalikGovde`, yer tutucular {gun} {tarih} {saat},
+  {aralik} {adres}). Gönderen o çağrının görevlisi (kullanıcı: ayrı gönderen
+  takvimi, istisna günleri ve tek tek "gönderme" işaretleri çok karışıktı;
+  Görevler'de zaten görevli var): Next Day çağrısında gönderildiği günün Next
+  Day görevlisi (o gün ertesi günün planını o hazırlıyor), haftalıkta Weekly
+  görevlisi (`otoCagri.ts → cagriGorevlisi`, `gorevler.ts → temelSorumlular`).
+  Tarayıcı paketi kurarken görevliyi kaleme yazar (`OtoKalem.gorevli`, "" yok);
+  kapı yalnız "Görevli olduğum gün çağrı benim hesabımdan gitsin" diyene
+  gönderir (`gonderenler`, kişi yalnız kendini ekler/çıkarır, `katil`): posta
+  o kişinin EWS kimliğiyle gider; izin vermemiş görevlide geçmişe `izinsiz`
+  (adıyla), görevli yoksa `gonderen` yazılır, başkasına düşmez. Görevlisi
+  yazılmamış eski pakette eski takvim (`haftalik`, `istisna`) geçerli
+  (`worker/src/oto-cagri.ts → gununGondereni`); ilk sürümün tek göndereni
+  (`uid`) okurken her günün göndereni olur (`otoCagriNormal`). "Bunu gönderme"
+  (`atla`) kalktı, paket bırakılırken eski işaretler silinir.
+  Kime gönderenin grup adresi, muhabirler BCC'de (çağrı listesindeki, kurumsal
+  adresi olan); HTML gövde. Çağrı listesi (kullanıcı: çağrının BCC'si programdan
+  güncellenebilsin; `veri.ts → cagriListesi`): etkin, izinde olmayan ve listeden
+  çıkarılmamış muhabirler; çıkarılanlar `Durum.cagriDisi` (gerçek kipte genel ayar
+  belgesinde, planlamacılara ortak; `eylemler.ts → cagriListesiKaydet`, `cagriHazirla`).
+  Elle çağrının (Next Day ve Weekly) varsayılan BCC'si ve otomatik çağrı aynı listeden;
+  çağrı penceresinde "Alıcıları düzenle"deki seçim "Bu seçimi kalıcı yap"la
+  (`data-cagri-listesi-kaydet`) listeye yazılır, listede olmayan "Listede değil"
+  işaretli; Ayarlar › Otomatik öneri çağrısı'nda katlı "Çağrı listesi · n"
+  (`CagriListesi`, değişiklik hemen kaydedilir). Test `testler/cagri-listesi.cjs`. Zamanlayıcı 15 dakikada bir (`wrangler.toml`,
+  `index.ts → CRON_OTO`): saati gelmiş kalemi gönderir (`gununKalemi`,
+  İstanbul saati), başarısızı üç kez dener (istek sunucuya yazıldıktan sonra kopan gönderim `belirsiz`, yeniden denenmez: çağrı iki kez gidebilirdi), görevli yoksa ya da izin
+  vermemişse ve liste bayatsa geçmişe bir kez yazar. Kapı veritabanını okuyamıyor: gönderen
+  listesindeki planlamacının tarayıcısı önümüzdeki 14 günün çağrılarını
+  (saatiyle) ve BCC listesini kapıya bırakır (`otoPaketiBirak`; açılışta ve
+  saatte bir, değişmediyse yazmaz; zaman ya da metin kaydedilince yeniden
+  kurulur). Kayıtta çağrısı olan etiket (elle gönderilmiş) gitmez. Gönderilen çağrıyı kayda uygulamayı açan
+  planlamacının tarayıcısı yazar (`otoCagrilariKaydet`, kimlik `oc-<etiket>`,
+  hareket `cagriHazirlandi`; `postalariCek` postayı çekmeden önce de): yanıt
+  ND-/HP- etiketiyle ona bağlanır. Gönderilemeyen gönderen listesindekilere
+  bir kez bildirilir. Ekran Ayarlar › "Otomatik öneri çağrısı"
+  (`ekranlar/posta/OtoCagri.tsx`; gerçek kip, çağrı hazırlayan): açık anahtarı,
+  kişinin kendi izni (`data-oto-izin`), sıradaki iki çağrı kutuda (tür, gün ve
+  saat; "Gönderecek: X", yoksa "Bu gün görevli yok" ve Görevler'e bağlantı ya
+  da "X izin vermedi"; konu tek satır); altında katlı "Zaman ve metin" ve
+  "Geçmiş". Testler
+  `worker/test/oto-cagri.test.ts`.
+
+## Çağrıya hatırlatma
+
+- Çağrıya hatırlatma (kullanıcı: haftalık çağrıdan sonra haftanın belli
+  vakitlerinde aynı postanın altına iri, kalın, kırmızı "تذكير"; yanıtları
+  öneriye düşmeye devam etsin): Weekly ⋯ › "Hatırlatma" (`data-arac="hatirlatma"`;
+  çağrısı olan, kesinleşmemiş hafta, `cagriHazirla`), pencere
+  `haftalik/Cagri.tsx → HatirlatmaPenceresi` (önizleme, isteğe bağlı not, alıcı
+  sayısı, önceki hatırlatmalar). Kişinin EWS kimliğiyle `POST /posta/gonder`:
+  Kime çağrının Kime'si, BCC çağrının muhabirleri (kapı sınırı 50, 45'lik
+  parçalar), konu `eposta.ts → hatirlatmaKonusu` ("RE: " + çağrının konusu,
+  HP- etiketi yerinde: yanıt `cagriYanitiysaIsle`'den öneriye), gövde not ve
+  çağrının metni (`hatirlatmaMetni`). Kırmızı başlığı kapı kurar (`baslik`,
+  `ews.ts → baslikliHtml`; tarayıcıdan HTML alınmaz). Çağrı Posta'daysa
+  (grup Kime'de, kutuya düşüyor) en eski aynı etiketli postanın Message-ID'si
+  `yanitlanan` (`cagriMesajKimligi`): kapı `InReplyTo` ve `References` yazar,
+  muhabirin posta programında çağrının altına düşer; sunucu şemada reddederse
+  bağsız bir kez daha (posta gitmemişti). Kayıt `Cagri.hatirlatmalar`
+  (`eylemler.ts → cagriHatirlatildi`), menüde sayısı. Demoda posta gitmez,
+  yalnız kayıt. Gönderim tek yerde (`hatirlatmaGonder.ts →
+  cagriHatirlatmasiGonder`): pencere de asistan da onu çağırır. Asistanda
+  `cagriHatirlat` aracı (kullanıcı: "hatırlatma gönder" deyince asistan ayrı
+  posta yazıyordu): onay kartında hafta (çağrısı olan açık haftalar) ve isteğe
+  bağlı not, metin kurumun hatırlatması; kapının araç tanımı ve `postaGonder`'in
+  açıklaması onu gösterir. Test `testler/hatirlatma.cjs`, `testler/asistan.cjs`,
+  kapıda `ews.test.ts`.
+
+## PKG geri bildirimi
+
+- PKG geri bildirimi (kodda "takdir"; ekrandaki adı kullanıcının isteğiyle
+  "PKG geri bildirimi", önce "Takdir bildirimi"ydi; kullanıcı: plan onaylanınca kabul edilen paketin
+  muhabirine hazır şablonla posta; kendiliğinden gitmesin, tek tek işaretleyip
+  göndereyim; `src/takdir.ts`, sayfa `nextday/Takdir.tsx`,
+  `#/nextday/:id/takdir`): Next Day "Planı onayla"dan sonra (planlamacıda,
+  kabul edilen paket varsa) sayfa açılır; onaylı planda "Takdir bildirimi"
+  düğmesiyle sonradan da. Satır başına paket (onaylı ya da üretimde, muhabiri
+  belli, TBC ve özel yayın değil; `takdirPaketleri`), her biri ayrı posta;
+  adresi (kurumsal, yoksa kişisel) olmayan seçilemez, gönderilmiş olan
+  işaretsiz gelir ve "gönderildi · saat" (`Paket.takdirBildirimi`,
+  `eylemler.ts → takdirBildirildi`, hareket `takdirBildirildi`). Gönderim
+  kişinin EWS kimliğiyle `POST /posta/gonder` (grup CC'de, kapı ekliyor),
+  sırayla; demoda yalnız işaret. Şablon (konu "تكليف تقرير من {sehir} |
+  {strap}", metin "sen" diliyle ama cinsiyetsiz: "مرحبًا", emir kipi yok,
+  "نرجو منك" + mastar, sonda "غرفة الأخبار ile iletişim") Ayarlar › "Muhabire
+  geri bildirim" kartının ilk satırı "PKG geri bildirimi" (kullanıcı: ayrı
+  kartı aynı işi görüyordu, birleşti; `GeriBildirimSablonlari.tsx →
+  TakdirFormu`, pencerede; konu, metin, CC, BCC, varsayılana dön; silinmez):
+  geri bildirim şablonlarının koleksiyonunda sabit kimlikle (`TAKDIR_SABLONU`),
+  öbür şablonların arasında ikinci kez görünmez, onlar yazılırken düşmez. Değeri boş alanın satırı düşer (notsuz "ملاحظة:" yok).
+  Gönderim ekranında da düzenlenir (kullanıcı: planlardan sonra aynı ekrandan,
+  varsayılan şablonun üstüne): listenin başında "Şablonu düzenle"
+  (`TakdirListesi`, `data-takdir-sablon-ac`; Next Day sayfası ve Weekly'nin
+  penceresi, `geriBildirimSablonuDuzenler`) aynı formu (`TakdirFormu`) yerinde
+  açar; kaydedilen önizlemeye ve gönderime hemen geçer.
+  Postanın kendisi de düzenlenir (kullanıcı: görevlendirmede şablondan gelen metin değişebilsin):
+  gönderilmemiş satırın önizlemesinde konu ve metin şablonla dolu yazı alanı (`data-takdir-posta-konu`,
+  `-metin`), değişiklik yalnız o postaya, şablon değişmez; "Şablona dön" (`data-takdir-sifirla`) geri
+  alır; gidince izde (`takdirBildirimi.konu`/`metin`) gönderilen hal. Weekly'nin penceresinde de.
+  Test `testler/takdir.cjs`.
+  Weekly'de de (kullanıcı: kesinleşen haftanın ⋯ menüsünde "Kabul edilen
+  paketler", dilediğine posta; gönderilmeyen Next Day hazırlanırken karşıma
+  çıksın; `haftalik/Takdir.tsx → HaftalikTakdirPenceresi`): kabul edilen
+  (şartlı değil), muhabiri belli, yalnız canlı olmayan kalemler gün sırasıyla
+  (`takdir.ts → haftalikTakdirKalemleri`), aynı şablon ve liste
+  (`nextday/Takdir.tsx → TakdirListesi`, iki sayfa ortak). Paket henüz
+  doğmamış olabildiği için iz kalemde (`HaftalikKalem.takdirBildirimi`,
+  `eylemler.ts → haftalikTakdirBildirildi`; doğmuş paketine de yazılır, sonra
+  doğan pakete taşınır). Next Day taslak ve toplantıdayken postası gitmemiş
+  Weekly paketi "Sıradaki" kartında "Weekly · n paketin postası gitmedi"
+  (`bildirilmemisHaftalik`, `data-haftalik-takdir`), basınca planın bildirim
+  sayfası. Reddedilene posta yok; muhabir önerisinin sayfasında görür.
+  Test `testler/haftalik-takdir.cjs`. Kesinleşmiş haftanın toplantı
+  görünümünde de (kullanıcı: geri bildirim orada da olsun, e-posta ikonu,
+  basınca onaylansın gitsin): kabul edilen paketin satırının solunda zarf
+  (`haftalik/Takdir.tsx → KalemPostaDugmesi`, `.kalem-posta`; belge sağdan
+  sola, satırın sonu boş): onay sorulur, tek posta aynı şablonla gider,
+  kalemi seçmez; gönderilmişse yeşil işaret, ipucunda saat; adresi yoksa pasif.
+  Test `testler/toplanti-posta.cjs`.
+
+## Planı gönder
+
+- Planı gönder (kullanıcı: onaylanan plan üstteki zarfla, plan metnindeki
+  biçimiyle postaya gitsin; CC ve başlık Ayarlar'da bir kez; `planGonder.ts`,
+  `bilesenler/PlanGonder.tsx`): onaylı (ya da devralınmış) Next Day'in (klasik ve
+  yeni görünüm) ve kesinleşmiş Weekly'nin başlığında zarf (`data-plan-gonder`;
+  yetki `yetki.ts → planGonderebilir`: planDuzenle / haftalikDuzenle). Pencerede
+  Kime, CC, BCC ve konu şablondan (konu değişir), altında planın temiz kopyası;
+  gövde "E-posta için kopyala"nın biçimi (`indir.ts → epostaHtml`), şablonun metni
+  varsa planın üstünde (`govdeliHtml`). Kişinin EWS kimliğiyle `POST /posta/gonder`
+  `html`'le: kapı tarayıcıdan gelen HTML'i izin listesiyle süzer (`ews.ts →
+  guvenliHtml`: biçim etiketleri ve style/dir/lang; betik, bağlantı, resim, olay
+  özniteliği, url() atılır; önce kapı tarayıcıdan HTML hiç almıyordu); öznitelik değerindeki "<" ve ">" kaçar, tam etiket
+  olmayan her "<" metin olur: kapanmamış `<img … onerror` sarmalayan `</body>`la tamamlanıyordu; grup yine
+  CC'de, Kime boşsa grup Kime'ye. Gönderilince planda `gonderildi` (zaman, kişi;
+  `eylemler.ts → planGonderildi`), zarf yeşil, saati ipucunda; yeniden gönderim
+  sorulur. Demoda posta gitmez, yalnız iz. Şablonlar Ayarlar › "Planların postası"
+  kartında (`GeriBildirimSablonlari.tsx → PlanPostasiAyarlari`, `data-plan-postasi`;
+  kullanıcı: önce "Muhabire geri bildirim" kartının içindeydi, bulunmuyordu)
+  Next Day ve Weekly satırları (`PlanGonderFormu`): Gönderen (`GeriBildirimSablonu.gonderen`;
+  boşsa gönderenin kendi hesabı, doluysa posta o adresin adına gider: kapı EWS
+  `From` yazar, `ews.ts → createItemIstegi`; Exchange "farklı gönder" yetkisini
+  sorar, yoksa `gonderenYetki` ve açık bildirim `pgGonderenYetki`), Kime, CC, BCC,
+  konu, metin; geri bildirim koleksiyonunda sabit kimlikle
+  (`plan-gonder-nd`, `plan-gonder-hf`; `geriBildirim.ts → SABIT_SABLONLAR`, PKG
+  geri bildirimiyle aynı yol), `GeriBildirimSablonu.kime`, yer tutucular {tarih}
+  {gun}, {aralik} ve {aralikEn} (İngilizce, büyük harf: "21 - 27 NOVEMBER");
+  varsayılan konu "الأجندة الإخبارية - {tarih}" ve "الأجندة الأسبوعية {aralik}".
+  "Plan nasıl gitsin" (`GeriBildirimSablonu.ek`, `data-pg-sablon-ek`): postanın
+  metninde ya da ekte Word dosyası (kullanıcı: kurum haftalık planı kısa iki dilli
+  yazı ve ekte kesinleşmiş planla gönderiyor); Next Day metinde, Weekly ekte, Weekly'nin
+  varsayılan metni kurumunki (`HAFTALIK_METIN`). Ek "Word indir"in dosyasının aynısı
+  (`indir.ts → wordBelgesi`, base64 `base64Metin`), pencerede "Ek" satırı
+  (`data-pg-ek`); gövde yalnız şablonun metni, satır satır yönlü (`govdeliHtml`:
+  Arapça satır sağa, İngilizce sola). PDF eki yok: tarayıcıda Arapçayı düzgün dizmek
+  kütüphane ister. Kapı eki `CreateItem`'da Body'nin ardında `Attachments`'a yazar
+  (`ews.ts → GidenPosta.ekler`); `/posta/gonder` yalnız .doc/.docx/.pdf, Word ya da
+  PDF türü, en çok üç ek, toplam 4 MB kabul eder (`index.ts → ekListesi`).
+  Test `testler/plan-gonder.cjs`, kapıda `ews.test.ts`.

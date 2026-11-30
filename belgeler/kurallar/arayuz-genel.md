@@ -1,0 +1,96 @@
+# Genel arayüz kuralları
+
+> CLAUDE.md'den bölündü (30 Kasım 2026). Bu alanda çalışmadan önce oku. Yerini yenisine bırakmış eski kararlar ayıklandı; kalan bölümler geçerli kuraldır.
+
+## Dil
+
+- Dil: arayüz üç dilli (Türkçe, Arapça, İngilizce). Bütün metinler
+  `src/dil.ts` içinde tek tabloda ve üç dil zorunlu; eksik çeviri derlemeyi
+  kırar. Ekranlara çıplak metin yazılmaz.
+  Arapça arayüz iki dil denetmeni ve bir uluslararası medya ajanıyla gözden
+  geçirildi (kullanıcı: önce muhabir kısmı; ~300 düzeltme). Terim kararları
+  `belgeler/arapca-sozluk.md`: öneri مقترح, paket تقرير, masa قسم (مكتب büro
+  demek), birim وحدة, özel yayın التغطية الخاصة, yayınlandı بُث (نُشر değil),
+  gündem الأجندة, haber merkezi (bütün kurum) غرفة الأخبار (kullanıcı; denetim
+  مركز الأخبار önermişti), Newsdesk birimi adıyla Latin "Newsdesk" (kullanıcı),
+  uygulama içi yazışma المحادثة (المراسلة kadın muhabir). Kurumun alan adları
+  (فكرة المعالجة، المعالجة البصرية…) ve Latin terimler (Next Day, PKG…)
+  bilinçli olarak korundu. Yeni Arapça metin bu sözlüğe uyar.
+
+## İçerik her zaman Arapça ve her arayüz dilinde sağdan sola.…
+
+- İçerik her zaman Arapça ve her arayüz dilinde sağdan sola. İçerik: başlık,
+  gelişme, paket, canlı yayın, plan kalemi, script; düz `string`.
+  - Ekranda `<Icerik>` (satır içi, `bdi`) ya da `<Icerik blok>` (kendi
+    satırı, hücresi, paragrafı; sağa yaslı) ile gösterilir. Tablo sütunu
+    `icerik-sutun`. Ekranlar `dir`/`lang` elle yazmaz.
+  - Form alanı `{...icerikAlani}` alır, yer tutucu örneği Arapça.
+  - Dil denetimi yok: Latin harfli özel isim (NATO, OPEC+) serbest.
+  - Next Day çalışma ekibindeki görev adları (منتج تنفيذي…) her arayüz
+    dilinde çıktıdaki Arapçasıyla, form seçiminde de.
+  - Planın "ŞEHİR / BAŞLIK / MUHABİR" satırı çıktıdaki gibi baştan sona
+    Arapça (`satir`, `sehirAr`, `kisiAr`, `etiketler.ts`).
+  - Kişi adı arayüzde arayüzün dilinde (`useDil().ad`, `dil.ts →
+    kisiAdiDilde`; kullanıcı: önce her dilde Arapçaydı): Türkçede Türkçe,
+    İngilizcede İngilizce (yoksa Türkçe) yazım, Arapçada Arapça; o dilde
+    yazımı yoksa Arapçası. Plan metninde (çıktı, belge, "YER / ad" satırları)
+    ve posta şablonlarında her zaman Arapça (`etiketler.ts → kisiAr`). Profilde
+    ve kişi kartında adın altında öbür yazımı (`oburAd`). Avatarın baş harfi
+    Latin yazımdan. Kişi formlarında (davet, hesapsız, kayıt, düzenle) Arapça ad
+    önde ve zorunlu. Notlar ve gerekçeler yazıldığı dilde (`dir="auto"`).
+
+## Marka Plannersflow
+
+- Marka Plannersflow (`bilesenler/Logo.tsx`; dosyalar `src/varliklar/
+  logo-plannersflow*.png`). Her dilde aynı, aynalanmaz. Yatay düzen (işaret
+  solda, yazı sağda): menünün ve üst çubuğun alçak satırında alt alta
+  düzenin yazısı okunmaz. Koyu zeminde (sol menü, giriş, proje planı)
+  `<Logo koyu />` ("Planners" beyaz), açık zeminde düz `<Logo />`. Boyu
+  yerine göre `--logo-*` token'larından. Favicon işaretin kendisi
+  (`varliklar/simge.png`, `simge-180.png`). Kurumun eski logosu arayüzden kalktı (TRT عربي logosu yalnız çıktının baskı tasarımlarında);
+  paket ve klip kodlarındaki `TRT-AR`, `TRTA_` kurum kodu, marka değil.
+
+## Yeni sürüm kendiliğinden
+
+- Yeni sürüm kendiliğinden (kullanıcı: güncellemeler yapılıyor ama kullanıcılar
+  sayfayı yenilemiyor; `src/surum.ts`): derleme kimliği uygulamada (`__SURUM__`,
+  `vite.config.ts → surumDosyasi`) ve `docs/surum.json`'da (Firebase'de önbelleksiz).
+  Açık sayfa dosyayı beş dakikada bir, sekmeye dönünce ve ağ gelince okur; farklıysa
+  yarım iş yokken (açık pencere, odaktaki yazı alanı, son üç dakikada yazılan metin
+  değil) sekme arka plandayken ya da beş dakika dokunulmayınca kendini yeniler; yarım
+  işte üst çubukta "Yeni sürüm" (`data-yeni-surum`, telefonda yalnız simge), basınca
+  yenilenir. Firestore okuması değil, kota yemez; bölmede ve geliştirmede çalışmaz.
+  Test `testler/surum.cjs`.
+
+## Hata sınırı
+
+- Hata sınırı (`bilesenler/HataSiniri.tsx`, `main.tsx`): çizimde fırlatılan
+  hata sayfayı beyaz bırakmaz, hatanın metni, "Yeniden yükle", "Ana sayfaya
+  dön" ve "Hatayı kopyala" çıkar (normal pencerede beyaz, gizli pencerede
+  açık kalan sayfa: tarayıcıda kalan kayıt bozuk bir yola giriyordu). Açılışta
+  sistemin işleri (`App.tsx → yokla`) tek tek korumada; biri hata verirse
+  atlanır, konsola yazılır.
+
+## Tarih ve saat alanları
+
+- Tarih ve saat alanları (`bilesenler/TarihSaat.tsx`; kullanıcı: muhabirin
+  öneri formundaki takvim hep Türkçe, plandaki saatler AM/PM): tarayıcının
+  kendi `date`/`time`/`datetime-local` kutusu sayfanın dilini değil
+  bilgisayarın dil ve bölge ayarını izliyor, ekranlarda kullanılmaz.
+  `TarihGirdisi` arayüzün dilinde gün yazan düğme ve üst katmanda açılan ay
+  takvimi (hafta Cumartesi başlar; ay ve gün adları `dil.ts`'in biçimiyle,
+  Arapçada tek harflik gün adı; `min`/`max` dışı gün pasif; "Bugün",
+  zorunlu değilse "Temizle"); yerleşik alan görünmez biçimde yerinde kalır,
+  değer, `data-*` ve aria onda (testler ona yazar). `SaatGirdisi` her dilde
+  24 saatlik yazı alanı ("SS:DD"; "1430", "9", Arapça rakam `saatCoz`'la
+  tamamlanır, geçersizi eski değere döner; yazarken yalnız tam saat
+  kaydedilir). `TarihSaatGirdisi` ikisi yan yana. Değer biçimi ve
+  `onChange(e.target.value)` yerleşik alanla aynı. Yeni tarih ya da saat
+  alanı da bunlarla yazılır. Test `testler/tarih-saat.cjs`.
+
+## Ayarlar sayfası başlık satırlarından oluşur
+
+- Ayarlar sayfası başlık satırlarından oluşur (kullanıcı: kartlar bütün
+  sayfayı kaplamasın): her `Kart` katlanır satır, basınca açılır
+  (`Parcalar.tsx → KatlanirKartlar` bağlamı; sayfa açar, içteki kartlar
+  katlanmaz).

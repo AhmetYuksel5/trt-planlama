@@ -1,0 +1,753 @@
+# Öneriler
+
+> CLAUDE.md'den bölündü (30 Kasım 2026). Bu alanda çalışmadan önce oku. Yerini yenisine bırakmış eski kararlar ayıklandı; kalan bölümler geçerli kuraldır.
+
+## İçindekiler
+
+- Önerinin üç kaynağı var
+-   muhabir
+-   yönetici talimatı
+-   muhabir dışı kaynak
+- Deneme sürecinin e-postayla takibi kalktı
+- Yeni öneri düzenine geçiş. Kural
+- Muhabire geri bildirim
+- Plana eklendinin tek doğru kaynağı plandaki kayıt
+- Geri almada aşama seçimi ve ikinci plana kopya
+- Muhabirin takipleri
+- Plan ekranlarında
+-   Kart üç satır
+-   Karta basınca tek pencere
+-   Next Day'de başlık seçenekleri bütün havuz değil
+-   Plana ekleme formu
+-   Next Day'in ve haftalığın gelen önerilerinde plana ya da…
+-   Haber türü Live olan öneri plana paket değil canlı yayın…
+-   Üçüncü karar Düzeltmeye gönder
+-   İşin yazışması ve Anmalar
+-   Mesajlar, kişiden kişiye
+-   Muhabire haber önerisi
+-   Kart ya da liste kişinin seçimi, ana sayfa düzeni gibi…
+-   Öneri penceresi kısa
+-   Öneriler sayfası
+- Önerinin masaya sorulması
+-   Planlama
+-   Masa
+-   Alınan öneride Planlama Muhabiri görevlendir
+-   Doğrudan görev
+-   Masa için görev
+-   Paket masanın takibine geçer
+- Öneri görselleri
+
+## Önerinin üç kaynağı var
+
+- Önerinin üç kaynağı var:
+
+### muhabir
+
+- muhabir: uygulamadan, e-posta yanıtından ya da Planlama'nın onun adına
+  girdiği telefon/mesaj/yüz yüze
+
+### yönetici talimatı
+
+- yönetici talimatı
+
+### muhabir dışı kaynak
+
+- muhabir dışı kaynak: ajans, resmî, medya, kurum içi (`kaynakTuru`,
+  `kaynakAdi`)
+
+Önerinin haber başlığının ekrandaki adı "Header", önerilen paket
+başlığınınki "Strap" (Arapçada العنوان الإخباري, عنوان التقرير المقترح).
+Muhabirin formu kurumun dört alanı (`OneriFormu.tsx → OneriMetinAlanlari`,
+sayaçlı alan `bilesenler/SayacliAlan.tsx`; başlıklar her arayüz dilinde
+Arapça, `dil.ts → of*`): عنوان التقرير المقترح (strap, 70), تفاصيل
+التطور (gelişme, 300), فكرة المعالجة (`Oneri.islemeFikri`, 300), المعالجة
+البصرية (`Oneri.gorselIsleme`, 200); sınırlar `veri.ts → ONERI_SINIRI`
+(kullanıcı: 100/500/700/500 fazlaydı; iki editör ajanla), karakter
+boşluklarla. Muhabirin kendi yazışında en az: strap 15, gelişme 50
+(`ONERI_EN_AZ`, `oneriEnAzIcinde`; takipte yok). Alan `maxLength`'le
+kesmez (yapıştırılan metin sessizce kayboluyordu): sayaç %80'de sarı
+(`yakin`), aşınca kırmızı (`asti`, `aria-invalid`), en azın altında
+"en az n" (`az`); Gönder durur, eksikler satırı söyler. Header sorulmuyor,
+1. alandan (`oneriFormuGirdisi`). Strap ve gelişme zorunlu, 3 ve 4 isteğe
+bağlı; takipte yalnız 1 ve 2 (1. alan takibin başlığı). Eylem de sorar
+(`oneriGonder`/`oneriYenidenGonder`: `oneriSinirIcinde`, muhabirde en az).
+"Düzelt ve yeniden gönder" aynı dört alan (`KisaOneriFormu strapGerekli`;
+eski öneride Header strap'ten ayrıysa korunur). Planlama'nın elle girdiği
+ve düzenlediği formda Header kalır, strap isteğe bağlı, en az yok. E-postadan
+gelen öneri kesilmez; sınır yalnız muhabirin kendi yazışında. İşleme fikri ve
+görsel işleme ayrıntıda ve pencerede (`OneriIslemeMetinleri`). Test
+`testler/oneri-formu.cjs`.
+
+Formun düzeni ve ek parçaları (kullanıcı: tarih, bitiş ve teslim üç alan
+kafa karıştırıyordu; masa listesindeki "Program" ile ayrı البرنامج alanı
+havada kalıyordu; masraf yazıdan ibaret kalmasın; bağlantı ve görsel
+eklensin; onaylı öneri sayfası; `oneri/OneriEkleri.tsx`): sıra masa ve
+haber türü → (Program masasında) program adayları → zaman → (Planlama'da
+Header) → dört alan → katlı "Ek bilgiler". Zaman tek soru
+(`OneriZamani`, `zamanVarsayilani`): güncel haber, spor ve takip hep
+"olayın günü var" (soru yok), ekonomi olaylı varsayılan, feature "zamana
+bağlı değil" varsayılan, programda seçilmeden gönderilmez
+(`data-zaman-sec`). Olaylı: olayın günü, "+ Birkaç gün sürüyor" ile son
+gün, feature/program/ekonomide "+ Teslim olaydan önce" ile teslim günü.
+Zamana bağlı değil: yalnız teslim günü (`teslimTahmini`), öneri o günün
+haftasında (`hafta`). Program adayları (`Oneri.programAdaylari`,
+`ProgramAdaylari`): Programlar'ın açık programları çip, birden çok
+seçilir (kullanıcı: muhabir hangisine uyduğundan emin olamayabilir);
+stok tablosunun جهة العرض sütunu Planlama'nın seçtiği `programId` yoksa
+adayları " / " ile yazar. Ek bilgiler (`EkBilgiler`, `data-oneri-ek-
+bilgiler`; doluysa açık): saha ve ülke, kalemli masraf (`Oneri.masraflar`,
+paketin `Masraf` tipi: çekim, ulaşım, konaklama, harcırah, diğer; tutar,
+para birimi), bağlantılar (`Oneri.baglantilar`, yalnız http(s), en çok
+`BAGLANTI_SINIRI` 5, yapıştırılan metinden ayıklanır `baglantiAyikla`,
+çipte sitenin adı), görseller. Ayrıntıda `OneriEkleriGoster`. Masraf
+kalemleri teklifle onaylanır: "Plana ekle"de, "Muhabiri görevlendir"de
+işaretli kutu (`MasrafOnayKutusu`, "Ek masrafları da onayla · toplam")
+kalemleri doğan pakete kopyalar (`eylemler.ts → oneriMasrafi`; aynı
+önerinin başka paketinde varsa ikinci kez değil); öneriden paket açan
+öbür yollar (`oneriyePaketEkle`, Weekly aktarımı) da. Pakette onay
+yine "Yapıldı"nın onayıyla, Muhasebe'ye oradan. Eski `ekMasraf` metni
+eski kayıtta görünür, formda yok. Masanın önerisi ve düzeltme formu aynı
+parçaları kullanır. Test `testler/oneri-ekleri.cjs`, `stok-tablosu.cjs`.
+
+Öneri formunda ülke sorulmaz, muhabirin şehrinden gelir; yalnız "Saha
+görevlendirmesi gerekiyor" işaretlenince (ve muhabiri olmayan kaynakta)
+sorulur. Kolun ekrandaki adı "Masa" (`dil.ts → tur`). "Yeni öneri"
+sayfasının başlığı yok, doğrudan form. Formda Next Day / haftalık ayrımı
+yok: önerinin günü (`hedefTarih`) ve çok günlü etkinlikte isteğe bağlı
+bitişi (`Oneri.bitisTarih`). Öneri, Planlama'nın çalıştığı hangi planın
+günlerine düşüyorsa o planın etiketini alır (`oneriPlanlari.ts →
+oneriEtiketleri`; saklanmaz, her an hesaplanır): açık Next Day planı
+(`acikGunPlanlari`, `oneriGunde`), kesinleşmemiş haftalık plan
+(`oneriHaftada`), özel yayın günü. Karar verilmiş öneri (Next Day'e ya
+da haftalık gündeme girmiş, `oneriYeri`) yalnız girdiği planın etiketini
+taşır; gündemdeki öneri Next Day'e ayrıca eklenmez (kesinleşince
+aktarılıyor), plandaki de gündeme. Öneri penceresinde ve ayrıntısında
+"Plandan çıkar" / "Gündemden çıkar" (`eylemler.ts → oneriPlandanCikar`):
+gelişmesi ve paketi (üretime girmemişse) silinir, onunla gelen muhabir ve
+boş kalan başlık plandan kalkar, öneri "değerlendiriliyor"a döner. Plandan
+gelişmesi ya da paketi silinen (gelişme sil, paket sil, başlığı çıkar)
+öneri de öyle (`oneriBaglariniTazele`). Plana paketsiz girmiş öneriye
+sonradan PKG eklenir (öneri ayrıntısında ve penceresinde "Paket önerisi
+ekle", `eylemler.ts → oneriyePaketEkle`, `oneriyePaketEklenebilir`; Live
+değil, paketi yokken): strap sorulur, paket gelişmenin başlığına
+"değerlendiriliyor"da açılır, önerinin paketi olur, plandan çıkarınca o da
+gider. Etiketler kartta, listede, ayrıntıda ve formun altında önizleme
+olarak (`Tablolar.tsx → OneriPlanEtiketleri`, planın rengiyle); öneriler
+sayfasında süzgeç (Bütün planlar / Next Day / Weekly / Özel yayın /
+Plana düşmeyen). Next Day planının gelen önerileri yalnız o güne gönderilenler
+(`oneriBuGunun`: plana girdiyse planın günü, yoksa önerinin ilk günü;
+aralığa bakınca başka günlerin önerisi de çıkıyordu; Next Day etiketi ve
+"Önerilerden al"ın "bu gün" ayrımı da bu kuraldan),
+haftalık planınki haftasıyla kesişenler; gündeme eklerken gün aralığın
+haftadaki ilk günüyle gelir. Çağrı bağı: önce aralıktaki Next Day
+çağrısı, yoksa haftasının haftalık çağrısı. Eski haftalık öneri
+(`Oneri.hafta`, `haftaGunu`; e-posta yanıtından ve haftalık ekrandan
+girilen) olduğu gibi yalnız haftalık.
+
+Etiket ile planın listesi tek kuraldan (`oneriPlanlari.ts →
+oneriEtiketPlanlari`, haftalıkta `haftaninOnerisi`; "Bu haftaya gelen
+öneriler" de onu kullanır): "Weekly" diyen öneri o planın listesinde.
+Günü olan öneride hafta günden (`oneriHaftada`; `hafta` yalnız günü
+olmayan eski öneride), ekranda 15–16 Kasım yazan öneri başka haftanın
+`hafta`'sıyla listeye düşmüyordu. Etiketin ipucunda düştüğü plan, öneri
+ayrıntısında etikete basınca o plan açılır (`OneriPlanEtiketleri bagli`).
+Haftalık planın kimliği haftadan (`haftalikOlustur`, `hf-<Cumartesi>`):
+iki tarayıcı aynı haftayı açarsa aynı belge. Test `testler/haftalik-oneri.cjs`.
+
+Özel yayın etiketi yok: günü özel yayın gününe denk gelen öneri de
+etiketlenmiyordu, özel yayının önerileri yayının içinde
+(`ONERI_ETIKETLERI` yalnız Next Day ve Weekly).
+
+Arşiv tek kural (`oneriPlanlari.ts → oneriArsivde`, `oneriSonGunu`;
+saklanmaz, bütün sistemde aynı): günü geçen öneri ertesi gün güncel
+listelerden kalkar (`ARSIV_GUNU` 0; günü 21'se 22'sinde). Takip arşive
+düşmez: öneriye çevrilmeyen takip son gelişmesinden 2 gün sonra
+(`TAKIP_SILME_GUNU`) sistemin açılış işiyle izleriyle silinir
+(`eylemler.ts → eskiTakipleriSil`). Gün aralığın sonu, plana
+girdiyse planın günü, günü yoksa geldiği gün. Açık paket öneriyi tutmaz
+(kimsenin kapatmadığı eski onaylı paketler önerileri haftalarca güncelde
+bırakıyordu); paketin takibi Paketler sayfasında, onay kuyruğunda ve
+muhabirin "Senin sıran"ında. Reddedilen ve geri çekilen günü beklemez.
+Planlamacı elle arşive gönderir (`oneriArsiveGonder`, `Oneri.arsiv`);
+arşivden çıkarma (`oneriArsivdenCikar`, `arsivdenCikarabilir`: hesap
+yetkisi `arsivdenCikarma`) günü o andan saydırır
+(`arsivdenCikti`), reddedilen/geri çekileni değerlendirmeye açar.
+Düğmeler öneri ayrıntısında (`Oneriler.tsx → OneriKapiDugmeleri`), onay
+sorularak; ret, plana ve gündeme ekleme de onaylı. Planlama ana sayfası,
+menü ve yönetici paneli sayıları, "Önerilerden al" arşivi saymaz.
+
+Öneriler sayfası (kullanıcı: karışıktı, plana giren öneri günü geçene dek
+"güncel"de duruyordu, on durum çipi vardı; altı ajanla incelendi, birinci
+aşama; `Oneriler.tsx → OnerilerListe`, kurallar `oneriSekmeleri.ts`): dört
+sekme, varsayılan "Karar bekleyen" (yeni, değerlendiriliyor); "Sırası
+başkasında" (muhabire teklif, düzeltme, birimin görüşündeki: `acikSoru`);
+"Planda / gündemde" (`oneriYeri` ya da "plana eklendi": gündemdeki öneri
+durumda "değerlendiriliyor" olsa da karar listesinden hemen kalkar); "Arşiv"
+(`oneriArsivde`, kural aynı; `#/oneriler/arsiv` bu sekmeyle açılır; liste "Son 7
+gün" ve "Daha eski", ana sayfanın arşiv kutusu ilk grubu sayar). Başlıkta açık
+sekme ("Haber önerileri · Arşiv"; varsayılanda yalnız sayfanın adı). Takip
+öneri sayfasında yok, ⋯'de "Muhabir takipleri · n". Durum çipleri ve
+Güncel/Arşiv sekmeleri kalktı. Sayılar (sekme ve plan çipi) arama, masa ve
+ülke süzgeçlerinden geçmiş listeden; boş sekme ve plan çipi çizilmez (karar
+bekleyen ve seçili olan hep). Liste gün gruplarında (Bugün, başlamış çok
+günlü dahil; Yarın; İleri günler; Zamana bağlı değil; `oneriGunGrubu`),
+bekleyen talimat önde, sonra gün sırası; arşiv yalnız yenisi önce. Üstte tek
+birincil "Öneri gir"; Gelen yanıtlar, Öneri çağrısı, Muhabire haber öner ⋯
+menüsünde. Kol süzgecinin adı "Tüm masalar". Muhabir kendi ekranında
+(aşağıda; kılavuzda `kl4g`). Test `testler/oneri-sekmeleri.cjs`.
+
+Planlama öneriyi her aşamada düzeltir, plana eklendikten sonra da
+(`eylemler.ts → oneriDuzenle`, yetki `oneriDuzenleyebilir`; muhabire
+gönderilmiş teklif hariç): ayrıntıda ve plan ekranının öneri penceresinde
+"Düzenle". Gönderenin yazdığı ilk düzenlemede `Oneri.ilkHali`'nde kalır
+("Gönderildiği hal"). Plana eklenmişse gelişme ve paket de güncellenir,
+ama yalnız plandaki metin hâlâ önerinin eski metniyse; havuzdaki başlığın
+adına dokunulmaz.
+
+Plana ve gündeme yalnız karar bekleyen öneri girer, eylem de sorar
+(`eylemler.ts → plandaKarara`: teklif, ret, geri çekilmiş, düzeltmede,
+arşivde değil). Açık haftanın gündemindeki öneri reddedilmez, düzeltmeye
+ve takibe gitmez (`oneriPlanlari.ts → acikGundemde`; önce "Gündemden
+çıkar"). `oneriDuzenle` devralınmış planın kaydına dokunmaz, paketi yalnız
+taslakta tam, onaylıda yalnız metniyle günceller. Öneriden gelen gelişme
+ya da canlıyı silmek karar yetkisi ister (`oneriBagiSilinir`; öneriyi
+değerlendirmeye döndürüyor). Gelişme başka başlığa ya da متابعات'e
+taşınınca PKG'si ve muhabiri de gider. "İzleriyle sil" ve temizlik
+boşalan başlığı, önerinin muhabirini ve anılma kayıtlarını da kaldırır.
+
+Eş öneri (`oneriPlanlari.ts → esOneriler`, `esBasliklar`): aynı muhabirin
+aynı haberi iki kayıtta. Planlamacı muhabirin gönderdiğini kullanmayıp onun
+adına elle yeniden girince doğuyordu: "plana eklendi" elle girilende,
+muhabirin kendi önerisi "değerlendiriliyor"da kalıyor, "Plana ekle"
+sürüyordu. Header Arapça normalleştirilip karşılaştırılır (aynısı ya da kısa
+olanın anlamlı sözcüklerinin üçte ikisi; günleri bir haftadan uzak değil;
+talimat, teklif, ret, geri çekilmiş ve "Başka plana da ekle" kopyası dışarıda).
+Kendiliğinden birleştirilmez. Muhabir adına giriş formunda durum satırı
+(`OneriFormu.tsx → EsUyarisi`); elle girilen eşi plana eklerken asıl öneri
+onay sorusunda (`PlanaEkle`). Ayrıntıda "Aynı haber olabilir" ve "Bu öneriye
+kat" (`Oneriler.tsx → EsOneriler`), öneriler sayfasında "N eş öneri" şeridi
+(`EsCiftleri`, `esCiftleri`); eylem `eylemler.ts → oneriBirlestir` (yetki
+`oneriBirlestirebilir`: ikisini de düzenleyen ya da tam yönetici): kopyanın
+gelişme, canlı, paket, haftalık kalem, yazışma, hareket ve takip satırları
+asıla (muhabirin gönderdiği, `esAsili`) geçer, asıl karar bekliyorsa kopyanın
+kararı da; durum kayda göre (`oneriPlanaGore`), kopya silinir, hareket
+`onerilerBirlestirildi`.
+
+Plandakine bağlama (`oneriPlanlari.ts → baglanabilirKayitlar`,
+`paketinOneriAdaylari`; eylem `eylemler.ts → oneriPlandakineBagla`): planlamacı
+önerinin yerine planda doğrudan muhabir adına PKG ya da gelişme açınca öneri
+"değerlendiriliyor"da kalıyor, muhabir aynı işi hem öneri hem görev olarak
+görüyordu. Adaylar son 7 günün (`BAGLAMA_GUNU`) bütün Next Day planlarında,
+onaylı ve devredilmiş de: öneriye bağlı olmayan, aynı muhabirin paketi ve
+gelişmesi (başlığın muhabiri de), benzer başlıklı önce. Bağlamak kayda yalnız
+`oneriId` yazar; plan, paketin durumu ve onayı değişmez, muhabire bildirim
+gitmez; öneri kayda göre "plana eklendi" (`oneriPlanaGore`), hareket
+`oneriPlandakineBaglandi`. Adaylar yalnız bugünün ve sonraki günlerin
+planlarında (`BAGLAMA_GUNU` 0; kullanıcı: geçmiş planlara dokunulmuyor,
+önce son 7 gündü). Önceki günden taşınmış dokunulmamış gelişme kopyası (`devir`; bağı kaynakta kalıyor) ve başlığı plandan kalkmış gelişme aday değil; öneri plandan çıkınca sonraki planlardaki dokunulmamış kopyaları (gelişme ve canlı, kimlik `turet` zinciri) da gider (kullanıcı: kaldırdığı öneri bağlama listesinde duruyordu; test `testler/bagla-kopya.cjs`). Önerinin ayrıntısında "Planda bu muhabirin
+kayıtları" (`Oneriler.tsx → PlandakineBagla`), plandaki bağsız PKG satırında
+benzer başlıklı bekleyen öneri varsa 🔗 (`BaslikKarti.tsx → PaketOneriBagi`);
+Planlama (öneri değerlendiren) ve tam yönetici. PKG için plandaki öneri de
+aday, iptal edilmemiş paketi yoksa (`paketBaglanabilirOneri`): öneri plana
+gelişmeyle girip PKG'si muhabir adına ayrıca açılınca (eş öneri
+birleştirmesinden sonra da) muhabir paketi öneriden ayrı satırda görüyordu;
+gelişme bağlama yalnız plana girmemiş öneride.
+
+Olay önerisi, muhabir sonra (kullanıcı: öneriyi illa bir muhabir adına girmek
+gerekiyordu): Planlama'nın formunda muhabir seçiminin yanında "Muhabir sonra"
+(`OneriFormDurumu.muhabirSonra`, `data-oneri-muhabir-sonra`; takipte değil). Öneri
+muhabirsiz ve kaynaksız kaydedilir (`oneriGonder → muhabirSonra`), pencerede "Muhabir:
+atanmadı" (`data-oneri-muhabirsiz`); ⋯ › "Muhabir ata" (`data-oneri-muhabir-ata`,
+`eylemler.ts → oneriMuhabirAta`, yetki `yetki.ts → oneriMuhabirAtanabilir`: öneri
+değerlendiren; muhabirsiz, kaynaksız, talimat değil, ret ve geri çekilmiş değil): öneri
+o muhabirin adına girilmiş öneri gibi sürer (doğrudan görev, düzeltme, erişim listesi),
+ülke muhabirin şehrinden, hareket `oneriMuhabirAtandi` muhabire. "Plana ekle"de muhabir
+atanmamış öneriye zaten muhabir seçiliyordu. Test `testler/oneri-muhabir-sonra.cjs`.
+
+Elle girilen öneride `giren` dolu. Plan ekranlarındaki "Öneri ekle" ile
+öneri sayfası aynı formu kullanır (`oneri/OneriFormu.tsx`). Ekranda
+kaynak her yerde `OneriKaynagi` / `OneriAvatari` ile gösterilir
+(`bilesenler/Tablolar.tsx`); muhabir/talimat ayrımı elle yazılmaz.
+Muhabir dışı kaynağın öneri çağrısıyla bağı ve geri dönüşü yoktur;
+plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
+
+## Deneme sürecinin e-postayla takibi kalktı
+
+- Deneme sürecinin e-postayla takibi kalktı (tasarım 9. bölüm): yerini
+  görev ve "yapıldı" akışı aldı; kodu da silindi ("Takipteki haberlerim",
+  "Tamamlandı", "Yalnız takip", ayar). Paketsiz eklemek zaten takip olarak.
+  Eski kayıttaki izleri açılıştaki geçiş temizler (aşağıda). `Durum.
+  geriBildirimAyari` ve öneri alanları (`takip`, `yalnizTakip`…) yalnız
+  eski kaydı okumak için tipte.
+
+## Yeni öneri düzenine geçiş. Kural
+
+- Yeni öneri düzenine geçiş. Kural: eski düzende öneri kalmaz. Sistemin
+  açılış işi (`eylemler.ts → eskiOnerileriCevir`, `App.tsx → yokla`) eski
+  biçimde ne kaldıysa kendiliğinden çevirir (örnek veri de ilk açılışta);
+  Ayarlar'daki elle geçiş kartı kalktı (kullanıcı).
+  Kurallar `gecis.ts`. Öneri üzerindeki e-postayla takip izleri (`takip`,
+  `yalnizTakip`, `takipBitis`, `takipBitiren`) silinir: plana paketsiz giren
+  haber zaten takip olarak plandadır, paket "Yapıldı" ve onayla kapanır;
+  eski "Tamamlandı" ve onu geri açan yol bu izlerle canlı kalıyordu. Eski
+  takip kaydının ikinci yüzü olan "yeni" durumdaki takip türü öneri (eskiden
+  açılış işi `takipOnerileriniAyikla` siliyordu) izleriyle silinir. "Sonra"
+  değerlendirilecek öneri takibe (muhabirsizse değerlendirmeye); eski takip
+  kaydı takipteki öneriye (`o-<takip>`, `takipId`; bitmiş takip arşivde,
+  planda gelişmesi olan gelişmenin `oneriId` bağıyla "plana eklendi"),
+  takip kaydı `gecti` işaretiyle bilgi olarak kalır, listelerde görünmez
+  (`takipGorebilir`). İkinci kez çalışınca değişiklik yok; eski alanlar ve
+  hareketler yerinde; tek hareket `gecisUygulandi` (açılışta kişisi `SISTEM`).
+  Eski takip kayıtlarının ekranları ve eylemleri (kart, öneriye çevir, muhabire
+  öner, takipten gelişme, düzelt/bitir/sil) silindi; `Durum.takipler` yalnız
+  geçiş, kayıt temizliği ve eski hareketlerin metni için. Gerçek kipte eşitlenmeden
+  pasif; önce yedek kartı.
+
+## Muhabire geri bildirim
+
+- Muhabire geri bildirim (`geriBildirim.ts`, `oneri/GeriBildirim.tsx`):
+  toplu "geri dönüş" düğmesi yok; her öneride değerlendirme bölümünden,
+  karar verilmiş muhabir önerisinde. Şablondan e-posta (Outlook taslağı /
+  mailto, CC ve BCC'li); metin, alıcılar ve not pencerede değişir.
+  Şablonlar (onaylandı, reddedildi, sonra; `{muhabir} {header} {strap}
+  {plan} {gerekce} {not}`) Ayarlar › "Muhabire geri bildirim"de
+  (`Durum.geriBildirimSablonlari`, boşsa varsayılanlar; yetki
+  `geriBildirimSablonuDuzenler`).
+
+## Plana eklendinin tek doğru kaynağı plandaki kayıt
+
+- "Plana eklendi"nin tek doğru kaynağı plandaki kayıt
+  (`oneriPlanlari.ts → oneriPlanKaydi`): önerinin gelişmesi, canlısı ya da
+  iptal edilmemiş paketi, var olan Next Day planında. Önerideki durum,
+  `planId`, `planTarihi`, `paketId` kopya (kısıtlı muhabir planı okuyamıyor,
+  ekranı öneriden okuyor); `oneriPlanaGore` kopyayı kayda göre kurar,
+  sistemin açılış işi `onerileriPlanlaEsitle` kaymış kopyaları yazar
+  (plana girip çıkan öneri planda dururken "değerlendiriliyor" kalıyor,
+  muhabire onay gönderilemiyordu). Kaydı kalmamış "plana eklendi"
+  değerlendirmeye döner, kesinleşmiş haftada kabul ya da plansız paket
+  hariç (`oneriPlansizKabul`); teklife dokunulmaz. `oneriYeri` ve geri
+  bildirim kayda bakar. Yeni öneri akışının (tasarım belgesi, dört aşama)
+  ilk adımı.
+
+## Geri almada aşama seçimi ve ikinci plana kopya
+
+- Geri almada aşama seçimi ve ikinci plana kopya (tasarım 2c; öneri
+  ayrıntısındaki `OneriKapiDugmeleri`, onaylı):
+  - "Geri al" (hesap yetkisi `geriAlma`): dönülebilecek geçerli önceki aşamalar sorulur
+    (`oneriPlanlari.ts → oneriGeriHedefleri`: plandaki/gündemdeki,
+    reddedilen ve eski "sonra" değerlendirmeye ya da takibe; takipteki ve
+    düzeltmedeki değerlendirmeye; takip muhabirsiz ve talimatta yok).
+    `eylemler.ts → oneriAsamayaDon` plandaki kayıtları plandan çıkarmayla
+    aynı kuralla kaldırır (`plandanCikarilmis`, `oneriPlandanCikar` da onu
+    kullanıyor; üretime girmiş paket varsa durur), ret gerekçesini siler;
+    plana girmeden görevlendirilmiş önerinin plansız görev paketini de geri
+    alır (kullanıcı: Programlar için görevlendirdiği öneride aşamayı geri aldı,
+    "Programlar · Görevlendirildi" kalıyordu, ⋯'de "Muhabiri görevlendir"
+    çıkmıyordu: paket planda olmadığı için dokunulmuyor, canlı kaldığından öneri
+    görevli sayılıyordu): başlamamış paket iptal, muhabire ve masaya
+    `paketIptal` (`gorevPaketiniIptal`), üretime ya da sonuca girmişse durur;
+    bu düzeltmeden önce geri alınıp paketi canlı kalanları sistemin açılış işi
+    geri alır (`geriAlinanGorevleriTemizle`: görevden sonra geri alma hareketi
+    varsa, arada mesaj gelse de; önce yalnız son hareketine bakıyordu, muhabir
+    yazışmaya yazınca atlanıyordu; başlamışsa öneri "plana eklendi"ye döner). Test `testler/gorev-geri-al.cjs`;
+    tek hareket `oneriAsamayaDondu` (`veri.sonuc` hedef), muhabire bildirim.
+  - "Başka plana da ekle": öneri ikinci plana girecekse çoğaltılır
+    (`oneriKopyala`): kopya değerlendirmeden başlar, `kopyaKaynagi` asılı
+    gösterir; plan bağı, takip, satırlar, arşiv, geri bildirim geçmez.
+    İkisi ayrıntıda "Bağlı öneriler"de (`BagliOneriler`).
+
+## Muhabirin takipleri
+
+- Muhabirin takipleri (`ekranlar/Takipler.tsx`, `#/takipler`): muhabirin
+  izlediği güncel konu (olay, toplantı, etkinlik). Muhabir menüsünde
+  "Takiplerim"; Planlama ve Yönetim'de "Muhabir takipleri",
+  muhabirin profilinde de (`ProfilTakipleri`). Kılavuzda `kl2b`.
+  Takip önerinin aşaması (durum `takip`; tasarım belgesi, 2b): yeni takip
+  ayrı kayıt değil öneri. Muhabir Takiplerim'deki "Yeni takip"ten
+  (`takipKaydet`) ya da öneri formunda haber türü "Takip"le (`veri.ts →
+  TAKIP_BICIMI`, `BICIMLER`'e girmez; Strap sorulmaz, takip türü
+  `Oneri.takipTuru`) açar; `oneriGonder` doğrudan `takip` durumunda açar,
+  çağrıya bağlamaz, hareket `takipEklendi`. Planlama değerlendirmedeki
+  muhabir önerisini "Takip olarak kalsın"la, teklifi "Takibe al"la buraya
+  alır (`oneriDurum(…, "takip")`, hareket `oneriTakibeAlindi`, muhabire);
+  "Sonra değerlendirilecek" düğmesi bunun yerinde kalktı (eski "sonra"
+  kayıtlar rozetle duruyor). Muhabir metni değiştirmez, öneri ayrıntısında
+  altına tarihli gelişme satırı ekler (`Oneri.satirlar`, `takipSatiriEkle`,
+  `yetki.ts → takipSatiriEkleyebilir`: takipte ya da takip türü plana
+  girdikten sonra; `Oneriler.tsx → TakipSatirlari`, yenisi üstte;
+  Planlama'ya `takipSatiriEklendi`). Arşiv günü son satırın günü
+  (`oneriSonGunu`): son satırdan 2 gün sonra silinir. Takiplerim ve plan
+  ekranlarının "Muhabir takipleri" penceresi takip önerilerini
+  (`Takipler.tsx → takipOnerileri`, `TakipOnerileri`) eski takip
+  kayıtlarının yanında gösterir; sayılar ikisini toplar. Pencerede kartta
+  "Plana ekle" (`PlanaEkle`, o planla): takip paketsiz gelir, istenirse PKG
+  işaretlenir (adı strap, yoksa takibin konusu; `oneriPlanaEkle`).
+  "Öneri ve takiplerden al" adaylarında da (`gelismeOneriAdaylari`).
+  Paketsiz (canlısız) giren önerinin "Plana eklendi" notunun ve rozetinin
+  yanında "Gelişme olarak · paketsiz" (kullanıcı: paket olmadığı belli
+  değildi, haber türü "PKG" de görünüyordu; `OneriKarti.tsx →
+  PlanaEklendiNotu`, `Tablolar.tsx → OneriDurumRozeti`; muhabirin ekranında
+  da). Test `testler/oneri-paketsiz.cjs`.
+  Plana paketsiz (canlısız) giren her muhabir haberinde hareket
+  `veri.takip` (`eylemler.ts → oneriPaketsizGirer`): muhabire "takip olarak
+  plana eklendi; paket beklenmiyor"; "Plana ekle" ve "Önerilerden al" onay
+  sorusunda bunu söyler (`takipPaketsizOnay`). Muhabir dışı kaynakta
+  "Takip" yok.
+
+## Plan ekranlarında
+
+- Plan ekranlarında (Next Day, haftalık) gelen öneri müstakil kart
+  (`oneri/OneriGovde.tsx → OneriListesi`, kart `OneriKarti.tsx`).
+  Kullanıcı kartı ve pencereyi karışık, yer kaplayan buldu, örnek verdi;
+  iki planlamacı ve iki tasarımcı ajanla tekrarlar ayıklandı:
+
+### Kart üç satır
+
+- Kart üç satır: başlık (önerilen paket, yoksa Header; iki satırda kesilir)
+  ve tek durum rozeti; bilgi satırı (`OneriMetaSatiri`: kısa gün, plan
+  etiketi, ülke, haber türü, saha, birim görüşü rozeti; plana girmişse
+  etiket ve gün yerine yeşil "Plana eklendi · plan gün · başlık",
+  "plana eklendi" rozeti o zaman çizilmez, `OneriDurumRozeti planaGizle`);
+  avatar, kaynak (giren yok, `OneriKaynagi girensiz`), geçen süre ve
+  hızlı karar: "Plana ekle" / "Gündeme ekle" ve ret simgesi
+  (`data-oneri-ekle`, `data-oneri-hizli-ret`; kullanıcı ikisini istedi).
+  Kol rengi yalnız şeritte, adı ipucunda. Gelişme, arka plan haberi,
+  gerekçe, yapay zeka rozeti ve silme kartta yok (kullanıcı kararı).
+  Liste görünümü (`OneriSatiri`) aynı bilgi tek satırlık başlıkla.
+
+### Karta basınca tek pencere
+
+- Karta basınca tek pencere (`OneriAyrinti`; ayrıntı sayfası ve öneriler
+  sayfasının penceresi de aynısı, önce plan ekranındaki ayrı ve eksikti:
+  birim görüşü, takip satırları, eş öneri yoktu): başlık ve rozet, altında
+  bilgi satırı; katlanır bölümler (`data-oneri-bolum`): Özet (açık; şimdiki
+  düzeltme notu ya da gerekçe, "Düzenle", Header, gelişme, takip
+  satırları ve materyal: işleme fikri, görsel işleme, ilk hali, orijinal
+  e-posta; kullanıcı: ayrı "Materyal" bölümü özeti tekrar ediyordu), Plan ve öneri (gün ve etiketler, plan, dosya, paket, kol,
+  saha, kaynak, giren, kanal ve geliş; eş, bağlı ve plandakine bağla;
+  bunlardan biri varsa açık), Değerlendirme (yapay zeka, birim görüşü,
+  önceki düzeltme, gerekçe, geri bildirim, arşiv), Yazışma · n, Hareket
+  geçmişi · n. Boş bölüm çizilmez (CSS `:has`). Ayrıntı sayfasında
+  bölümler açık. Altta (`data-oneri-alt`; sayfada başlığın altında)
+  kişi (ad, "Muhabir · şehir"), ⋯ menüsü, "Plandan çıkar", "Paket önerisi
+  ekle", "Reddet" ve "Plana ekle". ⋯: birimin görüşüne sun, teklifte
+  değerlendirmeye/takibe al, değerlendirmeye al (Next Day'de), düzeltmeye
+  gönder, takip olarak kalsın, Weekly'de değerlendir, başka plana ekle,
+  aşamayı geri al, geri çek, arşive gönder/çıkar, sil. Seçilen kararın
+  formu bölümlerin üstünde (`data-oneri-mod`); açılınca forma kayılır
+  (kullanıcı: telefonda "Gündeme ekle"ye basınca form yukarıda, görünmeden
+  açılıyordu), fareli cihazda ilk alana odaklanılır, form açıkken alttaki
+  karar düğmeleri gizlenir. Karttaki hızlı düğmeyle açılan form bitince
+  pencere kapanır. Ayrı muhabir kartı ve süreç
+  çizgisi kalktı (durum rozetinin ve adın tekrarı). Plan ekranı kendi
+  ekleme formunu verir (`ekleFormu`).
+
+### Next Day'de başlık seçenekleri bütün havuz değil
+
+- Next Day'de başlık seçenekleri bütün havuz değil (`baslikSecimi.ts →
+  ndBaslikSecenekleri`): planın kendi başlıkları ve bir önceki günün
+  planlarındakiler ("Plana ekle" formu, plandaki "Başlık ekle"; Plana
+  ekle'de önerinin kendi dosyası da). Yeni yazılan ad havuzda varsa o
+  başlık kullanılır (`dosyaAc`, `baslikEkle`, `adiylaBaslik`); havuz tek.
+
+### Plana ekleme formu
+
+- Plana ekleme formu (`oneri/PlanaEkle.tsx`) önerinin bağlı olduğu
+  başlıkla, yoksa plandaki aynı adlı başlıkla, o da yoksa önerinin kendi
+  Header'ıyla yeni başlıkla açılır. Aynı
+  ülkenin plandaki başlığı varsayılan değil: başka muhabirin haberi
+  olabilir, fark edilmeden eklenen öneri onun başlığına giriyordu.
+  Önerinin başlığı pasifse (listede yoksa) yine yeni başlık: seçici
+  başka seçeneği gösterip kayıt görünmeyen başlığa gitmesin; haftalık
+  gündem formunda da aynısı. Öneri penceresi ve ayrıntı sayfası öneriye
+  göre yeniden kurulur (`key`), form bir öneriden ötekine iz taşımaz.
+
+### Next Day'in ve haftalığın gelen önerilerinde plana ya da…
+
+- Next Day'in ve haftalığın gelen önerilerinde plana ya da gündeme eklenen
+  öneri kalır, en sonda, altında "Plana eklendi / Gündeme eklendi · plan,
+  gün · başlık" notuyla. Öneri plana kurumun düzeniyle
+  girer: dosyanın (başlığın) altında "YER / gelişme" (gelişme önerinin
+  açıklaması, boşsa Header; yer muhabirin şehri; `eylemler.ts →
+  planMetni`, producer'lar planda kısaltıyor), paket önerisiyse "PKG"
+  altında "YER / strap / muhabir" (`oneriPlanaEkle`, `oneriDuzenle`).
+  Haftalık gündemde de aynısı (`oneriGundemeEkle`): kalem `yer` muhabirin
+  şehri, `metin` açıklama, strap `HaftalikKalem.paketBasligi`; ekranda ve
+  çıktıda paketli kalemde "PKG" ve "YER / strap / muhabir"
+  (`bilesenler/Haftalik.tsx → kalemPaketli`), muhabir ve o biçim ayrıca
+  yazılmaz. Next Day'e aktarılan paketin başlığı strap; kalem formunda
+  paketli kalemde Strap alanı.
+
+### Haber türü Live olan öneri plana paket değil canlı yayın…
+
+- Haber türü "Live" olan öneri plana paket değil canlı yayın olarak girer
+  (formda PKG yerine "Canlı yayın olarak ekle"; `oneriPlanaEkle → canliAc`):
+  başlığın altında `CanliYayin` (konu strap, yoksa Header; yer muhabirin
+  şehri; saat boş, çıktıda "TBC"), `CanliYayin.oneriId`. Paket önerisi
+  doğsaydı çıktının "مباشر" bölümünde görünmüyordu. Plandan çıkınca,
+  öneri silinince (temizlik) canlı da gider; canlıyı silmek öneriyi
+  `oneriBaglariniTazele`'den geçirir. Ertesi güne taşınan canlıda öneri ve
+  Weekly kalemi bağı kaynakta kalır, gelişmedeki gibi (`yarinPlaniniAc`;
+  taşınan kopya öneriyi her gün "bugünün planında" tutuyordu). Weekly'de LIVE işaretli kalem de
+  Next Day'e geçerken başlığın canlısı olur (`haftaliktanAktar`,
+  `haftalikKalemId`, kimlik `cy-<turet>`); yalnız LIVE kalemden paket doğmaz.
+
+### Üçüncü karar Düzeltmeye gönder
+
+- Üçüncü karar "Düzeltmeye gönder": yalnız muhabirin önerisinde (talimat
+  ve muhabir dışı kaynak değil), ne değişmesi gerektiği yazılmadan
+  gitmez (`DuzeltmeFormu`, `eylemler.ts → oneriDuzeltmeIste`). Durum
+  `duzeltme`, not `duzeltmeNotu` (ret `gerekce`'sinden ayrı). Sıra
+  muhabirde: öneri ayrıntısında notu görür, "Düzelt ve yeniden gönder"
+  (`oneriYenidenGonder`) aynı öneriyi günceller ve "yeni"ye döndürür;
+  önceki hal hareketin verisinde. Kurallar `yetki.ts →
+  oneriDuzeltmeyeGider`, `oneriYenidenGonderebilir`.
+
+### İşin yazışması ve Anmalar
+
+- İşin yazışması ve Anmalar (kullanıcı: muhabir görevlendirilen paketi için
+  yazdı, Programlar'a bildirim gitti ama mesaj bulunamadı; yazışma yalnız
+  önerinin penceresinde katlıydı; Posta'ya karışmasın; kurallar
+  `mesajlasma.ts`, kart `oneri/Yazisma.tsx → IsYazismasi`): konu öneri, öneri
+  pakete dönünce aynı konuşma sürer; önerisiz paketin konusu paket
+  (`Mesaj.oneriId` ya da `paketId`, anahtar `konuAnahtari`: "o-…"/"p-…").
+  Mesaj öneriden ayrı kayıt (`Durum.mesajlar`, gerçek kipte `mesajlar`
+  koleksiyonu; erişim listesi önerinin ya da paketin muhabiri). Katılan
+  (`konuKatilimcisi`): muhabir, öneriyi giren ya da talimatı veren, Planlama
+  (öneri değerlendiren) ve tam yönetici, paket masanın takibindeyse ya da
+  masa kolundaysa o masa (`konuMasasi` → `paketinMasasi`). Eylem
+  `eylemler.ts → mesajGonder` (hareket `oneriMesaji`, `oneriMesajiGonder`
+  sarmalı): bildirim öbür taraflara (`mesajAlicilari`; muhabir yazınca
+  Planlama ve masa birim olarak, `veri.sahip` virgülle, `yetki.ts →
+  bildirimAni`; öbürü yazınca muhabire ve yazanın birimi olmayan Planlama/masaya),
+  bildirim konuşmanın kendisine götürür (`#/anmalar/<konu>`,
+  `Hareket.tsx → useHareketKonusu`). Kart önerinin penceresinde ve paket
+  sayfasında (katılımcıya ya da mesajı varsa). Anmalar sayfası (kullanıcı: önce "Mesajlar"dı; işin
+  yazışması aslında anma, Mesajlar birebir yazışmaya geçti; `ekranlar/Anmalar.tsx`,
+  `#/anmalar/<konu>`, `SAYFA_IZNI.anmalar` herkes; başında "Senden bahsedilen notlar",
+  `AnildigimNotlar`):
+  kişinin katıldığı konuşmalar en yeni mesaj önce, okunmamış kalın ve sayılı,
+  Hepsi / Okunmamış (`useAdimDurumu`), sağda konuşma ve "İşi aç"
+  (`konuSayfasi`); telefonda tek ekran. Menüde "Anmalar · okunmamış yazışma + görülmemiş anma"
+  (Planlama'da Gelenler, masada İletişim, muhabirde İşlerim). Okunmamış kişiye
+  bağlı harita `Durum.mesajOkunan` (`HARITA_ALANLARI`, kuralda `kendiAyari`,
+  kısıtlı kişi kendi belgesini dinler; taban ilk kayıtta dün): konuşma ekranda
+  göründüğünde okunmuş sayılır (`IntersectionObserver`; katlı bölümdeyken değil,
+  `eylemler.ts → mesajOkundu`, izlemede ve eşitlenmeden yazılmaz), yazan kendi
+  konuşmasını okumuş sayılır. İş kartlarında mesaj simgesi
+  (`bilesenler/MesajRozeti.tsx`: masanın İçerikler'i, Stok, muhabirin
+  Yapılacaklar'ı; okunmamış sayısı vurgulu, basınca konuşma). Geri almaya
+  girmez. Test `testler/mesajlar.cjs`.
+  Kutu (kullanıcı: sayfa iş akışının devamlılığı için önemli ama düz ve vurgusuz; beş tasarımcı ajanın
+  ortak önerisi; kurallar `mesajKutusu.ts`, saf): Hepsi/Okunmamış sekmeleri yerine sıra kimde üç bölüm:
+  "Yanıt sende" (en uzun bekleyen üstte), "Karşı tarafta", katlı "Kapalı". Taraf ikidir, muhabir ve ekip
+  (muhabir dışındaki herkes; `ayniTaraf`): ekipten biri yanıtlayınca konu bütün ekipte karşı tarafa geçer.
+  Bekleme sondaki aynı taraflı mesaj dizisinin ilkinden; vurgu (`beklemeTonu`) yanıt sende 2 saatte amber,
+  24 saatte kırmızı, karşı tarafta 24 saatte amber. Kapalı: "Yanıt gerekmez" (kişinin okuma kaydında
+  `MesajOkuma.kapali`, son mesajın zamanıyla; yeni mesaj gelince kendiliğinden açılır; `eylemler.ts →
+  mesajKonusuKapat`, `mesajOkundu` alanı korur), yalnız teşekkür ya da selamla biten (`eposta.ts →
+  selamMi`) ve işi bitmiş, son sözü bizde olan konu. Satır: karşı tarafın avatarı, adı ve yeri (dış
+  muhabirde şehir, ekipte birim), bekleme, Arapça başlık (`Icerik blok`, iki satır), işin çizgisi
+  (`konuIsi`: tür [Öneri ya da biçim kodu], masa noktası, yolun mini çubuğu, aşama, kimde · süre, teslim
+  yakınsa çip; süren pakette `muhabirDurumu`/`paketYolu`, öneride `oneriYolu`, kısıtlı kişide öneri durum
+  rozeti), son mesaj (metin `dir="auto"`, `text-align: start`: Arapça her arayüz dilinde sağdan sola ve
+  sağa yaslı). Okunmamış yalnız mavi (kalın başlık, sayı). Konuşmanın başında karşı taraf, büyük Arapça
+  başlık, işin çizgisinin geniş hali, "Yanıt gerekmez" / "Yeniden aç", "İşi aç". `IsYazismasi` (her
+  yerde): gün ayracı, aynı kişinin on dakika içindeki mesajları tek grup, açılıştaki bakışa göre "n yeni"
+  çizgisi, baloncukta saat, yazma kutusunun altında bildirimin kime gideceği (`mesajAlicilari`), liste
+  dibe kayar; Anmalar sayfasında (`olaylar`) konuşma başladıktan sonra işe düşen hareketler mesajların
+  arasında ince satır. Okundu işareti, satır kaydırma ve hızlı metin çipleri bilerek yok. Test
+  `testler/mesaj-kutusu.cjs`.
+  Emoji tepkisi (kullanıcı: mesajlara emoji bırakılabilsin): balonun saat satırında çipler (emoji ve
+  sayı, ipucunda kimler, kişinin kendisininki vurgulu, basınca kalkar) ve 😊+ (fareli ekranda mesajın
+  üstündeyken) yerinde açılan altı emoji (`eylemler.ts → TEPKI_EMOJILERI`, `mesajTepkisi`; konunun
+  katılımcısı, kendi mesajına da). Mesajın içinde değil, kişi başına mesaj başına ayrı kayıt
+  (`Durum.mesajTepkileri`, `MesajTepkisi`, kimlik `t-<mesaj>-<kişi>`, koleksiyon `mesajTepkileri`):
+  kural muhabire yalnız kendi adıyla belge yazdırıyor (`yazanGecerli`, düz `k`), başkasının mesajını
+  değiştiremezdi; erişim listesi mesajınki. Kaldırmak emojiyi listeden çıkarır, kayıt kalır (muhabir
+  "silindi" işareti yazamıyor). Hareket ve bildirim yok, okunmamışa ve kutuya girmez; temizlikte
+  mesajla gider, eş öneri birleşince asıla geçer. Test `testler/mesaj-tepki.cjs`, kural `kurallar.mjs`.
+
+### Mesajlar, kişiden kişiye
+
+- Mesajlar, kişiden kişiye (kullanıcı: "Ayşe Ali'ye mesaj gönderebilsin"; kurallar `dogrudanMesaj.ts`,
+  saf; ekran `ekranlar/Mesajlar.tsx`, `#/mesajlar/<kişi>`, `SAYFA_IZNI.mesajlar` herkes): işe bağlı değil,
+  konu iki kişi. Solda konuşmalar (en yeni önce, okunmamış sayılı, `data-dm-konu`), arama ve "Yeni mesaj"
+  (`data-dm-yeni`, kişi penceresi `data-dm-kisi-sec`); sağda konuşma (`data-dm-konusma`: gün ayracı, "n yeni"
+  çizgisi, Ctrl/⌘+Enter gönderir, `useEsitYazis`); telefonda tek ekran. Kime yazılır `dmYazabilir`: etkin,
+  hesabı olan başka kişi; kısıtlı kişi (dış muhabir, onay bekleyen) yalnız personele. Kayıt
+  `Durum.dogrudanMesajlar` (`DogrudanMesaj`: yazan, kime, metin, zaman; koleksiyon `dogrudanMesajlar`,
+  `eylemler.ts → dogrudanMesajGonder`): erişim listesi iki taraf, herkes "suz" kipinde yalnız kendi
+  konuşmalarını dinler; kural catch-all'dan çıkarıldı, okuma `erisir`, açış yalnız kendi adıyla
+  (`yazanGecerli`), tam yönetici de başkasının yazışmasını okuyamaz. Hareket yazılmaz (kullanıcı: maliyet;
+  hareketleri her personelin tarayıcısı dinliyor, her mesaj açık bütün tarayıcılarda okuma yiyordu): alıcının
+  zili gelen mesajdan, hareket biçiminde kurulur (`UstCubuk.tsx → gelenMesajlar`, `data-bildirim="dm-<id>"`,
+  metni ve bağlantısı `Hareket.tsx`'in `dogrudanMesaj`ından; ilk sürümün hareketleri zilde ikinci kez
+  çıkmaz). Telefona Web Push (genel anahtar açık ve alıcı abone ise): kapıda `POST /bildirim/mesaj`
+  (`worker/src/bildirim.ts → mesajYuku`: başlık gönderenin adı abonenin dilinde, kapı kişi kaydından okur,
+  taklit edilemez; metin mesajın başı; etiket `dm-<gönderen>`, aynı kişinin mesajları tek bildirimde,
+  `sw.js → renotify` ile yenisi de çalar; kısıtlı kişi kısıtlı aboneye göndermez; mesaj başına bir kez,
+  çağıran başına günde 300), tarayıcıda `bildirim.ts → mesajBildir`. Okunmamış işin yazışmasıyla aynı okuma
+  kaydında (`mesajOkunan`, anahtar `d-<karşı kişi>`); menüde "Mesajlar · okunmamış" (`dmOkunmamisSayisi`).
+  Görüldü (kullanıcı): alıcı konuşmayı görünce (`eylemler.ts → dmOkundu`, okuma kaydıyla tek yazış) karşının
+  mesajlarına `DogrudanMesaj.goruldu`; yazanın son mesajının altında "Görüldü · saat" (`data-dm-goruldu`).
+  Kural alıcıya yalnız bunu yazdırır (`dmJ`: j'den goruldu ayıklanınca eskisiyle aynı; `m` ve `k`
+  değişmez); önce alıcı gönderenin metnini de değiştirebiliyordu. Test `testler/dogrudan-mesaj.cjs`, kural
+  `kurallar.mjs`, kapıda `bildirim.test.ts`.
+
+### Muhabire haber önerisi
+
+- Muhabire haber önerisi (`muhabireOneriGonder`): Planlama (onun "gibi"
+  çalışan birim de) ve tam yönetici (`yetki.ts → muhabireOneriGonderebilir`;
+  Ayarlar'daki birim seçimi kalktı, kullanıcı: havada kalıyordu) öneriler sayfasından
+  ya da muhabirin profilinden öneri gönderir. Öneri `yon: "muhabire"`,
+  durum `teklif` ("Muhabire teklif"). Muhabir reddedemez, yazışmada konuşur
+  (ekranında yalnız `TeklifNotu`); kararı gönderen ya da Planlama verir
+  (`yetki.ts → teklifKarariVerebilir`): değerlendirmeye alır (`oneriDurum`)
+  ya da geri çeker (`oneriGeriCek`, durum `geriCekildi`, arşive). Muhabir
+  de önerisini Planlama dokunmadıysa geri çeker (`oneriGeriCekebilir`:
+  "yeni", elle girilmemiş, düzeltme istenmemiş). Öneriler sayfasını görmeyen
+  gönderen önerisini ve yazışmasını muhabirin profilinde izler
+  (`MuhabireOnerilenler`).
+
+### Kart ya da liste kişinin seçimi, ana sayfa düzeni gibi…
+
+- Kart ya da liste kişinin seçimi, ana sayfa düzeni gibi kayıtta
+  (`Durum.oneriGorunumu`, `eylemler.ts → oneriGorunumuKaydet`); aynı
+  tarayıcıda başka biri girince kendi seçimini görür, seçmeyen kart görür.
+
+### Öneri penceresi kısa
+
+- Öneri penceresi kısa (kullanıcı: aşağı çok uzuyordu): satırsız öneride
+  "Gelişmeler" kartı yerine "Gelişme ekle" düğmesi, boş yazışmada "mesaj
+  yok" satırı yok, bölümler katlanır, alanlar dar sütunda
+  (`dialog.pencere .alanlar`).
+
+### Öneriler sayfası
+
+- Öneriler sayfası (`oneri/Oneriler.tsx → OnerilerListe`) da aynı seçimi
+  izler: kartta karta basınca aynı pencere (`OneriAyrinti`), listede
+  bugünkü tablo. Başlık kartındaki küçük liste bu kalıba girmez.
+
+## Önerinin masaya sorulması
+
+- Önerinin masaya sorulması (kullanıcı: ekonomi ya da programla ilgili
+  öneriyi Planlama o birime iletir, "alırız" derlerse notlarıyla ya da öneriyi
+  kendileri düzenleyerek, muhabiri Planlama görevlendirir; başka öneriyi de
+  "işinize yarar mı" diye sorar). Kurallar `masaSorusu.ts`, ekran
+  `oneri/MasaSorusu.tsx`: sorma formu önerinin ⋯ menüsünde ("Birimin
+  görüşüne sun", `MasayaSorFormu`, `data-masaya-sor-ac`), durum bilgi
+  satırında tek rozet (`MasaRozeti`: "Ekonomi · görüş bekleniyor"), soru
+  geçmişi, yanıt ve görevlendirme Değerlendirme bölümünde (`MasaBolumu`).
+  Kullanıcı: büyük kart yer kaplıyordu, Next Day ve Weekly'de çalışırken de
+  yönlendirilsin; tek pencere olduğu için plan ekranlarında da var,
+  eylemler `eylemler.ts → oneriMasayaSor`, `masaSorusunuYanitla`,
+  `oneriGorevlendir`. Soru öneriden ayrı kayıtta (`Durum.masaSorulari`,
+  `MasaSorusu`; yapay zeka görüşü gibi): masanın notu muhabire gitmesin;
+  kısıtlı kişi koleksiyonu dinlemiyor, kural okutmuyor, soru hareketleri
+  (`MASA_HAREKETLERI`) muhabirin erişim listesine ve öneri geçmişine girmez.
+
+### Planlama
+
+- Planlama (öneri değerlendiren, tam yönetici) karar aşamasındaki muhabir
+  önerisini (`SORULABILIR_DURUM`) Ekonomi, Program ya da Spor'a
+  (`SORU_MASALARI`) notla iletir (`masayaSorabilir`; açık sorusu ya da
+  görevi olmayan; "yeni" öneri "değerlendiriliyor"a geçer), masaya
+  `oneriMasayaIletildi` (`sahip`). Tek açık soru; almayan masadan sonra
+  başka masaya sorulur, geçmiş kartta. Soru da "görevlendirme bekliyor" da
+  yalnız öneri karar aşamasındayken listede (`masaninSorulari`:
+  `SORULABILIR_DURUM`, arşivde değil; kullanıcı: birimin uygun bulduğu öneri
+  Planlama'ca reddedilince "görevlendirme bekliyor" etiketiyle kalıyordu);
+  ana sayfanın birim görüşü sayısı da bu kuraldan.
+
+### Masa
+
+- Masa (`masaYanitlar`, birimi ya da "gibi" çalıştığı birim) notla "Uygundur" /
+  "Uygun değildir" (kullanıcı: "Alırız / Almayız" profesyonel durmadı; kart
+  "Birim görüşü", düğme "Birimin görüşüne sun"); Planlama'ya `masaOneriyiAldi` / `masaOneriyiAlmadi`. Masa
+  öneriyi sorulduğundan görevlendirilene dek düzenler (`oneriDuzenleyebilir`
+  → `masaOneriyiDuzenler`). Öneriler sayfası masanın menüsünde yok; yalnız
+  sorulan önerinin sayfası açık (`App.tsx`, `masaOneriyiGorur`). Masanın
+  listesi masa sayfasının Öneriler bölümünde (aşağıda; eski `MasaOnerileri`
+  kartı Paketler'de kaldı); Planlama'nınki
+  "Birim görüşündeki öneriler" (`MasalardakiOneriler`) öneriler sayfasında.
+
+### Alınan öneride Planlama Muhabiri görevlendir
+
+- Alınan öneride Planlama "Muhabiri görevlendir" (`oneriGorevlendirebilir`,
+  gün ileri tarih de): plansız görev paketi (yukarıda), öneriye bağlı
+  (`oneriId`, öneri "plana eklendi", `oneriPlansizKabul`), kolu masanın,
+  Strap önerinin; muhabire ve masaya tek `paketGorevVerildi`. Test
+  `testler/masa-sorusu.cjs`.
+
+### Doğrudan görev
+
+- Doğrudan görev (kullanıcı: masaya sormadan da, plana eklemeden muhabire
+  görev; sonra plana eklenince onaylı paket olarak girsin): önerinin ⋯
+  menüsünde "Muhabiri görevlendir" (`data-oneri-dogrudan-gorev`, form
+  `MasaSorusu.tsx → GorevlendirFormu`, eylem yine `oneriGorevlendir`: masa
+  sorusu yoksa doğrudan yol). Yetki `yetki.ts →
+  oneriDogrudanGorevlendirebilir`: ileri tarihe görev verebilen (Planlama,
+  tam yönetici), karar aşamasındaki muhabir önerisi, masaya sorulmamış,
+  planda ve açık haftanın gündeminde değil, canlı ve takip değil. Paket
+  plansız onaylı görev paketi (stok, kolu önerinin), öneri "plana eklendi"
+  (plansız kabul). Plana eklenince (`oneriPlanaEkle`, `oneriPlanlari.ts →
+  oneriBekleyenGorevPaketi`) yeni PKG açılmaz: aynı paket başlığa onaylı
+  girer, stoktan çıkar; formda PKG sorusu yerine görevli paketin satırı
+  (`data-pe-gorevli`), öneri penceresinde "Plana ekle" o zamana dek durur.
+  Test `testler/dogrudan-gorev.cjs`.
+
+### Masa için görev
+
+- Masa için görev (kullanıcı: birimin "Uygundur" dediği öneride doğrudan
+  görevlendirme bulunmuyordu, yalnız Değerlendirme bölümünün içindeydi;
+  Planlama haber merkezi için planladığı gibi Programlar, Ekonomi ve Spor
+  için de planlar, onlar için görevlendirilen masanın sayfasında durur,
+  takibi ve yayını masada): ⋯ menüsündeki "Muhabiri görevlendir" masanın
+  aldığı öneride de (`oneriDogrudanGorevlendirebilir ||
+  oneriGorevlendirebilir`). Formda "Kimin için" (`data-oneri-gorev-masa`):
+  Haber merkezi (stok) ya da Programlar, Ekonomi, Spor; varsayılan birimin
+  aldığı sorudan, yoksa önerinin masa kolundan (`oneriGorevlendir(…,
+  masa)`). Masa seçilince paket stok değil masanın takibinde (`masaTakibi`,
+  kolu masanın), masaya `paketGorevVerildi` (`sahip`). Masa sayfasının
+  İçerikler'inde yeni ilk alan "Görevlendirilen" (`icerikDurumAlani →
+  gorevli`: muhabire verilmiş, teslim bekleyen; sayfa dolu ilk alanla, önce bununla açılır), teslim
+  edilince "Yayına hazır". Birimin yanıtı beklenmez (kullanıcı: Ekonomi'ye sorulmuş, "görüş bekleniyor"daki öneriye görev verilemiyordu; `oneriGorevlendirebilir` açık soruda da): görev soruyu geçer, masa varsayılanı sorulan birim, rozet "görevlendirildi". Test `testler/masa-gorev.cjs`.
+
+### Paket masanın takibine geçer
+
+- Paket masanın takibine geçer (kullanıcı: masanın paketi Planlama'nın
+  günlük ve haftalık planına girmiyor, masa yayınlıyor ve takip ediyor;
+  `Paket.masaTakibi`, stok değil): Planlama'nın Stok'unda, Next Day "Hazır
+  paketler"inde ve onay kuyruğunda yok, Planlama onun adına işaret de
+  vermez. Muhabir "Yapıldı / Yapılmadı"yla teslim eder (işaret masaya,
+  `sahip`), onaya gitmez (`paketIsaretOnaylayabilir(k, p)`). Masa
+  (`masaYayinKarariVerebilir`: masanın üyesi ya da tam yönetici) teslimi
+  beklemeden de "Yayınlandı" ya da sebebiyle "Yayınlanmadı" der
+  (`eylemler.ts → masaYayinKarari`, `PaketSonucu.tsx → MasaYayinDugmeleri`;
+  hareket `masaYayinladi`/`masaYayinlamadi`, muhabire bildirim). Yayınlandı:
+  tamamlandı, `yayinlandi.masa`. Yayınlanmadı: muhabir teslim ettiyse paket
+  tamamlanmış sayılır, Muhasebe sayar (kullanıcı kararı; `yayinlanmadi`),
+  etmediyse iptal (`yapilmadi`). "Tamamlamayı geri al" masada da (yayın izi
+  silinir). Masa paketleri masa sayfasının İçerikler'inde, kapananlar
+  Arşiv'de (aşağıda; eski "Takibimizdeki paketler" kartı ana sayfadan
+  kalktı). Bu kuraldan önce görevlendirilmiş paketi sistemin açılış işi
+  takibe alır (`masaGorevleriniTakibeAl`). Test `testler/masa-takibi.cjs`.
+
+## Öneri görselleri
+
+- Öneri görselleri (kullanıcı: muhabir öneriye görsel eklesin; Cloudflare kotasını
+  patlatmasın, Drive'da kişi adına klasörde toplansın): `Oneri.gorseller`
+  (`OneriGorseli`: Drive dosya kimliği; demoda küçültülmüş görselin kendisi), en çok
+  `GORSEL_SINIRI` 4. Tarayıcı küçültür (1600 piksel, JPEG; `gorsel.ts`), kişinin
+  Firebase oturum belgesiyle kurumun Apps Script web uygulamasına gönderir; betik
+  belgeyi Google'da doğrular, "Plannersflow · Öneri görselleri / <kişi>" klasörüne
+  yazar, bağlantıyla görülebilir yapar (betik ve Cowork promptu
+  `belgeler/gorsel-apps-script.md`). Kapıya uğramaz. Adres Ayarlar › "Öneri
+  görselleri (Google Drive)" (tam yönetici; `Durum.gorselAdresi`, genel ayar
+  belgesinde, kural yalnız tam yöneticiye yazdırır; yalnız `script.google.com/
+  macros/s/…/exec`); boşken "Görsel ekle" çizilmez. Formda `bilesenler/
+  OneriGorselleri.tsx → GorselEkleAlani` (öneri formu; önerinin "Düzenle"si ve muhabirin "Düzelt ve
+  yeniden gönder"i de, `KisaOneriFormu`, kullanıcı: düzenlemede görsel ekleme yoktu; `oneriDuzenle` ve
+  `oneriYenidenGonder` görselleri yazar; klasör Planlama düzenlese de muhabirin, `klasor`), öneri penceresinin Özet'inde
+  `GorselListesi` (basınca büyük hali). Test `testler/gorsel-bildirim.cjs`.

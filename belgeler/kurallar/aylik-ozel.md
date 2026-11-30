@@ -1,0 +1,384 @@
+# Aylık plan ve özel yayın
+
+> CLAUDE.md'den bölündü (30 Kasım 2026). Bu alanda çalışmadan önce oku. Yerini yenisine bırakmış eski kararlar ayıklandı; kalan bölümler geçerli kuraldır.
+
+## İçindekiler
+
+- Aylık plan
+- Özel yayın
+-   Plana ekle
+-   Yeniden tasarım
+-   Üst kısım PlanBasiKalibi
+-   Sayfa Programlar'ın kalıbıyla
+-   Sekmelerde bölümler
+-   Kontrol listesi
+-   Paket önerisi
+-   Dış görevlendirme genel kayıtta
+-   İlerleme ve yönetici panelinin sayıları kalem kalem…
+-   Çıktı
+-   Eski hazırlık maddeleri
+-   Silme
+- Özel yayında konuk listesi
+
+## Aylık plan
+
+- Aylık plan (`ekranlar/aylik/Aylik.tsx`, kurallar `aylik.ts`, eylemler
+  `eylemler.ts → aylik*`): kurumun "الخطة الشهرية المتوقعة" şablonu. Takvimden
+  ayrı (takvim not gibi), kesin plan ama bağlayıcı değil; Next Day'le bağı yok.
+  - Hiyerarşi şablondan: ay planı → bölüm → olay → kapsam günü → satır
+    (PKG / LIVE / WALK & TALK…). Bölümler: 1. ana kapsamlar (ayrı kayıt değil,
+    `anaKapsam` işaretli olay; özet cümlesiyle), 2. öne çıkan olaylar ve
+    etkinlikler (gün gün; olay ya da uluslararası gün, `AylikOlay.tur`), 3.
+    görevlendirmeler (olayın `gorev`'inden türer; kurumda iç/dış ayrımı yok).
+  - "Plan" görünümü çalışma ekranı: üç numaralı bölüm, her birinin kendi "Ekle"
+    düğmesi (türü eklendiği yer belirler), satıra basınca olayın tek düzenleme
+    penceresi. Pencere şablonun başlıklarıyla alt alta: künye (kategori kodları
+    dahil), önemi, önerilen kapsam (kapsam süresi `kapsamBas`/`kapsamBit`, gün gün
+    satırlar), ekip, görevlendirme, bağlantı ve not; boş isteğe bağlı bölüm "+"
+    düğmesiyle açılır. Bağlantı birden çok (`AylikOlay.baglantilar`, "+ Bağlantı
+    ekle"; ilk sürümün tek `baglanti`'sı `aylik.ts → olayBaglantilari` ile okunur,
+    kaydedince listeye geçer); çıktıda "الرابط :" satırının altında her biri
+    ayrı satırda (kullanıcı: başlığın yanında değil), sola yaslı (Latin
+    harfli adres; `dir="ltr"`, Word'de de). Adım adım form denendi, ciddi plan gibi durmadı.
+  - "Çıktı" görünümü şablonun kağıdı, her arayüz dilinde Arapça: gri bant
+    başlık ve kırmızı kategori kodu, sarı tarih kutusu, "**" önem, التغطية
+    المقترحة / مدة التغطية, الفريق المعتمد للتغطية, ayraç; sonda görevlendirme
+    tablosu. Kopyala, Word, yazdır.
+  - Onay Plan yetkilerinde (`ayOnay`, varsayılan Planlama yöneticisi); onaylı
+    plan düzenlenmez, "Hazırlığa al" açar. Üst kısım `PlanBasiKalibi`: ‹ "Aylık ·
+    ay" ›, "Sıradaki" kartında Hazırlanıyor/Onaylandı ve onay düğmesi
+    (`data-ay-onayla`, `data-ay-geri-al`), altında Plan/Çıktı ve belge araçları.
+  - Weekly'de "Aylık plandan" bölümü (`haftayaDusenler`): haftayla kesişen
+    olaylar, "Gündeme ekle" karar bekleyen kalem açar (`aylikOlayiGundemeEkle`,
+    `HaftalikKalem.aylikOlayId`); toplantıda yeniden değerlendirilir.
+  - "SPECIAL COVERAGE" etiketli olay Özel yayın sayfasında öneri
+    (`ozelOnerileri`); "Özel yayın olarak aç" yayını açar (`aylikOlaydanOzel`),
+    yayın kendi onayına (`ozOnay`) tabi.
+
+## Özel yayın
+
+- Özel yayın (`ekranlar/OzelYayin.tsx`, `#/ozel`, `#/ozel/:id`,
+  `#/ozel/:id/cikti`; kurallar `ozel.ts`, eylemler `eylemler.ts → ozel*`,
+  `nafize*`, `konuk*`): Planlama'nın denetiminde hazırlanır. Künye: başlık,
+  gün (ya da `bitis`), genel planın Arapça paragrafı (`aciklama`).
+
+### Plana ekle
+
+- Plana ekle (kullanıcı: Planlama, Onay, Uygulama, Teslim, Yayına hazır aşamaları ve "Planı
+  onayla" kartı havada kalan, ne işe yaradığı belli olmayan süreçlerdi, tamamen kalktı; aşağıdaki
+  4. adımın aşamaları yerine): yeni yayın `OzelYayin.planaBekliyor` işaretiyle açılır (`ozelOlustur`,
+  takvimden, aylık olaydan); işaret dururken içerikleri ve nafizeleri hiçbir plana geçmez
+  (`ozelPaketleriEsitle`, `ozelCanlilariEsitle`), Weekly'nin özel yayın bölümü onu saymaz. ⋯ menüsünde
+  ve masaüstünde başlıkta "Plana ekle" (`data-ozel-plana-ekle`, onay sorulur; `eylemler.ts →
+  ozelPlanaEkle`, yetki `ozelPlanaEklenebilir`: özel yayını düzenleyen ya da `ozOnay`): işaret kalkar,
+  yayın günlerinin Next Day planına (yayının başlığı altında içerikler, "مباشر"da nafizeler) ve
+  Weekly'ye geçer, sonradan eklenen de kendiliğinden; eski düzenin onay bekleyen paket önerileri
+  onaylanır; hareket `ozelPlanaEklendi`. İşaretsiz eski kayıt planda sayılır (`ozel.ts → ozelPlanda`).
+  Künyede "Planda: Next Day <gün>…" (`ozelPlanlari`, `data-ozel-plan-durumu`) ya da "Plana eklenmedi";
+  listede, yönetici panelinde ve kokpitin kartında aynı durum (aşama çubuğu kalktı). `ozelOnayla`
+  yalnız asistan için duruyor, onaylayınca işareti de kaldırır. Test `testler/ozel-plana-ekle.cjs`.
+
+### Yeniden tasarım
+
+- Yeniden tasarım (kullanıcı: özel yayın öbür planlarla tamamen uyumlu
+  olsun; beş adım, onaylı öneri; içerikleri genel kayıtlarda, yayının
+  kimliğiyle). 1. adım: masa listesinde "Özel yayın" (`IcerikTuru`
+  `ozel`, sahibi Planlama, `TUR_ADI → turOzel`); öneri ve plan formlarında
+  seçilmez (`veri.ts → SECILEN_TURLER`; paketi bir yayına bağlı). İçerik
+  sekmesinde "Görevlendir" (`data-ozel-icerik-ekle`, `IcerikPenceresi`):
+  muhabir, Strap, yayın günü (`Paket.yayinGunu`, yayının aralığında,
+  `ozelIcerikGunuUygun`), teslim günü (`sonTarih`, yayın gününden sonra
+  değil; boşsa yayın günü), haber türü, not; `eylemler.ts →
+  ozelIcerikGorevlendir` (yetki `ileriGorevVerebilir`: Planlama, tam
+  yönetici) paketi onaylı, `gorev`'li, stokta açar, muhabire
+  `paketGorevVerildi`. Plansız görev paketi gibi ilerler (muhabirin
+  "Yapıldı"sı ve onay, üretim balonu: yerleşik şablon `u-ozel`, stokun yolu;
+  `paketSablonu` özel yayın paketine önce onu). Kalıp posta (`takdir.ts →
+  VARSAYILAN_OZEL_GOREV`, `ozelGorevEpostasi`; yer tutucular {yayin} {gun}
+  {teslim}…) kendiliğinden gitmez (kullanıcı: görevlendirmede posta
+  gitmesin, karttaki posta düğmesinde şablon olsun): içeriğin kartındaki
+  posta düğmesi (yayının İçerik sekmesi ve Stok'un Special Coverage
+  kutusu; `OzelYayin.tsx → ozelGorevSablonlari`, `StokKarti sablonlar` →
+  `KisiIletisim sablonlar` → `IsPostasiPenceresi`) yeni posta penceresinde
+  gövdenin üstünde "Şablon · Özel yayın görevi" (`posta/Posta.tsx →
+  PostaSablonu`, `data-posta-sablon`): seçilince konu, metin, CC ve BCC
+  şablondan; kişinin EWS kimliğiyle gider, iz `takdirBildirimi`
+  (`ozelGorevPostasiGitti`, kartta "gitti"), demoda yalnız iz. Şablon
+  yanındaki kalemle düzenlenip kaydedilir (`GeriBildirimSablonlari.tsx →
+  TakdirFormu`, yetki `geriBildirimSablonuDuzenler`); Ayarlar › "Muhabire
+  geri bildirim"de de PKG geri bildiriminin altında (`ozel-gorev`,
+  `SABIT_SABLONLAR`). Eski düzenin paketi (öneri → onay → görevlendirildi →
+  kendi teslimi) `veri.ts → eskiOzelPaket` (`ozelId` var, `gorev` yok): ayrı
+  kurallar yalnız ona; yeni paket öbür paketlerin kurallarıyla. Eski "Paket
+  talebi" düğmesi kalktı, var olan öneriler düzenlenir. Plansız açılmış
+  görev (kullanıcı: asistan yayın için plansız paket görevi açmıştı, İçerik'te
+  görünmüyordu) İçerik sekmesindeki "Var olan görevi bağla · n"
+  (`data-ozel-gorev-bagla`) ile yeniden açılmadan yayına alınır
+  (`eylemler.ts → paketiOzeleBagla`, `ozeleBaglanabilir`: ileri görev veren;
+  plansız, görevli, masa takibinde ve hazırda değil): stoktan çıkar, yayın günü
+  seçilen gün ya da TBC, teslim yayının son gününe çekilir, hareket
+  `paketTeslimGunu` (`veri.bag`, `hrOzeleBaglandi`). Asistanda
+  `ozelYayinlariListele`, `ozelIcerikGorevlendir`, `paketiOzeleBagla` ve
+  `ozelGorevPostasi` (kullanıcı: "görevlendirme maili gönder" deyince asistan
+  kendi postasını yazıyordu): kartın posta düğmesinin şablonu
+  (`ozelGorevEpostasi`), konu ve metin onay kartında şablonla dolu, gidince
+  `ozelGorevPostasiGitti`; kapıda `postaGonder`'in açıklaması onu gösterir. Test
+  `testler/ozel-icerik.cjs`.
+  Nafizenin alanları Next Day nafizesininkiyle aynı (kullanıcı: ikisi aynı olsun): formda başlangıç
+  ve bitiş (`CanliYayin.bitisGmt`), sunucular (`CanliYayin.sunucular`), muhabirler, konuklar ad ve sıfat ayrı
+  (`nafizeKaydet(…, { sunucular, muhabirler, konuklar })`; var olan konuğun durumu kimliğiyle korunur, yenisi
+  "aday"); kalemde ve çıktıda aynı kalın etiketli satırlar, başlıkta "16G-17G". Test `testler/ozel-nafize.cjs`.
+  Birden çok muhabir (kullanıcı): ortak `Nafize.tsx → MuhabirAlanlari` (Next Day, Weekly ve özel yayın formu),
+  satırda "**المراسل/المراسلون:** ad، ad" (`muhabirUnvani`). Next Day ve Weekly nafizesinde `muhabirler`
+  (kişi kimlikleri); özel yayının canlısında ilk muhabir `muhabirId`'de kalır (canlıyı okuyan her yer onu
+  okuyor), gerisi `ekMuhabirler`, bütün liste `veri.ts → canliMuhabirleri`: Muhasebe ve rapor işi her
+  muhabire sayar, künye ve muhabirin "Şimdi"si hepsini gösterir.
+  Ekip (kullanıcı: özel plana "Ekip ekle"): `OzelYayin.ekip` (`OzelEkipGorevi`: görev serbest Arapça metin,
+  kişiler kayıtlı kişi ya da elle ad), Genel bakış'ta Ekip kartı ve penceresi (`ekranlar/OzelEkip.tsx`;
+  görev seçiminde Plan ekibinin görev adları ve "Başka görev…"), tek yazış `eylemler.ts → ozelEkipKaydet`
+  (`ozelDuzenler`; boş satır ve aynı kişi düşer).
+  Belge (`OzelCikti.tsx → OzelBelgesi`; kullanıcı: diğer planlarımızın düzeninde): başlıkta plan ve tarih,
+  altında yayının adı kırmızı; sırayla الخطة العامة, الفريق (görev kalın, kişiler satırında), المراسلون
+  (içerik, eski paket, nafize ve dış görevlendirmenin muhabirleri, bir kez, "YER / ad"; `ozelMuhabirleri`),
+  التقارير (türüne göre alt başlıklı, `BICIMLER` sırası, "YER / strap / muhabir · يوم البث"), النوافذ
+  (nafize satırları), خطة التنفيذ اليومية (gün gün: o günün نافذة satırları "**saat** - konu - yer" ve
+  PKG'leri, saatli sunucular ve saatli paketler saatiyle), sonra dış görevlendirmeler ve
+  yapılacaklar. Test `testler/ozel-belge.cjs` (sayfanın kutucukları ve gün tablosu da).
+  2. adım, nafize canlı yayın (kullanıcı: nafize canlı etkinlik biçiminde,
+  saati sistemin öbür unsurlarıyla eş zamanlı; günün planına canlı eklemek
+  gibi): nafize `CanliYayin` kaydı (`ozelId`, `konuklar`, `rezervasyon`,
+  `yerHazir`; `eylemler.ts → nafizeKaydet`, `nafizeIsaret`, `nafizeSil`,
+  `konukKaydet`, `konukSil`, yetki `ozelDuzenler`), saat GMT. Günün Next
+  Day planı açıksa ona bağlanır, açılmamışsa `planId` boş bekler
+  (`ozelCanlilariEsitle`: nafize kaydında, plandaki canlı düzenlemesinde,
+  `yarinPlaniniAc`'ta ve sistemin açılış işi `ozelCanlilariniBagla`'da); günü
+  değişen yeni gününün planına geçer, eski başlık bağı düşer. Next Day'de
+  "مباشر"da aynı kayıt, özel yayının adı rozetle (`data-canli-ozel`), Newsdesk
+  "yapıldı/yapılmadı" der, Muhasebe canlı olarak sayar; plandan silinmez
+  (`canliSil` reddeder, düğme yok), yarının planına kopyalanmaz. Kayıt
+  temizliği planı silince nafize kalır (bağı düşer), `kayipPlanlar` onu
+  saymaz; özel yayın silinince gider. Durum kayıttan (`OzelYayin.tsx →
+  nafizeDurumu`): yapıldı / yapılmadı, yoksa rezervasyon ve yer hazır;
+  onay ve iptal aşaması kalktı (silmek iptal). Eski düzenin nafizesini
+  sistemin açılış işi bir kez canlıya çevirir (`ozelNafizeleriCevir`, kimlik
+  `cy-<nafize>`, iptal edilen gelmez, aşama işaretleri izden). Liste
+  `ozel.ts → ozelNafizeleri`, hazır `nafizeHazir`. Test `testler/ozel-nafize.cjs`.
+  3. adım, içerik planlarda (kullanıcı: paketler özel yayının uygulanacağı
+  günün planına, haftalıkta haftalığa eklenecek; stokta "special coverage"
+  olarak görülecek, takibi oradan da): yeni düzenin içeriği
+  (`veri.ts → ozelIcerikMi`: `ozelId` ve `gorev`) stok paketi değil; yayın
+  gününün Next Day planına yayının adıyla açılan başlığın (havuzda aynı adlı
+  varsa o, `dosyaAc`; planda kimliği `<plan>-oz-<yayın>`) altında onaylı PKG
+  olarak girer, plan açılmamışsa plansız bekler, açılınca bağlanır
+  (`eylemler.ts → ozelPaketleriEsitle`, nafizeyle birlikte
+  `ozelKayitlariEsitle`). Plandan silinmez (`paketSil` reddeder); başlık
+  altında paket varken çıkarılamıyor. Stok'ta altıncı kutucuk "Special
+  Coverage" (`#/stok/ozel`, `StokSayfasi.tsx → OzelKutusu`, kural
+  `stokSayfasi.ts → ozelStokAlani`: süren / biten): yayın yayın, Stok'un
+  kartıyla (aşama, kimde, teslim, muhabire ulaşma) ve "Üretime al" balonu;
+  Üretim, Stokta ve Arşiv'de ikinci kez yok. Weekly'de salt okunur
+  "التغطيات الخاصة" (`HaftalikBelge.tsx → HaftaOzelBolumu`; belge, çıktı,
+  toplantı ve plan ekranında `OzelYayinBolumu`): yayın yayın, gün gün LIVE
+  (nafizeler) ve PKG (içerikler); karar kalemi değil. Test
+  `testler/ozel-plan.cjs`.
+  4. adım (aşamalar sonra kalktı, yukarıda "Plana ekle"), aşamalar kayıttan (kullanıcı: aşamaları işaretliyorum, programa
+  etki ediyor mu, havada mı; elle işaretlenenler hiçbir şeye bağlı değildi,
+  iş bitse de "Planlama"da kalıyordu): `ozel.ts → ozelAsamaDurumlari`,
+  saklanmaz. Planlama (genel plan yazılmış, en az bir nafize ya da içerik),
+  Onay (elle verilen tek adım: `eylemler.ts → ozelOnayla`, Plan yetkileri
+  `ozOnay`; eski düzenin onay bekleyen paket önerilerini de onaylar, "Onayı
+  geri al" `data-ozel-onay-geri`), Uygulama (nafizenin rezervasyonu ve yeri,
+  dış görevlendirmenin News Gathering onayı, eski paketin görevi, açık
+  yapılacak maddeler), Teslim (içerikler), hepsi tamamsa "Yayına hazır".
+  Şimdiki aşama tamamlanmamış ilk aşama (`ozelAsamasi(o, d)`); Genel
+  bakış'ta her aşamanın altında eksikleri (`EksikListesi`, `data-eksik`,
+  günü geçen kırmızı), basınca işin sekmesi açılır (genel plan eksiği
+  künyeyi). Kontrol kutusu yok; eski kayıttaki "uygulandı", "hazır" onaylı
+  sayılır. "Yayına hazır"ın eski etkisi (bitmiş paketler yayınlandı)
+  yayının son günü geçince sistemin açılış işinde
+  (`ozelYayinlananlariIsaretle`). "Diğer talepler" ve hazırlık maddeleri
+  tek "Yapılacaklar" listesi (`OzelMadde`: metin, isteğe bağlı gün ve
+  birim, iz; `ozelMaddeKaydet` birime bildirim `ozelTalep`, `ozelMaddeSil`,
+  `ozelHazirlikIsaretle`): sekmede gün gün gruplu, günsüzler sonda;
+  eski talepleri açılış işi maddeye çevirir (`ozelTalepleriMaddeyeCevir`:
+  son tarih gün olur, iptal taşınmaz). Günün kayıtları (`ozel.ts → ozelGunu`,
+  `yayinGunleri`): nafizeler, o gün yayınlanacak içerikler, sahadakiler,
+  maddeler, saatli sunucular; Genel bakış'ın gün tablosu bunlardan (aşağıda),
+  gün düğmesinde toplam.
+  5. adım, geçiş ve aylık bağı: eski düzende görevi verilmiş, süren paket
+  (`eskiOzelPaket`, onaylı, muhabiri ya da hazırlayanı belli, görevi
+  bekleyen değil) sistemin açılış işiyle yeni içerik olur
+  (`eylemler.ts → ozelEskiPaketleriCevir`: masası "Özel yayın", görevi veren
+  son atama ya da onay hareketinden, işi in-house'ta hazırlayana, yayın günü
+  son tarih yayının aralığına çekilerek; günün planına bağlanır). Görevi
+  verilmemiş ya da onaylanmamış olan eski akışta kalır (stok ekibinin
+  listesi `OzelTalepAlani` yalnız onları gösterir), görevi verilince
+  sonraki açılışta çevrilir; bitmiş olan geçmiş kayıt. Önerisi eski listede
+  ikinci kez görünmez (`ozelPaketSatirlari`). Aylık olaydan açılan yayında
+  PKG ve Walk & Talk satırı artık eski paket önerisi değil, o günün yapılacak
+  maddesi ("PKG · başlık · muhabir"; içerik İçerik sekmesinden görevlendirilir),
+  öbür satırlar da günüyle madde (`aylik.ts → olaydanOzele`). Çıktıda
+  içerikler yayın günüyle. Test `testler/ozel-gecis.cjs`, aylık bağı
+  `testler/planlama-3.cjs`.
+  Geri alma ve kart (kullanıcı: onaylanan paketler özel yayın planında geri
+  alınabilsin; içerikteki görevlendirme tasarımı standart stoklardaki
+  gibi): İçerik sekmesinde içerik Stok'un kartıyla (`StokSayfasi.tsx →
+  StokKarti`, `yayinsiz`: yayının adı kartta tekrar edilmez; `.icerik-sarma`
+  `display: contents`), yayın günü yayın günü kart ızgarasında; altta görev
+  postası, "Üretime al", "Görevi geri al" (`eylemler.ts → ozelIcerikGeriAl`,
+  `ozelIcerikGeriAlinabilir`: ileri görev veren, onaylı, üretime ve sonuç
+  işaretine girmemiş; iptal, plandan düşer, boş kalan yayın başlığı kalkar,
+  muhabire `paketIptal`) ve biten içerikte "Tamamlamayı geri al". Eski
+  düzenin onaylı paketinde görevi verilmemişse "Onayı geri al"
+  (`ozelPaketOnayGeriAl`, `ozelPaketOnayiGeriAlinabilir`, ozOnay; kontrol
+  listesinde "Onaylandı" kutusu da kalkar): öneriden doğan paket silinir,
+  öneri yeniden onay bekler; önerisiz paket taslağa döner. Testler
+  `testler/ozel-plan.cjs`, `testler/ozel-gecis.cjs`.
+  Yayın günü TBC (kullanıcı: yayın günü sonradan ayarlanabiliyor):
+  görevlendirme formunda yayın gününün yanında TBC (`TbcKutusu`,
+  `data-ozel-yayin-tbc`); `Paket.yayinGunu` boş kalır, içerik hiçbir günün
+  planına girmez, teslim yayının son gününe dek (boşsa yayının ilk günü).
+  Kartta "Yayın gününü belirle" (`data-ozel-yayin-gunu-ac`, pencerede
+  yayının günleri ya da TBC; `eylemler.ts → ozelIcerikYayinGunu`, yetki
+  `ozelIcerikYayinGunuDegisebilir`): gün verilince o günün planına geçer,
+  TBC'ye dönünce plandan çıkar (`ozelPaketleriEsitle`; boş kalan yayın
+  başlığı `ozelBaslikTemizle` ile kalkar), teslim yeni günden sonraysa ona
+  çekilir; muhabire `paketTeslimGunu` (`veri.yayin`, metin
+  `hrOzelYayinGunu`/`hrOzelYayinGunuTbc`). İçerik sekmesinde TBC grubu
+  sonda, Uygulama aşamasında eksik "Yayın günü belirlenmedi"
+  (`oyEkYayinGunu`), çıktıda "TBC". Test `testler/ozel-plan.cjs`.
+
+### Üst kısım PlanBasiKalibi
+
+- Üst kısım `PlanBasiKalibi` (`OzelYayin.tsx → OzelBasi`; `adimlar`sız, "Sıradaki" kartı
+  çizilmez): yayının adı, ⋯ (Plana ekle, çıktı `data-ozel-cikti`, künyeyi düzenle, sil), künyede
+  tarih ve plan durumu.
+
+### Sayfa Programlar'ın kalıbıyla
+
+- Sayfa Programlar'ın kalıbıyla (kullanıcı; `.prg-masa.masa-ozel`, rengi özel yayının):
+  dört kutucuk bağlantı (`#/ozel/<id>/<bölüm>`, `OZEL_BOLUMLERI`, `data-prg-kutu` ve
+  `data-ozel-sekme`): Genel bakış ("n gün"), Nafizeler, İçerikler, Yapılacaklar; ayrı
+  sekme düğmeleri ve künyedeki sayı kutuları kalktı. Genel bakış (`GenelBakis`): solda
+  günler, en üstte "Tüm plan" (seçim adımda, `ozel:gun:<id>`): planın belgesi
+  (`OzelBelgesi`, çıktıdaki her şey) ve Ekip kartı; güne basınca aynı belgenin yalnız o güne
+  ayrılan kısmı (kullanıcı; `OzelBelgesi gun`, `data-ozel-belge="<gün>"`: giriş ve ekip, o günün
+  muhabirleri, paketleri, nafizeleri, günlük planı, görevlendirmeleri, maddeleri).
+  Nafizeler kutucuğu günün saatli tablosu (kullanıcı: önce Genel bakış'ta günün tablosuydu;
+  `NafizeTablosu`, solda günler, `ozel:nafizeGun:<id>`, ilk açılışta nafizesi olan ilk gün;
+  `GunTablosu`): satır başına bir kayıt saat sırasıyla, saati olmayan en üstte, her arayüz dilinde
+  sağdan sola. Sağ sütunda saat, altında yeri, altında süresi Arapça (`sureAr`: "20 دقيقة",
+  "ساعة"…; başlangıç ve bitişten); ortada kutu: konu, kalın المذيع ve sunucular, kalın الضيف ve
+  konuklar "ad - unvan" (iptal değil), muhabirler; altında ince hazırlık şeridi (`data-nafize-serit`:
+  durum, rezervasyon, yer hazır, hazırlık notu `CanliYayin.hazirlikNotu`, `nafizeHazirlikNotu`; Next
+  Day satırına girmez). Soldaki "+" sütunu kalktı. Kutuya basınca nafizenin penceresi
+  (`NafizeAyrintisi`, `data-nafize`: bilgiler, plan, rezervasyon ve yer, hazırlık notu, konuklar,
+  düzenle, sil); sunucu kutusu sunucu penceresini açar (sil orada). Ayrı nafize listesi kalktı.
+  Başlıktaki "+ Nafize / Paket / Sunucu" (`data-gun-ekle`) saati formda sorar:
+  nafize (canlı yayın kaydı), paket (içerik görevlendirmesi,
+  `Paket.yayinSaati` GMT; İçerikler'de, belgede saatiyle; yayın günü penceresinde de
+  değişir, `ozelIcerikYayinGunu(…, saat)`) ya da sunucu (`OzelYayin.sunucular`,
+  `OzelSunucu`: gün, saat, bitiş, sunucular; `eylemler.ts → ozelSunucuKaydet`,
+  `ozelSunucuSil`; belgenin günlük planında المذيع/المذيعون satırı) ekler. Yapılacaklar
+  şimdilik taslak (kullanıcı: sonra işlevsel geliştirilecek): maddeler ve dış
+  görevlendirmeler. Telefonda günler yatay şerit.
+
+### Sekmelerde bölümler
+
+- Sekmelerde bölümler (nafizeler, paketler, görevlendirmeler, yapılacaklar)
+  ve içlerindeki her kalem kapalı gelir
+  (`Bolum`, `Kalem`; `<details>`); kapalıyken başlık, sayı, aşama. Pencere
+  bölümün dışında çizilir (kapalı `<details>` içini göstermiyor).
+
+### Kontrol listesi
+
+- Kontrol listesi (`KontrolListesi`; sıra `ozel.ts → isaretli`)
+  yalnız eski düzenin paket önerilerinde: sırayla
+  işaretlenir, yalnız sonuncu geri alınır; işaretleyen ve zaman izden
+  (`isaretIzi`), her aşamanın notu kendi satırında (`OzelIz.asama`,
+  `asamaNotlari`). Planın aşamaları kayıttan (yukarıda, 4. adım).
+  - Nafize (eski düzen, açılış işi canlıya çevirdi): onay (tek başına da, `ozOnay`), Satdesk
+    rezervasyonu, yer hazır, yayınlandı; iptal ayrı (`nafizeIptal`).
+    Başlığı her dilde Arapça "25 أكتوبر - تل أبيب - 10G" (`nafizeBasligi`,
+    `dil.ts → gunAy`); konu, muhabir (ya da TBC) ve konuklar içeride.
+    Konuklar (aday, davet edildi, teyitli, iptal) sırasız, aşamaya bağlı
+    değil.
+
+### Paket önerisi
+
+- Paket önerisi (`OzelYayin.paketOnerileri`) özel yayının içinde, genel
+  önerilere karışmaz; yazılınca paket doğmaz. Onayla (tek başına
+  `ozelPaketOnerisiOnayla` ya da planın onayıyla) `Paket` açılır
+  (`ozelId`, `ozelKaynak`, `sonTarih` zorunlu, `ozelAd`: muhabir özel
+  yayının kaydını okuyamıyor). Onay görevlendirme sayılmaz: dış muhabirin
+  paketi `ozelGorevBekliyor` ile onaylıda bekler, muhabir onu görmez
+  (`paketGorebilir`, `ozelPaketTeslimEdebilir`); Planlama "Görevlendirildi"yi
+  ayrıca işaretler (`ozelPaketGorevVer`, `ozelGorevVerebilir`; başlamadan
+  geri alınır), görev ve bildirim muhabire o an, yayının adıyla
+  (`ozelPaketAtandi`). In-house'ta görevlendirme stok ekibinin seçimi.
+  Aşamaları (`ozelPaketAsamasi`): öneri → onaylandı →
+  görevlendirildi (muhabir ya da hazırlayan) → hazırlanıyor (`ozelBasladi`,
+  işi yapan ya da Planlama) → hazır (`tamamlandi`); ilerleyiş önerinin
+  izine de düşer (`paketOnerisiIzi`), notlar öneride. Öneri kaydından önce
+  doğrudan açılmış taslak paket önerisiz satır olarak sürer
+  (`ozelPaketSatirlari`, `ozelPaketOnayla`). In-house görev Planlama'nın stok
+  ekibine düşer, stok ekibi (`ozelPaketDagitabilir`) birine verir
+  (`hazirlayanId`, `ozelPaketAta`; Stok sayfasının başında "Özel yayın
+  paket talepleri", yayının adıyla; önce Output'taydı); dış muhabir görevi
+  muhabirin kendi işi ("Senin sıran"da yayının adıyla; Görevlendirmelerim
+  kartında ve `#/saha`'da da, `ozel.ts → ozelGorevleri`,
+  `bilesenler/OzelGorevler.tsx`: bildirimi "görevlendirdi" diyor, muhabir
+  orada arıyordu). Teslimi işi yapan
+  ya da Planlama `paketTamamla` ile işler (`ozelPaketTeslimEdebilir`;
+  Newsdesk şimdilik bu akışta yok). Plansız onaylı paket kuralları
+  (üretime alma, kolun sahibi) bu pakete uygulanmaz.
+
+### Dış görevlendirme genel kayıtta
+
+- Dış görevlendirme genel kayıtta (`Gorevlendirme.ozelId`), "talep":
+  News Gathering'in görevlendirmeleriyle aynı yerden onaylanır; planın
+  önünde ya da arkasında açılabilir. Özel yayında iki aşama: talepteyken
+  planlama, onaylanınca hazır (`gorevHazir`).
+
+### İlerleme ve yönetici panelinin sayıları kalem kalem…
+
+- İlerleme ve yönetici panelinin sayıları kalem kalem yapılanı sayar
+  (`ozelOzeti`, `yapilacaklar`; saklanmaz).
+
+### Çıktı
+
+- Çıktı (`ekranlar/OzelCikti.tsx`) Next Day ve Weekly'nin kağıdıyla aynı
+  biçim ve araç çubuğu (`CiktiAraclari`: kopyala, Word, yazdır/PDF), her
+  arayüz dilinde Arapça: genel plan, ekip, muhabirler, paketler (türüne
+  göre), nafizeler, günlük uygulama planı, görevlendirmeler, yapılacaklar
+  (sıra yukarıda, "Belge"). İptal basılmaz, onay bekleyen öneri basılır.
+
+### Eski hazırlık maddeleri
+
+- Eski hazırlık maddeleri (`hazirlik`, takvimden aktarılan da) yerinde.
+  Kayıt temizliğinde özel yayınla paketleri ve görevlendirmeleri de
+  gider. Hareketin özel yayına bağı `Hareket.ozelId`.
+
+### Silme
+
+- Silme (kullanıcı: özel yayınlar silinemiyordu, komple silinsin): yayının ⋯ menüsünde "Yayını sil"
+  (`data-ozel-sil`; yetki `yetki.ts → ozelSilebilir`: planı düzenleyen ya da tam yönetici), onay
+  sorusunda kaç kayıt gideceği (`eylemler.ts → ozelSilmeSayisi`). `ozelSil` kayıt temizliğinin kuralını
+  yalnız o yayına uygular (`temizle(…, { turler: ["aylikOzel"], idler })`): içerik paketleri, nafizeler,
+  görevlendirmeler, yayına değen hareketler; ayrıca Next Day'de yayının adıyla açılmış başlık
+  (`<plan>-oz-<yayın>`) içindekilerle (gelişme, muhabir, LIVE, canlı, nafize) kalkar (kullanıcı: özel plan
+  silinince ilgili planlardan kalksın; önce yalnız boşsa kalkıyordu, `ozelBasliklariniSil`), yayına ait
+  olmayan paket silinmez, başlıksız (متابعات) kalır; aylık olayın `ozelId`'si düşer. Süren işin muhabirine hareket
+  `ozelSilindi` (`kime`); geri alınamaz, liste sayfasına dönülür. Yayını silinmiş ama kalmış izleri (içerik,
+  nafize, görevlendirme, yayın başlığı; kullanıcı: silinen yayının bilgileri Weekly'de duruyordu) sistemin
+  açılış işi aynı kuralla temizler (`eylemler.ts → yetimOzelKayitlariniTemizle`); Weekly'nin "Özel yayın"
+  bölümü yalnız var olan yayını sayar. Test `testler/ozel-sil.cjs`. Yayının Next Day başlığı yarının planına içeriği ya da nafizesi yüzünden taşınmaz; planlamacının
+  eklediği gelişme, muhabir, canlı ya da özel olmayan paket yüzünden taşınırsa kimliği yine `<plan>-oz-<yayın>`
+  (`yarinPlaniniAc → ozelEki`; hata avı: `turet` kimliğiyle her gün boş taşınıyor, yayın silinince kalıyordu).
+  `ozelBaslikTemizle` başlığın muhabirini, TBC, LIVE ve nafizesini de dolu sayar.
+
+## Özel yayında konuk listesi
+
+- Özel yayında konuk listesi: ad kalın, unvan altında sönük, durum rozet gibi
+  hap seçici (`.durum-secimi`), ekleme satırı `girdi` alanlarıyla
+  (`.konuk-ekle`, telefonda alt alta).

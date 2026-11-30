@@ -65,7 +65,7 @@ export const adTemizle = (m: Metin | undefined): Metin | undefined => {
   return { tr, ar: m.ar.trim() || tr, en: m.en.trim() || tr };
 };
 
-/** Sınırdaki düğme: pasif görünür, odaklanır, nedeni ipucunda (CLAUDE.md: aria-disabled). Simge düğmesinde ad `etiket`. */
+/** Sınırdaki düğme: pasif görünür, odaklanır, nedeni ipucunda (belgeler/kurallar/kabuk-menu.md: aria-disabled). Simge düğmesinde ad `etiket`. */
 export function SinirliDugme({
   izin,
   neden,

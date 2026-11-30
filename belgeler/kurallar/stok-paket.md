@@ -1,0 +1,384 @@
+# Stok, plansız görev, künye, paket kapanışı
+
+> CLAUDE.md'den bölündü (30 Kasım 2026). Bu alanda çalışmadan önce oku. Yerini yenisine bırakmış eski kararlar ayıklandı; kalan bölümler geçerli kuraldır.
+
+## İçindekiler
+
+- Stok haberi ayrı kayıt değil, Paket
+-   Teklifler
+-   Üretim
+-   Teslim günü
+-   Stokta
+-   Programlar
+-   Arşiv
+-   Sıra
+-   Rapor önerileri tablosu
+- Plansız paket görevi
+- Künye
+- Onaylı paketin kapanışı
+-   Toplantıda paket başına karar
+-   Onaylı paketin sonucu muhabirden
+-   Yapılmadının türü
+-   Sonuç saklanmaz
+-   Paketler sayfasının sekmeleri
+-   Başka muhabire ver
+-   Plan devri
+-   Özel yayın paketi kendi teslimiyle
+-   Ekran bu pakete üç adım gösterir
+-   Paket yalnız işaret ve onayla kapanır
+-   Onaylı paketin
+-   Paket iptal edilince
+-   Onaylanmış Yapıldı geri alınır
+
+## Stok haberi ayrı kayıt değil, Paket
+
+- Stok haberi ayrı kayıt değil, `Paket` (`stok: true`): haftalıkta kabul
+  edilen plansız feature ya da günü olmayan haber, Next Day'de "stok" diye
+  işaretlenen paket ve özel yayının dosya paketi (`ozelId`; kullanıcı:
+  önceden hazırlanıp yayın günü stoktan veriliyor). Ekonomi, program ve
+  spor stoka düşmez, masasına (aşağıda). Durumu saklanmaz, kayıttan çıkar
+  (`akis.ts → stokDurumu`): üretime alınacak → üretimde → stokta
+  (Stok sayfasının Stokta kutusu) → yayınlandı. Özel yayın
+  paketi kendi görevlendirmesiyle ilerler (onaylıysa "üretimde"), yayının
+  "yayına hazır" aşaması işaretlenince stoktaki dosya paketleri o yayınla
+  yayınlandı (`Paket.yayinlandi.ozelId`; aşama geri alınınca stoka döner;
+  `eylemler.ts → ozelAsamaIsaretle`). Stok sayfasının başında özel yayın
+  paketleri (`OzelYayin.tsx → OzelTalepAlani`): in-house paketi Planlama'nın
+  stok ekibi (ya da Planlama yöneticisi, tam yönetici) hazırlayana verir
+  (`yetki.ts → ozelPaketDagitabilir`; kullanıcı: özel yayın paketlerini stok
+  ekibi takip etsin; önce Output'un yöneticisiydi, `ouOzel` Output'un
+  varsayılanından kalktı).
+  Sayfanın adı "Stok haberler / Programlar" (kullanıcı: Weekly'nin günsüz bölümü
+  "Stok ve programlar" oldu, feature ve program önerileri düzenlenip oraya giriyor,
+  toplantıda aynı kararlarla değerlendiriliyor). Gün seçimlerindeki günsüz seçenek
+  (kalem formu, "Gündeme ekle") ve kalemin gün etiketi de bu adla (`stokVeProgramlar`;
+  kullanıcı: eski "Zamana bağlı olmayan dosya" adı kalmıştı). Programlar masasının kalıbıyla
+  (kullanıcı: tıklanınca altında açılan kutucuklar; orada çalışan bir yandan gelecek
+  haftanın tekliflerini topluyor, bir yandan daha önce planladığının üretimini
+  izliyor, bir yandan stoktaki paketleri kontrol edip planlara ekliyor; sıralama
+  tarih ya da muhabir; `ekranlar/StokSayfasi.tsx`, kurallar `stokSayfasi.ts`; önce
+  "Haber merkezi / Programlar" seçimi ve sekmeli tablolardı). Beş kutucuk bağlantı
+  (`#/stok/<bölüm>`, `data-stok-kutu`; geri tuşu bölümler arasında, menü vurgusu
+  kalır), Planlama'nın renginde (`.prg-masa.masa-planlama`); telefonda üç sütun,
+  alt yazısız (alt çubukta bölümleri yok). Varsayılan Üretim.
+
+### Teklifler
+
+- Teklifler: tekliflerin haftası `teklifHaftasi` (Perşembe toplantısının gelecek
+  haftası, `planlananHafta`; kesinleştiyse bir sonraki), ‹ › ile değişir. Haftaya
+  düşen, karar bekleyen teklifler (`haftaTeklifleri`: `oneriHaftada` ve Öneriler'in
+  "Karar bekleyen" kuralı `oneriSekmesi`); kapsam "Stok ve programlar"
+  (`stokTeklifiMi`: masası haber olmayan ya da günü olmayan) / "Bütün teklifler"
+  (`data-stok-kapsam`). Kartlar plan ekranlarının öneri listesi (`OneriListesi
+  gruplar`, tek pencere); "Gündeme ekle" Weekly'nin formu (`GundemeEkle stok`: stok
+  teklifinde gün boş gelir, teklif "Stok ve programlar"a düşer; günlü haberde
+  kendi günü; "Stok ve programlar"a giren paket önerisinde teslim günü). Günü
+  olmayan teklifin grubu "Stok ve programlar" (Weekly'de düşeceği yer). Haftanın
+  Weekly'si yoksa "Yeni haftalık plan" (`haftalikOlustur`). Altta haftanın "Stok ve
+  programlar" kalemleri ("Weekly gündeminde", `haftaStokKalemleri`, kararı ve teslim
+  günüyle).
+
+### Üretim
+
+- Üretim: üretime alınacak ve üretimde (`uretimAlani`, `akis.ts → stokDurumu`);
+  kartta tür, yer, aşama · kimde, muhabire ulaşma, "Üretime al" ve teslim günü
+  satırı (aşağıda). Başta şartlı kabul bekleyenler ve özel yayın paket talepleri
+  (`OzelTalepAlani bosGizle`). Kutucuğun sayısı kişinin işi: üretime alacağı ve
+  teslim gününü belirleyeceği paketler.
+
+### Teslim günü
+
+- Teslim günü (kullanıcı: stok ve feature zamana bağlı olmayabilir ama teslim
+  süresi mutlaka belirlenir, takip ona göre; önce günsüz paket "Zamana bağlı
+  değil" grubundaydı): paketin `sonTarih`'i (plansız görevde görevin günü, özel
+  yayında son tarih de o). Weekly'de "Stok ve programlar"daki paket önerisi
+  (`haftalik.ts → teslimGunuSorulur`) kalem formunda ve "Gündeme ekle"de teslim
+  günü alır (`HaftalikKalem.teslimGunu`; kalem bir güne geçince düşer), kalem
+  kartında, gözden geçirmede ve "Weekly gündeminde"de görünür; kabul edilip günü
+  verilmemişse "Teslim günü belirlenmedi" uyarısı (`bilesenler/Haftalik.tsx →
+  KalemTeslimGunu`). Kesinleşince paketin `sonTarih`'i olur (`haftaliktanPaket`;
+  günü olan feature, ekonomi… kaleminde kalemin günü). Süren paketin günü
+  `bitmisPaket.ts → surenPaketGunu` (`sonTarih`, planın günü, saatli teslimin günü;
+  sıra `paketGunu`'nunki; yoksa yok): Stok sayfasında günsüz paket başta, uyarı
+  renginde "Teslim günü belirlenmedi" grubunda (`grupla bosOnce`; Üretim ve
+  Programlar), kartta
+  `bilesenler/TeslimGunu.tsx → TeslimSatiri`: gün ve "n gün kaldı / Bugün teslim /
+  n gün gecikti" (bir gün kala turuncu, geçince kırmızı), yoksa uyarı rozeti;
+  yetkiliye "Teslim günü belirle" ya da ✎, pencerede gün (bugünden önce değil).
+  Eylem `eylemler.ts → paketTeslimGunu` (yetki `yetki.ts → teslimGunuBelirleyebilir`:
+  ileri tarihe görev verebilen [Planlama, tam yönetici]; plansız, süren, özel
+  yayın değil; saatli teslimin saati kalır, günü değişir), hareket `paketTeslimGunu`
+  (muhabire `kime`, masa paketinde masaya `sahip`; önceki gün `kaynak`'ta, metni
+  "… yerine … yaptı"). Paket sayfasının başında da (`.paket-teslim`; görevde günü
+  görev künyesinde). Muhabirin Yapılacaklar'ı ve ana panonun "geciken"i aynı
+  günden: günsüz iş gecikmiş sayılmaz. Örnek veride plansız paketlerin teslim günü
+  var, Bağdat'taki sahaf paketi bilerek günsüz (`PaketTanimi.sonGun`). Test
+  `testler/teslim-gunu.cjs`.
+
+### Stokta
+
+- Stokta: yalnız plana alınmamış paket (`stoktaMi`); Next Day'in hazır
+  paketlerine giren arşive geçer (aşağıda; "Plana alınan" alanı kalktı). Kartta "n gündür
+  stokta" (`stoktaGun`, `STOK_BAYAT_GUN` 14'ten sonra uyarı rengi). "Plana ekle"
+  penceresi açık Next Day planlarını listeler (`eklenebilirPlanlar`: bugün ve
+  sonrası, içeriği düzenlenebilen), seçilen planın hazır paketlerine
+  (`hazirPaketEkle`, planın "Stoktan seç"iyle aynı eylem).
+
+### Programlar
+
+- Programlar: masaların (Programlar, Ekonomi, Spor) paketleri, masa sayfasının
+  İçerikler'iyle aynı alanlar, kural ve kart (`masaIcerikleri`,
+  `icerikDurumAlani`, `ProgramMasasi.tsx → IcerikKarti`), takibi masada; başta
+  masaların görev talepleri (`GorevTalepleri`).
+
+### Arşiv
+
+- Arşiv: plana alınan ve yapılmayan stok paketleri (`stokArsivAlani`), ay ay,
+  aranır, 40'ar. Plana alınan satırda "Stoka geri al" (`data-stoga-geri-al`,
+  `eylemler.ts → stogaGeriAl`, `stogaGeriAlinabilir`; yetki `yetki.ts →
+  stokGeriAlabilir`: Planlama ve tam yönetici; kullanıcı): onay sorularak paket
+  planların hazırından çıkar, yayın izi silinir, yeniden Stokta; hareket
+  `stogaGeriAlindi`.
+
+### Sıra
+
+- Sıra (`data-stok-sira`): tarihe göre (teklifler gün gün, paketler hafta hafta:
+  "Bu hafta", "Gelecek hafta", "Geçen hafta" ve aralık; arşiv ay ay; ileriye bakan
+  listede yakından uzağa, stok ve arşivde yeniden eskiye) ya da muhabire göre
+  (`grupla`; muhabirsiz sonda). Muhabire göre gruplar gazete sütunu gibi yan yana
+  akar (`.stok-kolonlu`; grupların çoğu bir-iki kart, alt alta sayfa çok uzuyordu).
+  Seçim tarayıcıda (`trt-planlama-stok-sira`): kutucuklar arasında sıfırlanmasın.
+
+### Rapor önerileri tablosu
+
+- Rapor önerileri tablosu (kullanıcı: stok haberlerin sistemi kurumun Google/Excel
+  tablosu gibi, aynı biçimde çıktı, planlamacıya karmaşıklaştırmayan düğmeler, haftalık
+  öneriler tabloya doğrudan düşsün; üç tasarımcı ajanla; kurallar `stokTablosu.ts`, ekran
+  `ekranlar/StokTablosu.tsx`): Teklifler'de "Tablo | Kartlar" (`data-stok-gorunum-sec`,
+  tarayıcıda `trt-planlama-stok-tablo`, varsayılan tablo). Saklanmaz: stok ve programlar
+  teklifleri (kapsam "Bütün teklifler"de hepsi; teklif, geri çekilen, takip, kopya değil),
+  Weekly kalemi ve doğan paket birleşir; öneriden gelmeyen günsüz kalem kendi satırı. Hafta
+  tarihten (kullanıcı: tarih olarak o haftalık dilime giren işler, yalnız onlar): teslim
+  günü (doğmuş paketin, kalemin, önerinin tahmini; yoksa günü) haftanın içindeyse satır o
+  haftanın, öneri başka haftaya gönderilmiş ya da kalemi başka haftanın Weekly'sinde olsa da
+  (satırın kararı ve düzeltmesi kalemin kendi Weekly'si, `TabloSatiri.haftaId`); tarihi hiç
+  olmayan satır önerinin ya da kalemin haftasında. Satır tablodan düşmez, durumu ilerler (yeni → gündemde → karar → üretimde →
+  stokta → yayınlandı; kaldırılan çizili, çıktıya girmez). Kurumun dokuz sütunu sırasıyla
+  (`TABLO_SUTUNLARI`, başlıklar her dilde Arapça), sonda ekranda Durum. Muhabire göre gruplu,
+  ad grubun ilk satırında; satırın rengi yayın yerinden (kullanıcı; `stokTablosu.ts → jihaRengi`,
+  `TabloSatiri.renk`; ekran, kopya ve Excel aynı açık tonlar): haber beyaz, ekonomi sarı, spor yeşil,
+  adında "صباح" geçen program (صباح جديد) mavi, öbür programlar (القصة وما فيها) mor; programın renk
+  kaydı yok, ad kuralı; uzun metin üç satırda kesik, seçili satır açılır, düğmeler yalnız onda: "+ Weekly"
+  (`GundemeEkle`, hafta yoksa önce açar; teslim günü önerinin tahmininden), ✓/✕ (hazırlıkta da)
+  (`kalemKarar`), "Üretime al", ⋯ önerinin penceresi. Hücre çift tık ya da Enter'la yerinde
+  düzeltilir (Enter kaydeder, Shift+Enter alt satır, Esc vazgeçer; `eylemler.ts →
+  tabloHucresiKaydet`): teslim günü doğmuş paketin (`paketTeslimGunu`), yoksa günsüz kalemin,
+  yoksa önerinin tahmini; strap kalem varsa kalemin (Weekly ile ayrışmasın); işleme, görsel,
+  masraf önerinin (`oneriDuzenle`, ilkHali). جهة العرض sütununda Programlar'ın programı seçilir
+  (kullanıcı; `Oneri.programId`, `Durum.programlar`, kapanan program seçilmez; hücrede seçim,
+  program yoksa düzenlenmez); seçilmemişse masanın Arapça adı. Çıktı: "Tabloya kopyala" (satır içi stilli HTML
+  ve sekmeli düz metin; Google Tablolar bandı, renkleri alıyor), "Excel" (gerçek .xlsx,
+  kitaplıksız yazıcı `xlsx.ts`: sıkıştırmasız zip, sağdan sola, bant birleşik, başlık
+  sabit ve her sayfada, yatay A4; dosya adı Latin `muqtarahat-taqarir_<hafta>_<son>.xlsx`:
+  Arapça adı tarayıcı almıyor, uzantısız "download" iniyordu), "Yazdır" (temiz kopya,
+  `html.tablo-baskisi`). Telefonda muhabire göre gruplu kartlar, açık kartta metinler ve
+  düğmeler. Önerinin teslim tahmini (`Oneri.teslimTahmini`, مدة التسليم المتوقعة) formun
+  zaman sorusundan, masraf sütunu (تكاليف إضافية) kalemli masraftan (eski kayıtta `ekMasraf`
+  metni; kalemli öneride hücre düzenlenmez), program adaylardan (yukarıda, öneri formu). Test
+  `testler/stok-tablosu.cjs`.
+  Teslim tahmini akışta (kullanıcı: havada kalmasın, postada "bu teslim gününe kadar"
+  densin; `eylemler.ts → oneriTeslimi`): öneriden doğan paketin teslim günü (`sonTarih`)
+  olur ("Plana ekle", "Paket önerisi ekle", Weekly'den aktarım; kalemin teslim günü ya
+  da günü önce); "Muhabiri görevlendir" formu o günle açılır (yoksa olayın günü). Oradan
+  Yapılacaklar, Stok'un teslim satırı ve gecikme okuyor. PKG geri bildirimi postasında
+  "موعد التسليم: {teslim}" (paketin teslim günü, yoksa önerinin tahmini; yayın günüyle
+  aynıysa satır düşer; kurumun kaydettiği eski şablona elle eklenir). Test
+  `testler/teslim-tahmini.cjs`.
+Test `testler/stok-sayfasi.cjs`. Weekly'nin "Kabul edilen paketler" penceresi iki
+sekme: Günlük ve Stok ve programlar (günsüz kalemler; `data-takdir-sekme`). Test
+`testler/stok-programlar.cjs`.
+
+## Plansız paket görevi
+
+- Plansız paket görevi (kullanıcı: planlamacı muhabire bir plana eklemeden
+  paket görevi verebilsin; `bilesenler/PaketGorevi.tsx`, eylemler
+  `eylemler.ts → paketGorevVer`, `gorevTalebiGonder`, `gorevTalebiKarar`,
+  `gorevTalebiGeriCek`). "Görevlendir" düğmesi Paketler (Ekonomi ve Programlar
+  da), Stok ve muhabirin profilinde (`GorevlendirDugmesi`): muhabir, gün,
+  haber türü, Strap, açıklama, not. Yetki `yetki.ts → paketGorevVerebilir`
+  (izin `paketGorevVer`: Planlama, Newsdesk; tam yönetici); Newsdesk yalnız o
+  güne, Planlama ileri tarihe de (`ileriGorevVerebilir`, `gorevTarihiUygun`).
+  Paket `stok`, onaylı, plansız, `Paket.gorev` (veren), gün `sonTarih`;
+  muhabire `paketGorevVerildi`. Stokta "üretimde" (`stokDurumu`), "Üretime
+  al" yok, sahibi muhabir (`paketSahibi`); muhabir "Yapıldı / Yapılmadı"yla
+  kapatır, Newsdesk sistemdeyken de (`paketTamamlayabilir`, `sadeAkis`);
+  onaylanınca stokta, Next Day "Hazır paketler"den seçilir. Masa kolundan
+  olsa da masa akışına girmez (`masaPaketi`).
+  - Görev talebi (eski; masa artık öneri gönderiyor, aşağıda Masaların sayfası;
+    kayıttaki talepler aynı kurallarla sürer): Ekonomi, Program, Spor (izin `gorevTalebi`,
+    `gorevTalebiVerebilir`) aynı formla "Görev talebi"; paket taslak,
+    `Paket.gorevTalebi` (talep eden, birimi), kol talep edenin masası.
+    Planlama'ya `gorevTalebiGeldi`. Yalnız Planlama (ve tam yönetici) karar
+    verir (`gorevTalebiKarariVerebilir`): "Göreve çevir" (günü değişebilir)
+    ya da gerekçeyle "Reddet" (iptal, `gorevTalebi.red`, talep edene
+    `gorevTalebiReddedildi`); talep eden kararsızken geri çeker. "Görev
+    talepleri" kartı (`GorevTalepleri`) Stok'ta ve Paketler'de: Planlama'ya
+    bekleyenler, talep edene kendi bekleyenleri ve bir haftada reddedilenler.
+  - Onaya dek muhabir talebi görmez: `paketGorebilir`, gerçek kipte erişim
+    listesinde de (`depo/fark.ts → erisimListesi`, `talepte`; talebin
+    hareketi de). Paket sayfasında künye (`GorevKunyesi`). Test
+    `testler/paket-gorevi.cjs`.
+
+## Künye
+
+- Künye (kullanıcı: biten paketin ve canlının kimlik kartı, kısa; "direkt kim
+  yaptıysa onun adı", birim değil; Muhasebe'ye de gitsin). Kurallar
+  `kunye.ts`, kart `bilesenler/Kunye.tsx`. Adım yapıldığı an pakete yazılır
+  (`Paket.kunye`, `KUNYE_ROLLERI`, `kunyeYaz`): hareket kaydı son 2000'le
+  sınırlı (`EN_COK_HAREKET`), eski paketin künyesi oradan kurulsa boşalırdı.
+  - Roller: görevlendiren (tek, son veren: Newsdesk/görevlendirme adımı,
+    toplantıda "Kabul et", plan onayı, haftalığın kesinleşmesi, özel yayın
+    görevi ve ataması; plansız görevde `Paket.gorev`), metni düzelten (kontrol
+    adımı, `parcaDuzelt`), dil denetimi (dil adımı, `parcaSonHal`), video
+    kontrolü, sisteme yükleyen (media, inews), onaylayan (tek: "Yapıldı"nın
+    onayı `isaretUygula`, özel yayında teslimi alan); metin ve dil parça
+    parça başka kişilere düşebildiği için liste. Adım rolü `ADIM_ROLU`;
+    muhabirin kendi adımları ve iletim girmez, sistemin işi (`SISTEM`) yazılmaz.
+    Öneren ve muhabir (teslim saatiyle) kayıttan okunur (`paketKunyesi`).
+  - Canlı: `CanliYayin.ekleyen` (`canliKaydet`, öneriden ve haftalıktan açılan),
+    muhabir, yapıldı işaretleyen (`sonuc`; `canliKunyesi`).
+  - Görünür: paket sayfasında biten paketin aşama listesinde (künye kartı kalktı), plan
+    ekranında yapılmış canlının satırında katlanır (`CanliKunyesi`), Muhasebe
+    dökümünde ve muhabir sekmesinde iş satırı açılınca (`IsKunyesi`;
+    muhasebeci paket sayfasını açamıyor, kart satırın içinde). Ücret yok, yalnız
+    ad ve saat; muhabir kendi paketininkini görür. Boş rol çizilmez.
+  - Künyeden önce bitmiş paketi sistemin açılış işi bir kez hareket kaydından
+    doldurur (`eylemler.ts → kunyeleriDoldur`, `hareketlerdenKunye`); izi
+    silinmiş eski pakette yalnız bilinen satırlar. Test `testler/kunye.cjs`.
+
+## Onaylı paketin kapanışı
+
+- Onaylı paketin kapanışı (tasarım belgesi 3. aşama). "Newsdesk sistemde"
+  anahtarı (`Durum.newsdeskDevrede`) kalktı (kullanıcı: Newsdesk aktif değil
+  diye bütün düzeni dondurmaya gerek yok; paketin Newsdesk'ten geçip
+  geçmeyeceği üretim balonunda seçiliyor): `yetki.ts → yalnizPlanlama` hep
+  doğru, kayıttaki eski değer okunmuyor, Ayarlar'daki kutu yok. Aşağıdaki
+  "Newsdesk sistemde değilken" kuralları her zaman geçerli:
+
+### Toplantıda paket başına karar
+
+- Toplantıda paket başına karar: plan ekranında ve paket sayfasında
+  "Kabul et" (`paketDurum(…, "onaylandi")`, muhabire görev) ve "Reddet"
+  (`eylemler.ts → paketReddet`: paket iptal, `Paket.reddedildi` izi, haber
+  planda paketsiz, muhabire `paketReddedildi`); ikisi onaylı. Öneri plana
+  eklendi kalır (gelişmesi planda); rozetinin yanında "PKG reddedildi"
+  (`Tablolar.tsx → OneriDurumRozeti`; yoksa ret hiçbir yerde görünmüyordu). Plan
+  onaylanınca kararsız paketler kabul sayılır (`planDurum`).
+
+### Onaylı paketin sonucu muhabirden
+
+- Onaylı paketin sonucu muhabirden ("Senin sıran", paket sayfası;
+  `bilesenler/PaketSonucu.tsx → PaketSonucDugmeleri`): "Yapıldı" ya da
+  sebebiyle "Yapılmadı" (`paketIsaretle`, `Paket.isaret`, yetki
+  `paketIsaretleyebilir`; Planlama'ya `paketIsaretlendi`). İşaret yetkili
+  onaylayana dek "Onay bekliyor"; onay ya da geri çevirme
+  `paketIsaretKarar` (yetki `paketIsaretOnaylayabilir`, hesap yetkisi
+  `paketOnayi`). Bildirim onaylayabilenlere (`kime`), onay kuyruğu
+  yetkilinin ana sayfasının başında (`PaketSonucu.tsx → OnayKuyrugu`,
+  `Calisma.tsx`, düzenden bağımsız). Onaylanan
+  yapıldı paketi kapatır (`tamamlandi`, `muhabirTeslimi` işaretin anı,
+  önerinin e-posta takibi de), yapılmadı iptal eder (`Paket.yapilmadi`
+  sebebiyle); geri çevrilen işaret silinir. Yetkilinin kendi işareti onay
+  beklemez. Muhabire `paketIsaretOnaylandi` / `paketIsaretGeriCevrildi`.
+
+### Yapılmadının türü
+
+- "Yapılmadı"nın türü (kullanıcı: ziyaret iptal olunca muhabire verilen paket
+  muhabir raporunda yapılmayan sayılıyordu; `YapilmamaNedeni`): formda sebebin
+  üstünde "Haber düştü" / "Muhabir yapamadı", seçilmeden gönderilmez
+  (`PaketSonucu.tsx → NedenSecimi`, `Paket.isaret.neden`, onayla
+  `yapilmadi.neden`'e). Muhabir raporu yalnız "muhabir yapamadı"yı (ve türsüz
+  eskiyi) yapılmayan sayar (`muhabirRaporu.ts`). Paket sayfasında biten paketin
+  altında satır (`YapilmadiSatiri`, `data-yapilmadi-satiri`): tür, sebep, kim
+  dedi; onay yetkilisi türü sonradan değiştirir (`eylemler.ts →
+  yapilmamaNedeni`). Plana dokunulmaz (kullanıcı: plan Newsdesk'in alanı).
+  Rozet "Haber düştü". Test `testler/yapilmadi-neden.cjs`.
+
+### Sonuç saklanmaz
+
+- Sonuç saklanmaz (`paketSonucu.ts`): onay bekleyen, yapılan, yapılmayan,
+  reddedilen; rozet `PaketDurumRozeti`.
+
+### Paketler sayfasının sekmeleri
+
+- Paketler sayfasının sekmeleri (kullanıcı: ana sayfanın "Görevlendirilmiş" ve
+  "Arşiv · paket" kutusu "Aktif" sekmesine düşüyordu, on sekme üç ayrı mantıktan
+  karışıktı; `paketSekmeleri.ts`, `Listeler.tsx → Paketler`): üç sekme, çizimdeki
+  akışın paket yarısı: Karar bekleyen (taslak, değerlendirmede, şartlı),
+  Görevlendirilmiş (onaylı ve üretimde; görevi verilmemiş özel yayın paketi
+  değil), Arşiv (tamamlanan ve iptal; içinde sonuç süzgeci `ARSIV_SONUCLARI`:
+  yapıldı, yapılmadı, reddedildi, iptal; `data-paket-sonucu`, liste "Son 7 gün" ve
+  "Daha eski", `arsivdeYeni`). `#/paketler/<sekme>` o sekmeyle açar (App.tsx;
+  paket kimliği değil), varsayılan Görevlendirilmiş; başlıkta açık sekme
+  ("Haber paketleri · Arşiv"). Sayılar arama ve tür süzgecinden geçmiş listeden.
+  Muhabirde Haberlerim.
+
+### Başka muhabire ver
+
+- "Başka muhabire ver" (düğmesi sade paket sayfasında kalktı;
+  `eylemler.ts → paketBaskaMuhabireVer`, hesap yetkisi `baskaMuhabire`):
+  onaylı paket yeni muhabire teklif olarak gider (`Oneri.kaynakPaketId`,
+  teklif akışı); eski paket iptal, `Paket.devredildi` iziyle eski muhabirin
+  geçmişinde; iki muhabire bildirim.
+
+### Plan devri
+
+- Plan devri ("Planı Newsdesk olarak devral") yok (anahtar kalktı):
+  düğme (`nextday/Plan.tsx`) ve eylem (`planDurum`, `yalnizPlanlama`)
+  kapalı. Devredilen planın onaylı paketleri üretim akışına düşüyor, Newsdesk
+  sistemde olmadığı için orada sahipsiz kalıyordu. Paket üretime yalnız
+  üretim balonuyla girer (yolu paket paket seçiliyor).
+
+### Özel yayın paketi kendi teslimiyle
+
+- Özel yayın paketi kendi teslimiyle (`paketTamamla`). Hesapsız muhabir
+  için Planlama paket ayrıntısından onun adına kapatır.
+
+### Ekran bu pakete üç adım gösterir
+
+- Ekran bu pakete üç adım gösterir (`akis.ts → sadeAkis`, `SADE_ASAMA_ADI`):
+  plana eklendi, muhabirde, tamamlandı; "şimdi kimde" onaydan sonra
+  muhabir (`gorunenSahip`; iş akışının sahibi `paketSahibi` değişmez).
+  Beş aşama ve üretim adımları yalnız üretime girmiş pakette.
+
+### Paket yalnız işaret ve onayla kapanır
+
+- Paket yalnız işaret ve onayla kapanır (özel yayın dışında `paketTamamla`
+  eylemi de reddeder). Haberi biten önerinin rozeti "Tamamlandı"
+  (`OneriDurumRozeti`, paketinden).
+
+### Onaylı paketin
+
+- Onaylı paketin (Weekly'den gelen de) yalnız metni sonradan düzeltilir:
+  Strap ve açıklama (`eylemler.ts → paketMetniDuzenle`,
+  `paketMetniDuzenlenebilir`: plan düzenleyen, onaylı, özel yayın değil,
+  planı devralınmamış; plan ekranında paketin kalemi, paket sayfasında
+  kart). Durum, muhabir, akış ve onay değişmez; paket formu yalnız
+  taslakta açık kalır.
+
+### Paket iptal edilince
+
+- Paket iptal edilince (`paketDurum`) bekleyen işaret silinir; onay yalnız
+  onaylı pakete uygulanır, kuyruk ve "onay bekliyor" yalnız onaylı paketi
+  gösterir (iptal paketi "tamamlandı"ya dönüyordu).
+
+### Onaylanmış Yapıldı geri alınır
+
+- Onaylanmış "Yapıldı" geri alınır (yanlışlıkla onaylanınca; `eylemler.ts →
+  tamamlamaGeriAl`, yetki `tamamlamaGeriAlabilir`: yalnız onay yetkilisi
+  `paketOnayi`, muhabir onaylanmış sonucu bozamaz): onaydan sonra çıkan
+  bildirimde "Geri al", sonradan paket sayfasında "Tamamlamayı geri al"
+  (`bilesenler/TamamlamaGeriAl.tsx`). Paket yeniden onaylı; muhabirin teslim
+  zamanı yalnız o kapanışta yazıldıysa silinir. Hareketi
+  `tamamlamaGeriAlindi`, muhabire bildirim. Özel yayın paketi kendi aşama
+  listesinde geri alınır.

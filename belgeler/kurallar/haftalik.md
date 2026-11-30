@@ -1,0 +1,358 @@
+# Weekly (haftalık plan)
+
+> CLAUDE.md'den bölündü (30 Kasım 2026). Bu alanda çalışmadan önce oku. Yerini yenisine bırakmış eski kararlar ayıklandı; kalan bölümler geçerli kuraldır.
+
+## İçindekiler
+
+- Haftalık plan
+-   Üst kısım PlanBasiKalibi
+-   Sürükle-bırak
+-   Kalemin dosyası merkezi başlık havuzundaki başlık
+-   Bir dosyaya istediği kadar PKG
+-   Dosyanın
+-   Gün gündemi Next Day'in başlık altıyla eş
+-   Günün canlı yayını ve nafizesi
+-   Dosya seçimleri
+-   Haftanın ana dosyalarının başlığı da havuzdan
+-   Haftalık çağrı e-postasından gelen öneri Oneri.hafta taşır,…
+-   Toplantıda karar düğmelerinin yanında Not / ek talep
+-   Kararlar
+-   Karar hazırlıkta da verilir
+-   Şartlı kabul
+-   Toplantı görünümü
+-   Toplantı notları
+-   Kesinleştirme gözden geçirme penceresinden
+-   Kesinleşmiş hafta da güncellenir
+-   Ön inceleme yalnız günü olmayan
+-   Kesinleşince kabul edilen haber Next Day'e onaylı paket…
+-   Çıktı kurumun الأجندة الأسبوعية belgesini izler
+
+## Haftalık plan
+
+- Haftalık plan (`ekranlar/haftalik/`): Cumartesi–Cuma, Perşembe
+  toplantısı. Hazırlık → haftalık toplantıda → kesinleşti.
+
+### Üst kısım PlanBasiKalibi
+
+- Üst kısım `PlanBasiKalibi` (Next Day'deki gibi): "Weekly · aralık", ↶ ve
+  ⋯ (çıktı, belge, haftalık çağrı, gelen yanıtlar); "Sıradaki" kartında
+  hazırlıkta "Haftalık toplantıya götür", toplantıda "Hazırlığa geri al",
+  "Kalanları kabul et" ve dolu "Planı kesinleştir" (karar bekleyen varken
+  pasif, sayısı kartta), kesinleşmişte bekleyen aktarım; künye ve Takip.
+  Önce büyük ikon, ortalı düğmeler ve ayrı durum kartı vardı.
+
+### Sürükle-bırak
+
+- Sürükle-bırak (kullanıcı: Next Day'deki gibi; `haftalik/haftaSurukle.ts`,
+  kalıbı `nextday/planSurukle.ts`): kalem başka kalemin üstüne bırakılınca
+  onun gününü ve dosyasını alıp yerine geçer, dosya grubuna bırakılınca o gün
+  ve dosyanın sonuna, günün kendisine bırakılınca dosyası kalır ve gün değişir,
+  "Stok ve programlar"a bırakılınca günsüz (`eylemler.ts → kalemSurukle`;
+  haftalık düzenleyen, gündemdeki ve kilitli olmayan kalem; teslim günü
+  `kalemKaydet`'in kuralıyla). Ana dosyalar birbirinin yerine
+  (`anaKonuYerine`). Öneri kartı güne ya da dosyaya bırakılınca "Gündeme ekle"
+  o yerle pencerede açılır (`GundemeEkle yer`), kayıt formdan. Satır
+  `haftaSuruklenir` (`data-hf-sur`), yer `hfYer` (`data-hf-gun`, dosya grubunda
+  `data-hf-dosya`, dosyasız ""), tek dinleyici `haftaSurukleKabi` (plan
+  ekranında `.plan-surukle`, belgede `<article>`). Test `testler/hafta-surukle.cjs`.
+
+### Kalemin dosyası merkezi başlık havuzundaki başlık
+
+- Kalemin dosyası merkezi başlık havuzundaki başlık; Next Day'e aynı
+  başlıkla geçer, havuz ikiye bölünmez.
+
+### Bir dosyaya istediği kadar PKG
+
+- Bir dosyaya istediği kadar PKG (kullanıcı: gündemde başlığa yalnız bir paket
+  ekleyebiliyordu): kalem tek paket taşır, bu yüzden dosya grubunun altında
+  "Bu dosyaya PKG ekle" (`data-dosya-pkg-ekle`; plan ekranında `DosyaGruplari`,
+  belgede dosya satırının şeridinde) aynı gün ve dosyada yeni kalem açar
+  (`KalemFormu pkg`: Strap önde ve zorunlu, metin isteğe bağlı); plan ekranında dosya başlığının simge satırında da 📦 (`DosyaAraclari pkg`, `data-dosya-pkg-ust`; alttaki düğme uzun dosyada gözden kaçıyordu). Kalemin metni ya
+  da Strap'li PKG'si olmalı (`haftalik.ts → kalemIcerigiVar`, `kalemKaydet`);
+  metinsiz kalem ekranda, belgede ve çıktıda yalnız PKG satırıyla, Next Day'e
+  gelişmesiz, ayrı paketle (her biri kendi kararıyla) geçer. Test
+  `testler/haftalik-coklu-pkg.cjs`. Düğme dosyasız grupta da; günün ve "Stok ve programlar"ın
+  ekleme çubuğunda "PKG ekle" (`data-gun-pkg-ekle`, plan ekranı ve belge; formda dosya
+  seçilir); kalem formunda Strap yazılınca metin "varsa" (kullanıcı: gün gün planda
+  başlığın altına metinsiz başka paket ekleyemiyordu, düğme yalnız dolu dosya grubundaydı).
+  Test `testler/haftalik-gun-pkg.cjs`.
+
+### Dosyanın
+
+- Dosyanın (başlığın) altı Next Day'in başlığı gibi (kullanıcı: başlık tek paketin işi gibi
+  görünüyordu): önce gelişmeler (kalemlerin metni, saati, Schedule'ı, Teams'i; paketsiz kalemin
+  muhabirleri altında), sonra dosyanın muhabirleri (المراسل/المراسلون), TBC ve LIVE, en sonda
+  dosyanın bütün paketleri "PKG" (kabul) ve "PKG PROPOSAL" (öbürleri) grup başlığı altında
+  (`HaftalikBelge.tsx → DosyaBolumu`, `Kalem parca`; plan ekranında `Plan.tsx → DosyaGrubu`,
+  `data-pkg-grubu`). Metni ve Strap'i olan kalem iki yerde çizilir: gelişme yüzü yalnız metin,
+  karar, toplantı seçimi, muhabir ve notlar paket satırında. Dosyasız (متابعات) kalem bütün. Dosyada
+  "Gelişme ekle" (`data-dosya-gelisme-ekle`, `KalemFormu gelisme`: Strap sorulmaz) ve "Bu dosyaya
+  PKG ekle" ayrı. Gün gündeminin kalemi Next Day'e geçerken paket yalnız Strap'li kalemden doğar
+  (`eylemler.ts → haftaliktanAktar`, `kalemStrapPaketi`: kalemin ya da önerinin Strap'i; önce
+  muhabirli gelişme dosya adıyla paket açıyordu); gelişme gelişme olarak geçer, muhabiri başlığa.
+  Stok ve programlar kalemi (günsüz) eskisi gibi paket. Test `testler/haftalik-baslik-duzeni.cjs`.
+  Muhabirine görevlendirme postası gitmiş kalem Strap'siz de paketle geçer (kullanıcı: muhabir
+  Weekly'de paket için görevlendirildi, Next Day'de paket çıkmadı; "Kabul edilen paketler" Strap'siz
+  muhabirli kabulün postasını da gönderiyordu; `kalemPaketAcar`, `kalemPaketiAc`). Bu düzeltmeden önce
+  paketsiz geçmiş böyle kalemin paketini sistemin açılış işi açar (`haftalikAktarimlariniTamamla →
+  eksikKalemPaketi`). Paketin muhabiri kalemin, yoksa dosyanın tek muhabiri, yoksa TBC
+  (`kalemPaketMuhabiri`; kullanıcı: muhabir dosyaya yazılıp PKG dosyanın altına eklenince kalemde
+  muhabir yoktu, paket Next Day'e geçmiyordu); Strap'li kalem muhabirsiz de TBC paketle geçer.
+  Sonradan açılan paketin başlığı kalemin Next Day'e geçmiş gelişmesinin başlığı, yoksa dosyası
+  (`kalemPlanBasligi`; kullanıcı: paket beklenenlerde çıkıp başlığın altında görünmüyordu, dosya
+  kimliğiyle bulunamayan başlıkta başlıksız kalıyordu); başlıksız açılmış kalem paketini açılış işi
+  bağlar (`basliksizKalemPaketleriniBagla`). Test `testler/haftalik-gorev-paket.cjs`. Kalemin gelişmesi o planda başlıksız
+  (متابعات) duruyorsa paket bağlanmaz: planlamacının taşıması her açılışta geri alınıyordu. `haftaDosyaKat` Next
+  Day'e geçmiş (kilitli) dosyanın muhabir, TBC ve LIVE bilgisine dokunmaz.
+
+### Gün gündemi Next Day'in başlık altıyla eş
+
+- Gün gündemi Next Day'in başlık altıyla eş (kullanıcı: Weekly'nin tasarımı kalsın, özellik ve
+  yetenekler birebir aynı olsun): kalemde saat (metnin sonunda kalın "12G"), Schedule, Teams
+  (`nextday/Formlar.tsx → TeamsAlani`, `ScheduleAlani`, iki form ortak), kaynak ve muhabirin o günkü
+  yeri (`HaftalikKalem.saat`, `program`, `teams`, `kaynakTuru`/`kaynakAdi`, `muhabirYerleri`; formda
+  muhabir çipinde yer, öbürleri "Diğer ayrıntılar"da; düzeltmede verilmeyen alan kalır). Günün
+  dosyası Next Day başlığı gibi (`haftalik/Dosya.tsx`): başlığın muhabirleri yer ve muhabire notla,
+  TBC, LIVE (`HaftalikPlan.dosyaBilgileri`, `HaftaDosyasi`, gün + dosya başına; `eylemler.ts →
+  haftaDosyasiDegistir`, `haftaDosyaMuhabiri`; dosyanın kalemi Next Day'e geçtiyse kilitli); dosya
+  araçları (`DosyaAraclari`; plan ekranında dosya adının yanında, belgede şeritte): bu dosyaya gelen
+  öneriler, öneri ve takiplerden al (seçilen öneri o gün ve dosyayla "Gündeme ekle"), muhabir,
+  canlı ve nafize (dosya seçili), son gelişmeler (kalem olarak, kaynak medya), başka dosyaya kat
+  (`haftaDosyaKat`: kalemler, canlı ve nafizeler, muhabirler; geçmiş kayıt kalır); dosyanın altında
+  hızlı ekleme satırı (`HizliKalem`: "YER / metin" + Enter, "/" menüsü). Kalemsiz ama bilgisi olan
+  dosya da görünür. Kesinleşince (`haftaliktanAktar`) dosyanın muhabirleri, TBC ve LIVE başlığa,
+  kalemin muhabiri yeriyle başlığa, saat, Schedule, Teams ve kaynak gelişmeye geçer. Test
+  `testler/haftalik-esit.cjs`.
+
+### Günün canlı yayını ve nafizesi
+
+- Günün canlı yayını ve nafizesi (kullanıcı: haftadan gün gündemine canlı yayın ve nafize
+  eklensin; `haftalik/CanliNafize.tsx`, `HaftalikPlan.canlilar`/`nafizeler`, `HaftaCanli`,
+  `HaftaNafize`): günün "Kalem ekle"sinin yanında "Canlı yayın / etkinlik ekle" (konu, yer, saat
+  GMT, muhabir, isteğe bağlı dosya) ve "Nafize ekle" (Next Day'in formu `nextday/Nafize.tsx →
+  NafizeFormu`, başlık yerine haftanın dosyası, "+ Yeni dosya"; birkaç saat tek formda). Karar
+  kalemi değil; plan ekranında, belgede ve çıktıda günün altında "مباشر" ("YER / konu / **saatG**",
+  TBC) ve "نافذة/نوافذ" (satırın sonunda dosyası). Eylemler `eylemler.ts → haftaCanliKaydet`,
+  `haftaNafizeleriEkle`, `haftaNafizeKaydet`, `haftaCanliNafizeSil` (haftalık düzenleyen).
+  Hafta kesinleşince, kesinleşmiş haftaya eklenince, yarının planı açılınca ve sistemin açılış
+  işinde o günün Next Day planına geçer (`haftaCanliNafizeAktar`; kimlik plandan ve kayıttan):
+  canlı "مباشر"a, dosyası varsa başlığın LIVE'ına; nafize dosyanın başlığının altına (başlık
+  planda yoksa açılır). Geçen kayıt haftada `aktarim`'lı, kilitli. Test
+  `testler/haftalik-canli-nafize.cjs`.
+
+### Dosya seçimleri
+
+- Dosya seçimleri (kalem formu, "Gündeme ekle", ana dosya) her hafta boş
+  başlar: yalnız o haftanın dosyaları (`haftalik.ts → haftaninDosyalari`:
+  `HaftalikPlan.dosyalar`, kalemlerin ve ana dosyaların başlıkları) ve
+  "+ Yeni dosya". Haftada eklenen ya da seçilen dosya o haftanın kaydına
+  girer (`eylemler.ts → haftayaDosya`), kalemi silinse de o hafta kalır;
+  bir sonraki haftaya geçmez. Önce bütün başlık havuzu geliyordu, eski
+  haftaların dosyaları birikiyordu. Havuz yine tek: yeni dosyanın adı
+  havuzda varsa o başlık kullanılır (`dosyaAc`, pasifse yeniden etkin),
+  Next Day'e aynı başlıkla geçer. "Gündeme ekle"de önerinin kendi dosyası
+  da seçilebilir.
+
+### Haftanın ana dosyalarının başlığı da havuzdan
+
+- "Haftanın ana dosyaları"nın başlığı da havuzdan (`AnaKonu.baslikId`,
+  `eylemler.ts → anaKonuKaydet`): seçicide bu haftanın dosyaları, en sonda
+  "+ Yeni başlık" (havuza girer; aynı adlı varsa o). Haftada zaten ana
+  dosya olan başlık seçilemez. Eski kayıttaki havuzda olmayan başlık
+  "yeni"de yazısıyla gelir. Belgede başlık yazıyla değişmez, "Düzenle"
+  penceresinden; durum özeti yerinde.
+
+### Haftalık çağrı e-postasından gelen öneri Oneri.hafta taşır,…
+
+- Haftalık çağrı e-postasından gelen öneri `Oneri.hafta` taşır, Next Day
+  ekranlarına karışmaz; günü olan öneri haftasıyla kesişen haftalık plana da
+  düşer (yukarıda, öneri etiketleri). "Bu haftaya gelen öneriler"deki "Öneri
+  ekle"de (`OneriFormu.tsx → ElleOneriFormu hafta`) gün sorulur (kullanıcı:
+  önerinin hangi günün olduğu belli olmuyordu): haftanın yedi günü ve
+  "Zamana bağlı değil", seçilmeden kaydedilmez, istenirse bitiş günü.
+  Seçilen gün `hedefTarih`/`bitisTarih` olur (hafta günden), "Gündeme ekle"
+  o günle açılır; "Zamana bağlı değil" eskisi gibi yalnız `hafta`. Kartın
+  bilgi satırında günsüz haftalık öneride `haftaGunu` ya da "Zamana bağlı
+  değil" (`useKisaGun`). Test `testler/haftalik-oneri-gun.cjs`.
+
+### Toplantıda karar düğmelerinin yanında Not / ek talep
+
+- Toplantıda karar düğmelerinin yanında "Not / ek talep" (`Kalem.tsx →
+  KararNotuFormu`, `eylemler.ts → kalemKararNotu`, yetki `kararNotuYazabilir`;
+  kalem formunda da, belgede "Düzenle" penceresinden): `HaftalikKalem.kararNotu`
+  ve `ekTalep`, çıktıdaki sarı nottan ayrı, kurumun çıktısına girmez (belgede
+  yalnız düzenlerken). Kesinleşince pakete geçer (`toplantidan`), muhabire
+  "paketOnaylandi" bildirimi gider (paket doğduğu an: kesinleşmede ya da
+  günlük plan açılınca). Ret notu öneriye gerekçe olur.
+
+### Kararlar
+
+- Kararlar (kullanıcı; `veri.ts → KARARLAR`, `haftalik.ts → isDogurur`,
+  `paketDogurur`): Kabul, Şartlı kabul (aşağıda), "Paketsiz takip" (`bilgi`;
+  önce "Bilgi (takip yok)", çıktıda "لا نتابع"): günü olan haber Next Day'e
+  yalnız gelişme olarak geçer, paket doğmaz, kalemin strap ve PKG satırı
+  yazılmaz (`kalemPaketli`); "Next Day'de karar ver" (`nextday`, 5. tuş): paket
+  Next Day'e "değerlendiriliyor" olarak, PKG PROPOSAL alt başlığıyla geçer;
+  görevlendiren yazılmaz, muhabire bildirim gitmez, kabul, ret ya da paketsiz
+  bırakmak o günün planında (plan onayı kararsız paketi kabul sayar); günü
+  olmayan kalemde plansız paket "Karar bekleyen"de. "Plandan kaldır" (`ret`,
+  önce "Ret"): kesinleşince kalem gelişmesi ve paket önerisiyle plandan çıkar,
+  öneri reddedilir. Test `testler/haftalik-karar.cjs`.
+
+### Karar hazırlıkta da verilir
+
+- Karar hazırlıkta da verilir (kullanıcı: gün gündemine eklenen paket toplantıdan önce de onaylanabilsin;
+  `yetki.ts → kararVerebilir` haftanın durumuna bakmaz, yalnız Plan yetkilerinin `hfKarar`'ı): karar
+  kalemde durur, toplantıda yerinde gelir ve değiştirilebilir, kesinleşmede işlenir (paket o zaman
+  doğar). Plan ekranında, belgede ve stok tablosunda aynı. "Kalanları kabul et" yalnız toplantıda.
+  Test `testler/haftalik-hazirlik-karar.cjs`.
+
+### Şartlı kabul
+
+- Şartlı kabul (kullanıcı: toplantıda paket bazen o an onaylanmıyor,
+  "duruma göre onaylayalım" deniyor; karar `sartli`, `HaftalikKalem.kosul`,
+  `haftalik.ts → kabulMu`): kalem kartında ve belgede "Şartlı kabul" koşul
+  formunu açar (`Kalem.tsx → KosulFormu`), koşulsuz verilmez (eylem de
+  sorar). Kesinleşince iş kabul gibi doğar ama paket taslakta ve koşullu
+  (`Paket.kosul`; `eylemler.ts → kalemPaketDurumu`): günü belli haber Next
+  Day'e "PKG PROPOSAL" olarak geçer, gerisi plansız taslak; görevlendiren
+  künyeye yazılmaz, muhabire ön bilgi (`paketSartliKabul`, koşul notta;
+  paket sayfasında koşul satırı). Next Day onayı şartlı paketi kabul saymaz
+  (`planDurum`, onay sorusunun sayısı da). Kararı Planlama verir: Paketler ve
+  Stok'ta "Şartlı kabul bekleyenler" (`PaketGorevi.tsx → SartliPaketler`,
+  `sartliBekleyen`; Kabul et `paketDurum`, Reddet `paketReddet`), paket
+  sayfasında ve Next Day'in PKG satırında da. Koşul karar verilene dek
+  paketin not ekinde (`paketNotEki`: "مشروط: …"), Weekly çıktısında sarı
+  notta "(مشروط) …". Test `testler/sartli-kabul.cjs`.
+
+### Toplantı görünümü
+
+- Toplantı görünümü (`haftalik/Toplanti.tsx`, `#/haftalik/:id/toplanti`;
+  kullanıcı: toplantıda anlık not alıp paketleri onaylayacağı, sonra gözden
+  geçirip son hali vereceği arayüz): toplantıdaki planın "Sıradaki"
+  kartında ve ⋯'de "Toplantı görünümü" (karar verebilen ya da notları
+  gören). Ortada planın tam metni (kullanıcı: yalnız karar bekleyen liste
+  yetmedi, toplantı ana dosyalar dahil bütün metinden takip edilsin):
+  `HaftalikBelgesi toplanti` (hareketler, ana dosyalar, günler, dosyalar,
+  zamana bağlı olmayanlar; reddedilen de görünür, karar geri alınsın);
+  kalem tıklanınca seçilir (`ToplantiSecimi` bağlamı, `data-toplanti-kalem`,
+  `.toplanti-kalem.secili`), altında karar rozeti ve notları. Sağda yapışkan
+  sütunda seçili kalemin kartı (`KalemKarti kisayol`: karar, şartlı kabulün
+  koşulu, karar notu ve ek talep, plan ekranınınkiyle aynı) ve genel notlar;
+  1100 pikselden darda kalem dokununca kart pencerede. Klavye (yazı alanı ve
+  açık pencere dışında): ↑/↓ (j/k) belgedeki sırayla kalem, 1 kabul, 2
+  şartlı (koşul formu), 3 paketsiz takip, 4 plandan kaldır, 5 Next Day'de karar ver, 0 kararı kaldırır, N karar notu;
+  karar verince sonraki kaleme geçer. Üstte ilerleme ("n/m"), Hepsi / Karar
+  bekleyen (`useAdimDurumu`; belge yerinde kalır, kararı verilmiş kalem soluk
+  ve gezinmede atlanır), "Planı kesinleştir" gözden geçirme penceresini
+  açar. Test `testler/toplanti.cjs`.
+
+### Toplantı notları
+
+- Toplantı notları (kaleme bağlı olmayan, o an alınan not; kullanıcı:
+  Planlama ve yöneticiler görsün, muhabir görmesin): ayrı kayıtta
+  (`Durum.toplantiNotlari`, `ToplantiNotu`, koleksiyon `toplantiNotlari`;
+  kısıtlı kişi dinlemiyor, kural okutmuyor), `eylemler.ts →
+  toplantiNotuEkle`, `toplantiNotuSil` (yazan, Planlama yöneticisi, tam
+  yönetici). Görür ve yazar `yetki.ts → toplantiNotuGorur`: tam yönetici,
+  Planlama, kademe, rolü yönetici olan. `AnmaGirdisi` (Ctrl/⌘+Enter
+  ekler, `bahset`). Toplantı görünümünde ve plan ekranında "Toplantı
+  notları" bölümü; gözden geçirmenin tutanağının sonunda. Kayıt
+  temizliğinde haftalık planla gider. Notlar kesinleşmeden sonra da
+  düzenlenir (kullanıcı: toplantı görünümünde kalsın, çıktıda görünmesin):
+  kalemin karar notu ve ek talebi (`yetki.ts → kararNotuYazabilir`,
+  kesinleşmişte haftalık düzenleyen ya da karar yetkilisi; karar düğmeleri
+  yok), genel not kalemle (`eylemler.ts → toplantiNotuDuzenle`, silmenin
+  yetkisi). Sonraki düzeltme doğmuş pakete gitmez; çıktılara hiç girmez.
+  Test `testler/toplanti-notu-sonra.cjs`.
+
+### Kesinleştirme gözden geçirme penceresinden
+
+- Kesinleştirme gözden geçirme penceresinden (`haftalik/GozdenGecirme.tsx`;
+  kullanıcı: toplantıdan sonra gözden geçirip plana son hali verilsin; önce
+  iki ardışık onay sorusuydu, kararlar görünmüyordu): kalemler kararlarına
+  göre gruplu, notları ve koşuluyla; karar burada da değişir (yeni şartlı
+  kabul kalemin kartından); özet satırı (`kesinlesmeOzeti`: Next Day'e
+  geçecek haber, açılacak paket, şartlı, reddedilecek öneri); "Tutanağı
+  kopyala" düz metin; gündeme alınmamış açık haftalık öneri varsa işaretli
+  kutu, kaldırılırsa açık kalır (`haftalikKesinlestir(…, acikReddet)`);
+  "Planı kesinleştir" en altta. Kesinleşince toplantıda reddedilen kalem
+  plandan çıkar (kullanıcı: ret kalemi kesinleşen planda durmasın;
+  `haftalikKesinlestir`, özette "n reddedilen plandan çıkacak"); öneriden
+  geldiyse öneri reddedilir, karar notu gerekçesi olur. Önceden kesinleşmiş
+  haftalarda kalanları sistemin açılış işi siler (`kesinlesmisRetleriCikar`).
+  Test `testler/ret-cikar.cjs`. "Kalanları kabul et" ön
+  incelemedeki kalemi almaz (`topluKabulAdaylari`), onay sorar. Next Day'de
+  toplantıya götürme ve onay da sorar; onay kararsız paket sayısını ve görev
+  gidecek muhabiri yazar. Özel yayının onayı birlikte onaylanacak nafize ve
+  paket önerisi sayısını yazar.
+
+### Kesinleşmiş hafta da güncellenir
+
+- Kesinleşmiş hafta da güncellenir (kullanıcı: haftalık program
+  güncellenebilmeli, toplantı bir durak; orada onaylananlar onaylanır,
+  sonradan eklenenler sonradan): `yetki.ts → haftalikDuzenler` duruma
+  bakmaz, `kararVerebilir` kesinleşmişte de. Sonradan eklenen kalem karar
+  bekler ("Sıradaki" kartında "Sonradan eklenen n kalem karar bekliyor",
+  `data-sonradan-bekleyen`; çıktıya girmez); karar kesinleşmenin o kaleme
+  yaptığını hemen yapar (`eylemler.ts → sonradanKarar`: kabul günü olan
+  haberi günün açık Next Day planına geçirir, plan yoksa açılınca çekilir;
+  öbürünün paketini açar; ret kalemi çıkarır, öneriyi reddeder). Next Day'e
+  ya da pakete geçmiş kalem kilitli (`haftalik.ts → kalemKilitli`:
+  düzenleme, silme, karar; değişikliği oraya gitmezdi). "Kalanları kabul
+  et" yalnız toplantıda. Test `testler/haftalik-sonradan.cjs`.
+
+### Ön inceleme yalnız günü olmayan
+
+- Ön inceleme yalnız günü olmayan (stok) kalemde; inceleyen
+  `yetki.ts → onIncelemeci` (kolu kapsamındaki müdür, ekonomide Ekonomi
+  birimi). Görüş ya da gerekçeli ret; kabul kararı toplantıda.
+
+### Kesinleşince kabul edilen haber Next Day'e onaylı paket…
+
+- Kesinleşince kabul edilen haber Next Day'e onaylı paket olarak geçer
+  (`haftalikKalemId`, "Haftalık plandan" rozeti); feature, ekonomi ve
+  program plansız onaylı paket olur (teslim günü kalemin teslim günü ya da günü;
+  yukarıda, Stok sayfası › Teslim günü). Paketin başlığı strap
+  (`eylemler.ts → kalemStrapi`: kalemin, yoksa önerinin strap'i, yoksa
+  dosyanın adı, sonra olay adı); kalemin metni açıklama, başlığa yazılınca
+  PKG satırında gelişmenin aynısı çıkıyordu. Kalemde elle yazılan yer
+  muhabirin şehri değilse `Paket.yer`'e geçer. Eskiden metinle aktarılmış
+  paketi sistemin açılış işi düzeltir (`haftalikPaketBasliklariniDuzelt`;
+  başlık hâlâ açıklamanın aynısıysa). Günün Next Day planı onaylanınca
+  planındaki Weekly paketinin muhabirine hatırlatma (`paketOnaylandi`,
+  `veri.hatirlatma`, `kime`; "hrPaketHatirlatma"). Aktarım tek yerde
+  (`eylemler.ts → haftaliktanAktar`); kesinleştirmede, yarının planı
+  açılınca ve sistemin açılış işinde (`haftalikAktarimlariniTamamla`:
+  ikisini de kaçıran, aktarımı olmayan haber günün planına geçer) çağrılır.
+  Hedef plan taslak, toplantıda ya da onaylı (`planAktarimaAcik`; onaylı
+  plana önce girmiyordu, haber kayboluyordu), devredilmiş değil.
+  Dosyasız kalem önerinin başlığına, yoksa Header'ıyla açılan başlığa girer
+  (önce "متابعات"e düşüyordu). Next Day'de çıkarılır: Weekly'den gelen onaylı
+  PKG "Plandan kaldır"la iptal edilir, gelişme kalır (aşağıda, paketi plandan
+  kaldırmanın tek kuralı); öneri "Plandan çıkar"la bütünüyle çıkar, kesinleşmiş haftanın kalemi kayıt olarak kalır
+  (`aktarim` durur, yeniden aktarılmaz), öneri yeniden Next Day'e eklenebilir.
+
+### Çıktı kurumun الأجندة الأسبوعية belgesini izler
+
+- Çıktı kurumun "الأجندة الأسبوعية" belgesini izler; yazdır/PDF ve Word
+  (HTML tabanlı `.doc`). E-postayı planlamacı kendisi gönderir.
+  Kesinleşen planın çıktısında yalnız kabul ve bilgi; kesinleşmeden
+  önizleme karar bekleyenleri de basar (yoksa hazırlıktaki iş görünmüyordu).
+  Kalem: "YER / metin", olayın adı yazılmışsa "YER - OLAY / metin";
+  sonra muhabirler, biçim, not. Muhabirler Next Day'deki gibi
+  (kullanıcı: ikinci muhabir paket satırının yanına yazılıyordu): pakette
+  tek muhabir "YER / strap / ad"; birden çoksa paket satırı "YER / strap",
+  altında unvan (`etiketler.ts → muhabirUnvani`: المراسل, المراسلة,
+  المراسلون) ve her muhabir kendi satırında "YER / ad"; paketsiz kalemde de
+  unvan ve "YER / ad" (önce "ad / YER"di). Plan ekranının kalemi de aynı
+  (`Kalem.tsx`). Test `testler/haftalik-muhabir.cjs`. Masaya önerilen kalemin üstünde
+  o birimin Arapça adı kalın alt başlıkla (kullanıcı; `bilesenler/Haftalik.tsx →
+  kalemMasaEtiketi`: kalemin kolu Ekonomi/Program/Spor ise kolun
+  sahibi, önerisi bir masaya sorulup "Uygundur" dendiyse o masa; belge, çıktı ve
+  plan ekranı). Paketli kalemin alt başlığı kabul edilmişse "PKG", değilse
+  (bekleyen, şartlı, bilgi) "PKG PROPOSAL" (`kalemPkgEtiketi`, Next Day'deki
+  gibi). Test `testler/haftalik-etiket.cjs`. Dosyasız kalemler bölümün (günün, zamana
+  bağlı olmayanların) en altında yeşil, kalın "متابعات" başlığıyla
+  (`HaftalikBelge.tsx → Dosyalar`). Belgede boş alan
+  (yer, konu, not) satır kaplamaz; "Düzenle" penceresinden girilir.
