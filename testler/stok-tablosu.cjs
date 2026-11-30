@@ -71,7 +71,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
       yeni("o-tb-3", "mu3", "تقرير يسلم الأسبوع المقبل", { teslimTahmini: gelecek }),
       // Gelecek haftaya gönderilmiş ama teslimi bu hafta: bu haftanın tablosunda.
       { ...yeni("o-tb-4", "mu3", "تقرير يسلم هذا الأسبوع", { teslimTahmini: teslim }), hafta: gelecekHafta },
+      // Satırın rengi yayın yerinden: ekonomi sarı, spor yeşil, "صباح" geçen program mavi, öbür program mor
+      yeni("o-tb-5", "mu3", "أسعار الذهب", { tur: "ekonomi", teslimTahmini: teslim }),
+      yeni("o-tb-6", "mu3", "دوري الأحياء", { tur: "spor", teslimTahmini: teslim }),
+      yeni("o-tb-7", "mu3", "ضيف الصباح", { tur: "program", teslimTahmini: teslim, programAdaylari: ["prg-test-sabah"] }),
+      yeni("o-tb-8", "mu3", "حكاية مدينة", { tur: "program", teslimTahmini: teslim }),
     );
+    d.programlar = [...(d.programlar ?? []), { id: "prg-test-sabah", ad: "صباح جديد", gunler: [1], olusturan: "pr1", olusturma: new Date().toISOString() }];
     localStorage.setItem(k, JSON.stringify(d));
   }, { k: K, hafta, teslim: gun(5), gelecek: gun(9), gelecekHafta: gun(7) });
   await git("#/stok/teklifler");
@@ -83,10 +89,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await satir.locator('[data-tablo-hucre="teslim"]').innerText()).trim() === tarih, "teslim kurumun biçiminde: " + tarih);
   ok((await satir.locator('[data-tablo-hucre="masraf"]').innerText()).includes("USD 200"), "masraf sütunda");
   ok((await satir.getAttribute("data-durum")) === "yeni", "durum Yeni");
-  // Aynı muhabirin iki satırı aynı tonda, ad yalnız ilkinde
+  // Aynı muhabirin satırları bir arada, ad yalnız ilkinde; renk yayın yerinden
   const s2 = p.locator('[data-tablo-satir="o-o-tb-2"]');
-  const ton1 = (await satir.getAttribute("class")).match(/st-ton-\d/)[0];
-  ok((await s2.getAttribute("class")).includes(ton1), "aynı muhabirin satırları aynı tonda");
+  const renk = (id) => p.locator(`[data-tablo-satir="o-o-tb-${id}"]`).getAttribute("data-renk");
+  const renkler = [await renk(1), await renk(5), await renk(6), await renk(7), await renk(8)];
+  ok(renkler.join() === "beyaz,sari,yesil,mavi,mor", "haber beyaz, ekonomi sarı, spor yeşil, Yeni Sabah mavi, program mor: " + renkler.join());
   const adlar = [(await satir.locator('[data-tablo-hucre="muhabir"]').innerText()).trim(), (await s2.locator('[data-tablo-hucre="muhabir"]').innerText()).trim()];
   ok(adlar[1] === "", "muhabirin adı grubun yalnız ilk satırında");
   ok((await p.locator("[data-tablo-weekly]").count()) === 0, "düğmeler seçilmeden görünmüyor");

@@ -1,7 +1,7 @@
 import { stokDurumu } from "./akis";
 import { metin } from "./dil";
 import { TUR_ADI, kisiAr, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
-import { masaEtiketi } from "./masaEtiketi";
+import { masaBirimleri, masaEtiketi } from "./masaEtiketi";
 import { oneriHaftada } from "./oneriPlanlari";
 import { stokTeklifiMi } from "./stokSayfasi";
 import { gunEkle } from "./tarih";
@@ -54,7 +54,17 @@ export interface TabloSatiri {
   durum: TabloDurumu;
   /** Kaldırılan ya da reddedilen: tabloda soluk ve çizili, çıktıya girmez. */
   dusuk: boolean;
+  /** Yayın yerinin rengi (jihaRengi). */
+  renk: TabloRengi;
 }
+
+/*
+ * Satırın rengi önerinin gönderildiği yerden (kullanıcı: haber beyaz, القصة وما
+ * فيها mor, صباح جديد mavi, iktisat sarı, spor yeşil). Programın renginin kaydı
+ * yok: adında "صباح" geçen program mavi, öbür programlar mor.
+ */
+export type TabloRengi = "beyaz" | "mor" | "mavi" | "sari" | "yesil";
+export const TABLO_RENKLERI: readonly TabloRengi[] = ["beyaz", "mor", "mavi", "sari", "yesil"];
 
 /** Kurumun tablosundaki biçim: 05.12.2026. */
 export const tabloTarihi = (g?: string) => (g ? g.split("-").reverse().join(".") : "");
@@ -120,6 +130,18 @@ const jihaMetni = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined)
   return tur === "haber" ? "الأخبار" : metin(TUR_ADI[tur], "ar");
 };
 
+const jihaRengi = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined): TabloRengi => {
+  const pid = o?.programId ?? o?.programAdaylari?.[0];
+  const program = pid ? (d.programlar ?? []).find((p) => p.id === pid) : undefined;
+  if (program) return /صباح|sabah/i.test(program.ad) ? "mavi" : "mor";
+  const tur = k?.tur ?? o?.tur ?? "haber";
+  const masa = masaBirimleri(d, tur, o?.id ?? k?.oneriId);
+  if (masa.includes("ekonomi")) return "sari";
+  if (masa.includes("spor")) return "yesil";
+  if (masa.includes("program") || tur === "program") return "mor";
+  return "beyaz";
+};
+
 const satirKur = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, haftaId?: string): TabloSatiri => {
   const pid = k?.aktarim?.paketId ?? o?.paketId;
   const p = pid ? d.paketler.find((x) => x.id === pid) : undefined;
@@ -143,6 +165,7 @@ const satirKur = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, 
     masraf: masrafMetni(o, p),
     durum,
     dusuk: durum === "ret",
+    renk: jihaRengi(d, o, k),
   };
 };
 
@@ -186,20 +209,6 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
       (a.teslim ?? "9").localeCompare(b.teslim ?? "9") ||
       a.strap.localeCompare(b.strap, "ar"),
   );
-};
-
-/** Satırın grup tonu (0–3): muhabir değiştikçe sırayla; aynı muhabirin satırları aynı ton. */
-export const grupTonlari = (satirlar: TabloSatiri[]): number[] => {
-  let ton = -1;
-  let onceki: string | undefined = "\u0000";
-  return satirlar.map((s) => {
-    const anahtar = s.muhabirId ?? s.muhabir;
-    if (anahtar !== onceki) {
-      ton = (ton + 1) % 4;
-      onceki = anahtar;
-    }
-    return ton;
-  });
 };
 
 /** Grubun ilk satırı mı: muhabirin adı yalnız orada yazılır. */

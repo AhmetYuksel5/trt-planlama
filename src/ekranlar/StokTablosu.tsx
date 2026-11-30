@@ -14,7 +14,7 @@ import {
   TABLO_SUTUNLARI,
   ciktiSatirlari,
   grupBasiMi,
-  grupTonlari,
+  TABLO_RENKLERI,
   hucreMetni,
   tabloBasligi,
   tabloSatirlari,
@@ -76,19 +76,19 @@ const GENISLIK: Record<TabloSutunu, number> = { n: 5, muhabir: 18, ulke: 16, str
 /* Ekranda sütunlar Excel'deki oranla; durum sütunu kalan yüzde 12. */
 const TOPLAM = TABLO_SUTUNLARI.reduce((t, [c]) => t + GENISLIK[c], 0);
 const sutunAdi = (c: TabloSutunu) => TABLO_SUTUNLARI.find(([x]) => x === c)![1];
-const TON_RENGI = ["#eef3fb", "#f7f1e6", "#f1edf8", "#eef5ec"];
+/* Yayın yerinin rengi (stokTablosu.ts → jihaRengi); kopya ve Excel aynı tonlar (xlsx.ts → TONLAR). */
+const TON_RENGI: Record<string, string> = { beyaz: "#ffffff", mor: "#ece2f7", mavi: "#e1ecfb", sari: "#fdf2c8", yesil: "#e2f1df" };
 
 /*
  * Kopya ve baskı için kurumun tablosunun biçimi, satır içi stille (Google
  * Tablolar ve Excel yapıştırınca bandı, renkleri ve sütunları alıyor).
  */
 const tabloHtml = (baslik: string, satirlar: TabloSatiri[]) => {
-  const tonlar = grupTonlari(satirlar);
   const hucre = "border:1px solid #bfbfbf;padding:4px 6px;vertical-align:top;text-align:right;white-space:pre-wrap;font-family:Arial,sans-serif;font-size:11pt;";
   const bas = `<tr><td colspan="${TABLO_SUTUNLARI.length}" style="background:#e8742a;color:#ffffff;font-weight:bold;font-size:14pt;text-align:center;padding:6px;font-family:Arial,sans-serif;">${kacis(baslik)}</td></tr>`;
   const ust = `<tr>${TABLO_SUTUNLARI.map(([, ad]) => `<th style="${hucre}background:#fbe3d3;font-weight:bold;text-align:center;">${ad}</th>`).join("")}</tr>`;
   const govde = satirlar
-    .map((s, i) => `<tr>${TABLO_SUTUNLARI.map(([c]) => `<td style="${hucre}background:${TON_RENGI[tonlar[i]]};${c === "n" || c === "teslim" ? "text-align:center;" : ""}">${kacis(hucreMetni(s, c, i + 1))}</td>`).join("")}</tr>`)
+    .map((s, i) => `<tr>${TABLO_SUTUNLARI.map(([c]) => `<td style="${hucre}background:${TON_RENGI[s.renk]};${c === "n" || c === "teslim" ? "text-align:center;" : ""}">${kacis(hucreMetni(s, c, i + 1))}</td>`).join("")}</tr>`)
     .join("");
   return `<table dir="rtl" style="border-collapse:collapse;direction:rtl;">${TABLO_SUTUNLARI.map(([c]) => `<col style="width:${GENISLIK[c] * 7}px">`).join("")}<thead>${bas}${ust}</thead><tbody>${govde}</tbody></table>`;
 };
@@ -110,7 +110,6 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
   const telefon = useTelefon();
   const B = bugun();
   const satirlar = tabloSatirlari(v, hafta, hepsi);
-  const tonlar = grupTonlari(satirlar);
   const baslik = tabloBasligi(hafta, haftaSonu(hafta));
   const [secili, setSecili] = useState<string | null>(null);
   const [duzen, setDuzen] = useState<{ id: string; c: TabloSutunu } | null>(null);
@@ -131,7 +130,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
       bant: baslik,
       basliklar: TABLO_SUTUNLARI.map(([, ad]) => ad),
       satirlar: c.map((s, i) => TABLO_SUTUNLARI.map(([x]) => hucreMetni(s, x, i + 1))),
-      tonlar: grupTonlari(c),
+      tonlar: c.map((s) => TABLO_RENKLERI.indexOf(s.renk)),
     });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([veri as BlobPart], { type: XLSX_TURU }));
@@ -249,7 +248,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
       {satirlar.length === 0 ? (
         <p className="soluk st-bos">{t("kayitYok")}</p>
       ) : telefon ? (
-        <TabloKartlari satirlar={satirlar} tonlar={tonlar} secili={secili} setSecili={setSecili} dugmeler={dugmeler} />
+        <TabloKartlari satirlar={satirlar} secili={secili} setSecili={setSecili} dugmeler={dugmeler} />
       ) : (
         <div className="st-kaydirma">
           <table className="st-izgara">
@@ -275,7 +274,8 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                 return (
                   <tr
                     key={s.id}
-                    className={`st-ton-${tonlar[i]}${grupBasiMi(satirlar, i) ? " st-grup-bas" : ""}${acik ? " secili" : ""}${s.dusuk ? " dusuk" : ""}`}
+                    data-renk={s.renk}
+                    className={`st-renk-${s.renk}${grupBasiMi(satirlar, i) ? " st-grup-bas" : ""}${acik ? " secili" : ""}${s.dusuk ? " dusuk" : ""}`}
                     onClick={() => setSecili(s.id)}
                     data-tablo-satir={s.id}
                     data-durum={s.durum}
@@ -411,13 +411,11 @@ function HucreDuzeni({ c, ilk, bitir }: { c: TabloSutunu; ilk: string; bitir: (x
 /* Telefonda dokuz sütun sığmıyor: muhabire göre gruplu kartlar, açık kartta işleme ve görsel. */
 function TabloKartlari({
   satirlar,
-  tonlar,
   secili,
   setSecili,
   dugmeler,
 }: {
   satirlar: TabloSatiri[];
-  tonlar: number[];
   secili: string | null;
   setSecili: (id: string | null) => void;
   dugmeler: (s: TabloSatiri) => React.ReactNode;
@@ -428,7 +426,7 @@ function TabloKartlari({
       {satirlar.map((s, i) => {
         const acik = secili === s.id;
         return (
-          <div key={s.id} className={`st-ton-${tonlar[i]}`}>
+          <div key={s.id} className={`st-renk-${s.renk}`} data-renk={s.renk}>
             {grupBasiMi(satirlar, i) && (
               <div className="st-grup-adi">
                 <Icerik>{s.muhabir || "—"}</Icerik>

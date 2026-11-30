@@ -15,17 +15,20 @@
  */
 
 :root {
-  /* Rapor önerileri tablosu: kurumun Excel tablosunun bandı ve muhabir tonları (StokTablosu.tsx). */
+  /* Rapor önerileri tablosu: kurumun Excel tablosunun bandı ve yayın yerinin renkleri (StokTablosu.tsx). */
   --st-bant: #e8742a;
   --st-baslik: #fbe3d3;
-  --st-ton-0: #eef3fb;
-  --st-ton-1: #f7f1e6;
-  --st-ton-2: #f1edf8;
-  --st-ton-3: #eef5ec;
-  --st-ton-0-koyu: #7d9bd6;
-  --st-ton-1-koyu: #c9a464;
-  --st-ton-2-koyu: #a48bc9;
-  --st-ton-3-koyu: #86b07a;
+  /* Stok tablosunda yayın yerinin rengi (stokTablosu.ts → jihaRengi) */
+  --st-beyaz: #ffffff;
+  --st-mor: #ece2f7;
+  --st-mavi: #e1ecfb;
+  --st-sari: #fdf2c8;
+  --st-yesil: #e2f1df;
+  --st-beyaz-koyu: #c3c8d1;
+  --st-mor-koyu: #8e6bc4;
+  --st-mavi-koyu: #4f82d0;
+  --st-sari-koyu: #d2a92a;
+  --st-yesil-koyu: #5e9c52;
   --hareke: #d4141e;
   --zemin: #f3f5f9;
   --yuzey: #ffffff;
@@ -3667,10 +3670,11 @@ input.saat-girdisi:not(.vardiya-girdi) { max-inline-size: 7rem; }
 .st-izgara td.st-muhabir { font-weight: 700; }
 .st-izgara td.st-durum { direction: ltr; text-align: start; }
 :root[dir="rtl"] .st-izgara td.st-durum { direction: rtl; }
-.st-izgara tr.st-ton-0 > td { background: var(--st-ton-0); }
-.st-izgara tr.st-ton-1 > td { background: var(--st-ton-1); }
-.st-izgara tr.st-ton-2 > td { background: var(--st-ton-2); }
-.st-izgara tr.st-ton-3 > td { background: var(--st-ton-3); }
+.st-izgara tr.st-renk-beyaz > td { background: var(--st-beyaz); }
+.st-izgara tr.st-renk-mor > td { background: var(--st-mor); }
+.st-izgara tr.st-renk-mavi > td { background: var(--st-mavi); }
+.st-izgara tr.st-renk-sari > td { background: var(--st-sari); }
+.st-izgara tr.st-renk-yesil > td { background: var(--st-yesil); }
 .st-izgara tr.st-grup-bas > td { border-block-start: 2px solid var(--cizgi-girdi, #b9c0cc); }
 .st-izgara tbody tr { cursor: default; }
 .st-izgara tr.secili > td { border-block-color: var(--vurgu); box-shadow: inset 0 2px 0 var(--vurgu), inset 0 -2px 0 var(--vurgu); }
@@ -3686,12 +3690,13 @@ input.saat-girdisi:not(.vardiya-girdi) { max-inline-size: 7rem; }
 .st-tarih { display: flex; gap: var(--ara-1); padding: var(--ara-1); align-items: center; }
 .st-dugmeler { display: flex; gap: var(--ara-1); flex-wrap: wrap; margin-block-start: var(--ara-2); }
 .st-kartlar { display: grid; border: 1px solid var(--cizgi); border-block-start: 0; }
-.st-kartlar > div { --ton: var(--st-ton-0); --ton-koyu: var(--st-ton-0-koyu); }
-.st-kartlar > .st-ton-1 { --ton: var(--st-ton-1); --ton-koyu: var(--st-ton-1-koyu); }
-.st-kartlar > .st-ton-2 { --ton: var(--st-ton-2); --ton-koyu: var(--st-ton-2-koyu); }
-.st-kartlar > .st-ton-3 { --ton: var(--st-ton-3); --ton-koyu: var(--st-ton-3-koyu); }
-.st-grup-adi { background: var(--ton); border-inline-end: 4px solid var(--ton-koyu); padding: var(--ara-2) var(--ara-3); font-weight: 700; direction: rtl; text-align: right; }
-:root[dir="ltr"] .st-grup-adi { border-inline-end: 0; border-inline-start: 4px solid var(--ton-koyu); }
+.st-kartlar > .st-renk-beyaz { --ton: var(--st-beyaz); --ton-koyu: var(--st-beyaz-koyu); }
+.st-kartlar > .st-renk-mor { --ton: var(--st-mor); --ton-koyu: var(--st-mor-koyu); }
+.st-kartlar > .st-renk-mavi { --ton: var(--st-mavi); --ton-koyu: var(--st-mavi-koyu); }
+.st-kartlar > .st-renk-sari { --ton: var(--st-sari); --ton-koyu: var(--st-sari-koyu); }
+.st-kartlar > .st-renk-yesil { --ton: var(--st-yesil); --ton-koyu: var(--st-yesil-koyu); }
+.st-grup-adi { background: var(--yuzey-2, #f3f4f6); border-inline-end: 4px solid var(--cizgi-girdi, #b9c0cc); padding: var(--ara-2) var(--ara-3); font-weight: 700; direction: rtl; text-align: right; }
+:root[dir="ltr"] .st-grup-adi { border-inline-end: 0; border-inline-start: 4px solid var(--cizgi-girdi, #b9c0cc); }
 .st-kart { margin: var(--ara-2); padding: var(--ara-2) var(--ara-3); border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--yuzey); display: grid; gap: var(--ara-1); box-shadow: inset -4px 0 0 var(--ton-koyu); }
 .st-kart.dusuk { opacity: 1; color: var(--sonuk); }
 .st-kart.dusuk .st-kart-bas { text-decoration: line-through; }

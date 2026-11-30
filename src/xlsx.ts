@@ -1,7 +1,7 @@
 /*
  * Kitaplıksız .xlsx yazıcısı (kullanıcı: rapor önerileri tablosu kurumun Excel
  * tablosunun biçiminde çıksın: bant başlık, sağdan sola, sütun genişlikleri,
- * muhabir tonları). Zip sıkıştırmasız ("stored"); yalnız CRC32 hesaplanıyor.
+ * yayın yerinin renkleri). Zip sıkıştırmasız ("stored"); yalnız CRC32 hesaplanıyor.
  * Okuyucusu iceAktar.ts → xlsxOku (testte gidiş-dönüş).
  */
 
@@ -19,7 +19,8 @@ export interface XlsxSayfa {
 }
 
 /* Tonlar ekrandakiyle aynı aileden, açık: koyu zemin okunmuyordu (stokTablosu.ts). */
-const TONLAR = ["FFEEF3FB", "FFF7F1E6", "FFF1EDF8", "FFEEF5EC"];
+/* Satırın zemini, sırası stokTablosu.ts → TABLO_RENKLERI (beyaz, mor, mavi, sarı, yeşil). */
+const TONLAR = ["FFFFFFFF", "FFECE2F7", "FFE1ECFB", "FFFDF2C8", "FFE2F1DF"];
 
 const kacis = (s: string) =>
   s
