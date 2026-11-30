@@ -60,8 +60,6 @@ const SAHTE = () => {
   ok(pr && Object.values(pr.kisiler[kisiler.a] || {}).every((s) => s === "07:00-16:00") && Object.keys(pr.kisiler[kisiler.a] || {}).length >= 9, "birinci kişi her gün 07:00");
   ok(pr && Object.keys(pr.kisiler[kisiler.b] || {}).every((t) => new Date(t + "T12:00:00Z").getUTCDay() < 5), "ikinci kişi Cuma ve Cumartesi yok");
   ok(pr && pr.eslesmeyen.includes("Zeynep Qwerty"), "kayıtta olmayan ad eşleşmeyenlerde");
-  // Eşleşen kişinin rotadaki yazımı kayıtta (kullanıcı: kısa kayıtlı adlar rotadan tamamlansın).
-  ok(pr && pr.adlar && pr.adlar[kisiler.a] && pr.adlar[kisiler.b], "eşleşen adların rotadaki yazımı kayıtta");
 
   // Dönem kayıtta: ikinci açılışta okunmaz.
   await git("#/");

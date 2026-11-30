@@ -38,7 +38,6 @@ import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, 
 import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
 import { ozelOnayli, ozelPaketAsamasi } from "./ozel";
-import { rotaAdTamamlamalari, rotaArapca } from "./rotaProgrami";
 import { dahaTamAd, kartLatinAdi } from "./postaKisileri";
 import { olayAyi, olayBaglantilari, olayHareketleri, olayKalemGunleri, olaydanKalem, olaydanOzele } from "./aylik";
 import { dmAnahtari, dmYazabilir } from "./dogrudanMesaj";
@@ -6329,25 +6328,6 @@ export const kisiArapcaAdiTamamla = (ben: Kisi, kisiId: string, ar: string) => {
   // Ekip satırında kısa ad kalsın (kullanıcı: planın ekip kısmında "عماد"): seçim yoksa "ad" (adın ilk parçası).
   kaydet({ ...d, kisiler: d.kisiler.map((x) => (x.id === kisiId ? { ...x, ad: { ...ad, ar: yeni }, ...(!x.planAdi && { planAdi: "ad" as const }) } : x)) });
   return true;
-};
-
-/* Rotadaki tam adlar (rotaProgrami.ts → rotaAdTamamlamalari): kişi → seçilen rota adı; ad adaylardan olmalı. */
-export const rotaAdlariniUygula = (ben: Kisi, secim: Record<string, string>) => {
-  if (!hesapYetkisi(ben, "kisiDuzenle")) return 0;
-  const d = getir();
-  const l = rotaAdTamamlamalari(d).filter((x) => secim[x.kisiId] && x.adaylar.includes(secim[x.kisiId]));
-  if (!l.length) return 0;
-  kaydet({
-    ...d,
-    kisiler: d.kisiler.map((k) => {
-      const g = l.find((x) => x.kisiId === k.id);
-      if (!g) return k;
-      const yeni = secim[k.id];
-      const ad = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad;
-      return { ...k, ad: rotaArapca(yeni) ? { ...ad, ar: yeni } : { ...ad, tr: yeni, en: yeni } };
-    }),
-  });
-  return l.length;
 };
 
 /* `adGuncelle`: e-postayla eşleşen kayıtlı kişilerin adı listedekiyle güncellenir (adGuncellemeleri). */

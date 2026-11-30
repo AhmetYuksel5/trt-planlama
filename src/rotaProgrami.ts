@@ -26,7 +26,7 @@ export const EN_COK_GUN = 35;
  * Kuralın sürümü: 2'de vardiyanın bitişi de yazılıyor. Önceki sürümle aktarılmış dönemde
  * yalnız başlangıç saati var (kullanıcı: bitiş görünmüyordu); o dönem bir kez yeniden okunur.
  */
-/* 3: eşleşen kişinin rotadaki adı da (`adlar`); 4: bütün personel ünvanıyla (`personel`). */
+/* 4: bütün personel ünvanıyla (`personel`). */
 export const ROTA_SURUMU = 4;
 
 /** Bugünü kapsayan, bu sürümle aktarılmış dönem kayıtta var mı (aktarım gerekmez). */
@@ -40,9 +40,8 @@ export const rotaGuncel = (d: Pick<Durum, "rotaProgramlari">, gun = bugun()) =>
  * kendisi ("07:00-16:00"); bitişi okunmamışsa yalnız başlangıç. Başlangıç başta olduğu
  * için metin karşılaştırması erken vardiyayı seçer.
  */
-export const rotaDonemiKur = (gunler: RotaGunu[], kisiler: Kisi[], ogrenilen: Record<string, string> = {}): Pick<RotaProgrami, "sekme" | "bas" | "bit" | "kisiler" | "eslesmeyen" | "surum" | "adlar" | "personel"> => {
+export const rotaDonemiKur = (gunler: RotaGunu[], kisiler: Kisi[], ogrenilen: Record<string, string> = {}): Pick<RotaProgrami, "sekme" | "bas" | "bit" | "kisiler" | "eslesmeyen" | "surum" | "personel"> => {
   const harita: Record<string, Record<string, string>> = {};
-  const adlar: Record<string, string> = {};
   const personel = new Map<string, { ad: string; unvan: string; grup?: string }>();
   const eslesmeyen = new Set<string>();
   const etkin = kisiler.filter((k) => !k.pasif);
@@ -56,14 +55,12 @@ export const rotaDonemiKur = (gunler: RotaGunu[], kisiler: Kisi[], ogrenilen: Re
         eslesmeyen.add(k.ad);
         continue;
       }
-      // En uzun yazım: aynı kişi bir günde kısa, öbüründe tam yazılmış olabilir.
-      if ((adlar[kisiId] ?? "").length < k.ad.trim().length) adlar[kisiId] = k.ad.trim();
       const gunleri = (harita[kisiId] ??= {});
       const vardiya = k.bitis ? `${k.saat}-${k.bitis}` : k.saat;
       if (!gunleri[g.tarih] || vardiya < gunleri[g.tarih]) gunleri[g.tarih] = vardiya;
     }
   }
-  return { sekme: gunler[0]?.sekme ?? "", bas: gunler[0]?.tarih ?? "", bit: gunler[gunler.length - 1]?.tarih ?? "", kisiler: harita, eslesmeyen: [...eslesmeyen].sort(), surum: ROTA_SURUMU, adlar, personel: [...personel.values()].sort((a, b) => a.ad.localeCompare(b.ad)) };
+  return { sekme: gunler[0]?.sekme ?? "", bas: gunler[0]?.tarih ?? "", bit: gunler[gunler.length - 1]?.tarih ?? "", kisiler: harita, eslesmeyen: [...eslesmeyen].sort(), surum: ROTA_SURUMU, personel: [...personel.values()].sort((a, b) => a.ad.localeCompare(b.ad)) };
 };
 
 /*
@@ -129,34 +126,6 @@ export const calismaOzeti = (d: Pick<Durum, "rotaProgramlari">, kisiId: string, 
 /** Vardiya metni ekranda: "07:00-16:00" → "07:00–16:00". */
 export const vardiyaMetni = (s: string) => s.replace("-", "–");
 
-/*
- * Kayıtlı personelin tam adı rotadan (kullanıcı: kişiler kısa adla kayıtlı; tam adları rotadan bulup
- * kaydedebilsin). Havuz son dönemin bütün adları: eşleşenlerin yazımı ve eşleşmeyenler (kısa kayıtlı
- * ad rota eşleştirmesine takılmayabilir). Aday: kayıttaki adın her sözcüğünü içeren, daha uzun ad
- * (postaKisileri.ts → dahaTamAd); kişinin kendi eşleşmesi varsa önce o. Rota adı Arapçaysa Arapça,
- * Latinse Latin ad.
- */
-export interface RotaAdAdayi {
-  kisiId: string;
-  eski: string;
-  adaylar: string[];
-}
-export const rotaAdTamamlamalari = (d: Pick<Durum, "rotaProgramlari" | "kisiler">): RotaAdAdayi[] => {
-  const son = [...(d.rotaProgramlari ?? [])].sort((a, b) => b.bas.localeCompare(a.bas))[0];
-  if (!son) return [];
-  const havuz = [...new Set([...Object.values(son.adlar ?? {}), ...son.eslesmeyen])];
-  const l: RotaAdAdayi[] = [];
-  for (const k of d.kisiler) {
-    if (k.pasif) continue;
-    const ad = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad;
-    const kendi = son.adlar?.[k.id];
-    const adaylar = havuz
-      .filter((r) => dahaTamAd(r, rotaArapca(r) ? ad.ar : ad.tr || ad.en))
-      .sort((a, b) => Number(b === kendi) - Number(a === kendi) || a.localeCompare(b));
-    if (adaylar.length) l.push({ kisiId: k.id, eski: (rotaArapca(adaylar[0]) ? ad.ar : ad.tr || ad.en) ?? "", adaylar });
-  }
-  return l;
-};
 export const rotaArapca = (ad: string) => /[\u0600-\u06FF]/.test(ad);
 
 /*

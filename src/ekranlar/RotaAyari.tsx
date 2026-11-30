@@ -9,10 +9,6 @@ import { kapiHatasi } from "../yz";
 import { useBen } from "../oturum";
 import { useVeri } from "../veri";
 import { rotaDoneminiAktar } from "../rotaAktar";
-import { rotaAdTamamlamalari } from "../rotaProgrami";
-import { rotaAdlariniUygula } from "../eylemler";
-import { hesapYetkisi } from "../yetki";
-import { arapcaAdlariTamamla } from "../arapcaAd";
 
 /*
  * Ayarlar › Rota tablosu (yalnız tam yönetici, gerçek kip): haber merkezinin Google
@@ -137,13 +133,10 @@ function RotaDonemi() {
           {t("rpRotaDonem", { bas: tarihYaz(son.bas, dil, "kisa"), bit: tarihYaz(son.bit, dil, "kisa"), n: Object.keys(son.kisiler).length })}
         </p>
       )}
-      {/* Tam adlar önce (kullanıcı: uzun eşleşmeyen listesinin altında kalıp görünmüyordu); eşleşmeyenler açılır. */}
-      <RotaAdlari />
       {son && son.eslesmeyen.length > 0 && (
-        <details className="sonuk-yazi" data-rota-eslesmeyen>
-          <summary>{t("rpEslesmeyenBaslik", { n: son.eslesmeyen.length })}</summary>
-          {son.eslesmeyen.join(", ")}
-        </details>
+        <p className="sonuk-yazi" data-rota-eslesmeyen>
+          {t("rpEslesmeyen", { n: son.eslesmeyen.length, adlar: son.eslesmeyen.join(", ") })}
+        </p>
       )}
       <div className="dugmeler">
         <button className="dugme dugme-ikincil" disabled={mesgul} onClick={() => void aktar()} data-rota-aktar>
@@ -154,72 +147,3 @@ function RotaDonemi() {
   );
 }
 
-/*
- * Kayıtlı kişinin rotadaki daha tam adı (kullanıcı: kişiler kısa adla kayıtlı; adları rotadan bulmak
- * daha kolay): son dönemin eşleşen adlarından; işaretlenenler "Adları güncelle" ile yazılır.
- */
-function RotaAdlari() {
-  const { t, ad } = useDil();
-  const ben = useBen();
-  const v = useVeri();
-  const l = rotaAdTamamlamalari(v);
-  // Tek adaylı hazır seçili; birden çoklu boş (yanlış kişiye ad yazılmasın).
-  const [secim, setSecim] = useState<Record<string, string> | null>(null);
-  const s = secim ?? Object.fromEntries(l.filter((x) => x.adaylar.length === 1).map((x) => [x.kisiId, x.adaylar[0]]));
-  if (!ben || !hesapYetkisi(ben, "kisiDuzenle")) return null;
-  // Boşken de görünür (kullanıcı: bölüm yoktu): dönem adsız (eski sürüm) ya da aday yok.
-  const son = [...(v.rotaProgramlari ?? [])].sort((a, b) => b.bas.localeCompare(a.bas))[0];
-  if (!l.length)
-    return (
-      <p className="sonuk-yazi" data-rota-adlari={son?.adlar ? "bos" : "aktar"}>
-        {t(son?.adlar ? "rpAdlarBos" : "rpAdlarAktar")}
-      </p>
-    );
-  const n = Object.values(s).filter(Boolean).length;
-  const uygula = () => {
-    // Latin ad yazılan kişilerin Arapça tam adı da (yapay zeka; rota adı Arapçaysa zaten Arapça yazılıyor).
-    const arapca = Object.entries(s).flatMap(([kisiId, latin]) => {
-      const k = v.kisiler.find((y) => y.id === kisiId);
-      return latin && k && !/[\u0600-\u06FF]/.test(latin) ? [{ kisiId, latin, kisa: typeof k.ad === "string" ? k.ad : k.ad.ar }] : [];
-    });
-    const r = rotaAdlariniUygula(ben, s);
-    if (r && arapca.length) void arapcaAdlariTamamla(ben, arapca);
-    if (r) bildir(t("aktarAdGuncellendi", { n: String(r) }));
-    setSecim(null);
-  };
-  return (
-    <div className="form-kutu" data-rota-adlari>
-      <p>
-        <b>{t("rpAdlar", { n: l.length })}</b>
-      </p>
-      <ul className="liste">
-        {l.map((x) => {
-          const k = v.kisiler.find((y) => y.id === x.kisiId);
-          return (
-            <li key={x.kisiId} data-rota-ad={x.kisiId}>
-              <div className="ad">
-                <b>{ad(k)}</b>
-                <small className="sonuk">
-                  <bdi>{x.eski}</bdi> →
-                </small>
-              </div>
-              <select value={s[x.kisiId] ?? ""} onChange={(e) => setSecim({ ...s, [x.kisiId]: e.target.value })} aria-label={t("ad")} data-rota-ad-sec>
-                <option value="">—</option>
-                {x.adaylar.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="dugmeler">
-        <button type="button" className="dugme dugme-kucuk" disabled={!n} onClick={uygula} data-rota-adlari-uygula>
-          {t("rpAdlariGuncelle", { n })}
-        </button>
-      </div>
-    </div>
-  );
-}
