@@ -5,6 +5,7 @@ import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { useDil } from "../../dil";
 import { ekipPostadanYaz } from "../../eylemler";
 import { kartLatinAdi } from "../../postaKisileri";
+import { arapcaAdlariTamamla } from "../../arapcaAd";
 import { kayitlardanOneriler, kayitlariBirlestir, rotaKayitlari, rotaKimligi, staffingCoz, staffingPostasi, sunucuKayitlari, type StaffingOnerisi } from "../../staffing";
 import { vardiyaYaz } from "../../tarih";
 import { useVeri, type Kisi, type NextDayPlan } from "../../veri";
@@ -118,7 +119,14 @@ function StaffingPenceresi({ ben, plan, mesajId, rota, oneriler, kapat }: { ben:
 
   const yaz = () => {
     const adlar = oneriler.flatMap((o, i) => (secili[i] && kisi[i] ? [{ ad: o.ad, kisiId: kisi[i]! }] : []));
+    // Latin adı yazılacak kişiler (yazmadan önce): ardından Arapça tam ad yapay zekadan.
+    const arapca = adlar.flatMap((x) => {
+      const k = v.kisiler.find((y) => y.id === x.kisiId);
+      const l = k && kartLatinAdi(k, x.ad);
+      return l && k ? [{ kisiId: k.id, latin: l, kisa: typeof k.ad === "string" ? k.ad : k.ad.ar }] : [];
+    });
     if (ekipPostadanYaz(ben, plan.id, mesajId, yazilacak, ogren, adlar)) bildir(t("stYazildi", { n: yazilacak.length }));
+    if (arapca.length) void arapcaAdlariTamamla(ben, arapca);
     kapat();
   };
   const yoksay = () => {

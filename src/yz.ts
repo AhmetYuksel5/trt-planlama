@@ -16,7 +16,7 @@ import { demoImla, type ImlaOnerisi } from "./imla";
  * "Haber değeri" metinden türeyen sabit bir sonuç; ayar kaydedilmiyor.
  */
 
-export const YZ_OZELLIKLERI = ["kisalt", "bicimle", "haberDegeri", "takipMetni", "asistan", "imla"] as const;
+export const YZ_OZELLIKLERI = ["kisalt", "bicimle", "haberDegeri", "takipMetni", "asistan", "imla", "arapcaAd"] as const;
 export type YzOzellik = (typeof YZ_OZELLIKLERI)[number];
 
 export type SaglayiciTuru = "anthropic" | "openai";
@@ -212,6 +212,8 @@ interface Girdiler {
   asistan: never;
   /** Planın metin satırları; kimliği tarayıcının (imla.ts → imlaSatirlari). */
   imla: { satirlar: { id: string; metin: string }[] };
+  /** Latin tam ad ve kayıttaki Arapça kısa ad (kapıda ozellikler.ts → arapcaAd). */
+  arapcaAd: { ad: string; kisa?: string };
 }
 interface Sonuclar {
   kisalt: string;
@@ -221,6 +223,7 @@ interface Sonuclar {
   // Asistan tek seferlik çağrı değil, kendi ucundan (asistan/motor.ts).
   asistan: never;
   imla: { duzeltmeler: ImlaOnerisi[] };
+  arapcaAd: string;
 }
 
 /* Demoda kısaltma: ilk cümle, en çok yirmi sözcük. */
@@ -236,6 +239,8 @@ const ozet = (m: string) => [...m].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >
 
 const demo = <O extends YzOzellik>(o: O, g: Girdiler[O]): Sonuclar[O] => {
   if (o === "kisalt") return demoKisalt((g as Girdiler["kisalt"]).metin) as Sonuclar[O];
+  // Demoda yazım yok: kısa adın arkasına soyadın harf harf yazımı yerine sabit ek (yalnız akışı göstermek için).
+  if (o === "arapcaAd") return `${(g as Girdiler["arapcaAd"]).kisa ?? ""} ${"التجريبي"}`.trim() as Sonuclar[O];
   // Demoda yapay zeka yok: Arapçanın sık hemze hataları sabit listeden (imla.ts → demoImla).
   if (o === "imla") return { duzeltmeler: demoImla((g as Girdiler["imla"]).satirlar) } as Sonuclar[O];
   // Demoda internete çıkılmıyor: bizdeki son satır, kaynaksız.

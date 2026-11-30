@@ -2933,6 +2933,7 @@ const M = {
   yzGenel_dusuk: m("Düşük", "منخفضة", "Low"),
   yzPuan: m("{n}/5", "{n}/5", "{n}/5"),
   yzTakipMetni: m("Son gelişmeler", "آخر التطورات", "Latest developments"),
+  yzArapcaAd: m("Personelin Arapça tam adı", "الاسم العربي الكامل للموظفين", "Staff full Arabic name"),
   yzImla: m("İmla denetimi", "التدقيق الإملائي", "Spell check"),
   imDenetim: m("İmla denetimi", "التدقيق الإملائي", "Spell check"),
   imBekliyor: m("Metinler denetleniyor…", "جارٍ تدقيق النصوص…", "Checking the text…"),

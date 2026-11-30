@@ -12,6 +12,7 @@ import { rotaDoneminiAktar } from "../rotaAktar";
 import { rotaAdTamamlamalari } from "../rotaProgrami";
 import { rotaAdlariniUygula } from "../eylemler";
 import { hesapYetkisi } from "../yetki";
+import { arapcaAdlariTamamla } from "../arapcaAd";
 
 /*
  * Ayarlar › Rota tablosu (yalnız tam yönetici, gerçek kip): haber merkezinin Google
@@ -176,7 +177,13 @@ function RotaAdlari() {
     );
   const n = Object.values(s).filter(Boolean).length;
   const uygula = () => {
+    // Latin ad yazılan kişilerin Arapça tam adı da (yapay zeka; rota adı Arapçaysa zaten Arapça yazılıyor).
+    const arapca = Object.entries(s).flatMap(([kisiId, latin]) => {
+      const k = v.kisiler.find((y) => y.id === kisiId);
+      return latin && k && !/[\u0600-\u06FF]/.test(latin) ? [{ kisiId, latin, kisa: typeof k.ad === "string" ? k.ad : k.ad.ar }] : [];
+    });
     const r = rotaAdlariniUygula(ben, s);
+    if (r && arapca.length) void arapcaAdlariTamamla(ben, arapca);
     if (r) bildir(t("aktarAdGuncellendi", { n: String(r) }));
     setSecim(null);
   };

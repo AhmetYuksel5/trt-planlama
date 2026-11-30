@@ -39,7 +39,7 @@ import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
 import { ozelOnayli, ozelPaketAsamasi } from "./ozel";
 import { rotaAdTamamlamalari, rotaArapca } from "./rotaProgrami";
-import { kartLatinAdi } from "./postaKisileri";
+import { dahaTamAd, kartLatinAdi } from "./postaKisileri";
 import { olayAyi, olayBaglantilari, olayHareketleri, olayKalemGunleri, olaydanKalem, olaydanOzele } from "./aylik";
 import { dmAnahtari, dmYazabilir } from "./dogrudanMesaj";
 import { yeniAnilanlar } from "./bahsetme";
@@ -6278,6 +6278,19 @@ export const adGuncellemeleri = (d: Pick<Durum, "kisiler">, taslaklar: MuhabirTa
     if (ad.ar !== (eski.ar ?? "") || ad.tr !== (eski.tr ?? "") || ad.en !== (eski.en ?? "")) l.push({ kisiId: k.id, eskiAr: eski.ar || eski.tr || "", ad });
   }
   return l;
+};
+
+/* Kartın Arapça adı yapay zekanın yazımıyla (arapcaAd.ts); yalnız kayıttaki kısa adı tamamlıyorsa. */
+export const kisiArapcaAdiTamamla = (ben: Kisi, kisiId: string, ar: string) => {
+  const d = getir();
+  const k = d.kisiler.find((x) => x.id === kisiId);
+  if (!k || !ben || ben.pasif) return false;
+  const ad = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad;
+  const yeni = ar.trim();
+  if (!/^[\u0600-\u06FF\s]+$/.test(yeni) || !(ad.ar?.trim() ? dahaTamAd(yeni, ad.ar) : true)) return false;
+  // Ekip satırında kısa ad kalsın (kullanıcı: planın ekip kısmında "عماد"): seçim yoksa "ad" (adın ilk parçası).
+  kaydet({ ...d, kisiler: d.kisiler.map((x) => (x.id === kisiId ? { ...x, ad: { ...ad, ar: yeni }, ...(!x.planAdi && { planAdi: "ad" as const }) } : x)) });
+  return true;
 };
 
 /* Rotadaki tam adlar (rotaProgrami.ts → rotaAdTamamlamalari): kişi → seçilen rota adı; ad adaylardan olmalı. */

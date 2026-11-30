@@ -81,6 +81,26 @@ export const istekKur = (ozellik: Ozellik, girdi: unknown, ayar?: OzellikAyari):
      * satıra sığmıyor, producer'lar elle kısaltıyordu. Yer ayrı alanda
      * yazıldığı için cümlede tekrar edilmiyor.
      */
+    /*
+     * Personelin Arapça tam adı (kullanıcı: kişi kısa Arapça adla kayıtlı, "عماد"; rotada Latin tam ad
+     * "Imad Eltavaşi"): Latin adın Arapça yazımı, kayıtlı kısa ad başta. Yanıt yalnız ad.
+     */
+    case "arapcaAd": {
+      const g = girdi && typeof girdi === "object" ? (girdi as Record<string, unknown>) : {};
+      const ad = yazi(g.ad, 120);
+      const kisa = yazi(g.kisa, 80);
+      if (!ad) return null;
+      return {
+        sistem: [
+          "You write personal names in Arabic script the way an Arabic-language TV newsroom in Istanbul spells its staff names.",
+          "You are given a person's name in Latin letters (often a Turkish spelling of an Arabic name) and, if known, the short Arabic form already on record.",
+          "Reply with the full name in Arabic script only: no quotes, no transliteration, no explanation.",
+          "If a short Arabic form is given, keep it exactly as the first part of the name.",
+        ].join("\n"),
+        kullanici: kisa ? `Name: ${ad}\nOn record: ${kisa}` : `Name: ${ad}`,
+        enCokCikti: 2000,
+      };
+    }
     case "kisalt": {
       const metin = metinGirdisi(girdi);
       if (!metin || metin.length > EN_UZUN_GIRDI) return null;
@@ -294,6 +314,11 @@ const baglantisiz = (m: string) =>
 /** Sağlayıcının metninden tarayıcıya gidecek sonuç; beklenen biçimde değilse null ("bos"). */
 export const sonucCoz = (ozellik: Ozellik, metin: string, kaynaklar: Kaynak[] = [], girdi?: unknown): string | BicimSonucu | DegerSonucu | TakipSonucu | { duzeltmeler: ImlaDuzeltmesi[] } | null => {
   if (ozellik === "kisalt") return metin.trim() || null;
+  // Yalnız Arapça harfli kısa bir ad; başka metin (açıklama, Latin) gelirse sonuç yok.
+  if (ozellik === "arapcaAd") {
+    const ad = metin.trim().replace(/^["'«]|["'»]$/g, "").trim();
+    return ad && ad.length <= 80 && /^[\u0600-\u06FF\s]+$/.test(ad) ? ad : null;
+  }
   if (ozellik === "imla") {
     const j = nesne(metin);
     const asillar = new Map((imlaSatirlari(girdi) ?? []).map((x) => [x.id, x.text]));

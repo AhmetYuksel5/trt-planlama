@@ -221,3 +221,11 @@
 ### **Testler:** cd worker && npm test
 
 - **Testler:** `cd worker && npm test`.
+
+## Personelin Arapça tam adı
+
+- Personelin Arapça tam adı (`arapcaAd`; kullanıcı: kişi kısa Arapça adla kayıtlı, rotadan Latin tam ad
+  geldi, Arapça tam ad da kartta görünsün): girdi Latin ad ve kayıtlı kısa Arapça ad, yanıt yalnız Arapça
+  harfli ad (kapıda `ozellikler.ts`: 80 harfe dek, başka metin geçmez). Rotadan ekip ve Ayarlar › Rota
+  tablosu'nun tam adlarından sonra çağrılır (`arapcaAd.ts`); özellik kapalıysa ad değişmez. Demoda sabit
+  ek. Kapı testi `worker/test/arapcaAd.test.ts`, akış `testler/staffing.cjs`.
