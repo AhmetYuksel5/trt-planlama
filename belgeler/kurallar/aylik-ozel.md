@@ -295,8 +295,17 @@
   başlıkta tarih ve kaçıncı gün (`ozel.ts → ozelGunSirasiAr`, "اليوم الثاني"). Bölümlerin sırası
   sürükle-bırak (`data-ozel-genel-tasi` tutamacı, işaretçi olaylarıyla: fare ve dokunma aynı;
   `OzelYayin.genelSira`, `eylemler.ts → ozelGenelSiraKaydet`, yetki `ozelDuzenler`; okuma
-  `genelSirasi`, eksik bölüm varsayılan sırayla sona). Belgenin gün kısmı (`OzelBelgesi gun`)
-  çıktı için duruyor.
+  `genelSirasi`, eksik bölüm varsayılan sırayla sona). Tablonun başlığında çıktı ve posta,
+  seçili kapsamın (tüm plan ya da gün; kullanıcı): yazıcı simgesi "Çıktı önizleme"
+  (`OzelCikti.tsx → OzelOnizleme`, `data-ozel-onizleme`): kağıt pencerede, "Word indir"
+  (`data-ozel-word`, dosya `PlanGonder.tsx → ozelWordAdi`) ve "PDF indir" (`data-ozel-pdf`:
+  tam sayfa `#/ozel/<id>/cikti-<gün>` ya da `/cikti`, baskı penceresi kendiliğinden,
+  `Baski.tsx → hemenYazdirIste`; Arapça PDF'i tarayıcının baskısı dizer), "Tam sayfa"; zarf
+  (`data-ozel-posta`, yetki `planGonderebilir(…, "ozel")` = `ozelDuzenler`) Planı gönder
+  penceresi (`PlanGonderPenceresi` hedef `ozel`, gövde `OzelBelgesi gun`; gönderim işareti
+  tutulmaz). Şablon Ayarlar › "Planların postası"nda "Özel yayın" satırı (`plan-gonder-oz`,
+  yer tutucular {yayin} {tarih}: günde gün, tüm planda aralık; varsayılan konu
+  "{yayin} - {tarih}", metinde).
   Nafizeler kutucuğu günün saatli tablosu (kullanıcı: önce Genel bakış'ta günün tablosuydu;
   `NafizeTablosu`, solda günler, `ozel:nafizeGun:<id>`, ilk açılışta nafizesi olan ilk gün;
   `GunTablosu`): satır başına bir kayıt saat sırasıyla, saati olmayan en üstte, her arayüz dilinde

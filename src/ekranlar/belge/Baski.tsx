@@ -61,6 +61,15 @@ export function BaskiSecimi({ baski, sec }: { baski?: Baski; sec: (b: Baski | un
   );
 }
 
+/* Tam sayfa açılınca baskı penceresi kendiliğinden açılsın (önizlemeden "Yazdır" / "PDF"). */
+export const hemenYazdirIste = (id: string) => {
+  try {
+    sessionStorage.setItem(HEMEN_YAZDIR, id);
+  } catch {
+    /* yazdır tam sayfadan elle */
+  }
+};
+
 /* Önizlemeden "Yazdır" ile gelindiyse: yazı tipleri yüklenince baskı penceresi açılır. */
 export function useHemenYazdir(id: string) {
   useEffect(() => {

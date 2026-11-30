@@ -196,6 +196,29 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const nb = await g1.locator("[data-ozel-genel-nafize] .ozel-tablo-tur").first().innerText();
   ok(!/يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر/.test(nb) && /G/.test(nb), `günün nafize başlığında tarih yok (${nb})`);
   // Gün belgesi (çıktı için duruyor): günün planı belgede de.
+  // Çıktı ve posta Genel bakış'ın simgeleriyle, seçili kapsamın (kullanıcı): önizlemede Word ve PDF.
+  await g1.locator("[data-ozel-onizleme]").click();
+  const on = p.locator("[data-onizleme]");
+  await on.waitFor();
+  ok((await on.locator(`[data-ozel-belge="${G1}"]`).count()) === 1, "önizleme seçili günün kağıdı");
+  ok((await p.locator("[data-ozel-word]").count()) === 1 && (await p.locator("[data-ozel-pdf]").getAttribute("href")).endsWith(`/cikti-${G1}`), "önizlemede Word ve PDF (günün tam sayfası)");
+  const [indirilen] = await Promise.all([p.waitForEvent("download"), p.click("[data-ozel-word]")]);
+  ok(indirilen.suggestedFilename() === `ozel-yayin-${G1}.doc`, "Word günün dosyası (" + indirilen.suggestedFilename() + ")");
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(300);
+  await g1.locator("[data-ozel-posta]").click();
+  const pp = p.locator("[data-plan-gonder-penceresi]");
+  await pp.waitFor();
+  ok((await pp.locator("[data-pg-konu]").inputValue()).startsWith("تغطية الانتخابات - ") && (await pp.locator(`[data-ozel-belge="${G1}"]`).count()) === 1, "posta: konu şablondan, gövde günün kağıdı");
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(300);
+  await git(`#/ozel/oz-b/cikti-${G1}`);
+  ok((await p.locator(`[data-ozel-belge="${G1}"]`).count()) === 1, "günün tam sayfa çıktısı");
+  await git("#/ayarlar");
+  ok((await p.locator('[data-plan-gonder-duzenle="ozel"]').count()) === 1, "Ayarlar'da özel yayın postasının şablonu");
+  await git("#/ozel/oz-b");
+  await p.click(`[data-ozel-gun="${G1}"]`);
+  await p.waitForTimeout(300);
   // Biten içerik kendiliğinden التقارير الجاهزة
   await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); const x = d.paketler.find((y) => y.ozelId === "oz-b" && y.baslik === "تقرير عن المرشحين"); x.durum = "tamamlandi"; localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now())); }, K);
   await git("#/ozel/oz-b/cikti");

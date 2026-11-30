@@ -228,16 +228,18 @@ export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) 
  * yerde; şablonu, göndereni, CC'si, başlığı orada). Önce "Muhabire geri
  * bildirim" kartının içindeydi, aranınca bulunmuyordu.
  */
+const PG_TUR_ADI = { nextday: "nextday", haftalik: "mHaftalik", ozel: "ozel" } as const;
+
 export function PlanPostasiAyarlari({ ben }: { ben: Kisi }) {
   const { t } = useDil();
   const [acik, setAcik] = useState<PlanGonderTuru | null>(null);
   return (
     <Kart baslik={t("pgAyarBaslik")} ikon={<Send size={18} />}>
       <ul className="liste" data-plan-postasi>
-        {(["nextday", "haftalik"] as const).map((tur) => (
+        {(["nextday", "haftalik", "ozel"] as const).map((tur) => (
           <li key={tur} data-gb-sablonu={`plan-gonder-${tur}`}>
             <div className="ad">
-              <b>{t(tur === "nextday" ? "nextday" : "mHaftalik")}</b>
+              <b>{t(PG_TUR_ADI[tur])}</b>
               <small>{t("pgAyarAlt")}</small>
             </div>
             <button type="button" className="dugme dugme-sade dugme-ikon" onClick={() => setAcik(tur)} title={t("duzenle")} aria-label={t("duzenle")} data-plan-gonder-duzenle={tur}>
@@ -247,7 +249,7 @@ export function PlanPostasiAyarlari({ ben }: { ben: Kisi }) {
         ))}
       </ul>
       {acik && (
-        <Pencere baslik={`${t("pgGonder")} · ${t(acik === "nextday" ? "nextday" : "mHaftalik")}`} kapat={() => setAcik(null)}>
+        <Pencere baslik={`${t("pgGonder")} · ${t(PG_TUR_ADI[acik])}`} kapat={() => setAcik(null)}>
           <PlanGonderFormu ben={ben} tur={acik} />
         </Pencere>
       )}

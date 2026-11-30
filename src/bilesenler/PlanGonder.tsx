@@ -1,12 +1,13 @@
 import { SimgeGecisi } from "./Etkilesim";
 import { Mail, MailCheck } from "lucide-react";
 import { useRef, useState } from "react";
-import { aralikYaz, ciktiTarihi, metin as dilMetni, tarihYaz, saatYaz, useDil } from "../dil";
+import { aralikYaz, ciktiTarihi, gunAdi, metin as dilMetni, tarihYaz, saatYaz, useDil } from "../dil";
 import { planGonderildi } from "../eylemler";
 import { GERCEK } from "../kip";
 import { govdeliHtml, planPostasi } from "../planGonder";
 import { postaGonder } from "../posta-kapi";
-import { useVeri, type HaftalikPlan, type Kisi, type NextDayPlan } from "../veri";
+import { useVeri, type HaftalikPlan, type Kisi, type NextDayPlan, type OzelYayin } from "../veri";
+import { OzelBelgesi } from "../ekranlar/OzelCikti";
 import { planGonderebilir } from "../yetki";
 import { HaftalikBelgesi } from "../ekranlar/belge/HaftalikBelge";
 import { NextDayBelgesi } from "../ekranlar/belge/NextDayBelge";
@@ -21,14 +22,18 @@ import { Pencere, bildir } from "./Parcalar";
  * planın kendisi; gönderilen gövde "E-posta için kopyala"nın biçimi.
  * Gönderilmiş planda zarf işaretli, saati ipucunda.
  */
-export type PlanGonderHedefi = { tur: "nextday"; plan: NextDayPlan } | { tur: "haftalik"; plan: HaftalikPlan };
+/* Özel yayın: tüm plan ya da seçili gün (`gun`); gönderim işareti tutulmaz (yayının kaydı tek, günleri ayrı gider). */
+export type PlanGonderHedefi = { tur: "nextday"; plan: NextDayPlan } | { tur: "haftalik"; plan: HaftalikPlan } | { tur: "ozel"; plan: OzelYayin; gun?: string };
 type Hedef = PlanGonderHedefi;
+
+/* Özel yayının dosya adı: tüm plan ya da gün. */
+export const ozelWordAdi = (o: Pick<OzelYayin, "tarih">, gun?: string) => `ozel-yayin-${gun ?? o.tarih}${gun ? "" : "-tum"}.doc`;
 
 export function PlanGonderDugmesi({ ben, hedef }: { ben: Kisi; hedef: Hedef }) {
   const { t } = useDil();
   const [acik, setAcik] = useState(false);
   if (!planGonderebilir(ben, hedef.tur, hedef.plan)) return null;
-  const g = hedef.plan.gonderildi;
+  const g = hedef.tur === "ozel" ? undefined : hedef.plan.gonderildi;
   const ad = g ? `${t("pgGonder")} · ${t("pgGonderildi", { zaman: `${tarihYaz(g.zaman.slice(0, 10))} ${saatYaz(g.zaman)}` })}` : t("pgGonder");
   return (
     <>
@@ -43,19 +48,22 @@ export function PlanGonderDugmesi({ ben, hedef }: { ben: Kisi; hedef: Hedef }) {
 export function PlanGonderPenceresi({ ben, hedef, kapat }: { ben: Kisi; hedef: Hedef; kapat: () => void }) {
   const { t } = useDil();
   const v = useVeri();
-  const tarih = hedef.tur === "nextday" ? hedef.plan.tarih : hedef.plan.baslangic;
-  const [p, setP] = useState(() => planPostasi(v, hedef.tur, tarih));
+  const tarih = hedef.tur === "nextday" ? hedef.plan.tarih : hedef.tur === "ozel" ? (hedef.gun ?? hedef.plan.tarih) : hedef.plan.baslangic;
+  const ozelTarih = hedef.tur === "ozel" ? (hedef.gun ? `${gunAdi(hedef.gun, "ar")} ${ciktiTarihi(hedef.gun, "ar")}` : hedef.plan.bitis ? aralikYaz(hedef.plan.tarih, hedef.plan.bitis, "ar") : ciktiTarihi(hedef.plan.tarih, "ar")) : "";
+  const [p, setP] = useState(() => planPostasi(v, hedef.tur, tarih, hedef.tur === "ozel" ? { yayin: hedef.plan.ad, tarih: ozelTarih } : undefined));
   const [gidiyor, setGidiyor] = useState(false);
   const belge = useRef<HTMLElement>(null);
   // Ekin adı ve başlığı çıktı sayfasının "Word indir"iyle aynı.
-  const wordAdi = hedef.tur === "nextday" ? `nextday-plan-${tarih}.doc` : `haftalik-plan-${tarih}.doc`;
+  const wordAdi = hedef.tur === "nextday" ? `nextday-plan-${tarih}.doc` : hedef.tur === "ozel" ? ozelWordAdi(hedef.plan, hedef.gun) : `haftalik-plan-${tarih}.doc`;
   const wordBasligi =
-    hedef.tur === "nextday"
+    hedef.tur === "ozel"
+      ? `${hedef.plan.ad} ${ozelTarih}`
+      : hedef.tur === "nextday"
       ? `${dilMetni("ciktiBaslik", "ar")} ${ciktiTarihi(tarih, "ar")}`
       : `${dilMetni("haftalikCiktiBaslik", "ar")} ${aralikYaz(tarih, gunEkle(tarih, 6), "ar")}`;
   const gonder = async () => {
     if (!belge.current || gidiyor) return;
-    if (hedef.plan.gonderildi && !confirm(t("pgYeniden"))) return;
+    if (hedef.tur !== "ozel" && hedef.plan.gonderildi && !confirm(t("pgYeniden"))) return;
     // Ekte Word: gövde yalnız şablonun metni, plan "Word indir"in dosyasının aynısı.
     const ekli = p.ek === "word";
     const html = ekli ? (p.govde.trim() ? govdeliHtml(p.govde, "") : undefined) : govdeliHtml(p.govde, epostaHtml(belge.current.innerHTML));
@@ -68,7 +76,7 @@ export function PlanGonderPenceresi({ ben, hedef, kapat }: { ben: Kisi; hedef: H
     setGidiyor(false);
     if ("hata" in r && r.hata === "gonderenYetki") return bildir(t("pgGonderenYetki", { adres: p.gonderen }));
     if ("hata" in r) return bildir(r.hata === "eksikKimlik" ? t("bPostaCekKimlikYok") : r.hata === "kapali" ? t("bPostaCekKapali") : kapiHatasi(r, t("bPostaGonderHata")));
-    planGonderildi(ben, hedef.tur, hedef.plan.id);
+    if (hedef.tur !== "ozel") planGonderildi(ben, hedef.tur, hedef.plan.id);
     bildir(t("pgGitti"));
     kapat();
   };
@@ -113,7 +121,13 @@ export function PlanGonderPenceresi({ ben, hedef, kapat }: { ben: Kisi; hedef: H
           </div>
         )}
         <div className="cikti-sarici pg-onizleme">
-          {hedef.tur === "nextday" ? <NextDayBelgesi plan={hedef.plan} belgeRef={belge} /> : <HaftalikBelgesi hafta={hedef.plan} belgeRef={belge} />}
+          {hedef.tur === "nextday" ? (
+            <NextDayBelgesi plan={hedef.plan} belgeRef={belge} />
+          ) : hedef.tur === "ozel" ? (
+            <OzelBelgesi o={hedef.plan} gun={hedef.gun} belgeRef={belge} />
+          ) : (
+            <HaftalikBelgesi hafta={hedef.plan} belgeRef={belge} />
+          )}
         </div>
       </div>
     </Pencere>

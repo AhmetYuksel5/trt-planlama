@@ -457,7 +457,8 @@
   sorulur. Demoda posta gitmez, yalnız iz. Şablonlar Ayarlar › "Planların postası"
   kartında (`GeriBildirimSablonlari.tsx → PlanPostasiAyarlari`, `data-plan-postasi`;
   kullanıcı: önce "Muhabire geri bildirim" kartının içindeydi, bulunmuyordu)
-  Next Day ve Weekly satırları (`PlanGonderFormu`): Gönderen (`GeriBildirimSablonu.gonderen`;
+  Next Day, Weekly ve Özel yayın satırları (`PlanGonderFormu`; özel yayın Genel bakış'ın
+  zarfından, aylik-ozel.md): Gönderen (`GeriBildirimSablonu.gonderen`;
   boşsa gönderenin kendi hesabı, doluysa posta o adresin adına gider: kapı EWS
   `From` yazar, `ews.ts → createItemIstegi`; Exchange "farklı gönder" yetkisini
   sorar, yoksa `gonderenYetki` ve açık bildirim `pgGonderenYetki`), Kime, CC, BCC,

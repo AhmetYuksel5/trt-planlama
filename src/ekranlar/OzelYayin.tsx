@@ -1,5 +1,5 @@
 import { SaatGirdisi, TarihGirdisi } from "../bilesenler/TarihSaat";
-import { GripVertical, AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
+import { GripVertical, Printer, AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
 import { useAdimDurumu, yerineGit } from "../yol";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { ozelOnerileri } from "../aylik";
@@ -108,7 +108,7 @@ import {
   canliMuhabirleri,
 } from "../veri";
 import { altindaMi, birimAdi, birimListesi, grupMu } from "../yapi";
-import { geriBildirimSablonuDuzenler, ileriGorevVerebilir, uretimYoluBelirleyebilir, ozelDuzenler, ozelSilebilir, ozelPaketDagitabilir, ozelPaketTeslimEdebilir, paketTamamlayabilir, planAdimiYapabilir } from "../yetki";
+import { geriBildirimSablonuDuzenler, ileriGorevVerebilir, uretimYoluBelirleyebilir, ozelDuzenler, ozelSilebilir, ozelPaketDagitabilir, ozelPaketTeslimEdebilir, paketTamamlayabilir, planAdimiYapabilir, planGonderebilir } from "../yetki";
 import { SayfaBasi } from "./ana/Planlama";
 import { IslemMenusu } from "../bilesenler/IslemMenusu";
 import { PlanBasiKalibi } from "../bilesenler/PlanBasi";
@@ -119,7 +119,8 @@ import { TakdirFormu } from "./GeriBildirimSablonlari";
 import type { PostaSablonu } from "./posta/Posta";
 import { StokKarti } from "./StokSayfasi";
 import { OzelEkipKarti, ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
-import { ozelBelgePaketleri } from "./OzelCikti";
+import { OzelOnizleme, ozelBelgePaketleri } from "./OzelCikti";
+import { PlanGonderPenceresi } from "../bilesenler/PlanGonder";
 import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import { TamamlamaGeriAlDugmesi } from "../bilesenler/TamamlamaGeriAl";
 
@@ -768,6 +769,7 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
   const v = useVeri();
   const duzen = ozelDuzenler(ben);
   const [planAcik, setPlanAcik] = useState(false);
+  const [pencere, setPencere] = useState<"onizleme" | "posta" | null>(null);
   const [tutulan, setTutulan] = useState<GenelBolum | null>(null);
   const [hedef, setHedef] = useState<GenelBolum | null>(null);
   const gunde = (t0?: string) => !gun || t0 === gun;
@@ -901,6 +903,17 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
             <Icerik>{o.ad}</Icerik>
           )}
         </h3>
+        {/* Çıktı ve posta bu kapsamın (tüm plan ya da gün; kullanıcı). */}
+        <span className="dugmeler">
+          <button type="button" className="dugme dugme-ikincil dugme-ikon" onClick={() => setPencere("onizleme")} title={t("ciktiOnizleme")} aria-label={t("ciktiOnizleme")} data-ozel-onizleme>
+            <Printer size={16} />
+          </button>
+          {planGonderebilir(ben, "ozel", o) && (
+            <button type="button" className="dugme dugme-ikincil dugme-ikon" onClick={() => setPencere("posta")} title={t("pgGonder")} aria-label={t("pgGonder")} data-ozel-posta>
+              <Mail size={16} />
+            </button>
+          )}
+        </span>
       </div>
       {satirlar.length === 0 && <Bos kucuk metin={t("oyGunBos")} />}
       <ol className="ozel-tablo" dir="rtl">
@@ -932,6 +945,8 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
           </li>
         ))}
       </ol>
+      {pencere === "onizleme" && <OzelOnizleme o={o} gun={gun} kapat={() => setPencere(null)} />}
+      {pencere === "posta" && <PlanGonderPenceresi ben={ben} hedef={{ tur: "ozel", plan: o, gun }} kapat={() => setPencere(null)} />}
       {planAcik && gun && <GunPlaniPenceresi ben={ben} o={o} gun={gun} kapat={() => setPlanAcik(false)} />}
     </section>
   );

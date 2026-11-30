@@ -12,8 +12,9 @@ import type { Durum, GeriBildirimSablonu } from "./veri";
  * kendisi (e-posta kopyasıyla aynı satır içi stilli HTML, indir.ts → epostaHtml);
  * şablonun metni varsa planın üstüne düz satırlar olarak girer.
  */
-export type PlanGonderTuru = "nextday" | "haftalik";
-export const PLAN_GONDER_SABLONU: Record<PlanGonderTuru, string> = { nextday: "plan-gonder-nd", haftalik: "plan-gonder-hf" };
+/* Özel yayın da (kullanıcı: Genel bakış'tan tüm plan ya da seçili günün çıktısı postayla gitsin, şablonu Ayarlar'da). */
+export type PlanGonderTuru = "nextday" | "haftalik" | "ozel";
+export const PLAN_GONDER_SABLONU: Record<PlanGonderTuru, string> = { nextday: "plan-gonder-nd", haftalik: "plan-gonder-hf", ozel: "plan-gonder-oz" };
 
 /*
  * Weekly'nin metni kurumun postası (kullanıcının gönderdiği metin): iki dilde kısa
@@ -33,9 +34,10 @@ const HAFTALIK_METIN = [
 export const VARSAYILAN_PLAN_GONDER: Record<PlanGonderTuru, GeriBildirimSablonu> = {
   nextday: { id: PLAN_GONDER_SABLONU.nextday, ad: "Next Day", konu: "الأجندة الإخبارية - {tarih}", govde: "", kime: "", cc: "", bcc: "", ek: "metin" },
   haftalik: { id: PLAN_GONDER_SABLONU.haftalik, ad: "Weekly", konu: "الأجندة الأسبوعية {aralik}", govde: HAFTALIK_METIN, kime: "", cc: "", bcc: "", ek: "word" },
+  ozel: { id: PLAN_GONDER_SABLONU.ozel, ad: "Special Coverage", konu: "{yayin} - {tarih}", govde: "", kime: "", cc: "", bcc: "", ek: "metin" },
 };
 
-export const PLAN_GONDER_ALANLARI: Record<PlanGonderTuru, string[]> = { nextday: ["tarih", "gun"], haftalik: ["aralik", "aralikEn"] };
+export const PLAN_GONDER_ALANLARI: Record<PlanGonderTuru, string[]> = { nextday: ["tarih", "gun"], haftalik: ["aralik", "aralikEn"], ozel: ["yayin", "tarih"] };
 
 /** Haftanın İngilizce aralığı, kurumun yazımıyla büyük harf: "21 - 27 NOVEMBER". */
 export const haftaAraligiEn = (bas: string) => aralikYaz(bas, gunEkle(bas, 6), "en").toUpperCase();
@@ -44,9 +46,10 @@ export const planGonderSablonu = (d: Pick<Durum, "geriBildirimSablonlari">, tur:
   d.geriBildirimSablonlari?.find((s) => s.id === PLAN_GONDER_SABLONU[tur]) ?? VARSAYILAN_PLAN_GONDER[tur];
 
 /** Şablondaki {tarih} {gun} (Next Day) ve {aralik} (Weekly) planın gününden; kurumun yazımıyla, Arapça. */
-export const planGonderDoldur = (sablonMetni: string, tur: PlanGonderTuru, tarih: string) => {
+/* Özel yayında {yayin} ve {tarih} çağırandan (`ek`): tüm planda yayının aralığı, günde o gün. */
+export const planGonderDoldur = (sablonMetni: string, tur: PlanGonderTuru, tarih: string, ek: Record<string, string> = {}) => {
   const alanlar: Record<string, string> =
-    tur === "nextday" ? { tarih: ciktiTarihi(tarih, "ar"), gun: gunAdi(tarih, "ar") } : { aralik: haftaAraligiAr(tarih), aralikEn: haftaAraligiEn(tarih) };
+    tur === "ozel" ? ek : tur === "nextday" ? { tarih: ciktiTarihi(tarih, "ar"), gun: gunAdi(tarih, "ar") } : { aralik: haftaAraligiAr(tarih), aralikEn: haftaAraligiEn(tarih) };
   return sablonMetni.replace(/\{(\w+)\}/g, (tam, a: string) => alanlar[a] ?? tam).trim();
 };
 
@@ -60,15 +63,15 @@ export interface PlanPostasi {
   govde: string;
   ek: "metin" | "word";
 }
-export const planPostasi = (d: Pick<Durum, "geriBildirimSablonlari">, tur: PlanGonderTuru, tarih: string): PlanPostasi => {
+export const planPostasi = (d: Pick<Durum, "geriBildirimSablonlari">, tur: PlanGonderTuru, tarih: string, ek?: Record<string, string>): PlanPostasi => {
   const s = planGonderSablonu(d, tur);
   return {
     gonderen: adresler(s.gonderen ?? "")[0] ?? "",
     kime: adresler(s.kime ?? ""),
     cc: adresler(s.cc),
     bcc: adresler(s.bcc),
-    konu: planGonderDoldur(s.konu, tur, tarih) || metin("ciktiBaslik", "ar"),
-    govde: planGonderDoldur(s.govde, tur, tarih),
+    konu: planGonderDoldur(s.konu, tur, tarih, ek) || metin("ciktiBaslik", "ar"),
+    govde: planGonderDoldur(s.govde, tur, tarih, ek),
     ek: s.ek ?? VARSAYILAN_PLAN_GONDER[tur].ek ?? "metin",
   };
 };

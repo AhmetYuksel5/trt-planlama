@@ -1,5 +1,9 @@
 import { Fragment, useRef, type RefObject } from "react";
-import { Bos } from "../bilesenler/Parcalar";
+import { Expand, FileDown, Printer } from "lucide-react";
+import { Bos, Pencere } from "../bilesenler/Parcalar";
+import { wordIndir } from "../bilesenler/indir";
+import { ozelWordAdi } from "../bilesenler/PlanGonder";
+import { hemenYazdirIste, useHemenYazdir } from "./belge/Baski";
 import { aralikYaz, ciktiTarihi, gunAdi, gunAy, metin, useDil, type Anahtar } from "../dil";
 import { BICIM_KODU, kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
 import { nafizeGunBasligi, ozelGunPlani, ozelGunSirasiAr, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
@@ -14,20 +18,54 @@ import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./Oze
  * edilen kalem basılmaz; onay bekleyen paket önerisi basılır, plan onaya
  * bu kağıtla götürülüyor.
  */
-export default function OzelCikti({ id }: { id: string }) {
+/* `gun`: yalnız o günün çıktısı (adres `#/ozel/<id>/cikti-<gün>`; kullanıcı: Genel bakış'ta seçilen gün). */
+export default function OzelCikti({ id, gun }: { id: string; gun?: string }) {
   const { t } = useDil();
   const v = useVeri();
   const belge = useRef<HTMLElement>(null);
+  useHemenYazdir(`ozel:${id}:${gun ?? ""}`);
   const o = v.ozel.find((x) => x.id === id);
   if (!o) return <Bos metin={t("oyYok")} />;
-  const c = (k: Anahtar) => metin(k, "ar");
   return (
     <>
-      <CiktiAraclari geri={{ href: `#/ozel/${o.id}`, metin: t("planaDon") }} belge={belge} word={{ ad: `ozel-yayin-${o.tarih}.doc`, baslik: `${c("oyCiktiBaslik")}: ${o.ad}` }} />
+      <CiktiAraclari geri={{ href: `#/ozel/${o.id}`, metin: t("planaDon") }} belge={belge} word={{ ad: ozelWordAdi(o, gun), baslik: ozelCiktiBasligi(o, gun) }} />
       <div className="cikti-sarici">
-        <OzelBelgesi o={o} belgeRef={belge} />
+        <OzelBelgesi o={o} gun={gun} belgeRef={belge} />
       </div>
     </>
+  );
+}
+
+const ozelCiktiBasligi = (o: OzelYayin, gun?: string) => `${o.ad} ${gun ? `${gunAdi(gun, "ar")} ${ciktiTarihi(gun, "ar")}` : o.bitis ? aralikYaz(o.tarih, o.bitis, "ar") : ciktiTarihi(o.tarih, "ar")}`;
+
+/*
+ * Genel bakış'taki "Çıktı önizleme" (kullanıcı: çıktı ve önizleme bu sayfanın simgesiyle; tüm plan
+ * ya da seçili gün; PDF ya da Word indirilsin). Kağıt pencerede; Word buradan iner, PDF tarayıcının
+ * baskısıyla (tam sayfa açılır, baskı penceresi kendiliğinden: "PDF olarak kaydet"). Arapçayı düzgün
+ * dizen PDF tarayıcıda kütüphane ister; Next Day'in yolu da bu.
+ */
+export function OzelOnizleme({ o, gun, kapat }: { o: OzelYayin; gun?: string; kapat: () => void }) {
+  const { t } = useDil();
+  const belge = useRef<HTMLElement>(null);
+  const tam = `#/ozel/${o.id}/cikti${gun ? `-${gun}` : ""}`;
+  return (
+    <Pencere genis baslik={t("ciktiOnizleme")} alt={ozelCiktiBasligi(o, gun)} kapat={kapat}>
+      <div className="onizleme-ust">
+        <span className="bosluk-esnek" />
+        <a className="dugme dugme-ikincil" href={tam} data-onizleme-tam>
+          <Expand size={16} /> {t("tamSayfa")}
+        </a>
+        <button type="button" className="dugme dugme-ikincil" onClick={() => wordIndir(ozelWordAdi(o, gun), ozelCiktiBasligi(o, gun), belge.current?.innerHTML ?? "")} data-ozel-word>
+          <FileDown size={16} /> {t("wordIndir")}
+        </button>
+        <a className="dugme" href={tam} onClick={() => hemenYazdirIste(`ozel:${o.id}:${gun ?? ""}`)} data-ozel-pdf>
+          <Printer size={16} /> {t("pdfIndir")}
+        </a>
+      </div>
+      <div className="cikti-sarici" data-onizleme>
+        <OzelBelgesi o={o} gun={gun} belgeRef={belge} />
+      </div>
+    </Pencere>
   );
 }
 

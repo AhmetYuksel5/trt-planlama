@@ -51,6 +51,7 @@ import {
   type IcerikTuru,
   type Kisi,
   type NextDayPlan,
+  type OzelYayin,
   type Oneri,
   type MetinParcasi,
   type Paket,
@@ -380,8 +381,10 @@ export const haftalikDuzenler = (k: Kisi | undefined, _h: HaftalikPlan) => yapab
  * Planı gönder (planGonder.ts): yalnız son hali olan plan, onaylanan (ya da
  * devredilmiş) Next Day ve kesinleşen Weekly; planı hazırlayan yetki.
  */
-export const planGonderebilir = (k: Kisi | undefined, tur: "nextday" | "haftalik", p: NextDayPlan | HaftalikPlan) =>
-  tur === "nextday"
+export const planGonderebilir = (k: Kisi | undefined, tur: "nextday" | "haftalik" | "ozel", p: NextDayPlan | HaftalikPlan | OzelYayin) =>
+  tur === "ozel"
+    ? ozelDuzenler(k)
+    : tur === "nextday"
     ? yapabilir(k, "planDuzenle") && (p.durum === "onayli" || p.durum === "devralindi")
     : yapabilir(k, "haftalikDuzenle") && p.durum === "kesinlesti";
 

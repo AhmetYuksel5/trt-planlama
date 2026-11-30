@@ -730,6 +730,7 @@ const M = {
   planAktarildi: m("{n} kayıt plana aktarıldı", "أضيف {n} من السجلات إلى الخطة", "{n} items added to the plan"),
   cikti: m("Çıktı", "النسخة المطبوعة", "Output"),
   ciktiOnizleme: m("Çıktı önizleme", "معاينة الطباعة", "Output preview"),
+  pdfIndir: m("PDF indir", "تنزيل PDF", "Download PDF"),
   planiAc: m("Planı aç", "فتح الخطة", "Open plan"),
   oneriCagrisi: m("Öneri çağrısı", "طلب المقترحات", "Call for proposals"),
   planDurumu: m("Plan durumu", "حالة الخطة", "Plan status"),
