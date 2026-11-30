@@ -303,6 +303,16 @@ sekme: Günlük ve Stok ve programlar (günsüz kalemler; `data-takdir-sekme`). 
   dedi; onay yetkilisi türü sonradan değiştirir (`eylemler.ts →
   yapilmamaNedeni`). Plana dokunulmaz (kullanıcı: plan Newsdesk'in alanı).
   Rozet "Haber düştü". Test `testler/yapilmadi-neden.cjs`.
+- "Ertelendi" (kullanıcı: olay ertesi güne kaldı, haber önerisiyle yeni güne aktarılabilsin):
+  önerisi olan pakette türlerin üçüncüsü, seçilince yeni gün sorulur (`data-erteleme-gunu`,
+  yarından önce olamaz; `Paket.isaret.ertelemeGunu`, kapanışta `yapilmadi.ertelemeGunu`).
+  Onaylanınca paket kapanır (`iptal`) ve `eylemler.ts → ertelemeyiUygula`: öneri yeni günün
+  önerisi (`hedefTarih`), plandaki tek kaydı bu paketse "plana eklendi"den çıkar; o günün Next
+  Day planı açıksa öneri aynı dosyayla yeni paketle girer (`oneriPlanaEkle`; yetki onaylayanın:
+  öneri değerlendirme ve planı düzenleme yoksa öneri bekler), açık değilse o günü bekler.
+  Öneri eski planda gelişme ya da canlıyla da duruyorsa yeni plana girmez. Rozet "Ertelendi →
+  gün" (uyarı rengi), türü sonradan değiştirilmez. Muhabir raporu yalnız "muhabir yapamadı"yı
+  (ve türsüz eskiyi) yapılmayan sayar (`muhabirRaporu.ts`). Test `testler/erteleme.cjs`.
 
 ### Sonuç saklanmaz
 

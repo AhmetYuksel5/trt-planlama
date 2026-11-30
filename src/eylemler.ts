@@ -3658,7 +3658,7 @@ const isaretUygula = (d: Durum, ben: Kisi, p: Paket, kabul: boolean): Durum => {
   const yeni = paketGuncelle(d, p.id, (x) => {
     const { isaret: _, ...y } = x;
     if (!kabul) return { ...y, guncelleme: z };
-    if (i.tur === "yapilmadi") return { ...y, durum: "iptal", adim: undefined, yapilmadi: { sebep: i.sebep ?? "", zaman: i.zaman, kisiId: i.kisiId, onaylayan: ben.id, ...(i.neden && { neden: i.neden }) }, guncelleme: z };
+    if (i.tur === "yapilmadi") return { ...y, durum: "iptal", adim: undefined, yapilmadi: { sebep: i.sebep ?? "", zaman: i.zaman, kisiId: i.kisiId, onaylayan: ben.id, ...(i.neden && { neden: i.neden }), ...(i.neden === "ertelendi" && i.ertelemeGunu && { ertelemeGunu: i.ertelemeGunu }) }, guncelleme: z };
     // Kullanıcı kararı: "Yapıldı"nın onayı paketin masrafını da onaylar (ayrı onay yok).
     return kunyeYaz(
       { ...y, durum: "tamamlandi", adim: undefined, guncelleme: z, ...(i.kisiId === x.muhabirId && !x.muhabirTeslimi ? { muhabirTeslimi: i.zaman } : {}), ...(x.masraflar?.length && !x.masrafOnayi && { masrafOnayi: { kisiId: ben.id, zaman: z } }) },
@@ -3697,11 +3697,13 @@ export const masrafOnayla = (ben: Kisi, id: string) => {
   return true;
 };
 
-export const paketIsaretle = (ben: Kisi, id: string, tur: "yapildi" | "yapilmadi", sebep = "", neden?: YapilmamaNedeni) => {
+export const paketIsaretle = (ben: Kisi, id: string, tur: "yapildi" | "yapilmadi", sebep = "", neden?: YapilmamaNedeni, ertelemeGunu?: string) => {
   const d = getir();
   const p = paketBul(d, id);
   if (!p || !paketIsaretleyebilir(ben, p, d) || (tur === "yapilmadi" && !sebep.trim())) return false;
-  const isaret = { tur, zaman: simdi(), kisiId: ben.id, ...(tur === "yapilmadi" && { sebep: sebep.trim(), ...(neden && { neden }) }) };
+  // Ertelemede yeni gün yarından sonra olmalı (bugüne ertelenen iş ertelenmiş değil).
+  if (neden === "ertelendi" && (!ertelemeGunu || ertelemeGunu <= bugun())) return false;
+  const isaret = { tur, zaman: simdi(), kisiId: ben.id, ...(tur === "yapilmadi" && { sebep: sebep.trim(), ...(neden && { neden }), ...(neden === "ertelendi" && { ertelemeGunu }) }) };
   let yeni = paketGuncelle(d, id, (x) => ({ ...x, isaret, guncelleme: simdi() }));
   // Masanın takibindeki paketin teslimi masaya gidiyor; yayın kararını o veriyor (masaYayinKarari).
   if (p.masaTakibi) {
@@ -3711,8 +3713,10 @@ export const paketIsaretle = (ben: Kisi, id: string, tur: "yapildi" | "yapilmadi
   // Onay bekleyen işaret onaylayabilecek kişilere gidiyor: yetki Planlama dışından birine de verilmiş olabilir.
   const onaylayanlar = d.kisiler.filter((k) => k.id !== ben.id && paketIsaretOnaylayabilir(k)).map((k) => k.id);
   yeni = hareketYaz(yeni, { kisiId: ben.id, tip: "paketIsaretlendi", paketId: id, planId: p.planId, veri: { tur, ...(onaylayanlar.length ? { kime: onaylayanlar.join(",") } : { sahip: "planlama" }) } });
-  if (paketIsaretOnaylayabilir(ben, p)) yeni = isaretUygula(yeni, ben, paketBul(yeni, id)!, true);
+  const hemen = paketIsaretOnaylayabilir(ben, p);
+  if (hemen) yeni = isaretUygula(yeni, ben, paketBul(yeni, id)!, true);
   kaydet(yeni);
+  if (hemen) ertelemeyiUygula(ben, id);
   return true;
 };
 
@@ -3734,7 +3738,29 @@ export const paketIsaretKarar = (ben: Kisi, id: string, kabul: boolean) => {
   const p = paketBul(d, id);
   if (!p?.isaret || p.durum !== "onaylandi" || !paketIsaretOnaylayabilir(ben, p)) return false;
   kaydet(isaretUygula(d, ben, p, kabul));
+  if (kabul) ertelemeyiUygula(ben, id);
   return true;
+};
+
+/*
+ * "Ertelendi" onaylanınca (kullanıcı: olay ertesi güne kaldı, haber önerisiyle yeni güne aktarılabilsin):
+ * paket kapandı; öneri yeni günün önerisi olur (`hedefTarih`) ve plandaki tek kaydı bu paketse
+ * "plana eklendi"den çıkar. Yeni günün Next Day planı açıksa öneri aynı dosyayla oraya yeni paketle
+ * girer (`oneriPlanaEkle`: yetki ve kurallar onun); açık değilse öneri o günü bekler, plan
+ * açılınca önerilerde. Öneri eski planda gelişme ya da canlıyla da duruyorsa yeni plana girmez
+ * (önce oradan çıkarılmalı); öneri bekler.
+ */
+const ertelemeyiUygula = (ben: Kisi, paketId: string) => {
+  let d = getir();
+  const p = paketBul(d, paketId);
+  const gun = p?.yapilmadi?.neden === "ertelendi" ? p.yapilmadi.ertelemeGunu : undefined;
+  const o = p?.oneriId ? oneriBul(d, p.oneriId) : undefined;
+  if (!p || !gun || !o) return;
+  const dosya = p.planId && p.planBaslikId ? planBul(d, p.planId)?.basliklar.find((b) => b.id === p.planBaslikId)?.baslikId : undefined;
+  d = { ...d, oneriler: d.oneriler.map((x) => (x.id === o.id ? oneriPlanaGore(d, { ...x, hedefTarih: gun }) : x)) };
+  kaydet(d);
+  const plan = d.planlar.find((x) => x.tarih === gun && x.durum !== "devralindi");
+  if (plan) oneriPlanaEkle(ben, o.id, { planId: plan.id, ...(dosya ? { baslikId: dosya } : { yeniBaslik: o.haberBasligi }), paketOlustur: true, muhabirId: p.muhabirId });
 };
 
 /*

@@ -3618,6 +3618,8 @@ const M = {
   hrPaketIsaretGeriCevrildi: m("{kisi} işareti geri çevirdi; paket yeniden onaylı", "ردّ {kisi} الإفادة؛ التقرير معتمد من جديد", "{kisi} turned the report down; the package is approved again"),
   yapildi: m("Yapıldı", "أُنجز", "Done"),
   yapilmadi: m("Yapılmadı", "لم يُنجز", "Not done"),
+  ynErtelendi: m("Ertelendi", "أُجِّل", "Postponed"),
+  ynErtelemeGunu: m("Yeni gün", "اليوم الجديد", "New day"),
   ynHaber: m("Haber düştü", "لم يعد الخبر قائمًا", "Story dropped"),
   ynMuhabir: m("Muhabir yapamadı", "لم ينجزه المراسل", "Reporter could not do it"),
   ynNeden: m("Yapılmama nedeni", "سبب عدم الإنجاز", "Reason type"),

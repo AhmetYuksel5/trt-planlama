@@ -1,7 +1,9 @@
 import { KisiCipi } from "./KisiCipi";
 import { CheckCircle, CircleSlash, Undo2 } from "lucide-react";
 import { useState } from "react";
-import { useDil } from "../dil";
+import { tarihYaz, useDil } from "../dil";
+import { TarihGirdisi } from "./TarihSaat";
+import { bugun, gunEkle } from "../tarih";
 import { masaYayinKarari, paketIsaretKarar, paketIsaretle, yapilmamaNedeni } from "../eylemler";
 import { kisiBul, useVeri, type Kisi, type Paket, type YapilmamaNedeni } from "../veri";
 import { masaYayinKarariVerebilir, paketIsaretOnaylayabilir, paketIsaretleyebilir } from "../yetki";
@@ -13,10 +15,11 @@ import { Icerik, Kart, Rozet, bildir } from "./Parcalar";
  * işlerinde ve paket sayfasında aynı bileşen.
  */
 export function PaketSonucDugmeleri({ ben, paket: p, kucuk = false }: { ben: Kisi; paket: Paket; kucuk?: boolean }) {
-  const { t, ad } = useDil();
+  const { t, ad, dil } = useDil();
   const v = useVeri();
   const [sebep, setSebep] = useState<string | null>(null);
   const [neden, setNeden] = useState<YapilmamaNedeni | null>(null);
+  const [gun, setGun] = useState("");
   const k = kucuk ? " dugme-kucuk" : "";
   if (p.isaret) {
     const i = p.isaret;
@@ -27,7 +30,7 @@ export function PaketSonucDugmeleri({ ben, paket: p, kucuk = false }: { ben: Kis
         </Rozet>
         {i.sebep && (
           <span dir="auto" className="soluk">
-            {ad(kisiBul(v, i.kisiId))}: {i.neden && <b>{t(i.neden === "haber" ? "ynHaber" : "ynMuhabir")} · </b>}
+            {ad(kisiBul(v, i.kisiId))}: {i.neden && <b>{t(NEDEN_ADI[i.neden])}{i.ertelemeGunu ? ` → ${tarihYaz(i.ertelemeGunu, dil, "kisa")}` : ""} · </b>}
             {i.sebep}
           </span>
         )}
@@ -49,7 +52,13 @@ export function PaketSonucDugmeleri({ ben, paket: p, kucuk = false }: { ben: Kis
   if (sebep !== null)
     return (
       <div className="form form-kutu" data-yapilmadi-formu={p.id}>
-        <NedenSecimi neden={neden} sec={setNeden} />
+        <NedenSecimi neden={neden} sec={setNeden} erteleme={!!p.oneriId} />
+        {neden === "ertelendi" && (
+          <label>
+            {t("ynErtelemeGunu")}
+            <TarihGirdisi value={gun} min={gunEkle(bugun(), 1)} onChange={(e) => setGun(e.target.value)} data-erteleme-gunu />
+          </label>
+        )}
         <label>
           {t("yapilmadiSebep")}
           <textarea dir="auto" rows={2} value={sebep} onChange={(e) => setSebep(e.target.value)} autoFocus data-yapilmadi-sebep />
@@ -61,8 +70,8 @@ export function PaketSonucDugmeleri({ ben, paket: p, kucuk = false }: { ben: Kis
           <button
             type="button"
             className="dugme dugme-kotu dugme-kucuk"
-            disabled={!sebep.trim() || !neden}
-            onClick={() => confirm(t("yapilmadiOnayi")) && paketIsaretle(ben, p.id, "yapilmadi", sebep, neden ?? undefined) && (setSebep(null), setNeden(null), bildir(t("bIsaretGonderildi")))}
+            disabled={!sebep.trim() || !neden || (neden === "ertelendi" && !(gun > bugun()))}
+            onClick={() => confirm(t("yapilmadiOnayi")) && paketIsaretle(ben, p.id, "yapilmadi", sebep, neden ?? undefined, neden === "ertelendi" ? gun : undefined) && (setSebep(null), setNeden(null), bildir(t("bIsaretGonderildi")))}
             data-yapilmadi-gonder
           >
             {t("yapilmadi")}
@@ -83,13 +92,16 @@ export function PaketSonucDugmeleri({ ben, paket: p, kucuk = false }: { ben: Kis
 }
 
 /* İki tür: muhabir raporu yalnız "muhabir yapamadı"yı yapılmayan sayıyor; seçilmeden gönderilmez. */
-function NedenSecimi({ neden, sec }: { neden: YapilmamaNedeni | null; sec: (n: YapilmamaNedeni) => void }) {
+const NEDEN_ADI = { haber: "ynHaber", muhabir: "ynMuhabir", ertelendi: "ynErtelendi" } as const;
+
+/* "Ertelendi" yalnız işaretlerken (yeni gün sorulur); kapanmış paketin türü sonradan ertelemeye çevrilmez. */
+function NedenSecimi({ neden, sec, erteleme = false }: { neden: YapilmamaNedeni | null; sec: (n: YapilmamaNedeni) => void; erteleme?: boolean }) {
   const { t } = useDil();
   return (
     <div className="dugmeler" role="radiogroup" aria-label={t("ynNeden")} data-yapilmama-nedeni>
-      {(["haber", "muhabir"] as const).map((n) => (
+      {(erteleme ? (["haber", "muhabir", "ertelendi"] as const) : (["haber", "muhabir"] as const)).map((n) => (
         <button key={n} type="button" role="radio" aria-checked={neden === n} className={`dugme dugme-kucuk${neden === n ? "" : " dugme-ikincil"}`} onClick={() => sec(n)} data-neden={n}>
-          {t(n === "haber" ? "ynHaber" : "ynMuhabir")}
+          {t(NEDEN_ADI[n])}
         </button>
       ))}
     </div>
@@ -101,7 +113,7 @@ function NedenSecimi({ neden, sec }: { neden: YapilmamaNedeni | null; sec: (n: Y
  * onay yetkilisi türü değiştirir (bugünkü iptal ziyaret gibi yanlış türle kapanan).
  */
 export function YapilmadiSatiri({ ben, paket: p }: { ben: Kisi; paket: Paket }) {
-  const { t, ad } = useDil();
+  const { t, ad, dil } = useDil();
   const v = useVeri();
   const [acik, setAcik] = useState(false);
   const y = p.yapilmadi;
@@ -110,10 +122,10 @@ export function YapilmadiSatiri({ ben, paket: p }: { ben: Kisi; paket: Paket }) 
   return (
     <div className="kart" data-yapilmadi-satiri={y.neden ?? "muhabir"}>
       <div className="dugmeler">
-        <Rozet ton="kotu">{t(y.neden === "haber" ? "ynHaber" : "yapilmadi")}</Rozet>
+        <Rozet ton={y.neden === "ertelendi" ? "uyari" : "kotu"}>{y.neden === "ertelendi" ? `${t("ynErtelendi")}${y.ertelemeGunu ? ` → ${tarihYaz(y.ertelemeGunu, dil, "kisa")}` : ""}` : t(y.neden === "haber" ? "ynHaber" : "yapilmadi")}</Rozet>
         <span dir="auto">{y.sebep}</span>
         <small className="sonuk">{ad(kisiBul(v, y.kisiId))}</small>
-        {yetkili && !acik && (
+        {yetkili && !acik && y.neden !== "ertelendi" && (
           <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setAcik(true)} data-yapilmadi-tur-degistir>
             {t("ynDegistir")}
           </button>

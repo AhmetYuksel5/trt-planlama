@@ -1226,7 +1226,8 @@ export interface AsamaNotu {
  * muhabir raporunda yapılmayan sayılıyordu): "haber" haberin kendisi düştü,
  * muhabirden değil; "muhabir" muhabir yapamadı. Türsüz eski kayıt muhabir sayılır.
  */
-export type YapilmamaNedeni = "haber" | "muhabir";
+/* "ertelendi": olay başka güne kaldı (kullanıcı); öneri yeni günün planına geçer (`ertelemeGunu`). */
+export type YapilmamaNedeni = "haber" | "muhabir" | "ertelendi";
 
 export interface Paket {
   id: string;
@@ -1365,7 +1366,7 @@ export interface Paket {
    * onayını bekliyor. Onaylanınca yapıldı paketi kapatır (tamamlandı),
    * yapılmadı iptal eder ve `yapilmadi`'ya geçer; geri çevrilince silinir.
    */
-  isaret?: { tur: "yapildi" | "yapilmadi"; zaman: string; kisiId: string; sebep?: string; neden?: YapilmamaNedeni };
+  isaret?: { tur: "yapildi" | "yapilmadi"; zaman: string; kisiId: string; sebep?: string; neden?: YapilmamaNedeni; ertelemeGunu?: string };
   masraflar?: Masraf[];
   /** Masrafların onayı: "Yapıldı"nın onayıyla birlikte, ya da üretimden biten pakette ayrıca. Sonra masraf değişmez. */
   masrafOnayi?: { kisiId: string; zaman: string };
@@ -1375,7 +1376,7 @@ export interface Paket {
    */
   devredildi?: { muhabirId: string; oneriId: string; zaman: string; kisiId: string };
   /** Onaylanmış "yapılmadı": Yapılmayan paketler listesinde sebebiyle. */
-  yapilmadi?: { sebep: string; zaman: string; kisiId: string; onaylayan: string; neden?: YapilmamaNedeni };
+  yapilmadi?: { sebep: string; zaman: string; kisiId: string; onaylayan: string; neden?: YapilmamaNedeni; ertelemeGunu?: string };
   /*
    * Elle iptal (kullanıcı: paket her aşamada iptal edilebilsin, sebep isteğe
    * bağlı; iptal edilen arşive kalksın): kim, ne zaman, neden. Paket sayfasında
