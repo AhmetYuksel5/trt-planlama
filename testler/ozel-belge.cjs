@@ -100,7 +100,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // --- Ekip ---
   await git("#/ozel/oz-b");
-  ok((await p.locator("[data-ozel-ekip]").count()) === 1, "Genel bakış'ta Ekip kartı");
+  ok((await p.locator("[data-ozel-ekip]").count()) === 0, "Genel bakış'ta Ekip kartı yok (kendi kutucuğunda)");
+  await p.click('[data-ozel-sekme="ekip"]');
+  await p.waitForTimeout(300);
+  ok((await p.locator("[data-ozel-ekip]").count()) === 1, "Ekip kutucuğunda Ekip kartı");
   await p.click("[data-ozel-ekip-ac]");
   const e = p.locator("[data-ozel-ekip-formu]");
   await e.waitFor();
@@ -117,13 +120,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   d = await durum();
   const o = d.ozel.find((x) => x.id === "oz-b");
   ok(o.ekip?.length === 2 && o.ekip[0].gorev === gorev1 && o.ekip[0].kisiler.length === 2 && o.ekip[1].gorev === "المخرج", "ekip kaydı: iki görev, ilkinde iki kişi (" + JSON.stringify(o.ekip) + ")");
-  ok((await p.locator("[data-ozel-ekip] [data-ozel-ekip-gorev]").count()) === 2, "Genel bakış'ta ekip satırları");
+  ok((await p.locator("[data-ozel-ekip] [data-ozel-ekip-gorev]").count()) === 2, "Ekip kutucuğunda ekip satırları");
 
   // --- Belge ---
   await git("#/ozel/oz-b/cikti");
   const belge = p.locator("[data-ozel-belge]");
   const bolumler = await belge.locator("section[data-bolum]").evaluateAll((l) => l.map((x) => x.getAttribute("data-bolum")));
-  ok(JSON.stringify(bolumler.slice(0, 6)) === JSON.stringify(["genel", "ekip", "muhabirler", "paketler", "nafizeler", "gunluk"]), "bölüm sırası: genel, ekip, muhabirler, paketler, nafizeler, günlük (" + bolumler.join(",") + ")");
+  ok(JSON.stringify(bolumler.slice(0, 6)) === JSON.stringify(["genel", "ekip", "muhabirler", "paketler-beklenen", "nafizeler", "gunluk"]), "bölüm sırası: genel, ekip, muhabirler, paketler, nafizeler, günlük (" + bolumler.join(",") + ")");
   const ekipMetni = await belge.locator('[data-bolum="ekip"]').innerText();
   ok(ekipMetni.includes(`${gorev1}: ${kur.prAd}، سليم داود`) && ekipMetni.includes("المخرج: رامي حداد"), "ekip satırları kalın etiketle alt alta");
   ok((await belge.locator('[data-bolum="ekip"] b').count()) === 2, "ekipte görev adları kalın");
@@ -141,13 +144,38 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // --- Sayfa düzeni: dört kutucuk, Genel bakış'ta günler; Tüm plan belge, gün o günün belgesi; Nafizeler günün tablosu ---
   await git("#/ozel/oz-b");
   const kutular = await p.locator("[data-ozel-sayfa] [data-prg-kutu]").evaluateAll((l) => l.map((x) => x.getAttribute("data-prg-kutu")));
-  ok(JSON.stringify(kutular) === JSON.stringify(["genel", "nafize", "icerik", "hazirlik"]), "dört kutucuk: Genel bakış, Nafizeler, İçerikler, Yapılacaklar");
+  ok(JSON.stringify(kutular) === JSON.stringify(["genel", "nafize", "icerik", "ekip", "hazirlik"]), "beş kutucuk: Genel bakış, Nafizeler, İçerikler, Ekip, Yapılacaklar");
   ok((await p.locator('[data-prg-kutu="genel"] small').innerText()).includes("2"), "Genel bakış kutucuğunda gün sayısı");
   ok((await p.locator(".ozel-sekmeler").count()) === 0 && (await p.locator(".ozel-gun-ozeti").count()) === 0, "ayrı sekme düğmeleri ve günün özeti yok");
   ok((await p.locator("[data-ozel-tum] [data-ozel-belge]").count()) === 1, "Tüm plan: planın belgesi Genel bakış'ta");
   await p.click(`[data-ozel-gun="${G2}"]`);
   await p.waitForTimeout(300);
   ok((await p.locator(`[data-ozel-tum="${G2}"] [data-ozel-belge="${G2}"]`).count()) === 1, "güne basınca yalnız o günün belgesi");
+  // Günün kısmı (kullanıcı): ad, tarih (kaçıncı gün), günün genel planı, ekip, raporlar, nafizeler, muhabirler.
+  const gb = p.locator(`[data-ozel-belge="${G2}"]`);
+  ok((await gb.locator("h1").innerText()) === "تغطية الانتخابات", "gün belgesi yayının adıyla başlar");
+  ok((await gb.locator("[data-ozel-belge-tarih]").innerText()).includes("(اليوم الثاني)"), "tarihin yanında kaçıncı gün");
+  const gs = await gb.locator("section[data-bolum]").evaluateAll((l) => l.map((x) => x.getAttribute("data-bolum")));
+  ok(JSON.stringify(gs.slice(0, 4)) === JSON.stringify(["genel", "ekip", "paketler-beklenen", "muhabirler"]), "gün bölüm sırası (" + gs.join(",") + ")");
+  ok((await gb.locator('[data-bolum="genel"]').innerText()).includes("تغطية موسعة على مدى يومين"), "varsayılan: yayının genel planı");
+  await p.click("[data-ozel-gun-plani]");
+  const gpf = p.locator("[data-ozel-gun-plani-formu]");
+  await gpf.locator("textarea").fill("خطة اليوم الثاني");
+  await gpf.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
+  await p.waitForTimeout(300);
+  ok((await gb.locator('[data-bolum="genel"]').innerText()).includes("خطة اليوم الثاني"), "günün genel planı değişti");
+  await p.click(`[data-ozel-gun="${G1}"]`);
+  await p.waitForTimeout(300);
+  ok((await p.locator(`[data-ozel-belge="${G1}"] [data-bolum="genel"]`).innerText()).includes("تغطية موسعة"), "öbür gün varsayılanda kaldı");
+  const nb = await p.locator(`[data-ozel-belge="${G1}"] [data-ozel-belge-nafize] h3`).first().innerText();
+  ok(!/يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر/.test(nb) && /G/.test(nb), `günün nafize başlığında tarih yok (${nb})`);
+  // Biten içerik kendiliğinden التقارير الجاهزة
+  await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); const x = d.paketler.find((y) => y.ozelId === "oz-b" && y.baslik === "تقرير عن المرشحين"); x.durum = "tamamlandi"; localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now())); }, K);
+  await git("#/ozel/oz-b/cikti");
+  ok((await p.locator('[data-bolum="paketler-hazir"] [data-ozel-belge-paket]').count()) === 1 && (await p.locator('[data-bolum="paketler-hazir"] h2').innerText()) === "التقارير الجاهزة", "biten içerik التقارير الجاهزة altında");
+  await git("#/ozel/oz-b");
+  await p.click(`[data-ozel-gun="${G2}"]`);
+  await p.waitForTimeout(300);
   await p.click('[data-ozel-sekme="nafize"]');
   await p.waitForTimeout(300);
   await p.click(`[data-ozel-gun="${G2}"]`);

@@ -274,13 +274,19 @@
 ### Sayfa Programlar'ın kalıbıyla
 
 - Sayfa Programlar'ın kalıbıyla (kullanıcı; `.prg-masa.masa-ozel`, rengi özel yayının):
-  dört kutucuk bağlantı (`#/ozel/<id>/<bölüm>`, `OZEL_BOLUMLERI`, `data-prg-kutu` ve
-  `data-ozel-sekme`): Genel bakış ("n gün"), Nafizeler, İçerikler, Yapılacaklar; ayrı
-  sekme düğmeleri ve künyedeki sayı kutuları kalktı. Genel bakış (`GenelBakis`): solda
-  günler, en üstte "Tüm plan" (seçim adımda, `ozel:gun:<id>`): planın belgesi
-  (`OzelBelgesi`, çıktıdaki her şey) ve Ekip kartı; güne basınca aynı belgenin yalnız o güne
-  ayrılan kısmı (kullanıcı; `OzelBelgesi gun`, `data-ozel-belge="<gün>"`: giriş ve ekip, o günün
-  muhabirleri, paketleri, nafizeleri, günlük planı, görevlendirmeleri, maddeleri).
+  beş kutucuk bağlantı (`#/ozel/<id>/<bölüm>`, `OZEL_BOLUMLERI`, `data-prg-kutu` ve
+  `data-ozel-sekme`): Genel bakış ("n gün"), Nafizeler, İçerikler, Ekip ("n görev"; kullanıcı:
+  ekip ve ekip ekleme Genel bakış'tan buraya, `OzelEkipKarti`), Yapılacaklar; ayrı sekme
+  düğmeleri ve künyedeki sayı kutuları kalktı. Genel bakış (`GenelBakis`): solda günler, en
+  üstte "Tüm plan" (seçim adımda, `ozel:gun:<id>`): planın belgesi (`OzelBelgesi`, çıktıdaki
+  her şey); güne basınca aynı belgenin yalnız o güne ayrılan kısmı (`OzelBelgesi gun`,
+  `data-ozel-belge="<gün>"`), kullanıcının sırasıyla: yayının adı; tarih ve parantez içinde
+  kaçıncı gün (`ozel.ts → ozelGunSirasiAr`, "اليوم الثاني"); günün genel planı (`ozelGunPlani`:
+  varsayılan yayının genel planı, gün gün değiştirilebilir `OzelYayin.gunPlanlari`, belgenin
+  üstünde "Günün genel planı" `data-ozel-gun-plani`, `eylemler.ts → ozelGunPlaniKaydet`; boş ya
+  da genel planla aynıysa varsayılana döner); ekip; raporlar (aşağıda); günün nafizeleri (başlıkta
+  tarih yok: yer ve saat, `nafizeGunBasligi`; ayrıntılar `NafizeBilgileri` ile alt alta);
+  sunucular; muhabirler; sonra görevlendirmeler ve maddeler.
   Nafizeler kutucuğu günün saatli tablosu (kullanıcı: önce Genel bakış'ta günün tablosuydu;
   `NafizeTablosu`, solda günler, `ozel:nafizeGun:<id>`, ilk açılışta nafizesi olan ilk gün;
   `GunTablosu`): satır başına bir kayıt saat sırasıyla, saati olmayan en üstte, her arayüz dilinde
@@ -366,9 +372,12 @@
 
 - Çıktı (`ekranlar/OzelCikti.tsx`) Next Day ve Weekly'nin kağıdıyla aynı
   biçim ve araç çubuğu (`CiktiAraclari`: kopyala, Word, yazdır/PDF), her
-  arayüz dilinde Arapça: genel plan, ekip, muhabirler, paketler (türüne
-  göre), nafizeler, günlük uygulama planı, görevlendirmeler, yapılacaklar
-  (sıra yukarıda, "Belge"). İptal basılmaz, onay bekleyen öneri basılır.
+  arayüz dilinde Arapça: genel plan, ekip, muhabirler, raporlar, nafizeler,
+  günlük uygulama planı, görevlendirmeler, yapılacaklar. Raporlar öbür
+  planlardaki gibi (kullanıcı): üretimi bitmeyen "التقارير المتوقعة", biten
+  (`durum` tamamlandı) kendiliğinden "التقارير الجاهزة" (`data-bolum`
+  `paketler-beklenen` / `paketler-hazir`), içinde türüne göre. İptal basılmaz,
+  onay bekleyen öneri basılır. Test `testler/ozel-belge.cjs`.
 
 ### Eski hazırlık maddeleri
 

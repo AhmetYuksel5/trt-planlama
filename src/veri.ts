@@ -1841,6 +1841,11 @@ export interface OzelYayin {
   bitis?: string;
   /** Genel olarak nasıl bir yayın planlandığı (Arapça paragraf). */
   aciklama?: string;
+  /*
+   * Günün genel planı (kullanıcı: günden güne değişebilir; varsayılan yayının genel planı,
+   * değiştirilebilsin). Yalnız değiştirilen günler; boşsa o gün `aciklama`.
+   */
+  gunPlanlari?: Record<string, string>;
   /** Yoksa hazırlık (eski kayıt). */
   durum?: OzelDurum;
   /** Yapılacaklar: hazırlık maddeleri ve eski "diğer talepler" tek listede (OzelMadde). */

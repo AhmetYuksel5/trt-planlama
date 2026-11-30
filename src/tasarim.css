@@ -5201,6 +5201,7 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .ozel-tum { display: grid; gap: var(--ara-3); min-width: 0; }
 .ozel-genel-belge { padding: var(--ara-4); }
 .ozel-tum-kartlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--ara-3); align-items: start; }
+.ozel-gun-araclari { display: flex; justify-content: flex-end; }
 /*
  * Nafizelerin günlük tablosu (kullanıcı): satır başına bir kayıt, her dilde sağdan sola. Sağ
  * sütunda saat, yer ve süre alt alta; ortada kutu (المذيع / الضيف kalın), altında hazırlık şeridi.

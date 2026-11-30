@@ -7589,6 +7589,18 @@ export const ozelKunyeKaydet = (ben: Kisi, id: string, g: OzelKunye) => {
  * düzenleniyor, tek yazış. Görevi ya da kişisi olmayan satır düşer; aynı kişi bir
  * görevde iki kez yazılmaz.
  */
+/* Günün genel planı (kullanıcı: varsayılan yayının genel planı, gün gün değiştirilebilsin); boş ya da genel planla aynıysa varsayılana döner. */
+export const ozelGunPlaniKaydet = (ben: Kisi, id: string, gun: string, metin: string) => {
+  const d = getir();
+  const o = ozelBul(d, id);
+  if (!o || !ozelDuzenler(ben) || !/^\d{4}-\d{2}-\d{2}$/.test(gun)) return false;
+  const temiz = metin.trim();
+  const { [gun]: _eski, ...kalan } = o.gunPlanlari ?? {};
+  const yeni = temiz && temiz !== (o.aciklama ?? "").trim() ? { ...kalan, [gun]: temiz } : kalan;
+  kaydet(ozelGuncelle(d, id, (x) => ({ ...x, gunPlanlari: Object.keys(yeni).length ? yeni : undefined })));
+  return true;
+};
+
 export const ozelEkipKaydet = (ben: Kisi, id: string, ekip: OzelEkipGorevi[]) => {
   const d = getir();
   if (!ozelDuzenler(ben) || !ozelBul(d, id)) return false;

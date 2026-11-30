@@ -2,7 +2,7 @@ import { Fragment, useRef, type RefObject } from "react";
 import { Bos } from "../bilesenler/Parcalar";
 import { aralikYaz, ciktiTarihi, gunAdi, gunAy, metin, useDil, type Anahtar } from "../dil";
 import { BICIM_KODU, kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
-import { nafizeBasligi, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
+import { nafizeBasligi, nafizeGunBasligi, ozelGunPlani, ozelGunSirasiAr, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
 import { BICIMLER, canliMuhabirleri, kisiBul, useVeri, type Bicim, type Durum, type Kisi, type OzelYayin } from "../veri";
 import { CiktiAraclari } from "./belge/Parcalar";
 import { NafizeBilgileri, nafizeBasligi as baslikNafize, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
@@ -67,6 +67,108 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
       {satir(p.yer, p.baslik, p.kim)}
     </p>
   );
+  if (gun) {
+    /*
+     * Günün kısmı (kullanıcı): en başta yayının adı, altında tarih ve kaçıncı gün; günün genel planı
+     * (varsayılan yayınınki, değiştirilebilir: `ozelGunPlani`); ekip; raporlar (bitmeyen المتوقعة,
+     * biten الجاهزة); günün nafizeleri (başlıkta tarih yok, ayrıntılar alt alta); muhabirler.
+     */
+    const g = gunler[0];
+    const plan = ozelGunPlani(o, gun);
+    const gunPaketleri = [...paketler].sort((a, b) => (a.saat || "99").localeCompare(b.saat || "99"));
+    return (
+      <article className="cikti" ref={belgeRef} dir="rtl" lang="ar" data-ozel-belge={gun}>
+        <h1 data-ozel-belge-ad>{o.ad}</h1>
+        <h2 className="kirmizi ortali" data-ozel-belge-tarih>
+          {`${tarih} (${ozelGunSirasiAr(o, gun)})`}
+        </h2>
+        {plan && (
+          <section data-bolum="genel">
+            <h2 className="yesil">{c("oyAciklama")}</h2>
+            {plan
+              .split(/\n+/)
+              .filter((x) => x.trim())
+              .map((x, i) => (
+                <p key={i} className="cikti-aciklama">
+                  {x}
+                </p>
+              ))}
+          </section>
+        )}
+        {ekip.length > 0 && (
+          <section data-bolum="ekip">
+            <h2 className="yesil">{c("oyEkip")}</h2>
+            <NafizeBilgileri satirlar={ekip} />
+          </section>
+        )}
+        {(
+          [
+            ["beklenen", "ciktiBeklenen", gunPaketleri.filter((p) => !p.hazir)],
+            ["hazir", "ciktiHazir", gunPaketleri.filter((p) => p.hazir)],
+          ] as const
+        ).map(
+          ([tur, baslik, liste]) =>
+            liste.length > 0 && (
+              <section key={tur} data-bolum={`paketler-${tur}`}>
+                <h2 className="yesil">{c(baslik)}</h2>
+                {liste.map(paketSatiri)}
+              </section>
+            ),
+        )}
+        {nafizeler.length > 0 && (
+          <section data-bolum="nafizeler">
+            <h2 className="yesil">{c("oyNafizeler")}</h2>
+            {nafizeler.map((n) => (
+              <div key={n.id} data-ozel-belge-nafize={n.id}>
+                <h3>{nafizeGunBasligi(n)}</h3>
+                {n.konu && <p>{n.konu}</p>}
+                <NafizeBilgileri satirlar={nafizeSatirlari(v, ozelNafizeGorunumu(n))} />
+              </div>
+            ))}
+          </section>
+        )}
+        {g && g.sunucular.length > 0 && (
+          <section data-bolum="sunucular">
+            <h2 className="yesil">{g.sunucular.some((x) => x.kisiler.length > 1) || g.sunucular.length > 1 ? "المذيعون" : "المذيع"}</h2>
+            {g.sunucular.map((x) => (
+              <p key={x.id} data-ozel-belge-sunucu={x.id}>
+                <b>{saatAraligi(x.saat, x.bitis)}</b> - {x.kisiler.map((k) => sunucuAdi(v, k)).join("، ")}
+              </p>
+            ))}
+          </section>
+        )}
+        {muhabirler.length > 0 && (
+          <section data-bolum="muhabirler">
+            <h2 className="yesil">{c("oyMuhabirler")}</h2>
+            {muhabirler.map((k) => (
+              <p key={k.id} data-ozel-belge-muhabir={k.id}>
+                {satir(sehirAr(k.sehir), kisiAr(k))}
+              </p>
+            ))}
+          </section>
+        )}
+        {gorevler.length > 0 && (
+          <section data-bolum="gorevler">
+            <h2 className="yesil">{c("oyGorevler")}</h2>
+            {gorevler.map((x) => (
+              <p key={x.id}>{satir(x.yer, kisiAr(kisiBul(v, x.kisiId)), aralikYaz(x.baslangic, x.bitis, "ar"))}</p>
+            ))}
+          </section>
+        )}
+        {maddeler.length > 0 && (
+          <section data-bolum="hazirlik">
+            <h2 className="yesil">{c("oyHazirlik")}</h2>
+            {maddeler.map((h) => (
+              <p key={h.id}>
+                {h.tamam ? "✓ " : "☐ "}
+                {h.metin}
+              </p>
+            ))}
+          </section>
+        )}
+      </article>
+    );
+  }
   return (
     <article className="cikti" ref={belgeRef} dir="rtl" lang="ar" data-ozel-belge={gun ?? "tum"}>
       <h1>
@@ -104,23 +206,31 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
           ))}
         </section>
       )}
-      {paketler.length > 0 && (
-        <section data-bolum="paketler">
-          <h2 className="yesil">{c("oyPaketler")}</h2>
-          {bicimGruplari(paketler).map(([bicim, liste]) => (
-            <Fragment key={bicim}>
-              <p className="alt-baslik" data-ozel-belge-bicim={bicim}>
-                {BICIM_KODU[bicim as Bicim] ?? bicim}
-              </p>
-              {liste.map((p) => (
-                <p key={p.id} data-ozel-belge-paket={p.id}>
-                  {satir(p.yer, p.baslik, p.kim)}
-                  {` · ${c("oyYayinGunu")}: ${p.gun ? gunAy(p.gun, "ar") : "TBC"}`}
-                </p>
+      {(
+        [
+          ["beklenen", "ciktiBeklenen", paketler.filter((p) => !p.hazir)],
+          ["hazir", "ciktiHazir", paketler.filter((p) => p.hazir)],
+        ] as const
+      ).map(
+        ([tur, baslik, liste]) =>
+          liste.length > 0 && (
+            <section key={tur} data-bolum={`paketler-${tur}`}>
+              <h2 className="yesil">{c(baslik)}</h2>
+              {bicimGruplari([...liste]).map(([bicim, l]) => (
+                <Fragment key={bicim}>
+                  <p className="alt-baslik" data-ozel-belge-bicim={bicim}>
+                    {BICIM_KODU[bicim as Bicim] ?? bicim}
+                  </p>
+                  {l.map((p) => (
+                    <p key={p.id} data-ozel-belge-paket={p.id} data-ozel-paket-hazir={p.hazir || undefined}>
+                      {satir(p.yer, p.baslik, p.kim)}
+                      {` · ${c("oyYayinGunu")}: ${p.gun ? gunAy(p.gun, "ar") : "TBC"}`}
+                    </p>
+                  ))}
+                </Fragment>
               ))}
-            </Fragment>
-          ))}
-        </section>
+            </section>
+          ),
       )}
       {nafizeler.length > 0 && (
         <section data-bolum="nafizeler">
@@ -197,10 +307,11 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
 }
 
 /* Belgedeki paket: yeni düzenin içeriği ve eski düzenin paket satırı aynı biçimde. */
-type BelgePaketi = { id: string; bicim: string; yer: string; baslik: string; kim?: string; gun?: string; saat?: string };
+/* `hazir`: üretimi bitti (kullanıcı: Next Day gibi, bitmeyen التقارير المتوقعة, biten kendiliğinden التقارير الجاهزة). */
+type BelgePaketi = { id: string; bicim: string; yer: string; baslik: string; kim?: string; gun?: string; saat?: string; hazir: boolean };
 
 const ozelBelgePaketleri = (v: Durum, o: OzelYayin): BelgePaketi[] => [
-  ...ozelIcerikleri(v, o.id).map((p) => ({ id: p.id, bicim: p.bicim ?? "pkg", yer: paketYeri(p), baslik: p.baslik, kim: muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], p.muhabirTbc), gun: p.yayinGunu, saat: p.yayinSaati })),
+  ...ozelIcerikleri(v, o.id).map((p) => ({ id: p.id, bicim: p.bicim ?? "pkg", yer: paketYeri(p), baslik: p.baslik, kim: muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], p.muhabirTbc), gun: p.yayinGunu, saat: p.yayinSaati, hazir: p.durum === "tamamlandi" })),
   ...ozelPaketSatirlari(o, v).map((s) => {
     const yapan = kisiBul(v, s.muhabirId ?? s.paket?.hazirlayanId);
     return {
@@ -210,6 +321,7 @@ const ozelBelgePaketleri = (v: Durum, o: OzelYayin): BelgePaketi[] => [
       baslik: s.baslik,
       kim: yapan ? kisiAr(yapan) : s.kaynak === "inhouse" ? metin("oyInhouse", "ar") : undefined,
       gun: s.sonTarih?.slice(0, 10),
+      hazir: s.paket?.durum === "tamamlandi",
     };
   }),
 ];

@@ -16,6 +16,7 @@ import {
   nafizeIsaret,
   nafizeKaydet,
   ozelSunucuKaydet,
+  ozelGunPlaniKaydet,
   ozelSunucuSil,
   nafizeSil,
   ozelGorevlendirme,
@@ -74,6 +75,8 @@ import {
   OZEL_PAKET_ASAMALARI,
   type OzelPaketAsamasi,
   type OzelPaketSatiri,
+  ozelGunPlani,
+  ozelGunSirasiAr,
 } from "../ozel";
 import { bugun, gunEkle } from "../tarih";
 import {
@@ -551,10 +554,11 @@ function Kalem({ veri, baslik, rozet, gec, soluk, children }: { veri: Record<str
  * arasında gezer. Eski sekmelerin (günlük program, görevlendirmeler) işi Genel bakış'a
  * ve Yapılacaklar'a geçti.
  */
-export type OzelSekme = "genel" | "nafize" | "icerik" | "hazirlik";
-export const OZEL_BOLUMLERI: OzelSekme[] = ["genel", "nafize", "icerik", "hazirlik"];
-const OZEL_BOLUM_ADI: Record<OzelSekme, Anahtar> = { genel: "oySekGenel", nafize: "oyNafizeler", icerik: "oyIcerikler", hazirlik: "oySekHazirlik" };
-const OZEL_BOLUM_IKONU: Record<OzelSekme, ReactNode> = { genel: <FileText size={20} />, nafize: <Mic size={20} />, icerik: <Package size={20} />, hazirlik: <ClipboardList size={20} /> };
+/* Ekip kendi kutucuğunda (kullanıcı: Genel bakış, Nafizeler, İçerikler'in yanına; ekip ekleme de orada). */
+export type OzelSekme = "genel" | "nafize" | "icerik" | "ekip" | "hazirlik";
+export const OZEL_BOLUMLERI: OzelSekme[] = ["genel", "nafize", "icerik", "ekip", "hazirlik"];
+const OZEL_BOLUM_ADI: Record<OzelSekme, Anahtar> = { genel: "oySekGenel", nafize: "oyNafizeler", icerik: "oyIcerikler", ekip: "oyEkip", hazirlik: "oySekHazirlik" };
+const OZEL_BOLUM_IKONU: Record<OzelSekme, ReactNode> = { genel: <FileText size={20} />, nafize: <Mic size={20} />, icerik: <Package size={20} />, ekip: <Users size={20} />, hazirlik: <ClipboardList size={20} /> };
 
 /*
  * Özel yayının üst kısmı plan ekranlarının ortak kalıbıyla (bilesenler/PlanBasi): yayının adı,
@@ -651,12 +655,13 @@ export function OzelSayfa({ ben, id, bolum: istenen }: { ben: Kisi; id: string; 
     genel: { alt: t("oyKutuGenelAlt", { n: yayinGunleri(o, v).length }), say: 0 },
     nafize: { alt: t("oyKutuNafizeAlt", { h: nafizeler.filter(nafizeHazir).length, n: nafizeler.length }), say: nafizeler.length },
     icerik: { alt: t("oyKutuIcerikAlt", { n: icerikler.length, h: icerikler.filter((p) => p.durum === "tamamlandi").length }), say: icerikler.length },
+    ekip: { alt: t("oyKutuEkipAlt", { n: o.ekip?.length ?? 0 }), say: 0 },
     hazirlik: { alt: t("oyKutuYapilacakAlt", { n: acikMadde }), say: acikMadde },
   };
   return (
     <div className="ozel-sayfa prg-masa masa-ozel" data-ozel-sayfa={o.id}>
       <OzelBasi ben={ben} o={o} duzen={duzen} kunyeAc={() => setKunye(true)} />
-      <div className="prg-kutular kutu-4" role="tablist">
+      <div className="prg-kutular kutu-5" role="tablist">
         {OZEL_BOLUMLERI.map((b) => (
           <a
             key={b}
@@ -677,6 +682,7 @@ export function OzelSayfa({ ben, id, bolum: istenen }: { ben: Kisi; id: string; 
       {bolum === "genel" && <GenelBakis ben={ben} o={o} />}
       {bolum === "nafize" && <NafizeTablosu ben={ben} o={o} />}
       {bolum === "icerik" && <Paketler ben={ben} o={o} />}
+      {bolum === "ekip" && <OzelEkipKarti ben={ben} o={o} />}
       {bolum === "hazirlik" && (
         <>
           <Maddeler ben={ben} o={o} />
@@ -725,7 +731,9 @@ function GunSecimi({ o, gun, sec, tum }: { o: OzelYayin; gun: string; sec: (g: s
 }
 
 function GenelBakis({ ben, o }: { ben: Kisi; o: OzelYayin }) {
+  const { t } = useDil();
   const v = useVeri();
+  const [planAcik, setPlanAcik] = useState(false);
   const gunler = yayinGunleri(o, v);
   const [secim, setSecim] = useAdimDurumu<string>(`ozel:gun:${o.id}`, "tum");
   const gun = gunler.includes(secim) ? secim : "tum";
@@ -733,16 +741,45 @@ function GenelBakis({ ben, o }: { ben: Kisi; o: OzelYayin }) {
     <div className="ozel-program" data-ozel-program>
       <GunSecimi o={o} gun={gun} sec={setSecim} tum />
       <div className="ozel-tum" data-ozel-tum={gun}>
+        {gun !== "tum" && ozelDuzenler(ben) && (
+          <div className="ozel-gun-araclari">
+            <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setPlanAcik(true)} data-ozel-gun-plani>
+              <Pencil size={14} /> {t("oyGunPlaniDuzenle")}
+            </button>
+          </div>
+        )}
         <div className="cikti-sarici ozel-genel-belge">
           <OzelBelgesi o={o} gun={gun === "tum" ? undefined : gun} />
         </div>
-        {gun === "tum" && (
-          <div className="ozel-tum-kartlar">
-            <OzelEkipKarti ben={ben} o={o} />
-          </div>
-        )}
+        {planAcik && gun !== "tum" && <GunPlaniPenceresi ben={ben} o={o} gun={gun} kapat={() => setPlanAcik(false)} />}
       </div>
     </div>
+  );
+}
+
+/* Günün genel planı (kullanıcı: varsayılan yayınınki, günden güne değiştirilebilsin). */
+function GunPlaniPenceresi({ ben, o, gun, kapat }: { ben: Kisi; o: OzelYayin; gun: string; kapat: () => void }) {
+  const { t, dil } = useDil();
+  const [metin, setMetin] = useState(ozelGunPlani(o, gun));
+  const kaydet = (x: string) => {
+    if (ozelGunPlaniKaydet(ben, o.id, gun, x)) bildir(t("bKaydedildi"));
+    kapat();
+  };
+  return (
+    <Pencere baslik={`${t("oyGunPlaniDuzenle")} · ${tarihYaz(gun, dil)}`} kapat={kapat}>
+      <div className="form" data-ozel-gun-plani-formu>
+        <label>
+          <Icerik>{ozelGunSirasiAr(o, gun)}</Icerik>
+          <textarea {...icerikAlani} rows={6} value={metin} onChange={(e) => setMetin(e.target.value)} />
+        </label>
+        {o.gunPlanlari?.[gun] && (
+          <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => kaydet("")} data-ozel-gun-plani-varsayilan>
+            <RotateCcw size={14} /> {t("oyGunPlaniVarsayilan")}
+          </button>
+        )}
+        <FormAlt kapat={kapat} kaydet={() => kaydet(metin)} />
+      </div>
+    </Pencere>
   );
 }
 

@@ -184,3 +184,22 @@ export const yayinGunleri = (o: OzelYayin, d: OzelKaynak): string[] => {
 
 /** Yayın bitti mi: son günü geçmiş özel yayın listede arşive iniyor. */
 export const ozelGecti = (o: OzelYayin, gun = bugun()) => (o.bitis ?? o.tarih) < gun;
+
+/* Günün genel planı: değiştirildiyse o günün metni, yoksa yayının genel planı. */
+export const ozelGunPlani = (o: Pick<OzelYayin, "aciklama" | "gunPlanlari">, gun: string): string => o.gunPlanlari?.[gun]?.trim() || o.aciklama?.trim() || "";
+
+/* Yayının kaçıncı günü (1'den), Arapça sıra sayısıyla: "اليوم الأول"… */
+const SIRA_AR = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
+export const ozelGunSirasi = (o: Pick<OzelYayin, "tarih">, gun: string): number => Math.round((Date.parse(gun + "T12:00:00Z") - Date.parse(o.tarih + "T12:00:00Z")) / 864e5) + 1;
+export const ozelGunSirasiAr = (o: Pick<OzelYayin, "tarih">, gun: string): string => {
+  const n = ozelGunSirasi(o, gun);
+  return n >= 1 && n <= SIRA_AR.length ? `اليوم ${SIRA_AR[n - 1]}` : `اليوم ${n}`;
+};
+
+/* Belgede günün nafize başlığı: tarih yok (gün zaten belli), yer ve saat. */
+export const nafizeGunBasligi = (n: Pick<Nafize, "yer"> & { saat?: string; saatGmt?: string; bitisGmt?: string }) => {
+  const kisa = (x?: string) => (x ? `${x.endsWith(":00") ? String(Number(x.slice(0, 2))) : x}G` : "");
+  const bas = kisa(n.saatGmt ?? n.saat);
+  const bit = kisa(n.bitisGmt);
+  return [n.yer, bas && bit ? `${bas}-${bit}` : bas].filter(Boolean).join(" - ");
+};
