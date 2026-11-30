@@ -72,5 +72,7 @@
     kopyası, hareket tipleri, yapan, yazan uid ve sunucu zamanı.
   - Kural yalnız ekleme: değiştirme ve silme kimseye yok, tam yöneticiye de;
     okuma yalnız tam yönetici. Kayıt temizliği, öneri silme ve hareket
-    sınırı ona dokunmaz. Menüde ve aramada yok.
+    sınırı ona dokunmaz. Menüde ve aramada yok; Ayarlar'dan gizli giriş:
+    Kayıt temizliği kartının silgi simgesine 1,5 saniyede üç tık (yalnız
+    gerçek kipte tam yönetici, öbüründe tepkisiz).
   - Okuma elle, dinleme yok (kota). Süzgeç için `o`+`z` ve `m`+`z` dizinleri.

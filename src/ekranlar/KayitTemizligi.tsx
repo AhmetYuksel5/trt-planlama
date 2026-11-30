@@ -1,6 +1,8 @@
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { Eraser, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { GERCEK } from "../kip";
+import { git } from "../yol";
 import { Kart, bildir } from "../bilesenler/Parcalar";
 import { useDil, type Anahtar } from "../dil";
 import { kayitlariTemizle } from "../eylemler";
@@ -33,6 +35,23 @@ export function KayitTemizligi({ ben }: { ben: Kisi }) {
   const { t } = useDil();
   const v = useVeri();
   const [turler, setTurler] = useState<TemizlikTuru[]>([]);
+  /*
+   * Karakutuya gizli giriş (kullanıcı: Ayarlar'dan, yalnız yöneticinin bildiği
+   * bir hareketle): silgi simgesine 1,5 saniye içinde üç tık. Yalnız gerçek
+   * kipte tam yönetici; öbüründe hiçbir şey olmuyor, simge düğme görünmüyor.
+   */
+  const tiklar = useRef<number[]>([]);
+  const simgeTik = (e: React.MouseEvent) => {
+    if (!GERCEK || !ben.hesapYoneticisi || ben.pasif) return;
+    // Katlanır kartın başlığında: üç tık kartı da açıp kapatmasın.
+    e.preventDefault();
+    const an = Date.now();
+    tiklar.current = [...tiklar.current.filter((x) => an - x < 1500), an];
+    if (tiklar.current.length >= 3) {
+      tiklar.current = [];
+      git("karakutu");
+    }
+  };
   const [bas, setBas] = useState("");
   const [bit, setBit] = useState(bugun());
   const onizleme = useMemo(() => temizle(v, { turler, bas, bit }), [v, turler, bas, bit]);
@@ -50,7 +69,7 @@ export function KayitTemizligi({ ben }: { ben: Kisi }) {
     ["mesajlar", "ktMesajlar"],
   ];
   return (
-    <Kart baslik={t("ktBaslik")} ikon={<Eraser size={18} />}>
+    <Kart baslik={t("ktBaslik")} ikon={<Eraser size={18} onClick={simgeTik} data-karakutu-girisi />}>
       <div className="form" data-kayit-temizligi>
         <div className="satir">
           <label>
