@@ -250,6 +250,14 @@ export const HAREKET_TURU_ADI: Record<HareketTuru, Anahtar> = {
   diger: "htDiger",
 };
 
+/** Belgede ve çıktıda hareketin türü: "diğer" seçildiyse altına yazılan
+ *  açıklama türün yerine geçer (kullanıcı; "أخرى" okura bir şey söylemiyor),
+ *  açıklama boşsa türün Arapça adı. */
+export function hareketTuruBelge(g: { tur: HareketTuru; aciklama?: string }): string {
+  const a = g.tur === "diger" ? (g.aciklama ?? "").trim() : "";
+  return a || metin(HAREKET_TURU_ADI[g.tur], "ar");
+}
+
 export const GOREVLENDIRME_DURUM_ADI: Record<GorevlendirmeDurum, Anahtar> = {
   talep: "gdTalep",
   onayli: "gdOnayli",

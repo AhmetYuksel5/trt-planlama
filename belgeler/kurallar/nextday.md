@@ -568,7 +568,9 @@
 - Muhabir hareketleri (تحركات وإجازات المراسلين) belgede ve çıktıda
   "مكان / اسم / نوع / تاريخ" (Next Day ve Weekly; kullanıcı): tür Arapça
   adıyla (مهمة، إجازة، أخرى), süre tek günse o gün, değilse aralık
-  (`dil.ts → sureYaz`); açıklama satıra yazılmaz, formda kalır. Türler
+  (`dil.ts → sureYaz`); açıklama satıra yazılmaz, formda kalır. Yalnız
+  "diğer"de açıklama doluysa türün yerine o yazılır, boşsa أخرى
+  (`etiketler.ts → hareketTuruBelge`; kullanıcı). Türler
   görevlendirme, izin, diğer (`veri.ts → SECILEN_HAREKET_TURLERI`; seyahat
   kalktı, eski seyahat kaydı adıyla görünür). Test `testler/canli-satiri.cjs`.
 

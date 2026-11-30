@@ -53,7 +53,7 @@ import {
   pkgGruplari,
   pkgOnerisiMi,
   sehirAr,
-  HAREKET_TURU_ADI,
+  hareketTuruBelge,
 } from "../../etiketler";
 import {
   takdirBildirildi,
@@ -1393,7 +1393,7 @@ export function NextDayBelgesi({
                             )
                           }
                         >
-                          {kisiAdi(g.kisiId)} / {metin(HAREKET_TURU_ADI[g.tur], "ar")} / {sureYaz(g.baslangic, g.bitis, "ar")}
+                          {kisiAdi(g.kisiId)} / {hareketTuruBelge(g)} / {sureYaz(g.baslangic, g.bitis, "ar")}
                         </Satir>
                       </BelgeSatiri>
                     );
@@ -1658,7 +1658,7 @@ export function NextDayBelgesi({
                         )
                       }
                     >
-                      {kisiAdi(g.kisiId)} / {metin(HAREKET_TURU_ADI[g.tur], "ar")} / {sureYaz(g.baslangic, g.bitis, "ar")}
+                      {kisiAdi(g.kisiId)} / {hareketTuruBelge(g)} / {sureYaz(g.baslangic, g.bitis, "ar")}
                     </Satir>
                   </BelgeSatiri>
                 );

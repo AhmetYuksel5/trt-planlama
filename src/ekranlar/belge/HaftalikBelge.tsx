@@ -9,7 +9,7 @@ import trtArabiBeyaz from "../../varliklar/trt-arabi-beyaz.svg";
 import type { Baski } from "./Baski";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, ciktiGunu, metin, sureYaz, useDil, type Anahtar } from "../../dil";
-import { HAREKET_TURU_ADI, TBC, kisiAr, muhabirUnvani, muhabirYeri, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
+import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
 import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
 import { ciktida, gundemde, haftaGunleri, kalemKilitli, haftaSonu, onIncelemeyeGidebilir } from "../../haftalik";
@@ -464,7 +464,7 @@ export function HaftalikBelgesi({
             const g = grup[0];
             return (
               <Satir key={g.id} yer={g.yer}>
-                {grup.map((x) => kisiAdi(x.kisiId)).join(" - ")} / {metin(HAREKET_TURU_ADI[g.tur], "ar")} / {sureYaz(g.baslangic, g.bitis, "ar")}
+                {grup.map((x) => kisiAdi(x.kisiId)).join(" - ")} / {hareketTuruBelge(g)} / {sureYaz(g.baslangic, g.bitis, "ar")}
               </Satir>
             );
           })}
