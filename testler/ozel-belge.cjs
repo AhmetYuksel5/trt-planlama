@@ -139,6 +139,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(JSON.stringify(bicimler) === JSON.stringify(["pkg", "voxpop"]), "paketler türüne göre (" + bicimler.join(",") + ")");
   const nafizeMetni = await belge.locator('[data-bolum="nafizeler"]').innerText();
   ok(/التوقيت: 16:00G - 17:00G/.test(nafizeMetni) && /المراسلون:/.test(nafizeMetni) && nafizeMetni.includes(kur.ad2), "nafizede muhabirler satırı");
+  const ay = /يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر/;
+  ok((await belge.locator("[data-ozel-belge-nafize-gun]").count()) >= 1 && (await belge.locator("[data-ozel-belge-nafize] h3").allInnerTexts()).every((x) => !ay.test(x)), "tüm planda nafizeler gün gün, başlıkta tarih yok");
   const gunler = await belge.locator("[data-ozel-belge-gun]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-belge-gun")));
   ok(JSON.stringify(gunler) === JSON.stringify([G1, G2]), "günlük uygulama planı gün gün");
   ok((await belge.locator(`[data-ozel-belge-gun="${G1}"] [data-ozel-belge-gun-nafize]`).count()) === 1 && (await belge.locator(`[data-ozel-belge-gun="${G1}"] [data-ozel-belge-paket]`).count()) === 1, "ilk günde nafize ve paket");

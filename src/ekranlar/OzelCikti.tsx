@@ -2,7 +2,7 @@ import { Fragment, useRef, type RefObject } from "react";
 import { Bos } from "../bilesenler/Parcalar";
 import { aralikYaz, ciktiTarihi, gunAdi, gunAy, metin, useDil, type Anahtar } from "../dil";
 import { BICIM_KODU, kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
-import { nafizeBasligi, nafizeGunBasligi, ozelGunPlani, ozelGunSirasiAr, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
+import { nafizeGunBasligi, ozelGunPlani, ozelGunSirasiAr, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
 import { BICIMLER, kisiBul, useVeri, type Bicim, type Durum, type OzelYayin } from "../veri";
 import { CiktiAraclari } from "./belge/Parcalar";
 import { NafizeBilgileri, nafizeBasligi as baslikNafize, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
@@ -241,13 +241,22 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
       {nafizeler.length > 0 && (
         <section data-bolum="nafizeler">
           <h2 className="yesil">{c("oyNafizeler")}</h2>
-          {nafizeler.map((n) => (
-            <div key={n.id} data-ozel-belge-nafize={n.id}>
-              <h3>{nafizeBasligi(n)}</h3>
-              {n.konu && <p>{n.konu}</p>}
-              {/* Next Day nafizesinin satırları: her bilgi kalın etiketiyle alt alta. */}
-              <NafizeBilgileri satirlar={nafizeSatirlari(v, ozelNafizeGorunumu(n))} />
-            </div>
+          {/* Gün gün (kullanıcı): tarih günün başlığında, nafizenin başlığında tekrar edilmez. */}
+          {[...new Set(nafizeler.map((n) => n.tarih))].sort().map((t) => (
+            <Fragment key={t}>
+              <p className="alt-baslik" data-ozel-belge-nafize-gun={t}>{`${gunAdi(t, "ar")} ${ciktiTarihi(t, "ar")}`}</p>
+              {nafizeler
+                .filter((n) => n.tarih === t)
+                .sort((a, b) => (a.saatGmt || "99").localeCompare(b.saatGmt || "99"))
+                .map((n) => (
+                  <div key={n.id} data-ozel-belge-nafize={n.id}>
+                    <h3>{nafizeGunBasligi(n)}</h3>
+                    {n.konu && <p>{n.konu}</p>}
+                    {/* Next Day nafizesinin satırları: her bilgi kalın etiketiyle alt alta. */}
+                    <NafizeBilgileri satirlar={nafizeSatirlari(v, ozelNafizeGorunumu(n))} />
+                  </div>
+                ))}
+            </Fragment>
           ))}
         </section>
       )}

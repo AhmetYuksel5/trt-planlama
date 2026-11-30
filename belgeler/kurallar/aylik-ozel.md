@@ -377,7 +377,9 @@
 - Çıktı (`ekranlar/OzelCikti.tsx`) Next Day ve Weekly'nin kağıdıyla aynı
   biçim ve araç çubuğu (`CiktiAraclari`: kopyala, Word, yazdır/PDF), her
   arayüz dilinde Arapça: genel plan, ekip, muhabirler, raporlar, nafizeler,
-  günlük uygulama planı, görevlendirmeler, yapılacaklar. Raporlar öbür
+  günlük uygulama planı, görevlendirmeler, yapılacaklar. Nafizeler gün gün
+  (kullanıcı: tarih günün başlığında, nafizenin başlığında yalnız yer ve saat,
+  `nafizeGunBasligi`; Nafizeler kutucuğundaki pencerenin başlığı da). Raporlar öbür
   planlardaki gibi (kullanıcı): üretimi bitmeyen "التقارير المتوقعة", biten
   (`durum` tamamlandı) kendiliğinden "التقارير الجاهزة" (`data-bolum`
   `paketler-beklenen` / `paketler-hazir`), içinde türüne göre. İptal basılmaz,

@@ -60,7 +60,7 @@ import {
   asamaNotlari,
   gorevHazir,
   isaretIzi,
-  nafizeBasligi,
+  nafizeGunBasligi,
   nafizeHazir,
   ozelNafizeleri,
   ozelGunu,
@@ -961,7 +961,7 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
         {kayitlar.map(satir)}
       </ol>
       {acik && (
-        <Pencere baslik={<Icerik>{nafizeBasligi(acik)}</Icerik>} kapat={() => setAc(null)} genis>
+        <Pencere baslik={<Icerik>{nafizeGunBasligi(acik) || acik.konu}</Icerik>} kapat={() => setAc(null)} genis>
           <NafizeAyrintisi
             ben={ben}
             n={acik}
