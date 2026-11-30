@@ -4426,6 +4426,7 @@ button.ap-olay { background: none; border: 0; padding: 0; font: inherit; cursor:
 .staffing-satir .staffing-posta bdi { overflow-wrap: anywhere; }
 .staffing-satir .staffing-saat { font-variant-numeric: tabular-nums; font-weight: 600; }
 .staffing-satir select.uyari { border-color: var(--uyari); }
+.staffing-satir .staffing-kart-adi { grid-column: 3 / -1; }
 @media (max-width: 760px) {
   .staffing-satir { grid-template-columns: auto 3rem minmax(0, 1fr); }
   .staffing-satir select { grid-column: 2 / -1; }

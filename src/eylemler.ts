@@ -39,6 +39,7 @@ import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
 import { ozelOnayli, ozelPaketAsamasi } from "./ozel";
 import { rotaAdTamamlamalari, rotaArapca } from "./rotaProgrami";
+import { kartLatinAdi } from "./postaKisileri";
 import { olayAyi, olayBaglantilari, olayHareketleri, olayKalemGunleri, olaydanKalem, olaydanOzele } from "./aylik";
 import { dmAnahtari, dmYazabilir } from "./dogrudanMesaj";
 import { yeniAnilanlar } from "./bahsetme";
@@ -2751,8 +2752,9 @@ export const ekipKisiDegistir = (ben: Kisi, planId: string, eskiId: string, yeni
  * Önizlemede elle seçilen kişi (`ogren`: postadaki ad → kişi) aynı yazışta
  * öğrenilir; o ad bir daha gelince tahmin yerine o kişi gelir.
  */
-export const ekipPostadanYaz = (ben: Kisi, planId: string, mesajId: string, uyeler: EkipUyesi[], ogren: { ad: string; kisiId: string }[] = []) => {
-  const d = getir();
+/* `adlar`: ekibe yazılan kişinin rota/postadaki adı; kartın Latin adı ondan (postaKisileri.ts → kartLatinAdi). */
+export const ekipPostadanYaz = (ben: Kisi, planId: string, mesajId: string, uyeler: EkipUyesi[], ogren: { ad: string; kisiId: string }[] = [], adlar: { ad: string; kisiId: string }[] = []) => {
+  let d = getir();
   const plan = planBul(d, planId);
   if (!plan || !planIcerikDuzenler(ben, plan)) return false;
   const eslesmeler = { ...d.staffingEslesmeleri };
@@ -2764,6 +2766,8 @@ export const ekipPostadanYaz = (ben: Kisi, planId: string, mesajId: string, uyel
       degisti = true;
     }
   }
+  const yeniAdlar = new Map(adlar.flatMap((x) => { const k = d.kisiler.find((y) => y.id === x.kisiId); const l = k && kartLatinAdi(k, x.ad); return l ? [[x.kisiId, l] as const] : []; }));
+  if (yeniAdlar.size) d = { ...d, kisiler: d.kisiler.map((k) => { const l = yeniAdlar.get(k.id); if (!l) return k; const a = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad; return { ...k, ad: { ...a, tr: l, en: l } }; }) };
   const temel = degisti ? { ...d, staffingEslesmeleri: eslesmeler } : d;
   kaydet(planGuncelle(temel, planId, (p) => ({ ...p, ekip: uyeler.length ? staffingEkibi(p.ekip, uyeler) : p.ekip, staffingPosta: mesajId })));
   return true;

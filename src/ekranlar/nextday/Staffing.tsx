@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { useDil } from "../../dil";
 import { ekipPostadanYaz } from "../../eylemler";
+import { kartLatinAdi } from "../../postaKisileri";
 import { kayitlardanOneriler, kayitlariBirlestir, rotaKayitlari, rotaKimligi, staffingCoz, staffingPostasi, sunucuKayitlari, type StaffingOnerisi } from "../../staffing";
 import { vardiyaYaz } from "../../tarih";
 import { useVeri, type Kisi, type NextDayPlan } from "../../veri";
@@ -116,7 +117,8 @@ function StaffingPenceresi({ ben, plan, mesajId, rota, oneriler, kapat }: { ben:
   const ogren = oneriler.flatMap((o, i) => (secili[i] && kisi[i] && kisi[i] !== o.kisiId ? [{ ad: o.ad, kisiId: kisi[i]! }] : []));
 
   const yaz = () => {
-    if (ekipPostadanYaz(ben, plan.id, mesajId, yazilacak, ogren)) bildir(t("stYazildi", { n: yazilacak.length }));
+    const adlar = oneriler.flatMap((o, i) => (secili[i] && kisi[i] ? [{ ad: o.ad, kisiId: kisi[i]! }] : []));
+    if (ekipPostadanYaz(ben, plan.id, mesajId, yazilacak, ogren, adlar)) bildir(t("stYazildi", { n: yazilacak.length }));
     kapat();
   };
   const yoksay = () => {
@@ -171,6 +173,16 @@ function StaffingPenceresi({ ben, plan, mesajId, rota, oneriler, kapat }: { ben:
                       </option>
                     ))}
                   </select>
+                  {/* Kartın adı rotadaki tam ad olur; ekip satırında Arapça kısa ad kalır (kullanıcı). */}
+                  {secili[i] && kisi[i] && (() => {
+                    const k = v.kisiler.find((x) => x.id === kisi[i]);
+                    const l = k && kartLatinAdi(k, o.ad);
+                    return l ? (
+                      <small className="sonuk staffing-kart-adi" data-staffing-kart-adi={kisi[i]}>
+                        {t("stKartAdi", { ad: l })}
+                      </small>
+                    ) : null;
+                  })()}
                 </div>
               ),
             )}

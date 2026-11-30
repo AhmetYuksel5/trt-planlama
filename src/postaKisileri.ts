@@ -237,3 +237,16 @@ export const postaKisileri = (
 /* Kişi formlarındaki gibi: grup düğümü ya da ünvansız seçim kaydedilmez. */
 export const birimGecerli = (birim: BirimId | undefined, gorev: GorevId | undefined, y: Yapi = yapi()) =>
   !!birim && !grupMu(birim, y) && !!gorev && unvanListesi(birim, undefined, y).includes(gorev);
+
+/*
+ * Rota ya da postadaki Latin adın kişinin kartına yazılacağı (kullanıcı: rotadaki "Imad Eltavaşi" kartta
+ * görünsün, ekip satırında Arapça kısa ad "عماد" kalsın): kayıtta Latin ad yoksa (yalnız Arapça) ya da
+ * kayıttaki Latin ad daha kısaysa. Arapça ad değişmez. Yazılacak ad ya da undefined.
+ */
+export const kartLatinAdi = (k: { ad: string | { ar?: string; tr?: string; en?: string } }, kaynakAd: string): string | undefined => {
+  const yeni = kaynakAd.trim();
+  if (!yeni || /[\u0600-\u06FF]/.test(yeni) || !/[A-Za-z\u00C0-\u024F]/.test(yeni)) return undefined;
+  const tr = (typeof k.ad === "string" ? k.ad : k.ad.tr || k.ad.en || "").trim();
+  if (norm(tr) === norm(yeni)) return undefined;
+  return !tr || !/[A-Za-z\u00C0-\u024F]/.test(tr) || dahaTamAd(yeni, tr) ? yeni : undefined;
+};

@@ -865,6 +865,7 @@ const M = {
   stSerit: m("Staffing postası · {n} kişi", "بريد توزيع الفريق · {n} أشخاص", "Staffing mail · {n} people"),
   stBaslik: m("Staffing postasından ekip", "الفريق من بريد التوزيع", "Team from staffing mail"),
   stSeritRota: m("Rota tablosu · {n} kişi", "جدول المناوبات · {n} أشخاص", "Rota sheet · {n} people"),
+  stKartAdi: m("Kartın adı: {ad}", "اسم البطاقة: {ad}", "Card name: {ad}"),
   stBaslikRota: m("Rota tablosundan ekip", "الفريق من جدول المناوبات", "Team from the rota sheet"),
   rotaBaslik: m("Rota tablosu (staffing)", "جدول المناوبات (الفريق)", "Rota sheet (staffing)"),
   rotaTablo: m("Tablonun adresi", "رابط الجدول", "Sheet link"),

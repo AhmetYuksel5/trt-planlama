@@ -33,6 +33,14 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await p.goto(B + "#/nextday/nd-bugun");
     await p.waitForTimeout(500);
     ok((await p.locator("[data-staffing-seridi]").count()) === 0, `${dil}: başka günün planında şerit yok`);
+    // Kartı yalnız Arapça adlı kişi (kullanıcı: kısa kayıtlı ad): ekibe yazılınca Latin adı postadaki/rotadaki tam ad.
+    await p.evaluate(() => {
+      const v = JSON.parse(localStorage.getItem("trt-planlama-v25"));
+      const k = v.kisiler.find((x) => x.id === "nd1");
+      k.ad = { ar: k.ad.ar, tr: k.ad.ar, en: k.ad.ar };
+      localStorage.setItem("trt-planlama-v25", JSON.stringify(v));
+      localStorage.setItem("trt-planlama-v25-iz", String(Date.now()));
+    });
     await p.goto("about:blank");
     await p.goto(B + "#/nextday/nd-yarin");
     await p.waitForTimeout(600);
@@ -65,6 +73,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const uye = (id) => plan.ekip.find((e) => e.kisiId === id);
     ok(uye("pr6")?.gorev === "sunucu" && uye("pr6")?.vardiya === "03:00", `${dil}: sunucu GMT vardiyayla (06.00 İstanbul → 03G)`);
     ok(uye("nd1")?.gorev === "yapimciSef" && uye("nd1")?.vardiya === "04:00", `${dil}: EP yapım şefi 04G`);
+    const nd1 = (await veri()).kisiler.find((k) => k.id === "nd1");
+    ok(/[A-Za-z]/.test(nd1.ad.tr) && nd1.ad.ar !== nd1.ad.tr, `${dil}: yalnız Arapça adlı kişinin kartına Latin ad yazıldı (${nd1.ad.tr}), Arapça ad yerinde`);
     ok(uye("nd4")?.gorev === "bultenYapimcisi" && uye("ou6")?.gorev === "tercuman", `${dil}: PE, tercüman yerinde`);
     ok(uye("nd2")?.gorev === "muhabirMasasi" && uye("nd2")?.vardiya === "04:00", `${dil}: قسم المراسلين postanın NEWSDESK satırından`);
     ok(!plan.ekip.some((e) => e.kisiId === "pl3" && e.gorev === "muhabirMasasi"), `${dil}: PLANNING grubu قسم المراسلين'e girmiyor`);
