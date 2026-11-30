@@ -3101,7 +3101,7 @@ const M = {
   rpAdlarBos: m("Tam adlar: rotada tam adı bulunan kayıtlı kişi yok.", "الأسماء الكاملة: لا يوجد مسجلون اسمهم الكامل في الجدول.", "Full names: no registered person has a fuller name in the rota."),
   rpAdlarAktar: m("Tam adlar: rotadaki adların okunması için programı şimdi aktarın.", "الأسماء الكاملة: انقل البرنامج الآن لقراءة الأسماء من الجدول.", "Full names: transfer the programme now to read the names from the rota."),
   rpAdlariGuncelle: m("Adları güncelle ({n})", "تحديث الأسماء ({n})", "Update names ({n})"),
-  rpEslesmeyen: m("Kayıtla eşleşmeyen {n} ad: {adlar}", "{n} أسماء لم تطابق السجل: {adlar}", "{n} names not matched: {adlar}"),
+  rpEslesmeyenBaslik: m("Kayıtla eşleşmeyen {n} ad", "{n} أسماء غير مطابقة للسجل", "{n} names not matched to records"),
   rpAktar: m("Programı şimdi aktar", "نقل الجدول الآن", "Import schedule now"),
   bRpAktarildi: m("Çalışma programı rotadan aktarıldı", "نُقل جدول الدوام من الجدول", "Work schedule imported from the rota"),
   bRpOkunamadi: m("Rota okunamadı", "تعذرت قراءة الجدول", "Could not read the rota"),

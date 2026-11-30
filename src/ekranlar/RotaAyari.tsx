@@ -136,12 +136,14 @@ function RotaDonemi() {
           {t("rpRotaDonem", { bas: tarihYaz(son.bas, dil, "kisa"), bit: tarihYaz(son.bit, dil, "kisa"), n: Object.keys(son.kisiler).length })}
         </p>
       )}
-      {son && son.eslesmeyen.length > 0 && (
-        <p className="sonuk-yazi" data-rota-eslesmeyen>
-          {t("rpEslesmeyen", { n: son.eslesmeyen.length, adlar: son.eslesmeyen.join(", ") })}
-        </p>
-      )}
+      {/* Tam adlar önce (kullanıcı: uzun eşleşmeyen listesinin altında kalıp görünmüyordu); eşleşmeyenler açılır. */}
       <RotaAdlari />
+      {son && son.eslesmeyen.length > 0 && (
+        <details className="sonuk-yazi" data-rota-eslesmeyen>
+          <summary>{t("rpEslesmeyenBaslik", { n: son.eslesmeyen.length })}</summary>
+          {son.eslesmeyen.join(", ")}
+        </details>
+      )}
       <div className="dugmeler">
         <button className="dugme dugme-ikincil" disabled={mesgul} onClick={() => void aktar()} data-rota-aktar>
           {t("rpAktar")}
