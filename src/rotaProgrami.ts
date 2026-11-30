@@ -128,19 +128,31 @@ export const calismaOzeti = (d: Pick<Durum, "rotaProgramlari">, kisiId: string, 
 export const vardiyaMetni = (s: string) => s.replace("-", "–");
 
 /*
- * Kayıtlı kişinin rotadaki adı daha tamsa (kullanıcı: kişiler kısa adla kayıtlı, rotada tam):
- * rota adı Arapçaysa Arapça ad, Latinse Latin ad; kural postadakiyle aynı (postaKisileri.ts → dahaTamAd).
+ * Kayıtlı personelin tam adı rotadan (kullanıcı: kişiler kısa adla kayıtlı; tam adları rotadan bulup
+ * kaydedebilsin). Havuz son dönemin bütün adları: eşleşenlerin yazımı ve eşleşmeyenler (kısa kayıtlı
+ * ad rota eşleştirmesine takılmayabilir). Aday: kayıttaki adın her sözcüğünü içeren, daha uzun ad
+ * (postaKisileri.ts → dahaTamAd); kişinin kendi eşleşmesi varsa önce o. Rota adı Arapçaysa Arapça,
+ * Latinse Latin ad.
  */
-export const rotaAdTamamlamalari = (d: Pick<Durum, "rotaProgramlari" | "kisiler">): { kisiId: string; eski: string; yeni: string; arapca: boolean }[] => {
+export interface RotaAdAdayi {
+  kisiId: string;
+  eski: string;
+  adaylar: string[];
+}
+export const rotaAdTamamlamalari = (d: Pick<Durum, "rotaProgramlari" | "kisiler">): RotaAdAdayi[] => {
   const son = [...(d.rotaProgramlari ?? [])].sort((a, b) => b.bas.localeCompare(a.bas))[0];
-  const l: { kisiId: string; eski: string; yeni: string; arapca: boolean }[] = [];
-  for (const [kisiId, rotaAdi] of Object.entries(son?.adlar ?? {})) {
-    const k = d.kisiler.find((x) => x.id === kisiId);
-    if (!k) continue;
+  if (!son) return [];
+  const havuz = [...new Set([...Object.values(son.adlar ?? {}), ...son.eslesmeyen])];
+  const l: RotaAdAdayi[] = [];
+  for (const k of d.kisiler) {
+    if (k.pasif) continue;
     const ad = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad;
-    const arapca = /[\u0600-\u06FF]/.test(rotaAdi);
-    const eski = arapca ? ad.ar : ad.tr || ad.en;
-    if (eski && dahaTamAd(rotaAdi, eski)) l.push({ kisiId, eski, yeni: rotaAdi, arapca });
+    const kendi = son.adlar?.[k.id];
+    const adaylar = havuz
+      .filter((r) => dahaTamAd(r, rotaArapca(r) ? ad.ar : ad.tr || ad.en))
+      .sort((a, b) => Number(b === kendi) - Number(a === kendi) || a.localeCompare(b));
+    if (adaylar.length) l.push({ kisiId: k.id, eski: (rotaArapca(adaylar[0]) ? ad.ar : ad.tr || ad.en) ?? "", adaylar });
   }
   return l;
 };
+export const rotaArapca = (ad: string) => /[\u0600-\u06FF]/.test(ad);

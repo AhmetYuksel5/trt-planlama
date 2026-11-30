@@ -38,7 +38,7 @@ import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, 
 import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
 import { ozelOnayli, ozelPaketAsamasi } from "./ozel";
-import { rotaAdTamamlamalari } from "./rotaProgrami";
+import { rotaAdTamamlamalari, rotaArapca } from "./rotaProgrami";
 import { olayAyi, olayBaglantilari, olayHareketleri, olayKalemGunleri, olaydanKalem, olaydanOzele } from "./aylik";
 import { dmAnahtari, dmYazabilir } from "./dogrudanMesaj";
 import { yeniAnilanlar } from "./bahsetme";
@@ -6276,19 +6276,20 @@ export const adGuncellemeleri = (d: Pick<Durum, "kisiler">, taslaklar: MuhabirTa
   return l;
 };
 
-/* Rotadaki daha tam adlar (rotaProgrami.ts → rotaAdTamamlamalari); seçilen kişiler, kişi düzenleme yetkisiyle. */
-export const rotaAdlariniUygula = (ben: Kisi, kisiIdler: string[]) => {
+/* Rotadaki tam adlar (rotaProgrami.ts → rotaAdTamamlamalari): kişi → seçilen rota adı; ad adaylardan olmalı. */
+export const rotaAdlariniUygula = (ben: Kisi, secim: Record<string, string>) => {
   if (!hesapYetkisi(ben, "kisiDuzenle")) return 0;
   const d = getir();
-  const l = rotaAdTamamlamalari(d).filter((x) => kisiIdler.includes(x.kisiId));
+  const l = rotaAdTamamlamalari(d).filter((x) => secim[x.kisiId] && x.adaylar.includes(secim[x.kisiId]));
   if (!l.length) return 0;
   kaydet({
     ...d,
     kisiler: d.kisiler.map((k) => {
       const g = l.find((x) => x.kisiId === k.id);
       if (!g) return k;
+      const yeni = secim[k.id];
       const ad = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad;
-      return { ...k, ad: g.arapca ? { ...ad, ar: g.yeni } : { ...ad, tr: g.yeni, en: g.yeni } };
+      return { ...k, ad: rotaArapca(yeni) ? { ...ad, ar: yeni } : { ...ad, tr: yeni, en: yeni } };
     }),
   });
   return l.length;

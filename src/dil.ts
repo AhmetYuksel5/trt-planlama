@@ -3097,7 +3097,7 @@ const M = {
   rpGunSayisi: m("{saat} ({n} gün)", "{saat} ({n} يوم)", "{saat} ({n} days)"),
   rpRotaKaynak: m("Rota · {bas} – {bit} · İstanbul saati", "الجدول · {bas} – {bit} · بتوقيت إسطنبول", "Rota · {bas} – {bit} · Istanbul time"),
   rpRotaDonem: m("Rota dönemi {bas} – {bit} · {n} kişi", "دورة الجدول {bas} – {bit} · {n} شخص", "Rota period {bas} – {bit} · {n} people"),
-  rpAdlar: m("Adı rotada daha tam yazılı {n} kişi", "{n} أشخاص اسمهم أكمل في الجدول", "{n} people with a fuller name in the rota"),
+  rpAdlar: m("Tam adı rotada bulunan {n} kayıtlı kişi", "{n} من المسجلين وُجد اسمهم الكامل في الجدول", "{n} registered people with a full name in the rota"),
   rpAdlariGuncelle: m("Adları güncelle ({n})", "تحديث الأسماء ({n})", "Update names ({n})"),
   rpEslesmeyen: m("Kayıtla eşleşmeyen {n} ad: {adlar}", "{n} أسماء لم تطابق السجل: {adlar}", "{n} names not matched: {adlar}"),
   rpAktar: m("Programı şimdi aktar", "نقل الجدول الآن", "Import schedule now"),

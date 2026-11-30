@@ -156,17 +156,19 @@ function RotaDonemi() {
  * daha kolay): son dönemin eşleşen adlarından; işaretlenenler "Adları güncelle" ile yazılır.
  */
 function RotaAdlari() {
-  const { t } = useDil();
+  const { t, ad } = useDil();
   const ben = useBen();
   const v = useVeri();
   const l = rotaAdTamamlamalari(v);
-  const [secili, setSecili] = useState<string[] | null>(null);
-  const sec = secili ?? l.map((x) => x.kisiId);
+  // Tek adaylı hazır seçili; birden çoklu boş (yanlış kişiye ad yazılmasın).
+  const [secim, setSecim] = useState<Record<string, string> | null>(null);
+  const s = secim ?? Object.fromEntries(l.filter((x) => x.adaylar.length === 1).map((x) => [x.kisiId, x.adaylar[0]]));
   if (!l.length || !ben || !hesapYetkisi(ben, "kisiDuzenle")) return null;
+  const n = Object.values(s).filter(Boolean).length;
   const uygula = () => {
-    const n = rotaAdlariniUygula(ben, sec);
-    if (n) bildir(t("aktarAdGuncellendi", { n: String(n) }));
-    setSecili(null);
+    const r = rotaAdlariniUygula(ben, s);
+    if (r) bildir(t("aktarAdGuncellendi", { n: String(r) }));
+    setSecim(null);
   };
   return (
     <div className="form-kutu" data-rota-adlari>
@@ -174,18 +176,31 @@ function RotaAdlari() {
         <b>{t("rpAdlar", { n: l.length })}</b>
       </p>
       <ul className="liste">
-        {l.map((x) => (
-          <li key={x.kisiId} data-rota-ad={x.kisiId}>
-            <label className="secim">
-              <input type="checkbox" checked={sec.includes(x.kisiId)} onChange={(e) => setSecili(e.target.checked ? [...sec, x.kisiId] : sec.filter((y) => y !== x.kisiId))} />
-              <bdi>{x.eski}</bdi> → <bdi>{x.yeni}</bdi>
-            </label>
-          </li>
-        ))}
+        {l.map((x) => {
+          const k = v.kisiler.find((y) => y.id === x.kisiId);
+          return (
+            <li key={x.kisiId} data-rota-ad={x.kisiId}>
+              <div className="ad">
+                <b>{ad(k)}</b>
+                <small className="sonuk">
+                  <bdi>{x.eski}</bdi> →
+                </small>
+              </div>
+              <select value={s[x.kisiId] ?? ""} onChange={(e) => setSecim({ ...s, [x.kisiId]: e.target.value })} aria-label={t("ad")} data-rota-ad-sec>
+                <option value="">—</option>
+                {x.adaylar.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            </li>
+          );
+        })}
       </ul>
       <div className="dugmeler">
-        <button type="button" className="dugme dugme-kucuk" disabled={!sec.length} onClick={uygula} data-rota-adlari-uygula>
-          {t("rpAdlariGuncelle", { n: sec.length })}
+        <button type="button" className="dugme dugme-kucuk" disabled={!n} onClick={uygula} data-rota-adlari-uygula>
+          {t("rpAdlariGuncelle", { n })}
         </button>
       </div>
     </div>
