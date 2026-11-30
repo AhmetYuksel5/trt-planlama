@@ -9,6 +9,9 @@ import { kapiHatasi } from "../yz";
 import { useBen } from "../oturum";
 import { useVeri } from "../veri";
 import { rotaDoneminiAktar } from "../rotaAktar";
+import { rotaAdTamamlamalari } from "../rotaProgrami";
+import { rotaAdlariniUygula } from "../eylemler";
+import { hesapYetkisi } from "../yetki";
 
 /*
  * Ayarlar › Rota tablosu (yalnız tam yönetici, gerçek kip): haber merkezinin Google
@@ -138,9 +141,51 @@ function RotaDonemi() {
           {t("rpEslesmeyen", { n: son.eslesmeyen.length, adlar: son.eslesmeyen.join(", ") })}
         </p>
       )}
+      <RotaAdlari />
       <div className="dugmeler">
         <button className="dugme dugme-ikincil" disabled={mesgul} onClick={() => void aktar()} data-rota-aktar>
           {t("rpAktar")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/*
+ * Kayıtlı kişinin rotadaki daha tam adı (kullanıcı: kişiler kısa adla kayıtlı; adları rotadan bulmak
+ * daha kolay): son dönemin eşleşen adlarından; işaretlenenler "Adları güncelle" ile yazılır.
+ */
+function RotaAdlari() {
+  const { t } = useDil();
+  const ben = useBen();
+  const v = useVeri();
+  const l = rotaAdTamamlamalari(v);
+  const [secili, setSecili] = useState<string[] | null>(null);
+  const sec = secili ?? l.map((x) => x.kisiId);
+  if (!l.length || !ben || !hesapYetkisi(ben, "kisiDuzenle")) return null;
+  const uygula = () => {
+    const n = rotaAdlariniUygula(ben, sec);
+    if (n) bildir(t("aktarAdGuncellendi", { n: String(n) }));
+    setSecili(null);
+  };
+  return (
+    <div className="form-kutu" data-rota-adlari>
+      <p>
+        <b>{t("rpAdlar", { n: l.length })}</b>
+      </p>
+      <ul className="liste">
+        {l.map((x) => (
+          <li key={x.kisiId} data-rota-ad={x.kisiId}>
+            <label className="secim">
+              <input type="checkbox" checked={sec.includes(x.kisiId)} onChange={(e) => setSecili(e.target.checked ? [...sec, x.kisiId] : sec.filter((y) => y !== x.kisiId))} />
+              <bdi>{x.eski}</bdi> → <bdi>{x.yeni}</bdi>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="dugmeler">
+        <button type="button" className="dugme dugme-kucuk" disabled={!sec.length} onClick={uygula} data-rota-adlari-uygula>
+          {t("rpAdlariGuncelle", { n: sec.length })}
         </button>
       </div>
     </div>

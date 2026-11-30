@@ -1,5 +1,6 @@
 import { kayitlariBirlestir, rotaKayitlari, staffingKisisi, sunucuKayitlari } from "./staffing";
 import { bugun, gunEkle } from "./tarih";
+import { dahaTamAd } from "./postaKisileri";
 import type { Durum, Kisi, RotaProgrami } from "./veri";
 
 /*
@@ -25,7 +26,8 @@ export const EN_COK_GUN = 35;
  * Kuralın sürümü: 2'de vardiyanın bitişi de yazılıyor. Önceki sürümle aktarılmış dönemde
  * yalnız başlangıç saati var (kullanıcı: bitiş görünmüyordu); o dönem bir kez yeniden okunur.
  */
-export const ROTA_SURUMU = 2;
+/* 3: eşleşen kişinin rotadaki adı da (`adlar`). */
+export const ROTA_SURUMU = 3;
 
 /** Bugünü kapsayan, bu sürümle aktarılmış dönem kayıtta var mı (aktarım gerekmez). */
 export const rotaGuncel = (d: Pick<Durum, "rotaProgramlari">, gun = bugun()) =>
@@ -38,8 +40,9 @@ export const rotaGuncel = (d: Pick<Durum, "rotaProgramlari">, gun = bugun()) =>
  * kendisi ("07:00-16:00"); bitişi okunmamışsa yalnız başlangıç. Başlangıç başta olduğu
  * için metin karşılaştırması erken vardiyayı seçer.
  */
-export const rotaDonemiKur = (gunler: RotaGunu[], kisiler: Kisi[], ogrenilen: Record<string, string> = {}): Pick<RotaProgrami, "sekme" | "bas" | "bit" | "kisiler" | "eslesmeyen" | "surum"> => {
+export const rotaDonemiKur = (gunler: RotaGunu[], kisiler: Kisi[], ogrenilen: Record<string, string> = {}): Pick<RotaProgrami, "sekme" | "bas" | "bit" | "kisiler" | "eslesmeyen" | "surum" | "adlar"> => {
   const harita: Record<string, Record<string, string>> = {};
+  const adlar: Record<string, string> = {};
   const eslesmeyen = new Set<string>();
   const etkin = kisiler.filter((k) => !k.pasif);
   for (const g of gunler) {
@@ -51,12 +54,14 @@ export const rotaDonemiKur = (gunler: RotaGunu[], kisiler: Kisi[], ogrenilen: Re
         eslesmeyen.add(k.ad);
         continue;
       }
+      // En uzun yazım: aynı kişi bir günde kısa, öbüründe tam yazılmış olabilir.
+      if ((adlar[kisiId] ?? "").length < k.ad.trim().length) adlar[kisiId] = k.ad.trim();
       const gunleri = (harita[kisiId] ??= {});
       const vardiya = k.bitis ? `${k.saat}-${k.bitis}` : k.saat;
       if (!gunleri[g.tarih] || vardiya < gunleri[g.tarih]) gunleri[g.tarih] = vardiya;
     }
   }
-  return { sekme: gunler[0]?.sekme ?? "", bas: gunler[0]?.tarih ?? "", bit: gunler[gunler.length - 1]?.tarih ?? "", kisiler: harita, eslesmeyen: [...eslesmeyen].sort(), surum: ROTA_SURUMU };
+  return { sekme: gunler[0]?.sekme ?? "", bas: gunler[0]?.tarih ?? "", bit: gunler[gunler.length - 1]?.tarih ?? "", kisiler: harita, eslesmeyen: [...eslesmeyen].sort(), surum: ROTA_SURUMU, adlar };
 };
 
 /*
@@ -121,3 +126,21 @@ export const calismaOzeti = (d: Pick<Durum, "rotaProgramlari">, kisiId: string, 
 
 /** Vardiya metni ekranda: "07:00-16:00" → "07:00–16:00". */
 export const vardiyaMetni = (s: string) => s.replace("-", "–");
+
+/*
+ * Kayıtlı kişinin rotadaki adı daha tamsa (kullanıcı: kişiler kısa adla kayıtlı, rotada tam):
+ * rota adı Arapçaysa Arapça ad, Latinse Latin ad; kural postadakiyle aynı (postaKisileri.ts → dahaTamAd).
+ */
+export const rotaAdTamamlamalari = (d: Pick<Durum, "rotaProgramlari" | "kisiler">): { kisiId: string; eski: string; yeni: string; arapca: boolean }[] => {
+  const son = [...(d.rotaProgramlari ?? [])].sort((a, b) => b.bas.localeCompare(a.bas))[0];
+  const l: { kisiId: string; eski: string; yeni: string; arapca: boolean }[] = [];
+  for (const [kisiId, rotaAdi] of Object.entries(son?.adlar ?? {})) {
+    const k = d.kisiler.find((x) => x.id === kisiId);
+    if (!k) continue;
+    const ad = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad;
+    const arapca = /[\u0600-\u06FF]/.test(rotaAdi);
+    const eski = arapca ? ad.ar : ad.tr || ad.en;
+    if (eski && dahaTamAd(rotaAdi, eski)) l.push({ kisiId, eski, yeni: rotaAdi, arapca });
+  }
+  return l;
+};

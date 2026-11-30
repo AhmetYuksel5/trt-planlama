@@ -1205,6 +1205,8 @@ export interface RotaProgrami {
   kisiler: Record<string, Record<string, string>>;
   /** Kayıtlı kişiyle eşleşmeyen adlar (kişisel bilgi değil, rotadaki yazım). */
   eslesmeyen: string[];
+  /** Eşleşen kişinin rotadaki yazımı (kişi → ad; kullanıcı: kısa kayıtlı adlar rotadan tamamlansın). */
+  adlar?: Record<string, string>;
   /** Kuralın sürümü (rotaProgrami.ts → ROTA_SURUMU); eskisi bir kez yeniden aktarılır. */
   surum?: number;
   kisiId: string;

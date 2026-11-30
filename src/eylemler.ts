@@ -38,6 +38,7 @@ import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, 
 import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
 import { ozelOnayli, ozelPaketAsamasi } from "./ozel";
+import { rotaAdTamamlamalari } from "./rotaProgrami";
 import { olayAyi, olayBaglantilari, olayHareketleri, olayKalemGunleri, olaydanKalem, olaydanOzele } from "./aylik";
 import { dmAnahtari, dmYazabilir } from "./dogrudanMesaj";
 import { yeniAnilanlar } from "./bahsetme";
@@ -6273,6 +6274,24 @@ export const adGuncellemeleri = (d: Pick<Durum, "kisiler">, taslaklar: MuhabirTa
     if (ad.ar !== (eski.ar ?? "") || ad.tr !== (eski.tr ?? "") || ad.en !== (eski.en ?? "")) l.push({ kisiId: k.id, eskiAr: eski.ar || eski.tr || "", ad });
   }
   return l;
+};
+
+/* Rotadaki daha tam adlar (rotaProgrami.ts → rotaAdTamamlamalari); seçilen kişiler, kişi düzenleme yetkisiyle. */
+export const rotaAdlariniUygula = (ben: Kisi, kisiIdler: string[]) => {
+  if (!hesapYetkisi(ben, "kisiDuzenle")) return 0;
+  const d = getir();
+  const l = rotaAdTamamlamalari(d).filter((x) => kisiIdler.includes(x.kisiId));
+  if (!l.length) return 0;
+  kaydet({
+    ...d,
+    kisiler: d.kisiler.map((k) => {
+      const g = l.find((x) => x.kisiId === k.id);
+      if (!g) return k;
+      const ad = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad;
+      return { ...k, ad: g.arapca ? { ...ad, ar: g.yeni } : { ...ad, tr: g.yeni, en: g.yeni } };
+    }),
+  });
+  return l.length;
 };
 
 /* `adGuncelle`: e-postayla eşleşen kayıtlı kişilerin adı listedekiyle güncellenir (adGuncellemeleri). */
