@@ -51,8 +51,10 @@ export interface PostaKisisi {
   adaylar: string[];
   /** Eşleşen kişide adresin yazılacağı alan. */
   alan?: EpostaAlani;
-  /** Kayıtlı kişide boş olup postadan dolacak alanlar. */
-  eksik: ("eposta" | "telefon")[];
+  /** Kayıtlı kişide boş olup postadan dolacak alanlar; "ad": kayıttaki ad kısa, postadaki daha tam (`yeniAd`). */
+  eksik: ("eposta" | "telefon" | "ad")[];
+  /** Kayıtlı kişinin postadaki daha tam adı (kullanıcı: kişiler kısa adla kayıtlı; Excel'deki gibi postadan da). */
+  yeniAd?: { ar?: string; latin?: string };
   /** İmzadan tahmin; boşsa yönetici seçer. */
   birim?: BirimId;
   gorev?: GorevId;
@@ -71,6 +73,16 @@ const norm = (s: string) =>
     .replace(/ى/g, "ي")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+
+/*
+ * Postadaki ad kayıttakinden daha tam mı: daha çok sözcük ve kayıttaki her sözcük içinde (kısa
+ * kayıt "عصام", imzada "عصام نجار"). Takma ad ya da bambaşka ad kaydın yerine geçmesin.
+ */
+export const dahaTamAd = (yeni: string | undefined, eski: string | undefined): boolean => {
+  const y = norm(yeni ?? "").split(" ").filter(Boolean);
+  const e = norm(eski ?? "").split(" ").filter(Boolean);
+  return y.length > e.length && e.length > 0 && e.every((x) => y.includes(x));
+};
 
 const kac = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const DILLER: Dil[] = ["tr", "ar", "en"];
@@ -197,6 +209,10 @@ export const postaKisileri = (
       const eksik: PostaKisisi["eksik"] = [];
       if (durum === "eslesti" && e?.alan) eksik.push("eposta");
       if (kisi && !kisi.telefon?.trim() && telefon) eksik.push("telefon");
+      const kayitliAd = kisi ? (typeof kisi.ad === "string" ? { ar: kisi.ad, tr: kisi.ad, en: kisi.ad } : kisi.ad) : undefined;
+      const yeniAr = kayitliAd && dahaTamAd(ilk("adAr"), kayitliAd.ar) ? ilk("adAr") : undefined;
+      const yeniLatin = kayitliAd && t.adLatin && !t.adLatin.includes("@") && dahaTamAd(t.adLatin, kayitliAd.tr || kayitliAd.en) ? t.adLatin : undefined;
+      if (yeniAr || yeniLatin) eksik.push("ad");
       const tahmin = birimUnvanTahmini(imzaMetni, y);
       return {
         adres: t.adres,
@@ -211,6 +227,7 @@ export const postaKisileri = (
         adaylar: e?.adaylar ?? [],
         ...(durum === "eslesti" && e?.alan ? { alan: e.alan } : {}),
         eksik,
+        ...((yeniAr || yeniLatin) && { yeniAd: { ...(yeniAr && { ar: yeniAr }), ...(yeniLatin && { latin: yeniLatin }) } }),
         ...tahmin,
       };
     })

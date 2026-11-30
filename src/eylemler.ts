@@ -6187,6 +6187,8 @@ export interface PostaKisiKaydi {
   telefon?: string;
   birim: BirimId;
   gorev: GorevId;
+  /** Kayıtlı kişinin adı postadaki daha tam adla (postaKisileri.ts → yeniAd). */
+  yeniAd?: { ar?: string; latin?: string };
 }
 
 export const postaKisileriUygula = (ben: Kisi, satirlar: PostaKisiKaydi[]): { eklenen: number; guncellenen: number; atlanan: number } | null => {
@@ -6218,6 +6220,10 @@ export const postaKisileriUygula = (ben: Kisi, satirlar: PostaKisiKaydi[]): { ek
         }
       }
       if (telefon && !k.telefon?.trim()) yeni = { ...yeni, telefon };
+      if (s.yeniAd?.ar || s.yeniAd?.latin) {
+        const ad = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad;
+        yeni = { ...yeni, ad: { ...ad, ...(s.yeniAd.ar && { ar: s.yeniAd.ar.trim() }), ...(s.yeniAd.latin && { tr: s.yeniAd.latin.trim(), en: s.yeniAd.latin.trim() }) } };
+      }
       if ((s.birim !== k.birim || s.gorev !== k.gorev) && gecerli(s.birim, s.gorev)) {
         const { kontrolBekliyor: _, ...kalan } = yeni;
         const yerli = yerUnvaniUygula({ ...kalan, birim: s.birim, gorev: s.gorev });

@@ -3788,6 +3788,7 @@ const M = {
   pkYeniKisi: m("Yeni kişi", "شخص جديد", "New person"),
   pkKisiSec: m("Kişi seç…", "اختر شخصًا…", "Choose a person…"),
   pkAdresEklenecek: m("adres eklenecek", "سيضاف العنوان", "address will be added"),
+  pkAdGuncellenecek: m("Ad tamamlanacak", "سيُستكمل الاسم", "Name will be completed"),
   pkTelefonEklenecek: m("telefon eklenecek", "سيضاف الهاتف", "phone will be added"),
   pkBirimSec: m("Birim seç", "اختر الوحدة", "Choose unit"),
   pkArapcaAdGerekli: m("Arapça ad gerekli", "الاسم بالعربية مطلوب", "Arabic name required"),

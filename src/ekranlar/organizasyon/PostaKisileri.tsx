@@ -88,8 +88,10 @@ export function PostaKisileriPenceresi({ ben, kapat }: { ben: Kisi; kapat: () =>
     const tayin = (s.b !== k.birim || s.g !== k.gorev) && birimGecerli(s.b, s.g);
     const adresYok = ![k.eposta, k.kisiselEposta].some((a) => a?.toLowerCase() === s.adres);
     const telefonVar = !!s.telefon && !k.telefon?.trim();
-    if (!tayin && !adresYok && !telefonVar) return null;
-    return { adres: s.adres, kisiId: k.id, ...(s.telefon ? { telefon: s.telefon } : {}), birim: s.b, gorev: s.g };
+    // Ad yalnız kendi eşleşen kişisinde (başka kişi seçildiyse onun adı postadakiyle değişmez).
+    const ad = k.id === s.kisiId ? s.yeniAd : undefined;
+    if (!tayin && !adresYok && !telefonVar && !ad) return null;
+    return { adres: s.adres, kisiId: k.id, ...(s.telefon ? { telefon: s.telefon } : {}), birim: s.b, gorev: s.g, ...(ad && { yeniAd: ad }) };
   };
   const secili = satirlar.filter((s) => s.sec);
   const kaydedilecek = secili.map(kayit).filter((x): x is PostaKisiKaydi => !!x);
@@ -226,7 +228,15 @@ export function PostaKisileriPenceresi({ ben, kapat }: { ben: Kisi; kapat: () =>
                             <input dir="rtl" lang="ar" value={s.adArYazi} onChange={(e) => degistir(s.adres, { adArYazi: e.target.value })} placeholder={t("adArapca")} aria-label={t("adArapca")} aria-invalid={!s.adArYazi.trim()} data-pk-ad-ar />
                           )}
                           {k && s.eksik.length > 0 && (
-                            <small className="sonuk">{s.eksik.map((e) => t(e === "eposta" ? "pkAdresEklenecek" : "pkTelefonEklenecek")).join(" · ")}</small>
+                            <small className="sonuk" data-pk-eksik>
+                              {s.eksik
+                                .map((e) =>
+                                  e === "ad"
+                                    ? `${t("pkAdGuncellenecek")}: ${[s.yeniAd?.ar, s.yeniAd?.latin].filter(Boolean).join(" · ")}`
+                                    : t(e === "eposta" ? "pkAdresEklenecek" : "pkTelefonEklenecek"),
+                                )
+                                .join(" · ")}
+                            </small>
                           )}
                           {s.sec && !gecerli && (s.hedef === SECILMEDI || yeni) && (
                             <Rozet ton="uyari">{s.hedef === SECILMEDI ? t("pkKisiSec") : !s.adArYazi.trim() ? t("pkArapcaAdGerekli") : t("pkBirimSec")}</Rozet>

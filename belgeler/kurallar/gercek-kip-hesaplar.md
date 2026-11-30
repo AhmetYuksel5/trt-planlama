@@ -222,7 +222,12 @@
   (gerçek kipte), Arapça adı zorunlu, `hesapsizKisi` yetkisi; kayıtlı
   kişide yalnız boş alan dolar (adres `bosAlan` kuralıyla, telefon), birim
   ya da ünvan değiştiyse tayin (`kisiTayinEdildi`), `kisiDuzenle` yetkisi.
-  Gerçek bilgiler depoya girmez, kayıtta kalır. Test `testler/posta-kisileri.cjs`.
+  Kayıtlı kişinin kısa adı tamamlanır (kullanıcı: Excel'deki gibi postadan da): imzadaki Arapça
+  ad ya da gönderenin görünen Latin adı kayıttakinden daha tamsa (daha çok sözcük, kayıttaki her
+  sözcük içinde; `postaKisileri.ts → dahaTamAd`, `PostaKisisi.yeniAd`, eksik "ad") satır "eksik
+  bilgi"de, "Ad tamamlanacak: …"; kaydedince yazılır (`PostaKisiKaydi.yeniAd`). Takma ya da
+  başka ad önerilmez. Gerçek bilgiler depoya girmez, kayıtta kalır. Testler
+  `testler/posta-kisileri.cjs`, `testler/posta-ad.cjs`.
 
 ### Muhabirin görev yaptığı şehir profil formunda
 
