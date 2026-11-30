@@ -1,14 +1,14 @@
 import { SaatGirdisi, TarihGirdisi } from "../bilesenler/TarihSaat";
-import { AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
+import { GripVertical, AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
 import { useAdimDurumu, yerineGit } from "../yol";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { ozelOnerileri } from "../aylik";
-import { useState, type ReactNode } from "react";
+import { useState, type PointerEvent as IsaretciOlayi, type ReactNode } from "react";
 import { AnmaGirdisi } from "../bilesenler/Anma";
 import { Avatar, Bos, Icerik, Ilerleme, Kart, PaketDurumRozeti, Pencere, Rozet, TbcKutusu, bildir, icerikAlani } from "../bilesenler/Parcalar";
-import { aralikYaz, gunAdi, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
+import { aralikYaz, gunAdi, gunAy, metin, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { ozelGorevEpostasi } from "../takdir";
-import { GOREVLENDIRME_DURUM_ADI, HAREKET_TURU_ADI, TUR_ADI, kisiAr, muhabirUnvani } from "../etiketler";
+import { BICIM_KODU, GOREVLENDIRME_DURUM_ADI, HAREKET_TURU_ADI, TUR_ADI, kisiAr, muhabirUnvani } from "../etiketler";
 import {
   aylikOlaydanOzel,
   konukKaydet,
@@ -17,6 +17,7 @@ import {
   nafizeKaydet,
   ozelSunucuKaydet,
   ozelGunPlaniKaydet,
+  ozelGenelSiraKaydet,
   ozelSunucuSil,
   nafizeSil,
   ozelGorevlendirme,
@@ -61,6 +62,7 @@ import {
   gorevHazir,
   isaretIzi,
   nafizeGunBasligi,
+  nafizeBasligi,
   nafizeHazir,
   ozelNafizeleri,
   ozelGunu,
@@ -116,8 +118,8 @@ import { PAKET_ASAMA_ADI } from "../bilesenler/OzelGorevler";
 import { TakdirFormu } from "./GeriBildirimSablonlari";
 import type { PostaSablonu } from "./posta/Posta";
 import { StokKarti } from "./StokSayfasi";
-import { OzelEkipKarti } from "./OzelEkip";
-import { OzelBelgesi } from "./OzelCikti";
+import { OzelEkipKarti, ozelEkipMuhabirleri, ozelEkipSatirlari } from "./OzelEkip";
+import { ozelBelgePaketleri } from "./OzelCikti";
 import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import { TamamlamaGeriAlDugmesi } from "../bilesenler/TamamlamaGeriAl";
 
@@ -731,9 +733,7 @@ function GunSecimi({ o, gun, sec, tum }: { o: OzelYayin; gun: string; sec: (g: s
 }
 
 function GenelBakis({ ben, o }: { ben: Kisi; o: OzelYayin }) {
-  const { t } = useDil();
   const v = useVeri();
-  const [planAcik, setPlanAcik] = useState(false);
   const gunler = yayinGunleri(o, v);
   const [secim, setSecim] = useAdimDurumu<string>(`ozel:gun:${o.id}`, "tum");
   const gun = gunler.includes(secim) ? secim : "tum";
@@ -741,19 +741,199 @@ function GenelBakis({ ben, o }: { ben: Kisi; o: OzelYayin }) {
     <div className="ozel-program" data-ozel-program>
       <GunSecimi o={o} gun={gun} sec={setSecim} tum />
       <div className="ozel-tum" data-ozel-tum={gun}>
-        {gun !== "tum" && ozelDuzenler(ben) && (
-          <div className="ozel-gun-araclari">
-            <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setPlanAcik(true)} data-ozel-gun-plani>
-              <Pencil size={14} /> {t("oyGunPlaniDuzenle")}
-            </button>
-          </div>
-        )}
-        <div className="cikti-sarici ozel-genel-belge">
-          <OzelBelgesi o={o} gun={gun === "tum" ? undefined : gun} />
-        </div>
-        {planAcik && gun !== "tum" && <GunPlaniPenceresi ben={ben} o={o} gun={gun} kapat={() => setPlanAcik(false)} />}
+        <GenelTablo ben={ben} o={o} gun={gun === "tum" ? undefined : gun} />
       </div>
     </div>
+  );
+}
+
+/*
+ * Genel bakış tablosu (kullanıcı: belge görünümü olmasın, belge çıktının işi; Nafizeler'in
+ * tasarımıyla: sağda başlık, solda onun ayrıntıları). Satır başına bir bölüm: genel plan, ekip,
+ * raporlar (المتوقعة / الجاهزة), nafizeler, sunucular, muhabirler, görevlendirmeler, yapılacaklar;
+ * boş bölüm çizilmez. "Tüm plan" bütün günleri, gün seçilince yalnız o günün kayıtlarını gösterir
+ * (nafize başlığında tarih yok). Sıra yayının kaydında (`genelSira`), düzenleyen başlıktaki
+ * tutamaçla sürükleyip bırakır (fare ve dokunma aynı: işaretçi olayları).
+ */
+const GENEL_SIRA = ["plan", "ekip", "beklenen", "hazir", "nafize", "sunucu", "muhabir", "gorev", "madde"] as const;
+type GenelBolum = (typeof GENEL_SIRA)[number];
+const GENEL_ADI: Record<GenelBolum, Anahtar> = { plan: "oyAciklama", ekip: "oyEkip", beklenen: "ciktiBeklenen", hazir: "ciktiHazir", nafize: "oyNafizeler", sunucu: "oySaatSunucu", muhabir: "oyMuhabirler", gorev: "oyGorevler", madde: "oyHazirlik" };
+export const genelSirasi = (o: Pick<OzelYayin, "genelSira">): GenelBolum[] => {
+  const kayitli = (o.genelSira ?? []).filter((x): x is GenelBolum => (GENEL_SIRA as readonly string[]).includes(x));
+  return [...kayitli, ...GENEL_SIRA.filter((x) => !kayitli.includes(x))];
+};
+
+function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) {
+  const { t, dil } = useDil();
+  const v = useVeri();
+  const duzen = ozelDuzenler(ben);
+  const [planAcik, setPlanAcik] = useState(false);
+  const [tutulan, setTutulan] = useState<GenelBolum | null>(null);
+  const [hedef, setHedef] = useState<GenelBolum | null>(null);
+  const gunde = (t0?: string) => !gun || t0 === gun;
+  const plan = gun ? ozelGunPlani(o, gun) : (o.aciklama ?? "").trim();
+  const paketler = ozelBelgePaketleri(v, o).filter((p) => gunde(p.gun)).sort((a, b) => (a.gun || "9").localeCompare(b.gun || "9") || (a.saat || "99").localeCompare(b.saat || "99"));
+  const nafizeler = ozelNafizeleri(v, o.id).filter((n) => gunde(n.tarih)).sort((a, b) => a.tarih.localeCompare(b.tarih) || (a.saatGmt || "99").localeCompare(b.saatGmt || "99"));
+  const sunucular = (o.sunucular ?? []).filter((x) => gunde(x.gun)).sort((a, b) => a.gun.localeCompare(b.gun) || a.saat.localeCompare(b.saat));
+  const gorevler = ozelGorevlendirmeleri(v, o.id).filter((g) => !gun || (g.baslangic <= gun && (g.bitis ?? g.baslangic) >= gun));
+  const maddeler = o.hazirlik.filter((h) => !gun || h.gun === gun);
+  const ekip = ozelEkipSatirlari(v, o);
+  const muhabirler = ozelEkipMuhabirleri(o);
+  const etiketli = (etiket: string, adlar: ReactNode[]) =>
+    adlar.length > 0 && (
+      <div className="ozel-tablo-grup">
+        <b>{etiket}</b>
+        {adlar.map((x, i) => (
+          <span key={i}>{x}</span>
+        ))}
+      </div>
+    );
+  const paketKutusu = (p: (typeof paketler)[number]) => (
+    <a key={p.id} className="ozel-tablo-kutu ozel-tablo-paket" href={`#/paketler/${p.id}`} data-ozel-genel-paket={p.id}>
+      <span className="ozel-tablo-tur" dir="rtl" lang="ar">
+        <Package size={14} /> {[p.saat && `${p.saat}G`, !gun && p.gun && gunAy(p.gun, "ar"), BICIM_KODU[p.bicim as Bicim] ?? p.bicim].filter(Boolean).join(" · ")}
+      </span>
+      <Icerik blok>{p.baslik}</Icerik>
+      {p.kim && <Icerik blok className="sonuk-yazi">{p.kim}</Icerik>}
+    </a>
+  );
+  const icerik: Record<GenelBolum, ReactNode> = {
+    plan: plan && (
+      <button type="button" className="ozel-tablo-kutu" disabled={!duzen || !gun} onClick={() => setPlanAcik(true)} data-ozel-genel-plan>
+        {plan
+          .split(/\n+/)
+          .filter((x) => x.trim())
+          .map((x, i) => (
+            <Icerik key={i} blok>
+              {x}
+            </Icerik>
+          ))}
+      </button>
+    ),
+    ekip: ekip.length > 0 && (
+      <a className="ozel-tablo-kutu" href={`#/ozel/${o.id}/ekip`}>
+        <div className="ozel-tablo-kisiler" dir="rtl" lang="ar">
+          {ekip.map((x, i) => (
+            <span key={i}>{x}</span>
+          ))}
+        </div>
+      </a>
+    ),
+    beklenen: paketler.some((p) => !p.hazir) && paketler.filter((p) => !p.hazir).map(paketKutusu),
+    hazir: paketler.some((p) => p.hazir) && paketler.filter((p) => p.hazir).map(paketKutusu),
+    nafize:
+      nafizeler.length > 0 &&
+      nafizeler.map((n) => {
+        const sunucuAdlari = (n.sunucular ?? []).map((x) => sunucuAdi(v, x));
+        const konuklar = (n.konuklar ?? []).filter((x) => x.durum !== "iptal");
+        const mu = canliMuhabirleri(n).map((id) => kisiBul(v, id)).filter((x): x is Kisi => !!x);
+        return (
+          <a key={n.id} className="ozel-tablo-kutu" href={`#/ozel/${o.id}/nafize`} data-ozel-genel-nafize={n.id}>
+            <span className="ozel-tablo-tur" dir="rtl" lang="ar">
+              <Mic size={14} /> {gun ? nafizeGunBasligi(n) : nafizeBasligi(n)}
+            </span>
+            {n.konu && <Icerik blok>{n.konu}</Icerik>}
+            <div className="ozel-tablo-kisiler" dir="rtl" lang="ar">
+              {etiketli(sunucuAdlari.length > 1 ? "المذيعون" : "المذيع", sunucuAdlari)}
+              {etiketli(konuklar.length > 1 ? "الضيوف" : "الضيف", konuklar.map((x) => (x.unvan ? `${x.ad} - ${x.unvan}` : x.ad)))}
+              {etiketli(muhabirUnvani(mu), mu.map((m) => kisiAr(m)))}
+            </div>
+          </a>
+        );
+      }),
+    sunucu:
+      sunucular.length > 0 &&
+      sunucular.map((x) => (
+        <div key={x.id} className="ozel-tablo-kutu" dir="rtl" lang="ar">
+          <b>{[!gun && gunAy(x.gun, "ar"), `${x.saat}${x.bitis ? ` - ${x.bitis}` : ""}`].filter(Boolean).join(" · ")}</b>
+          <span>{x.kisiler.map((k) => sunucuAdi(v, k)).join("، ")}</span>
+        </div>
+      )),
+    muhabir: muhabirler.length > 0 && (
+      <a className="ozel-tablo-kutu" href={`#/ozel/${o.id}/ekip`} data-ozel-genel-muhabirler>
+        <div className="ozel-tablo-kisiler" dir="rtl" lang="ar">
+          {muhabirler.map((k, i) => (
+            <span key={i}>{sunucuAdi(v, k)}</span>
+          ))}
+        </div>
+      </a>
+    ),
+    gorev:
+      gorevler.length > 0 &&
+      gorevler.map((g) => (
+        <div key={g.id} className="ozel-tablo-kutu" dir="rtl" lang="ar">
+          {[g.yer, kisiAr(kisiBul(v, g.kisiId)), aralikYaz(g.baslangic, g.bitis, "ar")].filter(Boolean).join(" / ")}
+        </div>
+      )),
+    madde: maddeler.length > 0 && (
+      <a className="ozel-tablo-kutu" href={`#/ozel/${o.id}/hazirlik`}>
+        {maddeler.map((h) => (
+          <Icerik key={h.id} blok>
+            {`${h.tamam ? "✓" : "☐"} ${h.metin}`}
+          </Icerik>
+        ))}
+      </a>
+    ),
+  };
+  const sira = genelSirasi(o);
+  const satirlar = sira.filter((b) => icerik[b]);
+  // Sürükleme: tutamaçta başlar, işaretçinin altındaki satır hedef; bırakınca tutulan hedefin yerine geçer.
+  const altindaki = (e: IsaretciOlayi) => (document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-ozel-genel-satir]")?.dataset.ozelGenelSatir as GenelBolum | undefined) ?? null;
+  const birak = () => {
+    if (tutulan && hedef && tutulan !== hedef) {
+      const l = sira.filter((x) => x !== tutulan);
+      const j = l.indexOf(hedef) + (sira.indexOf(tutulan) < sira.indexOf(hedef) ? 1 : 0);
+      l.splice(j, 0, tutulan);
+      ozelGenelSiraKaydet(ben, o.id, l);
+    }
+    setTutulan(null);
+    setHedef(null);
+  };
+  return (
+    <section className="kart ozel-akis" data-ozel-genel-tablo={gun ?? "tum"}>
+      <div className="ozel-akis-ust">
+        <h3>
+          {gun ? (
+            <>
+              {gunAdi(gun, dil)} · {tarihYaz(gun, dil, "uzun")} <Icerik>{`(${ozelGunSirasiAr(o, gun)})`}</Icerik>
+            </>
+          ) : (
+            <Icerik>{o.ad}</Icerik>
+          )}
+        </h3>
+      </div>
+      {satirlar.length === 0 && <Bos kucuk metin={t("oyGunBos")} />}
+      <ol className="ozel-tablo" dir="rtl">
+        {satirlar.map((b) => (
+          <li key={b} className={`ozel-tablo-satir${tutulan === b ? " surukleniyor" : ""}${hedef === b && tutulan !== b ? " sur-hedef" : ""}`} data-ozel-genel-satir={b}>
+            <div className="ozel-tablo-saat" dir="rtl" lang="ar">
+              {duzen && (
+                <button
+                  type="button"
+                  className="ozel-genel-tutamac"
+                  aria-label={t("tasi")}
+                  title={t("tasi")}
+                  data-ozel-genel-tasi={b}
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setTutulan(b);
+                    setHedef(b);
+                  }}
+                  onPointerMove={(e) => tutulan && setHedef(altindaki(e) ?? hedef)}
+                  onPointerUp={birak}
+                  onPointerCancel={() => (setTutulan(null), setHedef(null))}
+                >
+                  <GripVertical size={16} />
+                </button>
+              )}
+              <b>{metin(GENEL_ADI[b], "ar")}</b>
+            </div>
+            <div className="ozel-tablo-orta">{icerik[b]}</div>
+          </li>
+        ))}
+      </ol>
+      {planAcik && gun && <GunPlaniPenceresi ben={ben} o={o} gun={gun} kapat={() => setPlanAcik(false)} />}
+    </section>
   );
 }
 

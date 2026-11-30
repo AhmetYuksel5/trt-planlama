@@ -1846,6 +1846,8 @@ export interface OzelYayin {
    * değiştirilebilsin). Yalnız değiştirilen günler; boşsa o gün `aciklama`.
    */
   gunPlanlari?: Record<string, string>;
+  /** Genel bakış tablosunun bölüm sırası (kullanıcı: sürükle-bırakla); yoksa varsayılan (OzelYayin.tsx → GENEL_SIRA). */
+  genelSira?: string[];
   /** Yoksa hazırlık (eski kayıt). */
   durum?: OzelDurum;
   /** Yapılacaklar: hazırlık maddeleri ve eski "diğer talepler" tek listede (OzelMadde). */

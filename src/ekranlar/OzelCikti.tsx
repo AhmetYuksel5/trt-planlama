@@ -323,9 +323,9 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
 
 /* Belgedeki paket: yeni düzenin içeriği ve eski düzenin paket satırı aynı biçimde. */
 /* `hazir`: üretimi bitti (kullanıcı: Next Day gibi, bitmeyen التقارير المتوقعة, biten kendiliğinden التقارير الجاهزة). */
-type BelgePaketi = { id: string; bicim: string; yer: string; baslik: string; kim?: string; gun?: string; saat?: string; hazir: boolean };
+export type BelgePaketi = { id: string; bicim: string; yer: string; baslik: string; kim?: string; gun?: string; saat?: string; hazir: boolean };
 
-const ozelBelgePaketleri = (v: Durum, o: OzelYayin): BelgePaketi[] => [
+export const ozelBelgePaketleri = (v: Durum, o: OzelYayin): BelgePaketi[] => [
   ...ozelIcerikleri(v, o.id).map((p) => ({ id: p.id, bicim: p.bicim ?? "pkg", yer: paketYeri(p), baslik: p.baslik, kim: muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], p.muhabirTbc), gun: p.yayinGunu, saat: p.yayinSaati, hazir: p.durum === "tamamlandi" })),
   ...ozelPaketSatirlari(o, v).map((s) => {
     const yapan = kisiBul(v, s.muhabirId ?? s.paket?.hazirlayanId);

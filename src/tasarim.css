@@ -5197,6 +5197,7 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .prg-k-oz-genel .prg-kutu-ik, .prg-k-oz-nafize .prg-kutu-ik { background: var(--prg-sis); color: var(--prg); }
 .prg-k-oz-icerik .prg-kutu-ik { background: var(--nextday-sis); color: var(--nextday); }
 .prg-k-oz-hazirlik .prg-kutu-ik { background: var(--yuzey-2); color: var(--sonuk); }
+.prg-k-oz-ekip .prg-kutu-ik { background: var(--prg-sis); color: var(--prg); }
 .ozel-gun-tum { grid-template-columns: 1fr; }
 .ozel-tum { display: grid; gap: var(--ara-3); min-width: 0; }
 .ozel-genel-belge { padding: var(--ara-4); }
@@ -5232,3 +5233,13 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .ozel-nafize-ayrinti > .rozet, .ozel-nafize-ayrinti > :first-child { justify-self: start; }
 .ozel-hazirlik-notu { display: grid; gap: var(--ara-1); }
 @media (max-width: 760px) { .ozel-tablo-satir { grid-template-columns: 72px minmax(0, 1fr); gap: var(--ara-2); } }
+/*
+ * Özel yayının Genel bakış tablosu (kullanıcı: Nafizeler'in tasarımıyla; sağda bölümün adı, solda
+ * ayrıntıları; sıra sürükle-bırakla). Tutamaç fare ve dokunmada aynı: sayfa kaymasın diye touch-action yok.
+ */
+[data-ozel-genel-tablo] .ozel-tablo-orta { gap: var(--ara-2); }
+[data-ozel-genel-tablo] .ozel-tablo-saat b { font-size: 1rem; }
+.ozel-genel-tutamac { justify-self: start; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin-inline-start: calc(-1 * var(--ara-2)); border: 0; background: none; color: var(--sonuk); cursor: grab; touch-action: none; }
+.ozel-genel-tutamac:active { cursor: grabbing; }
+[data-ozel-genel-tablo] .ozel-tablo-satir.surukleniyor { opacity: 0.5; }
+[data-ozel-genel-tablo] .ozel-tablo-satir.sur-hedef { outline: 2px dashed var(--lacivert); outline-offset: 2px; border-radius: var(--yaricap); }

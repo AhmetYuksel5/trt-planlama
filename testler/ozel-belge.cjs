@@ -153,28 +153,47 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(JSON.stringify(kutular) === JSON.stringify(["genel", "nafize", "icerik", "ekip", "hazirlik"]), "beş kutucuk: Genel bakış, Nafizeler, İçerikler, Ekip, Yapılacaklar");
   ok((await p.locator('[data-prg-kutu="genel"] small').innerText()).includes("2"), "Genel bakış kutucuğunda gün sayısı");
   ok((await p.locator(".ozel-sekmeler").count()) === 0 && (await p.locator(".ozel-gun-ozeti").count()) === 0, "ayrı sekme düğmeleri ve günün özeti yok");
-  ok((await p.locator("[data-ozel-tum] [data-ozel-belge]").count()) === 1, "Tüm plan: planın belgesi Genel bakış'ta");
+  // Genel bakış belge değil, Nafizeler'in tasarımıyla tablo (kullanıcı): sağda bölümün adı, solda ayrıntısı.
+  ok((await p.locator("[data-ozel-tum] [data-ozel-belge]").count()) === 0 && (await p.locator('[data-ozel-genel-tablo="tum"]').count()) === 1, "Tüm plan: belge değil, Genel bakış tablosu");
+  const satirSirasi = (sec) => p.locator(`${sec} [data-ozel-genel-satir]`).evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-genel-satir")));
+  let ts = await satirSirasi('[data-ozel-genel-tablo="tum"]');
+  ok(JSON.stringify(ts) === JSON.stringify(["plan", "ekip", "beklenen", "nafize", "muhabir"]), "tablo satırları varsayılan sırayla, boş bölüm yok (" + ts + ")");
+  ok((await p.locator('[data-ozel-genel-satir="nafize"] .ozel-tablo-saat b').innerText()) === "النوافذ", "sağda bölümün adı");
+  // Sürükle-bırak: muhabirler satırı plan satırının yerine (tutamaç, fare).
+  const tut = p.locator('[data-ozel-genel-tasi="muhabir"]');
+  const hed = p.locator('[data-ozel-genel-satir="plan"]');
+  // Sayfa kısa, tutamaç sağ alttaki asistan düğmesinin altına düşüyor: testte düğme gizlenir.
+  await p.addStyleTag({ content: ".asistan-ac { display: none !important; }" });
+  const a1 = await tut.boundingBox(), b1 = await hed.boundingBox();
+  await p.mouse.move(a1.x + a1.width / 2, a1.y + a1.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(b1.x + b1.width / 2, b1.y + 10, { steps: 8 });
+  await p.mouse.up();
+  await p.waitForTimeout(300);
+  ts = await satirSirasi('[data-ozel-genel-tablo="tum"]');
+  ok(ts[0] === "muhabir" && ts[1] === "plan", "sürükleyince sıra değişti (" + ts + ")");
+  ok((await durum()).ozel.find((x) => x.id === "oz-b").genelSira?.[0] === "muhabir", "sıra yayının kaydında");
   await p.click(`[data-ozel-gun="${G2}"]`);
   await p.waitForTimeout(300);
-  ok((await p.locator(`[data-ozel-tum="${G2}"] [data-ozel-belge="${G2}"]`).count()) === 1, "güne basınca yalnız o günün belgesi");
-  // Günün kısmı (kullanıcı): ad, tarih (kaçıncı gün), günün genel planı, ekip, raporlar, nafizeler, muhabirler.
-  const gb = p.locator(`[data-ozel-belge="${G2}"]`);
-  ok((await gb.locator("h1").innerText()) === "تغطية الانتخابات", "gün belgesi yayının adıyla başlar");
-  ok((await gb.locator("[data-ozel-belge-tarih]").innerText()).includes("(اليوم الثاني)"), "tarihin yanında kaçıncı gün");
-  const gs = await gb.locator("section[data-bolum]").evaluateAll((l) => l.map((x) => x.getAttribute("data-bolum")));
-  ok(JSON.stringify(gs.slice(0, 4)) === JSON.stringify(["genel", "ekip", "paketler-beklenen", "muhabirler"]), "gün bölüm sırası (" + gs.join(",") + ")");
-  ok((await gb.locator('[data-bolum="genel"]').innerText()).includes("تغطية موسعة على مدى يومين"), "varsayılan: yayının genel planı");
-  await p.click("[data-ozel-gun-plani]");
+  const gt = p.locator(`[data-ozel-genel-tablo="${G2}"]`);
+  ok((await gt.count()) === 1, "güne basınca o günün tablosu");
+  ok((await gt.locator(".ozel-akis-ust h3").innerText()).includes("(اليوم الثاني)"), "günün başlığında kaçıncı gün");
+  ok((await satirSirasi(`[data-ozel-genel-tablo="${G2}"]`))[0] === "muhabir", "gün tablosu da aynı sırayla");
+  ok((await gt.locator("[data-ozel-genel-nafize]").count()) === 0, "ikinci günde nafize yok (yalnız o günün kayıtları)");
+  ok((await gt.locator("[data-ozel-genel-plan]").innerText()).includes("تغطية موسعة على مدى يومين"), "varsayılan: yayının genel planı");
+  await gt.locator("[data-ozel-genel-plan]").click();
   const gpf = p.locator("[data-ozel-gun-plani-formu]");
   await gpf.locator("textarea").fill("خطة اليوم الثاني");
   await gpf.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
   await p.waitForTimeout(300);
-  ok((await gb.locator('[data-bolum="genel"]').innerText()).includes("خطة اليوم الثاني"), "günün genel planı değişti");
+  ok((await gt.locator("[data-ozel-genel-plan]").innerText()).includes("خطة اليوم الثاني"), "günün genel planı değişti");
   await p.click(`[data-ozel-gun="${G1}"]`);
   await p.waitForTimeout(300);
-  ok((await p.locator(`[data-ozel-belge="${G1}"] [data-bolum="genel"]`).innerText()).includes("تغطية موسعة"), "öbür gün varsayılanda kaldı");
-  const nb = await p.locator(`[data-ozel-belge="${G1}"] [data-ozel-belge-nafize] h3`).first().innerText();
+  const g1 = p.locator(`[data-ozel-genel-tablo="${G1}"]`);
+  ok((await g1.locator("[data-ozel-genel-plan]").innerText()).includes("تغطية موسعة"), "öbür gün varsayılanda kaldı");
+  const nb = await g1.locator("[data-ozel-genel-nafize] .ozel-tablo-tur").first().innerText();
   ok(!/يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر/.test(nb) && /G/.test(nb), `günün nafize başlığında tarih yok (${nb})`);
+  // Gün belgesi (çıktı için duruyor): günün planı belgede de.
   // Biten içerik kendiliğinden التقارير الجاهزة
   await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); const x = d.paketler.find((y) => y.ozelId === "oz-b" && y.baslik === "تقرير عن المرشحين"); x.durum = "tamamlandi"; localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now())); }, K);
   await git("#/ozel/oz-b/cikti");

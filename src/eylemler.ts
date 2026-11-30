@@ -7601,6 +7601,14 @@ export const ozelGunPlaniKaydet = (ben: Kisi, id: string, gun: string, metin: st
   return true;
 };
 
+/* Genel bakış tablosunun bölüm sırası (kullanıcı: sürükle-bırak); yayının herkes için tek sırası. */
+export const ozelGenelSiraKaydet = (ben: Kisi, id: string, sira: string[]) => {
+  const d = getir();
+  if (!ozelBul(d, id) || !ozelDuzenler(ben)) return false;
+  kaydet(ozelGuncelle(d, id, (x) => ({ ...x, genelSira: [...new Set(sira)] })));
+  return true;
+};
+
 export const ozelEkipKaydet = (ben: Kisi, id: string, ekip: OzelEkipGorevi[]) => {
   const d = getir();
   if (!ozelDuzenler(ben) || !ozelBul(d, id)) return false;

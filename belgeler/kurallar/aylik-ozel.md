@@ -281,16 +281,20 @@
   kullanıcı: paketi yapan ayrı, yayını takip eden muhabir ayrı; muhabirler içerikten ya da
   nafizeden kendiliğinden eklenmez, herkesten ya da elle adla seçilir, belgede ekipte değil
   "المراسلون" bölümünde; paketi yapanın adı paket satırında), Yapılacaklar; ayrı sekme
-  düğmeleri ve künyedeki sayı kutuları kalktı. Genel bakış (`GenelBakis`): solda günler, en
-  üstte "Tüm plan" (seçim adımda, `ozel:gun:<id>`): planın belgesi (`OzelBelgesi`, çıktıdaki
-  her şey); güne basınca aynı belgenin yalnız o güne ayrılan kısmı (`OzelBelgesi gun`,
-  `data-ozel-belge="<gün>"`), kullanıcının sırasıyla: yayının adı; tarih ve parantez içinde
-  kaçıncı gün (`ozel.ts → ozelGunSirasiAr`, "اليوم الثاني"); günün genel planı (`ozelGunPlani`:
-  varsayılan yayının genel planı, gün gün değiştirilebilir `OzelYayin.gunPlanlari`, belgenin
-  üstünde "Günün genel planı" `data-ozel-gun-plani`, `eylemler.ts → ozelGunPlaniKaydet`; boş ya
-  da genel planla aynıysa varsayılana döner); ekip; raporlar (aşağıda); günün nafizeleri (başlıkta
-  tarih yok: yer ve saat, `nafizeGunBasligi`; ayrıntılar `NafizeBilgileri` ile alt alta);
-  sunucular; muhabirler; sonra görevlendirmeler ve maddeler.
+  düğmeleri ve künyedeki sayı kutuları kalktı. Genel bakış (`GenelBakis`, `GenelTablo`,
+  `data-ozel-genel-tablo`; kullanıcı: belge görünümü olmasın, belge çıktının işi; Nafizeler'in
+  tasarımıyla): solda günler, en üstte "Tüm plan" (seçim adımda, `ozel:gun:<id>`); tabloda satır
+  başına bir bölüm, sağda bölümün Arapça adı, solda ayrıntısı kutu kutu: genel plan (günde
+  `ozelGunPlani`; kutuya basınca günün planı penceresi, varsayılan yayınınki, gün gün
+  değiştirilir `OzelYayin.gunPlanlari`, `eylemler.ts → ozelGunPlaniKaydet`; boş ya da genel planla
+  aynıysa varsayılana döner), ekip, التقارير المتوقعة / الجاهزة (üretimi biten kendiliğinden),
+  nafizeler (günde başlıkta tarih yok, `nafizeGunBasligi`), sunucular, muhabirler, dış
+  görevlendirmeler, yapılacaklar; boş bölüm çizilmez. Gün seçilince yalnız o günün kayıtları,
+  başlıkta tarih ve kaçıncı gün (`ozel.ts → ozelGunSirasiAr`, "اليوم الثاني"). Bölümlerin sırası
+  sürükle-bırak (`data-ozel-genel-tasi` tutamacı, işaretçi olaylarıyla: fare ve dokunma aynı;
+  `OzelYayin.genelSira`, `eylemler.ts → ozelGenelSiraKaydet`, yetki `ozelDuzenler`; okuma
+  `genelSirasi`, eksik bölüm varsayılan sırayla sona). Belgenin gün kısmı (`OzelBelgesi gun`)
+  çıktı için duruyor.
   Nafizeler kutucuğu günün saatli tablosu (kullanıcı: önce Genel bakış'ta günün tablosuydu;
   `NafizeTablosu`, solda günler, `ozel:nafizeGun:<id>`, ilk açılışta nafizesi olan ilk gün;
   `GunTablosu`): satır başına bir kayıt saat sırasıyla, saati olmayan en üstte, her arayüz dilinde
