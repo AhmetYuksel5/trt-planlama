@@ -213,7 +213,7 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
    * (plan, ad, küçük puntoyla tarih); açıklama iki yana yaslı; الفريق الميداني ve مواد التغطية açık
    * yeşil, النوافذ koyu yeşil kalın; المراسلون satırı küçük; STING, PANORAMA, PROMO, PKGS, SCHEDULE,
    * TBC kalın, هيدر ve VIDEOWALLS düz; paket satırında şehir kalın, gün kırmızı; klip yoksa
-   * "++add clipcode++"; nafize günü kalın altı çizili, ardından boş satır; nafizeler arası bir,
+   * klip kodu yalnız girildiyse; nafize günü kalın altı çizili, ardından boş satır; nafizeler arası bir,
    * günler arası iki boş satır; الضيف etiketi küçük.
    */
   const ozelTarih = ozelTarihAraligi(o);
@@ -225,13 +225,13 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
         {" - "}
         <span className="kirmizi-yazi">{p.gun ? gunAyYil(p.gun, false) : "TBC"}</span>
       </p>
-      <p className="ozel-klip">{p.klip || KLIP_YOK}</p>
+      {p.klip && <p className="ozel-klip">{p.klip}</p>}
     </Fragment>
   );
-  /* Kaplama malzemesi (OzelYayin.tsx → KaplamaMalzemeleri): şablondaki adı ve kalınlığı, klip kodu ya da yer tutucusu, notu. */
+  /* Kaplama malzemesi (OzelYayin.tsx → KaplamaMalzemeleri): şablondaki adı ve kalınlığı, klip kodu (girilmemişse satır yok), notu. */
   const malzeme = (tur: OzelMalzemeTuru) => {
     const m = (o.malzemeler ?? []).find((x) => x.tur === tur);
-    const yer = tur === "panorama" || tur === "promo" ? KLIP_YOK : tur === "schedule" ? "TBC" : "";
+    const yer = tur === "schedule" ? "TBC" : "";
     return (
       <Fragment key={tur}>
         <p className={tur === "header" ? undefined : "alt-baslik"} data-ozel-belge-malzeme={tur}>
@@ -354,7 +354,6 @@ const BOS = <p className="bos-satir">&nbsp;</p>;
 /* Konuğu henüz belli olmayan nafize (kurumun şablonundaki gibi). */
 const KONUK_YOK = "سيحدد لاحقا";
 /* Şablonun yer tutucusu: klip kodu girilmemiş malzeme (kurumun belgesindeki gibi). */
-const KLIP_YOK = "++add clipcode++";
 /* "0800G": nafizenin saati, GMT. */
 const nafizeSaati = (saat?: string) => (saat ? `${saat.replace(":", "")}G` : "TBC");
 /* "08 ديسمبر" ya da yıllı "08 ديسمبر 2026". */

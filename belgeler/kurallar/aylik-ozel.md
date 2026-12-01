@@ -158,9 +158,9 @@
   yayının şablonu tam olarak bu şekilde", Word şablonu): başlık "خطة التغطية الخاصة <ad> (8-9 ديسمبر
   2026)", açıklama paragrafları; **الفريق الميداني** (ekip görevleri kalın etiketle girildiği sırayla,
   en sonda "المراسلون : yer / ad – yer / ad" tek satır); **مواد التغطية**: STING, هيدر, PANORAMA,
-  PROMO (Kaplama malzemeleri kutusundan: klip kodu, yoksa PANORAMA ve PROMO'da "add clipcode", STING ve
+  PROMO (Kaplama malzemeleri kutusundan: klip kodu yalnız girildiyse yazılır, STING ve
   هيدر yalnız başlık; not varsa altında), PKGS ("**YER /** strap / muhabir - 07
-  ديسمبر", günsüzde TBC; altında paketin klip kodu, yoksa "add clipcode"), VIDEOWALLS (videowall
+  ديسمبر", günsüzde TBC; altında paketin klip kodu (yalnız girildiyse; yer tutucu yok)), VIDEOWALLS (videowall
   türü), SCHEDULE (kutudan, boşsa TBC); **النوافذ** gün gün (altı çizili "08 ديسمبر 2026"; her nafize
   "**0800G** / yer", المذيع, الضيف, المراسلون, الملاحظة, etiketler boş olsa da yazılı; konuk yoksa
   "سيحدد لاحقا").
@@ -445,6 +445,6 @@
   boşluksuz), boş satırlar yalnız şablondaki yerlerde (başlıktan sonra,
   النوافذ öncesi, tarihler arası, her nafizeden önce). Bölüm başlıkları
   70AD47 kalın, النوافذ 4F7A28, PKG tarihi/TBC kırmızı, muhabir satırı ve
-  "الضيف" etiketi 11pt, هيدر ve VIDEOWALLS kalın değil, klipsiz öğe
-  "++add clipcode++". LibreOffice HTML'deki paragraf boşluğunu yok sayar;
+  "الضيف" etiketi 11pt, هيدر ve VIDEOWALLS kalın değil; bir öğenin
+  klip kodu girilmemişse satırı hiç basılmaz. LibreOffice HTML'deki paragraf boşluğunu yok sayar;
   denetim Word'de ya da ekranda yapılır.

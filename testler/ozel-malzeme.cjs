@@ -33,7 +33,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git(`#/ozel/${oz}/cikti`);
   const mal = await p.locator('[data-bolum="malzemeler"]').innerText();
   ok(mal.includes("TRTA_PROMO_01") && mal.includes("يُبث كل ساعة"), "belgede PROMO'nun klip kodu ve notu");
-  ok((mal.match(/\+\+add clipcode\+\+/g) || []).length >= 1 && /PANORAMA\s*\n\s*\+\+add clipcode\+\+/.test(mal), "PANORAMA'da hâlâ yer tutucu");
+  ok(!mal.includes("clipcode") && /PANORAMA\s*\n\s*PROMO/.test(mal), "klipsiz PANORAMA'nın altında satır yok");
   ok(/SCHEDULE\s*\n\s*TBC/.test(mal), "SCHEDULE boşken TBC");
   ok((await p.locator('[data-bolum="nafizeler"]').innerText()).includes("الضيف: سيحدد لاحقا"), "konuğu olmayan nafizede سيحدد لاحقا");
 

@@ -137,7 +137,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const muMetni = await belge.locator('[data-bolum="muhabirler"]').innerText();
   ok(muMetni.startsWith("المراسلون :") && muMetni.includes(`واشنطن / ${kur.prAd}`) && muMetni.includes(" – ") && muMetni.includes("سليم داود") && !muMetni.includes(kur.ad1), `muhabirler ekibin sonunda tek satır, yalnız ekipten (${muMetni})`);
   const malzeme = await belge.locator('[data-bolum="malzemeler"]').innerText();
-  ok(["مواد التغطية", "STING", "هيدر", "PANORAMA", "PROMO", "PKGS", "SCHEDULE", "add clipcode"].every((x) => malzeme.includes(x)), "مواد التغطية: STING, هيدر, PANORAMA, PROMO, PKGS, SCHEDULE, klip kodu yer tutucusu");
+  ok(["مواد التغطية", "STING", "هيدر", "PANORAMA", "PROMO", "PKGS", "SCHEDULE"].every((x) => malzeme.includes(x)) && !malzeme.includes("clipcode"), "مواد التغطية: STING, هيدر, PANORAMA, PROMO, PKGS, SCHEDULE");
   ok((await belge.locator('[data-bolum="malzemeler"] [data-ozel-belge-paket]').count()) >= 2, "paketler PKGS altında");
   const nafizeMetni = await belge.locator('[data-bolum="nafizeler"]').innerText();
   ok(/\d{4}G/.test(nafizeMetni) && /المذيع/.test(nafizeMetni) && /الضيف/.test(nafizeMetni) && /المراسلون:/.test(nafizeMetni) && nafizeMetni.includes(kur.ad2) && /الملاحظة:/.test(nafizeMetni), "nafize: saatG, المذيع, الضيف, المراسلون, الملاحظة");
