@@ -200,6 +200,6 @@
     Muhasebe. Pencere içindeki seçim bununla tutulmaz. Yeni liste sayfasının
     süzgeci de bununla yazılır. Test `testler/geri.cjs`.
 
-- Sayfa (`.sayfa`) genişlik sınırı yok (özel yayın İçerikler satırları 1100 px): büyük masaüstü ekranda kenar boş
+- Sayfa (`.sayfa`) genişlik sınırı yok (özel yayın İçerikler satırları 1100 px, sağa yaslı): büyük masaüstü ekranda kenar boş
   kalmasın (kullanıcı). Okuma metni gibi dar kalması gereken öğeler kendi
   `max-inline-size`'ıyla sınırlanır.
