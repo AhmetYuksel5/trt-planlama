@@ -284,3 +284,6 @@
   (`eylemler.ts → yoneticiligiKaldir`: rol personel, yönetici ünvanındaysa birimin
   yönetici olmayan ilk ünvanı; tek yazış `kisilerPozisyonu`), bildirimde "Geri al".
   Kendiliğinden çevrilmez. Test `testler/org-yoneticiler.cjs`.
+
+- Dış muhabirler tablosunda WhatsApp ikonu adın hemen yanında değil,
+  hücrenin sonunda: ikonlar alt alta tek sırada durur.
