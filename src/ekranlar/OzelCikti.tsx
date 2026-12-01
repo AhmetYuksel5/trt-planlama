@@ -7,7 +7,7 @@ import { hemenYazdirIste, useHemenYazdir } from "./belge/Baski";
 import { aralikYaz, ciktiTarihi, gunAdi, metin, useDil, type Anahtar } from "../dil";
 import { kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
 import { nafizeGunBasligi, ozelGunPlani, ozelGunSirasiAr, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
-import { canliMuhabirleri, kisiBul, useVeri, type Durum, type OzelYayin } from "../veri";
+import { canliMuhabirleri, kisiBul, useVeri, type Durum, type OzelMalzemeTuru, type OzelYayin } from "../veri";
 import { CiktiAraclari } from "./belge/Parcalar";
 import { NafizeBilgileri, konukYazisi, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
@@ -225,6 +225,23 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
       <span className="ozel-klip">{p.klip || KLIP_YOK}</span>
     </p>
   );
+  /*
+   * Kaplama malzemesi (OzelYayin.tsx → KaplamaMalzemeleri): şablondaki adı, klip kodu ya da şablonun yer
+   * tutucusu (PANORAMA, PROMO "add clipcode"; SCHEDULE "TBC"; STING ve هيدر yalnız başlık), varsa notu.
+   */
+  const malzeme = (tur: OzelMalzemeTuru) => {
+    const m = (o.malzemeler ?? []).find((x) => x.tur === tur);
+    const yer = tur === "panorama" || tur === "promo" ? KLIP_YOK : tur === "schedule" ? "TBC" : "";
+    return (
+      <Fragment key={tur}>
+        <p className="alt-baslik" data-ozel-belge-malzeme={tur}>
+          {tur === "header" ? "هيدر" : tur.toUpperCase()}
+        </p>
+        {(m?.klip || yer) && <p className={m?.klip ? undefined : tur === "schedule" ? "alt-baslik" : "ozel-klip"}>{m?.klip || yer}</p>}
+        {m?.not && <p dir="auto">{m.not}</p>}
+      </Fragment>
+    );
+  };
   const videowall = paketler.filter((p) => p.bicim === "videowall");
   const pkgler = paketler.filter((p) => p.bicim !== "videowall");
   const sirali = (l: BelgePaketi[]) => [...l].sort((x, y) => (x.gun || "9").localeCompare(y.gun || "9"));
@@ -258,12 +275,10 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
       <section data-bolum="malzemeler">
         {BOS}
         <p className="alt-baslik">{c("oyMawadd")}</p>
-        <p className="alt-baslik">STING</p>
-        <p className="alt-baslik">هيدر</p>
-        <p className="alt-baslik">PANORAMA</p>
-        <p className="ozel-klip">{KLIP_YOK}</p>
-        <p className="alt-baslik">PROMO</p>
-        <p className="ozel-klip">{KLIP_YOK}</p>
+        {malzeme("sting")}
+        {malzeme("header")}
+        {malzeme("panorama")}
+        {malzeme("promo")}
         <p className="alt-baslik" data-ozel-belge-bicim="pkg">PKGS</p>
         {sirali(pkgler).map(satirPaket)}
         {videowall.length > 0 && (
@@ -272,8 +287,7 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
             {sirali(videowall).map(satirPaket)}
           </>
         )}
-        <p className="alt-baslik">SCHEDULE</p>
-        <p className="alt-baslik">TBC</p>
+        {malzeme("schedule")}
       </section>
       {nafizeler.length > 0 && (
         <section data-bolum="nafizeler">
@@ -302,7 +316,7 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
                         <b>{sunucular.length > 1 ? "المذيعون:" : "المذيع:"}</b> {sunucular.join("، ")}
                       </p>
                       <p>
-                        <b>{konuklar.length > 1 ? "الضيوف:" : "الضيف:"}</b> {konuklar.join("، ")}
+                        <b>{konuklar.length > 1 ? "الضيوف:" : "الضيف:"}</b> {konuklar.join("، ") || KONUK_YOK}
                       </p>
                       <p>
                         <b>المراسلون:</b> {muh.join("، ")}
@@ -323,6 +337,8 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
 
 /* Kurumun belgesindeki boş satır: Word ve posta kopyası ekranın stilini almıyor, boşluk gerçek paragraf. */
 const BOS = <p className="bos-satir">&nbsp;</p>;
+/* Konuğu henüz belli olmayan nafize (kurumun şablonundaki gibi). */
+const KONUK_YOK = "سيحدد لاحقا";
 /* Şablonun yer tutucusu: klip kodu girilmemiş malzeme (kurumun belgesindeki gibi). */
 const KLIP_YOK = "add clipcode";
 /* "0800G": nafizenin saati, GMT. */

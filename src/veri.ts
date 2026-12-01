@@ -1872,6 +1872,8 @@ export interface OzelYayin {
   ekip?: OzelEkipGorevi[];
   /** Saatli sunucu (kullanıcı: günün tablosunda saate sunucu): stüdyoda o saatten itibaren yayını sunan. */
   sunucular?: OzelSunucu[];
+  /** Kaplama malzemeleri (STING, هيدر, PANORAMA, PROMO, SCHEDULE; kurumun şablonu): klip kodu, hazır, not. */
+  malzemeler?: OzelMalzeme[];
   /*
    * Yeni yayın planlara girmeden hazırlanıyor (kullanıcı: aşamalar havada kalıyordu, yerine
    * "Plana ekle"): işaret dururken içerikleri ve nafizeleri Next Day'e, yayın Weekly'ye
@@ -1881,6 +1883,15 @@ export interface OzelYayin {
   planaBekliyor?: true;
   /** Planın kendi izi: açılış, düzenleme, onay. */
   iz?: OzelIz[];
+}
+
+export const OZEL_MALZEMELERI = ["sting", "header", "panorama", "promo", "schedule"] as const;
+export type OzelMalzemeTuru = (typeof OZEL_MALZEMELERI)[number];
+export interface OzelMalzeme {
+  tur: OzelMalzemeTuru;
+  klip?: string;
+  hazir?: true;
+  not?: string;
 }
 
 export interface OzelSunucu {

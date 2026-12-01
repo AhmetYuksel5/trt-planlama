@@ -158,10 +158,16 @@
   yayının şablonu tam olarak bu şekilde", Word şablonu): başlık "خطة التغطية الخاصة <ad> (8-9 ديسمبر
   2026)", açıklama paragrafları; **الفريق الميداني** (ekip görevleri kalın etiketle girildiği sırayla,
   en sonda "المراسلون : yer / ad – yer / ad" tek satır); **مواد التغطية**: STING, هيدر, PANORAMA,
-  PROMO (kaydı yok: şablondaki gibi başlık ve "add clipcode"), PKGS ("**YER /** strap / muhabir - 07
+  PROMO (Kaplama malzemeleri kutusundan: klip kodu, yoksa PANORAMA ve PROMO'da "add clipcode", STING ve
+  هيدر yalnız başlık; not varsa altında), PKGS ("**YER /** strap / muhabir - 07
   ديسمبر", günsüzde TBC; altında paketin klip kodu, yoksa "add clipcode"), VIDEOWALLS (videowall
-  türü), SCHEDULE (kaydı yok: TBC); **النوافذ** gün gün (altı çizili "08 ديسمبر 2026"; her nafize
-  "**0800G** / yer", المذيع, الضيف, المراسلون, الملاحظة, etiketler boş olsa da yazılı). Bölümler ve
+  türü), SCHEDULE (kutudan, boşsa TBC); **النوافذ** gün gün (altı çizili "08 ديسمبر 2026"; her nafize
+  "**0800G** / yer", المذيع, الضيف, المراسلون, الملاحظة, etiketler boş olsa da yazılı; konuk yoksa
+  "سيحدد لاحقا").
+  Kaplama malzemeleri (`OzelYayin.tsx → KaplamaMalzemeleri`, İçerikler'in başında, katlı; kullanıcı):
+  STING, Header (هيدر), PANORAMA, PROMO, SCHEDULE; satırında klip kodu, hazır, not, alandan çıkınca
+  kaydedilir (`OzelYayin.malzemeler`, `eylemler.ts → ozelMalzemeKaydet`, yetki `ozelDuzenler`). Test
+  `testler/ozel-malzeme.cjs`. Bölümler ve
   nafizeler arası boş satır gerçek paragraf (Word). Genel planda olmayanlar günün belgesinde
   (`gun`: sunucu vardiyaları, saatli paketler, dış görevlendirmeler, yapılacaklar, hazır/beklenen
   ayrımı). Test `testler/ozel-belge.cjs` (sayfanın kutucukları ve gün tablosu da).

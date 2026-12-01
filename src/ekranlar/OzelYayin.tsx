@@ -1,5 +1,5 @@
 import { SaatGirdisi, TarihGirdisi } from "../bilesenler/TarihSaat";
-import { GripVertical, Printer, AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
+import { Clapperboard, GripVertical, Printer, AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
 import { useAdimDurumu, yerineGit } from "../yol";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { ozelOnerileri } from "../aylik";
@@ -56,6 +56,7 @@ import {
   ozelPlanlari,
   nafizeHazirlikNotu,
   type OzelKunye,
+  ozelMalzemeKaydet,
 } from "../eylemler";
 import {
   asamaNotlari,
@@ -106,6 +107,8 @@ import {
   type Paket,
   type TalepDurum,
   canliMuhabirleri,
+  OZEL_MALZEMELERI,
+  type OzelMalzemeTuru,
 } from "../veri";
 import { altindaMi, birimAdi, birimListesi, grupMu } from "../yapi";
 import { geriBildirimSablonuDuzenler, ileriGorevVerebilir, uretimYoluBelirleyebilir, ozelDuzenler, ozelSilebilir, ozelPaketDagitabilir, ozelPaketTeslimEdebilir, paketTamamlayabilir, planAdimiYapabilir, planGonderebilir } from "../yetki";
@@ -684,7 +687,12 @@ export function OzelSayfa({ ben, id, bolum: istenen }: { ben: Kisi; id: string; 
       </div>
       {bolum === "genel" && <GenelBakis ben={ben} o={o} />}
       {bolum === "nafize" && <NafizeTablosu ben={ben} o={o} />}
-      {bolum === "icerik" && <Paketler ben={ben} o={o} />}
+      {bolum === "icerik" && (
+        <>
+          <KaplamaMalzemeleri ben={ben} o={o} />
+          <Paketler ben={ben} o={o} />
+        </>
+      )}
       {bolum === "ekip" && <OzelEkipKarti ben={ben} o={o} />}
       {bolum === "hazirlik" && (
         <>
@@ -1416,6 +1424,70 @@ function NafizePenceresi({ ben, o, n, gun, saat, kapat }: { ben: Kisi; o: OzelYa
 }
 
 /* --- Paketler: öneri → onay → görev → hazırlık → hazır --- */
+
+/*
+ * Kaplama malzemeleri (kullanıcı: kurumun şablonundaki STING, هيدر, PANORAMA,
+ * PROMO, SCHEDULE'un yeri olsun): türü başına tek satır, klip kodu, hazır ve
+ * not yerinde; alandan çıkınca kaydedilir. Belgenin مواد التغطية'sinde.
+ */
+export const MALZEME_ADI: Record<OzelMalzemeTuru, string> = { sting: "STING", header: "Header", panorama: "PANORAMA", promo: "PROMO", schedule: "SCHEDULE" };
+function KaplamaMalzemeleri({ ben, o }: { ben: Kisi; o: OzelYayin }) {
+  const { t } = useDil();
+  const duzenler = ozelDuzenler(ben);
+  const bul = (tur: OzelMalzemeTuru) => (o.malzemeler ?? []).find((x) => x.tur === tur);
+  const hazir = (o.malzemeler ?? []).filter((x) => x.hazir).length;
+  const kaydet = (tur: OzelMalzemeTuru, deg: { klip?: string; hazir?: boolean; not?: string }) => {
+    const m = bul(tur);
+    const yeni = { tur, klip: deg.klip ?? m?.klip, hazir: (deg.hazir ?? !!m?.hazir) || undefined, not: deg.not ?? m?.not } as const;
+    if (yeni.klip === m?.klip && !!yeni.hazir === !!m?.hazir && yeni.not === m?.not) return;
+    ozelMalzemeKaydet(ben, o.id, { tur, ...(yeni.klip && { klip: yeni.klip }), ...(yeni.hazir && { hazir: true as const }), ...(yeni.not && { not: yeni.not }) });
+  };
+  return (
+    <Bolum ad={t("oyKaplama")} ikon={<Clapperboard size={18} />} ek={`${hazir}/${OZEL_MALZEMELERI.length}`}>
+      <div className="tablo-sar">
+        <table className="tablo kartli" data-ozel-malzemeler>
+          <thead>
+            <tr>
+              <th>{t("oyMalzeme")}</th>
+              <th>{t("oyKlipKodu")}</th>
+              <th>{t("oyHazir")}</th>
+              <th>{t("not")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {OZEL_MALZEMELERI.map((tur) => {
+              const m = bul(tur);
+              return (
+                <tr key={tur} data-ozel-malzeme={tur}>
+                  <td className="birincil" data-etiket={t("oyMalzeme")}>
+                    <b>{MALZEME_ADI[tur]}</b>
+                  </td>
+                  <td data-etiket={t("oyKlipKodu")}>
+                    {duzenler ? (
+                      <input className="girdi" dir="ltr" defaultValue={m?.klip ?? ""} aria-label={`${MALZEME_ADI[tur]} · ${t("oyKlipKodu")}`} onBlur={(e) => kaydet(tur, { klip: e.target.value.trim() })} data-ozel-malzeme-klip />
+                    ) : (
+                      <bdi dir="ltr">{m?.klip ?? ""}</bdi>
+                    )}
+                  </td>
+                  <td data-etiket={t("oyHazir")}>
+                    <input type="checkbox" checked={!!m?.hazir} disabled={!duzenler} aria-label={`${MALZEME_ADI[tur]} · ${t("oyHazir")}`} onChange={(e) => kaydet(tur, { hazir: e.target.checked })} data-ozel-malzeme-hazir />
+                  </td>
+                  <td data-etiket={t("not")}>
+                    {duzenler ? (
+                      <input className="girdi" dir="auto" defaultValue={m?.not ?? ""} aria-label={`${MALZEME_ADI[tur]} · ${t("not")}`} onBlur={(e) => kaydet(tur, { not: e.target.value.trim() })} data-ozel-malzeme-not />
+                    ) : (
+                      <span dir="auto">{m?.not ?? ""}</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </Bolum>
+  );
+}
 
 function Paketler({ ben, o }: { ben: Kisi; o: OzelYayin }) {
   const { t, dil } = useDil();

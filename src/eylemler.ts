@@ -125,6 +125,8 @@ import {
   type OzelYayin,
   type OzelEkipGorevi,
   type OzelSunucu,
+  type OzelMalzeme,
+  OZEL_MALZEMELERI,
   type OzelIz,
   type OzelDurum,
   type Konuk,
@@ -7846,6 +7848,21 @@ export const ozelEkipKaydet = (ben: Kisi, id: string, ekip: OzelEkipGorevi[]) =>
     })
     .filter((g) => g.gorev && g.kisiler.length);
   kaydet(ozelGuncelle(d, id, (o) => ({ ...o, ekip: temiz.length ? temiz : undefined, iz: [...(o.iz ?? []), izYaz(ben, "duzenlendi")] })));
+  return true;
+};
+
+/* Kaplama malzemesi (kullanıcı: STING, هيدر, PANORAMA, PROMO, SCHEDULE'un yeri olsun): türü başına tek satır; boşalan satır kalkar. */
+export const ozelMalzemeKaydet = (ben: Kisi, id: string, m: OzelMalzeme) => {
+  const d = getir();
+  if (!ozelDuzenler(ben) || !ozelBul(d, id) || !(OZEL_MALZEMELERI as readonly string[]).includes(m.tur)) return false;
+  const temiz: OzelMalzeme = { tur: m.tur, ...(m.klip?.trim() && { klip: m.klip.trim() }), ...(m.hazir && { hazir: true as const }), ...(m.not?.trim() && { not: m.not.trim() }) };
+  const dolu = !!(temiz.klip || temiz.hazir || temiz.not);
+  kaydet(
+    ozelGuncelle(d, id, (o) => {
+      const l = [...(o.malzemeler ?? []).filter((x) => x.tur !== m.tur), ...(dolu ? [temiz] : [])].sort((a, b) => OZEL_MALZEMELERI.indexOf(a.tur) - OZEL_MALZEMELERI.indexOf(b.tur));
+      return { ...o, malzemeler: l.length ? l : undefined, iz: [...(o.iz ?? []), izYaz(ben, "duzenlendi")] };
+    }),
+  );
   return true;
 };
 
