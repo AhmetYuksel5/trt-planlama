@@ -367,5 +367,5 @@
   simgesi, görünüm seçicinin yanında; basılıyken vurgulu). Tercih ekranda, kayıtta değil.
 
 - "Bu haftanın planı" şeridinde kalem tek satır, sağdan sola, uzunsa "…" ile
-  kısalır (`.hafta li span` min-width 0); tam metin `title`'da. Uzun başlık
+  kısalır (`.hafta li span` min-width 0, gün sütunu overflow hidden); tam metin `title`'da. Uzun başlık
   yan güne taşmaz.
