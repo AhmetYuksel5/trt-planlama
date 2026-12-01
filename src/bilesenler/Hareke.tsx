@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type TextareaHTMLAttributes } from "react";
+import { useEffect, useLayoutEffect, useRef, type TextareaHTMLAttributes } from "react";
 
 /*
  * Harekeler kırmızı (kullanıcı: dil denetimi harekeliyor, harekeler kırmızı
@@ -40,7 +40,7 @@ export function HarekeliAlan(p: TextareaHTMLAttributes<HTMLTextAreaElement> & { 
   const alan = useRef<HTMLTextAreaElement>(null);
   const alt = useRef<HTMLDivElement>(null);
   const ust = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
+  const kopyala = () => {
     const a = alan.current;
     if (!a) return;
     const s = getComputedStyle(a);
@@ -50,7 +50,22 @@ export function HarekeliAlan(p: TextareaHTMLAttributes<HTMLTextAreaElement> & { 
       k.style.borderStyle = "solid";
       k.style.borderColor = "transparent";
     }
-  });
+  };
+  useLayoutEffect(kopyala);
+  /*
+   * Yazı boyu sayfanın kökünden de değişiyor ("Metin boyu", --ak-metin; kullanıcı: kutu büyüyor, yazı
+   * büyümüyordu): bileşen yeniden çizilmediği için katmanlar eski ölçüde kalıyordu. Kökün stili ve
+   * pencere boyu değişince yeniden kopyalanır.
+   */
+  useEffect(() => {
+    const m = new MutationObserver(kopyala);
+    m.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class", "data-tema"] });
+    addEventListener("resize", kopyala);
+    return () => {
+      m.disconnect();
+      removeEventListener("resize", kopyala);
+    };
+  }, []);
   return (
     <div className="hareke-alan">
       <div className="hareke-alt" ref={alt} aria-hidden="true">

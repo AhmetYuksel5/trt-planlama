@@ -47,6 +47,23 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/");
   ok(!(await p.evaluate(() => document.documentElement.style.getPropertyValue("--ak-metin"))), "paket sayfasından çıkınca ölçek kalkar");
 
+  // 5. Newsdesk'in düzenlediği yazı alanı: arkadaki hareke katmanı yazı boyunu izler; seçim görünür
+  await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); const x = d.paketler.find((y) => y.id === "p-kudus").parcalar[0]; x.asama = "newsdesk"; delete x.ustlenen; localStorage.setItem(k, JSON.stringify(d)); }, K);
+  await git("#/paketler/p-kudus");
+  const alan = p.locator("[data-parca-alan]").first();
+  ok((await alan.count()) === 1, "Newsdesk'te yazı alanı açık");
+  const boylar = () => alan.evaluate((e) => [getComputedStyle(e).fontSize, getComputedStyle(e.parentElement.querySelector(".hareke-alt")).fontSize]);
+  const [a1, k1] = await boylar();
+  await p.click("[data-ak-gorunum]"); await p.click('[data-ak-ayar="metin-buyut"]'); await p.waitForTimeout(300);
+  const [a2, k2] = await boylar();
+  ok(parseFloat(a2) > parseFloat(a1) && a2 === k2, `yazı alanı ve görünen katman birlikte büyüdü: ${a1}/${k1} → ${a2}/${k2}`);
+  await p.click('[data-ak-ayar="metin-kucult"]'); await p.click('[data-ak-ayar="metin-kucult"]'); await p.click('[data-ak-ayar="metin-kucult"]'); await p.waitForTimeout(300);
+  const [a3, k3] = await boylar();
+  ok(parseFloat(a3) < parseFloat(a1) && a3 === k3, `küçültünce de birlikte: ${a3}/${k3}`);
+  const zemin = await alan.evaluate((e) => getComputedStyle(e, "::selection").backgroundColor);
+  ok(zemin && zemin !== "rgba(0, 0, 0, 0)" && zemin !== "transparent", "seçimin zemini görünür: " + zemin);
+  await p.click('[data-ak-ayar="metin-buyut"]'); await p.click('[data-ak-ayar="metin-buyut"]');
+
   // 5. Telefon: taşma yok
   await p.setViewportSize({ width: 390, height: 844 });
   for (const dil of ["tr", "ar"]) {

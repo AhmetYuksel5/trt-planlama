@@ -4059,7 +4059,8 @@ dialog.pencere[data-yeni-acildi] > .pencere-govde { pointer-events: none; }
 .hareke-alan > .hareke-alt, .hareke-alan > .hareke-ust { white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none; direction: rtl; text-align: start; box-sizing: border-box; }
 .hareke-alan > textarea { color: transparent; caret-color: var(--murekkep); background: transparent; resize: none; overflow: hidden; position: relative; }
 .hareke-alan > textarea::placeholder { color: var(--sonuk); }
-.hareke-alan > textarea::selection { color: transparent; }
+/* Seçim görünsün (kullanıcı: metin seçilemiyordu): yalnız renk verilince tarayıcı seçimin zeminini de çizmiyordu. */
+.hareke-alan > textarea::selection { color: transparent; background: var(--vurgu-sis); }
 
 /* Aşama kutuları (AsamaKutulari.tsx): dikey liste, tek kutu açık; masaüstünde içerik sağ sütunda. */
 .asama-kutulari { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--yaricap); padding: var(--ara-3); min-width: 0; }

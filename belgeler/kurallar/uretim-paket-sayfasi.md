@@ -159,6 +159,10 @@
   süslü parantez içi talimat, satır başındaki SOT:/VO:/NAT: gibi teknik işaret, hareke.
 - "Metin boyu" (aşama kutularının görünüm ayarı) paket sayfasındaki bütün metin
   kutularına: sayfa açıkken kökte `--ak-metin`, çıkınca kalkar.
+- Düzenlenen yazı alanı (`Hareke.tsx → HarekeliAlan`): görünen yazı arkadaki katman, ölçüleri
+  alandan kopyalanır; "Metin boyu" kökten değiştiği için kökün stili değişince de yeniden
+  kopyalanır (yoksa kutu büyüyor, yazı büyümüyordu). Alanın seçimine zemin rengi verilir:
+  yalnız yazı rengi verilince tarayıcı seçimi hiç çizmiyordu.
 - Harekeli metnin üst katmanı (`.hareke-ust`) fareyi ve dokunuşu almıyor: seçim alttaki tam
   metinde. Test `testler/metin-kutusu.cjs`.
 
