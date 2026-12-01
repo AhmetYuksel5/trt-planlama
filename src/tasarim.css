@@ -246,7 +246,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 [dir="rtl"] .uygulama { background: linear-gradient(to left, var(--lacivert) var(--menu-genislik), var(--zemin) var(--menu-genislik)); }
 .ana { display: flex; flex-direction: column; min-width: 0; }
-.sayfa { padding: var(--ara-5) var(--ara-6) var(--ara-8); display: flex; flex-direction: column; gap: var(--ara-4); width: 100%; max-width: 1640px; }
+.sayfa { padding: var(--ara-5) var(--ara-6) var(--ara-8); display: flex; flex-direction: column; gap: var(--ara-4); width: 100%; }
 
 /* --- Sol menü --- */
 

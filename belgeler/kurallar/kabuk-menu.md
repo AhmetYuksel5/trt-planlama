@@ -199,3 +199,7 @@
     Next Day yan paneli, Posta'da açık sohbet, takvim araması ve süzgeci,
     Muhasebe. Pencere içindeki seçim bununla tutulmaz. Yeni liste sayfasının
     süzgeci de bununla yazılır. Test `testler/geri.cjs`.
+
+- Sayfa (`.sayfa`) genişlik sınırı yok: büyük masaüstü ekranda kenar boş
+  kalmasın (kullanıcı). Okuma metni gibi dar kalması gereken öğeler kendi
+  `max-inline-size`'ıyla sınırlanır.
