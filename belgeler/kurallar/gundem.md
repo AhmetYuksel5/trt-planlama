@@ -141,3 +141,24 @@
   her birimde girebilir, `oneriGonder`). Haberi araştırma arşivine not
   düşerek ekler (`Durum.gundemArsivi`, `gundemNotuKaydet`; aynı haber
   çoğalmaz, kişinin kendi notları).
+
+## Haber ajandası (6. sekme)
+
+- Gündem takibinin yanında, onun yerine değil (kullanıcı: "bu dursun, alternatifini yapacağız,
+  ayrı sekme"): `#/gundem/ajanda`, `ekranlar/Ajanda.tsx`, kurallar `ajanda.ts`, kayıt
+  `Durum.ajanda` (gerçek kipte `ajanda` koleksiyonu, fark.ts'te genel kural). Görme ve yazma
+  gündemle aynı: `gundemGorebilir`.
+- Kurumun ayrı planlayıcısının (Newsroom Planner, claude.ai sayfası) düzeni: Gün / Hafta / Ay,
+  önceki-bugün-sonraki, arama (hareke ve aksan yok sayılır), masa çipleri (planlayıcının on
+  masası ve renk tonu, `AJANDA_MASALARI`). Gün: sayılar, öncelik grupları (Manşet, Standart,
+  Dolgu), yanda Yaklaşanlar (üç hafta, P1–P2). Hafta Cumartesi başlar, yedi sütun. Ay ızgarası;
+  güne basınca gün görünümü. Karta basınca düzenleme penceresi.
+- Kayıt alanları planlayıcının alanlarıyla bire bir (`ajandaKaydiCevir`): title, date, endDate,
+  time (GMT), desk, format, status, priority, tbc, place, summary, angle, source, sources, treat.
+  "İçe aktar" planlayıcının dışa aktarımını (`{ collection, documents }`) alır; aynı kimlik
+  güncellenir, çoğalmaz; burada sonradan düzenlenen (daha yeni `guncelleme`) korunur, sorumlu ve
+  ilerlemiş durum bizde kalır. Tarihi ya da başlığı olmayan kayıt alınmaz.
+- Brifing (panoya metin) ve Word aynı sıradan, Arapça: gün gün, gün içinde öncelik ve saat.
+- Demo: eski kayıtta alan yoksa örnek (planlayıcının 150 kamuya açık olayı, `ornekAjanda.ts`,
+  günler 1 Aralık 2026'ya göre fark, demo bugüne kayar); ilk yazışta örnekler kayda geçer.
+  Gerçek kipte boş başlar, içe aktarmayla dolar.

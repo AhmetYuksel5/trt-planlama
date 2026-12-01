@@ -25,7 +25,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/");
   ok((await p.locator('a[href="#/gundem"]').count()) >= 1, "tam yöneticinin menüsünde gündem takibi");
   await git("#/gundem");
-  ok((await p.locator("[data-gundem-sekme]").count()) === 5, "5 sekme (brifing, akış, etkinlikler, fırsatlar, arşiv)");
+  ok((await p.locator("[data-gundem-sekme]").count()) === 6, "6 sekme (brifing, akış, etkinlikler, fırsatlar, arşiv, ajanda)");
   ok((await p.locator("[data-brifing] [data-brifing-konu]").count()) >= 18, "brifingde A ve B konuları");
   const sudan = p.locator('[data-brifing] [data-brifing-konu="sudan"]');
   ok((await sudan.locator("[data-olay]").count()) >= 1 && (await sudan.locator("[data-seviye]").first().getAttribute("data-seviye")) !== "sakin", "Sudan brifingde, hareketli");

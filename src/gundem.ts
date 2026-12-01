@@ -23,7 +23,7 @@ import type { Durum, GundemKaynagi, Kisi, Ulke } from "./veri";
  * klasöre bölünmesi iyi işlemedi: yerine tek akış, en yenisi üstte,
  * etiketle süzülüyor ("Haber akışı").
  */
-export const GUNDEM_BOLUMLERI = ["brifing", "akis", "etkinlikler", "firsatlar", "arsiv"] as const;
+export const GUNDEM_BOLUMLERI = ["brifing", "akis", "etkinlikler", "firsatlar", "arsiv", "ajanda"] as const;
 export type GundemBolumu = (typeof GUNDEM_BOLUMLERI)[number];
 /** Etiket çubuğunda konunun grubu (eski klasörler). */
 export const KONU_GRUPLARI = ["ortadogu", "boynuz", "turkiye", "rusya", "abd", "kuruluslar"] as const;

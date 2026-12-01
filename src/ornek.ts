@@ -3,6 +3,7 @@ import { URETIM_AKISI, VARSAYILAN_URETIM_SABLONLARI, uretimAkisi, type UretimYol
 import { staffingOrnegi } from "./staffing";
 import { cagriGovdesi, cagriKonusu, etiketUret, haftalikGovde, ORNEK_PLANLAMA_ADRESI } from "./eposta";
 import { sehirAdi } from "./etiketler";
+import { ornekAjanda } from "./ajanda";
 import { bugun, gunEkle, haftaBasi, planlananHafta, zaman } from "./tarih";
 import type {
   BirimId,
@@ -2919,6 +2920,7 @@ export const ORNEK = (): Durum => {
       { id: "mu3", tur: "parca", para: "USD", odeme: "Western Union", fiyatlar: { "mt-paket": 300, "mt-walk": 180, "mt-canli": 120 } },
     ],
     muhasebeKapanislari: [],
+    ajanda: ornekAjanda(B),
     yapilar: [],
     okundu: {},
     sayac,

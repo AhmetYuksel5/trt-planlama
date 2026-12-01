@@ -51,6 +51,7 @@ export const DIZI_ALANLARI = [
   "bahsetmeler",
   "gundemKaynaklari",
   "gundemArsivi",
+  "ajanda",
   "takvimAdaylari",
   "muhasebeTanimlari",
   "muhasebeAnlasmalari",

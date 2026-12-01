@@ -2306,6 +2306,44 @@ export interface Ortam {
   bolmeler: Bolme[];
 }
 
+/*
+ * Haber ajandası (Gündem takibinin "Ajanda" sekmesi, ajanda.ts): ileriye dönük olay takvimi.
+ * Kurumun ayrı planlayıcısının (Newsroom Planner) kaydıyla alan alan aynı, içe aktarılabilsin diye;
+ * kimlik o kaydın kimliği, tekrar aktarımda güncellenir, çoğalmaz.
+ */
+export type AjandaMasasi = "world" | "economy" | "sports" | "society" | "climate" | "palestine" | "maghreb" | "turkey" | "mideast" | "africa";
+export type AjandaBicimi = "video" | "short" | "carousel" | "live" | "article" | "radio";
+export type AjandaDurumu = "idea" | "assigned" | "progress" | "ready" | "published";
+export type AjandaIsleme = "PKG" | "PKG PROPOSAL" | "LIVE" | "GFX" | "W&T";
+export interface AjandaKaydi {
+  id: string;
+  baslik: string;
+  /** YYYY-AA-GG; çok günlü olayda bitiş. */
+  tarih: string;
+  bitis?: string;
+  /** GMT "SS:DD"; yoksa bütün gün. */
+  saat?: string;
+  masa: AjandaMasasi;
+  bicim: AjandaBicimi;
+  durum: AjandaDurumu;
+  /** 1 manşet, 2 standart, 3 dolgu. */
+  oncelik: 1 | 2 | 3;
+  /** Tarih teyit bekliyor. */
+  tbc?: boolean;
+  yer?: string;
+  ozet?: string;
+  /** İşleniş açısı (planlayıcıda "angle"). */
+  aci?: string;
+  kaynak?: string;
+  kaynaklar?: { ad: string; url: string }[];
+  isleme?: AjandaIsleme[];
+  /** Sorumlu kişi (bizim kişi kimliği); içe aktarılanda boş. */
+  sahip?: string;
+  koken: "takvim" | "arastirma" | "elle";
+  olusturma: string;
+  guncelleme: string;
+}
+
 export interface Durum {
   surum: 18;
   kisiler: Kisi[];
@@ -2352,6 +2390,8 @@ export interface Durum {
   /** Gündem takibinin kaynakları (boşsa gundem.ts → VARSAYILAN_KAYNAKLAR) ve araştırma arşivi. */
   gundemKaynaklari?: GundemKaynagi[];
   gundemArsivi?: GundemNotu[];
+  /** Haber ajandası (ajanda.ts); eski kayıtta yok: demoda örnek, gerçek kipte boş. */
+  ajanda?: AjandaKaydi[];
   /** Takvim botunun haberlerden bulduğu olay adayları (takvimBotu.ts); Planlama ekler ya da "ilgisiz" der. */
   takvimAdaylari?: TakvimAdayi[];
   /** Gündem takibini tam yönetici dışında görenler: birim (altıyla) ya da kişi. Genel ayar belgesinde. */
@@ -2541,6 +2581,7 @@ export const bosDurum = (): Durum => ({
   bahsetmeler: [],
   gundemKaynaklari: [],
   gundemArsivi: [],
+  ajanda: [],
   takvimAdaylari: [],
   yapilar: [],
   okundu: {},

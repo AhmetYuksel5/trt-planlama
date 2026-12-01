@@ -10,6 +10,7 @@ import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajK
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
 import { gundemde, gunsuzHaberler, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
+import { ajandaBirlestir, ajandaListesi } from "./ajanda";
 import { izlemede } from "./izleme";
 import { kapanisKimligi, type AnlasmaSatiri } from "./muhasebe";
 import { ILK_TABAN_SAAT, budanmis, gorunenPostalar, okunduYap, okunmadiYap, outlookOkunmamisYaz, type PostaOkuma } from "./postaOkuma";
@@ -157,6 +158,7 @@ import {
   type OneriBicimi,
   type GundemKaynagi,
   type GundemNotu,
+  type AjandaKaydi,
   type SepetParcasi,
   type MuhasebeAnlasmasi,
   type MuhasebeKapanisi,
@@ -5073,6 +5075,49 @@ export const gundemNotuSil = (ben: Kisi, id: string) => {
   if (!n || n.kisiId !== ben.id) return false;
   kaydet({ ...d, gundemArsivi: d.gundemArsivi!.filter((x) => x !== n) });
   return true;
+};
+
+/* --- Haber ajandası (ajanda.ts): gündemi gören ekler, düzenler, siler, içe aktarır --- */
+
+/* Eski demo kaydında alan yok: ilk yazışta örnekler kayda geçer (ekranda görünenle aynı liste). */
+const ajandaTemeli = (d: Durum) => ajandaListesi(d, !GERCEK, bugun());
+
+export const ajandaKaydet = (ben: Kisi, k: Omit<AjandaKaydi, "id" | "olusturma" | "guncelleme" | "koken"> & { id?: string }) => {
+  const d = getir();
+  if (!gundemGorebilir(d, ben) || !k.baslik.trim() || !k.tarih) return null;
+  const liste = ajandaTemeli(d);
+  const eski = k.id ? liste.find((x) => x.id === k.id) : undefined;
+  const an = simdi();
+  const yeni: AjandaKaydi = {
+    ...eski,
+    ...k,
+    id: eski?.id ?? kimlik("aj"),
+    baslik: k.baslik.trim(),
+    bitis: k.bitis && k.bitis > k.tarih ? k.bitis : undefined,
+    koken: eski?.koken ?? "elle",
+    olusturma: eski?.olusturma ?? an,
+    guncelleme: an,
+  };
+  kaydet({ ...d, ajanda: eski ? liste.map((x) => (x === eski ? yeni : x)) : [...liste, yeni] });
+  return yeni.id;
+};
+
+export const ajandaSil = (ben: Kisi, id: string) => {
+  const d = getir();
+  if (!gundemGorebilir(d, ben)) return false;
+  const liste = ajandaTemeli(d);
+  if (!liste.some((x) => x.id === id)) return false;
+  kaydet({ ...d, ajanda: liste.filter((x) => x.id !== id) });
+  return true;
+};
+
+/** Planlayıcının dışa aktarımı: aynı kimlik güncellenir, yeni eklenir (ajandaBirlestir). */
+export const ajandaIceAktar = (ben: Kisi, gelen: AjandaKaydi[]) => {
+  const d = getir();
+  if (!gundemGorebilir(d, ben) || !gelen.length) return null;
+  const r = ajandaBirlestir(ajandaTemeli(d), gelen);
+  if (r.yeni || r.guncel) kaydet({ ...d, ajanda: r.liste });
+  return { yeni: r.yeni, guncel: r.guncel };
 };
 
 /** Gündemi kimlerle paylaştığını yalnız tam yönetici seçer; muhabir paylaşılamaz. */

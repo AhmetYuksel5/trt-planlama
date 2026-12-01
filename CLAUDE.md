@@ -52,6 +52,7 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
     (`postaKonuBasligi`)
   - `haftalik.ts`: haftalık planın okuma kuralları (gündemde mi, karar
     bekleyen, Next Day'e gider mi, ön inceleme bekleyenler)
+  - `ajanda.ts`: haber ajandasının okuma kuralları ve planlayıcı içe aktarımı
   - `takvim.ts`: planlama takviminin okuma kuralları (tekrarların açılımı,
     yaklaşanlar, hatırlatma, yıllık yoğunluk, arama ve süzgeç)
   - `oturum.ts`: oturumdaki kişi (demoda seçim, gerçek kipte Firebase)
@@ -80,7 +81,7 @@ yayınlanıyor, bu yüzden belgeler/kurallar/.)
 | bildirimler-anma.md | mesaiye göre bildirim, Web Push, @ anma (bahsetme) |
 | tanitim-egitim-indirme.md | tanıtım sayfası, eğitim sahnesi, proje planı, /download, APK/TWA, manifest |
 | yapay-zeka.md | kapı (worker), Kısalt, Biçimle, Haber değeri, Son gelişmeler, asistan, imla denetimi |
-| gundem.md | gündem takibi, RSS/Telegram, brifing, sepet, okuma penceresi, etiketler, fırsatlar, arşiv |
+| gundem.md | gündem takibi, RSS/Telegram, brifing, sepet, okuma penceresi, etiketler, fırsatlar, arşiv, haber ajandası (Newsroom Planner yerine) |
 
 **Planlama**
 

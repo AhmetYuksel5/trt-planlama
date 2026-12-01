@@ -92,6 +92,7 @@ import { acikGunPlanlari, oneriArsivde } from "../oneriPlanlari";
 import { gundemGorebilir, kisitliKisi, oneriSatiriEkleyebilir } from "../yetki";
 import { birimAdi, kisiBirimleri } from "../yapi";
 import { SayfaBasi } from "./ana/Planlama";
+import Ajanda from "./Ajanda";
 
 /*
  * Gündem takibi (yalnız tam yönetici): haber akışları konu klasörlerinde,
@@ -106,6 +107,7 @@ const BOLUM_ADI: Record<GundemBolumu, Anahtar> = {
   etkinlikler: "gdEtkinlikler",
   firsatlar: "gdFirsatlar",
   arsiv: "gdArsiv",
+  ajanda: "gdAjanda",
 };
 
 const SEVIYE_ADI: Record<Seviye, Anahtar> = {
@@ -309,6 +311,7 @@ export default function Gundem({ ben, sekme }: { ben: Kisi; sekme?: string }) {
         <Firsatlar liste={firsatlar(v, olaylar, simdiAn)} ben={ben} />
       )}
       {bolum === "arsiv" && <Arsiv ben={ben} />}
+      {bolum === "ajanda" && <Ajanda ben={ben} />}
       {(v.gundemSepetleri?.[ben.id]?.length ?? 0) > 0 && (
         <div className="gundem-sepet-cubugu">
           <button className="dugme" onClick={() => setSepetAcik(true)} data-sepet-ac>
