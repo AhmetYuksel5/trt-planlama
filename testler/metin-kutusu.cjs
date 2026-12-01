@@ -61,7 +61,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const [a3, k3] = await boylar();
   ok(parseFloat(a3) < parseFloat(a1) && a3 === k3, `küçültünce de birlikte: ${a3}/${k3}`);
   const zemin = await alan.evaluate((e) => getComputedStyle(e, "::selection").backgroundColor);
-  ok(zemin && zemin !== "rgba(0, 0, 0, 0)" && zemin !== "transparent", "seçimin zemini görünür: " + zemin);
+  ok(/color\(srgb|rgba\(/.test(zemin) && zemin !== "rgba(0, 0, 0, 0)", "seçimin zemini görünür ve yarı saydam (yazıyı örtmez): " + zemin);
   await p.click('[data-ak-ayar="metin-buyut"]'); await p.click('[data-ak-ayar="metin-buyut"]');
 
   // 5. Telefon: taşma yok
