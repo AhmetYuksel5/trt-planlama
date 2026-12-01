@@ -133,10 +133,16 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
               ))}
           </section>
         )}
-        {ekip.length > 0 && (
+        {/* Muhabirler ekibin parçası (kullanıcı): ayrı bölüm değil, ekibin son satırı. */}
+        {(ekip.length > 0 || muhabirler.length > 0) && (
           <section data-bolum="ekip">
             <h2 className="yesil">{c("oyEkip")}</h2>
             <NafizeBilgileri satirlar={ekip} />
+            {muhabirler.length > 0 && (
+              <p data-bolum="muhabirler">
+                <b>{c("oyMuhabirler")}:</b> {muhabirler.map((m) => ozelMuhabirSatiri(v, m)).join(" – ")}
+              </p>
+            )}
           </section>
         )}
         {(
@@ -160,7 +166,8 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
               <div key={n.id} data-ozel-belge-nafize={n.id}>
                 <h3>{nafizeGunBasligi(n)}</h3>
                 {n.konu && <p>{n.konu}</p>}
-                <NafizeBilgileri satirlar={nafizeSatirlari(v, ozelNafizeGorunumu(n))} />
+                {/* Saat ve yer başlıkta (nafizeGunBasligi); satırlarda tekrar etmesin (kullanıcı). */}
+                <NafizeBilgileri satirlar={nafizeSatirlari(v, { ...ozelNafizeGorunumu(n), yer: undefined }).slice(1)} />
               </div>
             ))}
           </section>
@@ -171,16 +178,6 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
             {g.sunucular.map((x) => (
               <p key={x.id} data-ozel-belge-sunucu={x.id}>
                 <b>{saatAraligi(x.saat, x.bitis)}</b> - {x.kisiler.map((k) => sunucuAdi(v, k)).join("، ")}
-              </p>
-            ))}
-          </section>
-        )}
-        {muhabirler.length > 0 && (
-          <section data-bolum="muhabirler">
-            <h2 className="yesil">{c("oyMuhabirler")}</h2>
-            {muhabirler.map((m, i) => (
-              <p key={i} data-ozel-belge-muhabir={"kisiId" in m.k ? m.k.kisiId : i}>
-                {ozelMuhabirSatiri(v, m)}
               </p>
             ))}
           </section>

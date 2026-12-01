@@ -454,3 +454,8 @@
   İçerikler nafize satırı düzeninde (`StokKarti` `satir`): sağ kutuda içeriğin
   türü, altında muhabir, altında şehir/yer; solda başlık, altında açıklaması;
   teslim satırı ve düğmeler altında.
+
+- Özel yayının gün belgesinde muhabirler ayrı bölüm değil, ekibin son
+  satırı ("المراسلون: yer / ad – ..."), genel belgedeki gibi. Günün
+  nafizelerinde saat ve yer başlıkta (`nafizeGunBasligi`); altındaki
+  satırlarda التوقيت ve المكان tekrar edilmez.

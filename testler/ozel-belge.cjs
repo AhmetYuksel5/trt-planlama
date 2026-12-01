@@ -269,6 +269,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git(`#/ozel/oz-b/cikti-${G2}`);
   const gunMetni = await p.locator(`[data-ozel-belge="${G2}"]`).innerText();
   ok(/09:00G - 12:00G - هالة يوسف/.test(gunMetni), "günün belgesinde sunucu");
+  ok(!/التوقيت|المكان/.test(await p.locator(`[data-ozel-belge="${G2}"] [data-bolum="nafizeler"]`).innerText()), "günün nafizelerinde saat ve yer başlıkta, satırda tekrar yok");
+  ok((await p.locator(`[data-ozel-belge="${G2}"] section[data-bolum="muhabirler"]`).count()) === 0, "günün belgesinde muhabirler ayrı bölüm değil");
   await git("#/ozel/oz-b");
   await p.screenshot({ path: process.env.EKRAN || "/tmp/ozel-belge.png", fullPage: true });
 
