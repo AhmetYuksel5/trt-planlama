@@ -4,6 +4,8 @@ import { TUR_ADI, kisiAr, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
 import { masaBirimleri, masaEtiketi } from "./masaEtiketi";
 import { oneriHaftada } from "./oneriPlanlari";
 import { stokKolu, stokTeklifiMi } from "./stokSayfasi";
+import { muhabirOnerisi, planlamaciMasaIsi } from "./haftalik";
+import { MASA_KOLLARI } from "./veri";
 import { gunEkle } from "./tarih";
 import { kisiBul, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Oneri, type Paket } from "./veri";
 
@@ -197,6 +199,8 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
     const bag = kalemi.get(o.id);
     // Kalemin kolu önerininkinin yerine geçer: Weekly'de kolu değişen teklif stoka girer ya da çıkar.
     if (!hepsi && !stokKolu(bag?.k.tur ?? o.tur)) continue;
+    // Planlamacının program/ekonomi/spor işi stoktan ayrı (haftalik.ts → planlamaciMasaIsi): günü verilmiş ya da muhabir dışından.
+    if (!hepsi && (bag ? planlamaciMasaIsi(d, bag.k) : MASA_KOLLARI.includes(o.tur) && !muhabirOnerisi(o))) continue;
     const s = satirKur(d, o, bag?.k, bag?.h.id);
     if (bag) goruldu.add(bag.k.id);
     if (s.teslim ? icinde(s.teslim) : oneriHaftada(o, { baslangic: hafta }) || bag?.h.baslangic === hafta) satirlar.push(s);
@@ -205,7 +209,7 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
   for (const h of d.haftalik)
     for (const k of h.kalemler) {
       if (goruldu.has(k.id) || (k.oneriId && d.oneriler.some((o) => o.id === k.oneriId))) continue;
-      if (!hepsi && !stokKolu(k.tur)) continue;
+      if (!hepsi && (!stokKolu(k.tur) || planlamaciMasaIsi(d, k))) continue;
       const s = satirKur(d, undefined, k, h.id);
       if (s.teslim ? icinde(s.teslim) : h.baslangic === hafta) satirlar.push(s);
     }

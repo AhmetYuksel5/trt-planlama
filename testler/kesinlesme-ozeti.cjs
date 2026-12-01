@@ -11,7 +11,9 @@ const { chromium } = require(process.env.PW);
       const k = "trt-planlama-v25", d = JSON.parse(localStorage.getItem(k));
       const h = d.haftalik.find((x) => x.durum !== "kesinlesti");
       h.durum = "toplantida";
-      h.kalemler.forEach((x) => { x.karar = "kabul"; delete x.onInceleme; });
+      const mu = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif);
+      // Planlamacının program/ekonomi/spor işinde görev kesinleşmede gidiyor: muhabir ve teslim günü olmalı.
+      h.kalemler.forEach((x) => { x.karar = "kabul"; delete x.onInceleme; if (["program", "ekonomi", "spor"].includes(x.tur)) { if (!x.muhabirler.length) { x.muhabirler = [mu.id]; delete x.muhabirTbc; } if (!x.tarih && !x.teslimGunu) x.teslimGunu = h.baslangic; } });
       d.oneriler.unshift({ ...d.oneriler.find((o) => o.muhabirId && !o.takipTuru && !o.takipId && o.bicim !== "takip"), id: "o-acik-test", hafta: h.baslangic, durum: "yeni", hedefTarih: undefined, planId: undefined, paketId: undefined, arsiv: undefined });
       localStorage.setItem(k, JSON.stringify(d)); return h.id;
     });

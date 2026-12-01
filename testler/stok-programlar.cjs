@@ -30,6 +30,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
       kalem("sp-feature", "feature", undefined, "تقرير مخزن اختباري"),
       kalem("sp-program", "program", undefined, "حلقة برنامج اختبارية"),
     );
+    // Program kalemi muhabirin önerisinden: gününe konmamış muhabir önerisi stokçunun yolunda (planlamacının işi değil).
+    d.oneriler.push({ id: "o-sp-program", muhabirId: mu.id, ulke: "turkiye", haberBasligi: "حلقة", gelisme: "حلقة", paketBasligi: "حلقة برنامج اختبارية", tur: "program", bicim: "pkg", sahaGerekli: false, zaman: new Date().toISOString(), kanal: "sistem", durum: "degerlendiriliyor", hafta: h.baslangic });
+    h.kalemler.find((x) => x.id === "sp-program").oneriId = "o-sp-program";
     localStorage.setItem(k, JSON.stringify(d));
     return { hid: h.id };
   }, K);

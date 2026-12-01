@@ -8,7 +8,7 @@ import { adimAdi, adimTuru, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, 
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
-import { gundemde, gunsuzHaberler, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari } from "./haftalik";
+import { gundemde, gunsuzHaberler, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { izlemede } from "./izleme";
 import { kapanisKimligi, type AnlasmaSatiri } from "./muhasebe";
@@ -2378,13 +2378,24 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
     olusturma: simdi(),
     guncelleme: simdi(),
   };
-  d = { ...d, paketler: [kalemGoreviVar(k) ? kunyeYaz(paket, "gorevlendiren", ben.id, simdi()) : paket, ...d.paketler] };
+  // Planlamacının program/ekonomi/spor işi (haftalik.ts → planlamaciMasaIsi): kabulde görev o an, paket masanın takibinde;
+  // şartlı ya da Next Day'e bırakılan işte görev karar verilince (paketDurum).
+  const planlamaci = planlamaciMasaIsi(d, k);
+  const z = simdi();
+  const son: Paket = !planlamaci
+    ? paket
+    : kalemGoreviVar(k)
+      ? { ...paket, gorev: { veren: ben.id, zaman: z }, gorevZamani: z, masaTakibi: k.tur as BirimId }
+      : { ...paket, planlamaciGorevi: true };
+  d = { ...d, paketler: [kalemGoreviVar(k) ? kunyeYaz(son, "gorevlendiren", ben.id, z) : son, ...d.paketler] };
   d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { paketId } }));
   if (k.oneriId) d = { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, paketId } : o)) };
   // Günü olmayan "Next Day'de karar ver": paket Paketler › Karar bekleyen'de; muhabire henüz bir şey gitmez.
   if (ndKarari(k)) return d;
   // Şartlıda kararı Planlama veriyor (Paketler'deki "Şartlı kabul bekleyenler"); muhabire yalnız ön bilgi.
   if (sartliMi(k)) return hareketYaz(d, { kisiId: ben.id, tip: "paketSartliKabul", paketId, haftaId, veri: { not: k.kosul ?? "", ...(muhabirId ? { kime: muhabirId } : {}) } });
+  if (planlamaci && son.gorev)
+    return hareketYaz(d, { kisiId: ben.id, tip: "paketGorevVerildi", paketId, haftaId, veri: { kime: muhabirId ?? "", muhabir: muhabirId ?? "", tarih: son.sonTarih ?? "", sahip: k.tur } });
   // Muhabire de: onaylanan haber sayfasına ve zile düşüyor.
   return hareketYaz(d, { kisiId: ben.id, tip: "paketOnaylandi", paketId, haftaId, veri: { hafta: "1", sahip: kolSahibi(k.tur), ...(muhabirId ? { kime: muhabirId } : {}) } });
 };
@@ -2399,7 +2410,7 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
 export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = true) => {
   let d = getir();
   const h = haftaBul(d, haftaId);
-  if (!h || h.durum !== "toplantida" || !planAdimiYapabilir(ben, "hfKesinlestir") || kararBekleyenler(h).length || gunsuzHaberler(h).length) return false;
+  if (!h || h.durum !== "toplantida" || !planAdimiYapabilir(ben, "hfKesinlestir") || kararBekleyenler(h).length || gunsuzHaberler(h).length || planlamaciEksikleri(d, h).length) return false;
   // Toplantıda reddedilen kalem plandan çıkıyor (kullanıcı: kesinleşen planda ret durmasın). Öneriden geldiyse
   // öneri aşağıda reddedilir, toplantının notu gerekçesi olur; iz önerinin kendisinde kalıyor.
   const cikan = h.kalemler.filter((k) => k.karar === "ret").length;
@@ -4112,8 +4123,18 @@ export const paketDurum = (ben: Kisi, id: string, yeni: "degerlendiriliyor" | "o
   d = paketGuncelle(d, id, (x) => {
     const { isaret: _i, ...kalan } = x;
     // Toplantıda "Kabul et": muhabire görev o an gidiyor, görevlendiren kabul eden.
+    if (yeni === "onaylandi" && x.planlamaciGorevi) {
+      // Planlamacının program/ekonomi/spor işi: şartı onaylayan görevi verir, paket masanın takibine geçer.
+      const { planlamaciGorevi: _p, stok: _s, ...y } = x;
+      const z = simdi();
+      return kunyeYaz({ ...y, durum: yeni, gorev: { veren: ben.id, zaman: z }, gorevZamani: z, masaTakibi: x.tur as BirimId }, "gorevlendiren", ben.id, z);
+    }
     return yeni === "iptal" ? { ...kalan, durum: yeni, adim: undefined } : yeni === "onaylandi" ? kunyeYaz({ ...x, durum: yeni }, "gorevlendiren", ben.id, simdi()) : { ...x, durum: yeni };
   });
+  if (yeni === "onaylandi" && p.planlamaciGorevi) {
+    kaydet(hareketYaz(d, { kisiId: ben.id, tip: "paketGorevVerildi", paketId: id, veri: { kime: p.muhabirId ?? "", muhabir: p.muhabirId ?? "", tarih: p.sonTarih ?? "", sahip: p.tur } }));
+    return true;
+  }
   const tip = yeni === "degerlendiriliyor" ? "paketDegerlendirmede" : yeni === "onaylandi" ? "paketOnaylandi" : "paketIptal";
   // Görevi duymuş muhabir (onaylı ya da üretimdeki paket) iptali de duysun.
   const duyurulur = yeni === "iptal" && !!p.muhabirId && ["onaylandi", "uretimde"].includes(p.durum);

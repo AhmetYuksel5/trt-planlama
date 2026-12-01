@@ -50,6 +50,20 @@
     Feature görevi verir, stoka düşer (`GorevlendirDugmesi tur`).
   - Eski kuralla stoka düşmüş haber paketleri Stok sayfasından çıkar,
     Paketler'de ve arşivde kalır.
+- Program, ekonomi ve spor işinin yolu (kullanıcı; `haftalik.ts → planlamaciMasaIsi`):
+  muhabirin gününe konmamış önerisi stoka düşer (stok tablosu, Programlar), stokçu takip
+  eder. Haftalık planlamacı onu Weekly'de bir güne koyarsa ya da işi kendisi eklerse
+  (öneriye bağlı olmayan kalem; muhabir dışı kaynak ya da talimatla gelen öneri) iş
+  stoktan ayrıdır: kabulde görevi kesinleşmede kesinleştiren verir (`haftaliktanPaket`:
+  `gorev`, `masaTakibi`, `paketGorevVerildi`), paket masanın takibine geçer. Planlama'nın
+  muhabir adına (telefon, mesaj) girdiği öneri muhabirin önerisidir.
+  - Havada kalmasın: muhabiri seçilmemiş (TBC) ya da günsüz olup teslim günü verilmemiş
+    planlamacı işi haftayı kesinleştirmez (`planlamaciEksikleri`; gözden geçirmede sayı,
+    satırda "Muhabir yok" / "Teslim günü yok").
+  - Şartlı ya da Next Day'e bırakılan planlamacı işi `Paket.planlamaciGorevi` taşır; şartı
+    onaylayan (`paketDurum` → onaylandi) görevi verir, paket masanın takibine geçer.
+  - Stok tablosunda yok; Weekly'nin "Stok ve programlar"ında tablonun altında kartıyla.
+    Test `testler/planlamaci-masa.cjs`.
 - Stok haberi ayrı kayıt değil, `Paket` (`stok: true`): haftalıkta kabul
   edilen plansız feature, Next Day'de hazır pakete alınan paket ve özel
   yayının dosya paketi (`ozelId`; kullanıcı: önceden hazırlanıp yayın günü

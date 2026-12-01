@@ -1,6 +1,6 @@
 import { satir } from "./etiketler";
 import { gunEkle } from "./tarih";
-import type { Durum, HaftalikKalem, HaftalikPlan, Kisi } from "./veri";
+import { MASA_KOLLARI, type Durum, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "./veri";
 import { onIncelemeci } from "./yetki";
 
 /**
@@ -37,6 +37,23 @@ export const kabulMu = (k: HaftalikKalem) => k.karar === "kabul" || k.karar === 
  * stoka düşmüyor, günü olmayan haber hiçbir yere gitmeden kalıyordu): ya gün
  * verilir ya "Next Day'de karar ver" seçilir; günsüz kalacaksa kolu Feature olur.
  */
+/*
+ * Program, ekonomi ve spor işinin yolu (kullanıcı): muhabirin gününe konmamış
+ * önerisi stoka düşer, stokçu takip eder. Haftalık planlamacı onu bir güne
+ * koyarsa ya da işi kendisi eklerse (öneriye bağlı olmayan kalem; muhabir
+ * dışı kaynak ya da talimatla gelen öneri) iş stoktan ayrı: kabul edilince
+ * görevi kesinleşmede planlamacı verir, paket masanın takibine geçer.
+ * Planlama'nın muhabir adına (telefon, mesaj) girdiği öneri muhabirin önerisidir.
+ */
+export const muhabirOnerisi = (o?: Oneri) => !!o && !!o.muhabirId && !o.talimatVeren && (!o.kaynakTuru || o.kaynakTuru === "muhabir");
+export const planlamaciMasaIsi = (d: Pick<Durum, "oneriler">, k: HaftalikKalem) =>
+  MASA_KOLLARI.includes(k.tur) && (!!k.tarih || !muhabirOnerisi(k.oneriId ? d.oneriler.find((o) => o.id === k.oneriId) : undefined));
+/*
+ * Görevi kesinleşmede gidecek planlamacı işinde muhabir ve teslim günü olmalı (havada kalmasın):
+ * muhabiri seçilmemiş (TBC) ya da günsüz olup teslim günü verilmemiş iş haftayı kesinleştirmez.
+ */
+export const planlamaciEksikleri = (d: Pick<Durum, "oneriler">, h: Pick<HaftalikPlan, "kalemler">) =>
+  h.kalemler.filter((k) => gundemde(k) && kabulMu(k) && planlamaciMasaIsi(d, k) && (!k.muhabirler.length || (!k.tarih && !k.teslimGunu)));
 export const gunsuzHaberler = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter((k) => k.tur === "haber" && !k.tarih && gundemde(k) && kabulMu(k));
 /* Kesinleşince plana ya da pakete dönüşen karar: kabul ve şartlıya ek paketsiz takip ve "Next Day'de karar ver". */
 export const isDogurur = (k: HaftalikKalem) => kabulMu(k) || k.karar === "bilgi" || k.karar === "nextday";

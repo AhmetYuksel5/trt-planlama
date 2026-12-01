@@ -1419,6 +1419,11 @@ export interface Paket {
    * sebebiyle "Yayınlanmadı" diye kapatıyor (masaTakibi.ts).
    */
   masaTakibi?: BirimId;
+  /**
+   * Haftalık planlamacının program/ekonomi/spor işi (haftalik.ts → planlamaciMasaIsi) şartlı kabulle
+   * doğdu: şart onaylanınca görevi onaylayan verir ve paket masanın takibine geçer (paketDurum).
+   */
+  planlamaciGorevi?: true;
   /** Programlar'ın bir programının bölümüne aktarıldı (programMasasi.ts): program ve bölümün günü. */
   programBolumu?: { programId: string; tarih: string };
   /** Masa yayınlamadı: muhabir teslim ettiyse paket tamamlanmış sayılır (Muhasebe sayar), etmediyse iptal. */

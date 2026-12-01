@@ -28,7 +28,7 @@ import {
   onIncelemeyeGonder,
 } from "../../eylemler";
 import { etiketUret } from "../../eposta";
-import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
+import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, planlamaciMasaIsi, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
 import { bugun } from "../../tarih";
 import { haftayaDusenler } from "../../aylik";
 import { HaftaOzelBolumu } from "../belge/HaftalikBelge";
@@ -730,7 +730,9 @@ function StokDosyasi({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
   const duzenler = haftalikDuzenler(ben, hafta);
   const stok = hafta.kalemler.filter((k) => !k.tarih);
   const gundemdeki = stok.filter(gundemde);
-  const gunsuzHaber = gundemdeki.filter((k) => !stokKolu(k.tur));
+  const v = useVeri();
+  // Tabloya girmeyen günsüz iş altta kartıyla: Next Day'in kararını bekleyen haber ve planlamacının program/ekonomi/spor işi.
+  const gunsuzHaber = gundemdeki.filter((k) => !stokKolu(k.tur) || planlamaciMasaIsi(v, k));
   const dusen = stok.filter((k) => !gundemde(k));
   const gidebilir = stok.filter(onIncelemeyeGidebilir);
   return (

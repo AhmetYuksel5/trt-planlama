@@ -5,7 +5,7 @@ import { Icerik, Pencere, Rozet, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, useDil } from "../../dil";
 import { KARAR_ADI } from "../../etiketler";
 import { haftalikKesinlestir, kalemKarar } from "../../eylemler";
-import { gundemde, gunsuzHaberler, haftaSonu, kalemAdi, kesinlesmeOzeti } from "../../haftalik";
+import { gundemde, gunsuzHaberler, haftaSonu, kalemAdi, kesinlesmeOzeti, planlamaciEksikleri } from "../../haftalik";
 import { kisiBul, useVeri, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { kararVerebilir, toplantiNotuGorur } from "../../yetki";
 import { KararNotlari } from "./Kalem";
@@ -28,6 +28,9 @@ export function GozdenGecirme({ ben, hafta, kapat }: { ben: Kisi; hafta: Haftali
   const [acikReddet, setAcikReddet] = useState(true);
   const gundem = h.kalemler.filter(gundemde);
   const gunsuz = new Set(gunsuzHaberler(h).map((k) => k.id));
+  // Planlamacının program/ekonomi/spor işinde görev kesinleşmede gidiyor: muhabir ve teslim günü olmalı.
+  const eksik = new Map(planlamaciEksikleri(v, h).map((k) => [k.id, !k.muhabirler.length ? "hfMuhabirYok" : "hfTeslimYok"] as const));
+  const engel = gunsuz.size + eksik.size;
   const gruplar = SIRA.map((k) => [k, gundem.filter((x) => x.karar === k)] as const).filter(([, l]) => l.length);
   const aralik = aralikYaz(h.baslangic, haftaSonu(h.baslangic), dil);
 
@@ -45,6 +48,7 @@ export function GozdenGecirme({ ben, hafta, kapat }: { ben: Kisi; hafta: Haftali
 
   const kesinlestir = () => {
     if (gunsuz.size) return bildir(t("hfGunsuzHaber", { n: gunsuz.size }));
+    if (eksik.size) return bildir(t("hfPlanlamaciEksik", { n: eksik.size }));
     if (haftalikKesinlestir(ben, h.id, acikReddet)) (bildir(t("bHaftalikKesinlesti")), kapat());
   };
 
@@ -63,8 +67,8 @@ export function GozdenGecirme({ ben, hafta, kapat }: { ben: Kisi; hafta: Haftali
             type="button"
             className="dugme"
             onClick={kesinlestir}
-            aria-disabled={gunsuz.size > 0}
-            title={gunsuz.size ? t("hfGunsuzHaber", { n: gunsuz.size }) : undefined}
+            aria-disabled={engel > 0}
+            title={gunsuz.size ? t("hfGunsuzHaber", { n: gunsuz.size }) : eksik.size ? t("hfPlanlamaciEksik", { n: eksik.size }) : undefined}
             data-gozden-kesinlestir
           >
             <Check size={16} /> {t("kesinlestir")}
@@ -77,6 +81,11 @@ export function GozdenGecirme({ ben, hafta, kapat }: { ben: Kisi; hafta: Haftali
           {t("hfGunsuzHaber", { n: gunsuz.size })}
         </p>
       )}
+      {eksik.size > 0 && (
+        <p className="uyari-yazi" data-gozden-planlamaci-eksik>
+          {t("hfPlanlamaciEksik", { n: eksik.size })}
+        </p>
+      )}
       <p data-gozden-ozet>{t("kesinlesmeOzetSatiri", { n: oz.nextDay, p: oz.paket, s: oz.sartli, r: oz.ret })}</p>
       {gruplar.map(([k, l]) => (
         <section key={k} className="gozden-grup" data-gozden-grup={k}>
@@ -85,7 +94,7 @@ export function GozdenGecirme({ ben, hafta, kapat }: { ben: Kisi; hafta: Haftali
           </h3>
           <ul className="liste">
             {l.map((x) => (
-              <GozdenSatiri key={x.id} ben={ben} hafta={h} kalem={x} gunsuz={gunsuz.has(x.id)} />
+              <GozdenSatiri key={x.id} ben={ben} hafta={h} kalem={x} gunsuz={gunsuz.has(x.id)} eksik={eksik.get(x.id)} />
             ))}
           </ul>
         </section>
@@ -99,7 +108,7 @@ export function GozdenGecirme({ ben, hafta, kapat }: { ben: Kisi; hafta: Haftali
   );
 }
 
-function GozdenSatiri({ ben, hafta, kalem, gunsuz }: { ben: Kisi; hafta: HaftalikPlan; kalem: HaftalikKalem; gunsuz: boolean }) {
+function GozdenSatiri({ ben, hafta, kalem, gunsuz, eksik }: { ben: Kisi; hafta: HaftalikPlan; kalem: HaftalikKalem; gunsuz: boolean; eksik?: "hfMuhabirYok" | "hfTeslimYok" }) {
   const { t } = useDil();
   // Şartlı kabul koşul ister; burada yalnız koşulu olan kalem şartlı kalabilir, yenisi kalemin kartından verilir.
   const secenekler = SIRA.filter((k) => k !== "sartli" || kalem.karar === "sartli");
@@ -110,6 +119,7 @@ function GozdenSatiri({ ben, hafta, kalem, gunsuz }: { ben: Kisi; hafta: Haftali
         <KararNotlari kalem={kalem} />
         <KalemTeslimGunu kalem={kalem} kucuk />
         {gunsuz && <Rozet ton="kotu">{t("hfGunYok")}</Rozet>}
+        {eksik && <Rozet ton="kotu">{t(eksik)}</Rozet>}
       </div>
       {kararVerebilir(ben, hafta) ? (
         <select className="girdi" value={kalem.karar} aria-label={t("krKarar")} onChange={(e) => kalemKarar(ben, hafta.id, kalem.id, e.target.value as Karar, kalem.kosul, kalem.kosulSon)} data-gozden-karar>
