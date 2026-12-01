@@ -33,11 +33,16 @@ function useRota(ben: Kisi, plan: NextDayPlan) {
   const [rota, setRota] = useState<{ rota: RotaSatirlari | null; sunucu: RotaSatirlari | null }>({ rota: null, sunucu: null });
   useEffect(() => {
     setRota({ rota: null, sunucu: null });
-    if (!GERCEK || !duzenler || izlemede()) return;
+    // Demoda kapı yok; test sahte okumayla (rotaAktar.ts'teki gibi window.__rotaGetir).
+    const sahte = window.__rotaGetir;
+    if ((!GERCEK && !sahte) || !duzenler || izlemede()) return;
     let iptal = false;
     const al = (tur: "rota" | "sunucu") =>
-      rotaGetir(plan.tarih, false, tur)
-        .then((r) => (r.tamam && r.veri.satirlar?.length ? r.veri.satirlar : null))
+      (sahte
+        ? sahte(plan.tarih, tur).then((r) => r?.satirlar ?? null)
+        : rotaGetir(plan.tarih, false, tur).then((r) => (r.tamam && r.veri.satirlar?.length ? r.veri.satirlar : null))
+      )
+        .then((x) => (x?.length ? x : null))
         .catch(() => null);
     void Promise.all([al("rota"), al("sunucu")]).then(([r, s]) => !iptal && setRota({ rota: r, sunucu: s }));
     return () => {
@@ -49,9 +54,13 @@ function useRota(ben: Kisi, plan: NextDayPlan) {
 
 /*
  * Günlük staffing postası (staffing.ts) bu planın gününe aitse ekibin
- * üstünde şerit; önizlemede görev görev kim, hangi saatle. Kendiliğinden
- * yazılmaz: yanlış eşleşen ad sessizce plana girerdi. Yazılan ya da
+ * üstünde şerit; önizlemede görev görev kim, hangi saatle. Yazılan ya da
  * yoksayılan posta için şerit kalkar; düzeltilmiş posta gelince yeniden çıkar.
+ * Rota tablosu kendiliğinden yazılır (kullanıcı: "Ekibe yaz"a basılmadan):
+ * planı düzenleyebilen açınca kesin eşleşen kişiler, her rota kaydı bir kez
+ * (planın staffingPosta'sı); rota değişince yeniden. Eşleşmeyen ad varsa
+ * bildirimden önizleme açılır. Posta (rota yoksa) eskisi gibi onayla: yanlış
+ * eşleşen ad sessizce plana girerdi.
  */
 export function StaffingSeridi({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) {
   const { t } = useDil();
@@ -75,6 +84,17 @@ export function StaffingSeridi({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) 
     const ana = rota ? rotaKayitlari(rota) : posta ? staffingCoz(posta.tamMetin || posta.metin) : [];
     return kayitlardanOneriler(kayitlariBirlestir(ana, sunucu ? sunucuKayitlari(sunucu) : null), kisiler, plan.ekip, v.staffingEslesmeleri, uygun);
   }, [rota, sunucu, posta, kisiler, plan.ekip, v.staffingEslesmeleri]);
+  const kendiliginden = !!kaynak?.rota && plan.staffingPosta !== kaynak.id && planIcerikDuzenler(ben, plan) && !izlemede() && oneriler.length > 0;
+  useEffect(() => {
+    if (!kendiliginden || !kaynak) return;
+    const eslesen = oneriler.filter((o) => o.kisiId);
+    const yazilacak = eslesen.map((o) => ({ kisiId: o.kisiId!, gorev: o.gorev, vardiya: o.vardiya }));
+    const adlar = eslesen.map((o) => ({ ad: o.ad, kisiId: o.kisiId! }));
+    if (!ekipPostadanYaz(ben, plan.id, kaynak.id, yazilacak, [], adlar)) return;
+    const eksik = oneriler.length - eslesen.length;
+    bildir(t(eksik ? "stOtomatikEksik" : "stOtomatik", { n: yazilacak.length, m: eksik }), { ad: t("stAc"), f: () => setAcik(true) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kendiliginden, kaynak?.id]);
   if (!kaynak || !planIcerikDuzenler(ben, plan) || (plan.staffingPosta === kaynak.id && !acik) || !oneriler.length) return null;
   return (
     <>
