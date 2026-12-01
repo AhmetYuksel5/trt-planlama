@@ -1326,7 +1326,13 @@ a.cip { color: var(--murekkep); padding: 3px var(--ara-2); }
 /* Pencerede (öneri penceresi telefonda) alanlar tek sütuna düşüp aşağı uzuyordu: dar sütunla iki yan yana. */
 dialog.pencere .alanlar { grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr)); }
 .kilitli { display: inline-flex; align-items: center; gap: 4px; color: var(--silik); font-size: var(--punto-kucuk); font-weight: 500; }
-.metin-kutu { white-space: pre-wrap; background: var(--zemin); border-radius: var(--yaricap); padding: var(--ara-3) var(--ara-4); font-size: var(--punto); line-height: 1.7; }
+.metin-kutu { white-space: pre-wrap; background: var(--zemin); border-radius: var(--yaricap); padding: var(--ara-3) var(--ara-4); font-size: calc(var(--punto) * var(--ak-metin, 1)); line-height: 1.7; -webkit-user-select: text; user-select: text; }
+/* Metin kutusu (bilesenler/MetinKutusu.tsx): köşede tümünü kopyala, altında okuma süresi. */
+.metin-kutu-sar { position: relative; display: grid; gap: var(--ara-1); }
+/* İçerik her dilde sağa yaslı (Arapça): simge her dilde boş kalan sol köşede; bilinçli fiziksel yön. */
+.metin-kutu-sar > .metin-kutu { padding-left: calc(var(--ara-4) + 32px); }
+.metin-kopyala { position: absolute; inset-block-start: var(--ara-1); left: var(--ara-1); color: var(--sonuk); }
+.okuma-suresi { color: var(--sonuk); font-size: var(--punto-kucuk); justify-self: end; font-variant-numeric: tabular-nums; }
 
 /* --- Öneri çağrısı --- */
 
@@ -4047,7 +4053,7 @@ dialog.pencere[data-yeni-acildi] > .pencere-govde { pointer-events: none; }
 .hareke-kat > *, .hareke-alan > * { grid-area: 1 / 1; }
 .hareke-alt { color: var(--hareke); }
 .hareke-ust { color: var(--murekkep); -webkit-text-stroke: 0.35px var(--murekkep); }
-.hareke-kat .hareke-ust { -webkit-user-select: none; user-select: none; }
+.hareke-kat .hareke-ust { -webkit-user-select: none; user-select: none; pointer-events: none; }
 .hareke-alan { display: grid; position: relative; }
 .hareke-alan > .hareke-alt { background: var(--yuzey); }
 .hareke-alan > .hareke-alt, .hareke-alan > .hareke-ust { white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none; direction: rtl; text-align: start; box-sizing: border-box; }
@@ -4118,7 +4124,7 @@ dialog.pencere[data-yeni-acildi] > .pencere-govde { pointer-events: none; }
 .ak-sifirla { grid-column: 1 / -1; justify-self: end; }
 /* Ayarların uygulanışı: yazı boyu bütün bölüme, Arapça metin boyu içerik ve yazı alanlarına. */
 .asama-kutulari { font-size: calc(var(--ak-yazi, 1) * 1em); }
-.asama-kutulari .asama-icerik :is(.metin-kutu, textarea[lang="ar"]) { font-size: calc(var(--ak-metin, 1) * 1em); }
+.asama-kutulari .asama-icerik textarea[lang="ar"] { font-size: calc(var(--ak-metin, 1) * 1em); }
 .asama-kutulari[data-siklik="siki"] .asama-listesi { gap: 2px; }
 .asama-kutulari[data-siklik="siki"] .asama-kutu-bas { min-block-size: 34px; padding-block: var(--ara-1); }
 .asama-kutulari[data-siklik="siki"] .asama-icerik { padding: var(--ara-2); }

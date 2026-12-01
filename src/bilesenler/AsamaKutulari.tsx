@@ -127,6 +127,18 @@ export function AsamaKutulari({ ben, paket, eylem, kutu }: { ben: Kisi; paket: P
   const acik = iptal || secim === "-" ? "" : liste.some((a) => a.id === secim) ? secim : varsayilan;
   const kutular = useRef<HTMLOListElement>(null);
   const [gorunum, setGorunum] = useGorunum();
+  /*
+   * Metin boyu bütün paket sayfasının metin kutularına (kullanıcı: aşağıdaki "Paket metni"ne ve parçalara
+   * erişilebilirlik ayarı ulaşmıyordu): sayfa açıkken kökte, sayfadan çıkınca kalkar.
+   */
+  useEffect(() => {
+    const kok = document.documentElement.style;
+    if (masaustu) kok.setProperty("--ak-metin", String(gorunum.metin));
+    else kok.removeProperty("--ak-metin");
+    return () => {
+      kok.removeProperty("--ak-metin");
+    };
+  }, [masaustu, gorunum.metin]);
 
   // Aynı sayfadayken başka bildirime basılınca da o kutu açılsın.
   useEffect(() => {

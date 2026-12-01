@@ -1,12 +1,13 @@
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { birimAdi, gorevAdi } from "../yapi";
-import { Activity, Database, Palette, Lock, RotateCcw, Settings, ShieldCheck, Sparkles, Workflow } from "lucide-react";
+import { Activity, Database, Timer, Palette, Lock, RotateCcw, Settings, ShieldCheck, Sparkles, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
 import DilSecici from "../bilesenler/DilSecici";
 import { KatlanirKartlar, Kart, bildir } from "../bilesenler/Parcalar";
 import { gunAdi, useDil } from "../dil";
 import { GERCEK, firebaseYukle } from "../kip";
-import { kisiCalismaGunleri, sayimBaslangiciKaydet } from "../eylemler";
+import { kisiCalismaGunleri, okumaHiziKaydet, sayimBaslangiciKaydet } from "../eylemler";
+import { VARSAYILAN_OKUMA_HIZI } from "../okumaSuresi";
 import { sifirla, useVeri, type Kisi } from "../veri";
 import { geriBildirimSablonuDuzenler, kayitTemizleyebilir, postaGorebilir, yapabilir } from "../yetki";
 import { GeriBildirimAyarlari, PlanPostasiAyarlari } from "./GeriBildirimSablonlari";
@@ -57,6 +58,7 @@ export function Ayarlar({ ben }: { ben: Kisi }) {
         {ben.hesapYoneticisi && <GunNotuAyari ben={ben} />}
         {geriBildirimSablonuDuzenler(ben) && <PlanPostasiAyarlari ben={ben} />}
         {geriBildirimSablonuDuzenler(ben) && <GeriBildirimAyarlari ben={ben} />}
+        {ben.hesapYoneticisi && <OkumaHiziAyari ben={ben} />}
         {ben.hesapYoneticisi && <YapayZekaAyari />}
         {ben.hesapYoneticisi && <PostaAyari />}
         {GERCEK && ben.hesapYoneticisi && <RotaAyari />}
@@ -287,6 +289,33 @@ function OkumaSayaci() {
           </ul>
         </>
       )}
+    </Kart>
+  );
+}
+
+/* Metnin okuma süresinin hızı (okumaSuresi.ts; iNews'teki "read rate"), sözcük/dakika: kurumun iNews ayarıyla aynı olmalı. */
+function OkumaHiziAyari({ ben }: { ben: Kisi }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const [hiz, setHiz] = useState(String(v.okumaHizi ?? VARSAYILAN_OKUMA_HIZI));
+  const kaydet = () => {
+    const n = Number(hiz);
+    if (okumaHiziKaydet(ben, n === VARSAYILAN_OKUMA_HIZI ? null : n)) bildir(t("bKaydedildi"));
+    else bildir(t("mkHizHatali"));
+  };
+  return (
+    <Kart baslik={t("mkOkumaHizi")} ikon={<Timer size={18} />}>
+      <div className="form" data-okuma-hizi>
+        <label>
+          {t("mkSozcukDakika")}
+          <input type="number" inputMode="numeric" min={60} max={400} value={hiz} onChange={(e) => setHiz(e.target.value)} />
+        </label>
+        <div className="form-alt">
+          <button type="button" className="dugme" onClick={kaydet}>
+            {t("kaydet")}
+          </button>
+        </div>
+      </div>
     </Kart>
   );
 }

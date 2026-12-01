@@ -4024,6 +4024,13 @@ export const eskiOnerileriCevir = (): number => {
  * adresi. Eşitlenmemiş kayıtta kaydet yazmıyor: "kaydedildi" denip adres yazılmıyordu, muhabirde
  * "Görsel ekle" hiç çıkmıyordu.
  */
+/* Okuma hızı (okumaSuresi.ts): tam yönetici; makul aralık dışı yazılmaz, boş varsayılana döner. */
+export const okumaHiziKaydet = (ben: Kisi, hiz: number | null): boolean => {
+  if (!ben.hesapYoneticisi || ben.pasif) return false;
+  if (hiz !== null && !(hiz >= 60 && hiz <= 400)) return false;
+  return kaydet({ ...getir(), okumaHizi: hiz === null ? undefined : Math.round(hiz) });
+};
+
 export const gorselAdresiKaydet = (ben: Kisi, adres: string): "tamam" | "hatali" | "yazilmadi" => {
   if (!ben.hesapYoneticisi) return "yazilmadi";
   const a = adres.trim();

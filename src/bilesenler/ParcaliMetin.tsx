@@ -1,3 +1,4 @@
+import { MetinKutusu, OkumaSuresi } from "./MetinKutusu";
 import { useGonderimBildirimi } from "./MuhabirDurumSeridi";
 import { CircleCheck, Copy, Lock, Plus, Send, Undo2 } from "lucide-react";
 import { HarekeliAlan, HarekeliMetin } from "./Hareke";
@@ -191,13 +192,16 @@ export function ParcaSatiri({ ben, paket, parca }: { ben: Kisi; paket: Paket; pa
       )}
       {parca.ilk && parca.ilk !== parca.metin && parca.asama !== "muhabir" && <ParcaFarki eski={parca.ilk} yeni={parca.metin} />}
       {elde && parca.asama !== "muhabir" ? (
-        <HarekeliAlan {...icerikAlani} className="dd-alan" rows={6} value={metin} onChange={(e) => yaz(e.target.value)} aria-label={parca.ad} data-parca-alan />
+        <div className="metin-kutu-sar">
+          <HarekeliAlan {...icerikAlani} className="dd-alan" rows={6} value={metin} onChange={(e) => yaz(e.target.value)} aria-label={parca.ad} data-parca-alan />
+          <OkumaSuresi metin={metin} />
+        </div>
       ) : (
-        <div className="metin-kutu">
+        <MetinKutusu metin={parca.metin}>
           <Icerik blok>
             <HarekeliMetin metin={parca.metin} />
           </Icerik>
-        </div>
+        </MetinKutusu>
       )}
       {elde && parca.asama === "muhabir" && (
         <div className="form-alt">

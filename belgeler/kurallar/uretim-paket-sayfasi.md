@@ -146,6 +146,22 @@
   ve "Metnimi kopyala" (`data-parca-cakisma`, metin panoya da), aşamayı başkası geçirince
   kişinin gönderilmemiş yazısı için de. Test `testler/parca-ustlenme.cjs`.
 
+## Metin kutusu
+
+- Metin kutusu (`bilesenler/MetinKutusu.tsx`; kullanıcı: muhabirden Newsdesk'e gelen metne
+  erişilebilirlik ayarı ulaşmıyordu, seçilip kopyalanamıyordu): parçalı metin, Paket metni
+  kartı ve biten paketin metni. Köşede (içerik her dilde sağa yaslı olduğu için solda)
+  tümünü kopyala; altında iNews'teki gibi yaklaşık okuma süresi ve sözcük sayısı
+  (`OkumaSuresi`; düzenlenen yazı alanının altında da).
+- Okuma süresi (`okumaSuresi.ts`): iNews'in yöntemi, okunacak sözcük ÷ okuma hızı
+  (sözcük/dakika). Hız kurumun iNews ayarıyla aynı olmalı: Ayarlar › "Okuma hızı (iNews)"
+  (tam yönetici, `Durum.okumaHizi`, genel ayar belgesi; yoksa 180). Sayılmayan: köşeli ve
+  süslü parantez içi talimat, satır başındaki SOT:/VO:/NAT: gibi teknik işaret, hareke.
+- "Metin boyu" (aşama kutularının görünüm ayarı) paket sayfasındaki bütün metin
+  kutularına: sayfa açıkken kökte `--ak-metin`, çıkınca kalkar.
+- Harekeli metnin üst katmanı (`.hareke-ust`) fareyi ve dokunuşu almıyor: seçim alttaki tam
+  metinde. Test `testler/metin-kutusu.cjs`.
+
 ## Aşama kutuları
 
 - Aşama kutuları (kullanıcı: kutular yalnız aşamayı göstermesin, iş kutunun

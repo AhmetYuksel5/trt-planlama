@@ -653,6 +653,7 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
         const gundemPaylasim = s.data()?.gundemPaylasim as Durum["gundemPaylasim"];
         const staffingEslesmeleri = s.data()?.staffingEslesmeleri as Durum["staffingEslesmeleri"];
         const gorselAdresi = (s.data()?.gorselAdresi as string | undefined) || undefined;
+        const okumaHizi = (s.data()?.okumaHizi as number | undefined) || undefined;
         const oneriRaporlari = (s.data()?.oneriRaporlari as string[] | undefined)?.length ? (s.data()?.oneriRaporlari as string[]) : undefined;
         const cagriDisi = (s.data()?.cagriDisi as string[] | undefined)?.length ? (s.data()?.cagriDisi as string[]) : undefined;
         const degisti =
@@ -664,8 +665,9 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
           JSON.stringify(staffingEslesmeleri) !== JSON.stringify(d.staffingEslesmeleri) ||
           gorselAdresi !== d.gorselAdresi ||
           JSON.stringify(oneriRaporlari) !== JSON.stringify(d.oneriRaporlari) ||
+          okumaHizi !== d.okumaHizi ||
           JSON.stringify(cagriDisi) !== JSON.stringify(d.cagriDisi);
-        if (degisti) d = { ...d, sayac, geriBildirimAyari, newsdeskDevrede, sayimBaslangici, gundemPaylasim, staffingEslesmeleri, gorselAdresi, oneriRaporlari, cagriDisi };
+        if (degisti) d = { ...d, sayac, geriBildirimAyari, newsdeskDevrede, sayimBaslangici, gundemPaylasim, staffingEslesmeleri, gorselAdresi, oneriRaporlari, okumaHizi, cagriDisi };
         sunucuGeldi(GENEL.koleksiyon, s);
         geldi(GENEL.koleksiyon, degisti);
       },

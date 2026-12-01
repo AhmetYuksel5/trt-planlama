@@ -1,3 +1,4 @@
+import { MetinKutusu } from "./MetinKutusu";
 import { ChevronRight, Lock, Package, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { bitmisGorunum, paketGunu, paketSeritTuru, type SeritTuru } from "../bitmisPaket";
@@ -142,11 +143,11 @@ function PaketIci({ ben, paket, sayfada = false }: { ben: Kisi; paket: Paket; sa
         </div>
       )}
       {g.cikti && metin && paket.metin && (
-        <div className="metin-kutu">
+        <MetinKutusu metin={paket.metin}>
           <Icerik blok>
             <HarekeliMetin metin={paket.metin} />
           </Icerik>
-        </div>
+        </MetinKutusu>
       )}
       {notlar.map((n) => (
         <p key={n.id} className="bp-not" data-bp-not>

@@ -2392,6 +2392,8 @@ export interface Durum {
    * genel ayar belgesinde; hareket kaydı sınırlı olduğu için orada değil.
    */
   oneriRaporlari?: string[];
+  /** Metnin okuma süresinin hızı, sözcük/dakika (okumaSuresi.ts; iNews'teki "read rate"); yoksa 180. Genel ayar belgesinde. */
+  okumaHizi?: number;
   /**
    * Staffing postasındaki adın elle seçilmiş kişisi (kullanıcı: tanınmayanı bir
    * kez seçeyim, sonra hep o gelsin). Anahtar `staffing.ts → staffingAdAnahtari`.

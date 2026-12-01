@@ -6,6 +6,7 @@ import { masrafToplami, masrafYaz, paketSenaryosu, paraBirimleri, type SenaryoTu
 import { MASRAF_TURLERI, kisiBul, useVeri, type Kisi, type Masraf, type MasrafTuru, type Paket } from "../veri";
 import { masrafGirebilir, masrafOnaylayabilir } from "../yetki";
 import { HarekeliMetin } from "./Hareke";
+import { MetinKutusu } from "./MetinKutusu";
 import { Icerik, Kart, Rozet, bildir } from "./Parcalar";
 
 const TUR_ADI: Record<SenaryoTuru, Anahtar> = { strap: "pmStrap", intro: "pt_intro", metin: "pt_metin", roportaj: "pt_roportaj", stand: "pt_stand" };
@@ -47,9 +48,17 @@ export function PaketMetniKarti({ paket }: { paket: Paket }) {
                 {x.asil}
               </p>
             )}
-            <div className={x.tur === "strap" ? "pm-strap" : "metin-kutu"}>
-              <Icerik blok>{x.tur === "strap" ? x.metin : <HarekeliMetin metin={x.metin} />}</Icerik>
-            </div>
+            {x.tur === "strap" ? (
+              <div className="pm-strap">
+                <Icerik blok>{x.metin}</Icerik>
+              </div>
+            ) : (
+              <MetinKutusu metin={x.metin}>
+                <Icerik blok>
+                  <HarekeliMetin metin={x.metin} />
+                </Icerik>
+              </MetinKutusu>
+            )}
           </li>
         ))}
       </ol>
