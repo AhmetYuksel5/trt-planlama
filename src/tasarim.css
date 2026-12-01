@@ -139,6 +139,9 @@
   /* Next Day çıktısı: kurumun bugünkü belgesindeki başlık renkleri. */
   --cikti-kirmizi: #c00000;
   --cikti-yesil: #4f7a28;
+  /* Özel yayının planı (kurumun Word şablonu): açık yeşil bölüm başlığı, kırmızı gün. */
+  --cikti-acik-yesil: #70ad47;
+  --cikti-kirmizi-yazi: #ff0000;
   /* Kurumun haftalık belgesindeki sarı not vurgusu. */
   --cikti-sari: #fff200;
   --not-sari: #fff8c5;
@@ -1510,6 +1513,16 @@ dialog.pencere .alanlar { grid-template-columns: repeat(auto-fill, minmax(min(12
 .cikti .alt-baslik { font-weight: 700; }
 .cikti .cikti-aciklama { color: #333; }
 .cikti .cikti-slug { font-size: 13px; letter-spacing: .02em; }
+/* Özel yayının planı (OzelCikti.tsx → OzelBelgesi), kurumun Word şablonunun biçimi: bölümler arası boşluk paragrafla. */
+.cikti.ozel-sablon section + section { margin-top: 0; }
+.cikti.ozel-sablon h1 { line-height: 1.3; }
+.cikti .sik p, .cikti .sik h1 { margin: 0; }
+.cikti .ozel-baslik-tarih { font-size: 12pt; }
+.cikti .iki-yana { text-align: justify; }
+.cikti .yesil-baslik { font-weight: 700; color: var(--cikti-acik-yesil); }
+.cikti .koyu-yesil { color: var(--cikti-yesil); }
+.cikti .kirmizi-yazi { color: var(--cikti-kirmizi-yazi); }
+.cikti .kucuk-satir, .cikti .kucuk-yazi { font-size: 11pt; }
 /* Önerinin işleme fikri / görsel işlemesi PKG satırının altında: içeriden, italik (kullanıcı). */
 .cikti-pkg-not { margin: 0; padding-inline-start: 1.5em; font-style: italic; text-align: start; }
 /* PKG'yi gelişmenin altı ile başlığın PKG bölümü arasında sürükleme (paketSurukle.ts). */

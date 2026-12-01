@@ -208,36 +208,36 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
     );
   }
   /*
-   * Bütün yayının planı kurumun şablonuyla (kullanıcı: "Özel yayının şablonu tam olarak bu şekilde"):
-   * başlık (خطة التغطية الخاصة, ad, tarihler), açıklama, الفريق الميداني (görevler, en sonda
-   * المراسلون tek satırda "yer / ad – yer / ad"), مواد التغطية (STING, هيدر, PANORAMA, PROMO,
-   * PKGS, VIDEOWALLS, SCHEDULE; klip kodu yoksa "add clipcode"), النوافذ gün gün (altı çizili
-   * tarih; "0800G / yer", المذيع, الضيف, المراسلون, الملاحظة hep yazılı). Kaplama malzemelerinin
-   * (STING…SCHEDULE) kaydı henüz yok: şablondaki gibi başlık ve yer tutucu.
+   * Bütün yayının planı kurumun şablonuyla, biçimi de birebir (kullanıcı: "tam olarak bu şekilde";
+   * şablon uygulamanın Word çıktısının kurumda düzeltilmiş hali): başlık üç satır kırmızı ortalı
+   * (plan, ad, küçük puntoyla tarih); açıklama iki yana yaslı; الفريق الميداني ve مواد التغطية açık
+   * yeşil, النوافذ koyu yeşil kalın; المراسلون satırı küçük; STING, PANORAMA, PROMO, PKGS, SCHEDULE,
+   * TBC kalın, هيدر ve VIDEOWALLS düz; paket satırında şehir kalın, gün kırmızı; klip yoksa
+   * "++add clipcode++"; nafize günü kalın altı çizili, ardından boş satır; nafizeler arası bir,
+   * günler arası iki boş satır; الضيف etiketi küçük.
    */
   const ozelTarih = ozelTarihAraligi(o);
   const satirPaket = (p: BelgePaketi) => (
-    <p key={p.id} data-ozel-belge-paket={p.id} data-ozel-paket-hazir={p.hazir || undefined}>
-      {p.yer && <b>{p.yer} / </b>}
-      {[p.baslik, p.kim].filter(Boolean).join(" / ")}
-      {` - ${p.gun ? gunAyYil(p.gun, false) : "TBC"}`}
-      <br />
-      <span className="ozel-klip">{p.klip || KLIP_YOK}</span>
-    </p>
+    <Fragment key={p.id}>
+      <p data-ozel-belge-paket={p.id} data-ozel-paket-hazir={p.hazir || undefined}>
+        {p.yer && <b>{p.yer} / </b>}
+        {[p.baslik, p.kim].filter(Boolean).join(" / ")}
+        {" - "}
+        <span className="kirmizi-yazi">{p.gun ? gunAyYil(p.gun, false) : "TBC"}</span>
+      </p>
+      <p className="ozel-klip">{p.klip || KLIP_YOK}</p>
+    </Fragment>
   );
-  /*
-   * Kaplama malzemesi (OzelYayin.tsx → KaplamaMalzemeleri): şablondaki adı, klip kodu ya da şablonun yer
-   * tutucusu (PANORAMA, PROMO "add clipcode"; SCHEDULE "TBC"; STING ve هيدر yalnız başlık), varsa notu.
-   */
+  /* Kaplama malzemesi (OzelYayin.tsx → KaplamaMalzemeleri): şablondaki adı ve kalınlığı, klip kodu ya da yer tutucusu, notu. */
   const malzeme = (tur: OzelMalzemeTuru) => {
     const m = (o.malzemeler ?? []).find((x) => x.tur === tur);
     const yer = tur === "panorama" || tur === "promo" ? KLIP_YOK : tur === "schedule" ? "TBC" : "";
     return (
       <Fragment key={tur}>
-        <p className="alt-baslik" data-ozel-belge-malzeme={tur}>
+        <p className={tur === "header" ? undefined : "alt-baslik"} data-ozel-belge-malzeme={tur}>
           {tur === "header" ? "هيدر" : tur.toUpperCase()}
         </p>
-        {(m?.klip || yer) && <p className={m?.klip ? undefined : tur === "schedule" ? "alt-baslik" : "ozel-klip"}>{m?.klip || yer}</p>}
+        {(m?.klip || yer) && <p className={!m?.klip && tur === "schedule" ? "alt-baslik" : "ozel-klip"}>{m?.klip || yer}</p>}
         {m?.not && <p dir="auto">{m.not}</p>}
       </Fragment>
     );
@@ -246,35 +246,41 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
   const pkgler = paketler.filter((p) => p.bicim !== "videowall");
   const sirali = (l: BelgePaketi[]) => [...l].sort((x, y) => (x.gun || "9").localeCompare(y.gun || "9"));
   const muhabirSatiri = muhabirler.map((m) => ozelMuhabirSatiri(v, m)).join(" – ");
+  const nafizeGunleri = [...new Set(nafizeler.map((n) => n.tarih))].sort();
   return (
     <article className="cikti ozel-sablon" ref={belgeRef} dir="rtl" lang="ar" data-ozel-belge={gun ?? "tum"}>
+      {/* Şablon tek aralıklı: paragraflar arası boşluk yok, yalnız gerçek boş satırlar */}
+      <div className="sik">
       <h1 data-ozel-belge-ad>
-        {c("oyPlanBaslik")} {o.ad} ({ozelTarih})
+        {c("oyPlanBaslik")}
+        <br />
+        {o.ad}
+        <br />
+        <span className="ozel-baslik-tarih">({ozelTarih})</span>
       </h1>
+      {BOS}
       {o.aciklama &&
         o.aciklama
           .split(/\n+/)
           .filter((x) => x.trim())
           .map((x, i) => (
-            <p key={i} className="cikti-aciklama" data-bolum={i === 0 ? "genel" : undefined}>
+            <p key={i} className="iki-yana" data-bolum={i === 0 ? "genel" : undefined}>
               {x}
             </p>
           ))}
       {(ekip.length > 0 || muhabirler.length > 0) && (
         <section data-bolum="ekip">
-          {BOS}
-          <p className="alt-baslik">{c("oyFariqMaydani")}</p>
+          <p className="yesil-baslik">{c("oyFariqMaydani")}</p>
           <NafizeBilgileri satirlar={ekip} />
           {muhabirler.length > 0 && (
-            <p data-bolum="muhabirler">
+            <p className="kucuk-satir" data-bolum="muhabirler">
               <b>{c("oyMuhabirler")} :</b> {muhabirSatiri}
             </p>
           )}
         </section>
       )}
       <section data-bolum="malzemeler">
-        {BOS}
-        <p className="alt-baslik">{c("oyMawadd")}</p>
+        <p className="yesil-baslik">{c("oyMawadd")}</p>
         {malzeme("sting")}
         {malzeme("header")}
         {malzeme("panorama")}
@@ -283,7 +289,7 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
         {sirali(pkgler).map(satirPaket)}
         {videowall.length > 0 && (
           <>
-            <p className="alt-baslik" data-ozel-belge-bicim="videowall">VIDEOWALLS</p>
+            <p data-ozel-belge-bicim="videowall">VIDEOWALLS</p>
             {sirali(videowall).map(satirPaket)}
           </>
         )}
@@ -292,9 +298,16 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
       {nafizeler.length > 0 && (
         <section data-bolum="nafizeler">
           {BOS}
-          <p className="alt-baslik">{c("oyNafizeler")}</p>
-          {[...new Set(nafizeler.map((n) => n.tarih))].sort().map((t) => (
+          {BOS}
+          <p className="alt-baslik koyu-yesil">{c("oyNafizeler")}</p>
+          {nafizeGunleri.map((t, gi) => (
             <Fragment key={t}>
+              {gi > 0 && (
+                <>
+                  {BOS}
+                  {BOS}
+                </>
+              )}
               <p className="alt-baslik" data-ozel-belge-nafize-gun={t}>
                 <u>{gunAyYil(t, true)}</u>
               </p>
@@ -316,7 +329,7 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
                         <b>{sunucular.length > 1 ? "المذيعون:" : "المذيع:"}</b> {sunucular.join("، ")}
                       </p>
                       <p>
-                        <b>{konuklar.length > 1 ? "الضيوف:" : "الضيف:"}</b> {konuklar.join("، ") || KONUK_YOK}
+                        <b className="kucuk-yazi">{konuklar.length > 1 ? "الضيوف:" : "الضيف:"}</b> {konuklar.join("، ") || KONUK_YOK}
                       </p>
                       <p>
                         <b>المراسلون:</b> {muh.join("، ")}
@@ -331,6 +344,7 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
           ))}
         </section>
       )}
+      </div>
     </article>
   );
 }
@@ -340,7 +354,7 @@ const BOS = <p className="bos-satir">&nbsp;</p>;
 /* Konuğu henüz belli olmayan nafize (kurumun şablonundaki gibi). */
 const KONUK_YOK = "سيحدد لاحقا";
 /* Şablonun yer tutucusu: klip kodu girilmemiş malzeme (kurumun belgesindeki gibi). */
-const KLIP_YOK = "add clipcode";
+const KLIP_YOK = "++add clipcode++";
 /* "0800G": nafizenin saati, GMT. */
 const nafizeSaati = (saat?: string) => (saat ? `${saat.replace(":", "")}G` : "TBC");
 /* "08 ديسمبر" ya da yıllı "08 ديسمبر 2026". */

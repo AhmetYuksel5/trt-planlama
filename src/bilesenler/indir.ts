@@ -26,12 +26,19 @@ h2 { font-size: 14pt; line-height: 115%; margin: 0; }
 h2.yesil { color: #4f7a28; } h2.kirmizi { color: #c00000; } h2.ortali { text-align: center; }
 h3 { font-size: 13pt; line-height: 115%; text-decoration: underline; margin: 0; } h3.yesil { color: #4f7a28; text-decoration: none; }
 h4.gun { font-size: 13pt; line-height: 115%; color: #c00000; margin: 0; }
-p { margin: 0; line-height: 115%; }
+p { margin: 0; margin-top: 0; margin-bottom: 0; mso-margin-top-alt: 0; mso-margin-bottom-alt: 0; line-height: 115%; }
 .alt-baslik { font-weight: bold; }
 .cikti-aciklama { color: #333333; }
 .cikti-slug { font-size: 11pt; }
 .cikti-pkg-not { font-style: italic; padding-right: 18pt; }
 mark { background: #ffff00; }
+.ozel-baslik-tarih { font-size: 12pt; }
+.iki-yana { text-align: justify; }
+.yesil-baslik { font-weight: bold; color: #70ad47; }
+.koyu-yesil { color: #4f7a28; }
+.kirmizi-yazi { color: #ff0000; }
+.kucuk-satir, .kucuk-yazi { font-size: 11pt; }
+.sik p, .sik h1 { margin: 0; }
 `;
 
 /*

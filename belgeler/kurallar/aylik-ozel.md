@@ -439,3 +439,12 @@
 - Özel yayında konuk listesi: ad kalın, unvan altında sönük, durum rozet gibi
   hap seçici (`.durum-secimi`), ekleme satırı `girdi` alanlarıyla
   (`.konuk-ekle`, telefonda alt alta).
+
+- Özel yayın genel belgesi kurumun Word şablonunu birebir izler: tek aralık
+  (paragraflar arası boşluk yok, `.sik` sarmalayıcı; Word'de `p` zaten
+  boşluksuz), boş satırlar yalnız şablondaki yerlerde (başlıktan sonra,
+  النوافذ öncesi, tarihler arası, her nafizeden önce). Bölüm başlıkları
+  70AD47 kalın, النوافذ 4F7A28, PKG tarihi/TBC kırmızı, muhabir satırı ve
+  "الضيف" etiketi 11pt, هيدر ve VIDEOWALLS kalın değil, klipsiz öğe
+  "++add clipcode++". LibreOffice HTML'deki paragraf boşluğunu yok sayar;
+  denetim Word'de ya da ekranda yapılır.
