@@ -38,7 +38,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/haftalik/" + ids.hid);
   ok((await p.locator("main").innerText()).includes("Stok ve programlar"), "Weekly bölümünün adı Stok ve programlar");
   await git(`#/haftalik/${ids.hid}/cikti`);
-  ok((await p.locator("article.cikti").first().innerText()).includes("التقارير المخزنة والبرامج"), "çıktıda bölümün Arapça adı");
+  // Stok haberler ve programlar haftalık metnin çıktısında yok (kullanıcı): ayrı çıktıları Stok sayfasının tablosunda.
+  ok(!(await p.locator("article.cikti").first().innerText()).includes("التقارير المخزنة والبرامج"), "haftalık çıktıda stok ve programlar bölümü yok");
 
   // 2. Kesinleştir: günsüz kalemler plansız paket olur
   await git("#/haftalik/" + ids.hid);

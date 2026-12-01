@@ -12,6 +12,7 @@ import { aralikYaz, ciktiGunu, metin, sureYaz, useDil, type Anahtar } from "../.
 import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
 import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
+import { stokKolu } from "../../stokSayfasi";
 import { ciktida, gundemde, haftaGunleri, kalemKilitli, haftaSonu, onIncelemeyeGidebilir } from "../../haftalik";
 import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
@@ -451,9 +452,12 @@ export function HaftalikBelgesi({
   /* Aynı yere aynı süreyle giden ekip tek satırda, kurumun belgesindeki gibi: "YER / ad - ad - ad في مهمة حتى …". */
   const hareketSatirlari = [...hareketler.reduce((m, g) => m.set(`${g.yer}|${g.tur}|${g.baslangic}|${g.bitis}`, [...(m.get(`${g.yer}|${g.tur}|${g.baslangic}|${g.bitis}`) ?? []), g]), new Map<string, typeof hareketler>()).values()];
   // Toplantıda reddedilen de görünür: karar geri alınabilsin.
-  const kalemler = toplanti ? hafta.kalemler.filter(gundemde) : duzen || hafta.durum !== "kesinlesti" ? hafta.kalemler.filter((k) => gundemde(k) && k.karar !== "ret") : hafta.kalemler.filter(ciktida);
+  const tumu = toplanti ? hafta.kalemler.filter(gundemde) : duzen || hafta.durum !== "kesinlesti" ? hafta.kalemler.filter((k) => gundemde(k) && k.karar !== "ret") : hafta.kalemler.filter(ciktida);
+  // Stok haberler ve programlar haftalık metnin çıktısında yok (kullanıcı): ayrı çıktıları Stok sayfasının tablosunda. Toplantıda ve düzenlemede görünür.
+  const kalemler = duzen || toplanti ? tumu : tumu.filter((k) => !stokKolu(k.tur));
   const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length);
-  const stok = kalemler.filter((k) => !k.tarih);
+  // Günsüz bölüm "Stok ve programlar": çıktıda yok (stok kalemleri ayrı çıktıda; kalan günsüz haber yalnız Next Day'in kararını bekliyor).
+  const stok = duzen || toplanti ? kalemler.filter((k) => !k.tarih) : [];
 
   const hareketBolumu = (
     <>

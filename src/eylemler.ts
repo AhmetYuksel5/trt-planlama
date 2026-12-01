@@ -8,7 +8,7 @@ import { adimAdi, adimTuru, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, 
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
-import { gundemde, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari } from "./haftalik";
+import { gundemde, gunsuzHaberler, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { izlemede } from "./izleme";
 import { kapanisKimligi, type AnlasmaSatiri } from "./muhasebe";
@@ -2368,8 +2368,8 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
     ...oneriTeslimi(d, k.oneriId),
     ...((k.teslimGunu ?? k.tarih) && { sonTarih: k.teslimGunu ?? k.tarih }),
     sahaGerekli: false,
-    // Masa kolları (ekonomi, program, spor) kendi birimine gidiyor; gerisi (feature, günü olmayan haber) bitince stokta bekliyor.
-    stok: !MASA_KOLLARI.includes(k.tur) || undefined,
+    // Masa kolları (ekonomi, program, spor) kendi birimine gidiyor; feature bitince stokta bekliyor. Günsüz haber buraya gelmez (gunsuzHaberler).
+    stok: !MASA_KOLLARI.includes(k.tur) && k.tur !== "haber" ? true : undefined,
     oneriId: k.oneriId,
     haftalikKalemId: k.id,
     ...oneriMasrafi(d, k.oneriId),
@@ -2399,7 +2399,7 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
 export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = true) => {
   let d = getir();
   const h = haftaBul(d, haftaId);
-  if (!h || h.durum !== "toplantida" || !planAdimiYapabilir(ben, "hfKesinlestir") || kararBekleyenler(h).length) return false;
+  if (!h || h.durum !== "toplantida" || !planAdimiYapabilir(ben, "hfKesinlestir") || kararBekleyenler(h).length || gunsuzHaberler(h).length) return false;
   // Toplantıda reddedilen kalem plandan çıkıyor (kullanıcı: kesinleşen planda ret durmasın). Öneriden geldiyse
   // öneri aşağıda reddedilir, toplantının notu gerekçesi olur; iz önerinin kendisinde kalıyor.
   const cikan = h.kalemler.filter((k) => k.karar === "ret").length;
@@ -4425,6 +4425,8 @@ export interface PaketGorevGirdisi {
   tarih: string;
   yer?: string;
   not?: string;
+  /** Kol; verilmezse veren birimden (masa kendi kolu, öbürü haber). */
+  tur?: IcerikTuru;
 }
 
 const gorevPaketi = (d: Durum, ben: Kisi, g: PaketGorevGirdisi, ek: Partial<Paket>): [Paket, Durum] | null => {
@@ -4436,7 +4438,7 @@ const gorevPaketi = (d: Durum, ben: Kisi, g: PaketGorevGirdisi, ek: Partial<Pake
   const z = simdi();
   // Masadan gelen talep kendi kolunda (Output müdürü ekonomiyi görsün), ama masa akışına değil stoğa (masaPaketi).
   const b = izinBirimi(ben.birim);
-  const tur: IcerikTuru = (MASA_KOLLARI as readonly string[]).includes(b) ? (b as IcerikTuru) : "haber";
+  const tur: IcerikTuru = (MASA_KOLLARI as readonly string[]).includes(b) ? (b as IcerikTuru) : (g.tur ?? "haber");
   const paket: Paket = {
     id,
     kod,
@@ -4449,14 +4451,43 @@ const gorevPaketi = (d: Durum, ben: Kisi, g: PaketGorevGirdisi, ek: Partial<Pake
     ...(g.bicim && { bicim: g.bicim }),
     sonTarih: g.tarih,
     sahaGerekli: false,
-    stok: true,
     durum: "taslak",
     notlar: formNotuyla([], id, g.not, ben),
     olusturma: z,
     guncelleme: z,
     ...ek,
   };
+  // Haber kolu stoka düşmüyor, verilen günün Next Day planına giriyor (gorevleriPlanaBagla). Kol ek'ten de gelebiliyor (öneriden görev).
+  if (paket.tur !== "haber") paket.stok = true;
   return [paket, { ...d, paketler: [paket, ...d.paketler] }];
+};
+
+/*
+ * Doğrudan verilen haber görevi verilen günün Next Day planına girer
+ * (kullanıcı: plansız haber stoka düşmüyor, havada kalıyordu). Plan henüz
+ * açılmadıysa sistem açılış işinde bağlar. Eski kuralla stoka düşmüş, günü
+ * gelmemiş haber görevi de bağlanır; geçmiş günler olduğu gibi kalır.
+ */
+const gorevPlani = (d: Durum, p: Paket) =>
+  // Öneriden görevlendirilen paket önerisine bağlı: planlamacı "Plana ekle"yle başlığına koyuyor (oneriPlanaEkle).
+  p.gorev && p.tur === "haber" && !p.oneriId && !p.planId && !p.ozelId && !p.masaTakibi && p.sonTarih && p.sonTarih >= bugun() && p.durum !== "iptal" && !p.yayinlandi
+    ? d.planlar.find((x) => x.tarih === p.sonTarih && planAktarimaAcik(x))
+    : undefined;
+const gorevleriBagla = (d: Durum): [Durum, number] => {
+  let n = 0;
+  const paketler = d.paketler.map((p) => {
+    const plan = gorevPlani(d, p);
+    if (!plan) return p;
+    n++;
+    const { stok: _s, ...x } = p;
+    return { ...x, planId: plan.id, guncelleme: simdi() };
+  });
+  return n ? [{ ...d, paketler }, n] : [d, 0];
+};
+export const gorevleriPlanaBagla = (): number => {
+  const [d, n] = gorevleriBagla(getir());
+  if (n) kaydet(d);
+  return n;
 };
 
 export const paketGorevVer = (ben: Kisi, g: PaketGorevGirdisi): string | null => {
@@ -4466,7 +4497,7 @@ export const paketGorevVer = (ben: Kisi, g: PaketGorevGirdisi): string | null =>
   const k = gorevPaketi(d, ben, g, { durum: "onaylandi", gorev: { veren: ben.id, zaman: z }, gorevZamani: z });
   if (!k) return null;
   const [p, yeni] = k;
-  let son = hareketYaz(yeni, { kisiId: ben.id, tip: "paketGorevVerildi", paketId: p.id, veri: { kime: p.muhabirId!, muhabir: p.muhabirId!, tarih: g.tarih } });
+  let son = hareketYaz(gorevleriBagla(yeni)[0], { kisiId: ben.id, tip: "paketGorevVerildi", paketId: p.id, veri: { kime: p.muhabirId!, muhabir: p.muhabirId!, tarih: g.tarih } });
   if (g.not?.trim()) son = bahset(son, ben, g.not, { yol: `#/paketler/${p.id}`, baslik: p.baslik });
   kaydet(son);
   return p.id;
@@ -4501,6 +4532,7 @@ export const gorevTalebiKarar = (ben: Kisi, id: string, kabul: boolean, ek: { ta
       const { stok: _s, ...m } = y;
       return { ...m, masaTakibi: masa };
     });
+    yeni = gorevleriBagla(yeni)[0];
     yeni = hareketYaz(yeni, { kisiId: ben.id, tip: "paketGorevVerildi", paketId: id, veri: { kime: [p.muhabirId, p.gorevTalebi.kisiId].filter(Boolean).join(","), muhabir: p.muhabirId ?? "", tarih } });
     kaydet(yeni);
     return true;

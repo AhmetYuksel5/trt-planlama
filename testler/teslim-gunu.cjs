@@ -119,7 +119,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator('[data-yk-grup="teslimsiz"] [data-yapilacak="p-tg-gunsuz"]').count()) === 1, "günsüz iş 'Teslim günü belirlenmedi'de");
   ok((await p.locator('[data-yk-grup="geciken"] [data-yapilacak="p-tg-gunsuz"]').count()) === 0, "günsüz iş gecikmiş sayılmadı");
 
-  // 6. Teklifler: günsüz teklifin grubu "Stok ve programlar"; Gündeme ekle'de teslim günü
+  // 6. Teklifler: günsüz feature teklifi tabloda; Gündeme ekle'de teslim günü
   await oturum("pl6");
   await git("#/stok/teklifler");
   const hafta = await p.locator("[data-stok-hafta]").getAttribute("data-stok-hafta");
@@ -132,10 +132,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     localStorage.setItem(k, JSON.stringify(d));
   }, { k: K, hafta });
   await git("#/stok/teklifler");
-  const grup = p.locator('[data-oneri-grup="-"]').filter({ has: p.locator('[data-oneri="o-tg"]') });
-  ok((await grup.count()) === 1 && (await grup.locator("h3").innerText()).includes("Stok ve programlar"), "günsüz teklifin grubu 'Stok ve programlar'");
+  // Stok sayfası yalnız tablo (kullanıcı): günsüz feature teklifi tabloda; satırın "+ Weekly"si Gündeme ekle'yi açar.
+  ok((await p.locator('[data-tablo-satir="o-o-tg"]').count()) === 1, "günsüz feature teklifi tabloda");
   if (await p.locator("[data-stok-hafta-ac]").count()) { await p.locator("[data-stok-hafta-ac]").first().click(); await p.waitForTimeout(500); }
-  await p.locator('[data-oneri="o-tg"] [data-oneri-ekle]').click(); await p.waitForTimeout(500);
+  await p.locator('[data-tablo-satir="o-o-tg"] td').first().click(); await p.waitForTimeout(300);
+  await p.locator('[data-tablo-weekly="o-o-tg"]').click(); await p.waitForTimeout(500);
   const ge = p.locator('[data-gundeme-ekle-formu="o-tg"]');
   ok((await ge.locator("input[data-ge-teslim-gunu]").count()) === 1, "Gündeme ekle'de teslim günü");
   await tarihYaz(ge.locator("input[data-ge-teslim-gunu]"), yerel(7));
@@ -143,7 +144,6 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   d = await durum();
   const kalem = d.haftalik.find((h) => h.baslangic === hafta)?.kalemler.find((x) => x.oneriId === "o-tg");
   ok(kalem?.teslimGunu === yerel(7) && !kalem.tarih, "gündeme giren teklifin teslim günü kalemde");
-  ok((await p.locator(`[data-stok-kalem="${kalem?.id}"] [data-kalem-teslim="${yerel(7)}"]`).count()) === 1, "Weekly gündeminde listesinde teslim günü");
 
   // 7. 390 pikselde taşma yok (Türkçe ve Arapça)
   await p.setViewportSize({ width: 390, height: 844 });

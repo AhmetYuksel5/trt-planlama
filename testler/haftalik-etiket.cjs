@@ -33,7 +33,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 1. Ekonomi kalemi, karar bekliyor: birim adı ve PKG PROPOSAL
   const hid = await kur({ karar: "bekliyor", tur: "ekonomi" });
-  for (const yol of [`#/haftalik/${hid}/cikti`, `#/haftalik/${hid}/belge`]) {
+  // Ekonomi kalemi haftalık metnin çıktısında yok (kullanıcı: stok ve programların ayrı çıktısı var); etiket belge görünümünde.
+  await git(`#/haftalik/${hid}/cikti`);
+  ok((await kalem().count()) === 0, "ekonomi kalemi haftalık çıktıda yok");
+  for (const yol of [`#/haftalik/${hid}/belge`]) {
     await git(yol);
     const masa = await kalem().locator("[data-kalem-masa]").innerText().catch(() => "");
     ok(masa.trim().length > 0 && /[؀-ۿ]/.test(masa), `${yol}: kalemin üstünde masanın Arapça adı (${masa.trim()})`);
@@ -47,7 +50,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 2. Kabul edilince PKG
   await kur({ karar: "kabul", tur: "ekonomi" });
-  await git(`#/haftalik/${hid}/cikti`);
+  await git(`#/haftalik/${hid}/belge`);
   ok((await etiket().innerText()).trim() === "PKG", "kabul edilen paket PKG");
 
   // 3. Haber kolunda masa adı yok; öneri bir masaya sorulup "Uygundur" dendiyse o masanın adı

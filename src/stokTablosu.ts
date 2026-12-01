@@ -3,9 +3,9 @@ import { metin } from "./dil";
 import { TUR_ADI, kisiAr, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
 import { masaBirimleri, masaEtiketi } from "./masaEtiketi";
 import { oneriHaftada } from "./oneriPlanlari";
-import { stokTeklifiMi } from "./stokSayfasi";
+import { stokKolu, stokTeklifiMi } from "./stokSayfasi";
 import { gunEkle } from "./tarih";
-import { kisiBul, type Durum, type HaftalikKalem, type HaftalikPlan, type Oneri, type Paket } from "./veri";
+import { kisiBul, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Oneri, type Paket } from "./veri";
 
 /*
  * Rapor önerileri tablosu (kullanıcı: stok haberlerin sistemi kurumun Google
@@ -56,6 +56,8 @@ export interface TabloSatiri {
   dusuk: boolean;
   /** Yayın yerinin rengi (jihaRengi). */
   renk: TabloRengi;
+  /** Yayın yeri programdan ya da masadan değil kolun kendisinden: ekranda arayüz dilinde (Türkçede "Feature"), çıktıda Arapça. */
+  jihaTur?: IcerikTuru;
 }
 
 /*
@@ -130,6 +132,9 @@ const jihaMetni = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined)
   return tur === "haber" ? "الأخبار" : metin(TUR_ADI[tur], "ar");
 };
 
+const jihaKoldan = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined) =>
+  !(o?.programId || o?.programAdaylari?.length) && !masaEtiketi(d, k?.tur ?? o?.tur ?? "haber", o?.id ?? k?.oneriId);
+
 const jihaRengi = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined): TabloRengi => {
   const pid = o?.programId ?? o?.programAdaylari?.[0];
   const program = pid ? (d.programlar ?? []).find((p) => p.id === pid) : undefined;
@@ -166,6 +171,7 @@ const satirKur = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, 
     durum,
     dusuk: durum === "ret",
     renk: jihaRengi(d, o, k),
+    ...(jihaKoldan(d, o, k) && { jihaTur: k?.tur ?? o?.tur ?? "haber" }),
   };
 };
 
@@ -189,7 +195,8 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
   for (const o of d.oneriler) {
     if (!tablodaMi(o, true)) continue;
     const bag = kalemi.get(o.id);
-    if (!hepsi && !stokTeklifiMi(o) && !(bag && !bag.k.tarih)) continue;
+    // Kalemin kolu önerininkinin yerine geçer: Weekly'de kolu değişen teklif stoka girer ya da çıkar.
+    if (!hepsi && !stokKolu(bag?.k.tur ?? o.tur)) continue;
     const s = satirKur(d, o, bag?.k, bag?.h.id);
     if (bag) goruldu.add(bag.k.id);
     if (s.teslim ? icinde(s.teslim) : oneriHaftada(o, { baslangic: hafta }) || bag?.h.baslangic === hafta) satirlar.push(s);
@@ -198,7 +205,7 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
   for (const h of d.haftalik)
     for (const k of h.kalemler) {
       if (goruldu.has(k.id) || (k.oneriId && d.oneriler.some((o) => o.id === k.oneriId))) continue;
-      if (!hepsi && k.tarih) continue;
+      if (!hepsi && !stokKolu(k.tur)) continue;
       const s = satirKur(d, undefined, k, h.id);
       if (s.teslim ? icinde(s.teslim) : h.baslangic === hafta) satirlar.push(s);
     }

@@ -40,7 +40,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await p.waitForTimeout(500);
   d = await veri();
   const pk = d.paketler.find((x) => x.oneriId === o.id);
-  ok(pk && pk.durum === "onaylandi" && pk.gorev && !pk.planId && pk.stok, "plansız onaylı görev paketi açıldı");
+  ok(pk && pk.durum === "onaylandi" && pk.gorev && !pk.planId && !pk.stok, "plansız onaylı görev paketi açıldı (haber: stoka düşmez)");
   ok(d.oneriler.find((x) => x.id === o.id).durum === "planaEklendi", "öneri plansız kabul");
   ok(d.hareketler.some((h) => h.tip === "paketGorevVerildi" && h.paketId === pk.id && h.veri?.kime === o.muhabirId), "muhabire görev bildirimi");
 

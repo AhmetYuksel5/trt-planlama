@@ -815,12 +815,30 @@ export function BaslikaTasiPenceresi({ plan, gelisme: g, kapat }: { plan: NextDa
 
 export function TakipBolumu({ plan, duzenler, d, no }: { plan: NextDayPlan; duzenler: boolean; d: Durum; no: number }) {
   const takipler = d.gelismeler.filter((g) => g.planId === plan.id && !g.planBaslikId);
+  /*
+   * Başlığa bağlı olmayan beklenen paket (doğrudan verilen haber görevi, verilen günün planına
+   * düşüyor; kullanıcı). Çıktıda التقارير المتوقعة'nın sonunda; ekranda başka yeri olmadığı için burada.
+   */
+  const basliksiz = d.paketler.filter(
+    (p) => p.planId === plan.id && !p.planBaslikId && p.durum !== "iptal" && !plan.hazirPaketler.includes(p.id) && !(p.stok && p.durum === "tamamlandi"),
+  );
   return (
-    <Bolum ar no={no} baslik={metin("takipler", "ar")} ek={String(takipler.length)}>
+    <Bolum ar no={no} baslik={metin("takipler", "ar")} ek={String(takipler.length + basliksiz.length)}>
       {/* Başlığın gelişmesi buraya bırakılınca başlıksız متابعات olur (planSurukle.ts). */}
       <div data-sur-takip>
         <GelismeListesi plan={plan} gelismeler={takipler} duzenler={duzenler} />
       </div>
+      {basliksiz.map((p) => (
+        <div key={p.id} className="kayit" data-nd-basliksiz-paket={p.id}>
+          <div className="kayit-bas">
+            <a href={`#/paketler/${p.id}`} className="kalin-bag">
+              <Package size={14} /> {p.kod}
+            </a>
+            <Icerik blok>{p.baslik}</Icerik>
+            <small>{kisiAr(kisiBul(d, p.muhabirId))}</small>
+          </div>
+        </div>
+      ))}
     </Bolum>
   );
 }

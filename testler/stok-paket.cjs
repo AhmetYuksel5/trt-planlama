@@ -1,4 +1,4 @@
-// PKG "Stok paket olarak ekle": planın hazır paketlerine girer (التقارير الجاهزة) ve Stok'un Stokta kutusunda (Plana alınan) durur, başlıktan ayrılır; beklenenlerde basılmaz, açıklama ve kod altında
+// PKG "Hazır pakete al": planın hazır paketlerine girer (التقارير الجاهزة) ve Stok'un Stokta kutusunda (Plana alınan) durur, başlıktan ayrılır; beklenenlerde basılmaz, açıklama ve kod altında
 const BASLIKTA = false;
 const { chromium } = require(process.env.PW || "playwright");
 let gec = 0, kal = 0;
@@ -22,7 +22,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await ac(); await p.waitForTimeout(300);
   ok((await p.locator("[data-paket-kodu]", { hasText: "TEST-STOK-PKG" }).count()) > 0, "kod planda görünüyor");
   const kart = p.locator(`.kayit:has(a[href="#/paketler/${id}"])`).first();
-  await kart.locator('button[aria-label="Stok paket olarak ekle"]').click(); await p.waitForTimeout(500);
+  await kart.locator('button[aria-label="Hazır pakete al"]').click(); await p.waitForTimeout(500);
   const durum = () => p.evaluate((id) => {
     const d = JSON.parse(localStorage.getItem("trt-planlama-v25"));
     const plan = [...d.planlar].sort((a, b) => b.tarih.localeCompare(a.tarih))[0];
@@ -39,7 +39,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator('[data-stok-kutu="stokta"][aria-selected="true"]').count()) === 1, "Stok'ta Stokta kutusu açık");
   ok((await p.locator(`[data-stok-paket="${id}"]`).count()) === 0, "plana alınan paket Stokta'da yok");
   await p.goto("about:blank"); await p.goto(B + "#/stok/arsiv"); await p.waitForTimeout(800);
-  ok((await p.locator(`[data-stok-arsiv="${id}"]`).count()) === 1, "paket arşivde, planıyla");
+  ok((await p.locator(`[data-stok-arsiv="${id}"]`).count()) === 0, "haber paketi hazır pakette, Stok sayfasında değil (kural: haber stoka düşmez)");
   await p.goto(B + "#/nextday/yarin/cikti"); await p.waitForTimeout(1000);
   const metin = await p.locator("article.cikti").first().innerText();
   const hazirBolum = metin.split("التقارير الجاهزة")[1] ?? "";

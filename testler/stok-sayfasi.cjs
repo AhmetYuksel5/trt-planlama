@@ -45,38 +45,17 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     localStorage.setItem(k, JSON.stringify(d));
   }, { k: K, gun2: gun(2), gun3: gun(3) });
   await git("#/stok/teklifler");
-  ok((await p.locator('[data-stok-kapsam="stok"][aria-selected="true"]').count()) === 1, "varsayılan kapsam Stok ve programlar");
-  ok((await p.locator('[data-oneri="o-st-feature"]').count()) === 1, "feature teklifi listede");
-  ok((await p.locator('[data-oneri="o-st-haber"]').count()) === 0, "günlü haber teklifi stok kapsamında değil");
-  await p.locator('[data-stok-kapsam="hepsi"]').click(); await p.waitForTimeout(300);
-  ok((await p.locator('[data-oneri="o-st-haber"]').count()) === 1, "Bütün teklifler'de günlü haber de var");
-  await p.locator('[data-stok-kapsam="stok"]').click(); await p.waitForTimeout(300);
-  // Hafta açık değilse aç (planın "Gündeme ekle"si haftayı istiyor).
+  // Yalnız tablo (kullanıcı: kart ve liste kalktı; haftalık plan ve önerileri stoktan ayrı): feature var, haber yok, kapsam seçimi yok.
+  ok((await p.locator("[data-stok-kapsam], [data-stok-gorunum]").count()) === 0, "kapsam ve görünüm seçimi yok");
+  ok((await p.locator('[data-tablo-satir="o-o-st-feature"]').count()) === 1, "feature teklifi tabloda");
+  ok((await p.locator('[data-tablo-satir="o-o-st-haber"]').count()) === 0, "haber teklifi stokta değil");
   if (await p.locator("[data-stok-hafta-ac]").count()) { await p.locator("[data-stok-hafta-ac]").first().click(); await p.waitForTimeout(500); }
   ok((await p.locator("[data-stok-weekly]").count()) === 1, "haftanın Weekly'si açık, bağlantısı var");
-  await p.locator('[data-oneri="o-st-feature"] [data-oneri-ekle]').click(); await p.waitForTimeout(500);
-  const form = p.locator('[data-gundeme-ekle-formu="o-st-feature"]');
-  ok((await form.count()) === 1, "Gündeme ekle formu açıldı");
-  ok((await form.locator("select").first().inputValue()) === "", "gün boş: Stok ve programlar'a düşecek");
-  // Kullanıcı: seçenek eski adıyla ("Zamana bağlı olmayan dosya") çıkıyordu; bölümün adı Stok ve programlar.
-  ok((await form.locator("select").first().locator("option").first().innerText()).trim() === "Stok ve programlar", "gün seçiminde bölümün yeni adı");
-  await form.locator(".form-alt .dugme:not(.dugme-ikincil)").click(); await p.waitForTimeout(700);
   let d = await durum();
-  const plan = d.haftalik.find((h) => h.baslangic === hafta);
-  const kalem = plan?.kalemler.find((x) => x.oneriId === "o-st-feature");
-  ok(!!kalem && !kalem.tarih && kalem.karar === "bekliyor", "teklif Weekly'nin Stok ve programlar'ına girdi");
-  ok((await p.locator(`[data-stok-kalem="${kalem?.id}"]`).count()) === 1, "Weekly gündeminde listesinde");
-  ok((await p.locator('[data-oneri="o-st-feature"]').count()) === 0, "gündeme giren teklif gelenlerden düştü");
-
-  // Günlü haber teklifinde gün kendi günüyle gelir (yanlışlıkla Stok ve programlar'a düşmesin).
-  await p.locator('[data-stok-kapsam="hepsi"]').click(); await p.waitForTimeout(200);
-  await p.locator('[data-oneri="o-st-haber"] [data-oneri-ekle]').click(); await p.waitForTimeout(500);
-  ok((await p.locator('[data-gundeme-ekle-formu="o-st-haber"] select').first().inputValue()) === gun(3), "günlü haberde gün kendi günü");
-  await p.keyboard.press("Escape"); await p.waitForTimeout(400);
 
   // 3. Sıra: muhabire göre gruplar; seçim kutucuklar arasında kalıyor
+  await p.locator('[data-stok-kutu="uretim"]').click(); await p.waitForTimeout(400);
   await p.locator("[data-stok-sira]").selectOption("muhabir"); await p.waitForTimeout(300);
-  ok((await p.locator('[data-oneri-grup="mu2"] [data-oneri="o-st-haber"]').count()) === 1, "muhabire göre: teklif muhabirinin grubunda");
   await p.locator('[data-stok-kutu="stokta"]').click(); await p.waitForTimeout(500);
   ok((await p.locator("[data-stok-sira]").inputValue()) === "muhabir", "sıra seçimi kutucuk değişince kaldı");
   ok((await p.locator('[data-stok-liste="muhabir"]').count()) === 1, "Stokta da muhabire göre");

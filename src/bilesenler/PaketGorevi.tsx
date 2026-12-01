@@ -7,7 +7,7 @@ import { Icerik, Kart, Pencere, Rozet, bildir, icerikAlani } from "./Parcalar";
 import { metin, tarihYaz, useDil } from "../dil";
 import { gorevTalebiGeriCek, gorevTalebiGonder, gorevTalebiKarar, paketGorevVer, paketReddet } from "../eylemler";
 import { sartliBekleyen } from "../haftalik";
-import { kisiBul, useVeri, type Bicim, type Kisi, type Paket } from "../veri";
+import { kisiBul, useVeri, type Bicim, type IcerikTuru, type Kisi, type Paket } from "../veri";
 import { birimAdi } from "../yapi";
 import { bugun, gunFarki } from "../tarih";
 import {
@@ -30,7 +30,11 @@ import { sartliKabulEt } from "./GorevlendirmeKarti";
  * muhabirin profilinde.
  */
 
-export function GorevlendirDugmesi({ ben, muhabirId }: { ben: Kisi; muhabirId?: string }) {
+/*
+ * Kol: Stok sayfasından verilen görev feature (stoka düşer); öbür yerlerden
+ * verilen Planlama görevi haber, verilen günün Next Day planına girer (kullanıcı).
+ */
+export function GorevlendirDugmesi({ ben, muhabirId, tur }: { ben: Kisi; muhabirId?: string; tur?: IcerikTuru }) {
   const { t } = useDil();
   const [acik, setAcik] = useState(false);
   const verir = paketGorevVerebilir(ben);
@@ -50,18 +54,18 @@ export function GorevlendirDugmesi({ ben, muhabirId }: { ben: Kisi; muhabirId?: 
       <button type="button" className="dugme" onClick={() => setAcik(true)} data-gorevlendir={verir ? "gorev" : "talep"}>
         <ClipboardList size={15} /> {t(verir ? "gvGorevlendir" : "gvTalepEt")}
       </button>
-      {acik && <GorevPenceresi ben={ben} muhabirId={muhabirId} talep={!verir} kapat={() => setAcik(false)} />}
+      {acik && <GorevPenceresi ben={ben} muhabirId={muhabirId} tur={tur} talep={!verir} kapat={() => setAcik(false)} />}
     </>
   );
 }
 
-function GorevPenceresi({ ben, muhabirId, talep, kapat }: { ben: Kisi; muhabirId?: string; talep: boolean; kapat: () => void }) {
+function GorevPenceresi({ ben, muhabirId, tur, talep, kapat }: { ben: Kisi; muhabirId?: string; tur?: IcerikTuru; talep: boolean; kapat: () => void }) {
   const { t } = useDil();
   const v = useVeri();
   const B = bugun();
   // Newsdesk yalnız o güne görev veriyor; Planlama ve talep eden ileri tarihe de.
   const ileri = talep || ileriGorevVerebilir(ben);
-  const [f, setF] = useState({ muhabirId: muhabirId ?? "", baslik: "", aciklama: "", bicim: "pkg" as Bicim, tarih: B, not: "" });
+  const [f, setF] = useState({ muhabirId: muhabirId ?? "", baslik: "", aciklama: "", bicim: "pkg" as Bicim, tarih: B, not: "", ...(tur && { tur }) });
   const hazir = !!kisiBul(v, f.muhabirId) && !!f.baslik.trim() && !!f.tarih && f.tarih >= B && (ileri || f.tarih === B);
   const gonder = () => {
     if (!hazir || !confirm(t("eminMisin"))) return;

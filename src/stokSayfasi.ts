@@ -3,7 +3,7 @@ import { bitmisMi, bitmisTarihi, surenPaketGunu } from "./bitmisPaket";
 import { oneriHaftada, oneriPlanGunu } from "./oneriPlanlari";
 import { oneriSekmesi } from "./oneriSekmeleri";
 import { gunEkle, gunFarki, haftaBasi, planlananHafta } from "./tarih";
-import { ozelIcerikMi, type Durum, type HaftalikKalem, type Kisi, type NextDayPlan, type Oneri, type Paket } from "./veri";
+import { ozelIcerikMi, type Durum, type HaftalikKalem, type IcerikTuru, type Kisi, type NextDayPlan, type Oneri, type Paket } from "./veri";
 import { planIcerikDuzenler } from "./yetki";
 
 /*
@@ -29,12 +29,16 @@ export const teklifHaftasi = (d: Pick<Durum, "haftalik">, b: string): string => 
 };
 
 /*
- * Stok ve programların teklifi: masası haber olmayan (feature, ekonomi,
- * program, spor) ya da günü olmayan (yalnız haftası, "zamana bağlı değil").
- * Weekly'de bunlar "Stok ve programlar"a girip toplantıda aynı kararlarla
- * değerlendiriliyor.
+ * Stok ve programlara düşen (kullanıcının kuralı: "Feature olarak seçilenler,
+ * programlara, ekonomiye, spora yani haber dışına gelen teklifler, özel yayın
+ * içinde açılan içerikler"). Haber kolu günü olmasa da düşmez: haftalık plan
+ * ve önerileri stoktan ayrı. Kol değişince (öneride, Weekly kaleminde) yeri de
+ * değişir; paket doğduktan sonra kolu değişmiyor.
  */
-export const stokTeklifiMi = (o: Oneri) => o.tur !== "haber" || (!o.hedefTarih && !o.haftaGunu);
+export const stokKolu = (tur: IcerikTuru) => tur !== "haber";
+export const stokTeklifiMi = (o: Oneri) => stokKolu(o.tur);
+/* Stok sayfasında görünen paket: haber kolunun eski stok paketleri (günsüz haber, Next Day'de hazıra alınan, plansız görev) burada değil. */
+export const stokSayfasinda = (p: Paket) => stokKolu(p.tur) || !!p.ozelId;
 
 /*
  * Haftaya gelen, kararı bekleyen teklifler: Öneriler'in "Karar bekleyen"
@@ -47,7 +51,7 @@ export const haftaTeklifleri = (d: Durum, hafta: string, b: string): Oneri[] =>
 
 /** Haftanın "Stok ve programlar" bölümündeki kalemler (günü olmayan). */
 export const haftaStokKalemleri = (d: Pick<Durum, "haftalik">, hafta: string): HaftalikKalem[] =>
-  d.haftalik.find((h) => h.baslangic === hafta)?.kalemler.filter((k) => !k.tarih) ?? [];
+  d.haftalik.find((h) => h.baslangic === hafta)?.kalemler.filter((k) => stokKolu(k.tur)) ?? [];
 
 /** Teklifin listedeki günü: plana girdiyse planın günü, yoksa ilk günü; yalnız haftası olan günsüz. */
 export const teklifGunu = (o: Oneri): string | undefined => oneriPlanGunu(o) ?? o.haftaGunu;
@@ -63,7 +67,7 @@ export const URETIM_ALANLARI = ["alinacak", "uretimde"] as const;
 export type UretimAlani = (typeof URETIM_ALANLARI)[number];
 export const uretimAlani = (p: Paket): UretimAlani | null => {
   // Özel yayının içeriği kendi kutusunda (Special Coverage), burada ikinci kez değil.
-  if (ozelIcerikMi(p)) return null;
+  if (ozelIcerikMi(p) || !stokSayfasinda(p)) return null;
   const s = stokDurumu(p);
   return s === "bekliyor" ? "alinacak" : s === "uretimde" ? "uretimde" : null;
 };
@@ -75,7 +79,7 @@ export const uretimAlani = (p: Paket): UretimAlani | null => {
  * arşive geçer (kullanıcı; eylemler.ts → hazirYayiniEsitle). Önce "Plana alınan" ayrı
  * alandı, plan onaylanana dek paket stokta bekliyordu.
  */
-export const stoktaMi = (p: Paket): boolean => !ozelIcerikMi(p) && stokDurumu(p) === "stokta";
+export const stoktaMi = (p: Paket): boolean => !ozelIcerikMi(p) && stokSayfasinda(p) && stokDurumu(p) === "stokta";
 
 /** Stoka girdiği gün (bitişi) ve o günden bu yana geçen gün: uzun bekleyen gözden kaçmasın. */
 export const stoktaGun = (p: Paket, b: string) => Math.max(0, gunFarki(bitmisTarihi(p), b));
@@ -94,7 +98,7 @@ export const eklenebilirPlanlar = (d: Pick<Durum, "planlar">, ben: Kisi, b: stri
 export const STOK_ARSIV_ALANLARI = ["yayinlandi", "yapilmadi"] as const;
 export type StokArsivAlani = (typeof STOK_ARSIV_ALANLARI)[number];
 export const stokArsivAlani = (p: Paket): StokArsivAlani | null =>
-  ozelIcerikMi(p) ? null : stokDurumu(p) === "yayinlandi" ? "yayinlandi" : (p.stok || p.ozelId) && p.durum === "iptal" ? "yapilmadi" : null;
+  ozelIcerikMi(p) || !stokSayfasinda(p) ? null : stokDurumu(p) === "yayinlandi" ? "yayinlandi" : (p.stok || p.ozelId) && p.durum === "iptal" ? "yapilmadi" : null;
 export const arsivTarihi = (p: Paket): string => (p.yayinlandi?.tarih ?? p.yapilmadi?.zaman ?? p.reddedildi?.zaman ?? p.guncelleme).slice(0, 10);
 
 /* --- Sıralama: tarih ya da muhabir (kullanıcı) --- */

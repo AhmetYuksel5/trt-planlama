@@ -4,7 +4,8 @@ import { Icerik, Pencere, Rozet, bildir, icerikAlani } from "../bilesenler/Parca
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import { zenginKopyala } from "../bilesenler/indir";
-import { useDil, type Anahtar } from "../dil";
+import { metin, useDil, type Anahtar, type Dil } from "../dil";
+import { BICIM_ADI, TUR_ADI } from "../etiketler";
 import { kac as kacis } from "../eposta";
 import { haftalikOlustur, kalemKarar, tabloHucresiDuzenlenir, tabloHucresiKaydet, type TabloAlani } from "../eylemler";
 import { haftaSonu, kalemKilitli } from "../haftalik";
@@ -69,6 +70,13 @@ const DURUM_TONU: Partial<Record<TabloDurumu, string>> = {
 };
 
 /* Yerinde düzeltilen sütunlar ve eylemdeki adları. */
+/*
+ * Yayın yeri koldan geliyorsa ekranda arayüzün dilinde (kullanıcı: Türkçe arayüzde
+ * "Feature", "تقرير منوع" değil); kopya ve Excel kurumun tablosu, Arapça kalır.
+ */
+const jihaEkrani = (s: TabloSatiri, dil: Dil) =>
+  !s.jihaTur || dil === "ar" ? s.jiha : metin(s.jihaTur === "feature" ? BICIM_ADI("feature") : TUR_ADI[s.jihaTur], dil);
+
 const ALAN: Partial<Record<TabloSutunu, TabloAlani>> = { strap: "strap", jiha: "program", isleme: "isleme", gorsel: "gorsel", teslim: "teslim", masraf: "masraf" };
 /* Karakter cinsinden genişlikler (Excel); ekranda da oranlar bunlardan. */
 const GENISLIK: Record<TabloSutunu, number> = { n: 5, muhabir: 18, ulke: 16, strap: 30, jiha: 14, isleme: 48, gorsel: 38, teslim: 13, masraf: 13 };
@@ -105,7 +113,7 @@ const tabloMetni = (baslik: string, satirlar: TabloSatiri[]) => {
 const dosyaAdi = (hafta: string, son: string) => `muqtarahat-taqarir_${hafta}_${son}.xlsx`;
 
 export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: string; hepsi: boolean; plan?: HaftalikPlan }) {
-  const { t } = useDil();
+  const { t, dil } = useDil();
   const v = useVeri();
   const telefon = useTelefon();
   const B = bugun();
@@ -288,7 +296,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                             <HucreDuzeni c={c} ilk={c === "teslim" ? (s.teslim ?? "") : c === "jiha" ? (s.oneri?.programId ?? "") : c === "masraf" ? (s.oneri?.ekMasraf ?? s.masraf) : s[c as "strap"]} bitir={(x) => (x === null ? setDuzen(null) : kaydetHucre(s, c, x))} />
                           </td>
                         );
-                      const deger = c === "n" ? String(i + 1) : c === "muhabir" && !grupBasiMi(satirlar, i) ? "" : hucreMetni(s, c, i + 1);
+                      const deger = c === "n" ? String(i + 1) : c === "muhabir" && !grupBasiMi(satirlar, i) ? "" : c === "jiha" ? jihaEkrani(s, dil) : hucreMetni(s, c, i + 1);
                       return (
                         <td
                           key={c}
@@ -420,7 +428,7 @@ function TabloKartlari({
   setSecili: (id: string | null) => void;
   dugmeler: (s: TabloSatiri) => React.ReactNode;
 }) {
-  const { t } = useDil();
+  const { t, dil } = useDil();
   return (
     <div className="st-kartlar">
       {satirlar.map((s, i) => {
@@ -438,7 +446,7 @@ function TabloKartlari({
                 <Icerik blok>{s.strap || "—"}</Icerik>
               </button>
               <Icerik blok>
-                <span className="soluk">{[s.ulke, s.jiha].filter(Boolean).join(" · ")}</span>
+                <span className="soluk">{[s.ulke, jihaEkrani(s, dil)].filter(Boolean).join(" · ")}</span>
               </Icerik>
               <div className="st-kart-alt">
                 <Rozet ton={DURUM_TONU[s.durum]}>{t(DURUM_ADI[s.durum])}</Rozet>

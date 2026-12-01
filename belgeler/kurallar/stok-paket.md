@@ -32,11 +32,29 @@
 
 ## Stok haberi ayrı kayıt değil, Paket
 
+- Stok ve programlara düşen (kullanıcının kuralı): "Feature olarak
+  seçilenler, programlara, ekonomiye, spora yani haber dışına gelen
+  teklifler, özel yayın içinde açılan içerikler". Haber kolu günü olmasa da
+  düşmez; haftalık plan ve önerileri stoktan ayrı (`stokSayfasi.ts →
+  stokKolu`, `stokTeklifiMi`, `stokSayfasinda`). Yeri kol belirler: öneride
+  ya da Weekly kaleminde kol değişince stoka girer ya da çıkar; paket
+  doğduktan sonra kolu değişmiyor. Havada kalan olmasın diye:
+  - Weekly'de kabul edilen günsüz haber kalemi kesinleşmez (`haftalik.ts →
+    gunsuzHaberler`; gözden geçirmede sayısı ve satırında "Günü yok"): gün ya
+    da "Next Day'de karar ver"; günsüz kalacaksa kolu Feature.
+  - Next Day'deki "Hazır pakete al" (`paketStogaAl`) haber paketini o planın
+    hazır paketlerine koyar; Stok sayfasında görünmez.
+  - Doğrudan verilen haber görevi (`paketGorevVer`, kolu verilmezse haber)
+    verilen günün Next Day planına girer (`gorevleriPlanaBagla`; plan
+    açılmadıysa sistemin açılış işi bağlar). Stok sayfasının "Görevlendir"i
+    Feature görevi verir, stoka düşer (`GorevlendirDugmesi tur`).
+  - Eski kuralla stoka düşmüş haber paketleri Stok sayfasından çıkar,
+    Paketler'de ve arşivde kalır.
 - Stok haberi ayrı kayıt değil, `Paket` (`stok: true`): haftalıkta kabul
-  edilen plansız feature ya da günü olmayan haber, Next Day'de "stok" diye
-  işaretlenen paket ve özel yayının dosya paketi (`ozelId`; kullanıcı:
-  önceden hazırlanıp yayın günü stoktan veriliyor). Ekonomi, program ve
-  spor stoka düşmez, masasına (aşağıda). Durumu saklanmaz, kayıttan çıkar
+  edilen plansız feature, Next Day'de hazır pakete alınan paket ve özel
+  yayının dosya paketi (`ozelId`; kullanıcı: önceden hazırlanıp yayın günü
+  stoktan veriliyor). Ekonomi, program ve spor stoka düşmez, masasına
+  (aşağıda). Durumu saklanmaz, kayıttan çıkar
   (`akis.ts → stokDurumu`): üretime alınacak → üretimde → stokta
   (Stok sayfasının Stokta kutusu) → yayınlandı. Özel yayın
   paketi kendi görevlendirmesiyle ilerler (onaylıysa "üretimde"), yayının
@@ -64,19 +82,19 @@
 
 ### Teklifler
 
-- Teklifler: tekliflerin haftası `teklifHaftasi` (Perşembe toplantısının gelecek
-  haftası, `planlananHafta`; kesinleştiyse bir sonraki), ‹ › ile değişir. Haftaya
-  düşen, karar bekleyen teklifler (`haftaTeklifleri`: `oneriHaftada` ve Öneriler'in
-  "Karar bekleyen" kuralı `oneriSekmesi`); kapsam "Stok ve programlar"
-  (`stokTeklifiMi`: masası haber olmayan ya da günü olmayan) / "Bütün teklifler"
-  (`data-stok-kapsam`). Kartlar plan ekranlarının öneri listesi (`OneriListesi
-  gruplar`, tek pencere); "Gündeme ekle" Weekly'nin formu (`GundemeEkle stok`: stok
-  teklifinde gün boş gelir, teklif "Stok ve programlar"a düşer; günlü haberde
-  kendi günü; "Stok ve programlar"a giren paket önerisinde teslim günü). Günü
-  olmayan teklifin grubu "Stok ve programlar" (Weekly'de düşeceği yer). Haftanın
-  Weekly'si yoksa "Yeni haftalık plan" (`haftalikOlustur`). Altta haftanın "Stok ve
-  programlar" kalemleri ("Weekly gündeminde", `haftaStokKalemleri`, kararı ve teslim
-  günüyle).
+- Teklifler: yalnız tablo (kullanıcı: kart ve liste görünümü kalktı; haftalık
+  plan ve önerileri stoktan ayrı): Rapor önerileri tablosu (aşağıda), haftası
+  `teklifHaftasi` (Perşembe toplantısının gelecek haftası, `planlananHafta`;
+  kesinleştiyse bir sonraki), ‹ › ile değişir. Satırlar stoka düşen teklifler
+  ve Weekly'ye giren stok ve program kalemleri, muhabire göre gruplu; "Bütün
+  teklifler" kapsamı ve ayrı "Weekly gündeminde" kartı yok. Haftanın Weekly'si
+  yoksa "Yeni haftalık plan" (`haftalikOlustur`). Yayın yeri koldan geliyorsa
+  ekranda arayüz dilinde (Türkçede "Feature"), kopya ve Excel'de Arapça
+  (`stokTablosu.ts → jihaTur`). Satır rengi yayın yerinden: haber ve feature
+  beyaz, القصة وما فيها mor, صباح جديد mavi, iktisat sarı, spor yeşil.
+- Haftalık metnin çıktısında (baskı, Word, kopya) stok haberler ve programlar
+  yok; ayrı çıktıları bu tablonun baskısı, Excel'i ve kopyası
+  (`HaftalikBelgesi`: toplantıda ve düzenlemede görünür).
 
 ### Üretim
 

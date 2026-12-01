@@ -32,6 +32,12 @@ export const kalemKilitli = (h: Pick<HaftalikPlan, "durum">, k: HaftalikKalem) =
 
 /** Kesinleşince işe dönüşen karar: kabul ve şartlı kabul (paketi taslakta, koşulla). */
 export const kabulMu = (k: HaftalikKalem) => k.karar === "kabul" || k.karar === "sartli";
+/*
+ * Kabul edilmiş ama günü olmayan haber kalemi kesinleşemez (kullanıcı: haber
+ * stoka düşmüyor, günü olmayan haber hiçbir yere gitmeden kalıyordu): ya gün
+ * verilir ya "Next Day'de karar ver" seçilir; günsüz kalacaksa kolu Feature olur.
+ */
+export const gunsuzHaberler = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter((k) => k.tur === "haber" && !k.tarih && gundemde(k) && kabulMu(k));
 /* Kesinleşince plana ya da pakete dönüşen karar: kabul ve şartlıya ek paketsiz takip ve "Next Day'de karar ver". */
 export const isDogurur = (k: HaftalikKalem) => kabulMu(k) || k.karar === "bilgi" || k.karar === "nextday";
 /* Paket doğuran: paketsiz takip doğurmaz. */

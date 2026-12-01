@@ -37,19 +37,25 @@ const gunEkle = (n) => { const d = new Date(); d.setDate(d.getDate() + n); retur
     await p.locator("[data-gorev-gonder]").click(); await p.waitForTimeout(500);
   };
 
-  // 1. Planlama Paketler'den ileri tarihe görev verir; paket onaylı, stokta, plansız
+  // 1. Planlama Paketler'den ileri tarihe görev verir; haber görevi stoka düşmez, günün planı açılınca o plana girer (kullanıcı)
   await gir("pl1", "#/paketler");
   ok((await p.locator('[data-gorevlendir="gorev"]').count()) === 1, "Planlama'da Paketler'de \"Görevlendir\"");
   await p.locator("[data-gorevlendir]").click(); await p.waitForTimeout(300);
   await formuDoldur("mu2", "تقرير التكليف الأول", gunEkle(3));
   const g1 = (await paketler()).find((x) => x.baslik === "تقرير التكليف الأول");
-  ok(!!g1 && g1.durum === "onaylandi" && g1.stok && !g1.planId && g1.gorev?.veren === "pl1" && g1.sonTarih === gunEkle(3) && g1.muhabirId === "mu2", "görev paketi: onaylı, stokta, plansız, ileri tarihli");
+  ok(!!g1 && g1.durum === "onaylandi" && g1.tur === "haber" && !g1.stok && !g1.planId && g1.gorev?.veren === "pl1" && g1.sonTarih === gunEkle(3) && g1.muhabirId === "mu2", "haber görevi: onaylı, stokta değil, plan henüz yok, ileri tarihli");
 
-  // 2. Stok'ta "üretimde"de; "Üretime al" beklemiyor
+  // 2. Stok sayfasında yok; Stok'un "Görevlendir"i feature görevi verir, o stokta "üretimde"
   await gir("pl1", "#/stok/uretim");
-  ok((await p.locator(`[data-uretime-al="${g1?.id}"]`).count()) === 0, "görev paketi \"Üretime al\" beklemiyor");
+  ok((await p.locator(`main a[href="#/paketler/${g1?.id}"]`).count()) === 0, "haber görevi Stok sayfasında yok");
+  await p.locator("[data-gorevlendir]").click(); await p.waitForTimeout(300);
+  await formuDoldur("mu2", "تقرير منوع للمخزون", gunEkle(3));
+  const g0 = (await paketler()).find((x) => x.baslik === "تقرير منوع للمخزون");
+  ok(!!g0 && g0.tur === "feature" && g0.stok && !g0.planId, "Stok'tan verilen görev feature, stokta");
+  await gir("pl1", "#/stok/uretim");
+  ok((await p.locator(`[data-uretime-al="${g0?.id}"]`).count()) === 0, "görev paketi \"Üretime al\" beklemiyor");
   await p.locator('[data-stok-uretim-alan="uretimde"]').click(); await p.waitForTimeout(300);
-  ok((await p.locator(`main a[href="#/paketler/${g1?.id}"]`).count()) >= 1, "Stok'un Üretim kutusunda, Üretimde");
+  ok((await p.locator(`main a[href="#/paketler/${g0?.id}"]`).count()) >= 1, "Stok'un Üretim kutusunda, Üretimde");
 
   // 3. Muhabirin profilinden: muhabir seçili gelir
   await gir("pl1", "#/personel/mu3");

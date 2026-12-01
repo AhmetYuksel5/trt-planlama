@@ -1,19 +1,18 @@
-import { Archive, CalendarRange, LayoutGrid, Table2, ChevronLeft, ChevronRight, CirclePlay, Clapperboard, Layers, Lightbulb, Plus, Search, Tv, Undo2 } from "lucide-react";
+import { Archive, CalendarRange, ChevronLeft, ChevronRight, CirclePlay, Clapperboard, Layers, Lightbulb, Plus, Search, Tv, Undo2 } from "lucide-react";
 import { MesajRozeti } from "../bilesenler/MesajRozeti";
 import { useState, type ReactNode } from "react";
 import { asamaListesi, geciktiMi, gorunenSahip, stokDurumu } from "../akis";
 import { sozcuklerUyar } from "../arama";
-import { KalemTeslimGunu, KararRozeti } from "../bilesenler/Haftalik";
 import { KisiIletisim } from "../bilesenler/KisiCipi";
 import { GorevTalepleri, GorevlendirDugmesi, SartliPaketler } from "../bilesenler/PaketGorevi";
-import { Bos, HaftalikRozeti, Icerik, Kart, Pencere, Rozet, Tumu, TurRozeti, bildir } from "../bilesenler/Parcalar";
+import { Bos, HaftalikRozeti, Icerik, Kart, Pencere, Rozet, Tumu, bildir } from "../bilesenler/Parcalar";
 import { TeslimSatiri } from "../bilesenler/TeslimGunu";
 import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import type { PostaSablonu } from "./posta/Posta";
 import { aralikYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { BICIM_ADI, HAFTA_DURUM_ADI, HAFTA_DURUM_TONU, PLAN_DURUM_ADI, PLAN_DURUM_TONU, paketYeri } from "../etiketler";
 import { haftalikOlustur, hazirPaketEkle, stogaGeriAl, stogaGeriAlinabilir } from "../eylemler";
-import { haftaSonu, kalemAdi } from "../haftalik";
+import { haftaSonu } from "../haftalik";
 import {
   AKTIF_ALANLAR,
   MASA_BIRIMLERI,
@@ -36,7 +35,6 @@ import {
   arsivTarihi,
   eklenebilirPlanlar,
   grupla,
-  haftaStokKalemleri,
   haftaTeklifleri,
   stokArsivAlani,
   stokPaketGunu,
@@ -44,7 +42,6 @@ import {
   stokTeklifiMi,
   stoktaMi,
   stoktaGun,
-  teklifGunu,
   teklifHaftasi,
   uretimAlani,
   type StokArsivAlani,
@@ -60,11 +57,8 @@ import { birimAdi } from "../yapi";
 import { gorevTalebiKarariVerebilir, teslimGunuBelirleyebilir, uretimYoluBelirleyebilir, uretimeAlabilir, yapabilir } from "../yetki";
 import { useAdimDurumu } from "../yol";
 import { SayfaBasi } from "./ana/Planlama";
-import { GundemeEkle } from "./haftalik/Plan";
 import { StokTablosu } from "./StokTablosu";
 import { tabloSatirlari } from "../stokTablosu";
-import { OneriListesi } from "./oneri/OneriGovde";
-import { GorunumSecici, useOneriGorunumu, type PencereDurumu } from "./oneri/OneriKarti";
 import { OzelTalepAlani, ozelGorevSablonlari } from "./OzelYayin";
 import { ALAN_ADI, IcerikKarti, MASA_ADI } from "./program/ProgramMasasi";
 
@@ -168,7 +162,7 @@ export function StokSayfasi({ ben, ilk }: { ben: Kisi; ilk?: string }) {
   const siraSecimi = <SiraSecimi sira={sira} setSira={setSira} />;
   return (
     <>
-      <SayfaBasi ikon={<Layers size={26} />} baslik={t("mStok")} sagUc={<GorevlendirDugmesi ben={ben} />} />
+      <SayfaBasi ikon={<Layers size={26} />} baslik={t("mStok")} sagUc={<GorevlendirDugmesi ben={ben} tur="feature" />} />
       <div className="prg-masa masa-planlama stok-sayfa" data-stok-sayfasi={bolum}>
         <div className="prg-kutular kutu-6" role="tablist">
           {STOK_BOLUMLERI.map((b) => (
@@ -359,193 +353,71 @@ export function StokKarti({ ben, p, ek, yayinsiz, sablonlar }: { ben: Kisi; p: P
 
 /* --- Teklifler: gelecek haftanın Weekly'si --- */
 
-function Teklifler({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; siraSecimi: ReactNode }) {
-  const { t, ad, dil } = useDil();
+/*
+ * Teklifler (kullanıcı: haftalık plan ve önerileri stoktan ayrı; stok ve
+ * programlar yalnız tablo olarak, muhabire göre gruplu; kart ve liste görünümü
+ * kalktı). Tablo stoka düşen teklifler ve Weekly'nin stok kalemleri
+ * (stokTablosu.ts); haber kolu Weekly'de.
+ */
+function Teklifler({ ben }: { ben: Kisi; sira: StokSirasi; siraSecimi: ReactNode }) {
+  const { t, dil } = useDil();
   const v = useVeri();
   const B = bugun();
   const [hafta, setHafta] = useAdimDurumu("stok:hafta", () => teklifHaftasi(v, B));
-  const [kapsam, setKapsam] = useAdimDurumu<"stok" | "hepsi">("stok:kapsam", "stok");
-  const [gorunum, setGorunum] = useOneriGorunumu(ben);
-  const [tablo, setTablo] = useTabloGorunumu();
-  const [pencere, setPencere] = useState<PencereDurumu>(null);
-  const baslik = useGrupBasligi(sira, "gun", "stokVeProgramlar");
   const plan = v.haftalik.find((h) => h.baslangic === hafta);
-  const hepsi = haftaTeklifleri(v, hafta, B);
-  const stok = hepsi.filter(stokTeklifiMi);
-  const liste = kapsam === "stok" ? stok : hepsi;
-  const gruplar = grupla(liste, sira, {
-    tarih: teklifGunu,
-    kisi: (o) => o.muhabirId,
-    ad: (id) => ad(kisiBul(v, id)),
-    artan: true,
-    dil,
-  });
-  const kalemler = haftaStokKalemleri(v, hafta);
-  const kalemSirasi =
-    sira === "muhabir" ? [...kalemler].sort((a, b) => ad(kisiBul(v, a.muhabirler[0])).localeCompare(ad(kisiBul(v, b.muhabirler[0])), dil)) : kalemler;
   const acabilir = yapabilir(ben, "haftalikDuzenle");
   const haftaAc = () => {
     if (haftalikOlustur(ben, hafta)) bildir(t("bKaydedildi"));
   };
   return (
-    <>
-      <Kart
-        baslik={t("skTeklifler")}
-        ikon={<Lightbulb size={18} />}
-        sagUc={
-          <span className="prg-arac">
-            <span className="prg-seg" role="group" data-stok-gorunum={tablo ? "tablo" : "kart"}>
-              <button type="button" className={tablo ? "acik" : undefined} aria-pressed={tablo} onClick={() => setTablo(true)} data-stok-gorunum-sec="tablo">
-                <Table2 size={14} /> {t("sttTablo")}
-              </button>
-              <button type="button" className={tablo ? undefined : "acik"} aria-pressed={!tablo} onClick={() => setTablo(false)} data-stok-gorunum-sec="kart">
-                <LayoutGrid size={14} /> {t("sttKartlar")}
-              </button>
-            </span>
-            {!tablo && <GorunumSecici deger={gorunum} degistir={setGorunum} />}
-            {!tablo && siraSecimi}
+    <Kart baslik={t("skTeklifler")} ikon={<Lightbulb size={18} />} ek={String(tabloSatirlari(v, hafta).length)}>
+      <div className="stok-hafta" data-stok-hafta={hafta}>
+        <span className="prg-hafta">
+          <button
+            type="button"
+            className="dugme dugme-ikincil dugme-ikon"
+            onClick={() => setHafta(gunEkle(hafta, -7))}
+            aria-label={t("pmOncekiHafta")}
+            title={t("pmOncekiHafta")}
+          >
+            <ChevronLeft size={16} className="yon" />
+          </button>
+          <span>
+            <CalendarRange size={14} /> {t("pmWeekly")} · {aralikYaz(hafta, haftaSonu(hafta), dil)}
           </span>
-        }
-      >
-        <div className="stok-hafta" data-stok-hafta={hafta}>
-          <span className="prg-hafta">
-            <button
-              type="button"
-              className="dugme dugme-ikincil dugme-ikon"
-              onClick={() => setHafta(gunEkle(hafta, -7))}
-              aria-label={t("pmOncekiHafta")}
-              title={t("pmOncekiHafta")}
-            >
-              <ChevronLeft size={16} className="yon" />
-            </button>
-            <span>
-              <CalendarRange size={14} /> {t("pmWeekly")} · {aralikYaz(hafta, haftaSonu(hafta), dil)}
-            </span>
-            <button
-              type="button"
-              className="dugme dugme-ikincil dugme-ikon"
-              onClick={() => setHafta(gunEkle(hafta, 7))}
-              aria-label={t("pmSonrakiHafta")}
-              title={t("pmSonrakiHafta")}
-            >
-              <ChevronRight size={16} className="yon" />
-            </button>
-          </span>
-          <span className="bosluk-esnek" />
-          {plan ? (
-            <>
-              <Rozet ton={HAFTA_DURUM_TONU[plan.durum]}>{t(HAFTA_DURUM_ADI[plan.durum])}</Rozet>
-              <a className="dugme dugme-ikincil dugme-kucuk" href={`#/haftalik/${plan.id}`} data-stok-weekly={plan.id}>
-                {t("skHaftayiAc")}
-              </a>
-            </>
-          ) : (
-            <>
-              <span className="soluk">{t("skHaftaYok")}</span>
-              {acabilir && (
-                <button type="button" className="dugme dugme-kucuk" onClick={haftaAc} data-stok-hafta-ac>
-                  <Plus size={14} /> {t("yeniHaftalik")}
-                </button>
-              )}
-            </>
-          )}
-        </div>
-        <Alanlar
-          alanlar={["stok", "hepsi"] as const}
-          secili={kapsam}
-          sec={setKapsam}
-          ad={(a) => (a === "stok" ? "stokVeProgramlar" : "skButunTeklifler")}
-          sayi={(a) => (tablo ? tabloSatirlari(v, hafta, a === "hepsi").length : a === "stok" ? stok.length : hepsi.length)}
-          veri="stok-kapsam"
-        />
-        {tablo ? (
-          <StokTablosu ben={ben} hafta={hafta} hepsi={kapsam === "hepsi"} plan={plan} />
+          <button
+            type="button"
+            className="dugme dugme-ikincil dugme-ikon"
+            onClick={() => setHafta(gunEkle(hafta, 7))}
+            aria-label={t("pmSonrakiHafta")}
+            title={t("pmSonrakiHafta")}
+          >
+            <ChevronRight size={16} className="yon" />
+          </button>
+        </span>
+        <span className="bosluk-esnek" />
+        {plan ? (
+          <>
+            <Rozet ton={HAFTA_DURUM_TONU[plan.durum]}>{t(HAFTA_DURUM_ADI[plan.durum])}</Rozet>
+            <a className="dugme dugme-ikincil dugme-kucuk" href={`#/haftalik/${plan.id}`} data-stok-weekly={plan.id}>
+              {t("skHaftayiAc")}
+            </a>
+          </>
         ) : (
-        <div className={sira === "muhabir" ? "stok-kolonlu" : undefined}>
-          <OneriListesi
-            ben={ben}
-            d={v}
-            oneriler={liste}
-            gorunum={gorunum}
-            pencere={pencere}
-            setPencere={setPencere}
-            ekleMetni={t("gundemeEkle")}
-            // Stok teklifinde gün boş gelir, teklif Weekly'nin "Stok ve programlar"ına düşer; günlü haberde kendi günü.
-            ekleFormu={(o, kapat) =>
-              plan ? (
-                <GundemeEkle ben={ben} hafta={plan} oneri={o} kapat={kapat} stok={stokTeklifiMi(o)} />
-              ) : (
-                <div className="form form-kutu ara-ust-2">
-                  <span className="soluk">{t("skHaftaYok")}</span>
-                  {acabilir && (
-                    <div className="form-alt">
-                      <button type="button" className="dugme dugme-kucuk" onClick={haftaAc} data-stok-hafta-ac>
-                        <Plus size={14} /> {t("yeniHaftalik")}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )
-            }
-            gruplar={gruplar.map((g) => ({
-              anahtar: g.anahtar,
-              baslik: baslik(g.anahtar),
-              oneriler: g.liste,
-            }))}
-          />
-        </div>
+          <>
+            <span className="soluk">{t("skHaftaYok")}</span>
+            {acabilir && (
+              <button type="button" className="dugme dugme-kucuk" onClick={haftaAc} data-stok-hafta-ac>
+                <Plus size={14} /> {t("yeniHaftalik")}
+              </button>
+            )}
+          </>
         )}
-      </Kart>
-      {!tablo && (
-      <Kart baslik={t("skGundemde")} ikon={<CalendarRange size={18} />} ek={String(kalemler.length)} sagUc={plan && <Tumu href={`#/haftalik/${plan.id}`} />}>
-        {kalemler.length === 0 ? (
-          <Bos kucuk metin={t("kayitYok")} />
-        ) : (
-          <ul className="liste" data-stok-kalemler>
-            {kalemSirasi.map((k) => (
-              <li key={k.id} data-stok-kalem={k.id}>
-                <div className="ad">
-                  <Icerik blok>{k.paketBasligi || kalemAdi(k)}</Icerik>
-                  <small>{k.muhabirler.length ? k.muhabirler.map((id) => ad(kisiBul(v, id))).join(" · ") : k.muhabirTbc ? "TBC" : t("atanmadi")}</small>
-                  <KalemTeslimGunu kalem={k} kucuk />
-                </div>
-                <TurRozeti tur={k.tur} />
-                <KararRozeti kalem={k} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Kart>
-      )}
-    </>
+      </div>
+      <StokTablosu ben={ben} hafta={hafta} hepsi={false} plan={plan} />
+    </Kart>
   );
 }
-
-/*
- * Tablo mu kart mı (kullanıcı: stok haberler kurumun Excel tablosu gibi):
- * tarayıcıda, varsayılan tablo; telefonda tablo muhabire göre gruplu kartlar.
- */
-const TABLO_ANAHTARI = "trt-planlama-stok-tablo";
-function useTabloGorunumu(): [boolean, (x: boolean) => void] {
-  const [tablo, setTablo] = useState(() => {
-    try {
-      return localStorage.getItem(TABLO_ANAHTARI) !== "kart";
-    } catch {
-      return true;
-    }
-  });
-  const degis = (x: boolean) => {
-    setTablo(x);
-    try {
-      localStorage.setItem(TABLO_ANAHTARI, x ? "tablo" : "kart");
-    } catch {
-      /* saklanamazsa yalnız bu açılışta */
-    }
-  };
-  return [tablo, degis];
-}
-
-/* --- Üretim: daha önce planlananın takibi --- */
 
 function Uretim({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; siraSecimi: ReactNode }) {
   const { t, ad, dil } = useDil();

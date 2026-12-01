@@ -160,14 +160,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const pano = await p.evaluate(() => navigator.clipboard.readText().catch(() => ""));
   ok(pano.split("\n")[1]?.split("\t").length === 9 && pano.includes("سوق المتنبي يستعيد زواره"), "panoda sekmeli tablo (9 sütun)");
 
-  // 8. Kapsam: Bütün teklifler sayısı tablonun satırlarıyla
-  const sayi = Number((await p.locator('[data-stok-kapsam="stok"]').innerText()).match(/\d+$/)[0]);
-  ok(sayi === (await p.locator("[data-tablo-satir]").count()), "kapsam sayısı tablodaki satırlar");
-
-  // 9. Kart görünümüne geçiş ve geri
-  await p.locator('[data-stok-gorunum-sec="kart"]').click(); await p.waitForTimeout(300);
-  ok((await p.locator("[data-stok-tablo]").count()) === 0 && (await p.locator("[data-oneri]").count()) > 0, "Kartlar görünümü eski liste");
-  await p.locator('[data-stok-gorunum-sec="tablo"]').click(); await p.waitForTimeout(300);
+  // 8. Kartın sayısı tablonun satırları; kart görünümü ve kapsam seçimi yok (kullanıcı: yalnız tablo)
+  const sayi = Number(await p.locator('[data-stok-kutu="teklifler"]').locator("xpath=ancestor::main").locator(".kart-bas .ek").first().innerText().catch(() => "-1"));
+  ok(sayi === (await p.locator("[data-tablo-satir]").count()), "kartın sayısı tablodaki satırlar: " + sayi);
+  ok((await p.locator("[data-stok-gorunum-sec], [data-stok-kapsam]").count()) === 0, "görünüm ve kapsam seçimi yok");
 
   // 10. Telefon: kartlar, yatay taşma yok
   const t = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
