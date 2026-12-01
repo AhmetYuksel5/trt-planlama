@@ -1,8 +1,10 @@
+import { StokTablosu } from "../StokTablosu";
+import { stokKolu } from "../../stokSayfasi";
 import { useSekmeAdi } from "../../sekmeAdi";
 import { PlanGonderDugmesi } from "../../bilesenler/PlanGonder";
 import { GeriBag } from "../../bilesenler/GeriBag";
 import { haftaninOnerisi, oneriAraligi, oneriYeri } from "../../oneriPlanlari";
-import { SpellCheck } from "lucide-react";
+import { Filter, SpellCheck } from "lucide-react";
 import { ImlaPenceresi, useImlaAcik } from "../../bilesenler/YzImla";
 import { ArrowDown, ArrowUp, BellRing, Binoculars, Check, CheckCheck, FilePen, Inbox, MailCheck, Megaphone, Pencil, Presentation, Printer, Send, Trash2, Undo2 } from "lucide-react";
 import { PlanTakipleri, takipOnerileri } from "../Takipler";
@@ -402,8 +404,10 @@ function GelenOneriler({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
   const [pencere, setPencere] = useState<PencereDurumu>(null);
   // Gündeme ya da Next Day'e giren öneri de listede kalıyor (en sonda, notuyla): ne geldiği ve ne olduğu bir arada.
   const sonda = (o: Oneri) => (oneriYeri(v, o) ? 2 : o.durum === "reddedildi" ? 1 : 0);
+  // Yalnız haber önerileri (kullanıcı: tasarımı bozmayan bir süzgeç simgesi); tercih bu ekranda, kayıtta değil.
+  const [yalnizHaber, setYalnizHaber] = useState(false);
   const oneriler = v.oneriler
-    .filter((o) => haftaninOnerisi(o, hafta))
+    .filter((o) => haftaninOnerisi(o, hafta) && (!yalnizHaber || o.tur === "haber"))
     .sort((a, b) => sonda(a) - sonda(b) || b.zaman.localeCompare(a.zaman));
   const bekleyen = oneriler.filter((o) => !sonda(o)).length;
   return (
@@ -425,6 +429,17 @@ function GelenOneriler({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
         <div className="oneri-arac ara-ust-2 ara-alt-2">
           {yapabilir(ben, "oneriGonder") && <EkleDugmesi metin={t("oneriEkle")} onClick={() => setElle(true)} />}
           <span className="bosluk-esnek" />
+          <button
+            type="button"
+            className={`ikon-dugme${yalnizHaber ? " acik" : ""}`}
+            aria-pressed={yalnizHaber}
+            onClick={() => setYalnizHaber(!yalnizHaber)}
+            title={t("hfYalnizHaber")}
+            aria-label={t("hfYalnizHaber")}
+            data-hf-yalniz-haber
+          >
+            <Filter size={16} />
+          </button>
           <GorunumSecici deger={gorunum} degistir={setGorunum} />
         </div>
       )}
@@ -715,6 +730,7 @@ function StokDosyasi({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
   const duzenler = haftalikDuzenler(ben, hafta);
   const stok = hafta.kalemler.filter((k) => !k.tarih);
   const gundemdeki = stok.filter(gundemde);
+  const gunsuzHaber = gundemdeki.filter((k) => !stokKolu(k.tur));
   const dusen = stok.filter((k) => !gundemde(k));
   const gidebilir = stok.filter(onIncelemeyeGidebilir);
   return (
@@ -733,10 +749,16 @@ function StokDosyasi({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
           </button>
         </div>
       )}
-      {gundemdeki.length === 0 && !form && <Bos kucuk metin={t("kayitYok")} />}
-      <div className="ara-ust-2">
-        <DosyaGruplari ben={ben} hafta={hafta} kalemler={gundemdeki} tarih="" />
+      {/* Stok ve programlar kurumun tablosu olarak (kullanıcı: Stok sayfasındakinin aynısı, muhabire göre gruplu);
+          tabloya girmeyen günsüz haber (Next Day'in kararını bekleyen) altta kartıyla. */}
+      <div className="ara-ust-2" data-hf-stok-tablosu>
+        <StokTablosu ben={ben} hafta={hafta.baslangic} hepsi={false} plan={hafta} />
       </div>
+      {gunsuzHaber.length > 0 && (
+        <div className="ara-ust-2">
+          <DosyaGruplari ben={ben} hafta={hafta} kalemler={gunsuzHaber} tarih="" />
+        </div>
+      )}
       {duzenler &&
         (form ? (
           <KalemFormu ben={ben} hafta={hafta} tarih="" pkg={form === "pkg"} kapat={() => setForm("")} />

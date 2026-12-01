@@ -5304,3 +5304,5 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
   .or-belge-baslik { display: block; font-size: var(--punto-buyuk); }
   .oneri-raporu .kart { break-inside: avoid; }
 }
+/* Basılı ikon düğmesi (Weekly'nin "yalnız haber" süzgeci): vurgu renginde, tasarımı bozmadan. */
+.ikon-dugme[aria-pressed="true"] { background: var(--vurgu-sis); color: var(--vurgu-koyu); }

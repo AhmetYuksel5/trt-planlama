@@ -356,3 +356,12 @@
   bağlı olmayanların) en altında yeşil, kalın "متابعات" başlığıyla
   (`HaftalikBelge.tsx → Dosyalar`). Belgede boş alan
   (yer, konu, not) satır kaplamaz; "Düzenle" penceresinden girilir.
+
+## Stok ve programlar bölümü, yalnız haber süzgeci
+
+- Weekly'nin "Stok ve programlar" bölümü kurumun tablosu (kullanıcı: Stok sayfasındakinin
+  aynısı; `haftalik/Plan.tsx → StokDosyasi`, `StokTablosu`, `data-hf-stok-tablosu`):
+  muhabire göre gruplu, renkli; karar satırdan, hücreler çift tıkla (teslim günü de).
+  Tabloya girmeyen günsüz haber (Next Day'in kararını bekleyen) altta kartıyla.
+- Gelen önerilerde "Yalnız haber önerileri" süzgeci (`data-hf-yalniz-haber`, süzgeç
+  simgesi, görünüm seçicinin yanında; basılıyken vurgulu). Tercih ekranda, kayıtta değil.

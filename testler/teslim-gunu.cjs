@@ -48,16 +48,16 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // 1. Weekly: kabul edilip teslim günü verilmemiş günsüz kalem uyarılı; kalem formunda teslim günü
   await git("#/haftalik/" + kur.hid);
   await p.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((x) => (x.open = true)));
-  ok((await p.locator('[data-kalem="tg-yok"] [data-kalem-teslim=""]').count()) === 1, "kabul edilmiş günsüz kalemde 'Teslim günü belirlenmedi'");
-  ok((await p.locator('[data-kalem="tg-gunlu"] [data-kalem-teslim]').count()) === 0, "günlü kalemde teslim günü sorulmaz (günü onun günü)");
-  await p.locator('[data-kalem="tg-var"] button[aria-label="Düzenle"]').click(); await p.waitForTimeout(300);
-  const alan = p.locator("input[data-kalem-teslim-gunu]");
-  ok((await alan.count()) === 1, "kalem formunda Teslim günü alanı");
-  await tarihYaz(alan, yerel(5));
-  await p.locator(".form-kutu .form-alt button").last().click(); await p.waitForTimeout(500);
+  // Weekly'nin stok ve programları tablo (kullanıcı): teslim günü tablonun hücresinden, çift tıkla.
+  const hucre = (id) => p.locator(`[data-hf-stok-tablosu] [data-tablo-satir="k-${id}"] [data-tablo-hucre="teslim"]`);
+  ok((await hucre("tg-yok").innerText()).trim() === "", "kabul edilmiş günsüz kalemde teslim günü boş");
+  ok((await hucre("tg-gunlu").innerText()).trim() === kur.gunlu.split("-").reverse().join("."), "günlü feature kaleminin teslimi kendi günü");
+  await hucre("tg-var").dblclick(); await p.waitForTimeout(300);
+  const alan = p.locator('[data-hf-stok-tablosu] input[data-tablo-duzen="teslim"]');
+  ok((await alan.count()) === 1, "tablonun teslim hücresinde tarih alanı");
+  await tarihYaz(alan, yerel(5)); await p.waitForTimeout(500);
   let d = await durum();
   ok(d.haftalik.find((x) => x.id === kur.hid).kalemler.find((x) => x.id === "tg-var").teslimGunu === yerel(5), "kalemin teslim günü kaydedildi");
-  ok((await p.locator(`[data-kalem="tg-var"] [data-kalem-teslim="${yerel(5)}"]`).count()) === 1, "kalem kartında teslim günü");
 
   // 2. Gözden geçirme de gösteriyor; kesinleşince teslim günü paketin günü olur
   await p.locator("[data-gozden-ac]").click(); await p.waitForTimeout(400);

@@ -1197,6 +1197,7 @@ const M = {
   orAc: m("Raporu aç", "فتح التقرير", "Open report"),
   hfGunsuzHaber: m("Günü verilmemiş {n} haber kalemi var: gün ya da \"Next Day'de karar ver\".", "هناك {n} من بنود الأخبار بلا يوم: يوم أو \"القرار في Next Day\".", "{n} news items have no day: a day or \"Decide in Next Day\"."),
   hfGunYok: m("Günü yok", "بلا يوم", "No day"),
+  hfYalnizHaber: m("Yalnız haber önerileri", "مقترحات الأخبار فقط", "News proposals only"),
   ktOneriler: m("Öneriler ve yazışmaları", "المقترحات ومحادثاتها", "Proposals and their threads"),
   ktPlanlar: m("Next Day planları", "خطط Next Day", "Next Day plans"),
   ktPaketler: m("Paketler", "التقارير", "Packages"),
