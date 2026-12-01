@@ -2392,7 +2392,7 @@ export interface Durum {
    * genel ayar belgesinde; hareket kaydı sınırlı olduğu için orada değil.
    */
   oneriRaporlari?: string[];
-  /** Metnin okuma süresinin hızı, sözcük/dakika (okumaSuresi.ts; iNews'teki "read rate"); yoksa 180. Genel ayar belgesinde. */
+  /** Metnin okuma süresinin hızı, sözcük/dakika (okumaSuresi.ts; iNews'teki "read rate"); yoksa 125 (kurumun iNews süreleri). Genel ayar belgesinde. */
   okumaHizi?: number;
   /**
    * Staffing postasındaki adın elle seçilmiş kişisi (kullanıcı: tanınmayanı bir

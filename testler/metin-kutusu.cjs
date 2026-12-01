@@ -21,9 +21,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/paketler/p-kudus");
   await p.addStyleTag({ content: ".asistan-ac{display:none!important}" });
 
-  // 1. Okuma süresi: 8 sözcük, 180 sözcük/dk → 3 sn
+  // 1. Okuma süresi: 8 sözcük, 125 sözcük/dk (kurumun iNews hızı) → 4 sn
   const sure = p.locator(".asama-icerik [data-okuma-suresi]").first();
-  ok((await sure.getAttribute("data-okuma-suresi")) === "3" && (await sure.innerText()).includes("0:03") && (await sure.innerText()).includes("8"), "okuma süresi ve sözcük sayısı: " + (await sure.innerText()));
+  ok((await sure.getAttribute("data-okuma-suresi")) === "4" && (await sure.innerText()).includes("0:04") && (await sure.innerText()).includes("8"), "okuma süresi ve sözcük sayısı: " + (await sure.innerText()));
 
   // 2. Kopyala: metnin tamamı panoda
   await p.locator(".asama-icerik [data-metin-kopyala]").first().click(); await p.waitForTimeout(300);

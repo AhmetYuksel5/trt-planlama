@@ -155,7 +155,7 @@
   (`OkumaSuresi`; düzenlenen yazı alanının altında da).
 - Okuma süresi (`okumaSuresi.ts`): iNews'in yöntemi, okunacak sözcük ÷ okuma hızı
   (sözcük/dakika). Hız kurumun iNews ayarıyla aynı olmalı: Ayarlar › "Okuma hızı (iNews)"
-  (tam yönetici, `Durum.okumaHizi`, genel ayar belgesi; yoksa 180). Sayılmayan: köşeli ve
+  (tam yönetici, `Durum.okumaHizi`, genel ayar belgesi; yoksa 125: kurumun iNews sürelerinden, kullanıcının beş örneği 305 sözcük 2:27). Sayılmayan: köşeli ve
   süslü parantez içi talimat, satır başındaki SOT:/VO:/NAT: gibi teknik işaret, hareke.
 - "Metin boyu" (aşama kutularının görünüm ayarı) paket sayfasındaki bütün metin
   kutularına: sayfa açıkken kökte `--ak-metin`, çıkınca kalkar.

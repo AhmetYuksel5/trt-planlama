@@ -3,13 +3,14 @@
  * kaç saniyede okunacağını yazıyor, burada da olsun; standardı ne).
  *
  * iNews'in yöntemi: okunacak metnin sözcük sayısı ÷ okuma hızı (sözcük/dakika).
- * Okuma hızı iNews'te ayardır (kullanıcı ya da sistem; yaygın varsayılan 180);
- * kurumun değeri farklıysa Ayarlar'dan değiştirilir (`Durum.okumaHizi`).
+ * Okuma hızı iNews'te ayardır; kurumunki iNews'in gösterdiği sürelerden
+ * hesaplandı (kullanıcının beş örneği: 305 sözcük 2:27, ≈ 125 sözcük/dakika).
+ * Değişirse Ayarlar'dan (`Durum.okumaHizi`).
  * Sunucunun okumadığı kısımlar sayılmaz: köşeli ve süslü parantez içi
  * (kurumda [SOT], {GFX} gibi talimatlar) ve satır başındaki "SOT:", "VO:",
  * "NAT:" gibi teknik işaretler. Hareke ve noktalama sözcük sayılmaz.
  */
-export const VARSAYILAN_OKUMA_HIZI = 180;
+export const VARSAYILAN_OKUMA_HIZI = 125;
 
 const TALIMAT = /\[[^\]]*\]|\{[^}]*\}/g;
 const TEKNIK = /^\s*(SOT|VO|NAT|SB|GFX|OOV|OOC)\s*[:：-]/gim;
