@@ -365,3 +365,7 @@
   Tabloya girmeyen günsüz haber (Next Day'in kararını bekleyen) altta kartıyla.
 - Gelen önerilerde "Yalnız haber önerileri" süzgeci (`data-hf-yalniz-haber`, süzgeç
   simgesi, görünüm seçicinin yanında; basılıyken vurgulu). Tercih ekranda, kayıtta değil.
+
+- "Bu haftanın planı" şeridinde kalem tek satır, sağdan sola, uzunsa "…" ile
+  kısalır (`.hafta li span` min-width 0); tam metin `title`'da. Uzun başlık
+  yan güne taşmaz.

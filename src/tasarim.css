@@ -834,8 +834,9 @@ html body .hatirlatma-onizleme .hatirlatma-baslik { color: var(--kotu); font-wei
   background: var(--vurgu); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: var(--punto-kucuk);
 }
 .hafta ul { display: flex; flex-direction: column; gap: 3px; }
-.hafta li { display: flex; gap: 6px; align-items: baseline; font-size: var(--punto-mini); line-height: 1.3; min-width: 0; }
-.hafta li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hafta li { direction: rtl; display: flex; gap: 6px; align-items: baseline; font-size: var(--punto-mini); line-height: 1.3; min-width: 0; }
+/* min-width 0 olmadan nowrap metin daralmıyor, uzun başlık yan güne taşıyordu (kullanıcı, geniş ekran). */
+.hafta li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nokta { width: 7px; height: 7px; border-radius: 50%; background: var(--renk, var(--silik)); flex: none; display: inline-block; }
 .hafta-evre { display: flex; flex-wrap: wrap; gap: var(--ara-2); margin-top: var(--ara-3); font-size: var(--punto-mini); color: var(--sonuk); }
 .hafta-evre span { display: inline-flex; align-items: center; gap: var(--ara-1); }
