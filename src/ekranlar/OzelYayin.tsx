@@ -1030,10 +1030,9 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
   const [nafizeForm, setNafizeForm] = useState<CanliYayin | null>(null);
   const g = ozelGunu(o, v, gun);
   const duzen = ozelDuzenler(ben);
-  const paketVerir = ileriGorevVerebilir(ben);
   const kayitlar: SaatliKayit[] = [
     ...g.nafizeler.map((n) => ({ saat: n.saatGmt, tur: "nafize" as const, n })),
-    ...g.icerikler.map((p) => ({ saat: p.yayinSaati ?? "", tur: "paket" as const, p })),
+    /* Nafizeler sekmesinde yalnız nafizeler ve sunucular (kullanıcı); içerikler İçerikler'de. */
     ...g.sunucular.map((x) => ({ saat: x.saat, tur: "sunucu" as const, s: x })),
   ].sort((a, b) => (a.saat || "").localeCompare(b.saat || ""));
   const acik = g.nafizeler.find((n) => n.id === ac);
@@ -1139,16 +1138,11 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
         <h3>
           {gunAdi(gun, dil)} · {tarihYaz(gun, dil, "uzun")}
         </h3>
-        {(duzen || paketVerir) && (
+        {duzen && (
           <span className="dugmeler">
             {duzen && (
               <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setEkle({ tur: "nafize", saat: "" })} data-gun-ekle="nafize" data-nafize-ekle>
                 <Plus size={14} /> {t("oySaatNafize")}
-              </button>
-            )}
-            {paketVerir && (
-              <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setEkle({ tur: "paket", saat: "" })} data-gun-ekle="paket">
-                <Plus size={14} /> {t("oySaatPaket")}
               </button>
             )}
             {duzen && (
@@ -1178,7 +1172,6 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
       )}
       {nafizeForm && <NafizePenceresi ben={ben} o={o} n={nafizeForm} kapat={() => setNafizeForm(null)} />}
       {ekle?.tur === "nafize" && <NafizePenceresi ben={ben} o={o} gun={gun} saat={ekle.saat} kapat={() => setEkle(null)} />}
-      {ekle?.tur === "paket" && <IcerikPenceresi ben={ben} o={o} gun={gun} saat={ekle.saat} kapat={() => setEkle(null)} />}
       {ekle?.tur === "sunucu" && <SunucuPenceresi ben={ben} o={o} gun={gun} saat={ekle.saat} mevcut={ekle.sunucu} kapat={() => setEkle(null)} />}
     </section>
   );
@@ -1523,7 +1516,7 @@ function Paketler({ ben, o }: { ben: Kisi; o: OzelYayin }) {
         {[...new Set(icerikler.map((p) => p.yayinGunu ?? ""))].sort((a, b) => (a || "9999").localeCompare(b || "9999")).map((g) => (
           <section key={g || "gunsuz"} className="ara-ust-2" data-ozel-icerikler={g}>
             <div className="alan-etiket">{g ? `${t("oyYayinGunu")} · ${gunAdi(g, dil)} ${tarihYaz(g, dil, "kisa")}` : `${t("oyYayinGunu")} · TBC`}</div>
-            <div className="prg-icerikler">
+            <div className="ozel-tablo" dir="rtl">
               {icerikler
                 .filter((p) => (p.yayinGunu ?? "") === g)
                 .map((p) => (
@@ -1600,6 +1593,7 @@ function IcerikKalemi({ ben, p }: { ben: Kisi; p: Paket }) {
         ben={ben}
         p={p}
         yayinsiz
+        satir
         sablonlar={sablonlar}
         ek={
           <>

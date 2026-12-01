@@ -448,3 +448,9 @@
   "الضيف" etiketi 11pt, هيدر ve VIDEOWALLS kalın değil; bir öğenin
   klip kodu girilmemişse satırı hiç basılmaz. LibreOffice HTML'deki paragraf boşluğunu yok sayar;
   denetim Word'de ya da ekranda yapılır.
+
+- Özel yayının Nafizeler sekmesinde yalnız nafizeler (ve saatli sunucular)
+  durur; paket ne satır ne "+ Paket" düğmesi olarak orada yok, İçerikler'de.
+  İçerikler nafize satırı düzeninde (`StokKarti` `satir`): sağ kutuda içeriğin
+  türü, altında muhabir, altında şehir/yer; solda başlık, altında açıklaması;
+  teslim satırı ve düğmeler altında.

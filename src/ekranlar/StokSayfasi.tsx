@@ -309,13 +309,56 @@ function StokRozeti({ p }: { p: Paket }) {
 
 /* Programlar'ın içerik kartının kalıbı: tür, yer, gün, durum; başlık; muhabir, iletişim ve bölümün işi. */
 /** `yayinsiz`: özel yayının kendi sayfasında kartta yayının adı tekrar edilmiyor. */
-export function StokKarti({ ben, p, ek, yayinsiz, sablonlar }: { ben: Kisi; p: Paket; ek?: ReactNode; yayinsiz?: boolean; sablonlar?: PostaSablonu[] }) {
+/** `satir`: özel yayının İçerikler'i nafize satırı düzeninde (kullanıcı): sağda tür, muhabir, yer; solda başlık ve açıklaması. */
+export function StokKarti({ ben, p, ek, yayinsiz, sablonlar, satir }: { ben: Kisi; p: Paket; ek?: ReactNode; yayinsiz?: boolean; sablonlar?: PostaSablonu[]; satir?: boolean }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const kisiId = stokPaketKisisi(p);
   const kisi = kisiId ? kisiBul(v, kisiId) : undefined;
   const acik = p.durum === "onaylandi" || p.durum === "uretimde";
   const gun = stokPaketGunu(v, p);
+  const alt = (
+    <div className="prg-icerik-alt">
+      {!satir && <span className="soluk">{kisi ? ad(kisi) : t("atanmadi")}</span>}
+      {/* İşi süren paketin muhabirine ulaşma (Programlar'daki gibi iş bazında). */}
+      {kisi && acik && (
+        <span className="prg-iletisim">
+          <KisiIletisim ben={ben} kisi={kisi} konu={p.baslik} sablonlar={sablonlar} />
+        </span>
+      )}
+      {acik && <MesajRozeti ben={ben} paket={p} />}
+      <span className="bosluk-esnek" />
+      {ek}
+    </div>
+  );
+  if (satir)
+    return (
+      <div className="ozel-tablo-satir" data-stok-paket={p.id}>
+        <div className="ozel-tablo-saat">
+          <b>{t(BICIM_ADI(p.bicim ?? "pkg"))}</b>
+          <span>{kisi ? ad(kisi) : t("atanmadi")}</span>
+          <small>
+            <Icerik>{paketYeri(p)}</Icerik>
+          </small>
+        </div>
+        <div className="ozel-tablo-orta">
+          <a href={`#/paketler/${p.id}`} className="ozel-tablo-kutu ozel-tablo-paket">
+            <span className="ozel-tablo-tur">
+              <StokRozeti p={p} />
+              {!acik && gun && <span className="soluk">{tarihYaz(gun, dil)}</span>}
+            </span>
+            <Icerik blok>{p.baslik}</Icerik>
+            {p.aciklama && (
+              <small className="sonuk-yazi">
+                <Icerik blok>{p.aciklama}</Icerik>
+              </small>
+            )}
+          </a>
+          {acik && <TeslimSatiri ben={ben} p={p} gun={gun} />}
+          {alt}
+        </div>
+      </div>
+    );
   return (
     <div className="prg-icerik" data-stok-paket={p.id}>
       <div className="prg-icerik-ust">
@@ -335,18 +378,7 @@ export function StokKarti({ ben, p, ek, yayinsiz, sablonlar }: { ben: Kisi; p: P
         </span>
       )}
       {acik && <TeslimSatiri ben={ben} p={p} gun={gun} />}
-      <div className="prg-icerik-alt">
-        <span className="soluk">{kisi ? ad(kisi) : t("atanmadi")}</span>
-        {/* İşi süren paketin muhabirine ulaşma (Programlar'daki gibi iş bazında). */}
-        {kisi && acik && (
-          <span className="prg-iletisim">
-            <KisiIletisim ben={ben} kisi={kisi} konu={p.baslik} sablonlar={sablonlar} />
-          </span>
-        )}
-        {acik && <MesajRozeti ben={ben} paket={p} />}
-        <span className="bosluk-esnek" />
-        {ek}
-      </div>
+      {alt}
     </div>
   );
 }

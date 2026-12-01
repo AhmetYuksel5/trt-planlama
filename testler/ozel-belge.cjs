@@ -227,23 +227,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.click(`[data-ozel-gun="${G2}"]`);
   await p.waitForTimeout(300);
   ok((await p.locator(`[data-ozel-gun-tablosu="${G2}"]`).count()) === 1, "Nafizeler: günün tablosu");
-  // Kendiliğinden saat satırı yok: yalnız saati olmayan içerik var
-  ok((await p.locator("[data-ozel-saat-satiri]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-saat-satiri")))).join() === "yok", "boş saat satırı açılmadı");
-  ok((await p.locator(".ozel-tablo").evaluate((e) => getComputedStyle(e).direction)) === "rtl", "tablo sağdan sola");
-  // Başlıktaki düğmeyle 14:00'e paket
-  await p.click('[data-gun-ekle="paket"]');
-  const pf = p.locator("[data-ozel-icerik-formu]");
-  await pf.waitFor();
-  await pf.locator("[data-ozel-yayin-saati]").fill("14:00");
-  await pf.locator("select").first().selectOption(kur.m2);
-  await pf.locator("[data-ozel-icerik-baslik]").fill("تقرير الساعة الثانية");
-  await tarihYaz(pf.locator("input[data-ozel-teslim]"), G1);
-  await pf.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
-  await p.waitForTimeout(400);
-  d = await durum();
-  const sp = d.paketler.find((x) => x.baslik === "تقرير الساعة الثانية");
-  ok(sp && sp.ozelId === "oz-b" && sp.yayinGunu === G2 && sp.yayinSaati === "14:00", "saatten açılan paket yayının içeriği, gün ve saatiyle");
-  ok((await p.locator(`[data-ozel-saat-satiri="14"] [data-program-icerik="${sp.id}"]`).count()) === 1, "paket tabloda 14:00 satırında");
+  // Nafizeler sekmesinde paket yok (kullanıcı: yalnız nafizeler); içerik İçerikler'de
+  ok((await p.locator("[data-program-icerik]").count()) === 0 && (await p.locator('[data-gun-ekle="paket"]').count()) === 0, "Nafizeler'de paket ve paket düğmesi yok");
   // Başlıktaki düğmeyle 18:00'e nafize
   await p.click('[data-gun-ekle="nafize"]');
   const nf = p.locator("[data-nafize-formu]");
@@ -269,21 +254,21 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const ss = d.ozel.find((x) => x.id === "oz-b").sunucular?.[0];
   ok(ss && ss.gun === G2 && ss.saat === "09:00" && ss.bitis === "12:00" && ss.kisiler[0].ad === "هالة يوسف", "saatli sunucu yayının kaydında");
   ok((await p.locator(`[data-ozel-saat-satiri="09"] [data-program-sunucu="${ss.id}"]`).count()) === 1, "sunucu tabloda 09:00 satırında");
-  ok((await p.locator("[data-ozel-saat-satiri]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-saat-satiri")))).join() === "yok,09,14,18", "yalnız kaydı olan saatler, sırayla");
+  ok((await p.locator("[data-ozel-saat-satiri]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-saat-satiri")))).join() === "09,18", "yalnız kaydı olan saatler, sırayla");
   await p.screenshot({ path: (process.env.EKRAN || "/tmp/ozel-belge.png").replace(".png", "-gun.png"), fullPage: true });
   // Koordinasyon: İçerikler ve Nafizeler kutucuklarında da
   await p.click('[data-ozel-sekme="icerik"]');
   await p.waitForTimeout(400);
-  ok((await p.locator(`[data-ozel-icerik="${sp.id}"]`).count()) === 1, "saatten eklenen paket İçerikler'de");
+  ok((await p.locator("[data-ozel-icerik] .ozel-tablo-saat").count()) > 0, "İçerikler nafize satırı düzeninde");
   await p.click('[data-ozel-sekme="nafize"]');
   await p.waitForTimeout(400);
   await p.click(`[data-ozel-gun="${G2}"]`);
   await p.waitForTimeout(300);
   ok((await p.locator(`[data-ozel-nafize-satir="${sn.id}"]`).count()) === 1, "saatten eklenen nafize Nafizeler'de");
-  // Günün belgesinde sunucu ve saatli paket (genel plan kurumun şablonu; günlük ayrıntı günün belgesinde)
+  // Günün belgesinde sunucu (genel plan kurumun şablonu; günlük ayrıntı günün belgesinde)
   await git(`#/ozel/oz-b/cikti-${G2}`);
   const gunMetni = await p.locator(`[data-ozel-belge="${G2}"]`).innerText();
-  ok(/09:00G - 12:00G - هالة يوسف/.test(gunMetni) && /14:00G - .*تقرير الساعة الثانية/.test(gunMetni), "günün belgesinde sunucu ve saatli paket");
+  ok(/09:00G - 12:00G - هالة يوسف/.test(gunMetni), "günün belgesinde sunucu");
   await git("#/ozel/oz-b");
   await p.screenshot({ path: process.env.EKRAN || "/tmp/ozel-belge.png", fullPage: true });
 
