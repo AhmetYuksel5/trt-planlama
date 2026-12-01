@@ -1113,6 +1113,13 @@ export const hesapYetkisi = (k: Kisi | undefined, y: HesapYetkisi) =>
 /* Hesaplar sayfasını açan yetkiler: muhasebe yetkisi hesap işi değil (yalnız Muhasebe sayfasını açar). */
 const hesapIsiYetkisi = (k: Kisi) => !!k.yetkiler?.some((y) => y !== "muhasebe");
 
+/*
+ * Sonradan yapılmış paket (Paket.sonradan): yalnız Planlama girer, muhabir hiç giremez (kullanıcı: beyan
+ * sistemden gelirse iş sulandırılır; muhabir sözlü ya da yazışmayla bildirir). Önerinin muhabiri olmalı.
+ */
+export const yapilmisPaketEkleyebilir = (k: Kisi | undefined, o: Pick<Oneri, "muhabirId">): boolean =>
+  !!k && !k.pasif && k.birim !== "muhabir" && !kisitliKisi(k) && yapabilir(k, "oneriDegerlendir") && !!o.muhabirId;
+
 /* Yönetici paneli birime değil kişiye bağlı: müdürler ve birim yöneticileri. */
 export const sayfaGorebilir = (k: Kisi | undefined, sayfa: string): boolean =>
   !!k &&

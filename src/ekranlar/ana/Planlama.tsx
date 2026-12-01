@@ -120,7 +120,7 @@ function PlanlamaSayaclari() {
         ikon={<CheckCircle size={22} />}
         ton="iyi"
         etiket={t("sTamamlanan")}
-        deger={v.paketler.filter((p) => p.durum === "tamamlandi" && p.guncelleme > yediGun).length}
+        deger={v.paketler.filter((p) => p.durum === "tamamlandi" && !p.sonradan && p.guncelleme > yediGun).length}
         alt={t("sSonYediGun")}
       />
       <Sayac href="#/uretim" ikon={<AlertTriangle size={22} />} ton="kotu" etiket={t("sGeciken")} deger={v.paketler.filter((p) => geciktiMi(p)).length} alt={t("sTeslimGecti")} />

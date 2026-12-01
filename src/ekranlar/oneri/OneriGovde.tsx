@@ -1,7 +1,7 @@
 import { GorselListesi } from "../../bilesenler/OneriGorselleri";
 import { oneriSatiri, useEkranKaydi } from "../../asistan/ekran";
 import { useEsitYazis } from "../../bilesenler/esitYazis";
-import { Archive, ArchiveRestore, Ban, ChevronDown, ClipboardList, Clock, Copy, ExternalLink, Lightbulb, Pencil, Plus, Send, Share2, Trash2, Undo2, UserPlus } from "lucide-react";
+import { Archive, ArchiveRestore, Ban, CheckCheck, ChevronDown, ClipboardList, Clock, Copy, ExternalLink, Lightbulb, Pencil, Plus, Send, Share2, Trash2, Undo2, UserPlus } from "lucide-react";
 import { MuhabirSecici } from "../nextday/Formlar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GeriBag } from "../../bilesenler/GeriBag";
@@ -12,7 +12,7 @@ import { Bos, Icerik, Kart, KatlanirKartlar, NotKutu, PaketDurumRozeti, Pencere,
 import { KaynakRozeti, OneriAvatari, OneriDurumRozeti, useOneriGunu } from "../../bilesenler/Tablolar";
 import { YzHaberDegeri } from "../../bilesenler/YzOneri";
 import { saatYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
-import { KANAL_ADI, ONERI_DURUM_ADI, sehirAdi, ulkeAdi } from "../../etiketler";
+import { BICIM_ADI, KANAL_ADI, ONERI_DURUM_ADI, sehirAdi, ulkeAdi } from "../../etiketler";
 import {
   epostaOnerisiSil,
   epostaOnerisiSilinir,
@@ -37,7 +37,10 @@ import { bugun, yerelGun } from "../../tarih";
 import { temizle } from "../../temizlik";
 import { KisiIletisim } from "../../bilesenler/KisiCipi";
 import { OneriYolu } from "../../bilesenler/OneriYolu";
-import { baslikBul, getir, kisiBul, paketBul, planBul, useVeri, type Durum, type Kisi, type Oneri } from "../../veri";
+import { BICIMLER, baslikBul, getir, kisiBul, paketBul, planBul, useVeri, type Bicim, type Durum, type Kisi, type Oneri } from "../../veri";
+import { TarihGirdisi } from "../../bilesenler/TarihSaat";
+import { yapilmisPaketEkleyebilir } from "../../yetki";
+import { yapilmisPaketEkle } from "../../eylemler";
 import { birimAdi } from "../../yapi";
 import {
   arsivdenCikarabilir,
@@ -89,7 +92,7 @@ import { OneriYazismasi, TeklifNotu } from "./Yazisma";
  * üstünde açılıyor.
  */
 
-type Mod = "ekle" | "ret" | "duzelt" | "duzenle" | "masa" | "geriAl" | "paket" | "gorev" | "muhabir" | null;
+type Mod = "ekle" | "ret" | "duzelt" | "duzenle" | "masa" | "geriAl" | "paket" | "gorev" | "muhabir" | "yapilmis" | null;
 
 /* Katlanır bölüm; açık başlaması ilk çizimde belli, sonra kişinin elinde. */
 function Bolum({ ad, baslik, ek, acik, children }: { ad: string; baslik: ReactNode; ek?: ReactNode; acik: boolean; children: ReactNode }) {
@@ -263,6 +266,8 @@ export function OneriAyrinti({
   const menu = [
     oneriMuhabirAtanabilir(ben, o) && madde("muhabir", <UserPlus size={16} />, t("ogMuhabirAta"), () => setMod("muhabir"), "data-oneri-muhabir-ata"),
     (oneriDogrudanGorevlendirebilir(ben, o, v) || oneriGorevlendirebilir(ben, o, v)) && madde("gorev", <ClipboardList size={16} />, t("ogDogrudanGorevlendir"), () => setMod("gorev"), "data-oneri-dogrudan-gorev"),
+    // Muhabirin bildirdiği, akıştan geçmemiş iş: görevlendirmeden ayrı, menünün kendi satırı (Paket.sonradan).
+    yapilmisPaketEkleyebilir(ben, o) && madde("yapilmis", <CheckCheck size={16} />, t("ypMenu"), () => setMod("yapilmis"), "data-oneri-yapilmis"),
     masayaSorabilir(ben, o, v) && madde("masa", <Share2 size={16} />, t("msMasayaIlet"), () => setMod("masa"), "data-masaya-sor-ac"),
     teklifKarariVerebilir(ben, o) && madde("tdeg", <Clock size={16} />, t("degerlendirmeyeAl"), () => oneriDurum(ben, o.id, "degerlendiriliyor"), "data-teklif-degerlendir"),
     teklifKarariVerebilir(ben, o) && madde("ttkp", <Lightbulb size={16} />, t("takibeAl"), () => oneriDurum(ben, o.id, "takip") && bildir(t("bTakibeAlindi")), "data-teklif-takip"),
@@ -325,6 +330,8 @@ export function OneriAyrinti({
       <div className="form-kutu" data-oneri-gorev-formu>
         <GorevlendirFormu ben={ben} oneri={o} kapat={formKapat} />
       </div>
+    ) : mod === "yapilmis" ? (
+      <YapilmisPaketFormu ben={ben} oneri={o} kapat={formKapat} />
     ) : mod === "masa" ? (
       <MasayaSorFormu ben={ben} oneri={o} kapat={formKapat} />
     ) : mod === "paket" ? (
@@ -354,6 +361,7 @@ export function OneriAyrinti({
   const govde = (
     <>
       <OneriYolu oneri={o} d={v} kapat={kapat} />
+      <SonradanPaketler oneri={o} />
       <TeklifNotu ben={ben} oneri={o} />
       {oneriYenidenGonderebilir(ben, o) && (
         <div className="duzeltme-istegi" data-duzeltme-istegi>
@@ -936,6 +944,76 @@ function MuhabirAtaFormu({ ben, oneri, kapat }: { ben: Kisi; oneri: Oneri; kapat
           }}
           data-oneri-muhabir-kaydet
         >
+          {t("kaydet")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* Bu öneri için sonradan eklenen yapılmış paketler: öneri durumu değişmediği için bağ burada görünür. */
+function SonradanPaketler({ oneri }: { oneri: Oneri }) {
+  const { t, dil } = useDil();
+  const v = useVeri();
+  const l = v.paketler.filter((p) => p.sonradan?.oneriId === oneri.id && p.durum !== "iptal");
+  if (!l.length) return null;
+  return (
+    <div className="sonradan-paketler" data-sonradan-paketler>
+      <b>{t("ypVar")}</b>
+      {l.map((p) => (
+        <a key={p.id} href={`#/paketler/${p.id}`} className="sonradan-paket" data-sonradan-paket={p.id}>
+          <span className="rozet rozet-cizgi">{t("ypRozet")}</span>
+          <small>{tarihYaz(p.sonTarih ?? p.olusturma.slice(0, 10), dil)}</small>
+          <Icerik>{p.baslik}</Icerik>
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/* Planlamacının girdiği yapılmış paket: gün (bugün ya da geçmiş), haber türü, strap, not. */
+function YapilmisPaketFormu({ ben, oneri, kapat }: { ben: Kisi; oneri: Oneri; kapat: () => void }) {
+  const { t } = useDil();
+  const B = bugun();
+  const [f, setF] = useState({ tarih: B, bicim: (oneri.bicim ?? "pkg") as Bicim, baslik: oneri.paketBasligi ?? "", not: "" });
+  const kaydet = () => {
+    if (yapilmisPaketEkle(ben, oneri.id, f)) {
+      bildir(t("ypEklendi"));
+      kapat();
+    }
+  };
+  return (
+    <div className="form form-kutu" data-yapilmis-formu>
+      <b>{t("ypBaslik")}</b>
+      <div className="satir">
+        <label>
+          {t("ypTarih")}
+          <TarihGirdisi value={f.tarih} max={B} onChange={(e) => setF({ ...f, tarih: e.target.value })} data-yapilmis-tarih />
+        </label>
+        <label>
+          {t("haberTuru")}
+          <select value={f.bicim} onChange={(e) => setF({ ...f, bicim: e.target.value as Bicim })} data-yapilmis-bicim>
+            {BICIMLER.map((b) => (
+              <option key={b} value={b}>
+                {t(BICIM_ADI(b))}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label>
+        {t("paketBasligi")}
+        <input {...icerikAlani} className="girdi" value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} data-yapilmis-baslik />
+      </label>
+      <label>
+        {t("not")}
+        <textarea {...icerikAlani} className="girdi" rows={2} value={f.not} onChange={(e) => setF({ ...f, not: e.target.value })} />
+      </label>
+      <div className="form-alt">
+        <button type="button" className="dugme dugme-ikincil" onClick={kapat}>
+          {t("iptal")}
+        </button>
+        <button type="button" className="dugme" onClick={kaydet} disabled={!f.baslik.trim() || !f.tarih || f.tarih > B} data-yapilmis-kaydet>
           {t("kaydet")}
         </button>
       </div>

@@ -1312,6 +1312,13 @@ export interface Paket {
   adim?: string;
   /** Üretime girdiği akış ve yapı sürümü; sonradan yayınlanan düzen bu pakete uygulanmıyor (yapi.ts). */
   akis?: { id: string; surum: number };
+  /**
+   * Sonradan eklenen yapılmış paket (kullanıcı: muhabir sözlü ya da yazışmayla "bu konuda şu tarihte
+   * paket yaptım" der, planlamacı girer; muhabirin ekranında böyle bir düğme yok). Görev ve teslim
+   * akışından geçmedi: performans ve rapor ölçümlerine girmez, plana ve stoğa bağlanmaz; muhasebede
+   * ve Haberlerim'de iş olarak sayılır. `oneriId` alanına değil buraya: öneri "plana eklendi" olmasın.
+   */
+  sonradan?: { kisiId: string; zaman: string; oneriId?: string };
   sahaGerekli: boolean;
   oneriId?: string;
   metin?: string;
@@ -2193,6 +2200,7 @@ export const HAREKET_TIPLERI = [
   "planaMuhabirEklendi",
   "planDevralindi",
   "paketOlusturuldu",
+  "yapilmisPaketEklendi",
   "ozelOlusturuldu",
   "ozelOnayaGonderildi",
   "ozelOnaylandi",

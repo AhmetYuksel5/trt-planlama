@@ -100,7 +100,7 @@ yayınlanıyor, bu yüzden belgeler/kurallar/.)
 | Dosya | Kapsam |
 |---|---|
 | uretim-paket-sayfasi.md | üretim balonu ve şablonları, paket yolu, parçalı metin, aşama kutuları, Newsdesk, muhabir sırası, biten paket şeridi, paket sayfası, görevlendirme kartı/postası, ek masraf, hareke, üretim panosu |
-| stok-paket.md | stok sayfası, teslim günü, rapor önerileri tablosu, plansız görev, görev talebi, künye, paket kapanışı/iptal/plandan kaldırma |
+| stok-paket.md | stok sayfası, teslim günü, rapor önerileri tablosu, plansız görev, görev talebi, künye, paket kapanışı/iptal/plandan kaldırma, sonradan yapılmış paket |
 | masalar.md | Programlar/Ekonomi/Spor sayfası, masa takibi, masa önerisi, masa menüsü |
 | organizasyon.md | birimler/ünvanlar, ağaç, yönetim kademesi, plan ekibi, iç/dış muhabir ünvanı, plan yetkileri, Kişiler/hesap işleri, kullanım izi, tayin, yöneticiler |
 | muhasebe.md | Muhasebe birimi, anlaşmalar, döküm, sayılan iş |

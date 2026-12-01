@@ -36,7 +36,8 @@ const ms = (iso: string) => new Date(iso).getTime();
  * tek yerde kalsın, rapor ile profil ayrışmasın.
  */
 export const olcumler = (paketler: Paket[], tumOneriler: Oneri[]): Performans => {
-  const isler = paketler.filter((p) => ["onaylandi", "uretimde", "tamamlandi"].includes(p.durum));
+  // Sonradan eklenen yapılmış paket görev ve teslim akışından geçmedi: oranları bozmasın (Paket.sonradan).
+  const isler = paketler.filter((p) => !p.sonradan && ["onaylandi", "uretimde", "tamamlandi"].includes(p.durum));
   const biten = isler.filter((p) => p.durum === "tamamlandi");
 
   const teslimli = isler.filter((p) => p.muhabirTeslimi && p.teslim);

@@ -424,3 +424,18 @@ sekme: Günlük ve Stok ve programlar (günsüz kalemler; `data-takdir-sekme`). 
   zamanı yalnız o kapanışta yazıldıysa silinir. Hareketi
   `tamamlamaGeriAlindi`, muhabire bildirim. Özel yayın paketi kendi aşama
   listesinde geri alınır.
+
+## Sonradan yapılmış paket
+
+- Muhabir sözlü ya da yazışmayla "bu konuda şu tarihte paket yaptım" der; kaydı yalnız Planlama
+  girer (kullanıcı: muhabirin sistemden beyanı işi sulandırır; muhabirin ekranında düğme yok,
+  `yetki.ts → yapilmisPaketEkleyebilir`: muhabir ve kısıtlı kişi değil, `oneriDegerlendir`).
+  Öneri ya da takip penceresinin ⋯ menüsünde "Yapılmış paket ekle", görevlendirmeden ayrı satır
+  (`OneriGovde.tsx → YapilmisPaketFormu`): gün (bugün ya da geçmiş), haber türü, strap, not.
+- Kayıt (`eylemler.ts → yapilmisPaketEkle`, `Paket.sonradan`): hemen tamamlanmış, plansız, haber
+  kolu (stoğa düşmez), görev zamanı yok, `sonTarih` ve `muhabirTeslimi` verilen gün; hareket
+  `yapilmisPaketEklendi`. Öneriyle bağ `oneriId`'de değil `sonradan.oneriId`'de: öneri "plana
+  eklendi" olmaz, durumu değişmez; öneri penceresinde "Bu öneri için sonradan eklenen paket".
+- Sayılır: muhasebe, Haberlerim, paket listeleri ("Sonradan eklendi" rozeti, `PaketDurumRozeti`).
+  Sayılmaz: performans ve rapor ölçümleri (`performans.ts → olcumler`), Planlama panelinin "son 7
+  gün tamamlanan" sayacı. Test `testler/yapilmis-paket.cjs`.

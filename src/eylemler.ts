@@ -236,6 +236,7 @@ import {
   ozelPaketTeslimEdebilir,
   gundemGorebilir,
   kisitliKisi,
+  yapilmisPaketEkleyebilir,
   yonetimdeMi,
   muhasebeGorebilir,
   canliSonucIsaretleyebilir,
@@ -4497,6 +4498,44 @@ const gorevPaketi = (d: Durum, ben: Kisi, g: PaketGorevGirdisi, ek: Partial<Pake
   // Özel yayın içeriği kendi kuralıyla stokta (akis.ts → stokDurumu: ozelId), işaret almaz.
   if (paket.tur !== "haber" && !paket.ozelId) paket.stok = true;
   return [paket, { ...d, paketler: [paket, ...d.paketler] }];
+};
+
+/**
+ * Sonradan yapılmış paket (Paket.sonradan): muhabirin bildirdiği, akıştan geçmemiş iş. Hemen tamamlanmış,
+ * plansız, stoksuz (haber kolu), görev zamanı yok; günü verilen gün (bugün ya da geçmiş). Öneriyle
+ * bağı yalnız işarette: öneri durumu değişmez, "plana eklendi" sayılmaz.
+ */
+export const yapilmisPaketEkle = (ben: Kisi, oneriId: string, g: { tarih: string; bicim: Bicim; baslik: string; not?: string }) => {
+  let d = getir();
+  const o = d.oneriler.find((x) => x.id === oneriId);
+  if (!o || !yapilmisPaketEkleyebilir(ben, o) || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih) || g.tarih > bugun() || !g.baslik.trim()) return null;
+  const m = kisiBul(d, o.muhabirId);
+  if (!m) return null;
+  let kod: string;
+  [kod, d] = yeniKod(d);
+  const id = kimlik("p");
+  const z = simdi();
+  const paket: Paket = {
+    id,
+    kod,
+    baslik: g.baslik.trim(),
+    aciklama: "",
+    sehir: m.sehir,
+    muhabirId: m.id,
+    tur: "haber",
+    bicim: g.bicim,
+    sonTarih: g.tarih,
+    muhabirTeslimi: g.tarih,
+    sahaGerekli: false,
+    durum: "tamamlandi",
+    notlar: formNotuyla([], id, g.not, ben),
+    sonradan: { kisiId: ben.id, zaman: z, oneriId: o.id },
+    olusturma: z,
+    guncelleme: z,
+  };
+  d = { ...d, paketler: [paket, ...d.paketler] };
+  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "yapilmisPaketEklendi", oneriId: o.id, paketId: id, veri: { kime: m.id } }));
+  return id;
 };
 
 /*
