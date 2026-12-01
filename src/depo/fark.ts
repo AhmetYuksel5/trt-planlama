@@ -95,9 +95,9 @@ const KISITLI_DESENLERI = [/"birim":"muhabir"[,}]/, /"kontrolBekliyor":true[,}]/
 export const kisitliJson = (j: string) => KISITLI_DESENLERI.some((d) => d.test(j));
 
 /** Kısıtlı kişinin okuyabildiği koleksiyonlar (kendi belgeleri; kişiler ve yapı ayrıca). */
-export const KISITLI_OKUR = ["oneriler", "paketler", "takipler", "gorevlendirmeler", "faaliyetler", "mesajlar", "mesajTepkileri", "dogrudanMesajlar", "yanitlar", "cagrilar", "hareketler", "bahsetmeler"] as const;
+export const KISITLI_OKUR = ["oneriler", "paketler", "takipler", "gorevlendirmeler", "faaliyetler", "mesajlar", "mesajTepkileri", "dogrudanMesajlar", "yanitlar", "cagrilar", "hareketler", "bahsetmeler", "gelismeler"] as const;
 
-type Kayit = { id: string; durum?: string; masa?: string; gorevTalebi?: unknown; muhabirId?: string; kisiId?: string; yazanId?: string; kime?: string; oneriId?: string; paketId?: string; bcc?: string[]; veri?: Record<string, string>; tur?: string; tarih?: string };
+type Kayit = { id: string; ulaySot?: boolean; muhabirler?: (string | { kisiId: string })[]; onerenId?: string; durum?: string; masa?: string; gorevTalebi?: unknown; muhabirId?: string; kisiId?: string; yazanId?: string; kime?: string; oneriId?: string; paketId?: string; bcc?: string[]; veri?: Record<string, string>; tur?: string; tarih?: string };
 const bul = (d: Durum, alan: keyof Durum, id?: string) => (id ? ((d[alan] ?? []) as unknown as Kayit[]).find((x) => x.id === id) : undefined);
 
 /**
@@ -125,6 +125,14 @@ export const erisimListesi = (alan: string, oge: Oge, d: Durum): string[] => {
   else if (alan === "takipler" || alan === "faaliyetler") l = [o.muhabirId];
   else if (alan === "paketler") l = talepte(o) ? [] : [o.muhabirId, oneriMuhabiri(o.oneriId)];
   else if (alan === "gorevlendirmeler" || alan === "yanitlar") l = [o.kisiId];
+  /*
+   * Gelişme muhabire yalnız ULAY+SOT ise gider: onun işi, Haberlerim'de görünsün (kullanıcı). Öbür
+   * gelişmeler planın iç metni, muhabirin tarayıcısına gitmez.
+   */
+  else if (alan === "gelismeler") {
+    const m = (o.muhabirler ?? []).map((x) => (typeof x === "string" ? x : x.kisiId));
+    l = o.ulaySot ? (m.length ? m : [o.onerenId]) : [];
+  }
   // Notta anma: anılan ve yazan (muhabir planlamacıyı da anabiliyor).
   else if (alan === "bahsetmeler") l = [o.kisiId, o.yazanId];
   // Kişiden kişiye mesaj: yalnız iki taraf (herkes için; kural personele de yalnız bunu okutuyor).

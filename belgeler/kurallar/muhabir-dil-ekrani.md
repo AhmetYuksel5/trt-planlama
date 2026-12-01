@@ -51,6 +51,9 @@
     plana giren haber tamamlanmış sayılır ama burada yok. Aylık, haftalık
     (Cumartesi başlar) ya da tek liste gruplanır (kullanıcı; `data-haber-grup`,
     `useAdimDurumu`), en yenisi önce.
+    ULAY+SOT gelişmeleri de burada (kullanıcı; `muhasebe.ts → ulaySotIsleri`,
+    muhasebeyle aynı kural, günü gelince): sayfası yok, tür, metin, gün tek satır
+    (`data-haber-ulaysot`).
   - Takiplerim'de kendi takibine "Öneriye çevir" (`eylemler.ts →
     takipOneriyeCevir`: strap, haber türü, gün; satırlar gelişmeye eklenir,
     öneri "yeni"). Çevrilmeyen takip son satırından 2 gün sonra izleriyle

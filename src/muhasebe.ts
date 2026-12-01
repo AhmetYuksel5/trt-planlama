@@ -29,6 +29,19 @@ export const ay = (tarih: string) => tarih.slice(0, 7);
 
 const planTarihi = (d: Durum, planId?: string) => (planId ? d.planlar.find((p) => p.id === planId)?.tarih : undefined);
 
+/**
+ * Muhabirin ULAY+SOT gelişmeleri (Gelisme.ulaySot), günü gelmiş olanlar: muhasebe ve Haberlerim
+ * aynı kuraldan. Gün planın günü; muhabir planı okuyamıyor (kısıtlı), orada gelişmenin tarihi.
+ */
+export const ulaySotIsleri = (d: Durum, kisiId: string, B: string) =>
+  d.gelismeler.flatMap((g) => {
+    if (!g.ulaySot) return [];
+    const kimler = gelismeMuhabirleri(g).map((m) => m.kisiId);
+    if (!(kimler.length ? kimler : [g.onerenId]).includes(kisiId)) return [];
+    const tarih = planTarihi(d, g.planId) ?? (g.tarih ? yerelGun(g.tarih) : undefined);
+    return tarih && tarih <= B ? [{ g, tarih }] : [];
+  });
+
 /** Muhabirin bütün sayılan işleri, en yenisi sonda. */
 export const muhabirIsleri = (d: Durum, kisiId: string): MuhasebeIsi[] => {
   const l: MuhasebeIsi[] = [];
@@ -59,14 +72,7 @@ export const muhabirIsleri = (d: Durum, kisiId: string): MuhasebeIsi[] => {
    * ULAY+SOT gelişmesi (Gelisme.ulaySot): gelişmenin muhabirlerine, yoksa öneren muhabire, planın
    * gününde. İşaret olmadığı için gün gelince sayılır; önceden sayılsa ödenmemiş iş aya girerdi.
    */
-  const B = bugun();
-  for (const g of d.gelismeler) {
-    if (!g.ulaySot) continue;
-    const kimler = gelismeMuhabirleri(g).map((m) => m.kisiId);
-    if (!(kimler.length ? kimler : [g.onerenId]).includes(kisiId)) continue;
-    const tarih = planTarihi(d, g.planId);
-    if (tarih && tarih <= B) l.push({ id: g.id, kaynak: "gelisme", tur: "ulaySot", tarih, baslik: g.metin });
-  }
+  for (const x of ulaySotIsleri(d, kisiId, bugun())) l.push({ id: x.g.id, kaynak: "gelisme", tur: "ulaySot", tarih: x.tarih, baslik: x.g.metin });
   // Özel yayının nafizesi de canlı kaydı (CanliYayin.ozelId): yukarıda "yapıldı" canlıyla, nafizedeki her muhabire sayılıyor.
   return l.filter((x) => x.tarih).sort((a, b) => a.tarih.localeCompare(b.tarih));
 };

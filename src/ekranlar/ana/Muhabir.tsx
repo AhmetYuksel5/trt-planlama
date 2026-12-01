@@ -26,7 +26,8 @@ import {
 import { OneriDurumRozeti } from "../../bilesenler/Tablolar";
 import { saatYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { bugun, yerelGun } from "../../tarih";
-import { eskiOzelPaket, planBul, useVeri, type Kisi, type Oneri } from "../../veri";
+import { eskiOzelPaket, planBul, useVeri, type Gelisme, type Kisi, type Oneri, type Paket } from "../../veri";
+import { ulaySotIsleri } from "../../muhasebe";
 import { ozelGorevleri } from "../../ozel";
 import {
   muhabirBolumu,
@@ -304,6 +305,8 @@ function PaketSatiri({ ben, paketId }: { ben: Kisi; paketId: string }) {
  * önerinin sayfası (öneriden doğmadıysa paketinki). Plana paketsiz giren
  * haber tamamlanmış sayılır ama paketi olmadığı için burada yok.
  */
+type HaberSatiri = { p?: Paket; g?: Gelisme; gun: string; sira: string };
+
 export function MuhabirHaberlerim({ ben }: { ben: Kisi }) {
   const { t, dil } = useDil();
   const v = useVeri();
@@ -316,8 +319,10 @@ export function MuhabirHaberlerim({ ben }: { ben: Kisi }) {
         p.durum === "tamamlandi" &&
         paketGorebilir(ben, p, v),
     )
-    .map((p) => ({ p, gun: paketGunu(v, p) }))
-    .sort((a, b) => b.gun.localeCompare(a.gun) || b.p.guncelleme.localeCompare(a.p.guncelleme));
+    .map((p): HaberSatiri => ({ p, gun: paketGunu(v, p), sira: p.guncelleme }))
+    // ULAY+SOT gelişmeleri de muhabirin işi (kullanıcı): paket değil, satırı ayrı; muhasebeyle aynı kural.
+    .concat(ulaySotIsleri(v, ben.id, bugun()).map(({ g, tarih }) => ({ g, gun: tarih, sira: g.tarih })))
+    .sort((a, b) => b.gun.localeCompare(a.gun) || b.sira.localeCompare(a.sira));
   const anahtar = (gun: string) => (grup === "ay" ? gun.slice(0, 7) : grup === "hafta" ? haftaBasi(gun) : "");
   const baslik = (k: string) => (grup === "ay" ? ayAdi(k + "-01", dil, "yil") : aralikYaz(k, gunEkle(k, 6), dil));
   const gruplar: { k: string; l: typeof liste }[] = [];
@@ -353,11 +358,19 @@ export function MuhabirHaberlerim({ ben }: { ben: Kisi }) {
                   </h2>
                 )}
                 <div className="bp-liste">
-                  {l.map(({ p }) => (
-                    <div key={p.id} data-haber={p.id}>
-                      <PaketSeridi ben={ben} paket={p} />
-                    </div>
-                  ))}
+                  {l.map((x) =>
+                    x.p ? (
+                      <div key={x.p.id} data-haber={x.p.id}>
+                        <PaketSeridi ben={ben} paket={x.p} />
+                      </div>
+                    ) : (
+                      <div key={x.g!.id} className="haber-ulaysot" data-haber-ulaysot={x.g!.id}>
+                        <Rozet ton="bicim">{t("bc_ulaySot")}</Rozet>
+                        <Icerik>{x.g!.metin}</Icerik>
+                        <small className="sonuk">{tarihYaz(x.gun, dil)}</small>
+                      </div>
+                    ),
+                  )}
                 </div>
               </section>
             ))}

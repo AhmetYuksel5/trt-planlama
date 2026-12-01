@@ -453,6 +453,9 @@
     erişim listesi `m`: muhabirin kendi işi ve ona bağlı olanlar
     (önerisinin mesajı, paketinin hareketi, alıcısı olduğu çağrı). Liste
     yazışta kayıttan hesaplanır, "silindi" işaretinde de kalır.
+    Gelişme yalnız ULAY+SOT ise (`Gelisme.ulaySot`) muhabirlerine, yoksa
+    öneren muhabire açılır (Haberlerim); öbür gelişmenin `m`'si boş. Muhabir
+    gelişme yazamaz. Kural testi `kurallar.mjs`.
   - Tarayıcısı yalnız `m`'sinde kendisi (ya da hesaba bağlanmadan önceki
     kaydı) olanları, kısıtsız kişileri (`kisiler.kisitli == false`) ve
     kendi kaydını, yapıyı, genel ayarı ve kendi ayar belgelerini dinler

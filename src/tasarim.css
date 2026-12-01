@@ -5444,3 +5444,6 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 /* Formda yanında yazısıyla onay kutusu (gelişmenin ULAY+SOT'u): label'ın alt alta düzeni kutuyu yazıdan ayırıyordu. */
 .form label.onay-satiri { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; min-height: 44px; align-self: end; color: var(--murekkep); white-space: nowrap; }
 .form label.onay-satiri input { inline-size: 18px; block-size: 18px; margin: 0; }
+/* Haberlerim'de ULAY+SOT gelişmesi: paket değil, sayfası yok; tür, metin, gün tek satırda. */
+.haber-ulaysot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); min-height: 44px; padding: var(--ara-2) var(--ara-3); background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--yaricap); }
+.haber-ulaysot .icerik { flex: 1; min-width: 0; }

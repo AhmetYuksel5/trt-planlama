@@ -360,7 +360,7 @@ service cloud.firestore {
             || (request.resource.data.get("gundemPaylasim", null) == (resource == null ? null : resource.data.get("gundemPaylasim", null))
                 && request.resource.data.get("gorselAdresi", null) == (resource == null ? null : resource.data.get("gorselAdresi", null))));
       allow read: if etkin() && kisitli()
-        && ((alan in ["oneriler", "paketler", "takipler", "gorevlendirmeler", "faaliyetler", "mesajlar", "mesajTepkileri", "yanitlar", "cagrilar", "hareketler", "bahsetmeler"] && erisir(resource.data))
+        && ((alan in ["oneriler", "paketler", "takipler", "gorevlendirmeler", "faaliyetler", "mesajlar", "mesajTepkileri", "yanitlar", "cagrilar", "hareketler", "bahsetmeler", "gelismeler"] && erisir(resource.data))
             || kendiAyari(alan, belge)
             || (alan == "ayar" && belge == "genel")
             // Eklenen şehirler herkese açık: muhabirin ve paketin yeri adlansın.

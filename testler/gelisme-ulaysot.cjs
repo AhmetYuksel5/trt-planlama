@@ -60,6 +60,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(isler.includes("مؤتمر صحفي للوزير") && isler.includes("Ulay + SOT"), "muhasebede bugünün ULAY+SOT'u muhabirin işi (" + sonuc + ")");
   ok(!isler.includes("وصول الوفد إلى المطار"), "yarının ULAY+SOT'u henüz sayılmadı");
 
+  // Muhabirin Haberlerim'inde: bugünkü ULAY+SOT var, yarınki yok
+  await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "mu1"));
+  await git("#/paketler");
+  const hab = await p.locator("[data-haberlerim]").innerText().catch(() => "");
+  ok((await p.locator('[data-haber-ulaysot="g-ulay-bugun"]').count()) === 1 && hab.includes("Ulay + SOT"), "Haberlerim'de bugünün ULAY+SOT'u");
+  ok(!hab.includes("وصول الوفد إلى المطار"), "Haberlerim'de yarınki yok");
+
   // Ertesi güne taşınan plan ULAY+SOT'u taşımaz
   const tasindi = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).gelismeler.filter((x) => x.devir && x.metin === "مؤتمر صحفي للوزير"), K);
   ok(tasindi.every((x) => !x.ulaySot), "devredilen kopyada ULAY+SOT yok");

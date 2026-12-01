@@ -35,6 +35,8 @@ await env.withSecurityRulesDisabled(async (c) => {
   await setDoc(doc(db, "paketler", "p1"), { s: 0, j: JSON.stringify({ id: "p1", durum: "onaylandi", muhabirId: "mu" }), m: ["mu"] });
   await setDoc(doc(db, "paketler", "p2"), { s: 0, j: JSON.stringify({ id: "p2", durum: "onaylandi", muhabirId: "mu", ozelId: "oz1" }), m: ["mu"] });
   await setDoc(doc(db, "muhasebeAnlasmalari", "mu"), { s: 0, j: JSON.stringify({ id: "mu", tur: "sabit", tutar: 1 }) });
+  await setDoc(doc(db, "gelismeler", "g-ulay"), { s: 0, j: JSON.stringify({ id: "g-ulay", ulaySot: true, muhabirler: [{ kisiId: "mu" }] }), m: ["mu"] });
+  await setDoc(doc(db, "gelismeler", "g-duz"), { s: 0, j: JSON.stringify({ id: "g-duz", muhabirler: [{ kisiId: "mu" }] }), m: [] });
   await setDoc(doc(db, "hareketler", "h0"), { s: 0, j: JSON.stringify({ id: "h0", kisiId: "adm", tip: "x", veri: { kime: "mu" } }), m: ["mu"] });
 });
 const db = (uid) => env.authenticatedContext(uid, { email: uid + "@x.test", email_verified: true }).firestore();
@@ -61,6 +63,11 @@ await t("kişi düzenleme yetkilisi birim/rol değiştirir", true, yaz("kd", "pl
 await t("kişi düzenleme yetkilisi ücret yetkisi veremez", false, yaz("kd", "mu2", j(KISILER.mu2, { ucretYetkisi: true })));
 await t("hesap kapatan pasif yapar", true, yaz("kd", "mu2", { ...j(KISILER.mu2, { pasif: true }), pasif: true }));
 await t("hesap kapatan rol değiştiremez (kisiDuzenle'siz)", false, yaz("dv", "eski", { ...j(KISILER.eski, { rol: "yonetici" }), rol: "yonetici", birim: "planlama", gorev: "planlamaci" }));
+// ULAY+SOT gelişmesi muhabirin işi, okur (Haberlerim); öbür gelişme planın iç metni, okuyamaz ve yazamaz.
+await t("muhabir kendi ULAY+SOT gelişmesini okur", true, getDoc(doc(db("mu"), "gelismeler", "g-ulay")));
+await t("muhabir düz gelişmeyi okuyamaz", false, getDoc(doc(db("mu"), "gelismeler", "g-duz")));
+await t("başka muhabir ULAY+SOT'u okuyamaz", false, getDoc(doc(db("mu2"), "gelismeler", "g-ulay")));
+await t("muhabir gelişme yazamaz", false, setDoc(doc(db("mu"), "gelismeler", "g-ulay"), { s: 0, j: JSON.stringify({ id: "g-ulay", ulaySot: true }), m: ["mu"] }));
 // 2. Kısıtlı içerik
 const on = (id, ek, m = ["mu"]) => setDoc(doc(db("mu"), "oneriler", id), { s: 0, j: JSON.stringify({ id, muhabirId: "mu", ...ek }), m });
 await t("muhabir yeni öneri", true, on("o9", { durum: "yeni" }));
