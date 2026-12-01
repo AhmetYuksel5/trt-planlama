@@ -4,12 +4,12 @@ import { Bos, Pencere } from "../bilesenler/Parcalar";
 import { wordIndir } from "../bilesenler/indir";
 import { ozelWordAdi } from "../bilesenler/PlanGonder";
 import { hemenYazdirIste, useHemenYazdir } from "./belge/Baski";
-import { aralikYaz, ciktiTarihi, gunAdi, gunAy, metin, useDil, type Anahtar } from "../dil";
-import { BICIM_KODU, kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
+import { aralikYaz, ciktiTarihi, gunAdi, metin, useDil, type Anahtar } from "../dil";
+import { kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
 import { nafizeGunBasligi, ozelGunPlani, ozelGunSirasiAr, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
-import { BICIMLER, kisiBul, useVeri, type Bicim, type Durum, type OzelYayin } from "../veri";
+import { canliMuhabirleri, kisiBul, useVeri, type Durum, type OzelYayin } from "../veri";
 import { CiktiAraclari } from "./belge/Parcalar";
-import { NafizeBilgileri, nafizeBasligi as baslikNafize, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
+import { NafizeBilgileri, konukYazisi, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
 
 /**
@@ -207,145 +207,113 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
       </article>
     );
   }
+  /*
+   * Bütün yayının planı kurumun şablonuyla (kullanıcı: "Özel yayının şablonu tam olarak bu şekilde"):
+   * başlık (خطة التغطية الخاصة, ad, tarihler), açıklama, الفريق الميداني (görevler, en sonda
+   * المراسلون tek satırda "yer / ad – yer / ad"), مواد التغطية (STING, هيدر, PANORAMA, PROMO,
+   * PKGS, VIDEOWALLS, SCHEDULE; klip kodu yoksa "add clipcode"), النوافذ gün gün (altı çizili
+   * tarih; "0800G / yer", المذيع, الضيف, المراسلون, الملاحظة hep yazılı). Kaplama malzemelerinin
+   * (STING…SCHEDULE) kaydı henüz yok: şablondaki gibi başlık ve yer tutucu.
+   */
+  const ozelTarih = ozelTarihAraligi(o);
+  const satirPaket = (p: BelgePaketi) => (
+    <p key={p.id} data-ozel-belge-paket={p.id} data-ozel-paket-hazir={p.hazir || undefined}>
+      {p.yer && <b>{p.yer} / </b>}
+      {[p.baslik, p.kim].filter(Boolean).join(" / ")}
+      {` - ${p.gun ? gunAyYil(p.gun, false) : "TBC"}`}
+      <br />
+      <span className="ozel-klip">{p.klip || KLIP_YOK}</span>
+    </p>
+  );
+  const videowall = paketler.filter((p) => p.bicim === "videowall");
+  const pkgler = paketler.filter((p) => p.bicim !== "videowall");
+  const sirali = (l: BelgePaketi[]) => [...l].sort((x, y) => (x.gun || "9").localeCompare(y.gun || "9"));
+  const muhabirSatiri = muhabirler.map((m) => ozelMuhabirSatiri(v, m)).join(" – ");
   return (
-    <article className="cikti" ref={belgeRef} dir="rtl" lang="ar" data-ozel-belge={gun ?? "tum"}>
-      <h1>
-        {c("oyCiktiBaslik")} {tarih}
+    <article className="cikti ozel-sablon" ref={belgeRef} dir="rtl" lang="ar" data-ozel-belge={gun ?? "tum"}>
+      <h1 data-ozel-belge-ad>
+        {c("oyPlanBaslik")} {o.ad} ({ozelTarih})
       </h1>
-      <h2 className="kirmizi ortali" data-ozel-belge-ad>
-        {o.ad}
-      </h2>
-      {o.aciklama && (
-        <section data-bolum="genel">
-          <h2 className="yesil">{c("oyAciklama")}</h2>
-          {o.aciklama
-            .split(/\n+/)
-            .filter((x) => x.trim())
-            .map((x, i) => (
-              <p key={i} className="cikti-aciklama">
-                {x}
-              </p>
-            ))}
-        </section>
-      )}
-      {ekip.length > 0 && (
+      {o.aciklama &&
+        o.aciklama
+          .split(/\n+/)
+          .filter((x) => x.trim())
+          .map((x, i) => (
+            <p key={i} className="cikti-aciklama" data-bolum={i === 0 ? "genel" : undefined}>
+              {x}
+            </p>
+          ))}
+      {(ekip.length > 0 || muhabirler.length > 0) && (
         <section data-bolum="ekip">
-          <h2 className="yesil">{c("oyEkip")}</h2>
+          {BOS}
+          <p className="alt-baslik">{c("oyFariqMaydani")}</p>
           <NafizeBilgileri satirlar={ekip} />
+          {muhabirler.length > 0 && (
+            <p data-bolum="muhabirler">
+              <b>{c("oyMuhabirler")} :</b> {muhabirSatiri}
+            </p>
+          )}
         </section>
       )}
-      {muhabirler.length > 0 && (
-        <section data-bolum="muhabirler">
-          <h2 className="yesil">{c("oyMuhabirler")}</h2>
-          {muhabirler.map((m, i) => (
-              <p key={i} data-ozel-belge-muhabir={"kisiId" in m.k ? m.k.kisiId : i}>
-                {ozelMuhabirSatiri(v, m)}
-              </p>
-            ))}
-        </section>
-      )}
-      {(
-        [
-          ["beklenen", "ciktiBeklenen", paketler.filter((p) => !p.hazir)],
-          ["hazir", "ciktiHazir", paketler.filter((p) => p.hazir)],
-        ] as const
-      ).map(
-        ([tur, baslik, liste]) =>
-          liste.length > 0 && (
-            <section key={tur} data-bolum={`paketler-${tur}`}>
-              <h2 className="yesil">{c(baslik)}</h2>
-              {bicimGruplari([...liste]).map(([bicim, l]) => (
-                <Fragment key={bicim}>
-                  <p className="alt-baslik" data-ozel-belge-bicim={bicim}>
-                    {BICIM_KODU[bicim as Bicim] ?? bicim}
-                  </p>
-                  {l.map((p) => (
-                    <p key={p.id} data-ozel-belge-paket={p.id} data-ozel-paket-hazir={p.hazir || undefined}>
-                      {satir(p.yer, p.baslik, p.kim)}
-                      {` · ${c("oyYayinGunu")}: ${p.gun ? gunAy(p.gun, "ar") : "TBC"}`}
-                    </p>
-                  ))}
-                </Fragment>
-              ))}
-            </section>
-          ),
-      )}
+      <section data-bolum="malzemeler">
+        {BOS}
+        <p className="alt-baslik">{c("oyMawadd")}</p>
+        <p className="alt-baslik">STING</p>
+        <p className="alt-baslik">هيدر</p>
+        <p className="alt-baslik">PANORAMA</p>
+        <p className="ozel-klip">{KLIP_YOK}</p>
+        <p className="alt-baslik">PROMO</p>
+        <p className="ozel-klip">{KLIP_YOK}</p>
+        <p className="alt-baslik" data-ozel-belge-bicim="pkg">PKGS</p>
+        {sirali(pkgler).map(satirPaket)}
+        {videowall.length > 0 && (
+          <>
+            <p className="alt-baslik" data-ozel-belge-bicim="videowall">VIDEOWALLS</p>
+            {sirali(videowall).map(satirPaket)}
+          </>
+        )}
+        <p className="alt-baslik">SCHEDULE</p>
+        <p className="alt-baslik">TBC</p>
+      </section>
       {nafizeler.length > 0 && (
         <section data-bolum="nafizeler">
-          <h2 className="yesil">{c("oyNafizeler")}</h2>
-          {/* Gün gün (kullanıcı): tarih günün başlığında, nafizenin başlığında tekrar edilmez. */}
+          {BOS}
+          <p className="alt-baslik">{c("oyNafizeler")}</p>
           {[...new Set(nafizeler.map((n) => n.tarih))].sort().map((t) => (
             <Fragment key={t}>
-              <p className="alt-baslik" data-ozel-belge-nafize-gun={t}>{`${gunAdi(t, "ar")} ${ciktiTarihi(t, "ar")}`}</p>
+              <p className="alt-baslik" data-ozel-belge-nafize-gun={t}>
+                <u>{gunAyYil(t, true)}</u>
+              </p>
               {nafizeler
                 .filter((n) => n.tarih === t)
                 .sort((a, b) => (a.saatGmt || "99").localeCompare(b.saatGmt || "99"))
-                .map((n) => (
-                  <div key={n.id} data-ozel-belge-nafize={n.id}>
-                    <h3>{nafizeGunBasligi(n)}</h3>
-                    {n.konu && <p>{n.konu}</p>}
-                    {/* Next Day nafizesinin satırları: her bilgi kalın etiketiyle alt alta. */}
-                    <NafizeBilgileri satirlar={nafizeSatirlari(v, ozelNafizeGorunumu(n))} />
-                  </div>
-                ))}
+                .map((n) => {
+                  const sunucular = (n.sunucular ?? []).map((x) => sunucuAdi(v, x)).filter(Boolean);
+                  const konuklar = (n.konuklar ?? []).filter((k) => k.durum !== "iptal").map((k) => konukYazisi({ ad: k.ad, unvan: k.unvan }));
+                  const muh = canliMuhabirleri(n).map((id) => kisiAr(kisiBul(v, id))).filter(Boolean);
+                  return (
+                    <div key={n.id} data-ozel-belge-nafize={n.id}>
+                      {BOS}
+                      <p>
+                        <b>{nafizeSaati(n.saatGmt)}</b>
+                        {n.yer ? ` / ${n.yer}` : ""}
+                      </p>
+                      <p>
+                        <b>{sunucular.length > 1 ? "المذيعون:" : "المذيع:"}</b> {sunucular.join("، ")}
+                      </p>
+                      <p>
+                        <b>{konuklar.length > 1 ? "الضيوف:" : "الضيف:"}</b> {konuklar.join("، ")}
+                      </p>
+                      <p>
+                        <b>المراسلون:</b> {muh.join("، ")}
+                      </p>
+                      <p>
+                        <b>الملاحظة:</b> {n.notlar || n.konu || ""}
+                      </p>
+                    </div>
+                  );
+                })}
             </Fragment>
-          ))}
-        </section>
-      )}
-      {gunler.length > 0 && (
-        <section data-bolum="gunluk">
-          <h2 className="yesil">{c("oyGunlukPlan")}</h2>
-          {gunler.map((g) => (
-            <div key={g.gun} data-ozel-belge-gun={g.gun}>
-              <h3>{`${gunAdi(g.gun, "ar")} ${ciktiTarihi(g.gun, "ar")}`}</h3>
-              {g.sunucular.length > 0 && (
-                <>
-                  <p className="alt-baslik">{g.sunucular.some((x) => x.kisiler.length > 1) || g.sunucular.length > 1 ? "المذيعون" : "المذيع"}</p>
-                  {g.sunucular.map((x) => (
-                    <p key={x.id} data-ozel-belge-sunucu={x.id}>
-                      <b>{saatAraligi(x.saat, x.bitis)}</b> - {x.kisiler.map((k) => sunucuAdi(v, k)).join("، ")}
-                    </p>
-                  ))}
-                </>
-              )}
-              {g.nafizeler.length > 0 && (
-                <>
-                  <p className="alt-baslik">{baslikNafize(g.nafizeler.length)}</p>
-                  {g.nafizeler.map((n) => (
-                    <p key={n.id} data-ozel-belge-gun-nafize={n.id}>
-                      <b>{saatAraligi(n.saatGmt, n.bitisGmt)}</b>
-                      {[n.konu, n.yer].filter(Boolean).map((x) => ` - ${x}`)}
-                    </p>
-                  ))}
-                </>
-              )}
-              {g.paketler.length > 0 && (
-                <>
-                  <p className="alt-baslik">PKG</p>
-                  {g.paketler.map(paketSatiri)}
-                </>
-              )}
-            </div>
-          ))}
-        </section>
-      )}
-      {gorevler.length > 0 && (
-        <section data-bolum="gorevler">
-          <h2 className="yesil">{c("oyGorevler")}</h2>
-          {gorevler.map((g) => (
-            <p key={g.id}>{satir(g.yer, kisiAr(kisiBul(v, g.kisiId)), aralikYaz(g.baslangic, g.bitis, "ar"))}</p>
-          ))}
-        </section>
-      )}
-      {maddeler.length > 0 && (
-        <section data-bolum="hazirlik">
-          <h2 className="yesil">{c("oyHazirlik")}</h2>
-          {maddeler.map((h) => (
-            <p key={h.id}>
-              {h.tamam ? "✓ " : "☐ "}
-              {h.metin}
-              {h.gun ? ` · ${gunAy(h.gun, "ar")}` : ""}
-            </p>
           ))}
         </section>
       )}
@@ -353,12 +321,34 @@ export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: Ref
   );
 }
 
+/* Kurumun belgesindeki boş satır: Word ve posta kopyası ekranın stilini almıyor, boşluk gerçek paragraf. */
+const BOS = <p className="bos-satir">&nbsp;</p>;
+/* Şablonun yer tutucusu: klip kodu girilmemiş malzeme (kurumun belgesindeki gibi). */
+const KLIP_YOK = "add clipcode";
+/* "0800G": nafizenin saati, GMT. */
+const nafizeSaati = (saat?: string) => (saat ? `${saat.replace(":", "")}G` : "TBC");
+/* "08 ديسمبر" ya da yıllı "08 ديسمبر 2026". */
+const gunAyYil = (iso: string, yil: boolean) => {
+  const [y, a, g] = iso.split("-");
+  return `${g} ${AYLAR_AR[+a - 1]}${yil ? ` ${y}` : ""}`;
+};
+const AYLAR_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+/* Başlığın tarihi: "8-9 ديسمبر 2026" (ay ve yıl değişirse ikisi de yazılır). */
+const ozelTarihAraligi = (o: OzelYayin) => {
+  const [y1, a1, g1] = o.tarih.split("-");
+  if (!o.bitis || o.bitis === o.tarih) return `${+g1} ${AYLAR_AR[+a1 - 1]} ${y1}`;
+  const [y2, a2, g2] = o.bitis.split("-");
+  if (y1 !== y2) return `${+g1} ${AYLAR_AR[+a1 - 1]} ${y1} - ${+g2} ${AYLAR_AR[+a2 - 1]} ${y2}`;
+  if (a1 !== a2) return `${+g1} ${AYLAR_AR[+a1 - 1]} - ${+g2} ${AYLAR_AR[+a2 - 1]} ${y2}`;
+  return `${+g1}-${+g2} ${AYLAR_AR[+a1 - 1]} ${y1}`;
+};
+
 /* Belgedeki paket: yeni düzenin içeriği ve eski düzenin paket satırı aynı biçimde. */
 /* `hazir`: üretimi bitti (kullanıcı: Next Day gibi, bitmeyen التقارير المتوقعة, biten kendiliğinden التقارير الجاهزة). */
-export type BelgePaketi = { id: string; bicim: string; yer: string; baslik: string; kim?: string; gun?: string; saat?: string; hazir: boolean };
+export type BelgePaketi = { id: string; bicim: string; yer: string; baslik: string; kim?: string; gun?: string; saat?: string; hazir: boolean; klip?: string };
 
 export const ozelBelgePaketleri = (v: Durum, o: OzelYayin): BelgePaketi[] => [
-  ...ozelIcerikleri(v, o.id).map((p) => ({ id: p.id, bicim: p.bicim ?? "pkg", yer: paketYeri(p), baslik: p.baslik, kim: muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], p.muhabirTbc), gun: p.yayinGunu, saat: p.yayinSaati, hazir: p.durum === "tamamlandi" })),
+  ...ozelIcerikleri(v, o.id).map((p) => ({ id: p.id, bicim: p.bicim ?? "pkg", yer: paketYeri(p), baslik: p.baslik, kim: muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], p.muhabirTbc), gun: p.yayinGunu, saat: p.yayinSaati, hazir: p.durum === "tamamlandi", klip: p.klipKodu })),
   ...ozelPaketSatirlari(o, v).map((s) => {
     const yapan = kisiBul(v, s.muhabirId ?? s.paket?.hazirlayanId);
     return {
@@ -369,17 +359,7 @@ export const ozelBelgePaketleri = (v: Durum, o: OzelYayin): BelgePaketi[] => [
       kim: yapan ? kisiAr(yapan) : s.kaynak === "inhouse" ? metin("oyInhouse", "ar") : undefined,
       gun: s.sonTarih?.slice(0, 10),
       hazir: s.paket?.durum === "tamamlandi",
+      klip: s.paket?.klipKodu,
     };
   }),
 ];
-
-/* Paketler türüne göre (kullanıcı): türler BICIMLER sırasıyla, her türün içinde yayın günüyle. */
-const bicimGruplari = (l: BelgePaketi[]): [string, BelgePaketi[]][] => {
-  const sira = (b: string) => {
-    const i = (BICIMLER as readonly string[]).indexOf(b);
-    return i < 0 ? 99 : i;
-  };
-  const gruplar = new Map<string, BelgePaketi[]>();
-  for (const p of l) gruplar.set(p.bicim, [...(gruplar.get(p.bicim) ?? []), p]);
-  return [...gruplar.entries()].sort((a, b) => sira(a[0]) - sira(b[0])).map(([b, x]) => [b, [...x].sort((p, q) => (p.gun || "9").localeCompare(q.gun || "9"))]);
-};

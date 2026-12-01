@@ -154,13 +154,17 @@
   kişiler kayıtlı kişi ya da elle ad), Genel bakış'ta Ekip kartı ve penceresi (`ekranlar/OzelEkip.tsx`;
   görev seçiminde Plan ekibinin görev adları ve "Başka görev…"), tek yazış `eylemler.ts → ozelEkipKaydet`
   (`ozelDuzenler`; boş satır ve aynı kişi düşer).
-  Belge (`OzelCikti.tsx → OzelBelgesi`; kullanıcı: diğer planlarımızın düzeninde): başlıkta plan ve tarih,
-  altında yayının adı kırmızı; sırayla الخطة العامة, الفريق (görev kalın, kişiler satırında), المراسلون
-  (içerik, eski paket, nafize ve dış görevlendirmenin muhabirleri, bir kez, "YER / ad"; `ozelMuhabirleri`),
-  التقارير (türüne göre alt başlıklı, `BICIMLER` sırası, "YER / strap / muhabir · يوم البث"), النوافذ
-  (nafize satırları), خطة التنفيذ اليومية (gün gün: o günün نافذة satırları "**saat** - konu - yer" ve
-  PKG'leri, saatli sunucular ve saatli paketler saatiyle), sonra dış görevlendirmeler ve
-  yapılacaklar. Test `testler/ozel-belge.cjs` (sayfanın kutucukları ve gün tablosu da).
+  Belge (`OzelCikti.tsx → OzelBelgesi`): bütün yayının planı kurumun şablonu (kullanıcı: "Özel
+  yayının şablonu tam olarak bu şekilde", Word şablonu): başlık "خطة التغطية الخاصة <ad> (8-9 ديسمبر
+  2026)", açıklama paragrafları; **الفريق الميداني** (ekip görevleri kalın etiketle girildiği sırayla,
+  en sonda "المراسلون : yer / ad – yer / ad" tek satır); **مواد التغطية**: STING, هيدر, PANORAMA,
+  PROMO (kaydı yok: şablondaki gibi başlık ve "add clipcode"), PKGS ("**YER /** strap / muhabir - 07
+  ديسمبر", günsüzde TBC; altında paketin klip kodu, yoksa "add clipcode"), VIDEOWALLS (videowall
+  türü), SCHEDULE (kaydı yok: TBC); **النوافذ** gün gün (altı çizili "08 ديسمبر 2026"; her nafize
+  "**0800G** / yer", المذيع, الضيف, المراسلون, الملاحظة, etiketler boş olsa da yazılı). Bölümler ve
+  nafizeler arası boş satır gerçek paragraf (Word). Genel planda olmayanlar günün belgesinde
+  (`gun`: sunucu vardiyaları, saatli paketler, dış görevlendirmeler, yapılacaklar, hazır/beklenen
+  ayrımı). Test `testler/ozel-belge.cjs` (sayfanın kutucukları ve gün tablosu da).
   2. adım, nafize canlı yayın (kullanıcı: nafize canlı etkinlik biçiminde,
   saati sistemin öbür unsurlarıyla eş zamanlı; günün planına canlı eklemek
   gibi): nafize `CanliYayin` kaydı (`ozelId`, `konuklar`, `rezervasyon`,

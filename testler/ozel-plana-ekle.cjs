@@ -85,13 +85,14 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // Genel bakış: gün belgenin yalnız o günkü kısmı.
   await git("#/ozel/oz-a/genel");
-  ok((await p.locator('[data-ozel-belge="tum"] [data-ozel-belge-paket="p-oz-b"]').count()) >= 1, "Tüm plan: bütün belge");
+  // Genel bakış belge değil tablo (kullanıcı): Tüm plan bütün içerik, gün o günün.
+  ok((await p.locator('[data-ozel-genel-tablo="tum"] [data-ozel-genel-paket="p-oz-b"]').count()) >= 1, "Tüm plan: bütün içerik");
   await p.click(`[data-ozel-gun="${YARIN}"]`);
   await p.waitForTimeout(300);
-  const gb = p.locator(`[data-ozel-belge="${YARIN}"]`);
-  ok((await gb.count()) === 1, "güne basınca o günün belgesi");
-  ok((await gb.locator('[data-ozel-belge-paket="p-oz-a"]').count()) >= 1 && (await gb.locator('[data-ozel-belge-paket="p-oz-b"]').count()) === 0, "o günün paketi var, öbür günün yok");
-  ok((await gb.locator('[data-ozel-belge-nafize="cy-a"]').count()) === 1 && (await gb.locator('[data-bolum="genel"]').count()) === 1, "o günün nafizesi ve giriş");
+  const gb = p.locator(`[data-ozel-genel-tablo="${YARIN}"]`);
+  ok((await gb.count()) === 1, "güne basınca o günün tablosu");
+  ok((await gb.locator('[data-ozel-genel-paket="p-oz-a"]').count()) >= 1 && (await gb.locator('[data-ozel-genel-paket="p-oz-b"]').count()) === 0, "o günün paketi var, öbür günün yok");
+  ok((await gb.locator('[data-ozel-genel-nafize="cy-a"]').count()) === 1 && (await gb.locator('[data-ozel-genel-satir="plan"]').count()) === 1, "o günün nafizesi ve genel planı");
 
   // Telefonda "Plana ekle" ⋯ menüsünde.
   await yaz(`d.ozel.push({ id: "oz-b", ad: "تغطية الهاتف", tarih: a, hazirlik: [], iz: [], planaBekliyor: true });`, YARIN);

@@ -127,26 +127,21 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // --- Belge ---
   await git("#/ozel/oz-b/cikti");
   const belge = p.locator("[data-ozel-belge]");
+  // Kurumun şablonu (kullanıcı: "tam olarak bu şekilde"): başlık, açıklama, الفريق الميداني, مواد التغطية, النوافذ.
   const bolumler = await belge.locator("section[data-bolum]").evaluateAll((l) => l.map((x) => x.getAttribute("data-bolum")));
-  ok(JSON.stringify(bolumler.slice(0, 6)) === JSON.stringify(["genel", "ekip", "muhabirler", "paketler-beklenen", "nafizeler", "gunluk"]), "bölüm sırası: genel, ekip, muhabirler, paketler, nafizeler, günlük (" + bolumler.join(",") + ")");
+  ok(JSON.stringify(bolumler) === JSON.stringify(["ekip", "malzemeler", "nafizeler"]), "şablonun bölümleri: ekip, malzemeler, nafizeler (" + bolumler.join(",") + ")");
+  ok((await belge.locator("h1").innerText()).startsWith("خطة التغطية الخاصة"), "başlık خطة التغطية الخاصة ile başlıyor");
   const ekipMetni = await belge.locator('[data-bolum="ekip"]').innerText();
-  // Ekip penceresinin ilk görevi "المراسلون": muhabirler ekipten (kullanıcı: içerikten kendiliğinden değil; muhabir
-  // tanımında olmayan da seçilir). Belgede ekipte değil, kendi bölümünde.
   ok(gorev1 === "المراسلون", "ekipte ilk görev المراسلون");
-  ok(!ekipMetni.includes("المراسلون") && ekipMetni.includes("المخرج: رامي حداد"), "ekip satırları kalın etiketle, muhabirler ekipte değil");
-  ok((await belge.locator('[data-bolum="ekip"] b').count()) === 1, "ekipte görev adları kalın");
+  ok(ekipMetni.includes("الفريق الميداني") && ekipMetni.includes("المخرج: رامي حداد"), "الفريق الميداني, görevler kalın etiketle");
   const muMetni = await belge.locator('[data-bolum="muhabirler"]').innerText();
-  ok((await belge.locator("[data-ozel-belge-muhabir]").count()) === 2 && muMetni.includes(`واشنطن / ${kur.prAd}`) && muMetni.includes("سليم داود") && !muMetni.includes(kur.ad1), `muhabirler yalnız ekipten, muhabir olmayan da (${muMetni.replace(/\n/g, " | ")})`);
-  const bicimler = await belge.locator("[data-ozel-belge-bicim]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-belge-bicim")));
-  ok(JSON.stringify(bicimler) === JSON.stringify(["pkg", "voxpop"]), "paketler türüne göre (" + bicimler.join(",") + ")");
+  ok(muMetni.startsWith("المراسلون :") && muMetni.includes(`واشنطن / ${kur.prAd}`) && muMetni.includes(" – ") && muMetni.includes("سليم داود") && !muMetni.includes(kur.ad1), `muhabirler ekibin sonunda tek satır, yalnız ekipten (${muMetni})`);
+  const malzeme = await belge.locator('[data-bolum="malzemeler"]').innerText();
+  ok(["مواد التغطية", "STING", "هيدر", "PANORAMA", "PROMO", "PKGS", "SCHEDULE", "add clipcode"].every((x) => malzeme.includes(x)), "مواد التغطية: STING, هيدر, PANORAMA, PROMO, PKGS, SCHEDULE, klip kodu yer tutucusu");
+  ok((await belge.locator('[data-bolum="malzemeler"] [data-ozel-belge-paket]').count()) >= 2, "paketler PKGS altında");
   const nafizeMetni = await belge.locator('[data-bolum="nafizeler"]').innerText();
-  ok(/التوقيت: 16:00G - 17:00G/.test(nafizeMetni) && /المراسلون:/.test(nafizeMetni) && nafizeMetni.includes(kur.ad2), "nafizede muhabirler satırı");
-  const ay = /يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر/;
-  ok((await belge.locator("[data-ozel-belge-nafize-gun]").count()) >= 1 && (await belge.locator("[data-ozel-belge-nafize] h3").allInnerTexts()).every((x) => !ay.test(x)), "tüm planda nafizeler gün gün, başlıkta tarih yok");
-  const gunler = await belge.locator("[data-ozel-belge-gun]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ozel-belge-gun")));
-  ok(JSON.stringify(gunler) === JSON.stringify([G1, G2]), "günlük uygulama planı gün gün");
-  ok((await belge.locator(`[data-ozel-belge-gun="${G1}"] [data-ozel-belge-gun-nafize]`).count()) === 1 && (await belge.locator(`[data-ozel-belge-gun="${G1}"] [data-ozel-belge-paket]`).count()) === 1, "ilk günde nafize ve paket");
-  ok((await belge.locator(`[data-ozel-belge-gun="${G2}"] [data-ozel-belge-paket]`).count()) === 1 && (await belge.locator(`[data-ozel-belge-gun="${G2}"] [data-ozel-belge-gun-nafize]`).count()) === 0, "ikinci günde yalnız paket");
+  ok(/\d{4}G/.test(nafizeMetni) && /المذيع/.test(nafizeMetni) && /الضيف/.test(nafizeMetni) && /المراسلون:/.test(nafizeMetni) && nafizeMetni.includes(kur.ad2) && /الملاحظة:/.test(nafizeMetni), "nafize: saatG, المذيع, الضيف, المراسلون, الملاحظة");
+  ok((await belge.locator("[data-ozel-belge-nafize-gun] u").count()) >= 1, "nafize günü altı çizili");
   await p.screenshot({ path: process.env.EKRAN || "/tmp/ozel-belge.png", fullPage: true });
 
   // --- Sayfa düzeni: dört kutucuk, Genel bakış'ta günler; Tüm plan belge, gün o günün belgesi; Nafizeler günün tablosu ---
@@ -222,7 +217,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Biten içerik kendiliğinden التقارير الجاهزة
   await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); const x = d.paketler.find((y) => y.ozelId === "oz-b" && y.baslik === "تقرير عن المرشحين"); x.durum = "tamamlandi"; localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now())); }, K);
   await git("#/ozel/oz-b/cikti");
-  ok((await p.locator('[data-bolum="paketler-hazir"] [data-ozel-belge-paket]').count()) === 1 && (await p.locator('[data-bolum="paketler-hazir"] h2').innerText()) === "التقارير الجاهزة", "biten içerik التقارير الجاهزة altında");
+  // Şablonda hazır/beklenen ayrımı yok: biten içerik PKGS altında, hazır işaretli.
+  ok((await p.locator('[data-bolum="malzemeler"] [data-ozel-paket-hazir]').count()) === 1, "biten içerik PKGS altında, hazır işaretli");
   await git("#/ozel/oz-b");
   await p.click(`[data-ozel-gun="${G2}"]`);
   await p.waitForTimeout(300);
@@ -284,10 +280,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.click(`[data-ozel-gun="${G2}"]`);
   await p.waitForTimeout(300);
   ok((await p.locator(`[data-ozel-nafize-satir="${sn.id}"]`).count()) === 1, "saatten eklenen nafize Nafizeler'de");
-  // Belgenin günlük planında sunucu ve saatli paket
-  await git("#/ozel/oz-b/cikti");
-  const gunMetni = await p.locator(`[data-ozel-belge-gun="${G2}"]`).innerText();
-  ok(/09:00G - 12:00G - هالة يوسف/.test(gunMetni) && /14:00G - .*تقرير الساعة الثانية/.test(gunMetni), "belgenin günlük planında sunucu ve saatli paket");
+  // Günün belgesinde sunucu ve saatli paket (genel plan kurumun şablonu; günlük ayrıntı günün belgesinde)
+  await git(`#/ozel/oz-b/cikti-${G2}`);
+  const gunMetni = await p.locator(`[data-ozel-belge="${G2}"]`).innerText();
+  ok(/09:00G - 12:00G - هالة يوسف/.test(gunMetni) && /14:00G - .*تقرير الساعة الثانية/.test(gunMetni), "günün belgesinde sunucu ve saatli paket");
   await git("#/ozel/oz-b");
   await p.screenshot({ path: process.env.EKRAN || "/tmp/ozel-belge.png", fullPage: true });
 

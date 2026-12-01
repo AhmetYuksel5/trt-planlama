@@ -4486,7 +4486,8 @@ const gorevPaketi = (d: Durum, ben: Kisi, g: PaketGorevGirdisi, ek: Partial<Pake
     ...ek,
   };
   // Haber kolu stoka düşmüyor, verilen günün Next Day planına giriyor (gorevleriPlanaBagla). Kol ek'ten de gelebiliyor (öneriden görev).
-  if (paket.tur !== "haber") paket.stok = true;
+  // Özel yayın içeriği kendi kuralıyla stokta (akis.ts → stokDurumu: ozelId), işaret almaz.
+  if (paket.tur !== "haber" && !paket.ozelId) paket.stok = true;
   return [paket, { ...d, paketler: [paket, ...d.paketler] }];
 };
 

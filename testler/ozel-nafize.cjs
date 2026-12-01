@@ -138,7 +138,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Özel yayının çıktısı Next Day nafizesinin satırlarıyla: etiket kalın, bilgiler alt alta.
   await git("#/ozel/oz-n/cikti");
   const oc = await p.locator("[data-ozel-belge]").innerText();
-  ok(/التوقيت: 16:00G - 17:00G/.test(oc) && /المذيعون: سامر خليل، نور عباس/.test(oc) && /الضيوف:/.test(oc) && /محمد علي - محلل سياسي/.test(oc), "özel yayın çıktısında aynı satırlar");
+  // Özel yayının planı kurumun şablonuyla: "1600G / yer", المذيعون, الضيوف, المراسلون, الملاحظة (kullanıcı).
+  ok(/1600G/.test(oc) && /المذيعون: سامر خليل، نور عباس/.test(oc) && /الضيوف:/.test(oc) && /محمد علي - محلل سياسي/.test(oc) && /الملاحظة:/.test(oc), "özel yayın çıktısında şablonun nafize satırları");
   ok(hatalar.length === 0, "sayfa hatası yok" + (hatalar.length ? ": " + hatalar.join(" | ") : ""));
   console.log(`\n${gec} geçti, ${kal} kaldı`);
   await b.close();
