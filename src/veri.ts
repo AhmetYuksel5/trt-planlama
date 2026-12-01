@@ -407,6 +407,8 @@ export interface NextDayPlan {
   oncekiHareketler?: string[];
   /** Ekibi yazılan (ya da yoksayılan) staffing postası (staffing.ts); aynı posta için şerit yeniden çıkmasın, düzeltilmiş posta gelince çıksın. */
   staffingPosta?: string;
+  /** Rotadan ekibin kendiliğinden yazıldığı son vakit ("2026-12-01T08" ya da "T16", staffing.ts → rotaVakti). */
+  rotaVakti?: string;
   /** Onaylanan planın son postayla gönderimi (planGonder.ts). */
   gonderildi?: PlanGonderimi;
   /** Nafizeler (نافذة): başlığın gelişmelerinin altında, "مباشر"da değil; o güne ait, ertesi güne taşınmaz. */

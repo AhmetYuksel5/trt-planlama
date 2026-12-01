@@ -3,10 +3,10 @@ import { Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { useDil } from "../../dil";
-import { ekipPostadanYaz } from "../../eylemler";
+import { ekipPostadanYaz, rotaVaktiIsle } from "../../eylemler";
 import { kartLatinAdi } from "../../postaKisileri";
 import { arapcaAdlariTamamla } from "../../arapcaAd";
-import { kayitlardanOneriler, kayitlariBirlestir, rotaKayitlari, rotaKimligi, staffingCoz, staffingPostasi, sunucuKayitlari, type StaffingOnerisi } from "../../staffing";
+import { kayitlardanOneriler, kayitlariBirlestir, rotaKayitlari, rotaKimligi, rotaVakti, staffingCoz, staffingPostasi, sunucuKayitlari, type StaffingOnerisi } from "../../staffing";
 import { vardiyaYaz } from "../../tarih";
 import { useVeri, type Kisi, type NextDayPlan } from "../../veri";
 import { ekipAdayi, ekipGorevAdi, ekipGorevListesi } from "../../yapi";
@@ -56,9 +56,11 @@ function useRota(ben: Kisi, plan: NextDayPlan) {
  * Günlük staffing postası (staffing.ts) bu planın gününe aitse ekibin
  * üstünde şerit; önizlemede görev görev kim, hangi saatle. Yazılan ya da
  * yoksayılan posta için şerit kalkar; düzeltilmiş posta gelince yeniden çıkar.
- * Rota tablosu kendiliğinden yazılır (kullanıcı: "Ekibe yaz"a basılmadan):
- * planı düzenleyebilen açınca kesin eşleşen kişiler, her rota kaydı bir kez
- * (planın staffingPosta'sı); rota değişince yeniden. Eşleşmeyen ad varsa
+ * Rota tablosu kendiliğinden yazılır (kullanıcı: "Ekibe yaz"a basılmadan),
+ * ama günde iki vakitte, 08:00 ve 16:00 (staffing.ts → rotaVakti; her açılışta
+ * yazmak ekibi gün boyu değiştiriyordu): vakitten sonra planı düzenleyebilen
+ * ilk açtığında ya da plan açıkken vakit gelince kesin eşleşen kişiler. Rota
+ * son yazımdan beri aynıysa (staffingPosta) dokunulmaz, vakit işlenir. Eşleşmeyen ad varsa
  * bildirimden önizleme açılır. Posta (rota yoksa) eskisi gibi onayla: yanlış
  * eşleşen ad sessizce plana girerdi.
  */
@@ -84,17 +86,28 @@ export function StaffingSeridi({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) 
     const ana = rota ? rotaKayitlari(rota) : posta ? staffingCoz(posta.tamMetin || posta.metin) : [];
     return kayitlardanOneriler(kayitlariBirlestir(ana, sunucu ? sunucuKayitlari(sunucu) : null), kisiler, plan.ekip, v.staffingEslesmeleri, uygun);
   }, [rota, sunucu, posta, kisiler, plan.ekip, v.staffingEslesmeleri]);
-  const kendiliginden = !!kaynak?.rota && plan.staffingPosta !== kaynak.id && planIcerikDuzenler(ben, plan) && !izlemede() && oneriler.length > 0;
+  // Plan açık dururken vakit gelince de yazılsın: dakikada bir bakılır. Test vakti window.__rotaVakti'yle verir.
+  const vakitBul = () => window.__rotaVakti ?? rotaVakti(new Date());
+  const [vakit, setVakit] = useState(vakitBul);
+  useEffect(() => {
+    const z = setInterval(() => setVakit(vakitBul()), 60_000);
+    return () => clearInterval(z);
+  }, []);
+  const kendiliginden = !!kaynak?.rota && plan.rotaVakti !== vakit && planIcerikDuzenler(ben, plan) && !izlemede() && oneriler.length > 0;
   useEffect(() => {
     if (!kendiliginden || !kaynak) return;
+    if (plan.staffingPosta === kaynak.id) {
+      rotaVaktiIsle(ben, plan.id, vakit);
+      return;
+    }
     const eslesen = oneriler.filter((o) => o.kisiId);
     const yazilacak = eslesen.map((o) => ({ kisiId: o.kisiId!, gorev: o.gorev, vardiya: o.vardiya }));
     const adlar = eslesen.map((o) => ({ ad: o.ad, kisiId: o.kisiId! }));
-    if (!ekipPostadanYaz(ben, plan.id, kaynak.id, yazilacak, [], adlar)) return;
+    if (!ekipPostadanYaz(ben, plan.id, kaynak.id, yazilacak, [], adlar, vakit)) return;
     const eksik = oneriler.length - eslesen.length;
     bildir(t(eksik ? "stOtomatikEksik" : "stOtomatik", { n: yazilacak.length, m: eksik }), { ad: t("stAc"), f: () => setAcik(true) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kendiliginden, kaynak?.id]);
+  }, [kendiliginden, kaynak?.id, vakit]);
   if (!kaynak || !planIcerikDuzenler(ben, plan) || (plan.staffingPosta === kaynak.id && !acik) || !oneriler.length) return null;
   return (
     <>

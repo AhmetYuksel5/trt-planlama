@@ -420,6 +420,26 @@ export const sunucuKayitlari = (satirlar: [string, string, string][]): StaffingK
 export const kayitlariBirlestir = (ana: StaffingKaydi[], sunucular: StaffingKaydi[] | null): StaffingKaydi[] =>
   sunucular ? [...ana.filter((k) => staffingGorevi(k) !== "sunucu"), ...sunucular] : ana;
 
+/*
+ * Rotadan ekip günde iki vakitte kendiliğinden yazılır (kullanıcı: plan her açılışta rotadan
+ * çekip duruyordu; sabah 08:00 ve öğleden sonra 16:00, İstanbul). Vakit en son geçen
+ * vakittir: 08'den önce dünün 16'sı. Plan işlediği vakti tutar, aynı vakitte ikinci yazış yok.
+ */
+export const ROTA_VAKITLERI = [8, 16] as const;
+export const rotaVakti = (an: Date) => {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" })
+      .formatToParts(an)
+      .map((x) => [x.type, x.value]),
+  );
+  const gun = `${p.year}-${p.month}-${p.day}`;
+  const saat = Number(p.hour);
+  const gecen = [...ROTA_VAKITLERI].reverse().find((v) => saat >= v);
+  if (gecen !== undefined) return `${gun}T${String(gecen).padStart(2, "0")}`;
+  const dun = new Date(Date.parse(`${gun}T12:00:00Z`) - 864e5).toISOString().slice(0, 10);
+  return `${dun}T${ROTA_VAKITLERI[ROTA_VAKITLERI.length - 1]}`;
+};
+
 /* Rotanın o günkü hali için kimlik: tablo değişince (düzeltilmiş rota) şerit yeniden çıkar. */
 export const rotaKimligi = (tarih: string, satirlar: [string, string, string][]) => {
   let h = 0;

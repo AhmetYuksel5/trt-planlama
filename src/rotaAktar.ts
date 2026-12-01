@@ -15,6 +15,8 @@ import { yapabilir } from "./yetki";
  */
 declare global {
   interface Window {
+    /** Test: rotadan ekibin kendiliğinden yazım vakti (staffing.ts → rotaVakti) yerine. */
+    __rotaVakti?: string;
     __rotaGetir?: (tarih: string, tur: "rota" | "sunucu") => Promise<{ sekme: string; satirlar: [string, string, string][] } | null>;
   }
 }

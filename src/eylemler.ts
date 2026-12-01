@@ -2785,7 +2785,7 @@ export const ekipKisiDegistir = (ben: Kisi, planId: string, eskiId: string, yeni
  * öğrenilir; o ad bir daha gelince tahmin yerine o kişi gelir.
  */
 /* `adlar`: ekibe yazılan kişinin rota/postadaki adı; kartın Latin adı ondan (postaKisileri.ts → kartLatinAdi). */
-export const ekipPostadanYaz = (ben: Kisi, planId: string, mesajId: string, uyeler: EkipUyesi[], ogren: { ad: string; kisiId: string }[] = [], adlar: { ad: string; kisiId: string }[] = []) => {
+export const ekipPostadanYaz = (ben: Kisi, planId: string, mesajId: string, uyeler: EkipUyesi[], ogren: { ad: string; kisiId: string }[] = [], adlar: { ad: string; kisiId: string }[] = [], rotaVakti?: string) => {
   let d = getir();
   const plan = planBul(d, planId);
   if (!plan || !planIcerikDuzenler(ben, plan)) return false;
@@ -2801,9 +2801,12 @@ export const ekipPostadanYaz = (ben: Kisi, planId: string, mesajId: string, uyel
   const yeniAdlar = new Map(adlar.flatMap((x) => { const k = d.kisiler.find((y) => y.id === x.kisiId); const l = k && kartLatinAdi(k, x.ad); return l ? [[x.kisiId, l] as const] : []; }));
   if (yeniAdlar.size) d = { ...d, kisiler: d.kisiler.map((k) => { const l = yeniAdlar.get(k.id); if (!l) return k; const a = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad; return { ...k, ad: { ...a, tr: l, en: l } }; }) };
   const temel = degisti ? { ...d, staffingEslesmeleri: eslesmeler } : d;
-  kaydet(planGuncelle(temel, planId, (p) => ({ ...p, ekip: uyeler.length ? staffingEkibi(p.ekip, uyeler) : p.ekip, staffingPosta: mesajId })));
+  kaydet(planGuncelle(temel, planId, (p) => ({ ...p, ekip: uyeler.length ? staffingEkibi(p.ekip, uyeler) : p.ekip, staffingPosta: mesajId, ...(rotaVakti ? { rotaVakti } : {}) })));
   return true;
 };
+/** Vakit geldi ama rota son yazımdan beri aynı: ekibe dokunmadan vakit işlenir (planlamacının düzeltmesi kalsın). */
+export const rotaVaktiIsle = (ben: Kisi, planId: string, rotaVakti: string) =>
+  planIcerik(ben, planId, (p) => (p.rotaVakti === rotaVakti ? p : { ...p, rotaVakti }));
 export const ekipCikar = (ben: Kisi, planId: string, kisiId: string) =>
   planIcerik(ben, planId, (p) => ({ ...p, ekip: p.ekip.filter((e) => e.kisiId !== kisiId) }));
 export const planGorevlendirmeCikar = (ben: Kisi, planId: string, id: string) =>
