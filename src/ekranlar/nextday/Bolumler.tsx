@@ -723,6 +723,7 @@ export function GelismeListesi({
                   )}
                   {gelismeBicimEki(v, g) && <b data-bicim-eki> {gelismeBicimEki(v, g)}</b>}
                   {g.saat && <b data-gelisme-saat-eki> {vardiyaYaz(g.saat)}</b>}
+                  {g.ulaySot && <b data-gelisme-ulaysot-eki> ULAY+SOT</b>}
                 </Icerik>
                 <GelismeProgrami g={g} />
                 <GelismeMuhabirSatirlari g={g} v={v} />

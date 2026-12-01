@@ -677,3 +677,8 @@
     üst boşluğu yok (`indir.ts → bosSatirlaAyir`; belgenin ilk satırında
     değil); ekranda ve baskıda bir gövde satırı (`--cikti-bos`, 14,5px ×
     1,15). Satırlar arasına başka boşluk girmez. Test `testler/bos-satir.cjs`.
+
+- Gelişmeye ULAY+SOT (kullanıcı: başlıklı paket değil, gelişmenin kendisi; `Gelisme.ulaySot`):
+  gelişme formunda saatin yanında kutu (`data-gelisme-ulaysot`). Planda, belgede ve çıktıda metnin
+  sonunda, saatten sonra kalın "ULAY+SOT". O günün işi: ertesi güne devredilen kopyaya taşınmaz.
+  Gelişmenin muhabirlerine (yoksa öneren muhabire) iş sayılır: muhasebe.md.

@@ -2642,7 +2642,8 @@ export const yarinPlaniniAc = (): string | null => {
   const gelismeler: Gelisme[] = kaynak
     ? d.gelismeler
         .filter((g) => g.planId === kaynak.id && (!g.planBaslikId || pbEsle.has(g.planBaslikId)))
-        .map(({ oneriId: _o, haftalikKalemId: _h, ...g }) => ({ ...g, id: turet(id, g.id), planId: id, planBaslikId: g.planBaslikId ? pbEsle.get(g.planBaslikId) : undefined, onceki: true, devir: true }))
+        // ULAY+SOT o günün işi: ertesi güne taşınan gelişmede yeniden seçilmezse iki kez sayılırdı.
+        .map(({ oneriId: _o, haftalikKalemId: _h, ulaySot: _u, ...g }) => ({ ...g, id: turet(id, g.id), planId: id, planBaslikId: g.planBaslikId ? pbEsle.get(g.planBaslikId) : undefined, onceki: true, devir: true }))
     : [];
   d = { ...d, planlar: [plan, ...d.planlar], canliYayinlar: [...d.canliYayinlar, ...canlilar], gelismeler: [...d.gelismeler, ...gelismeler] };
   d = hareketYaz(

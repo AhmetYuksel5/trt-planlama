@@ -480,6 +480,11 @@ export interface Gelisme {
   program?: ProgramSatiri[];
   /** İsteğe bağlı saat ("SS:DD", kullanıcı): planda metnin sonunda kalın "12G"; yoksa hiçbir şey yazılmaz. */
   saat?: string;
+  /**
+   * ULAY+SOT (kullanıcı): başlıklı paket değil, gelişmenin kendisi görüntü ve kayıtlı konuşmayla
+   * verilecek; planda metnin sonunda kalın "ULAY+SOT", gelişmenin muhabirlerine iş sayılır (muhasebe.ts).
+   */
+  ulaySot?: true;
   onceki?: true;
   devir?: true;
 }

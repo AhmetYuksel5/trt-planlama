@@ -788,6 +788,8 @@ export function NextDayBelgesi({
           )}
           {/* Saat girildiyse metnin sonunda kalın "12G" (kullanıcı); girilmediyse hiçbir şey. */}
           {g.saat && <b data-gelisme-saat-eki> {vardiyaYaz(g.saat)}</b>}
+          {/* ULAY+SOT gelişmenin kendisi (paket değil): sonda kalın (kullanıcı). */}
+          {g.ulaySot && <b data-gelisme-ulaysot-eki> ULAY+SOT</b>}
         </Satir>
         {/* Schedule paragrafın hemen altında, saat sırasıyla; muhabirden önce, gelişmenin parçası. */}
         {gelismeProgrami(g).length > 0 && (

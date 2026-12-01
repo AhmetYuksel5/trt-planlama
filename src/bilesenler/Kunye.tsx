@@ -50,7 +50,7 @@ export function KunyeListesi({ satirlar }: { satirlar: KunyeSatiri[] }) {
 }
 
 /** Muhasebe dökümündeki işin künyesi: muhasebeci paket sayfasını açamıyor, kart satırın içinde. */
-export function IsKunyesi({ kaynak, id }: { kaynak: "paket" | "canli" | "nafize"; id: string }) {
+export function IsKunyesi({ kaynak, id }: { kaynak: "paket" | "canli" | "nafize" | "gelisme"; id: string }) {
   const v = useVeri();
   const p = kaynak === "paket" ? v.paketler.find((x) => x.id === id) : undefined;
   const c = kaynak === "canli" ? v.canliYayinlar.find((x) => x.id === id) : undefined;

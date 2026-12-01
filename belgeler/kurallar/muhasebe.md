@@ -43,6 +43,9 @@
     (`CanliYayin.sonuc`, `eylemler.ts → canliSonuc`, yetki
     `canliSonucIsaretleyebilir`: Newsdesk ve tam yönetici; plan ekranındaki
     canlı satırında ✓/✕, plan kilitliyken de), yayınlanmış nafize.
+    Next Day gelişmesinin ULAY+SOT'u (`Gelisme.ulaySot`, tür "Ulay + SOT"): gelişmenin
+    muhabirlerine, yoksa öneren muhabire, planın günü; işaret yok, gün gelince sayılır
+    (`kaynak: "gelisme"`).
     İşaretlenmemiş geçmiş canlı sayılmaz, dökümde uyarı.
   - Günü olmayan paketin ayı kapanış anından (teslim, onay, üretimin kapanışı,
     yayın; yerel günle), son değişiklikten (`guncelleme`) değil: düzenlenen

@@ -175,6 +175,7 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
     // Gün varsayılan olarak planın günü (Next Day ertesi günün planı); saat isteğe bağlı, ayrı alanda.
     tarih: mevcut ? yerelGirdi(mevcut.tarih).slice(0, 10) : plan.tarih,
     saat: mevcut?.saat ?? "",
+    ulaySot: !!mevcut?.ulaySot,
     muhabirler: mevcut ? gelismeMuhabirleri(mevcut) : [],
     teams: mevcut?.teams ?? [],
     schedule: !!mevcut?.program?.length,
@@ -195,6 +196,7 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
       kaynakAdi: f.kaynakAdi.trim(),
       tarih: f.tarih ? new Date(`${f.tarih}T00:00`).toISOString() : "",
       saat: f.saat || undefined,
+      ulaySot: f.ulaySot || undefined,
       onerenId: f.onerenId || undefined,
       oneriId: mevcut?.oneriId,
       muhabirler: f.muhabirler.length ? f.muhabirler.map((m) => (m.yer?.trim() ? { kisiId: m.kisiId, yer: m.yer.trim() } : { kisiId: m.kisiId })) : undefined,
@@ -267,6 +269,9 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
         <label>
           {t("saat")}
           <SaatGirdisi value={f.saat} onChange={(e) => setF({ ...f, saat: e.target.value })} data-gelisme-saat />
+        </label>
+        <label className="onay-satiri">
+          <input type="checkbox" checked={f.ulaySot} onChange={(e) => setF({ ...f, ulaySot: e.target.checked })} data-gelisme-ulaysot /> {t("bc_ulaySot")}
         </label>
         <label>
           {t("onerenMuhabir")}

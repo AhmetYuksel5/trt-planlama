@@ -1,6 +1,6 @@
 import { masrafToplami } from "./paketMetni";
-import { yerelGun } from "./tarih";
-import { canliMuhabirleri, type Durum, type Kisi, type Masraf, type MuhasebeAnlasmasi, type MuhasebeIs, type MuhasebeKapanisi, type MuhasebeTanimi } from "./veri";
+import { bugun, yerelGun } from "./tarih";
+import { canliMuhabirleri, gelismeMuhabirleri, type Durum, type Kisi, type Masraf, type MuhasebeAnlasmasi, type MuhasebeIs, type MuhasebeKapanisi, type MuhasebeTanimi } from "./veri";
 
 /*
  * Muhasebe (News Gathering'in alt birimi) kuralları. Sayılar saklanmaz,
@@ -17,7 +17,7 @@ import { canliMuhabirleri, type Durum, type Kisi, type Masraf, type MuhasebeAnla
 export interface MuhasebeIsi {
   id: string;
   /** Paket, canlı yayın ya da nafize: ayrıntıdan kaydına gitmek için. */
-  kaynak: "paket" | "canli" | "nafize";
+  kaynak: "paket" | "canli" | "nafize" | "gelisme";
   tur: MuhasebeIs;
   tarih: string;
   baslik: string;
@@ -54,6 +54,18 @@ export const muhabirIsleri = (d: Durum, kisiId: string): MuhasebeIsi[] => {
   for (const c of d.canliYayinlar) {
     if (!canliMuhabirleri(c).includes(kisiId) || c.sonuc?.durum !== "yapildi") continue;
     l.push({ id: c.id, kaynak: "canli", tur: "canli", tarih: c.tarih || planTarihi(d, c.planId) || "", baslik: c.konu });
+  }
+  /*
+   * ULAY+SOT gelişmesi (Gelisme.ulaySot): gelişmenin muhabirlerine, yoksa öneren muhabire, planın
+   * gününde. İşaret olmadığı için gün gelince sayılır; önceden sayılsa ödenmemiş iş aya girerdi.
+   */
+  const B = bugun();
+  for (const g of d.gelismeler) {
+    if (!g.ulaySot) continue;
+    const kimler = gelismeMuhabirleri(g).map((m) => m.kisiId);
+    if (!(kimler.length ? kimler : [g.onerenId]).includes(kisiId)) continue;
+    const tarih = planTarihi(d, g.planId);
+    if (tarih && tarih <= B) l.push({ id: g.id, kaynak: "gelisme", tur: "ulaySot", tarih, baslik: g.metin });
   }
   // Özel yayının nafizesi de canlı kaydı (CanliYayin.ozelId): yukarıda "yapıldı" canlıyla, nafizedeki her muhabire sayılıyor.
   return l.filter((x) => x.tarih).sort((a, b) => a.tarih.localeCompare(b.tarih));
