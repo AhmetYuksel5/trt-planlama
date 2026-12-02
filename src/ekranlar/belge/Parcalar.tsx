@@ -3,6 +3,7 @@ import { GeriBag } from "../../bilesenler/GeriBag";
 import { useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode, type RefObject, type HTMLAttributes } from "react";
 import { epostaHtml, wordIndir, zenginKopyala } from "../../bilesenler/indir";
 import { bildir, icerikAlani } from "../../bilesenler/Parcalar";
+import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { useDil, type Anahtar } from "../../dil";
 import { IkonDugme } from "../nextday/Bolumler";
 import { SimgeGecisi, satiraNabiz } from "../../bilesenler/Etkilesim";
@@ -34,6 +35,7 @@ export function YerindeMetin({
   etiket,
   acik,
   cokSatir = false,
+  bicimli = false,
 }: {
   deger: string;
   /** Değer boşken belgede görünen (ör. muhabirin şehri); düzenlenince yerine yazılan geçer. */
@@ -42,6 +44,8 @@ export function YerindeMetin({
   etiket: string;
   acik: boolean;
   cokSatir?: boolean;
+  /** Gelişme metni: satır sonları ve "kelime /" kalın (BicimliMetin), düzenlerken düz yazı. */
+  bicimli?: boolean;
 }) {
   const arayuz = useArayuz();
   const [duzen, setDuzen] = useState(false);
@@ -49,7 +53,8 @@ export function YerindeMetin({
   // Esc'ten sonra kutu kalkarken gelen blur kaydetmesin.
   const vazgecildi = useRef(false);
   const gorunen = deger || goster || "";
-  if (!acik) return <>{gorunen}</>;
+  const yazi = bicimli && gorunen ? <BicimliMetin metin={gorunen} /> : gorunen;
+  if (!acik) return <>{yazi}</>;
 
   const baslat = () => {
     vazgecildi.current = false;
@@ -72,7 +77,7 @@ export function YerindeMetin({
           }
         }}
       >
-        {gorunen || <span {...arayuz}>{etiket}</span>}
+        {yazi || <span {...arayuz}>{etiket}</span>}
       </span>
     );
 

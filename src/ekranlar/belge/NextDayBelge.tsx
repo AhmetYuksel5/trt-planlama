@@ -1,3 +1,4 @@
+import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
 import { useYz } from "../../yz";
 import { gelismeMasaEtiketi } from "../../masaEtiketi";
@@ -773,9 +774,10 @@ export function NextDayBelgesi({
               deger={g.metin}
               etiket={t("gelismeMetni")}
               kaydet={(x) => x && ben && gelismeKaydet(ben, { ...g, metin: x })}
+              bicimli
             />
           ) : (
-            g.metin
+            <BicimliMetin metin={g.metin} />
           )}
           {gelismeMasaEtiketi(v, g) && (
             <>

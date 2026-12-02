@@ -682,3 +682,9 @@
   gelişme formunda saatin yanında kutu (`data-gelisme-ulaysot`). Planda, belgede ve çıktıda metnin
   sonunda, saatten sonra kalın "ULAY+SOT". O günün işi: ertesi güne devredilen kopyaya taşınmaz.
   Gelişmenin muhabirlerine (yoksa öneren muhabire) iş sayılır: muhasebe.md.
+
+- Gelişme metninin biçimi (kullanıcı; `bilesenler/BicimliMetin.tsx`): formda Enter'la geçilen satır
+  plan ekranında, belgede, çıktıda (Word ve e-posta da) alt satır. Boşlukla ayrılmış "/" işaretinden
+  önceki kelime "/" ile kalın ("طهران /"); bağlantıdaki (https://) ve "5/6" gibi bitişik eğik çizgi
+  yazının parçası, kalın olmaz. Belgede düzenlenebilir metin (`YerindeMetin bicimli`) düzenlerken düz.
+  Test `testler/gelisme-bicim.cjs`.

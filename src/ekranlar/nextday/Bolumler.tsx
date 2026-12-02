@@ -1,3 +1,4 @@
+import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { gelismeMasaEtiketi } from "../../masaEtiketi";
 import { suruklenir } from "./planSurukle";
@@ -714,7 +715,7 @@ export function GelismeListesi({
               <div>
                 <Icerik blok className="kayit-metin">
                   {(g.yer || g.onerenId) && <b>{g.yer || sehirAr(kisiBul(v, g.onerenId)?.sehir)} / </b>}
-                  {g.metin}
+                  <BicimliMetin metin={g.metin} />
                   {gelismeMasaEtiketi(v, g) && (
                     <>
                       {" - "}
