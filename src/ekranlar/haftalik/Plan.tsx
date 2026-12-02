@@ -1,3 +1,4 @@
+import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { StokTablosu } from "../StokTablosu";
 import { stokKolu } from "../../stokSayfasi";
 import { useSekmeAdi } from "../../sekmeAdi";
@@ -569,7 +570,7 @@ function AnaDosyalar({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
                   </Icerik>
                 </b>
                 <Icerik blok className="kayit-metin">
-                  {a.metin}
+                  <BicimliMetin metin={a.metin} />
                 </Icerik>
               </div>
               {duzenler && (

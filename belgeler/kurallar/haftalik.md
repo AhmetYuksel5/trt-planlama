@@ -369,3 +369,7 @@
 - "Bu haftanın planı" şeridinde kalem tek satır, sağdan sola, uzunsa "…" ile
   kısalır (`.hafta li span` min-width 0, gün sütunu overflow hidden); tam metin `title`'da. Uzun başlık
   yan güne taşmaz.
+
+- Metin biçimi Next Day gelişmesiyle aynı (`bilesenler/BicimliMetin.tsx`, nextday.md): ana dosyanın
+  durum özeti ve gündem kaleminin metni plan ekranında, belgede ve çıktıda satır sonuyla, satır
+  başından ilk boşluklu "/" işaretine kadar kalın. Test `testler/haftalik-bicim.cjs`.

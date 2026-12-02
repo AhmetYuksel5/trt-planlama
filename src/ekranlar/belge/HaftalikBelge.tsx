@@ -1,3 +1,4 @@
+import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
 import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "../haftalik/haftaSurukle";
 import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Package, Printer, Send } from "lucide-react";
@@ -189,12 +190,13 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
             yer={k.yer && <YerindeMetin acik deger={k.yer} etiket={t("yer")} kaydet={(x) => yaz({ yer: x })} />}
             olay={k.baslik && <YerindeMetin acik deger={k.baslik} etiket={t("olayAdi")} kaydet={(x) => yaz({ baslik: x })} />}
           >
-            <YerindeMetin acik cokSatir deger={k.metin} etiket={t("metin")} kaydet={(x) => x && yaz({ metin: x })} />
+            <YerindeMetin acik cokSatir bicimli deger={k.metin} etiket={t("metin")} kaydet={(x) => x && yaz({ metin: x })} />
             {k.saat && <b data-gelisme-saat-eki> {vardiyaYaz(k.saat)}</b>}
           </Satir>
         ) : (
           <Satir yer={k.yer} olay={k.baslik}>
-            {k.metin}
+            {/* Satır sonu ve satır başındaki "YER /" kalın: Next Day gelişmesiyle aynı biçim (BicimliMetin). */}
+            <BicimliMetin metin={k.metin} />
             {/* Saat Next Day'in gelişmesi gibi metnin sonunda kalın "12G". */}
             {k.saat && <b data-gelisme-saat-eki> {vardiyaYaz(k.saat)}</b>}
           </Satir>
@@ -505,10 +507,14 @@ export function HaftalikBelgesi({
                 <h3>{a.baslik}</h3>
                 {ben ? (
                   <p>
-                    <YerindeMetin acik cokSatir deger={a.metin} etiket={t("durumOzeti")} kaydet={(x) => anaKonuKaydet(ben, hafta.id, { id: a.id, metin: x })} />
+                    <YerindeMetin acik cokSatir bicimli deger={a.metin} etiket={t("durumOzeti")} kaydet={(x) => anaKonuKaydet(ben, hafta.id, { id: a.id, metin: x })} />
                   </p>
                 ) : (
-                  a.metin && <p>{a.metin}</p>
+                  a.metin && (
+                    <p>
+                      <BicimliMetin metin={a.metin} />
+                    </p>
+                  )
                 )}
               </BelgeSatiri>
             </div>

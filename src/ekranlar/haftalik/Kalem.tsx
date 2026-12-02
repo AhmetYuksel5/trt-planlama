@@ -1,3 +1,4 @@
+import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Pencil, Send, Trash2, X } from "lucide-react";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
 import { useState } from "react";
@@ -332,7 +333,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
           {kalem.metin.trim() && (
             <Icerik blok className="kalem-satiri">
               {kalem.yer && <b>{kalem.yer} / </b>}
-              {kalem.metin}
+              <BicimliMetin metin={kalem.metin} />
               {kalem.saat && <b data-gelisme-saat-eki> {vardiyaYaz(kalem.saat)}</b>}
             </Icerik>
           )}
