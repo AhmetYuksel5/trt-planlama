@@ -761,3 +761,7 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
   yeniden gönder"i de, `KisaOneriFormu`, kullanıcı: düzenlemede görsel ekleme yoktu; `oneriDuzenle` ve
   `oneriYenidenGonder` görselleri yazar; klasör Planlama düzenlese de muhabirin, `klasor`), öneri penceresinin Özet'inde
   `GorselListesi` (basınca büyük hali). Test `testler/gorsel-bildirim.cjs`.
+
+- Birim görüşünün soru ve yanıt notu (`MasaSorusu.tsx → MasaNotu`; kullanıcı: masanın yanıtı satırda
+  "…" ile kesiliyordu, telefonda tamamı görünmüyordu): bilgi satırının altında kendi satırında, iki
+  satıra kadar; basınca tamamı açılır, yeniden basınca kapanır. Test `testler/masa-notu.cjs`.

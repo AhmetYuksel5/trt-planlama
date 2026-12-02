@@ -61,6 +61,27 @@ export function MasaBolumu({ ben, oneri }: { ben: Kisi; oneri: Oneri }) {
   );
 }
 
+/*
+ * Soru ve yanıt notu (kullanıcı: masanın yazdığı yanıt satırda "…" ile kesiliyordu, telefonda tamamı
+ * görünmüyordu): kendi satırında iki satıra kadar, basınca tamamı açılır, yeniden basınca kapanır.
+ */
+function MasaNotu({ metin, veri = false }: { metin: string; veri?: boolean }) {
+  const { t } = useDil();
+  const [acik, setAcik] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`masa-notu${acik ? " acik" : ""}`}
+      aria-expanded={acik}
+      title={t(acik ? "kapat" : "ac")}
+      onClick={() => setAcik((x) => !x)}
+      {...(veri ? { "data-masa-notu": true } : {})}
+    >
+      <span dir="auto">{metin}</span>
+    </button>
+  );
+}
+
 function SoruSatiri({ s }: { s: MasaSorusu }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
@@ -72,24 +93,14 @@ function SoruSatiri({ s }: { s: MasaSorusu }) {
         <b>{birimAdi(s.birim)}</b>
         <small>
           <bdi>{ad(kisiBul(v, s.soran))}</bdi> · {zaman(s.zaman)}
-          {s.not && (
-            <>
-              {" "}
-              · <span dir="auto">{s.not}</span>
-            </>
-          )}
         </small>
+        {s.not && <MasaNotu metin={s.not} />}
         {s.cevap && (
           <small>
             <bdi>{ad(kisiBul(v, s.cevap.kisiId))}</bdi> · {zaman(s.cevap.zaman)}
-            {s.cevap.not && (
-              <>
-                {" "}
-                · <span dir="auto" data-masa-notu>{s.cevap.not}</span>
-              </>
-            )}
           </small>
         )}
+        {s.cevap?.not && <MasaNotu metin={s.cevap.not} veri />}
       </div>
       {paket ? (
         <a href={`#/paketler/${paket.id}`} data-masa-paket>
