@@ -684,7 +684,7 @@
   Gelişmenin muhabirlerine (yoksa öneren muhabire) iş sayılır: muhasebe.md.
 
 - Gelişme metninin biçimi (kullanıcı; `bilesenler/BicimliMetin.tsx`): formda Enter'la geçilen satır
-  plan ekranında, belgede, çıktıda (Word ve e-posta da) alt satır. Boşlukla ayrılmış "/" işaretinden
-  önceki kelime "/" ile kalın ("طهران /"); bağlantıdaki (https://) ve "5/6" gibi bitişik eğik çizgi
-  yazının parçası, kalın olmaz. Belgede düzenlenebilir metin (`YerindeMetin bicimli`) düzenlerken düz.
+  plan ekranında, belgede, çıktıda (Word ve e-posta da) alt satır. Satırın başından ilk boşluklu "/"
+  işaretine kadar olan kısım "/" ile kalın (yer satır başında; iki kelimelik yer de bütün: "جنوب لبنان /");
+  satırın ilerisindeki "/", bağlantıdaki (https://) ve "5/6" gibi bitişik eğik çizgi kalın olmaz. Belgede düzenlenebilir metin (`YerindeMetin bicimli`) düzenlerken düz.
   Test `testler/gelisme-bicim.cjs`.
