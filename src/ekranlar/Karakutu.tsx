@@ -6,6 +6,7 @@ import { GERCEK, firebaseYukle } from "../kip";
 import type { KarakutuOlayi } from "../karakutu";
 import { kisiBul, useVeri, type Kisi, type Oneri } from "../veri";
 import type { KarakutuKaydi } from "../depo/firebase";
+import { birimAdi } from "../yapi";
 
 const OLAY_ADI: Record<KarakutuOlayi, Anahtar> = { eklendi: "kkEklendi", degisti: "kkDegisti", silindi: "kkSilindi", hareket: "kkHareket" };
 
@@ -17,7 +18,8 @@ const OLAY_ADI: Record<KarakutuOlayi, Anahtar> = { eklendi: "kkEklendi", degisti
 export function Karakutu({ ben: _ben }: { ben: Kisi }) {
   const { t, dil, ad } = useDil();
   const v = useVeri();
-  const [muhabir, setMuhabir] = useState("");
+  const [kisi, setKisi] = useState("");
+  const [ara, setAra] = useState("");
   const [oneri, setOneri] = useState("");
   const [kayitlar, setKayitlar] = useState<KarakutuKaydi[]>([]);
   const [devam, setDevam] = useState<unknown>(null);
@@ -30,7 +32,14 @@ export function Karakutu({ ben: _ben }: { ben: Kisi }) {
     setHata("");
     try {
       const f = await firebaseYukle();
-      const s = await f.karakutuOku({ oneriId: oneri.trim() || undefined, muhabirId: muhabir || undefined, devam: ekle ? devam : undefined });
+      // Muhabir seçilince onun önerilerinin kaydı, başka personel seçilince onun yaptığı işlemler.
+      const secili = kisiBul(v, kisi);
+      const s = await f.karakutuOku({
+        oneriId: oneri.trim() || undefined,
+        muhabirId: secili?.birim === "muhabir" ? secili.id : undefined,
+        kisiId: secili && secili.birim !== "muhabir" ? secili.id : undefined,
+        devam: ekle ? devam : undefined,
+      });
       setKayitlar(ekle ? [...kayitlar, ...s.kayitlar] : s.kayitlar);
       setDevam(s.devam);
     } catch (e) {
@@ -44,7 +53,7 @@ export function Karakutu({ ben: _ben }: { ben: Kisi }) {
     if (GERCEK) void oku(false);
     // Süzgeç değişince baştan.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [muhabir, oneri]);
+  }, [kisi, oneri]);
 
   if (!GERCEK)
     return (
@@ -55,7 +64,17 @@ export function Karakutu({ ben: _ben }: { ben: Kisi }) {
       </div>
     );
 
-  const muhabirler = v.kisiler.filter((k) => k.birim === "muhabir").sort((a, b) => ad(a).localeCompare(ad(b)));
+  /*
+   * Personel birimlerine göre gruplu (kullanıcı: bütün adlar tek listede çıkmasın); arama kutusu listeyi
+   * adla daraltır. Seçili kişi aramada düşmesin.
+   */
+  const kucuk = (s: string) => s.toLocaleLowerCase("tr");
+  const gruplar = new Map<string, Kisi[]>();
+  for (const k of v.kisiler.filter((k) => !k.pasif || k.id === kisi).sort((a, b) => ad(a).localeCompare(ad(b))))
+    if (k.id === kisi || !ara.trim() || kucuk(ad(k)).includes(kucuk(ara.trim()))) {
+      const b = birimAdi(k.birim) || k.birim;
+      gruplar.set(b, [...(gruplar.get(b) ?? []), k]);
+    }
   const zaman = (ms: number) => (ms ? `${tarihYaz(new Date(ms).toISOString(), dil, "uzun")} ${saatYaz(new Date(ms).toISOString(), dil)}` : "…");
   const oneriOf = (x: KarakutuKaydi): Partial<Oneri> => {
     try {
@@ -71,13 +90,21 @@ export function Karakutu({ ben: _ben }: { ben: Kisi }) {
       <Kart baslik={t("karakutu")} ek={String(kayitlar.length)}>
         <div className="form"><div className="satir">
           <label>
-            {t("muhabir")}
-            <select value={muhabir} onChange={(e) => setMuhabir(e.target.value)}>
+            {t("kkPersonelAra")}
+            <input type="search" value={ara} onChange={(e) => setAra(e.target.value)} dir="auto" data-kk-ara />
+          </label>
+          <label>
+            {t("kkPersonel")}
+            <select value={kisi} onChange={(e) => setKisi(e.target.value)} data-kk-kisi>
               <option value="">{t("hepsi")}</option>
-              {muhabirler.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {ad(k)}
-                </option>
+              {[...gruplar].sort(([a], [b]) => a.localeCompare(b)).map(([b, l]) => (
+                <optgroup key={b} label={b}>
+                  {l.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {ad(k)}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>

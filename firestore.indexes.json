@@ -195,6 +195,20 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "karakutu",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "k",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "z",
+          "order": "DESCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

@@ -76,4 +76,7 @@
     hiçbir şey seçili değilken Kayıt temizliği'nin pasif "Seçilenleri sil"
     düğmesine 1,5 saniyede üç tık (düğme bu yüzden aria-disabled) (yalnız
     gerçek kipte tam yönetici, öbüründe tepkisiz).
-  - Okuma elle, dinleme yok (kota). Süzgeç için `o`+`z` ve `m`+`z` dizinleri.
+  - Okuma elle, dinleme yok (kota). Süzgeç için `o`+`z`, `m`+`z` ve `k`+`z` dizinleri.
+  - Personel süzgeci (kullanıcı: personel bazlı arama, adlar birimlere göre ayrılsın): seçici
+    birimlere göre gruplu (`optgroup`), üstünde adla daraltan arama kutusu. Muhabir seçilince
+    onun önerilerinin kaydı (`m`), başka personel seçilince onun yaptığı işlemler (`k`).

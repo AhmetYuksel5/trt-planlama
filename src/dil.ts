@@ -1118,6 +1118,8 @@ const M = {
   kkDegisti: m("Değişti", "تغيّر", "Changed"),
   kkSilindi: m("Silindi", "حُذف", "Deleted"),
   kkYalnizGercek: m("Karakutu yalnız gerçek kipte tutulur.", "يُحفظ الصندوق الأسود في الوضع الفعلي فقط.", "The black box is kept only in live mode."),
+  kkPersonelAra: m("Personel ara", "ابحث عن موظف", "Search staff"),
+  kkPersonel: m("Personel", "الموظف", "Staff"),
   kkOneriKimligi: m("Öneri kimliği", "معرّف المقترح", "Proposal ID"),
   kkZaman: m("Zaman", "الوقت", "Time"),
   kkOlay: m("Olay", "الحدث", "Event"),

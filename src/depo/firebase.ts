@@ -788,10 +788,11 @@ export interface KarakutuSayfasi {
 }
 
 /* Yalnız tam yönetici okur (kural); en yeniden eskiye, sayfa sayfa. Öneri ya da muhabir verilirse ona göre süzülür. */
-export const karakutuOku = async (s: { oneriId?: string; muhabirId?: string; devam?: unknown; adet?: number }): Promise<KarakutuSayfasi> => {
+export const karakutuOku = async (s: { oneriId?: string; muhabirId?: string; kisiId?: string; devam?: unknown; adet?: number }): Promise<KarakutuSayfasi> => {
   const adet = s.adet ?? 100;
   const kosullar = [
-    ...(s.oneriId ? [where("o", "==", s.oneriId)] : s.muhabirId ? [where("m", "==", s.muhabirId)] : []),
+    // İşlemi yapan personel (k): Planlama, Newsdesk… muhabir değil (kullanıcı: personel bazlı arama).
+    ...(s.oneriId ? [where("o", "==", s.oneriId)] : s.muhabirId ? [where("m", "==", s.muhabirId)] : s.kisiId ? [where("k", "==", s.kisiId)] : []),
     orderBy("z", "desc"),
     ...(s.devam ? [startAfter(s.devam)] : []),
     limit(adet),
