@@ -82,6 +82,29 @@ function MasaNotu({ metin, veri = false }: { metin: string; veri?: boolean }) {
   );
 }
 
+/*
+ * Paket sayfasında birim görüşü (kullanıcı: ekonomiye sorup yanıt aldığı öneri görevlendirilince yanıt
+ * paket sayfasında görünmüyordu): paketin önerisinin soru ve yanıtları, salt okunur; muhabire gitmez.
+ */
+export function PaketMasaGorusu({ ben, oneriId }: { ben: Kisi; oneriId?: string }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const sorular = oneriId ? oneriSorulari(v, oneriId) : [];
+  if (kisitliKisi(ben) || !sorular.length) return null;
+  return (
+    <details className="kart paket-masa-gorusu" open data-paket-masa-gorusu>
+      <summary>
+        <b>{t("pyBirimGorusu")}</b>
+      </summary>
+      <ul className="liste" data-masa-sorulari>
+        {sorular.map((s) => (
+          <SoruSatiri key={s.id} s={s} />
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function SoruSatiri({ s }: { s: MasaSorusu }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();

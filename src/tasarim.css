@@ -5455,3 +5455,6 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .masa-notu { display: block; inline-size: 100%; min-height: 44px; margin: 2px 0 0; padding: 4px 0; background: none; border: 0; font: inherit; font-size: var(--punto-kucuk); color: var(--murekkep); text-align: start; cursor: pointer; }
 .masa-notu span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
 .masa-notu.acik span { display: block; -webkit-line-clamp: unset; }
+/* Paket sayfasındaki birim görüşü (PaketMasaGorusu): öneri penceresindeki listenin aynısı, kart içinde. */
+.paket-masa-gorusu { padding: var(--ara-3); }
+.paket-masa-gorusu > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }

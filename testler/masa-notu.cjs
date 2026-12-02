@@ -36,6 +36,21 @@ const UZUN = "المرجوة توضيح زاوية الاقتصاد في هذا 
   ok((await not.innerText()).trim() === UZUN, "notun tamamı");
   ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, "390 pikselde taşma yok");
   await not.screenshot({ path: (process.env.OUT || "/tmp") + "/masa-notu.png" }).catch(() => {});
+  // Görevlendirilen paketin sayfasında da birim görüşü (kullanıcı: paket sayfasında yanıt görünmüyordu)
+  const pid = await p.evaluate(([k, oid]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const o = d.oneriler.find((x) => x.id === oid);
+    const pk = d.paketler.find((x) => x.muhabirId === o.muhabirId) || d.paketler[0];
+    pk.oneriId = oid;
+    localStorage.setItem(k, JSON.stringify(d));
+    return [pk.id, pk.muhabirId];
+  }, [K, oid]);
+  await git("#/paketler/" + pid[0]);
+  ok((await p.locator("[data-paket-masa-gorusu] [data-masa-notu]").innerText().catch(() => "")).trim() === UZUN, "paket sayfasında birim görüşünün yanıtı");
+  ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, "paket sayfası 390 pikselde taşmıyor");
+  await p.evaluate((m) => localStorage.setItem("trt-planlama-oturum", m), pid[1]);
+  await git("#/paketler/" + pid[0]);
+  ok((await p.locator("[data-paket-masa-gorusu]").count()) === 0, "muhabir paket sayfasında birim görüşünü görmüyor");
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

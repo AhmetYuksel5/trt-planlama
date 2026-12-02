@@ -765,3 +765,6 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
 - Birim görüşünün soru ve yanıt notu (`MasaSorusu.tsx → MasaNotu`; kullanıcı: masanın yanıtı satırda
   "…" ile kesiliyordu, telefonda tamamı görünmüyordu): bilgi satırının altında kendi satırında, iki
   satıra kadar; basınca tamamı açılır, yeniden basınca kapanır. Test `testler/masa-notu.cjs`.
+- Paket sayfasında da birim görüşü (`MasaSorusu.tsx → PaketMasaGorusu`, `PaketDetay.tsx`; kullanıcı:
+  masaya sorulup görevlendirilen paketin sayfasında yanıt görünmüyordu): paketin önerisinin
+  (`Paket.oneriId`) soruları ve yanıtları, salt okunur, başlığın altında; muhabire gösterilmez.
