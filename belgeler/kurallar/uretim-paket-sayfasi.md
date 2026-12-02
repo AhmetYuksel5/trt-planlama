@@ -440,3 +440,27 @@
 - `veri.ts` kaydı tembel kurar: örnek veri akış kurallarını kullanıyor,
   `akis → yapi → veri` döngüsünde açılışta akış henüz tanımsız olurdu.
   Kurulurken `anlik()` null döner, yapı o an varsayılan.
+
+## Üretim teslimle biter (teslim alındı, yayına hazırlık, teknik iade)
+
+- Kullanıcı: muhabir için son kısım paketinin teslim alınması, ödeme tahakkuku orada; Media Manager'a
+  link, yükleme, montaj, seslendirme ve iNews haber merkezinin iç işi, ayrıntısı sisteme aktarılmaz;
+  "yayın kararı" aşama değil, paketin sonraki hayatı (plana girerse yayınlandı, girmezse stokta).
+- Balonun ve yolun aşamaları `uretim.ts → BALON_ASAMALARI` (görev, editoryal, dil, grafik, video):
+  "yukleme" ve "yayin" eski şablon ve kayıtlarda kalır, yola, balona, panoya girmez. Son durak video
+  kontrolü; geçince paket tamamlanır ve `Paket.hazirlaniyor` (yayına hazırlanıyor). Aşama kutularının
+  son kutusu "Teslim alındı". Grafik yan iş, teslimi beklemez.
+- Paket sayfasında "Yayına hazırlık" (`bilesenler/YayinHazirligi.tsx`; Newsdesk, Planlama, tam yönetici;
+  muhabir görmez): tek satır, "Yayına hazır" (`yayinaHazirIsaretle`, `Paket.yayinaHazir`) ve "Teknik
+  sorunla iade et" (yalnız Newsdesk ve tam yönetici, `teknikIade`; Media Manager sistemde değil). İade
+  nedeni zorunlu; paket muhabirin metin durağına döner (`videoIade` montaj formunun üstünde), yeniden
+  teslim video kontrolünden geçer; düzeltme sayısı artmaz (performansa girmez), `teknikIadeler` izde.
+  Yalnız yayına hazırlanırken; "Yayına hazır"dan sonra iade yok.
+- Ödemesi kapanmış (onaylı) ayda teslim alınmış paket iade edilirse iş o ayda sayılı kalır
+  (`Paket.kapanmisTeslim`, `muhasebe.ts → muhabirIsleri`), yeniden teslim ikinci kez sayılmaz;
+  sayfada uyarı. Kapanmamış ayda iade edilen iş sayımdan düşer, yeniden teslimde girer.
+- Muhabirin aşama kutularında Planlama, masa ve gfx kutusu yok; rozet muhabire "Teslim alındı",
+  öbürlerine "Yayına hazırlanıyor". Eski yolun yükleme/yayın durağındaki paket sistemin açılış işinde
+  bir kez teslim alınmış olur (`yuklemeDuraklariniKapat`). Next Day'in "hazır" listesi planlamacının
+  seçimi, değişmedi. Testler `uretim-balonu.cjs`, `teslim-hazirlik.cjs`.
+- Sonraki adım (kullanıcı): yayına hazırlıkta Media Manager'a e-posta şablonu, gelen yanıta göre işaret.

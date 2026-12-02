@@ -1318,6 +1318,17 @@ export interface Paket {
    * akışından geçmedi: performans ve rapor ölçümlerine girmez, plana ve stoğa bağlanmaz; muhasebede
    * ve Haberlerim'de iş olarak sayılır. `oneriId` alanına değil buraya: öneri "plana eklendi" olmasın.
    */
+  /**
+   * Teslim alındı, yayına hazırlanıyor (kullanıcı): video kontrolü geçince üretim biter, paket
+   * tamamlanır (ödeme tahakkuku); Media Manager, montaj, seslendirme ve iNews haber merkezinin iç işi,
+   * ayrıntısı tutulmaz. "Yayına hazır" işaretiyle kalkar. Muhabir bu iç aşamayı görmez.
+   */
+  hazirlaniyor?: true;
+  yayinaHazir?: { kisiId: string; zaman: string };
+  /** Teslimden sonra teknik sorunla (Media Manager) Newsdesk'in iadesi; performansa girmez, izde kalır. */
+  teknikIadeler?: { kisiId: string; zaman: string; neden: string }[];
+  /** İade edildiğinde ödemesi kapanmış ayda kalan iş: o günle sayılmaya devam eder, yeniden teslim ikinci kez sayılmaz. */
+  kapanmisTeslim?: string;
   sonradan?: { kisiId: string; zaman: string; oneriId?: string };
   sahaGerekli: boolean;
   oneriId?: string;
@@ -2201,6 +2212,8 @@ export const HAREKET_TIPLERI = [
   "planDevralindi",
   "paketOlusturuldu",
   "yapilmisPaketEklendi",
+  "yayinaHazir",
+  "teknikIade",
   "ozelOlusturuldu",
   "ozelOnayaGonderildi",
   "ozelOnaylandi",

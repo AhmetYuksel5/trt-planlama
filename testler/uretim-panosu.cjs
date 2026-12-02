@@ -38,7 +38,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await gir("yo3", "#/uretim");
   ok((await p.locator("[data-uretim-panosu]").count()) === 1, "pano açıldı");
   const sutunlar = await p.locator("[data-pano-sutun]").evaluateAll((e) => e.map((x) => x.getAttribute("data-pano-sutun")));
-  ok(["gorev", "muhabir", "editoryal", "dil", "video", "yukleme", "yayin"].every((s) => sutunlar.includes(s)), `balonun aşamaları sütun (${sutunlar})`);
+  ok(["gorev", "muhabir", "editoryal", "dil", "video"].every((s) => sutunlar.includes(s)) && !sutunlar.includes("yukleme"), `balonun aşamaları sütun (${sutunlar})`);
   ok((await p.locator(`[data-pano-sutun="editoryal"] [data-pano-paket="${sec.id}"]`).count()) === 1, "en geride kalan parça editoryal kontrolde: paket orada");
   for (const id of sec.uretimde) {
     const n = await p.locator(`[data-pano-sutun]:not([data-pano-sutun="grafik"]) [data-pano-paket="${id}"]`).count();

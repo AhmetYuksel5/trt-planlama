@@ -47,7 +47,8 @@ export const muhabirIsleri = (d: Durum, kisiId: string): MuhasebeIsi[] => {
   const l: MuhasebeIsi[] = [];
   for (const p of d.paketler) {
     // Newsdesk'in reddettiği teslime ödeme yapılmaz (kullanıcı).
-    if (p.muhabirId !== kisiId || p.durum !== "tamamlandi" || p.yapilmadi || p.reddedildi || p.newsdeskRed) continue;
+    // Teknik iadede ödemesi kapanmış ayda kalan iş (Paket.kapanmisTeslim) o günle sayılmaya devam eder.
+    if (p.muhabirId !== kisiId || (p.durum !== "tamamlandi" && !p.kapanmisTeslim) || p.yapilmadi || p.reddedildi || p.newsdeskRed) continue;
     /*
      * Günü olmayan pakette işin ayı kapanış anından: son değişiklik (`guncelleme`)
      * paket her düzenlendiğinde ilerliyor, kapanmış ayın işi sonraki aya kayıyordu.
@@ -61,7 +62,7 @@ export const muhabirIsleri = (d: Durum, kisiId: string): MuhasebeIsi[] => {
      * erken teslim sonraki aya, geç teslim kapanmış (ödenmiş) aya düşmesin.
      */
     const isGunu = p.gorev || p.ozelId ? p.sonTarih?.slice(0, 10) : undefined;
-    const tarih = planTarihi(d, p.planId) ?? isGunu ?? (an ? (an.length > 10 ? yerelGun(an) : an) : undefined) ?? p.sonTarih?.slice(0, 10);
+    const tarih = p.kapanmisTeslim ?? planTarihi(d, p.planId) ?? isGunu ?? (an ? (an.length > 10 ? yerelGun(an) : an) : undefined) ?? p.sonTarih?.slice(0, 10);
     if (tarih) l.push({ id: p.id, kaynak: "paket", tur: p.bicim ?? "pkg", tarih, baslik: p.baslik, ...(p.masrafOnayi && p.masraflar?.length && { masraflar: p.masraflar }) });
   }
   for (const c of d.canliYayinlar) {

@@ -115,7 +115,12 @@ export function AsamaKutulari({ ben, paket, eylem, kutu }: { ben: Kisi; paket: P
   const v = useVeri();
   const masaustu = useMasaustu();
   const iptal = paket.durum === "iptal";
-  const liste = listeKur(paket);
+  /*
+   * Muhabir kendi yolunu görür (kullanıcı: aşamaların bir kısmı kurum içi): Planlama'nın ve masanın iç
+   * adımı ve grafik yan işi yok; görev, metin, video kontrolü, teslim alındı.
+   */
+  const muhabir = ben.birim === "muhabir";
+  const liste = listeKur(paket).filter((a) => !muhabir || !["planlama", "masa", "gfx"].includes(a.id));
   // Yolun şimdisi (gfx yan iş sayılmaz); gfx kişinin sırasıysa onun kutusu açılır.
   const simdi = liste.find((a) => a.id !== "gfx" && (a.durum === "simdi" || a.durum === "gecikti"));
   const gfxSirasi = gfxAcik(paket) && gfxYapabilir(ben, paket);

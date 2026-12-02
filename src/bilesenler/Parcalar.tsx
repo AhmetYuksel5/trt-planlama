@@ -1,3 +1,4 @@
+import { useBen } from "../oturum";
 import { ArrowRight, CalendarRange, Check, ChevronDown, Construction, Flag, Inbox, Info, Lock, PenLine, X } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { SADE_ASAMA_ADI, adimAdi, type UretimAdimi, geciktiMi, paketYolu, sadeAkis, sadeSira, stokDurumu } from "../akis";
@@ -396,6 +397,7 @@ const PAKET_DURUM_TONU: Record<Paket["durum"], string> = {
 /** Paketin durum etiketi; üretimdeyse hangi adımda, stok paketiyse stokta mı yayınlandı mı olduğunu da söylüyor. */
 export function PaketDurumRozeti({ paket }: { paket: Paket }) {
   const { t } = useDil();
+  const ben = useBen();
   if (paket.durum === "uretimde" && paket.adim) {
     return <Rozet ton={geciktiMi(paket) ? "kotu" : "vurgu"}>{adimAdi(paket.adim as UretimAdimi, paket)}</Rozet>;
   }
@@ -404,6 +406,8 @@ export function PaketDurumRozeti({ paket }: { paket: Paket }) {
   if (paket.durum === "iptal" && paket.devredildi) return <Rozet>{t("pdDevredildi")}</Rozet>;
   if (paket.durum === "iptal" && paket.yapilmadi) return paket.yapilmadi.neden === "ertelendi" ? <Rozet ton="uyari">{t("ynErtelendi")}</Rozet> : <Rozet ton="kotu">{t(paket.yapilmadi.neden === "haber" ? "ynHaber" : "yapilmadi")}</Rozet>;
   if (paket.isaret && paket.durum === "onaylandi") return <Rozet ton="uyari">{t("isaretOnayBekliyor")}</Rozet>;
+  // Teslim alınmış, yayına hazırlanan paket: iç aşama, muhabire "Teslim alındı" (kullanıcı).
+  if (paket.durum === "tamamlandi" && paket.hazirlaniyor) return <Rozet ton={ben?.birim === "muhabir" ? "iyi" : "uyari"}>{t(ben?.birim === "muhabir" ? "thTeslimAlindi" : "thHazirlaniyor")}</Rozet>;
   // Sonradan eklenen yapılmış paket her listede ayrı görünsün: akıştan geçmiş tamamlanmış paketle karışmasın.
   if (paket.sonradan && paket.durum === "tamamlandi") return <Rozet ton="cizgi">{t("ypRozet")}</Rozet>;
   const stok = stokDurumu(paket);

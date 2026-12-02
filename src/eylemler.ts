@@ -12,7 +12,7 @@ import { gundemde, gunsuzHaberler, planlamaciEksikleri, planlamaciMasaIsi, hafta
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
 import { izlemede } from "./izleme";
-import { kapanisKimligi, type AnlasmaSatiri } from "./muhasebe";
+import { kapanisBul, kapanisKimligi, muhabirIsleri, ay as muhasebeAyi, type AnlasmaSatiri } from "./muhasebe";
 import { ILK_TABAN_SAAT, budanmis, gorunenPostalar, okunduYap, okunmadiYap, outlookOkunmamisYaz, type PostaOkuma } from "./postaOkuma";
 import type { MuhabirTaslagi } from "./iceAktar";
 import { bosAlan } from "./epostaEslestir";
@@ -237,6 +237,8 @@ import {
   gundemGorebilir,
   kisitliKisi,
   yapilmisPaketEkleyebilir,
+  yayinHazirligiYapabilir,
+  teknikIadeEdebilir,
   yonetimdeMi,
   muhasebeGorebilir,
   canliSonucIsaretleyebilir,
@@ -268,7 +270,7 @@ import { SORU_MASALARI, SORULABILIR_DURUM, acikSoru, kabulSoru } from "./masaSor
 import { programGunuMu } from "./programMasasi";
 import { ADIM_ROLU, hareketlerdenKunye, kunyeYaz } from "./kunye";
 import { baskasiUstlendi, parcaDevralabilir } from "./parcaUstlenme";
-import { URETIM_ASAMALARI, VARSAYILAN_URETIM_SABLONLARI, gecenAsamalar, gorevVerilmis, ilkDurak, yeniDurak, gfxAcik, gfxBekliyor, parcaDilSonrasi, parcaIlkAsama, type UretimParcalari, type UretimSablonu, type UretimYolHaritasi, type UretimYolu } from "./uretim";
+import { URETIM_ASAMALARI, VARSAYILAN_URETIM_SABLONLARI, uretimAkisi, gecenAsamalar, gorevVerilmis, ilkDurak, yeniDurak, gfxAcik, gfxBekliyor, parcaDilSonrasi, parcaIlkAsama, type UretimParcalari, type UretimSablonu, type UretimYolHaritasi, type UretimYolu } from "./uretim";
 
 /**
  * Eylemler: kaydı değiştiren her şey buradan geçiyor.
@@ -3939,6 +3941,64 @@ export const masaGorevleriniTakibeAl = (): number => {
 };
 
 /*
+ * Yayına hazırlık (kullanıcı): teslim alınmış paketin iç işi; Media Manager, montaj, seslendirme ve iNews
+ * ayrı ayrı tutulmaz, işi bitiren "Yayına hazır" der. Newsdesk, Planlama ve tam yönetici.
+ */
+export const yayinaHazirIsaretle = (ben: Kisi, paketId: string) => {
+  const d = getir();
+  const p = paketBul(d, paketId);
+  if (!p || !p.hazirlaniyor || p.durum !== "tamamlandi" || !yayinHazirligiYapabilir(ben)) return false;
+  const z = simdi();
+  const y = paketGuncelle(d, paketId, ({ hazirlaniyor: _h, ...x }) => ({ ...x, yayinaHazir: { kisiId: ben.id, zaman: z }, guncelleme: z }));
+  kaydet(hareketYaz(y, { kisiId: ben.id, tip: "yayinaHazir", paketId, planId: p.planId }));
+  return true;
+};
+
+/*
+ * Teslimden sonra teknik sorunla iade (kullanıcı: Media Manager videoda sorun bulunca muhabirden düzeltme
+ * istenebilsin; Media Manager sistemde değil, iadeyi Newsdesk yapar). Yalnız yayına hazırlanırken; paket
+ * muhabirin metin durağına döner, yeniden teslim video kontrolünden geçer. Performansa girmez (düzeltme
+ * sayısı artmaz). Ödemesi kapanmış aydaysa iş o ayda sayılı kalır (`kapanmisTeslim`), ikinci kez sayılmaz.
+ */
+export const teknikIade = (ben: Kisi, paketId: string, neden: string) => {
+  let d = getir();
+  const p = paketBul(d, paketId);
+  if (!p || !p.hazirlaniyor || p.durum !== "tamamlandi" || !p.uretim || !teknikIadeEdebilir(ben) || !neden.trim()) return false;
+  const duraklar = uretimAkisi(p.uretim).duraklar.map((x) => x.id);
+  const adim = duraklar.includes("metin") ? "metin" : duraklar[0];
+  if (!adim) return false;
+  const is = p.muhabirId ? muhabirIsleri(d, p.muhabirId).find((x) => x.kaynak === "paket" && x.id === p.id) : undefined;
+  const kapali = is && p.muhabirId && kapanisBul(d, muhasebeAyi(is.tarih), p.muhabirId)?.onay ? is.tarih : undefined;
+  const z = simdi();
+  d = paketGuncelle(d, paketId, ({ hazirlaniyor: _h, ...x }) => ({
+    ...x,
+    durum: "uretimde",
+    adim,
+    videoIade: neden.trim(),
+    teknikIadeler: [...(x.teknikIadeler ?? []), { kisiId: ben.id, zaman: z, neden: neden.trim() }],
+    ...(kapali && !x.kapanmisTeslim ? { kapanmisTeslim: kapali } : {}),
+    guncelleme: z,
+  }));
+  const yazildi = kaydet(hareketYaz(d, { kisiId: ben.id, tip: "teknikIade", paketId, planId: p.planId, veri: { gerekce: neden.trim(), adim, sahip: "muhabir" } }));
+  if (yazildi) muhabireTelefon(p, "videoIade");
+  return true;
+};
+
+/*
+ * Eski yolun yükleme ve yayın kararı durağında bekleyen paket (kullanıcı: üretim teslimle biter):
+ * sistemin açılış işi bir kez tamamlar, yayına hazırlanıyor olarak bırakır.
+ */
+export const yuklemeDuraklariniKapat = (): number => {
+  let d = getir();
+  const l = d.paketler.filter((p) => p.durum === "uretimde" && p.uretim && (p.adim === "inews" || p.adim === "yayin"));
+  if (!l.length) return 0;
+  const z = simdi();
+  for (const p of l) d = paketGuncelle(d, p.id, (x) => ({ ...x, durum: "tamamlandi", adim: undefined, hazirlaniyor: true, guncelleme: z }));
+  kaydet(d);
+  return l.length;
+};
+
+/*
  * Görev durağında bekleyen, görevi zaten verilmiş paket (kullanıcı: kabul edilmiş
  * paket üretime başlatınca görevlendirmede kalıyordu): sistemin açılış işi onu
  * metin durağına geçirir, sıra muhabire geçer (hareket muhabire düşer).
@@ -4759,7 +4819,8 @@ export const adimIlerle = (ben: Kisi, paketId: string, g: AdimGirdisi = {}) => {
     ...(g.not?.trim() ? { notlar: [...p.notlar, { id: kimlik("n"), kisiId: ben.id, zaman: simdi(), metin: g.not.trim() }] } : {}),
     ...(adim === "newsdesk" ? { gorevZamani: simdi() } : {}),
     ...(adim === "video" || parcali ? { muhabirTeslimi: simdi(), videoIade: undefined } : {}),
-    ...(sonraki === "tamam" ? { durum: "tamamlandi", adim: undefined } : { adim: sonraki }),
+    // Balonlu üretimde son durak video kontrolü: teslim alındı, yayına hazırlık iç iş olarak başlar (uretim.ts).
+    ...(sonraki === "tamam" ? { durum: "tamamlandi", adim: undefined, ...(p.uretim && { hazirlaniyor: true as const }) } : { adim: sonraki }),
   };
   // Künye: adımı yapan adıyla pakete (hareket kaydı sınırlı, eski paketin künyesi oradan kurulamaz).
   const rol = ADIM_ROLU[adim as UretimAdimi];

@@ -6,6 +6,7 @@ import {
   ASAMA_ADI,
   PARCA_ADI,
   URETIM_ASAMALARI,
+  BALON_ASAMALARI,
   URETIM_MASALARI,
   gecenAsamalar,
   istisnaAsamalari,
@@ -155,7 +156,7 @@ export function UretimTablosu({
             </tr>
           </thead>
           <tbody>
-            {URETIM_ASAMALARI.map((a) => {
+            {BALON_ASAMALARI.map((a) => {
               const kilit = gecen.includes(a);
               const kapali = a === "grafik" && !secim.parca.gfx;
               const fark = !kilit && !kapali && istisna.includes(a);
@@ -178,7 +179,6 @@ export function UretimTablosu({
                         ))}
                       </span>
                     )}
-                    {a === "yukleme" && secim.parca.gfx && <small className="sonuk-yazi">{t("urYuklemeBekler")}</small>}
                   </th>
                   {[...URETIM_MASALARI, "atla" as const].map((m) => (
                     <td key={m}>

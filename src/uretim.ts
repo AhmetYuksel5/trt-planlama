@@ -18,6 +18,12 @@ import { parcaTuru } from "./paketMetni";
  */
 export const URETIM_ASAMALARI = ["gorev", "editoryal", "dil", "grafik", "video", "yukleme", "yayin"] as const;
 export type UretimAsamasi = (typeof URETIM_ASAMALARI)[number];
+/*
+ * Balonun ve yolun aşamaları: üretim teslimle biter (kullanıcı: muhabir için son durak paketinin teslim
+ * alınması, ödeme tahakkuku orada; yükleme, montaj ve iNews haber merkezinin iç işi, yayın kararı aşama
+ * değil, paketin sonraki hayatı). "yukleme" ve "yayin" eski şablon ve kayıtlarda kalıyor, yola girmiyor.
+ */
+export const BALON_ASAMALARI = URETIM_ASAMALARI.filter((a) => a !== "yukleme" && a !== "yayin");
 /** Aşamayı yapan masa (birim) ya da aşama atlanıyor. */
 export type UretimMasasi = BirimId | "atla";
 export type UretimYolHaritasi = Record<UretimAsamasi, UretimMasasi>;
@@ -121,7 +127,7 @@ export const asamaYolda = (u: Pick<UretimYolu, "yol" | "parca">, a: UretimAsamas
 export const istisnaAsamalari = (u: Pick<UretimYolu, "yol" | "parca">, s: UretimSablonu | undefined): UretimAsamasi[] =>
   !s
     ? []
-    : URETIM_ASAMALARI.filter(
+    : BALON_ASAMALARI.filter(
         (a) => (a === "editoryal" && (!!u.parca.stand !== !!s.parca.stand || !!u.parca.gfx !== !!s.parca.gfx)) || (asamaYolda(u, a) && u.yol[a] !== s.yol[a]),
       );
 
@@ -139,8 +145,7 @@ export const uretimAkisi = (u: UretimYolu): Akis => {
     ...(u.yol.gorev !== "atla" ? [{ id: "newsdesk", tur: "newsdesk" as const, ad: dilde("urGorev"), sorumlu: birim("gorev"), asama: "newsdesk" as const }] : []),
     { id: "metin", tur: "metin", ad: dilde("urMetinDuragi"), sorumlu: { tur: "birim", birim: "muhabir" }, parcali: true, asama: "uretim" },
     ...(u.yol.video !== "atla" ? [{ id: "videoKontrol", tur: "videoKontrol" as const, ad: dilde("urVideo"), sorumlu: birim("video"), geriGonderir: true, asama: "uretim" as const }] : []),
-    ...(u.yol.yukleme !== "atla" ? [{ id: "inews", tur: "inews" as const, ad: dilde("urYuklemeDuragi"), sorumlu: birim("yukleme"), asama: "teknik" as const }] : []),
-    ...(u.yol.yayin !== "atla" ? [{ id: "yayin", tur: "is" as const, ad: dilde("urYayin"), sorumlu: birim("yayin"), asama: "teknik" as const }] : []),
+    // Son durak video kontrolü: geçince paket teslim alınmış, tamamlanmış (Paket.hazirlaniyor; yayına hazırlık iç iş).
   ];
   return { id: URETIM_AKISI, kollar: [], duraklar };
 };
@@ -226,7 +231,7 @@ export const yeniDurak = (p: Pick<Paket, "adim">, u: UretimYolu): string | undef
  * Grafik yan iş: paket kendi sütununda dururken grafik sütununda da görünür.
  * Balonsuz (eski akışla süren) üretim paketi son sütunda.
  */
-export const PANO_SUTUNLARI = ["gorev", "muhabir", "editoryal", "dil", "video", "grafik", "yukleme", "yayin", "eski"] as const;
+export const PANO_SUTUNLARI = ["gorev", "muhabir", "editoryal", "dil", "video", "grafik", "eski"] as const;
 export type PanoSutunu = (typeof PANO_SUTUNLARI)[number];
 
 export const panoSutunu = (p: Paket): Exclude<PanoSutunu, "grafik"> | null => {
@@ -244,10 +249,6 @@ export const panoSutunu = (p: Paket): Exclude<PanoSutunu, "grafik"> | null => {
     }
     case "videoKontrol":
       return "video";
-    case "inews":
-      return "yukleme";
-    case "yayin":
-      return "yayin";
     default:
       return "eski";
   }
@@ -257,7 +258,7 @@ export const panoSutunu = (p: Paket): Exclude<PanoSutunu, "grafik"> | null => {
 export const panoMasasi = (p: Paket, s: PanoSutunu): BirimId | null => {
   if (s === "muhabir") return "muhabir";
   if (s === "eski" || !p.uretim) return null;
-  const a: UretimAsamasi = s;
+  const a: UretimAsamasi = s as UretimAsamasi;
   const m = p.uretim.yol[a];
   return m === "atla" ? null : m;
 };

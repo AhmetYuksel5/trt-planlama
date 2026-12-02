@@ -254,7 +254,8 @@ export const paketYolu = (p: Paket): GorunenAsama[] => {
     { id: "planlama", ad: metin("asPlanlama"), masa: "planlama" },
     ...(masa ? [{ id: "masa", ad: metin("asMasaUretimeAlma", undefined, { birim: birimAdi(kolSahibi(p.tur)) }), masa: kolSahibi(p.tur) }] : []),
   ];
-  const adimlar: Omit<GorunenAsama, "durum">[] = [...bas, ...yol.map((a) => ({ id: a, ad: adimAdi(a, p), masa: durakSahibi(p, a) })), { id: "tamam", ad: metin("pdTamamlandi") }];
+  // Balonlu üretim teslimle biter (uretim.ts → BALON_ASAMALARI): son kutu "Teslim alındı".
+  const adimlar: Omit<GorunenAsama, "durum">[] = [...bas, ...yol.map((a) => ({ id: a, ad: adimAdi(a, p), masa: durakSahibi(p, a) })), { id: "tamam", ad: metin(p.uretim ? "thTeslimAlindi" : "pdTamamlandi") }];
   if (p.durum === "iptal") return adimlar.map((a) => ({ ...a, durum: "" }));
   const simdi =
     p.durum === "tamamlandi"

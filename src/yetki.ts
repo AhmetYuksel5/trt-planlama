@@ -1120,6 +1120,13 @@ const hesapIsiYetkisi = (k: Kisi) => !!k.yetkiler?.some((y) => y !== "muhasebe")
 export const yapilmisPaketEkleyebilir = (k: Kisi | undefined, o: Pick<Oneri, "muhabirId">): boolean =>
   !!k && !k.pasif && k.birim !== "muhabir" && !kisitliKisi(k) && yapabilir(k, "oneriDegerlendir") && !!o.muhabirId;
 
+/* Yayına hazırlık (Paket.hazirlaniyor): haber merkezinin iç işi, Newsdesk ve Planlama; muhabir görmez. */
+export const yayinHazirligiYapabilir = (k: Kisi | undefined): boolean =>
+  !!k && !k.pasif && !kisitliKisi(k) && (!!k.hesapYoneticisi || ["newsdesk", "planlama"].includes(izinBirimi(k.birim)));
+/* Teknik iade (kullanıcı): Newsdesk yapar; Media Manager sistemde değil. */
+export const teknikIadeEdebilir = (k: Kisi | undefined): boolean =>
+  !!k && !k.pasif && !kisitliKisi(k) && (!!k.hesapYoneticisi || izinBirimi(k.birim) === "newsdesk");
+
 /* Yönetici paneli birime değil kişiye bağlı: müdürler ve birim yöneticileri. */
 export const sayfaGorebilir = (k: Kisi | undefined, sayfa: string): boolean =>
   !!k &&

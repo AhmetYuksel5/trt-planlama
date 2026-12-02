@@ -1,3 +1,4 @@
+import { YayinHazirligi } from "../bilesenler/YayinHazirligi";
 import { PaketMasaGorusu } from "./oneri/MasaSorusu";
 import { KisiCipi } from "../bilesenler/KisiCipi";
 import { HarekeliMetin } from "../bilesenler/Hareke";
@@ -83,6 +84,7 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
         </div>
       </header>
       <IptalSatiri paket={paket} />
+      <YayinHazirligi ben={ben} paket={paket} />
       <PaketMasaGorusu ben={ben} oneriId={paket.oneriId} />
       {/* Haftalıkta şartlı kabul: muhabire ön bilgi, Planlama'ya bekleyen karar. Kabul ya da retle konu kapanıyor. */}
       {sartliBekleyen(paket) && (

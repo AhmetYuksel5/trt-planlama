@@ -5458,3 +5458,6 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 /* Paket sayfasındaki birim görüşü (PaketMasaGorusu): öneri penceresindeki listenin aynısı, kart içinde. */
 .paket-masa-gorusu { padding: var(--ara-3); }
 .paket-masa-gorusu > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+/* Paket sayfasında yayına hazırlık (YayinHazirligi): teslim alınmış paketin iç işi, tek satır ve iki düğme. */
+.yayin-hazirligi { display: grid; gap: var(--ara-2); padding: var(--ara-3); }
+.yayin-hazirligi .dugmeler { display: flex; flex-wrap: wrap; gap: var(--ara-2); }

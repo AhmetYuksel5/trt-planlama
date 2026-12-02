@@ -43,9 +43,11 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator('[data-uretim-sablon="u-gunluk-pl"][aria-pressed="true"]').count()) === 1, "haber paketi Planlama'nın günlük şablonuyla açılıyor");
   ok((await p.locator('[data-uretim-asama="grafik"].kapali').count()) === 1, "gfx seçilmeden Grafik satırı kapalı");
   await p.check('[data-uretim-parca="gfx"]');
-  for (const a of ["gorev", "editoryal", "yukleme", "yayin"]) await p.click(`[data-uretim-tik="${a}:newsdesk"]`);
+  // Yükleme ve yayın kararı balonda yok (kullanıcı: üretim teslimle biter).
+  ok((await p.locator('[data-uretim-asama="yukleme"], [data-uretim-asama="yayin"]').count()) === 0, "balonda yükleme ve yayın kararı satırı yok");
+  for (const a of ["gorev", "editoryal", "video"]) await p.click(`[data-uretim-tik="${a}:newsdesk"]`);
   ok((await p.locator('[data-uretim-asama="grafik"]:not(.kapali)').count()) === 1, "gfx seçilince Grafik satırı açık");
-  ok((await p.locator("tr.istisna").count()) >= 4, "şablondan farklı satırlar istisna");
+  ok((await p.locator("tr.istisna").count()) >= 3, "şablondan farklı satırlar istisna");
   await p.click("[data-uretim-sablon-ac]");
   await p.fill("[data-uretim-sablon-adi]", "Günlük haber · gfx'li Newsdesk");
   await p.click('[data-uretim-sablon-formu] button[type="submit"]');
@@ -94,28 +96,53 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok(d.paketler.find((y) => y.id === pk.id).parcalar.every((y) => y.asama === "tamam"), "parçalar hazır");
   ok(d.hareketler.some((h) => h.tip === "gfxSirada" && h.paketId === pk.id && h.veri?.sahip === "grafik"), "Grafik'e gfx sırası haberi");
 
-  // Muhabir videoyu gönderir; yükleme gfx'i bekliyor.
+  // Muhabir videoyu gönderir: video kontrolü Newsdesk'te; gfx yan iş, teslimi beklemiyor.
   await kim("mu1", "#/paketler/" + pk.id);
   await p.fill("[data-parca-video]", "https://ornek.local/v1");
   await p.click("[data-parca-video-gonder]");
   await p.waitForTimeout(300);
-  ok((await veri()).paketler.find((y) => y.id === pk.id).adim === "inews", "video kontrolü atlandı, yüklemede");
-  await kim("nd1", "#/paketler/" + pk.id);
-  ok(await p.locator("[data-sistem-yukle]").isDisabled(), "yükleme gfx'i bekliyor");
+  ok((await veri()).paketler.find((y) => y.id === pk.id).adim === "videoKontrol", "video kontrolünde");
+  // Muhabir yalnız kendi yolunu görür: Planlama kutusu ve grafik yan işi yok.
+  ok((await p.locator('[data-asama-kutu="planlama"], [data-asama-kutu="gfx"]').count()) === 0, "muhabirin aşamalarında Planlama ve gfx yok");
 
-  // Grafik gfx'i bitirir (Sıradaki işlerim'de de görünür), yükleme açılır.
+  // Grafik gfx'i bitirir (Sıradaki işlerim'de de görünür).
   await kim("gr1", "#/");
   ok((await p.getByText(pk.baslik).count()) > 0, "gfx işi grafikerin sıradaki işlerinde");
   await kim("gr1", "#/paketler/" + pk.id);
   await p.click("[data-gfx-hazir]");
   await p.waitForTimeout(300);
+
+  // Video kontrolü geçince teslim alındı: paket tamamlandı, yayına hazırlanıyor.
   await kim("nd1", "#/paketler/" + pk.id);
-  await p.click("[data-sistem-yukle]");
+  await p.click("[data-video-onayla]");
   await p.waitForTimeout(300);
-  ok((await veri()).paketler.find((y) => y.id === pk.id).adim === "yayin", "yüklendi, yayın kararında");
-  await p.click("[data-durak-tamamla]");
+  x = (await veri()).paketler.find((y) => y.id === pk.id);
+  ok(x.durum === "tamamlandi" && x.hazirlaniyor === true, "video kontrolüyle teslim alındı, yayına hazırlanıyor");
+  ok((await p.locator("[data-yayin-hazirligi]").count()) === 1, "Newsdesk paket sayfasında yayına hazırlık");
+
+  // Teknik iade (Media Manager sorun buldu): muhabirin metin durağına döner, düzeltme sayısı artmaz.
+  const duzeltme = x.duzeltmeSayisi ?? 0;
+  await p.click("[data-teknik-iade-ac]");
+  await p.fill("[data-teknik-iade-neden]", "Media Manager: 01:20'de ses kayması");
+  await p.click("[data-teknik-iade-gonder]");
   await p.waitForTimeout(300);
-  ok((await veri()).paketler.find((y) => y.id === pk.id).durum === "tamamlandi", "yayın kararıyla paket kapandı");
+  x = (await veri()).paketler.find((y) => y.id === pk.id);
+  ok(x.durum === "uretimde" && x.adim === "metin" && !x.hazirlaniyor && x.videoIade?.includes("ses kayması") && (x.duzeltmeSayisi ?? 0) === duzeltme, "teknik iade: muhabire döndü, performansa girmedi");
+  ok((await veri()).hareketler.some((h) => h.tip === "teknikIade" && h.paketId === pk.id), "iade hareket kaydında");
+
+  // Muhabir yeniden gönderir, video kontrolünden yeniden geçer.
+  await kim("mu1", "#/paketler/" + pk.id);
+  ok((await p.locator("[data-yayin-hazirligi]").count()) === 0, "muhabir yayına hazırlık bölümünü görmüyor");
+  await p.fill("[data-parca-video]", "https://ornek.local/v2");
+  await p.click("[data-parca-video-gonder]");
+  await p.waitForTimeout(300);
+  await kim("nd1", "#/paketler/" + pk.id);
+  await p.click("[data-video-onayla]");
+  await p.waitForTimeout(300);
+  await p.click("[data-yayina-hazir]");
+  await p.waitForTimeout(300);
+  x = (await veri()).paketler.find((y) => y.id === pk.id);
+  ok(x.durum === "tamamlandi" && !x.hazirlaniyor && !!x.yayinaHazir, "yeniden teslim alındı, yayına hazır");
 
   // Telefonda Arapça: balon taşırmıyor (tablo kendi içinde kayar).
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });

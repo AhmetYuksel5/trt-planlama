@@ -96,6 +96,8 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   planDevralindi: "hrPlanDevralindi",
   paketOlusturuldu: "hrPaketOlusturuldu",
   yapilmisPaketEklendi: "hrYapilmisPaket",
+  yayinaHazir: "hrYayinaHazir",
+  teknikIade: "hrTeknikIade",
   paketDegerlendirmede: "hrPaketDegerlendirmede",
   paketOnaylandi: "hrPaketOnaylandi",
   paketIptal: "hrPaketIptal",
