@@ -83,7 +83,12 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   // Muhabir: notu, farkı ve zilde stand onayını görür.
   await kim("mu1", "#/paketler/" + pk.id);
   ok((await p.locator(`[data-parca="${standAd}"] [data-parca-onay-notu]`).innerText()).includes("عشرين"), "muhabir onay notunu görüyor");
-  ok((await p.locator(`[data-parca="${standAd}"] [data-parca-farki]`).count()) === 1, "muhabire 'Değişiklikleri göster'");
+  // Muhabir düzeltilmiş metni tek kutuda görür: varsayılan temiz metin, "Değişiklikler"le farklar (kullanıcı).
+  const standKutu = p.locator(`[data-parca="${standAd}"]`);
+  ok((await standKutu.locator('[data-metin-gorunum="temiz"][aria-pressed="true"]').count()) === 1 && (await standKutu.locator("del, ins").count()) === 0, "muhabire varsayılan temiz metin");
+  await standKutu.locator('[data-metin-gorunum="fark"]').click();
+  ok((await standKutu.locator(".parca-farki-metni del, .parca-farki-metni ins").count()) >= 1 && (await standKutu.locator("[data-fark-aciklama]").count()) === 1, "Değişiklikler: renkli farklar ve açıklama");
+  ok((await standKutu.locator("[data-metin-kutusu]").count()) === 1, "metin tek kutuda, tekrar yok");
   await p.locator(".zil, [data-zil], button[aria-label*='Bildirim']").first().click().catch(() => {});
   await p.waitForTimeout(300);
   ok((await p.locator("body").innerText()).includes("stand (PTC)"), "zilde stand onayı");

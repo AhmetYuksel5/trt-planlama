@@ -464,3 +464,10 @@
   bir kez teslim alınmış olur (`yuklemeDuraklariniKapat`). Next Day'in "hazır" listesi planlamacının
   seçimi, değişmedi. Testler `uretim-balonu.cjs`, `teslim-hazirlik.cjs`.
 - Sonraki adım (kullanıcı): yayına hazırlıkta Media Manager'a e-posta şablonu, gelen yanıta göre işaret.
+
+- Parçanın düzeltilmiş hali (kullanıcı: muhabir editörün düzelttiğini görsün, metinler birbirine
+  girmesin; `ParcaliMetin.tsx → DuzeltilmisMetin`): okuyanın (muhabir dahil) tek metin kutusu; düzeltme
+  varsa üstünde "Temiz metin" (varsayılan) / "Değişiklikler". Değişikliklerde muhabirin gönderdiğine
+  (`ilk`) göre çıkarılan kırmızı üstü çizili, eklenen yeşil; altında küçük açıklama. Kopyala hep temiz
+  metni. Silinenin ardından eklenen gelince araya boşluk (`FarkYazisi`; sözcükler yapışıyordu).
+  Düzelten kişi yazarken fark eskisi gibi katlanır "Değişiklikleri göster". Test `muhabir-sira.cjs`.

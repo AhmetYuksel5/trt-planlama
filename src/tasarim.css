@@ -5463,3 +5463,13 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .yayin-hazirligi .dugmeler { display: flex; flex-wrap: wrap; gap: var(--ara-2); }
 /* Özel yayın içeriğinde yeni ilerleme (ozelIlerleme.ts): küçük kırmızı nokta, metni itmez, yanıp sönmez. */
 .ilerleme-noktasi { display: inline-block; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--kotu); box-shadow: 0 0 0 2px var(--yuzey); flex: none; }
+/* Düzeltilmiş metin (ParcaliMetin.tsx → DuzeltilmisMetin): tek kutu, Temiz / Değişiklikler; renkler fark açıklamasıyla aynı. */
+.duzeltilmis-metin { display: grid; gap: 6px; }
+.duzeltme-secimi { justify-self: start; }
+.parca-farki-metni del, .fark-aciklama del { color: var(--kotu); text-decoration: line-through; text-decoration-thickness: 1px; background: var(--kotu-sis); border-radius: 3px; padding: 0 2px; }
+.parca-farki-metni ins, .fark-aciklama ins { color: var(--iyi); text-decoration: none; background: var(--iyi-sis); border-radius: 3px; padding: 0 2px; font-weight: 600; }
+.fark-aciklama { display: flex; gap: var(--ara-2); font-size: var(--punto-mini); color: var(--sonuk); }
+.duzeltme-secimi { margin: 0; }
+/* --prg yalnız program sayfalarında tanımlı: burada seçili düğme boş kalıyordu. */
+.duzeltme-secimi button.acik { background: var(--lacivert); border-color: var(--lacivert); color: #fff; }
+@media (max-width: 760px) { .duzeltme-secimi button { min-height: 44px; } }

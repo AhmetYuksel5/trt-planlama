@@ -2,7 +2,7 @@ import { MetinKutusu, OkumaSuresi } from "./MetinKutusu";
 import { useGonderimBildirimi } from "./MuhabirDurumSeridi";
 import { CircleCheck, Copy, Lock, Plus, Send, Undo2 } from "lucide-react";
 import { HarekeliAlan, HarekeliMetin } from "./Hareke";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useMetinTaslagi } from "./metinTaslagi";
 import { sozcukFarki } from "../metinFarki";
 import { parcalarHazir } from "../akis";
@@ -190,18 +190,15 @@ export function ParcaSatiri({ ben, paket, parca }: { ben: Kisi; paket: Paket; pa
           </button>
         </small>
       )}
-      {parca.ilk && parca.ilk !== parca.metin && parca.asama !== "muhabir" && <ParcaFarki eski={parca.ilk} yeni={parca.metin} />}
+      {/* Düzelten kişi yazarken fark ayrı, katlanır; okuyanda (muhabir dahil) tek kutuda Temiz / Değişiklikler. */}
+      {elde && parca.asama !== "muhabir" && parca.ilk && parca.ilk !== parca.metin && <ParcaFarki eski={parca.ilk} yeni={parca.metin} />}
       {elde && parca.asama !== "muhabir" ? (
         <div className="metin-kutu-sar">
           <HarekeliAlan {...icerikAlani} className="dd-alan" rows={6} value={metin} onChange={(e) => yaz(e.target.value)} aria-label={parca.ad} data-parca-alan />
           <OkumaSuresi metin={metin} />
         </div>
       ) : (
-        <MetinKutusu metin={parca.metin}>
-          <Icerik blok>
-            <HarekeliMetin metin={parca.metin} />
-          </Icerik>
-        </MetinKutusu>
+        <DuzeltilmisMetin parca={parca} />
       )}
       {elde && parca.asama === "muhabir" && (
         <div className="form-alt">
@@ -310,20 +307,80 @@ function ParcaFormu({ ben, paket, parca, kapat }: { ben: Kisi; paket: Paket; par
   );
 }
 
-/* Muhabirin gönderdiğiyle bugünkü metin arasındaki sözcük farkı: silinen üstü çizili, eklenen vurgulu. */
+/*
+ * Sözcük farkı: silinen üstü çizili, eklenen vurgulu. Silinenin hemen ardından eklenen gelince araya
+ * boşluk (yoksa iki sözcük yapışık okunuyordu: "اليومالسورية").
+ */
+function FarkYazisi({ eski, yeni }: { eski: string; yeni: string }) {
+  const l = sozcukFarki(eski, yeni);
+  return (
+    <>
+      {l.map((x, i) => {
+        const once = l[i - 1];
+        const ara = once && once.tur !== "ayni" && x.tur !== "ayni" && !/\s$/.test(once.metin) && !/^\s/.test(x.metin) ? " " : "";
+        return x.tur === "ayni" ? (
+          <span key={i}>{x.metin}</span>
+        ) : x.tur === "silindi" ? (
+          <Fragment key={i}>
+            {ara}
+            <del>{x.metin}</del>
+          </Fragment>
+        ) : (
+          <Fragment key={i}>
+            {ara}
+            <ins>{x.metin}</ins>
+          </Fragment>
+        );
+      })}
+    </>
+  );
+}
+
+/* Düzelten kişi yazarken: muhabirin gönderdiğiyle bugünkü metnin farkı, katlanır. */
 function ParcaFarki({ eski, yeni }: { eski: string; yeni: string }) {
   const { t } = useDil();
   return (
     <details className="parca-farki" data-parca-farki>
       <summary>{t("akFark")}</summary>
-      <div className="metin-kutu">
+      <div className="metin-kutu parca-farki-metni">
         <Icerik blok>
-          {sozcukFarki(eski, yeni).map((x, i) =>
-            x.tur === "ayni" ? <span key={i}>{x.metin}</span> : x.tur === "silindi" ? <del key={i}>{x.metin}</del> : <ins key={i}>{x.metin}</ins>,
-          )}
+          <FarkYazisi eski={eski} yeni={yeni} />
         </Icerik>
       </div>
     </details>
+  );
+}
+
+/*
+ * Okuyanın kutusu (kullanıcı: muhabir editörün düzelttiği hali görsün, metinler birbirine girmesin):
+ * tek kutu; düzeltme varsa üstünde iki seçenek, "Temiz metin" (varsayılan) ve "Değişiklikler" (muhabirin
+ * gönderdiğine göre silinen kırmızı üstü çizili, eklenen yeşil; altında küçük açıklama). Kopyala hep temiz metni.
+ */
+function DuzeltilmisMetin({ parca }: { parca: MetinParcasi }) {
+  const { t } = useDil();
+  const [fark, setFark] = useState(false);
+  const duzeltildi = !!parca.ilk && parca.ilk !== parca.metin && parca.asama !== "muhabir";
+  return (
+    <div className="duzeltilmis-metin" data-duzeltilmis-metin>
+      {duzeltildi && (
+        <div className="prg-seg duzeltme-secimi" role="group" aria-label={t("akFark")}>
+          <button type="button" className={fark ? "" : "acik"} aria-pressed={!fark} onClick={() => setFark(false)} data-metin-gorunum="temiz">
+            {t("akTemiz")}
+          </button>
+          <button type="button" className={fark ? "acik" : ""} aria-pressed={fark} onClick={() => setFark(true)} data-metin-gorunum="fark">
+            {t("akDegisiklikler")}
+          </button>
+        </div>
+      )}
+      <MetinKutusu metin={parca.metin} className={fark && duzeltildi ? "parca-farki-metni" : ""}>
+        <Icerik blok>{fark && duzeltildi ? <FarkYazisi eski={parca.ilk!} yeni={parca.metin} /> : <HarekeliMetin metin={parca.metin} />}</Icerik>
+      </MetinKutusu>
+      {fark && duzeltildi && (
+        <small className="fark-aciklama" data-fark-aciklama>
+          <del>{t("akCikan")}</del> <ins>{t("akEklenen")}</ins>
+        </small>
+      )}
+    </div>
   );
 }
 
