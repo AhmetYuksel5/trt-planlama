@@ -342,8 +342,12 @@
 
 - Çıktı kurumun "الأجندة الأسبوعية" belgesini izler; yazdır/PDF ve Word
   (HTML tabanlı `.doc`). E-postayı planlamacı kendisi gönderir.
-  Kesinleşen planın çıktısında yalnız kabul ve bilgi; kesinleşmeden
-  önizleme karar bekleyenleri de basar (yoksa hazırlıktaki iş görünmüyordu).
+  Çıktı plan kâğıdıyla birebir (kullanıcı: plana eklenen her iş çıktıya aynen, aynı sırayla):
+  plan ekranında görünen her kalem (reddedilen dışında; karar bekleyen, ekonomi, spor, feature,
+  program dahil), günler ve dosyalar aynı sırada. "Stok ve programlar" plan ekranındaki gibi: önce
+  Stok sayfasının tablosu (`StokCiktiTablosu`, `tabloSatirlari` → `ciktiSatirlari`, muhabire göre
+  aynı sıra; reddedilen satır yok), altında tabloya girmeyen günsüz iş. Yalnız toplantı görünümü
+  reddedileni de gösterir. Test `testler/haftalik-cikti-esit.cjs`.
   Kalem: "YER / metin", olayın adı yazılmışsa "YER - OLAY / metin";
   sonra muhabirler, biçim, not. Muhabirler Next Day'deki gibi
   (kullanıcı: ikinci muhabir paket satırının yanına yazılıyordu): pakette

@@ -1,7 +1,7 @@
 // Stok kuralı (kullanıcı: "Feature olarak seçilenler, programlara, ekonomiye, spora yani haber dışına gelen
 // teklifler, özel yayın içinde açılan içerikler" stok ve programlara düşer; haber düşmez, havada kalmaz):
 // günsüz kabul edilmiş haber kalemi haftayı kesinleştirmez; stok tablosunda haber yok, feature var ve
-// Türkçe arayüzde yayın yeri "Feature"; haftalık çıktıda stok ve programlar yok.
+// Türkçe arayüzde yayın yeri "Feature"; haftalık çıktıda stok ve programlar plan ekranındaki gibi.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -51,7 +51,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const jiha = await p.locator('[data-tablo-satir="k-sk-feature"] [data-tablo-hucre="jiha"]').innerText();
   ok(jiha.trim() === "Feature", "Türkçe arayüzde yayın yeri Latin harfle: " + jiha);
 
-  // 3. Günsüz haber düzeltilip (Next Day'de karar) hafta kesinleşince haftalık çıktıda stok ve programlar yok
+  // 3. Günsüz haber düzeltilip (Next Day'de karar) hafta kesinleşince haftalık çıktıda stok ve programlar bölümü
   await p.evaluate(({ k, hid }) => {
     const d = JSON.parse(localStorage.getItem(k));
     const h = d.haftalik.find((x) => x.id === hid);
@@ -68,7 +68,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(!!fp && fp.stok === true && fp.tur === "feature", "feature kalemi stok paketi oldu");
   await git(`#/haftalik/${ids.hid}/cikti`);
   const cikti = await p.locator("article.cikti").first().innerText();
-  ok(!cikti.includes("تقرير منوع اختباري") && !cikti.includes("التقارير المخزنة والبرامج"), "haftalık çıktıda stok ve programlar yok");
+  // Çıktı plan kâğıdıyla birebir (kullanıcı): Stok ve programlar bölümü çıktıda da.
+  ok(cikti.includes("التقارير المخزنة والبرامج"), "haftalık çıktıda stok ve programlar bölümü");
 
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   console.log(`\n${gec} geçti, ${kal} kaldı`);

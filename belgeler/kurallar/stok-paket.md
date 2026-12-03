@@ -53,6 +53,8 @@
 - Program, ekonomi ve spor işinin yolu (kullanıcı; `haftalik.ts → planlamaciMasaIsi`):
   muhabirin gününe konmamış önerisi stoka düşer (stok tablosu, Programlar), stokçu takip
   eder. Haftalık planlamacı onu Weekly'de bir güne koyarsa ya da işi kendisi eklerse
+  (Stok tablosundan da çıkar: günü verilmiş her stok kolu işi, feature dahil, planda; kullanıcı:
+  plana alınan bir daha stokta görünmesin, günsüz kalan stokta tartışılmaya devam eder)
   (öneriye bağlı olmayan kalem; muhabir dışı kaynak ya da talimatla gelen öneri) iş
   stoktan ayrıdır: kabulde görevi kesinleşmede kesinleştiren verir (`haftaliktanPaket`:
   `gorev`, `masaTakibi`, `paketGorevVerildi`), paket masanın takibine geçer. Planlama'nın

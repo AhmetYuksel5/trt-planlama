@@ -33,9 +33,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 1. Ekonomi kalemi, karar bekliyor: birim adı ve PKG PROPOSAL
   const hid = await kur({ karar: "bekliyor", tur: "ekonomi" });
-  // Ekonomi kalemi haftalık metnin çıktısında yok (kullanıcı: stok ve programların ayrı çıktısı var); etiket belge görünümünde.
+  // Çıktı plan kâğıdıyla birebir (kullanıcı): plana eklenen ekonomi kalemi çıktıda da.
   await git(`#/haftalik/${hid}/cikti`);
-  ok((await kalem().count()) === 0, "ekonomi kalemi haftalık çıktıda yok");
+  ok((await kalem().count()) === 1, "ekonomi kalemi haftalık çıktıda");
   for (const yol of [`#/haftalik/${hid}/belge`]) {
     await git(yol);
     const masa = await kalem().locator("[data-kalem-masa]").innerText().catch(() => "");

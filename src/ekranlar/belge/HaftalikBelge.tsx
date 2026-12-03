@@ -16,7 +16,8 @@ import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, pkgGruplari,
 import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
 import { stokKolu } from "../../stokSayfasi";
-import { ciktida, gundemde, haftaGunleri, kalemKilitli, haftaSonu, onIncelemeyeGidebilir } from "../../haftalik";
+import { TABLO_SUTUNLARI, ciktiSatirlari, grupBasiMi, hucreMetni, tabloSatirlari } from "../../stokTablosu";
+import { planlamaciMasaIsi, gundemde, haftaGunleri, kalemKilitli, haftaSonu, onIncelemeyeGidebilir } from "../../haftalik";
 import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
 import { KalemFormu, KararNotuFormu, KosulFormu, kalemGirdisi } from "../haftalik/Kalem";
@@ -389,6 +390,35 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
   );
 }
 
+/* Stok ve programlar tablosu çıktıda: plan ekranındaki StokTablosu'nun salt okunur kopyası, aynı satırlar ve sıra. */
+function StokCiktiTablosu({ bas }: { bas: string }) {
+  const v = useVeri();
+  const satirlar = ciktiSatirlari(tabloSatirlari(v, bas));
+  if (!satirlar.length) return null;
+  return (
+    <div className="tablo-sar">
+    <table className="tablo hf-stok-tablosu" data-hf-stok-cikti>
+      <thead>
+        <tr>
+          {TABLO_SUTUNLARI.map(([k, ad]) => (
+            <th key={k}>{ad}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {satirlar.map((s, i) => (
+          <tr key={s.id} className={`st-renk-${s.renk}`} data-hf-stok-satir={s.id}>
+            {TABLO_SUTUNLARI.map(([k]) => (
+              <td key={k}>{k === "muhabir" && !grupBasiMi(satirlar, i) ? "" : hucreMetni(s, k, i + 1)}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    </div>
+  );
+}
+
 // baski: Next Day'in baskı tasarımları (belge/Baski.tsx); verilmezse kurumun düzeni.
 /*
  * Haftaya düşen özel yayınlar (kullanıcı: özel yayın içerikleri haftalığa da
@@ -470,12 +500,14 @@ export function HaftalikBelgesi({
   /* Aynı yere aynı süreyle giden ekip tek satırda, kurumun belgesindeki gibi: "YER / ad - ad - ad في مهمة حتى …". */
   const hareketSatirlari = [...hareketler.reduce((m, g) => m.set(`${g.yer}|${g.tur}|${g.baslangic}|${g.bitis}`, [...(m.get(`${g.yer}|${g.tur}|${g.baslangic}|${g.bitis}`) ?? []), g]), new Map<string, typeof hareketler>()).values()];
   // Toplantıda reddedilen de görünür: karar geri alınabilsin.
-  const tumu = toplanti ? hafta.kalemler.filter(gundemde) : duzen || hafta.durum !== "kesinlesti" ? hafta.kalemler.filter((k) => gundemde(k) && k.karar !== "ret") : hafta.kalemler.filter(ciktida);
-  // Stok haberler ve programlar haftalık metnin çıktısında yok (kullanıcı): ayrı çıktıları Stok sayfasının tablosunda. Toplantıda ve düzenlemede görünür.
-  const kalemler = duzen || toplanti ? tumu : tumu.filter((k) => !stokKolu(k.tur));
+  /*
+   * Çıktı plan kâğıdıyla birebir (kullanıcı): plan ekranında görünen her kalem, aynı sırayla, Stok ve
+   * programlar dahil; ekonomi, spor, feature, program da. Yalnız toplantı reddedileni de gösterir (karar
+   * geri alınabilsin). Önceden çıktı kesinleşince karar bekleyeni ve stok kolunu düşürüyordu.
+   */
+  const kalemler = toplanti ? hafta.kalemler.filter(gundemde) : hafta.kalemler.filter((k) => gundemde(k) && k.karar !== "ret");
   const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length);
-  // Günsüz bölüm "Stok ve programlar": çıktıda yok (stok kalemleri ayrı çıktıda; kalan günsüz haber yalnız Next Day'in kararını bekliyor).
-  const stok = duzen || toplanti ? kalemler.filter((k) => !k.tarih) : [];
+  const stok = kalemler.filter((k) => !k.tarih);
 
   const hareketBolumu = (
     <>
@@ -571,10 +603,21 @@ export function HaftalikBelgesi({
   );
   const stokBolum = (
     <>
-      {(stok.length > 0 || duzen) && (
+      {(stok.length > 0 || duzen || (!toplanti && ciktiSatirlari(tabloSatirlari(v, bas)).length > 0)) && (
         <section {...hfYer("")}>
           <h2 className="yesil">{c("stokVeProgramlar")}</h2>
-          <Dosyalar liste={stok} hafta={hafta} duzen={duzen} tarih="" />
+          {duzen || toplanti ? (
+            <Dosyalar liste={stok} hafta={hafta} duzen={duzen} tarih="" />
+          ) : (
+            /*
+             * Çıktı plan ekranının bu bölümüyle birebir (kullanıcı: aynı içerik, aynı sıra): önce Stok
+             * sayfasının tablosu (muhabire göre), altında tabloya girmeyen günsüz iş (Plan.tsx → StokDosyasi).
+             */
+            <>
+              <StokCiktiTablosu bas={bas} />
+              <Dosyalar liste={stok.filter((k) => !stokKolu(k.tur) || planlamaciMasaIsi(v, k))} hafta={hafta} tarih="" />
+            </>
+          )}
           {duzen && (
             <EkleCubugu>
               <EkleDugmesi metin={t("kalemEkle")} onClick={() => duzen.ac({ tur: "kalem", tarih: "" })} />
