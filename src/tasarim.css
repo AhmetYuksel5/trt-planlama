@@ -4073,8 +4073,9 @@ dialog.pencere[data-yeni-acildi] > .pencere-govde { pointer-events: none; }
 .hareke-ust { color: var(--murekkep); -webkit-text-stroke: 0.35px var(--murekkep); }
 .hareke-kat .hareke-ust { -webkit-user-select: none; user-select: none; pointer-events: none; }
 .hareke-alan { display: grid; position: relative; }
-.hareke-alan > .hareke-alt { background: var(--yuzey); }
-.hareke-alan > .hareke-alt, .hareke-alan > .hareke-ust { white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none; direction: rtl; text-align: start; box-sizing: border-box; }
+.hareke-alan > .hareke-katman { background: var(--yuzey); color: var(--murekkep); }
+.hareke-ustler { position: absolute; inset: 0; pointer-events: none; color: var(--murekkep); -webkit-text-stroke: 0.35px var(--murekkep); overflow: hidden; }
+.hareke-alan > .hareke-katman { white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none; direction: rtl; text-align: start; box-sizing: border-box; }
 .hareke-alan > textarea { color: transparent; caret-color: var(--murekkep); background: transparent; resize: none; overflow: hidden; position: relative; }
 .hareke-alan > textarea::placeholder { color: var(--sonuk); }
 /* Seçim görünsün (kullanıcı: metin seçilemiyordu): yalnız renk verilince tarayıcı seçimin zeminini de çizmiyordu. */
@@ -5485,4 +5486,3 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 /* Weekly'deki özel yayın: genel belge Weekly'nin içinde, kendi kâğıt çerçevesi olmadan. */
 .hf-ozel-yayin > article.cikti { margin: 0; padding: 0; border: 0; box-shadow: none; max-width: none; width: auto; min-height: 0; background: none; }
 .hf-ozel-yayin + .hf-ozel-yayin { border-top: 1px solid var(--cizgi, #ddd); margin-top: 16px; padding-top: 16px; }
-.hareke-duz { resize: none; overflow: hidden; }
