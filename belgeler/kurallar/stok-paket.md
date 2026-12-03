@@ -108,9 +108,8 @@
   ekranda arayüz dilinde (Türkçede "Feature"), kopya ve Excel'de Arapça
   (`stokTablosu.ts → jihaTur`). Satır rengi yayın yerinden: haber ve feature
   beyaz, القصة وما فيها mor, صباح جديد mavi, iktisat sarı, spor yeşil.
-- Haftalık metnin çıktısında (baskı, Word, kopya) stok haberler ve programlar
-  yok; ayrı çıktıları bu tablonun baskısı, Excel'i ve kopyası
-  (`HaftalikBelgesi`: toplantıda ve düzenlemede görünür).
+- Haftalık metnin çıktısında "Stok ve programlar" plan ekranındaki gibi bu tablonun
+  satırlarıyla (kural haftalik.md, Çıktı); tablonun kendi baskısı, Excel'i ve kopyası ayrıca.
 
 ### Üretim
 
