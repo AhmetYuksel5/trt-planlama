@@ -19,7 +19,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     h.durum = "hazirlik";
     const X = d.basliklar.find((x) => x.aktif).id;
     const mu = d.kisiler.find((x) => x.id === "mu1");
-    h.kalemler = [{ id: "dm-a", tarih: h.baslangic, baslikId: X, metin: "", baslik: "تقرير للاختبار", yer: "أنقرة", tur: "haber", bicimler: ["pkg"], muhabirler: ["mu1"], karar: "kabul" }];
+    h.kalemler = [
+      { id: "dm-a", tarih: h.baslangic, baslikId: X, metin: "", paketBasligi: "تقرير للاختبار", yer: "أنقرة", tur: "haber", bicimler: ["pkg"], muhabirler: ["mu1"], karar: "kabul" },
+      // Paketsiz gelişmenin muhabiri kendi altında; dosyanın listesinde tekrar etmez.
+      { id: "dm-b", tarih: h.baslangic, baslikId: X, metin: "تطور للاختبار", yer: "أنقرة", tur: "haber", bicimler: ["pkg"], muhabirler: ["mu2"], karar: "kabul" },
+    ];
     h.dosyaBilgileri = [];
     localStorage.setItem(k, JSON.stringify(d));
     localStorage.setItem(k + "-iz", String(Date.now()));
@@ -30,6 +34,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const bilgi = p.locator(`[data-dosya-bilgisi="${kur.X}"]`).first();
     ok((await bilgi.locator('[data-dosya-muhabir="mu1"]').count()) === 1, `${yol}: kalemin muhabiri dosyanın muhabirlerinde`);
     ok((await bilgi.locator("[data-dosya-muhabir-unvani]").count()) === 1, `${yol}: المراسل başlığı`);
+    ok((await bilgi.locator('[data-dosya-muhabir="mu2"]').count()) === 0, `${yol}: paketsiz gelişmenin muhabiri dosya listesinde tekrar etmez`);
   }
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
