@@ -373,3 +373,8 @@
 - Metin biçimi Next Day gelişmesiyle aynı (`bilesenler/BicimliMetin.tsx`, nextday.md): ana dosyanın
   durum özeti ve gündem kaleminin metni plan ekranında, belgede ve çıktıda satır sonuyla, satır
   başından ilk boşluklu "/" işaretine kadar kalın. Test `testler/haftalik-bicim.cjs`.
+- Dosya başlığı da sürüklenir (kullanıcı: başlıktan tutunca altındaki konularla birlikte taşınsın;
+  tür "dosya", kimlik "gün|dosya", plan ekranında `.dosya-basi`, belgede başlık satırı):
+  başka dosyanın üstüne bırakılınca o günde onun önüne, güne bırakılınca günün sonuna; o gün o
+  dosyadaki gündemdeki kilitsiz kalemler birlikte gider, hedef günde aynı dosya varsa birleşir
+  (`eylemler.ts → dosyaSurukle`). Test `testler/hafta-dosya-surukle.cjs`.

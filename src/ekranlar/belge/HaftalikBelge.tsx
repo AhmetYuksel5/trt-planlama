@@ -335,6 +335,7 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
       {baslikId && (
         <BelgeSatiri
           duzen={!!duzen}
+          ozellik={haftaSuruklenir("dosya", `${tarih}|${baslikId}`, !!duzen)}
           serit={
             duzen && (
               <SatirSeridi

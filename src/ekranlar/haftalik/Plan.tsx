@@ -640,7 +640,7 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
   const son = liste[liste.length - 1]?.id;
   return (
     <div className="dosya-grubu" {...hfYer(tarih, baslikId)}>
-      <div className="alan-etiket dosya-basi">
+      <div className="alan-etiket dosya-basi" {...haftaSuruklenir("dosya", `${tarih}|${baslikId}`, !!baslikId && duzenler)}>
         {baslikId ? <Icerik>{v.basliklar.find((b) => b.id === baslikId)?.ad}</Icerik> : t("dosyasiz")}
         {baslikId && duzenler && (
           // Alttaki düğme uzun dosyada gözden kaçıyordu (kullanıcı: başlığa birden çok paket); simge satırında da.

@@ -1776,6 +1776,32 @@ export const kalemSurukle = (ben: Kisi, haftaId: string, kalemId: string, hedef:
   return true;
 };
 
+/**
+ * Günün dosyası başlığıyla birlikte (kullanıcı): o gün o dosyadaki gündemdeki, kilitsiz kalemler
+ * hedef güne; `onceBaslikId` verilirse o dosyanın o gündeki ilk kaleminin önüne (dosya sırası ilk
+ * geçtiği yerden), yoksa sona. Hedef günde aynı dosya varsa birleşir.
+ */
+export const dosyaSurukle = (ben: Kisi, haftaId: string, kaynak: { tarih: string; baslikId: string }, hedef: { tarih: string; onceBaslikId?: string }) => {
+  let d = getir();
+  const h = haftaBul(d, haftaId);
+  if (!h || !haftalikDuzenler(ben, h) || !kaynak.baslikId) return false;
+  if (hedef.tarih < h.baslangic || hedef.tarih > haftaSonu(h.baslangic)) return false;
+  if (hedef.onceBaslikId === kaynak.baslikId && hedef.tarih === kaynak.tarih) return false;
+  const tasinan = h.kalemler.filter((k) => k.tarih === kaynak.tarih && k.baslikId === kaynak.baslikId && gundemde(k) && !kalemKilitli(h, k));
+  if (!tasinan.length) return false;
+  const ids = new Set(tasinan.map((k) => k.id));
+  const yeni = tasinan.map((k) =>
+    k.tarih === hedef.tarih ? k : { ...k, tarih: hedef.tarih, teslimGunu: teslimGunuSorulur({ tarih: hedef.tarih, bicimler: k.bicimler }) ? k.teslimGunu : undefined },
+  );
+  d = haftaGuncelle(d, haftaId, (x) => {
+    const kalan = x.kalemler.filter((k) => !ids.has(k.id));
+    const i = hedef.onceBaslikId ? kalan.findIndex((k) => k.tarih === hedef.tarih && k.baslikId === hedef.onceBaslikId && gundemde(k)) : -1;
+    return { ...x, kalemler: i < 0 ? [...kalan, ...yeni] : [...kalan.slice(0, i), ...yeni, ...kalan.slice(i)] };
+  });
+  kaydet(d);
+  return true;
+};
+
 /** Ana dosya başka ana dosyanın üstüne bırakılınca onun yerine geçer. */
 export const anaKonuYerine = (ben: Kisi, haftaId: string, id: string, hedef: string) =>
   haftaIcerik(ben, haftaId, (h) => {

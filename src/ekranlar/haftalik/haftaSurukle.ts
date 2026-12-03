@@ -1,5 +1,5 @@
 import type { DragEvent, PointerEvent } from "react";
-import { anaKonuYerine, kalemSurukle } from "../../eylemler";
+import { anaKonuYerine, dosyaSurukle, kalemSurukle } from "../../eylemler";
 import type { HaftalikPlan, Kisi } from "../../veri";
 import { ONERI_TURU } from "../oneri/OneriKarti";
 
@@ -15,7 +15,11 @@ import { ONERI_TURU } from "../oneri/OneriKarti";
  * grubun dosyası ""), gün ya da "Stok ve programlar" yalnız `[data-hf-gun]`
  * (stokta "").
  */
-type Tur = "kalem" | "ana";
+/*
+ * "dosya": günün dosya başlığı (kullanıcı: başlıktan tutunca altındaki konularla birlikte taşınsın);
+ * kimlik "gün|dosya". Başka dosyanın üstüne bırakılınca onun önüne (o günde), güne bırakılınca günün sonuna.
+ */
+type Tur = "kalem" | "ana" | "dosya";
 const OGE_TURU = "application/x-hafta-oge";
 let suruklenen: { tur: Tur; id: string } | null = null;
 // Yazı alanında başlayan sürükleme metin seçimidir, satırı taşımaz.
@@ -46,6 +50,15 @@ const yerBul = (hedef: HTMLElement): Hedef | null => {
 };
 
 const hedefBul = (hedef: HTMLElement, o: { tur: Tur; id: string }): Hedef | null => {
+  if (o.tur === "dosya") {
+    const y = yerBul(hedef);
+    if (!y) return null;
+    const grup = hedef.closest<HTMLElement>("[data-hf-dosya]");
+    const hd = grup?.dataset.hfDosya;
+    // Kendi grubuna bırakmak bir şey değiştirmez.
+    if (grup && `${grup.dataset.hfGun ?? ""}|${hd ?? ""}` === o.id) return null;
+    return grup && hd ? { el: grup, tarih: grup.dataset.hfGun || undefined, baslikId: hd } : { el: y.el, tarih: y.tarih };
+  }
   const ayni = hedef.closest<HTMLElement>(`[data-hf-sur="${o.tur}"]`);
   if (ayni) return ayni.dataset.hfSurId === o.id ? null : { el: ayni, yerine: ayni.dataset.hfSurId };
   return o.tur === "kalem" ? yerBul(hedef) : null;
@@ -103,6 +116,9 @@ export const haftaSurukleKabi = (ben: Kisi | null | undefined, hafta: HaftalikPl
     suruklenen = null;
     if (!h) return;
     if (o.tur === "kalem") kalemSurukle(ben, hafta.id, o.id, { tarih: h.tarih, baslikId: h.baslikId, yerine: h.yerine });
-    else if (h.yerine) anaKonuYerine(ben, hafta.id, o.id, h.yerine);
+    else if (o.tur === "dosya") {
+      const [tarih, baslikId] = o.id.split("|");
+      if (h.tarih) dosyaSurukle(ben, hafta.id, { tarih, baslikId }, { tarih: h.tarih, onceBaslikId: h.baslikId || undefined });
+    } else if (h.yerine) anaKonuYerine(ben, hafta.id, o.id, h.yerine);
   },
 });
