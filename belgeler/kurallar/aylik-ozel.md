@@ -205,10 +205,13 @@
   kartıyla (aşama, kimde, teslim, muhabire ulaşma) ve "Üretime al" balonu;
   Üretim, Stokta ve Arşiv'de ikinci kez yok. Weekly'de salt okunur
   "التغطيات الخاصة" (`HaftalikBelge.tsx → HaftaOzelBolumu`; belge, çıktı,
-  toplantı ve plan ekranında `OzelYayinBolumu`): yayın yayın, bütün olarak
-  (kullanıcı: nafizeler gün gün dağılmasın): nafizeler yayının altında tek LIVE
-  listesi, satırda gün ve saat; içerikler (PKG) yayın gününe göre; karar kalemi
-  değil. Weekly'nin gün bölümlerine özel yayından bir şey düşmez. Test
+  toplantı ve plan ekranında `OzelYayinBolumu`): yayın yayın, bütün olarak,
+  gün başlığı yok (kullanıcı: özel yayının altına gün açılmasın, nafizeler gün
+  gün dağılmasın): nafizeler tek LIVE listesi, içerikler tek PKG listesi, satırda
+  gün (ve saat); karar kalemi değil. Weekly'nin gün bölümünde o güne düşen
+  içerikler yayının adıyla açılan başlık altında (`GunOzelIcerikleri`; belge,
+  çıktı ve plan ekranının gün bloğu); nafizeler gün bölümlerine girmez. Test
+  `testler/ozel-weekly-gun.cjs`. Test
   `testler/ozel-plan.cjs`.
   4. adım (aşamalar sonra kalktı, yukarıda "Plana ekle"), aşamalar kayıttan (kullanıcı: aşamaları işaretliyorum, programa
   etki ediyor mu, havada mı; elle işaretlenenler hiçbir şeye bağlı değildi,

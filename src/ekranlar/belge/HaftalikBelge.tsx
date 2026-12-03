@@ -386,6 +386,36 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
  * gün nafizeler (LIVE, "YER / konu / saat") ve içerikler (PKG, "YER / strap /
  * muhabir"). Belge, çıktı ve toplantı görünümü aynı bölümü çizer.
  */
+/*
+ * Weekly'nin gün bölümünde o güne düşen özel yayın içerikleri (kullanıcı: günün altına özel yayın başlığıyla
+ * başlık aç, o günün bilgilerini gir; nafizeler günlere dağılmasın, özel yayın bölümünde bütün olarak).
+ */
+const gunOzelIcerikleri = (v: ReturnType<typeof useVeri>, g: string) =>
+  v.paketler.filter((p) => ozelIcerikMi(p) && p.durum !== "iptal" && p.yayinGunu === g && v.ozel.some((o) => o.id === p.ozelId && !o.planaBekliyor));
+
+export function GunOzelIcerikleri({ tarih }: { tarih: string }) {
+  const v = useVeri();
+  const l = gunOzelIcerikleri(v, tarih);
+  const yayinlar = v.ozel.filter((o) => l.some((p) => p.ozelId === o.id));
+  if (!yayinlar.length) return null;
+  return (
+    <>
+      {yayinlar.map((o) => (
+        <div key={o.id} className="cikti-baslik" data-gun-ozel={o.id} data-gun-ozel-tarih={tarih}>
+          <h3>{o.ad}</h3>
+          {l
+            .filter((p) => p.ozelId === o.id)
+            .map((p) => (
+              <Satir key={p.id} yer={paketYeri(p)}>
+                {p.baslik} / {muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], !p.muhabirId)}
+              </Satir>
+            ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
 export function HaftaOzelBolumu({ bas, bit }: { bas: string; bit: string }) {
   const v = useVeri();
   const icerik = v.paketler.filter((p) => ozelIcerikMi(p) && p.durum !== "iptal" && !!p.yayinGunu && p.yayinGunu >= bas && p.yayinGunu <= bit);
@@ -397,8 +427,8 @@ export function HaftaOzelBolumu({ bas, bit }: { bas: string; bit: string }) {
       <h2 className="kirmizi ortali">{c("hfOzelYayinlar")}</h2>
       {yayinlar.map((o) => {
         /*
-         * Yayın bütün olarak (kullanıcı): nafizeler gün gün bölünmez, yayının altında tek LIVE listesi, satırda
-         * gün ve saat; içerikler (PKG) yayın gününe göre.
+         * Yayın bütün olarak (kullanıcı): gün başlığı yok; nafizeler ve içerikler yayının altında birer liste,
+         * satırda gün. O günün içerikleri ayrıca Weekly'nin gün bölümünde yayının adıyla (GunOzelIcerikleri).
          */
         const n = canli.filter((x) => x.ozelId === o.id).sort((a, b) => (a.tarih + (a.saatGmt || "99")).localeCompare(b.tarih + (b.saatGmt || "99")));
         const pkGunleri = [...new Set(icerik.filter((p) => p.ozelId === o.id).map((p) => p.yayinGunu!))].sort();
@@ -416,18 +446,15 @@ export function HaftaOzelBolumu({ bas, bit }: { bas: string; bit: string }) {
               </div>
             )}
             {pkGunleri.length > 0 && <p className="alt-baslik">PKG</p>}
-            {pkGunleri.map((g) => (
-              <div key={g}>
-                <h4 className="gun">{ciktiGunu(g, "ar")}</h4>
-                {icerik
-                  .filter((p) => p.ozelId === o.id && p.yayinGunu === g)
-                  .map((p) => (
-                    <Satir key={p.id} yer={paketYeri(p)}>
-                      {p.baslik} / {muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], !p.muhabirId)}
-                    </Satir>
-                  ))}
-              </div>
-            ))}
+            {pkGunleri.flatMap((g) =>
+              icerik
+                .filter((p) => p.ozelId === o.id && p.yayinGunu === g)
+                .map((p) => (
+                  <Satir key={p.id} yer={paketYeri(p)}>
+                    {p.baslik} / {muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], !p.muhabirId)} / <b>{ciktiGunu(g, "ar")}</b>
+                  </Satir>
+                )),
+            )}
           </div>
         );
       })}
@@ -464,7 +491,7 @@ export function HaftalikBelgesi({
   const tumu = toplanti ? hafta.kalemler.filter(gundemde) : duzen || hafta.durum !== "kesinlesti" ? hafta.kalemler.filter((k) => gundemde(k) && k.karar !== "ret") : hafta.kalemler.filter(ciktida);
   // Stok haberler ve programlar haftalık metnin çıktısında yok (kullanıcı): ayrı çıktıları Stok sayfasının tablosunda. Toplantıda ve düzenlemede görünür.
   const kalemler = duzen || toplanti ? tumu : tumu.filter((k) => !stokKolu(k.tur));
-  const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length);
+  const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length || gunOzelIcerikleri(v, g).length);
   // Günsüz bölüm "Stok ve programlar": çıktıda yok (stok kalemleri ayrı çıktıda; kalan günsüz haber yalnız Next Day'in kararını bekliyor).
   const stok = duzen || toplanti ? kalemler.filter((k) => !k.tarih) : [];
 
@@ -545,6 +572,7 @@ export function HaftalikBelgesi({
               <h4 className="gun">{ciktiGunu(g, "ar")}</h4>
               <Dosyalar liste={kalemler.filter((k) => k.tarih === g)} hafta={hafta} duzen={duzen} tarih={g} />
               <GunCanliNafize h={hafta} tarih={g} duzen={!!duzen} />
+              <GunOzelIcerikleri tarih={g} />
               {duzen && (
                 <EkleCubugu>
                   <EkleDugmesi metin={t("kalemEkle")} onClick={() => duzen.ac({ tur: "kalem", tarih: g })} />

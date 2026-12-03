@@ -32,7 +32,7 @@ import { etiketUret } from "../../eposta";
 import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, planlamaciMasaIsi, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
 import { bugun } from "../../tarih";
 import { haftayaDusenler } from "../../aylik";
-import { HaftaOzelBolumu } from "../belge/HaftalikBelge";
+import { HaftaOzelBolumu, GunOzelIcerikleri } from "../belge/HaftalikBelge";
 import { HAFTA_DURUMLARI, ozelIcerikMi, paketBicimi, sahaGorevi, useVeri, type AnaKonu, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { haftalikDuzenler, hareketDuzenleyebilir, kararVerebilir, planAdimiYapabilir, toplantiNotuGorur, yapabilir } from "../../yetki";
@@ -687,6 +687,16 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
   );
 }
 
+function GunOzelKutusu({ tarih }: { tarih: string }) {
+  const v = useVeri();
+  if (!v.paketler.some((p) => ozelIcerikMi(p) && p.durum !== "iptal" && p.yayinGunu === tarih)) return null;
+  return (
+    <article className="cikti hf gun-ozel" dir="rtl" lang="ar">
+      <GunOzelIcerikleri tarih={tarih} />
+    </article>
+  );
+}
+
 function GunlukGundem({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
   const { t, dil } = useDil();
   const [form, setForm] = useState<string | null>(null);
@@ -704,6 +714,8 @@ function GunlukGundem({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
             {kalemler.length === 0 && !gunCanlilari(hafta, g).length && !gunNafizeleri(hafta, g).length && !form?.startsWith(g) && <p className="bos-kucuk">{t("buGunKalemYok")}</p>}
             <DosyaGruplari ben={ben} hafta={hafta} kalemler={kalemler} tarih={g} />
             <GunCanliNafize h={hafta} tarih={g} klasik />
+            {/* O güne özel yayından düşen içerikler, yayının adıyla; belgenin parçası, salt okunur. */}
+            <GunOzelKutusu tarih={g} />
             {duzenler &&
               (form === g || form === g + "|pkg" ? (
                 <KalemFormu ben={ben} hafta={hafta} tarih={g} pkg={form !== g} kapat={() => setForm(null)} />
