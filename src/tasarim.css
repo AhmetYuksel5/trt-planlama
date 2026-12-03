@@ -5461,3 +5461,5 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 /* Paket sayfasında yayına hazırlık (YayinHazirligi): teslim alınmış paketin iç işi, tek satır ve iki düğme. */
 .yayin-hazirligi { display: grid; gap: var(--ara-2); padding: var(--ara-3); }
 .yayin-hazirligi .dugmeler { display: flex; flex-wrap: wrap; gap: var(--ara-2); }
+/* Özel yayın içeriğinde yeni ilerleme (ozelIlerleme.ts): küçük kırmızı nokta, metni itmez, yanıp sönmez. */
+.ilerleme-noktasi { display: inline-block; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--kotu); box-shadow: 0 0 0 2px var(--yuzey); flex: none; }

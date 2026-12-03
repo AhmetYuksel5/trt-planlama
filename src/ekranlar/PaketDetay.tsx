@@ -1,3 +1,4 @@
+import { ilerlemeGoruldu } from "../ozelIlerleme";
 import { YayinHazirligi } from "../bilesenler/YayinHazirligi";
 import { PaketMasaGorusu } from "./oneri/MasaSorusu";
 import { KisiCipi } from "../bilesenler/KisiCipi";
@@ -7,7 +8,7 @@ import { birimAdi } from "../yapi";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { AnmaGirdisi } from "../bilesenler/Anma";
 import { Ban, ChevronDown, CircleCheck, Hourglass, Undo2, Workflow } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { adimAdi, adimTuru, parcaliMi, geriHedefi, geciktiMi, paketSahibi } from "../akis";
 import { HareketGecmisi } from "../bilesenler/Hareket";
 import { ParcaliMetin } from "../bilesenler/ParcaliMetin";
@@ -52,6 +53,10 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
   const oneri = oneriBul(v, paket.oneriId);
   const muhabir = kisiBul(v, paket.muhabirId);
   const hareketler = v.hareketler.filter((h) => h.paketId === paket.id || (oneri && h.oneriId === oneri.id));
+  // Özel yayın içeriğinin yeni ilerleme işareti sayfa açılınca kalkar (ozelIlerleme.ts); açıkken gelen ilerleme de görülmüş sayılır.
+  useEffect(() => {
+    if (paket.ozelId) ilerlemeGoruldu(v, ben, paket.id);
+  }, [paket.ozelId, paket.id, v.hareketler, ben]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>

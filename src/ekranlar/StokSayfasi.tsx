@@ -1,3 +1,4 @@
+import { useYeniIlerleme } from "../ozelIlerleme";
 import { Archive, CalendarRange, ChevronLeft, ChevronRight, CirclePlay, Clapperboard, Layers, Lightbulb, Plus, Search, Tv, Undo2 } from "lucide-react";
 import { MesajRozeti } from "../bilesenler/MesajRozeti";
 import { useState, type ReactNode } from "react";
@@ -317,6 +318,7 @@ export function StokKarti({ ben, p, ek, yayinsiz, sablonlar, satir }: { ben: Kis
   const kisi = kisiId ? kisiBul(v, kisiId) : undefined;
   const acik = p.durum === "onaylandi" || p.durum === "uretimde";
   const gun = stokPaketGunu(v, p);
+  const yeni = useYeniIlerleme(v, ben, p);
   const alt = (
     <div className="prg-icerik-alt">
       {!satir && <span className="soluk">{kisi ? ad(kisi) : t("atanmadi")}</span>}
@@ -344,6 +346,7 @@ export function StokKarti({ ben, p, ek, yayinsiz, sablonlar, satir }: { ben: Kis
         <div className="ozel-tablo-orta">
           <a href={`#/paketler/${p.id}`} className="ozel-tablo-kutu ozel-tablo-paket">
             <span className="ozel-tablo-tur">
+              {satir && yeni && <span className="ilerleme-noktasi" role="status" title={t("ilYeni")} aria-label={t("ilYeni")} data-ilerleme-yeni />}
               <StokRozeti p={p} />
               {!acik && gun && <span className="soluk">{tarihYaz(gun, dil)}</span>}
             </span>

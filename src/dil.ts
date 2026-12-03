@@ -1483,6 +1483,7 @@ const M = {
   hrOneriReddedildi: m("{kisi} öneriyi reddetti", "رفض {kisi} المقترح", "{kisi} rejected the proposal"),
   hrOneriSonra: m("{kisi} öneriyi daha sonra değerlendirmeye bıraktı", "أرجأ {kisi} تقييم المقترح", "{kisi} deferred the proposal"),
   hrGeriDonus: m("{kisi} muhabire geri dönüş yaptı: {sonuc}", "أبلغ {kisi} المراسل بالنتيجة: {sonuc}", "{kisi} sent feedback to the reporter: {sonuc}"),
+  ilYeni: m("Yeni ilerleme", "تقدّم جديد", "New progress"),
   hrYayinaHazir: m("{kisi} paketi yayına hazır işaretledi", "وسم {kisi} التقرير جاهزًا للبث", "{kisi} marked the package ready to air"),
   hrTeknikIade: m("{kisi} paketi teknik sorunla muhabire iade etti", "أعاد {kisi} التقرير إلى المراسل لمشكلة فنية", "{kisi} returned the package to the reporter for a technical issue"),
   thTeslimAlindi: m("Teslim alındı", "تم الاستلام", "Delivered"),

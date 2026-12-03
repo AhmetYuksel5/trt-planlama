@@ -459,3 +459,10 @@
   satırı ("المراسلون: yer / ad – ..."), genel belgedeki gibi. Günün
   nafizelerinde saat ve yer başlıkta (`nafizeGunBasligi`); altındaki
   satırlarda التوقيت ve المكان tekrar edilmez.
+
+- Özel yayın içeriğinde yeni ilerleme (kullanıcı: görevlendirilen içeriğin adımında ilerleme olunca
+  küçük, rahatsız etmeyen işaret; `ozelIlerleme.ts`): İçerikler satırında aşama rozetinin yanında 8 px
+  kırmızı nokta (`data-ilerleme-yeni`, yanıp sönmez). Ölçü paketin hareketi: başkasının son hareketi
+  kişinin son bakışından yeniyse; kişinin kendi işi işaret değil. Paket sayfası açılınca kalkar. Son
+  bakış kişiye özel, tarayıcıda (kayda yazılsa her paket açılışı bir yazış olurdu): başka cihazda
+  ayrı; ilk görüşte işaret yok, o an taban. Test `testler/ozel-ilerleme.cjs`.
