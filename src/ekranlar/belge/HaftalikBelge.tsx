@@ -396,31 +396,38 @@ export function HaftaOzelBolumu({ bas, bit }: { bas: string; bit: string }) {
     <section data-bolum="ozel" data-hafta-ozel>
       <h2 className="kirmizi ortali">{c("hfOzelYayinlar")}</h2>
       {yayinlar.map((o) => {
-        const gunler = [...new Set([...icerik.filter((p) => p.ozelId === o.id).map((p) => p.yayinGunu!), ...canli.filter((x) => x.ozelId === o.id).map((x) => x.tarih)])].sort();
+        /*
+         * Yayın bütün olarak (kullanıcı): nafizeler gün gün bölünmez, yayının altında tek LIVE listesi, satırda
+         * gün ve saat; içerikler (PKG) yayın gününe göre.
+         */
+        const n = canli.filter((x) => x.ozelId === o.id).sort((a, b) => (a.tarih + (a.saatGmt || "99")).localeCompare(b.tarih + (b.saatGmt || "99")));
+        const pkGunleri = [...new Set(icerik.filter((p) => p.ozelId === o.id).map((p) => p.yayinGunu!))].sort();
         return (
           <div key={o.id} className="cikti-baslik" data-hafta-ozel-yayin={o.id}>
             <h3>{o.ad}</h3>
-            {gunler.map((g) => {
-              const n = canli.filter((x) => x.ozelId === o.id && x.tarih === g).sort((a, b) => (a.saatGmt || "99").localeCompare(b.saatGmt || "99"));
-              const pk = icerik.filter((p) => p.ozelId === o.id && p.yayinGunu === g);
-              return (
-                <div key={g}>
-                  <h4 className="gun">{ciktiGunu(g, "ar")}</h4>
-                  {n.length > 0 && <p className="alt-baslik">LIVE</p>}
-                  {n.map((x) => (
-                    <Satir key={x.id} yer={x.yer}>
-                      {x.konu} / <b>{x.saatGmt ? vardiyaYaz(x.saatGmt) : TBC}</b>
-                    </Satir>
-                  ))}
-                  {pk.length > 0 && <p className="alt-baslik">PKG</p>}
-                  {pk.map((p) => (
+            {n.length > 0 && (
+              <div data-hafta-ozel-live>
+                <p className="alt-baslik">LIVE</p>
+                {n.map((x) => (
+                  <Satir key={x.id} yer={x.yer}>
+                    {x.konu} / <b>{ciktiGunu(x.tarih, "ar")} · {x.saatGmt ? vardiyaYaz(x.saatGmt) : TBC}</b>
+                  </Satir>
+                ))}
+              </div>
+            )}
+            {pkGunleri.length > 0 && <p className="alt-baslik">PKG</p>}
+            {pkGunleri.map((g) => (
+              <div key={g}>
+                <h4 className="gun">{ciktiGunu(g, "ar")}</h4>
+                {icerik
+                  .filter((p) => p.ozelId === o.id && p.yayinGunu === g)
+                  .map((p) => (
                     <Satir key={p.id} yer={paketYeri(p)}>
                       {p.baslik} / {muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], !p.muhabirId)}
                     </Satir>
                   ))}
-                </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         );
       })}
