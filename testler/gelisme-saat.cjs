@@ -34,6 +34,12 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
     await p.waitForTimeout(500);
     return (await veri()).gelismeler.find((g) => g.metin === metin);
   };
+  // Bugünün planında da varsayılan gün yarın (kullanıcı: Next Day'de ertesi günün planı yapılır)
+  await git("#/nextday/nd-bugun"); await ac(); await p.waitForTimeout(300);
+  await p.getByRole("button", { name: /^Gelişme ekle$/ }).first().click();
+  await p.waitForTimeout(300);
+  ok((await p.locator("[data-gelisme-tarih]").first().inputValue()) === yarin, "bugünün planında varsayılan gün yarın");
+  await git("#/nextday/" + planId); await ac(); await p.waitForTimeout(300);
   const g1 = await yeniGelisme("اجتماع الحكومة الطارئ", "12:00");
   ok(g1 && g1.saat === "12:00", "saat kaydedildi: " + g1?.saat);
   ok(g1 && new Date(g1.tarih).toLocaleDateString("en-CA") === plan.tarih, "gelişmenin tarihi planın günü");

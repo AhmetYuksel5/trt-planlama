@@ -688,3 +688,6 @@
   işaretine kadar olan kısım "/" ile kalın (yer satır başında; iki kelimelik yer de bütün: "جنوب لبنان /");
   satırın ilerisindeki "/", bağlantıdaki (https://) ve "5/6" gibi bitişik eğik çizgi kalın olmaz. Belgede düzenlenebilir metin (`YerindeMetin bicimli`) düzenlerken düz.
   Test `testler/gelisme-bicim.cjs`.
+- Gelişme formunda gün varsayılan olarak ertesi gün (kullanıcı: Next Day'de ertesi günün planı yapılır):
+  yarının planında planın günü, bugünün ya da geçmiş günün planında yarın (`Formlar.tsx`). Test
+  `testler/gelisme-saat.cjs`.

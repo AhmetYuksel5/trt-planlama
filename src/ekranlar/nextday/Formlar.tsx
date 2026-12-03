@@ -9,7 +9,7 @@ import { canliKaydet, gelismeKaydet, hareketKaydet, hareketSil, oneriPaketsizGir
 import { gelismeOneriAdaylari, oneriPaketBasligi } from "../../oneriPlanlari";
 import { BICIM_ADI, BIRIM_ADI, HAREKET_TURU_ADI, KAYNAK_ADI, TUR_ADI, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
 import { useBen } from "../../oturum";
-import { girdidenIso, saatCoz, yerelGirdi, zaman } from "../../tarih";
+import { bugun, girdidenIso, gunEkle, saatCoz, yerelGirdi, zaman } from "../../tarih";
 import {
   BICIMLER,
   TAKIP_BICIMI,
@@ -172,8 +172,9 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
     kaynakTuru: (mevcut?.kaynakTuru ?? "ajans") as KaynakTuru,
     kaynakAdi: mevcut?.kaynakAdi ?? "",
     onerenId: mevcut?.onerenId ?? "",
-    // Gün varsayılan olarak planın günü (Next Day ertesi günün planı); saat isteğe bağlı, ayrı alanda.
-    tarih: mevcut ? yerelGirdi(mevcut.tarih).slice(0, 10) : plan.tarih,
+    // Gün varsayılan olarak ertesi gün (kullanıcı: Next Day'de ertesi günün planı yapılır): yarının planında
+    // planın günü, bugünün ya da geçmiş günün planında yarın. Saat isteğe bağlı, ayrı alanda.
+    tarih: mevcut ? yerelGirdi(mevcut.tarih).slice(0, 10) : plan.tarih > bugun() ? plan.tarih : gunEkle(bugun(), 1),
     saat: mevcut?.saat ?? "",
     ulaySot: !!mevcut?.ulaySot,
     muhabirler: mevcut ? gelismeMuhabirleri(mevcut) : [],
