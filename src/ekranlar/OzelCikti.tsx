@@ -1,4 +1,4 @@
-import { Fragment, useRef, type RefObject } from "react";
+import { Fragment, useRef, type ReactNode, type RefObject } from "react";
 import { Expand, FileDown, Printer } from "lucide-react";
 import { Bos, Pencere } from "../bilesenler/Parcalar";
 import { wordIndir } from "../bilesenler/indir";
@@ -80,7 +80,17 @@ export function OzelOnizleme({ o, gun, kapat }: { o: OzelYayin; gun?: string; ka
  * ekip her gün; muhabirler, paketler, nafizeler, günlük plan, görevlendirmeler ve yapılacaklar o
  * günün kayıtlarından.
  */
+/* Bölüm başlığı: belgede yeşil; Weekly'nin gün bölümünde gündemin alt başlığı. */
+function Bb({ gomulu, children }: { gomulu: boolean; children: ReactNode }) {
+  return gomulu ? <p className="alt-baslik">{children}</p> : <h2 className="yesil">{children}</h2>;
+}
+
 export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; belgeRef?: RefObject<HTMLElement | null>; gun?: string; nafizesiz?: boolean }) {
+  /*
+   * nafizesiz = Weekly'nin gün bölümü: başlık günün öbür dosya başlıkları gibi (kullanıcı: kırmızı başlık
+   * olmasın, gündemin stiline yedirilsin); tarih satırı yok, bölüm başlıkları alt başlık.
+   */
+  const gomulu = !!nafizesiz;
   const v = useVeri();
   const c = (k: Anahtar) => metin(k, "ar");
   const tarih = gun ? `${gunAdi(gun, "ar")} ${ciktiTarihi(gun, "ar")}` : o.bitis ? aralikYaz(o.tarih, o.bitis, "ar") : ciktiTarihi(o.tarih, "ar");
@@ -116,14 +126,20 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
     const plan = ozelGunPlani(o, gun);
     const gunPaketleri = [...paketler].sort((a, b) => (a.saat || "99").localeCompare(b.saat || "99"));
     return (
-      <article className="cikti" ref={belgeRef} dir="rtl" lang="ar" data-ozel-belge={gun}>
-        <h1 data-ozel-belge-ad>{o.ad}</h1>
-        <h2 className="kirmizi ortali" data-ozel-belge-tarih>
-          {`${tarih} (${ozelGunSirasiAr(o, gun)})`}
-        </h2>
+      <article className={gomulu ? "cikti cikti-baslik" : "cikti"} ref={belgeRef} dir="rtl" lang="ar" data-ozel-belge={gun}>
+        {gomulu ? (
+          <h3 data-ozel-belge-ad>{o.ad}</h3>
+        ) : (
+          <>
+            <h1 data-ozel-belge-ad>{o.ad}</h1>
+            <h2 className="kirmizi ortali" data-ozel-belge-tarih>
+              {`${tarih} (${ozelGunSirasiAr(o, gun)})`}
+            </h2>
+          </>
+        )}
         {plan && (
           <section data-bolum="genel">
-            <h2 className="yesil">{c("oyAciklama")}</h2>
+            <Bb gomulu={gomulu}>{c("oyAciklama")}</Bb>
             {plan
               .split(/\n+/)
               .filter((x) => x.trim())
@@ -137,7 +153,7 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
         {/* Muhabirler ekibin parçası (kullanıcı): ayrı bölüm değil, ekibin son satırı. */}
         {(ekip.length > 0 || muhabirler.length > 0) && (
           <section data-bolum="ekip">
-            <h2 className="yesil">{c("oyEkip")}</h2>
+            <Bb gomulu={gomulu}>{c("oyEkip")}</Bb>
             <NafizeBilgileri satirlar={ekip} />
             {muhabirler.length > 0 && (
               <p data-bolum="muhabirler">
@@ -155,14 +171,14 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
           ([tur, baslik, liste]) =>
             liste.length > 0 && (
               <section key={tur} data-bolum={`paketler-${tur}`}>
-                <h2 className="yesil">{c(baslik)}</h2>
+                <Bb gomulu={gomulu}>{c(baslik)}</Bb>
                 {liste.map(paketSatiri)}
               </section>
             ),
         )}
         {nafizeler.length > 0 && (
           <section data-bolum="nafizeler">
-            <h2 className="yesil">{c("oyNafizeler")}</h2>
+            <Bb gomulu={gomulu}>{c("oyNafizeler")}</Bb>
             {nafizeler.map((n) => (
               <div key={n.id} data-ozel-belge-nafize={n.id}>
                 <h3>{nafizeGunBasligi(n)}</h3>
@@ -175,7 +191,7 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
         )}
         {g && g.sunucular.length > 0 && (
           <section data-bolum="sunucular">
-            <h2 className="yesil">{g.sunucular.some((x) => x.kisiler.length > 1) || g.sunucular.length > 1 ? "المذيعون" : "المذيع"}</h2>
+            <Bb gomulu={gomulu}>{g.sunucular.some((x) => x.kisiler.length > 1) || g.sunucular.length > 1 ? "المذيعون" : "المذيع"}</Bb>
             {g.sunucular.map((x) => (
               <p key={x.id} data-ozel-belge-sunucu={x.id}>
                 <b>{saatAraligi(x.saat, x.bitis)}</b> - {x.kisiler.map((k) => sunucuAdi(v, k)).join("، ")}
@@ -185,7 +201,7 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
         )}
         {gorevler.length > 0 && (
           <section data-bolum="gorevler">
-            <h2 className="yesil">{c("oyGorevler")}</h2>
+            <Bb gomulu={gomulu}>{c("oyGorevler")}</Bb>
             {gorevler.map((x) => (
               <p key={x.id}>{satir(x.yer, kisiAr(kisiBul(v, x.kisiId)), aralikYaz(x.baslangic, x.bitis, "ar"))}</p>
             ))}
@@ -193,7 +209,7 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
         )}
         {maddeler.length > 0 && (
           <section data-bolum="hazirlik">
-            <h2 className="yesil">{c("oyHazirlik")}</h2>
+            <Bb gomulu={gomulu}>{c("oyHazirlik")}</Bb>
             {maddeler.map((h) => (
               <p key={h.id}>
                 {h.tamam ? "✓ " : "☐ "}

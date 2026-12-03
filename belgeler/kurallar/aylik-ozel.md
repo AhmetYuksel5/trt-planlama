@@ -211,7 +211,8 @@
   `OzelBelgesi` gün verilmeden, `.hf-ozel-yayin` içinde kâğıt çerçevesiz);
   karar kalemi değil. Weekly'nin gün bölümünde o güne düşen
   özel yayının o günkü planı komple (kullanıcı: yalnız paketler değil, açıklamasıyla; `GunOzelIcerikleri`
-  → `OzelBelgesi gun nafizesiz`: açıklama, ekip, paketler, görevler, yapılacaklar; nafizeler gün
+  → `OzelBelgesi gun nafizesiz`; başlık günün öbür dosya başlıkları gibi `h3`, tarih satırı yok, bölüm
+  başlıkları alt başlık (kullanıcı: kırmızı başlık olmasın, gündemin stiline yedirilsin): açıklama, ekip, paketler, görevler, yapılacaklar; nafizeler gün
   bölümlerine girmez), günün dosyalarından sonra, متابعات'ın üstünde (`Dosyalar ozel`, plan ekranında
   `DosyaGruplari ozel`); yayın günleri `yayinGunleri`. Test
   `testler/ozel-weekly-gun.cjs`. Test
