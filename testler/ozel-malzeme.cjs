@@ -16,9 +16,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
   await git("#/");
   const oz = (await durum()).ozel.find((o) => o.id === "oz-abd") ? "oz-abd" : (await durum()).ozel[0].id;
-  await git(`#/ozel/${oz}/icerik`);
+  await git(`#/ozel/${oz}/grafik`);
   ok((await p.locator("[data-ozel-malzeme]").count()) === 5, "kutuda beş malzeme");
-  await p.locator('[data-ozel-bolum="Kaplama malzemeleri"] > summary').click(); await p.waitForTimeout(200);
   const promo = p.locator('[data-ozel-malzeme="promo"]');
   await promo.locator("[data-ozel-malzeme-klip]").fill("TRTA_PROMO_01");
   await promo.locator("[data-ozel-malzeme-not]").click();
@@ -41,7 +40,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.setViewportSize({ width: 390, height: 844 });
   for (const dil of ["tr", "ar"]) {
     await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
-    await git(`#/ozel/${oz}/icerik`);
+    await git(`#/ozel/${oz}/grafik`);
     const t = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(t <= 0, `390px ${dil} taşma ${t}`);
   }

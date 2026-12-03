@@ -164,7 +164,8 @@
   türü), SCHEDULE (kutudan, boşsa TBC); **النوافذ** gün gün (altı çizili "08 ديسمبر 2026"; her nafize
   "**0800G** / yer", المذيع, الضيف, المراسلون, الملاحظة, etiketler boş olsa da yazılı; konuk yoksa
   "سيحدد لاحقا").
-  Kaplama malzemeleri (`OzelYayin.tsx → KaplamaMalzemeleri`, İçerikler'in başında, katlı; kullanıcı):
+  Grafik (eski adı Kaplama malzemeleri; `OzelYayin.tsx → KaplamaMalzemeleri`, kendi sekmesi, son
+  kutucuk `#/ozel/<id>/grafik`; telefonda yatay tablo değil, alt alta kartlar `.ozel-malzeme-kart`; kullanıcı):
   STING, Header (هيدر), PANORAMA, PROMO, SCHEDULE; satırında klip kodu, hazır, not, alandan çıkınca
   kaydedilir (`OzelYayin.malzemeler`, `eylemler.ts → ozelMalzemeKaydet`, yetki `ozelDuzenler`). Test
   `testler/ozel-malzeme.cjs`. Bölümler ve
@@ -206,9 +207,9 @@
   Üretim, Stokta ve Arşiv'de ikinci kez yok. Weekly'de salt okunur
   "التغطيات الخاصة" (`HaftalikBelge.tsx → HaftaOzelBolumu`; belge, çıktı,
   toplantı ve plan ekranında `OzelYayinBolumu`): yayın yayın, bütün olarak,
-  gün başlığı yok (kullanıcı: özel yayının altına gün açılmasın, nafizeler gün
-  gün dağılmasın): nafizeler tek LIVE listesi, içerikler tek PKG listesi, satırda
-  gün (ve saat); karar kalemi değil. Weekly'nin gün bölümünde o güne düşen
+  özel yayının genel belgesinin aynısı (kullanıcı: "genel belgeyle aynı olsun";
+  `OzelBelgesi` gün verilmeden, `.hf-ozel-yayin` içinde kâğıt çerçevesiz);
+  karar kalemi değil. Weekly'nin gün bölümünde o güne düşen
   içerikler yayının adıyla açılan başlık altında (`GunOzelIcerikleri`; belge,
   çıktı ve plan ekranının gün bloğu); nafizeler gün bölümlerine girmez. Test
   `testler/ozel-weekly-gun.cjs`. Test
@@ -289,7 +290,7 @@
 ### Sayfa Programlar'ın kalıbıyla
 
 - Sayfa Programlar'ın kalıbıyla (kullanıcı; `.prg-masa.masa-ozel`, rengi özel yayının):
-  beş kutucuk bağlantı (`#/ozel/<id>/<bölüm>`, `OZEL_BOLUMLERI`, `data-prg-kutu` ve
+  altı kutucuk bağlantı (`#/ozel/<id>/<bölüm>`, `OZEL_BOLUMLERI`, `data-prg-kutu` ve
   `data-ozel-sekme`): Genel bakış ("n gün"), Nafizeler, İçerikler, Ekip ("n görev"; kullanıcı:
   ekip ve ekip ekleme Genel bakış'tan buraya, `OzelEkipKarti`; ilk görev "المراسلون":
   yayını takip edecek muhabirler, `OzelEkip.tsx → OZEL_MUHABIR_GOREVI`, `ozelEkipMuhabirleri`;
@@ -297,7 +298,7 @@
   nafizeden kendiliğinden eklenmez, herkesten ya da elle adla seçilir, belgede ekipte değil
   "المراسلون" bölümünde; paketi yapanın adı paket satırında; muhabirin yeri Next Day'deki gibi
   değiştirilir: kişinin yanında yer kutusu, boşsa şehri, `OzelEkipGorevi.yerler`, satır
-  `ozelMuhabirSatiri` "yer / ad"), Yapılacaklar; ayrı sekme
+  `ozelMuhabirSatiri` "yer / ad"), Yapılacaklar, Grafik; ayrı sekme
   düğmeleri ve künyedeki sayı kutuları kalktı. Genel bakış (`GenelBakis`, `GenelTablo`,
   `data-ozel-genel-tablo`; kullanıcı: belge görünümü olmasın, belge çıktının işi; Nafizeler'in
   tasarımıyla): solda günler, en üstte "Tüm plan" (seçim adımda, `ozel:gun:<id>`); tabloda satır

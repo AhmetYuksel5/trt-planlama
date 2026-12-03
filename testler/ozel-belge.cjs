@@ -147,7 +147,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // --- Sayfa düzeni: dört kutucuk, Genel bakış'ta günler; Tüm plan belge, gün o günün belgesi; Nafizeler günün tablosu ---
   await git("#/ozel/oz-b");
   const kutular = await p.locator("[data-ozel-sayfa] [data-prg-kutu]").evaluateAll((l) => l.map((x) => x.getAttribute("data-prg-kutu")));
-  ok(JSON.stringify(kutular) === JSON.stringify(["genel", "nafize", "icerik", "ekip", "hazirlik"]), "beş kutucuk: Genel bakış, Nafizeler, İçerikler, Ekip, Yapılacaklar");
+  ok(JSON.stringify(kutular) === JSON.stringify(["genel", "nafize", "icerik", "ekip", "hazirlik", "grafik"]), "altı kutucuk: ... Yapılacaklar, Grafik");
   ok((await p.locator('[data-prg-kutu="genel"] small').innerText()).includes("2"), "Genel bakış kutucuğunda gün sayısı");
   ok((await p.locator(".ozel-sekmeler").count()) === 0 && (await p.locator(".ozel-gun-ozeti").count()) === 0, "ayrı sekme düğmeleri ve günün özeti yok");
   // Genel bakış belge değil, Nafizeler'in tasarımıyla tablo (kullanıcı): sağda bölümün adı, solda ayrıntısı.

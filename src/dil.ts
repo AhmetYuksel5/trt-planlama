@@ -1218,7 +1218,7 @@ const M = {
   oyPlanBaslik: m("خطة التغطية الخاصة", "خطة التغطية الخاصة", "خطة التغطية الخاصة"),
   oyFariqMaydani: m("الفريق الميداني", "الفريق الميداني", "الفريق الميداني"),
   oyMawadd: m("مواد التغطية", "مواد التغطية", "مواد التغطية"),
-  oyKaplama: m("Kaplama malzemeleri", "مواد التغطية", "Packaging materials"),
+  oyKaplama: m("Grafik", "الغرافيك", "Graphics"),
   oyMalzeme: m("Malzeme", "المادة", "Material"),
   oyKlipKodu: m("Klip kodu", "رمز المقطع", "Clip code"),
   oyHazir: m("Hazır", "جاهز", "Ready"),

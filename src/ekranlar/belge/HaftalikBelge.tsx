@@ -1,3 +1,4 @@
+import { OzelBelgesi } from "../OzelCikti";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
 import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "../haftalik/haftaSurukle";
@@ -425,39 +426,15 @@ export function HaftaOzelBolumu({ bas, bit }: { bas: string; bit: string }) {
   return (
     <section data-bolum="ozel" data-hafta-ozel>
       <h2 className="kirmizi ortali">{c("hfOzelYayinlar")}</h2>
-      {yayinlar.map((o) => {
-        /*
-         * Yayın bütün olarak (kullanıcı): gün başlığı yok; nafizeler ve içerikler yayının altında birer liste,
-         * satırda gün. O günün içerikleri ayrıca Weekly'nin gün bölümünde yayının adıyla (GunOzelIcerikleri).
-         */
-        const n = canli.filter((x) => x.ozelId === o.id).sort((a, b) => (a.tarih + (a.saatGmt || "99")).localeCompare(b.tarih + (b.saatGmt || "99")));
-        const pkGunleri = [...new Set(icerik.filter((p) => p.ozelId === o.id).map((p) => p.yayinGunu!))].sort();
-        return (
-          <div key={o.id} className="cikti-baslik" data-hafta-ozel-yayin={o.id}>
-            <h3>{o.ad}</h3>
-            {n.length > 0 && (
-              <div data-hafta-ozel-live>
-                <p className="alt-baslik">LIVE</p>
-                {n.map((x) => (
-                  <Satir key={x.id} yer={x.yer}>
-                    {x.konu} / <b>{ciktiGunu(x.tarih, "ar")} · {x.saatGmt ? vardiyaYaz(x.saatGmt) : TBC}</b>
-                  </Satir>
-                ))}
-              </div>
-            )}
-            {pkGunleri.length > 0 && <p className="alt-baslik">PKG</p>}
-            {pkGunleri.flatMap((g) =>
-              icerik
-                .filter((p) => p.ozelId === o.id && p.yayinGunu === g)
-                .map((p) => (
-                  <Satir key={p.id} yer={paketYeri(p)}>
-                    {p.baslik} / {muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], !p.muhabirId)} / <b>{ciktiGunu(g, "ar")}</b>
-                  </Satir>
-                )),
-            )}
-          </div>
-        );
-      })}
+      {/*
+       * Yayın bütün olarak (kullanıcı: "genel belgeyle aynı olsun"): özel yayının genel belgesi aynen;
+       * o günün içerikleri ayrıca Weekly'nin gün bölümünde yayının adıyla (GunOzelIcerikleri).
+       */}
+      {yayinlar.map((o) => (
+        <div key={o.id} className="hf-ozel-yayin" data-hafta-ozel-yayin={o.id}>
+          <OzelBelgesi o={o} />
+        </div>
+      ))}
     </section>
   );
 }

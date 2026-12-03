@@ -3752,6 +3752,7 @@ html.tablo-baskisi .tablo-baski { page: tablo; }
 .prg-kutu b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prg-kutular { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ara-3); }
 .prg-kutular.kutu-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.prg-kutular.kutu-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 a.prg-kutu { text-decoration: none; }
 .prg-k-arsiv .prg-kutu-ik { background: var(--yuzey-2); color: var(--sonuk); }
 .rozet.rozet-masa { background: var(--prg-sis); color: var(--prg); }
@@ -3852,7 +3853,7 @@ html.yeni-tasarim .menu.masa-newsdesk a.acik svg { color: var(--masa-newsdesk); 
 .prg-gun-secimi legend { font-weight: 600; margin-block-end: var(--ara-2); padding: 0; }
 .prg-gun-secimi label { display: inline-flex; align-items: center; gap: var(--ara-1); padding: var(--ara-1) var(--ara-3); border: 1px solid var(--cizgi); border-radius: var(--yaricap-hap); min-height: 36px; cursor: pointer; }
 .prg-gun-secimi label.secili { border-color: var(--haftalik); background: var(--haftalik-sis); color: var(--haftalik); }
-@media (max-width: 1100px) { .prg-kutular, .prg-kutular.kutu-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .prg-kutular, .prg-kutular.kutu-5, .prg-kutular.kutu-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .prg-kutu { grid-template-columns: minmax(0, 1fr); padding: var(--ara-3); }
   .prg-kutu-ik { grid-row: auto; width: 38px; height: 38px; }
@@ -5473,3 +5474,14 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 /* --prg yalnız program sayfalarında tanımlı: burada seçili düğme boş kalıyordu. */
 .duzeltme-secimi button.acik { background: var(--lacivert); border-color: var(--lacivert); color: #fff; }
 @media (max-width: 760px) { .duzeltme-secimi button { min-height: 44px; } }
+
+/* Özel yayın Grafik sekmesi: telefonda yatay tablo yerine üst kutular gibi alt alta kartlar. */
+.ozel-malzeme-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.ozel-malzeme-kart { border: 1px solid var(--cizgi, #ddd); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; min-width: 0; }
+.ozel-malzeme-kart label { display: grid; gap: 4px; min-width: 0; }
+.ozel-malzeme-kart .ozel-malzeme-bas { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.ozel-malzeme-kart .ozel-malzeme-bas input { width: 22px; height: 22px; }
+.ozel-malzeme-kart .girdi { width: 100%; min-height: 44px; box-sizing: border-box; }
+/* Weekly'deki özel yayın: genel belge Weekly'nin içinde, kendi kâğıt çerçevesi olmadan. */
+.hf-ozel-yayin > article.cikti { margin: 0; padding: 0; border: 0; box-shadow: none; max-width: none; width: auto; min-height: 0; background: none; }
+.hf-ozel-yayin + .hf-ozel-yayin { border-top: 1px solid var(--cizgi, #ddd); margin-top: 16px; padding-top: 16px; }
