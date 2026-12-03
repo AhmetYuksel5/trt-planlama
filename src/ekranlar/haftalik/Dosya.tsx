@@ -6,6 +6,7 @@ import { OneriKaynagi } from "../../bilesenler/Tablolar";
 import { metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { TBC, kisiAr, muhabirUnvani, sehirAr } from "../../etiketler";
 import { haftaDosyaKat, haftaDosyaMuhabiri, haftaDosyasi, haftaDosyasiDegistir, haftaDosyasiKilitli, kalemKaydet } from "../../eylemler";
+import { gundemde } from "../../haftalik";
 import { oneriHaftada, oneriYeri } from "../../oneriPlanlari";
 import { oneriSekmesi } from "../../oneriSekmeleri";
 import { baslikBul, kisiBul, useVeri, type Durum, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
@@ -43,7 +44,15 @@ function Satir({ belge, children, className, ...p }: { belge?: boolean; children
 export function DosyaBilgisi({ hafta, tarih, baslikId, belge }: { hafta: HaftalikPlan; tarih: string; baslikId: string; belge?: boolean }) {
   const v = useVeri();
   const { t } = useDil();
-  const x = haftaDosyasi(hafta, tarih, baslikId);
+  const d = haftaDosyasi(hafta, tarih, baslikId);
+  /*
+   * Kalemlere (paket, gelişme) eklenen muhabirler de dosyanın المراسل başlığında (kullanıcı: Next Day'deki
+   * gibi, başlıkta kim varsa orada yazılır); dosyanın kendi muhabiri önce, aynı kişi bir kez.
+   */
+  const kalemden = hafta.kalemler
+    .filter((k) => (k.tarih ?? "") === tarih && k.baslikId === baslikId && gundemde(k) && k.karar !== "ret")
+    .flatMap((k) => k.muhabirler);
+  const x = { ...d, muhabirler: [...d.muhabirler, ...[...new Set(kalemden)].filter((id) => !d.muhabirler.some((m) => m.kisiId === id)).map((kisiId) => ({ kisiId, yer: undefined as string | undefined, not: undefined as string | undefined }))] };
   if (!x.muhabirler.length && !x.muhabirTbc && !x.live) return null;
   return (
     <div className={belge ? "dosya-bilgisi" : "kayit dosya-bilgisi"} data-dosya-bilgisi={baslikId}>

@@ -81,7 +81,9 @@
 
 - Dosyanın (başlığın) altı Next Day'in başlığı gibi (kullanıcı: başlık tek paketin işi gibi
   görünüyordu): önce gelişmeler (kalemlerin metni, saati, Schedule'ı, Teams'i; paketsiz kalemin
-  muhabirleri altında), sonra dosyanın muhabirleri (المراسل/المراسلون), TBC ve LIVE, en sonda
+  muhabirleri altında), sonra dosyanın muhabirleri (المراسل/المراسلون; kalemlere, paket
+  dahil, eklenen muhabirler de burada, kullanıcı: Next Day'deki gibi; `Dosya.tsx → DosyaBilgisi`,
+  test `testler/hafta-dosya-muhabir.cjs`), TBC ve LIVE, en sonda
   dosyanın bütün paketleri "PKG" (kabul) ve "PKG PROPOSAL" (öbürleri) grup başlığı altında
   (`HaftalikBelge.tsx → DosyaBolumu`, `Kalem parca`; plan ekranında `Plan.tsx → DosyaGrubu`,
   `data-pkg-grubu`). Metni ve Strap'i olan kalem iki yerde çizilir: gelişme yüzü yalnız metin,
