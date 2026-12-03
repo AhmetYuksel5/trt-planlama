@@ -470,8 +470,9 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
 export function KararNotlari({ kalem }: { kalem: Pick<HaftalikKalem, "kararNotu" | "ekTalep" | "kosul" | "kosulSon"> }) {
   const { t, dil } = useDil();
   if (!kalem.kararNotu && !kalem.ekTalep && !kalem.kosul) return null;
+  // Toplantının notları yalnız ekranda (kullanıcı: önizlemede görünsün, basılan ve indirilen belgede olmasın).
   return (
-    <div className="karar-notlari" data-karar-notlari>
+    <div className="karar-notlari yazdirma-gizle" data-karar-notlari>
       {kalem.kosul && (
         <p data-kosul>
           <b>{t("kosul")}:</b> <span dir="auto">{kalem.kosul}</span>

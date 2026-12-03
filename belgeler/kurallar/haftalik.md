@@ -383,3 +383,6 @@
   başka dosyanın üstüne bırakılınca o günde onun önüne, güne bırakılınca günün sonuna; o gün o
   dosyadaki gündemdeki kilitsiz kalemler birlikte gider, hedef günde aynı dosya varsa birleşir
   (`eylemler.ts → dosyaSurukle`). Test `testler/hafta-dosya-surukle.cjs`.
+- Toplantının notları (`Kalem.tsx → KararNotlari`: koşul, karar notu, ek talep; Weekly ve Next Day
+  belgesi) yalnız ekranda, önizlemede (kullanıcı): `yazdirma-gizle`, baskıda ve indirilen Word'de
+  yok. Test `testler/karar-notu-baski.cjs`.
