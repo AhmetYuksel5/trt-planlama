@@ -1,4 +1,4 @@
-import { Check, ClipboardCopy, Download, MoreHorizontal, Plus, Printer, X } from "lucide-react";
+import { ClipboardCopy, Download, MoreHorizontal, Plus, Printer, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Icerik, Pencere, Rozet, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
@@ -7,8 +7,9 @@ import { zenginKopyala } from "../bilesenler/indir";
 import { metin, useDil, type Anahtar, type Dil } from "../dil";
 import { BICIM_ADI, TUR_ADI } from "../etiketler";
 import { kac as kacis } from "../eposta";
-import { haftalikOlustur, kalemKarar, tabloHucresiDuzenlenir, tabloHucresiKaydet, type TabloAlani } from "../eylemler";
+import { haftalikOlustur, tabloHucresiDuzenlenir, tabloHucresiKaydet, type TabloAlani } from "../eylemler";
 import { haftaSonu, kalemKilitli } from "../haftalik";
+import { KararSecici } from "./haftalik/Kalem";
 import { oneriSekmesi } from "../oneriSekmeleri";
 import { stokTeklifiMi } from "../stokSayfasi";
 import {
@@ -179,12 +180,8 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
   const satirPlani = (s: TabloSatiri) => (s.haftaId ? v.haftalik.find((h) => h.id === s.haftaId) : undefined) ?? plan;
   const kararVerilir = (s: TabloSatiri) => {
     const h = satirPlani(s);
-    return !!h && !!s.kalem && s.kalem.karar === "bekliyor" && kararVerebilir(ben, h) && !kalemKilitli(h, s.kalem);
-  };
-  const karar = (s: TabloSatiri, k: "kabul" | "ret") => {
-    const h = satirPlani(s);
-    if (!h || !s.kalem || !confirm(t(k === "kabul" ? "sttKabulOnay" : "sttRetOnay"))) return;
-    if (kalemKarar(ben, h.id, s.kalem.id, k)) bildir(t("bKaydedildi"));
+    // Verilmiş karar da değişebilir (toplantıdaki gibi); ret satırı soluk ama geri alınabilir.
+    return !!h && !!s.kalem && kararVerebilir(ben, h) && !kalemKilitli(h, s.kalem);
   };
   const gundemeAc = (s: TabloSatiri) => {
     if (!plan && !haftalikOlustur(ben, hafta)) return;
@@ -198,16 +195,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
           <Plus size={14} /> {t("pmWeekly")}
         </button>
       )}
-      {kararVerilir(s) && (
-        <>
-          <button type="button" className="dugme dugme-ikincil dugme-kucuk dugme-ikon" onClick={() => karar(s, "kabul")} title={t("sttKabul")} aria-label={t("sttKabul")} data-tablo-karar="kabul">
-            <Check size={14} />
-          </button>
-          <button type="button" className="dugme dugme-ikincil dugme-kucuk dugme-ikon" onClick={() => karar(s, "ret")} title={t("sttRet")} aria-label={t("sttRet")} data-tablo-karar="ret">
-            <X size={14} />
-          </button>
-        </>
-      )}
+      {kararVerilir(s) && <KararSecici ben={ben} hafta={satirPlani(s)!} kalem={s.kalem!} />}
       {s.paket && uretimeAlabilir(ben, s.paket) && <UretimeAlDugmesi ben={ben} paket={s.paket} />}
       {s.oneri && (
         <button type="button" className="dugme dugme-ikincil dugme-kucuk dugme-ikon" onClick={() => setPencere({ tur: "ayrinti", s })} title={t("ayrinti")} aria-label={t("ayrinti")} data-tablo-ayrinti={s.id}>

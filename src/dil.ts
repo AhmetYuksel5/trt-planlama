@@ -2451,6 +2451,7 @@ const M = {
   krSartli: m("Şartlı kabul", "قبول مشروط", "Conditional"),
   krBilgi: m("Paketsiz takip", "متابعة دون تقرير", "Follow-up, no package"),
   krRet: m("Plandan kaldır", "حذف من الخطة", "Remove from plan"),
+  retSebebi: m("Sebep", "السبب", "Reason"),
   krNextday: m("Next Day'de karar ver", "يُحسم في Next Day", "Decide in Next Day"),
   haftalikPlanlar: m("Haftalık planlar", "الخطط الأسبوعية", "Weekly plans"),
   yeniHaftalik: m("Yeni haftalık plan", "خطة أسبوعية جديدة", "New weekly plan"),

@@ -44,8 +44,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await kalem(ids[0])).karar === "kabul" && (await secili()) === ids[1], "1 → kabul, sonraki kaleme geçti");
   await p.keyboard.press("3"); await p.waitForTimeout(300);
   ok((await kalem(ids[1])).karar === "bilgi" && (await secili()) === ids[2], "3 → bilgi");
+  // 4 → ret sebebi sorulur (kullanıcı: reddedildiğinde sebep yazılabilsin); sebep karar notu olur.
   await p.keyboard.press("4"); await p.waitForTimeout(300);
-  ok((await kalem(ids[2])).karar === "ret", "4 → ret");
+  ok((await p.locator("[data-toplanti-ayrinti] [data-ret-formu]").count()) === 1 && (await kalem(ids[2])).karar !== "ret", "4 → ret sebebi formu açıldı, henüz ret yok");
+  await p.locator("[data-ret-sebep]").fill("الموضوع مكرر");
+  await p.locator("[data-ret-formu] .dugme:not(.dugme-ikincil)").last().click(); await p.waitForTimeout(300);
+  ok((await kalem(ids[2])).karar === "ret" && (await kalem(ids[2])).kararNotu === "الموضوع مكرر", "ret ve sebebi karar notunda");
   await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.waitForTimeout(200);
   ok((await secili()) === ids[0], "↑ ile geri");
   await p.keyboard.press("0"); await p.waitForTimeout(300);

@@ -390,3 +390,8 @@
 - Toplantının notları (`Kalem.tsx → KararNotlari`: koşul, karar notu, ek talep; Weekly ve Next Day
   belgesi) yalnız ekranda, önizlemede (kullanıcı): `yazdirma-gizle`, baskıda ve indirilen Word'de
   yok. Test `testler/karar-notu-baski.cjs`.
+- Ret sebebi (kullanıcı: reddedildiğinde sebep yazılabilsin): "Plandan kaldır" önce sebep sorar
+  (`Kalem.tsx → RetFormu`; toplantıda düğme ve "4" kısayolu), sebep karar notu olur, hafta
+  kesinleşince öneriye gerekçe olarak geçer. Stok tablosunun satırında toplantının seçenekleri
+  (`KararSecici`: kabul, şartlı kabul koşuluyla, plandan kaldır sebebiyle, Next Day'de karar;
+  seçiliye basınca karar kalkar), dar sütunda simgeli. Test `testler/stok-karar.cjs`.

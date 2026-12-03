@@ -3,7 +3,7 @@ import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Pencil, S
 import { AnmaGirdisi } from "../../bilesenler/Anma";
 import { useState } from "react";
 import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, kalemPkgEtiketi } from "../../bilesenler/Haftalik";
-import { Icerik, Rozet, TbcKutusu, TurRozeti, bildir, icerikAlani } from "../../bilesenler/Parcalar";
+import { Icerik, Pencere, Rozet, TbcKutusu, TurRozeti, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { useKaynakMetni } from "../../bilesenler/Tablolar";
 import { gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { BICIM_ADI, TBC, TUR_ADI, kisiAr, muhabirUnvani, muhabirYeri, satir, sehirAdi, sehirAr } from "../../etiketler";
@@ -306,6 +306,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
   const [duzenle, setDuzenle] = useState(false);
   const [notFormu, setNotFormu] = useState(false);
   const [kosulFormu, setKosulFormu] = useState(false);
+  const [retFormu, setRetFormu] = useState(false);
   // Next Day'e ya da pakete geçmiş kalem kesinleşmiş haftada kilitli; sonradan eklenen düzenlenir, karar alır.
   const kilitli = kalemKilitli(hafta, kalem);
   const duzenler = haftalikDuzenler(ben, hafta) && !kilitli;
@@ -441,7 +442,8 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
                   aria-pressed={secili}
                   data-karar-dugme={k.karar}
                   // Şartlı kabul koşulsuz verilmiyor: önce koşulun formu.
-                  onClick={() => (!secili && k.karar === "sartli" ? setKosulFormu(true) : kalemKarar(ben, hafta.id, kalem.id, secili ? "bekliyor" : k.karar))}
+                  // Ret sebebi sorulur (kullanıcı).
+                  onClick={() => (!secili && k.karar === "sartli" ? setKosulFormu(true) : !secili && k.karar === "ret" ? setRetFormu(true) : kalemKarar(ben, hafta.id, kalem.id, secili ? "bekliyor" : k.karar))}
                 >
                   <Ikon size={14} /> {t(k.ad)}
                   {kisayol && <kbd>{i + 1}</kbd>}
@@ -461,6 +463,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
         </div>
       )}
       {kosulFormu && <KosulFormu ben={ben} hafta={hafta} kalem={kalem} kapat={() => setKosulFormu(false)} />}
+      {retFormu && <RetFormu ben={ben} hafta={hafta} kalem={kalem} kapat={() => setRetFormu(false)} />}
       {notFormu && <KararNotuFormu ben={ben} hafta={hafta} kalem={kalem} kapat={() => setNotFormu(false)} />}
     </div>
   );
@@ -535,6 +538,69 @@ export function KararNotuFormu({ ben, hafta, kalem, kapat }: { ben: Kisi; hafta:
       </label>
       <FormAlt kapat={kapat} kaydet={() => kalemKararNotu(ben, hafta.id, kalem.id, f) && (bildir(t("bKaydedildi")), kapat())} />
     </div>
+  );
+}
+
+/*
+ * Plandan kaldırmanın (ret) sebebi (kullanıcı: reddedildiğinde sebep yazılabilsin): karar notu olur, öneri
+ * reddedilince gerekçesine geçer (kalemKarar). Not önce yazılır ki ret onu öneriye taşısın.
+ */
+export function RetFormu({ ben, hafta, kalem, kapat }: { ben: Kisi; hafta: HaftalikPlan; kalem: HaftalikKalem; kapat: () => void }) {
+  const { t } = useDil();
+  const [sebep, setSebep] = useState(kalem.kararNotu ?? "");
+  const kaydet = () => {
+    if (sebep.trim() !== (kalem.kararNotu ?? "")) kalemKararNotu(ben, hafta.id, kalem.id, { kararNotu: sebep, ekTalep: kalem.ekTalep ?? "" });
+    if (kalemKarar(ben, hafta.id, kalem.id, "ret")) kapat();
+  };
+  return (
+    <div className="form form-kutu ara-ust" data-ret-formu>
+      <label>
+        {t("retSebebi")}
+        <textarea rows={2} value={sebep} onChange={(e) => setSebep(e.target.value)} dir="auto" autoFocus data-ret-sebep />
+      </label>
+      <FormAlt kapat={kapat} kaydet={kaydet} />
+    </div>
+  );
+}
+
+/*
+ * Stok tablosunun satırında kalemin kararı (kullanıcı: stokta da kabul, şartlı kabul gibi seçenekler olsun):
+ * toplantının düğmeleri; şartlı koşul, ret sebep formuyla (pencerede).
+ */
+export function KararSecici({ ben, hafta, kalem }: { ben: Kisi; hafta: HaftalikPlan; kalem: HaftalikKalem }) {
+  const { t } = useDil();
+  const [form, setForm] = useState<"" | "sartli" | "ret">("");
+  return (
+    <>
+      {KARAR_DUGMELERI.filter((k) => k.karar !== "bilgi").map((k) => {
+        const Ikon = k.ikon;
+        const secili = kalem.karar === k.karar;
+        return (
+          <button
+            key={k.karar}
+            type="button"
+            // Tablonun dar durum sütununda yalnız simge; adı ipucunda ve ekran okuyucuda.
+            className={`dugme dugme-kucuk dugme-ikon ${secili ? k.sinif : "dugme-ikincil"}`}
+            aria-pressed={secili}
+            title={t(k.ad)}
+            aria-label={t(k.ad)}
+            data-tablo-karar={k.karar}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!secili && (k.karar === "sartli" || k.karar === "ret")) setForm(k.karar);
+              else if (kalemKarar(ben, hafta.id, kalem.id, secili ? "bekliyor" : k.karar)) bildir(t("bKaydedildi"));
+            }}
+          >
+            <Ikon size={14} />
+          </button>
+        );
+      })}
+      {form && (
+        <Pencere baslik={t(form === "sartli" ? "krSartli" : "krRet")} kapat={() => setForm("")}>
+          {form === "sartli" ? <KosulFormu ben={ben} hafta={hafta} kalem={kalem} kapat={() => setForm("")} /> : <RetFormu ben={ben} hafta={hafta} kalem={kalem} kapat={() => setForm("")} />}
+        </Pencere>
+      )}
+    </>
   );
 }
 

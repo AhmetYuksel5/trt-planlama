@@ -28,7 +28,8 @@ import { useMedya } from "../takvim/ortak";
  * 3 bilgi, 4 ret, 0 kararı kaldır, N not. Kararla bir sonraki kaleme geçer.
  */
 
-const TUS_KARAR: Record<string, Karar> = { "1": "kabul", "3": "bilgi", "4": "ret", "5": "nextday", "0": "bekliyor" };
+// 2 (şartlı) koşul, 4 (ret) sebep formunu açar: düğmeye basılır.
+const TUS_KARAR: Record<string, Karar> = { "1": "kabul", "3": "bilgi", "5": "nextday", "0": "bekliyor" };
 
 /* Gündemin toplantıdaki sırası: günler sırasıyla, sonra zamana bağlı olmayanlar; günün içinde plandaki sıra. */
 export const toplantiSirasi = (h: HaftalikPlan): HaftalikKalem[] =>
@@ -95,9 +96,9 @@ export default function HaftalikToplanti({ ben, hafta }: { ben: Kisi; hafta: Haf
         if (!kalemKarar(ben, hafta.id, secili.id, yeni)) return;
         // Kararla belgedeki sıradaki kaleme; "Karar bekleyen"de sıradaki karar bekleyene.
         if (yeni !== "bekliyor") sec(liste.slice(i + 1).find((id) => suzgec === "hepsi" || sira.find((k) => k.id === id)?.karar === "bekliyor"));
-      } else if (secili && karar && e.key === "2") {
+      } else if (secili && karar && (e.key === "2" || e.key === "4")) {
         e.preventDefault();
-        ayrinti.current?.querySelector<HTMLButtonElement>("[data-karar-dugme='sartli']")?.click();
+        ayrinti.current?.querySelector<HTMLButtonElement>(`[data-karar-dugme='${e.key === "2" ? "sartli" : "ret"}']`)?.click();
       } else if (secili && (e.key === "n" || e.key === "N")) {
         e.preventDefault();
         ayrinti.current?.querySelector<HTMLButtonElement>("[data-karar-notu-ac]")?.click();
