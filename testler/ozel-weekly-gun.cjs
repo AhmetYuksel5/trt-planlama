@@ -1,4 +1,4 @@
-// Weekly'de özel yayın (kullanıcı): gün bölümünde, o güne düşen özel yayın içerikleri yayının adıyla açılan başlık
+// Weekly özel yayın: yalnız alttaki bölümde bütün plan (kullanıcı: gün dağıtma şimdilik rafta).
 // altında; nafizeler gün bölümlerine girmez, özel yayın bölümünde bütün olarak; özel yayın bölümünde gün başlığı yok.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
@@ -33,30 +33,14 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }, K);
   for (const yol of [`#/haftalik/${x.hf}/cikti`, `#/haftalik/${x.hf}/belge`]) {
     await git(yol);
-    // Belge görünümünde belge iki kopya çizilebiliyor (önizleme ve düzen): ilkine bakılır.
-    const gunde = p.locator(`[data-gun-ozel="${x.ozel}"][data-gun-ozel-tarih="${x.gun}"]`).first();
-    ok((await gunde.count()) === 1, `${yol}: gün bölümünde özel yayın başlığı`);
-    const metin = await gunde.innerText().catch(() => "");
-    ok(metin.includes(x.ad) && metin.includes("تقرير الخاص اليوم الثالث") && !metin.includes("نافذة الخاص"), `${yol}: başlık altında o günün içeriği, nafize yok`);
-    ok(metin.includes("خطة اليوم الثالث للتغطية"), `${yol}: o günün açıklaması da (günün planı komple)`);
-    const once = await p.evaluate(([oz, g]) => {
-      const gun = document.querySelector(`[data-hf-gun="${g}"]:not([data-hf-dosya])`);
-      const ozel = gun?.querySelector(`[data-gun-ozel="${oz}"]`);
-      const mt = gun?.querySelector('[data-hf-dosya=""]');
-      return !!ozel && !!mt && !!(ozel.compareDocumentPosition(mt) & Node.DOCUMENT_POSITION_FOLLOWING);
-    }, [x.ozel, x.gun]);
-    ok(once, `${yol}: özel yayın متابعات'ın üstünde`);
+    // Gün dağıtma rafta (kullanıcı): gün bölümünde özel yayın yok, yalnız alttaki bölümde.
+    ok((await p.locator("[data-gun-ozel]").count()) === 0, `${yol}: gün bölümünde özel yayın yok`);
     const bolum = p.locator(`[data-hafta-ozel-yayin="${x.ozel}"]`).first();
     ok((await bolum.locator("h4.gun").count()) === 0 && (await bolum.innerText()).includes("نافذة الخاص"), `${yol}: özel yayın bölümü bütün, gün başlığı yok, nafize orada`);
   }
   await git(`#/haftalik/${x.hf}`);
-  ok((await p.locator(`[data-gun-ozel="${x.ozel}"]`).count()) >= 1, "plan ekranında gün bloğunda");
-  ok(await p.evaluate(([oz, g]) => {
-    const gun = document.querySelector(`section.gun-blogu[data-hf-gun="${g}"]`);
-    const ozel = gun?.querySelector(`[data-gun-ozel="${oz}"]`);
-    const mt = gun?.querySelector('.dosya-grubu[data-hf-dosya=""]');
-    return !!ozel && !!mt && !!(ozel.compareDocumentPosition(mt) & Node.DOCUMENT_POSITION_FOLLOWING);
-  }, [x.ozel, x.gun]), "plan ekranında da متابعات'ın üstünde");
+  ok((await p.locator("[data-gun-ozel]").count()) === 0, "plan ekranında gün bloğunda özel yayın yok");
+  ok((await p.locator(`[data-hafta-ozel-yayin="${x.ozel}"]`).count()) >= 1, "plan ekranında alttaki özel yayın bölümü");
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

@@ -32,7 +32,7 @@ import { etiketUret } from "../../eposta";
 import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, planlamaciMasaIsi, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
 import { bugun } from "../../tarih";
 import { haftayaDusenler } from "../../aylik";
-import { HaftaOzelBolumu, GunOzelIcerikleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
+import { HaftaOzelBolumu } from "../belge/HaftalikBelge";
 import { HAFTA_DURUMLARI, ozelIcerikMi, paketBicimi, sahaGorevi, useVeri, type AnaKonu, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { haftalikDuzenler, hareketDuzenleyebilir, kararVerebilir, planAdimiYapabilir, toplantiNotuGorur, yapabilir } from "../../yetki";
@@ -692,15 +692,6 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
   );
 }
 
-function GunOzelKutusu({ tarih }: { tarih: string }) {
-  const v = useVeri();
-  if (!gunOzelYayinlari(v, tarih).length) return null;
-  return (
-    <article className="cikti hf gun-ozel" dir="rtl" lang="ar">
-      <GunOzelIcerikleri tarih={tarih} />
-    </article>
-  );
-}
 
 function GunlukGundem({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
   const { t, dil } = useDil();
@@ -717,8 +708,7 @@ function GunlukGundem({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
               {gunAdi(g, dil)} <span>{tarihYaz(g, dil, "uzun")}</span>
             </h3>
             {kalemler.length === 0 && !gunCanlilari(hafta, g).length && !gunNafizeleri(hafta, g).length && !form?.startsWith(g) && <p className="bos-kucuk">{t("buGunKalemYok")}</p>}
-            {/* O güne düşen özel yayının o günkü planı, متابعات'tan önce; belgenin parçası, salt okunur. */}
-            <DosyaGruplari ben={ben} hafta={hafta} kalemler={kalemler} tarih={g} ozel={<GunOzelKutusu tarih={g} />} />
+            <DosyaGruplari ben={ben} hafta={hafta} kalemler={kalemler} tarih={g} />
             <GunCanliNafize h={hafta} tarih={g} klasik />
             {duzenler &&
               (form === g || form === g + "|pkg" ? (

@@ -395,6 +395,8 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
  * muhabir"). Belge, çıktı ve toplantı görünümü aynı bölümü çizer.
  */
 /*
+ * Rafta (kullanıcı: gün dağıtma şimdilik kalksın, özel yayın yalnız alttaki bölümde bütün olarak);
+ * çağrılmıyor, geri açılınca Dosyalar'ın `ozel`ine ve plan ekranındaki DosyaGruplari'na verilir.
  * Weekly'nin gün bölümünde o güne düşen özel yayınlar (kullanıcı): متابعات'ın üstünde, yayının o günkü
  * planının tamamı (gün belgesi: açıklama, ekip, paketler, görevler, yapılacaklar); nafizeler günlere
  * dağılmasın, özel yayın bölümünde bütün olarak.
@@ -468,7 +470,7 @@ export function HaftalikBelgesi({
   const tumu = toplanti ? hafta.kalemler.filter(gundemde) : duzen || hafta.durum !== "kesinlesti" ? hafta.kalemler.filter((k) => gundemde(k) && k.karar !== "ret") : hafta.kalemler.filter(ciktida);
   // Stok haberler ve programlar haftalık metnin çıktısında yok (kullanıcı): ayrı çıktıları Stok sayfasının tablosunda. Toplantıda ve düzenlemede görünür.
   const kalemler = duzen || toplanti ? tumu : tumu.filter((k) => !stokKolu(k.tur));
-  const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length || gunOzelYayinlari(v, g).length);
+  const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length);
   // Günsüz bölüm "Stok ve programlar": çıktıda yok (stok kalemleri ayrı çıktıda; kalan günsüz haber yalnız Next Day'in kararını bekliyor).
   const stok = duzen || toplanti ? kalemler.filter((k) => !k.tarih) : [];
 
@@ -547,7 +549,7 @@ export function HaftalikBelgesi({
           {gunler.map((g) => (
             <div key={g} className="cikti-gun" {...hfYer(g)}>
               <h4 className="gun">{ciktiGunu(g, "ar")}</h4>
-              <Dosyalar liste={kalemler.filter((k) => k.tarih === g)} hafta={hafta} duzen={duzen} tarih={g} ozel={<GunOzelIcerikleri tarih={g} />} />
+              <Dosyalar liste={kalemler.filter((k) => k.tarih === g)} hafta={hafta} duzen={duzen} tarih={g} />
               <GunCanliNafize h={hafta} tarih={g} duzen={!!duzen} />
               {duzen && (
                 <EkleCubugu>

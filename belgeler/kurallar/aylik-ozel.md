@@ -209,12 +209,10 @@
   toplantı ve plan ekranında `OzelYayinBolumu`): yayın yayın, bütün olarak,
   özel yayının genel belgesinin aynısı (kullanıcı: "genel belgeyle aynı olsun";
   `OzelBelgesi` gün verilmeden, `.hf-ozel-yayin` içinde kâğıt çerçevesiz);
-  karar kalemi değil. Weekly'nin gün bölümünde o güne düşen
-  özel yayının o günkü planı komple (kullanıcı: yalnız paketler değil, açıklamasıyla; `GunOzelIcerikleri`
-  → `OzelBelgesi gun nafizesiz`; başlık günün öbür dosya başlıkları gibi `h3`, tarih satırı yok, bölüm
-  başlıkları alt başlık (kullanıcı: kırmızı başlık olmasın, gündemin stiline yedirilsin): açıklama, ekip, paketler, görevler, yapılacaklar; nafizeler gün
-  bölümlerine girmez), günün dosyalarından sonra, متابعات'ın üstünde (`Dosyalar ozel`, plan ekranında
-  `DosyaGruplari ozel`); yayın günleri `yayinGunleri`. Test
+  karar kalemi değil. Gün dağıtma rafta (kullanıcı: şimdilik kalksın, yalnız
+  alttaki plan): gün bölümlerinde özel yayın yok; `GunOzelIcerikleri` (o günün planı komple, nafizesiz,
+  gündemin başlık stilinde, متابعات'ın üstünde) çağrılmıyor, `Dosyalar`/`DosyaGruplari`'nın `ozel`
+  yeri boş. Test
   `testler/ozel-weekly-gun.cjs`. Test
   `testler/ozel-plan.cjs`.
   4. adım (aşamalar sonra kalktı, yukarıda "Plana ekle"), aşamalar kayıttan (kullanıcı: aşamaları işaretliyorum, programa
