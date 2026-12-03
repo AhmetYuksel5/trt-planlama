@@ -159,10 +159,9 @@
   süslü parantez içi talimat, satır başındaki SOT:/VO:/NAT: gibi teknik işaret, hareke.
 - "Metin boyu" (aşama kutularının görünüm ayarı) paket sayfasındaki bütün metin
   kutularına: sayfa açıkken kökte `--ak-metin`, çıkınca kalkar.
-- Düzenlenen yazı alanı (`Hareke.tsx → HarekeliAlan`): görünen yazı arkadaki katman, ölçüleri
-  alandan kopyalanır; "Metin boyu" kökten değiştiği için kökün stili değişince de yeniden
-  kopyalanır (yoksa kutu büyüyor, yazı büyümüyordu). Alanın seçimine zemin rengi verilir:
-  yalnız yazı rengi verilince tarayıcı seçimi hiç çizmiyordu.
+- Düzenlenen yazı alanı (`Hareke.tsx → HarekeliAlan`) düz yazı alanı, metinle uzar; arkada katman
+  yok (kullanıcı: muhabir metninde yazılar birbirine geçiyordu; bazı yazı tiplerinde hareke yer
+  kaplıyor, iki katman satırı farklı kırıyordu). Kırmızı hareke yalnız okunur metinde.
 - Harekeli metnin üst katmanı (`.hareke-ust`) fareyi ve dokunuşu almıyor: seçim alttaki tam
   metinde. Test `testler/metin-kutusu.cjs`.
 
@@ -402,9 +401,7 @@
   renginde; hareke eni sıfır, harfler çakışır, açıkta harekeler kalır.
   Okunur metin `HarekeliMetin` (parçanın okunur hali, paket metni; ekran
   okuyucu ve kopya alttaki tam metni alır), yazı alanı `HarekeliAlan`
-  (parçalı metnin denetim alanı, dil denetmeni ekranı): alanın yazısı
-  saydam, imleç görünür, arkadaki katmanlar alanın o anki ölçülerini kopyalar
-  (yazı alanı stili sayfaya göre değişiyor), alan metinle uzar. Yalnız
+  (parçalı metnin denetim alanı, dil denetmeni ekranı) düz, katmansız, metinle uzar. Yalnız
   ekranda; kayıt, çıktı, Word ve posta düz metin. Test `testler/hareke.cjs`.
 
 ## Davranış durağın kimliğinden değil türünden

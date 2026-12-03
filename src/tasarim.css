@@ -5485,3 +5485,4 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 /* Weekly'deki özel yayın: genel belge Weekly'nin içinde, kendi kâğıt çerçevesi olmadan. */
 .hf-ozel-yayin > article.cikti { margin: 0; padding: 0; border: 0; box-shadow: none; max-width: none; width: auto; min-height: 0; background: none; }
 .hf-ozel-yayin + .hf-ozel-yayin { border-top: 1px solid var(--cizgi, #ddd); margin-top: 16px; padding-top: 16px; }
+.hareke-duz { resize: none; overflow: hidden; }

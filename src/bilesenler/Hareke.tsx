@@ -28,53 +28,29 @@ export function HarekeliMetin({ metin }: { metin: string }) {
 }
 
 /*
- * Yazı alanı: dil denetmeni yazarken eklediği hareke anında kırmızı görünür.
- * Alanın kendi yazısı saydam (imleç ve seçim görünür); arkadaki iki katman
- * alanın o anki ölçülerini kopyalar: yazı alanının stili sayfaya göre değişiyor
- * (telefonda 16 piksel, formda başka satır aralığı), sabit CSS kayardı. Alan
- * metinle uzar, içinde kaydırma olmaz.
+ * Yazı alanı düz (kullanıcı: muhabir metninde yazılar birbirine geçiyordu). Önceden arkada iki katman
+ * vardı (altta harekeli kırmızı, üstte harekesiz); bazı yazı tiplerinde hareke yer kapladığı için iki
+ * katman satırı farklı kırıyor, uzun metinde kayıyordu. Kırmızı hareke okuma görünümünde (HarekeliMetin).
+ * Alan metinle uzar, içinde kaydırma olmaz.
  */
-const KOPYA = ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "wordSpacing", "paddingTop", "paddingBottom", "paddingInlineStart", "paddingInlineEnd", "borderTopWidth", "borderBottomWidth", "borderInlineStartWidth", "borderInlineEndWidth", "marginTop", "marginBottom", "marginInlineStart", "marginInlineEnd", "borderRadius"] as const;
-
 export function HarekeliAlan(p: TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string }) {
   const alan = useRef<HTMLTextAreaElement>(null);
-  const alt = useRef<HTMLDivElement>(null);
-  const ust = useRef<HTMLDivElement>(null);
-  const kopyala = () => {
+  const boyla = () => {
     const a = alan.current;
     if (!a) return;
-    const s = getComputedStyle(a);
-    for (const k of [alt.current, ust.current]) {
-      if (!k) continue;
-      for (const o of KOPYA) k.style[o] = s[o];
-      k.style.borderStyle = "solid";
-      k.style.borderColor = "transparent";
-    }
+    a.style.height = "auto";
+    a.style.height = `${a.scrollHeight + 2}px`;
   };
-  useLayoutEffect(kopyala);
-  /*
-   * Yazı boyu sayfanın kökünden de değişiyor ("Metin boyu", --ak-metin; kullanıcı: kutu büyüyor, yazı
-   * büyümüyordu): bileşen yeniden çizilmediği için katmanlar eski ölçüde kalıyordu. Kökün stili ve
-   * pencere boyu değişince yeniden kopyalanır.
-   */
+  useLayoutEffect(boyla, [p.value]);
   useEffect(() => {
-    const m = new MutationObserver(kopyala);
+    // "Metin boyu" kökten değişiyor; alan yeniden ölçülmezse büyüyen yazı kırpılırdı.
+    const m = new MutationObserver(boyla);
     m.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class", "data-tema"] });
-    addEventListener("resize", kopyala);
+    addEventListener("resize", boyla);
     return () => {
       m.disconnect();
-      removeEventListener("resize", kopyala);
+      removeEventListener("resize", boyla);
     };
   }, []);
-  return (
-    <div className="hareke-alan">
-      <div className="hareke-alt" ref={alt} aria-hidden="true">
-        {p.value + "\n"}
-      </div>
-      <div className="hareke-ust" ref={ust} aria-hidden="true">
-        {harekesiz(p.value) + "\n"}
-      </div>
-      <textarea {...p} ref={alan} />
-    </div>
-  );
+  return <textarea {...p} ref={alan} className={`${p.className ?? ""} hareke-duz`} />;
 }
