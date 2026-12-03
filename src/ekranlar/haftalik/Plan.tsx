@@ -616,6 +616,8 @@ function DosyaGruplari({ ben, hafta, kalemler, tarih, ozel }: { ben: Kisi; hafta
   // Kalemi olmayan ama muhabiri ya da LIVE'ı girilmiş dosya da görünür (Next Day'in boş başlığı gibi).
   const gruplar = dosyalaraGore(kalemler);
   for (const x of hafta.dosyaBilgileri ?? []) if (x.tarih === tarih && !gruplar.some(([b]) => b === x.baslikId)) gruplar.push([x.baslikId, []]);
+  // Yalnız nafizesi olan dosya da açılır: nafize dosyanın altında.
+  for (const n of gunNafizeleri(hafta, tarih)) if (n.baslikId && !gruplar.some(([b]) => b === n.baslikId)) gruplar.push([n.baslikId, []]);
   return (
     <>
       {/* Özel yayın dosyalardan sonra, dosyasızlardan (متابعات) önce (kullanıcı). */}
@@ -656,6 +658,7 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
       {(baslikId ? liste.filter((k) => !kalemPaketli(k)) : liste).map((k) => (
         <KalemKarti key={k.id} ben={ben} hafta={hafta} kalem={k} />
       ))}
+      {baslikId && <GunCanliNafize h={hafta} tarih={tarih} klasik dosya={baslikId} />}
       {baslikId && <DosyaBilgisi hafta={hafta} tarih={tarih} baslikId={baslikId} />}
       {baslikId &&
         pkgGruplari(liste.filter(kalemPaketli).map((k) => ({ k, durum: k.karar === "kabul" ? "onaylandi" : "taslak" }))).map(([ad, grup]) => (

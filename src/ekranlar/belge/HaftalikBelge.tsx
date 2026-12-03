@@ -313,6 +313,8 @@ function Dosyalar({ liste, hafta, duzen, tarih, ozel }: { liste: HaftalikKalem[]
   for (const k of liste) gruplar.set(k.baslikId ?? "", [...(gruplar.get(k.baslikId ?? "") ?? []), k]);
   // Kalemsiz ama muhabiri ya da LIVE'ı girilmiş dosya (Next Day'in boş başlığı gibi); toplantı ve çıktıda da.
   for (const x of hafta.dosyaBilgileri ?? []) if (x.tarih === tarih && !gruplar.has(x.baslikId)) gruplar.set(x.baslikId, []);
+  // Yalnız nafizesi olan dosya da açılır: nafize dosyanın altında.
+  for (const n of gunNafizeleri(hafta, tarih)) if (n.baslikId && !gruplar.has(n.baslikId)) gruplar.set(n.baslikId, []);
   const sirali = [...gruplar.entries()].sort(([a], [b]) => Number(!a) - Number(!b));
   return (
     <>
@@ -368,6 +370,7 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
       {/* Next Day'in başlığı gibi: gelişmeler, başlığın muhabirleri ve LIVE, en sonda paketler. */}
       {baslikId &&
         gelismeler.map((k, i) => <Kalem key={k.id} k={k} hafta={hafta} duzen={duzen} ilk={i === 0} son={i === gelismeler.length - 1} parca="gelisme" />)}
+      {baslikId && <GunCanliNafize h={hafta} tarih={tarih} duzen={!!duzen} dosya={baslikId} />}
       {baslikId && <DosyaBilgisi hafta={hafta} tarih={tarih} baslikId={baslikId} belge />}
       {baslikId &&
         pkgGruplari(paketler.map((k) => ({ k, durum: k.karar === "kabul" ? "onaylandi" : "taslak" }))).map(([ad, grup]) => (

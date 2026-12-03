@@ -65,14 +65,21 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(h.canlilar?.length === 1 && h.canlilar[0].saat === "15:00" && h.canlilar[0].baslikId === ids.baslikId, "canlı haftaya yazıldı (saat, dosya)");
   ok(h.nafizeler?.length === 2 && h.nafizeler.every((n) => n.tarih === ids.tarih && n.baslikId === ids.baslikId), "iki nafize günün kaydında");
   ok(h.canlilar[0].aktarim === undefined, "hazırlıktaki hafta Next Day'e geçirmez");
-  const gunMetni = await p.locator(`[data-hf-gun-cn="${ids.tarih}"]`).first().innerText();
-  ok(gunMetni.includes("مباشر") && gunMetni.includes("الدوحة / القمة الخليجية / 15:00G") && gunMetni.includes("نوافذ"), "plan ekranında günün altında");
+  const gunMetni = await p.locator(`[data-hf-gun-cn="${ids.tarih}"]:not([data-hf-dosya-cn])`).first().innerText();
+  ok(gunMetni.includes("مباشر") && gunMetni.includes("الدوحة / القمة الخليجية / 15:00G"), "plan ekranında canlı günün altında");
+  // Dosyalı nafize doğrudan dosyanın altında, "الملف:" satırı olmadan (kullanıcı)
+  const dosyaCn = p.locator(`[data-hf-gun="${ids.tarih}"][data-hf-dosya="${ids.baslikId}"] [data-hf-dosya-cn="${ids.baslikId}"]`).first();
+  const dm = await dosyaCn.innerText().catch(() => "");
+  ok(dm.includes("نوافذ") && dm.includes("سامر خليل") && !dm.includes("الملف"), "plan ekranında nafize dosyanın altında, الملف yok");
+  ok(!gunMetni.includes("نوافذ"), "günün sonunda dosyalı nafize tekrar etmez");
 
   // Çıktı
   await git(`#/haftalik/${ids.hid}/cikti`);
-  const cikti = await p.locator(`article.cikti [data-hf-gun-cn="${ids.tarih}"]`).first().innerText();
+  const cikti = await p.locator(`article.cikti [data-hf-gun-cn="${ids.tarih}"]:not([data-hf-dosya-cn])`).first().innerText();
+  const ciktiDosya = await p.locator(`article.cikti [data-hf-dosya="${ids.baslikId}"] [data-hf-dosya-cn]`).first().innerText().catch(() => "");
+  ok(ciktiDosya.includes("سامر خليل") && !ciktiDosya.includes("الملف"), "çıktıda nafize dosyanın altında");
   ok(cikti.includes("الدوحة / القمة الخليجية / 15:00G"), "çıktıda canlı satırı");
-  ok(/التوقيت: 09:00G/.test(cikti) && /المكان: استوديو 2/.test(cikti) && /المذيع: سامر خليل/.test(cikti) && /الضيف: محمد علي/.test(cikti), "çıktıda nafize biçimi (Next Day'inki)");
+  ok(/التوقيت: 09:00G/.test(ciktiDosya) && /المكان: استوديو 2/.test(ciktiDosya) && /المذيع: سامر خليل/.test(ciktiDosya) && /الضيف: محمد علي/.test(ciktiDosya), "çıktıda nafize biçimi (Next Day'inki)");
 
   // Belgede düzenleme düğmeleri
   await git(`#/haftalik/${ids.hid}/belge`);

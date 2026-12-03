@@ -135,7 +135,9 @@
   GMT, muhabir, isteğe bağlı dosya) ve "Nafize ekle" (Next Day'in formu `nextday/Nafize.tsx →
   NafizeFormu`, başlık yerine haftanın dosyası, "+ Yeni dosya"; birkaç saat tek formda). Karar
   kalemi değil; plan ekranında, belgede ve çıktıda günün altında "مباشر" ("YER / konu / **saatG**",
-  TBC) ve "نافذة/نوافذ" (satırın sonunda dosyası). Eylemler `eylemler.ts → haftaCanliKaydet`,
+  TBC) ve dosyasız "نافذة/نوافذ". Dosyası seçili nafize doğrudan o dosyanın gelişmelerinin altında
+  (kullanıcı: en altta "الملف: …" diye değil; `GunCanliNafize dosya`, `data-hf-dosya-cn`), yalnız
+  nafizesi olan dosya da günde açılır. Eylemler `eylemler.ts → haftaCanliKaydet`,
   `haftaNafizeleriEkle`, `haftaNafizeKaydet`, `haftaCanliNafizeSil` (haftalık düzenleyen).
   Hafta kesinleşince, kesinleşmiş haftaya eklenince, yarının planı açılınca ve sistemin açılış
   işinde o günün Next Day planına geçer (`haftaCanliNafizeAktar`; kimlik plandan ve kayıttan):
