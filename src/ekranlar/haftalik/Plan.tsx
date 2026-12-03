@@ -12,7 +12,7 @@ import { PlanTakipleri, takipOnerileri } from "../Takipler";
 import GeriAlDugmesi from "../../bilesenler/GeriAl";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { PlanBasiKalibi, adimlariKur } from "../../bilesenler/PlanBasi";
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { HareketGecmisi } from "../../bilesenler/Hareket";
 import { Bos, Icerik, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { aralikYaz, gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
@@ -32,7 +32,7 @@ import { etiketUret } from "../../eposta";
 import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, planlamaciMasaIsi, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
 import { bugun } from "../../tarih";
 import { haftayaDusenler } from "../../aylik";
-import { HaftaOzelBolumu, GunOzelIcerikleri } from "../belge/HaftalikBelge";
+import { HaftaOzelBolumu, GunOzelIcerikleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { HAFTA_DURUMLARI, ozelIcerikMi, paketBicimi, sahaGorevi, useVeri, type AnaKonu, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { haftalikDuzenler, hareketDuzenleyebilir, kararVerebilir, planAdimiYapabilir, toplantiNotuGorur, yapabilir } from "../../yetki";
@@ -612,14 +612,19 @@ const dosyalaraGore = (kalemler: HaftalikKalem[]) => {
  * istiyordu): her kalem tek paket taşıdığı için aynı gün ve dosyada yeni kalem,
  * Strap önde, metin isteğe bağlı; her paket kendi kararını alır, ayrı paket doğar.
  */
-function DosyaGruplari({ ben, hafta, kalemler, tarih }: { ben: Kisi; hafta: HaftalikPlan; kalemler: HaftalikKalem[]; tarih: string }) {
+function DosyaGruplari({ ben, hafta, kalemler, tarih, ozel }: { ben: Kisi; hafta: HaftalikPlan; kalemler: HaftalikKalem[]; tarih: string; ozel?: ReactNode }) {
   // Kalemi olmayan ama muhabiri ya da LIVE'ı girilmiş dosya da görünür (Next Day'in boş başlığı gibi).
   const gruplar = dosyalaraGore(kalemler);
   for (const x of hafta.dosyaBilgileri ?? []) if (x.tarih === tarih && !gruplar.some(([b]) => b === x.baslikId)) gruplar.push([x.baslikId, []]);
   return (
     <>
-      {gruplar.map(([baslikId, liste]) => (
-        <DosyaGrubu key={baslikId || "-"} ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} liste={liste} />
+      {/* Özel yayın dosyalardan sonra, dosyasızlardan (متابعات) önce (kullanıcı). */}
+      {gruplar.filter(([b]) => b).map(([baslikId, liste]) => (
+        <DosyaGrubu key={baslikId} ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} liste={liste} />
+      ))}
+      {ozel}
+      {gruplar.filter(([b]) => !b).map(([baslikId, liste]) => (
+        <DosyaGrubu key="-" ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} liste={liste} />
       ))}
     </>
   );
@@ -689,7 +694,7 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
 
 function GunOzelKutusu({ tarih }: { tarih: string }) {
   const v = useVeri();
-  if (!v.paketler.some((p) => ozelIcerikMi(p) && p.durum !== "iptal" && p.yayinGunu === tarih)) return null;
+  if (!gunOzelYayinlari(v, tarih).length) return null;
   return (
     <article className="cikti hf gun-ozel" dir="rtl" lang="ar">
       <GunOzelIcerikleri tarih={tarih} />
@@ -712,10 +717,9 @@ function GunlukGundem({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
               {gunAdi(g, dil)} <span>{tarihYaz(g, dil, "uzun")}</span>
             </h3>
             {kalemler.length === 0 && !gunCanlilari(hafta, g).length && !gunNafizeleri(hafta, g).length && !form?.startsWith(g) && <p className="bos-kucuk">{t("buGunKalemYok")}</p>}
-            <DosyaGruplari ben={ben} hafta={hafta} kalemler={kalemler} tarih={g} />
+            {/* O güne düşen özel yayının o günkü planı, متابعات'tan önce; belgenin parçası, salt okunur. */}
+            <DosyaGruplari ben={ben} hafta={hafta} kalemler={kalemler} tarih={g} ozel={<GunOzelKutusu tarih={g} />} />
             <GunCanliNafize h={hafta} tarih={g} klasik />
-            {/* O güne özel yayından düşen içerikler, yayının adıyla; belgenin parçası, salt okunur. */}
-            <GunOzelKutusu tarih={g} />
             {duzenler &&
               (form === g || form === g + "|pkg" ? (
                 <KalemFormu ben={ben} hafta={hafta} tarih={g} pkg={form !== g} kapat={() => setForm(null)} />

@@ -22,6 +22,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     o.planaBekliyor = undefined;
     const pk = d.paketler.find((y) => y.ozelId === o.id && y.gorev) || d.paketler[0];
     Object.assign(pk, { ozelId: o.id, gorev: pk.gorev || { veren: "pl1", zaman: g(0) }, durum: "onaylandi", yayinGunu: g(2), baslik: "تقرير الخاص اليوم الثالث" });
+    o.gunPlanlari = { ...(o.gunPlanlari || {}), [g(2)]: "خطة اليوم الثالث للتغطية" };
+    if (o.tarih > g(2)) o.tarih = g(0);
+    if (!o.bitis || o.bitis < g(2)) o.bitis = g(4);
+    // Günde dosyasız kalem: özel yayın متابعات'ın üstünde olmalı.
+    hf.kalemler.push({ id: "hk-mt", tarih: g(2), metin: "متابعة للاختبار", yer: "أنقرة", tur: "haber", bicimler: [], muhabirler: [], karar: "kabul" });
     d.canliYayinlar.push({ id: "cy-wg", planId: "", ozelId: o.id, konu: "نافذة الخاص", aciklama: "", tarih: g(2), saatGmt: "09:00", yer: "واشنطن" });
     localStorage.setItem(k, JSON.stringify(d));
     return { hf: hf.id, gun: g(2), ozel: o.id, ad: o.ad };
@@ -33,11 +38,25 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     ok((await gunde.count()) === 1, `${yol}: gün bölümünde özel yayın başlığı`);
     const metin = await gunde.innerText().catch(() => "");
     ok(metin.includes(x.ad) && metin.includes("تقرير الخاص اليوم الثالث") && !metin.includes("نافذة الخاص"), `${yol}: başlık altında o günün içeriği, nafize yok`);
+    ok(metin.includes("خطة اليوم الثالث للتغطية"), `${yol}: o günün açıklaması da (günün planı komple)`);
+    const once = await p.evaluate(([oz, g]) => {
+      const gun = document.querySelector(`[data-hf-gun="${g}"]:not([data-hf-dosya])`);
+      const ozel = gun?.querySelector(`[data-gun-ozel="${oz}"]`);
+      const mt = gun?.querySelector('[data-hf-dosya=""]');
+      return !!ozel && !!mt && !!(ozel.compareDocumentPosition(mt) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }, [x.ozel, x.gun]);
+    ok(once, `${yol}: özel yayın متابعات'ın üstünde`);
     const bolum = p.locator(`[data-hafta-ozel-yayin="${x.ozel}"]`).first();
     ok((await bolum.locator("h4.gun").count()) === 0 && (await bolum.innerText()).includes("نافذة الخاص"), `${yol}: özel yayın bölümü bütün, gün başlığı yok, nafize orada`);
   }
   await git(`#/haftalik/${x.hf}`);
   ok((await p.locator(`[data-gun-ozel="${x.ozel}"]`).count()) >= 1, "plan ekranında gün bloğunda");
+  ok(await p.evaluate(([oz, g]) => {
+    const gun = document.querySelector(`section.gun-blogu[data-hf-gun="${g}"]`);
+    const ozel = gun?.querySelector(`[data-gun-ozel="${oz}"]`);
+    const mt = gun?.querySelector('.dosya-grubu[data-hf-dosya=""]');
+    return !!ozel && !!mt && !!(ozel.compareDocumentPosition(mt) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }, [x.ozel, x.gun]), "plan ekranında da متابعات'ın üstünde");
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

@@ -80,11 +80,12 @@ export function OzelOnizleme({ o, gun, kapat }: { o: OzelYayin; gun?: string; ka
  * ekip her gün; muhabirler, paketler, nafizeler, günlük plan, görevlendirmeler ve yapılacaklar o
  * günün kayıtlarından.
  */
-export function OzelBelgesi({ o, belgeRef, gun }: { o: OzelYayin; belgeRef?: RefObject<HTMLElement | null>; gun?: string }) {
+export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; belgeRef?: RefObject<HTMLElement | null>; gun?: string; nafizesiz?: boolean }) {
   const v = useVeri();
   const c = (k: Anahtar) => metin(k, "ar");
   const tarih = gun ? `${gunAdi(gun, "ar")} ${ciktiTarihi(gun, "ar")}` : o.bitis ? aralikYaz(o.tarih, o.bitis, "ar") : ciktiTarihi(o.tarih, "ar");
-  const nafizeler = ozelNafizeleri(v, o.id).filter((n) => !gun || n.tarih === gun);
+  // nafizesiz: Weekly'nin gün bölümü (kullanıcı: nafizeler günlere dağılmasın).
+  const nafizeler = nafizesiz ? [] : ozelNafizeleri(v, o.id).filter((n) => !gun || n.tarih === gun);
   const gorevler = ozelGorevlendirmeleri(v, o.id).filter((g) => !gun || (g.baslangic <= gun && (g.bitis ?? g.baslangic) >= gun));
   const ekip = ozelEkipSatirlari(v, o);
   const paketler = ozelBelgePaketleri(v, o).filter((p) => !gun || p.gun === gun);

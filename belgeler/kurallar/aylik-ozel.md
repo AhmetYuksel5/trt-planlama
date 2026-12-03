@@ -210,8 +210,10 @@
   özel yayının genel belgesinin aynısı (kullanıcı: "genel belgeyle aynı olsun";
   `OzelBelgesi` gün verilmeden, `.hf-ozel-yayin` içinde kâğıt çerçevesiz);
   karar kalemi değil. Weekly'nin gün bölümünde o güne düşen
-  içerikler yayının adıyla açılan başlık altında (`GunOzelIcerikleri`; belge,
-  çıktı ve plan ekranının gün bloğu); nafizeler gün bölümlerine girmez. Test
+  özel yayının o günkü planı komple (kullanıcı: yalnız paketler değil, açıklamasıyla; `GunOzelIcerikleri`
+  → `OzelBelgesi gun nafizesiz`: açıklama, ekip, paketler, görevler, yapılacaklar; nafizeler gün
+  bölümlerine girmez), günün dosyalarından sonra, متابعات'ın üstünde (`Dosyalar ozel`, plan ekranında
+  `DosyaGruplari ozel`); yayın günleri `yayinGunleri`. Test
   `testler/ozel-weekly-gun.cjs`. Test
   `testler/ozel-plan.cjs`.
   4. adım (aşamalar sonra kalktı, yukarıda "Plana ekle"), aşamalar kayıttan (kullanıcı: aşamaları işaretliyorum, programa

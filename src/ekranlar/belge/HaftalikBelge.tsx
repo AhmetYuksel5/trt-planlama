@@ -1,4 +1,5 @@
 import { OzelBelgesi } from "../OzelCikti";
+import { yayinGunleri } from "../../ozel";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
 import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "../haftalik/haftaSurukle";
@@ -11,7 +12,7 @@ import trtArabiBeyaz from "../../varliklar/trt-arabi-beyaz.svg";
 import type { Baski } from "./Baski";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, ciktiGunu, metin, sureYaz, useDil, type Anahtar } from "../../dil";
-import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
+import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, pkgGruplari, sehirAr } from "../../etiketler";
 import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
 import { stokKolu } from "../../stokSayfasi";
@@ -307,7 +308,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
  * bölümün (günün, zamana bağlı olmayanların) en altında yeşil "متابعات"
  * başlığının altında, Next Day'in sonundaki متابعات gibi.
  */
-function Dosyalar({ liste, hafta, duzen, tarih }: { liste: HaftalikKalem[]; hafta: HaftalikPlan; duzen?: HfDuzen; tarih: string }) {
+function Dosyalar({ liste, hafta, duzen, tarih, ozel }: { liste: HaftalikKalem[]; hafta: HaftalikPlan; duzen?: HfDuzen; tarih: string; ozel?: ReactNode }) {
   const gruplar = new Map<string, HaftalikKalem[]>();
   for (const k of liste) gruplar.set(k.baslikId ?? "", [...(gruplar.get(k.baslikId ?? "") ?? []), k]);
   // Kalemsiz ama muhabiri ya da LIVE'ı girilmiş dosya (Next Day'in boş başlığı gibi); toplantı ve çıktıda da.
@@ -315,8 +316,13 @@ function Dosyalar({ liste, hafta, duzen, tarih }: { liste: HaftalikKalem[]; haft
   const sirali = [...gruplar.entries()].sort(([a], [b]) => Number(!a) - Number(!b));
   return (
     <>
-      {sirali.map(([baslikId, ks]) => (
-        <DosyaBolumu key={baslikId || "-"} baslikId={baslikId} ks={ks} hafta={hafta} duzen={duzen} tarih={tarih} />
+      {/* Özel yayın günün dosyalarından sonra, متابعات'tan önce (kullanıcı). */}
+      {sirali.filter(([b]) => b).map(([baslikId, ks]) => (
+        <DosyaBolumu key={baslikId} baslikId={baslikId} ks={ks} hafta={hafta} duzen={duzen} tarih={tarih} />
+      ))}
+      {ozel}
+      {sirali.filter(([b]) => !b).map(([baslikId, ks]) => (
+        <DosyaBolumu key="-" baslikId={baslikId} ks={ks} hafta={hafta} duzen={duzen} tarih={tarih} />
       ))}
     </>
   );
@@ -389,29 +395,22 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
  * muhabir"). Belge, çıktı ve toplantı görünümü aynı bölümü çizer.
  */
 /*
- * Weekly'nin gün bölümünde o güne düşen özel yayın içerikleri (kullanıcı: günün altına özel yayın başlığıyla
- * başlık aç, o günün bilgilerini gir; nafizeler günlere dağılmasın, özel yayın bölümünde bütün olarak).
+ * Weekly'nin gün bölümünde o güne düşen özel yayınlar (kullanıcı): متابعات'ın üstünde, yayının o günkü
+ * planının tamamı (gün belgesi: açıklama, ekip, paketler, görevler, yapılacaklar); nafizeler günlere
+ * dağılmasın, özel yayın bölümünde bütün olarak.
  */
-const gunOzelIcerikleri = (v: ReturnType<typeof useVeri>, g: string) =>
-  v.paketler.filter((p) => ozelIcerikMi(p) && p.durum !== "iptal" && p.yayinGunu === g && v.ozel.some((o) => o.id === p.ozelId && !o.planaBekliyor));
+export const gunOzelYayinlari = (v: ReturnType<typeof useVeri>, g: string) =>
+  v.ozel.filter((o) => !o.planaBekliyor && yayinGunleri(o, v).includes(g));
 
 export function GunOzelIcerikleri({ tarih }: { tarih: string }) {
   const v = useVeri();
-  const l = gunOzelIcerikleri(v, tarih);
-  const yayinlar = v.ozel.filter((o) => l.some((p) => p.ozelId === o.id));
+  const yayinlar = gunOzelYayinlari(v, tarih);
   if (!yayinlar.length) return null;
   return (
     <>
       {yayinlar.map((o) => (
-        <div key={o.id} className="cikti-baslik" data-gun-ozel={o.id} data-gun-ozel-tarih={tarih}>
-          <h3>{o.ad}</h3>
-          {l
-            .filter((p) => p.ozelId === o.id)
-            .map((p) => (
-              <Satir key={p.id} yer={paketYeri(p)}>
-                {p.baslik} / {muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], !p.muhabirId)}
-              </Satir>
-            ))}
+        <div key={o.id} className="hf-ozel-yayin hf-ozel-gun" data-gun-ozel={o.id} data-gun-ozel-tarih={tarih}>
+          <OzelBelgesi o={o} gun={tarih} nafizesiz />
         </div>
       ))}
     </>
@@ -469,7 +468,7 @@ export function HaftalikBelgesi({
   const tumu = toplanti ? hafta.kalemler.filter(gundemde) : duzen || hafta.durum !== "kesinlesti" ? hafta.kalemler.filter((k) => gundemde(k) && k.karar !== "ret") : hafta.kalemler.filter(ciktida);
   // Stok haberler ve programlar haftalık metnin çıktısında yok (kullanıcı): ayrı çıktıları Stok sayfasının tablosunda. Toplantıda ve düzenlemede görünür.
   const kalemler = duzen || toplanti ? tumu : tumu.filter((k) => !stokKolu(k.tur));
-  const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length || gunOzelIcerikleri(v, g).length);
+  const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length || gunOzelYayinlari(v, g).length);
   // Günsüz bölüm "Stok ve programlar": çıktıda yok (stok kalemleri ayrı çıktıda; kalan günsüz haber yalnız Next Day'in kararını bekliyor).
   const stok = duzen || toplanti ? kalemler.filter((k) => !k.tarih) : [];
 
@@ -548,9 +547,8 @@ export function HaftalikBelgesi({
           {gunler.map((g) => (
             <div key={g} className="cikti-gun" {...hfYer(g)}>
               <h4 className="gun">{ciktiGunu(g, "ar")}</h4>
-              <Dosyalar liste={kalemler.filter((k) => k.tarih === g)} hafta={hafta} duzen={duzen} tarih={g} />
+              <Dosyalar liste={kalemler.filter((k) => k.tarih === g)} hafta={hafta} duzen={duzen} tarih={g} ozel={<GunOzelIcerikleri tarih={g} />} />
               <GunCanliNafize h={hafta} tarih={g} duzen={!!duzen} />
-              <GunOzelIcerikleri tarih={g} />
               {duzen && (
                 <EkleCubugu>
                   <EkleDugmesi metin={t("kalemEkle")} onClick={() => duzen.ac({ tur: "kalem", tarih: g })} />
