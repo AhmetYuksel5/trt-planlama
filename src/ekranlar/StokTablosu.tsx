@@ -119,6 +119,8 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
   const telefon = useTelefon();
   const B = bugun();
   const satirlar = tabloSatirlari(v, hafta, hepsi);
+  const aktif = satirlar.filter((s) => !s.dusuk);
+  const kaldirilan = satirlar.filter((s) => s.dusuk);
   const baslik = tabloBasligi(hafta, haftaSonu(hafta));
   const [secili, setSecili] = useState<string | null>(null);
   const [duzen, setDuzen] = useState<{ id: string; c: TabloSutunu } | null>(null);
@@ -237,13 +239,10 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
     </div>
   );
 
-  return (
-    <div className="stok-tablo" data-stok-tablo={hafta}>
-      {ust}
-      <div className="st-bant">{baslik}</div>
-      {satirlar.length === 0 ? (
+  const ciz = (satirlar: TabloSatiri[], bosYaz: boolean) => (satirlar.length === 0 ? (
+        !bosYaz ? null : (
         <p className="soluk st-bos">{t("kayitYok")}</p>
-      ) : telefon ? (
+      )) : telefon ? (
         <TabloKartlari satirlar={satirlar} secili={secili} setSecili={setSecili} dugmeler={dugmeler} />
       ) : (
         <div className="st-kaydirma">
@@ -314,6 +313,19 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
             </tbody>
           </table>
         </div>
+      ));
+
+  return (
+    <div className="stok-tablo" data-stok-tablo={hafta}>
+      {ust}
+      <div className="st-bant">{baslik}</div>
+      {/* Kaldırılanlar listede durmasın (kullanıcı): ayrı, kapalı grupta en altta; geri alınabilir. */}
+      {ciz(aktif, true)}
+      {kaldirilan.length > 0 && (
+        <details className="st-kaldirilan" data-st-kaldirilanlar>
+          <summary>{t("stKaldirilanlar", { n: kaldirilan.length })}</summary>
+          {ciz(kaldirilan, false)}
+        </details>
       )}
       {pencere?.tur === "gundem" && pencere.s.oneri && (
         <GundemePenceresi ben={ben} hafta={hafta} oneriId={pencere.s.oneri.id} kapat={() => setPencere(null)} />

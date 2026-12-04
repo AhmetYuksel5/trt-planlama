@@ -11,8 +11,9 @@ import { TeslimSatiri } from "../bilesenler/TeslimGunu";
 import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import type { PostaSablonu } from "./posta/Posta";
 import { aralikYaz, tarihYaz, useDil, type Anahtar } from "../dil";
+import { paketSablonu } from "../uretim";
 import { BICIM_ADI, HAFTA_DURUM_ADI, HAFTA_DURUM_TONU, PLAN_DURUM_ADI, PLAN_DURUM_TONU, paketYeri } from "../etiketler";
-import { haftalikOlustur, hazirPaketEkle, stogaGeriAl, stogaGeriAlinabilir } from "../eylemler";
+import { haftalikOlustur, hazirPaketEkle, uretimiBaslat, stogaGeriAl, stogaGeriAlinabilir } from "../eylemler";
 import { haftaSonu } from "../haftalik";
 import {
   AKTIF_ALANLAR,
@@ -454,6 +455,45 @@ function Teklifler({ ben }: { ben: Kisi; sira: StokSirasi; siraSecimi: ReactNode
   );
 }
 
+const degistir = (s: Set<string>, id: string) => {
+  const y = new Set(s);
+  if (y.has(id)) y.delete(id);
+  else y.add(id);
+  return y;
+};
+
+/*
+ * Seçilenleri üretime al: her paket kendi türünün varsayılan yoluyla (tek tek "Üretime al"ın seçili
+ * gelen şablonu, uretim.ts → paketSablonu); farklı yol isteyen tek tek alır. Eylem her pakette yetkiyi sorar.
+ */
+function TopluUretim({ ben, adaylar, secili, setSecili }: { ben: Kisi; adaylar: Paket[]; secili: Set<string>; setSecili: (s: Set<string>) => void }) {
+  const { t } = useDil();
+  const v = useVeri();
+  if (!adaylar.length) return null;
+  const gecerli = adaylar.filter((p) => secili.has(p.id));
+  const hepsi = gecerli.length === adaylar.length;
+  const al = () => {
+    let n = 0;
+    for (const p of gecerli) {
+      const s = paketSablonu(v, p);
+      if (uretimiBaslat(ben, p.id, { sablon: s.id, yol: { ...s.yol }, parca: { ...s.parca } })) n++;
+    }
+    setSecili(new Set());
+    if (n) bildir(t("tuAlindi", { n }));
+  };
+  return (
+    <div className="toplu-cubuk" data-toplu-uretim>
+      <label className="toplu-sec">
+        <input type="checkbox" checked={hepsi} onChange={() => setSecili(hepsi ? new Set() : new Set(adaylar.map((p) => p.id)))} data-toplu-hepsi />
+        {t("tuHepsi", { n: adaylar.length })}
+      </label>
+      <button type="button" className="dugme dugme-kucuk" disabled={!gecerli.length} onClick={al} data-toplu-al>
+        <CirclePlay size={14} /> {t("tuAl", { n: gecerli.length })}
+      </button>
+    </div>
+  );
+}
+
 function Uretim({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; siraSecimi: ReactNode }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
@@ -463,6 +503,9 @@ function Uretim({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; siraSe
     "stok:uretimAlan",
     () => URETIM_ALANLARI.find((a) => liste.some((p) => uretimAlani(p) === a)) ?? "alinacak",
   );
+  // Toplu üretime alma (kullanıcı: alınacaklar seçilip birlikte üretime alınsın).
+  const [secili, setSecili] = useState<Set<string>>(new Set());
+  const toplu = liste.filter((p) => uretimAlani(p) === "alinacak" && uretimeAlabilir(ben, p));
   const gruplar = grupla(
     liste.filter((p) => uretimAlani(p) === alan),
     sira,
@@ -490,10 +533,29 @@ function Uretim({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; siraSe
           sayi={(a) => liste.filter((p) => uretimAlani(p) === a).length}
           veri="stok-uretim-alan"
         />
+        {alan === "alinacak" && <TopluUretim ben={ben} adaylar={toplu} secili={secili} setSecili={setSecili} />}
         <PaketGruplari
           gruplar={gruplar}
           sira={sira}
-          kart={(p) => <StokKarti key={p.id} ben={ben} p={p} ek={uretimeAlabilir(ben, p) && <UretimeAlDugmesi ben={ben} paket={p} />} />}
+          kart={(p) => (
+            <StokKarti
+              key={p.id}
+              ben={ben}
+              p={p}
+              ek={
+                uretimeAlabilir(ben, p) && (
+                  <>
+                    {alan === "alinacak" && (
+                      <label className="toplu-sec" data-toplu-sec={p.id}>
+                        <input type="checkbox" checked={secili.has(p.id)} onChange={() => setSecili(degistir(secili, p.id))} aria-label={t("tuSec")} />
+                      </label>
+                    )}
+                    <UretimeAlDugmesi ben={ben} paket={p} />
+                  </>
+                )
+              }
+            />
+          )}
         />
       </Kart>
     </>

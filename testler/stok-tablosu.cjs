@@ -83,7 +83,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/stok/teklifler");
   const satir = p.locator('[data-tablo-satir="o-o-tb-1"]');
   ok((await satir.count()) === 1, "haftalık öneri tabloya kendiliğinden düştü");
-  const basliklar = await p.locator(".st-izgara thead th").allInnerTexts();
+  const basliklar = await p.locator(".st-izgara").first().locator("thead th").allInnerTexts();
   ok(basliklar.length === 10 && basliklar[1].includes("اسم المراسل") && basliklar[8].includes("تكاليف إضافية"), "kurumun dokuz sütunu ve durum");
   const tarih = gun(5).split("-").reverse().join(".");
   ok((await satir.locator('[data-tablo-hucre="teslim"]').innerText()).trim() === tarih, "teslim kurumun biçiminde: " + tarih);

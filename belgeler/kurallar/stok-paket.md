@@ -107,12 +107,17 @@
   yoksa "Yeni haftalık plan" (`haftalikOlustur`). Yayın yeri koldan geliyorsa
   ekranda arayüz dilinde (Türkçede "Feature"), kopya ve Excel'de Arapça
   (`stokTablosu.ts → jihaTur`). Satır rengi yayın yerinden: haber ve feature
-  beyaz, القصة وما فيها mor, صباح جديد mavi, iktisat sarı, spor yeşil.
+  beyaz, القصة وما فيها mor, صباح جديد mavi, iktisat sarı, spor yeşil. Kaldırılan (reddedilen)
+  satır tabloda durmaz (kullanıcı): en altta kapalı "Kaldırılanlar (n)" grubunda, karar oradan geri alınır.
 - Haftalık metnin çıktısında "Stok ve programlar" plan ekranındaki gibi bu tablonun
   satırlarıyla (kural haftalik.md, Çıktı); tablonun kendi baskısı, Excel'i ve kopyası ayrıca.
 
 ### Üretim
 
+- Toplu üretime alma (kullanıcı): "Üretime alınacak"ta kartta seçim kutusu, üstte "Tümünü seç" ve
+  "Seçilenleri üretime al" (`StokSayfasi.tsx → TopluUretim`); her paket kendi türünün varsayılan
+  yoluyla (`uretim.ts → paketSablonu`, tek tek "Üretime al"ın seçili gelen şablonu), farklı yol
+  isteyen tek tek alır. Test `testler/stok-toplu.cjs`.
 - Üretim: üretime alınacak ve üretimde (`uretimAlani`, `akis.ts → stokDurumu`);
   kartta tür, yer, aşama · kimde, muhabire ulaşma, "Üretime al" ve teslim günü
   satırı (aşağıda). Başta şartlı kabul bekleyenler ve özel yayın paket talepleri

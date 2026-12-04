@@ -5486,3 +5486,9 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 /* Weekly'deki özel yayın: genel belge Weekly'nin içinde, kendi kâğıt çerçevesi olmadan. */
 .hf-ozel-yayin > article.cikti { margin: 0; padding: 0; border: 0; box-shadow: none; max-width: none; width: auto; min-height: 0; background: none; }
 .hf-ozel-yayin + .hf-ozel-yayin { border-top: 1px solid var(--cizgi, #ddd); margin-top: 16px; padding-top: 16px; }
+/* Stok › Üretim: toplu üretime alma çubuğu ve kartta seçim kutusu (44 px dokunma). */
+.toplu-cubuk { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); justify-content: space-between; margin-block: var(--ara-2); }
+.toplu-sec { display: inline-flex; align-items: center; gap: var(--ara-2); min-block-size: 44px; min-inline-size: 44px; cursor: pointer; }
+.toplu-sec input { inline-size: 20px; block-size: 20px; }
+.st-kaldirilan { margin-block-start: var(--ara-3); }
+.st-kaldirilan > summary { min-block-size: 44px; display: flex; align-items: center; cursor: pointer; color: var(--sonuk); }
