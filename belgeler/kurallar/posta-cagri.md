@@ -359,6 +359,13 @@
   da "X izin vermedi"; konu tek satır); altında katlı "Zaman ve metin" ve
   "Geçmiş". Testler
   `worker/test/oto-cagri.test.ts`.
+- Elle çağrı (kullanıcı: otomatiğe ek, istenen an; başlık otomatikle aynı şablonda): aynı kartta
+  "Elle gönder" (`data-oto-elle-gonder`: Next Day, haftalık; anahtar kapalıyken de, `cagriHazirla`).
+  Kalem otomatiğinki bugünden (`otoCagri.ts → elleCagriKalemi`: Next Day yarının, haftalık
+  `hpHaftasi`'nin): konu `cagriKonusu`, metin ayardaki şablon, HTML, BCC `otoBcc` aynı. Gönderilmeden
+  konu ve alıcı sayısı sorulur, etiket kayıttaysa ayrıca. Kişinin EWS'iyle 45'erli (`elleCagriGonder`),
+  kayda otomatiğinki gibi (`otoCagrilariKaydet`, `oc-<etiket>`), sonra kapıdaki paket tazelenir: o etiket
+  otomatikte ikinci kez gitmez, yanıt etiketle öneriye düşer. Saf deneme: konu/etiket otomatikle aynı.
 
 ## Çağrıya hatırlatma
 

@@ -5492,3 +5492,4 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .toplu-sec input { inline-size: 20px; block-size: 20px; }
 .st-kaldirilan { margin-block-start: var(--ara-3); }
 .st-kaldirilan > summary { min-block-size: 44px; display: flex; align-items: center; cursor: pointer; color: var(--sonuk); }
+.oto-elle { display: grid; gap: var(--ara-2); margin-block: var(--ara-2); }

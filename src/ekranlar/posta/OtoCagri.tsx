@@ -1,13 +1,15 @@
-import { CalendarClock, Check, Loader2, X } from "lucide-react";
+import { CalendarClock, Check, Loader2, Send, X } from "lucide-react";
 import { kapiHatasi } from "../../yz";
 import { useEffect, useState } from "react";
 import { Icerik, Kart, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { gunAdi, metin, saatYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
-import { VARSAYILAN_ZAMAN, otoCagriGetir, otoCagriYaz, otoPaketiBirak, type OtoGorunum, type OtoSablon, type OtoZaman } from "../../otoCagri";
+import { VARSAYILAN_ZAMAN, elleCagriGonder, elleCagriKalemi, otoBcc, otoCagriGetir, otoCagriYaz, otoPaketiBirak, type OtoGorunum, type OtoSablon, type OtoZaman } from "../../otoCagri";
 import { bugun } from "../../tarih";
 import { cagriListesi, kisiBul, useVeri } from "../../veri";
 import { CagriListesi } from "../oneri/Eposta";
+import { useBen } from "../../oturum";
+import { yapabilir } from "../../yetki";
 
 /*
  * Otomatik öneri çağrısı (Ayarlar; src/otoCagri.ts). Kullanıcı: kart karışıktı,
@@ -129,6 +131,8 @@ export function OtoCagriKart() {
               </div>
             );
           })}
+        {/* Elle çağrı: otomatikle aynı konu, metin ve alıcılar; anahtar kapalıyken de. */}
+        <ElleCagri d={d} />
         <details className="oto-katli" data-oto-liste>
           <summary>{t("cagriListesi", { n: cagriListesi(v).length })}</summary>
           <CagriListesi />
@@ -214,6 +218,37 @@ function ZamanMetin({ d, mesgul, kaydet }: { d: OtoGorunum; mesgul: boolean; kay
         <button type="button" className="dugme" disabled={mesgul || !degisti} onClick={() => kaydet({ zaman: z, sablon })} data-oto-zaman-kaydet>
           {t("kaydet")}
         </button>
+      </div>
+    </div>
+  );
+}
+
+function ElleCagri({ d }: { d: OtoGorunum }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const ben = useBen();
+  const [mesgul, setMesgul] = useState(false);
+  if (!ben || !yapabilir(ben, "cagriHazirla")) return null;
+  const gonder = async (tur: "nextday" | "haftalik") => {
+    const k = elleCagriKalemi(tur, bugun(), "", d.zaman, d.sablon);
+    if (!k) return;
+    if (v.cagrilar.some((c) => c.etiket === k.etiket) && !confirm(t("ecZaten"))) return;
+    if (!confirm(t("ecOnay", { n: otoBcc(v).bcc.length, konu: k.konu }))) return;
+    setMesgul(true);
+    const r = await elleCagriGonder(ben, tur, d);
+    setMesgul(false);
+    if (r.hata) bildir(r.hata === "kimlik" ? t("otoHataKimlik") : r.hata);
+    else bildir(t("ecGitti", { n: r.tamam }));
+  };
+  return (
+    <div className="oto-elle" data-oto-elle>
+      <b>{t("ecBaslik")}</b>
+      <div className="ekle-yanyana">
+        {(["nextday", "haftalik"] as const).map((tur) => (
+          <button key={tur} type="button" className="dugme dugme-ikincil dugme-kucuk" disabled={mesgul} onClick={() => void gonder(tur)} data-oto-elle-gonder={tur}>
+            <Send size={14} className="yon" /> {t(tur === "nextday" ? "ecNd" : "ecHp")}
+          </button>
+        ))}
       </div>
     </div>
   );

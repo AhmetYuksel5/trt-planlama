@@ -2,11 +2,12 @@ import { postaAdresi } from "./girisKodu";
 import { HAFTALIK_TABLO, cagriGovdesi, cagriKonusu, etiketUret, govdeHtml, haftaAraligiAr, haftalikGovde, noktali } from "./eposta";
 import { gunAdi } from "./dil";
 import { otoCagrilariKaydet } from "./eylemler";
-import { postaKimlikGetir } from "./posta-kapi";
+import { postaGonder, postaKimlikGetir } from "./posta-kapi";
+import { GERCEK } from "./kip";
 import { bugun, gunEkle } from "./tarih";
 import { temelSorumlular } from "./gorevler";
 import { cagriListesi, getir, type CagriTuru, type Durum, type Kisi } from "./veri";
-import { kapiIstek } from "./yz";
+import { kapiHatasi, kapiIstek } from "./yz";
 
 /*
  * Otomatik öneri çağrısı (kapıda worker/src/oto-cagri.ts): Next Day her gün
@@ -191,4 +192,42 @@ export const otoHataYeni = (zaman: string) => {
     /* depolama kapalı: her açılışta bildirilir */
   }
   return true;
+};
+
+/*
+ * Elle çağrı (kullanıcı: otomatiğe ek, istenen an; başlık otomatikle aynı şablonda): otomatiğin kalemi
+ * bugünden kurulur (Next Day yarının, haftalık hpHaftasi'nin), konu, metin, HTML ve BCC aynı. Kayda
+ * otomatiğinki gibi girer (oc-<etiket>): yanıt etiketle öneriye düşer, kapı o etiketi ikinci kez göndermez.
+ */
+export const elleCagriKalemi = (tur: CagriTuru, gun: string, grup: string, z: OtoZaman = VARSAYILAN_ZAMAN, sablon: OtoSablon = {}): OtoKalem | undefined => {
+  // Haftalık kalem yalnız ayarın gününde kuruluyor: elle gönderimde bugünü o gün sayıp aynı kuralla.
+  const zz = tur === "haftalik" ? { ...z, hpGun: haftaninGunu(gun) } : z;
+  return otoCagriKalemleri(gun, grup, zz, sablon, 1).find((k) => k.tur === tur);
+};
+
+const PARCA = 45;
+export const elleCagriGonder = async (ben: Kisi, tur: CagriTuru, ayar: Pick<OtoGorunum, "zaman" | "sablon">): Promise<{ tamam: number; hata?: string; etiket?: string }> => {
+  let grup = "";
+  if (GERCEK) {
+    const k = await postaKimlikGetir();
+    if (!k.tamam || !k.veri.grupAdresi || !k.veri.parolaVar) return { tamam: 0, hata: "kimlik" };
+    grup = k.veri.grupAdresi;
+  }
+  const kalem = elleCagriKalemi(tur, bugun(), grup, ayar.zaman, ayar.sablon);
+  if (!kalem) return { tamam: 0, hata: "kalem" };
+  const { bcc, bccIdler } = otoBcc(getir());
+  let tamam = 0;
+  if (GERCEK) {
+    // Sırayla, 45'erli: kapının BCC sınırı ve tek EWS bağlantısı (hatırlatmadaki gibi).
+    for (let i = 0; i < bcc.length; i += PARCA) {
+      const parca = bcc.slice(i, i + PARCA);
+      const r = await postaGonder({ kime: [grup], bcc: parca, konu: kalem.konu, metin: kalem.metin, html: kalem.html });
+      if (r.tamam) tamam += parca.length;
+      else return { tamam, hata: kapiHatasi(r), etiket: kalem.etiket };
+    }
+  } else tamam = bcc.length;
+  otoCagrilariKaydet(ben, [{ etiket: kalem.etiket, tur, tarih: kalem.tarih, zaman: new Date().toISOString(), uid: ben.id, kime: grup, bccIdler, metin: kalem.metin, sonSaat: kalem.sonSaat, tamam: true }]);
+  // Kapıdaki paket tazelenir: bu etiket "gönderildi"ye girer, otomatik ikinci kez göndermez.
+  if (GERCEK) await otoPaketiBirak(ayar);
+  return { tamam, etiket: kalem.etiket };
 };
