@@ -93,12 +93,12 @@
   listede, yönetici panelinde ve kokpitin kartında aynı durum (aşama çubuğu kalktı). `ozelOnayla`
   yalnız asistan için duruyor, onaylayınca işareti de kaldırır. Test `testler/ozel-plana-ekle.cjs`.
 - Askıya alma (kullanıcı: askıya alınınca bütün planlardan kalksın, yeniden etkinleşince kendiliğinden
-  gelsin): ⋯ › "Askıya al" / "Askıdan çıkar" (`data-ozel-aski`; plana eklenmiş yayında, `ozelAskiDegistirebilir`:
+  gelsin): ⋯ › "Askıya al" / "Aktif et" (kullanıcı: "Askıdan çıkar" yerine) (`data-ozel-aski`; plana eklenmiş yayında, `ozelAskiDegistirebilir`:
   düzenleyen ya da `ozOnay`; askıya alırken onay sorulur). `OzelYayin.askida` (`kisiId`, `zaman`);
   eylem `ozelAskiyaAl` eşitlemeyi çalıştırır, hareket `ozelAskiyaAlindi` / `ozelAskidanCikti`. Askıda
   yayın bugün ve sonraki günlerin Next Day planından çıkar (içerik, nafize, boş kalan yayın başlığı;
   `ozel.ts → ozelGunPlanDisi`), Weekly'nin bölümünde yok (`ozelPlanda`); geçmiş günlerin planı
-  değişmez, içerik, görev ve kayıt silinmez. Askıdan çıkınca eşitleme yerlerine koyar. Künyede,
+  değişmez, içerik, görev ve kayıt silinmez. Aktif edilince eşitleme yerlerine koyar. Künyede,
   listede, panelde ve kokpitte "Askıda". Test `testler/ozel-aski.cjs`.
 
 ### Yeniden tasarım
