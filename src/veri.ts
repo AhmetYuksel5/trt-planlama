@@ -1906,6 +1906,12 @@ export interface OzelYayin {
    * eski kayıt planda sayılır.
    */
   planaBekliyor?: true;
+  /*
+   * Askıda (kullanıcı: askıya alınınca bütün planlardan kalksın, yeniden etkinleşince kendiliğinden
+   * gelsin): bugünden sonraki günlerin Next Day planlarından içerik ve nafizeleri çıkar, Weekly'de yok;
+   * geçmiş günlerin planı (yayınlanmış) değişmez. Kayıt, içerik ve görevler durur; kalkınca eşitleme geri koyar.
+   */
+  askida?: { kisiId: string; zaman: string };
   /** Planın kendi izi: açılış, düzenleme, onay. */
   iz?: OzelIz[];
 }
@@ -2218,6 +2224,8 @@ export const HAREKET_TIPLERI = [
   "ozelOnayaGonderildi",
   "ozelOnaylandi",
   "ozelPlanaEklendi",
+  "ozelAskiyaAlindi",
+  "ozelAskidanCikti",
   "ozelAsama",
   "bahsedildi",
   "oneriRaporuHazir",

@@ -38,7 +38,7 @@ import { kullanimIziKur, type KullanimCihazi, type KullanimKanali } from "./kull
 import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, simdi, yerelGirdi } from "./tarih";
 import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
-import { ozelOnayli, ozelPaketAsamasi } from "./ozel";
+import { ozelGunPlanDisi, ozelOnayli, ozelPaketAsamasi } from "./ozel";
 import { dahaTamAd, kartLatinAdi } from "./postaKisileri";
 import { olayAyi, olayBaglantilari, olayHareketleri, olayKalemGunleri, olaydanKalem, olaydanOzele } from "./aylik";
 import { dmAnahtari, dmYazabilir } from "./dogrudanMesaj";
@@ -8152,6 +8152,25 @@ export const ozelPlanaEkle = (ben: Kisi, id: string) => {
   return true;
 };
 
+/*
+ * Askıya al / askıdan çıkar (kullanıcı): askıda yayın bugünden sonraki planlardan ve Weekly'den kalkar,
+ * kalkınca eşitleme (ozelKayitlariEsitle) içerik ve nafizeleri yeniden yerine koyar. Kayıt silinmez.
+ */
+export const ozelAskiDegistirebilir = (ben: Kisi | undefined, o: OzelYayin | undefined) => !!ben && !!o && !o.planaBekliyor && (ozelDuzenler(ben) || planAdimiYapabilir(ben, "ozOnay"));
+
+export const ozelAskiyaAl = (ben: Kisi, id: string, askida: boolean) => {
+  let d = getir();
+  const o = ozelBul(d, id);
+  if (!o || !ozelAskiDegistirebilir(ben, o) || !!o.askida === askida) return false;
+  d = ozelGuncelle(d, id, (x) => {
+    const { askida: _a, ...y } = x;
+    return askida ? { ...y, askida: { kisiId: ben.id, zaman: simdi() } } : y;
+  });
+  d = ozelKayitlariEsitle(d);
+  kaydet(hareketYaz(d, { kisiId: ben.id, tip: askida ? "ozelAskiyaAlindi" : "ozelAskidanCikti", ozelId: id, veri: { tarih: o.tarih, sahip: "planlama", ad: o.ad } }));
+  return true;
+};
+
 /** Yayının planlardaki yeri: içeriklerinin ve nafizelerinin bağlandığı Next Day planları, gün sırasıyla. */
 export const ozelPlanlari = (d: Durum, id: string) => {
   const idler = new Set([...d.paketler.filter((p) => p.ozelId === id && p.durum !== "iptal" && p.planId).map((p) => p.planId!), ...d.canliYayinlar.filter((c) => c.ozelId === id && c.planId).map((c) => c.planId)]);
@@ -8245,13 +8264,15 @@ const ozelCanlisiPlani = (d: Durum, tarih: string) =>
 
 export const ozelCanlilariEsitle = (d: Durum): Durum => {
   let degisti = false;
-  const bekleyen = new Set(d.ozel.filter((o) => o.planaBekliyor).map((o) => o.id));
+  const B = bugun();
   const canlilar = d.canliYayinlar.map((c) => {
     if (!c.ozelId) return c;
+    const o = ozelBul(d, c.ozelId);
+    const disi = !!o && ozelGunPlanDisi(o, c.tarih, B);
     const simdiki = c.planId ? planBul(d, c.planId) : undefined;
     // Plana eklenmemiş yayının nafizesi hiçbir planda değil.
-    if (simdiki && simdiki.tarih === c.tarih && !bekleyen.has(c.ozelId)) return c;
-    const planId = bekleyen.has(c.ozelId) ? "" : (ozelCanlisiPlani(d, c.tarih)?.id ?? "");
+    if (simdiki && simdiki.tarih === c.tarih && !disi) return c;
+    const planId = disi ? "" : (ozelCanlisiPlani(d, c.tarih)?.id ?? "");
     if (planId === c.planId) return c;
     degisti = true;
     const { planBaslikId: _b, ...k } = c;
@@ -8335,8 +8356,8 @@ const ozelPaketleriEsitle = (d: Durum): Durum => {
     if (!ozelIcerikMi(p) || p.durum === "iptal") continue;
     const o = ozelBul(d, p.ozelId!);
     if (!o) continue;
-    // Yayın günü TBC ya da yayın plana eklenmemiş: hiçbir günün planında değil; önceden bağlandıysa çıkar.
-    if (!p.yayinGunu || o.planaBekliyor) {
+    // Yayın günü TBC, yayın plana eklenmemiş ya da askıda (bugün ve sonrası): planda değil; bağlandıysa çıkar.
+    if (!p.yayinGunu || ozelGunPlanDisi(o, p.yayinGunu, bugun())) {
       if (p.planId) d = ozelBaslikTemizle(paketGuncelle(d, p.id, (x) => ({ ...x, planId: undefined, planBaslikId: undefined })), p.planId, p.planBaslikId, p.ozelId);
       continue;
     }

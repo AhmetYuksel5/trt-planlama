@@ -381,7 +381,7 @@ function OzelPaneli() {
           </div>
           <div className="kp-mini">
             <span className={k.planda ? "" : "kp-kotu-yazi"} data-kp-ozel-planda={k.planda ? "1" : "0"}>
-              {t(k.planda ? "oyPlanda" : "oyPlanaEklenmedi")}
+              {t(k.o.askida ? "oyAskida" : k.planda ? "oyPlanda" : "oyPlanaEklenmedi")}
             </span>
             <span>{t("kpNafize", { n: k.nafize })}</span>
             <span>{t("kpIcerikHazir", { h: k.hazir, n: k.icerik })}</span>

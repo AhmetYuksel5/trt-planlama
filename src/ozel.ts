@@ -153,7 +153,10 @@ export const ozelDurum = (o: OzelYayin): OzelDurum => o.durum ?? "hazirlik";
 /** Plan onaylandı mı: eski kayıttaki "uygulandı", "hazır" da onaydan sonra. */
 export const ozelOnayli = (o: OzelYayin) => isaretli(OZEL_SIRASI, ozelDurum(o), "onayli");
 /** Yayın planlarda mı: işaretsiz eski kayıt da. */
-export const ozelPlanda = (o: OzelYayin) => !o.planaBekliyor;
+export const ozelPlanda = (o: OzelYayin) => !o.planaBekliyor && !o.askida;
+/** O günün planına girmez: plana eklenmemiş, ya da askıda ve gün bugün ya da sonrası (geçmiş plan değişmez). */
+export const ozelGunPlanDisi = (o: Pick<OzelYayin, "planaBekliyor" | "askida">, gun: string | undefined, bugun: string) =>
+  !!o.planaBekliyor || (!!o.askida && (!gun || gun >= bugun));
 
 type OzelKaynak = Pick<Durum, "paketler" | "gorevlendirmeler" | "canliYayinlar">;
 

@@ -208,7 +208,7 @@ function OzelPencere({ ozel, kapat }: { ozel: OzelYayin; kapat: () => void }) {
       }
     >
       <div className="alan-etiket">
-        {t(ozelPlanda(ozel) ? "oyPlanda" : "oyPlanaEklenmedi")}
+        {t(ozel.askida ? "oyAskida" : ozelPlanda(ozel) ? "oyPlanda" : "oyPlanaEklenmedi")}
         {" · "}
         {t("oyYapilan", { b: oz.biten, n: oz.toplam })}
         {oz.geciken > 0 && <span className="kotu-yazi">{` · ${t("oyGeciken", { n: oz.geciken })}`}</span>}
@@ -306,7 +306,7 @@ export default function PanelPlanlari() {
         <Satir
           key={o.id}
           ad={<Icerik>{o.ad}</Icerik>}
-          alt={`${tarihYaz(o.tarih, dil, "uzun")} · ${t(ozelPlanda(o) ? "oyPlanda" : "oyPlanaEklenmedi")}`}
+          alt={`${tarihYaz(o.tarih, dil, "uzun")} · ${t(o.askida ? "oyAskida" : ozelPlanda(o) ? "oyPlanda" : "oyPlanaEklenmedi")}`}
           oran={oz.biten / Math.max(1, oz.toplam)}
           rozet={<Rozet ton={oz.geciken ? "kotu" : oz.biten === oz.toplam ? "iyi" : ""}>{oz.geciken ? t("oyGeciken", { n: oz.geciken }) : t("oyYapilan", { b: oz.biten, n: oz.toplam })}</Rozet>}
           ac={() => setSecim({ tur: "ozel", ozel: o })}

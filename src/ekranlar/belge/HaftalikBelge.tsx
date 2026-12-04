@@ -1,5 +1,5 @@
 import { OzelBelgesi } from "../OzelCikti";
-import { yayinGunleri } from "../../ozel";
+import { ozelPlanda, yayinGunleri } from "../../ozel";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
 import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "../haftalik/haftaSurukle";
@@ -435,7 +435,7 @@ function StokCiktiTablosu({ bas }: { bas: string }) {
  * dağılmasın, özel yayın bölümünde bütün olarak.
  */
 export const gunOzelYayinlari = (v: ReturnType<typeof useVeri>, g: string) =>
-  v.ozel.filter((o) => !o.planaBekliyor && yayinGunleri(o, v).includes(g));
+  v.ozel.filter((o) => ozelPlanda(o) && yayinGunleri(o, v).includes(g));
 
 export function GunOzelIcerikleri({ tarih }: { tarih: string }) {
   const v = useVeri();
@@ -456,7 +456,7 @@ export function HaftaOzelBolumu({ bas, bit }: { bas: string; bit: string }) {
   const v = useVeri();
   const icerik = v.paketler.filter((p) => ozelIcerikMi(p) && p.durum !== "iptal" && !!p.yayinGunu && p.yayinGunu >= bas && p.yayinGunu <= bit);
   const canli = v.canliYayinlar.filter((x) => x.ozelId && x.tarih >= bas && x.tarih <= bit);
-  const yayinlar = v.ozel.filter((o) => !o.planaBekliyor && (icerik.some((p) => p.ozelId === o.id) || canli.some((x) => x.ozelId === o.id))).sort((a, b) => a.tarih.localeCompare(b.tarih));
+  const yayinlar = v.ozel.filter((o) => ozelPlanda(o) && (icerik.some((p) => p.ozelId === o.id) || canli.some((x) => x.ozelId === o.id))).sort((a, b) => a.tarih.localeCompare(b.tarih));
   if (!yayinlar.length) return null;
   return (
     <section data-bolum="ozel" data-hafta-ozel>

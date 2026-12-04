@@ -1,5 +1,5 @@
 import { SaatGirdisi, TarihGirdisi } from "../bilesenler/TarihSaat";
-import { Clapperboard, GripVertical, Printer, AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
+import { Clapperboard, PauseCircle, PlayCircle, GripVertical, Printer, AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
 import { useAdimDurumu, yerineGit } from "../yol";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { ozelOnerileri } from "../aylik";
@@ -53,6 +53,8 @@ import {
   ozelSilmeSayisi,
   ozelPlanaEkle,
   ozelPlanaEklenebilir,
+  ozelAskiDegistirebilir,
+  ozelAskiyaAl,
   ozelPlanlari,
   nafizeHazirlikNotu,
   type OzelKunye,
@@ -315,7 +317,7 @@ function OzelDurumRozeti({ o }: { o: OzelYayin }) {
   const planda = ozelPlanda(o);
   return (
     <span data-ozel-planda={planda ? "1" : "0"}>
-      <Rozet ton={planda ? "iyi" : "uyari"}>{t(planda ? "oyPlanda" : "oyPlanaEklenmedi")}</Rozet>
+      <Rozet ton={planda ? "iyi" : "uyari"}>{t(o.askida ? "oyAskida" : planda ? "oyPlanda" : "oyPlanaEklenmedi")}</Rozet>
     </span>
   );
 }
@@ -581,6 +583,11 @@ function OzelBasi({ ben, o, duzen, kunyeAc }: { ben: Kisi; o: OzelYayin; duzen: 
     if (!confirm(t("oyPlanaEkleSoru", { ad: o.ad }))) return;
     if (ozelPlanaEkle(ben, o.id)) bildir(t("oyPlanaEklendiB"));
   };
+  const aski = ozelAskiDegistirebilir(ben, o);
+  const askiDegistir = () => {
+    if (!o.askida && !confirm(t("oyAskiyaAlSoru", { ad: o.ad }))) return;
+    if (ozelAskiyaAl(ben, o.id, !o.askida)) bildir(t(o.askida ? "oyAskidanCiktiB" : "oyAskiyaAlindiB"));
+  };
   return (
     <PlanBasiKalibi
       geri={<GeriBag ikon href="#/ozel" metin={t("ozel")} />}
@@ -597,6 +604,11 @@ function OzelBasi({ ben, o, duzen, kunyeAc }: { ben: Kisi; o: OzelYayin; duzen: 
             {eklenir && (
               <button type="button" role="menuitem" className="acilir-satir" onClick={planaEkle} data-ozel-plana-ekle="menu">
                 <CalendarDays size={16} /> {t("oyPlanaEkle")}
+              </button>
+            )}
+            {aski && (
+              <button type="button" role="menuitem" className="acilir-satir" onClick={askiDegistir} data-ozel-aski={o.askida ? "cikar" : "al"}>
+                {o.askida ? <PlayCircle size={16} /> : <PauseCircle size={16} />} {t(o.askida ? "oyAskidanCikar" : "oyAskiyaAl")}
               </button>
             )}
             <a role="menuitem" className="acilir-satir" href={`#/ozel/${o.id}/cikti`} data-ozel-cikti>
@@ -629,8 +641,8 @@ function OzelBasi({ ben, o, duzen, kunyeAc }: { ben: Kisi; o: OzelYayin; duzen: 
         <>
           {yayinAraligi(o, dil)}
           {" · "}
-          <span className={ozelPlanda(o) ? "" : "uyari-yazi"} data-ozel-plan-durumu={ozelPlanda(o) ? "planda" : "bekliyor"}>
-            {t(ozelPlanda(o) ? "oyPlanda" : "oyPlanaEklenmedi")}
+          <span className={ozelPlanda(o) ? "" : "uyari-yazi"} data-ozel-plan-durumu={o.askida ? "askida" : ozelPlanda(o) ? "planda" : "bekliyor"}>
+            {t(o.askida ? "oyAskida" : ozelPlanda(o) ? "oyPlanda" : "oyPlanaEklenmedi")}
           </span>
           {planlar.map((p, i) => (
             <span key={p.id}>
