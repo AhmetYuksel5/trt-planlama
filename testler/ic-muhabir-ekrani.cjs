@@ -1,0 +1,43 @@
+// İç muhabirin sayfası dış muhabirinki gibi (kullanıcı): haber merkezinde muhabir ünvanlı kişi açılışta muhabir
+// ekranını (kutucuklar, Yapılacaklar), muhabirin menüsünü ve Önerilerim/Haberlerim'i görür; 390 pikselde taşma yok.
+const { chromium } = require(process.env.PW || "playwright");
+const B = "http://localhost:4173/";
+const K = "trt-planlama-v25";
+let gec = 0, kal = 0;
+const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log("✗ " + m)));
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1400, height: 1000 } });
+  const hatalar = [];
+  p.on("pageerror", (e) => hatalar.push(String(e)));
+  const git = async (y) => { await p.goto("about:blank"); await p.goto(B + y); await p.waitForTimeout(1300); };
+  await p.goto(B);
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
+  await git("#/");
+  const id = await p.evaluate((k) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const kisi = d.kisiler.find((x) => !x.pasif && !["muhabir", "planlama", "yonetim"].includes(x.birim) && !x.hesapYoneticisi && x.rol !== "yonetici");
+    kisi.gorev = "muhabir";
+    localStorage.setItem(k, JSON.stringify(d));
+    return kisi.id;
+  }, K);
+  await p.evaluate((x) => localStorage.setItem("trt-planlama-oturum", x), id);
+  await git("#/");
+  ok((await p.locator("[data-mb-kutu]").count()) >= 4, "açılışta muhabir ekranının kutucukları");
+  ok((await p.locator(".masa-muhabir").count()) >= 1, "muhabir ekranının rengi");
+  await git("#/yapilacaklar");
+  ok((await p.locator("[data-mb-kutu]").count()) >= 4 && !(await p.locator("main").innerText()).includes("Yetkiniz"), "Yapılacaklar açık");
+  await git("#/oneriler");
+  ok((await p.locator("[data-mb-kutu]").count()) >= 4, "Önerilerim muhabir ekranında");
+  await git("#/paketler");
+  ok((await p.locator("[data-haberlerim]").count()) === 1 || (await p.locator("main").innerText()).includes("Haberlerim"), "Haberlerim (muhabirin sayfası)");
+  await p.setViewportSize({ width: 390, height: 844 });
+  for (const dil of ["tr", "ar"]) {
+    await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
+    for (const y of ["#/", "#/oneriler", "#/paketler"]) { await git(y); const t = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(t <= 0, `390 px ${dil} ${y}: ${t}`); }
+  }
+  ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
+  await b.close();
+  console.log(`\n${gec} geçti, ${kal} kaldı`);
+  process.exit(kal ? 1 : 0);
+})();

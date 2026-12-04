@@ -1,5 +1,5 @@
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
-import { birimAdi, gorevAdi } from "../yapi";
+import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { Activity, Database, Timer, Palette, Lock, RotateCcw, Settings, ShieldCheck, Sparkles, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
 import DilSecici from "../bilesenler/DilSecici";
@@ -49,7 +49,7 @@ export function Ayarlar({ ben }: { ben: Kisi }) {
             {gorevAdi(ben.gorev)}
           </p>
         </Kart>
-        {ben.birim === "muhabir" && <KisiselAyar ben={ben} />}
+        {muhabirEkraniMi(ben) && <KisiselAyar ben={ben} />}
         <TasarimAyari />
         <TemaAyari ben={ben} />
         <SesAyari />
@@ -85,7 +85,7 @@ export function Ayarlar({ ben }: { ben: Kisi }) {
         )}
       </div>
       </KatlanirKartlar.Provider>
-      {ben.birim === "muhabir" && <MuhabirKilavuzu />}
+      {muhabirEkraniMi(ben) && <MuhabirKilavuzu />}
     </>
   );
 }

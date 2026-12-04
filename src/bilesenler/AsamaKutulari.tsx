@@ -2,7 +2,7 @@ import { muhabirDurumu } from "../muhabirDurumu";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { CircleCheck, Circle, CircleDot, CircleAlert, Copy, Lock, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
 import { asamaListesi, durakBul, stokDurumu, type GorunenAsama } from "../akis";
-import { birimAdi } from "../yapi";
+import { birimAdi, muhabirEkraniMi } from "../yapi";
 import { metin as dilMetni, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { baslikBul, eskiOzelPaket, kisiBul, oneriBul, planBul, useVeri, type BirimId, type Kisi, type KunyeRolu, type Paket } from "../veri";
 import { paketKunyesi, type KunyeSatiri } from "../kunye";
@@ -119,7 +119,7 @@ export function AsamaKutulari({ ben, paket, eylem, kutu }: { ben: Kisi; paket: P
    * Muhabir kendi yolunu görür (kullanıcı: aşamaların bir kısmı kurum içi): Planlama'nın ve masanın iç
    * adımı ve grafik yan işi yok; görev, metin, video kontrolü, teslim alındı.
    */
-  const muhabir = ben.birim === "muhabir";
+  const muhabir = muhabirEkraniMi(ben);
   const liste = listeKur(paket).filter((a) => !muhabir || !["planlama", "masa", "gfx"].includes(a.id));
   // Yolun şimdisi (gfx yan iş sayılmaz); gfx kişinin sırasıysa onun kutusu açılır.
   const simdi = liste.find((a) => a.id !== "gfx" && (a.durum === "simdi" || a.durum === "gecikti"));

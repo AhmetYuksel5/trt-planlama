@@ -1,3 +1,4 @@
+import { muhabirEkraniMi } from "./yapi";
 import { yolSayfasi } from "./ortam";
 import type { Durum, Kisi } from "./veri";
 import { sayfaGorebilir } from "./yetki";
@@ -27,6 +28,6 @@ export const kisayolGorebilir = (ben: Kisi | undefined, kimlik: string) => {
 };
 
 /** Birimin varsayılanı, kişinin görebildikleriyle. */
-export const varsayilanKisayollar = (ben: Kisi) => (ben.birim === "muhabir" ? MUHABIR_KISAYOLLARI : VARSAYILAN_KISAYOLLAR).filter((k) => kisayolGorebilir(ben, k));
+export const varsayilanKisayollar = (ben: Kisi) => (muhabirEkraniMi(ben) ? MUHABIR_KISAYOLLARI : VARSAYILAN_KISAYOLLAR).filter((k) => kisayolGorebilir(ben, k));
 
 export const kisininKisayollari = (d: Durum, ben: Kisi) => (d.kisayollar?.[ben.id] ?? varsayilanKisayollar(ben)).filter((k) => kisayolGorebilir(ben, k));

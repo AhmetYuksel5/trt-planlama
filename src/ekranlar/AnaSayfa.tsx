@@ -3,6 +3,7 @@ import YoneticiPaneli from "./YoneticiPaneli";
 import { masaBirimi, yonetimdeMi } from "../yetki";
 import { GenelAna, MasaAna, MediaAna, NewsGatheringAna, NewsdeskAna, OutputAna } from "./ana/Birimler";
 import MuhabirAna from "./ana/Muhabir";
+import { muhabirEkraniMi } from "../yapi";
 import PlanlamaAna from "./ana/Planlama";
 import YeniPlanlamaAna from "./yeni/PlanlamaAna";
 import { planlamaYeniMi } from "../bilesenler/AnaMenu";
@@ -19,6 +20,8 @@ export default function AnaSayfa({ ben }: { ben: Kisi }) {
   if (ben.hesapYoneticisi && !yonetimdeMi(ben) && planlamaYeniMi(ben, yeniTasarim)) return <YeniPlanlamaAna ben={ben} />;
   // Kademedeki müdür (Input, Output… düğümünde) ve koordinatör de Yönetim gibi: masası yönetici paneli.
   if (yonetimdeMi(ben)) return <YoneticiPaneli ben={ben} ana />;
+  // İç muhabirin sayfası dış muhabirinki gibi (kullanıcı; yapi.ts → muhabirEkraniMi).
+  if (muhabirEkraniMi(ben)) return <MuhabirAna ben={ben} />;
   // Programlar, Ekonomi, Spor (ve onlar "gibi" çalışan birim): masanın sayfası.
   const masa = masaBirimi(ben);
   if (masa) return <MasaAna ben={ben} birim={masa} />;

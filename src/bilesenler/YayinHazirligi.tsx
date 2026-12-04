@@ -1,3 +1,4 @@
+import { muhabirEkraniMi } from "../yapi";
 import { useState } from "react";
 import { Check, Undo2 } from "lucide-react";
 import { saatYaz, tarihYaz, useDil } from "../dil";
@@ -17,7 +18,7 @@ export function YayinHazirligi({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const v = useVeri();
   const [iade, setIade] = useState(false);
   const [neden, setNeden] = useState("");
-  if (ben.birim === "muhabir" || (!paket.hazirlaniyor && !paket.yayinaHazir && !paket.teknikIadeler?.length)) return null;
+  if (muhabirEkraniMi(ben) || (!paket.hazirlaniyor && !paket.yayinaHazir && !paket.teknikIadeler?.length)) return null;
   const zaman = (z: string) => `${tarihYaz(yerelGun(z), dil, "kisa")} ${saatYaz(z, dil)}`;
   const gonder = () => {
     if (teknikIade(ben, paket.id, neden)) {

@@ -1,4 +1,4 @@
-import { birimAdi, gorevAdi } from "../yapi";
+import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { BookOpen, FlaskConical, Info, LogIn, LogOut, Settings, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { katmanBaglantisi, useGeriKapatir } from "../yol";
@@ -33,7 +33,7 @@ export default function MobilMenu({
   const { t, ad } = useDil();
   // Dil denetmeni de muhabir gibi sade: tek sayfası ve Ayarlar.
   const dilci = sadeEkranMi(ben);
-  const muhabir = ben.birim === "muhabir" || dilci;
+  const muhabir = muhabirEkraniMi(ben) || dilci;
   const yeniTasarim = useYeniTasarim();
 
   // Geri tuşu paneli kapatır (sayfadan çıkarıyordu); odak panele girer, arkadaki sayfa etkisiz.

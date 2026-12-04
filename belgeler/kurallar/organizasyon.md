@@ -132,6 +132,11 @@
   (`UnvanTanimi.muhabir`, `icMuhabirMi`). Plan ve paket muhabir seçicisinde
   (`MuhabirSecici`) dış muhabirlerden ayrı grupta; öneri, e-posta çağrısı
   ve yazışma seçicilerinde yok (`ic={false}`).
+- İç muhabirin ekranı dış muhabirinki gibi (kullanıcı; `yapi.ts → muhabirEkraniMi`): açılışta muhabir
+  ekranı (kutucuklar, Yapılacaklar), muhabirin menüsü, alt çubuğu, Önerilerim, Takiplerim, Haberlerim,
+  kısayolları; sayfa izni Yapılacaklar, Önerilerim, Takiplerim. Yalnız ekran: kısıtlı okuma ve
+  yetkiler dış muhabirin (`birim === "muhabir"`), iç muhabir personel olarak okur. Kendi önerisini
+  kendi adına açar (`oneriEkle`). Test `testler/ic-muhabir-ekrani.cjs`.
 
 ### Kişi formları
 

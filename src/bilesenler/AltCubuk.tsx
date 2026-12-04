@@ -2,7 +2,7 @@ import { Archive, Binoculars, CalendarDays, Clapperboard, Tv, ClipboardList, Hou
 import { useDil, type Anahtar } from "../dil";
 import { useVeri, type Durum, type Kisi } from "../veri";
 import { MASA_YOLU, masaKararlari, type MasaBirimi } from "../programMasasi";
-import { izinBirimi } from "../yapi";
+import { izinBirimi, muhabirEkraniMi } from "../yapi";
 import { masaBirimi, newsdeskMasasi, sadeEkranMi, sayfaGorebilir } from "../yetki";
 import { newsdeskKararlari } from "../newsdesk";
 import { bugun } from "../tarih";
@@ -79,7 +79,7 @@ const sekmeAdresi = (yol: string) => (yol === "ana" ? "#/" : yol === "nextday" ?
 
 export default function AltCubuk({ ben, acik, menuAcik, onMenu }: { ben: Kisi; acik: string; menuAcik: boolean; onMenu: () => void }) {
   const { t } = useDil();
-  const muhabir = ben.birim === "muhabir";
+  const muhabir = muhabirEkraniMi(ben);
   const planlama = izinBirimi(ben.birim) === "planlama";
   const yeni = typeof location !== "undefined" && location.hash.startsWith("#/oneriler/yeni");
   const v = useVeri();

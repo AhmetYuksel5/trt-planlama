@@ -20,6 +20,7 @@ import {
   yerlesikBirim,
   type PlanAdimi,
   type Sorumlu,
+  muhabirEkraniMi,
 } from "./yapi";
 import type { Anahtar } from "./dil";
 import { GERCEK } from "./kip";
@@ -1139,6 +1140,12 @@ export const sayfaGorebilir = (k: Kisi | undefined, sayfa: string): boolean =>
     : sayfa === "oneri-raporu"
     ? // Haftalık öneri raporu (oneriRaporu.ts): yönetici kapsamı olan ya da tam yönetici.
       !k.pasif && k.birim !== "muhabir" && (!!kapsam(k) || !!k.hesapYoneticisi)
+    : sayfa === "yapilacaklar"
+    ? // Muhabir ekranının sayfası: iç muhabir de (yapi.ts → muhabirEkraniMi).
+      muhabirEkraniMi(k)
+    : (sayfa === "oneriler" || sayfa === "takipler") && muhabirEkraniMi(k)
+    ? // İç muhabirin Önerilerim ve Takiplerim'i (kendi kayıtları; MuhabirOnerilerim süzer).
+      true
     : sayfa === "panel"
     ? !!kapsam(k)
     : sayfa === "muhasebe"

@@ -2,7 +2,7 @@ import { GeriKaydirma } from "./GeriKaydirma";
 import { Eye, FlaskConical } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useDil } from "../dil";
-import { gorevAdi } from "../yapi";
+import { gorevAdi, muhabirEkraniMi } from "../yapi";
 import { izlemeBitir } from "../izleme";
 import { GERCEK } from "../kip";
 import { useGercekBen } from "../oturum";
@@ -94,7 +94,7 @@ export default function Kabuk({ ben, sayfa, ortamAcik = false, children }: { ben
           </p>
         )}
         {/* Kayıt bağlantısıyla gelen, yönetici onaylayana kadar yalnız kendi kayıtlarını görüyor (firestore.rules). */}
-        {GERCEK && ben.kontrolBekliyor && ben.birim !== "muhabir" && (
+        {GERCEK && ben.kontrolBekliyor && !muhabirEkraniMi(ben) && (
           <p className="demo-serit onay-serit" role="status" data-onay-serit>
             {t("onayBekleniyorSerit")}
           </p>
@@ -117,7 +117,7 @@ export default function Kabuk({ ben, sayfa, ortamAcik = false, children }: { ben
           </p>
         )}
         {/* Muhabirin adı yalnız burada, ince tek satır: çalışma alanını kaplamasın. */}
-        {ben.birim === "muhabir" && (
+        {muhabirEkraniMi(ben) && (
           <p className="muhabir-adi" data-muhabir-adi>
             {ad(ben)} · {gorevAdi(ben.gorev)}
           </p>

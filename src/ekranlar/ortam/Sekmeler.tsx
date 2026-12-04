@@ -1,3 +1,4 @@
+import { muhabirEkraniMi } from "../../yapi";
 import { useSekmeAdiOku } from "../../sekmeAdi";
 import { ChevronDown, Columns2, House, LayoutGrid, PanelsTopLeft, Plus, Rows2, SquarePlus, X, type LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -165,7 +166,7 @@ export function UstSekmeler({ ben }: { ben: Kisi }) {
   const etiket = useOrtamEtiketi(ben);
   const kapat = useOrtamKapat(ben);
   // Muhabirde workspace yok: birkaç sayfayı yan yana açacak kadar işi yok, sekme ve "+" çubuğu kalabalıklaştırıyordu.
-  const sade = ben.birim === "muhabir" || dilDenetmeniMi(ben);
+  const sade = muhabirEkraniMi(ben) || dilDenetmeniMi(ben);
   const liste = sade ? [] : kisininOrtamlari(v, ben.id);
   const ortamda = yol.sayfa === "ortam";
   const yeniSayfa = ortamda && yol.id === "yeni";

@@ -690,6 +690,11 @@ export const unvandanRol = (gorev: GorevId, eski?: { rol: Rol; gorev: GorevId },
 
 /** Haber merkezinde çalışıp görevlere giden muhabir: dış muhabirlerle birlikte seçilebiliyor. */
 export const icMuhabirMi = (k: { birim: BirimId; gorev: GorevId }, y: Yapi = yapi()) => !disMuhabirMi(k, y) && unvanMuhabirMi(k.gorev, y);
+/*
+ * Muhabir ekranı (kullanıcı: iç muhabirin sayfası dış muhabirinki gibi olsun): açılış, menü, alt çubuk,
+ * Önerilerim/Haberlerim/Yapılacaklar. Yalnız ekran; kısıtlı okuma ve yetki dış muhabirin (`birim === "muhabir"`).
+ */
+export const muhabirEkraniMi = (k: { birim: BirimId; gorev: GorevId }, y: Yapi = yapi()) => k.birim === "muhabir" || icMuhabirMi(k, y);
 
 /* --- Plan ekibi görevleri --- */
 

@@ -1,3 +1,4 @@
+import { muhabirEkraniMi } from "../yapi";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { useEsitYazis } from "../bilesenler/esitYazis";
 import { Binoculars, Plus } from "lucide-react";
@@ -28,7 +29,7 @@ const TUR_ADI = TAKIP_TUR_ADI;
 
 export default function Takipler({ ben }: { ben: Kisi }) {
   const { t } = useDil();
-  const muhabir = ben.birim === "muhabir";
+  const muhabir = muhabirEkraniMi(ben);
   const [form, setForm] = useState(false);
   const v = useVeri();
   const oneriler = takipOnerileri(ben, v);

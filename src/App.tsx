@@ -1,3 +1,4 @@
+import { muhabirEkraniMi } from "./yapi";
 import { Karakutu } from "./ekranlar/Karakutu";
 import { OneriRaporuSayfasi, RaporDriveYukleyici } from "./ekranlar/OneriRaporu";
 import { Building } from "lucide-react";
@@ -403,7 +404,7 @@ export default function App() {
       case "oneriler": {
         if (yol.id === "yeni")
           icerik = <YeniOneri ben={ben} haftalik={yol.alt === "haftalik"} />;
-        else if (yol.id === "arsiv") icerik = ben.birim === "muhabir" ? <MuhabirOnerilerim ben={ben} arsiv /> : <OnerilerListe ben={ben} arsiv />;
+        else if (yol.id === "arsiv") icerik = muhabirEkraniMi(ben) ? <MuhabirOnerilerim ben={ben} arsiv /> : <OnerilerListe ben={ben} arsiv />;
         else if (yol.id === "cagri")
           icerik = yapabilir(ben, "cagriHazirla") ? (
             <Cagri ben={ben} tarih={yol.alt} />
@@ -425,7 +426,7 @@ export default function App() {
             ) : (
               <Yetkisiz />
             );
-        } else icerik = ben.birim === "muhabir" ? <MuhabirOnerilerim ben={ben} /> : <OnerilerListe ben={ben} />;
+        } else icerik = muhabirEkraniMi(ben) ? <MuhabirOnerilerim ben={ben} /> : <OnerilerListe ben={ben} />;
         break;
       }
       case "basliklar":
@@ -434,7 +435,7 @@ export default function App() {
       case "paketler":
         // "#/paketler/<sekme>" sayfanın sekmesi (ana sayfanın akış kutuları), paket kimliği değil.
         if (yol.id && (PAKET_SEKMELERI as readonly string[]).includes(yol.id))
-          icerik = ben.birim === "muhabir" ? <MuhabirHaberlerim ben={ben} /> : <Paketler key={yol.id} ben={ben} sayfa="paketler" acilis={yol.id as PaketSekmesi} />;
+          icerik = muhabirEkraniMi(ben) ? <MuhabirHaberlerim ben={ben} /> : <Paketler key={yol.id} ben={ben} sayfa="paketler" acilis={yol.id as PaketSekmesi} />;
         else if (yol.id) {
           const p = paketBul(v, yol.id);
           icerik =
@@ -443,7 +444,7 @@ export default function App() {
             ) : (
               <Yetkisiz />
             );
-        } else icerik = ben.birim === "muhabir" ? <MuhabirHaberlerim ben={ben} /> : <Paketler ben={ben} sayfa="paketler" />;
+        } else icerik = muhabirEkraniMi(ben) ? <MuhabirHaberlerim ben={ben} /> : <Paketler ben={ben} sayfa="paketler" />;
         break;
       case "feature":
         icerik = <Paketler ben={ben} sayfa={sayfa} />;
@@ -526,7 +527,7 @@ export default function App() {
      * gibi); kutucuklar telefonda bölüm sayfasında gizli. Kaydın kendi sayfası (öneri, paket) ve form değil.
      */
     const bolum = sayfa as "yapilacaklar" | "oneriler" | "takipler" | "paketler" | "saha";
-    if (ben.birim === "muhabir" && ["yapilacaklar", "oneriler", "takipler", "paketler", "saha"].includes(sayfa) && (!yol.id || (sayfa === "oneriler" && yol.id === "arsiv")))
+    if (muhabirEkraniMi(ben) && ["yapilacaklar", "oneriler", "takipler", "paketler", "saha"].includes(sayfa) && (!yol.id || (sayfa === "oneriler" && yol.id === "arsiv")))
       icerik = (
         <MuhabirCerceve ben={ben} bolum={bolum}>
           {icerik}

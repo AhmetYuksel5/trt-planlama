@@ -1,6 +1,6 @@
 import { onayBekleyenler } from "./HesapOnayi";
 import { useYeniTasarim } from "../tasarimSecimi";
-import { birimAdi, gorevAdi } from "../yapi";
+import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { oneriArsivde } from "../oneriPlanlari";
 import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -90,7 +90,7 @@ export const MENU: Grup[] = [
         kisa: "kaTakvim",
         kisaMuhabir: "kaTakvimim",
         ikon: CalendarCheck,
-        say: (d, ben) => (yapabilir(ben, "takvimDuzenle") || ben.birim === "muhabir" ? bekleyenHatirlatmalar(gorunenFaaliyetler(d, ben)).length : 0),
+        say: (d, ben) => (yapabilir(ben, "takvimDuzenle") || muhabirEkraniMi(ben) ? bekleyenHatirlatmalar(gorunenFaaliyetler(d, ben)).length : 0),
       },
       // Planlama görevleri ve iş taksimi; sayı kişinin açık işleri.
       { sayfa: "gorevler", ad: "mGorevler", kisa: "kaGorevler", ikon: ClipboardList, say: (d, ben) => kisininIsleri(d, ben.id).length },
@@ -117,7 +117,7 @@ export const MENU: Grup[] = [
         kisaMuhabir: "kaOnerilerim",
         ikon: Lightbulb,
         // Muhabirin önerileri menüde değil, İşlerim'de "Yeni öneri gönder"in yanında; menüde yerine takipleri.
-        goster: (ben) => ben.birim !== "muhabir",
+        goster: (ben) => !muhabirEkraniMi(ben),
         // Öneriler'in "Karar bekleyen" sekmesiyle aynı kural (planlamaKararlari.ts); önce yalnız "yeni"yi sayıyordu.
         say: (d, ben) => kararlariGetir(d, ben).oneri,
       },
@@ -363,7 +363,7 @@ export const planlamaYeniMi = (ben: Kisi, yeni: boolean) => yeni && !kisitliKisi
 
 /** Birime özel menü (masa ya da yeni tasarımda Planlama); yoksa tablonun kendisi. */
 export const birimMenusu = (ben: Kisi, yeni: boolean): { tur: string; gruplar: Grup[] } | undefined => {
-  if (ben.birim === "muhabir") return { tur: "muhabir", gruplar: muhabirMenusu(ben) };
+  if (muhabirEkraniMi(ben)) return { tur: "muhabir", gruplar: muhabirMenusu(ben) };
   const masa = masaBirimi(ben);
   if (masa) return { tur: masa, gruplar: masaMenusu(ben, masa) };
   if (newsdeskMasasi(ben)) return { tur: "newsdesk", gruplar: newsdeskMenusu(ben) };
@@ -378,10 +378,10 @@ export const menuGruplari = (ben: Kisi, yeni = false): Grup[] =>
   birimMenusu(ben, yeni)?.gruplar ?? MENU.map((g) => ({ ad: g.ad, maddeler: g.maddeler.filter((m) => maddeGorunur(ben, m)) })).filter((g) => g.maddeler.length > 0);
 
 /** Maddenin kişiye göre adı: muhabirin menüsü kendi işine daralıyor ("İşlerim", "Önerilerim"). */
-export const maddeAdi = (ben: Kisi, m: Madde): Anahtar => (ben.birim === "muhabir" && m.adMuhabir ? m.adMuhabir : m.ad);
+export const maddeAdi = (ben: Kisi, m: Madde): Anahtar => (muhabirEkraniMi(ben) && m.adMuhabir ? m.adMuhabir : m.ad);
 
 /** Maddenin kısa adı (workspace sekmesi, arama penceresi); muhabirde kendi işi. */
-export const kisaAdi = (ben: Kisi, m: Madde): Anahtar => (ben.birim === "muhabir" && m.kisaMuhabir ? m.kisaMuhabir : m.kisa);
+export const kisaAdi = (ben: Kisi, m: Madde): Anahtar => (muhabirEkraniMi(ben) && m.kisaMuhabir ? m.kisaMuhabir : m.kisa);
 
 /* Menüde olmayan ama adresle açılan sayfa; workspace bölmesinin başlığı onu da adlandırsın. */
 const PROFIL: Madde = { sayfa: "profil", ad: "profilim", kisa: "kaProfil", ikon: CircleUser };
@@ -422,7 +422,7 @@ const sayfaGrubu = (sayfa: string) => MENU.find((g) => g.ad && g.maddeler.some((
 function MenuBagi({ m, ben, acik }: { m: Madde; ben: Kisi; acik: string }) {
   const { t } = useDil();
   const v = useVeri();
-  const sayi = ben.birim === "muhabir" && m.sayfa === "oneriler" ? muhabirOneriSayisi(v, ben) : dilDenetmeniMi(ben) && m.sayfa === "ana" ? dilSirasi(v, ben).length + dilParcaSirasi(v, ben).length : (m.say?.(v, ben) ?? 0);
+  const sayi = muhabirEkraniMi(ben) && m.sayfa === "oneriler" ? muhabirOneriSayisi(v, ben) : dilDenetmeniMi(ben) && m.sayfa === "ana" ? dilSirasi(v, ben).length + dilParcaSirasi(v, ben).length : (m.say?.(v, ben) ?? 0);
   const Ikon = m.ikon;
   // "Öneri gönder" Önerilerim'in alt adresi: ikisi aynı anda vurgulanmasın.
   const yeni = typeof location !== "undefined" && location.hash.startsWith("#/oneriler/yeni");
@@ -455,7 +455,7 @@ export default function AnaMenu({ ben, acik }: { ben: Kisi; acik: string }) {
   const { t, ad } = useDil();
   // Yeni tasarımda menü açık zeminde: lacivert yazılı logo.
   const yeniTasarim = useYeniTasarim();
-  const muhabir = ben.birim === "muhabir";
+  const muhabir = muhabirEkraniMi(ben);
   // Sade ekranlılar (dil denetmeni, muhasebe): kendi sayfası ve Ayarlar.
   const dilci = sadeEkranMi(ben);
   const ozel = birimMenusu(ben, yeniTasarim);

@@ -1,4 +1,4 @@
-import { birimAdi, guncelYapi, type DurakTuru } from "../yapi";
+import { birimAdi, guncelYapi, type DurakTuru, muhabirEkraniMi } from "../yapi";
 import { PAKET_SIRALARI, PaketListesi, type PaketSirasi } from "../bilesenler/BitmisPaket";
 import { useAdimDurumu } from "../yol";
 import { ARSIV_SONUCLARI, PAKET_SEKMELERI, arsivSonucu, arsivdeYeni, paketArsivGunu, paketSekmesi, type ArsivSonucu, type PaketSekmesi } from "../paketSekmeleri";
@@ -52,7 +52,7 @@ export function Paketler({ ben, sayfa, acilis = "gorevli" }: { ben: Kisi; sayfa:
   const [tur, setTur] = useAdimDurumu<IcerikTuru | "">(`${sayfa}:tur`, "");
   const [aranan, setAranan] = useAdimDurumu(`${sayfa}:ara`, "");
   const [sira, setSira] = useAdimDurumu<PaketSirasi>(`${sayfa}:sira`, "gun");
-  const muhabir = ben.birim === "muhabir";
+  const muhabir = muhabirEkraniMi(ben);
   const gorunen = v.paketler.filter((p) => paketGorebilir(ben, p, v) && (!ayar.turler || ayar.turler.includes(p.tur)));
   const q = aranan.trim().toLocaleLowerCase();
   // Sayılar arama ve tür süzgecinden geçmiş listeden: sekme "12" deyip liste 3 göstermesin.

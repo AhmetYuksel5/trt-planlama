@@ -1,5 +1,5 @@
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
-import { birimAdi } from "../../yapi";
+import { birimAdi, muhabirEkraniMi } from "../../yapi";
 import { Bell, CalendarCheck, CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Link2, Plus, Search, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bos, Kart, Sayac } from "../../bilesenler/Parcalar";
@@ -58,7 +58,7 @@ const adrestenKur = (yol: Yol, ben: Kisi, d: Durum): Baslangic | null => {
     const o = siradakiOlusum(f);
     return { gorunum: "ay", tarih: o.bas, acik: { id: f.id, bas: o.bas } };
   }
-  const gorunum = ([...GORUNUMLER, "liste"] as string[]).includes(yol.id ?? "") ? (yol.id as Gorunum) : ben.birim === "muhabir" ? "liste" : "ay";
+  const gorunum = ([...GORUNUMLER, "liste"] as string[]).includes(yol.id ?? "") ? (yol.id as Gorunum) : muhabirEkraniMi(ben) ? "liste" : "ay";
   return { gorunum, tarih: yol.alt && TARIH.test(yol.alt) ? yol.alt : B, acik: null };
 };
 
@@ -92,7 +92,7 @@ function TakvimSayfasi({ ben, ilk }: { ben: Kisi; ilk: Baslangic }) {
   const [suzgec, setSuzgec] = useAdimDurumu<Suzgec>("takvim:suzgec", {});
   const fare = useMedya("(hover: hover) and (pointer: fine)");
   const duzenler = yapabilir(ben, "takvimDuzenle");
-  const muhabir = ben.birim === "muhabir";
+  const muhabir = muhabirEkraniMi(ben);
   const B = bugun();
 
   useEffect(() => {
@@ -254,7 +254,7 @@ function Suzgecler({ ben, suzgec, degistir }: { ben: Kisi; suzgec: Suzgec; degis
           {secim("potansiyel", t("haberPotansiyeli"), POTANSIYELLER.map((x) => [x, t(potansiyelAdi(x))]))}
           {secim("durum", t("durum"), FAALIYET_DURUMLARI.map((x) => [x, t(faaliyetDurumAdi(x))]))}
           {secim("birim", t("sorumluBirim"), BIRIMLER.filter((b) => b !== "muhabir").map((b) => [b, birimAdi(b)]))}
-          {ben.birim !== "muhabir" &&
+          {!muhabirEkraniMi(ben) &&
             secim(
               "muhabirId",
               t("sorumluMuhabir"),

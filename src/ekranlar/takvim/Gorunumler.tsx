@@ -1,3 +1,4 @@
+import { muhabirEkraniMi } from "../../yapi";
 import { CalendarDays, CalendarRange, Plus, Tv, Users } from "lucide-react";
 import { useState, type MouseEvent } from "react";
 import { Bos, Icerik, Kart, Pencere, Rozet } from "../../bilesenler/Parcalar";
@@ -331,7 +332,7 @@ export function GunGorunumu({ ben, tarih, acilim, ac, yeni }: GorunumOrtak) {
           <Bos kucuk metin={t("faaliyetYok")} />
         )}
       </Kart>
-      {ben.birim !== "muhabir" && <GununPlanlari ben={ben} tarih={tarih} />}
+      {!muhabirEkraniMi(ben) && <GununPlanlari ben={ben} tarih={tarih} />}
     </div>
   );
 }

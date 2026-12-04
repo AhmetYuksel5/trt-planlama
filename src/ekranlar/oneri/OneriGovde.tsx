@@ -41,7 +41,7 @@ import { BICIMLER, baslikBul, getir, kisiBul, paketBul, planBul, useVeri, type B
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { yapilmisPaketEkleyebilir } from "../../yetki";
 import { yapilmisPaketEkle } from "../../eylemler";
-import { birimAdi } from "../../yapi";
+import { birimAdi, muhabirEkraniMi } from "../../yapi";
 import {
   arsivdenCikarabilir,
   geriAlabilir,
@@ -573,7 +573,7 @@ export function OneriAyrinti({
     );
   return (
     <div className="oneri-sayfa">
-      <GeriBag href="#/oneriler" metin={t(ben.birim === "muhabir" ? "mOnerilerim" : "mOneriler")} />
+      <GeriBag href="#/oneriler" metin={t(muhabirEkraniMi(ben) ? "mOnerilerim" : "mOneriler")} />
       <header className="sayfa-basi">
         <div>
           <h1>{baslik}</h1>
@@ -770,7 +770,7 @@ function EsOneriler({ ben, oneri: o }: { ben: Kisi; oneri: Oneri }) {
   const { t } = useDil();
   const v = useVeri();
   const esler = esOneriler(v, o);
-  if (!esler.length || ben.birim === "muhabir") return null;
+  if (!esler.length || muhabirEkraniMi(ben)) return null;
   return (
     <div className="ara-ust-2" data-es-oneriler>
       <div className="alan-etiket">{t("esOneriler")}</div>
@@ -814,7 +814,7 @@ function EsOneriler({ ben, oneri: o }: { ben: Kisi; oneri: Oneri }) {
 function PlandakineBagla({ ben, oneri: o }: { ben: Kisi; oneri: Oneri }) {
   const { t, dil } = useDil();
   const v = useVeri();
-  if (ben.birim === "muhabir" || !(oneriDuzenleyebilir(ben, o) || ben.hesapYoneticisi)) return null;
+  if (muhabirEkraniMi(ben) || !(oneriDuzenleyebilir(ben, o) || ben.hesapYoneticisi)) return null;
   const adaylar = baglanabilirKayitlar(v, o);
   if (!adaylar.length) return null;
   return (

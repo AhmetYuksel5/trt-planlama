@@ -1,3 +1,4 @@
+import { muhabirEkraniMi } from "../../yapi";
 import { useRef, useState, type ReactNode } from "react";
 import { Icerik, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { muhabirinBenzerOnerileri } from "../../oneriPlanlari";
@@ -55,7 +56,7 @@ export interface OneriFormDurumu {
 }
 
 export const oneriFormuBaslangic = (ben: Kisi, kanal: Kanal): OneriFormDurumu => {
-  const muhabir = ben.birim === "muhabir";
+  const muhabir = muhabirEkraniMi(ben);
   return {
     kaynak: "muhabir",
     muhabirId: muhabir ? ben.id : "",
@@ -138,7 +139,7 @@ export function OneriAlanlari({ ben, f, setF, hedef }: { ben: Kisi; f: OneriForm
   sonF.current = f;
   const { t } = useDil();
   const v = useVeri();
-  const muhabir = ben.birim === "muhabir";
+  const muhabir = muhabirEkraniMi(ben);
   const kanalSecici = (
     <label>
       {t("kanal")}

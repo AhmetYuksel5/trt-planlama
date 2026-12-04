@@ -1,3 +1,4 @@
+import { muhabirEkraniMi } from "../../yapi";
 import { ArrowDown, ArrowUp, Pencil, Plus, Star, X, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { MENU, maddeAdi, maddeGorunur, sayfaMaddesi } from "../../bilesenler/AnaMenu";
@@ -45,7 +46,7 @@ export function kisayolBilgisi(ben: Kisi, kimlik: string): { ad: Anahtar; kisa: 
     return b ? { ad: m.ad, kisa: m.kisa, icerik: b.ad, ikon: m.ikon, renk: "renk-genel" } : undefined;
   }
   // Yarının planı menüde ayrı madde değil; muhabir Next Day'i zaten görmüyor.
-  const ad = PLAN_ADI[kimlik] && (ben.birim !== "muhabir" || kimlik === "nextday/yarin") ? PLAN_ADI[kimlik] : maddeAdi(ben, m);
+  const ad = PLAN_ADI[kimlik] && (!muhabirEkraniMi(ben) || kimlik === "nextday/yarin") ? PLAN_ADI[kimlik] : maddeAdi(ben, m);
   // Kutunun içindeki yazı menünün kısa adı (Next Day, Weekly…); uzun ad ipucunda.
   return { ad, kisa: m.kisa, ikon: m.ikon, renk: RENK[sayfa] ?? "renk-genel" };
 }

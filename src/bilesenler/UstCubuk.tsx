@@ -1,4 +1,4 @@
-import { birimAdi, gorevAdi } from "../yapi";
+import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import {
   Palette,
   Bell,
@@ -198,7 +198,7 @@ export default function UstCubuk({
       </a>
       <UstSekmeler ben={ben} />
       {/* Muhabirin kısayolları menüsünün aynısıydı (işleri az): çubukta yalnız sayfanın adı. Masada da (menüsü kendi işi, planlar salt okunur). */}
-      {ben.birim !== "muhabir" && !sadeEkranMi(ben) && !masaBirimi(ben) && <UstKisayollar ben={ben} />}
+      {!muhabirEkraniMi(ben) && !sadeEkranMi(ben) && !masaBirimi(ben) && <UstKisayollar ben={ben} />}
       {/*
        * Prototip uyarısı demonun her sayfasında görünmeli (örnek veri gerçek
        * kurum verisi sanılmasın, kalıcılığın sınırı söylensin); bir satır

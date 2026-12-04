@@ -4,7 +4,7 @@ import { TopluCubuk } from "../bilesenler/TopluIletisim";
 import { useYeniTasarim } from "../tasarimSecimi";
 import { kisitliKisi } from "../yetki";
 import { KisiDurumRozeti, MuhabirSimdi } from "../bilesenler/MuhabirSimdi";
-import { agacAdi, altindaMi, birimAdi, birimAgaci, disMuhabirMi, gorevAdi } from "../yapi";
+import { agacAdi, altindaMi, birimAdi, birimAgaci, disMuhabirMi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { useAdimDurumu } from "../yol";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { WhatsAppDugmesi } from "../bilesenler/WhatsApp";
@@ -718,7 +718,7 @@ export function Gorevlendirmeler({ ben, sayfa }: { ben: Kisi; sayfa: string }) {
   const { t } = useDil();
   const v = useVeri();
   const B = bugun();
-  const muhabir = ben.birim === "muhabir";
+  const muhabir = muhabirEkraniMi(ben);
   const ayar = GOREV_SAYFASI[sayfa] ?? GOREV_SAYFASI.saha;
   const liste = v.gorevlendirmeler
     .filter((g) => gorevlendirmeGorebilir(ben, g) && (muhabir || ayar.suz(g, B)))

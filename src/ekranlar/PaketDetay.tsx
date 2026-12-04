@@ -4,7 +4,7 @@ import { PaketMasaGorusu } from "./oneri/MasaSorusu";
 import { KisiCipi } from "../bilesenler/KisiCipi";
 import { HarekeliMetin } from "../bilesenler/Hareke";
 import { TarihSaatGirdisi } from "../bilesenler/TarihSaat";
-import { birimAdi } from "../yapi";
+import { birimAdi, muhabirEkraniMi } from "../yapi";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { AnmaGirdisi } from "../bilesenler/Anma";
 import { Ban, ChevronDown, CircleCheck, Hourglass, Undo2, Workflow } from "lucide-react";
@@ -60,7 +60,7 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
 
   return (
     <>
-      <GeriBag href="#/paketler" metin={t(ben.birim === "muhabir" ? "mPaketlerim" : "mPaketler")} />
+      <GeriBag href="#/paketler" metin={t(muhabirEkraniMi(ben) ? "mPaketlerim" : "mPaketler")} />
       <header className="sayfa-basi paket-basi">
         <span className="ikon-kutu">
           <Workflow size={26} />

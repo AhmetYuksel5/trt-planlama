@@ -1,3 +1,4 @@
+import { muhabirEkraniMi } from "../../yapi";
 import { GeriBag } from "../../bilesenler/GeriBag";
 import { ONERI_ETIKETLERI, esCiftleri, takibinOnerisi, oneriEtiketleri, oneriPlanGunu, oneriSonGunu, type OneriEtiketi } from "../../oneriPlanlari";
 import { GUN_GRUPLARI, ONERI_SEKMELERI, oneriGunGrubu, oneriSekmesi, type GunGrubu, type OneriSekmesi } from "../../oneriSekmeleri";
@@ -337,7 +338,7 @@ export function OneriDetay({ ben, oneri }: { ben: Kisi; oneri: Oneri }) {
 export function YeniOneri({ ben, haftalik = false }: { ben: Kisi; haftalik?: boolean }) {
   const { t, dil } = useDil();
   const v = useVeri();
-  const muhabir = ben.birim === "muhabir";
+  const muhabir = muhabirEkraniMi(ben);
   const B = bugun();
   const cagri = acikCagri(v, "nextday", B);
   /*

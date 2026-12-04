@@ -7,7 +7,7 @@ import { Kart } from "../../bilesenler/Parcalar";
 import { useDil, type Anahtar } from "../../dil";
 import { anaSayfaKaydet } from "../../eylemler";
 import { useVeri, type Birim, type BirimId, type Kisi } from "../../veri";
-import { birimAdi, izinBirimi } from "../../yapi";
+import { birimAdi, izinBirimi, muhabirEkraniMi } from "../../yapi";
 import { kapsam, sayfaGorebilir } from "../../yetki";
 import { IkonDugme } from "../nextday/Bolumler";
 import { KisayolKutulari } from "../ortam/Kisayollar";
@@ -76,7 +76,7 @@ export const VARSAYILAN: Record<Birim | "panel", string[]> = {
 const katalog = (): Alan[] => [...PLANLAMA_ALANLARI, ...BIRIM_ALANLARI, ...PANEL_ALANLARI];
 
 export const alanUygun = (ben: Kisi, a: Alan) =>
-  a.sayfa === "muhabir" ? ben.birim === "muhabir" : a.sayfa === "panel" ? !!kapsam(ben) : ben.birim !== "muhabir" && sayfaGorebilir(ben, a.sayfa);
+  a.sayfa === "muhabir" ? muhabirEkraniMi(ben) : a.sayfa === "panel" ? !!kapsam(ben) : !muhabirEkraniMi(ben) && sayfaGorebilir(ben, a.sayfa);
 
 export const duzenAnahtari = (kisiId: string, duzen: DuzenAdi) => `${kisiId}:${duzen}`;
 
@@ -122,7 +122,7 @@ export function CalismaAlani({ ben, duzen, kisisel = true }: { ben: Kisi; duzen:
         </div>
       )}
       {/* Telefonda planlara giriş: üst çubukta kısayola yer yok. Muhabirin işleri alt çubukta. */}
-      {kisisel && ben.birim !== "muhabir" && !duzenle && (
+      {kisisel && !muhabirEkraniMi(ben) && !duzenle && (
         <div className="yalniz-telefon ara-alt-2">
           <KisayolKutulari ben={ben} />
         </div>
