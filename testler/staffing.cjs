@@ -48,10 +48,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await p.locator("[data-staffing-ac]").click();
     await p.waitForTimeout(400);
     const gorevler = await p.locator("[data-staffing-gorev]").evaluateAll((l) => l.map((x) => x.dataset.staffingGorev));
-    ok(["sunucu", "yapimciSef", "bultenYapimcisi", "tercuman"].every((g) => gorevler.includes(g)), `${dil}: postadaki görevler önizlemede (${gorevler})`);
-    ok(!gorevler.some((g) => !["sunucu", "yapimciSef", "bultenYapimcisi", "tercuman"].includes(g)), `${dil}: eşlemesi olmayan grup (Output Producer, NEWSDESK) girmiyor`);
+    ok(["sunucu", "yapimciSef", "bultenYapimcisi", "tercuman", "muhabirMasasi"].every((g) => gorevler.includes(g)), `${dil}: postadaki görevler önizlemede (${gorevler})`);
+    ok(!gorevler.some((g) => !["sunucu", "yapimciSef", "bultenYapimcisi", "tercuman", "muhabirMasasi"].includes(g)), `${dil}: eşlemesi olmayan grup (Output Producer, SCRIPT EDITOR) girmiyor`);
     const satirlar = await p.locator("[data-staffing-satir]").count();
-    ok(satirlar === 5, `${dil}: program satırı, izinli (OFF) ve NEWSDESK girmiyor, 5 satır (${satirlar})`);
+    ok(satirlar === 6, `${dil}: program satırı ve izinli (OFF) girmiyor, 6 satır (${satirlar})`);
     ok((await p.locator('[data-staffing-satir][data-eslesti="0"]').count()) === 1, `${dil}: kayıtta olmayan ad eşleşmiyor`);
     ok((await p.locator('[data-staffing-satir][data-eslesti="0"] input[type=checkbox]').isDisabled()), `${dil}: eşleşmeyen satır işaretlenemiyor`);
     const tasma = await p.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll("dialog[open]")].map((d) => d.scrollWidth - d.clientWidth + document.documentElement.clientWidth)) - document.documentElement.clientWidth);
@@ -81,9 +81,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     ok(nd1.ad.ar.startsWith(nd1Ar) && nd1.ad.ar.length > nd1Ar.length, `${dil}: Arapça kısa ad tamamlandı (${nd1.ad.ar})`);
     ok(nd1.planAdi === "ad", `${dil}: ekip satırında kısa ad (Planda: ad)`);
     ok(uye("nd4")?.gorev === "bultenYapimcisi" && uye("ou6")?.gorev === "tercuman", `${dil}: PE, tercüman yerinde`);
-    ok(uye("nd2")?.gorev !== "muhabirMasasi", `${dil}: NEWSDESK satırı قسم المراسلين'e girmiyor (muhabir değil)`);
-    // قسم المراسلين rotaya bağlı değil: planda önceden duran muhabirler yerinde kalır, posta ekleme yapmaz.
-    ok(!plan.ekip.some((e) => ["pl2", "pl3", "ou1"].includes(e.kisiId) && e.gorev !== "muhabirMasasi"), `${dil}: PLANNING, OFF ve eşlemesiz grup postadan ekibe girmiyor`);
+    ok(uye("nd2")?.gorev === "muhabirMasasi" && uye("nd2")?.vardiya === "04:00", `${dil}: قسم المراسلين postanın NEWSDESK satırından`);
+    ok(!plan.ekip.some((e) => e.kisiId === "pl3" && e.gorev === "muhabirMasasi"), `${dil}: PLANNING grubu قسم المراسلين'e girmiyor`);
+    ok(!uye("pl2") && !uye("ou1"), `${dil}: OFF ve eşlemesiz grup ekipte yok`);
     ok(plan.ekip.filter((e) => e.gorev === "sunucu").length === 1, `${dil}: postadaki görevin eski ekibi değişti`);
     ok(plan.staffingPosta?.startsWith("pm-staffing-"), `${dil}: posta işaretlendi`);
     ok((await p.locator("[data-staffing-seridi]").count()) === 0, `${dil}: yazınca şerit kalkıyor`);

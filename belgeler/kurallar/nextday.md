@@ -511,9 +511,9 @@
   ad, durum "0900+", "OFF"…). Postada bütün personel yok; yalnız eşlemesi
   olan gruplar ekibe (`staffingGorevi`): PRESENTER → مذيعون, EP TEAM → منتج
   تنفيذي, PE … TEAM (siyasi programlar hariç) → منتج نشرات, Interpreter →
-  مترجم, INTERVIEW TEAM → منتج مقابلات, SCRIPT EDITORS → محرر. قسم المراسلين
-  (ekibin en üstündeki muhabirler) rotadan ve postadan alınmaz, boş kalır (kullanıcı: NEWSDESK satırı
-  muhabir değil, script editörler muhabir gibi giriyordu; muhabirlerin rotası sonra verilecek); izinli/rapor/telafi ve saatsiz girmez. Saat İstanbul,
+  مترجم, INTERVIEW TEAM → منتج مقابلات, NEWSDESK → قسم
+  المراسلين (kullanıcı: önce PLANNING'den alınıyordu, yanlıştı). محرر (SCRIPT EDITORS) rotadan ve
+  postadan alınmaz, boş kalır (kullanıcı: o satıra yazılanlar yanlıştı; doğrusu sonra verilecek); izinli/rapor/telafi ve saatsiz girmez. Saat İstanbul,
   vardiya GMT (−3). Ad Latin yazımla kayıttaki kişiye (`staffingKisisi`: en az
   iki parça, en iyisi tek; yoksa "Kayıtta yok", elle seçilir). Kişinin Latin
   adı, e-postalarının yerel kısmı ve Arapça adının ünsüz iskeleti (`iskelet`:

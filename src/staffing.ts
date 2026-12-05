@@ -203,8 +203,8 @@ const sade = (s: string) => s.toUpperCase().replace(/\s+/g, " ").trim();
 /*
  * Postanın grubu → Next Day ekibindeki görev. Kurumun Next Day çıktısındaki
  * ekip: منتج تنفيذي (EP), منتج نشرات (haber programı editörleri), مذيعون,
- * منتج مقابلات, مترجم, محرر (script editor). قسم المراسلين rotadan ve postadan
- * alınmaz (kullanıcı: o satır muhabir değil; muhabirlerin rotası sonra gelecek).
+ * قسم المراسلين (postanın NEWSDESK grubu; kullanıcı: PLANNING değil, Newsdesk
+ * satırı), منتج مقابلات, مترجم. محرر (SCRIPT EDITOR) alınmaz, boş kalır (kullanıcı).
  * Programların (Political programs, Yeni Sabah…) ekibi Next Day'e girmiyor.
  */
 export const staffingGorevi = (k: Pick<StaffingKaydi, "bolum" | "grup">): EkipGorevi | undefined => {
@@ -215,9 +215,8 @@ export const staffingGorevi = (k: Pick<StaffingKaydi, "bolum" | "grup">): EkipGo
     if (/^PE\b/.test(g) && !/POLITICAL|PROGRAM/.test(g)) return "bultenYapimcisi";
     if (/^INTERPRETER/.test(g)) return "tercuman";
     if (g === "INTERVIEW TEAM") return "roportajYapimcisi";
-    if (/^SCRIPT EDITOR/.test(g)) return "editor";
-    // NEWSDESK satırı muhabir değil (kullanıcı: script editörlerini muhabir gibi alıyordu); قسم المراسلين
-    // rotada yok, boş kalır. Muhabirlerin rotası sonra gelecek.
+    // محرر rotadan alınmaz, boş kalır (kullanıcı: o satıra yazılanlar yanlıştı; doğrusu sonra verilecek).
+    if (/^NEWS ?DESK\b/.test(g)) return "muhabirMasasi";
     return undefined;
   }
   return undefined;
@@ -460,7 +459,7 @@ export const staffingEkibi = (ekip: EkipUyesi[], yeni: EkipUyesi[]): EkipUyesi[]
  * Kurumun günlük staffing postasının kurgusal benzeri (kurumunki adları
  * gerçek): yarının planına Next Day'de "Staffing postası" şeridi çıksın.
  * Adlar örnek kişilerin Latin yazımı; biri kayıtta yok, önizlemede elle seçilir.
- * PLANNING ve NEWSDESK grubu ekibe girmez.
+ * PLANNING ve SCRIPT EDITOR grubu ekibe girmez (قسم المراسلين NEWSDESK'ten).
  * Kimliği tarihten: eski demo kaydına açılış işi (demoStaffingPostasi) ekliyor.
  */
 export const staffingOrnegi = (kisiler: Kisi[], an: string, tarih: string, P: string): PostaMesaji => {
