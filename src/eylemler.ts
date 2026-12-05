@@ -4168,13 +4168,20 @@ export const paketMetniDuzenlenebilir = (ben: Kisi | undefined, d: Durum, p: Pak
   return !plan || plan.durum !== "devralindi";
 };
 
-export const paketMetniDuzenle = (ben: Kisi, id: string, g: { baslik: string; aciklama: string; slug?: string }): boolean => {
+/*
+ * Onaylı paketin metni ve yeri (kullanıcı: önceden belirlenmiş paketin yeri sonradan düzeltilemiyordu):
+ * Strap, açıklama, kod ve çıktıdaki "YER /" (şehir ya da listede olmayan yer elle, `yer`).
+ */
+export const paketMetniDuzenle = (ben: Kisi, id: string, g: { baslik: string; aciklama: string; slug?: string; sehir?: Sehir; yer?: string | null }): boolean => {
   const d = getir();
   const p = d.paketler.find((x) => x.id === id);
   if (!p || !g.baslik.trim() || !paketMetniDuzenlenebilir(ben, d, p)) return false;
   const slug = g.slug === undefined ? p.slug : g.slug.trim() || undefined;
-  if (p.baslik === g.baslik.trim() && (p.aciklama ?? "") === g.aciklama && p.slug === slug) return true;
-  kaydet(paketGuncelle(d, id, (x) => ({ ...x, baslik: g.baslik.trim(), aciklama: g.aciklama, slug, guncelleme: simdi() })));
+  const sehir = g.sehir ?? p.sehir;
+  // null: elle yer kalktı (şehir yazılır); undefined: değişmedi.
+  const yer = g.yer === undefined ? p.yer : g.yer?.trim() || undefined;
+  if (p.baslik === g.baslik.trim() && (p.aciklama ?? "") === g.aciklama && p.slug === slug && p.sehir === sehir && p.yer === yer) return true;
+  kaydet(paketGuncelle(d, id, (x) => ({ ...x, baslik: g.baslik.trim(), aciklama: g.aciklama, slug, sehir, yer, guncelleme: simdi() })));
   return true;
 };
 

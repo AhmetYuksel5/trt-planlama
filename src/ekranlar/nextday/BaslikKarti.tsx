@@ -10,11 +10,11 @@ import { Avatar, HaftalikRozeti, Icerik, OncelikRozeti, PaketDurumRozeti, Pencer
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { saatYaz, useDil } from "../../dil";
 import { gelismeKaydet, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, paketMetniDuzenlenebilir, paketSil, paketStogaAl, paketStogaAlinabilir, planMuhabirTbc, planBaslikLive, planBaslikCikar, planBaslikTasi, planBaslikYerine, planMuhabir, planMuhabirGuncelle } from "../../eylemler";
-import { TBC, bicimEki, paketNotEki, kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../../etiketler";
+import { TBC, bicimEki, paketNotEki, kisiAr, muhabirYeri, paketYeri, satir, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
 import { useBen } from "../../oturum";
 import { vardiyaYaz } from "../../tarih";
 import { useYz } from "../../yz";
-import { baslikBul, kisiBul, useVeri, type Kisi, type NextDayPlan, type Paket, type PlanBasligi } from "../../veri";
+import { baslikBul, kisiBul, useVeri, type Kisi, type NextDayPlan, type Paket, type PlanBasligi, type Sehir } from "../../veri";
 import { paketSilinebilir, yapabilir } from "../../yetki";
 import { CanliListesi, EkleDugmesi, GelismeListesi, IkonDugme, OncekiDugmesi, oncekiSinif } from "./Bolumler";
 import { BaslikAdiPenceresi, BaslikaKatPenceresi, BaslikOnerileri, PaketKararDugmeleri, PaketOneriBagi, SonGelismelerPenceresi, baslikOnerileri } from "./SatirIslemleri";
@@ -397,16 +397,36 @@ export default function BaslikKarti({
   );
 }
 
-/* Onaylı paketin yalnız metni (Strap, açıklama); geri kalanı kilitli. */
+const DIGER_YER = "__diger";
+/* Onaylı paketin metni (Strap, açıklama) ve yeri; geri kalanı kilitli. */
 export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Paket; kapat: () => void }) {
   const { t } = useDil();
-  const [f, setF] = useState({ baslik: p.baslik, aciklama: p.aciklama ?? "", slug: p.slug ?? "" });
+  const [f, setF] = useState({ baslik: p.baslik, aciklama: p.aciklama ?? "", slug: p.slug ?? "", sehir: p.sehir, diger: !!p.yer, yer: p.yer ?? "" });
+  const eksik = !f.baslik.trim() || (f.diger && !f.yer.trim());
   return (
     <div className="form form-kutu" data-paket-metni={p.id}>
       <label>
         {t("onerilenPaketBasligi")}
         <input {...icerikAlani} value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} data-paket-metni-strap />
       </label>
+      {/* Yer de düzeltilir (kullanıcı): çıktıdaki "YER /"; listede yoksa "Diğer" ve elle. */}
+      <label>
+        {t("sehirUlke")}
+        <select value={f.diger ? DIGER_YER : f.sehir} onChange={(e) => setF(e.target.value === DIGER_YER ? { ...f, diger: true } : { ...f, diger: false, sehir: e.target.value as Sehir })} data-paket-metni-sehir>
+          {sehirListesi().map((s) => (
+            <option key={s} value={s}>
+              {sehirAdi(s)}
+            </option>
+          ))}
+          <option value={DIGER_YER}>{t("sehirDiger")}</option>
+        </select>
+      </label>
+      {f.diger && (
+        <label>
+          {t("sehirDigerAdi")}
+          <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} data-paket-metni-yer />
+        </label>
+      )}
       <label>
         {t("aciklama")}
         <textarea {...icerikAlani} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} data-paket-metni-aciklama />
@@ -422,7 +442,7 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
         <button type="button" className="dugme dugme-ikincil" onClick={kapat}>
           {t("iptal")}
         </button>
-        <button type="button" className="dugme" disabled={!f.baslik.trim()} onClick={() => paketMetniDuzenle(ben, p.id, p.stok ? f : { baslik: f.baslik, aciklama: f.aciklama }) && kapat()} data-paket-metni-kaydet>
+        <button type="button" className="dugme" disabled={eksik} onClick={() => paketMetniDuzenle(ben, p.id, { baslik: f.baslik, aciklama: f.aciklama, ...(p.stok && { slug: f.slug }), sehir: f.sehir, yer: f.diger ? f.yer : null }) && kapat()} data-paket-metni-kaydet>
           {t("kaydet")}
         </button>
       </div>
