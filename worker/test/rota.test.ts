@@ -120,8 +120,9 @@ test("tarayıcıdaki ayrıştırıcı: gruplar, vardiya, izin ve eşleme", () =>
   assert.deepEqual(o.map((x) => [x.gorev, x.kisiId, x.vardiya]), [
     ["yapimciSef", "a", "04:00"],
     ["bultenYapimcisi", "b", "04:00"],
-    ["muhabirMasasi", "c", "04:00"],
   ]);
+  // NEWSDESK satırı muhabir değil: قسم المراسلين rotadan doldurulmaz (kullanıcı).
+  assert.ok(!o.some((x) => x.gorev === "muhabirMasasi"));
   assert.notEqual(rotaKimligi("2026-11-25", satirlar), rotaKimligi("2026-11-25", satirlar.slice(1)));
 });
 
