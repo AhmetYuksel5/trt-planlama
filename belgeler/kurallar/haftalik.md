@@ -374,7 +374,9 @@
   Tabloya girmeyen günsüz haber (Next Day'in kararını bekleyen) altta kartıyla.
 - Kesinleşmiş haftalıkta o haftalığın kalemi olmayan satır (kesinleştikten sonra gelen, teslim günü
   haftaya düşen öneri) ana tabloda değil, kapalı "Sonradan eklenenler" grubunda (kullanıcı;
-  `stokTablosu.ts → sonradanMi`, `data-st-sonradan`); çıktıda ve kopyada yok. Test `testler/stok-sonradan.cjs`.
+  `stokTablosu.ts → sonradanMi`, `data-st-sonradan`); çıktıda ve kopyada yok. Olay günü olan (günlük)
+  öneri haftalığı kesinleşmiş haftaya düşüp haftalığa girmemişse stokta hiç yok, Next Day'in adaylarında
+  (kullanıcı: haftalığa girmeyen günlük öneri günlüğe düşer; kol ne olursa olsun). Test `testler/stok-sonradan.cjs`.
 - Gelen önerilerde "Yalnız haber önerileri" süzgeci (`data-hf-yalniz-haber`, süzgeç
   simgesi, görünüm seçicinin yanında; basılıyken vurgulu). Tercih ekranda, kayıtta değil.
 

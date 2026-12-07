@@ -51,7 +51,8 @@
   - Eski kuralla stoka düşmüş haber paketleri Stok sayfasından çıkar,
     Paketler'de ve arşivde kalır.
 - Program, ekonomi ve spor işinin yolu (kullanıcı; `haftalik.ts → planlamaciMasaIsi`):
-  muhabirin gününe konmamış önerisi stoka düşer (stok tablosu, Programlar), stokçu takip
+  muhabirin gününe konmamış önerisi stoka düşer (stok tablosu, Programlar; olay günü olan öneri
+  haftalığı kesinleşmiş haftadaysa düşmez, Next Day'de, haftalik.md), stokçu takip
   eder. Haftalık planlamacı onu Weekly'de bir güne koyarsa ya da işi kendisi eklerse
   (Stok tablosundan da çıkar: günü verilmiş her stok kolu işi, feature dahil, planda; kullanıcı:
   plana alınan bir daha stokta görünmesin, günsüz kalan stokta tartışılmaya devam eder)

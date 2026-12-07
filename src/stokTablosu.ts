@@ -192,6 +192,7 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
   // Önerinin kalemi hangi Weekly'de olursa olsun (teslimi başka haftaya düşebilir).
   const kalemi = new Map<string, { k: HaftalikKalem; h: HaftalikPlan }>();
   for (const h of d.haftalik) for (const k of h.kalemler) if (k.oneriId && !kalemi.has(k.oneriId)) kalemi.set(k.oneriId, { k, h });
+  const kesin = d.haftalik.find((h) => h.baslangic === hafta)?.durum === "kesinlesti";
   const satirlar: TabloSatiri[] = [];
   const goruldu = new Set<string>();
   for (const o of d.oneriler) {
@@ -203,6 +204,9 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
     if (!hepsi && (bag ? planlamaciMasaIsi(d, bag.k) : MASA_KOLLARI.includes(o.tur) && !muhabirOnerisi(o))) continue;
     // Haftalık planlamacı bir güne koyduysa (feature dahil) iş planda: stokta bir daha görünmez (kullanıcı).
     if (!hepsi && bag?.k.tarih) continue;
+    // Haftalığı kesinleşmiş haftaya düşen, olay günü olan ve haftalığa girmemiş öneri günlüktür: Next Day'in
+    // adaylarında (gelismeOneriAdaylari), stokta değil (kullanıcı: haftalığa girmeyen günlük öneri günlüğe düşmeli).
+    if (!hepsi && !bag && o.hedefTarih && kesin) continue;
     const s = satirKur(d, o, bag?.k, bag?.h.id);
     if (bag) goruldu.add(bag.k.id);
     if (s.teslim ? icinde(s.teslim) : oneriHaftada(o, { baslangic: hafta }) || bag?.h.baslangic === hafta) satirlar.push(s);
