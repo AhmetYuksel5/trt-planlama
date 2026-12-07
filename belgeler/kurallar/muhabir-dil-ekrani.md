@@ -45,7 +45,9 @@
     (`oneriPlanlari.ts → muhabirBolumu`; "yapılmadı" onaylı paket kabul
     edilmeyende). Önerisiz paket (plana doğrudan girmiş) de arşivde: iptal
     olan kabul edilmeyenlerde, tamamlanan tamamlananlarda (paketin
-    sayfasına gider). Takip burada değil, Takiplerim'de.
+    sayfasına gider). Takip burada değil, Takiplerim'de. Önerilerim'de
+    işin düğmesi yok (Yapıldı/Yapılmadı, metin/video): onaylı paket satırında
+    yalnız Yapılacaklar'a bağlantı (`data-oneri-ise`); iş tek sayfada.
   - Haberlerim (`#/paketler`, `MuhabirHaberlerim`): tamamlanan paketlerin
     yalnız başlıkları, önerinin (yoksa paketin) sayfasına gider; paketsiz
     plana giren haber tamamlanmış sayılır ama burada yok. Aylık, haftalık

@@ -168,7 +168,7 @@ export function MuhabirOnerilerim({
                     <OneriSatiri key={o.id} o={o} not={o.durum === "duzeltme" ? o.duzeltmeNotu : undefined} />
                   ))}
                   {siram.map((p) => (
-                    <PaketSatiri key={p.id} ben={ben} paketId={p.id} />
+                    <PaketSatiri key={p.id} paketId={p.id} />
                   ))}
                   {plandaki.map((o) => (
                     <li key={o.id} data-plandaki={o.id}>
@@ -244,7 +244,7 @@ function OneriSatiri({ o, not }: { o: Oneri; not?: string }) {
   );
 }
 
-function PaketSatiri({ ben, paketId }: { ben: Kisi; paketId: string }) {
+function PaketSatiri({ paketId }: { paketId: string }) {
   const { t, dil } = useDil();
   const v = useVeri();
   const p = v.paketler.find((x) => x.id === paketId);
@@ -268,34 +268,10 @@ function PaketSatiri({ ben, paketId }: { ben: Kisi; paketId: string }) {
       </div>
       {p.oncelikli && <OncelikRozeti />}
       {geciktiMi(p) && <Rozet ton="kotu">{t("gecikti")}</Rozet>}
-      {/* Onaylı paketin sonucu muhabirden: yapıldı ya da sebebiyle yapılmadı, yetkili onaylıyor. Özel yayın paketi kendi teslimiyle. */}
-      {p.durum === "onaylandi" && !eskiOzelPaket(p) ? (
-        <PaketSonucDugmeleri ben={ben} paket={p} kucuk />
-      ) : p.durum === "onaylandi" ? (
-        <button
-          type="button"
-          className="dugme dugme-iyi dugme-kucuk"
-          onClick={() =>
-            confirm(t("eminMisin")) &&
-            paketTamamla(ben, p.id) &&
-            tamamlandiBildir(ben, t("bPaketTamamlandi"), { paketId: p.id })
-          }
-          data-paket-tamamla={p.id}
-        >
-          <CheckCircle size={14} /> {t("haberTamamlandi")}
-        </button>
-      ) : (
-        <a className="dugme dugme-kucuk" href={`#/paketler/${p.id}`}>
-          {t(
-            adimTuru(p) === "metin"
-              ? "metniGonder"
-              : adimTuru(p) === "is"
-                ? "tamamlaVeGec"
-                : "videoyuGonder",
-          )}{" "}
-          <ArrowRight size={14} className="yon" />
-        </a>
-      )}
+      {/* İşin düğmeleri yalnız Yapılacaklar'da: aynı paket iki sayfada iki ayrı düğmeyle duruyor, muhabir hangisinde işaretleyeceğini bilemiyordu. */}
+      <a className="dugme dugme-kucuk" href="#/yapilacaklar" data-oneri-ise={p.id}>
+        {t("mYapilacaklar")} <ArrowRight size={14} className="yon" />
+      </a>
     </li>
   );
 }
