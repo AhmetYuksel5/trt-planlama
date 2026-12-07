@@ -393,7 +393,7 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
 /* Stok ve programlar tablosu çıktıda: plan ekranındaki StokTablosu'nun salt okunur kopyası, aynı satırlar ve sıra. */
 function StokCiktiTablosu({ bas }: { bas: string }) {
   const v = useVeri();
-  const satirlar = ciktiSatirlari(tabloSatirlari(v, bas));
+  const satirlar = ciktiSatirlari(tabloSatirlari(v, bas), v.haftalik.find((h) => h.baslangic === bas));
   if (!satirlar.length) return null;
   return (
     <div className="tablo-sar">
@@ -603,7 +603,7 @@ export function HaftalikBelgesi({
   );
   const stokBolum = (
     <>
-      {(stok.length > 0 || duzen || (!toplanti && ciktiSatirlari(tabloSatirlari(v, bas)).length > 0)) && (
+      {(stok.length > 0 || duzen || (!toplanti && ciktiSatirlari(tabloSatirlari(v, bas), v.haftalik.find((h) => h.baslangic === bas)).length > 0)) && (
         <section {...hfYer("")}>
           <h2 className="yesil">{c("stokVeProgramlar")}</h2>
           {duzen || toplanti ? (

@@ -2461,6 +2461,7 @@ const M = {
   tuHepsi: m("Tümünü seç ({n})", "تحديد الكل ({n})", "Select all ({n})"),
   tuAl: m("Seçilenleri üretime al ({n})", "إدخال المحدد إلى الإنتاج ({n})", "Start production for selected ({n})"),
   tuAlindi: m("{n} paket üretime alındı", "أُدخلت {n} حزم إلى الإنتاج", "{n} packages moved to production"),
+  stSonradan: m("Sonradan eklenenler ({n})", "أضيفت لاحقاً ({n})", "Added later ({n})"),
   stKaldirilanlar: m("Kaldırılanlar ({n})", "المحذوفة ({n})", "Removed ({n})"),
   retSebebi: m("Sebep", "السبب", "Reason"),
   krNextday: m("Next Day'de karar ver", "يُحسم في Next Day", "Decide in Next Day"),

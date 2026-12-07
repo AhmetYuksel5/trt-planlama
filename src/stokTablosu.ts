@@ -228,8 +228,16 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
 export const grupBasiMi = (satirlar: TabloSatiri[], i: number) =>
   i === 0 || (satirlar[i].muhabirId ?? satirlar[i].muhabir) !== (satirlar[i - 1].muhabirId ?? satirlar[i - 1].muhabir);
 
-/** Çıktıya giren satırlar: kaldırılan ve reddedilen girmez. */
-export const ciktiSatirlari = (satirlar: TabloSatiri[]) => satirlar.filter((s) => !s.dusuk);
+/*
+ * Kesinleşmiş haftalıkta o haftalığın kalemi olmayan satır sonradan gelmiştir (kullanıcı: plan bittikten
+ * sonra gelen öneri teslim günü tuttuğu için tabloya düşüyordu): tabloda ayrı bölümde, çıktıda yok.
+ */
+export const sonradanMi = (s: TabloSatiri, plan?: Pick<HaftalikPlan, "id" | "durum">) =>
+  plan?.durum === "kesinlesti" && s.haftaId !== plan.id;
+
+/** Çıktıya giren satırlar: kaldırılan, reddedilen ve kesinleşmeden sonra gelen girmez. */
+export const ciktiSatirlari = (satirlar: TabloSatiri[], plan?: Pick<HaftalikPlan, "id" | "durum">) =>
+  satirlar.filter((s) => !s.dusuk && !sonradanMi(s, plan));
 
 /* Kurumun tablosunun sütunları, sağdan sola sırasıyla; başlıklar her dilde Arapça. */
 export const TABLO_SUTUNLARI = [

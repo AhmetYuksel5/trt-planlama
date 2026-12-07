@@ -20,6 +20,7 @@ import {
   hucreMetni,
   tabloBasligi,
   tabloSatirlari,
+  sonradanMi,
   tabloTarihi,
   type TabloDurumu,
   type TabloSatiri,
@@ -119,7 +120,8 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
   const telefon = useTelefon();
   const B = bugun();
   const satirlar = tabloSatirlari(v, hafta, hepsi);
-  const aktif = satirlar.filter((s) => !s.dusuk);
+  const aktif = satirlar.filter((s) => !s.dusuk && !sonradanMi(s, plan));
+  const sonradan = satirlar.filter((s) => !s.dusuk && sonradanMi(s, plan));
   const kaldirilan = satirlar.filter((s) => s.dusuk);
   const baslik = tabloBasligi(hafta, haftaSonu(hafta));
   const [secili, setSecili] = useState<string | null>(null);
@@ -127,7 +129,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
   const [pencere, setPencere] = useState<{ tur: "gundem" | "ayrinti"; s: TabloSatiri } | null>(null);
   const [baski, setBaski] = useState(false);
 
-  const cikti = () => ciktiSatirlari(satirlar);
+  const cikti = () => ciktiSatirlari(satirlar, plan);
   const kopyala = async () => {
     const c = cikti();
     bildir(t((await zenginKopyala(tabloHtml(baslik, c), tabloMetni(baslik, c))) ? "bKopyalandi" : "kopyalanamadi"));
@@ -321,6 +323,12 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
       <div className="st-bant">{baslik}</div>
       {/* Kaldırılanlar listede durmasın (kullanıcı): ayrı, kapalı grupta en altta; geri alınabilir. */}
       {ciz(aktif, true)}
+      {sonradan.length > 0 && (
+        <details className="st-kaldirilan" data-st-sonradan>
+          <summary>{t("stSonradan", { n: sonradan.length })}</summary>
+          {ciz(sonradan, false)}
+        </details>
+      )}
       {kaldirilan.length > 0 && (
         <details className="st-kaldirilan" data-st-kaldirilanlar>
           <summary>{t("stKaldirilanlar", { n: kaldirilan.length })}</summary>
