@@ -210,7 +210,7 @@ export function useHareketMetni() {
       tarih: h.veri?.tarih ? tarihYaz(h.veri.tarih, dil, "kisa") : "",
       kaynak: h.veri?.kaynak ? tarihYaz(h.veri.kaynak, dil, "kisa") : "",
       kod: h.veri?.kod ?? "",
-      muhabir: ad(muhabir),
+      muhabir: muhabir ? ad(muhabir) : (h.veri?.ad ?? ""),
       sonuc: h.veri?.sonuc ? t(ONERI_DURUM_ADI[h.veri.sonuc as OneriDurum]) : "",
       puan: h.veri?.puan ?? "",
       dosya: h.veri?.dosya ?? "",

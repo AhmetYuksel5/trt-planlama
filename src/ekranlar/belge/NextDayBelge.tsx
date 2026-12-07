@@ -50,6 +50,7 @@ import {
   paketNotEki,
   muhabirUnvani,
   muhabirYeri,
+  paketMuhabirAdi,
   paketYeri,
   pkgGruplari,
   pkgOnerisiMi,
@@ -665,7 +666,7 @@ export function NextDayBelgesi({
               )}
 {" "}
               /{" "}
-              <b>{muhabirYeri([p.muhabirId ? kisiAdi(p.muhabirId) : ""], p.muhabirTbc)}</b>
+              <b>{muhabirYeri([paketMuhabirAdi(p, kisiAdi)], p.muhabirTbc)}</b>
               <MasaEki d={v} p={p} />
               {bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}
               {paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}
@@ -866,7 +867,7 @@ export function NextDayBelgesi({
             {p.baslik} /{" "}
             <b>
               {muhabirYeri(
-                [p.muhabirId ? kisiAdi(p.muhabirId) : ""],
+                [paketMuhabirAdi(p, kisiAdi)],
                 p.muhabirTbc,
               )}
             </b>

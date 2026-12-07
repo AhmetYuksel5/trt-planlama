@@ -4309,7 +4309,7 @@ export const paketMuhabirAta = (ben: Kisi, id: string, muhabirId: string) => {
   if (!p || !m || m.pasif || p.muhabirId === muhabirId || !paketMuhabirAtayabilir(ben, d, p)) return false;
   const eski = p.muhabirTbc ? undefined : p.muhabirId;
   d = paketGuncelle(d, id, (x) => {
-    const { muhabirTbc: _t, ...kalan } = x;
+    const { muhabirTbc: _t, muhabirAdi: _a, ...kalan } = x;
     const y = { ...kalan, muhabirId, ...(m.sehir && { sehir: m.sehir }), guncelleme: simdi() };
     // Görevi alan muhabirin işi: görevlendiren o an atayan (yalnız görevi verilmiş pakette).
     return ["onaylandi", "uretimde"].includes(x.durum) ? kunyeYaz(y, "gorevlendiren", ben.id, simdi()) : y;
@@ -4317,6 +4317,26 @@ export const paketMuhabirAta = (ben: Kisi, id: string, muhabirId: string) => {
   const gorevli = ["onaylandi", "uretimde"].includes(p.durum);
   d = hareketYaz(d, { kisiId: ben.id, tip: "paketMuhabirAtandi", paketId: id, planId: p.planId, veri: { ...(gorevli && { kime: muhabirId }), muhabir: muhabirId, ...(eski && { eski }) } });
   if (eski && gorevli) d = hareketYaz(d, { kisiId: ben.id, tip: "paketMuhabirdenAlindi", paketId: id, planId: p.planId, veri: { kime: eski, muhabir: muhabirId } });
+  kaydet(d);
+  return true;
+};
+
+/*
+ * Listede olmayan muhabiri elle yazma (kullanıcı): kişi kaydı olmadığı için görev ve bildirim gitmez,
+ * önceki muhabirden iş alınır; TBC kalkar.
+ */
+export const paketMuhabirElle = (ben: Kisi, id: string, adi: string) => {
+  let d = getir();
+  const p = paketBul(d, id);
+  const ad = adi.trim();
+  if (!p || !ad || (!p.muhabirId && p.muhabirAdi === ad) || !paketMuhabirAtayabilir(ben, d, p)) return false;
+  const eski = p.muhabirTbc ? undefined : p.muhabirId;
+  d = paketGuncelle(d, id, (x) => {
+    const { muhabirTbc: _t, muhabirId: _m, ...kalan } = x;
+    return { ...kalan, muhabirAdi: ad, guncelleme: simdi() };
+  });
+  d = hareketYaz(d, { kisiId: ben.id, tip: "paketMuhabirAtandi", paketId: id, planId: p.planId, veri: { ad, ...(eski && { eski }) } });
+  if (eski && ["onaylandi", "uretimde"].includes(p.durum)) d = hareketYaz(d, { kisiId: ben.id, tip: "paketMuhabirdenAlindi", paketId: id, planId: p.planId, veri: { kime: eski, ad } });
   kaydet(d);
   return true;
 };

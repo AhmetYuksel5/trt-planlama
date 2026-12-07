@@ -182,7 +182,7 @@ function UretimPanosu() {
                     </b>
                     <span className="kisi-hucre">
                       <Avatar kisi={kisiBul(v, p.muhabirId)} boy="kucuk" />
-                      <small>{p.muhabirId ? ad(kisiBul(v, p.muhabirId)) : t("atanmadi")}</small>
+                      <small>{p.muhabirId ? ad(kisiBul(v, p.muhabirId)) : p.muhabirAdi || t("atanmadi")}</small>
                     </span>
                     <span className="pano-alt">
                       {masa && masa !== "muhabir" && <Rozet>{birimAdi(masa)}</Rozet>}
@@ -253,7 +253,7 @@ function DurakPanosu({ sayfa }: { sayfa: string }) {
                     </b>
                     <span className="kisi-hucre">
                       <Avatar kisi={kisiBul(v, p.muhabirId)} boy="kucuk" />
-                      <small>{p.muhabirId ? ad(kisiBul(v, p.muhabirId)) : t("atanmadi")}</small>
+                      <small>{p.muhabirId ? ad(kisiBul(v, p.muhabirId)) : p.muhabirAdi || t("atanmadi")}</small>
                     </span>
                     <span className="pano-alt">
                       <TurRozeti tur={p.tur} />

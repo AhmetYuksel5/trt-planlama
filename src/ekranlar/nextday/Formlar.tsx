@@ -128,7 +128,8 @@ export function OneriBicimSecici({ deger, degistir, takipli = true }: { deger: O
  * `output`: Output birimindeki kişiler (prodüksiyon) de seçilir, adının yanında "Output"
  * (kullanıcı: özel yayına içerik eklerken Output'un prodüksiyonları da muhabir listesinde olsun).
  */
-export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = false }: { deger: string; degistir: (id: string) => void; bosEtiket?: string; ic?: boolean; output?: boolean }) {
+/* `elle`: verilirse sonda "Elle yaz" seçeneği, değeri bu (listede olmayan muhabir). */
+export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = false, elle }: { deger: string; degistir: (id: string) => void; bosEtiket?: string; ic?: boolean; output?: boolean; elle?: string }) {
   const { t, ad } = useDil();
   const v = useVeri();
   const sirali = (l: Kisi[]) => [...l].sort((a, b) => ad(a).localeCompare(ad(b)));
@@ -156,6 +157,11 @@ export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = 
         </>
       ) : (
         dis.map(secenek)
+      )}
+      {elle && (
+        <option value={elle} data-muhabir-elle-secenek>
+          {t("nkMuhabirElle")}
+        </option>
       )}
     </select>
   );

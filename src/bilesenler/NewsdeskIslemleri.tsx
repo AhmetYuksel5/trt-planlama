@@ -1,7 +1,7 @@
 import { Ban, MessageSquareText, PackageOpen, RotateCcw, Trash2, UserRoundPen } from "lucide-react";
 import { useState } from "react";
 import { saatYaz, tarihYaz, useDil } from "../dil";
-import { GORUS_ASAMASI, asamaNotuSil, asamaNotuSilebilir, newsdeskGorusEkle, newsdeskReddiGeriAl, paketMuhabirAta, paketNewsdeskReddet, paketStogaDondur } from "../eylemler";
+import { GORUS_ASAMASI, asamaNotuSil, asamaNotuSilebilir, newsdeskGorusEkle, newsdeskReddiGeriAl, paketMuhabirAta, paketMuhabirElle, paketNewsdeskReddet, paketStogaDondur } from "../eylemler";
 import { MuhabirSecici } from "../ekranlar/nextday/Formlar";
 import { yerelGun } from "../tarih";
 import { kisiBul, planBul, useVeri, type Kisi, type Paket } from "../veri";
@@ -21,7 +21,7 @@ export function MuhabirAtaDugmesi({ ben, paket, kucuk = true, ikon = false }: { 
   const v = useVeri();
   const [acik, setAcik] = useState(false);
   if (!paketMuhabirAtayabilir(ben, v, paket)) return null;
-  const tbc = paket.muhabirTbc || !paket.muhabirId;
+  const tbc = paket.muhabirTbc || (!paket.muhabirId && !paket.muhabirAdi);
   return (
     <>
       {/* Listede yalnız simge (satır kalabalık olmasın), adı ipucunda. */}
@@ -39,34 +39,48 @@ export function MuhabirAtaDugmesi({ ben, paket, kucuk = true, ikon = false }: { 
   );
 }
 
-/* Muhabir atama penceresi: paket sayfasının işlem menüsü de açar. */
+/*
+ * Muhabir atama penceresi: paket sayfasının işlem menüsü de açar. Listede olmayan muhabir "Elle yaz"la
+ * (kullanıcı: paketi başka bir arkadaş yapmışsa ona da gelebilsin). Kayıt reddedilirse sessiz kalmaz.
+ */
 export function MuhabirAtaPenceresi({ ben, paket, kapat }: { ben: Kisi; paket: Paket; kapat: () => void }) {
   const { t } = useDil();
   const [id, setId] = useState("");
-  const tbc = paket.muhabirTbc || !paket.muhabirId;
+  const [elle, setElle] = useState(!paket.muhabirId && !!paket.muhabirAdi);
+  const [adi, setAdi] = useState(paket.muhabirAdi ?? "");
+  const tbc = paket.muhabirTbc || (!paket.muhabirId && !paket.muhabirAdi);
+  const hazir = elle ? !!adi.trim() && (adi.trim() !== paket.muhabirAdi || !!paket.muhabirId) : !!id && id !== paket.muhabirId;
+  const kaydet = () => {
+    const oldu = elle ? paketMuhabirElle(ben, paket.id, adi) : paketMuhabirAta(ben, paket.id, id);
+    if (!oldu) return bildir(t("nkMuhabirAtanamadi"));
+    bildir(t("nkMuhabirAtandi"));
+    kapat();
+  };
   return (
     <Pencere baslik={t(tbc ? "nkMuhabirAta" : "nkMuhabirDegistir")} kapat={() => kapat()}>
       <div className="form" data-paket-muhabir-formu>
         <label>
           {t("muhabir")}
-          <MuhabirSecici deger={id} degistir={setId} />
+          <MuhabirSecici
+            deger={elle ? ELLE : id}
+            degistir={(x) => {
+              setElle(x === ELLE);
+              if (x !== ELLE) setId(x);
+            }}
+            elle={ELLE}
+          />
         </label>
+        {elle && (
+          <label>
+            {t("nkMuhabirElleAd")}
+            <input dir="auto" value={adi} onChange={(e) => setAdi(e.target.value)} data-paket-muhabir-elle autoFocus />
+          </label>
+        )}
         <div className="dugmeler">
           <button type="button" className="dugme dugme-ikincil" onClick={() => kapat()}>
             {t("iptal")}
           </button>
-          <button
-            type="button"
-            className="dugme"
-            disabled={!id || id === paket.muhabirId}
-            onClick={() => {
-              if (paketMuhabirAta(ben, paket.id, id)) {
-                bildir(t("nkMuhabirAtandi"));
-                kapat();
-              }
-            }}
-            data-paket-muhabir-kaydet
-          >
+          <button type="button" className="dugme" disabled={!hazir} onClick={kaydet} data-paket-muhabir-kaydet>
             {t("kaydet")}
           </button>
         </div>
@@ -74,6 +88,7 @@ export function MuhabirAtaPenceresi({ ben, paket, kapat }: { ben: Kisi; paket: P
     </Pencere>
   );
 }
+const ELLE = "__elle";
 
 /* Planlanan ama yayınlanmayan paket Planlama'nın stoğuna (kullanıcı: açıkça bildirilsin). */
 export function StogaDondurDugmesi({ ben, paket, kucuk = true, ikon = false }: { ben: Kisi; paket: Paket; kucuk?: boolean; ikon?: boolean }) {

@@ -161,7 +161,7 @@ const satirKur = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, 
     haftaId: k ? haftaId : undefined,
     paket: p,
     muhabirId,
-    muhabir: muhabirId ? kisiAr(kisiBul(d, muhabirId)) : k?.muhabirTbc ? "TBC" : (o?.kaynakAdi ?? ""),
+    muhabir: muhabirId ? kisiAr(kisiBul(d, muhabirId)) : p?.muhabirAdi ? p.muhabirAdi : k?.muhabirTbc ? "TBC" : (o?.kaynakAdi ?? ""),
     ulke: ulkeMetni(d, o, k, muhabirId),
     // Kalem doğduktan sonra kalemin metni geçerli (Weekly ile tablo ayrışmasın).
     strap: (k?.paketBasligi || o?.paketBasligi || o?.haberBasligi || k?.metin || "").trim(),

@@ -26,7 +26,7 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const [acik, setAcik] = useState<Acik>(null);
   const posta = useGorevPostasi(ben, paket);
   const muhabirAta = paketMuhabirAtayabilir(ben, v, paket);
-  const tbc = paket.muhabirTbc || !paket.muhabirId;
+  const tbc = paket.muhabirTbc || (!paket.muhabirId && !paket.muhabirAdi);
   const gorev = paket.durum !== "taslak" && paket.durum !== "degerlendiriliyor";
   // Stok, feature ve masa paketinin teslim günü (plansız görevde günü görev künyesinde, özel yayında yayının formunda).
   const teslimVar = !paket.planId && !paket.ozelId && !paket.gorev && (paket.durum === "onaylandi" || paket.durum === "uretimde");

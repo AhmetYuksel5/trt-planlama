@@ -446,3 +446,12 @@ sekme: Günlük ve Stok ve programlar (günsüz kalemler; `data-takdir-sekme`). 
 - Sayılır: muhasebe, Haberlerim, paket listeleri ("Sonradan eklendi" rozeti, `PaketDurumRozeti`).
   Sayılmaz: performans ve rapor ölçümleri (`performans.ts → olcumler`), Planlama panelinin "son 7
   gün tamamlanan" sayacı. Test `testler/yapilmis-paket.cjs`.
+
+## Paketin muhabirini atama ve elle yazma
+
+- Muhabir ata penceresi (`NewsdeskIslemleri.tsx → MuhabirAtaPenceresi`; paket sayfasının İşlemler
+  menüsü ve Newsdesk): dış ve iç muhabirler listede, sonda "Elle yaz…" (kullanıcı: listede olmayan,
+  paketi yapan başka bir arkadaş). Elle yazılan ad `Paket.muhabirAdi` (`eylemler.ts → paketMuhabirElle`):
+  kişi kaydı yok, görev, bildirim, ödeme almaz; TBC kalkar, Next Day kartında, belgede, stok
+  tablosunda ve Newsdesk'te adıyla. Listeden atama elle adı siler. Kayıt reddedilirse uyarı
+  ("Muhabir atanamadı"). Test `testler/paket-muhabir-elle.cjs`.

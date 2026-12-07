@@ -1291,6 +1291,11 @@ export interface Paket {
    * değil işaret, çünkü paketin muhabiri akışta görev ve bildirim alıyor.
    */
   muhabirTbc?: true;
+  /*
+   * Listede olmayan muhabir, elle yazılan ad (kullanıcı: paketi başka bir arkadaş yapmışsa ona da
+   * gelebilsin). Kişi kaydı yok: görev, bildirim, ödeme almaz; çıktıda ve listelerde adıyla görünür.
+   */
+  muhabirAdi?: string;
   /** Haftalık toplantının karar notu ve ek talebi (kalemden); muhabir görüyor. */
   kararNotu?: string;
   ekTalep?: string;

@@ -36,7 +36,7 @@ export const yayinGrubu = (p: Paket, planId: string): YayinGrubu | null => {
   if (p.planId !== planId || p.durum === "iptal" || p.stok) return null;
   if (p.newsdeskRed) return "red";
   if (p.durum === "tamamlandi") return "teslim";
-  if (p.muhabirTbc || !p.muhabirId) return "tbc";
+  if (p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi)) return "tbc";
   return "suruyor";
 };
 

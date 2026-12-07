@@ -337,6 +337,9 @@ export const IS_DURUM_ADI: Record<IsDurumu, Anahtar> = { yapilacak: "gvYapilacak
 /* Muhabir henüz belli değil: kurumun planında adın yerine "TBC" (to be confirmed); her dilde aynı. */
 export const TBC = "TBC";
 /** Planın muhabir yeri: adlar; yoksa TBC işaretliyse TBC, değilse "atanmadı". */
+/** Paketin muhabirinin adı: kişi kaydı, yoksa elle yazılan ad. */
+export const paketMuhabirAdi = (p: { muhabirId?: string; muhabirAdi?: string }, kisiAdi: (id: string) => string) =>
+  p.muhabirId ? kisiAdi(p.muhabirId) : (p.muhabirAdi ?? "");
 export const muhabirYeri = (adlar: string[], tbc?: boolean) => adlar.filter(Boolean).join("، ") || (tbc ? TBC : metin("atanmadi", "ar"));
 
 /* Gelişmenin altındaki muhabir satırının unvanı, çıktıdaki gibi Arapça: kadınsa المراسلة, birden çoksa çoğul. */
