@@ -48,10 +48,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await kart.innerText()).includes("Hazır") && !(await kart.innerText()).includes("stok"), "Stok'ta rozet Hazır");
   await kart.locator(`[data-ozel-metni="${pk.id}"]`).click(); await p.waitForTimeout(300);
   await p.locator("[data-paket-metni-strap]").fill("تقرير معدّل");
-  await p.locator("[data-paket-metni-slug]").fill("HASAD-PKG");
+  await p.locator("[data-paket-metni-slug]").fill("hasad-pkg-i");
   await p.locator("[data-paket-metni-kaydet]").click(); await p.waitForTimeout(400);
   const x = await p.evaluate(([k, i]) => JSON.parse(localStorage.getItem(k)).paketler.find((y) => y.id === i), [K, pk.id]);
-  ok(x.baslik === "تقرير معدّل" && x.slug === "HASAD-PKG", "biten içeriğin strap'i ve slug'ı düzeltildi");
+  ok(x.baslik === "تقرير معدّل" && x.slug === "HASAD-PKG-I", "biten içeriğin strap'i ve slug'ı düzeltildi, slug büyük harf");
   const tasma = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok(tasma <= 0, "390 px taşma: " + tasma);
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));

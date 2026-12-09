@@ -436,7 +436,7 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
       {(p.stok || ozelIcerikMi(p)) && (
         <label>
           {t("slug")}
-          <input dir="ltr" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} data-paket-metni-slug />
+          <input dir="ltr" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value.toLocaleUpperCase("en") })} data-paket-metni-slug />
         </label>
       )}
       <div className="form-alt">

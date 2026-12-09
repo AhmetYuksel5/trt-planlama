@@ -3600,7 +3600,8 @@ export const paketKaydet = (ben: Kisi, g: PaketGirdisi, sonra?: string): string 
   let d = getir();
   const plan = planBul(d, g.planId);
   if (!plan || !planIcerikDuzenler(ben, plan)) return null;
-  g = { ...g, muhabirTbc: g.muhabirTbc && !g.muhabirId ? true : undefined };
+  // Slug her zaman büyük harf (kullanıcı); formdan, asistandan, nereden gelirse.
+  g = { ...g, muhabirTbc: g.muhabirTbc && !g.muhabirId ? true : undefined, ...(g.slug !== undefined && { slug: g.slug.trim().toLocaleUpperCase("en") || undefined }) };
   const { not: formNotu, ...alanlar } = g;
   if (g.id) {
     const id = g.id;
@@ -4178,7 +4179,8 @@ export const paketMetniDuzenle = (ben: Kisi, id: string, g: { baslik: string; ac
   const d = getir();
   const p = d.paketler.find((x) => x.id === id);
   if (!p || !g.baslik.trim() || !paketMetniDuzenlenebilir(ben, d, p)) return false;
-  const slug = g.slug === undefined ? p.slug : g.slug.trim() || undefined;
+  // Slug her zaman büyük harf (kullanıcı).
+  const slug = g.slug === undefined ? p.slug : g.slug.trim().toLocaleUpperCase("en") || undefined;
   const sehir = g.sehir ?? p.sehir;
   // null: elle yer kalktı (şehir yazılır); undefined: değişmedi.
   const yer = g.yer === undefined ? p.yer : g.yer?.trim() || undefined;

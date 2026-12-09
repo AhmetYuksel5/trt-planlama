@@ -705,7 +705,7 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
         </label>
         <label>
           {t("slug")}
-          <input value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value.toUpperCase() })} placeholder="GAZA-HEALTH-PKG-OH" dir="ltr" />
+          <input value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value.toLocaleUpperCase("en") })} placeholder="GAZA-HEALTH-PKG-OH" dir="ltr" />
         </label>
       </div>
       <label className="secim">

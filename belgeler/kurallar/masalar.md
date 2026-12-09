@@ -231,7 +231,8 @@ listenin sonunda). Test `testler/programlar.cjs`.
   yapılamıyordu; çöp simgesi yalnız plandan çıkarıp stoka bırakıyordu):
   hazır paket satırında (plan ekranı ve belge) "Düzenle" Strap, açıklama ve
   kod (`paketMetniDuzenlenebilir` stokta ve yayınlanmamış paketi de kapsar,
-  `PaketMetniFormu`'nda stokta slug alanı), "Plandan çıkar" (×, stoka geri
+  `PaketMetniFormu`'nda stokta slug alanı; slug her zaman büyük harf, yazarken ve eylemde, kullanıcı:
+  `paketKaydet`, `paketMetniDuzenle`, `toLocaleUpperCase("en")` ki "i" "İ" olmasın), "Plandan çıkar" (×, stoka geri
   bırakır) ve bu planda stoka alınmışsa "Sil" (`eylemler.ts → stokPaketiSil`,
   `stokPaketiSilinebilir`: başka planın hazırında değil; onaylı, paket ve
   hazır listelerindeki izi gider, planın tarihçesinde hareket
