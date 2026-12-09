@@ -543,7 +543,8 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
   bağlı harita `Durum.mesajOkunan` (`HARITA_ALANLARI`, kuralda `kendiAyari`,
   kısıtlı kişi kendi belgesini dinler; taban ilk kayıtta dün): konuşma ekranda
   göründüğünde okunmuş sayılır (`IntersectionObserver`; katlı bölümdeyken değil,
-  `eylemler.ts → mesajOkundu`, izlemede ve eşitlenmeden yazılmaz), yazan kendi
+  `eylemler.ts → mesajOkundu`, izlemede ve eşitlenmeden yazılmaz; gözlemci eşitlenince yeniden kurulur,
+  `useSunucuyaEsit`: yoksa yenilenip açık gelen konuşma her seferinde okunmamış dönüyordu, kullanıcı), yazan kendi
   konuşmasını okumuş sayılır. İş kartlarında mesaj simgesi
   (`bilesenler/MesajRozeti.tsx`: masanın İçerikler'i, Stok, muhabirin
   Yapılacaklar'ı; okunmamış sayısı vurgulu, basınca konuşma). Geri almaya

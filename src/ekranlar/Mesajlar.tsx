@@ -1,3 +1,4 @@
+import { useSunucuyaEsit } from "../kip";
 import { MessagesSquare, PenSquare, Search, Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { kisiUyar } from "../arama";
@@ -135,6 +136,9 @@ function Konusma({ ben, karsi }: { ben: Kisi; karsi: Kisi }) {
   const anahtar = dmAnahtari(karsi.id);
   const son = mesajlar.filter((m) => m.kisiId !== ben.id).pop()?.zaman;
   // "n yeni" çizgisi açılıştaki bakışa göre: görünür görünmez okunmuş sayılıyor, çizgi yine de kalsın.
+  // Okundu, kayıt sunucuyla eşitlenmeden yazılmıyor (mesajOkundu); gözlemci eşitlenince yeniden kurulur. Yoksa
+  // sayfa yenilenip konuşma açık gelince okundu hiç yazılmıyor, her yenilemede okunmamış dönüyordu (kullanıcı).
+  const esit = useSunucuyaEsit();
   const [ilkBakis] = useState(() => {
     const o = v.mesajOkunan?.[ben.id];
     return o?.k[anahtar] ?? o?.taban ?? "";
@@ -147,7 +151,7 @@ function Konusma({ ben, karsi }: { ben: Kisi; karsi: Kisi }) {
     });
     g.observe(el);
     return () => g.disconnect();
-  }, [ben, karsi.id, son]);
+  }, [ben, karsi.id, son, esit]);
   useEffect(() => {
     const el = liste.current;
     if (el) el.scrollTop = el.scrollHeight;

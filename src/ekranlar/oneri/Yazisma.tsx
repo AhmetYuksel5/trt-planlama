@@ -1,3 +1,4 @@
+import { useSunucuyaEsit } from "../../kip";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { useEsitYazis } from "../../bilesenler/esitYazis";
 import { Bell, Lightbulb, MessageSquare, Send, SmilePlus } from "lucide-react";
@@ -35,6 +36,9 @@ export function IsYazismasi({ ben, konu, kart = true, olaylar = false }: { ben: 
   const anahtar = konuAnahtari(konu);
   const son = mesajlar.filter((m) => m.kisiId !== ben.id).pop()?.zaman;
   // "n yeni" çizgisi açılıştaki bakışa göre: görünür görünmez okunmuş sayılıyor, çizgi yine de kalsın.
+  // Okundu, kayıt sunucuyla eşitlenmeden yazılmıyor (mesajOkundu); gözlemci eşitlenince yeniden kurulur. Yoksa
+  // sayfa yenilenip konuşma açık gelince okundu hiç yazılmıyor, her yenilemede okunmamış dönüyordu (kullanıcı).
+  const esit = useSunucuyaEsit();
   const [ilkBakis] = useState(() => {
     const o = v.mesajOkunan?.[ben.id];
     return o?.k[anahtar] ?? o?.taban ?? "";
@@ -47,7 +51,7 @@ export function IsYazismasi({ ben, konu, kart = true, olaylar = false }: { ben: 
     });
     g.observe(el);
     return () => g.disconnect();
-  }, [ben, anahtar, son, yazabilir]);
+  }, [ben, anahtar, son, yazabilir, esit]);
   // Konuşma sondan okunur: yeni mesajda liste dibe kayar (yalnız listenin kendi kaydırması).
   useEffect(() => {
     const el = liste.current;
