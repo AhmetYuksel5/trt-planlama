@@ -2661,6 +2661,8 @@ const M = {
   skHaftaYok: m("Bu haftanın Weekly'si henüz açılmadı.", "لم تُفتح الخطة الأسبوعية لهذا الأسبوع بعد.", "This week's Weekly plan is not open yet."),
   skHaftayiAc: m("Weekly'yi aç", "فتح الخطة الأسبوعية", "Open the Weekly"),
   skStoktaGun: m("{n} gündür stokta", "في المخزون منذ {n} يوم", "{n} days in stock"),
+  skOzelHazir: m("Hazır", "جاهز", "Ready"),
+  skOzelHazirGun: m("Hazır · {n} gün", "جاهز · {n} يوم", "Ready · {n} days"),
   skBugunStokta: m("Bugün stoka girdi", "دخل المخزون اليوم", "In stock since today"),
   /* Teslim günü (kullanıcı: stok ve feature zamana bağlı olmayabilir ama teslim süresi mutlaka belirlenir) */
   skTeslimYok: m("Teslim günü belirlenmedi", "لم يُحدَّد موعد التسليم", "No due date set"),

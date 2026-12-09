@@ -221,7 +221,14 @@
   alttaki plan): gün bölümlerinde özel yayın yok; `GunOzelIcerikleri` (o günün planı komple, nafizesiz,
   gündemin başlık stilinde, متابعات'ın üstünde) çağrılmıyor, `Dosyalar`/`DosyaGruplari`'nın `ozel`
   yeri boş. Test
-  `testler/ozel-weekly-gun.cjs`. Test
+  `testler/ozel-weekly-gun.cjs`.
+  Biten içerik (kullanıcı: özel yayının belgesindeki gibi) Next Day'de hazır raporlarda (التقارير الجاهزة),
+  beklenenlerde değil: planın hazır listesine yazılmaz (yayın izi ve stoka geri alma stok paketinin kuralı),
+  plan ekranında ve belgede gösterimde katılır (`NextDayBelge.tsx → ozelHazirlar`, `Bolumler.tsx`); taşınmaz,
+  çıkarılmaz. Stok'ta rozeti "Hazır" ("stoka girdi" değil). Strap, açıklama, yer ve kod (slug) her aşamada
+  (onaylı, üretimde, biten; planın günü geçmeden) düzeltilir (`eylemler.ts → paketMetniDuzenlenebilir`,
+  `PaketMetniFormu`): Next Day'deki kalemden ve Stok kartındaki kalemden (`data-ozel-metni`). Test
+  `testler/ozel-biten-hazir.cjs`. Test
   `testler/ozel-plan.cjs`.
   4. adım (aşamalar sonra kalktı, yukarıda "Plana ekle"), aşamalar kayıttan (kullanıcı: aşamaları işaretliyorum, programa
   etki ediyor mu, havada mı; elle işaretlenenler hiçbir şeye bağlı değildi,

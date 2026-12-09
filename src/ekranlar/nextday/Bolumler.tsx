@@ -19,7 +19,7 @@ import { bicimEki, gelismeBicimEki, paketNotEki, adParcalari, ekipAdi, planAdiYa
 import { baskaPlandaHazir, hazirSecilebilir } from "../../akis";
 import { useBen } from "../../oturum";
 import { vardiyaYaz, yerelGun } from "../../tarih";
-import { gelismeMuhabirleri, gelismeProgrami, kisiBul, paketBul, useVeri, type CanliYayin, type Durum, type EkipGoreviId, type Gelisme, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type PlanAdi } from "../../veri";
+import { gelismeMuhabirleri, gelismeProgrami, kisiBul, ozelIcerikMi, paketBul, useVeri, type CanliYayin, type Durum, type EkipGoreviId, type Gelisme, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type PlanAdi } from "../../veri";
 import { OneriyiAc, useOneriSimgesi } from "../oneri/OneriyiAc";
 import { useTelefon } from "../takvim/ortak";
 import { NafizeEkleDugmesi } from "./Nafize";
@@ -586,10 +586,13 @@ export function HazirBolumu({ plan, duzenler, d }: { plan: NextDayPlan; duzenler
   const [sec, setSec] = useState(false);
   const [duzenle, setDuzenle] = useState<string | null>(null);
   const secili = plan.hazirPaketler.map((id) => paketBul(d, id)).filter((p): p is Paket => !!p);
+  // Biten özel yayın içeriği de hazır raporlarda (belgedeki gibi, NextDayBelge → ozelHazirlar); taşınmaz, çıkarılmaz.
+  const ozelHazir = d.paketler.filter((p) => p.planId === plan.id && ozelIcerikMi(p) && p.durum === "tamamlandi" && !plan.hazirPaketler.includes(p.id));
+  const liste = [...secili, ...ozelHazir];
   return (
-    <Bolum ar no={4} baslik={metin("hazirPaketler", "ar")} ek={String(secili.length)}>
-      {secili.length === 0 && <Bos kucuk metin={t("kayitYok")} />}
-      {secili.map((p) => (
+    <Bolum ar no={4} baslik={metin("hazirPaketler", "ar")} ek={String(liste.length)}>
+      {liste.length === 0 && <Bos kucuk metin={t("kayitYok")} />}
+      {liste.map((p) => (
         <div key={p.id} className="kayit">
           <div className="kayit-bas">
             <div>
@@ -599,7 +602,7 @@ export function HazirBolumu({ plan, duzenler, d }: { plan: NextDayPlan; duzenler
               <div className="islemler" data-hazir-islem={p.id}>
                 {paketMetniDuzenlenebilir(ben, d, p) && <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => setDuzenle(duzenle === p.id ? null : p.id)} />}
                 {/* Plandan çıkar paketi stoka geri bırakır; bu planda stoka alınmış paket ayrıca silinir. */}
-                <IkonDugme ikon={<X size={15} />} etiket={t("plandanCikar")} onClick={() => ben && hazirPaketCikar(ben, plan.id, p.id)} />
+                {!ozelHazir.includes(p) && <IkonDugme ikon={<X size={15} />} etiket={t("plandanCikar")} onClick={() => ben && hazirPaketCikar(ben, plan.id, p.id)} />}
                 {ben && stokPaketiSilinebilir(ben, d, plan, p) && (
                   <IkonDugme ikon={<Trash2 size={15} />} etiket={t("sil")} ton="kotu" onClick={() => confirm(t("silinsinMi")) && stokPaketiSil(ben, plan.id, p.id)} />
                 )}
@@ -822,7 +825,7 @@ export function TakipBolumu({ plan, duzenler, d, no }: { plan: NextDayPlan; duze
    * düşüyor; kullanıcı). Çıktıda التقارير المتوقعة'nın sonunda; ekranda başka yeri olmadığı için burada.
    */
   const basliksiz = d.paketler.filter(
-    (p) => p.planId === plan.id && !p.planBaslikId && p.durum !== "iptal" && !plan.hazirPaketler.includes(p.id) && !(p.stok && p.durum === "tamamlandi"),
+    (p) => p.planId === plan.id && !p.planBaslikId && p.durum !== "iptal" && !plan.hazirPaketler.includes(p.id) && !((p.stok || ozelIcerikMi(p)) && p.durum === "tamamlandi"),
   );
   return (
     <Bolum ar no={no} baslik={metin("takipler", "ar")} ek={String(takipler.length + basliksiz.length)}>

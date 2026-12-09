@@ -14,7 +14,7 @@ import { TBC, bicimEki, paketNotEki, kisiAr, muhabirYeri, paketMuhabirAdi, paket
 import { useBen } from "../../oturum";
 import { vardiyaYaz } from "../../tarih";
 import { useYz } from "../../yz";
-import { baslikBul, kisiBul, useVeri, type Kisi, type NextDayPlan, type Paket, type PlanBasligi, type Sehir } from "../../veri";
+import { baslikBul, kisiBul, ozelIcerikMi, useVeri, type Kisi, type NextDayPlan, type Paket, type PlanBasligi, type Sehir } from "../../veri";
 import { paketSilinebilir, yapabilir } from "../../yetki";
 import { CanliListesi, EkleDugmesi, GelismeListesi, IkonDugme, OncekiDugmesi, oncekiSinif } from "./Bolumler";
 import { BaslikAdiPenceresi, BaslikaKatPenceresi, BaslikOnerileri, PaketKararDugmeleri, PaketOneriBagi, SonGelismelerPenceresi, baslikOnerileri } from "./SatirIslemleri";
@@ -77,7 +77,8 @@ export default function BaslikKarti({
   const gelismeAltinda = (p: Paket) => !!p.gelismeId && gelismeler.some((g) => g.id === p.gelismeId);
   const basPaketleri = [...paketler].filter((p) => !gelismeAltinda(p)).sort(oncelikliOnce);
   const paketSatiri = (p: Paket) =>
-            paketForm === p.id && p.durum === "onaylandi" ? (
+            // Onaylı paket ve her aşamadaki özel yayın içeriği yalnız metin formuyla (taslak tam formla).
+            paketForm === p.id && (p.durum === "onaylandi" || ozelIcerikMi(p)) ? (
               <PaketMetniFormu key={p.id} ben={ben!} paket={p} kapat={() => setPaketForm("")} />
             ) : paketForm === p.id ? (
               <PaketFormu key={p.id} plan={plan} planBaslikId={pb.id} mevcut={p} kapat={() => setPaketForm("")} />
@@ -431,8 +432,8 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
         {t("aciklama")}
         <textarea {...icerikAlani} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} data-paket-metni-aciklama />
       </label>
-      {/* Stoktaki paketin kodu (slug) hazır paketler satırında basılıyor; orada da düzeltilsin. */}
-      {p.stok && (
+      {/* Stoktaki ve özel yayın paketinin kodu (slug) hazır paketler satırında basılıyor; orada da düzeltilsin. */}
+      {(p.stok || ozelIcerikMi(p)) && (
         <label>
           {t("slug")}
           <input dir="ltr" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} data-paket-metni-slug />
@@ -442,7 +443,7 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
         <button type="button" className="dugme dugme-ikincil" onClick={kapat}>
           {t("iptal")}
         </button>
-        <button type="button" className="dugme" disabled={eksik} onClick={() => paketMetniDuzenle(ben, p.id, { baslik: f.baslik, aciklama: f.aciklama, ...(p.stok && { slug: f.slug }), sehir: f.sehir, yer: f.diger ? f.yer : null }) && kapat()} data-paket-metni-kaydet>
+        <button type="button" className="dugme" disabled={eksik} onClick={() => paketMetniDuzenle(ben, p.id, { baslik: f.baslik, aciklama: f.aciklama, ...((p.stok || ozelIcerikMi(p)) && { slug: f.slug }), sehir: f.sehir, yer: f.diger ? f.yer : null }) && kapat()} data-paket-metni-kaydet>
           {t("kaydet")}
         </button>
       </div>

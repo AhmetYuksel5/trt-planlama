@@ -4163,8 +4163,10 @@ export const paketMetniDuzenlenebilir = (ben: Kisi | undefined, d: Durum, p: Pak
   // Hazıra girince arşive geçiyor (yayın izi); planın günü gelmeden metni yine düzeltilir.
   const yayinPlani = p.yayinlandi?.planId ? planBul(d, p.yayinlandi.planId) : undefined;
   const stokta = !!p.stok && p.durum === "tamamlandi" && (!p.yayinlandi || (!!yayinPlani && yayinPlani.tarih >= bugun()));
-  if (!ben || eskiOzelPaket(p) || (p.durum !== "onaylandi" && !stokta) || !yapabilir(ben, "planDuzenle")) return false;
   const plan = p.planId ? planBul(d, p.planId) : undefined;
+  // Özel yayın içeriği her aşamada (kullanıcı: süren ve biten içeriğin strap'i, yeri, kodu düzeltilsin); yayın günü geçince değil.
+  const ozel = ozelIcerikMi(p) && ["onaylandi", "uretimde", "tamamlandi"].includes(p.durum) && (!plan || plan.tarih >= bugun());
+  if (!ben || eskiOzelPaket(p) || (p.durum !== "onaylandi" && !stokta && !ozel) || !yapabilir(ben, "planDuzenle")) return false;
   return !plan || plan.durum !== "devralindi";
 };
 

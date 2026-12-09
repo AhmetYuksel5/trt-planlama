@@ -1,5 +1,5 @@
 import { useYeniIlerleme } from "../ozelIlerleme";
-import { Archive, CalendarRange, ChevronLeft, ChevronRight, CirclePlay, Clapperboard, Layers, Lightbulb, Plus, Search, Tv, Undo2 } from "lucide-react";
+import { Archive, CalendarRange, ChevronLeft, ChevronRight, CirclePlay, Clapperboard, Layers, Lightbulb, Pencil, Plus, Search, Tv, Undo2 } from "lucide-react";
 import { MesajRozeti } from "../bilesenler/MesajRozeti";
 import { useState, type ReactNode } from "react";
 import { asamaListesi, geciktiMi, gorunenSahip, stokDurumu } from "../akis";
@@ -13,7 +13,7 @@ import type { PostaSablonu } from "./posta/Posta";
 import { aralikYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { paketSablonu } from "../uretim";
 import { BICIM_ADI, HAFTA_DURUM_ADI, HAFTA_DURUM_TONU, PLAN_DURUM_ADI, PLAN_DURUM_TONU, paketYeri } from "../etiketler";
-import { haftalikOlustur, hazirPaketEkle, uretimiBaslat, stogaGeriAl, stogaGeriAlinabilir } from "../eylemler";
+import { haftalikOlustur, hazirPaketEkle, paketMetniDuzenlenebilir, uretimiBaslat, stogaGeriAl, stogaGeriAlinabilir } from "../eylemler";
 import { haftaSonu } from "../haftalik";
 import {
   AKTIF_ALANLAR,
@@ -54,7 +54,8 @@ import {
   type UretimAlani,
 } from "../stokSayfasi";
 import { bugun, gunEkle, haftaBasi } from "../tarih";
-import { eskiOzelPaket, kisiBul, useVeri, type Kisi, type Paket } from "../veri";
+import { eskiOzelPaket, kisiBul, ozelIcerikMi, useVeri, type Kisi, type Paket } from "../veri";
+import { PaketMetniFormu } from "./nextday/BaslikKarti";
 import { birimAdi } from "../yapi";
 import { gorevTalebiKarariVerebilir, teslimGunuBelirleyebilir, uretimYoluBelirleyebilir, uretimeAlabilir, yapabilir } from "../yetki";
 import { useAdimDurumu } from "../yol";
@@ -288,6 +289,26 @@ function PaketGruplari({ gruplar, sira, kart }: { gruplar: StokGrubu<Paket>[]; s
   );
 }
 
+/* Özel yayın içeriğinin strap'i, yeri, açıklaması ve kodu Stok'tan da düzeltilir (kullanıcı). */
+function OzelMetniDugmesi({ ben, p }: { ben: Kisi; p: Paket }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const [acik, setAcik] = useState(false);
+  if (!paketMetniDuzenlenebilir(ben, v, p)) return null;
+  return (
+    <>
+      <button type="button" className="ikon-dugme" title={t("duzenle")} aria-label={t("duzenle")} onClick={() => setAcik(true)} data-ozel-metni={p.id}>
+        <Pencil size={16} />
+      </button>
+      {acik && (
+        <Pencere baslik={t("duzenle")} kapat={() => setAcik(false)}>
+          <PaketMetniFormu ben={ben} paket={p} kapat={() => setAcik(false)} />
+        </Pencere>
+      )}
+    </>
+  );
+}
+
 /* Paketin durumu: üretimde şimdiki aşama ve kimde; stokta kaç gündür beklediği. */
 function StokRozeti({ p }: { p: Paket }) {
   const { t, ad } = useDil();
@@ -295,6 +316,11 @@ function StokRozeti({ p }: { p: Paket }) {
   const s = stokDurumu(p);
   if (p.durum === "iptal") return <Rozet ton="kotu">{t(p.yapilmadi ? "skYapilmayan" : "pdIptal")}</Rozet>;
   if (s === "yayinlandi") return <Rozet ton="iyi">{t("sdYayinlandi")}</Rozet>;
+  // Özel yayın içeriği stok paketi değil, kendi planına bağlı (kullanıcı: "stoka girdi" yanıltıyordu): bitince hazır.
+  if (s === "stokta" && ozelIcerikMi(p)) {
+    const n = stoktaGun(p, bugun());
+    return <Rozet ton="iyi">{n ? t("skOzelHazirGun", { n }) : t("skOzelHazir")}</Rozet>;
+  }
   if (s === "stokta") {
     const n = stoktaGun(p, bugun());
     return <Rozet ton={n >= STOK_BAYAT_GUN ? "uyari" : "iyi"}>{n ? t("skStoktaGun", { n }) : t("skBugunStokta")}</Rozet>;
@@ -591,7 +617,13 @@ function OzelKutusu({ ben }: { ben: Kisi }) {
               .filter((p) => p.ozelId === o.id)
               .sort((a, b) => (a.yayinGunu ?? "").localeCompare(b.yayinGunu ?? ""))
               .map((p) => (
-                <StokKarti key={p.id} ben={ben} p={p} sablonlar={ozelGorevSablonlari(ben, v, p, t)} ek={uretimYoluBelirleyebilir(ben, p) && p.durum === "onaylandi" && !p.uretim && <UretimeAlDugmesi ben={ben} paket={p} />} />
+                <StokKarti key={p.id} ben={ben} p={p} sablonlar={ozelGorevSablonlari(ben, v, p, t)} ek={
+                    <>
+                      <OzelMetniDugmesi ben={ben} p={p} />
+                      {uretimYoluBelirleyebilir(ben, p) && p.durum === "onaylandi" && !p.uretim && <UretimeAlDugmesi ben={ben} paket={p} />}
+                    </>
+                  }
+                />
               ))}
           </div>
         </section>

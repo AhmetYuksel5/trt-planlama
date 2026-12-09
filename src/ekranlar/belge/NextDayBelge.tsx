@@ -99,6 +99,7 @@ import {
   gelismeMuhabirleri,
   gelismeProgrami,
   kisiBul,
+  ozelIcerikMi,
   paketBul,
   useVeri,
   type CanliYayin,
@@ -432,15 +433,23 @@ export function NextDayBelgesi({
   const canlilar = v.canliYayinlar
     .filter((x) => x.planId === plan.id)
     .sort((a, b) => (a.tarih + a.saatGmt).localeCompare(b.tarih + b.saatGmt));
-  const hazirlar = plan.hazirPaketler
-    .map((id) => paketBul(v, id))
-    .filter((h) => h !== undefined);
   const paketler = v.paketler.filter(
     (p) => p.planId === plan.id && p.durum !== "iptal",
   );
+  /*
+   * Biten özel yayın içeriği hazır raporlarda (kullanıcı: özel yayının belgesindeki gibi üretimi biten
+   * التقارير الجاهزة'ya): planın hazır listesine yazılmaz (yayın izi, stoka geri alma stok paketinin
+   * kuralı), gösterimde katılır; taşınmaz, çıkarılmaz, metni düzeltilir.
+   */
+  const ozelHazirlar = paketler.filter((p) => ozelIcerikMi(p) && p.durum === "tamamlandi" && !plan.hazirPaketler.includes(p.id));
+  const ozelHazir = (p: Paket) => ozelHazirlar.includes(p);
+  const hazirlar = [
+    ...plan.hazirPaketler.map((id) => paketBul(v, id)).filter((h) => h !== undefined),
+    ...ozelHazirlar,
+  ];
   // Hazır paketlere alınan beklenenlerde ikinci kez basılmaz; başlığın altında kalması planlamacının seçimi.
   // Stoka alınmış (yapılmış) paket hazırdan çıkarılsa da "beklenen" değil.
-  const stokta = (p: Paket) => !!p.stok && p.durum === "tamamlandi";
+  const stokta = (p: Paket) => (!!p.stok && p.durum === "tamamlandi") || ozelHazir(p);
   // Karar bekleyen (PKG PROPOSAL) yalnız başlığının ya da gelişmesinin altında; kabul edilince beklenenlere girer (kullanıcı).
   /*
    * Sırası aşağıdaki başlıklarınki (kullanıcı): başlığın sırası, başlığın
@@ -1479,13 +1488,13 @@ export function NextDayBelgesi({
                       duzen={ic}
                       serit={
                         <SatirSeridi
-                          yukari={yukari(
+                          yukari={ozelHazir(h) ? undefined : yukari(
                             i,
                             () => ben && hazirPaketTasi(ben, plan.id, h.id, -1),
                           )}
-                          asagi={asagi(
+                          asagi={ozelHazir(h) ? undefined : asagi(
                             i,
-                            hazirlar.length,
+                            plan.hazirPaketler.length,
                             () => ben && hazirPaketTasi(ben, plan.id, h.id, 1),
                           )}
                           duzenle={
@@ -1506,7 +1515,7 @@ export function NextDayBelgesi({
                               )}
                             </>
                           }
-                          cikar={sil(
+                          cikar={ozelHazir(h) ? undefined : sil(
                             () => ben && hazirPaketCikar(ben, plan.id, h.id),
                           )}
                           cikarEtiket={t("plandanCikar")}
@@ -1743,13 +1752,13 @@ export function NextDayBelgesi({
                   duzen={ic}
                   serit={
                     <SatirSeridi
-                      yukari={yukari(
+                      yukari={ozelHazir(h) ? undefined : yukari(
                         i,
                         () => ben && hazirPaketTasi(ben, plan.id, h.id, -1),
                       )}
-                      asagi={asagi(
+                      asagi={ozelHazir(h) ? undefined : asagi(
                         i,
-                        hazirlar.length,
+                        plan.hazirPaketler.length,
                         () => ben && hazirPaketTasi(ben, plan.id, h.id, 1),
                       )}
                       duzenle={paketMetniDuzenlenebilir(ben, v, h) ? () => ac({ tur: "paketMetni", paket: h }) : undefined}
@@ -1761,7 +1770,7 @@ export function NextDayBelgesi({
                           )}
                         </>
                       }
-                      cikar={sil(
+                      cikar={ozelHazir(h) ? undefined : sil(
                         () => ben && hazirPaketCikar(ben, plan.id, h.id),
                       )}
                       cikarEtiket={t("plandanCikar")}
