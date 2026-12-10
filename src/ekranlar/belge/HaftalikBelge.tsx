@@ -1,4 +1,4 @@
-import { OzelBelgesi } from "../OzelCikti";
+import { OzelBelgesi, OzelNafizeKaydi } from "../OzelCikti";
 import { ozelGunPlani, ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
@@ -14,7 +14,7 @@ import type { Baski } from "./Baski";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, ciktiGunu, metin, sureYaz, useDil, type Anahtar } from "../../dil";
 import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, paketMuhabirAdi, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
-import { NafizeBilgileri, nafizeBasligi, nafizeSatirlari, ozelNafizeGorunumu } from "../nextday/Nafize";
+import { NafizeBilgileri, nafizeBasligi } from "../nextday/Nafize";
 import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
 import { stokKolu } from "../../stokSayfasi";
@@ -499,11 +499,10 @@ export function GunOzelIcerikleri({ tarih, ozelId, klasik }: { tarih: string; oz
                 {nafizeBasligi(nafizeler.length)}
               </p>
             )}
+            {/* Özel yayın çıktısındaki biçim (kullanıcı): "SAAT / YER", المذيع, الضيف, المراسلون, الملاحظة. */}
             {nafizeler.map((n) => (
               <div key={n.id} data-gun-ozel-nafize-satir={n.id}>
-                {[<>{n.konu}</>, ...nafizeSatirlari(v, ozelNafizeGorunumu(n))].map((x, i) => (
-                  <p key={i}>{x}</p>
-                ))}
+                <OzelNafizeKaydi n={n} />
               </div>
             ))}
           </div>

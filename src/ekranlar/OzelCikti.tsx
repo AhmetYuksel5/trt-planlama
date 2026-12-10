@@ -7,7 +7,7 @@ import { hemenYazdirIste, useHemenYazdir } from "./belge/Baski";
 import { aralikYaz, ciktiTarihi, gunAdi, metin, useDil, type Anahtar } from "../dil";
 import { kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
 import { nafizeGunBasligi, ozelGunPlani, ozelGunSirasiAr, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
-import { canliMuhabirleri, kisiBul, useVeri, type Durum, type OzelMalzemeTuru, type OzelYayin } from "../veri";
+import { canliMuhabirleri, kisiBul, useVeri, type CanliYayin, type Durum, type OzelMalzemeTuru, type OzelYayin } from "../veri";
 import { CiktiAraclari } from "./belge/Parcalar";
 import { NafizeBilgileri, konukYazisi, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
@@ -83,6 +83,38 @@ export function OzelOnizleme({ o, gun, kapat }: { o: OzelYayin; gun?: string; ka
 /* Bölüm başlığı: belgede yeşil; Weekly'nin gün bölümünde gündemin alt başlığı. */
 function Bb({ gomulu, children }: { gomulu: boolean; children: ReactNode }) {
   return gomulu ? <p className="alt-baslik">{children}</p> : <h2 className="yesil">{children}</h2>;
+}
+
+/*
+ * Özel yayın nafizesinin çıktıdaki biçimi (kullanıcı: Weekly'deki de bu olsun): "SAAT / YER" kalın saat,
+ * المذيع, الضيف, المراسلون, الملاحظة. Özel yayının çıktısı ve Weekly'nin gün bölümü ortak.
+ */
+export function OzelNafizeKaydi({ n }: { n: CanliYayin }) {
+  const v = useVeri();
+  const sunucular = (n.sunucular ?? []).map((x) => sunucuAdi(v, x)).filter(Boolean);
+  const konuklar = (n.konuklar ?? []).filter((k) => k.durum !== "iptal").map((k) => konukYazisi({ ad: k.ad, unvan: k.unvan }));
+  const muh = canliMuhabirleri(n).map((id) => kisiAr(kisiBul(v, id))).filter(Boolean);
+  return (
+    <div data-ozel-belge-nafize={n.id}>
+      {BOS}
+      <p>
+        <b>{nafizeSaati(n.saatGmt)}</b>
+        {n.yer ? ` / ${n.yer}` : ""}
+      </p>
+      <p>
+        <b>{sunucular.length > 1 ? "المذيعون:" : "المذيع:"}</b> {sunucular.join("، ")}
+      </p>
+      <p>
+        <b className="kucuk-yazi">{konuklar.length > 1 ? "الضيوف:" : "الضيف:"}</b> {konuklar.join("، ") || KONUK_YOK}
+      </p>
+      <p>
+        <b>المراسلون:</b> {muh.join("، ")}
+      </p>
+      <p>
+        <b>الملاحظة:</b> {n.notlar || n.konu || ""}
+      </p>
+    </div>
+  );
 }
 
 export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; belgeRef?: RefObject<HTMLElement | null>; gun?: string; nafizesiz?: boolean }) {
@@ -331,32 +363,9 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
               {nafizeler
                 .filter((n) => n.tarih === t)
                 .sort((a, b) => (a.saatGmt || "99").localeCompare(b.saatGmt || "99"))
-                .map((n) => {
-                  const sunucular = (n.sunucular ?? []).map((x) => sunucuAdi(v, x)).filter(Boolean);
-                  const konuklar = (n.konuklar ?? []).filter((k) => k.durum !== "iptal").map((k) => konukYazisi({ ad: k.ad, unvan: k.unvan }));
-                  const muh = canliMuhabirleri(n).map((id) => kisiAr(kisiBul(v, id))).filter(Boolean);
-                  return (
-                    <div key={n.id} data-ozel-belge-nafize={n.id}>
-                      {BOS}
-                      <p>
-                        <b>{nafizeSaati(n.saatGmt)}</b>
-                        {n.yer ? ` / ${n.yer}` : ""}
-                      </p>
-                      <p>
-                        <b>{sunucular.length > 1 ? "المذيعون:" : "المذيع:"}</b> {sunucular.join("، ")}
-                      </p>
-                      <p>
-                        <b className="kucuk-yazi">{konuklar.length > 1 ? "الضيوف:" : "الضيف:"}</b> {konuklar.join("، ") || KONUK_YOK}
-                      </p>
-                      <p>
-                        <b>المراسلون:</b> {muh.join("، ")}
-                      </p>
-                      <p>
-                        <b>الملاحظة:</b> {n.notlar || n.konu || ""}
-                      </p>
-                    </div>
-                  );
-                })}
+                .map((n) => (
+                  <OzelNafizeKaydi key={n.id} n={n} />
+                ))}
             </Fragment>
           ))}
         </section>
