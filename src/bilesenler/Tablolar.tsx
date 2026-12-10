@@ -181,9 +181,21 @@ export function OneriDurumRozeti({ oneri, planaGizle = false }: { oneri: Oneri; 
     oneri.bicim !== "canli" &&
     !pk.some((p) => p.durum !== "iptal") &&
     !v.canliYayinlar.some((c) => c.oneriId === oneri.id);
+  /*
+   * Haftalık gündeme eklenen öneri kayıtta "değerlendiriliyor" (sekmeler, karar bekleyen ona bağlı) ama plana
+   * girmiştir (kullanıcı: "Değerlendirme" kafa karıştırıyordu): kalemi reddedilmemişse "Haftalık plana eklendi".
+   * Değerlendirme etiketi yalnız değerlendirmeye alınan, plana girmemiş öneride.
+   */
+  const haftalikta = oneri.durum === "degerlendiriliyor" && v.haftalik.some((h) => h.kalemler.some((k) => k.oneriId === oneri.id && k.karar !== "ret"));
   return (
     <>
-      <Rozet ton={ONERI_DURUM_TONU[oneri.durum]}>{t(ONERI_DURUM_ADI[oneri.durum])}</Rozet>
+      {haftalikta ? (
+        <span data-oneri-haftalikta>
+          <Rozet ton={ONERI_DURUM_TONU.planaEklendi}>{t("odHaftalikta")}</Rozet>
+        </span>
+      ) : (
+        <Rozet ton={ONERI_DURUM_TONU[oneri.durum]}>{t(ONERI_DURUM_ADI[oneri.durum])}</Rozet>
+      )}
       {paketsiz && (
         <span data-oneri-paketsiz>
           <Rozet>{t("odGelismeOlarak")}</Rozet>

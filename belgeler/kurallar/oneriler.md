@@ -769,3 +769,11 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
 - Paket sayfasında da birim görüşü (`MasaSorusu.tsx → PaketMasaGorusu`, `PaketDetay.tsx`; kullanıcı:
   masaya sorulup görevlendirilen paketin sayfasında yanıt görünmüyordu): paketin önerisinin
   (`Paket.oneriId`) soruları ve yanıtları, salt okunur, başlığın altında; muhabire gösterilmez.
+
+### Haftalık gündemdeki önerinin etiketi
+
+- Haftalık gündeme eklenen öneri kayıtta "değerlendiriliyor" kalır (sekmeler ve karar bekleyen ona bağlı)
+  ama rozeti "Haftalık plana eklendi" (kullanıcı: "Değerlendirme" kafa karıştırıyordu;
+  `Tablolar.tsx → OneriDurumRozeti`, `data-oneri-haftalikta`): kalemi reddedilmemişse. "Değerlendirme"
+  yalnız değerlendirmeye alınıp plana girmemiş öneride. Muhabir haftalık planı okuyamadığı için onun
+  ekranında değişmez. Test `testler/oneri-haftalikta.cjs`.

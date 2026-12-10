@@ -962,6 +962,7 @@ const M = {
   takipEkle: m("Takip ekle", "إضافة متابعة", "Add follow-up"),
   paketiAc: m("Paketi aç", "فتح التقرير", "Open package"),
   odDegerlendiriliyor: m("Değerlendirme", "قيد التقييم", "In review"),
+  odHaftalikta: m("Haftalık plana eklendi", "أُضيف إلى الخطة الأسبوعية", "Added to weekly plan"),
   odPlanaEklendi: m("Plana eklendi", "أُضيف إلى الخطة", "Added to plan"),
   odGelismeOlarak: m("Gelişme olarak · paketsiz", "كتطور · بلا تقرير", "As a development · no package"),
   grEkle: m("Görsel ekle", "إضافة صورة", "Add image"),
