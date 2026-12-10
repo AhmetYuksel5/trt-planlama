@@ -777,3 +777,5 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
   `Tablolar.tsx → OneriDurumRozeti`, `data-oneri-haftalikta`): kalemi reddedilmemişse. "Değerlendirme"
   yalnız değerlendirmeye alınıp plana girmemiş öneride. Muhabir haftalık planı okuyamadığı için onun
   ekranında değişmez. Test `testler/oneri-haftalikta.cjs`.
+- Öneri kartında durum rozeti kartın altında, kendi satırında, arayüz dili ne olursa olsun sağda (kullanıcı:
+  başlık Arapça; üstte rozet başlığı daraltıyordu; `OneriKarti.tsx → .ok-durum`). Liste görünümünde yerinde.

@@ -1742,6 +1742,9 @@ small.ince { display: block; font-weight: 500; font-size: var(--punto-mini); }
 .ok-meta > * { min-width: 0; overflow-wrap: anywhere; }
 .ok-gun { color: var(--murekkep); }
 .ok-saha { display: inline-grid; place-items: center; color: var(--vurgu); }
+/* Durum rozeti kartın altında, arayüz dili ne olursa olsun sağda; boşsa yer kaplamaz. */
+.ok-durum { display: flex; justify-content: flex-end; direction: ltr; flex-wrap: wrap; gap: var(--ara-1); }
+.ok-durum:empty { display: none; }
 .ok-alt { display: flex; align-items: center; gap: var(--ara-1); flex-wrap: wrap; margin-top: auto; font-size: var(--punto-kucuk); color: var(--murekkep); }
 .ok-kaynak { display: inline-flex; align-items: center; gap: var(--ara-1); flex-wrap: wrap; min-width: 0; }
 .ok-hizli { display: flex; align-items: center; gap: var(--ara-1); margin-inline-start: auto; }

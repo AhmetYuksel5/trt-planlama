@@ -80,7 +80,6 @@ export function OneriKarti({ oneri: o, d, ac, eylemler }: { oneri: Oneri; d: Dur
         <button type="button" className="ok-baslik" onClick={ac} aria-label={`${t("oneriyiAc")}: ${baslikOf(o)}`}>
           <Icerik blok>{baslikOf(o)}</Icerik>
         </button>
-        <OneriDurumRozeti oneri={o} planaGizle />
       </div>
       <OneriMetaSatiri oneri={o} d={d} />
       <div className="ok-alt">
@@ -92,6 +91,10 @@ export function OneriKarti({ oneri: o, d, ac, eylemler }: { oneri: Oneri; d: Dur
         {eylemler && <div className="ok-hizli">{eylemler}</div>}
       </div>
       <OneriYolu oneri={o} d={d} ince />
+      {/* Durum kartın altında, sağda (kullanıcı: başlık Arapça, üstte rozet başlığı daraltıyordu). */}
+      <div className="ok-durum" data-ok-durum>
+        <OneriDurumRozeti oneri={o} planaGizle />
+      </div>
     </article>
   );
 }
