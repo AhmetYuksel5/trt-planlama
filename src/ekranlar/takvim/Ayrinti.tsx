@@ -474,7 +474,7 @@ function HaftalikAktarim({ o, ben, haftaId, geri }: { o: Olusum; ben: Kisi; haft
         ben={ben}
         hafta={hafta}
         tarih={gun <= haftaSonu(hafta.baslangic) ? gun : undefined}
-        ilk={{ baslik: f.baslik, yer: f.sehir ?? "", metin: f.baslik, tur: faaliyetKolu(f), muhabirler: f.muhabirId ? [f.muhabirId] : [] }}
+        ilk={{ yer: f.sehir ?? "", metin: f.baslik, tur: faaliyetKolu(f), muhabirler: f.muhabirId ? [f.muhabirId] : [] }}
         kaydedildi={(kalemId) => {
           if (faaliyetHaftalikaBagla(ben, f.id, hafta.id, kalemId, o.bas)) bildir(t("planaEklendiHf"));
         }}

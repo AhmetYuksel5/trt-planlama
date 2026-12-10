@@ -20,7 +20,7 @@ import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kale
 import { gundemde, haftaGunleri, kalemKilitli, haftaSonu, onIncelemeyeGidebilir } from "../../haftalik";
 import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
-import { KalemFormu, KararNotuFormu, KosulFormu, kalemGirdisi } from "../haftalik/Kalem";
+import { KalemFormu, KararNotuFormu, KosulFormu, kalemGirdisi, yerOlay } from "../haftalik/Kalem";
 import { AnaKonuFormu } from "../haftalik/Plan";
 import { GelismeProgrami, GelismeTeamSatirlari, IkonDugme } from "../nextday/Bolumler";
 import { DosyaAraclari, DosyaBilgisi, HizliKalem, useDosyaPenceresi } from "../haftalik/Dosya";
@@ -190,8 +190,8 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
         {/* Yalnız PKG'si olan kalem (dosyanın ek paketi) metin satırı çizmez. */}
         {!metinGoster || (!k.metin.trim() && !k.baslik) ? null : duzen ? (
           <Satir
-            yer={k.yer && <YerindeMetin acik deger={k.yer} etiket={t("yer")} kaydet={(x) => yaz({ yer: x })} />}
-            olay={k.baslik && <YerindeMetin acik deger={k.baslik} etiket={t("olayAdi")} kaydet={(x) => yaz({ baslik: x })} />}
+            // Olayın adı ayrı alan değil (kullanıcı): eski kaydın adı Yer'de "YER / OLAY" olarak düzenlenir.
+            yer={(k.yer || k.baslik) && <YerindeMetin acik deger={yerOlay(k.yer, k.baslik)} etiket={t("yer")} kaydet={(x) => yaz({ yer: x, baslik: "" })} />}
           >
             <YerindeMetin acik cokSatir bicimli deger={k.metin} etiket={t("metin")} kaydet={(x) => x && yaz({ metin: x })} />
             {k.saat && <b data-gelisme-saat-eki> {vardiyaYaz(k.saat)}</b>}

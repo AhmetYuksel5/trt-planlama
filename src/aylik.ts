@@ -133,7 +133,6 @@ export const olayKalemGunleri = (o: AylikOlay, bas: string, bit: string): string
 };
 
 export interface OlayKalemi {
-  baslik: string;
   yer?: string;
   metin: string;
   tur: IcerikTuru;
@@ -167,8 +166,8 @@ export function olaydanKalem(o: AylikOlay, gun: string, gunSayisi: number, ekipA
   ].filter(Boolean);
   const paketBasligi = bicimler.some((b) => b !== "canli") ? satirlar.find((x) => x.tur === "pkg" && x.metin.trim())?.metin.trim() : undefined;
   return {
-    baslik: o.baslik.trim(),
-    ...(o.yer?.trim() && { yer: o.yer.trim() }),
+    // Olayın adı Yer'de "YER / OLAY" (kullanıcı: kalemde ayrı "Olayın adı" yok); açıklama yoksa ad metnin kendisi.
+    ...((o.yer?.trim() || o.aciklama?.trim()) && { yer: [o.yer?.trim(), o.aciklama?.trim() ? o.baslik.trim() : ""].filter(Boolean).join(" / ") }),
     metin: [(o.aciklama || o.baslik).trim(), o.onem?.trim()].filter(Boolean).join("\n\n"),
     tur: o.etiketler.includes("ekonomi") ? "ekonomi" : "haber",
     bicimler,

@@ -112,9 +112,11 @@
 
 - Gün gündemi Next Day'in başlık altıyla eş (kullanıcı: Weekly'nin tasarımı kalsın, özellik ve
   yetenekler birebir aynı olsun): kalemde saat (metnin sonunda kalın "12G"), Schedule, Teams
-  (`nextday/Formlar.tsx → TeamsAlani`, `ScheduleAlani`, iki form ortak), kaynak ve muhabirin o günkü
-  yeri (`HaftalikKalem.saat`, `program`, `teams`, `kaynakTuru`/`kaynakAdi`, `muhabirYerleri`; formda
-  muhabir çipinde yer, öbürleri "Diğer ayrıntılar"da; düzeltmede verilmeyen alan kalır). Günün
+  (`nextday/Formlar.tsx → TeamsAlani`, `ScheduleAlani`, iki form ortak) ve muhabirin o günkü
+  yeri (`HaftalikKalem.saat`, `program`, `teams`, `muhabirYerleri`; formda muhabir çipinde yer, Saat
+  Yer'in yanında, Teams ve Schedule "Diğer ayrıntılar"da; düzeltmede verilmeyen alan kalır). Kaynak
+  türü ve adı formlarda yok (kullanıcı: kullanılmıyor; eski kayıttaki `kaynakTuru`/`kaynakAdi` veride
+  kalır, görünmez; önerinin kaynağı ayrı, o kalır). Günün
   dosyası Next Day başlığı gibi (`haftalik/Dosya.tsx`): başlığın muhabirleri yer ve muhabire notla,
   TBC, LIVE (`HaftalikPlan.dosyaBilgileri`, `HaftaDosyasi`, gün + dosya başına; `eylemler.ts →
   haftaDosyasiDegistir`, `haftaDosyaMuhabiri`; dosyanın kalemi Next Day'e geçtiyse kilitli); dosya
@@ -124,7 +126,7 @@
   (`haftaDosyaKat`: kalemler, canlı ve nafizeler, muhabirler; geçmiş kayıt kalır); dosyanın altında
   hızlı ekleme satırı (`HizliKalem`: "YER / metin" + Enter, "/" menüsü). Kalemsiz ama bilgisi olan
   dosya da görünür. Kesinleşince (`haftaliktanAktar`) dosyanın muhabirleri, TBC ve LIVE başlığa,
-  kalemin muhabiri yeriyle başlığa, saat, Schedule, Teams ve kaynak gelişmeye geçer. Test
+  kalemin muhabiri yeriyle başlığa, saat, Schedule ve Teams gelişmeye geçer. Test
   `testler/haftalik-esit.cjs`.
 
 ### Günün canlı yayını ve nafizesi
@@ -209,13 +211,27 @@
   Next Day'e geçer (`haftalikKesinlestir`). Kararı bekleyenlerin adları sayının altında çip olarak
   (`bilesenler/BekleyenListesi.tsx`; plan ekranı, toplantı görünümü, Next Day toplantısındaki kararsız
   PKG'ler): basınca kalemine kayar, kapalı bölüm açılır. Test `testler/haftalik-gelisme-karar.cjs`.
-- Kalem formunda "Yalnız gelişme" / "Paket iste" (kullanıcı: işaretli PKG Strap'siz havada kalıyordu; PKG
-  işareti "bunun için bir paket planla" demek): günlü kalemde seçim, varsayılan "Yalnız gelişme" (biçimde
-  yalnız Live, Strap yok); "Paket iste" Strap'i (isteğe bağlı) ve biçimleri açar (`HaftalikKalem.paketIstendi`).
-  "PKG ekle" ve günsüz kalem hep paket. Paket olarak gönderilen öneri "Gündeme ekle"yle paket isteği gelir.
-  Strap'siz paket isteği Weekly'de PKG PROPOSAL, Strap yerinde TBC (`Haftalik.tsx → kalemStrapYazisi`),
-  karar bekler (`kararGerekir`); kabul edilince Next Day'e TBC başlıklı PKG olarak geçer (`eylemler.ts →
-  kalemStrapPaketi`, `strapBekleniyor`), Strap orada paketin kaleminden yazılır. Muhabir kalemin, yoksa
+- Kalem formu (`haftalik/Kalem.tsx → KalemFormu`; klasik, Modern ve belge görünümü ortak, telefon ve
+  masaüstü aynı) sırası: gün (ve karttan açılınca dosya) başta yalnız yazı, Yer + Saat, Metin, Muhabirler/TBC,
+  PKG düğmesi (açılınca Strap, biçim, Masa), Not, Diğer ayrıntılar (Teams, Schedule; düzenlemede gün ve
+  dosya burada, taşımak için), toplantıda karar notu ve ek talep. Kullanıcı: hafta gün gün yapılırken yeni
+  kalemde gün yeniden sorulmaz; yalnız gün verilmeden açılan formda (takvimden haftanın dışındaki gün) seçim var.
+  "Olayın adı" alanı yok (dosya başlığı ve Yer var; olay gerekirse Yer'e "YER / OLAY"): eski kaydın adı
+  düzenlemede Yer'e katılır ve silinir (`yerOlay`), aylıktan gelen olayın adı Yer'de (`aylik.ts →
+  olaydanKalem`), takvimden gelende metin zaten ad. Masa (`tur`) yalnız PKG açıkken (kullanıcı: masa yalnız
+  paketi kimin yapacağıyla ilgili; şablon, kol, ön inceleme, masa takibi ona bağlı): PKG'siz satır "haber"
+  kaydedilir; PKG açılınca varsayılan önerinin masası ya da öneri sorulup "Uygundur" diyen masa
+  (`masaEtiketi.ts → oneriMasaKolu`). LIVE kalemin biçiminde seçilmez (kullanıcı: iki yerde görünüyordu;
+  dosyanın LIVE'ı ve "Canlı yayın ekle" var); eski kalemdeki ve aylıktan gelen LIVE veride kalır.
+- Tek PKG düğmesi ("Yalnız gelişme / Paket iste" yerine; `HaftalikKalem.paketIstendi`). "PKG ekle" ve günsüz
+  kalem hep paket. Paket olarak gönderilen öneri "Gündeme ekle"yle paket isteği gelir. İki durum (kullanıcı):
+  öneriden gelen ya da Strap'i ve muhabiri yazılmış PKG görevlendirmedir, Weekly'de karar bekler; öneriden
+  gelmeyen, Strap'i ya da muhabiri olmayan (TBC dahil) PKG "PKG … TBC" notudur (`haftalik.ts → pkgNotu`):
+  paket istenecek ama plan olgunlaşmamış. Not Weekly'de karar beklemez (`kararGerekir`), kesinleşirken
+  "Next Day'de karar ver" olur (`haftalikKesinlestir`) ve o günün planında PKG PROPOSAL olarak planlamacının
+  önüne düşer: Strap ve muhabir orada eklenir, görev orada verilir ya da silinir. Strap'siz paketin Strap'i
+  TBC (`Haftalik.tsx → kalemStrapYazisi`; `eylemler.ts → kalemStrapPaketi`, `strapBekleniyor`), Strap orada
+  paketin kaleminden yazılır. Muhabir kalemin, yoksa
   dosyanın tek muhabiri, yoksa TBC (`kalemPaketMuhabiri`, rastgele değil); sonradan paketin "Muhabiri
   değiştir"iyle. Test `testler/haftalik-paket-iste.cjs`.
 
@@ -365,7 +381,7 @@
   program dahil), günler ve dosyalar aynı sırada. Stok ve programlar çıktıda da yok (aşağıda; ayrı
   çıktısı Stok sayfasının tablosunda). Yalnız toplantı görünümü
   reddedileni de gösterir. Test `testler/haftalik-cikti-esit.cjs`.
-  Kalem: "YER / metin", olayın adı yazılmışsa "YER - OLAY / metin";
+  Kalem: "YER / metin" (eski kayıtta olayın adı varsa "YER - OLAY / metin");
   sonra muhabirler, biçim, not. Muhabirler Next Day'deki gibi
   (kullanıcı: ikinci muhabir paket satırının yanına yazılıyordu): pakette
   tek muhabir "YER / strap / ad"; birden çoksa paket satırı "YER / strap",

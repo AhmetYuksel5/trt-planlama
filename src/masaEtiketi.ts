@@ -50,3 +50,13 @@ export const gelismeMasaEtiketi = (d: Pick<Durum, "masaSorulari" | "oneriler" | 
   );
   return kardes ? "" : e;
 };
+
+/*
+ * Weekly kaleminde PKG açılınca masanın varsayılanı (kullanıcı: masa yalnız paketi kimin yapacağıyla ilgili):
+ * önerinin masası ya da öneri sorulup "Uygundur" diyen masanın kolu. Kolu olmayan masa (haber) boş döner.
+ */
+export const oneriMasaKolu = (d: Pick<Durum, "masaSorulari" | "oneriler">, oneriId?: string): IcerikTuru | undefined => {
+  if (!oneriId) return undefined;
+  const birimler = masaBirimleri(d, undefined, oneriId);
+  return MASA_KOLLARI.find((t) => birimler.includes(kolSahibi(t)));
+};

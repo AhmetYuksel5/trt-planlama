@@ -1,6 +1,7 @@
-// Weekly kalem formu: "Yalnız gelişme" varsayılan (PKG işaretli gelmez, yalnız Live seçilir); "Paket iste"
-// Strap'siz de paket önerisidir: Strap yerinde TBC, karar bekler, kabul edilince Next Day'e TBC başlıklı,
-// muhabirli PKG olarak geçer (kullanıcı).
+// Weekly kalem formu (kullanıcı): yeni kalemde gün sorulmaz, "Olayın adı" ve kaynak yok, muhabir metnin hemen
+// altında; tek PKG düğmesi Strap, biçim ve masayı açar, LIVE biçimde yok. Öneriden gelmeyen, Strap'i ya da
+// muhabiri olmayan PKG "PKG … TBC" notudur: Weekly'de karar beklemez, kesinleşince Next Day'e PKG PROPOSAL
+// (değerlendiriliyor, Strap TBC) olarak düşer. Strap'i ve muhabiri olan PKG karar bekler. Teams'te görev elle.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -26,40 +27,93 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     d.planlar = d.planlar.filter((x) => x.tarih !== gun);
     d.planlar.push({ id: "nd-pi", tarih: gun, durum: "taslak", ekip: [], gorevlendirmeler: [], hazirPaketler: [], basliklar: [], olusturan: "pl1", olusturma: new Date().toISOString() });
     const mu = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif);
+    const ek = d.kisiler.find((x) => x.birim !== "muhabir" && !x.pasif && x.id !== "pl1");
     localStorage.setItem(k, JSON.stringify(d));
     localStorage.setItem(k + "-iz", String(Date.now()));
-    return { hid: h.id, plan: "nd-pi", gun, mu: mu.id };
+    return { hid: h.id, plan: "nd-pi", gun, mu: mu.id, ek: ek.id };
   }, K);
-  await git("#/haftalik/" + ids.hid);
-  await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
-  await p.locator(`section.gun-blogu[data-hf-gun="${ids.gun}"] .ekle-yanyana button`, { hasText: "Kalem ekle" }).first().click();
-  const form = p.locator(".gun-blogu .form-kutu").first();
-  ok(await form.locator("[data-kalem-yalniz-gelisme]").isChecked(), "varsayılan Yalnız gelişme");
-  ok((await form.locator("[data-kalem-strap]").count()) === 0, "Yalnız gelişmede Strap yok");
-  ok(!(await form.innerText()).includes("Long PKG"), "Yalnız gelişmede yalnız Live biçimi");
+  const formAc = async () => {
+    await git("#/haftalik/" + ids.hid);
+    await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+    await p.locator(`section.gun-blogu[data-hf-gun="${ids.gun}"] .ekle-yanyana button`, { hasText: "Kalem ekle" }).first().click();
+    return p.locator(".gun-blogu .form-kutu").first();
+  };
+  const kaydet = async (form) => { await form.locator(".form-alt button.dugme:not(.dugme-ikincil), button.dugme:has-text('Kaydet')").last().click(); await p.waitForTimeout(600); };
+  const muhabirSec = (form, id) => form.locator("select").filter({ has: p.locator("option", { hasText: "Muhabir ekle" }) }).first().selectOption(id);
+
+  let form = await formAc();
+  const yazi = await form.innerText();
+  ok((await form.locator("[data-kalem-baglam]").count()) === 1 && (await form.locator("[data-kalem-gun]").count()) === 0, "yeni kalemde gün yalnız yazı, seçim yok");
+  ok(!yazi.includes("Olayın adı") && !yazi.includes("Kaynak"), "olayın adı ve kaynak alanı yok");
+  ok(!(await form.locator("[data-kalem-paket-iste]").isChecked()) && (await form.locator("[data-kalem-strap]").count()) === 0, "PKG kapalı gelir, Strap yok");
+  ok((await form.locator("[data-kalem-masa-sec]").count()) === 0 && !yazi.includes("Long PKG") && !/\bLive\b/i.test(yazi), "PKG'siz satırda masa ve biçim yok");
+  // Muhabir metnin hemen altında: metin kutusu ile muhabir seçimi arasında PKG ya da biçim yok.
+  const sira = await form.evaluate((el) => {
+    const t = el.querySelector("textarea").getBoundingClientRect().top;
+    const m = [...el.querySelectorAll("select")].find((s) => [...s.options].some((o) => o.text.includes("Muhabir ekle"))).getBoundingClientRect().top;
+    const pk = el.querySelector("[data-kalem-paket-iste]").getBoundingClientRect().top;
+    return t < m && m < pk;
+  });
+  ok(sira, "sıra: metin, muhabir, PKG");
+  // PKG'yi açıp masa seçip kapatınca satır haber kalır.
+  await form.locator("textarea").first().fill("تطور بلا تقرير");
+  await form.locator("[data-kalem-paket-iste]").check();
+  ok((await form.locator("[data-kalem-strap]").count()) === 1 && (await form.locator("[data-kalem-masa-sec]").count()) === 1, "PKG açılınca Strap ve masa");
+  ok(!/\bLive\b/i.test(await form.locator("[data-kalem-pkg-alani]").innerText()), "biçimlerde LIVE yok");
+  await form.locator("[data-kalem-masa-sec]").selectOption("ekonomi");
+  await form.locator("[data-kalem-paket-iste]").uncheck();
+  // Teams: görev elle, kişi listeden (telefonda "Diğer ayrıntılar"da).
+  await form.locator("[data-form-ayrintilari] > summary").click();
+  await form.locator("[data-teams-gorev]").fill("مصور");
+  await form.locator("[data-teams-sec]").selectOption(ids.ek);
+  ok((await form.locator("[data-teams-uye]").innerText()).includes("مصور"), "Teams satırında görev");
+  await kaydet(form);
+  let d = await oku();
+  let k0 = d.haftalik.find((x) => x.id === ids.hid).kalemler.find((x) => x.metin === "تطور بلا تقرير");
+  ok(k0 && k0.tur === "haber" && !k0.paketIstendi && !k0.bicimler.length, "PKG'siz satır haber, paketsiz");
+  ok(k0 && k0.teams?.[0]?.kisiId === ids.ek && k0.teams[0].gorev === "مصور", "Teams görevle kaydedildi");
+
+  // "PKG … TBC" notu: Strap'siz, muhabirsiz.
+  form = await formAc();
   await form.locator("textarea").first().fill("تطور يحتاج تقريرا");
   await form.locator("[data-kalem-paket-iste]").check();
-  ok((await form.locator("[data-kalem-strap]").count()) === 1, "Paket iste: Strap alanı açıldı");
-  await form.locator("select").filter({ has: p.locator("option", { hasText: "Muhabir ekle" }) }).first().selectOption(ids.mu).catch(() => {});
-  await form.locator(".form-alt button.dugme:not(.dugme-ikincil), button.dugme:has-text('Kaydet')").last().click(); await p.waitForTimeout(600);
-  let d = await oku();
-  let k = d.haftalik.find((x) => x.id === ids.hid).kalemler.find((x) => x.metin === "تطور يحتاج تقريرا");
-  ok(k && k.paketIstendi && !k.paketBasligi && k.bicimler.includes("pkg"), "kalem paket isteği, Strap'siz");
+  await kaydet(form);
+  // Strap'li ve muhabirli PKG: görevlendirme, karar bekler.
+  form = await formAc();
+  await form.locator("textarea").first().fill("تطور مع تقرير جاهز");
+  await form.locator("[data-kalem-paket-iste]").check();
+  await form.locator("[data-kalem-strap]").fill("تقرير عن الموضوع");
+  await muhabirSec(form, ids.mu);
+  await kaydet(form);
+  d = await oku();
+  const kl = d.haftalik.find((x) => x.id === ids.hid).kalemler;
+  const not = kl.find((x) => x.metin === "تطور يحتاج تقريرا");
+  const gorev = kl.find((x) => x.metin === "تطور مع تقرير جاهز");
+  ok(not && not.paketIstendi && !not.paketBasligi && not.bicimler.includes("pkg"), "PKG notu: paket isteği, Strap'siz");
+  ok(gorev && gorev.paketBasligi && gorev.muhabirler[0] === ids.mu, "görevlendirme: Strap ve muhabir");
   const metin = await p.locator("main").innerText();
-  ok(metin.includes("PKG PROPOSAL") && metin.includes("TBC"), "Weekly'de PKG PROPOSAL, Strap yerinde TBC");
-  // Karar bekler; kabul + kesinleşme → Next Day'de TBC başlıklı paket
-  await p.evaluate(([kk, hid, kid]) => { const d = JSON.parse(localStorage.getItem(kk)); const h = d.haftalik.find((x) => x.id === hid); h.durum = "toplantida"; localStorage.setItem(kk, JSON.stringify(d)); }, [K, ids.hid, k.id]);
+  ok(metin.includes("TBC"), "Weekly'de Strap yerinde TBC");
+  await p.evaluate(([kk, hid]) => { const d = JSON.parse(localStorage.getItem(kk)); d.haftalik.find((x) => x.id === hid).durum = "toplantida"; localStorage.setItem(kk, JSON.stringify(d)); }, [K, ids.hid]);
   await git("#/haftalik/" + ids.hid);
-  ok((await p.locator(`[data-bekleyen-oge="${k.id}"]`).count()) === 1, "karar bekleyenlerde");
-  await p.evaluate(([kk, hid, kid]) => { const d = JSON.parse(localStorage.getItem(kk)); const x = d.haftalik.find((y) => y.id === hid).kalemler.find((y) => y.id === kid); x.karar = "kabul"; localStorage.setItem(kk, JSON.stringify(d)); }, [K, ids.hid, k.id]);
+  ok((await p.locator(`[data-bekleyen-oge="${not.id}"]`).count()) === 0, "PKG notu karar beklemiyor");
+  ok((await p.locator(`[data-bekleyen-oge="${gorev.id}"]`).count()) === 1, "görevlendirme karar bekliyor");
+  await p.evaluate(([kk, hid, kid]) => { const d = JSON.parse(localStorage.getItem(kk)); const x = d.haftalik.find((y) => y.id === hid).kalemler.find((y) => y.id === kid); x.karar = "kabul"; localStorage.setItem(kk, JSON.stringify(d)); }, [K, ids.hid, gorev.id]);
   await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "yo3"));
   await git("#/haftalik/" + ids.hid);
   await p.locator("[data-gozden-ac]").first().click(); await p.waitForTimeout(400);
   await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(800);
   d = await oku();
-  const pk = d.paketler.find((x) => x.haftalikKalemId === k.id);
-  ok(pk && pk.baslik === "TBC" && pk.planId === ids.plan, "Next Day'e TBC başlıklı PKG: " + (pk && pk.baslik));
-  ok(pk && (pk.muhabirId === ids.mu || pk.muhabirTbc), "muhabir kalemden (yoksa TBC)");
+  const notSon = d.haftalik.find((x) => x.id === ids.hid).kalemler.find((x) => x.id === not.id);
+  ok(notSon.karar === "nextday", "kesinleşince PKG notu Next Day'de karar: " + notSon.karar);
+  const pk = d.paketler.find((x) => x.haftalikKalemId === not.id);
+  ok(pk && pk.baslik === "TBC" && pk.planId === ids.plan && pk.durum === "degerlendiriliyor", "Next Day'e TBC başlıklı PKG PROPOSAL: " + (pk && pk.baslik + " " + pk.durum));
+  const pg = d.paketler.find((x) => x.haftalikKalemId === gorev.id);
+  ok(pg && pg.durum === "onaylandi" && pg.muhabirId === ids.mu, "görevlendirme onaylı paket");
+  const g = d.gelismeler.find((x) => x.haftalikKalemId === k0.id);
+  ok(g && g.teams?.[0]?.gorev === "مصور", "Teams görevi Next Day gelişmesine geçti");
+  await git("#/nextday/" + ids.plan);
+  await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+  ok((await p.locator("main").innerText()).includes("مصور: "), "Next Day'de Teams 'görev: ad'");
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

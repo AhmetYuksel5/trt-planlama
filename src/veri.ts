@@ -474,8 +474,11 @@ export interface Gelisme {
   takipId?: string;
   /** Başlığın içindeki bu konuyu özel takip eden muhabirler ve o günkü yerleri; başlığın genel muhabirlerinden ayrı, paragrafın altında yazılır. Eski kayıtta düz kimlik (gelismeMuhabirleri). */
   muhabirler?: (string | { kisiId: string; yer?: string })[];
-  /** İsteğe bağlı "Teams": gelişmede çalışan ekip; kayıtlı personel (kisiId) ya da kayıtta olmayan için elle yazılan ad. Muhabirlerin altında yazılır. */
-  teams?: ({ kisiId: string } | { ad: string })[];
+  /**
+   * İsteğe bağlı "Teams": gelişmede çalışan ekip; kayıtlı personel (kisiId) ya da kayıtta olmayan için elle yazılan ad,
+   * elle yazılan görevle (kullanıcı: kamera, montaj…). Muhabirlerin altında "görev: ad" yazılır.
+   */
+  teams?: TeamUyesi[];
   /** İsteğe bağlı "Schedule": gelişmenin saat saat programı (ziyaret, zirve…); planda paragrafın altında. */
   program?: ProgramSatiri[];
   /** İsteğe bağlı saat ("SS:DD", kullanıcı): planda metnin sonunda kalın "12G"; yoksa hiçbir şey yazılmaz. */
@@ -1535,6 +1538,8 @@ export interface OnInceleme {
   gerekce?: string;
 }
 
+export type TeamUyesi = ({ kisiId: string } | { ad: string }) & { gorev?: string };
+
 export interface HaftalikKalem {
   id: string;
   /** Boşsa zamana bağlı olmayan (stok) dosyada. */
@@ -1612,7 +1617,7 @@ export interface HaftalikKalem {
    */
   saat?: string;
   program?: ProgramSatiri[];
-  teams?: ({ kisiId: string } | { ad: string })[];
+  teams?: TeamUyesi[];
   muhabirYerleri?: Record<string, string>;
   kaynakTuru?: KaynakTuru;
   kaynakAdi?: string;

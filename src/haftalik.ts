@@ -91,7 +91,16 @@ export const teslimGunuSorulur = (k: Pick<HaftalikKalem, "tarih" | "bicimler">) 
  */
 export const kararGerekir = (k: HaftalikKalem) =>
   // Günsüz (Stok ve programlar) kalemin kararı Stok sayfasında (kullanıcı: Weekly'den çıktı); haftayı bekletmez.
-  !!k.tarih && (!!k.takdirBildirimi || ((!!k.paketBasligi?.trim() || !!k.paketIstendi) && k.bicimler.some((b) => b !== "canli")));
+  !!k.tarih && (!!k.takdirBildirimi || (paketIstenen(k) && !pkgNotu(k)));
+const paketIstenen = (k: HaftalikKalem) => (!!k.paketBasligi?.trim() || !!k.paketIstendi) && k.bicimler.some((b) => b !== "canli");
+/*
+ * "PKG … TBC" notu (kullanıcı): bu konuda paket istenecek ama Strap ya da muhabir belli değil, plan olgunlaşmamış.
+ * Öneriden gelmeyen, Strap'i ya da muhabiri olmayan PKG. Weekly'de karar beklemez; kesinleşince "Next Day'de karar
+ * ver" olur (eylemler.ts → haftalikKesinlestir), o günün planında PKG PROPOSAL olarak planlamacının önüne düşer:
+ * Strap ve muhabir orada eklenir, görev orada verilir ya da silinir. Muhabiri TBC işaretlemek de aynısı.
+ */
+export const pkgNotu = (k: HaftalikKalem) =>
+  !!k.tarih && !k.oneriId && !k.takdirBildirimi && paketIstenen(k) && (!k.paketBasligi?.trim() || !k.muhabirler.length);
 export const kararBekleyenler = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter((k) => gundemde(k) && k.karar === "bekliyor" && kararGerekir(k));
 
 /* "Kalanları kabul et" ön incelemedeki kalemi almaz: kararı inceleyenin görüşü gelince, tek tek verilir. */

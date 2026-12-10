@@ -17,8 +17,7 @@ import { vardiyaYaz } from "../../tarih";
 import { FormAlt, FormAyrintilari, MuhabirSecici, ScheduleAlani, TeamsAlani } from "../nextday/Formlar";
 import { useTelefon } from "../takvim/ortak";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
-import { KAYNAK_ADI } from "../../etiketler";
-import { KAYNAK_TURLERI, type KaynakTuru } from "../../veri";
+import { oneriMasaKolu } from "../../masaEtiketi";
 import { YzKisalt, YzKisaltSerit } from "../../bilesenler/YzKisalt";
 import { KisiCipi } from "../../bilesenler/KisiCipi";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
@@ -35,6 +34,9 @@ import { haftaSuruklenir } from "./haftaSurukle";
 
 const YENI_DOSYA = "__yeni";
 
+/* Olay adı Yer'de "YER / OLAY" (kullanıcı: ayrı "Olayın adı" alanı kalktı). */
+export const yerOlay = (yer?: string, olay?: string) => [yer?.trim(), olay?.trim()].filter(Boolean).join(" / ");
+
 /* `dosya` ve `sonra` belgeden: "altına ekle" denen kalemin dosyası seçili gelir, yeni kalem onun arkasına girer. */
 /*
  * `ilk`: yeni kalemin başlangıç değerleri (takvimden aktarımda faaliyetten
@@ -50,7 +52,7 @@ export function KalemFormu({
   sonra,
   ilk,
   pkg = false,
-  // Dosyanın "Gelişme ekle"si: artık seçim formda ("Yalnız gelişme" varsayılan), ayrı davranış yok.
+  // Dosyanın "Gelişme ekle"si: PKG formda düğmeyle açılıyor, ayrı davranış yok.
   gelisme: _gelisme = false,
   kaydedildi,
   kapat,
@@ -78,11 +80,10 @@ export function KalemFormu({
     tarih: mevcut ? (mevcut.tarih ?? "") : (tarih ?? ""),
     baslikId: mevcut?.baslikId ?? dosya ?? "",
     yeniBaslik: "",
-    baslik: mevcut?.baslik ?? ilk?.baslik ?? "",
-    yer: mevcut?.yer ?? ilk?.yer ?? "",
+    // "Olayın adı" kalktı (kullanıcı: dosya başlığı ve yer var, olay gerekirse Yer'e "/" ile): eski kaydın adı Yer'e katılır.
+    yer: yerOlay(mevcut?.yer ?? ilk?.yer, mevcut?.baslik ?? (ilk?.baslik !== ilk?.metin ? ilk?.baslik : undefined)),
     metin: mevcut?.metin ?? ilk?.metin ?? "",
     tur: mevcut?.tur ?? ilk?.tur ?? ((tarih ? "haber" : "feature") as IcerikTuru),
-    // Yeni gelişmede biçim boş (kullanıcı: işaretli PKG Strap'siz havada kalıyordu); paket "Paket iste"yle.
     bicimler: mevcut?.bicimler ?? ((pkg || !tarih ? ["pkg"] : []) as Bicim[]),
     paketIste: pkg || (mevcut ? !!mevcut.paketIstendi || (!!mevcut.paketBasligi && mevcut.bicimler.some((b) => b !== "canli")) : !tarih),
     paketBasligi: mevcut?.paketBasligi ?? "",
@@ -92,10 +93,8 @@ export function KalemFormu({
     ekTalep: mevcut?.ekTalep ?? "",
     not: mevcut?.not ?? "",
     teslimGunu: mevcut?.teslimGunu ?? "",
-    // Next Day gelişmesinin alanları (saat, kaynak, muhabirin yeri, Teams, Schedule).
+    // Next Day gelişmesinin alanları (saat, muhabirin yeri, Teams, Schedule); kaynak kalktı (kullanıcı: kullanılmıyor).
     saat: mevcut?.saat ?? "",
-    kaynakTuru: (mevcut?.kaynakTuru ?? "") as KaynakTuru | "",
-    kaynakAdi: mevcut?.kaynakAdi ?? "",
     muhabirYerleri: mevcut?.muhabirYerleri ?? ({} as Record<string, string>),
     teams: mevcut?.teams ?? [],
     schedule: !!mevcut?.program?.length,
@@ -105,17 +104,20 @@ export function KalemFormu({
   // Yalnız bu haftanın dosyaları: her hafta boş başlıyor, eski haftaların dosyaları önüne gelmiyor.
   const haftanin = new Set([...haftaninDosyalari(hafta), f.baslikId]);
   const dosyalar = v.basliklar.filter((b) => haftanin.has(b.id));
+  // Günsüz ("Stok ve programlar") kalem ve "PKG ekle" hep paket; günlü kalemde PKG düğmesi.
+  const paketIstenir = pkg || !f.tarih || f.paketIste;
   const kaydet = () => {
-    const { schedule, program, kaynakTuru, paketIste: _p, ...g } = f;
+    const { schedule, program, paketIste: _p, ...g } = f;
     const id = kalemKaydet(ben, hafta.id, {
       ...g,
-      // "Yalnız gelişme"de paket biçimi ve Strap gitmez (Live kalır); günsüz kalem hep paket.
+      baslik: "",
+      // Paketsiz satırda masa yok (kullanıcı: masa yalnız paketi kimin yapacağıyla ilgili); gelişme haber olarak Next Day'e geçer.
+      tur: paketIstenir ? g.tur : "haber",
+      // PKG'siz satırda paket biçimi ve Strap gitmez; eski kayıttaki LIVE veride kalır.
       bicimler: paketIstenir ? g.bicimler : g.bicimler.filter((b) => b === "canli"),
       paketBasligi: paketIstenir ? g.paketBasligi : "",
       paketIstendi: paketIstenir,
       program: schedule ? program : [],
-      // Boş seçim kaynağı siler (eylemde "" → yok); undefined olsa eski kaynak kalırdı.
-      kaynakTuru: kaynakTuru as KaynakTuru,
       id: mevcut?.id,
       baslikId: f.baslikId === YENI_DOSYA ? undefined : f.baslikId,
       yeniBaslik: f.baslikId === YENI_DOSYA ? f.yeniBaslik : undefined,
@@ -126,120 +128,107 @@ export function KalemFormu({
       kapat();
     }
   };
-  // Günsüz ("Stok ve programlar") kalem ve "PKG ekle" hep paket; günlü kalemde seçim.
-  const paketIstenir = pkg || !f.tarih || f.paketIste;
+  /*
+   * PKG açılınca masa önerinin masasından: öneri bir masaya sorulup "Uygundur" dendiyse o masanın kolu
+   * (masaEtiketi.ts → oneriMasaKolu); gelişme olarak duran kalemin türü "haber".
+   */
   const paketSec = (x: boolean) =>
-    setF({ ...f, paketIste: x, bicimler: x && !f.bicimler.some((b) => b !== "canli") ? [...f.bicimler, "pkg"] : f.bicimler });
-  // Strap yalnız paket istenen kalemde: çıktıda "PKG" altında "YER / strap / muhabir"; boşsa TBC.
-  const strapAlani = paketIstenir && f.bicimler.some((b) => b !== "canli") && (
+    setF({
+      ...f,
+      paketIste: x,
+      bicimler: x && !f.bicimler.some((b) => b !== "canli") ? [...f.bicimler, "pkg"] : f.bicimler,
+      tur: x && f.tur === "haber" ? (oneriMasaKolu(v, mevcut?.oneriId) ?? f.tur) : f.tur,
+    });
+  const bicimDegistir = (b: Bicim) => setF({ ...f, bicimler: f.bicimler.includes(b) ? f.bicimler.filter((x) => x !== b) : [...f.bicimler, b] });
+  const yeniDosya = f.baslikId === YENI_DOSYA && (
     <label>
-      {t("onerilenPaketBasligi")} {!pkg && <span className="ipucu">{t("varsa")}</span>}
-      <input {...icerikAlani} value={f.paketBasligi} onChange={(e) => setF({ ...f, paketBasligi: e.target.value })} data-kalem-strap />
+      {t("yeniDosya")}
+      <input {...icerikAlani} value={f.yeniBaslik} onChange={(e) => setF({ ...f, yeniBaslik: e.target.value })} placeholder={metin("dosyaIpucu", "ar")} data-kalem-yeni-dosya />
     </label>
   );
-  const bicimDegistir = (b: Bicim) => setF({ ...f, bicimler: f.bicimler.includes(b) ? f.bicimler.filter((x) => x !== b) : [...f.bicimler, b] });
+  const gunSecimi = (
+    <label>
+      {t("gun")}
+      <select value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} data-kalem-gun>
+        {haftaGunleri(hafta.baslangic).map((g) => (
+          <option key={g} value={g}>
+            {gunAdi(g, dil)} {tarihYaz(g, dil, "kisa")}
+          </option>
+        ))}
+        {/* Stok ve programlar Weekly'de yok (Stok sayfasında); yalnız eski günsüz kalem düzenlenirken. */}
+        {mevcut && !mevcut.tarih && <option value="">{t("stokVeProgramlar")}</option>}
+      </select>
+    </label>
+  );
+  const dosyaSecimi = (
+    <label>
+      {t("dosya")}
+      <select value={f.baslikId} onChange={(e) => setF({ ...f, baslikId: e.target.value })} data-kalem-dosya>
+        <option value="">{t("dosyasiz")}</option>
+        {dosyalar.map((b) => (
+          <option key={b.id} value={b.id}>
+            {b.ad}
+          </option>
+        ))}
+        <option value={YENI_DOSYA}>+ {t("yeniDosya")}</option>
+      </select>
+    </label>
+  );
+  // Yeni kalemde gün (ve karttan açılınca dosya) yerinden belli (kullanıcı: gün gün yapılırken yeniden gün seçmenin anlamı yok).
+  const gunBelli = !mevcut && !!tarih;
+  const dosyaBelli = !mevcut && (!!dosya || yerSabit);
+  const dosyaAdi = baslikBul(v, f.baslikId)?.ad;
 
   return (
     <div className="form form-kutu ara-ust-2">
-      <div className="satir">
-        {!(yerSabit && !mevcut) && (
+      {gunBelli && (
+        <div className="form-baglam" data-kalem-baglam>
+          <b>
+            {gunAdi(f.tarih, dil)} {tarihYaz(f.tarih, dil, "kisa")}
+          </b>
+          {dosyaBelli && (
+            <>
+              {" · "}
+              {dosyaAdi ? <Icerik>{dosyaAdi}</Icerik> : t("dosyasiz")}
+            </>
+          )}
+        </div>
+      )}
+      {!mevcut && (!gunBelli || !dosyaBelli) && (
+        <div className="satir">
+          {!gunBelli && gunSecimi}
+          {!dosyaBelli && dosyaSecimi}
+        </div>
+      )}
+      {!mevcut && yeniDosya}
+      {/* Günü olmayan paket önerisinde teslim günü (kullanıcı: zamana bağlı olmayabilir ama teslim süresi mutlaka belirlenir). */}
+      {teslimGunuSorulur({ tarih: f.tarih || undefined, bicimler: f.bicimler }) && (
         <label>
-          {t("gun")}
-          <select value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })}>
-            {haftaGunleri(hafta.baslangic).map((g) => (
-              <option key={g} value={g}>
-                {gunAdi(g, dil)} {tarihYaz(g, dil, "kisa")}
-              </option>
-            ))}
-            {/* Stok ve programlar Weekly'de yok (Stok sayfasında); yalnız eski günsüz kalem düzenlenirken. */}
-            {mevcut && !mevcut.tarih && <option value="">{t("stokVeProgramlar")}</option>}
-          </select>
-        </label>
-        )}
-        {/* Günü olmayan paket önerisinde teslim günü (kullanıcı: zamana bağlı olmayabilir ama teslim süresi mutlaka belirlenir). */}
-        {teslimGunuSorulur({ tarih: f.tarih || undefined, bicimler: f.bicimler }) && (
-          <label>
-            {t("teslimGunu")}
-            <TarihGirdisi
-              value={f.teslimGunu}
-              min={f.teslimGunu && f.teslimGunu < bugun() ? f.teslimGunu : bugun()}
-              onChange={(e) => setF({ ...f, teslimGunu: e.target.value })}
-              data-kalem-teslim-gunu
-            />
-          </label>
-        )}
-        {!(yerSabit && !mevcut) && (
-        <label>
-          {t("dosya")}
-          <select value={f.baslikId} onChange={(e) => setF({ ...f, baslikId: e.target.value })} data-kalem-dosya>
-            <option value="">{t("dosyasiz")}</option>
-            {dosyalar.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.ad}
-              </option>
-            ))}
-            <option value={YENI_DOSYA}>+ {t("yeniDosya")}</option>
-          </select>
-        </label>
-        )}
-        <label>
-          {t("tur")}
-          <select value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value as IcerikTuru })}>
-            {SECILEN_TURLER.map((x) => (
-              <option key={x} value={x}>
-                {t(TUR_ADI[x])}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {f.baslikId === YENI_DOSYA && (
-        <label>
-          {t("yeniDosya")}
-          <input {...icerikAlani} value={f.yeniBaslik} onChange={(e) => setF({ ...f, yeniBaslik: e.target.value })} placeholder={metin("dosyaIpucu", "ar")} data-kalem-yeni-dosya />
+          {t("teslimGunu")}
+          <TarihGirdisi
+            value={f.teslimGunu}
+            min={f.teslimGunu && f.teslimGunu < bugun() ? f.teslimGunu : bugun()}
+            onChange={(e) => setF({ ...f, teslimGunu: e.target.value })}
+            data-kalem-teslim-gunu
+          />
         </label>
       )}
       <div className="satir">
         <label>
-          {t("olayAdi")} <span className="ipucu">{t("varsa")}</span>
-          <input {...icerikAlani} value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} placeholder={metin("olayAdiIpucu", "ar")} />
-        </label>
-        <label>
           {t("yer")}
-          <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", "ar")} />
+          <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", "ar")} data-kalem-yer />
+        </label>
+        <label className="alan-dar">
+          {t("saat")}
+          <SaatGirdisi value={f.saat} onChange={(e) => setF({ ...f, saat: e.target.value })} data-kalem-saat />
         </label>
       </div>
-      {pkg && strapAlani}
       <label>
         {/* Strap'li paketin metni isteğe bağlı (kalemIcerigiVar): metinsiz PKG kalemi de kaydedilir. */}
         {t("metin")} {(pkg || !!f.paketBasligi.trim()) && <span className="ipucu">{t("varsa")}</span>}
         <textarea {...icerikAlani} rows={3} value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} placeholder={metin("kalemMetniIpucu", "ar")} />
       </label>
       <YzKisalt metin={f.metin} degistir={(m) => setF((x) => ({ ...x, metin: m }))} />
-      {!pkg && !!f.tarih && (
-        <div className="secim-grubu" role="radiogroup" aria-label={t("kalemPaketSecimi")} data-kalem-paket-secimi>
-          <label className="secim-cip">
-            <input type="radio" name="kalem-paket" checked={!f.paketIste} onChange={() => paketSec(false)} data-kalem-yalniz-gelisme />
-            {t("kalemYalnizGelisme")}
-          </label>
-          <label className="secim-cip">
-            <input type="radio" name="kalem-paket" checked={f.paketIste} onChange={() => paketSec(true)} data-kalem-paket-iste />
-            {t("kalemPaketIste")}
-          </label>
-        </div>
-      )}
-      {!pkg && strapAlani}
-      <div>
-        <div className="alan-etiket">{t("bicimSatiri")}</div>
-        <fieldset className="secim-grubu ara-ust">
-          {BICIMLER.filter((b) => paketIstenir || b === "canli").map((b) => (
-            <label key={b} className="secim-cip">
-              <input type="checkbox" checked={f.bicimler.includes(b)} onChange={() => bicimDegistir(b)} />
-              {t(BICIM_ADI(b))}
-            </label>
-          ))}
-        </fieldset>
-      </div>
       <div>
         <div className="alan-etiket">{t("muhabirler")}</div>
         {f.muhabirler.length > 0 && (
@@ -273,33 +262,56 @@ export function KalemFormu({
           {!f.muhabirler.length && <TbcKutusu secili={f.muhabirTbc} degistir={(x) => setF({ ...f, muhabirTbc: x })} />}
         </div>
       </div>
-      <label>
-        {t("kalemNotu")}
-        <AnmaGirdisi deger={f.not} degistir={(x) => setF({ ...f, not: x })} />
-      </label>
-      {/* Next Day gelişmesinin ek alanları: saat, kaynak, Teams, Schedule; telefonda katlı. */}
-      <FormAyrintilari telefon={telefon} acik={!!(f.saat || f.kaynakTuru || f.kaynakAdi || f.teams.length || f.schedule)}>
-        <div className="satir">
+      {/*
+        * Tek PKG düğmesi ("Yalnız gelişme / Paket iste" yerine, kullanıcı): açılınca Strap, biçim ve masa.
+        * Strap'i ya da muhabiri olmayan PKG "PKG … TBC" notu: Weekly'de karar beklemez, Next Day'in önüne düşer (haftalik.ts → pkgNotu).
+        */}
+      {!pkg && !!f.tarih && (
+        <label className="secim-cip" data-kalem-pkg-dugmesi>
+          <input type="checkbox" checked={f.paketIste} onChange={(e) => paketSec(e.target.checked)} data-kalem-paket-iste />
+          PKG
+        </label>
+      )}
+      {paketIstenir && (
+        <div className="form kalem-pkg-alani" data-kalem-pkg-alani>
           <label>
-            {t("saat")}
-            <SaatGirdisi value={f.saat} onChange={(e) => setF({ ...f, saat: e.target.value })} data-kalem-saat />
+            {t("onerilenPaketBasligi")} {!pkg && <span className="ipucu">{t("varsa")}</span>}
+            <input {...icerikAlani} value={f.paketBasligi} onChange={(e) => setF({ ...f, paketBasligi: e.target.value })} data-kalem-strap />
           </label>
-          <label>
-            {t("kaynakTuru")}
-            <select value={f.kaynakTuru} onChange={(e) => setF({ ...f, kaynakTuru: e.target.value as KaynakTuru | "" })} data-kalem-kaynak>
-              <option value="">—</option>
-              {KAYNAK_TURLERI.map((k) => (
-                <option key={k} value={k}>
-                  {t(KAYNAK_ADI[k])}
+          {/* LIVE kalemde seçilmez (kullanıcı: iki yerde görünüyordu); dosyanın LIVE'ı ve "Canlı yayın ekle" var. */}
+          <fieldset className="secim-grubu" aria-label={t("bicimSatiri")}>
+            {BICIMLER.filter((b) => b !== "canli").map((b) => (
+              <label key={b} className="secim-cip">
+                <input type="checkbox" checked={f.bicimler.includes(b)} onChange={() => bicimDegistir(b)} />
+                {t(BICIM_ADI(b))}
+              </label>
+            ))}
+          </fieldset>
+          <label className="alan-dar">
+            {t("tur")}
+            <select value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value as IcerikTuru })} data-kalem-masa-sec>
+              {SECILEN_TURLER.map((x) => (
+                <option key={x} value={x}>
+                  {t(TUR_ADI[x])}
                 </option>
               ))}
             </select>
           </label>
-          <label>
-            {t("kaynakAdi")}
-            <input {...icerikAlani} value={f.kaynakAdi} onChange={(e) => setF({ ...f, kaynakAdi: e.target.value })} />
-          </label>
         </div>
+      )}
+      <label>
+        {t("kalemNotu")}
+        <AnmaGirdisi deger={f.not} degistir={(x) => setF({ ...f, not: x })} />
+      </label>
+      {/* Teams, Schedule ve (düzenlemede) gün/dosya taşıma; telefonda katlı. */}
+      <FormAyrintilari telefon={telefon} acik={!!(f.teams.length || f.schedule)}>
+        {mevcut && (
+          <div className="satir" data-kalem-tasi>
+            {gunSecimi}
+            {dosyaSecimi}
+          </div>
+        )}
+        {mevcut && yeniDosya}
         <TeamsAlani teams={f.teams} degistir={(teams) => setF((x) => ({ ...x, teams }))} />
         <ScheduleAlani acik={f.schedule} program={f.program} degistir={(schedule, program) => setF((x) => ({ ...x, schedule, program }))} />
       </FormAyrintilari>

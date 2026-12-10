@@ -320,11 +320,16 @@
 
 ### Gelişmeye isteğe bağlı Teams
 
-- Gelişmeye isteğe bağlı "Teams" (`Gelisme.teams`, gelişme formunda):
-  kayıtlı personelden seçilir (dış muhabir değil), kayıtta yoksa ad elle
-  yazılır (`{ ad }`). Plan ekranında, belgede ve çıktıda muhabirlerin altında
-  kalın "TEAMS", altında her ad bir satır (`Bolumler.tsx →
-  gelismeTeamAdlari`, `GelismeTeamSatirlari`).
+- Gelişmeye isteğe bağlı "Teams" (`Gelisme.teams`, `TeamUyesi`, gelişme formunda):
+  görev elle yazılır (kullanıcı: kamera, montaj…; öneri listesi kayıtlarda
+  kullanılanlar ve yaygın olanlar, çıktıda aynı yazılsın diye), kişi kayıtlı
+  personelden seçilir (dış muhabir değil), kayıtta yoksa ad elle yazılır
+  (`{ ad }`). Plan ekranında, belgede ve çıktıda muhabirlerin altında kalın
+  "TEAMS", altında her satır "görev: ad" (`Bolumler.tsx → gelismeTeamAdlari`,
+  `GelismeTeamSatirlari`).
+- Gelişme formunda kaynak türü ve adı yok (kullanıcı: kullanılmıyor, hiçbir
+  istisnası olmadan); eski kayıttaki kaynak veride kalır, plan ekranında
+  rozeti de yok. Önerinin kaynağı (kimden geldiği) ayrı, o kalır.
 
 ### Başlığın altındaki paketler iki alt başlıkta
 

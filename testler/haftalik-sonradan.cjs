@@ -35,7 +35,9 @@ const { chromium } = require(process.env.PW);
     // Haftanın kendi karar bekleyenleri testin konusu değil: hafta sonunda örnek veri hazırlıktaki haftayı veriyor, satır onlar yüzünden kalıyordu.
     for (const x of h.kalemler) if (x.karar === "bekliyor") x.karar = "bilgi";
     // Karar yalnız paket önerisinde beklenir (haftalik.ts → kararGerekir): kalem PKG önerisi.
-    const yeni = { id: "hk-sonradan-test", tarih: plan.tarih, metin: "زيارة مفاجئة يعلن عنها لاحقا", yer: "أنقرة", tur: "haber", bicimler: ["pkg"], paketBasligi: "تقرير الزيارة المفاجئة", muhabirler: [], karar: "bekliyor" };
+    // Strap ve muhabir var: görevlendirme (Strap ya da muhabiri olmayan PKG notu karar beklemez, haftalik.ts → pkgNotu).
+    const mu = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif).id;
+    const yeni = { id: "hk-sonradan-test", tarih: plan.tarih, metin: "زيارة مفاجئة يعلن عنها لاحقا", yer: "أنقرة", tur: "haber", bicimler: ["pkg"], paketBasligi: "تقرير الزيارة المفاجئة", muhabirler: [mu], karar: "bekliyor" };
     h.kalemler.push(yeni);
     // Plan bu haftanın içinde değilse testin kendi haftası: plan günü haftaya düşsün.
     if (!(h.baslangic <= plan.tarih)) h.baslangic = plan.tarih;

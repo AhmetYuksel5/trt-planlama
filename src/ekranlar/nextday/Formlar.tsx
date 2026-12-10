@@ -1,13 +1,13 @@
 import { SaatGirdisi, TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { YzKisalt } from "../../bilesenler/YzKisalt";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTelefon } from "../takvim/ortak";
 import { Icerik, Pencere, TbcKutusu, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { Lightbulb, Plus } from "lucide-react";
 import { metin, tarihYaz, useDil } from "../../dil";
 import { canliKaydet, gelismeKaydet, hareketKaydet, hareketSil, oneriPaketsizGirer, oneriPlanaEkle, paketKaydet, formNotuKimligi } from "../../eylemler";
 import { gelismeOneriAdaylari, oneriPaketBasligi } from "../../oneriPlanlari";
-import { BICIM_ADI, BIRIM_ADI, HAREKET_TURU_ADI, KAYNAK_ADI, TUR_ADI, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
+import { BICIM_ADI, BIRIM_ADI, HAREKET_TURU_ADI, TUR_ADI, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
 import { useBen } from "../../oturum";
 import { bugun, girdidenIso, gunEkle, saatCoz, yerelGirdi, zaman } from "../../tarih";
 import {
@@ -17,18 +17,17 @@ import {
   HAREKET_TURLERI,
   SECILEN_HAREKET_TURLERI,
   SECILEN_TURLER,
-  KAYNAK_TURLERI,
   kisiBul,
   muhabirler,
   useVeri,
   type Bicim,
   type CanliYayin,
   type Gelisme,
+  type TeamUyesi,
   type ProgramSatiri,
   type Gorevlendirme,
   type HareketTuru,
   type IcerikTuru,
-  type KaynakTuru,
   type Kisi,
   type NextDayPlan,
   type Oneri,
@@ -175,8 +174,6 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
   const [f, setF] = useState({
     yer: mevcut?.yer ?? "",
     metin: mevcut?.metin ?? "",
-    kaynakTuru: (mevcut?.kaynakTuru ?? "ajans") as KaynakTuru,
-    kaynakAdi: mevcut?.kaynakAdi ?? "",
     onerenId: mevcut?.onerenId ?? "",
     // Gün varsayılan olarak ertesi gün (kullanıcı: Next Day'de ertesi günün planı yapılır): yarının planında
     // planın günü, bugünün ya da geçmiş günün planında yarın. Saat isteğe bağlı, ayrı alanda.
@@ -199,8 +196,9 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
       planBaslikId,
       yer: f.yer.trim() || undefined,
       metin: f.metin.trim(),
-      kaynakTuru: f.kaynakTuru,
-      kaynakAdi: f.kaynakAdi.trim(),
+      // Kaynak formdan kalktı (kullanıcı: kullanılmıyor); eski kayıttaki veride kalır, görünmez.
+      kaynakTuru: mevcut?.kaynakTuru ?? "diger",
+      kaynakAdi: mevcut?.kaynakAdi ?? "",
       tarih: f.tarih ? new Date(`${f.tarih}T00:00`).toISOString() : "",
       saat: f.saat || undefined,
       ulaySot: f.ulaySot || undefined,
@@ -217,24 +215,6 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
       {t("yer")}
       <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", "ar")} />
     </label>
-  );
-  const kaynakAlanlari = (
-    <>
-      <label>
-        {t("kaynakTuru")}
-        <select value={f.kaynakTuru} onChange={(e) => setF({ ...f, kaynakTuru: e.target.value as KaynakTuru })}>
-          {KAYNAK_TURLERI.map((k) => (
-            <option key={k} value={k}>
-              {t(KAYNAK_ADI[k])}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {t("kaynakAdi")}
-        <input {...icerikAlani} value={f.kaynakAdi} onChange={(e) => setF({ ...f, kaynakAdi: e.target.value })} />
-      </label>
-    </>
   );
   const metinAlani = (
     <>
@@ -259,15 +239,11 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
         </>
       ) : (
         <>
-          <div className="satir">
-            {yerAlani}
-            {kaynakAlanlari}
-          </div>
+          {yerAlani}
           {metinAlani}
         </>
       )}
-      <FormAyrintilari telefon={telefon} acik={!!(f.kaynakAdi || f.onerenId || f.muhabirler.length || f.teams.length || f.schedule)}>
-        {telefon && <div className="satir">{kaynakAlanlari}</div>}
+      <FormAyrintilari telefon={telefon} acik={!!(f.onerenId || f.muhabirler.length || f.teams.length || f.schedule)}>
       <div className="satir">
         <label>
           {t("tarih")}
@@ -321,42 +297,65 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
  * Gelişmenin Teams'i ve Schedule'u (Next Day gelişme formu ve Weekly kalem formu ortak;
  * kullanıcı: Weekly'nin gün gündemi Next Day'in başlık altıyla birebir aynı yetenekte olsun).
  */
-export type Team = { kisiId: string } | { ad: string };
+export type Team = TeamUyesi;
+/* Görev önerileri: çıktıda aynı yazılsın diye önce kayıtlarda kullanılanlar, sonra yaygın olanlar (içerik, Arapça). */
+const TEAM_GOREVLERI = ["مصور", "مونتاج", "منتج", "مترجم"];
 export function TeamsAlani({ teams, degistir }: { teams: Team[]; degistir: (t: Team[]) => void }) {
   const { t, ad } = useDil();
   const v = useVeri();
   const [teamAd, setTeamAd] = useState("");
+  const [gorev, setGorev] = useState("");
+  const listeId = useId();
+  const kullanilan = [...v.gelismeler.flatMap((g) => g.teams ?? []), ...v.haftalik.flatMap((h) => h.kalemler.flatMap((k) => k.teams ?? []))]
+    .map((x) => x.gorev?.trim())
+    .filter((x): x is string => !!x);
+  const oneriler = [...new Set([...kullanilan, ...TEAM_GOREVLERI])];
+  const ekle = (x: { kisiId: string } | { ad: string }) => {
+    degistir([...teams, { ...x, ...(gorev.trim() && { gorev: gorev.trim() }) }]);
+    setGorev("");
+  };
   return (
-    // Teams: kayıtlı personelden seçilir; kayıtta yoksa adı elle yazılır.
+    // Teams (kullanıcı): görevi elle yazılır; kişi kayıtlı personelden seçilir, kayıtta yoksa adı elle yazılır.
     <div className="form" data-gelisme-teams-formu>
       <span>{t("gelismeTeams")}</span>
       {teams.map((x, i) => (
-        <div key={i} className="satir">
-          {"ad" in x ? <Icerik>{x.ad}</Icerik> : <span>{ad(kisiBul(v, x.kisiId))}</span>}
+        <div key={i} className="satir" data-teams-uye>
+          <span>
+            {x.gorev && <Icerik>{x.gorev}: </Icerik>}
+            {"ad" in x ? <Icerik>{x.ad}</Icerik> : ad(kisiBul(v, x.kisiId))}
+          </span>
           <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => degistir(teams.filter((_, j) => j !== i))} title={t("cikar")} aria-label={t("cikar")}>
             ×
           </button>
         </div>
       ))}
-      <select
-        value=""
-        data-teams-sec
-        aria-label={t("teamsKisiSec")}
-        onChange={(e) => {
-          const id = e.target.value;
-          if (id && !teams.some((z) => "kisiId" in z && z.kisiId === id)) degistir([...teams, { kisiId: id }]);
-        }}
-      >
-        <option value="">{t("teamsKisiSec")}</option>
-        {v.kisiler
-          .filter((k) => !k.pasif && !disMuhabirMi(k) && !teams.some((z) => "kisiId" in z && z.kisiId === k.id))
-          .sort((a, b) => ad(a).localeCompare(ad(b)))
-          .map((k) => (
-            <option key={k.id} value={k.id}>
-              {ad(k)}
-            </option>
+      <div className="satir">
+        <input {...icerikAlani} list={listeId} data-teams-gorev value={gorev} aria-label={t("teamsGorev")} placeholder={t("teamsGorev")} onChange={(e) => setGorev(e.target.value)} />
+        <datalist id={listeId}>
+          {oneriler.map((x) => (
+            <option key={x} value={x} />
           ))}
-      </select>
+        </datalist>
+        <select
+          value=""
+          data-teams-sec
+          aria-label={t("teamsKisiSec")}
+          onChange={(e) => {
+            const id = e.target.value;
+            if (id) ekle({ kisiId: id });
+          }}
+        >
+          <option value="">{t("teamsKisiSec")}</option>
+          {v.kisiler
+            .filter((k) => !k.pasif && !disMuhabirMi(k) && !teams.some((z) => "kisiId" in z && z.kisiId === k.id))
+            .sort((a, b) => ad(a).localeCompare(ad(b)))
+            .map((k) => (
+              <option key={k.id} value={k.id}>
+                {ad(k)}
+              </option>
+            ))}
+        </select>
+      </div>
       <div className="satir">
         <input {...icerikAlani} data-teams-ad value={teamAd} aria-label={t("teamsElleAd")} placeholder={t("teamsElleAd")} onChange={(e) => setTeamAd(e.target.value)} />
         <button
@@ -365,7 +364,7 @@ export function TeamsAlani({ teams, degistir }: { teams: Team[]; degistir: (t: T
           data-teams-ekle
           disabled={!teamAd.trim()}
           onClick={() => {
-            degistir([...teams, { ad: teamAd.trim() }]);
+            ekle({ ad: teamAd.trim() });
             setTeamAd("");
           }}
         >

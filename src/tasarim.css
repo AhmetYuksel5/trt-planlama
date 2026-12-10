@@ -1697,6 +1697,13 @@ small.ince { display: block; font-weight: 500; font-size: var(--punto-mini); }
 .secim-grubu legend { font-size: var(--punto-kucuk); color: var(--sonuk); font-weight: 600; margin-bottom: var(--ara-1); }
 .secim-cip { display: inline-flex !important; align-items: center; gap: 6px; padding: 4px var(--ara-2); border: 1px solid var(--cizgi); border-radius: var(--yaricap-hap); font-size: var(--punto-kucuk); font-weight: 500 !important; color: var(--murekkep) !important; cursor: pointer; }
 .secim-cip:has(input:checked) { background: var(--vurgu-sis); border-color: var(--vurgu); }
+/* Weekly kalem formu: gün (ve dosya) yerinden belli, başta yalnız yazı; Saat ve Masa dar; PKG düğmesi ve açılan paket alanı. */
+.form-baglam { display: flex; flex-wrap: wrap; gap: 0 var(--ara-1); align-items: baseline; color: var(--sonuk); font-size: var(--punto-kucuk); }
+.form-baglam b { color: var(--murekkep); }
+.form .satir:has(> .alan-dar) { grid-template-columns: minmax(0, 1fr) minmax(104px, 9rem); }
+.form > label.alan-dar { max-width: 16rem; }
+[data-kalem-pkg-dugmesi] { justify-self: start; min-height: 44px; padding-inline: var(--ara-3); font-weight: 700 !important; }
+.kalem-pkg-alani { border-inline-start: 3px solid var(--vurgu); padding-inline-start: var(--ara-3); }
 .cubuklar li span { text-align: match-parent; }
 .mobil-kisi-bag { display: flex; gap: var(--ara-3); align-items: center; flex: 1; min-width: 0; min-height: var(--dokunma); }
 .mobil-kisi-bag > div { min-width: 0; }

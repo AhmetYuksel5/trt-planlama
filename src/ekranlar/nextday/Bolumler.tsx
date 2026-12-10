@@ -15,7 +15,7 @@ import { satiraNabiz } from "../../bilesenler/Etkilesim";
 import { Avatar, Bos, Icerik, Pencere, Rozet, TurRozeti, icerikAlani } from "../../bilesenler/Parcalar";
 import { metin, tarihYaz, useDil } from "../../dil";
 import { baslikEkle, canliSil, gelismeKaydet, kisiPlanAdi, ekipCikar, ekipEkle, ekipGuncelle, gelismeBasligaTasi, gelismeSil, hazirPaketCikar, hazirPaketEkle, oncekiOnayla, paketMetniDuzenlenebilir, stokPaketiSil, stokPaketiSilinebilir, planBaslikEkle, planGorevlendirmeCikar, planGorevlendirmeEkle, type OncekiHedef } from "../../eylemler";
-import { bicimEki, gelismeBicimEki, paketNotEki, adParcalari, ekipAdi, planAdiYaz, HAREKET_TURU_ADI, KAYNAK_ADI, kisiAr, muhabirUnvani, paketYeri, satir, sehirAr } from "../../etiketler";
+import { bicimEki, gelismeBicimEki, paketNotEki, adParcalari, ekipAdi, planAdiYaz, HAREKET_TURU_ADI, kisiAr, muhabirUnvani, paketYeri, satir, sehirAr } from "../../etiketler";
 import { baskaPlandaHazir, hazirSecilebilir } from "../../akis";
 import { useBen } from "../../oturum";
 import { vardiyaYaz, yerelGun } from "../../tarih";
@@ -739,11 +739,9 @@ export function GelismeListesi({
                 <GelismeMuhabirSatirlari g={g} v={v} />
                 <GelismeTeamSatirlari g={g} v={v} />
                 <small>
-                  <Rozet>{t(KAYNAK_ADI[g.kaynakTuru])}</Rozet>
-                  {g.kaynakAdi && <Icerik>{g.kaynakAdi}</Icerik>}
-                  {g.onerenId && <span>· {ad(kisiBul(v, g.onerenId))}</span>}
+                  {g.onerenId && <span>{ad(kisiBul(v, g.onerenId))} · </span>}
                   <span>
-                    · {tarihYaz(yerelGun(g.tarih), dil, "kisa")}
+                    {tarihYaz(yerelGun(g.tarih), dil, "kisa")}
                   </span>
                 </small>
               </div>
@@ -873,9 +871,12 @@ export function GelismeProgrami({ g }: { g: Pick<Gelisme, "program"> }) {
   );
 }
 
-/* Teams'teki adlar Arapça yazımıyla; kayıtlı olmayan elle yazıldığı gibi. */
+/* Teams'teki adlar Arapça yazımıyla; kayıtlı olmayan elle yazıldığı gibi; görevi varsa önde ("مصور: ad"). */
 export const gelismeTeamAdlari = (g: Pick<Gelisme, "teams">, v: Durum): string[] =>
-  (g.teams ?? []).map((x) => ("ad" in x ? x.ad : kisiAr(kisiBul(v, x.kisiId)) || "?"));
+  (g.teams ?? []).map((x) => {
+    const ad = "ad" in x ? x.ad : kisiAr(kisiBul(v, x.kisiId)) || "?";
+    return x.gorev ? `${x.gorev}: ${ad}` : ad;
+  });
 
 /* Gelişmenin ekibi muhabirlerin altında: kalın "TEAMS", altında her ad bir satır. */
 export function GelismeTeamSatirlari({ g, v }: { g: Pick<Gelisme, "teams">; v: Durum }) {

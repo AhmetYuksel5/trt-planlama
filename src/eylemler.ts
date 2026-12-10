@@ -8,7 +8,7 @@ import { adimAdi, adimTuru, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, 
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
-import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kararGerekir, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari } from "./haftalik";
+import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kararGerekir, nextDayeGider, pkgNotu, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
 import { izlemede } from "./izleme";
@@ -2466,7 +2466,11 @@ export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = tru
   let d = getir();
   const ilk = haftaBul(d, haftaId);
   // Kararı verilmemiş paketsiz gelişme kabul sayılır (kararGerekir): plana geçsin, kesinleşmeyi beklemesin.
-  const h = ilk && { ...ilk, kalemler: ilk.kalemler.map((k) => (k.karar === "bekliyor" && !!k.tarih && gundemde(k) && !kararGerekir(k) ? { ...k, karar: "kabul" as const } : k)) };
+  // "PKG … TBC" notu (haftalik.ts → pkgNotu) kararı Next Day'e bırakır: o günün planında PKG PROPOSAL.
+  const h = ilk && {
+    ...ilk,
+    kalemler: ilk.kalemler.map((k) => (k.karar === "bekliyor" && !!k.tarih && gundemde(k) && !kararGerekir(k) ? { ...k, karar: pkgNotu(k) ? ("nextday" as const) : ("kabul" as const) } : k)),
+  };
   if (h && ilk && h.kalemler.some((k, i) => k !== ilk.kalemler[i])) d = haftaGuncelle(d, haftaId, () => h);
   // Günsüz kalemler (Stok ve programlar) Stok sayfasının kendi toplantısında kesinleşir (stokKesinlestir); Weekly onları beklemez.
   if (!h || h.durum !== "toplantida" || !planAdimiYapabilir(ben, "hfKesinlestir") || kararBekleyenler(h).length || planlamaciEksikleri(d, h).some((k) => !!k.tarih)) return false;
@@ -7204,7 +7208,7 @@ const aylikKalemleriEsitle = (d: Durum, olayId: string, ekle: string[] = []): Du
       if (k.aylikOlayId !== olayId || k.aktarim || kalemKilitli(h, k)) { kalemler.push(k); continue; }
       if (!olay || !k.tarih || !gunler.includes(k.tarih)) { if (k.karar !== "bekliyor") kalemler.push(k); continue; }
       const a = olaydanKalem(olay, k.tarih, gunler.length, ekipAdi, gorevAdi);
-      kalemler.push({ ...k, ...a, yer: a.yer, paketBasligi: a.paketBasligi, muhabirTbc: a.muhabirTbc, not: a.not });
+      kalemler.push({ ...k, ...a, baslik: undefined, yer: a.yer, paketBasligi: a.paketBasligi, muhabirTbc: a.muhabirTbc, not: a.not });
     }
     const bos = olay ? gunler.filter((g) => !h.kalemler.some((k) => k.aylikOlayId === olayId && k.tarih === g)) : [];
     for (const g of bos) kalemler.push({ id: kimlik("hk"), tarih: g, ...olaydanKalem(olay!, g, gunler.length, ekipAdi, gorevAdi), aylikOlayId: olayId, karar: "bekliyor" });
