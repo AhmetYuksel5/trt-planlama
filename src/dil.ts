@@ -2540,6 +2540,7 @@ const M = {
   olayAdi: m("Olayın adı", "اسم الحدث", "Event name"),
   olayAdiIpucu: m("Örn. Bosna-Hersek genel seçimleri", "مثال: الانتخابات العامة في البوسنة والهرسك", "e.g. Bosnia and Herzegovina general election"),
   kalemMetniIpucu: m("Olay ve önemi…", "الحدث وأهميته…", "The event and why it matters…"),
+  ozelYayiniAc: m("Özel yayını aç", "فتح التغطية الخاصة", "Open special coverage"),
   kalemPaketSecimi: m("Paket", "التقرير", "Package"),
   kalemYalnizGelisme: m("Yalnız gelişme", "تطور فقط", "Development only"),
   kalemPaketIste: m("Paket iste", "طلب تقرير", "Request a package"),

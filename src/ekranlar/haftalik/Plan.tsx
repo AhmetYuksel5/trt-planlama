@@ -6,7 +6,7 @@ import { useSekmeAdi } from "../../sekmeAdi";
 import { PlanGonderDugmesi } from "../../bilesenler/PlanGonder";
 import { GeriBag } from "../../bilesenler/GeriBag";
 import { haftaninOnerisi, oneriAraligi, oneriYeri } from "../../oneriPlanlari";
-import { Filter, SpellCheck } from "lucide-react";
+import { Filter, SpellCheck, Tv } from "lucide-react";
 import { ImlaPenceresi, useImlaAcik } from "../../bilesenler/YzImla";
 import { ArrowDown, ArrowUp, BellRing, Binoculars, Check, CheckCheck, FilePen, Inbox, MailCheck, Megaphone, Pencil, Presentation, Printer, Send, Trash2, Undo2 } from "lucide-react";
 import { PlanTakipleri, takipOnerileri } from "../Takipler";
@@ -707,14 +707,31 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
 }
 
 
-/* O güne düşen özel yayın (belgedeki dosya biçiminde), متابعات'tan önce; salt okunur. */
+/*
+ * O güne düşen özel yayın, متابعات'tan önce (kullanıcı: belgenin kâğıt biçimiyle kartların arasında bağımsız
+ * duruyordu): öbür dosyalar gibi başlık satırı (yayının adı, yayının sayfasına bağlantı) ve kart; salt okunur.
+ */
 function GunOzelKutusu({ tarih }: { tarih: string }) {
+  const { t } = useDil();
   const v = useVeri();
-  if (!gunOzelYayinlari(v, tarih).length) return null;
   return (
-    <article className="cikti hf gun-ozel" dir="rtl" lang="ar">
-      <GunOzelIcerikleri tarih={tarih} />
-    </article>
+    <>
+      {gunOzelYayinlari(v, tarih).map((o) => (
+        <div key={o.id} className="dosya-grubu" data-gun-ozel-kutu={o.id}>
+          <div className="alan-etiket dosya-basi">
+            <Icerik>{o.ad}</Icerik>
+            <a className="ikon-dugme" href={`#/ozel/${o.id}`} title={t("ozelYayiniAc")} aria-label={t("ozelYayiniAc")}>
+              <Tv size={16} />
+            </a>
+          </div>
+          <div className="kayit">
+            <Icerik blok>
+              <GunOzelIcerikleri tarih={tarih} ozelId={o.id} klasik />
+            </Icerik>
+          </div>
+        </div>
+      ))}
+    </>
   );
 }
 

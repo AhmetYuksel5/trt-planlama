@@ -5511,3 +5511,7 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .bekleyen-oge { min-height: 44px; max-width: 100%; padding: 0 var(--ara-2); border: 1px solid var(--cizgi); border-radius: 999px; background: var(--yuzey); color: var(--murekkep); font: inherit; font-size: var(--punto-kucuk); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bekleyen-oge:hover { border-color: var(--uyari, #b45309); }
 .bekleyen-vurgu { outline: 3px solid var(--uyari, #b45309); outline-offset: 2px; transition: outline-color .3s; }
+
+/* Plan ekranındaki özel yayın kartında bölüm başlıkları (الفريق, PKG, نافذة) kalın, kartların alt başlığı gibi. */
+.gun-ozel-icerik .alt-baslik { font-weight: 700; margin-top: var(--ara-2); }
+.gun-ozel-icerik p { margin: 0; }

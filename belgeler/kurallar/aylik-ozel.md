@@ -222,7 +222,9 @@
   yayının adı dosya başlığı (h3); "ŞEHİR / günün planı" gelişme satırı gibi (şehir kalın; günün planı yoksa
   genel plan, `ozelGunPlani`; şehir yayında ayrı alan olmadığından o günün ilk nafizesinin, yoksa ilk
   içeriğinin yeri); varsa ekip (الفريق, muhabirler son satır); varsa içerikler "PKG" / "PKG PROPOSAL" ile
-  "YER / strap / muhabir"; varsa nafizeler; متابعات'ın üstünde, salt okunur. Plan ekranında da (`Plan.tsx → GunOzelKutusu`). Alttaki bölüm de kalır. Test
+  "YER / strap / muhabir"; varsa nafizeler; متابعات'ın üstünde, salt okunur. Plan ekranında öbür dosyalar gibi (kullanıcı: belgenin kâğıt biçimiyle kartların arasında bağımsız duruyordu;
+  `Plan.tsx → GunOzelKutusu`): başlık satırında yayının adı ve yayının sayfasına bağlantı, içerik kartta
+  (`GunOzelIcerikleri klasik`). Alttaki bölüm de kalır. Test
   `testler/ozel-weekly-gun.cjs`.
   Biten içerik (kullanıcı: özel yayının belgesindeki gibi) Next Day'de hazır raporlarda (التقارير الجاهزة),
   beklenenlerde değil: planın hazır listesine yazılmaz (yayın izi ve stoka geri alma stok paketinin kuralı),

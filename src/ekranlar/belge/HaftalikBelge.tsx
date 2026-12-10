@@ -442,9 +442,10 @@ const gunOzelPaketleri = (v: ReturnType<typeof useVeri>, ozelId: string, g: stri
   v.paketler.filter((p) => p.ozelId === ozelId && ozelIcerikMi(p) && p.durum !== "iptal" && p.yayinGunu === g);
 const gunOzelNafizeleri = (v: ReturnType<typeof useVeri>, ozelId: string, g: string) => ozelNafizeleri(v, ozelId).filter((c) => c.tarih === g);
 
-export function GunOzelIcerikleri({ tarih }: { tarih: string }) {
+/* `klasik`: plan ekranının dosya kartının içi (başlık kartın başlık satırında, belgenin kâğıt biçimi yok). */
+export function GunOzelIcerikleri({ tarih, ozelId, klasik }: { tarih: string; ozelId?: string; klasik?: boolean }) {
   const v = useVeri();
-  const yayinlar = gunOzelYayinlari(v, tarih);
+  const yayinlar = gunOzelYayinlari(v, tarih).filter((o) => !ozelId || o.id === ozelId);
   if (!yayinlar.length) return null;
   return (
     <>
@@ -456,8 +457,8 @@ export function GunOzelIcerikleri({ tarih }: { tarih: string }) {
         const ekip = ozelEkipSatirlari(v, o);
         const muhabirler = ozelEkipMuhabirleri(o);
         return (
-          <div key={o.id} className="cikti-baslik" data-gun-ozel={o.id} data-gun-ozel-tarih={tarih}>
-            <h3>{o.ad}</h3>
+          <div key={o.id} className={klasik ? "gun-ozel-icerik" : "cikti-baslik"} data-gun-ozel={o.id} data-gun-ozel-tarih={tarih}>
+            {!klasik && <h3>{o.ad}</h3>}
             {/* İlk satır gündemin gelişmesi gibi: şehir kalın, "/" ile metin (Satir). */}
             {plan.map((x, i) =>
               i === 0 && sehir ? (
