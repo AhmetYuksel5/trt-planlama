@@ -220,8 +220,8 @@
   karar kalemi değil. Gün bölümlerinde de (kullanıcı: rafa kalkmıştı, yeniden açıldı; planın genel biçemine
   uyumlu, bir bütün olarak): o güne düşen yayın gündemin dosyası gibi (`HaftalikBelge.tsx → GunOzelIcerikleri`):
   yayının adı dosya başlığı (h3); "ŞEHİR / günün planı" gelişme satırı gibi (şehir kalın; günün planı yoksa
-  genel plan, `ozelGunPlani`; şehir yayında ayrı alan olmadığından o günün ilk nafizesinin, yoksa ilk
-  içeriğinin yeri); varsa ekip (الفريق, muhabirler son satır); varsa içerikler "PKG" / "PKG PROPOSAL" ile
+  genel plan, `ozelGunPlani`; şehir yayının künyesindeki `OzelYayin.sehir`, boşsa o günün ilk nafizesinin,
+  yoksa ilk içeriğinin yeri); varsa ekip (الفريق, muhabirler son satır); varsa içerikler "PKG" / "PKG PROPOSAL" ile
   "YER / strap / muhabir"; varsa nafizeler; متابعات'ın üstünde, salt okunur. Plan ekranında öbür dosyalar gibi (kullanıcı: belgenin kâğıt biçimiyle kartların arasında bağımsız duruyordu;
   `Plan.tsx → GunOzelKutusu`): başlık satırında yayının adı ve yayının sayfasına bağlantı, içerik kartta
   (`GunOzelIcerikleri klasik`). Alttaki bölüm de kalır. Test
@@ -492,3 +492,7 @@
   kişinin son bakışından yeniyse; kişinin kendi işi işaret değil. Paket sayfası açılınca kalkar. Son
   bakış kişiye özel, tarayıcıda (kayda yazılsa her paket açılışı bir yazış olurdu): başka cihazda
   ayrı; ilk görüşte işaret yok, o an taban. Test `testler/ozel-ilerleme.cjs`.
+- Yayının şehri (kullanıcı: özel yayına şehir alanı): künye penceresinde (`OzelYayin.tsx → KunyePenceresi`,
+  `data-ozel-sehir`) Arapça serbest metin, kayıtlı şehirler öneri; `OzelKunye.sehir`, `ozelKunyeKaydet`.
+  Weekly'nin gün bölümünde ve özel yayının belgesinde (genel plan ve gün planı) ilk satırın başında kalın
+  "ŞEHİR / ". Test `testler/ozel-weekly-gun.cjs`.

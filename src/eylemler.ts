@@ -7984,6 +7984,7 @@ export interface OzelKunye {
   tarih: string;
   bitis?: string;
   aciklama?: string;
+  sehir?: string;
 }
 
 export const ozelOlustur = (ben: Kisi, g: OzelKunye): string | null => {
@@ -7995,6 +7996,7 @@ export const ozelOlustur = (ben: Kisi, g: OzelKunye): string | null => {
     tarih: g.tarih,
     ...(g.bitis && g.bitis > g.tarih ? { bitis: g.bitis } : {}),
     ...(g.aciklama?.trim() ? { aciklama: g.aciklama.trim() } : {}),
+    ...(g.sehir?.trim() ? { sehir: g.sehir.trim() } : {}),
     durum: "hazirlik",
     hazirlik: [],
     nafizeler: [],
@@ -8017,6 +8019,7 @@ export const ozelKunyeKaydet = (ben: Kisi, id: string, g: OzelKunye) => {
       tarih: g.tarih,
       bitis: g.bitis && g.bitis > g.tarih ? g.bitis : undefined,
       aciklama: g.aciklama?.trim() || undefined,
+      sehir: g.sehir?.trim() || undefined,
       iz: [...(o.iz ?? []), izYaz(ben, "duzenlendi")],
     })),
   );

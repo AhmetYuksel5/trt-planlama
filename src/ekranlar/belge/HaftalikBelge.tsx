@@ -453,7 +453,7 @@ export function GunOzelIcerikleri({ tarih, ozelId, klasik }: { tarih: string; oz
         const nafizeler = gunOzelNafizeleri(v, o.id, tarih);
         const paketler = gunOzelPaketleri(v, o.id, tarih);
         const plan = ozelGunPlani(o, tarih).split(/\n+/).filter((x) => x.trim());
-        const sehir = nafizeler.find((n) => n.yer?.trim())?.yer?.trim() || (paketler[0] ? paketYeri(paketler[0]) : "");
+        const sehir = o.sehir?.trim() || nafizeler.find((n) => n.yer?.trim())?.yer?.trim() || (paketler[0] ? paketYeri(paketler[0]) : "");
         const ekip = ozelEkipSatirlari(v, o);
         const muhabirler = ozelEkipMuhabirleri(o);
         return (

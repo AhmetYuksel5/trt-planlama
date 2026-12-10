@@ -32,6 +32,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     localStorage.setItem(k, JSON.stringify(d));
     return { hf: hf.id, gun: g(2), ozel: o.id, ad: o.ad };
   }, K);
+  // Şehir künyeden girilir (kullanıcı); Weekly'de "ŞEHİR / plan" onu kullanır, nafizenin yerini değil.
+  await git(`#/ozel/${x.ozel}`);
+  await p.locator('button[aria-label="Diğer işlemler"]').first().click();
+  await p.locator("[data-ozel-kunye-duzenle]").click();
+  await p.locator("[data-ozel-sehir]").fill("ميامي");
+  await p.locator("[data-ozel-kunye] .form-alt button.dugme:not(.dugme-ikincil)").last().click(); await p.waitForTimeout(500);
+  ok((await p.evaluate(([k, id]) => JSON.parse(localStorage.getItem(k)).ozel.find((o) => o.id === id).sehir, [K, x.ozel])) === "ميامي", "şehir kaydedildi");
   for (const yol of [`#/haftalik/${x.hf}/cikti`, `#/haftalik/${x.hf}/belge`]) {
     await git(yol);
     const gun = p.locator(`.cikti-gun[data-hf-gun="${x.gun}"]`).first();
@@ -40,7 +47,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     ok((await blok.locator("h3").innerText()).trim() === x.ad, `${yol}: yayının adı dosya başlığı (h3)`);
     const m = await blok.innerText();
     ok(m.includes("نافذة الخاص") && m.includes("PKG") && m.includes("تقرير الخاص اليوم الثالث"), `${yol}: nafize ve PKG satırı başlığın altında`);
-    const sira2 = m.indexOf("واشنطن / خطة اليوم الثالث للتغطية") >= 0 && m.indexOf("خطة اليوم الثالث") < m.indexOf("PKG") && m.indexOf("PKG") < m.indexOf("نافذة الخاص");
+    const sira2 = m.indexOf("ميامي / خطة اليوم الثالث للتغطية") >= 0 && m.indexOf("خطة اليوم الثالث") < m.indexOf("PKG") && m.indexOf("PKG") < m.indexOf("نافذة الخاص");
     ok(sira2, `${yol}: sıra başlık, "ŞEHİR / günün planı", içerikler, nafizeler`);
     const sira = await gun.evaluate((el) => { const a = el.querySelector("[data-gun-ozel]"); const b = [...el.querySelectorAll("h3")].find((h) => h.textContent.includes("متابعات")); return !b || !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); });
     ok(sira, `${yol}: متابعات'ın üstünde`);

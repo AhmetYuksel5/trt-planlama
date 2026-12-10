@@ -1884,6 +1884,8 @@ export interface OzelYayin {
   bitis?: string;
   /** Genel olarak nasıl bir yayın planlandığı (Arapça paragraf). */
   aciklama?: string;
+  /** Yayının şehri, Arapça (kullanıcı: Weekly'de "ŞEHİR / plan"); listede olmayan yer de yazılır. */
+  sehir?: string;
   /*
    * Günün genel planı (kullanıcı: günden güne değişebilir; varsayılan yayının genel planı,
    * değiştirilebilsin). Yalnız değiştirilen günler; boşsa o gün `aciklama`.
