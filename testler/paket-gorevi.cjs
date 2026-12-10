@@ -92,7 +92,9 @@ const gunEkle = (n) => { const d = new Date(); d.setDate(d.getDate() + n); retur
   await gir("mu2", "#/oneriler");
   ok((await p.locator(`[data-paket="${t1?.id}"]`).count()) === 1, "onaydan sonra muhabirin sırasında");
   // Muhabir "Yapıldı" der, onaylanınca stokta (Üretilmiş paketler)
-  await p.locator(`[data-paket="${g1?.id}"] button`).first().click(); await p.waitForTimeout(400);
+  // İşin düğmeleri yalnız Yapılacaklar'da (Önerilerim'de bağlantı).
+  await gir("mu2", "#/yapilacaklar");
+  await p.locator(`[data-yapilacak="${g1?.id}"] [data-paket-yapildi]`).click(); await p.waitForTimeout(400);
   const isaretli = (await paketler()).find((x) => x.id === g1?.id);
   ok(isaretli?.isaret?.tur === "yapildi", "muhabir \"Yapıldı\" dedi");
 

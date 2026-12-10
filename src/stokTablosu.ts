@@ -122,8 +122,12 @@ const ulkeMetni = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined,
 };
 
 /* Önerilen yayın yeri: masanın Arapça adı (kolu, sorusu, önerisi), yoksa haber merkezi. */
-const jihaMetni = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined) => {
-  const program = o?.programId ? (d.programlar ?? []).find((p) => p.id === o.programId) : undefined;
+/* Kesin program: önerinin seçilen programı, yoksa paketin konduğu program bölümü (Programlar; kullanıcı: program seçildiyse adı yazılsın). */
+const kesinProgram = (o: Oneri | undefined, p: Paket | undefined) => o?.programId ?? p?.programBolumu?.programId;
+
+const jihaMetni = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, pk?: Paket) => {
+  const pid = kesinProgram(o, pk);
+  const program = pid ? (d.programlar ?? []).find((p) => p.id === pid) : undefined;
   if (program) return program.ad;
   // Kesin program yoksa muhabirin işaretlediği adaylar (kullanıcı: emin değilse birden çok seçer).
   const adaylar = (o?.programAdaylari ?? []).map((id) => (d.programlar ?? []).find((p) => p.id === id)?.ad).filter((x): x is string => !!x);
@@ -131,14 +135,15 @@ const jihaMetni = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined)
   const tur = k?.tur ?? o?.tur ?? "haber";
   const masa = masaEtiketi(d, tur, o?.id ?? k?.oneriId);
   if (masa) return masa;
-  return tur === "haber" ? "الأخبار" : metin(TUR_ADI[tur], "ar");
+  // Feature çıktıda da "Feature" (kullanıcı: Stok'ta Feature yazarken çıktıda "تقرير منوع" yazıyordu).
+  return tur === "haber" ? "الأخبار" : tur === "feature" ? "Feature" : metin(TUR_ADI[tur], "ar");
 };
 
-const jihaKoldan = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined) =>
-  !(o?.programId || o?.programAdaylari?.length) && !masaEtiketi(d, k?.tur ?? o?.tur ?? "haber", o?.id ?? k?.oneriId);
+const jihaKoldan = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, pk?: Paket) =>
+  !(kesinProgram(o, pk) || o?.programAdaylari?.length) && !masaEtiketi(d, k?.tur ?? o?.tur ?? "haber", o?.id ?? k?.oneriId);
 
-const jihaRengi = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined): TabloRengi => {
-  const pid = o?.programId ?? o?.programAdaylari?.[0];
+const jihaRengi = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, pk?: Paket): TabloRengi => {
+  const pid = kesinProgram(o, pk) ?? o?.programAdaylari?.[0];
   const program = pid ? (d.programlar ?? []).find((p) => p.id === pid) : undefined;
   if (program) return /صباح|sabah/i.test(program.ad) ? "mavi" : "mor";
   const tur = k?.tur ?? o?.tur ?? "haber";
@@ -165,15 +170,15 @@ const satirKur = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, 
     ulke: ulkeMetni(d, o, k, muhabirId),
     // Kalem doğduktan sonra kalemin metni geçerli (Weekly ile tablo ayrışmasın).
     strap: (k?.paketBasligi || o?.paketBasligi || o?.haberBasligi || k?.metin || "").trim(),
-    jiha: jihaMetni(d, o, k),
+    jiha: jihaMetni(d, o, k, p),
     isleme: (o?.islemeFikri || o?.gelisme || (o ? "" : k?.metin) || "").trim(),
     gorsel: (o?.gorselIsleme ?? "").trim(),
     teslim: (p && p.durum !== "iptal" ? p.sonTarih : undefined) ?? k?.teslimGunu ?? k?.tarih ?? o?.teslimTahmini ?? o?.hedefTarih,
     masraf: masrafMetni(o, p),
     durum,
     dusuk: durum === "ret",
-    renk: jihaRengi(d, o, k),
-    ...(jihaKoldan(d, o, k) && { jihaTur: k?.tur ?? o?.tur ?? "haber" }),
+    renk: jihaRengi(d, o, k, p),
+    ...(jihaKoldan(d, o, k, p) && { jihaTur: k?.tur ?? o?.tur ?? "haber" }),
   };
 };
 

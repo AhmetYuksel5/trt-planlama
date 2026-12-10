@@ -215,7 +215,9 @@
   yoksa önerinin tahmini; strap kalem varsa kalemin (Weekly ile ayrışmasın); işleme, görsel,
   masraf önerinin (`oneriDuzenle`, ilkHali). جهة العرض sütununda Programlar'ın programı seçilir
   (kullanıcı; `Oneri.programId`, `Durum.programlar`, kapanan program seçilmez; hücrede seçim,
-  program yoksa düzenlenmez); seçilmemişse masanın Arapça adı. Çıktı: "Tabloya kopyala" (satır içi stilli HTML
+  program yoksa düzenlenmez); öneride program yoksa paketin konduğu program bölümü
+  (`Paket.programBolumu`, `stokTablosu.ts → kesinProgram`); seçilmemişse masanın Arapça adı; feature
+  kolu çıktıda da "Feature" (kullanıcı: "تقرير منوع" yazıyordu). Çıktı: "Tabloya kopyala" (satır içi stilli HTML
   ve sekmeli düz metin; Google Tablolar bandı, renkleri alıyor), "Excel" (gerçek .xlsx,
   kitaplıksız yazıcı `xlsx.ts`: sıkıştırmasız zip, sağdan sola, bant birleşik, başlık
   sabit ve her sayfada, yatay A4; dosya adı Latin `muqtarahat-taqarir_<hafta>_<son>.xlsx`:
