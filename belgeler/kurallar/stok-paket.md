@@ -204,8 +204,8 @@
   olmayan satır önerinin ya da kalemin haftasında. Satır tablodan düşmez, durumu ilerler (yeni → gündemde → karar → üretimde →
   stokta → yayınlandı; kaldırılan çizili, çıktıya girmez). Kurumun dokuz sütunu sırasıyla
   (`TABLO_SUTUNLARI`, başlıklar her dilde Arapça), sonda ekranda Durum. Muhabire göre gruplu,
-  ad her satırda (kullanıcı: aynı muhabirin ikinci teklifinde boş kalıyordu; telefonun kart görünümünde
-  grubun başlığında), grup ayracı çizgide; satırın rengi yayın yerinden (kullanıcı; `stokTablosu.ts → jihaRengi`,
+  ad her satırda (kullanıcı: aynı muhabirin ikinci teklifinde boş kalıyordu; telefonun kart görünümünde de
+  her kartın bilgi satırında, grup başlığı yok), grup ayracı çizgide; satırın rengi yayın yerinden (kullanıcı; `stokTablosu.ts → jihaRengi`,
   `TabloSatiri.renk`; ekran, kopya ve Excel aynı açık tonlar): haber beyaz, ekonomi sarı, spor yeşil,
   adında "صباح" geçen program (صباح جديد) mavi, öbür programlar (القصة وما فيها) mor; programın renk
   kaydı yok, ad kuralı; uzun metin üç satırda kesik, seçili satır açılır, düğmeler yalnız onda: "+ Weekly"

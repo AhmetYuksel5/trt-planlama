@@ -3723,6 +3723,8 @@ input.saat-girdisi:not(.vardiya-girdi) { max-inline-size: 7rem; }
 .st-kartlar > .st-renk-yesil { --ton: var(--st-yesil); --ton-koyu: var(--st-yesil-koyu); }
 .st-grup-adi { background: var(--yuzey-2, #f3f4f6); border-inline-end: 4px solid var(--cizgi-girdi, #b9c0cc); padding: var(--ara-2) var(--ara-3); font-weight: 700; direction: rtl; text-align: right; }
 :root[dir="ltr"] .st-grup-adi { border-inline-end: 0; border-inline-start: 4px solid var(--cizgi-girdi, #b9c0cc); }
+/* Kart görünümünde muhabir değişince ayraç (ad her kartta). */
+.st-kartlar > .st-grup-bas { border-block-start: 2px solid var(--cizgi-girdi, #b9c0cc); padding-block-start: var(--ara-2); }
 .st-kart { margin: var(--ara-2); padding: var(--ara-2) var(--ara-3); border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--yuzey); display: grid; gap: var(--ara-1); box-shadow: inset -4px 0 0 var(--ton-koyu); }
 .st-kart.dusuk { opacity: 1; color: var(--sonuk); }
 .st-kart.dusuk .st-kart-bas { text-decoration: line-through; }

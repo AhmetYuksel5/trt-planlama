@@ -443,19 +443,15 @@ function TabloKartlari({
       {satirlar.map((s, i) => {
         const acik = secili === s.id;
         return (
-          <div key={s.id} className={`st-renk-${s.renk}`} data-renk={s.renk}>
-            {grupBasiMi(satirlar, i) && (
-              <div className="st-grup-adi">
-                <Icerik>{s.muhabir || "—"}</Icerik>
-              </div>
-            )}
+          <div key={s.id} className={`st-renk-${s.renk}${grupBasiMi(satirlar, i) && i > 0 ? " st-grup-bas" : ""}`} data-renk={s.renk}>
             <article className={`st-kart${acik ? " acik" : ""}${s.dusuk ? " dusuk" : ""}`} data-tablo-satir={s.id} data-durum={s.durum}>
               <button type="button" className="st-kart-bas" onClick={() => setSecili(acik ? null : s.id)} aria-expanded={acik}>
                 <small>{i + 1}</small>
                 <Icerik blok>{s.strap || "—"}</Icerik>
               </button>
               <Icerik blok>
-                <span className="soluk">{[s.ulke, jihaEkrani(s, dil)].filter(Boolean).join(" · ")}</span>
+                {/* Muhabirin adı her kartta (kullanıcı; tablodaki gibi), grubun başında ayrıca değil. */}
+                <span className="soluk">{[s.muhabir || "—", s.ulke, jihaEkrani(s, dil)].filter(Boolean).join(" · ")}</span>
               </Icerik>
               <div className="st-kart-alt">
                 <Rozet ton={DURUM_TONU[s.durum]}>{t(DURUM_ADI[s.durum])}</Rozet>
