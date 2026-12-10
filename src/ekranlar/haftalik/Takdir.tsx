@@ -7,6 +7,7 @@ import { kalemAdi } from "../../haftalik";
 import { GERCEK } from "../../kip";
 import { useBen } from "../../oturum";
 import { postaGonder } from "../../posta-kapi";
+import { muhabirAdresleri } from "../../muhabirIletisim";
 import { haftalikTakdirKalemleri, kalemBildirimi, kalemTakdirEpostasi, postaGovdesi, takdirAdresi, type TakdirEpostasi } from "../../takdir";
 import { getir, kisiBul, useVeri, type Durum, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { yapabilir } from "../../yetki";
@@ -83,7 +84,7 @@ export function ZarfDugmesi({
     );
   }
   const adres = takdirAdresi(kisiBul(v, muhabirId));
-  const etiket = adres ? `${t("tkGonder", { n: "1" })} · ${adres}` : t("tkAdresYok");
+  const etiket = adres ? `${t("tkGonder", { n: "1" })} · ${muhabirAdresleri(kisiBul(v, muhabirId)).join(", ")}` : t("tkAdresYok");
   const gonder = async (e: React.MouseEvent) => {
     // Kalemi seçmesin: satırın kendisi toplantıda seçim düğmesi.
     e.stopPropagation();

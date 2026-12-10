@@ -1,4 +1,4 @@
-import { muhabirAdresi } from "./muhabirIletisim";
+import { muhabirAdresi, muhabirAdresleri } from "./muhabirIletisim";
 import { ciktiTarihi } from "./dil";
 import { kisiAr, paketYeri, sehirAr } from "./etiketler";
 import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
@@ -129,9 +129,8 @@ export const postaGovdesi = (e: Pick<TakdirEpostasi, "metin" | "tablo">): { meti
 
 export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildirimSablonu = takdirSablonu(d)): TakdirEpostasi => {
   const a = alanlar(d, p, gonderen);
-  const adres = takdirAdresi(kisiBul(d, p.muhabirId));
   return {
-    kime: adres ? [adres] : [],
+    kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
     ...takdirAdresleri(s, p.tur),
     konu: takdirDoldur(takdirKolMetni(s, p.tur).konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(takdirKolMetni(s, p.tur).govde, a),
@@ -178,9 +177,8 @@ export const kalemTakdirEpostasi = (d: Durum, k: HaftalikKalem, gonderen?: Kisi,
   if (!k.tarih) return stokGorevEpostasi(d, k, d.haftalik.find((h) => h.kalemler.some((x) => x.id === k.id))?.id, gonderen, s);
   s ??= takdirSablonu(d);
   const a = kalemAlanlari(d, k, gonderen);
-  const adres = takdirAdresi(kisiBul(d, k.muhabirler[0]));
   return {
-    kime: adres ? [adres] : [],
+    kime: muhabirAdresleri(kisiBul(d, k.muhabirler[0])),
     ...takdirAdresleri(s, k.tur),
     konu: takdirDoldur(takdirKolMetni(s, k.tur).konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(takdirKolMetni(s, k.tur).govde, a),
@@ -225,9 +223,8 @@ export const ozelGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBi
     not: (p.notlar ?? []).map((n) => n.metin.trim()).filter(Boolean).join(" - "),
     gonderen: kisiAr(gonderen),
   };
-  const adres = takdirAdresi(kisiBul(d, p.muhabirId));
   return {
-    kime: adres ? [adres] : [],
+    kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
     cc: adresler(s.cc),
     bcc: adresler(s.bcc),
     konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
@@ -284,9 +281,8 @@ export const programGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: Ger
     telefon: (gonderen?.telefon ?? "").trim(),
     gonderen: kisiAr(gonderen),
   };
-  const adres = takdirAdresi(kisiBul(d, p.muhabirId));
   return {
-    kime: adres ? [adres] : [],
+    kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
     cc: adresler(s.cc),
     bcc: adresler(s.bcc),
     konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
@@ -363,10 +359,9 @@ export const stokGorevEpostasi = (d: Durum, k: HaftalikKalem, haftaId?: string, 
     tablo: TABLO_YERI,
     gonderen: kisiAr(gonderen),
   };
-  const adres = takdirAdresi(m);
   const metin = takdirKolMetni(s, k.tur);
   return {
-    kime: adres ? [adres] : [],
+    kime: muhabirAdresleri(m),
     ...takdirAdresleri(s, k.tur, pid),
     konu: takdirDoldur(metin.konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(metin.govde, a),

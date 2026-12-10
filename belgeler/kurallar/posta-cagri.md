@@ -434,6 +434,9 @@
   "لاتوجد" (`stokTablosu.ts → postaTablosu`); posta HTML (`postaGovdesi`: "{tablo}" satırı tablo, düz
   metinde sütun: değer; "ملاحظة:" kırmızı, "حصراً" sarı), önizlemede metnin altında. Adresler depoda yok,
   Ayarlar'dan girilir. Test `testler/takdir-kol.cjs`.
+- Görevlendirme postalarının (PKG geri bildirimi, stok, özel yayın, Programlar) Kime'si muhabirin iki
+  adresi de (kullanıcı: iki adresi olan muhabire ikisine de; `muhabirIletisim.ts → muhabirAdresleri`,
+  kurumsal ve kişisel, aynısı bir kez); listede ve zarfın ipucunda ikisi de yazar.
   Gönderim ekranında da düzenlenir (kullanıcı: planlardan sonra aynı ekrandan,
   varsayılan şablonun üstüne): listenin başında "Şablonu düzenle"
   (`TakdirListesi`, `data-takdir-sablon-ac`; Next Day sayfası ve Weekly'nin

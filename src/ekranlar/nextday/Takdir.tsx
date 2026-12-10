@@ -5,6 +5,7 @@ import { ciktiTarihi, saatYaz, tarihYaz, useDil } from "../../dil";
 import { takdirBildirildi } from "../../eylemler";
 import { GERCEK } from "../../kip";
 import { postaGonder } from "../../posta-kapi";
+import { muhabirAdresleri } from "../../muhabirIletisim";
 import { postaGovdesi, takdirAdresi, takdirEpostasi, takdirPaketleri, type GorevPostasiTuru, type TakdirEpostasi } from "../../takdir";
 import { getir, kisiBul, paketBul, useVeri, type Durum, type Kisi, type NextDayPlan } from "../../veri";
 import { geriBildirimSablonuDuzenler, yapabilir } from "../../yetki";
@@ -150,7 +151,7 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir" }:
                 <Icerik blok>{p.baslik}</Icerik>
                 <small>
                   {muhabirAdi(p.muhabirId)}
-                  {adres && <span dir="ltr"> · {adres}</span>}
+                  {adres && <span dir="ltr" data-takdir-kime> · {muhabirAdresleri(kisiBul(v, p.muhabirId)).join(", ")}</span>}
                 </small>
                 {e && duzenlenir ? (
                   <div className="takdir-onizleme takdir-duzen" data-takdir-onizleme>

@@ -47,6 +47,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const h = d.haftalik.find((x) => x.baslangic === hafta);
     const m = d.kisiler.find((x) => x.birim === "muhabir" && x.eposta && !x.pasif);
     h.stokDurum = "kesinlesti";
+    // İki adresli muhabir (kullanıcı: ikisine de gönderilsin).
+    m.kisiselEposta = "kisisel.muhabir@ornek.test";
     d.oneriler.push({ id: "o-tk-program", muhabirId: m.id, ulke: "turkiye", haberBasligi: "حلقة", gelisme: "تطور", paketBasligi: "حلقة برنامج", islemeFikri: "زاوية المعالجة", gorselIsleme: "صور", tur: "program", programId, bicim: "pkg", sahaGerekli: false, zaman: new Date().toISOString(), kanal: "sistem", durum: "planaEklendi", hafta });
     const kalem = (id, tur, ek) => ({ id, tur, karar: "kabul", yer: "", metin: "متن " + id, bicimler: ["pkg"], muhabirler: [m.id], paketBasligi: "تقرير " + id, teslimGunu: hafta, ...ek });
     h.kalemler.push(kalem("tk-program", "program", { oneriId: "o-tk-program", paketBasligi: "حلقة برنامج" }), kalem("tk-feature", "feature"));
@@ -71,6 +73,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     };
   };
   const pr = await onizle("program");
+  const kime = await p.locator('[data-takdir-paket="tk-program"] [data-takdir-kime]').innerText();
+  ok(kime.includes("kisisel.muhabir@ornek.test") && kime.includes(m.eposta.toLowerCase()), "iki adresli muhabire ikisine de: " + kime);
   ok(pr.konu === `تركيا | تكليف مقترح تقرير لبرنامج ${programAd} حول حلقة برنامج`, "program konusu kurumun biçiminde: " + pr.konu);
   ok(pr.metin.startsWith(`${m.kadin ? "الزميلة العزيزة" : "الزميل العزيز"} ${m.ad.ar.split(/\s+/)[0]}\nتحية طيبة`), "hitap ilk adla: " + pr.metin.split("\n")[0]);
   ok(pr.metin.includes("موعد التسليم ") && pr.metin.includes("{tablo}") && pr.metin.trim().endsWith("تحياتي"), "teslim, tablonun yeri ve kapanış");

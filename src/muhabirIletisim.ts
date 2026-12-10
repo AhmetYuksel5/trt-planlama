@@ -17,6 +17,13 @@ export const muhabirAdresi = (k?: Pick<Kisi, "eposta" | "kurumEposta" | "kisisel
   (postaAdresi(k) || k?.kisiselEposta || "").trim().toLowerCase();
 
 /*
+ * Görevlendirme postasının alıcıları (kullanıcı: iki adresi olan muhabire ikisine de): kurumsal ve
+ * kişisel, aynısı bir kez; ilki muhabirAdresi.
+ */
+export const muhabirAdresleri = (k?: Pick<Kisi, "eposta" | "kurumEposta" | "kisiselEposta"> | null): string[] =>
+  [...new Set([muhabirAdresi(k), (k?.kisiselEposta ?? "").trim().toLowerCase()].filter((x) => x.includes("@")))];
+
+/*
  * Bugünkü durum kayıttan: onaylı izin "izinli", sürmekte olan saha görevi
  * "sahada"; kayıt yoksa kişideki alan. Kişideki alanı hiçbir eylem
  * güncellemiyordu, izindeki muhabir "görevde" görünüyordu; kayıt önce gelir.
