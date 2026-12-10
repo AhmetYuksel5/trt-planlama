@@ -5582,3 +5582,8 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
   .mh-ib, .mh-eksik button { min-width: 44px; min-height: 44px; }
 }
 .mh-cip { display: inline-block; background: var(--yuzey-2); border-radius: 999px; padding: 0 10px; margin: 2px 0 2px 6px; }
+.mh-kutu[aria-pressed="true"] { border-color: var(--vurgu); background: var(--vurgu-sis, #e7eefc); }
+.mh-panel { position: relative; margin-bottom: var(--ara-4); padding-top: var(--ara-2); }
+.mh-panel-kapat { position: absolute; top: 0; inset-inline-end: 0; z-index: 1; width: 36px; height: 36px; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--yuzey); color: var(--sonuk); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.mh-dosya-adi[draggable="true"], .mh-satir[draggable="true"] { cursor: grab; }
+.mh .sur-hedef { outline: 2px dashed var(--vurgu); outline-offset: 2px; }

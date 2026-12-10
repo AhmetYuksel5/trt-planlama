@@ -48,6 +48,32 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const sonra = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).haftalik.find((h) => h.id === "hf-gelecek").kalemler, K);
   ok(sonra.length === once + 1 && sonra.some((x) => x.metin === "تطور تجريبي من التصميم الحديث" && x.tarih === g), "+ ile dosyaya gelişme eklendi");
   ok((await p.locator(".mh-satir", { hasText: "تطور تجريبي من التصميم الحديث" }).count()) === 1, "yeni gelişme kartta");
+  // Sürükle-bırak (kullanıcı): kalem başka güne, dosya adından tutunca dosya bütünüyle başka güne.
+  await p.locator('[data-mh-gun=""]').click(); await p.waitForTimeout(300);
+  // Fareyle adım adım (Playwright'in dragTo'su bu düzende sürüklemeyi başlatmıyor).
+  const surukle = async (kaynak, hedef, dx = 40) => {
+    await kaynak.scrollIntoViewIfNeeded(); const a = await kaynak.boundingBox();
+    await p.mouse.move(a.x + dx, a.y + 10); await p.mouse.down(); await p.mouse.move(a.x + dx + 20, a.y + 30, { steps: 5 });
+    await hedef.scrollIntoViewIfNeeded(); const c = await hedef.boundingBox();
+    await p.mouse.move(c.x + 200, c.y + 10, { steps: 10 }); await p.mouse.up(); await p.waitForTimeout(500);
+  };
+  const veri = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)).haftalik.find((h) => h.id === "hf-gelecek"), K);
+  let h = await veri();
+  const gun2 = h.baslangic.slice(0, 8) + String(+h.baslangic.slice(8) + 4).padStart(2, "0");
+  const kalem = h.kalemler.find((x) => x.tarih === g && x.metin === "تطور تجريبي من التصميم الحديث");
+  await surukle(p.locator(`.mh-satir[data-kalem="${kalem.id}"]`), p.locator(`.mh-gun-blok[data-hf-gun="${gun2}"] .mh-gun-bas`), 400);
+  h = await veri();
+  ok(h.kalemler.find((x) => x.id === kalem.id).tarih === gun2, "kalem sürüklenince başka güne geçti");
+  const dk = h.kalemler.find((x) => x.tarih === g && x.baslikId);
+  const adi = p.locator(`.mh-gun-blok[data-hf-gun="${g}"] [data-mh-dosya="${dk.baslikId}"] .mh-dosya-adi`);
+  await surukle(adi, p.locator(`.mh-gun-blok[data-hf-gun="${gun2}"] .mh-gun-bas`), 20);
+  h = await veri();
+  ok(h.kalemler.filter((x) => x.baslikId === dk.baslikId && x.tarih === gun2).length >= 1 && !h.kalemler.some((x) => x.baslikId === dk.baslikId && x.tarih === g), "dosya adından tutunca dosya bütünüyle başka güne");
+  // Gelen öneriler panel olarak sayfada (sürüklenebilsin diye pencere değil).
+  if (await p.locator('[data-mh-kutu="oneri"]').count()) {
+    await p.locator('[data-mh-kutu="oneri"]').click(); await p.waitForTimeout(300);
+    ok((await p.locator('[data-mh-panel="oneri"]').count()) === 1 && (await p.locator("dialog[open]").count()) === 0, "gelen öneriler sayfada panel");
+  }
   // Telefon
   await p.setViewportSize({ width: 390, height: 844 });
   await git("#/haftalik/hf-gelecek");

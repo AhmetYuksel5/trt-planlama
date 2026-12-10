@@ -291,4 +291,8 @@
   dolu satırlar (gelişme, muhabir, PKG/PKG PROPOSAL, nafize, LIVE), solda satırın işlevleri ve kendi "+"sı
   (ilk satırında); boş satır yok, kartta olmayan tür için altta tek ince "+" sırası. Toplantıda karar ve not
   satırın içinde. İşlevler bugünkü formlar ve eylemler. Stiller `tasarim.css` sonundaki `.mh-` bloğu.
-  Sürükle-bırak modern gövdede yok. Test `testler/modern-haftalik.cjs`.
+  Sürükle-bırak bugünkü düzenekle (kullanıcı; `haftaSurukle.ts`, gövdede `haftaSurukleKabi`): gelişme ve PKG
+  satırı başka kalemin yerine, dosyaya ya da güne; dosya adından tutunca dosya bütünüyle; ana dosyalar
+  kendi aralarında; gelen öneri kartı güne ya da dosyaya ("Gündeme ekle" o yerle). Gelen öneriler bu yüzden
+  pencerede değil, günlerin üstünde açılır panelde (açık pencerenin arkasına sürüklenemiyor).
+  Test `testler/modern-haftalik.cjs` (sürükleme fareyle adım adım; `dragTo` bu düzende başlatmıyor).

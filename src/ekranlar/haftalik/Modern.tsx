@@ -1,4 +1,4 @@
-import { BookOpen, CalendarRange, History, Lightbulb, MessageSquare, NotebookPen, Pencil, Plane, Plus, Trash2, Tv } from "lucide-react";
+import { BookOpen, CalendarRange, History, Lightbulb, MessageSquare, NotebookPen, Pencil, Plane, Plus, Trash2, Tv, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Icerik, Pencere } from "../../bilesenler/Parcalar";
 import { kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
@@ -14,7 +14,8 @@ import { nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
 import { AcikPencere, gunCanlilari, gunNafizeleri, type Acik as CnAcik } from "./CanliNafize";
 import { useDosyaPenceresi } from "./Dosya";
 import { KalemFormu, KararNotlari, KararNotuFormu, KararSecici } from "./Kalem";
-import { AnaDosyalar, AyliktanBolumu, GelenOneriler, GunOzelKutusu, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
+import { AnaDosyalar, AyliktanBolumu, GelenOneriler, GundemeEkle, GunOzelKutusu, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
+import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "./haftaSurukle";
 
 /*
  * Weekly'nin "Modern" tasarım dilindeki gövdesi (kullanıcı: özel yayın sayfasının dili; önce bu başlıkla
@@ -32,6 +33,9 @@ export function ModernHaftalik({ ben, hafta, takipAc }: { ben: Kisi; hafta: Haft
   const v = useVeri();
   const [gun, setGun] = useState<string>("");
   const [kutu, setKutu] = useState<Kutu | null>(null);
+  // Sürüklenip bir güne ya da dosyaya bırakılan öneri: "Gündeme ekle" o yerle açılır (bugünkü plan ekranındaki gibi).
+  const [birakilan, setBirakilan] = useState<{ oneriId: string; tarih: string; baslikId?: string } | null>(null);
+  const birakilanOneri = birakilan ? v.oneriler.find((o) => o.id === birakilan.oneriId) : undefined;
   const duzenler = haftalikDuzenler(ben, hafta);
   const gunler = haftaGunleri(hafta.baslangic);
   const gundem = hafta.kalemler.filter((k) => gundemde(k) && !!k.tarih);
@@ -68,18 +72,25 @@ export function ModernHaftalik({ ben, hafta, takipAc }: { ben: Kisi; hafta: Haft
         {kutular
           .filter((k) => k.var)
           .map((k) => (
-            <button key={k.id} type="button" className="mh-kutu" onClick={() => (k.id === "takip" ? takipAc() : setKutu(k.id))} data-mh-kutu={k.id}>
+            <button key={k.id} type="button" className="mh-kutu" onClick={() => (k.id === "takip" ? takipAc() : setKutu(kutu === k.id ? null : k.id))} aria-pressed={kutu === k.id} data-mh-kutu={k.id}>
               <span className="mh-kutu-ikon">{k.ikon}</span>
               <b>{k.ad}</b>
             </button>
           ))}
       </div>
-      {kutu && (
+      {kutu && kutu !== "oneri" && (
         <Pencere genis baslik={kutular.find((k) => k.id === kutu)?.ad ?? ""} kapat={() => setKutu(null)}>
           <div className="mh-pencere">{kutuIcerigi(kutu)}</div>
         </Pencere>
       )}
-      <div className="mh-govde">
+      {birakilanOneri && birakilan && (
+        <Pencere baslik={t("gundemeEkle")} kapat={() => setBirakilan(null)}>
+          <GundemeEkle ben={ben} hafta={hafta} oneri={birakilanOneri} yer={{ tarih: birakilan.tarih, baslikId: birakilan.baslikId }} kapat={() => setBirakilan(null)} />
+        </Pencere>
+      )}
+      {/* Sürükle-bırak (haftaSurukle.ts, kullanıcı: modern görünümde de): kalem başka kalemin yerine, başka dosyaya ya da
+          güne; dosya adından tutunca dosya bütünüyle; ana dosyalar kendi aralarında; öneri kartı güne ya da dosyaya. */}
+      <div className="mh-govde" {...(duzenler ? haftaSurukleKabi(ben, hafta, yapabilir(ben, "oneriDegerlendir") ? (oneriId, tarih, baslikId) => setBirakilan({ oneriId, tarih, baslikId }) : undefined) : {})}>
         <nav className="mh-gunler" aria-label={t("gun")} data-mh-gunler>
           <button type="button" className={`mh-gun${gun ? "" : " secili"}`} onClick={() => setGun("")} aria-pressed={!gun} data-mh-gun="">
             <span>
@@ -99,6 +110,15 @@ export function ModernHaftalik({ ben, hafta, takipAc }: { ben: Kisi; hafta: Haft
           ))}
         </nav>
         <div className="mh-icerik">
+          {/* Gelen öneriler pencerede değil sayfada (açılır panel): kart güne ya da dosyaya sürüklenebilsin. */}
+          {kutu === "oneri" && (
+            <div className="mh-panel" data-mh-panel="oneri">
+              <button type="button" className="mh-panel-kapat" onClick={() => setKutu(null)} aria-label={t("kapat")} title={t("kapat")}>
+                <X size={16} />
+              </button>
+              {kutuIcerigi("oneri")}
+            </div>
+          )}
           {/* Tüm hafta: önce haftanın ana dosyaları, sonra günler (kullanıcı). */}
           {!gun && <AnaDosyalar ben={ben} hafta={hafta} />}
           {gosterilen.map((g) => (
@@ -203,8 +223,8 @@ function MhDosya({
         {ikon(<Trash2 size={15} />, t("sil"), () => confirm(t("silinsinMi")) && kalemSil(ben, hafta.id, k.id))}
       </>
     ) : null;
-  const satirEl = (anahtar: string, etiket: string, renk: string, icerik: ReactNode, islem: ReactNode, veri: Record<string, string> = {}) => (
-    <div className="mh-satir" key={anahtar} {...veri}>
+  const satirEl = (anahtar: string, etiket: string, renk: string, icerik: ReactNode, islem: ReactNode, veri: Record<string, string> = {}, sur: object = {}) => (
+    <div className="mh-satir" key={anahtar} {...veri} {...sur}>
       <div className="mh-satir-icerik">
         <span className={`mh-etiket ${renk}`}>{etiket}</span>
         <Icerik blok>{icerik}</Icerik>
@@ -222,8 +242,8 @@ function MhDosya({
   }
   const ozet = [gelismeler.length && `${gelismeler.length} ${t("mhGelisme")}`, paketler.length && `${paketler.length} PKG`, nf.length && `${nf.length} ${t("mhNafize")}`, cl.length && `${cl.length} LIVE`].filter(Boolean).join(" · ");
   return (
-    <section className="mh-dosya" data-mh-dosya={baslikId} data-hf-dosya={baslikId}>
-      <div className="mh-dosya-adi">
+    <section className="mh-dosya" data-mh-dosya={baslikId} {...hfYer(tarih, baslikId)}>
+      <div className="mh-dosya-adi" {...haftaSuruklenir("dosya", `${tarih}|${baslikId}`, duzenler && !!baslikId)}>
         <Icerik blok>
           <b>{ad}</b>
         </Icerik>
@@ -244,6 +264,7 @@ function MhDosya({
             </>,
             kalemIslem(k, i === 0 && duzenler ? arti(t("gelismeEkle"), () => setForm({ tur: "gelisme" }), "data-mh-arti-gelisme") : undefined),
             { "data-kalem": k.id },
+            haftaSuruklenir("kalem", k.id, duzenler && !kalemKilitli(hafta, k)),
           ),
         )}
         {muhabirVar &&
@@ -285,6 +306,7 @@ function MhDosya({
             </>,
             kalemIslem(k, i === 0 && duzenler ? arti(t("pkgEkle"), () => setForm({ tur: "pkg" }), "data-mh-arti-pkg") : undefined),
             { "data-kalem": k.id },
+            haftaSuruklenir("kalem", k.id, duzenler && !kalemKilitli(hafta, k)),
           ),
         )}
         {nf.map((n, i) =>
