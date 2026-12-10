@@ -422,7 +422,9 @@
   eklenir, aynı adres bir kez (`takdir.ts → takdirAdresleri`); kolun boş konusu ya da metni genelinkini
   alır (`takdirKolMetni`; yer tutucuda genel), "Genel metni kopyala" / "Genel metne dön"; kendi metni olan
   kol sekmede noktalı. Önizlemenin başında postanın başlığı gibi Kime, CC (boşsa —) ve varsa BCC (kullanıcı:
-  metnin görüldüğü yerde üstte CC de görünsün; `Takdir.tsx → PostaKopyalari`).
+  metnin görüldüğü yerde üstte CC de görünsün; `Takdir.tsx → PostaKopyalari`). Kapının kendiliğinden
+  eklediği grup adresi de CC'nin başında kilitli ve soluk (kullanıcı; `posta/grupAdresi.ts → useGrupAdresi`,
+  posta kimliğinden bir kez okunur; demoda yok).
 - Stok görevlendirmesi (kullanıcı: kurumun stoktan birimlere giden postaları; şablonu onlardan): günsüz
   (Stok ve programlar) kalemin postası (`takdir.ts → stokGorevEpostasi`; `kalemTakdirEpostasi` günsüzü
   buna verir), Ayarlar'da ayrı sabit şablon "Stok görevlendirmesi" (`STOK_GOREV_SABLONU`; kollar

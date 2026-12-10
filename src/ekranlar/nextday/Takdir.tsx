@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronDown, ChevronUp, Loader2, MailCheck, Pencil, Send } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronUp, Loader2, Lock, MailCheck, Pencil, Send } from "lucide-react";
 import { useState } from "react";
 import { Bos, Icerik, Kart, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { ciktiTarihi, saatYaz, tarihYaz, useDil } from "../../dil";
@@ -6,6 +6,7 @@ import { takdirBildirildi } from "../../eylemler";
 import { GERCEK } from "../../kip";
 import { postaGonder } from "../../posta-kapi";
 import { muhabirAdresleri } from "../../muhabirIletisim";
+import { useGrupAdresi } from "../posta/grupAdresi";
 import { postaGovdesi, takdirAdresi, takdirEpostasi, takdirPaketleri, type GorevPostasiTuru, type TakdirEpostasi } from "../../takdir";
 import { getir, kisiBul, paketBul, useVeri, type Durum, type Kisi, type NextDayPlan } from "../../veri";
 import { geriBildirimSablonuDuzenler, yapabilir } from "../../yetki";
@@ -71,6 +72,7 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir" }:
   // Şablon gönderdiği ekranda düzenlenir (kullanıcı: Ayarlar'a gitmeden, varsayılanın üstüne);
   // önizleme ve gönderim kayıttan okuduğu için kaydedilen hemen geçerli.
   const [sablon, setSablon] = useState(false);
+  const grup = useGrupAdresi();
   /*
    * Postanın elle düzeltilmiş konu ve metni (kullanıcı: görevlendirmede şablondan gelen metin
    * o postaya özel değişebilsin). Yalnız bu postaya; şablon değişmez. Gönderim ve izin metni bunu alır.
@@ -155,7 +157,7 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir" }:
                 </small>
                 {e && duzenlenir ? (
                   <div className="takdir-onizleme takdir-duzen" data-takdir-onizleme>
-                    <PostaKopyalari e={e} />
+                    <PostaKopyalari e={e} grup={grup} />
                     <input
                       {...icerikAlani}
                       className="girdi takdir-konu"
@@ -197,7 +199,7 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir" }:
                 ) : (
                   e && (
                     <div className="takdir-onizleme" data-takdir-onizleme>
-                      <PostaKopyalari e={e} />
+                      <PostaKopyalari e={e} grup={grup} />
                       <Icerik blok className="takdir-konu">{e.konu}</Icerik>
                       <Icerik blok className="takdir-metin">{e.metin}</Icerik>
                       <PostaTablosu e={e} />
@@ -253,18 +255,28 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir" }:
  * Önizlemenin başı postanın başlığı gibi (kullanıcı: metnin görüldüğü yerde üstte CC de görünsün; kola ve
  * programa göre değişiyor): Kime, CC her zaman (boşsa —), BCC varsa.
  */
-function PostaKopyalari({ e }: { e: TakdirEpostasi }) {
+function PostaKopyalari({ e, grup }: { e: TakdirEpostasi; grup: string }) {
   const { t } = useDil();
-  const satir = (ad: string, l: string[], veri: string) => (
+  // Kapının kendiliğinden eklediği grup (kullanıcı: önizlemede o da görünsün); zaten alıcıysa bir kez.
+  const otomatik = grup && !e.kime.includes(grup) && !e.cc.includes(grup) ? grup : "";
+  const satir = (ad: string, l: string[], veri: string, oto = "") => (
     <div className="posta-basi-satir" {...{ [veri]: "" }}>
       <span className="alan-etiket">{ad}</span>
-      <span dir="ltr">{l.length ? l.join(", ") : "—"}</span>
+      <span dir="ltr">
+        {oto && (
+          <span className="posta-basi-oto" title={t("postaGrupSabit")} data-takdir-onizleme-grup>
+            <Lock size={11} aria-hidden="true" /> {oto}
+            {l.length > 0 && ", "}
+          </span>
+        )}
+        {l.length ? l.join(", ") : oto ? "" : "—"}
+      </span>
     </div>
   );
   return (
     <div className="posta-basi" data-takdir-kopyalar>
       {satir(t("postaKime"), e.kime, "data-takdir-onizleme-kime")}
-      {satir(t("postaCc"), e.cc, "data-takdir-onizleme-cc")}
+      {satir(t("postaCc"), e.cc, "data-takdir-onizleme-cc", otomatik)}
       {e.bcc.length > 0 && satir(t("postaBcc"), e.bcc, "data-takdir-onizleme-bcc")}
     </div>
   );
