@@ -11,6 +11,7 @@ import { oneriGundemeEkle, tabloHucresiDuzenlenir, tabloHucresiKaydet, type Tabl
 import { haftaSonu, kalemKilitli, stokPlanDurumu } from "../haftalik";
 import { KararSecici } from "./haftalik/Kalem";
 import { oneriSekmesi } from "../oneriSekmeleri";
+import { acikSoru } from "../masaSorusu";
 import {
   TABLO_SUTUNLARI,
   ciktiSatirlari,
@@ -176,8 +177,13 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
     };
   }, [baski]);
 
-  const gundemeEklenir = (s: TabloSatiri) =>
-    !!s.oneri && !s.kalem && !s.paket && oneriSekmesi(v, s.oneri, B) === "karar" && yapabilir(ben, "haftalikDuzenle");
+  // Birimin görüşünü bekleyen teklif de karara bağlanır (kullanıcı: birimin görüşü bağlayıcı değil); muhabire
+  // teklif ya da düzeltme bekleyen öneri değil.
+  const gundemeEklenir = (s: TabloSatiri) => {
+    const sekme = s.oneri && oneriSekmesi(v, s.oneri, B);
+    const gorusBekliyor = sekme === "baskasinda" && s.oneri!.durum !== "teklif" && s.oneri!.durum !== "duzeltme" && !!acikSoru(v, s.oneri!.id);
+    return !!s.oneri && !s.kalem && !s.paket && (sekme === "karar" || gorusBekliyor) && yapabilir(ben, "haftalikDuzenle");
+  };
   // Kalem başka haftanın Weekly'sinde olabilir (teslimi bu haftaya düşmüş): karar ve düzeltme onun.
   const satirPlani = (s: TabloSatiri) => (s.haftaId ? v.haftalik.find((h) => h.id === s.haftaId) : undefined) ?? plan;
   const kararVerilir = (s: TabloSatiri) => {

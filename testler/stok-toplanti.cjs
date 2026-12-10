@@ -26,7 +26,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
       id, muhabirId: "mu2", ulke: "turkiye", haberBasligi: baslik, gelisme: baslik, paketBasligi: baslik, tur: "feature", bicim: "pkg",
       sahaGerekli: false, zaman: new Date().toISOString(), kanal: "sistem", durum: "yeni", hafta, teslimTahmini: hafta,
     });
-    d.oneriler.push(yeni("o-sk-1", "عرض للقبول"), yeni("o-sk-2", "عرض للرفض"));
+    d.oneriler.push(yeni("o-sk-1", "عرض للقبول"), yeni("o-sk-2", "عرض للرفض"), yeni("o-sk-5", "عرض لدى القسم"));
+    // Birime sorulmuş, cevabı gelmemiş teklif ("Birimin görüşünde"): görüş bağlayıcı değil, toplantıda karar verilir.
+    d.masaSorulari = [...(d.masaSorulari ?? []), { id: "ms-sk-5", oneriId: "o-sk-5", birim: "ekonomi", soran: "pl1", zaman: new Date().toISOString(), not: "رأي القسم" }];
     localStorage.setItem(k, JSON.stringify(d));
   }, { k: K, hafta });
   await git("#/stok/teklifler");
@@ -40,6 +42,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Weekly'ye alınmamış teklifte de standart seçenekler (kullanıcı): kabul, şartlı, ret, Next Day'de karar.
   ok(JSON.stringify(await p.locator('[data-tablo-satir="o-o-sk-1"] [data-tablo-karar]').evaluateAll((l) => l.map((x) => x.getAttribute("data-tablo-karar")))) === JSON.stringify(["kabul", "sartli", "ret", "nextday"]), "toplantıda her satırda standart karar düğmeleri");
   ok((await p.locator("[data-tablo-weekly]").count()) === 0, "+ Weekly düğmesi yok");
+  ok((await p.locator('[data-tablo-satir="o-o-sk-5"]').getAttribute("data-durum")) === "baskasinda" && (await p.locator('[data-tablo-satir="o-o-sk-5"] [data-tablo-karar]').count()) === 4, "birimin görüşündeki teklifte de standart karar düğmeleri");
+  await p.locator('[data-tablo-satir="o-o-sk-5"] [data-tablo-karar="sartli"]').click(); await p.waitForTimeout(400);
+  ok((await p.locator("[data-kosul-formu], dialog textarea").count()) >= 1, "birimin görüşündeki teklifte şartlı kabul formu açıldı");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  await p.locator('[data-tablo-satir="o-o-sk-5"] [data-tablo-karar="kabul"]').click(); await p.waitForTimeout(400);
+  ok((await durum()).haftalik.find((x) => x.baslangic === hafta).kalemler.find((k) => k.oneriId === "o-sk-5")?.karar === "kabul", "birimin görüşündeki teklif kabul edildi");
   await p.locator('[data-tablo-satir="o-o-sk-1"] [data-tablo-karar="kabul"]').click(); await p.waitForTimeout(400);
   // Ret sebep formunu açar; kalem açılınca form kapanmıyor.
   await p.locator('[data-tablo-satir="o-o-sk-2"] [data-tablo-karar="ret"]').click(); await p.waitForTimeout(400);

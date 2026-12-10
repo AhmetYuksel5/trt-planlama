@@ -237,7 +237,9 @@
   satırda): standart karar düğmeleri (`KararSecici`: kabul, şartlı, ret, Next Day'de karar; hazırlıkta
   da), "Üretime al", ⋯ önerinin penceresi. "+ Weekly" yok (kullanıcı: stok teklifleri burada takip
   edilip karara bağlanıyor): Weekly'ye alınmamış teklifte karar düğmesi önce günsüz kalemi açar
-  (`KararSecici hazirla` → `oneriGundemeEkle`, teslim günü önerinin tahmini), kararı ona yazar. Hücre çift tık ya da Enter'la yerinde
+  (`KararSecici hazirla` → `oneriGundemeEkle`, teslim günü önerinin tahmini), kararı ona yazar. Birimin
+  görüşündeki teklif de (masaya sorulmuş, cevap gelmemiş; kullanıcı: birimin görüşü bağlayıcı değil) aynı
+  düğmeleri alır; muhabire teklif ya da düzeltme bekleyen öneri almaz. Açık soru kapanmaz, birim görüşünü yine yazabilir. Hücre çift tık ya da Enter'la yerinde
   düzeltilir (Enter kaydeder, Shift+Enter alt satır, Esc vazgeçer; `eylemler.ts →
   tabloHucresiKaydet`): teslim günü doğmuş paketin (`paketTeslimGunu`), yoksa günsüz kalemin,
   yoksa önerinin tahmini; strap kalem varsa kalemin (Weekly ile ayrışmasın); işleme, görsel,
