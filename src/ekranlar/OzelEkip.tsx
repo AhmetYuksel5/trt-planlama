@@ -1,11 +1,11 @@
-import { Pencil, Plus, Trash2, Users } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, Users, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Bos, Icerik, Pencere, bildir, icerikAlani } from "../bilesenler/Parcalar";
-import { useDil } from "../dil";
+import { useDil, type Anahtar } from "../dil";
 import { ozelEkipKaydet } from "../eylemler";
-import { kisiAr, sehirAr } from "../etiketler";
+import { kisiAr, sehirAdi, sehirAr } from "../etiketler";
 import { kisiBul, useVeri, type Durum, type Kisi, type NafizeSunucusu, type OzelEkipGorevi, type OzelYayin } from "../veri";
-import { disMuhabirMi, ekipGorevAdi, ekipGorevListesi } from "../yapi";
+import { altindaMi, birimAdi, disMuhabirMi, ekipGorevAdi, ekipGorevListesi, icMuhabirMi } from "../yapi";
 import { ozelDuzenler } from "../yetki";
 import { FormAlt } from "./nextday/Formlar";
 import { IkonDugme } from "./nextday/Bolumler";
@@ -78,16 +78,12 @@ const satirAnahtari = (k: SunucuSatiri) => (k.kisiId ? `k:${k.kisiId}` : `a:${k.
 const DIGER = "__diger";
 
 function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () => void }) {
-  const { t } = useDil();
+  const { t, ad } = useDil();
   const v = useVeri();
   const hazir = [...new Set([OZEL_MUHABIR_GOREVI, ...ekipGorevListesi().map((id) => ekipGorevAdi(id, "ar"))])];
   const ilk = (g: OzelEkipGorevi): Satir => ({ id: g.id, gorev: g.gorev, elle: !hazir.includes(g.gorev), kisiler: sunucuSatirlari(g.kisiler), yerler: g.yerler ?? {} });
   const [satirlar, setSatirlar] = useState<Satir[]>(o.ekip?.length ? o.ekip.map(ilk) : [{ id: "", gorev: hazir[0] ?? "", elle: !hazir.length, kisiler: [], yerler: {} }]);
   const degis = (i: number, f: Partial<Satir>) => setSatirlar((l) => l.map((x, j) => (j === i ? { ...x, ...f } : x)));
-  const adSirasi = (a: Kisi, b: Kisi) => kisiAr(a).localeCompare(kisiAr(b), "ar");
-  const etkin = v.kisiler.filter((k) => !k.pasif);
-  const merkez = etkin.filter((k) => !disMuhabirMi(k)).sort(adSirasi);
-  const dis = etkin.filter((k) => disMuhabirMi(k)).sort(adSirasi);
   const kaydet = () => {
     if (ozelEkipKaydet(ben, o.id, satirlar.map((x) => ({ id: x.id, gorev: x.gorev, kisiler: sunucularaCevir(x.kisiler), yerler: x.yerler })))) bildir(t("bKaydedildi"));
     kapat();
@@ -96,8 +92,6 @@ function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () =
     <Pencere baslik={t("oyEkip")} kapat={kapat}>
       <div className="form" data-ozel-ekip-formu>
         {satirlar.map((x, i) => {
-          const kisiler = x.kisiler.length ? x.kisiler : [{ kisiId: "", ad: "" }];
-          const kisiDegis = (l: SunucuSatiri[]) => degis(i, { kisiler: l });
           return (
             <div key={i} className="form form-kutu" data-ozel-ekip-satir={i}>
               <div className="satir">
@@ -121,48 +115,33 @@ function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () =
               </div>
               <fieldset className="nafize-liste">
                 <legend>{t("oyEkipKisiler")}</legend>
-                {kisiler.map((k, j) => (
-                  <div key={j} className="satir nafize-liste-satiri">
-                    <select className="girdi" value={k.kisiId} onChange={(e) => kisiDegis(kisiler.map((y, n) => (n === j ? { kisiId: e.target.value, ad: "" } : y)))} aria-label={t("oyEkipKisiler")} data-ozel-ekip-kisi>
-                      <option value="">—</option>
-                      {(
-                        [
-                          ["oyEkipHaberMerkezi", merkez],
-                          ["muhabirler", dis],
-                        ] as const
-                      ).map(([ad, liste]) =>
-                        liste.length ? (
-                          <optgroup key={ad} label={t(ad)}>
-                            {liste.map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {kisiAr(p)}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ) : null,
-                      )}
-                    </select>
-                    {!k.kisiId && <input {...icerikAlani} className="girdi" value={k.ad} onChange={(e) => kisiDegis(kisiler.map((y, n) => (n === j ? { ...y, ad: e.target.value } : y)))} placeholder={t("teamsElleAd")} aria-label={t("teamsElleAd")} data-ozel-ekip-kisi-ad />}
-                    {/* Muhabirin yayındaki yeri: şehrinden başka yerdeyse (Next Day'deki gibi). */}
-                    {x.gorev === OZEL_MUHABIR_GOREVI && (k.kisiId || k.ad.trim()) && (
-                      <input
-                        {...icerikAlani}
-                        className="girdi"
-                        value={x.yerler[satirAnahtari(k)] ?? ""}
-                        placeholder={sehirAr(kisiBul(v, k.kisiId)?.sehir) || t("yer")}
-                        aria-label={t("yer")}
-                        onChange={(e) => degis(i, { yerler: { ...x.yerler, [satirAnahtari(k)]: e.target.value } })}
-                        data-ozel-ekip-yer={j}
-                      />
-                    )}
-                    {kisiler.length > 1 && <IkonDugme ikon={<Trash2 size={15} />} etiket={t("cikar")} onClick={() => kisiDegis(kisiler.filter((_, n) => n !== j))} />}
+                {/* Seçilenler arayüz dilinde; kayıtta ve belgede Arapça (sunucuAdi). */}
+                {x.kisiler.length > 0 && (
+                  <div className="ok-secilenler">
+                    {x.kisiler.map((k, j) => {
+                      const kisi = k.kisiId ? kisiBul(v, k.kisiId) : undefined;
+                      return (
+                        <div key={satirAnahtari(k)} className="ok-secili" data-ozel-ekip-secili={k.kisiId || k.ad}>
+                          <span className="ok-secili-ad">{kisi ? ad(kisi) : <Icerik>{k.ad}</Icerik>}</span>
+                          {/* Muhabirin yayındaki yeri: şehrinden başka yerdeyse (Next Day'deki gibi). */}
+                          {x.gorev === OZEL_MUHABIR_GOREVI && (
+                            <input
+                              {...icerikAlani}
+                              className="girdi"
+                              value={x.yerler[satirAnahtari(k)] ?? ""}
+                              placeholder={sehirAr(kisi?.sehir) || t("yer")}
+                              aria-label={t("yer")}
+                              onChange={(e) => degis(i, { yerler: { ...x.yerler, [satirAnahtari(k)]: e.target.value } })}
+                              data-ozel-ekip-yer={j}
+                            />
+                          )}
+                          <IkonDugme ikon={<X size={15} />} etiket={t("cikar")} onClick={() => degis(i, { kisiler: x.kisiler.filter((_, n) => n !== j) })} />
+                        </div>
+                      );
+                    })}
                   </div>
-                ))}
-                <div>
-                  <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => kisiDegis([...kisiler, { kisiId: "", ad: "" }])} data-ozel-ekip-kisi-ekle>
-                    <Plus size={15} /> {t("oyEkipKisiEkle")}
-                  </button>
-                </div>
+                )}
+                <KisiKutulari secili={x.kisiler} degis={(l) => degis(i, { kisiler: l })} />
               </fieldset>
               {satirlar.length > 1 && (
                 <div className="form-alt">
@@ -180,5 +159,70 @@ function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () =
         <FormAlt kapat={kapat} kaydet={kaydet} />
       </div>
     </Pencere>
+  );
+}
+
+/*
+ * Ekibe kişi seçimi (kullanıcı: Next Day'in plan ekibinden ayrı; dış muhabirler, Output, iç muhabirler
+ * kutucuk, tıklanınca kişileri ayrıntısıyla; adlar ekranda arayüz dilinde, eklenince kayda ve belgeye
+ * Arapçası; ayrıca elle ekle). Kalan haber merkezi "Diğer"de. Seçili kişiye tıklamak çıkarır.
+ */
+type Kume = "dis" | "output" | "ic" | "diger";
+const KUME_ADI: Record<Kume, Anahtar> = { dis: "okDisMuhabirler", output: "okOutput", ic: "okIcMuhabirler", diger: "okDiger" };
+function KisiKutulari({ secili, degis }: { secili: SunucuSatiri[]; degis: (l: SunucuSatiri[]) => void }) {
+  const { t, ad, dil } = useDil();
+  const v = useVeri();
+  const [acik, setAcik] = useState<Kume | null>(null);
+  const [elle, setElle] = useState("");
+  const kume = (k: Kisi): Kume => (disMuhabirMi(k) ? "dis" : icMuhabirMi(k) ? "ic" : altindaMi(k.birim, "output") ? "output" : "diger");
+  const etkin = v.kisiler.filter((k) => !k.pasif).sort((a, b) => ad(a).localeCompare(ad(b), dil));
+  const secildi = (id: string) => secili.some((s) => s.kisiId === id);
+  const dokun = (id: string) => degis(secildi(id) ? secili.filter((s) => s.kisiId !== id) : [...secili, { kisiId: id, ad: "" }]);
+  const elleEkle = () => {
+    const a = elle.trim();
+    if (!a || secili.some((s) => !s.kisiId && s.ad.trim() === a)) return;
+    degis([...secili, { kisiId: "", ad: a }]);
+    setElle("");
+  };
+  return (
+    <div className="ok-kutular-alan">
+      <div className="ok-kutular" role="tablist">
+        {(Object.keys(KUME_ADI) as Kume[]).map((x) => {
+          const n = etkin.filter((k) => kume(k) === x);
+          if (!n.length) return null;
+          const s = n.filter((k) => secildi(k.id)).length;
+          return (
+            <button key={x} type="button" role="tab" aria-selected={acik === x} className={`ok-kutu${acik === x ? " acik" : ""}`} onClick={() => setAcik(acik === x ? null : x)} data-ok-kutu={x}>
+              <Users size={16} />
+              <b>{t(KUME_ADI[x])}</b>
+              <small>{s ? `${s} / ${n.length}` : n.length}</small>
+            </button>
+          );
+        })}
+      </div>
+      {acik && (
+        <ul className="ok-kisiler" data-ok-kisiler={acik}>
+          {etkin
+            .filter((k) => kume(k) === acik)
+            .map((k) => (
+              <li key={k.id}>
+                <button type="button" className={`ok-kisi${secildi(k.id) ? " secili" : ""}`} aria-pressed={secildi(k.id)} onClick={() => dokun(k.id)} data-ok-kisi={k.id}>
+                  {secildi(k.id) ? <Check size={15} /> : <Plus size={15} />}
+                  <span>
+                    <b>{ad(k)}</b>
+                    <small>{[sehirAdi(k.sehir, dil), birimAdi(k.birim)].filter(Boolean).join(" · ")}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+        </ul>
+      )}
+      <div className="satir ok-elle">
+        <input {...icerikAlani} className="girdi" value={elle} onChange={(e) => setElle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), elleEkle())} placeholder={t("teamsElleAd")} aria-label={t("teamsElleAd")} data-ozel-ekip-kisi-ad />
+        <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={elleEkle} disabled={!elle.trim()} data-ozel-ekip-elle>
+          <Plus size={15} /> {t("okElleEkle")}
+        </button>
+      </div>
+    </div>
   );
 }

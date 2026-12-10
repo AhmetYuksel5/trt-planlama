@@ -31,6 +31,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const d = JSON.parse(localStorage.getItem(k));
     const h = d.haftalik.filter((x) => x.durum !== "kesinlesti").sort((a, c) => c.baslangic.localeCompare(a.baslangic))[0];
     h.durum = "toplantida";
+    // Günsüz işler Stok sayfasının toplantısında kesinleşir (stokDurum, Weekly'den ayrı).
+    h.stokDurum = "toplantida";
     h.kalemler = [];
     const mu = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif);
     const t = new Date(h.baslangic + "T12:00:00"); t.setDate(t.getDate() + 3);
@@ -49,16 +51,16 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     return { hid: h.id, hafta: h.baslangic, mu: mu.id };
   }, K);
 
-  // 1. Muhabirsiz planlamacı işi kesinleşmeyi durdurur
-  await git("#/haftalik/" + ids.hid);
-  await p.locator("[data-gozden-ac]").click(); await p.waitForTimeout(400);
+  // 1. Muhabirsiz günsüz planlamacı işi Stok'un kesinleşmesini durdurur (Weekly'ninkini değil)
+  await stokHaftasi(ids.hafta);
+  await p.locator("[data-stok-kesinlestir]").click(); await p.waitForTimeout(400);
   ok((await p.locator("[data-gozden-planlamaci-eksik]").count()) === 1, "gözden geçirmede eksik uyarısı");
   ok((await p.locator('[data-gozden-kalem="pm-tbc"] .rozet-kotu').count()) === 1, "muhabirsiz işin satırında 'Muhabir yok'");
   await p.locator("[data-gozden-kesinlestir]").click({ force: true }); await p.waitForTimeout(500);
-  ok((await durum()).haftalik.find((h) => h.id === ids.hid).durum === "toplantida", "hafta kesinleşmedi");
+  ok((await durum()).haftalik.find((h) => h.id === ids.hid).stokDurum === "toplantida", "stok kesinleşmedi");
 
   // 2. Stok tablosunda yalnız muhabirin günsüz önerisi
-  await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+  await git("#/haftalik/" + ids.hid);
   ok((await p.locator("[data-hf-stok-tablosu]").count()) === 0 && (await p.locator('[data-kalem="pm-elle"]').count()) === 0, "Weekly'de stok bölümü ve günsüz kalem kartı yok");
   await stokHaftasi(ids.hafta);
   const tablo = p.locator(`[data-stok-tablo="${ids.hafta}"]`);
@@ -70,8 +72,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/haftalik/" + ids.hid);
   await p.locator("[data-gozden-ac]").click(); await p.waitForTimeout(400);
   await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(900);
+  await stokHaftasi(ids.hafta);
+  await p.locator("[data-stok-kesinlestir]").click(); await p.waitForTimeout(400);
+  await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(900);
   let d = await durum();
-  ok(d.haftalik.find((h) => h.id === ids.hid).durum === "kesinlesti", "hafta kesinleşti");
+  ok(d.haftalik.find((h) => h.id === ids.hid).durum === "kesinlesti" && d.haftalik.find((h) => h.id === ids.hid).stokDurum === "kesinlesti", "Weekly ve Stok kesinleşti");
   const pk = (id) => d.paketler.find((x) => x.haftalikKalemId === id);
   ok(pk("pm-stok") && !pk("pm-stok").gorev && !pk("pm-stok").masaTakibi, "muhabirin günsüz önerisi: görevsiz, stok ekibinin yolunda");
   for (const [id, masa] of [["pm-gun", "program"], ["pm-elle", "ekonomi"], ["pm-tbc", "program"]]) {

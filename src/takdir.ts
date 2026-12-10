@@ -4,7 +4,7 @@ import { kisiAr, paketYeri, sehirAr } from "./etiketler";
 import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
 import { paketinMasasi } from "./yetki";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type Kisi, type Paket } from "./veri";
-import { gundemde } from "./haftalik";
+import { gundemde, kalemKesin } from "./haftalik";
 
 /*
  * Takdir bildirimi (kullanıcı: plan onaylanınca kabul edilen paketin
@@ -105,10 +105,9 @@ export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildi
  * yalnız canlı değil. Muhabir kalemin ilki: doğan paketin muhabiri de o.
  * Reddedilenlere posta yok; muhabir önerisinin sayfasında görüyor.
  */
+// Günü olan kalem Weekly kesinleşince, günsüz kalem Stok kesinleşince (kalemKesin).
 export const haftalikTakdirKalemleri = (h: HaftalikPlan): HaftalikKalem[] =>
-  h.durum !== "kesinlesti"
-    ? []
-    : h.kalemler.filter((k) => gundemde(k) && k.karar === "kabul" && !!k.muhabirler[0] && !k.muhabirTbc && (k.tur !== "haber" || !k.bicimler.length || k.bicimler.some((b) => b !== "canli")));
+  h.kalemler.filter((k) => kalemKesin(h, k) && gundemde(k) && k.karar === "kabul" && !!k.muhabirler[0] && !k.muhabirTbc && (k.tur !== "haber" || !k.bicimler.length || k.bicimler.some((b) => b !== "canli")));
 
 /** Postası gitti mi: kalemde ya da doğan pakette (Next Day'den gönderilmiş de olabilir). */
 export const kalemBildirimi = (d: Pick<Durum, "paketler">, k: HaftalikKalem) =>

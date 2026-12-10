@@ -360,10 +360,10 @@ export const gelismeBicimEki = (d: Durum, g: { oneriId?: string }) => {
 };
 
 /* Pakete eklenen notlar planda satırın sonunda parantez içinde: plan metni paketin son halini de söylesin. */
-// Şartlı kabul edilen paketin koşulu, karar verilene dek notların başında (plan ekranı, belge, çıktı): kağıtta da "henüz kesin değil".
-export const paketNotEki = (p: { notlar?: { metin: string }[]; kosul?: string; durum?: string }) => {
-  const sartli = p.kosul && (p.durum === "taslak" || p.durum === "degerlendiriliyor") ? [`مشروط: ${p.kosul}`] : [];
-  const n = [...sartli, ...(p.notlar ?? []).map((x) => x.metin.trim()).filter(Boolean)];
+// Şartlı kabulün koşulu planda ve çıktıda yok (kullanıcı: toplantı notu planın çıktısında asla görünmesin, şart
+// muhabire görünmesin); Planlama onu paketin sayfasında ve "Şartlı kabul bekleyenler"de görür.
+export const paketNotEki = (p: { notlar?: { metin: string }[] }) => {
+  const n = (p.notlar ?? []).map((x) => x.metin.trim()).filter(Boolean);
   return n.length ? ` (${n.join(" - ")})` : "";
 };
 

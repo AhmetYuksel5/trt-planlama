@@ -1,5 +1,5 @@
 import { useYeniIlerleme } from "../ozelIlerleme";
-import { Archive, CalendarRange, ChevronLeft, ChevronRight, CirclePlay, Clapperboard, Layers, Lightbulb, Pencil, Plus, Search, Tv, Undo2 } from "lucide-react";
+import { Archive, CalendarRange, Check, MailCheck, Send, ChevronLeft, ChevronRight, CirclePlay, Clapperboard, Layers, Lightbulb, Pencil, Plus, Search, Tv, Undo2 } from "lucide-react";
 import { MesajRozeti } from "../bilesenler/MesajRozeti";
 import { useState, type ReactNode } from "react";
 import { asamaListesi, geciktiMi, gorunenSahip, stokDurumu } from "../akis";
@@ -13,8 +13,11 @@ import type { PostaSablonu } from "./posta/Posta";
 import { aralikYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { paketSablonu } from "../uretim";
 import { BICIM_ADI, HAFTA_DURUM_ADI, HAFTA_DURUM_TONU, PLAN_DURUM_ADI, PLAN_DURUM_TONU, paketYeri } from "../etiketler";
-import { haftalikOlustur, hazirPaketEkle, paketMetniDuzenlenebilir, uretimiBaslat, stogaGeriAl, stogaGeriAlinabilir } from "../eylemler";
-import { haftaSonu } from "../haftalik";
+import { stokToplantiDurumu, haftalikOlustur, hazirPaketEkle, paketMetniDuzenlenebilir, uretimiBaslat, stogaGeriAl, stogaGeriAlinabilir } from "../eylemler";
+import { haftaSonu, stokKararBekleyenler, stokPlanDurumu } from "../haftalik";
+import { haftalikTakdirKalemleri } from "../takdir";
+import { GozdenGecirme } from "./haftalik/GozdenGecirme";
+import { HaftalikTakdirPenceresi } from "./haftalik/Takdir";
 import {
   AKTIF_ALANLAR,
   MASA_BIRIMLERI,
@@ -54,10 +57,10 @@ import {
   type UretimAlani,
 } from "../stokSayfasi";
 import { bugun, gunEkle, haftaBasi } from "../tarih";
-import { eskiOzelPaket, kisiBul, ozelIcerikMi, useVeri, type Kisi, type Paket } from "../veri";
+import { eskiOzelPaket, kisiBul, ozelIcerikMi, useVeri, type HaftalikPlan, type Kisi, type Paket } from "../veri";
 import { PaketMetniFormu } from "./nextday/BaslikKarti";
 import { birimAdi } from "../yapi";
-import { gorevTalebiKarariVerebilir, teslimGunuBelirleyebilir, uretimYoluBelirleyebilir, uretimeAlabilir, yapabilir } from "../yetki";
+import { planAdimiYapabilir, gorevTalebiKarariVerebilir, teslimGunuBelirleyebilir, uretimYoluBelirleyebilir, uretimeAlabilir, yapabilir } from "../yetki";
 import { useAdimDurumu } from "../yol";
 import { SayfaBasi } from "./ana/Planlama";
 import { StokTablosu } from "./StokTablosu";
@@ -459,12 +462,7 @@ function Teklifler({ ben }: { ben: Kisi; sira: StokSirasi; siraSecimi: ReactNode
         </span>
         <span className="bosluk-esnek" />
         {plan ? (
-          <>
-            <Rozet ton={HAFTA_DURUM_TONU[plan.durum]}>{t(HAFTA_DURUM_ADI[plan.durum])}</Rozet>
-            <a className="dugme dugme-ikincil dugme-kucuk" href={`#/haftalik/${plan.id}`} data-stok-weekly={plan.id}>
-              {t("skHaftayiAc")}
-            </a>
-          </>
+          <StokToplantiDugmeleri ben={ben} plan={plan} />
         ) : (
           <>
             <span className="soluk">{t("skHaftaYok")}</span>
@@ -478,6 +476,52 @@ function Teklifler({ ben }: { ben: Kisi; sira: StokSirasi; siraSecimi: ReactNode
       </div>
       <StokTablosu ben={ben} hafta={hafta} hepsi={false} plan={plan} />
     </Kart>
+  );
+}
+
+/*
+ * Stok ve programların kendi toplantısı (kullanıcı: Weekly'yi aç ve Hazırlık düğmesine gerek yok; Weekly'deki
+ * gibi toplantıya götür, satırlarda kabul/ret, kesinleştir; sonra görevlendirme ve otomatik posta). Durum
+ * haftalık kaydın `stokDurum`'u, Weekly'den ayrı (haftalik.ts → stokPlanDurumu).
+ */
+function StokToplantiDugmeleri({ ben, plan }: { ben: Kisi; plan: HaftalikPlan }) {
+  const { t } = useDil();
+  const [gozden, setGozden] = useState(false);
+  const [posta, setPosta] = useState(false);
+  const durum = stokPlanDurumu(plan);
+  const bekleyen = stokKararBekleyenler(plan).length;
+  const postalar = haftalikTakdirKalemleri(plan).filter((k) => !k.tarih).length;
+  return (
+    <>
+      {durum === "toplantida" && bekleyen > 0 && (
+        <span className="soluk" data-stok-bekleyen>
+          {t("stKararBekliyor", { n: bekleyen })}
+        </span>
+      )}
+      {durum === "kesinlesti" && <Rozet ton={HAFTA_DURUM_TONU.kesinlesti}>{t(HAFTA_DURUM_ADI.kesinlesti)}</Rozet>}
+      {durum === "hazirlik" && planAdimiYapabilir(ben, "hfToplanti") && (
+        <button type="button" className="dugme dugme-yumusak dugme-kucuk" onClick={() => stokToplantiDurumu(ben, plan.id, "toplantida") && bildir(t("bHaftalikToplantida"))} data-stok-toplanti>
+          <Send size={14} className="yon" /> {t("stToplantiyaGotur")}
+        </button>
+      )}
+      {durum === "toplantida" && planAdimiYapabilir(ben, "hfToplanti") && (
+        <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => stokToplantiDurumu(ben, plan.id, "hazirlik") && bildir(t("bHazirligaAlindi"))} data-stok-hazirliga>
+          <Undo2 size={14} /> {t("hazirligaGeriAl")}
+        </button>
+      )}
+      {durum === "toplantida" && planAdimiYapabilir(ben, "hfKesinlestir") && (
+        <button type="button" className="dugme dugme-kucuk" onClick={() => setGozden(true)} aria-disabled={bekleyen > 0} data-stok-kesinlestir>
+          <Check size={14} /> {t("kesinlestir")}
+        </button>
+      )}
+      {durum === "kesinlesti" && postalar > 0 && yapabilir(ben, "haftalikDuzenle") && (
+        <button type="button" className="dugme dugme-kucuk" onClick={() => setPosta(true)} data-stok-gorevlendirme>
+          <MailCheck size={14} /> {t("stGorevlendirme")}
+        </button>
+      )}
+      {gozden && <GozdenGecirme ben={ben} hafta={plan} stok kapat={() => setGozden(false)} bitti={() => setPosta(true)} />}
+      {posta && <HaftalikTakdirPenceresi ben={ben} hafta={plan} stok kapat={() => setPosta(false)} />}
+    </>
   );
 }
 

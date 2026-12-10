@@ -5,7 +5,8 @@ import { gorevBilgisi } from "../gorevBilgisi";
 import { muhabirAdresi } from "../muhabirIletisim";
 import { gorevPostasi, gorevPostasiTuru } from "../takdir";
 import { getir, kisiBul, paketBul, useVeri, type Kisi, type Paket } from "../veri";
-import { geriBildirimSablonuDuzenler } from "../yetki";
+import { geriBildirimSablonuDuzenler, sartGorur } from "../yetki";
+import { useBen } from "../oturum";
 import { SABLON_BASLIGI, TakdirFormu } from "../ekranlar/GeriBildirimSablonlari";
 import { IsPostasiPenceresi, type PostaSablonu } from "../ekranlar/posta/Posta";
 import { Icerik, Pencere, bildir } from "./Parcalar";
@@ -14,6 +15,7 @@ export function GorevlendirmePenceresi({ paket, kapat }: { paket: Paket; kapat: 
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const g = gorevBilgisi(v, paket);
+  const ben = useBen();
   const an = (z: string) => `${tarihYaz(z, dil)} · ${saatYaz(z, dil)}`;
   const satir = (etiket: string, deger: ReactNode, veri?: string) => (
     <div className="gk-satir" data-gk={veri}>
@@ -72,7 +74,7 @@ export function GorevlendirmePenceresi({ paket, kapat }: { paket: Paket; kapat: 
         {g.planNotu && satir(t("gkPlanNotu"), <span dir="auto" className="gk-metin">{g.planNotu}</span>, "plan-notu")}
         {g.kararNotu && satir(t("kararNotu"), <span dir="auto" className="gk-metin">{g.kararNotu}</span>, "karar-notu")}
         {g.ekTalep && satir(t("ekTalep"), <span dir="auto" className="gk-metin">{g.ekTalep}</span>, "ek-talep")}
-        {g.kosul && satir(t("krSartli"), <span dir="auto" className="gk-metin">{g.kosul}</span>, "kosul")}
+        {g.kosul && sartGorur(ben, paket) && satir(t("krSartli"), <span dir="auto" className="gk-metin">{g.kosul}</span>, "kosul")}
         {g.notlar.length > 0 &&
           satir(
             t("notlar"),

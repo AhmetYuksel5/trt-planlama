@@ -816,12 +816,17 @@ const MUHABIR_ONERI_BILDIRIMI: readonly HareketTipi[] = [
   "oneriMesaji",
   "tamamlamaGeriAlindi",
 ];
-/* Muhabirin haberinde sonucu ona dokunan olaylar; sıra ona geçtiğinde ayrıca (sahip "muhabir"). */
+/*
+ * Toplantının şartlı kabulü haber merkezinin iç işi (kullanıcı: şartı muhabire asla görünmesin, bildirim
+ * gitmesin): şartı yalnız muhabir ekranı olmayan ve paketin muhabiri olmayan görür.
+ */
+export const sartGorur = (k: Kisi | undefined, p: { muhabirId?: string }) => !!k && !muhabirEkraniMi(k) && k.id !== p.muhabirId;
+
+/* Muhabirin haberinde sonucu ona dokunan olaylar; sıra ona geçtiğinde ayrıca (sahip "muhabir"). Şartlı kabul yok (sartGorur). */
 const MUHABIR_PAKET_BILDIRIMI: readonly HareketTipi[] = [
   "paketOncelikli",
   "paketIptal",
   "paketReddedildi",
-  "paketSartliKabul",
   "paketGorevVerildi",
   "paketBaskaMuhabire",
   "paketIsaretOnaylandi",

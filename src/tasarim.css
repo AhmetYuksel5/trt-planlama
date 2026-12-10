@@ -4597,6 +4597,8 @@ html.yeni-tasarim.paper { --lacivert-silik: var(--silik); }
   background: var(--vurgu); color: var(--vurgu-yazi, #fff); box-shadow: var(--golge-acilir); display: grid; place-items: center;
 }
 .asistan-ac:hover { background: var(--vurgu-koyu); }
+/* Yüzen asistan düğmesi ve paneli baskıya girmez (kullanıcı: Weekly çıktısının altında yuvarlak iz çıkıyordu). */
+@media print { .asistan-ac, .asistan-panel { display: none !important; } }
 .asistan-panel {
   position: fixed; inset-block-end: calc(var(--alt-cubuk, 0px) + 16px); inset-inline-end: 16px; z-index: 61;
   inline-size: min(440px, calc(100vw - 32px)); block-size: min(680px, calc(100dvh - var(--alt-cubuk, 0px) - 90px));
@@ -5591,3 +5593,19 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .mh-ozel .mh-dosya-adi > svg { color: var(--vurgu); }
 .mh-ozel-nafize .bos-satir { display: none; }
 .mh-ozel-nafize p { margin: 0; }
+/* Özel yayın ekibinde kişi seçimi: kutucuklar, açılan kişi listesi, seçilenler (OzelEkip.tsx → KisiKutulari). */
+.ok-kutular { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--ara-2); }
+.ok-kutu { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: var(--ara-2) var(--ara-3); border: 1px solid var(--cizgi); border-radius: 10px; background: var(--yuzey); color: inherit; cursor: pointer; text-align: start; }
+.ok-kutu small { color: var(--sonuk); }
+.ok-kutu.acik { border-color: var(--vurgu); background: var(--vurgu-sis, #e7eefc); }
+.ok-kisiler { list-style: none; margin: var(--ara-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; max-height: 320px; overflow-y: auto; }
+.ok-kisi { display: flex; align-items: center; gap: var(--ara-2); inline-size: 100%; min-height: 44px; padding: 6px var(--ara-2); border: 1px solid var(--cizgi); border-radius: 8px; background: var(--yuzey); color: inherit; cursor: pointer; text-align: start; }
+.ok-kisi span { display: flex; flex-direction: column; min-inline-size: 0; }
+.ok-kisi small { color: var(--sonuk); font-size: var(--punto-mini); }
+.ok-kisi.secili { border-color: var(--iyi); background: var(--iyi-sis, #e2f1df); }
+.ok-secilenler { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--ara-2); }
+.ok-secili { display: flex; align-items: center; gap: var(--ara-2); flex-wrap: wrap; }
+.ok-secili-ad { font-weight: 600; flex: 1 1 140px; min-inline-size: 0; }
+.ok-secili .girdi { flex: 1 1 140px; inline-size: auto; }
+.ok-elle { margin-top: var(--ara-2); align-items: center; }
+.ok-elle .girdi { flex: 1 1 160px; }

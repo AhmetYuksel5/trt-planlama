@@ -4,7 +4,7 @@ import { TUR_ADI, kisiAr, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
 import { masaBirimleri, masaEtiketi } from "./masaEtiketi";
 import { oneriHaftada } from "./oneriPlanlari";
 import { stokKolu, stokTeklifiMi } from "./stokSayfasi";
-import { muhabirOnerisi, planlamaciMasaIsi } from "./haftalik";
+import { muhabirOnerisi, planlamaciMasaIsi, stokPlanDurumu } from "./haftalik";
 import { MASA_KOLLARI } from "./veri";
 import { gunEkle } from "./tarih";
 import { kisiBul, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Oneri, type Paket } from "./veri";
@@ -197,7 +197,9 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
   // Önerinin kalemi hangi Weekly'de olursa olsun (teslimi başka haftaya düşebilir).
   const kalemi = new Map<string, { k: HaftalikKalem; h: HaftalikPlan }>();
   for (const h of d.haftalik) for (const k of h.kalemler) if (k.oneriId && !kalemi.has(k.oneriId)) kalemi.set(k.oneriId, { k, h });
-  const kesin = d.haftalik.find((h) => h.baslangic === hafta)?.durum === "kesinlesti";
+  // Bu karar Stok'un kesinleşmesine bağlı (stokPlanDurumu; Weekly'den ayrı).
+  const hp = d.haftalik.find((h) => h.baslangic === hafta);
+  const kesin = !!hp && stokPlanDurumu(hp) === "kesinlesti";
   const satirlar: TabloSatiri[] = [];
   const goruldu = new Set<string>();
   for (const o of d.oneriler) {
@@ -241,11 +243,11 @@ export const grupBasiMi = (satirlar: TabloSatiri[], i: number) =>
  * Kesinleşmiş haftalıkta o haftalığın kalemi olmayan satır sonradan gelmiştir (kullanıcı: plan bittikten
  * sonra gelen öneri teslim günü tuttuğu için tabloya düşüyordu): tabloda ayrı bölümde, çıktıda yok.
  */
-export const sonradanMi = (s: TabloSatiri, plan?: Pick<HaftalikPlan, "id" | "durum">) =>
-  plan?.durum === "kesinlesti" && s.haftaId !== plan.id;
+export const sonradanMi = (s: TabloSatiri, plan?: Pick<HaftalikPlan, "id" | "durum" | "stokDurum">) =>
+  !!plan && stokPlanDurumu(plan) === "kesinlesti" && s.haftaId !== plan.id;
 
 /** Çıktıya giren satırlar: kaldırılan, reddedilen ve kesinleşmeden sonra gelen girmez. */
-export const ciktiSatirlari = (satirlar: TabloSatiri[], plan?: Pick<HaftalikPlan, "id" | "durum">) =>
+export const ciktiSatirlari = (satirlar: TabloSatiri[], plan?: Pick<HaftalikPlan, "id" | "durum" | "stokDurum">) =>
   satirlar.filter((s) => !s.dusuk && !sonradanMi(s, plan));
 
 /* Kurumun tablosunun sütunları, sağdan sola sırasıyla; başlıklar her dilde Arapça. */

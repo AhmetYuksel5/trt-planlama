@@ -4,7 +4,7 @@ import { KalemTeslimGunu, KararRozeti } from "../../bilesenler/Haftalik";
 import { Icerik, Pencere, Rozet, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, useDil } from "../../dil";
 import { KARAR_ADI } from "../../etiketler";
-import { haftalikKesinlestir, kalemKarar } from "../../eylemler";
+import { haftalikKesinlestir, kalemKarar, stokKesinlestir } from "../../eylemler";
 import { gundemde, gunsuzHaberler, haftaSonu, kalemAdi, kesinlesmeOzeti, planlamaciEksikleri } from "../../haftalik";
 import { kisiBul, useVeri, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { kararVerebilir, toplantiNotuGorur } from "../../yetki";
@@ -18,18 +18,22 @@ import { KararNotlari } from "./Kalem";
  */
 const SIRA: Karar[] = ["kabul", "sartli", "nextday", "bilgi", "ret"];
 
-export function GozdenGecirme({ ben, hafta, kapat }: { ben: Kisi; hafta: HaftalikPlan; kapat: () => void }) {
+/*
+ * `stok`: Stok sayfasının kesinleştirmesi (günsüz kalemler, stokKesinlestir); yoksa Weekly'ninki (günü olanlar).
+ * `bitti`: kesinleşince (Stok'ta görevlendirme postaları açılır).
+ */
+export function GozdenGecirme({ ben, hafta, kapat, stok, bitti }: { ben: Kisi; hafta: HaftalikPlan; kapat: () => void; stok?: boolean; bitti?: () => void }) {
   const { t, dil, ad } = useDil();
   const v = useVeri();
   const notlar = toplantiNotuGorur(ben) ? (v.toplantiNotlari ?? []).filter((n) => n.planId === hafta.id).sort((a, b) => a.zaman.localeCompare(b.zaman)) : [];
   // Pencere açıkken kayıt değişebiliyor (karar burada da değişiyor): haftanın taze hali.
   const h = v.haftalik.find((x) => x.id === hafta.id) ?? hafta;
-  const oz = kesinlesmeOzeti(v, h);
+  const oz = kesinlesmeOzeti(v, h, !!stok);
   const [acikReddet, setAcikReddet] = useState(true);
-  const gundem = h.kalemler.filter(gundemde);
-  const gunsuz = new Set(gunsuzHaberler(h).map((k) => k.id));
+  const gundem = h.kalemler.filter((k) => gundemde(k) && !k.tarih === !!stok);
+  const gunsuz = new Set(stok ? gunsuzHaberler(h).map((k) => k.id) : []);
   // Planlamacının program/ekonomi/spor işinde görev kesinleşmede gidiyor: muhabir ve teslim günü olmalı.
-  const eksik = new Map(planlamaciEksikleri(v, h).map((k) => [k.id, !k.muhabirler.length ? "hfMuhabirYok" : "hfTeslimYok"] as const));
+  const eksik = new Map(planlamaciEksikleri(v, h).filter((k) => !k.tarih === !!stok).map((k) => [k.id, !k.muhabirler.length ? "hfMuhabirYok" : "hfTeslimYok"] as const));
   const engel = gunsuz.size + eksik.size;
   const gruplar = SIRA.map((k) => [k, gundem.filter((x) => x.karar === k)] as const).filter(([, l]) => l.length);
   const aralik = aralikYaz(h.baslangic, haftaSonu(h.baslangic), dil);
@@ -49,7 +53,7 @@ export function GozdenGecirme({ ben, hafta, kapat }: { ben: Kisi; hafta: Haftali
   const kesinlestir = () => {
     if (gunsuz.size) return bildir(t("hfGunsuzHaber", { n: gunsuz.size }));
     if (eksik.size) return bildir(t("hfPlanlamaciEksik", { n: eksik.size }));
-    if (haftalikKesinlestir(ben, h.id, acikReddet)) (bildir(t("bHaftalikKesinlesti")), kapat());
+    if (stok ? stokKesinlestir(ben, h.id) : haftalikKesinlestir(ben, h.id, acikReddet)) (bildir(t(stok ? "stKesinlesti" : "bHaftalikKesinlesti")), kapat(), bitti?.());
   };
 
   return (

@@ -1,4 +1,4 @@
-import { ClipboardCopy, Download, MoreHorizontal, Plus, Printer, X } from "lucide-react";
+import { Check, ClipboardCopy, Download, MoreHorizontal, Plus, Printer, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Icerik, Pencere, Rozet, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
@@ -7,8 +7,8 @@ import { zenginKopyala } from "../bilesenler/indir";
 import { metin, useDil, type Anahtar, type Dil } from "../dil";
 import { BICIM_ADI, TUR_ADI } from "../etiketler";
 import { kac as kacis } from "../eposta";
-import { haftalikOlustur, tabloHucresiDuzenlenir, tabloHucresiKaydet, type TabloAlani } from "../eylemler";
-import { haftaSonu, kalemKilitli } from "../haftalik";
+import { kalemKarar, oneriGundemeEkle, haftalikOlustur, tabloHucresiDuzenlenir, tabloHucresiKaydet, type TabloAlani } from "../eylemler";
+import { haftaSonu, kalemKilitli, stokPlanDurumu } from "../haftalik";
 import { KararSecici } from "./haftalik/Kalem";
 import { oneriSekmesi } from "../oneriSekmeleri";
 import { stokTeklifiMi } from "../stokSayfasi";
@@ -187,6 +187,33 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
     // Verilmiş karar da değişebilir (toplantıdaki gibi); ret satırı soluk ama geri alınabilir.
     return !!h && !!s.kalem && kararVerebilir(ben, h) && !kalemKilitli(h, s.kalem);
   };
+  /*
+   * Toplantı sürerken (kullanıcı: Weekly'nin toplantı modu gibi) her satırda karar düğmeleri. Weekly'ye
+   * henüz alınmamış teklifte ✓/✕ önce günsüz kalemi açar (oneriGundemeEkle), sonra kararı yazar.
+   */
+  const toplanti = !!plan && stokPlanDurumu(plan) === "toplantida";
+  const hizliKarar = (s: TabloSatiri, karar: "kabul" | "ret") => {
+    if (!plan || !s.oneri) return;
+    const tahmin = s.oneri.teslimTahmini && s.oneri.teslimTahmini >= B ? s.oneri.teslimTahmini : undefined;
+    const id = oneriGundemeEkle(ben, plan.id, s.oneri.id, { teslimGunu: tahmin });
+    if (id && kalemKarar(ben, plan.id, id, karar)) bildir(t("bKaydedildi"));
+    else bildir(t("sttKaydedilemedi"));
+  };
+  const toplantiKarari = (s: TabloSatiri) =>
+    kararVerilir(s) ? (
+      <span className="st-dugmeler">
+        <KararSecici ben={ben} hafta={satirPlani(s)!} kalem={s.kalem!} />
+      </span>
+    ) : gundemeEklenir(s) && plan && kararVerebilir(ben, plan) ? (
+      <span className="st-dugmeler">
+        <button type="button" className="dugme dugme-ikincil dugme-kucuk dugme-ikon" title={t("kabulEt")} aria-label={t("kabulEt")} onClick={(e) => (e.stopPropagation(), hizliKarar(s, "kabul"))} data-tablo-hizli="kabul">
+          <Check size={14} />
+        </button>
+        <button type="button" className="dugme dugme-ikincil dugme-kucuk dugme-ikon" title={t("reddet")} aria-label={t("reddet")} onClick={(e) => (e.stopPropagation(), hizliKarar(s, "ret"))} data-tablo-hizli="ret">
+          <X size={14} />
+        </button>
+      </span>
+    ) : null;
   const gundemeAc = (s: TabloSatiri) => {
     if (!plan && !haftalikOlustur(ben, hafta)) return;
     setPencere({ tur: "gundem", s });
@@ -199,7 +226,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
           <Plus size={14} /> {t("pmWeekly")}
         </button>
       )}
-      {kararVerilir(s) && <KararSecici ben={ben} hafta={satirPlani(s)!} kalem={s.kalem!} />}
+      {kararVerilir(s) ? <KararSecici ben={ben} hafta={satirPlani(s)!} kalem={s.kalem!} /> : toplanti && toplantiKarari(s)}
       {s.paket && uretimeAlabilir(ben, s.paket) && <UretimeAlDugmesi ben={ben} paket={s.paket} />}
       {s.oneri && (
         <button type="button" className="dugme dugme-ikincil dugme-kucuk dugme-ikon" onClick={() => setPencere({ tur: "ayrinti", s })} title={t("ayrinti")} aria-label={t("ayrinti")} data-tablo-ayrinti={s.id}>
@@ -245,7 +272,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
         !bosYaz ? null : (
         <p className="soluk st-bos">{t("kayitYok")}</p>
       )) : telefon ? (
-        <TabloKartlari satirlar={satirlar} secili={secili} setSecili={setSecili} dugmeler={dugmeler} />
+        <TabloKartlari satirlar={satirlar} secili={secili} setSecili={setSecili} dugmeler={dugmeler} karar={toplanti ? toplantiKarari : undefined} />
       ) : (
         <div className="st-kaydirma">
           <table className="st-izgara">
@@ -308,7 +335,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                     })}
                     <td className="st-durum">
                       <Rozet ton={DURUM_TONU[s.durum]}>{t(DURUM_ADI[s.durum])}</Rozet>
-                      {acik && dugmeler(s)}
+                      {acik ? dugmeler(s) : toplanti && toplantiKarari(s)}
                     </td>
                   </tr>
                 );
@@ -431,11 +458,13 @@ function TabloKartlari({
   secili,
   setSecili,
   dugmeler,
+  karar,
 }: {
   satirlar: TabloSatiri[];
   secili: string | null;
   setSecili: (id: string | null) => void;
   dugmeler: (s: TabloSatiri) => React.ReactNode;
+  karar?: (s: TabloSatiri) => React.ReactNode;
 }) {
   const { t, dil } = useDil();
   return (
@@ -465,6 +494,7 @@ function TabloKartlari({
                   )}
                 </span>
               </div>
+              {!acik && karar?.(s)}
               {acik && (
                 <>
                   {s.isleme && (

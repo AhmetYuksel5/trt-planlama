@@ -1610,6 +1610,11 @@ export interface HaftalikPlan {
   /** Haftanın Cumartesi'si. */
   baslangic: string;
   durum: HaftaDurum;
+  /**
+   * Stok ve programların (günsüz kalemler) kendi toplantısı ve kesinleşmesi (kullanıcı: süreç Stok
+   * sayfasından, Weekly'den ayrı). Yoksa eski kayıt: Weekly'yle birlikte (haftalik.ts → stokPlanDurumu).
+   */
+  stokDurum?: HaftaDurum;
   /** Kesinleşen haftanın son postayla gönderimi (planGonder.ts). */
   gonderildi?: PlanGonderimi;
   anaKonular: AnaKonu[];
@@ -2287,6 +2292,9 @@ export const HAREKET_TIPLERI = [
   "haftalikToplantida",
   "haftalikHazirliga",
   "haftalikKesinlesti",
+  "stokToplantida",
+  "stokHazirliga",
+  "stokKesinlesti",
   "onIncelemeyeGonderildi",
   "onIncelemeGorusu",
   "onIncelemedeReddedildi",

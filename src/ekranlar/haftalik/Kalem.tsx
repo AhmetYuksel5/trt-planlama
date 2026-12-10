@@ -10,7 +10,8 @@ import { BICIM_ADI, TBC, TUR_ADI, kisiAr, muhabirUnvani, muhabirYeri, satir, seh
 import { kalemKarar, kalemKararNotu, kalemKaydet, kalemSil, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
 import { gundemde, haftaGunleri, kalemIcerigiVar, kalemKilitli, haftaninDosyalari, onIncelemeyeGidebilir, teslimGunuSorulur } from "../../haftalik";
 import { BICIMLER, SECILEN_TURLER, baslikBul, kisiBul, oneriBul, paketBul, planBul, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Karar, type Kisi } from "../../veri";
-import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir } from "../../yetki";
+import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, sartGorur } from "../../yetki";
+import { useBen } from "../../oturum";
 import { GelismeProgrami, GelismeTeamSatirlari, IkonDugme } from "../nextday/Bolumler";
 import { vardiyaYaz } from "../../tarih";
 import { FormAlt, FormAyrintilari, MuhabirSecici, ScheduleAlani, TeamsAlani } from "../nextday/Formlar";
@@ -494,8 +495,11 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
 }
 
 /* Toplantının karar notu ve ek talebi; kartta, kalemin altında. */
-export function KararNotlari({ kalem }: { kalem: Pick<HaftalikKalem, "kararNotu" | "ekTalep" | "kosul" | "kosulSon"> }) {
+export function KararNotlari({ kalem: k }: { kalem: Pick<HaftalikKalem, "kararNotu" | "ekTalep" | "kosul" | "kosulSon"> & { muhabirId?: string; muhabirler?: string[] } }) {
   const { t, dil } = useDil();
+  const ben = useBen();
+  // Şartlı kabulün koşulu haber merkezinin iç işi: muhabire asla görünmez (yetki.ts → sartGorur).
+  const kalem = sartGorur(ben, k) && !(ben && k.muhabirler?.includes(ben.id)) ? k : { ...k, kosul: undefined, kosulSon: undefined };
   if (!kalem.kararNotu && !kalem.ekTalep && !kalem.kosul) return null;
   // Toplantının notları yalnız ekranda (kullanıcı: önizlemede görünsün, basılan ve indirilen belgede olmasın).
   return (

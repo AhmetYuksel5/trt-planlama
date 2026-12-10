@@ -1,4 +1,5 @@
-// Toplantının notları (karar notu, ek talep, koşul) belgede önizlemede görünür; baskıda ve Word'de yok (kullanıcı).
+// Toplantının notları (karar notu, ek talep, koşul) planların çıktısında asla yok (kullanıcı): yalnız belgeyi
+// düzenlerken ekranda; çıktı ekranında, baskıda ve Word'de yok.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -23,9 +24,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }, K);
   await git(`#/haftalik/${hid}/belge`);
   const not = p.locator("[data-karar-notlari]").filter({ hasText: "ملاحظة-الاجتماع-للاختبار" }).first();
-  ok(await not.isVisible(), "önizlemede karar notu görünüyor");
+  ok(await not.isVisible(), "belgeyi düzenlerken karar notu görünüyor");
   await p.emulateMedia({ media: "print" });
   ok(!(await not.isVisible()), "baskıda gizli");
+  // Yüzen asistan düğmesi baskıda yok (kullanıcı: çıktının altında yuvarlak iz çıkıyordu).
+  ok(await p.evaluate(() => [...document.querySelectorAll(".asistan-ac")].every((e) => getComputedStyle(e).display === "none")), "baskıda asistan düğmesi yok");
   await p.emulateMedia({ media: "screen" });
   // Word: indirilen kopyadan yazdirma-gizle çıkarılıyor (bilesenler/indir.ts)
   const kaynak = await p.evaluate(() => {
@@ -34,6 +37,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     return k.textContent;
   });
   ok(!kaynak.includes("ملاحظة-الاجتماع-للاختبار"), "Word kopyasında yok");
+  await git(`#/haftalik/${hid}/cikti`);
+  ok(!(await p.locator("main").innerText()).includes("ملاحظة-الاجتماع-للاختبار"), "çıktı ekranında yok");
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

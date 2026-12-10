@@ -112,8 +112,8 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
   const kisiAdi = (id?: string) => kisiAr(kisiBul(v, id));
   const ben = duzen?.ben;
   const yaz = (g: Partial<KalemGirdisi>) => ben && kalemKaydet(ben, hafta.id, kalemGirdisi(k, g));
-  // Şartlı kabulün koşulu çıktıda sarı notta: toplantının kararı kağıtta da "henüz kesin değil" görünsün.
-  const notlar = [k.karar === "sartli" && k.kosul ? `${c("mesrut")} ${k.kosul}` : "", k.not ?? ""].filter(Boolean);
+  // Toplantının notları (şartlı kabulün koşulu dahil) planın çıktısında asla yok (kullanıcı); yalnız kalemin notu.
+  const notlar = [k.not ?? ""].filter(Boolean);
   const bekliyor = k.karar === "bekliyor";
   const tsBag = useContext(ToplantiSecimi);
   const ts = asil ? tsBag : null;
@@ -261,7 +261,6 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
         {/* Boş not satır kaplamıyor (Next Day belgesi gibi); not "Düzenle" penceresinden giriliyor. */}
         {!asil ? null : duzen && k.not ? (
           <p>
-            {k.karar === "sartli" && k.kosul && <mark>{`${c("mesrut")} ${k.kosul}`}</mark>}{" "}
             <mark>
               <YerindeMetin acik deger={k.not} etiket={t("kalemNotu")} kaydet={(x) => yaz({ not: x })} />
             </mark>

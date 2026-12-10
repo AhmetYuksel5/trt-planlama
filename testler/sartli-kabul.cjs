@@ -1,6 +1,6 @@
 // Weekly şartlı kabul (kullanıcı: toplantıda paket bazen o an onaylanmıyor, "duruma göre onaylayalım" deniyor) ve
 // kesinleştirmeden önce gözden geçirme penceresi. Şartlı karar koşulsuz verilmez; kesinleşince paket taslakta ve
-// koşullu açılır, muhabire ön bilgi gider; Next Day onayı onu kabul saymaz; kararı Planlama "Şartlı kabul
+// koşullu açılır, muhabire bir şey gitmez ve koşulu görmez, çıktıda da yok; Next Day onayı onu kabul saymaz; kararı Planlama "Şartlı kabul
 // bekleyenler"den verir.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
@@ -34,7 +34,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const ms = d.kisiler.filter((x) => x.birim === "muhabir").slice(0, 2).map((x) => x.id);
     const ortak = { bicimler: ["pkg"], karar: "bekliyor" };
     h.kalemler.push({ ...ortak, id: "sk-haber", tarih: plan.tarih, baslikId: d.basliklar[0].id, yer: "", metin: "زيارة مرتقبة لوفد رسمي", paketBasligi: "زيارة مشروطة", tur: "haber", muhabirler: [ms[0]] });
-    h.kalemler.push({ ...ortak, id: "sk-feature", bicimler: ["feature"], yer: "", metin: "قصة إنسانية عن صانع فخار", paketBasligi: "صانع الفخار", tur: "feature", muhabirler: [ms[1]] });
+    h.kalemler.push({ ...ortak, id: "sk-feature", tarih: plan.tarih, baslikId: d.basliklar[0].id, bicimler: ["feature"], yer: "", metin: "قصة إنسانية عن صانع فخار", paketBasligi: "صانع الفخار", tur: "feature", muhabirler: [ms[1]] });
     localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
     return { hid: h.id, planId: plan.id, ms };
   });
@@ -85,14 +85,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(pf && pf.durum === "taslak" && pf.kosul && !pf.planId, "feature plansız taslak, koşullu paket");
   ok(!pk.kunye?.gorevlendiren && !pf.kunye?.gorevlendiren, "künyede görevlendiren yok");
   const hr = (pid) => d.hareketler.filter((x) => x.paketId === pid).map((x) => x.tip);
-  ok(hr(pk.id).includes("paketSartliKabul") && !hr(pk.id).includes("paketOnaylandi"), "muhabire şartlı bilgi, onay hareketi yok");
+  ok(hr(pk.id).includes("paketSartliKabul") && !hr(pk.id).includes("paketOnaylandi"), "şartlı kabul hareketi var, onay hareketi yok");
+  ok(!d.hareketler.some((x) => x.tip === "paketSartliKabul" && x.veri?.kime), "şartlı kabul muhabire bildirilmiyor (kime yok)");
 
   // 4. Çıktıda ve Next Day planında koşul
   await git(`#/haftalik/${kur.hid}/cikti`);
-  ok((await p.locator("main").innerText()).includes("(مشروط) إذا تأكدت الزيارة"), "Weekly çıktısında (مشروط) koşul");
+  ok(!(await p.locator("main").innerText()).includes("إذا تأكدت الزيارة"), "Weekly çıktısında koşul yok (toplantı notu)");
   await git(`#/nextday/${kur.planId}`);
   await p.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((x) => (x.open = true)));
-  ok((await p.locator(`[data-paket-notu]`, { hasText: "مشروط: إذا تأكدت الزيارة" }).count()) >= 1, "Next Day PKG satırında koşul");
+  ok((await p.locator(`[data-paket-notu]`, { hasText: "إذا تأكدت الزيارة" }).count()) === 0, "Next Day PKG satırında koşul yok");
 
   // 5. Next Day onayı şartlı paketi kabul saymıyor
   await p.getByRole("button", { name: "Planı onayla" }).first().click(); await p.waitForTimeout(600);
@@ -102,7 +103,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // 6. Muhabir paketini ön bilgi olarak görüyor
   await oturum(kur.ms[0]);
   await git(`#/paketler/${pk.id}`);
-  ok((await p.locator("[data-paket-kosul]").innerText()).includes("إذا تأكدت الزيارة"), "muhabir paket sayfasında koşulu görüyor");
+  // Şart haber merkezinin iç işi (kullanıcı): muhabire asla görünmez.
+  const mMetin = await p.locator("main").innerText();
+  ok((await p.locator("[data-paket-kosul]").count()) === 0 && !mMetin.includes("إذا تأكدت الزيارة"), "muhabir paket sayfasında koşulu görmüyor " + (mMetin.split("\n").find((x) => x.includes("إذا تأكدت")) || ""));
 
   // 7. Planlama kararı: biri kabul (görev gider), biri ret
   await oturum("pl1");

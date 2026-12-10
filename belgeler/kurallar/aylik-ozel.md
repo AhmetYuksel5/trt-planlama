@@ -160,7 +160,9 @@
   muhabire sayar, künye ve muhabirin "Şimdi"si hepsini gösterir.
   Ekip (kullanıcı: özel plana "Ekip ekle"): `OzelYayin.ekip` (`OzelEkipGorevi`: görev serbest Arapça metin,
   kişiler kayıtlı kişi ya da elle ad), Genel bakış'ta Ekip kartı ve penceresi (`ekranlar/OzelEkip.tsx`;
-  görev seçiminde Plan ekibinin görev adları ve "Başka görev…"), tek yazış `eylemler.ts → ozelEkipKaydet`
+  görev seçiminde Plan ekibinin görev adları ve "Başka görev…"; kişi seçimi Next Day'in plan ekibinden
+  ayrı, kutucuklarla, kullanıcı: Dış muhabirler, İç muhabirler, Output, Diğer; tıklanınca kişiler şehir
+  ve birimle, adlar arayüz dilinde, kayıtta ve belgede Arapça; "Elle ekle" kayıtsız ad; `KisiKutulari`), tek yazış `eylemler.ts → ozelEkipKaydet`
   (`ozelDuzenler`; boş satır ve aynı kişi düşer).
   Belge (`OzelCikti.tsx → OzelBelgesi`): bütün yayının planı kurumun şablonu (kullanıcı: "Özel
   yayının şablonu tam olarak bu şekilde", Word şablonu): başlık "خطة التغطية الخاصة <ad> (8-9 ديسمبر

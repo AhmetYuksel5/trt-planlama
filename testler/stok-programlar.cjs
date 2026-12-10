@@ -14,6 +14,18 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   p.on("pageerror", (e) => hatalar.push(String(e)));
   p.on("dialog", (d) => d.accept());
   const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(1200); };
+  // Günsüz kalemler Stok sayfasının toplantısında kesinleşir (stokDurum, Weekly'den ayrı).
+  const stokKesinlestir = async (hafta) => {
+    await git("#/stok/teklifler");
+    for (let i = 0; i < 8 && (await p.locator("[data-stok-hafta]").getAttribute("data-stok-hafta")) !== hafta; i++) {
+      const s = await p.locator("[data-stok-hafta]").getAttribute("data-stok-hafta");
+      await p.locator(".stok-hafta .prg-hafta button").nth(s > hafta ? 0 : 1).click(); await p.waitForTimeout(300);
+    }
+    if (await p.locator("[data-stok-toplanti]").count()) { await p.locator("[data-stok-toplanti]").click(); await p.waitForTimeout(400); }
+    await p.locator("[data-stok-kesinlestir]").click(); await p.waitForTimeout(400);
+    await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(800);
+    await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+  };
   await p.goto(B);
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "yo3"); });
   await git("#/haftalik");
@@ -22,6 +34,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const d = JSON.parse(localStorage.getItem(k));
     const h = d.haftalik.filter((x) => x.durum !== "kesinlesti").sort((a, c) => c.baslangic.localeCompare(a.baslangic))[0];
     h.durum = "toplantida";
+    h.stokDurum = "toplantida";
     h.kalemler = [];
     const mu = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif);
     const kalem = (id, tur, tarih, strap) => ({ id, karar: "kabul", tarih, tur, yer: "", metin: "متن " + id, bicimler: ["pkg"], muhabirler: [mu.id], paketBasligi: strap });
@@ -34,7 +47,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     d.oneriler.push({ id: "o-sp-program", muhabirId: mu.id, ulke: "turkiye", haberBasligi: "حلقة", gelisme: "حلقة", paketBasligi: "حلقة برنامج اختبارية", tur: "program", bicim: "pkg", sahaGerekli: false, zaman: new Date().toISOString(), kanal: "sistem", durum: "degerlendiriliyor", hafta: h.baslangic });
     h.kalemler.find((x) => x.id === "sp-program").oneriId = "o-sp-program";
     localStorage.setItem(k, JSON.stringify(d));
-    return { hid: h.id };
+    return { hid: h.id, hafta: h.baslangic };
   }, K);
 
   // 1. Weekly'de ve çıktısında stok bölümü yok
@@ -47,6 +60,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/haftalik/" + ids.hid);
   await p.locator("[data-gozden-ac]").click(); await p.waitForTimeout(400);
   await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(800);
+  await stokKesinlestir(ids.hafta);
   const d = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
   const fe = d.paketler.find((x) => x.haftalikKalemId === "sp-feature");
   const pr = d.paketler.find((x) => x.haftalikKalemId === "sp-program");

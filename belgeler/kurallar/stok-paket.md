@@ -113,6 +113,28 @@
 - Haftalık metnin çıktısında "Stok ve programlar" plan ekranındaki gibi bu tablonun
   satırlarıyla (kural haftalik.md, Çıktı); tablonun kendi baskısı, Excel'i ve kopyası ayrıca.
 
+### Stok toplantısı
+
+- Stok ve programların kendi toplantısı (kullanıcı: "Weekly'yi aç" ve "Hazırlık"
+  düğmesine gerek yok; Weekly'deki gibi toplantıya götür, kabul/ret, kesinleştir;
+  sonra görevlendirme ve otomatik posta): Teklifler'in hafta satırında
+  `StokSayfasi.tsx → StokToplantiDugmeleri`. Durum haftalık kaydın `stokDurum`'u,
+  Weekly'nin `durum`'undan ayrı (`haftalik.ts → stokPlanDurumu`; alanı olmayan
+  kesinleşmiş eski hafta Weekly'yle kesinleşmiş sayılır, Weekly kesinleşirken alanı
+  "hazirlik" yazar). Kalemin bağlı olduğu kesinleşme `kalemKesin`: günü olan
+  Weekly'nin, günsüz Stok'un (kilit, sonradan karar, retlerin çıkışı, posta listesi).
+  Toplantıya götür / hazırlığa geri al `eylemler.ts → stokToplantiDurumu`
+  (`hfToplanti`); toplantıda her satırda karar düğmeleri (`StokTablosu.tsx →
+  toplantiKarari`): kalemi olan satırda `KararSecici`, Weekly'ye alınmamış teklifte ✓/✕
+  önce günsüz kalemi açar (`oneriGundemeEkle`, teslim önerinin tahmini) sonra kararı yazar.
+  Kesinleştir Weekly'nin gözden geçirme penceresi `stok` kipinde (`GozdenGecirme stok`;
+  günsüz kalemler, açık öneri reddi sorulmaz) → `stokKesinlestir` (`hfKesinlestir`;
+  karar bekleyen günsüz kalem, günsüz kabul haber ve eksik planlamacı işi engeller;
+  kabul/şartlı paket doğar `haftaliktanPaket`, ret çıkar, öneri kararını alır).
+  Kesinleşince "Görevlendirme ve postalar" (`HaftalikTakdirPenceresi stok`: yalnız
+  günsüz kabul paketler, Next Day'in PKG geri bildirimiyle aynı liste ve gönderim)
+  kendiliğinden açılır, sonra düğmeyle. Test `testler/stok-toplanti.cjs`.
+
 ### Üretim
 
 - Toplu üretime alma (kullanıcı): "Üretime alınacak"ta kartta seçim kutusu, üstte "Tümünü seç" ve

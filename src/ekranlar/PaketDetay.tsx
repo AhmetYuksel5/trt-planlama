@@ -21,7 +21,7 @@ import { sartliBekleyen } from "../haftalik";
 
 import { bugun, girdidenIso, yerelGirdi, yerelGun } from "../tarih";
 import { eskiOzelPaket, kisiBul, oneriBul, planBul, useVeri, type Kisi, type Paket } from "../veri";
-import { adimYapabilir, masaYayinKarariVerebilir, paketIsaretOnaylayabilir, paketIsaretleyebilir, paketTamamlayabilir, tamamlamaGeriAlabilir, uretimYoluBelirleyebilir, uretimiKapatabilir, yapabilir, newsdeskReddedebilir, paketStogaDonebilir } from "../yetki";
+import { adimYapabilir, masaYayinKarariVerebilir, paketIsaretOnaylayabilir, paketIsaretleyebilir, paketTamamlayabilir, tamamlamaGeriAlabilir, uretimYoluBelirleyebilir, uretimiKapatabilir, yapabilir, newsdeskReddedebilir, paketStogaDonebilir, sartGorur } from "../yetki";
 import { UretimBalonuDugmesi, UretimiKapatDugmesi } from "../bilesenler/UretimBalonu";
 import { gfxBekliyor } from "../uretim";
 import { TamamlamaGeriAlDugmesi, tamamlandiBildir } from "../bilesenler/TamamlamaGeriAl";
@@ -92,7 +92,7 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
       <YayinHazirligi ben={ben} paket={paket} />
       <PaketMasaGorusu ben={ben} oneriId={paket.oneriId} />
       {/* Haftalıkta şartlı kabul: muhabire ön bilgi, Planlama'ya bekleyen karar. Kabul ya da retle konu kapanıyor. */}
-      {sartliBekleyen(paket) && (
+      {sartliBekleyen(paket) && sartGorur(ben, paket) && (
         <NotKutu>
           <span data-paket-kosul>
             <b>{t("krSartli")}:</b> <span dir="auto">{paket.kosul}</span>

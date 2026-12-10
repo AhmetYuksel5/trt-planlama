@@ -50,7 +50,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator('[data-tablo-satir="o-o-st-feature"]').count()) === 1, "feature teklifi tabloda");
   ok((await p.locator('[data-tablo-satir="o-o-st-haber"]').count()) === 0, "haber teklifi stokta değil");
   if (await p.locator("[data-stok-hafta-ac]").count()) { await p.locator("[data-stok-hafta-ac]").first().click(); await p.waitForTimeout(500); }
-  ok((await p.locator("[data-stok-weekly]").count()) === 1, "haftanın Weekly'si açık, bağlantısı var");
+  ok((await p.locator("[data-stok-weekly]").count()) === 0 && (await p.locator("[data-stok-toplanti]").count()) === 1, "Weekly bağlantısı yok, Toplantıya götür var");
   let d = await durum();
 
   // 3. Sıra: muhabire göre gruplar; seçim kutucuklar arasında kalıyor

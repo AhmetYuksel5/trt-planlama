@@ -108,15 +108,24 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const e = p.locator("[data-ozel-ekip-formu]");
   await e.waitFor();
   const gorev1 = await e.locator("[data-ozel-ekip-gorev-sec]").first().inputValue();
-  await e.locator("[data-ozel-ekip-kisi]").first().selectOption(kur.pr);
+  // Kişi kutucuklardan (kullanıcı: dış muhabirler, Output, iç muhabirler; tıklayınca kişiler, ad arayüz dilinde).
+  ok((await e.locator('[data-ozel-ekip-satir="0"] [data-ok-kutu]').count()) >= 2, "ekipte kişi kutucukları");
+  for (const kutu of await e.locator('[data-ozel-ekip-satir="0"] [data-ok-kutu]').all()) {
+    await kutu.click();
+    if (await e.locator(`[data-ozel-ekip-satir="0"] [data-ok-kisi="${kur.pr}"]`).count()) break;
+  }
+  const kisiDugme = e.locator(`[data-ozel-ekip-satir="0"] [data-ok-kisi="${kur.pr}"]`);
+  ok(!/[\u0600-\u06FF]/.test(await kisiDugme.innerText()), "kutucuktaki ad Türkçe arayüzde Latin");
+  await kisiDugme.click();
   // Muhabirin yayındaki yeri değiştirilebilir (kullanıcı: Next Day'deki gibi).
   await e.locator("[data-ozel-ekip-yer]").first().fill("واشنطن");
-  await e.locator("[data-ozel-ekip-kisi-ekle]").first().click();
   await e.locator("[data-ozel-ekip-kisi-ad]").first().fill("سليم داود");
+  await e.locator("[data-ozel-ekip-elle]").first().click();
   await e.locator("[data-ozel-ekip-gorev-ekle]").click();
   await e.locator("[data-ozel-ekip-gorev-sec]").nth(1).selectOption("__diger");
   await e.locator("[data-ozel-ekip-gorev]").fill("المخرج");
   await e.locator('[data-ozel-ekip-satir="1"] [data-ozel-ekip-kisi-ad]').fill("رامي حداد");
+  await e.locator('[data-ozel-ekip-satir="1"] [data-ozel-ekip-elle]').click();
   await e.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
   await p.waitForTimeout(300);
   d = await durum();

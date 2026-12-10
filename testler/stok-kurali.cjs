@@ -24,6 +24,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const d = JSON.parse(localStorage.getItem(k));
     const h = d.haftalik.filter((x) => x.durum !== "kesinlesti").sort((a, c) => c.baslangic.localeCompare(a.baslangic))[0];
     h.durum = "toplantida";
+    // Günsüz kalemler Stok sayfasının toplantısında kesinleşir (stokDurum).
+    h.stokDurum = "toplantida";
     h.kalemler = [];
     const mu = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif);
     const kalem = (id, tur, tarih, strap) => ({ id, karar: "kabul", tarih, tur, yer: "", metin: "متن " + id, bicimler: ["pkg"], muhabirler: [mu.id], paketBasligi: strap });
@@ -32,21 +34,24 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     return { hid: h.id, hafta: h.baslangic };
   }, K);
 
-  // 1. Günsüz haber kesinleştirmeyi durdurur
-  await git("#/haftalik/" + ids.hid);
-  await p.locator("[data-gozden-ac]").click(); await p.waitForTimeout(400);
+  const stokHaftasi = async () => {
+    await git("#/stok/teklifler");
+    for (let i = 0; i < 6 && (await p.locator("[data-stok-hafta]").getAttribute("data-stok-hafta")) !== ids.hafta; i++) {
+      const simdi = await p.locator("[data-stok-hafta]").getAttribute("data-stok-hafta");
+      await p.locator(".prg-hafta button").nth(simdi > ids.hafta ? 0 : 1).click(); await p.waitForTimeout(300);
+    }
+  };
+  // 1. Günsüz haber Stok'un kesinleşmesini durdurur
+  await stokHaftasi();
+  await p.locator("[data-stok-kesinlestir]").click(); await p.waitForTimeout(400);
   ok((await p.locator("[data-gozden-gunsuz]").count()) === 1, "gözden geçirmede günsüz haber uyarısı");
   ok((await p.locator("[data-gozden-kesinlestir]").getAttribute("aria-disabled")) === "true", "kesinleştir pasif");
   await p.locator("[data-gozden-kesinlestir]").click({ force: true }); await p.waitForTimeout(600);
-  ok((await durum()).haftalik.find((h) => h.id === ids.hid).durum === "toplantida", "hafta kesinleşmedi");
+  ok((await durum()).haftalik.find((h) => h.id === ids.hid).stokDurum === "toplantida", "stok kesinleşmedi");
 
   // 2. Stok tablosu: feature var, haber yok; Türkçede yayın yeri Feature
   await p.evaluate(({ k, hafta }) => { localStorage.setItem("trt-planlama-adim", "{}"); }, { k: K, hafta: ids.hafta });
-  await git("#/stok/teklifler");
-  for (let i = 0; i < 6 && (await p.locator("[data-stok-hafta]").getAttribute("data-stok-hafta")) !== ids.hafta; i++) {
-    const simdi = await p.locator("[data-stok-hafta]").getAttribute("data-stok-hafta");
-    await p.locator(".prg-hafta button").nth(simdi > ids.hafta ? 0 : 1).click(); await p.waitForTimeout(300);
-  }
+  await stokHaftasi();
   ok((await p.locator('[data-tablo-satir="k-sk-feature"]').count()) === 1, "feature kalemi stok tablosunda");
   ok((await p.locator('[data-tablo-satir="k-sk-gunsuz"], [data-tablo-satir="k-sk-gun"]').count()) === 0, "haber kalemleri stok tablosunda değil");
   const jiha = await p.locator('[data-tablo-satir="k-sk-feature"] [data-tablo-hucre="jiha"]').innerText();
@@ -61,10 +66,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }, { k: K, hid: ids.hid });
   await git("#/haftalik/" + ids.hid);
   await p.locator("[data-gozden-ac]").click(); await p.waitForTimeout(400);
+  await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(800);
+  await stokHaftasi();
+  await p.locator("[data-stok-kesinlestir]").click(); await p.waitForTimeout(400);
   ok((await p.locator("[data-gozden-gunsuz]").count()) === 0, "uyarı kalktı");
   await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(800);
   const d = await durum();
-  ok(d.haftalik.find((h) => h.id === ids.hid).durum === "kesinlesti", "hafta kesinleşti");
+  ok(d.haftalik.find((h) => h.id === ids.hid).durum === "kesinlesti" && d.haftalik.find((h) => h.id === ids.hid).stokDurum === "kesinlesti", "Weekly ve Stok kesinleşti");
   const fp = d.paketler.find((x) => x.haftalikKalemId === "sk-feature");
   ok(!!fp && fp.stok === true && fp.tur === "feature", "feature kalemi stok paketi oldu");
   await git(`#/haftalik/${ids.hid}/cikti`);

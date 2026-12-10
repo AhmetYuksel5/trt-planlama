@@ -236,14 +236,15 @@
   sorar). Kesinleşince iş kabul gibi doğar ama paket taslakta ve koşullu
   (`Paket.kosul`; `eylemler.ts → kalemPaketDurumu`): günü belli haber Next
   Day'e "PKG PROPOSAL" olarak geçer, gerisi plansız taslak; görevlendiren
-  künyeye yazılmaz, muhabire ön bilgi (`paketSartliKabul`, koşul notta;
-  paket sayfasında koşul satırı). Next Day onayı şartlı paketi kabul saymaz
+  künyeye yazılmaz. Şartlı kabul haber merkezinin iç işi (kullanıcı: şartı muhabire
+  asla görünmesin, bildirim gitmesin): `paketSartliKabul` hareketi alıcısız, muhabirin
+  bildirim listesinde yok; koşulu yalnız `yetki.ts → sartGorur` görür (muhabir ekranı
+  ve paketin muhabiri görmez: paket sayfası, görevlendirme kartı). Next Day onayı şartlı paketi kabul saymaz
   (`planDurum`, onay sorusunun sayısı da). Kararı Planlama verir: Paketler ve
   Stok'ta "Şartlı kabul bekleyenler" (`PaketGorevi.tsx → SartliPaketler`,
   `sartliBekleyen`; Kabul et `paketDurum`, Reddet `paketReddet`), paket
-  sayfasında ve Next Day'in PKG satırında da. Koşul karar verilene dek
-  paketin not ekinde (`paketNotEki`: "مشروط: …"), Weekly çıktısında sarı
-  notta "(مشروط) …". Test `testler/sartli-kabul.cjs`.
+  sayfasında da. Koşul planın metninde ve çıktısında yok (`paketNotEki` yalnız
+  paketin notları; Weekly belgesinde sarı not yalnız kalemin notu). Test `testler/sartli-kabul.cjs`.
 
 ### Toplantı görünümü
 
@@ -296,7 +297,9 @@
   geçecek haber, açılacak paket, şartlı, reddedilecek öneri); "Tutanağı
   kopyala" düz metin; gündeme alınmamış açık haftalık öneri varsa işaretli
   kutu, kaldırılırsa açık kalır (`haftalikKesinlestir(…, acikReddet)`);
-  "Planı kesinleştir" en altta. Kesinleşince toplantıda reddedilen kalem
+  "Planı kesinleştir" en altta. Weekly yalnız günü olan kalemleri kesinleştirir
+  (günsüzler Stok sayfasında, stok-paket.md "Stok toplantısı"); stok teklifi
+  (haber dışı, günsüz) Weekly'nin kesinleşmesinde açık kalır. Kesinleşince toplantıda reddedilen kalem
   plandan çıkar (kullanıcı: ret kalemi kesinleşen planda durmasın;
   `haftalikKesinlestir`, özette "n reddedilen plandan çıkacak"); öneriden
   geldiyse öneri reddedilir, karar notu gerekçesi olur. Önceden kesinleşmiş
@@ -408,9 +411,9 @@
   başka dosyanın üstüne bırakılınca o günde onun önüne, güne bırakılınca günün sonuna; o gün o
   dosyadaki gündemdeki kilitsiz kalemler birlikte gider, hedef günde aynı dosya varsa birleşir
   (`eylemler.ts → dosyaSurukle`). Test `testler/hafta-dosya-surukle.cjs`.
-- Toplantının notları (`Kalem.tsx → KararNotlari`: koşul, karar notu, ek talep; Weekly ve Next Day
-  belgesi) yalnız ekranda, önizlemede (kullanıcı): `yazdirma-gizle`, baskıda ve indirilen Word'de
-  yok. Test `testler/karar-notu-baski.cjs`.
+- Toplantının notları (`Kalem.tsx → KararNotlari`: koşul, karar notu, ek talep) planların
+  çıktısında asla yok (kullanıcı): yalnız plan ekranında, belgeyi düzenlerken ve toplantı
+  görünümünde; önizleme, baskı, Word ve gönderilen plan almaz (`yazdirma-gizle` ayrıca). Test `testler/karar-notu-baski.cjs`.
 - Ret sebebi (kullanıcı: reddedildiğinde sebep yazılabilsin): "Plandan kaldır" önce sebep sorar
   (`Kalem.tsx → RetFormu`; toplantıda düğme ve "4" kısayolu), sebep karar notu olur, hafta
   kesinleşince öneriye gerekçe olarak geçer. Stok tablosunun satırında toplantının seçenekleri

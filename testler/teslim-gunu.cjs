@@ -46,6 +46,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const d = JSON.parse(localStorage.getItem(k));
     const h = d.haftalik.filter((x) => x.durum !== "kesinlesti").sort((a, c) => c.baslangic.localeCompare(a.baslangic))[0];
     h.durum = "toplantida";
+    h.stokDurum = "toplantida";
     const mu = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif && !x.hesapsiz);
     const kalem = (id, tarih, strap) => ({ id, karar: "kabul", tarih, tur: "feature", yer: "", metin: "متن " + id, bicimler: ["pkg"], muhabirler: [mu.id], paketBasligi: strap });
     const t = new Date(h.baslangic + "T12:00:00"); t.setDate(t.getDate() + 2);
@@ -71,11 +72,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   let d = await durum();
   ok(d.haftalik.find((x) => x.id === kur.hid).kalemler.find((x) => x.id === "tg-var").teslimGunu === yerel(5), "kalemin teslim günü kaydedildi");
 
-  // 2. Gözden geçirme de gösteriyor; kesinleşince teslim günü paketin günü olur
+  // 2. Gözden geçirme de gösteriyor; kesinleşince teslim günü paketin günü olur (günsüzler Stok'un kesinleşmesiyle)
   await git("#/haftalik/" + kur.hid);
   await p.locator("[data-gozden-ac]").click(); await p.waitForTimeout(400);
+  await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(800);
+  await stokHaftasi(kur.bas);
+  await p.locator("[data-stok-kesinlestir]").click(); await p.waitForTimeout(400);
   ok((await p.locator('[data-gozden-kalem="tg-yok"] [data-kalem-teslim=""]').count()) === 1, "gözden geçirmede günsüz kalem uyarılı");
   await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(800);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(200);
   d = await durum();
   const pk = (id) => d.paketler.find((x) => x.haftalikKalemId === id);
   ok(pk("tg-var")?.sonTarih === yerel(5), "kesinleşince paketin teslim günü kalemin teslim günü");
