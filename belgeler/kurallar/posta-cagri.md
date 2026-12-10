@@ -441,6 +441,12 @@
   (tablodaki mavi satır) camgöbeği vurgu; `TakdirEpostasi.vurgular`), önizlemede metnin altında postanın
   gidecek HTML görünümü. Adresler depoda yok,
   Ayarlar'dan girilir. Test `testler/takdir-kol.cjs`.
+- Masanın (kol, program) ek CC/BCC'si hangi görevlendirme şablonuna (PKG geri bildirimi, Stok
+  görevlendirmesi) girildiyse PKG geri bildirimi, stok ve Programlar görevi postalarının hepsinde geçerli
+  (kullanıcı: programın CC'si kayıtlı olduğu halde eklenmemişti; adres şablonun değil masanın;
+  `takdir.ts → takdirAdresleri`). Postanın programı `postaProgrami`: paketin program bölümü, Planlama'nın
+  seçtiği program, yoksa muhabirin tek adayı (birden çok aday varsa program belli değil). Test
+  `testler/takdir-kol.cjs`, `testler/gorev-postasi.cjs`.
 - Görevlendirme postalarının (PKG geri bildirimi, stok, özel yayın, Programlar) Kime'si muhabirin iki
   adresi de (kullanıcı: iki adresi olan muhabire ikisine de; `muhabirIletisim.ts → muhabirAdresleri`,
   kurumsal ve kişisel, aynısı bir kez); listede ve zarfın ipucunda ikisi de yazar.

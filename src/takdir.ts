@@ -4,7 +4,7 @@ import { kisiAr, paketYeri, sehirAr } from "./etiketler";
 import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
 import { AYLAR, kalemSatiri, postaTablosu } from "./stokTablosu";
 import { paketinMasasi } from "./yetki";
-import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
+import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Oneri, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
 import { gundemde, kalemKesin } from "./haftalik";
 
 /*
@@ -90,11 +90,23 @@ const birlesik = (...l: string[]) => {
 /* Kolun ayarı; eski kayıtta adı kolAdresleri. */
 export const takdirKolAyari = (s: GeriBildirimSablonu, tur: IcerikTuru): TakdirKolAyari | undefined =>
   tur === "ozel" ? undefined : (s.kollar?.[tur] ?? s.kolAdresleri?.[tur]);
-export const takdirAdresleri = (s: GeriBildirimSablonu, tur: IcerikTuru, programId?: string) => {
-  const kol = takdirKolAyari(s, tur);
-  const pr = programId ? s.programlar?.[programId] : undefined;
-  return { cc: birlesik(s.cc, kol?.cc ?? "", pr?.cc ?? ""), bcc: birlesik(s.bcc, kol?.bcc ?? "", pr?.bcc ?? "") };
+/*
+ * Postanın CC/BCC'si: şablonun genel adresleri ve masanın (kol, program) adresleri. Masanın adresleri
+ * hangi görevlendirme şablonuna (PKG geri bildirimi, Stok görevlendirmesi) girildiyse hepsinde geçerli
+ * (kullanıcı: programın CC'si kayıtlı olduğu halde postaya eklenmemişti; adres şablonun değil masanın).
+ */
+export const takdirAdresleri = (d: Pick<Durum, "geriBildirimSablonlari">, s: GeriBildirimSablonu, tur: IcerikTuru, programId?: string) => {
+  const ayarlar = [s, takdirSablonu(d), stokGorevSablonu(d)].flatMap((x) => [takdirKolAyari(x, tur), programId ? x.programlar?.[programId] : undefined]);
+  return { cc: birlesik(s.cc, ...ayarlar.map((x) => x?.cc ?? "")), bcc: birlesik(s.bcc, ...ayarlar.map((x) => x?.bcc ?? "")) };
 };
+
+/*
+ * Postanın programı: paketin konduğu program bölümü, Planlama'nın seçtiği program, yoksa muhabirin tek
+ * adayı (birden çok aday varsa program belli değil). Önce yalnız kesin program sayılıyordu; aday seçili
+ * öneride programın CC'si gitmiyordu.
+ */
+export const postaProgrami = (o?: Pick<Oneri, "programId" | "programAdaylari">, p?: Pick<Paket, "programBolumu">) =>
+  p?.programBolumu?.programId ?? o?.programId ?? (o?.programAdaylari?.length === 1 ? o.programAdaylari[0] : undefined);
 /* Konu ve metin: programın, yoksa kolun, yoksa genelinki. */
 export const takdirKolMetni = (s: GeriBildirimSablonu, tur: IcerikTuru, programId?: string) => {
   const kol = takdirKolAyari(s, tur);
@@ -139,7 +151,7 @@ export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildi
   return {
     kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
     // Programlar'a konmuş pakette programın şablonu (kullanıcı: iki programın şablonları ayrı).
-    ...takdirAdresleri(s, p.tur, p.programBolumu?.programId),
+    ...takdirAdresleri(d, s, p.tur, postaProgrami(oneriBul(d, p.oneriId), p)),
     konu: takdirDoldur(takdirKolMetni(s, p.tur, p.programBolumu?.programId).konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(takdirKolMetni(s, p.tur, p.programBolumu?.programId).govde, a),
   };
@@ -187,7 +199,7 @@ export const kalemTakdirEpostasi = (d: Durum, k: HaftalikKalem, gonderen?: Kisi,
   const a = kalemAlanlari(d, k, gonderen);
   return {
     kime: muhabirAdresleri(kisiBul(d, k.muhabirler[0])),
-    ...takdirAdresleri(s, k.tur),
+    ...takdirAdresleri(d, s, k.tur, postaProgrami(oneriBul(d, k.oneriId))),
     konu: takdirDoldur(takdirKolMetni(s, k.tur).konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(takdirKolMetni(s, k.tur).govde, a),
   };
@@ -291,8 +303,8 @@ export const programGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: Ger
   };
   return {
     kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
-    cc: adresler(s.cc),
-    bcc: adresler(s.bcc),
+    // Programlar görevi de programın ve program kolunun adreslerini alır (görevlendirme şablonlarında girilen).
+    ...takdirAdresleri(d, s, "program", postaProgrami(oneriBul(d, p.oneriId), p)),
     konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(s.govde, a),
   };
@@ -358,7 +370,7 @@ export const stokGorevEpostasi = (d: Durum, k: HaftalikKalem, haftaId?: string, 
   const satir = kalemSatiri(d, k, haftaId);
   const m = kisiBul(d, k.muhabirler[0]);
   const o = oneriBul(d, k.oneriId);
-  const pid = o?.programId ?? satir.paket?.programBolumu?.programId;
+  const pid = postaProgrami(o, satir.paket);
   const program = pid ? (d.programlar ?? []).find((p) => p.id === pid) : undefined;
   const tablo = postaTablosu(satir);
   const a: Record<string, string> = {
@@ -377,7 +389,7 @@ export const stokGorevEpostasi = (d: Durum, k: HaftalikKalem, haftaId?: string, 
   const metin = takdirKolMetni(s, k.tur, pid);
   return {
     kime: muhabirAdresleri(m),
-    ...takdirAdresleri(s, k.tur, pid),
+    ...takdirAdresleri(d, s, k.tur, pid),
     konu: takdirDoldur(metin.konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(metin.govde, a),
     tablo,

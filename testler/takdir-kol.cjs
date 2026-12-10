@@ -17,7 +17,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.goto(B);
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
   await git("#/");
-  const [programId, program2] = (await durum()).programlar.filter((x) => !x.pasif).map((x) => x.id);
+  const [programId, program2, program3] = (await durum()).programlar.filter((x) => !x.pasif).map((x) => x.id);
 
   // 1. Ayarlar › Stok görevlendirmesi: genel CC, program kolunun ve programın ek CC'si; feature'a ayrı konu
   await git("#/ayarlar");
@@ -48,7 +48,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/stok/teklifler");
   if (await p.locator("[data-stok-hafta-ac]").count()) { await p.locator("[data-stok-hafta-ac]").first().click(); await p.waitForTimeout(500); }
   const hafta = await p.locator("[data-stok-hafta]").getAttribute("data-stok-hafta");
-  await p.evaluate(({ k, hafta, programId, program2 }) => {
+  await p.evaluate(({ k, hafta, programId, program2, program3 }) => {
     const d = JSON.parse(localStorage.getItem(k));
     const h = d.haftalik.find((x) => x.baslangic === hafta);
     const m = d.kisiler.find((x) => x.birim === "muhabir" && x.eposta && !x.pasif);
@@ -62,11 +62,16 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     d.programlar.find((x) => x.id === program2).ad = "صباح جديد";
     // Spor kalemi: postada للرياضة yeşil vurgu.
     h.kalemler.push(kalem("tk-spor", "spor", { paketBasligi: "سباق الدراجات" }));
+    // Üçüncü program: CC'si yalnız PKG geri bildirimi şablonunda, öneride program yalnız tek aday (kullanıcı:
+    // programın CC'si kayıtlı olduğu halde postaya eklenmemişti).
+    d.geriBildirimSablonlari.push({ id: "takdir-bildirimi", ad: "PKG geri bildirimi", konu: "{strap}", govde: "{strap}", cc: "", bcc: "", programlar: { [program3]: { cc: "ucuncu@ornek.test", bcc: "" } } });
+    d.oneriler.push({ id: "o-tk-program3", muhabirId: m.id, ulke: "turkiye", haberBasligi: "حلقة", gelisme: "تطور", paketBasligi: "حلقة ثالثة", tur: "program", programAdaylari: [program3], bicim: "pkg", sahaGerekli: false, zaman: new Date().toISOString(), kanal: "sistem", durum: "planaEklendi", hafta });
+    h.kalemler.push(kalem("tk-program3", "program", { oneriId: "o-tk-program3", paketBasligi: "حلقة ثالثة" }));
     // İkinci programın kalemi: kendi metni yok, kurumun genel konusu.
     d.oneriler.push({ id: "o-tk-program2", muhabirId: m.id, ulke: "turkiye", haberBasligi: "حلقة", gelisme: "تطور", paketBasligi: "حلقة ثانية", tur: "program", programId: program2, bicim: "pkg", sahaGerekli: false, zaman: new Date().toISOString(), kanal: "sistem", durum: "planaEklendi", hafta });
     h.kalemler.push(kalem("tk-program2", "program", { oneriId: "o-tk-program2", paketBasligi: "حلقة ثانية" }));
     localStorage.setItem(k, JSON.stringify(d));
-  }, { k: K, hafta, programId, program2 });
+  }, { k: K, hafta, programId, program2, program3 });
   const d0 = await durum();
   const m = d0.kisiler.find((x) => x.birim === "muhabir" && x.eposta && !x.pasif);
   const programAd = d0.programlar.find((x) => x.id === programId).ad;
@@ -103,6 +108,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const program2Ad = d0.programlar.find((x) => x.id === program2).ad;
   ok(pr2.konu === `تركيا | تكليف مقترح تقرير لبرنامج ${program2Ad} حول حلقة ثانية`, "öbür program kurumun genel konusuyla: " + pr2.konu);
   ok(stil(pr2, "لبرنامج صباح جديد") === "|rgb(0, 255, 255)", "sabah programının yayın yeri camgöbeği vurgulu: " + JSON.stringify(pr2.vurgu));
+  const pr3 = await onizle("program3");
+  ok(pr3.kopya.includes("ucuncu@ornek.test"), "öbür şablonda kayıtlı program CC'si, tek aday programda da: " + pr3.kopya);
   const sp = await onizle("spor");
   ok(stil(sp, "للرياضة") === "|rgb(0, 255, 0)", "sporda للرياضة yeşil vurgulu: " + JSON.stringify(sp.vurgu));
   ok(!pr2.kopya.includes("birprogram@ornek.test") && pr2.kopya.includes("program@ornek.test"), "öbür programda yalnız genel ve program kolunun CC'si: " + pr2.kopya);
