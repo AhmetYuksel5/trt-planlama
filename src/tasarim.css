@@ -1643,6 +1643,10 @@ dialog.pencere[open] > .pencere-govde { flex: 1 1 auto; min-block-size: 0; }
 .gun-blogu { padding: var(--ara-3); border-radius: 10px; }
 .gun-blogu + .gun-blogu { margin-top: var(--ara-3); }
 .gun-blogu.gun-ton { background: var(--yuzey-2); }
+/* Gündem klasik görünümde sağa yaslı (kullanıcı: içerik Arapça): gün bloğunun düzeni, kartları ve düğmeleri sağdan sola. */
+.gun-blogu { direction: rtl; text-align: right; }
+/* Türkçe tarih kendi yönünde ("13 Aralık 2026"; sağdan sola akışta sayı sona kaçıyordu). */
+.gun-blogu h3 span { unicode-bidi: plaintext; }
 .gun-blogu h3 { font-size: var(--punto-orta); margin-bottom: var(--ara-2); display: flex; gap: var(--ara-2); align-items: baseline; }
 .gun-blogu h3 span { color: var(--sonuk); font-weight: 500; font-size: var(--punto-kucuk); }
 .dosya-grubu + .dosya-grubu { margin-top: var(--ara-3); }

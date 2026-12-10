@@ -417,3 +417,6 @@
   seçiliye basınca karar kalkar), dar sütunda simgeli. Test `testler/stok-karar.cjs`.
 - Plan ekranının günlük gündeminde günler sırayla iki tonda (kullanıcı: uzun planda hangi dosyanın hangi günde
   olduğu ayırt edilsin; `Plan.tsx → GunlukGundem`, `.gun-blogu.gun-ton`); belgede ve çıktıda yok.
+- Plan ekranının günlük gündemi (klasik görünüm) sağa yaslı (kullanıcı: içerik Arapça; `.gun-blogu` CSS'te
+  `direction: rtl`, ekranda `dir` yazılmaz): kartlar, karar ve ekleme düğmeleri sağdan sola; gün başlığındaki
+  Türkçe tarih kendi yönünde (`unicode-bidi: plaintext`).
