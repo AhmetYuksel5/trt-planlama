@@ -58,6 +58,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     d.oneriler.push({ id: "o-tk-program", muhabirId: m.id, ulke: "turkiye", haberBasligi: "حلقة", gelisme: "تطور", paketBasligi: "حلقة برنامج", islemeFikri: "زاوية المعالجة", gorselIsleme: "صور", tur: "program", programId, bicim: "pkg", sahaGerekli: false, zaman: new Date().toISOString(), kanal: "sistem", durum: "planaEklendi", hafta });
     const kalem = (id, tur, ek) => ({ id, tur, karar: "kabul", yer: "", metin: "متن " + id, bicimler: ["pkg"], muhabirler: [m.id], paketBasligi: "تقرير " + id, teslimGunu: hafta, ...ek });
     h.kalemler.push(kalem("tk-program", "program", { oneriId: "o-tk-program", paketBasligi: "حلقة برنامج" }), kalem("tk-feature", "feature"));
+    // İkinci program sabah programı (adında "صباح": tablodaki mavi satır, postada camgöbeği vurgu); demoda yok, ad verilir.
+    d.programlar.find((x) => x.id === program2).ad = "صباح جديد";
+    // Spor kalemi: postada للرياضة yeşil vurgu.
+    h.kalemler.push(kalem("tk-spor", "spor", { paketBasligi: "سباق الدراجات" }));
     // İkinci programın kalemi: kendi metni yok, kurumun genel konusu.
     d.oneriler.push({ id: "o-tk-program2", muhabirId: m.id, ulke: "turkiye", haberBasligi: "حلقة", gelisme: "تطور", paketBasligi: "حلقة ثانية", tur: "program", programId: program2, bicim: "pkg", sahaGerekli: false, zaman: new Date().toISOString(), kanal: "sistem", durum: "planaEklendi", hafta });
     h.kalemler.push(kalem("tk-program2", "program", { oneriId: "o-tk-program2", paketBasligi: "حلقة ثانية" }));
@@ -98,6 +102,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const pr2 = await onizle("program2");
   const program2Ad = d0.programlar.find((x) => x.id === program2).ad;
   ok(pr2.konu === `تركيا | تكليف مقترح تقرير لبرنامج ${program2Ad} حول حلقة ثانية`, "öbür program kurumun genel konusuyla: " + pr2.konu);
+  ok(stil(pr2, "لبرنامج صباح جديد") === "|rgb(0, 255, 255)", "sabah programının yayın yeri camgöbeği vurgulu: " + JSON.stringify(pr2.vurgu));
+  const sp = await onizle("spor");
+  ok(stil(sp, "للرياضة") === "|rgb(0, 255, 0)", "sporda للرياضة yeşil vurgulu: " + JSON.stringify(sp.vurgu));
   ok(!pr2.kopya.includes("birprogram@ornek.test") && pr2.kopya.includes("program@ornek.test"), "öbür programda yalnız genel ve program kolunun CC'si: " + pr2.kopya);
   ok(pr.metin.startsWith(`${m.kadin ? "الزميلة العزيزة" : "الزميل العزيز"} ${m.ad.ar.split(/\s+/)[0]}\nتحية طيبة`), "hitap ilk adla: " + pr.metin.split("\n")[0]);
   ok(pr.metin.includes("موعد التسليم ") && pr.metin.includes("{tablo}") && pr.metin.trim().endsWith("تحياتي"), "teslim, tablonun yeri ve kapanış");
