@@ -421,7 +421,8 @@
   `kolAdresleri`, okunur, kaydedilince `kollar`a geçer). Genel CC/BCC her postada, kolunkiler üstüne
   eklenir, aynı adres bir kez (`takdir.ts → takdirAdresleri`); kolun boş konusu ya da metni genelinkini
   alır (`takdirKolMetni`; yer tutucuda genel), "Genel metni kopyala" / "Genel metne dön"; kendi metni olan
-  kol sekmede noktalı. Önizlemede CC ve BCC satırı (`Takdir.tsx → PostaKopyalari`).
+  kol sekmede noktalı. Önizlemenin başında postanın başlığı gibi Kime, CC (boşsa —) ve varsa BCC (kullanıcı:
+  metnin görüldüğü yerde üstte CC de görünsün; `Takdir.tsx → PostaKopyalari`).
 - Stok görevlendirmesi (kullanıcı: kurumun stoktan birimlere giden postaları; şablonu onlardan): günsüz
   (Stok ve programlar) kalemin postası (`takdir.ts → stokGorevEpostasi`; `kalemTakdirEpostasi` günsüzü
   buna verir), Ayarlar'da ayrı sabit şablon "Stok görevlendirmesi" (`STOK_GOREV_SABLONU`; kollar
