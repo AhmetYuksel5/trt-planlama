@@ -81,6 +81,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     };
   };
   const pr = await onizle("program");
+  // Önizlemenin başı (kullanıcı: metnin görüldüğü yerde üstte CC de görünsün): Kime ve CC, konunun üstünde.
+  const bas = await p.locator('[data-takdir-paket="tk-program"]').evaluate((li) => {
+    const y = (q) => li.querySelector(q)?.getBoundingClientRect().top ?? -1;
+    return { kime: y("[data-takdir-onizleme-kime]"), cc: y("[data-takdir-onizleme-cc]"), konu: y("[data-takdir-posta-konu]") };
+  });
+  ok(bas.kime >= 0 && bas.cc > bas.kime && bas.konu > bas.cc, "önizlemede Kime ve CC satırı konunun üstünde");
   const kime = await p.locator('[data-takdir-paket="tk-program"] [data-takdir-kime]').innerText();
   ok(kime.includes("kisisel.muhabir@ornek.test") && kime.includes(m.eposta.toLowerCase()), "iki adresli muhabire ikisine de: " + kime);
   ok(pr.konu === "PROGRAM1 | حلقة برنامج", "programın kendi konusu: " + pr.konu);

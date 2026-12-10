@@ -249,16 +249,24 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir" }:
   );
 }
 
-/* Önizlemede CC ve BCC (kullanıcı: kola göre değişiyor; kime kopya gittiği gönderilmeden görünsün). */
+/*
+ * Önizlemenin başı postanın başlığı gibi (kullanıcı: metnin görüldüğü yerde üstte CC de görünsün; kola ve
+ * programa göre değişiyor): Kime, CC her zaman (boşsa —), BCC varsa.
+ */
 function PostaKopyalari({ e }: { e: TakdirEpostasi }) {
   const { t } = useDil();
-  if (!e.cc.length && !e.bcc.length) return null;
+  const satir = (ad: string, l: string[], veri: string) => (
+    <div className="posta-basi-satir" {...{ [veri]: "" }}>
+      <span className="alan-etiket">{ad}</span>
+      <span dir="ltr">{l.length ? l.join(", ") : "—"}</span>
+    </div>
+  );
   return (
-    <small className="sonuk" dir="ltr" data-takdir-kopyalar>
-      {e.cc.length > 0 && <span data-takdir-onizleme-cc>{`${t("gbCc")}: ${e.cc.join(", ")}`}</span>}
-      {e.cc.length > 0 && e.bcc.length > 0 && " · "}
-      {e.bcc.length > 0 && <span data-takdir-onizleme-bcc>{`${t("gbBcc")}: ${e.bcc.join(", ")}`}</span>}
-    </small>
+    <div className="posta-basi" data-takdir-kopyalar>
+      {satir(t("postaKime"), e.kime, "data-takdir-onizleme-kime")}
+      {satir(t("postaCc"), e.cc, "data-takdir-onizleme-cc")}
+      {e.bcc.length > 0 && satir(t("postaBcc"), e.bcc, "data-takdir-onizleme-bcc")}
+    </div>
   );
 }
 
