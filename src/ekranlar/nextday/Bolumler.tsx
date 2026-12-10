@@ -10,7 +10,7 @@ import { ndBaslikSecenekleri } from "../../baslikSecimi";
 import { ekipAdayi, ekipGorevAdi, ekipGorevListesi, gorevAdi } from "../../yapi";
 import { PaketMetniFormu } from "./BaslikKarti";
 import { ArrowRightLeft, Check, ChevronDown, Package, Pencil, Plus, Trash2, X } from "lucide-react";
-import { Fragment, useState, type ReactNode, type HTMLAttributes, type MouseEvent } from "react";
+import { Fragment, createContext, useContext, useState, type ReactNode, type HTMLAttributes, type MouseEvent } from "react";
 import { satiraNabiz } from "../../bilesenler/Etkilesim";
 import { Avatar, Bos, Icerik, Pencere, Rozet, TurRozeti, icerikAlani } from "../../bilesenler/Parcalar";
 import { metin, tarihYaz, useDil } from "../../dil";
@@ -35,9 +35,15 @@ import { CanliFormu, GelismeFormu, HareketPenceresi, OneridenAl } from "./Formla
  * söylüyor.
  */
 
+/*
+ * Bölüm bir pencerenin ya da panelin içindeyse açık gelir (kullanıcı: Modern Weekly'de kutucuğa dokunmak
+ * zaten açma isteği; pencere açılıp içinde ikinci kez dokunulacak kapalı bölüm duruyordu).
+ */
+export const BolumAcik = createContext(false);
 export function Bolum({ no, baslik, ek, children, ar = false }: { no: number | string; baslik: string; ek?: ReactNode; children: ReactNode; ar?: boolean }) {
+  const acik = useContext(BolumAcik);
   return (
-    <details className={`bolum${ar ? " ar" : ""}`}>
+    <details className={`bolum${ar ? " ar" : ""}`} open={acik || undefined}>
       {/* Next Day'in bölüm adları kurumun terimi: her arayüz dilinde çıktıdaki Arapçasıyla; satır da çıktıdaki gibi sağdan başlıyor. */}
       <summary>
         <span className="no">{no}</span>

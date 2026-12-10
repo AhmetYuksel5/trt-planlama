@@ -54,6 +54,7 @@ export function KalemFormu({
   gelisme: _gelisme = false,
   kaydedildi,
   kapat,
+  yerSabit = false,
 }: {
   ben: Kisi;
   hafta: HaftalikPlan;
@@ -68,6 +69,8 @@ export function KalemFormu({
   gelisme?: boolean;
   kaydedildi?: (id: string) => void;
   kapat: () => void;
+  /** Karttan açılan yeni kalem (Modern Weekly, telefon): gün ve dosya karttan belli, sorulmaz; form asıl alanla başlar. */
+  yerSabit?: boolean;
 }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
@@ -139,6 +142,7 @@ export function KalemFormu({
   return (
     <div className="form form-kutu ara-ust-2">
       <div className="satir">
+        {!(yerSabit && !mevcut) && (
         <label>
           {t("gun")}
           <select value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })}>
@@ -151,6 +155,7 @@ export function KalemFormu({
             {mevcut && !mevcut.tarih && <option value="">{t("stokVeProgramlar")}</option>}
           </select>
         </label>
+        )}
         {/* Günü olmayan paket önerisinde teslim günü (kullanıcı: zamana bağlı olmayabilir ama teslim süresi mutlaka belirlenir). */}
         {teslimGunuSorulur({ tarih: f.tarih || undefined, bicimler: f.bicimler }) && (
           <label>
@@ -163,6 +168,7 @@ export function KalemFormu({
             />
           </label>
         )}
+        {!(yerSabit && !mevcut) && (
         <label>
           {t("dosya")}
           <select value={f.baslikId} onChange={(e) => setF({ ...f, baslikId: e.target.value })} data-kalem-dosya>
@@ -175,6 +181,7 @@ export function KalemFormu({
             <option value={YENI_DOSYA}>+ {t("yeniDosya")}</option>
           </select>
         </label>
+        )}
         <label>
           {t("tur")}
           <select value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value as IcerikTuru })}>
@@ -314,6 +321,7 @@ export function KalemFormu({
   );
 }
 
+const KARAR_KISA: Record<Karar, Anahtar> = { kabul: "kkKabul", sartli: "kkSartli", bilgi: "krBilgi", ret: "kkRet", nextday: "kkNextday", bekliyor: "kkKabul" };
 const KARAR_DUGMELERI: { karar: Karar; ad: Anahtar; ikon: typeof Check; sinif: string }[] = [
   { karar: "kabul", ad: "krKabul", ikon: Check, sinif: "dugme-iyi" },
   { karar: "sartli", ad: "krSartli", ikon: Hourglass, sinif: "dugme-uyari" },
@@ -599,7 +607,8 @@ export function RetFormu({ ben, hafta, kalem, kapat }: { ben: Kisi; hafta: Hafta
  * `hazirla`: kalemi henüz olmayan satır (Stok tablosunda Weekly'ye alınmamış teklif; kullanıcı: toplantıda
  * öbür satırlarla aynı seçenekler). Düğmeye basınca önce kalemi açar, kararı ona yazar.
  */
-export function KararSecici({ ben, hafta, kalem, hazirla }: { ben: Kisi; hafta: HaftalikPlan; kalem?: HaftalikKalem; hazirla?: () => HaftalikKalem | null }) {
+// `adli`: düğmelerde kısa ad (Modern Weekly'de telefonda; kullanıcı: simgeler adsızdı, ret ile sil yan yana).
+export function KararSecici({ ben, hafta, kalem, hazirla, adli = false }: { ben: Kisi; hafta: HaftalikPlan; kalem?: HaftalikKalem; hazirla?: () => HaftalikKalem | null; adli?: boolean }) {
   const { t } = useDil();
   const [acik, setAcik] = useState<{ tur: "sartli" | "ret"; kalem: HaftalikKalem } | null>(null);
   return (
@@ -612,7 +621,7 @@ export function KararSecici({ ben, hafta, kalem, hazirla }: { ben: Kisi; hafta: 
             key={k.karar}
             type="button"
             // Tablonun dar durum sütununda yalnız simge; adı ipucunda ve ekran okuyucuda.
-            className={`dugme dugme-kucuk dugme-ikon ${secili ? k.sinif : "dugme-ikincil"}`}
+            className={`dugme dugme-kucuk${adli ? " karar-adli" : " dugme-ikon"} ${secili ? k.sinif : "dugme-ikincil"}`}
             aria-pressed={secili}
             title={t(k.ad)}
             aria-label={t(k.ad)}
@@ -626,6 +635,7 @@ export function KararSecici({ ben, hafta, kalem, hazirla }: { ben: Kisi; hafta: 
             }}
           >
             <Ikon size={14} />
+            {adli && <span>{t(KARAR_KISA[k.karar])}</span>}
           </button>
         );
       })}

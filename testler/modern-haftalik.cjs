@@ -79,6 +79,30 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/haftalik/hf-gelecek");
   const tasma = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok(tasma <= 0, "390 px taşma: " + tasma);
+  // Telefon düzeni (kullanıcı: Modern'in mobili kullanışsızdı; iki tasarımcının bulguları).
+  ok((await p.locator('[data-mh-kutu="takip"]').count()) === 0, "telefonda da takip kutucuğu yok (başlıktaki Takip kalıyor)");
+  ok((await p.locator(".mh-dosya.kapali").count()) > 0 && (await p.locator(".mh-satir-islem").count()) === 0, "Tüm hafta'da kartlar kapalı, düğme yok");
+  await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); d.haftalik.find((h) => h.id === "hf-gelecek").durum = "toplantida"; localStorage.setItem(k, JSON.stringify(d)); }, "trt-planlama-v25");
+  await git("#/haftalik/hf-gelecek");
+  await p.locator("[data-mh-gun]").nth(2).click(); await p.waitForTimeout(600);
+  ok((await p.locator(".mh-dosya.kapali").count()) === 0 && (await p.locator(".mh-satir-islem").count()) === 0 && (await p.locator(".mh-eksik").count()) === 0, "gün seçili: kartlar açık, satır düğmeleri ve eksik sırası gizli");
+  ok((await p.locator(".mh-karar .karar-adli").count()) > 0 && (await p.locator(".mh-karar .karar-adli").first().innerText()).trim() === "Kabul", "toplantıda karar düğmeleri adlı");
+  await p.locator("[data-mh-satir-dokun]").first().click(); await p.waitForTimeout(300);
+  ok((await p.locator(".mh-satir-islem").count()) === 1 && (await p.locator(".mh-eksik").count()) === 1, "dokunulan satırda düğmeler ve kartın eksik sırası");
+  const artiT = p.locator(".mh-satir.etkin .mh-arti").first();
+  if (await artiT.count()) {
+    await artiT.click(); await p.waitForTimeout(900);
+    const r = await p.locator(".mh-form").first().evaluate((e) => [e.getBoundingClientRect().top, innerHeight]);
+    ok(r[0] >= 0 && r[0] < r[1] / 2, "açılan form ekranın üst yarısında: " + r.map(Math.round));
+    ok((await p.locator(".mh-form [data-kalem-dosya]").count()) === 0, "karttan açılan formda gün ve dosya sorulmuyor");
+    await p.evaluate(() => scrollTo(0, 99999)); await p.waitForTimeout(300);
+    const ust = await p.locator("[data-mh-gunler]").evaluate((e) => e.getBoundingClientRect().top);
+    ok(ust >= 40 && ust <= 70, "gün şeridi kaydırınca üst çubuğun altında sabit: " + Math.round(ust));
+  }
+  await p.locator('[data-mh-kutu="hareket"]').click(); await p.waitForTimeout(400);
+  ok((await p.locator(".mh-pencere details[open]").count()) >= 1, "kutucuğun penceresinde bölüm açık geliyor");
+  const tasma2 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  ok(tasma2 <= 0, "telefon düzeninde taşma yok: " + tasma2);
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

@@ -236,7 +236,7 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
       )}
       {/* Modern tasarım dili (kullanıcı: önce bu başlıkla denensin): gövde yeni düzende (Modern.tsx); başlık ortak. */}
       {modern ? (
-        <ModernHaftalik ben={ben} hafta={hafta} takipAc={() => setTakipler(true)} />
+        <ModernHaftalik ben={ben} hafta={hafta} />
       ) : (
         <>
       {duzenler && yapabilir(ben, "oneriDegerlendir") && <GelenOneriler ben={ben} hafta={hafta} />}

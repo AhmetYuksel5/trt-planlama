@@ -285,8 +285,9 @@
   yerler bugünkü sistem): Ayarlar › Tasarım dili'nde beşinci seçenek (`tasarimSecimi.ts → "modern"`, `<html>`'de
   `yeni-tasarim modern`; yeni tasarımın düzeni). Şimdilik yalnız Weekly'nin gövdesi değişir
   (`haftalik/Modern.tsx → ModernHaftalik`; başlık, aşama, ana düğmeler ve ⋯ menüsü ortak): üstte kutucuklar
-  (muhabir hareketleri, gelen öneriler, takvim/aylık, özel yayın, takipler, toplantı notları, hareket geçmişi;
-  her biri pencerede bugünkü bölümüyle), solda gün seçimi (Tüm hafta: önce haftanın ana dosyaları, sonra
+  (muhabir hareketleri, gelen öneriler, takvim/aylık, özel yayın, toplantı notları, hareket geçmişi; her biri
+  pencerede bugünkü bölümüyle, bölüm açık gelir (`Bolumler.tsx → BolumAcik`); hareket, bekleyen öneri ve not
+  sayılı; muhabir takipleri kutucuğu yok, başlıktaki "Takip" aynı pencereyi açıyor, kullanıcı: o kalsın), solda gün seçimi (Tüm hafta: önce haftanın ana dosyaları, sonra
   günler; gün seçilince yalnız o gün), ortada dosya kartı: sağda dosyanın adı ve özeti, ortada alt alta yalnız
   dolu satırlar (gelişme, muhabir, PKG/PKG PROPOSAL, nafize, LIVE), solda satırın işlevleri ve kendi "+"sı
   (ilk satırında); boş satır yok, kartta olmayan tür için altta tek ince "+" sırası. Toplantıda karar ve not
@@ -298,4 +299,12 @@
   Günün özel yayını da aynı kart düzeninde (`MhOzel`, kullanıcı): sağda yayının adı, ortada satır satır
   Plan ("ŞEHİR / plan"), Ekip, içerikler (PKG grupları), nafizeler (özel yayın çıktısının biçimi); salt
   okunur, ilk satırın solunda özel yayını açan düğme. Test `testler/ozel-weekly-gun.cjs`.
+  Telefon (kullanıcı: Modern'in mobili kullanışsızdı; aynı ekolden iki tasarımcının ortak bulguları, kullanıcı
+  onayladı; yalnız 760 px altı, masaüstü aynı): kutucuklar tek sıra, yana kayan sayılı çip; gün şeridi üst
+  çubuğun altında sabit, tek satır (kısa gün, gün numarası, kalem sayısı; "Tümü"), gün seçilince içeriğin
+  başına; Tüm hafta'da dosya kartı kapalı (ad ve özet tek satır, dokununca açılır), gün seçiliyken açık;
+  satırın işlevleri ve kartın eksik sırası yalnız dokunulan (etkin) satırda (sayfada tek etkin satır,
+  `MhBaglam`), düğmeler solda; toplantıda karar düğmeleri adlı (Kabul, Şartlı, Ret, ND; `KararSecici adli`);
+  açılan form, not formu ve öneri paneli ekrana kaydırılır, kapanınca karta dönülür; karttan açılan yeni
+  kalemde gün ve dosya sorulmaz (`KalemFormu yerSabit`).
   Test `testler/modern-haftalik.cjs` (sürükleme fareyle adım adım; `dragTo` bu düzende başlatmıyor).
