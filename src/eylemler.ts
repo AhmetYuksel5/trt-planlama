@@ -29,7 +29,7 @@ import { TAKVIM_KAYNAGI } from "./takvim";
 import { temizle, type TemizlikSecimi } from "./temizlik";
 import { bitmisMi } from "./bitmisPaket";
 import { planCiftleriniBirlestir } from "./planCiftleri";
-import { kisiAr, satir, sehirAdi, sehirAr, sehirListesi, sehirUlkesi } from "./etiketler";
+import { TBC, kisiAr, satir, sehirAdi, sehirAr, sehirListesi, sehirUlkesi } from "./etiketler";
 import { gecisOnizlemesi, gecisUygula } from "./gecis";
 import { kayipPlanlar } from "./kayipPlanlar";
 import { oneriBekleyenGorevPaketi, oneriPlanKaydi, baglanabilirKayitlar, acikGundemde, oneriArsivde, oneriGeriHedefleri, oneriHaftada, oneriPaketBasligi, oneriPlanaGore, oneriSonGunu, oneriYeri, TAKIP_SILME_GUNU, takibinOnerisi, plandanDonmus, type OneriGeriHedefi } from "./oneriPlanlari";
@@ -1576,6 +1576,8 @@ export interface KalemGirdisi {
   tur: IcerikTuru;
   bicimler: Bicim[];
   paketBasligi?: string;
+  /** "Paket iste": Strap'siz paket önerisi (HaftalikKalem.paketIstendi). */
+  paketIstendi?: boolean;
   muhabirler: string[];
   muhabirTbc?: boolean;
   kararNotu?: string;
@@ -1697,6 +1699,7 @@ export const kalemKaydet = (ben: Kisi, haftaId: string, g: KalemGirdisi, sonra?:
     tur: g.tur,
     bicimler: g.bicimler,
     paketBasligi: g.bicimler.some((b) => b !== "canli") ? g.paketBasligi?.trim() || undefined : undefined,
+    paketIstendi: g.paketIstendi && g.bicimler.some((b) => b !== "canli") ? (true as const) : undefined,
     muhabirler: g.muhabirler,
     // TBC yalnız muhabir seçilmemişken: atanınca belirsizlik kalmadı.
     muhabirTbc: g.muhabirTbc && !g.muhabirler.length ? (true as const) : undefined,
@@ -1855,6 +1858,8 @@ export const oneriGundemeEkle = (
     tur: o.tur,
     bicimler: paketBicimi(o.bicim) ? [paketBicimi(o.bicim)!] : [],
     ...(o.paketBasligi && paketBicimi(o.bicim) && { paketBasligi: o.paketBasligi }),
+    // Paket olarak gönderilen öneri Strap'siz de paket isteğidir (Strap yerinde TBC).
+    ...(paketBicimi(o.bicim) && { paketIstendi: true as const }),
     muhabirler: o.muhabirId ? [o.muhabirId] : [],
     oneriId: o.id,
     karar: "bekliyor",
@@ -2017,9 +2022,13 @@ export const kalanlariKabulEt = (ben: Kisi, haftaId: string): number => {
  */
 const kalemStrapi = (d: Durum, k: HaftalikKalem) =>
   k.paketBasligi || oneriBul(d, k.oneriId)?.paketBasligi || (k.baslikId ? d.basliklar.find((b) => b.id === k.baslikId)?.ad : undefined) || k.baslik || undefined;
-const kalemPaketBasligi = (d: Durum, k: HaftalikKalem) => kalemStrapi(d, k) || k.metin;
-/* Gün gündeminde paketin Strap'i: kalemin ya da önerisinin (dosya adı paket sayılmaz). */
-const kalemStrapPaketi = (d: Durum, k: HaftalikKalem) => k.paketBasligi?.trim() || oneriBul(d, k.oneriId)?.paketBasligi?.trim();
+/* Strap'siz "Paket iste": paketin başlığı TBC, Strap Next Day'de yazılır (dosya adı ya da metin Strap sanılmasın). */
+const strapBekleniyor = (d: Durum, k: HaftalikKalem) =>
+  !!k.paketIstendi && !k.paketBasligi?.trim() && !oneriBul(d, k.oneriId)?.paketBasligi?.trim();
+const kalemPaketBasligi = (d: Durum, k: HaftalikKalem) => (strapBekleniyor(d, k) ? TBC : kalemStrapi(d, k) || k.metin);
+/* Gün gündeminde paketin Strap'i: kalemin ya da önerisinin (dosya adı paket sayılmaz); "Paket iste"de TBC. */
+const kalemStrapPaketi = (d: Durum, k: HaftalikKalem) =>
+  k.paketBasligi?.trim() || oneriBul(d, k.oneriId)?.paketBasligi?.trim() || (k.paketIstendi && k.bicimler.some((b) => b !== "canli") ? TBC : undefined);
 
 /* Kalemde elle yazılan yer muhabirin şehri değilse pakete taşınıyor (muhabir başka yerden yapıyor). */
 const kalemPaketYeri = (k: HaftalikKalem, sehir: Sehir) => (k.yer?.trim() && k.yer.trim() !== sehirAr(sehir) ? { yer: k.yer.trim() } : {});

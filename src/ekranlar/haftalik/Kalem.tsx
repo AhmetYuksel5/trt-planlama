@@ -2,7 +2,7 @@ import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Pencil, Send, Trash2, X } from "lucide-react";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
 import { useState } from "react";
-import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, kalemPkgEtiketi } from "../../bilesenler/Haftalik";
+import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
 import { Icerik, Pencere, Rozet, TbcKutusu, TurRozeti, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { useKaynakMetni } from "../../bilesenler/Tablolar";
 import { gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
@@ -49,7 +49,8 @@ export function KalemFormu({
   sonra,
   ilk,
   pkg = false,
-  gelisme = false,
+  // Dosyanın "Gelişme ekle"si: artık seçim formda ("Yalnız gelişme" varsayılan), ayrı davranış yok.
+  gelisme: _gelisme = false,
   kaydedildi,
   kapat,
 }: {
@@ -77,7 +78,9 @@ export function KalemFormu({
     yer: mevcut?.yer ?? ilk?.yer ?? "",
     metin: mevcut?.metin ?? ilk?.metin ?? "",
     tur: mevcut?.tur ?? ilk?.tur ?? ((tarih ? "haber" : "feature") as IcerikTuru),
-    bicimler: mevcut?.bicimler ?? (["pkg"] as Bicim[]),
+    // Yeni gelişmede biçim boş (kullanıcı: işaretli PKG Strap'siz havada kalıyordu); paket "Paket iste"yle.
+    bicimler: mevcut?.bicimler ?? ((pkg || !tarih ? ["pkg"] : []) as Bicim[]),
+    paketIste: pkg || (mevcut ? !!mevcut.paketIstendi || (!!mevcut.paketBasligi && mevcut.bicimler.some((b) => b !== "canli")) : !tarih),
     paketBasligi: mevcut?.paketBasligi ?? "",
     muhabirler: mevcut?.muhabirler ?? ilk?.muhabirler ?? ([] as string[]),
     muhabirTbc: !!mevcut?.muhabirTbc,
@@ -99,9 +102,13 @@ export function KalemFormu({
   const haftanin = new Set([...haftaninDosyalari(hafta), f.baslikId]);
   const dosyalar = v.basliklar.filter((b) => haftanin.has(b.id));
   const kaydet = () => {
-    const { schedule, program, kaynakTuru, ...g } = f;
+    const { schedule, program, kaynakTuru, paketIste: _p, ...g } = f;
     const id = kalemKaydet(ben, hafta.id, {
       ...g,
+      // "Yalnız gelişme"de paket biçimi ve Strap gitmez (Live kalır); günsüz kalem hep paket.
+      bicimler: paketIstenir ? g.bicimler : g.bicimler.filter((b) => b === "canli"),
+      paketBasligi: paketIstenir ? g.paketBasligi : "",
+      paketIstendi: paketIstenir,
       program: schedule ? program : [],
       // Boş seçim kaynağı siler (eylemde "" → yok); undefined olsa eski kaynak kalırdı.
       kaynakTuru: kaynakTuru as KaynakTuru,
@@ -115,8 +122,12 @@ export function KalemFormu({
       kapat();
     }
   };
-  // Strap yalnız paketi olan kalemde: çıktıda "PKG" altında "YER / strap / muhabir".
-  const strapAlani = f.bicimler.some((b) => b !== "canli") && (
+  // Günsüz ("Stok ve programlar") kalem ve "PKG ekle" hep paket; günlü kalemde seçim.
+  const paketIstenir = pkg || !f.tarih || f.paketIste;
+  const paketSec = (x: boolean) =>
+    setF({ ...f, paketIste: x, bicimler: x && !f.bicimler.some((b) => b !== "canli") ? [...f.bicimler, "pkg"] : f.bicimler });
+  // Strap yalnız paket istenen kalemde: çıktıda "PKG" altında "YER / strap / muhabir"; boşsa TBC.
+  const strapAlani = paketIstenir && f.bicimler.some((b) => b !== "canli") && (
     <label>
       {t("onerilenPaketBasligi")} {!pkg && <span className="ipucu">{t("varsa")}</span>}
       <input {...icerikAlani} value={f.paketBasligi} onChange={(e) => setF({ ...f, paketBasligi: e.target.value })} data-kalem-strap />
@@ -196,11 +207,23 @@ export function KalemFormu({
         <textarea {...icerikAlani} rows={3} value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} placeholder={metin("kalemMetniIpucu", "ar")} />
       </label>
       <YzKisalt metin={f.metin} degistir={(m) => setF((x) => ({ ...x, metin: m }))} />
-      {!pkg && !gelisme && strapAlani}
+      {!pkg && !!f.tarih && (
+        <div className="secim-grubu" role="radiogroup" aria-label={t("kalemPaketSecimi")} data-kalem-paket-secimi>
+          <label className="secim-cip">
+            <input type="radio" name="kalem-paket" checked={!f.paketIste} onChange={() => paketSec(false)} data-kalem-yalniz-gelisme />
+            {t("kalemYalnizGelisme")}
+          </label>
+          <label className="secim-cip">
+            <input type="radio" name="kalem-paket" checked={f.paketIste} onChange={() => paketSec(true)} data-kalem-paket-iste />
+            {t("kalemPaketIste")}
+          </label>
+        </div>
+      )}
+      {!pkg && strapAlani}
       <div>
         <div className="alan-etiket">{t("bicimSatiri")}</div>
         <fieldset className="secim-grubu ara-ust">
-          {BICIMLER.map((b) => (
+          {BICIMLER.filter((b) => paketIstenir || b === "canli").map((b) => (
             <label key={b} className="secim-cip">
               <input type="checkbox" checked={f.bicimler.includes(b)} onChange={() => bicimDegistir(b)} />
               {t(BICIM_ADI(b))}
@@ -346,8 +369,8 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
               <Icerik blok className="kalem-satiri">
                 <b>{kalemPkgEtiketi(kalem)} · </b>
                 {kalem.muhabirler.length > 1
-                  ? satir(kalem.yer || kalem.muhabirYerleri?.[kalem.muhabirler[0]] || sehirAr(kisiBul(v, kalem.muhabirler[0])?.sehir), kalem.paketBasligi)
-                  : satir(kalem.yer || kalem.muhabirYerleri?.[kalem.muhabirler[0]] || sehirAr(kisiBul(v, kalem.muhabirler[0])?.sehir), kalem.paketBasligi, muhabirYeri(kalem.muhabirler.map((id) => kisiAr(kisiBul(v, id))), kalem.muhabirTbc))}
+                  ? satir(kalem.yer || kalem.muhabirYerleri?.[kalem.muhabirler[0]] || sehirAr(kisiBul(v, kalem.muhabirler[0])?.sehir), kalemStrapYazisi(kalem))
+                  : satir(kalem.yer || kalem.muhabirYerleri?.[kalem.muhabirler[0]] || sehirAr(kisiBul(v, kalem.muhabirler[0])?.sehir), kalemStrapYazisi(kalem), muhabirYeri(kalem.muhabirler.map((id) => kisiAr(kisiBul(v, id))), kalem.muhabirTbc))}
               </Icerik>
               {kalem.muhabirler.length > 1 && (
                 <>

@@ -57,6 +57,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator(`section.gun-blogu[data-hf-gun="${ids.gun}"] .ekle-yanyana button`, { hasText: "Kalem ekle" }).first().click().catch(() => {});
   form = p.locator(".gun-blogu .form-kutu").first();
   if (await form.count()) {
+    // Kalem formu "Yalnız gelişme" ile açılır; Strap "Paket iste"yle (kullanıcı).
+    await form.locator("[data-kalem-paket-iste]").check();
     await form.locator("[data-kalem-strap]").fill("تقرير ثالث");
     ok(!(await form.locator("button", { hasText: "Kaydet" }).isDisabled()), "kalem formunda Strap yeterli");
     await form.locator("button", { hasText: "Vazgeç" }).click().catch(() => {});

@@ -1529,6 +1529,11 @@ export interface HaftalikKalem {
   bicimler: Bicim[];
   /** Paket önerisinin başlığı (strap): çıktıda "PKG" altında "YER / strap / muhabir". */
   paketBasligi?: string;
+  /*
+   * "Paket iste" (kullanıcı: paket isteniyor ama henüz belirlenmedi): Strap'siz de paket önerisi; Strap
+   * yerinde TBC, karar bekler, kabul edilince Next Day'e TBC başlıklı PKG olarak geçer, Strap orada yazılır.
+   */
+  paketIstendi?: true;
   muhabirler: string[];
   /** Muhabir henüz belli değil (TBC); Next Day'e geçen pakete de taşınıyor. */
   muhabirTbc?: true;

@@ -209,6 +209,15 @@
   Next Day'e geçer (`haftalikKesinlestir`). Kararı bekleyenlerin adları sayının altında çip olarak
   (`bilesenler/BekleyenListesi.tsx`; plan ekranı, toplantı görünümü, Next Day toplantısındaki kararsız
   PKG'ler): basınca kalemine kayar, kapalı bölüm açılır. Test `testler/haftalik-gelisme-karar.cjs`.
+- Kalem formunda "Yalnız gelişme" / "Paket iste" (kullanıcı: işaretli PKG Strap'siz havada kalıyordu; PKG
+  işareti "bunun için bir paket planla" demek): günlü kalemde seçim, varsayılan "Yalnız gelişme" (biçimde
+  yalnız Live, Strap yok); "Paket iste" Strap'i (isteğe bağlı) ve biçimleri açar (`HaftalikKalem.paketIstendi`).
+  "PKG ekle" ve günsüz kalem hep paket. Paket olarak gönderilen öneri "Gündeme ekle"yle paket isteği gelir.
+  Strap'siz paket isteği Weekly'de PKG PROPOSAL, Strap yerinde TBC (`Haftalik.tsx → kalemStrapYazisi`),
+  karar bekler (`kararGerekir`); kabul edilince Next Day'e TBC başlıklı PKG olarak geçer (`eylemler.ts →
+  kalemStrapPaketi`, `strapBekleniyor`), Strap orada paketin kaleminden yazılır. Muhabir kalemin, yoksa
+  dosyanın tek muhabiri, yoksa TBC (`kalemPaketMuhabiri`, rastgele değil); sonradan paketin "Muhabiri
+  değiştir"iyle. Test `testler/haftalik-paket-iste.cjs`.
 
 ### Karar hazırlıkta da verilir
 

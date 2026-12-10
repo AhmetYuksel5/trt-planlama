@@ -1,7 +1,7 @@
 import { Ban, ClipboardCheck, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import { aralikYaz, gunAdi, saatYaz, tarihYaz, useDil } from "../dil";
-import { BICIM_KODU, KARAR_ADI, KARAR_TONU } from "../etiketler";
+import { BICIM_KODU, KARAR_ADI, KARAR_TONU, TBC } from "../etiketler";
 import { onIncelemeGorusu, onIncelemeReddet } from "../eylemler";
 import { haftaSonu, kabulMu, kalemAdi, onIncelemeBekleyenler, teslimGunuSorulur } from "../haftalik";
 import { yerelGun } from "../tarih";
@@ -62,7 +62,9 @@ export const bicimSatiri = (k: HaftalikKalem) => kalanBicimler(k).map((b) => BIC
  * satırında tekrar yazılmıyor, öbürleri (LIVE…) kalıyor.
  */
 // Paketsiz takipte paket istenmiyor: strap ve PKG satırı yazılmaz, haber gelişme olarak kalır.
-export const kalemPaketli = (k: HaftalikKalem) => !!k.paketBasligi && k.karar !== "bilgi" && k.bicimler.some((b) => b !== "canli");
+export const kalemPaketli = (k: HaftalikKalem) => (!!k.paketBasligi || !!k.paketIstendi) && k.karar !== "bilgi" && k.bicimler.some((b) => b !== "canli");
+/* Paket satırının Strap'i: "Paket iste"de Strap henüz yoksa TBC (Next Day'deki paketin başlığı da). */
+export const kalemStrapYazisi = (k: HaftalikKalem) => k.paketBasligi?.trim() || TBC;
 /* Kurumun terimi: kabul edilmemiş (bekleyen, şartlı, bilgi) paket "PKG PROPOSAL", Next Day'deki gibi (kullanıcı). */
 export const kalemPkgEtiketi = (k: HaftalikKalem) => (k.karar === "kabul" ? "PKG" : "PKG PROPOSAL");
 

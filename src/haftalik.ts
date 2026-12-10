@@ -81,7 +81,7 @@ export const teslimGunuSorulur = (k: Pick<HaftalikKalem, "tarih" | "bicimler">) 
  * için paket önerisi olmayan gelişmenin onaylanmasına gerek yok); kesinleşince kabul sayılır.
  */
 export const kararGerekir = (k: HaftalikKalem) =>
-  !k.tarih || !!k.takdirBildirimi || (!!k.paketBasligi?.trim() && k.bicimler.some((b) => b !== "canli"));
+  !k.tarih || !!k.takdirBildirimi || ((!!k.paketBasligi?.trim() || !!k.paketIstendi) && k.bicimler.some((b) => b !== "canli"));
 export const kararBekleyenler = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter((k) => gundemde(k) && k.karar === "bekliyor" && kararGerekir(k));
 
 /* "Kalanları kabul et" ön incelemedeki kalemi almaz: kararı inceleyenin görüşü gelince, tek tek verilir. */
