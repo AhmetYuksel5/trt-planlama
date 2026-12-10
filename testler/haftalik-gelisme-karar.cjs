@@ -1,0 +1,57 @@
+// Weekly'de paket önerisi olmayan gelişme karar beklemez, kesinleşince kabul sayılıp Next Day'e geçer;
+// kararı bekleyen paket önerilerinin adları listelenir, basınca kalemine gidilir (kullanıcı).
+const { chromium } = require(process.env.PW || "playwright");
+const B = "http://localhost:4173/";
+const K = "trt-planlama-v25";
+let gec = 0, kal = 0;
+const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log("✗ " + m)));
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+  const hatalar = [];
+  p.on("pageerror", (e) => hatalar.push(String(e)));
+  p.on("dialog", (d) => d.accept());
+  const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(1300); };
+  const oku = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
+  await p.goto(B);
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "yo3"); });
+  await git("#/haftalik");
+  const ids = await p.evaluate((k) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const plan = [...d.planlar].sort((a, c) => c.tarih.localeCompare(a.tarih))[0];
+    plan.durum = "taslak";
+    const gun = (s, n) => new Date(Date.parse(s) + n * 864e5).toISOString().slice(0, 10);
+    const h = d.haftalik.find((x) => x.baslangic <= plan.tarih && gun(x.baslangic, 6) >= plan.tarih) || d.haftalik[0];
+    h.durum = "toplantida";
+    h.kalemler.forEach((x) => { x.karar = "kabul"; delete x.onInceleme; x.tarih = undefined; x.tur = "feature"; });
+    const mu = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif);
+    const baslikId = (d.basliklar.find((x) => x.aktif !== false) || d.basliklar[0]).id;
+    const yeni = (id, strap, bicimler) => ({ id, karar: "bekliyor", tarih: plan.tarih, tur: "haber", yer: "", metin: "تطور " + id, bicimler, muhabirler: [mu.id], ...(strap && { paketBasligi: strap }), baslikId });
+    h.kalemler.push(yeni("kl-gelisme", undefined, ["pkg"]), yeni("kl-pkg", "تقرير ينتظر القرار", ["pkg"]));
+    localStorage.setItem(k, JSON.stringify(d));
+    return { hid: h.id, plan: plan.id };
+  }, K);
+  await git("#/haftalik/" + ids.hid);
+  const liste = p.locator("[data-bekleyen-listesi]").first();
+  ok((await liste.locator("[data-bekleyen-oge]").count()) === 1 && (await liste.innerText()).includes("تقرير ينتظر القرار"), "yalnız paket önerisi listede, adıyla");
+  await liste.locator('[data-bekleyen-oge="kl-pkg"]').click(); await p.waitForTimeout(900);
+  const gorunur = await p.evaluate(() => { const r = document.querySelector('[data-kalem="kl-pkg"]')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight + 200; });
+  ok(gorunur, "basınca kalemine kaydı");
+  const tasma = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  ok(tasma <= 0, "390 px taşma: " + tasma);
+  // Paket önerisine karar verilince kesinleşir; paketsiz gelişme kabul sayılıp Next Day'e geçer.
+  await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); for (const h of d.haftalik) for (const x of h.kalemler) if (x.id === "kl-pkg") x.karar = "kabul"; localStorage.setItem(k, JSON.stringify(d)); }, K);
+  await git("#/haftalik/" + ids.hid);
+  ok((await p.locator("[data-gozden-ac]").first().isDisabled()) === false, "gelişme karar beklerken de kesinleştirilebilir");
+  await p.locator("[data-gozden-ac]").first().click(); await p.waitForTimeout(400);
+  await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(800);
+  const d = await oku();
+  const h = d.haftalik.find((x) => x.id === ids.hid);
+  ok(h.durum === "kesinlesti", "hafta kesinleşti");
+  ok(h.kalemler.find((x) => x.id === "kl-gelisme")?.karar === "kabul", "paketsiz gelişme kabul sayıldı");
+  ok(d.gelismeler.some((g) => g.haftalikKalemId === "kl-gelisme" && g.planId === ids.plan), "gelişme Next Day'e geçti");
+  ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
+  await b.close();
+  console.log(`\n${gec} geçti, ${kal} kaldı`);
+  process.exit(kal ? 1 : 0);
+})();

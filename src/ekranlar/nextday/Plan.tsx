@@ -1,3 +1,4 @@
+import { BekleyenListesi } from "../../bilesenler/BekleyenListesi";
 import { GeriBag } from "../../bilesenler/GeriBag";
 import { PlanGonderDugmesi } from "../../bilesenler/PlanGonder";
 import { ImlaPenceresi, useImlaAcik } from "../../bilesenler/YzImla";
@@ -777,7 +778,14 @@ function useSiradakiIs(ben: Kisi, plan: NextDayPlan): { metin: ReactNode; dugmel
       </>
     );
   } else if (plan.durum === "toplantida") {
-    metin = a.kararsiz ? t("skKararsiz", { n: a.kararsiz, m: a.gorevli }) : t("skKararYok");
+    metin = a.kararsiz ? (
+      <>
+        {t("skKararsiz", { n: a.kararsiz, m: a.gorevli })}
+        <BekleyenListesi ogeler={a.kararsizlar.map((p) => ({ id: p.id, ad: p.baslik, secici: `a[href="#/paketler/${p.id}"]` }))} />
+      </>
+    ) : (
+      t("skKararYok")
+    );
     dugmeler = (
       <>
         {haftalik}
@@ -1011,6 +1019,7 @@ export function usePlanAkisi(ben: Kisi, plan: NextDayPlan) {
     haftalikBildirilmemis,
     haftalikHatirlatir: (plan.durum === "taslak" || plan.durum === "toplantida") && haftalikBildirilmemis > 0 && yapabilir(ben, "planDuzenle"),
     kararsiz: kararsiz.length,
+    kararsizlar: kararsiz,
     gorevli,
     takdirSayisi,
     toplantiyaGoturur: plan.durum === "taslak" && planAdimiYapabilir(ben, "ndToplanti"),

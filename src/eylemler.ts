@@ -8,7 +8,7 @@ import { adimAdi, adimTuru, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, 
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
-import { gundemde, gunsuzHaberler, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari } from "./haftalik";
+import { gundemde, gunsuzHaberler, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kararGerekir, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
 import { izlemede } from "./izleme";
@@ -2443,7 +2443,10 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
 // `acikReddet`: gündeme hiç alınmamış haftalık öneriler reddedilsin mi; hayırsa açık kalır, sonraki haftaya ya da Next Day'e gidebilir.
 export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = true) => {
   let d = getir();
-  const h = haftaBul(d, haftaId);
+  const ilk = haftaBul(d, haftaId);
+  // Kararı verilmemiş paketsiz gelişme kabul sayılır (kararGerekir): plana geçsin, kesinleşmeyi beklemesin.
+  const h = ilk && { ...ilk, kalemler: ilk.kalemler.map((k) => (k.karar === "bekliyor" && gundemde(k) && !kararGerekir(k) ? { ...k, karar: "kabul" as const } : k)) };
+  if (h && ilk && h.kalemler.some((k, i) => k !== ilk.kalemler[i])) d = haftaGuncelle(d, haftaId, () => h);
   if (!h || h.durum !== "toplantida" || !planAdimiYapabilir(ben, "hfKesinlestir") || kararBekleyenler(h).length || gunsuzHaberler(h).length || planlamaciEksikleri(d, h).length) return false;
   // Toplantıda reddedilen kalem plandan çıkıyor (kullanıcı: kesinleşen planda ret durmasın). Öneriden geldiyse
   // öneri aşağıda reddedilir, toplantının notu gerekçesi olur; iz önerinin kendisinde kalıyor.

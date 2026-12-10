@@ -203,6 +203,12 @@
   olmayan kalemde plansız paket "Karar bekleyen"de. "Plandan kaldır" (`ret`,
   önce "Ret"): kesinleşince kalem gelişmesi ve paket önerisiyle plandan çıkar,
   öneri reddedilir. Test `testler/haftalik-karar.cjs`.
+  Karar yalnız paket önerisinde gerekir (kullanıcı: paket önerisi olmayan gelişmenin onaylanmasına gerek yok;
+  `haftalik.ts → kararGerekir`: Strap'li ve Live dışı biçimli, görevlendirme postası gitmiş ya da günsüz kalem):
+  `kararBekleyenler` yalnız onları sayar; kararı verilmemiş paketsiz gelişme kesinleşirken kabul sayılır ve
+  Next Day'e geçer (`haftalikKesinlestir`). Kararı bekleyenlerin adları sayının altında çip olarak
+  (`bilesenler/BekleyenListesi.tsx`; plan ekranı, toplantı görünümü, Next Day toplantısındaki kararsız
+  PKG'ler): basınca kalemine kayar, kapalı bölüm açılır. Test `testler/haftalik-gelisme-karar.cjs`.
 
 ### Karar hazırlıkta da verilir
 

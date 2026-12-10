@@ -5496,3 +5496,9 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .st-kaldirilan { margin-block-start: var(--ara-3); }
 .st-kaldirilan > summary { min-block-size: 44px; display: flex; align-items: center; cursor: pointer; color: var(--sonuk); }
 .oto-elle { display: grid; gap: var(--ara-2); margin-block: var(--ara-2); }
+
+/* Kararı bekleyenlerin adları (BekleyenListesi): çipler, basınca öğeye kayar. */
+.bekleyen-listesi { list-style: none; margin: var(--ara-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ara-1); }
+.bekleyen-oge { min-height: 44px; max-width: 100%; padding: 0 var(--ara-2); border: 1px solid var(--cizgi); border-radius: 999px; background: var(--yuzey); color: var(--murekkep); font: inherit; font-size: var(--punto-kucuk); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bekleyen-oge:hover { border-color: var(--uyari, #b45309); }
+.bekleyen-vurgu { outline: 3px solid var(--uyari, #b45309); outline-offset: 2px; transition: outline-color .3s; }

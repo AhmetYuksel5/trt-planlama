@@ -1,3 +1,4 @@
+import { BekleyenListesi } from "../../bilesenler/BekleyenListesi";
 import { useEkranKaydi } from "../../asistan/ekran";
 import { Check, ChevronDown, ChevronUp, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -6,7 +7,7 @@ import { GeriBag } from "../../bilesenler/GeriBag";
 import { Avatar, Kart, Pencere, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, saatYaz, tarihYaz, useDil } from "../../dil";
 import { kalemKarar, toplantiNotuDuzenle, toplantiNotuEkle, toplantiNotuSil, toplantiNotuSilebilir } from "../../eylemler";
-import { gundemde, haftaSonu, kararBekleyenler } from "../../haftalik";
+import { gundemde, haftaSonu, kalemAdi, kararBekleyenler } from "../../haftalik";
 import { useSekmeAdi } from "../../sekmeAdi";
 import { yerelGun } from "../../tarih";
 import { kisiBul, useVeri, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
@@ -153,6 +154,9 @@ export default function HaftalikToplanti({ ben, hafta }: { ben: Kisi; hafta: Haf
           </button>
         )}
       </div>
+      {bekleyen > 0 && (
+        <BekleyenListesi ogeler={kararBekleyenler(hafta).map((k) => ({ id: k.id, ad: k.paketBasligi?.trim() || kalemAdi(k), secici: `[data-toplanti-kalem="${k.id}"]` }))} />
+      )}
 
       <div className="toplanti-duzen">
         {/* Planın tam metni: hareketler, ana dosyalar, günler ve dosyalar; kalem tıklanınca seçilir. */}

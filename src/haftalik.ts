@@ -75,7 +75,14 @@ export const kalemIcerigiVar = (k: Pick<HaftalikKalem, "metin" | "bicimler" | "p
 
 export const teslimGunuSorulur = (k: Pick<HaftalikKalem, "tarih" | "bicimler">) => !k.tarih && k.bicimler.some((b) => b !== "canli");
 
-export const kararBekleyenler = (h: HaftalikPlan) => h.kalemler.filter((k) => gundemde(k) && k.karar === "bekliyor");
+/*
+ * Kararı gereken kalem: paket önerisi (Strap'li, Live dışı biçimli), görevlendirme postası gitmiş ya da
+ * günsüz ("Stok ve programlar", paket). Paketsiz gelişme karar beklemez (kullanıcı: planın kesinleşmesi
+ * için paket önerisi olmayan gelişmenin onaylanmasına gerek yok); kesinleşince kabul sayılır.
+ */
+export const kararGerekir = (k: HaftalikKalem) =>
+  !k.tarih || !!k.takdirBildirimi || (!!k.paketBasligi?.trim() && k.bicimler.some((b) => b !== "canli"));
+export const kararBekleyenler = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter((k) => gundemde(k) && k.karar === "bekliyor" && kararGerekir(k));
 
 /* "Kalanları kabul et" ön incelemedeki kalemi almaz: kararı inceleyenin görüşü gelince, tek tek verilir. */
 export const topluKabulAdaylari = (h: HaftalikPlan) => kararBekleyenler(h).filter((k) => k.onInceleme?.durum !== "gonderildi");

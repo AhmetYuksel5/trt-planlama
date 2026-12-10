@@ -1,3 +1,4 @@
+import { BekleyenListesi } from "../../bilesenler/BekleyenListesi";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { StokTablosu } from "../StokTablosu";
 import { stokKolu } from "../../stokSayfasi";
@@ -30,7 +31,7 @@ import {
   onIncelemeyeGonder,
 } from "../../eylemler";
 import { etiketUret } from "../../eposta";
-import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, planlamaciMasaIsi, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
+import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kalemAdi, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, planlamaciMasaIsi, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
 import { bugun } from "../../tarih";
 import { haftayaDusenler } from "../../aylik";
 import { HaftaOzelBolumu } from "../belge/HaftalikBelge";
@@ -59,6 +60,9 @@ import { haftalikTakdirKalemleri, kalemBildirimi } from "../../takdir";
 import { ToplantiNotlari } from "./Toplanti";
 import { DosyaAraclari, DosyaBilgisi, HizliKalem, useDosyaPenceresi } from "./Dosya";
 import { GunCanliNafize, GunEkleDugmeleri, gunCanlilari, gunNafizeleri } from "./CanliNafize";
+
+/* Bekleyen listesinde kalemin adı: paket önerisinde Strap, yoksa kalemin adı. */
+const kalemPkgAdi = (k: HaftalikKalem) => k.paketBasligi?.trim() || kalemAdi(k);
 
 /**
  * Haftalık plan ekranı: Perşembe toplantısına giden planın hazırlandığı
@@ -161,13 +165,19 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
         adimlar={adimlariKur(HAFTA_DURUMLARI, hafta.durum, (d) => ({ ad: t(d === "toplantida" ? "pdKisaToplanti" : HAFTA_DURUM_ADI[d]), ipucu: t(HAFTA_DURUM_ADI[d]) }))}
         metin={
           hafta.durum === "toplantida" && bekleyen > 0 ? (
-            t("kesinlestirmeIcinKarar", { n: bekleyen })
+            <>
+              {t("kesinlestirmeIcinKarar", { n: bekleyen })}
+              <BekleyenListesi ogeler={kararBekleyenler(hafta).map((k) => ({ id: k.id, ad: kalemPkgAdi(k), secici: `[data-kalem="${k.id}"]` }))} />
+            </>
           ) : hafta.durum === "toplantida" && duzenler && !planAdimiYapabilir(ben, "hfKesinlestir") ? (
             <>
               {t("kesinlestirmeYoneticide")} <AdimYetkilileri adim="hfKesinlestir" />
             </>
           ) : hafta.durum === "kesinlesti" && bekleyen > 0 ? (
-            <span data-sonradan-bekleyen>{t("sonradanKararBekliyor", { n: bekleyen })}</span>
+            <span data-sonradan-bekleyen>
+              {t("sonradanKararBekliyor", { n: bekleyen })}
+              <BekleyenListesi ogeler={kararBekleyenler(hafta).map((k) => ({ id: k.id, ad: kalemPkgAdi(k), secici: `[data-kalem="${k.id}"]` }))} />
+            </span>
           ) : hafta.durum === "kesinlesti" && aktarimBekleyen > 0 ? (
             t("aktarimBekliyor", { n: aktarimBekleyen })
           ) : null
