@@ -14,7 +14,13 @@ import { nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
 import { AcikPencere, gunCanlilari, gunNafizeleri, type Acik as CnAcik } from "./CanliNafize";
 import { useDosyaPenceresi } from "./Dosya";
 import { KalemFormu, KararNotlari, KararNotuFormu, KararSecici } from "./Kalem";
-import { AnaDosyalar, AyliktanBolumu, GelenOneriler, GundemeEkle, GunOzelKutusu, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
+import { AnaDosyalar, AyliktanBolumu, GelenOneriler, GundemeEkle, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
+import { gunOzelNafizeleri, gunOzelPaketleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
+import { OzelNafizeKaydi } from "../OzelCikti";
+import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
+import { NafizeBilgileri } from "../nextday/Nafize";
+import { ozelGunPlani } from "../../ozel";
+import { paketMuhabirAdi, paketYeri, pkgGruplari } from "../../etiketler";
 import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "./haftaSurukle";
 
 /*
@@ -132,6 +138,7 @@ export function ModernHaftalik({ ben, hafta, takipAc }: { ben: Kisi; hafta: Haft
 
 function MhGun({ ben, hafta, tarih }: { ben: Kisi; hafta: HaftalikPlan; tarih: string }) {
   const { t, dil } = useDil();
+  const v = useVeri();
   const [yeni, setYeni] = useState(false);
   const duzenler = haftalikDuzenler(ben, hafta);
   const kalemler = hafta.kalemler.filter((k) => gundemde(k) && k.tarih === tarih);
@@ -146,7 +153,9 @@ function MhGun({ ben, hafta, tarih }: { ben: Kisi; hafta: HaftalikPlan; tarih: s
       <h3 className="mh-gun-bas">
         {gunAdi(tarih, dil)} <span>{tarihYaz(tarih, dil, "uzun")}</span>
       </h3>
-      <GunOzelKutusu tarih={tarih} />
+      {gunOzelYayinlari(v, tarih).map((o) => (
+        <MhOzel key={o.id} ozelId={o.id} tarih={tarih} />
+      ))}
       {dosyalar.map((b) => (
         <MhDosya key={b || "_"} ben={ben} hafta={hafta} tarih={tarih} baslikId={b} kalemler={kalemler.filter((k) => (k.baslikId ?? "") === b)} />
       ))}
@@ -374,6 +383,109 @@ function MhDosya({
       </div>
       {cn && <AcikPencere h={hafta} tarih={tarih} acik={cn} kapat={() => setCn(undefined)} />}
       {dosyaPenceresi}
+    </section>
+  );
+}
+
+/*
+ * O güne düşen özel yayın da dosya kartı biçiminde (kullanıcı: sağda başlık, ortada satırlar, solda düğmeler):
+ * yayının adı dosya adı yerinde; satırlar günün planı ("ŞEHİR / plan"), ekip, içerikler (PKG grupları) ve
+ * nafizeler (özel yayın çıktısındaki biçim). Salt okunur; değişiklik özel yayının sayfasında, soldaki düğme oraya.
+ */
+function MhOzel({ ozelId, tarih }: { ozelId: string; tarih: string }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const o = v.ozel.find((x) => x.id === ozelId);
+  if (!o) return null;
+  const nafizeler = gunOzelNafizeleri(v, o.id, tarih);
+  const paketler = gunOzelPaketleri(v, o.id, tarih);
+  const plan = ozelGunPlani(o, tarih).split(/\n+/).filter((x) => x.trim());
+  const sehir = o.sehir?.trim() || nafizeler.find((n) => n.yer?.trim())?.yer?.trim() || (paketler[0] ? paketYeri(paketler[0]) : "");
+  const ekip = ozelEkipSatirlari(v, o);
+  const muhabirler = ozelEkipMuhabirleri(o);
+  const ac = (
+    <button type="button" className="mh-ib" title={t("ozelYayiniAc")} aria-label={t("ozelYayiniAc")} onClick={() => (location.hash = `#/ozel/${o.id}`)} data-mh-ozel-ac={o.id}>
+      <Tv size={15} />
+    </button>
+  );
+  // Özel yayına götüren düğme yalnız ilk satırda (dosya kartındaki "+" gibi).
+  let ilk = true;
+  const satirEl = (anahtar: string, etiket: string, renk: string, icerik: ReactNode, veri: Record<string, string> = {}) => {
+    const islem = ilk ? ac : null;
+    ilk = false;
+    return (
+      <div className="mh-satir" key={anahtar} {...veri}>
+        <div className="mh-satir-icerik">
+          <span className={`mh-etiket ${renk}`}>{etiket}</span>
+          <Icerik blok>{icerik}</Icerik>
+        </div>
+        <div className="mh-satir-islem">{islem}</div>
+      </div>
+    );
+  };
+  const satirlar: ReactNode[] = [];
+  if (plan.length)
+    satirlar.push(
+      satirEl(
+        "plan",
+        t("plan"),
+        "e-gel",
+        plan.map((x, i) => (
+          <span key={i} className="mh-blok">
+            {i === 0 ? satir(sehir || undefined, x) : x}
+          </span>
+        )),
+        { "data-gun-ozel-plan": "" },
+      ),
+    );
+  if (ekip.length || muhabirler.length)
+    satirlar.push(
+      satirEl(
+        "ekip",
+        t("ekip"),
+        "e-muh",
+        <>
+          <NafizeBilgileri satirlar={ekip} />
+          {muhabirler.length > 0 && <span className="mh-blok">{muhabirler.map((m) => ozelMuhabirSatiri(v, m)).join(" – ")}</span>}
+        </>,
+        { "data-gun-ozel-ekip": "" },
+      ),
+    );
+  for (const [ad, grup] of pkgGruplari(paketler))
+    for (const p of grup)
+      satirlar.push(
+        satirEl(
+          `p-${p.id}`,
+          ad,
+          "e-pkg",
+          satir(paketYeri(p), p.baslik, muhabirYeri([paketMuhabirAdi(p, (id) => kisiAr(kisiBul(v, id)))], p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))),
+          { "data-gun-ozel-pkg": p.id },
+        ),
+      );
+  for (const n of nafizeler)
+    satirlar.push(
+      satirEl(
+        `n-${n.id}`,
+        t("mhNafize"),
+        "e-naf",
+        <div className="mh-ozel-nafize">
+          <OzelNafizeKaydi n={n} />
+        </div>,
+        { "data-gun-ozel-nafize-satir": n.id },
+      ),
+    );
+  if (!satirlar.length) satirlar.push(satirEl("bos", t("plan"), "e-gel", "—"));
+  const ozet = [paketler.length && `${paketler.length} PKG`, nafizeler.length && `${nafizeler.length} ${t("mhNafize")}`].filter(Boolean).join(" · ");
+  return (
+    <section className="mh-dosya mh-ozel" data-mh-ozel={o.id} data-gun-ozel={o.id} data-gun-ozel-tarih={tarih}>
+      <div className="mh-dosya-adi">
+        <Tv size={15} />
+        <Icerik blok>
+          <b>{o.ad}</b>
+        </Icerik>
+        {ozet && <small>{ozet}</small>}
+      </div>
+      <div className="mh-satirlar">{satirlar}</div>
     </section>
   );
 }

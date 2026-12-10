@@ -5587,3 +5587,7 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .mh-panel-kapat { position: absolute; top: 0; inset-inline-end: 0; z-index: 1; width: 36px; height: 36px; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--yuzey); color: var(--sonuk); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .mh-dosya-adi[draggable="true"], .mh-satir[draggable="true"] { cursor: grab; }
 .mh .sur-hedef { outline: 2px dashed var(--vurgu); outline-offset: 2px; }
+/* Özel yayın kartı: dosya kartıyla aynı düzen; adın yanında yayın simgesi, nafize çıktı biçiminde ama boş ilk satırsız. */
+.mh-ozel .mh-dosya-adi > svg { color: var(--vurgu); }
+.mh-ozel-nafize .bos-satir { display: none; }
+.mh-ozel-nafize p { margin: 0; }

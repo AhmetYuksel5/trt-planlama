@@ -58,6 +58,21 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator(`section.gun-blogu[data-hf-gun="${x.gun}"] [data-gun-ozel="${x.ozel}"]`).count()) === 1, "plan ekranında gün bloğunda özel yayın");
   const tonlar = await p.evaluate(() => [...document.querySelectorAll("section.gun-blogu")].slice(0, 3).map((s) => getComputedStyle(s).backgroundColor));
   ok(tonlar[0] !== tonlar[1] && tonlar[0] === tonlar[2], "günler sırayla iki tonda: " + tonlar.join(" | "));
+  // Modern görünüm (kullanıcı): özel yayın da dosya kartı gibi — sağda ad, ortada satırlar, solda düğme.
+  await p.evaluate(() => localStorage.setItem("trt-planlama-tasarim", "modern"));
+  await git(`#/haftalik/${x.hf}`);
+  const kart = p.locator(`[data-hf-gun="${x.gun}"] [data-mh-ozel="${x.ozel}"]`);
+  ok((await kart.count()) === 1, "modern: özel yayın kartı");
+  ok((await kart.locator("[data-gun-ozel-plan]").innerText()).includes("ميامي / خطة اليوم الثالث"), "modern: ŞEHİR / plan satırı");
+  ok((await kart.locator("[data-gun-ozel-pkg]").count()) >= 1 && (await kart.locator("[data-gun-ozel-nafize-satir]").innerText()).includes("المذيع"), "modern: PKG ve nafize satırları");
+  const yer = await kart.evaluate((el) => {
+    const r = (q) => el.querySelector(q).getBoundingClientRect();
+    return { ad: r(".mh-dosya-adi"), ic: r(".mh-satir-icerik"), is: r("[data-mh-ozel-ac]") };
+  });
+  ok(yer.ad.left > yer.ic.left && yer.ic.left > yer.is.left, "modern: ad sağda, satırlar ortada, düğme solda");
+  await kart.locator("[data-mh-ozel-ac]").click(); await p.waitForTimeout(600);
+  ok(p.url().includes(`#/ozel/${x.ozel}`), "modern: düğme özel yayını açıyor");
+  await p.evaluate(() => localStorage.removeItem("trt-planlama-tasarim"));
   await p.setViewportSize({ width: 390, height: 844 });
   await git(`#/haftalik/${x.hf}`);
   const tasma = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);

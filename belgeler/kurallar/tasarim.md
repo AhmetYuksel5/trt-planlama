@@ -295,4 +295,7 @@
   satırı başka kalemin yerine, dosyaya ya da güne; dosya adından tutunca dosya bütünüyle; ana dosyalar
   kendi aralarında; gelen öneri kartı güne ya da dosyaya ("Gündeme ekle" o yerle). Gelen öneriler bu yüzden
   pencerede değil, günlerin üstünde açılır panelde (açık pencerenin arkasına sürüklenemiyor).
+  Günün özel yayını da aynı kart düzeninde (`MhOzel`, kullanıcı): sağda yayının adı, ortada satır satır
+  Plan ("ŞEHİR / plan"), Ekip, içerikler (PKG grupları), nafizeler (özel yayın çıktısının biçimi); salt
+  okunur, ilk satırın solunda özel yayını açan düğme. Test `testler/ozel-weekly-gun.cjs`.
   Test `testler/modern-haftalik.cjs` (sürükleme fareyle adım adım; `dragTo` bu düzende başlatmıyor).

@@ -408,9 +408,9 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
  */
 export const gunOzelYayinlari = (v: ReturnType<typeof useVeri>, g: string) =>
   v.ozel.filter((o) => ozelPlanda(o) && yayinGunleri(o, v).includes(g));
-const gunOzelPaketleri = (v: ReturnType<typeof useVeri>, ozelId: string, g: string) =>
+export const gunOzelPaketleri = (v: ReturnType<typeof useVeri>, ozelId: string, g: string) =>
   v.paketler.filter((p) => p.ozelId === ozelId && ozelIcerikMi(p) && p.durum !== "iptal" && p.yayinGunu === g);
-const gunOzelNafizeleri = (v: ReturnType<typeof useVeri>, ozelId: string, g: string) => ozelNafizeleri(v, ozelId).filter((c) => c.tarih === g);
+export const gunOzelNafizeleri = (v: ReturnType<typeof useVeri>, ozelId: string, g: string) => ozelNafizeleri(v, ozelId).filter((c) => c.tarih === g);
 
 /* `klasik`: plan ekranının dosya kartının içi (başlık kartın başlık satırında, belgenin kâğıt biçimi yok). */
 export function GunOzelIcerikleri({ tarih, ozelId, klasik }: { tarih: string; ozelId?: string; klasik?: boolean }) {
