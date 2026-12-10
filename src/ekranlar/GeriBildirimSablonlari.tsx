@@ -206,7 +206,7 @@ export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) 
           <fieldset className="kol-adresleri" data-takdir-kollar>
             <legend>{t("tkKolAdresleri")}</legend>
             {TAKDIR_KOLLARI.map((kol) => (
-              <div key={kol} className="satir kol-adres-satiri" data-takdir-kol={kol}>
+              <div key={kol} className="kol-adres-satiri" data-takdir-kol={kol}>
                 <b>{t(TUR_ADI[kol])}</b>
                 <input dir="ltr" value={s.kolAdresleri?.[kol]?.cc ?? ""} onChange={(e) => kolDegis(kol, "cc", e.target.value)} placeholder={t("gbCc")} aria-label={`${t(TUR_ADI[kol])} · ${t("gbCc")}`} data-takdir-kol-cc={kol} />
                 <input dir="ltr" value={s.kolAdresleri?.[kol]?.bcc ?? ""} onChange={(e) => kolDegis(kol, "bcc", e.target.value)} placeholder={t("gbBcc")} aria-label={`${t(TUR_ADI[kol])} · ${t("gbBcc")}`} data-takdir-kol-bcc={kol} />
