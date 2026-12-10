@@ -95,10 +95,11 @@ export const takdirAdresleri = (s: GeriBildirimSablonu, tur: IcerikTuru, program
   const pr = programId ? s.programlar?.[programId] : undefined;
   return { cc: birlesik(s.cc, kol?.cc ?? "", pr?.cc ?? ""), bcc: birlesik(s.bcc, kol?.bcc ?? "", pr?.bcc ?? "") };
 };
-/* Kolun konusu ve metni; boşsa genelinki. */
-export const takdirKolMetni = (s: GeriBildirimSablonu, tur: IcerikTuru) => {
+/* Konu ve metin: programın, yoksa kolun, yoksa genelinki. */
+export const takdirKolMetni = (s: GeriBildirimSablonu, tur: IcerikTuru, programId?: string) => {
   const kol = takdirKolAyari(s, tur);
-  return { konu: kol?.konu?.trim() || s.konu, govde: kol?.govde?.trim() || s.govde };
+  const pr = programId ? s.programlar?.[programId] : undefined;
+  return { konu: pr?.konu?.trim() || kol?.konu?.trim() || s.konu, govde: pr?.govde?.trim() || kol?.govde?.trim() || s.govde };
 };
 
 export interface TakdirEpostasi {
@@ -131,9 +132,10 @@ export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildi
   const a = alanlar(d, p, gonderen);
   return {
     kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
-    ...takdirAdresleri(s, p.tur),
-    konu: takdirDoldur(takdirKolMetni(s, p.tur).konu, a).replace(/\s*\n\s*/g, " "),
-    metin: takdirDoldur(takdirKolMetni(s, p.tur).govde, a),
+    // Programlar'a konmuş pakette programın şablonu (kullanıcı: iki programın şablonları ayrı).
+    ...takdirAdresleri(s, p.tur, p.programBolumu?.programId),
+    konu: takdirDoldur(takdirKolMetni(s, p.tur, p.programBolumu?.programId).konu, a).replace(/\s*\n\s*/g, " "),
+    metin: takdirDoldur(takdirKolMetni(s, p.tur, p.programBolumu?.programId).govde, a),
   };
 };
 
@@ -359,7 +361,7 @@ export const stokGorevEpostasi = (d: Durum, k: HaftalikKalem, haftaId?: string, 
     tablo: TABLO_YERI,
     gonderen: kisiAr(gonderen),
   };
-  const metin = takdirKolMetni(s, k.tur);
+  const metin = takdirKolMetni(s, k.tur, pid);
   return {
     kime: muhabirAdresleri(m),
     ...takdirAdresleri(s, k.tur, pid),

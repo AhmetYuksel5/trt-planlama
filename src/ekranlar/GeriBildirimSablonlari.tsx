@@ -1,6 +1,6 @@
 import { MailCheck, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Icerik, Kart, Pencere, bildir, icerikAlani } from "../bilesenler/Parcalar";
+import { Kart, Pencere, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { metin, useDil } from "../dil";
 import { ONERI_DURUM_ADI, TUR_ADI } from "../etiketler";
 import { stokGorevSablonuKaydet, geriBildirimSablonuKaydet, geriBildirimSablonuSil, ozelGorevSablonuKaydet, planGonderSablonuKaydet, programGorevSablonuKaydet, takdirSablonuKaydet } from "../eylemler";
@@ -202,14 +202,23 @@ export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) 
       bildir(t("bKaydedildi"));
     }
   };
-  const kol = sekme === "genel" ? undefined : s.kollar?.[sekme];
   const programlar = (v.programlar ?? []).filter((p) => !p.pasif);
-  const programDegis = (id: string, g: Partial<{ cc: string; bcc: string }>) => {
+  // Program sekmesinde alt sekme: "" Tüm programlar (program kolu), yoksa programın kimliği.
+  const [prSekme, setPrSekme] = useState("");
+  const programModu = sekme === "program" && !!prSekme;
+  const programDegis = (id: string, g: Partial<TakdirKolAyari>) => {
     const eski = s.programlar?.[id] ?? { cc: "", bcc: "" };
     setS({ ...s, programlar: { ...s.programlar, [id]: { ...eski, ...g } } });
   };
-  // Kendi metni olan kol sekmede işaretli.
-  const ozelMetin = (k: TakdirKolu) => !!(s.kollar?.[k]?.konu?.trim() || s.kollar?.[k]?.govde?.trim());
+  const ayar: TakdirKolAyari | undefined = sekme === "genel" ? undefined : programModu ? s.programlar?.[prSekme] : s.kollar?.[sekme];
+  const degis = (g: Partial<TakdirKolAyari>) => (sekme === "genel" ? undefined : programModu ? programDegis(prSekme, g) : kolDegis(sekme, g));
+  // Boş bırakılınca gidecek metin (yer tutucu ve kopya): programda program kolununki, yoksa genel.
+  const ustKonu = programModu ? s.kollar?.program?.konu?.trim() || s.konu : s.konu;
+  const ustGovde = programModu ? s.kollar?.program?.govde?.trim() || s.govde : s.govde;
+  const anahtar = programModu ? prSekme : sekme;
+  const metinli = (x?: TakdirKolAyari) => !!(x?.konu?.trim() || x?.govde?.trim());
+  // Kendi metni olan kol ve program sekmede işaretli.
+  const ozelMetin = (k: TakdirKolu) => metinli(s.kollar?.[k]) || (k === "program" && Object.values(s.programlar ?? {}).some(metinli));
   return (
       <div className="form" data-takdir-sablonu={tur}>
         {/* Kollar (kullanıcı: program, ekonomi, feature… paketinin postası ayrı CC'lerle ve ayrı metinle). */}
@@ -246,49 +255,43 @@ export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) 
           </>
         ) : (
           // Kolun ek adresleri genele eklenir; boş konu ve metin genelinkini alır (yer tutucuda genel görünür).
-          <div className="form" data-takdir-kol={sekme}>
+          <div className="form" data-takdir-kol={anahtar}>
+            {/* Programlar (kullanıcı: iki programın şablonları ayrı): Tüm programlar ve her program kendi sekmesinde. */}
+            {sekme === "program" && programlar.length > 0 && (
+              <div className="sekmeler" role="tablist" aria-label={t("tkProgramaGore")} data-takdir-programlar>
+                {[{ id: "", ad: t("tkTumProgramlar") }, ...programlar].map((pr) => (
+                  <button key={pr.id || "_"} type="button" role="tab" aria-selected={prSekme === pr.id} className={prSekme === pr.id ? "acik" : ""} onClick={() => setPrSekme(pr.id)} data-takdir-program-sekme={pr.id}>
+                    <bdi>{pr.ad}</bdi>
+                    {pr.id && metinli(s.programlar?.[pr.id]) && <em aria-hidden> •</em>}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="satir">
               <label>
                 {t("tkEkCc")}
-                <input dir="ltr" value={kol?.cc ?? ""} onChange={(e) => kolDegis(sekme, { cc: e.target.value })} data-takdir-kol-cc={sekme} />
+                <input dir="ltr" value={ayar?.cc ?? ""} onChange={(e) => degis({ cc: e.target.value })} data-takdir-kol-cc={anahtar} />
               </label>
               <label>
                 {t("tkEkBcc")}
-                <input dir="ltr" value={kol?.bcc ?? ""} onChange={(e) => kolDegis(sekme, { bcc: e.target.value })} data-takdir-kol-bcc={sekme} />
+                <input dir="ltr" value={ayar?.bcc ?? ""} onChange={(e) => degis({ bcc: e.target.value })} data-takdir-kol-bcc={anahtar} />
               </label>
             </div>
             <label>
               {t("gbKonu")}
-              <input {...icerikAlani} value={kol?.konu ?? ""} placeholder={s.konu} onChange={(e) => kolDegis(sekme, { konu: e.target.value })} data-takdir-kol-konu={sekme} />
+              <input {...icerikAlani} value={ayar?.konu ?? ""} placeholder={ustKonu} onChange={(e) => degis({ konu: e.target.value })} data-takdir-kol-konu={anahtar} />
             </label>
             <label>
               {t("gbMetin")}
-              <textarea {...icerikAlani} rows={12} value={kol?.govde ?? ""} placeholder={s.govde} onChange={(e) => kolDegis(sekme, { govde: e.target.value })} data-takdir-kol-metin={sekme} />
+              <textarea {...icerikAlani} rows={12} value={ayar?.govde ?? ""} placeholder={ustGovde} onChange={(e) => degis({ govde: e.target.value })} data-takdir-kol-metin={anahtar} />
             </label>
-            {/* Programa göre ek adresler (kullanıcı: her programın CC'si ayrı); program kolununkine eklenir. */}
-            {sekme === "program" && programlar.length > 0 && (
-              <fieldset className="nafize-liste" data-takdir-programlar>
-                <legend>{t("tkProgramaGore")}</legend>
-                {programlar.map((pr) => (
-                  <div key={pr.id} className="form" data-takdir-program={pr.id}>
-                    <Icerik blok>
-                      <b>{pr.ad}</b>
-                    </Icerik>
-                    <div className="satir">
-                      <input dir="ltr" value={s.programlar?.[pr.id]?.cc ?? ""} onChange={(e) => programDegis(pr.id, { cc: e.target.value })} placeholder={t("tkEkCc")} aria-label={`${pr.ad} · ${t("tkEkCc")}`} data-takdir-program-cc={pr.id} />
-                      <input dir="ltr" value={s.programlar?.[pr.id]?.bcc ?? ""} onChange={(e) => programDegis(pr.id, { bcc: e.target.value })} placeholder={t("tkEkBcc")} aria-label={`${pr.ad} · ${t("tkEkBcc")}`} data-takdir-program-bcc={pr.id} />
-                    </div>
-                  </div>
-                ))}
-              </fieldset>
-            )}
             <div>
-              {kol?.konu?.trim() || kol?.govde?.trim() ? (
-                <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => kolDegis(sekme, { konu: "", govde: "" })} data-takdir-kol-genel={sekme}>
+              {metinli(ayar) ? (
+                <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => degis({ konu: "", govde: "" })} data-takdir-kol-genel={anahtar}>
                   {t("tkGenelMetneDon")}
                 </button>
               ) : (
-                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => kolDegis(sekme, { konu: s.konu, govde: s.govde })} data-takdir-kol-kopyala={sekme}>
+                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => degis({ konu: ustKonu, govde: ustGovde })} data-takdir-kol-kopyala={anahtar}>
                   {t("tkGeneldenKopyala")}
                 </button>
               )}

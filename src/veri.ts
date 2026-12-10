@@ -869,8 +869,11 @@ export interface GeriBildirimSablonu {
    * eklenir; boş konu ya da metin genelinkini alır.
    */
   kollar?: Partial<Record<TakdirKolu, TakdirKolAyari>>;
-  /* Programa göre ek CC/BCC (kullanıcı: قصة وما فيها ile يني صباح'nın adresleri ayrı); program kolununkine eklenir. Anahtar program kimliği. */
-  programlar?: Record<string, { cc: string; bcc: string }>;
+  /*
+   * Programa göre şablon (kullanıcı: iki programın şablonları ayrı; قصة وما فيها ile يني صباح): ek CC/BCC
+   * program kolununkine eklenir; konu ve metin önce programın, yoksa program kolunun, yoksa genel. Anahtar program kimliği.
+   */
+  programlar?: Record<string, TakdirKolAyari>;
   /** Eski adı, yalnız okunur (kollar yalnız adresleri tutarken); kaydedilince düşer. */
   kolAdresleri?: Partial<Record<TakdirKolu, { cc: string; bcc: string }>>;
 }
