@@ -25,7 +25,8 @@ const { chromium } = require(process.env.PW);
     const m = d.kisiler.find((x) => x.birim === "muhabir" && x.eposta && !x.hesapsiz);
     const h = d.haftalik[0];
     h.durum = "kesinlesti";
-    const temel = { tur: "feature", bicimler: ["pkg"], muhabirler: [m.id], metin: "تفاصيل التقرير", karar: "kabul" };
+    // Günsüz kalem Weekly toplantısında yok (Stok sayfasında): kalemler haftanın bir gününde.
+    const temel = { tarih: h.baslangic, tur: "feature", bicimler: ["pkg"], muhabirler: [m.id], metin: "تفاصيل التقرير", karar: "kabul" };
     h.kalemler = [
       { ...temel, id: "kl-zarf", paketBasligi: "تقرير الزرف" },
       { ...temel, id: "kl-bilgi", paketBasligi: "للعلم فقط", karar: "bilgi" },

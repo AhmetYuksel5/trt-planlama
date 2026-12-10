@@ -24,7 +24,8 @@ const { chromium } = require(process.env.PW);
     const m = d.kisiler.find((x) => x.birim === "muhabir" && !x.hesapsiz);
     const h = d.haftalik[0];
     h.durum = "kesinlesti";
-    h.kalemler = [{ id: "kl-not", tur: "feature", bicimler: ["pkg"], muhabirler: [m.id], metin: "تفاصيل", paketBasligi: "تقرير", karar: "kabul", kararNotu: "ESKI-NOT", aktarim: { paketId: "p-test-dogmus" } }];
+    // Günsüz kalem Weekly toplantısında yok (Stok sayfasında): kalem haftanın bir gününde.
+    h.kalemler = [{ id: "kl-not", tarih: h.baslangic, tur: "feature", bicimler: ["pkg"], muhabirler: [m.id], metin: "تفاصيل", paketBasligi: "تقرير", karar: "kabul", kararNotu: "ESKI-NOT", aktarim: { paketId: "p-test-dogmus" } }];
     d.toplantiNotlari = [{ id: "tn-1", planId: h.id, kisiId: "pl1", zaman: new Date().toISOString(), metin: "GENEL-ESKI" }];
     localStorage.setItem(k, JSON.stringify(d));
     return h.id;
