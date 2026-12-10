@@ -15,7 +15,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl2"); });
   await git("#/ayarlar");
   await p.evaluate(() => (document.querySelector("[data-tasarim-secimi]").closest("details").open = true));
-  ok((await p.locator("[data-tasarim-dili]").count()) === 4, "dört tasarım dili");
+  ok((await p.locator("[data-tasarim-dili]").count()) === 5, "beş tasarım dili (Modern dahil)");
   await p.click('[data-tasarim-dili="paper"]');
   await p.waitForTimeout(300);
   const sinif = () => p.evaluate(() => [document.documentElement.classList.contains("yeni-tasarim"), document.documentElement.classList.contains("paper")]);

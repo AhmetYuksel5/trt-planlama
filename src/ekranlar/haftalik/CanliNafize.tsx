@@ -107,7 +107,7 @@ function NafizePenceresi({ h, tarih, mevcut, dosya, kapat }: { h: HaftalikPlan; 
   );
 }
 
-type Acik = { tur: "canli"; mevcut?: HaftaCanli; dosya?: string } | { tur: "nafize"; mevcut?: HaftaNafize; dosya?: string };
+export type Acik = { tur: "canli"; mevcut?: HaftaCanli; dosya?: string } | { tur: "nafize"; mevcut?: HaftaNafize; dosya?: string };
 
 /* Dosyanın kendi canlı ve nafize düğmesi (Next Day başlığının canlı kutusu gibi): dosya seçili açılır. */
 export function DosyaCanliNafize({ h, tarih, baslikId, tur, kapat }: { h: HaftalikPlan; tarih: string; baslikId: string; tur: "canli" | "nafize"; kapat: () => void }) {
@@ -133,7 +133,7 @@ export function GunEkleDugmeleri({ h, tarih }: { h: HaftalikPlan; tarih: string 
   );
 }
 
-function AcikPencere({ h, tarih, acik, kapat }: { h: HaftalikPlan; tarih: string; acik: Acik; kapat: () => void }) {
+export function AcikPencere({ h, tarih, acik, kapat }: { h: HaftalikPlan; tarih: string; acik: Acik; kapat: () => void }) {
   return acik.tur === "canli" ? <CanliPenceresi h={h} tarih={tarih} mevcut={acik.mevcut} dosya={acik.dosya} kapat={kapat} /> : <NafizePenceresi h={h} tarih={tarih} mevcut={acik.mevcut} dosya={acik.dosya} kapat={kapat} />;
 }
 

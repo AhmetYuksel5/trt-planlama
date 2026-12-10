@@ -1,3 +1,5 @@
+import { useTasarimDili } from "../../tasarimSecimi";
+import { ModernHaftalik } from "./Modern";
 import { BekleyenListesi } from "../../bilesenler/BekleyenListesi";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { useSekmeAdi } from "../../sekmeAdi";
@@ -98,6 +100,7 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
   // Günü geçmiş kalem artık aktarılmaz; yalnız bugün ve sonrası "bekliyor".
   const aktarimBekleyen = gundem.filter((k) => nextDayeGider(k) && !k.aktarim?.planId && k.tarih! >= bugun()).length;
 
+  const modern = useTasarimDili() === "modern";
   const durumDegistir = (yeni: "hazirlik" | "toplantida", mesaj: Anahtar) => haftalikDurum(ben, hafta.id, yeni) && bildir(t(mesaj));
 
   return (
@@ -231,6 +234,11 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
           <PlanTakipleri ben={ben} />
         </Pencere>
       )}
+      {/* Modern tasarım dili (kullanıcı: önce bu başlıkla denensin): gövde yeni düzende (Modern.tsx); başlık ortak. */}
+      {modern ? (
+        <ModernHaftalik ben={ben} hafta={hafta} takipAc={() => setTakipler(true)} />
+      ) : (
+        <>
       {duzenler && yapabilir(ben, "oneriDegerlendir") && <GelenOneriler ben={ben} hafta={hafta} />}
       <AyliktanBolumu ben={ben} hafta={hafta} ekleyebilir={duzenler} />
       <OzelYayinBolumu hafta={hafta} />
@@ -255,12 +263,14 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
       <Bolum no="↺" baslik={t("hareketGecmisi")}>
         <HareketGecmisi hareketler={v.hareketler.filter((h) => h.haftaId === hafta.id)} d={v} />
       </Bolum>
+        </>
+      )}
     </>
   );
 }
 
 /* Haftaya düşen özel yayınlar: belgenin aynı salt okunur bölümü (karar kalemi değil, özel yayında görevlendirildi). */
-function OzelYayinBolumu({ hafta }: { hafta: HaftalikPlan }) {
+export function OzelYayinBolumu({ hafta }: { hafta: HaftalikPlan }) {
   const { t } = useDil();
   const v = useVeri();
   const bas = hafta.baslangic;
@@ -282,7 +292,7 @@ function OzelYayinBolumu({ hafta }: { hafta: HaftalikPlan }) {
  * Aylık plandan bu haftaya düşen olaylar: kesin değil, gündeme alınınca
  * karar bekleyen kalem olur ve toplantıda yeniden değerlendirilir.
  */
-function AyliktanBolumu({ ben, hafta, ekleyebilir }: { ben: Kisi; hafta: HaftalikPlan; ekleyebilir: boolean }) {
+export function AyliktanBolumu({ ben, hafta, ekleyebilir }: { ben: Kisi; hafta: HaftalikPlan; ekleyebilir: boolean }) {
   const { t, dil } = useDil();
   const l = haftayaDusenler(useVeri(), hafta);
   if (!l.length) return null;
@@ -314,7 +324,7 @@ function AyliktanBolumu({ ben, hafta, ekleyebilir }: { ben: Kisi; hafta: Haftali
 }
 
 /* Planlama takviminden bu haftaya düşenler; gündeme kalem olarak, editör ekleyince giriyor. */
-function TakvimdenBolumu({ ben, hafta, ekleyebilir }: { ben: Kisi; hafta: HaftalikPlan; ekleyebilir: boolean }) {
+export function TakvimdenBolumu({ ben, hafta, ekleyebilir }: { ben: Kisi; hafta: HaftalikPlan; ekleyebilir: boolean }) {
   const { t } = useDil();
   const bit = haftaSonu(hafta.baslangic);
   const sayi = plandakiFaaliyetler(useVeri(), ben, hafta.baslangic, bit).length;
@@ -404,7 +414,7 @@ export function GundemeEkle({ ben, hafta, oneri, kapat, stok, yer }: { ben: Kisi
   );
 }
 
-function GelenOneriler({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
+export function GelenOneriler({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
   const { t } = useDil();
   const v = useVeri();
   /* Perşembe toplantısına giden öneri de yalnız çağrıdan gelmiyor; telefonla ya da ajanstan geleni Planlama burada giriyor. */
@@ -470,7 +480,7 @@ function GelenOneriler({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
  * Muhabir hareketleri: haftaya düşen saha görevlendirmeleri. Kayıttan okunur;
  * ekleme ve düzeltme sayfa ve Next Day'le aynı pencerede (kullanıcı: hepsi aynı yeri açsın).
  */
-function MuhabirHareketleri({ hafta }: { hafta: HaftalikPlan }) {
+export function MuhabirHareketleri({ hafta }: { hafta: HaftalikPlan }) {
   const { t } = useDil();
   const v = useVeri();
   const ben = useBen();
@@ -558,7 +568,7 @@ export function AnaKonuFormu({ ben, hafta, mevcut, sonra, kapat }: { ben: Kisi; 
   );
 }
 
-function AnaDosyalar({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
+export function AnaDosyalar({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
   const { t } = useDil();
   const [form, setForm] = useState<string | null>(null);
   const duzenler = haftalikDuzenler(ben, hafta);
@@ -708,7 +718,7 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
  * O güne düşen özel yayın, متابعات'tan önce (kullanıcı: belgenin kâğıt biçimiyle kartların arasında bağımsız
  * duruyordu): öbür dosyalar gibi başlık satırı (yayının adı, yayının sayfasına bağlantı) ve kart; salt okunur.
  */
-function GunOzelKutusu({ tarih }: { tarih: string }) {
+export function GunOzelKutusu({ tarih }: { tarih: string }) {
   const { t } = useDil();
   const v = useVeri();
   return (

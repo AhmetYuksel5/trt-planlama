@@ -278,3 +278,17 @@
   (`kl1e`), parçalı metin ve masraf (`kl7e`), Mesajlar (`kl6a`), "eşitleniyor" düğmesi (`kl9d`). Paket
   kapanışı anlatımı `kl7b` (Newsdesk anahtarıyla birlikte `kl7bNewsdesk` kalktı);
   muhabirin akışı değişince kılavuz da güncellenir.
+
+### Modern tasarım dili (Weekly)
+
+- "Modern" (kullanıcı: Weekly'nin tasarımı özel yayın sayfasının dilinde olsun; önce bu başlıkla denensin, öbür
+  yerler bugünkü sistem): Ayarlar › Tasarım dili'nde beşinci seçenek (`tasarimSecimi.ts → "modern"`, `<html>`'de
+  `yeni-tasarim modern`; yeni tasarımın düzeni). Şimdilik yalnız Weekly'nin gövdesi değişir
+  (`haftalik/Modern.tsx → ModernHaftalik`; başlık, aşama, ana düğmeler ve ⋯ menüsü ortak): üstte kutucuklar
+  (muhabir hareketleri, gelen öneriler, takvim/aylık, özel yayın, takipler, toplantı notları, hareket geçmişi;
+  her biri pencerede bugünkü bölümüyle), solda gün seçimi (Tüm hafta: önce haftanın ana dosyaları, sonra
+  günler; gün seçilince yalnız o gün), ortada dosya kartı: sağda dosyanın adı ve özeti, ortada alt alta yalnız
+  dolu satırlar (gelişme, muhabir, PKG/PKG PROPOSAL, nafize, LIVE), solda satırın işlevleri ve kendi "+"sı
+  (ilk satırında); boş satır yok, kartta olmayan tür için altta tek ince "+" sırası. Toplantıda karar ve not
+  satırın içinde. İşlevler bugünkü formlar ve eylemler. Stiller `tasarim.css` sonundaki `.mh-` bloğu.
+  Sürükle-bırak modern gövdede yok. Test `testler/modern-haftalik.cjs`.

@@ -1,0 +1,357 @@
+import { BookOpen, CalendarRange, History, Lightbulb, MessageSquare, NotebookPen, Pencil, Plane, Plus, Trash2, Tv } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Icerik, Pencere } from "../../bilesenler/Parcalar";
+import { kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
+import { HareketGecmisi } from "../../bilesenler/Hareket";
+import { ToplantiNotlari } from "./Toplanti";
+import { gunAdi, tarihYaz, useDil } from "../../dil";
+import { haftaCanliNafizeSil, kalemSil } from "../../eylemler";
+import { kisiAr, muhabirYeri, satir, sehirAr } from "../../etiketler";
+import { gundemde, haftaGunleri, kalemKilitli } from "../../haftalik";
+import { kisiBul, useVeri, type HaftaCanli, type HaftaNafize, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
+import { haftalikDuzenler, kararVerebilir, toplantiNotuGorur, yapabilir } from "../../yetki";
+import { nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
+import { AcikPencere, gunCanlilari, gunNafizeleri, type Acik as CnAcik } from "./CanliNafize";
+import { useDosyaPenceresi } from "./Dosya";
+import { KalemFormu, KararNotlari, KararNotuFormu, KararSecici } from "./Kalem";
+import { AnaDosyalar, AyliktanBolumu, GelenOneriler, GunOzelKutusu, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
+
+/*
+ * Weekly'nin "Modern" tasarım dilindeki gövdesi (kullanıcı: özel yayın sayfasının dili; önce bu başlıkla
+ * denensin, öbür yerler bugünkü gibi). Planın amacı: dosya dosya gelişme, onu takip eden muhabir(ler),
+ * varsa paket, canlı ve nafize; toplantıda karar ve not. Üstte haftanın yan bilgileri kutucuk (pencerede
+ * açılır), solda gün seçimi (Tüm hafta: önce haftanın ana dosyaları, sonra günler), ortada dosya kartı:
+ * sağda dosyanın adı, ortada alt alta yalnız dolu satırlar, solda satırın işlevleri ve kendi "+"sı.
+ * İşlevler mevcut formlar ve eylemler; yalnız yerleşim yeni.
+ */
+
+type Kutu = "oneri" | "hareket" | "takvim" | "ozel" | "takip" | "not" | "gecmis";
+
+export function ModernHaftalik({ ben, hafta, takipAc }: { ben: Kisi; hafta: HaftalikPlan; takipAc: () => void }) {
+  const { t, dil } = useDil();
+  const v = useVeri();
+  const [gun, setGun] = useState<string>("");
+  const [kutu, setKutu] = useState<Kutu | null>(null);
+  const duzenler = haftalikDuzenler(ben, hafta);
+  const gunler = haftaGunleri(hafta.baslangic);
+  const gundem = hafta.kalemler.filter((k) => gundemde(k) && !!k.tarih);
+  const kutular: { id: Kutu; ad: string; ek?: string; ikon: ReactNode; var: boolean }[] = [
+    { id: "hareket", ad: t("muhabirHareketleriHafta"), ikon: <Plane size={18} />, var: true },
+    { id: "oneri", ad: t("buHaftayaGelenOneriler"), ikon: <Lightbulb size={18} />, var: duzenler && yapabilir(ben, "oneriDegerlendir") },
+    { id: "takvim", ad: t("takvimdenHafta"), ikon: <CalendarRange size={18} />, var: true },
+    { id: "ozel", ad: t("ozel"), ikon: <Tv size={18} />, var: true },
+    { id: "takip", ad: t("mtAcikTakipler"), ikon: <BookOpen size={18} />, var: duzenler },
+    { id: "not", ad: t("toplantiNotlari"), ikon: <NotebookPen size={18} />, var: toplantiNotuGorur(ben) },
+    { id: "gecmis", ad: t("hareketGecmisi"), ikon: <History size={18} />, var: true },
+  ];
+  const kutuIcerigi = (k: Kutu): ReactNode =>
+    k === "hareket" ? (
+      <MuhabirHareketleri hafta={hafta} />
+    ) : k === "oneri" ? (
+      <GelenOneriler ben={ben} hafta={hafta} />
+    ) : k === "takvim" ? (
+      <>
+        <AyliktanBolumu ben={ben} hafta={hafta} ekleyebilir={duzenler} />
+        <TakvimdenBolumu ben={ben} hafta={hafta} ekleyebilir={duzenler} />
+      </>
+    ) : k === "ozel" ? (
+      <OzelYayinBolumu hafta={hafta} />
+    ) : k === "not" ? (
+      <ToplantiNotlari ben={ben} planId={hafta.id} kartsiz />
+    ) : (
+      <HareketGecmisi hareketler={v.hareketler.filter((h) => h.haftaId === hafta.id)} d={v} />
+    );
+  const gosterilen = gun ? [gun] : gunler;
+  return (
+    <div className="mh" data-modern-haftalik>
+      <div className="mh-kutular" data-mh-kutular>
+        {kutular
+          .filter((k) => k.var)
+          .map((k) => (
+            <button key={k.id} type="button" className="mh-kutu" onClick={() => (k.id === "takip" ? takipAc() : setKutu(k.id))} data-mh-kutu={k.id}>
+              <span className="mh-kutu-ikon">{k.ikon}</span>
+              <b>{k.ad}</b>
+            </button>
+          ))}
+      </div>
+      {kutu && (
+        <Pencere genis baslik={kutular.find((k) => k.id === kutu)?.ad ?? ""} kapat={() => setKutu(null)}>
+          <div className="mh-pencere">{kutuIcerigi(kutu)}</div>
+        </Pencere>
+      )}
+      <div className="mh-govde">
+        <nav className="mh-gunler" aria-label={t("gun")} data-mh-gunler>
+          <button type="button" className={`mh-gun${gun ? "" : " secili"}`} onClick={() => setGun("")} aria-pressed={!gun} data-mh-gun="">
+            <span>
+              {t("mhTumHafta")}
+              <small>{tarihYaz(gunler[0], dil, "kisa")} – {tarihYaz(gunler[6], dil, "kisa")}</small>
+            </span>
+            <span className="mh-say">{gundem.length}</span>
+          </button>
+          {gunler.map((g) => (
+            <button key={g} type="button" className={`mh-gun${gun === g ? " secili" : ""}`} onClick={() => setGun(g)} aria-pressed={gun === g} data-mh-gun={g}>
+              <span>
+                {gunAdi(g, dil)}
+                <small>{tarihYaz(g, dil, "kisa")}</small>
+              </span>
+              <span className="mh-say">{gundem.filter((k) => k.tarih === g).length}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="mh-icerik">
+          {/* Tüm hafta: önce haftanın ana dosyaları, sonra günler (kullanıcı). */}
+          {!gun && <AnaDosyalar ben={ben} hafta={hafta} />}
+          {gosterilen.map((g) => (
+            <MhGun key={g} ben={ben} hafta={hafta} tarih={g} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MhGun({ ben, hafta, tarih }: { ben: Kisi; hafta: HaftalikPlan; tarih: string }) {
+  const { t, dil } = useDil();
+  const [yeni, setYeni] = useState(false);
+  const duzenler = haftalikDuzenler(ben, hafta);
+  const kalemler = hafta.kalemler.filter((k) => gundemde(k) && k.tarih === tarih);
+  // Dosyalar kalemlerin sırasıyla; dosyası olmayanlar (متابعات) en sonda.
+  const dosyalar = [...new Set(kalemler.map((k) => k.baslikId ?? ""))].sort((a, b) => Number(!a) - Number(!b));
+  // Kalemi olmayan ama nafizesi ya da canlısı olan dosya da kart olur.
+  for (const x of [...gunNafizeleri(hafta, tarih), ...gunCanlilari(hafta, tarih)]) if (x.baslikId && !dosyalar.includes(x.baslikId)) dosyalar.unshift(x.baslikId);
+  const dosyasizCanli = gunCanlilari(hafta, tarih).filter((c) => !c.baslikId);
+  const dosyasizNafize = gunNafizeleri(hafta, tarih).filter((n) => !n.baslikId);
+  return (
+    <section className="mh-gun-blok" data-hf-gun={tarih}>
+      <h3 className="mh-gun-bas">
+        {gunAdi(tarih, dil)} <span>{tarihYaz(tarih, dil, "uzun")}</span>
+      </h3>
+      <GunOzelKutusu tarih={tarih} />
+      {dosyalar.map((b) => (
+        <MhDosya key={b || "_"} ben={ben} hafta={hafta} tarih={tarih} baslikId={b} kalemler={kalemler.filter((k) => (k.baslikId ?? "") === b)} />
+      ))}
+      {(dosyasizCanli.length > 0 || dosyasizNafize.length > 0) && (
+        <MhDosya ben={ben} hafta={hafta} tarih={tarih} baslikId="" kalemler={[]} canlilar={dosyasizCanli} nafizeler={dosyasizNafize} />
+      )}
+      {duzenler &&
+        (yeni ? (
+          <KalemFormu ben={ben} hafta={hafta} tarih={tarih} kapat={() => setYeni(false)} />
+        ) : (
+          <button type="button" className="mh-dosya-ekle" onClick={() => setYeni(true)} data-mh-dosya-ekle={tarih}>
+            <Plus size={15} /> {t("mhDosyaEkle")}
+          </button>
+        ))}
+    </section>
+  );
+}
+
+type Form = { tur: "gelisme" | "pkg" } | { tur: "duzen"; kalem: HaftalikKalem } | { tur: "not"; kalem: HaftalikKalem } | null;
+
+function MhDosya({
+  ben,
+  hafta,
+  tarih,
+  baslikId,
+  kalemler,
+  canlilar,
+  nafizeler,
+}: {
+  ben: Kisi;
+  hafta: HaftalikPlan;
+  tarih: string;
+  baslikId: string;
+  kalemler: HaftalikKalem[];
+  canlilar?: HaftaCanli[];
+  nafizeler?: HaftaNafize[];
+}) {
+  const { t } = useDil();
+  const v = useVeri();
+  const [form, setForm] = useState<Form>(null);
+  const [cn, setCn] = useState<CnAcik>();
+  const [acDosya, dosyaPenceresi] = useDosyaPenceresi(ben, hafta, tarih, baslikId);
+  const duzenler = haftalikDuzenler(ben, hafta);
+  const karar = kararVerebilir(ben, hafta);
+  const ad = baslikId ? (v.basliklar.find((b) => b.id === baslikId)?.ad ?? "") : "متابعات";
+  const gelismeler = kalemler.filter((k) => !kalemPaketli(k) || k.metin.trim() || k.baslik);
+  const paketler = kalemler.filter(kalemPaketli);
+  const nf = nafizeler ?? gunNafizeleri(hafta, tarih).filter((n) => n.baslikId === baslikId);
+  const cl = canlilar ?? gunCanlilari(hafta, tarih).filter((c) => !!baslikId && c.baslikId === baslikId);
+  // Muhabir satırı: dosyanın muhabirleri ve gelişmelerin muhabirleri bir arada (aynı kişi bir kez), "YER / ad".
+  const dosyaBilgisi = baslikId ? hafta.dosyaBilgileri?.find((d) => d.baslikId === baslikId && d.tarih === tarih) : undefined;
+  const muhabirler: { kisiId: string; yer?: string }[] = [];
+  for (const m of dosyaBilgisi?.muhabirler ?? []) if (!muhabirler.some((x) => x.kisiId === m.kisiId)) muhabirler.push({ kisiId: m.kisiId, yer: m.yer });
+  for (const k of gelismeler) for (const id of k.muhabirler) if (!muhabirler.some((x) => x.kisiId === id)) muhabirler.push({ kisiId: id, yer: k.muhabirYerleri?.[id] });
+  const muhabirTbc = !muhabirler.length && (!!dosyaBilgisi?.muhabirTbc || gelismeler.some((k) => k.muhabirTbc));
+  const muhabirVar = !!baslikId && (muhabirler.length > 0 || muhabirTbc);
+  const son = kalemler[kalemler.length - 1]?.id;
+  const ikon = (i: ReactNode, etiket: string, onClick: () => void, veri?: string) => (
+    <button type="button" className="mh-ib" title={etiket} aria-label={etiket} onClick={onClick} {...(veri ? { [veri]: "" } : {})}>
+      {i}
+    </button>
+  );
+  const arti = (etiket: string, onClick: () => void, veri: string) => (
+    <button type="button" className="mh-ib mh-arti" title={etiket} aria-label={etiket} onClick={onClick} {...{ [veri]: baslikId }}>
+      <Plus size={16} />
+    </button>
+  );
+  const kalemIslem = (k: HaftalikKalem, ekle?: ReactNode) =>
+    duzenler && !kalemKilitli(hafta, k) ? (
+      <>
+        {ekle}
+        {ikon(<Pencil size={15} />, t("duzenle"), () => setForm({ tur: "duzen", kalem: k }))}
+        {karar && ikon(<MessageSquare size={15} />, t("kararNotu"), () => setForm({ tur: "not", kalem: k }))}
+        {ikon(<Trash2 size={15} />, t("sil"), () => confirm(t("silinsinMi")) && kalemSil(ben, hafta.id, k.id))}
+      </>
+    ) : null;
+  const satirEl = (anahtar: string, etiket: string, renk: string, icerik: ReactNode, islem: ReactNode, veri: Record<string, string> = {}) => (
+    <div className="mh-satir" key={anahtar} {...veri}>
+      <div className="mh-satir-icerik">
+        <span className={`mh-etiket ${renk}`}>{etiket}</span>
+        <Icerik blok>{icerik}</Icerik>
+      </div>
+      <div className="mh-satir-islem">{islem}</div>
+    </div>
+  );
+  const eksik: { metin: string; ac: () => void; veri: string }[] = [];
+  if (duzenler) {
+    if (!gelismeler.length && baslikId) eksik.push({ metin: t("gelismeEkle"), ac: () => setForm({ tur: "gelisme" }), veri: "data-mh-ekle-gelisme" });
+    if (!muhabirVar && baslikId) eksik.push({ metin: t("muhabirAta"), ac: () => acDosya("muhabir"), veri: "data-mh-ekle-muhabir" });
+    if (!paketler.length) eksik.push({ metin: t("pkgEkle"), ac: () => setForm({ tur: "pkg" }), veri: "data-mh-ekle-pkg" });
+    if (!nf.length) eksik.push({ metin: t("nafizeEkle"), ac: () => setCn({ tur: "nafize", dosya: baslikId || undefined }), veri: "data-mh-ekle-nafize" });
+    if (!cl.length) eksik.push({ metin: t("mhCanliEkle"), ac: () => setCn({ tur: "canli", dosya: baslikId || undefined }), veri: "data-mh-ekle-canli" });
+  }
+  const ozet = [gelismeler.length && `${gelismeler.length} ${t("mhGelisme")}`, paketler.length && `${paketler.length} PKG`, nf.length && `${nf.length} ${t("mhNafize")}`, cl.length && `${cl.length} LIVE`].filter(Boolean).join(" · ");
+  return (
+    <section className="mh-dosya" data-mh-dosya={baslikId} data-hf-dosya={baslikId}>
+      <div className="mh-dosya-adi">
+        <Icerik blok>
+          <b>{ad}</b>
+        </Icerik>
+        {ozet && <small>{ozet}</small>}
+      </div>
+      <div className="mh-satirlar">
+        {gelismeler.map((k, i) =>
+          satirEl(
+            `g-${k.id}`,
+            t("mhGelisme"),
+            "e-gel",
+            <>
+              {satir(k.yer || (k.baslik ? undefined : ""), k.baslik ? `${k.baslik} / ${k.metin}` : k.metin)}
+              {(karar || k.karar !== "bekliyor") && hafta.durum !== "hazirlik" && (
+                <span className="mh-karar">{karar ? <KararSecici ben={ben} hafta={hafta} kalem={k} /> : null}</span>
+              )}
+              <KararNotlari kalem={k} />
+            </>,
+            kalemIslem(k, i === 0 && duzenler ? arti(t("gelismeEkle"), () => setForm({ tur: "gelisme" }), "data-mh-arti-gelisme") : undefined),
+            { "data-kalem": k.id },
+          ),
+        )}
+        {muhabirVar &&
+          satirEl(
+            "m",
+            t("mhMuhabir"),
+            "e-muh",
+            muhabirTbc ? (
+              <b>TBC</b>
+            ) : (
+              muhabirler.map((m) => {
+                const k = kisiBul(v, m.kisiId);
+                return (
+                  <span key={m.kisiId} className="mh-cip" data-mh-muhabir={m.kisiId}>
+                    {satir(m.yer || sehirAr(k?.sehir), kisiAr(k))}
+                  </span>
+                );
+              })
+            ),
+            duzenler && arti(t("muhabirAta"), () => acDosya("muhabir"), "data-mh-arti-muhabir"),
+          )}
+        {paketler.map((k, i) =>
+          satirEl(
+            `p-${k.id}`,
+            kalemPkgEtiketi(k),
+            "e-pkg",
+            <>
+              {satir(
+                k.yer || k.muhabirYerleri?.[k.muhabirler[0]] || sehirAr(kisiBul(v, k.muhabirler[0])?.sehir),
+                kalemStrapYazisi(k),
+                muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(v, id))), k.muhabirTbc),
+              )}
+              {karar && hafta.durum !== "hazirlik" && (
+                <span className="mh-karar">
+                  <KararSecici ben={ben} hafta={hafta} kalem={k} />
+                </span>
+              )}
+              <KararNotlari kalem={k} />
+            </>,
+            kalemIslem(k, i === 0 && duzenler ? arti(t("pkgEkle"), () => setForm({ tur: "pkg" }), "data-mh-arti-pkg") : undefined),
+            { "data-kalem": k.id },
+          ),
+        )}
+        {nf.map((n, i) =>
+          satirEl(
+            `n-${n.id}`,
+            t("mhNafize"),
+            "e-naf",
+            <>
+              {nafizeSatirlari(v, nafizeGorunumu(n)).map((x, j) => (
+                <span key={j} className="mh-blok">
+                  {x}
+                </span>
+              ))}
+            </>,
+            duzenler &&
+              !n.aktarim && (
+                <>
+                  {i === 0 && arti(t("nafizeEkle"), () => setCn({ tur: "nafize", dosya: baslikId || undefined }), "data-mh-arti-nafize")}
+                  {ikon(<Pencil size={15} />, t("duzenle"), () => setCn({ tur: "nafize", mevcut: n }))}
+                  {ikon(<Trash2 size={15} />, t("sil"), () => confirm(t("silinsinMi")) && haftaCanliNafizeSil(ben, hafta.id, n.id))}
+                </>
+              ),
+          ),
+        )}
+        {cl.map((c, i) =>
+          satirEl(
+            `c-${c.id}`,
+            "LIVE",
+            "e-live",
+            <>
+              {satir(c.yer, c.konu)} / <b>{c.saat ? `${c.saat}G` : "TBC"}</b>
+              {c.muhabirId && <> / {kisiAr(kisiBul(v, c.muhabirId))}</>}
+            </>,
+            duzenler &&
+              !c.aktarim && (
+                <>
+                  {i === 0 && arti(t("mhCanliEkle"), () => setCn({ tur: "canli", dosya: baslikId || undefined }), "data-mh-arti-canli")}
+                  {ikon(<Pencil size={15} />, t("duzenle"), () => setCn({ tur: "canli", mevcut: c }))}
+                  {ikon(<Trash2 size={15} />, t("sil"), () => confirm(t("silinsinMi")) && haftaCanliNafizeSil(ben, hafta.id, c.id))}
+                </>
+              ),
+          ),
+        )}
+        {/* Boş satır görünmez (kullanıcı); o türü ilk kez eklemek için tek ince sıra. */}
+        {eksik.length > 0 && (
+          <div className="mh-eksik">
+            {eksik.map((e) => (
+              <button key={e.veri} type="button" onClick={e.ac} {...{ [e.veri]: baslikId }}>
+                <Plus size={13} /> {e.metin}
+              </button>
+            ))}
+          </div>
+        )}
+        {form && (
+          <div className="mh-form">
+            {form.tur === "not" ? (
+              <KararNotuFormu ben={ben} hafta={hafta} kalem={form.kalem} kapat={() => setForm(null)} />
+            ) : form.tur === "duzen" ? (
+              <KalemFormu ben={ben} hafta={hafta} mevcut={form.kalem} kapat={() => setForm(null)} />
+            ) : (
+              <KalemFormu ben={ben} hafta={hafta} tarih={tarih} dosya={baslikId || undefined} sonra={son} pkg={form.tur === "pkg"} gelisme={form.tur === "gelisme"} kapat={() => setForm(null)} />
+            )}
+          </div>
+        )}
+      </div>
+      {cn && <AcikPencere h={hafta} tarih={tarih} acik={cn} kapat={() => setCn(undefined)} />}
+      {dosyaPenceresi}
+    </section>
+  );
+}
