@@ -5518,7 +5518,8 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .gun-ozel-icerik p, .gun-ozel-icerik .alt-baslik { margin: 0; font-size: var(--punto); line-height: var(--satir-arapca); }
 
 /* --- Modern tasarım dili: Weekly gövdesi (haftalik/Modern.tsx). Özel yayın sayfasının dili: üstte kutucuklar,
-   solda günler, ortada dosya kartı (sağda dosya adı, ortada dolu satırlar, solda satırın işlevleri). --- */
+   solda günler, ortada dosya kartı sağdan sola (kullanıcı): en sağda dosya adı, ortada dolu satırlar, en solda
+   satırın işlevleri. Kart rtl ızgara (1. sütun sağda), satırın içi ltr (işlev solda, içerik sağda). --- */
 .ornek-modern { background: #f3f5f9; border-color: #e1e6ee; border-radius: 10px; font-family: "Inter", sans-serif; }
 .ornek-modern i { background: #fff; border-color: #e1e6ee; border-radius: 8px; }
 .ornek-modern b { color: #15213b; font-weight: 700; }
@@ -5542,14 +5543,14 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .mh-gun-blok + .mh-gun-blok { margin-top: var(--ara-5); }
 .mh-gun-bas { display: flex; justify-content: flex-end; align-items: baseline; gap: var(--ara-2); margin: 0 0 var(--ara-2); font-size: var(--punto); }
 .mh-gun-bas span { color: var(--sonuk); font-weight: 500; font-size: var(--punto-kucuk); }
-.mh-dosya { display: grid; grid-template-columns: minmax(0, 1fr) 190px; direction: rtl; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 12px; overflow: hidden; margin-bottom: var(--ara-3); }
+.mh-dosya { display: grid; grid-template-columns: 190px minmax(0, 1fr); direction: rtl; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 12px; overflow: hidden; margin-bottom: var(--ara-3); }
 .mh-dosya > * { direction: ltr; }
-.mh-dosya-adi { grid-column: 2; grid-row: 1; order: -1; background: var(--yuzey-2); border-inline-end: 1px solid var(--cizgi); padding: var(--ara-3); display: flex; flex-direction: column; gap: 4px; direction: rtl; text-align: right; }
+.mh-dosya-adi { grid-column: 1; grid-row: 1; background: var(--yuzey-2); border-left: 1px solid var(--cizgi); padding: var(--ara-3); display: flex; flex-direction: column; gap: 4px; direction: rtl; text-align: right; }
 .mh-dosya-adi b { font-size: 15px; line-height: 1.5; }
 .mh-dosya-adi small { color: var(--sonuk); font-size: var(--punto-mini); }
-.mh-satirlar { grid-column: 1; grid-row: 1; min-width: 0; }
+.mh-satirlar { grid-column: 2; grid-row: 1; min-width: 0; }
 .mh-satir { display: grid; grid-template-columns: 170px minmax(0, 1fr); border-bottom: 1px solid var(--cizgi); }
-.mh-satir-islem { grid-column: 1; grid-row: 1; display: flex; gap: 4px; align-items: flex-start; padding: var(--ara-2); border-inline-end: 1px solid var(--cizgi); }
+.mh-satir-islem { grid-column: 1; grid-row: 1; display: flex; gap: 4px; align-items: flex-start; padding: var(--ara-2); border-right: 1px solid var(--cizgi); }
 .mh-satir-icerik { grid-column: 2; grid-row: 1; padding: var(--ara-2) var(--ara-3); direction: rtl; text-align: right; font-size: var(--punto); line-height: var(--satir-arapca); min-width: 0; }
 .mh-etiket { float: right; margin-inline-start: var(--ara-2); margin-top: 4px; font: 700 10.5px/1 Inter, sans-serif; letter-spacing: .02em; padding: 3px 6px; border-radius: 4px; direction: ltr; }
 .e-gel { background: var(--vurgu-sis, #e7eefc); color: var(--vurgu); }
@@ -5573,11 +5574,11 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
   .mh-gun { flex: none; flex-direction: column; align-items: flex-start; gap: 0; }
   .mh-gun .mh-say { display: none; }
   .mh-dosya { grid-template-columns: minmax(0, 1fr); }
-  .mh-dosya-adi { grid-column: 1; grid-row: 1; border-inline-end: 0; border-bottom: 1px solid var(--cizgi); }
-  .mh-satirlar { grid-row: 2; }
+  .mh-dosya-adi { grid-column: 1; grid-row: 1; border-left: 0; border-bottom: 1px solid var(--cizgi); }
+  .mh-satirlar { grid-column: 1; grid-row: 2; }
   .mh-satir { grid-template-columns: minmax(0, 1fr); }
   .mh-satir-icerik { grid-column: 1; grid-row: 1; padding-bottom: 4px; }
-  .mh-satir-islem { grid-column: 1; grid-row: 2; border-inline-end: 0; justify-content: flex-end; padding-top: 0; }
+  .mh-satir-islem { grid-column: 1; grid-row: 2; border-right: 0; justify-content: flex-end; padding-top: 0; }
   .mh-ib, .mh-eksik button { min-width: 44px; min-height: 44px; }
 }
 .mh-cip { display: inline-block; background: var(--yuzey-2); border-radius: 999px; padding: 0 10px; margin: 2px 0 2px 6px; }

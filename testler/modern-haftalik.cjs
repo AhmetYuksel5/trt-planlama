@@ -37,6 +37,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const kart = p.locator("[data-mh-dosya]").first();
   ok((await kart.locator(".mh-dosya-adi").count()) === 1, "kartta dosya adı sütunu");
   ok((await kart.locator(".mh-satir").count()) >= 1, "kartta satırlar");
+  // Sağdan sola (kullanıcı): en sağda dosya adı, ortada içerik, en solda işlevler.
+  const x = await kart.evaluate((el) => { const r = (s) => el.querySelector(s).getBoundingClientRect(); return { ad: r(".mh-dosya-adi").left, ic: r(".mh-satir-icerik").left, is: r(".mh-satir-islem").left }; });
+  ok(x.ad > x.ic && x.ic > x.is, "sıra sağdan sola: ad, içerik, işlevler");
   // + ile gelişme ekle
   const once = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).haftalik.find((h) => h.id === "hf-gelecek").kalemler.length, K);
   await kart.locator("[data-mh-arti-gelisme]").first().click(); await p.waitForTimeout(300);
