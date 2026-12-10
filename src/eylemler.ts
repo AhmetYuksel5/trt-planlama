@@ -1343,9 +1343,11 @@ const sabitSablonYaz = (d: Durum, kayit: GeriBildirimSablonu) => {
 };
 
 /* Takdir bildiriminin şablonu (Ayarlar): geri bildirim şablonlarıyla aynı yetki. */
-export const takdirSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "konu" | "govde" | "cc" | "bcc" | "kolAdresleri">) => {
+export const takdirSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "konu" | "govde" | "cc" | "bcc" | "kollar" | "kolAdresleri">) => {
   if (!geriBildirimSablonuDuzenler(ben) || !s.konu.trim() || !s.govde.trim()) return false;
-  sabitSablonYaz(getir(), { ...VARSAYILAN_TAKDIR, ...s });
+  // Eski adı (kolAdresleri) kaydedilirken kollar'a geçer, alan düşer (undefined yazılmaz).
+  const { kolAdresleri, ...x } = { ...VARSAYILAN_TAKDIR, ...s };
+  sabitSablonYaz(getir(), { ...x, ...((x.kollar ?? kolAdresleri) && { kollar: x.kollar ?? kolAdresleri }) });
   return true;
 };
 

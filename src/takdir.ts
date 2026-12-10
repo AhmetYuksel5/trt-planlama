@@ -3,7 +3,7 @@ import { ciktiTarihi } from "./dil";
 import { kisiAr, paketYeri, sehirAr } from "./etiketler";
 import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
 import { paketinMasasi } from "./yetki";
-import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Paket, type TakdirKolu } from "./veri";
+import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
 import { gundemde, kalemKesin } from "./haftalik";
 
 /*
@@ -86,9 +86,17 @@ const birlesik = (...l: string[]) => {
   const g = new Set<string>();
   return l.flatMap(adresler).filter((a) => !g.has(a.toLowerCase()) && !!g.add(a.toLowerCase()));
 };
+/* Kolun ayarı; eski kayıtta adı kolAdresleri. */
+export const takdirKolAyari = (s: GeriBildirimSablonu, tur: IcerikTuru): TakdirKolAyari | undefined =>
+  tur === "ozel" ? undefined : (s.kollar?.[tur] ?? s.kolAdresleri?.[tur]);
 export const takdirAdresleri = (s: GeriBildirimSablonu, tur: IcerikTuru) => {
-  const kol = tur === "ozel" ? undefined : s.kolAdresleri?.[tur];
+  const kol = takdirKolAyari(s, tur);
   return { cc: birlesik(s.cc, kol?.cc ?? ""), bcc: birlesik(s.bcc, kol?.bcc ?? "") };
+};
+/* Kolun konusu ve metni; boşsa genelinki. */
+export const takdirKolMetni = (s: GeriBildirimSablonu, tur: IcerikTuru) => {
+  const kol = takdirKolAyari(s, tur);
+  return { konu: kol?.konu?.trim() || s.konu, govde: kol?.govde?.trim() || s.govde };
 };
 
 export interface TakdirEpostasi {
@@ -105,8 +113,8 @@ export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildi
   return {
     kime: adres ? [adres] : [],
     ...takdirAdresleri(s, p.tur),
-    konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
-    metin: takdirDoldur(s.govde, a),
+    konu: takdirDoldur(takdirKolMetni(s, p.tur).konu, a).replace(/\s*\n\s*/g, " "),
+    metin: takdirDoldur(takdirKolMetni(s, p.tur).govde, a),
   };
 };
 
@@ -151,8 +159,8 @@ export const kalemTakdirEpostasi = (d: Durum, k: HaftalikKalem, gonderen?: Kisi,
   return {
     kime: adres ? [adres] : [],
     ...takdirAdresleri(s, k.tur),
-    konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
-    metin: takdirDoldur(s.govde, a),
+    konu: takdirDoldur(takdirKolMetni(s, k.tur).konu, a).replace(/\s*\n\s*/g, " "),
+    metin: takdirDoldur(takdirKolMetni(s, k.tur).govde, a),
   };
 };
 

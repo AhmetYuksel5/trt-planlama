@@ -7,7 +7,7 @@ import { geriBildirimSablonuKaydet, geriBildirimSablonuSil, ozelGorevSablonuKayd
 import { PLAN_GONDER_ALANLARI, VARSAYILAN_PLAN_GONDER, planGonderSablonu, type PlanGonderTuru } from "../planGonder";
 import { sablonlar } from "../geriBildirim";
 import { TAKDIR_KOLLARI, OZEL_GOREV_ALANLARI, PROGRAM_GOREV_ALANLARI, TAKDIR_ALANLARI, VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_TAKDIR, ozelGorevSablonu, programGorevSablonu, takdirSablonu, type GorevPostasiTuru } from "../takdir";
-import { GERI_BILDIRIM_KARARLARI, kimlik, useVeri, type GeriBildirimKarari, type GeriBildirimSablonu, type Kisi, type TakdirKolu } from "../veri";
+import { GERI_BILDIRIM_KARARLARI, kimlik, useVeri, type GeriBildirimKarari, type GeriBildirimSablonu, type Kisi, type TakdirKolAyari, type TakdirKolu } from "../veri";
 
 /*
  * Ayarlar › Muhabire geri bildirim: muhabire giden e-postanın şablonları. Tam
@@ -176,12 +176,15 @@ export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) 
   const kayitli = st.kayitli(v);
   const varsayilan = st.varsayilan;
   const takdirSablonuKaydet_ = st.kaydet;
-  const [s, setS] = useState(kayitli);
+  // Eski kayıtta kolların adı kolAdresleri; formda kollar'a taşınır, kaydedilince öyle yazılır.
+  const ilk: GeriBildirimSablonu = { ...kayitli, kollar: kayitli.kollar ?? kayitli.kolAdresleri };
+  const [s, setS] = useState(ilk);
+  const [sekme, setSekme] = useState<"genel" | TakdirKolu>("genel");
   const degisti =
-    s.konu !== kayitli.konu || s.govde !== kayitli.govde || s.cc !== kayitli.cc || s.bcc !== kayitli.bcc || (s.ek ?? "") !== (kayitli.ek ?? "") || JSON.stringify(s.kolAdresleri ?? {}) !== JSON.stringify(kayitli.kolAdresleri ?? {});
-  const kolDegis = (kol: TakdirKolu, alan: "cc" | "bcc", deger: string) => {
-    const eski = s.kolAdresleri?.[kol] ?? { cc: "", bcc: "" };
-    setS({ ...s, kolAdresleri: { ...s.kolAdresleri, [kol]: { ...eski, [alan]: deger } } });
+    s.konu !== ilk.konu || s.govde !== ilk.govde || s.cc !== ilk.cc || s.bcc !== ilk.bcc || (s.ek ?? "") !== (ilk.ek ?? "") || JSON.stringify(s.kollar ?? {}) !== JSON.stringify(ilk.kollar ?? {});
+  const kolDegis = (kol: TakdirKolu, g: Partial<TakdirKolAyari>) => {
+    const eski = s.kollar?.[kol] ?? { cc: "", bcc: "" };
+    setS({ ...s, kollar: { ...s.kollar, [kol]: { ...eski, ...g } } });
   };
   const kaydet = (x = s) => {
     if (takdirSablonuKaydet_(ben, x)) {
@@ -189,39 +192,77 @@ export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) 
       bildir(t("bKaydedildi"));
     }
   };
+  const kol = sekme === "genel" ? undefined : s.kollar?.[sekme];
+  // Kendi metni olan kol sekmede işaretli.
+  const ozelMetin = (k: TakdirKolu) => !!(s.kollar?.[k]?.konu?.trim() || s.kollar?.[k]?.govde?.trim());
   return (
       <div className="form" data-takdir-sablonu={tur}>
-        <div className="satir">
-          <label>
-            {t("gbCc")}
-            <input dir="ltr" value={s.cc} onChange={(e) => setS({ ...s, cc: e.target.value })} data-takdir-cc />
-          </label>
-          <label>
-            {t("gbBcc")}
-            <input dir="ltr" value={s.bcc} onChange={(e) => setS({ ...s, bcc: e.target.value })} data-takdir-bcc />
-          </label>
-        </div>
-        {/* Kola göre ek adresler (kullanıcı: program paketinde CC'ye program, ekonomide başkası, feature'da başkaları). */}
+        {/* Kollar (kullanıcı: program, ekonomi, feature… paketinin postası ayrı CC'lerle ve ayrı metinle). */}
         {tur === "takdir" && (
-          <fieldset className="kol-adresleri" data-takdir-kollar>
-            <legend>{t("tkKolAdresleri")}</legend>
-            {TAKDIR_KOLLARI.map((kol) => (
-              <div key={kol} className="kol-adres-satiri" data-takdir-kol={kol}>
-                <b>{t(TUR_ADI[kol])}</b>
-                <input dir="ltr" value={s.kolAdresleri?.[kol]?.cc ?? ""} onChange={(e) => kolDegis(kol, "cc", e.target.value)} placeholder={t("gbCc")} aria-label={`${t(TUR_ADI[kol])} · ${t("gbCc")}`} data-takdir-kol-cc={kol} />
-                <input dir="ltr" value={s.kolAdresleri?.[kol]?.bcc ?? ""} onChange={(e) => kolDegis(kol, "bcc", e.target.value)} placeholder={t("gbBcc")} aria-label={`${t(TUR_ADI[kol])} · ${t("gbBcc")}`} data-takdir-kol-bcc={kol} />
-              </div>
+          <div className="sekmeler" role="tablist" aria-label={t("tkKolAdresleri")} data-takdir-kollar>
+            {(["genel", ...TAKDIR_KOLLARI] as const).map((x) => (
+              <button key={x} type="button" role="tab" aria-selected={sekme === x} className={sekme === x ? "acik" : ""} onClick={() => setSekme(x)} data-takdir-kol-sekme={x}>
+                {x === "genel" ? t("tkGenel") : t(TUR_ADI[x])}
+                {x !== "genel" && ozelMetin(x) && <em aria-hidden> •</em>}
+              </button>
             ))}
-          </fieldset>
+          </div>
         )}
-        <label>
-          {t("gbKonu")}
-          <input {...icerikAlani} value={s.konu} onChange={(e) => setS({ ...s, konu: e.target.value })} data-takdir-konu />
-        </label>
-        <label>
-          {t("gbMetin")}
-          <textarea {...icerikAlani} rows={12} value={s.govde} onChange={(e) => setS({ ...s, govde: e.target.value })} data-takdir-metin />
-        </label>
+        {sekme === "genel" ? (
+          <>
+            <div className="satir">
+              <label>
+                {t("gbCc")}
+                <input dir="ltr" value={s.cc} onChange={(e) => setS({ ...s, cc: e.target.value })} data-takdir-cc />
+              </label>
+              <label>
+                {t("gbBcc")}
+                <input dir="ltr" value={s.bcc} onChange={(e) => setS({ ...s, bcc: e.target.value })} data-takdir-bcc />
+              </label>
+            </div>
+            <label>
+              {t("gbKonu")}
+              <input {...icerikAlani} value={s.konu} onChange={(e) => setS({ ...s, konu: e.target.value })} data-takdir-konu />
+            </label>
+            <label>
+              {t("gbMetin")}
+              <textarea {...icerikAlani} rows={12} value={s.govde} onChange={(e) => setS({ ...s, govde: e.target.value })} data-takdir-metin />
+            </label>
+          </>
+        ) : (
+          // Kolun ek adresleri genele eklenir; boş konu ve metin genelinkini alır (yer tutucuda genel görünür).
+          <div className="form" data-takdir-kol={sekme}>
+            <div className="satir">
+              <label>
+                {t("tkEkCc")}
+                <input dir="ltr" value={kol?.cc ?? ""} onChange={(e) => kolDegis(sekme, { cc: e.target.value })} data-takdir-kol-cc={sekme} />
+              </label>
+              <label>
+                {t("tkEkBcc")}
+                <input dir="ltr" value={kol?.bcc ?? ""} onChange={(e) => kolDegis(sekme, { bcc: e.target.value })} data-takdir-kol-bcc={sekme} />
+              </label>
+            </div>
+            <label>
+              {t("gbKonu")}
+              <input {...icerikAlani} value={kol?.konu ?? ""} placeholder={s.konu} onChange={(e) => kolDegis(sekme, { konu: e.target.value })} data-takdir-kol-konu={sekme} />
+            </label>
+            <label>
+              {t("gbMetin")}
+              <textarea {...icerikAlani} rows={12} value={kol?.govde ?? ""} placeholder={s.govde} onChange={(e) => kolDegis(sekme, { govde: e.target.value })} data-takdir-kol-metin={sekme} />
+            </label>
+            <div>
+              {kol?.konu?.trim() || kol?.govde?.trim() ? (
+                <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => kolDegis(sekme, { konu: "", govde: "" })} data-takdir-kol-genel={sekme}>
+                  {t("tkGenelMetneDon")}
+                </button>
+              ) : (
+                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => kolDegis(sekme, { konu: s.konu, govde: s.govde })} data-takdir-kol-kopyala={sekme}>
+                  {t("tkGeneldenKopyala")}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         <small className="sonuk" dir="ltr">
           {st.alanlar.map((a) => `{${a}}`).join(" ")}
         </small>

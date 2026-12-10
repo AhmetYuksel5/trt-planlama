@@ -864,10 +864,19 @@ export interface GeriBildirimSablonu {
   cc: string;
   bcc: string;
   /*
-   * Yalnız PKG geri bildiriminde (takdir.ts): kola göre ek CC ve BCC (kullanıcı: program paketinde CC'ye
-   * program, ekonomide başkası, feature'da başkaları). Genel CC/BCC'ye eklenir; boş kol yalnız geneli alır.
+   * Yalnız PKG geri bildiriminde (takdir.ts): kola göre ek CC/BCC ve kendi konusu ve metni (kullanıcı: program
+   * paketinde CC'ye program, ekonomide başkası, feature'da başkaları; kollara ayrı metin). Adresler genele
+   * eklenir; boş konu ya da metin genelinkini alır.
    */
+  kollar?: Partial<Record<TakdirKolu, TakdirKolAyari>>;
+  /** Eski adı, yalnız okunur (kollar yalnız adresleri tutarken); kaydedilince düşer. */
   kolAdresleri?: Partial<Record<TakdirKolu, { cc: string; bcc: string }>>;
+}
+export interface TakdirKolAyari {
+  cc: string;
+  bcc: string;
+  konu?: string;
+  govde?: string;
 }
 /* PKG geri bildiriminin kolları (özel yayının kendi şablonu var). */
 export type TakdirKolu = Exclude<IcerikTuru, "ozel">;

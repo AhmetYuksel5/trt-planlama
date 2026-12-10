@@ -1,4 +1,4 @@
-// PKG geri bildiriminde kola göre ek CC/BCC (kullanıcı: program paketinde CC'ye program, ekonomide başkası,
+// PKG geri bildiriminde kola göre ek CC/BCC ve kendi metni (kullanıcı: program paketinde CC'ye program, ekonomide başkası,
 // feature'da başkaları; şablon olarak düzenlensin). Genel CC her postada, kolun adresleri onun üstüne;
 // önizlemede CC görünür.
 const { chromium } = require(process.env.PW || "playwright");
@@ -23,13 +23,19 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((x) => (x.open = true)));
   await p.locator("[data-takdir-duzenle]").first().click(); await p.waitForTimeout(300);
   const f = p.locator('[data-takdir-sablonu="takdir"]');
-  ok((await f.locator("[data-takdir-kol]").count()) === 5, "beş kol satırı (haber, feature, program, ekonomi, spor)");
+  ok((await f.locator("[data-takdir-kol-sekme]").count()) === 6, "Genel ve beş kol sekmesi (haber, feature, program, ekonomi, spor)");
   await f.locator("[data-takdir-cc]").fill("plan@ornek.test");
+  await f.locator('[data-takdir-kol-sekme="program"]').click();
   await f.locator('[data-takdir-kol-cc="program"]').fill("program@ornek.test, PLAN@ornek.test");
   await f.locator('[data-takdir-kol-bcc="program"]').fill("arsiv@ornek.test");
+  // Kolun metni: genelden kopyalanıp değiştirilir.
+  await f.locator('[data-takdir-kol-kopyala="program"]').click();
+  ok((await f.locator('[data-takdir-kol-konu="program"]').inputValue()).includes("{strap}"), "genel metin kola kopyalandı");
+  await f.locator('[data-takdir-kol-konu="program"]').fill("تكليف برنامج | {strap}");
   await f.locator("[data-takdir-kaydet]").click(); await p.waitForTimeout(400);
-  const s = (await durum()).geriBildirimSablonlari.find((x) => x.id.includes("takdir") || x.ad === "PKG geri bildirimi");
-  ok(s?.kolAdresleri?.program?.cc === "program@ornek.test, PLAN@ornek.test" && s.kolAdresleri.program.bcc === "arsiv@ornek.test", "kolun adresleri şablonda kaydedildi");
+  const s = (await durum()).geriBildirimSablonlari.find((x) => x.ad === "PKG geri bildirimi");
+  ok(s?.kollar?.program?.cc === "program@ornek.test, PLAN@ornek.test" && s.kollar.program.bcc === "arsiv@ornek.test" && s.kollar.program.konu === "تكليف برنامج | {strap}" && !("kolAdresleri" in s), "kolun adresleri ve konusu şablonda kaydedildi");
+  ok((await f.locator('[data-takdir-kol-sekme="program"] em').count()) === 1 && (await f.locator('[data-takdir-kol-sekme="feature"] em').count()) === 0, "kendi metni olan kol sekmede işaretli");
 
   // 2. Kesinleşmiş stok haftasında program ve feature kalemi: önizlemede CC kola göre
   await git("#/stok/teklifler");
@@ -50,10 +56,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await p.locator(`[data-takdir-paket="tk-${id}"] button[aria-label="Önizle"], [data-takdir-paket="tk-${id}"] button`).last().click(); await p.waitForTimeout(300);
     return (await p.locator(`[data-takdir-paket="tk-${id}"] [data-takdir-kopyalar]`).innerText().catch(() => ""));
   };
+  const konu = (id) => p.locator(`[data-takdir-paket="tk-${id}"] [data-takdir-onizleme] .takdir-konu`).first().evaluate((el) => el.value ?? el.textContent);
   const pr = await onizle("program");
+  ok((await konu("program")).startsWith("تكليف برنامج |"), "program paketinde kolun konusu");
   ok(pr.includes("plan@ornek.test") && pr.includes("program@ornek.test") && pr.includes("arsiv@ornek.test"), "program paketinde genel ve program CC/BCC: " + pr);
   ok((pr.match(/plan@ornek\.test/gi) || []).length === 1, "aynı adres bir kez");
   const fe = await onizle("feature");
+  ok((await konu("feature")).startsWith("تكليف تقرير من"), "feature paketinde genel konu");
   ok(fe.includes("plan@ornek.test") && !fe.includes("program@ornek.test"), "feature paketinde yalnız genel CC: " + fe);
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
