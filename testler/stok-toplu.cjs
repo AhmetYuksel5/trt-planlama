@@ -1,5 +1,5 @@
 // Stok: kaldırılan teklifler tabloda değil, en altta kapalı "Kaldırılanlar" grubunda; Üretim'de alınacaklar
-// seçilip toplu üretime alınır (kullanıcı).
+// seçilip toplu üretime alınır (kullanıcı). Tablo yalnız Stok sayfasında (Weekly'de stok bölümü yok).
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -11,11 +11,22 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const hatalar = [];
   p.on("pageerror", (e) => hatalar.push(String(e)));
   const git = async (y) => { await p.goto("about:blank"); await p.goto(B + y); await p.waitForTimeout(1300); };
+  // Stok'ta hafta seçimi ekran durumunda (history.state), adresle ya da localStorage'la verilemez: düğmelerle gidilir.
+  const stokHaftasi = async (h) => {
+    await git("#/stok/teklifler");
+    for (let i = 0; i < 8; i++) {
+      const s = await p.locator("[data-stok-hafta]").getAttribute("data-stok-hafta");
+      if (s === h) break;
+      await p.locator(".stok-hafta .prg-hafta button").nth(s > h ? 0 : 1).click(); await p.waitForTimeout(300);
+    }
+  };
   await p.goto(B);
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
   await git("#/haftalik/hf-gelecek");
+  const hafta = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).haftalik.find((h) => h.id === "hf-gelecek").baslangic, K);
+  await stokHaftasi(hafta);
   await p.evaluate(() => document.querySelectorAll("main details:not([data-st-kaldirilanlar]):not([open])").forEach((x) => (x.open = true)));
-  const tablo = p.locator("[data-hf-stok-tablosu]");
+  const tablo = p.locator(`[data-stok-tablo="${hafta}"]`);
   const kapali = tablo.locator("[data-st-kaldirilanlar]");
   ok((await kapali.count()) === 1 && (await kapali.getAttribute("open")) === null, "Kaldırılanlar ayrı ve kapalı");
   const ustteDusuk = await tablo.locator("table.st-izgara").first().locator("tr.dusuk").count();

@@ -1,7 +1,7 @@
 // Program, ekonomi, spor işinin yolu (kullanıcı): muhabirin gününe konmamış önerisi stoka düşer, stokçu takip eder;
 // haftalık planlamacı onu bir güne koyarsa ya da işi kendisi eklerse kabulde görevi kesinleşmede planlamacı verir,
 // paket masanın takibine geçer. Muhabiri ya da teslim günü eksik planlamacı işi haftayı kesinleştirmez; şartlıda
-// görev şart onaylanınca gider.
+// görev şart onaylanınca gider. Stok tablosu yalnız Stok sayfasında; Weekly yalnız günlü kalemleri gösterir.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -14,6 +14,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   p.on("pageerror", (e) => hatalar.push(String(e)));
   p.on("dialog", (d) => d.accept());
   const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(1200); };
+  // Stok'ta hafta seçimi ekran durumunda (history.state), adresle ya da localStorage'la verilemez: düğmelerle gidilir.
+  const stokHaftasi = async (h) => {
+    await git("#/stok/teklifler");
+    for (let i = 0; i < 8; i++) {
+      const s = await p.locator("[data-stok-hafta]").getAttribute("data-stok-hafta");
+      if (s === h) break;
+      await p.locator(".stok-hafta .prg-hafta button").nth(s > h ? 0 : 1).click(); await p.waitForTimeout(300);
+    }
+  };
   const durum = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
   await p.goto(B);
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "yo3"); });
@@ -50,10 +59,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 2. Stok tablosunda yalnız muhabirin günsüz önerisi
   await p.keyboard.press("Escape"); await p.waitForTimeout(200);
-  const tablo = p.locator("[data-hf-stok-tablosu]");
+  ok((await p.locator("[data-hf-stok-tablosu]").count()) === 0 && (await p.locator('[data-kalem="pm-elle"]').count()) === 0, "Weekly'de stok bölümü ve günsüz kalem kartı yok");
+  await stokHaftasi(ids.hafta);
+  const tablo = p.locator(`[data-stok-tablo="${ids.hafta}"]`);
   ok((await tablo.locator('[data-tablo-satir="o-pm-o-stok"]').count()) === 1, "muhabirin günsüz program önerisi stok tablosunda");
   ok((await tablo.locator('[data-tablo-satir="o-pm-o-gun"], [data-tablo-satir="k-pm-elle"], [data-tablo-satir="k-pm-sartli"]').count()) === 0, "planlamacının işleri stok tablosunda değil");
-  ok((await p.locator('[data-kalem="pm-elle"]').count()) >= 1, "planlamacının günsüz işi Weekly'de kartıyla");
 
   // 3. Muhabir verilince kesinleşir; görevler
   await p.evaluate(({ k, hid, mu }) => { const d = JSON.parse(localStorage.getItem(k)); const x = d.haftalik.find((h) => h.id === hid).kalemler.find((y) => y.id === "pm-tbc"); x.muhabirler = [mu]; delete x.muhabirTbc; localStorage.setItem(k, JSON.stringify(d)); }, { k: K, hid: ids.hid, mu: ids.mu });

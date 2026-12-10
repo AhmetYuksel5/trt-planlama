@@ -1,4 +1,4 @@
-// Weekly'nin günsüz bölümü "Stok ve programlar" (kullanıcı): orada kabul edilen feature haber merkezinin stokunda,
+// Weekly'de stok bölümü yok, stok süreci Stok sayfasından (kullanıcı kararı); günsüz kabul edilen feature yine haber merkezinin stokunda,
 // program paketi masanın takibinde; Stok sayfasının Programlar kutusu masaların paketleri; kesinleşen
 // haftanın görev postası penceresinde günlük haberler ve stok/programlar ayrı sekmede.
 const { chromium } = require(process.env.PW || "playwright");
@@ -37,12 +37,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     return { hid: h.id };
   }, K);
 
-  // 1. Weekly'de bölümün yeni adı
+  // 1. Weekly'de ve çıktısında stok bölümü yok
   await git("#/haftalik/" + ids.hid);
-  ok((await p.locator("main").innerText()).includes("Stok ve programlar"), "Weekly bölümünün adı Stok ve programlar");
+  ok(!(await p.locator("main").innerText()).includes("Stok ve programlar") && (await p.locator('[data-gun-pkg-ekle=""]').count()) === 0, "Weekly'de Stok ve programlar bölümü yok");
   await git(`#/haftalik/${ids.hid}/cikti`);
-  // Çıktı plan kâğıdıyla birebir (kullanıcı): Stok ve programlar bölümü çıktıda da.
-  ok((await p.locator("article.cikti").first().innerText()).includes("التقارير المخزنة والبرامج"), "haftalık çıktıda stok ve programlar bölümü");
+  ok(!(await p.locator("article.cikti").first().innerText()).includes("التقارير المخزنة والبرامج"), "haftalık çıktıda stok bölümü yok");
 
   // 2. Kesinleştir: günsüz kalemler plansız paket olur
   await git("#/haftalik/" + ids.hid);

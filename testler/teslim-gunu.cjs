@@ -1,5 +1,6 @@
 // Teslim günü (kullanıcı: stok ve feature haberler zamana bağlı olmayabilir ama teslim süresi mutlaka
-// belirlenir, takip ona göre): Weekly'nin "Stok ve programlar" kaleminde verilir, kesinleşince pakete
+// belirlenir, takip ona göre): günsüz kalemde Stok sayfasının haftalık tablosunda verilir (Weekly'de stok
+// bölümü yok), kesinleşince pakete
 // geçer; Stok sayfasında günsüz paket "Teslim günü belirlenmedi" grubunda başta, gün orada belirlenir ve
 // değişir (muhabire bildirim); kalan gün kartta; muhabirin Yapılacaklar'ı ve paket sayfası aynı günden.
 const { chromium } = require(process.env.PW || "playwright");
@@ -15,6 +16,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   p.on("pageerror", (e) => hatalar.push(String(e)));
   p.on("dialog", (d) => d.accept());
   const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(1100); };
+  // Stok'ta hafta seçimi ekran durumunda (history.state), adresle ya da localStorage'la verilemez: düğmelerle gidilir.
+  const stokHaftasi = async (h) => {
+    await git("#/stok/teklifler");
+    for (let i = 0; i < 8; i++) {
+      const s = await p.locator("[data-stok-hafta]").getAttribute("data-stok-hafta");
+      if (s === h) break;
+      await p.locator(".stok-hafta .prg-hafta button").nth(s > h ? 0 : 1).click(); await p.waitForTimeout(300);
+    }
+  };
   const durum = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
   const oturum = (kim) => p.evaluate((x) => localStorage.setItem("trt-planlama-oturum", x), kim);
   // Tarih girdisinin yerleşik alanına yazar (TarihGirdisi değeri ve olayı ondan alıyor).
@@ -42,24 +52,27 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const gunlu = t.toISOString().slice(0, 10);
     h.kalemler = [kalem("tg-yok", undefined, "تقرير بلا موعد"), kalem("tg-var", undefined, "تقرير بموعد"), kalem("tg-gunlu", gunlu, "تقرير بيوم")];
     localStorage.setItem(k, JSON.stringify(d));
-    return { hid: h.id, mu: mu.id, gunlu };
+    return { hid: h.id, mu: mu.id, gunlu, bas: h.baslangic };
   }, K);
 
   // 1. Weekly: kabul edilip teslim günü verilmemiş günsüz kalem uyarılı; kalem formunda teslim günü
   await git("#/haftalik/" + kur.hid);
+  ok((await p.locator("[data-hf-stok-tablosu]").count()) === 0, "Weekly'de stok tablosu yok");
+  await stokHaftasi(kur.bas);
   await p.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((x) => (x.open = true)));
-  // Weekly'nin stok ve programları tablo (kullanıcı): teslim günü tablonun hücresinden, çift tıkla.
-  const hucre = (id) => p.locator(`[data-hf-stok-tablosu] [data-tablo-satir="k-${id}"] [data-tablo-hucre="teslim"]`);
+  // Stok tablosunda teslim günü hücreden, çift tıkla.
+  const hucre = (id) => p.locator(`[data-stok-tablo="${kur.bas}"] [data-tablo-satir="k-${id}"] [data-tablo-hucre="teslim"]`);
   ok((await hucre("tg-yok").innerText()).trim() === "", "kabul edilmiş günsüz kalemde teslim günü boş");
-  ok((await hucre("tg-gunlu").innerText()).trim() === kur.gunlu.split("-").reverse().join("."), "günlü feature kaleminin teslimi kendi günü");
+  ok((await p.locator(`[data-stok-tablo="${kur.bas}"] [data-tablo-satir="k-tg-gunlu"]`).count()) === 0, "günlü feature stok tablosunda değil");
   await hucre("tg-var").dblclick(); await p.waitForTimeout(300);
-  const alan = p.locator('[data-hf-stok-tablosu] input[data-tablo-duzen="teslim"]');
+  const alan = p.locator(`[data-stok-tablo="${kur.bas}"] input[data-tablo-duzen="teslim"]`);
   ok((await alan.count()) === 1, "tablonun teslim hücresinde tarih alanı");
   await tarihYaz(alan, yerel(5)); await p.waitForTimeout(500);
   let d = await durum();
   ok(d.haftalik.find((x) => x.id === kur.hid).kalemler.find((x) => x.id === "tg-var").teslimGunu === yerel(5), "kalemin teslim günü kaydedildi");
 
   // 2. Gözden geçirme de gösteriyor; kesinleşince teslim günü paketin günü olur
+  await git("#/haftalik/" + kur.hid);
   await p.locator("[data-gozden-ac]").click(); await p.waitForTimeout(400);
   ok((await p.locator('[data-gozden-kalem="tg-yok"] [data-kalem-teslim=""]').count()) === 1, "gözden geçirmede günsüz kalem uyarılı");
   await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(800);

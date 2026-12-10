@@ -1,6 +1,7 @@
 // Weekly'de sürükle-bırak (kullanıcı: Next Day'deki gibi Weekly'de de): kalem başka kalemin yerine, başka
-// güne (dosyası kalır), başka dosyaya, "Stok ve programlar"a; ana dosyalar arasında sıralama; öneri kartı
-// güne ya da dosyaya bırakılınca "Gündeme ekle" o yerle açılır. Belgede ve plan ekranında.
+// güne (dosyası kalır), başka dosyaya; ana dosyalar arasında sıralama; öneri kartı
+// güne ya da dosyaya bırakılınca "Gündeme ekle" o yerle açılır. Belgede ve plan ekranında. Weekly'de stok bölümü
+// yok (stok süreci Stok sayfasından), o yüzden kalemi günsüz bırakacak hedef de yok.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -60,21 +61,20 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await birak(satir("kalem", "hk-c"), p.locator(`[data-hf-gun="${kur.g[1]}"][data-hf-dosya="${kur.X}"] h3`));
   d = await veri();
   ok(kalemi(d, "hk-c").baslikId === kur.X, "belgede dosyasız kalem dosyaya girdi");
-  await birak(satir("kalem", "hk-b"), p.locator('section[data-hf-gun=""] h2'));
-  d = await veri();
-  ok(!kalemi(d, "hk-b").tarih, "belgede kalem Stok ve programlar'a geçti");
+  ok((await p.locator('[data-hf-gun=""]').count()) === 0, "belgede Stok ve programlar bırakma yeri yok");
   await birak(satir("ana", "ak-2"), satir("ana", "ak-1"), false);
   d = await veri();
   ok(hafta(d).anaKonular[0].id === "ak-2", "belgede ana dosyalar sıralandı");
 
   // 2. Plan ekranı
   await git(`#/haftalik/${kur.hid}`);
-  await birak(satir("kalem", "hk-b"), p.locator(`section.gun-blogu[data-hf-gun="${kur.g[0]}"] h3`));
+  ok((await p.locator('[data-hf-gun=""]').count()) === 0, "plan ekranında Stok ve programlar bırakma yeri yok");
+  await birak(satir("kalem", "hk-b"), p.locator(`section.gun-blogu[data-hf-gun="${kur.g[2]}"] h3`));
   d = await veri();
-  ok(kalemi(d, "hk-b").tarih === kur.g[0], "plan ekranında kalem stoktan güne geçti");
-  await birak(satir("kalem", "hk-c"), p.locator(`.dosya-grubu[data-hf-gun="${kur.g[0]}"][data-hf-dosya="${kur.X}"] .alan-etiket`));
+  ok(kalemi(d, "hk-b").tarih === kur.g[2], "plan ekranında kalem başka güne geçti");
+  await birak(satir("kalem", "hk-c"), p.locator(`.dosya-grubu[data-hf-gun="${kur.g[2]}"][data-hf-dosya="${kur.X}"] .alan-etiket`));
   d = await veri();
-  ok(kalemi(d, "hk-c").tarih === kur.g[0] && kalemi(d, "hk-c").baslikId === kur.X, "plan ekranında kalem başka günün dosyasına geçti");
+  ok(kalemi(d, "hk-c").tarih === kur.g[2] && kalemi(d, "hk-c").baslikId === kur.X, "plan ekranında kalem başka günün dosyasına geçti");
   await birak(satir("ana", "ak-1"), satir("ana", "ak-2"), false);
   d = await veri();
   ok(hafta(d).anaKonular[0].id === "ak-1", "plan ekranında ana dosyalar sıralandı");

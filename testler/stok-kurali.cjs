@@ -1,7 +1,8 @@
 // Stok kuralı (kullanıcı: "Feature olarak seçilenler, programlara, ekonomiye, spora yani haber dışına gelen
 // teklifler, özel yayın içinde açılan içerikler" stok ve programlara düşer; haber düşmez, havada kalmaz):
 // günsüz kabul edilmiş haber kalemi haftayı kesinleştirmez; stok tablosunda haber yok, feature var ve
-// Türkçe arayüzde yayın yeri "Feature"; haftalık çıktıda stok ve programlar plan ekranındaki gibi.
+// Türkçe arayüzde yayın yeri "Feature". Stok süreci yalnız Stok sayfasından yürüdüğü için (kullanıcı kararı)
+// haftalık çıktı stok ve programlar bölümü basmaz.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -68,8 +69,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(!!fp && fp.stok === true && fp.tur === "feature", "feature kalemi stok paketi oldu");
   await git(`#/haftalik/${ids.hid}/cikti`);
   const cikti = await p.locator("article.cikti").first().innerText();
-  // Çıktı plan kâğıdıyla birebir (kullanıcı): Stok ve programlar bölümü çıktıda da.
-  ok(cikti.includes("التقارير المخزنة والبرامج"), "haftalık çıktıda stok ve programlar bölümü");
+  ok(!cikti.includes("التقارير المخزنة والبرامج") && (await p.locator("[data-hf-stok-cikti]").count()) === 0, "haftalık çıktıda stok bölümü yok");
 
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   console.log(`\n${gec} geçti, ${kal} kaldı`);
