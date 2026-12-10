@@ -218,10 +218,11 @@
   özel yayının genel belgesinin aynısı (kullanıcı: "genel belgeyle aynı olsun";
   `OzelBelgesi` gün verilmeden, `.hf-ozel-yayin` içinde kâğıt çerçevesiz);
   karar kalemi değil. Gün bölümlerinde de (kullanıcı: rafa kalkmıştı, yeniden açıldı; planın genel biçemine
-  uyumlu): o güne düşen yayın gündemin dosyası gibi (`HaftalikBelge.tsx → GunOzelIcerikleri`, `gunOzelYayinlari`):
-  yayının adı dosya başlığı (h3), altında o günün nafizeleri (نافذة, Next Day nafizesinin satırları) ve
-  içerikleri "PKG" / "PKG PROPOSAL" grubuyla "YER / strap / muhabir"; متابعات'ın üstünde, salt okunur;
-  içeriği olmayan gün yok. Plan ekranında da (`Plan.tsx → GunOzelKutusu`). Alttaki bölüm de kalır. Test
+  uyumlu, bir bütün olarak): o güne düşen yayın gündemin dosyası gibi (`HaftalikBelge.tsx → GunOzelIcerikleri`):
+  yayının adı dosya başlığı (h3); "ŞEHİR / günün planı" gelişme satırı gibi (şehir kalın; günün planı yoksa
+  genel plan, `ozelGunPlani`; şehir yayında ayrı alan olmadığından o günün ilk nafizesinin, yoksa ilk
+  içeriğinin yeri); varsa ekip (الفريق, muhabirler son satır); varsa içerikler "PKG" / "PKG PROPOSAL" ile
+  "YER / strap / muhabir"; varsa nafizeler; متابعات'ın üstünde, salt okunur. Plan ekranında da (`Plan.tsx → GunOzelKutusu`). Alttaki bölüm de kalır. Test
   `testler/ozel-weekly-gun.cjs`.
   Biten içerik (kullanıcı: özel yayının belgesindeki gibi) Next Day'de hazır raporlarda (التقارير الجاهزة),
   beklenenlerde değil: planın hazır listesine yazılmaz (yayın izi ve stoka geri alma stok paketinin kuralı),

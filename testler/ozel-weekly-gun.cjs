@@ -1,5 +1,5 @@
 // Weekly özel yayın (kullanıcı): gün bölümünde planın biçiminde — yayının adı dosya başlığı, altında o günün
-// nafizesi ve PKG satırı "YER / strap / muhabir", متابعات'ın üstünde; alttaki bölüm de bütün olarak kalır.
+// "ŞEHİR / günün planı", varsa ekip, içerikler (PKG) ve nafizeler; متابعات'ın üstünde; alttaki bölüm de kalır.
 // Plan ekranında günler sırayla iki tonda.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
@@ -40,6 +40,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     ok((await blok.locator("h3").innerText()).trim() === x.ad, `${yol}: yayının adı dosya başlığı (h3)`);
     const m = await blok.innerText();
     ok(m.includes("نافذة الخاص") && m.includes("PKG") && m.includes("تقرير الخاص اليوم الثالث"), `${yol}: nafize ve PKG satırı başlığın altında`);
+    const sira2 = m.indexOf("واشنطن / خطة اليوم الثالث للتغطية") >= 0 && m.indexOf("خطة اليوم الثالث") < m.indexOf("PKG") && m.indexOf("PKG") < m.indexOf("نافذة الخاص");
+    ok(sira2, `${yol}: sıra başlık, "ŞEHİR / günün planı", içerikler, nafizeler`);
     const sira = await gun.evaluate((el) => { const a = el.querySelector("[data-gun-ozel]"); const b = [...el.querySelectorAll("h3")].find((h) => h.textContent.includes("متابعات")); return !b || !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); });
     ok(sira, `${yol}: متابعات'ın üstünde`);
     ok((await p.locator(`[data-hafta-ozel-yayin="${x.ozel}"]`).count()) >= 1, `${yol}: alttaki özel yayın bölümü duruyor`);

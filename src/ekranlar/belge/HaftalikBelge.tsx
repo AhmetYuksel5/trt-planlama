@@ -1,5 +1,6 @@
 import { OzelBelgesi } from "../OzelCikti";
-import { ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
+import { ozelGunPlani, ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
+import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
 import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "../haftalik/haftaSurukle";
@@ -13,7 +14,7 @@ import type { Baski } from "./Baski";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, ciktiGunu, metin, sureYaz, useDil, type Anahtar } from "../../dil";
 import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, paketMuhabirAdi, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
-import { nafizeBasligi, nafizeSatirlari, ozelNafizeGorunumu } from "../nextday/Nafize";
+import { NafizeBilgileri, nafizeBasligi, nafizeSatirlari, ozelNafizeGorunumu } from "../nextday/Nafize";
 import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
 import { stokKolu } from "../../stokSayfasi";
@@ -429,13 +430,14 @@ function StokCiktiTablosu({ bas }: { bas: string }) {
  * muhabir"). Belge, çıktı ve toplantı görünümü aynı bölümü çizer.
  */
 /*
- * Weekly'nin gün bölümünde o güne düşen özel yayınlar (kullanıcı: planın genel biçemine uyumlu): gündemin
- * dosyası gibi; yayının adı dosya başlığı, altında o günün nafizeleri (Next Day nafizesinin satırları) ve
- * içerikleri "PKG" / "PKG PROPOSAL" grubuyla "YER / strap / muhabir". متابعات'ın üstünde; salt okunur
- * (içerik özel yayında yönetilir). Alttaki "التغطيات الخاصة" bölümü yayını bütün olarak ayrıca gösterir.
+ * Weekly'nin gün bölümünde o güne düşen özel yayınlar (kullanıcı: bir bütün olarak, planın biçeminde): yayının
+ * adı dosya başlığı; altında "ŞEHİR / günün planı" (gelişme gibi; günün planı yoksa yayının genel planı,
+ * `ozelGunPlani`; şehir yayında ayrı alan olmadığı için o günün ilk nafizesinin, yoksa ilk içeriğinin yeri);
+ * varsa ekip (الفريق, muhabirler son satır); varsa içerikler "PKG" / "PKG PROPOSAL" ile "YER / strap /
+ * muhabir"; varsa nafizeler. متابعات'ın üstünde, salt okunur. Alttaki "التغطيات الخاصة" ayrıca bütün olarak.
  */
 export const gunOzelYayinlari = (v: ReturnType<typeof useVeri>, g: string) =>
-  v.ozel.filter((o) => ozelPlanda(o) && yayinGunleri(o, v).includes(g) && (gunOzelPaketleri(v, o.id, g).length > 0 || gunOzelNafizeleri(v, o.id, g).length > 0));
+  v.ozel.filter((o) => ozelPlanda(o) && yayinGunleri(o, v).includes(g));
 const gunOzelPaketleri = (v: ReturnType<typeof useVeri>, ozelId: string, g: string) =>
   v.paketler.filter((p) => p.ozelId === ozelId && ozelIcerikMi(p) && p.durum !== "iptal" && p.yayinGunu === g);
 const gunOzelNafizeleri = (v: ReturnType<typeof useVeri>, ozelId: string, g: string) => ozelNafizeleri(v, ozelId).filter((c) => c.tarih === g);
@@ -449,21 +451,36 @@ export function GunOzelIcerikleri({ tarih }: { tarih: string }) {
       {yayinlar.map((o) => {
         const nafizeler = gunOzelNafizeleri(v, o.id, tarih);
         const paketler = gunOzelPaketleri(v, o.id, tarih);
+        const plan = ozelGunPlani(o, tarih).split(/\n+/).filter((x) => x.trim());
+        const sehir = nafizeler.find((n) => n.yer?.trim())?.yer?.trim() || (paketler[0] ? paketYeri(paketler[0]) : "");
+        const ekip = ozelEkipSatirlari(v, o);
+        const muhabirler = ozelEkipMuhabirleri(o);
         return (
           <div key={o.id} className="cikti-baslik" data-gun-ozel={o.id} data-gun-ozel-tarih={tarih}>
             <h3>{o.ad}</h3>
-            {nafizeler.length > 0 && (
-              <p className="alt-baslik" data-gun-ozel-nafize>
-                {nafizeBasligi(nafizeler.length)}
-              </p>
+            {/* İlk satır gündemin gelişmesi gibi: şehir kalın, "/" ile metin (Satir). */}
+            {plan.map((x, i) =>
+              i === 0 && sehir ? (
+                <div key={i} data-gun-ozel-plan>
+                  <Satir yer={sehir}>{x}</Satir>
+                </div>
+              ) : (
+                <p key={i} data-gun-ozel-plan>
+                  {x}
+                </p>
+              ),
             )}
-            {nafizeler.map((n) => (
-              <div key={n.id} data-gun-ozel-nafize-satir={n.id}>
-                {[<>{n.konu}</>, ...nafizeSatirlari(v, ozelNafizeGorunumu(n))].map((x, i) => (
-                  <p key={i}>{x}</p>
-                ))}
+            {(ekip.length > 0 || muhabirler.length > 0) && (
+              <div data-gun-ozel-ekip>
+                <p className="alt-baslik">{c("oyEkip")}</p>
+                <NafizeBilgileri satirlar={ekip} />
+                {muhabirler.length > 0 && (
+                  <p>
+                    <b>{c("oyMuhabirler")}:</b> {muhabirler.map((m) => ozelMuhabirSatiri(v, m)).join(" – ")}
+                  </p>
+                )}
               </div>
-            ))}
+            )}
             {pkgGruplari(paketler).map(([ad, grup]) => (
               <Fragment key={ad}>
                 <p className="alt-baslik" data-gun-ozel-pkg={ad}>
@@ -475,6 +492,18 @@ export function GunOzelIcerikleri({ tarih }: { tarih: string }) {
                   </Satir>
                 ))}
               </Fragment>
+            ))}
+            {nafizeler.length > 0 && (
+              <p className="alt-baslik" data-gun-ozel-nafize>
+                {nafizeBasligi(nafizeler.length)}
+              </p>
+            )}
+            {nafizeler.map((n) => (
+              <div key={n.id} data-gun-ozel-nafize-satir={n.id}>
+                {[<>{n.konu}</>, ...nafizeSatirlari(v, ozelNafizeGorunumu(n))].map((x, i) => (
+                  <p key={i}>{x}</p>
+                ))}
+              </div>
             ))}
           </div>
         );
