@@ -359,9 +359,8 @@
   (HTML tabanlı `.doc`). E-postayı planlamacı kendisi gönderir.
   Çıktı plan kâğıdıyla birebir (kullanıcı: plana eklenen her iş çıktıya aynen, aynı sırayla):
   plan ekranında görünen her kalem (reddedilen dışında; karar bekleyen, ekonomi, spor, feature,
-  program dahil), günler ve dosyalar aynı sırada. "Stok ve programlar" plan ekranındaki gibi: önce
-  Stok sayfasının tablosu (`StokCiktiTablosu`, `tabloSatirlari` → `ciktiSatirlari`, muhabire göre
-  aynı sıra; reddedilen satır yok), altında tabloya girmeyen günsüz iş. Yalnız toplantı görünümü
+  program dahil), günler ve dosyalar aynı sırada. Stok ve programlar çıktıda da yok (aşağıda; ayrı
+  çıktısı Stok sayfasının tablosunda). Yalnız toplantı görünümü
   reddedileni de gösterir. Test `testler/haftalik-cikti-esit.cjs`.
   Kalem: "YER / metin", olayın adı yazılmışsa "YER - OLAY / metin";
   sonra muhabirler, biçim, not. Muhabirler Next Day'deki gibi
@@ -381,12 +380,14 @@
   (`HaftalikBelge.tsx → Dosyalar`). Belgede boş alan
   (yer, konu, not) satır kaplamaz; "Düzenle" penceresinden girilir.
 
-## Stok ve programlar bölümü, yalnız haber süzgeci
+## Stok ve programlar Weekly'de yok, yalnız haber süzgeci
 
-- Weekly'nin "Stok ve programlar" bölümü kurumun tablosu (kullanıcı: Stok sayfasındakinin
-  aynısı; `haftalik/Plan.tsx → StokDosyasi`, `StokTablosu`, `data-hf-stok-tablosu`):
-  muhabire göre gruplu, renkli; karar satırdan, hücreler çift tıkla (teslim günü de).
-  Tabloya girmeyen günsüz haber (Next Day'in kararını bekleyen) altta kartıyla.
+- Stok ve programların planlaması Weekly'de yok (kullanıcı: o süreç tamamen Stok sayfasından yürür):
+  plan ekranında, belgede, çıktıda ve toplantıda "Stok ve programlar" bölümü yok; kalem formunda ve
+  "Gündeme ekle"de "Stok ve programlar" seçeneği yalnız Stok sayfasından açılınca (ya da eski günsüz
+  kalem düzenlenirken). Kurumun tablosu (`StokTablosu`) yalnız Stok sayfasında (`#/stok/teklifler`).
+  Günsüz kalemin kararı Stok sayfasında; Weekly'nin kesinleşmesini bekletmez (`haftalik.ts →
+  kararGerekir` yalnız günlü kalem) ve kesinleşirken kendiliğinden kabul sayılmaz.
 - Kesinleşmiş haftalıkta o haftalığın kalemi olmayan satır (kesinleştikten sonra gelen, teslim günü
   haftaya düşen öneri) ana tabloda değil, kapalı "Sonradan eklenenler" grubunda (kullanıcı;
   `stokTablosu.ts → sonradanMi`, `data-st-sonradan`); çıktıda ve kopyada yok. Olay günü olan (günlük)

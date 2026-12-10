@@ -146,7 +146,8 @@ export function KalemFormu({
                 {gunAdi(g, dil)} {tarihYaz(g, dil, "kisa")}
               </option>
             ))}
-            <option value="">{t("stokVeProgramlar")}</option>
+            {/* Stok ve programlar Weekly'de yok (Stok sayfasında); yalnız eski günsüz kalem düzenlenirken. */}
+            {mevcut && !mevcut.tarih && <option value="">{t("stokVeProgramlar")}</option>}
           </select>
         </label>
         {/* Günü olmayan paket önerisinde teslim günü (kullanıcı: zamana bağlı olmayabilir ama teslim süresi mutlaka belirlenir). */}

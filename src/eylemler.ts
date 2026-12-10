@@ -2454,7 +2454,7 @@ export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = tru
   let d = getir();
   const ilk = haftaBul(d, haftaId);
   // Kararı verilmemiş paketsiz gelişme kabul sayılır (kararGerekir): plana geçsin, kesinleşmeyi beklemesin.
-  const h = ilk && { ...ilk, kalemler: ilk.kalemler.map((k) => (k.karar === "bekliyor" && gundemde(k) && !kararGerekir(k) ? { ...k, karar: "kabul" as const } : k)) };
+  const h = ilk && { ...ilk, kalemler: ilk.kalemler.map((k) => (k.karar === "bekliyor" && !!k.tarih && gundemde(k) && !kararGerekir(k) ? { ...k, karar: "kabul" as const } : k)) };
   if (h && ilk && h.kalemler.some((k, i) => k !== ilk.kalemler[i])) d = haftaGuncelle(d, haftaId, () => h);
   if (!h || h.durum !== "toplantida" || !planAdimiYapabilir(ben, "hfKesinlestir") || kararBekleyenler(h).length || gunsuzHaberler(h).length || planlamaciEksikleri(d, h).length) return false;
   // Toplantıda reddedilen kalem plandan çıkıyor (kullanıcı: kesinleşen planda ret durmasın). Öneriden geldiyse

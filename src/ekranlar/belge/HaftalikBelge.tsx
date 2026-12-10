@@ -17,9 +17,7 @@ import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, paketMuhabir
 import { NafizeBilgileri, nafizeBasligi } from "../nextday/Nafize";
 import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
-import { stokKolu } from "../../stokSayfasi";
-import { TABLO_SUTUNLARI, ciktiSatirlari, hucreMetni, tabloSatirlari } from "../../stokTablosu";
-import { planlamaciMasaIsi, gundemde, haftaGunleri, kalemKilitli, haftaSonu, onIncelemeyeGidebilir } from "../../haftalik";
+import { gundemde, haftaGunleri, kalemKilitli, haftaSonu, onIncelemeyeGidebilir } from "../../haftalik";
 import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
 import { KalemFormu, KararNotuFormu, KosulFormu, kalemGirdisi } from "../haftalik/Kalem";
@@ -392,34 +390,6 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
   );
 }
 
-/* Stok ve programlar tablosu çıktıda: plan ekranındaki StokTablosu'nun salt okunur kopyası, aynı satırlar ve sıra. */
-function StokCiktiTablosu({ bas }: { bas: string }) {
-  const v = useVeri();
-  const satirlar = ciktiSatirlari(tabloSatirlari(v, bas), v.haftalik.find((h) => h.baslangic === bas));
-  if (!satirlar.length) return null;
-  return (
-    <div className="tablo-sar">
-    <table className="tablo hf-stok-tablosu" data-hf-stok-cikti>
-      <thead>
-        <tr>
-          {TABLO_SUTUNLARI.map(([k, ad]) => (
-            <th key={k}>{ad}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {satirlar.map((s, i) => (
-          <tr key={s.id} className={`st-renk-${s.renk}`} data-hf-stok-satir={s.id}>
-            {TABLO_SUTUNLARI.map(([k]) => (
-              <td key={k}>{hucreMetni(s, k, i + 1)}</td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-    </div>
-  );
-}
 
 // baski: Next Day'in baskı tasarımları (belge/Baski.tsx); verilmezse kurumun düzeni.
 /*
@@ -567,7 +537,6 @@ export function HaftalikBelgesi({
    */
   const kalemler = toplanti ? hafta.kalemler.filter(gundemde) : hafta.kalemler.filter((k) => gundemde(k) && k.karar !== "ret");
   const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length || gunOzelYayinlari(v, g).length);
-  const stok = kalemler.filter((k) => !k.tarih);
 
   const hareketBolumu = (
     <>
@@ -661,35 +630,6 @@ export function HaftalikBelgesi({
       )}
     </>
   );
-  const stokBolum = (
-    <>
-      {(stok.length > 0 || duzen || (!toplanti && ciktiSatirlari(tabloSatirlari(v, bas), v.haftalik.find((h) => h.baslangic === bas)).length > 0)) && (
-        <section {...hfYer("")}>
-          <h2 className="yesil">{c("stokVeProgramlar")}</h2>
-          {duzen || toplanti ? (
-            <Dosyalar liste={stok} hafta={hafta} duzen={duzen} tarih="" />
-          ) : (
-            /*
-             * Çıktı plan ekranının bu bölümüyle birebir (kullanıcı: aynı içerik, aynı sıra): önce Stok
-             * sayfasının tablosu (muhabire göre), altında tabloya girmeyen günsüz iş (Plan.tsx → StokDosyasi).
-             */
-            <>
-              <StokCiktiTablosu bas={bas} />
-              <Dosyalar liste={stok.filter((k) => !stokKolu(k.tur) || planlamaciMasaIsi(v, k))} hafta={hafta} tarih="" />
-            </>
-          )}
-          {duzen && (
-            <EkleCubugu>
-              <EkleDugmesi metin={t("kalemEkle")} onClick={() => duzen.ac({ tur: "kalem", tarih: "" })} />
-              <span data-gun-pkg-ekle="">
-                <EkleDugmesi metin={t("pkgEkle")} onClick={() => duzen.ac({ tur: "kalem", tarih: "", pkg: true })} />
-              </span>
-            </EkleCubugu>
-          )}
-        </section>
-      )}
-    </>
-  );
 
   return (
     <ToplantiSecimi.Provider value={toplanti ?? null}>
@@ -716,7 +656,6 @@ export function HaftalikBelgesi({
           </div>
           <div className="nd-yan">
             {hareketBolumu}
-            {stokBolum}
           </div>
         </div>
       ) : (
@@ -725,7 +664,6 @@ export function HaftalikBelgesi({
           {anaBolum}
           {gunlukBolum}
           <HaftaOzelBolumu bas={bas} bit={bit} />
-          {stokBolum}
         </>
       )}
     </article>

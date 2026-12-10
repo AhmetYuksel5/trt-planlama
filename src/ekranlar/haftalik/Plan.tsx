@@ -1,7 +1,5 @@
 import { BekleyenListesi } from "../../bilesenler/BekleyenListesi";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
-import { StokTablosu } from "../StokTablosu";
-import { stokKolu } from "../../stokSayfasi";
 import { useSekmeAdi } from "../../sekmeAdi";
 import { PlanGonderDugmesi } from "../../bilesenler/PlanGonder";
 import { GeriBag } from "../../bilesenler/GeriBag";
@@ -28,10 +26,9 @@ import {
   haftalikDurum,
   kalanlariKabulEt,
   oneriGundemeEkle,
-  onIncelemeyeGonder,
-} from "../../eylemler";
+  } from "../../eylemler";
 import { etiketUret } from "../../eposta";
-import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kalemAdi, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, planlamaciMasaIsi, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
+import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kalemAdi, kararBekleyenler, nextDayeGider, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
 import { bugun } from "../../tarih";
 import { haftayaDusenler } from "../../aylik";
 import { HaftaOzelBolumu, GunOzelIcerikleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
@@ -243,7 +240,7 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
       <div className="plan-surukle" {...(duzenler ? haftaSurukleKabi(ben, hafta, yapabilir(ben, "oneriDegerlendir") ? (oneriId, tarih, baslikId) => setBirakilan({ oneriId, tarih, baslikId }) : undefined) : {})}>
         <AnaDosyalar ben={ben} hafta={hafta} />
         <GunlukGundem ben={ben} hafta={hafta} />
-        <StokDosyasi ben={ben} hafta={hafta} />
+        {/* Stok ve programlar Weekly'de yok (kullanıcı: o süreç yalnız Stok sayfasından yürür). */}
       </div>
       {birakilanOneri && birakilan && (
         <Pencere baslik={t("gundemeEkle")} kapat={() => setBirakilan(null)}>
@@ -344,7 +341,7 @@ export function GundemeEkle({ ben, hafta, oneri, kapat, stok, yer }: { ben: Kisi
   // Günü (aralığının ilk günü) bu haftadaysa gün hazır gelir; hafta önceden başladıysa haftanın ilk günü.
   const aralik = oneriAraligi(oneri);
   const gun = oneri.haftaGunu ?? (oneri.hedefTarih && aralik ? (aralik[0] >= hafta.baslangic ? aralik[0] : hafta.baslangic) : "");
-  const [f, setF] = useState({ tarih: yer ? yer.tarih : !stok && gun && gun <= haftaSonu(hafta.baslangic) ? gun : "", baslikId: yer ? (yer.baslikId ?? dosya) : dosya, yeniBaslik: "", teslimGunu: oneri.teslimTahmini && oneri.teslimTahmini >= bugun() ? oneri.teslimTahmini : "" });
+  const [f, setF] = useState({ tarih: yer ? yer.tarih : stok ? "" : gun && gun >= hafta.baslangic && gun <= haftaSonu(hafta.baslangic) ? gun : hafta.baslangic, baslikId: yer ? (yer.baslikId ?? dosya) : dosya, yeniBaslik: "", teslimGunu: oneri.teslimTahmini && oneri.teslimTahmini >= bugun() ? oneri.teslimTahmini : "" });
   // "Stok ve programlar"a giren paket önerisinde teslim günü (kalemin formundaki gibi).
   const pb = paketBicimi(oneri.bicim);
   const teslimSorulur = teslimGunuSorulur({ tarih: f.tarih || undefined, bicimler: pb ? [pb] : [] });
@@ -367,7 +364,7 @@ export function GundemeEkle({ ben, hafta, oneri, kapat, stok, yer }: { ben: Kisi
         <label>
           {t("gun")}
           <select value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })}>
-            <option value="">{t("stokVeProgramlar")}</option>
+            {stok && <option value="">{t("stokVeProgramlar")}</option>}
             {haftaGunleri(hafta.baslangic).map((g) => (
               <option key={g} value={g}>
                 {gunAdi(g, dil)} {tarihYaz(g, dil, "kisa")}
@@ -774,65 +771,4 @@ function GunlukGundem({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
   );
 }
 
-/* --- Stok ve programlar (günü olmayan kalemler; eski adı "Zamana bağlı olmayan dosya"): stok önerileri ve ön inceleme --- */
 
-function StokDosyasi({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
-  const { t } = useDil();
-  const [form, setForm] = useState<"" | "kalem" | "pkg">("");
-  const duzenler = haftalikDuzenler(ben, hafta);
-  const stok = hafta.kalemler.filter((k) => !k.tarih);
-  const gundemdeki = stok.filter(gundemde);
-  const v = useVeri();
-  // Tabloya girmeyen günsüz iş altta kartıyla: Next Day'in kararını bekleyen haber ve planlamacının program/ekonomi/spor işi.
-  const gunsuzHaber = gundemdeki.filter((k) => !stokKolu(k.tur) || planlamaciMasaIsi(v, k));
-  const dusen = stok.filter((k) => !gundemde(k));
-  const gidebilir = stok.filter(onIncelemeyeGidebilir);
-  return (
-    <Bolum no={4} baslik={t("stokVeProgramlar")} ek={t("kalemSayisi", { n: gundemdeki.length })}>
-      <div {...hfYer("")}>
-      {duzenler && gidebilir.length > 0 && (
-        <div className="dugmeler">
-          <button
-            className="dugme dugme-ikincil dugme-kucuk"
-            onClick={() => {
-              const n = onIncelemeyeGonder(ben, hafta.id, gidebilir.map((k) => k.id));
-              if (n) bildir(t("bOnIncelemeyeGitti", { n }));
-            }}
-          >
-            <Send size={14} className="yon" /> {t("hepsiniOnIncelemeyeGonder", { n: gidebilir.length })}
-          </button>
-        </div>
-      )}
-      {/* Stok ve programlar kurumun tablosu olarak (kullanıcı: Stok sayfasındakinin aynısı, muhabire göre gruplu);
-          tabloya girmeyen günsüz haber (Next Day'in kararını bekleyen) altta kartıyla. */}
-      <div className="ara-ust-2" data-hf-stok-tablosu>
-        <StokTablosu ben={ben} hafta={hafta.baslangic} hepsi={false} plan={hafta} />
-      </div>
-      {gunsuzHaber.length > 0 && (
-        <div className="ara-ust-2">
-          <DosyaGruplari ben={ben} hafta={hafta} kalemler={gunsuzHaber} tarih="" />
-        </div>
-      )}
-      {duzenler &&
-        (form ? (
-          <KalemFormu ben={ben} hafta={hafta} tarih="" pkg={form === "pkg"} kapat={() => setForm("")} />
-        ) : (
-          <div className="ara-ust ekle-yanyana">
-            <EkleDugmesi metin={t("kalemEkle")} onClick={() => setForm("kalem")} />
-            <span data-gun-pkg-ekle="">
-              <EkleDugmesi metin={t("pkgEkle")} onClick={() => setForm("pkg")} />
-            </span>
-          </div>
-        ))}
-      {dusen.length > 0 && (
-        <details className="ara-ust-2 dusenler">
-          <summary className="bos-kucuk">{t("onIncelemedeReddedilenler", { n: dusen.length })}</summary>
-          {dusen.map((k) => (
-            <KalemKarti key={k.id} ben={ben} hafta={hafta} kalem={k} dosyaGoster />
-          ))}
-        </details>
-      )}
-      </div>
-    </Bolum>
-  );
-}
