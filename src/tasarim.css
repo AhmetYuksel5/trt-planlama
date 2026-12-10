@@ -5514,4 +5514,5 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 
 /* Plan ekranındaki özel yayın kartında bölüm başlıkları (الفريق, PKG, نافذة) kalın, kartların alt başlığı gibi. */
 .gun-ozel-icerik .alt-baslik { font-weight: 700; margin-top: var(--ara-2); }
-.gun-ozel-icerik p { margin: 0; }
+/* Metin gündem kartlarının satırıyla aynı (.kalem .kalem-satiri): .kayit p'nin küçük puntosu değil. */
+.gun-ozel-icerik p, .gun-ozel-icerik .alt-baslik { margin: 0; font-size: var(--punto); line-height: var(--satir-arapca); }

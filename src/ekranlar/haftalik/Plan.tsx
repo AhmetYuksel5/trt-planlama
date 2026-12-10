@@ -720,9 +720,10 @@ function GunOzelKutusu({ tarih }: { tarih: string }) {
         <div key={o.id} className="dosya-grubu" data-gun-ozel-kutu={o.id}>
           <div className="alan-etiket dosya-basi">
             <Icerik>{o.ad}</Icerik>
-            <a className="ikon-dugme" href={`#/ozel/${o.id}`} title={t("ozelYayiniAc")} aria-label={t("ozelYayiniAc")}>
-              <Tv size={16} />
-            </a>
+            {/* Öbür dosyaların başlık simgeleriyle aynı (dosya-araclari, IkonDugme). */}
+            <span className="dosya-araclari">
+              <IkonDugme ikon={<Tv size={15} />} etiket={t("ozelYayiniAc")} onClick={() => (location.hash = `#/ozel/${o.id}`)} />
+            </span>
           </div>
           <div className="kayit">
             <Icerik blok>
