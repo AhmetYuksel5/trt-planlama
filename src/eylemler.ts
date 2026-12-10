@@ -1863,6 +1863,7 @@ export const oneriGundemeEkle = (
     muhabirler: o.muhabirId ? [o.muhabirId] : [],
     oneriId: o.id,
     karar: "bekliyor",
+    ...(kalemKesin(h, { tarih: g.tarih || undefined }) && { sonradan: true as const }),
   };
   if (teslimGunuSorulur(kalem) && gecerliGun(g.teslimGunu)) kalem.teslimGunu = g.teslimGunu;
   d = haftaGuncelle(d, haftaId, (x) => ({ ...x, kalemler: [...x.kalemler, kalem] }));

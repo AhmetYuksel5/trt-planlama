@@ -133,7 +133,10 @@
   kabul/şartlı paket doğar `haftaliktanPaket`, ret çıkar, öneri kararını alır).
   Kesinleşince "Görevlendirme ve postalar" (`HaftalikTakdirPenceresi stok`: yalnız
   günsüz kabul paketler, Next Day'in PKG geri bildirimiyle aynı liste ve gönderim)
-  kendiliğinden açılır, sonra düğmeyle. Test `testler/stok-toplanti.cjs`.
+  kendiliğinden açılır, sonra düğmeyle. Kesinleşmiş haftada da karar düğmeleri çalışır (kullanıcı
+  sordu): karar kesinleşmedeki gibi hemen işlenir (`sonradanKarar`: kabulde paket doğar, retle öneri
+  sebebiyle reddedilir, kalem çıkar), paketi doğmuş satır kilitli. Kesinleşmeden sonra açılan kalem
+  `HaftalikKalem.sonradan` taşır: satır "Sonradan eklenenler"de kalır, çıktıya girmez. Test `testler/stok-toplanti.cjs`.
 
 ### Üretim
 

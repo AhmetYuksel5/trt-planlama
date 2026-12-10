@@ -245,7 +245,8 @@ export const grupBasiMi = (satirlar: TabloSatiri[], i: number) =>
  * sonra gelen öneri teslim günü tuttuğu için tabloya düşüyordu): tabloda ayrı bölümde, çıktıda yok.
  */
 export const sonradanMi = (s: TabloSatiri, plan?: Pick<HaftalikPlan, "id" | "durum" | "stokDurum">) =>
-  !!plan && stokPlanDurumu(plan) === "kesinlesti" && s.haftaId !== plan.id;
+  // Kesinleşmeden sonra bu haftaya açılan kalem de sonradandır (HaftalikKalem.sonradan): karar alınca çıktıya karışmasın.
+  !!plan && stokPlanDurumu(plan) === "kesinlesti" && (s.haftaId !== plan.id || !!s.kalem?.sonradan);
 
 /** Çıktıya giren satırlar: kaldırılan, reddedilen ve kesinleşmeden sonra gelen girmez. */
 export const ciktiSatirlari = (satirlar: TabloSatiri[], plan?: Pick<HaftalikPlan, "id" | "durum" | "stokDurum">) =>

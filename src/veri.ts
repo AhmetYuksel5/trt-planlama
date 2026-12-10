@@ -1579,6 +1579,11 @@ export interface HaftalikKalem {
    */
   takdirBildirimi?: { zaman: string; kisiId: string; konu?: string; metin?: string };
   /*
+   * Bağlı olduğu kesinleşmeden (günsüzde Stok'un) sonra açılan kalem (kullanıcı: kesinleşmiş haftada da karar
+   * verilir): Stok tablosunda "Sonradan eklenenler"de kalır, çıktıya girmez (stokTablosu.ts → sonradanMi).
+   */
+  sonradan?: true;
+  /*
    * Next Day gelişmesinin alanları (kullanıcı: haftalıktaki gün gündemi Next Day'in
    * başlık altıyla birebir aynı yetenekte olsun): saat (metnin sonunda "12G"),
    * Schedule, Teams, kaynak ve muhabirin o günkü yeri. Next Day'e geçerken gelişmeye

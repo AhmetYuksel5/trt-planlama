@@ -68,6 +68,42 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator("[data-takdir-listesi]").count()) === 1 && (await p.locator("[data-takdir-sekme]").count()) === 0, "kesinleşince görevlendirme postaları açıldı (yalnız stok)");
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   ok((await p.locator("[data-stok-gorevlendirme]").count()) === 1, "kesinleşmiş haftada Görevlendirme düğmesi");
+
+  // Kesinleşmiş haftada karar düğmeleri (sonradan gelen teklif; kesinleşmedeki gibi hemen işlenir).
+  await p.evaluate(({ k, hafta }) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const yeni = (id, baslik) => ({
+      id, muhabirId: "mu2", ulke: "turkiye", haberBasligi: baslik, gelisme: baslik, paketBasligi: baslik, tur: "feature", bicim: "pkg",
+      sahaGerekli: false, zaman: new Date().toISOString(), kanal: "sistem", durum: "yeni", hafta, teslimTahmini: hafta,
+    });
+    d.oneriler.push(yeni("o-sk-3", "عرض لاحق للقبول"), yeni("o-sk-4", "عرض لاحق للرفض"));
+    localStorage.setItem(k, JSON.stringify(d));
+  }, { k: K, hafta });
+  await git("#/stok/teklifler");
+  const satirSec = async (id) => {
+    const r = p.locator(`[data-tablo-satir="${id}"]`).first();
+    // Kesinleşmiş haftada sonradan gelen satır kapalı "Sonradan eklenenler" grubunda olabilir.
+    if (!(await r.isVisible())) await p.evaluate(() => document.querySelectorAll("details.st-kaldirilan").forEach((x) => (x.open = true)));
+    await r.locator("td").first().click(); await p.waitForTimeout(200);
+    return r;
+  };
+  let r3 = await satirSec("o-o-sk-3");
+  ok((await r3.locator("[data-tablo-karar]").count()) === 4, "kesinleşmiş haftada teklifte karar düğmeleri");
+  await r3.locator('[data-tablo-karar="kabul"]').click(); await p.waitForTimeout(600);
+  d = await durum(); h = d.haftalik.find((x) => x.baslangic === hafta);
+  const k3 = h.kalemler.find((k) => k.oneriId === "o-sk-3");
+  const p3 = d.paketler.find((x) => x.oneriId === "o-sk-3");
+  ok(k3?.karar === "kabul" && !!p3 && k3.aktarim?.paketId === p3.id && d.oneriler.find((o) => o.id === "o-sk-3").durum === "planaEklendi", "kabul: paket hemen doğdu, öneri plana eklendi");
+  r3 = await satirSec("o-o-sk-3");
+  ok((await r3.locator("[data-tablo-karar]").count()) === 0, "paketi doğmuş satırda karar düğmesi yok (kilitli)");
+  const r4 = await satirSec("o-o-sk-4");
+  await r4.locator('[data-tablo-karar="ret"]').click(); await p.waitForTimeout(400);
+  ok((await p.locator("[data-ret-formu]").count()) === 1, "ret sebep formu açıldı");
+  await p.locator("[data-ret-sebep]").fill("سبب لاحق");
+  await p.locator("[data-ret-formu] .form-alt .dugme:not(.dugme-ikincil)").click(); await p.waitForTimeout(500);
+  d = await durum(); h = d.haftalik.find((x) => x.baslangic === hafta);
+  const o4 = d.oneriler.find((o) => o.id === "o-sk-4");
+  ok(o4.durum === "reddedildi" && o4.gerekce === "سبب لاحق" && !h.kalemler.some((k) => k.oneriId === "o-sk-4"), "ret: öneri sebebiyle reddedildi, kalem çıktı");
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);
