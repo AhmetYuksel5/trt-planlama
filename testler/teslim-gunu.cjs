@@ -153,15 +153,17 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Stok sayfası yalnız tablo (kullanıcı): günsüz feature teklifi tabloda; satırın "+ Weekly"si Gündeme ekle'yi açar.
   ok((await p.locator('[data-tablo-satir="o-o-tg"]').count()) === 1, "günsüz feature teklifi tabloda");
   if (await p.locator("[data-stok-hafta-ac]").count()) { await p.locator("[data-stok-hafta-ac]").first().click(); await p.waitForTimeout(500); }
+  // Teslim günü hücreden (önerinin tahmini), karar düğmesi kalemi o günle açar ("+ Weekly" kalktı).
+  await p.locator('[data-tablo-satir="o-o-tg"] [data-tablo-hucre="teslim"]').dblclick(); await p.waitForTimeout(300);
+  ok((await p.locator('input[data-tablo-duzen="teslim"]').count()) === 1, "teklifin teslim günü hücrede");
+  // Teslim günü satırın haftasını belirler: haftanın içinden (bugünden önce olamaz).
+  const icGun = [2, 3, 4, 5, 6].map((n) => new Date(new Date(hafta + "T12:00:00").getTime() + n * 864e5).toISOString().slice(0, 10)).find((g) => g >= BUGUN);
+  await tarihYaz(p.locator('input[data-tablo-duzen="teslim"]'), icGun); await p.waitForTimeout(500);
   await p.locator('[data-tablo-satir="o-o-tg"] td').first().click(); await p.waitForTimeout(300);
-  await p.locator('[data-tablo-weekly="o-o-tg"]').click(); await p.waitForTimeout(500);
-  const ge = p.locator('[data-gundeme-ekle-formu="o-tg"]');
-  ok((await ge.locator("input[data-ge-teslim-gunu]").count()) === 1, "Gündeme ekle'de teslim günü");
-  await tarihYaz(ge.locator("input[data-ge-teslim-gunu]"), yerel(7));
-  await ge.locator(".form-alt .dugme:not(.dugme-ikincil)").click(); await p.waitForTimeout(700);
+  await p.locator('[data-tablo-satir="o-o-tg"] [data-tablo-karar="kabul"]').click(); await p.waitForTimeout(700);
   d = await durum();
   const kalem = d.haftalik.find((h) => h.baslangic === hafta)?.kalemler.find((x) => x.oneriId === "o-tg");
-  ok(kalem?.teslimGunu === yerel(7) && !kalem.tarih, "gündeme giren teklifin teslim günü kalemde");
+  ok(kalem?.teslimGunu === icGun && !kalem.tarih && kalem.karar === "kabul", "karara bağlanan teklifin teslim günü kalemde");
 
   // 7. 390 pikselde taşma yok (Türkçe ve Arapça)
   await p.setViewportSize({ width: 390, height: 844 });

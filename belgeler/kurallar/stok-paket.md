@@ -126,8 +126,7 @@
   Weekly'nin, günsüz Stok'un (kilit, sonradan karar, retlerin çıkışı, posta listesi).
   Toplantıya götür / hazırlığa geri al `eylemler.ts → stokToplantiDurumu`
   (`hfToplanti`); toplantıda her satırda karar düğmeleri (`StokTablosu.tsx →
-  toplantiKarari`): kalemi olan satırda `KararSecici`, Weekly'ye alınmamış teklifte ✓/✕
-  önce günsüz kalemi açar (`oneriGundemeEkle`, teslim önerinin tahmini) sonra kararı yazar.
+  toplantiKarari`): her satırda aynı standart karar düğmeleri (yukarıda, Rapor önerileri tablosu).
   Kesinleştir Weekly'nin gözden geçirme penceresi `stok` kipinde (`GozdenGecirme stok`;
   günsüz kalemler, açık öneri reddi sorulmaz) → `stokKesinlestir` (`hfKesinlestir`;
   karar bekleyen günsüz kalem, günsüz kabul haber ve eksik planlamacı işi engeller;
@@ -231,9 +230,11 @@
   her kartın bilgi satırında, grup başlığı yok), grup ayracı çizgide; satırın rengi yayın yerinden (kullanıcı; `stokTablosu.ts → jihaRengi`,
   `TabloSatiri.renk`; ekran, kopya ve Excel aynı açık tonlar): haber beyaz, ekonomi sarı, spor yeşil,
   adında "صباح" geçen program (صباح جديد) mavi, öbür programlar (القصة وما فيها) mor; programın renk
-  kaydı yok, ad kuralı; uzun metin üç satırda kesik, seçili satır açılır, düğmeler yalnız onda: "+ Weekly"
-  (`GundemeEkle`, hafta yoksa önce açar; teslim günü önerinin tahmininden), ✓/✕ (hazırlıkta da)
-  (`kalemKarar`), "Üretime al", ⋯ önerinin penceresi. Hücre çift tık ya da Enter'la yerinde
+  kaydı yok, ad kuralı; uzun metin üç satırda kesik, seçili satır açılır, düğmeler yalnız onda (toplantıda her
+  satırda): standart karar düğmeleri (`KararSecici`: kabul, şartlı, ret, Next Day'de karar; hazırlıkta
+  da), "Üretime al", ⋯ önerinin penceresi. "+ Weekly" yok (kullanıcı: stok teklifleri burada takip
+  edilip karara bağlanıyor): Weekly'ye alınmamış teklifte karar düğmesi önce günsüz kalemi açar
+  (`KararSecici hazirla` → `oneriGundemeEkle`, teslim günü önerinin tahmini), kararı ona yazar. Hücre çift tık ya da Enter'la yerinde
   düzeltilir (Enter kaydeder, Shift+Enter alt satır, Esc vazgeçer; `eylemler.ts →
   tabloHucresiKaydet`): teslim günü doğmuş paketin (`paketTeslimGunu`), yoksa günsüz kalemin,
   yoksa önerinin tahmini; strap kalem varsa kalemin (Weekly ile ayrışmasın); işleme, görsel,

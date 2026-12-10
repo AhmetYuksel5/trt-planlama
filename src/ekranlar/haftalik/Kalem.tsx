@@ -459,7 +459,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
           {karar &&
             KARAR_DUGMELERI.map((k, i) => {
               const Ikon = k.ikon;
-              const secili = kalem.karar === k.karar;
+              const secili = kalem?.karar === k.karar;
               return (
                 <button
                   key={k.karar}
@@ -595,14 +595,18 @@ export function RetFormu({ ben, hafta, kalem, kapat }: { ben: Kisi; hafta: Hafta
  * Stok tablosunun satırında kalemin kararı (kullanıcı: stokta da kabul, şartlı kabul gibi seçenekler olsun):
  * toplantının düğmeleri; şartlı koşul, ret sebep formuyla (pencerede).
  */
-export function KararSecici({ ben, hafta, kalem }: { ben: Kisi; hafta: HaftalikPlan; kalem: HaftalikKalem }) {
+/*
+ * `hazirla`: kalemi henüz olmayan satır (Stok tablosunda Weekly'ye alınmamış teklif; kullanıcı: toplantıda
+ * öbür satırlarla aynı seçenekler). Düğmeye basınca önce kalemi açar, kararı ona yazar.
+ */
+export function KararSecici({ ben, hafta, kalem, hazirla }: { ben: Kisi; hafta: HaftalikPlan; kalem?: HaftalikKalem; hazirla?: () => HaftalikKalem | null }) {
   const { t } = useDil();
-  const [form, setForm] = useState<"" | "sartli" | "ret">("");
+  const [acik, setAcik] = useState<{ tur: "sartli" | "ret"; kalem: HaftalikKalem } | null>(null);
   return (
     <>
       {KARAR_DUGMELERI.filter((k) => k.karar !== "bilgi").map((k) => {
         const Ikon = k.ikon;
-        const secili = kalem.karar === k.karar;
+        const secili = kalem?.karar === k.karar;
         return (
           <button
             key={k.karar}
@@ -615,17 +619,19 @@ export function KararSecici({ ben, hafta, kalem }: { ben: Kisi; hafta: HaftalikP
             data-tablo-karar={k.karar}
             onClick={(e) => {
               e.stopPropagation();
-              if (!secili && (k.karar === "sartli" || k.karar === "ret")) setForm(k.karar);
-              else if (kalemKarar(ben, hafta.id, kalem.id, secili ? "bekliyor" : k.karar)) bildir(t("bKaydedildi"));
+              const hedef = kalem ?? hazirla?.();
+              if (!hedef) return bildir(t("sttKaydedilemedi"));
+              if (!secili && (k.karar === "sartli" || k.karar === "ret")) setAcik({ tur: k.karar, kalem: hedef });
+              else if (kalemKarar(ben, hafta.id, hedef.id, secili ? "bekliyor" : k.karar)) bildir(t("bKaydedildi"));
             }}
           >
             <Ikon size={14} />
           </button>
         );
       })}
-      {form && (
-        <Pencere baslik={t(form === "sartli" ? "krSartli" : "krRet")} kapat={() => setForm("")}>
-          {form === "sartli" ? <KosulFormu ben={ben} hafta={hafta} kalem={kalem} kapat={() => setForm("")} /> : <RetFormu ben={ben} hafta={hafta} kalem={kalem} kapat={() => setForm("")} />}
+      {acik && (
+        <Pencere baslik={t(acik.tur === "sartli" ? "krSartli" : "krRet")} kapat={() => setAcik(null)}>
+          {acik.tur === "sartli" ? <KosulFormu ben={ben} hafta={hafta} kalem={acik.kalem} kapat={() => setAcik(null)} /> : <RetFormu ben={ben} hafta={hafta} kalem={acik.kalem} kapat={() => setAcik(null)} />}
         </Pencere>
       )}
     </>

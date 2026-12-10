@@ -96,7 +96,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(renkler.join() === "beyaz,sari,yesil,mavi,mor", "haber beyaz, ekonomi sarı, spor yeşil, Yeni Sabah mavi, program mor: " + renkler.join());
   const adlar = [(await satir.locator('[data-tablo-hucre="muhabir"]').innerText()).trim(), (await s2.locator('[data-tablo-hucre="muhabir"]').innerText()).trim()];
   ok(!!adlar[0] && adlar[1] === adlar[0], "muhabirin adı her satırında: " + adlar.join(" · "));
-  ok((await p.locator("[data-tablo-weekly]").count()) === 0, "düğmeler seçilmeden görünmüyor");
+  ok((await p.locator("[data-tablo-karar], [data-tablo-ayrinti]").count()) === 0, "düğmeler seçilmeden görünmüyor");
 
   // 3. Hücre yerinde düzeltilir: çift tık, yaz, Enter
   await satir.locator('[data-tablo-hucre="isleme"]').dblclick();
@@ -110,18 +110,17 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   ok((await durum()).oneriler.find((x) => x.id === "o-tb-1").ekMasraf === "USD 200", "Esc vazgeçer");
 
-  // 4. Satır seçilince "+ Weekly": teslim günü önerinin tahminiyle gelir, kalem Stok ve programlar'a
+  // 4. Satır seçilince standart karar düğmeleri (kullanıcı: "+ Weekly" yok, teklif burada karara bağlanır):
+  // düğme önce günsüz kalemi açar, teslim günü önerinin tahmininden.
+  if (await p.locator("[data-stok-hafta-ac]").count()) { await p.locator("[data-stok-hafta-ac]").first().click(); await p.waitForTimeout(500); }
   await satir.locator('[data-tablo-hucre="n"]').click(); await p.waitForTimeout(200);
-  // Hafta açık değilse düğme önce haftayı açar.
-  await p.locator('[data-tablo-weekly="o-o-tb-1"]').click(); await p.waitForTimeout(600);
-  const form = p.locator('[data-gundeme-ekle-formu="o-tb-1"]');
-  ok((await form.count()) === 1, "+ Weekly Gündeme ekle formunu açtı");
-  ok((await form.locator("[data-ge-teslim-gunu]").inputValue()) === gun(5), "teslim günü önerinin tahmininden");
-  await form.locator(".form-alt .dugme:not(.dugme-ikincil)").click(); await p.waitForTimeout(700);
+  ok((await p.locator("[data-tablo-weekly]").count()) === 0, "+ Weekly düğmesi yok");
+  ok(JSON.stringify(await satir.locator("[data-tablo-karar]").evaluateAll((l) => l.map((x) => x.getAttribute("data-tablo-karar")))) === JSON.stringify(["kabul", "sartli", "ret", "nextday"]), "Weekly'ye alınmamış teklifte standart karar düğmeleri");
+  await satir.locator('[data-tablo-karar="kabul"]').click(); await p.waitForTimeout(600);
   d = await durum();
   const kalem = d.haftalik.find((h) => h.baslangic === hafta)?.kalemler.find((x) => x.oneriId === "o-tb-1");
-  ok(!!kalem && !kalem.tarih && kalem.teslimGunu === gun(5), "Weekly'nin Stok ve programlar kalemi, teslim günüyle");
-  ok((await p.locator('[data-tablo-satir="o-o-tb-1"]').getAttribute("data-durum")) === "gundemde", "satır tabloda kaldı, durumu Gündemde");
+  ok(!!kalem && !kalem.tarih && kalem.teslimGunu === gun(5) && kalem.karar === "kabul", "günsüz kalem açıldı, kabul, teslim günü tahminden");
+  ok((await p.locator('[data-tablo-satir="o-o-tb-1"]').getAttribute("data-durum")) === "kabul", "satır tabloda kaldı, durumu Kabul");
 
   // 5. Kalem doğunca strap kaleme yazılır (Weekly ile ayrışmasın)
   await p.locator('[data-tablo-satir="o-o-tb-1"] [data-tablo-hucre="strap"]').dblclick();
@@ -175,7 +174,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await pt.goto("about:blank"); await pt.goto(B + "#/stok/teklifler"); await pt.waitForTimeout(1300);
   ok((await pt.locator(".st-kartlar [data-tablo-satir]").count()) > 0 && (await pt.locator(".st-izgara").count()) === 0, "telefonda kartlar");
   await pt.locator('[data-tablo-satir="o-o-tb-2"] .st-kart-bas').click(); await pt.waitForTimeout(200);
-  ok((await pt.locator('[data-tablo-satir="o-o-tb-2"] [data-tablo-weekly]').count()) === 1, "açık kartta + Weekly");
+  ok((await pt.locator('[data-tablo-satir="o-o-tb-2"] [data-tablo-weekly]').count()) === 0 && (await pt.locator('[data-tablo-satir="o-o-tb-2"] [data-tablo-ayrinti]').count()) === 1, "açık kartta düğmeler, + Weekly yok");
   ok((await pt.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, "390 pikselde yatay taşma yok (Arapça)");
 
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));

@@ -32,17 +32,23 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/stok/teklifler");
   ok((await p.locator("[data-stok-weekly]").count()) === 0, "Weekly'yi aç düğmesi yok");
   const weeklyOnce = (await durum()).haftalik.find((h) => h.baslangic === hafta).durum;
-  ok((await p.locator("[data-tablo-hizli]").count()) === 0, "hazırlıkta satırlarda karar düğmesi yok");
+  ok((await p.locator("[data-tablo-karar]").count()) === 0, "hazırlıkta seçilmemiş satırda karar düğmesi yok");
   await p.locator("[data-stok-toplanti]").click(); await p.waitForTimeout(500);
   let d = await durum();
   let h = d.haftalik.find((x) => x.baslangic === hafta);
   ok(h.stokDurum === "toplantida" && h.durum === weeklyOnce, "stok toplantıda, Weekly'nin durumu değişmedi");
-  ok((await p.locator('[data-tablo-satir="o-o-sk-1"] [data-tablo-hizli="kabul"]').count()) === 1, "toplantıda her satırda karar düğmesi");
-  await p.locator('[data-tablo-satir="o-o-sk-1"] [data-tablo-hizli="kabul"]').click(); await p.waitForTimeout(400);
-  await p.locator('[data-tablo-satir="o-o-sk-2"] [data-tablo-hizli="ret"]').click(); await p.waitForTimeout(400);
+  // Weekly'ye alınmamış teklifte de standart seçenekler (kullanıcı): kabul, şartlı, ret, Next Day'de karar.
+  ok(JSON.stringify(await p.locator('[data-tablo-satir="o-o-sk-1"] [data-tablo-karar]').evaluateAll((l) => l.map((x) => x.getAttribute("data-tablo-karar")))) === JSON.stringify(["kabul", "sartli", "ret", "nextday"]), "toplantıda her satırda standart karar düğmeleri");
+  ok((await p.locator("[data-tablo-weekly]").count()) === 0, "+ Weekly düğmesi yok");
+  await p.locator('[data-tablo-satir="o-o-sk-1"] [data-tablo-karar="kabul"]').click(); await p.waitForTimeout(400);
+  // Ret sebep formunu açar; kalem açılınca form kapanmıyor.
+  await p.locator('[data-tablo-satir="o-o-sk-2"] [data-tablo-karar="ret"]').click(); await p.waitForTimeout(400);
+  ok((await p.locator("[data-ret-formu]").count()) === 1, "ret sebep formu açık kaldı");
+  await p.locator("[data-ret-sebep]").fill("سبب الرفض");
+  await p.locator("[data-ret-formu] .form-alt .dugme:not(.dugme-ikincil)").click(); await p.waitForTimeout(400);
   d = await durum(); h = d.haftalik.find((x) => x.baslangic === hafta);
   const k1 = h.kalemler.find((k) => k.oneriId === "o-sk-1"), k2 = h.kalemler.find((k) => k.oneriId === "o-sk-2");
-  ok(k1?.karar === "kabul" && !k1.tarih && k2?.karar === "ret", "✓/✕ günsüz kalemi açıp kararı yazdı");
+  ok(k1?.karar === "kabul" && !k1.tarih && k2?.karar === "ret", "karar düğmesi günsüz kalemi açıp kararı yazdı");
   await p.evaluate(({ k, id }) => {
     const d = JSON.parse(localStorage.getItem(k));
     const h = d.haftalik.find((x) => x.id === id);

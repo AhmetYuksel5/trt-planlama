@@ -1,17 +1,16 @@
-import { Check, ClipboardCopy, Download, MoreHorizontal, Plus, Printer, X } from "lucide-react";
+import { ClipboardCopy, Download, MoreHorizontal, Printer, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Icerik, Pencere, Rozet, bildir, icerikAlani } from "../bilesenler/Parcalar";
+import { Icerik, Rozet, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import { zenginKopyala } from "../bilesenler/indir";
 import { metin, useDil, type Anahtar, type Dil } from "../dil";
 import { BICIM_ADI, TUR_ADI } from "../etiketler";
 import { kac as kacis } from "../eposta";
-import { kalemKarar, oneriGundemeEkle, haftalikOlustur, tabloHucresiDuzenlenir, tabloHucresiKaydet, type TabloAlani } from "../eylemler";
+import { oneriGundemeEkle, tabloHucresiDuzenlenir, tabloHucresiKaydet, type TabloAlani } from "../eylemler";
 import { haftaSonu, kalemKilitli, stokPlanDurumu } from "../haftalik";
 import { KararSecici } from "./haftalik/Kalem";
 import { oneriSekmesi } from "../oneriSekmeleri";
-import { stokTeklifiMi } from "../stokSayfasi";
 import {
   TABLO_SUTUNLARI,
   ciktiSatirlari,
@@ -27,11 +26,10 @@ import {
   type TabloSutunu,
 } from "../stokTablosu";
 import { bugun } from "../tarih";
-import { useVeri, type HaftalikPlan, type Kisi } from "../veri";
+import { getir, useVeri, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../veri";
 import { XLSX_TURU, xlsxYaz } from "../xlsx";
 import { kararVerebilir, uretimeAlabilir, yapabilir } from "../yetki";
 import { useTelefon } from "./takvim/ortak";
-import { GundemeEkle } from "./haftalik/Plan";
 import { OneriAyrinti } from "./oneri/OneriGovde";
 
 /*
@@ -126,7 +124,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
   const baslik = tabloBasligi(hafta, haftaSonu(hafta));
   const [secili, setSecili] = useState<string | null>(null);
   const [duzen, setDuzen] = useState<{ id: string; c: TabloSutunu } | null>(null);
-  const [pencere, setPencere] = useState<{ tur: "gundem" | "ayrinti"; s: TabloSatiri } | null>(null);
+  const [pencere, setPencere] = useState<{ tur: "ayrinti"; s: TabloSatiri } | null>(null);
   const [baski, setBaski] = useState(false);
 
   const cikti = () => ciktiSatirlari(satirlar, plan);
@@ -188,45 +186,32 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
     return !!h && !!s.kalem && kararVerebilir(ben, h) && !kalemKilitli(h, s.kalem);
   };
   /*
-   * Toplantı sürerken (kullanıcı: Weekly'nin toplantı modu gibi) her satırda karar düğmeleri. Weekly'ye
-   * henüz alınmamış teklifte ✓/✕ önce günsüz kalemi açar (oneriGundemeEkle), sonra kararı yazar.
+   * Karar düğmeleri her satırda aynı (kullanıcı: standart seçenekler; Stok teklifleri artık "+ Weekly"
+   * olmadan burada karara bağlanıyor). Weekly'ye alınmamış teklifte düğme önce günsüz kalemi açar
+   * (oneriGundemeEkle, teslim önerinin tahmini), kararı ona yazar. Toplantı sürerken her satırda,
+   * değilse seçili satırda.
    */
   const toplanti = !!plan && stokPlanDurumu(plan) === "toplantida";
-  const hizliKarar = (s: TabloSatiri, karar: "kabul" | "ret") => {
-    if (!plan || !s.oneri) return;
+  const kalemAc = (s: TabloSatiri) => (): HaftalikKalem | null => {
+    if (!plan || !s.oneri) return null;
     const tahmin = s.oneri.teslimTahmini && s.oneri.teslimTahmini >= B ? s.oneri.teslimTahmini : undefined;
     const id = oneriGundemeEkle(ben, plan.id, s.oneri.id, { teslimGunu: tahmin });
-    if (id && kalemKarar(ben, plan.id, id, karar)) bildir(t("bKaydedildi"));
-    else bildir(t("sttKaydedilemedi"));
+    return (id && getir().haftalik.find((h) => h.id === plan.id)?.kalemler.find((k) => k.id === id)) || null;
   };
-  const toplantiKarari = (s: TabloSatiri) =>
+  const kararDugmeleri = (s: TabloSatiri) =>
     kararVerilir(s) ? (
-      <span className="st-dugmeler">
-        <KararSecici ben={ben} hafta={satirPlani(s)!} kalem={s.kalem!} />
-      </span>
+      <KararSecici ben={ben} hafta={satirPlani(s)!} kalem={s.kalem!} />
     ) : gundemeEklenir(s) && plan && kararVerebilir(ben, plan) ? (
-      <span className="st-dugmeler">
-        <button type="button" className="dugme dugme-ikincil dugme-kucuk dugme-ikon" title={t("kabulEt")} aria-label={t("kabulEt")} onClick={(e) => (e.stopPropagation(), hizliKarar(s, "kabul"))} data-tablo-hizli="kabul">
-          <Check size={14} />
-        </button>
-        <button type="button" className="dugme dugme-ikincil dugme-kucuk dugme-ikon" title={t("reddet")} aria-label={t("reddet")} onClick={(e) => (e.stopPropagation(), hizliKarar(s, "ret"))} data-tablo-hizli="ret">
-          <X size={14} />
-        </button>
-      </span>
+      <KararSecici ben={ben} hafta={plan} hazirla={kalemAc(s)} />
     ) : null;
-  const gundemeAc = (s: TabloSatiri) => {
-    if (!plan && !haftalikOlustur(ben, hafta)) return;
-    setPencere({ tur: "gundem", s });
+  const toplantiKarari = (s: TabloSatiri) => {
+    const d = kararDugmeleri(s);
+    return d && <span className="st-dugmeler">{d}</span>;
   };
 
   const dugmeler = (s: TabloSatiri) => (
     <span className="st-dugmeler">
-      {gundemeEklenir(s) && (
-        <button type="button" className="dugme dugme-kucuk" onClick={() => gundemeAc(s)} data-tablo-weekly={s.id}>
-          <Plus size={14} /> {t("pmWeekly")}
-        </button>
-      )}
-      {kararVerilir(s) ? <KararSecici ben={ben} hafta={satirPlani(s)!} kalem={s.kalem!} /> : toplanti && toplantiKarari(s)}
+      {kararDugmeleri(s)}
       {s.paket && uretimeAlabilir(ben, s.paket) && <UretimeAlDugmesi ben={ben} paket={s.paket} />}
       {s.oneri && (
         <button type="button" className="dugme dugme-ikincil dugme-kucuk dugme-ikon" onClick={() => setPencere({ tur: "ayrinti", s })} title={t("ayrinti")} aria-label={t("ayrinti")} data-tablo-ayrinti={s.id}>
@@ -363,25 +348,8 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
           {ciz(kaldirilan, false)}
         </details>
       )}
-      {pencere?.tur === "gundem" && pencere.s.oneri && (
-        <GundemePenceresi ben={ben} hafta={hafta} oneriId={pencere.s.oneri.id} kapat={() => setPencere(null)} />
-      )}
       {pencere?.tur === "ayrinti" && pencere.s.oneri && <OneriAyrinti ben={ben} oneri={pencere.s.oneri} kapat={() => setPencere(null)} />}
     </div>
-  );
-}
-
-/* Hafta "Gündeme ekle"yle açılmış olabilir: plan pencere açılırken kayıttan okunur. */
-function GundemePenceresi({ ben, hafta, oneriId, kapat }: { ben: Kisi; hafta: string; oneriId: string; kapat: () => void }) {
-  const { t } = useDil();
-  const v = useVeri();
-  const plan = v.haftalik.find((h) => h.baslangic === hafta);
-  const o = v.oneriler.find((x) => x.id === oneriId);
-  if (!plan || !o) return null;
-  return (
-    <Pencere baslik={t("gundemeEkle")} kapat={kapat}>
-      <GundemeEkle ben={ben} hafta={plan} oneri={o} kapat={kapat} stok={stokTeklifiMi(o)} />
-    </Pencere>
   );
 }
 
