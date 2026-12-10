@@ -65,7 +65,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await stokHaftasi(ids.hafta);
   const tablo = p.locator(`[data-stok-tablo="${ids.hafta}"]`);
   ok((await tablo.locator('[data-tablo-satir="o-pm-o-stok"]').count()) === 1, "muhabirin günsüz program önerisi stok tablosunda");
-  ok((await tablo.locator('[data-tablo-satir="o-pm-o-gun"], [data-tablo-satir="k-pm-elle"], [data-tablo-satir="k-pm-sartli"]').count()) === 0, "planlamacının işleri stok tablosunda değil");
+  // Planlamacının günsüz işleri de tabloda (kullanıcı); günü verilmiş olan Weekly'de.
+  ok((await tablo.locator('[data-tablo-satir="k-pm-elle"], [data-tablo-satir="k-pm-sartli"], [data-tablo-satir="k-pm-tbc"]').count()) === 3, "planlamacının günsüz işleri stok tablosunda");
+  ok((await tablo.locator('[data-tablo-satir="o-pm-o-gun"]').count()) === 0, "günü verilmiş planlamacı işi stok tablosunda değil");
 
   // 3. Muhabir verilince kesinleşir; görevler
   await p.evaluate(({ k, hid, mu }) => { const d = JSON.parse(localStorage.getItem(k)); const x = d.haftalik.find((h) => h.id === hid).kalemler.find((y) => y.id === "pm-tbc"); x.muhabirler = [mu]; delete x.muhabirTbc; localStorage.setItem(k, JSON.stringify(d)); }, { k: K, hid: ids.hid, mu: ids.mu });

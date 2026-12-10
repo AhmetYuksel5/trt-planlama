@@ -65,8 +65,9 @@
     satırda "Muhabir yok" / "Teslim günü yok").
   - Şartlı ya da Next Day'e bırakılan planlamacı işi `Paket.planlamaciGorevi` taşır; şartı
     onaylayan (`paketDurum` → onaylandi) görevi verir, paket masanın takibine geçer.
-  - Stok tablosunda yok; Weekly'nin "Stok ve programlar"ında tablonun altında kartıyla.
-    Test `testler/planlamaci-masa.cjs`.
+  - Günsüz olanı Stok tablosunda (kullanıcı; kararı ve kesinleşmesi Stok toplantısında, eksik
+    muhabir ya da teslim günü Stok'un kesinleşmesini durdurur); günü verilmiş olan Weekly'de.
+    Kalemi olmayan masa ya da talimat önerisi tabloda değil. Test `testler/planlamaci-masa.cjs`.
 - Stok haberi ayrı kayıt değil, `Paket` (`stok: true`): haftalıkta kabul
   edilen plansız feature, Next Day'de hazır pakete alınan paket ve özel
   yayının dosya paketi (`ozelId`; kullanıcı: önceden hazırlanıp yayın günü

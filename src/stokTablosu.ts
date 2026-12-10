@@ -4,7 +4,7 @@ import { TUR_ADI, kisiAr, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
 import { masaBirimleri, masaEtiketi } from "./masaEtiketi";
 import { oneriHaftada } from "./oneriPlanlari";
 import { stokKolu, stokTeklifiMi } from "./stokSayfasi";
-import { muhabirOnerisi, planlamaciMasaIsi, stokPlanDurumu } from "./haftalik";
+import { muhabirOnerisi, stokPlanDurumu } from "./haftalik";
 import { MASA_KOLLARI } from "./veri";
 import { gunEkle } from "./tarih";
 import { kisiBul, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Oneri, type Paket } from "./veri";
@@ -207,8 +207,9 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
     const bag = kalemi.get(o.id);
     // Kalemin kolu önerininkinin yerine geçer: Weekly'de kolu değişen teklif stoka girer ya da çıkar.
     if (!hepsi && !stokKolu(bag?.k.tur ?? o.tur)) continue;
-    // Planlamacının program/ekonomi/spor işi stoktan ayrı (haftalik.ts → planlamaciMasaIsi): günü verilmiş ya da muhabir dışından.
-    if (!hepsi && (bag ? planlamaciMasaIsi(d, bag.k) : MASA_KOLLARI.includes(o.tur) && !muhabirOnerisi(o))) continue;
+    // Kalemi olmayan masa ya da talimat önerisi (muhabir dışından) stokta değil. Planlamacının günsüz işi
+    // (haftalik.ts → planlamaciMasaIsi) tabloda (kullanıcı): kararı ve kesinleşmesi Stok'ta.
+    if (!hepsi && !bag && MASA_KOLLARI.includes(o.tur) && !muhabirOnerisi(o)) continue;
     // Haftalık planlamacı bir güne koyduysa (feature dahil) iş planda: stokta bir daha görünmez (kullanıcı).
     if (!hepsi && bag?.k.tarih) continue;
     // Haftalığı kesinleşmiş haftaya düşen, olay günü olan ve haftalığa girmemiş öneri günlüktür: Next Day'in
@@ -222,7 +223,7 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
   for (const h of d.haftalik)
     for (const k of h.kalemler) {
       if (goruldu.has(k.id) || (k.oneriId && d.oneriler.some((o) => o.id === k.oneriId))) continue;
-      if (!hepsi && (!stokKolu(k.tur) || planlamaciMasaIsi(d, k) || !!k.tarih)) continue;
+      if (!hepsi && (!stokKolu(k.tur) || !!k.tarih)) continue;
       const s = satirKur(d, undefined, k, h.id);
       if (s.teslim ? icinde(s.teslim) : h.baslangic === hafta) satirlar.push(s);
     }
