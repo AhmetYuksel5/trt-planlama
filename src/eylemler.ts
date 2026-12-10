@@ -1343,7 +1343,7 @@ const sabitSablonYaz = (d: Durum, kayit: GeriBildirimSablonu) => {
 };
 
 /* Takdir bildiriminin şablonu (Ayarlar): geri bildirim şablonlarıyla aynı yetki. */
-export const takdirSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "konu" | "govde" | "cc" | "bcc">) => {
+export const takdirSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "konu" | "govde" | "cc" | "bcc" | "kolAdresleri">) => {
   if (!geriBildirimSablonuDuzenler(ben) || !s.konu.trim() || !s.govde.trim()) return false;
   sabitSablonYaz(getir(), { ...VARSAYILAN_TAKDIR, ...s });
   return true;

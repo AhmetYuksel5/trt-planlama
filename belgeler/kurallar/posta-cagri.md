@@ -415,6 +415,11 @@
   TakdirFormu`, pencerede; konu, metin, CC, BCC, varsayılana dön; silinmez):
   geri bildirim şablonlarının koleksiyonunda sabit kimlikle (`TAKDIR_SABLONU`),
   öbür şablonların arasında ikinci kez görünmez, onlar yazılırken düşmez. Değeri boş alanın satırı düşer (notsuz "ملاحظة:" yok).
+  Kola göre ek CC/BCC (kullanıcı: program paketinde CC'ye program, ekonomide başkası, haber merkezinin
+  feature paketinde başkaları; şablon olarak düzenlensin): formda "Kola göre ek CC / BCC" (haber, feature,
+  program, ekonomi, spor; `GeriBildirimSablonu.kolAdresleri`). Genel CC/BCC her postada, paketin ya da
+  kalemin kolununkiler üstüne eklenir, aynı adres bir kez (`takdir.ts → takdirAdresleri`). Önizlemede
+  CC ve BCC satırı (`Takdir.tsx → PostaKopyalari`). Test `testler/takdir-kol.cjs`.
   Gönderim ekranında da düzenlenir (kullanıcı: planlardan sonra aynı ekrandan,
   varsayılan şablonun üstüne): listenin başında "Şablonu düzenle"
   (`TakdirListesi`, `data-takdir-sablon-ac`; Next Day sayfası ve Weekly'nin

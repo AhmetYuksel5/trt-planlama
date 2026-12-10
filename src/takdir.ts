@@ -3,7 +3,7 @@ import { ciktiTarihi } from "./dil";
 import { kisiAr, paketYeri, sehirAr } from "./etiketler";
 import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
 import { paketinMasasi } from "./yetki";
-import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type Kisi, type Paket } from "./veri";
+import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Paket, type TakdirKolu } from "./veri";
 import { gundemde, kalemKesin } from "./haftalik";
 
 /*
@@ -78,6 +78,19 @@ export const takdirDoldur = (metin: string, a: Record<string, string>) =>
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
+/* Şablonu kola göre ayarlanan kollar, Ayarlar'daki sırayla. */
+export const TAKDIR_KOLLARI: readonly TakdirKolu[] = ["haber", "feature", "program", "ekonomi", "spor"];
+
+/* Genel CC/BCC ve paketin kolunun ek adresleri; aynı adres bir kez (büyük-küçük harf ayrımsız). */
+const birlesik = (...l: string[]) => {
+  const g = new Set<string>();
+  return l.flatMap(adresler).filter((a) => !g.has(a.toLowerCase()) && !!g.add(a.toLowerCase()));
+};
+export const takdirAdresleri = (s: GeriBildirimSablonu, tur: IcerikTuru) => {
+  const kol = tur === "ozel" ? undefined : s.kolAdresleri?.[tur];
+  return { cc: birlesik(s.cc, kol?.cc ?? ""), bcc: birlesik(s.bcc, kol?.bcc ?? "") };
+};
+
 export interface TakdirEpostasi {
   kime: string[];
   cc: string[];
@@ -91,8 +104,7 @@ export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildi
   const adres = takdirAdresi(kisiBul(d, p.muhabirId));
   return {
     kime: adres ? [adres] : [],
-    cc: adresler(s.cc),
-    bcc: adresler(s.bcc),
+    ...takdirAdresleri(s, p.tur),
     konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(s.govde, a),
   };
@@ -138,8 +150,7 @@ export const kalemTakdirEpostasi = (d: Durum, k: HaftalikKalem, gonderen?: Kisi,
   const adres = takdirAdresi(kisiBul(d, k.muhabirler[0]));
   return {
     kime: adres ? [adres] : [],
-    cc: adresler(s.cc),
-    bcc: adresler(s.bcc),
+    ...takdirAdresleri(s, k.tur),
     konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(s.govde, a),
   };

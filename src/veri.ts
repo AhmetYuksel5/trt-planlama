@@ -863,7 +863,14 @@ export interface GeriBildirimSablonu {
   ek?: "metin" | "word";
   cc: string;
   bcc: string;
+  /*
+   * Yalnız PKG geri bildiriminde (takdir.ts): kola göre ek CC ve BCC (kullanıcı: program paketinde CC'ye
+   * program, ekonomide başkası, feature'da başkaları). Genel CC/BCC'ye eklenir; boş kol yalnız geneli alır.
+   */
+  kolAdresleri?: Partial<Record<TakdirKolu, { cc: string; bcc: string }>>;
 }
+/* PKG geri bildiriminin kolları (özel yayının kendi şablonu var). */
+export type TakdirKolu = Exclude<IcerikTuru, "ozel">;
 /** Planın postayla gönderildiği an (planGonder.ts); ikinci gönderimde de yazılır. */
 export interface PlanGonderimi {
   zaman: string;

@@ -2,12 +2,12 @@ import { MailCheck, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Kart, Pencere, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { metin, useDil } from "../dil";
-import { ONERI_DURUM_ADI } from "../etiketler";
+import { ONERI_DURUM_ADI, TUR_ADI } from "../etiketler";
 import { geriBildirimSablonuKaydet, geriBildirimSablonuSil, ozelGorevSablonuKaydet, planGonderSablonuKaydet, programGorevSablonuKaydet, takdirSablonuKaydet } from "../eylemler";
 import { PLAN_GONDER_ALANLARI, VARSAYILAN_PLAN_GONDER, planGonderSablonu, type PlanGonderTuru } from "../planGonder";
 import { sablonlar } from "../geriBildirim";
-import { OZEL_GOREV_ALANLARI, PROGRAM_GOREV_ALANLARI, TAKDIR_ALANLARI, VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_TAKDIR, ozelGorevSablonu, programGorevSablonu, takdirSablonu, type GorevPostasiTuru } from "../takdir";
-import { GERI_BILDIRIM_KARARLARI, kimlik, useVeri, type GeriBildirimKarari, type GeriBildirimSablonu, type Kisi } from "../veri";
+import { TAKDIR_KOLLARI, OZEL_GOREV_ALANLARI, PROGRAM_GOREV_ALANLARI, TAKDIR_ALANLARI, VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_TAKDIR, ozelGorevSablonu, programGorevSablonu, takdirSablonu, type GorevPostasiTuru } from "../takdir";
+import { GERI_BILDIRIM_KARARLARI, kimlik, useVeri, type GeriBildirimKarari, type GeriBildirimSablonu, type Kisi, type TakdirKolu } from "../veri";
 
 /*
  * Ayarlar › Muhabire geri bildirim: muhabire giden e-postanın şablonları. Tam
@@ -177,7 +177,12 @@ export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) 
   const varsayilan = st.varsayilan;
   const takdirSablonuKaydet_ = st.kaydet;
   const [s, setS] = useState(kayitli);
-  const degisti = s.konu !== kayitli.konu || s.govde !== kayitli.govde || s.cc !== kayitli.cc || s.bcc !== kayitli.bcc || (s.ek ?? "") !== (kayitli.ek ?? "");
+  const degisti =
+    s.konu !== kayitli.konu || s.govde !== kayitli.govde || s.cc !== kayitli.cc || s.bcc !== kayitli.bcc || (s.ek ?? "") !== (kayitli.ek ?? "") || JSON.stringify(s.kolAdresleri ?? {}) !== JSON.stringify(kayitli.kolAdresleri ?? {});
+  const kolDegis = (kol: TakdirKolu, alan: "cc" | "bcc", deger: string) => {
+    const eski = s.kolAdresleri?.[kol] ?? { cc: "", bcc: "" };
+    setS({ ...s, kolAdresleri: { ...s.kolAdresleri, [kol]: { ...eski, [alan]: deger } } });
+  };
   const kaydet = (x = s) => {
     if (takdirSablonuKaydet_(ben, x)) {
       setS(x);
@@ -196,6 +201,19 @@ export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) 
             <input dir="ltr" value={s.bcc} onChange={(e) => setS({ ...s, bcc: e.target.value })} data-takdir-bcc />
           </label>
         </div>
+        {/* Kola göre ek adresler (kullanıcı: program paketinde CC'ye program, ekonomide başkası, feature'da başkaları). */}
+        {tur === "takdir" && (
+          <fieldset className="kol-adresleri" data-takdir-kollar>
+            <legend>{t("tkKolAdresleri")}</legend>
+            {TAKDIR_KOLLARI.map((kol) => (
+              <div key={kol} className="satir kol-adres-satiri" data-takdir-kol={kol}>
+                <b>{t(TUR_ADI[kol])}</b>
+                <input dir="ltr" value={s.kolAdresleri?.[kol]?.cc ?? ""} onChange={(e) => kolDegis(kol, "cc", e.target.value)} placeholder={t("gbCc")} aria-label={`${t(TUR_ADI[kol])} · ${t("gbCc")}`} data-takdir-kol-cc={kol} />
+                <input dir="ltr" value={s.kolAdresleri?.[kol]?.bcc ?? ""} onChange={(e) => kolDegis(kol, "bcc", e.target.value)} placeholder={t("gbBcc")} aria-label={`${t(TUR_ADI[kol])} · ${t("gbBcc")}`} data-takdir-kol-bcc={kol} />
+              </div>
+            ))}
+          </fieldset>
+        )}
         <label>
           {t("gbKonu")}
           <input {...icerikAlani} value={s.konu} onChange={(e) => setS({ ...s, konu: e.target.value })} data-takdir-konu />

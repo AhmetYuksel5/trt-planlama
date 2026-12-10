@@ -3539,6 +3539,7 @@ const M = {
   tkBildir: m("PKG geri bildirimi", "إشعار التكليف", "Assignment notice"),
   tkAyarBaslik: m("PKG geri bildirimi", "إشعار التكليف", "PKG feedback"),
   tkPlanOnayi: m("Plan onayından sonra, kabul edilen pakete", "بعد اعتماد الخطة، للتقارير المقبولة", "After plan approval, to accepted packages"),
+  tkKolAdresleri: m("Kola göre ek CC / BCC", "نسخ إضافية حسب القسم", "Extra CC / BCC by desk"),
   tkVarsayilan: m("Varsayılana dön", "العودة إلى الافتراضي", "Reset to default"),
   pgGonder: m("Planı gönder", "إرسال الخطة", "Send plan"),
   pgAyarBaslik: m("Planların postası", "بريد الخطط", "Plan emails"),

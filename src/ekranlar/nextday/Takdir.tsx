@@ -152,6 +152,7 @@ export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar:
                 </small>
                 {e && duzenlenir ? (
                   <div className="takdir-onizleme takdir-duzen" data-takdir-onizleme>
+                    <PostaKopyalari e={e} />
                     <input
                       {...icerikAlani}
                       className="girdi takdir-konu"
@@ -192,6 +193,7 @@ export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar:
                 ) : (
                   e && (
                     <div className="takdir-onizleme" data-takdir-onizleme>
+                      <PostaKopyalari e={e} />
                       <Icerik blok className="takdir-konu">{e.konu}</Icerik>
                       <Icerik blok className="takdir-metin">{e.metin}</Icerik>
                     </div>
@@ -239,5 +241,18 @@ export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar:
         </div>
       )}
     </>
+  );
+}
+
+/* Önizlemede CC ve BCC (kullanıcı: kola göre değişiyor; kime kopya gittiği gönderilmeden görünsün). */
+function PostaKopyalari({ e }: { e: TakdirEpostasi }) {
+  const { t } = useDil();
+  if (!e.cc.length && !e.bcc.length) return null;
+  return (
+    <small className="sonuk" dir="ltr" data-takdir-kopyalar>
+      {e.cc.length > 0 && <span data-takdir-onizleme-cc>{`${t("gbCc")}: ${e.cc.join(", ")}`}</span>}
+      {e.cc.length > 0 && e.bcc.length > 0 && " · "}
+      {e.bcc.length > 0 && <span data-takdir-onizleme-bcc>{`${t("gbBcc")}: ${e.bcc.join(", ")}`}</span>}
+    </small>
   );
 }

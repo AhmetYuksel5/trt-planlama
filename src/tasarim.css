@@ -5609,3 +5609,7 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .ok-secili .girdi { flex: 1 1 140px; inline-size: auto; }
 .ok-elle { margin-top: var(--ara-2); align-items: center; }
 .ok-elle .girdi { flex: 1 1 160px; }
+/* PKG geri bildiriminde kola göre ek adresler: kol adı, CC, BCC yan yana; telefonda alt alta. */
+.kol-adresleri { display: flex; flex-direction: column; gap: var(--ara-2); }
+.kol-adres-satiri { display: grid; grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); gap: var(--ara-2); align-items: center; }
+@media (max-width: 600px) { .kol-adres-satiri { grid-template-columns: 1fr; } }
