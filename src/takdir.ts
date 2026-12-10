@@ -110,19 +110,25 @@ export interface TakdirEpostasi {
   /** Metinde "{tablo}" satırı tablonun yeri (stok görevlendirmesi); gönderirken postaGovdesi açar. */
   metin: string;
   tablo?: { html: string; metin: string };
+  /** HTML gövdede biçimlenen parçalar (kurumun postasında yayın yeri renkli). */
+  vurgular?: { metin: string; stil: string }[];
 }
 
 /* Gönderilecek gövde: "{tablo}" satırı düz metinde tablonun metni, HTML'de kendisi (kullanıcı: kurumun postası tablolu). */
 const TABLO_YERI = "{tablo}";
 const kacHtml = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-export const postaGovdesi = (e: Pick<TakdirEpostasi, "metin" | "tablo">): { metin: string; html?: string } => {
+export const postaGovdesi = (e: Pick<TakdirEpostasi, "metin" | "tablo" | "vurgular">): { metin: string; html?: string } => {
   if (!e.tablo) return { metin: e.metin };
   const satirlar = e.metin.split("\n");
   // Metinde yeri silinmişse tablo sona.
   const yer = satirlar.some((x) => x.trim() === TABLO_YERI);
   const metin = yer ? satirlar.map((x) => (x.trim() === TABLO_YERI ? e.tablo!.metin : x)).join("\n") : `${e.metin}\n\n${e.tablo.metin}`;
   // Kurumun postasındaki vurgular: "ملاحظة:" kırmızı, "حصراً" sarı.
-  const vurgu = (x: string) => kacHtml(x).replace(/^ملاحظة:/, '<span style="color:#c00000">ملاحظة:</span>').replace(/حصراً/g, '<span style="background:#ffff00">حصراً</span>');
+  const vurgu = (x: string) =>
+    (e.vurgular ?? []).reduce(
+      (h, v) => (v.metin ? h.split(kacHtml(v.metin)).join(`<span style="${v.stil}">${kacHtml(v.metin)}</span>`) : h),
+      kacHtml(x).replace(/^ملاحظة:/, '<span style="color:#c00000">ملاحظة:</span>').replace(/حصراً/g, '<span style="background:#ffff00">حصراً</span>'),
+    );
   const govde = satirlar.map((x) => (x.trim() === TABLO_YERI ? e.tablo!.html : `<div>${vurgu(x) || "&nbsp;"}</div>`)).join("");
   const html = `<div dir="rtl" style="direction:rtl;text-align:right;font-family:Arial,sans-serif;font-size:12pt;">${govde}${yer ? "" : e.tablo.html}</div>`;
   return { metin, html };
@@ -341,6 +347,13 @@ export const jihaLam = (jiha: string, tur: IcerikTuru, programAdi?: string) => {
   return jiha.startsWith("ال") ? `لل${jiha.slice(2)}` : `ل${jiha}`;
 };
 
+/*
+ * Yayın yerinin metindeki biçimi, kurumun postalarındaki gibi: haber, feature ve ekonomi kırmızı yazı,
+ * spor yeşil, programlar sarı, sabah programı (tablodaki mavi satır) camgöbeği vurgu.
+ */
+const JIHA_STILI = (tur: IcerikTuru, renk: string, program: boolean) =>
+  program ? `background:${renk === "mavi" ? "#00ffff" : "#ffff00"}` : tur === "spor" ? "background:#00ff00" : "color:#c00000";
+
 export const stokGorevEpostasi = (d: Durum, k: HaftalikKalem, haftaId?: string, gonderen?: Kisi, s: GeriBildirimSablonu = stokGorevSablonu(d)): TakdirEpostasi => {
   const satir = kalemSatiri(d, k, haftaId);
   const m = kisiBul(d, k.muhabirler[0]);
@@ -368,5 +381,6 @@ export const stokGorevEpostasi = (d: Durum, k: HaftalikKalem, haftaId?: string, 
     konu: takdirDoldur(metin.konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(metin.govde, a),
     tablo,
+    vurgular: [{ metin: a.jiha, stil: JIHA_STILI(k.tur, satir.renk, !!program) }],
   };
 };

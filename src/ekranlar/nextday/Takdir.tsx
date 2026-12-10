@@ -270,8 +270,11 @@ function PostaKopyalari({ e }: { e: TakdirEpostasi }) {
   );
 }
 
-/* Stok görevlendirmesinin tablosu önizlemede (metindeki "{tablo}" satırının yerine gönderilir); kaçışlı HTML, takdir.ts → postaTablosu. */
+/*
+ * Stok görevlendirmesinin gidecek hali (kullanıcı: kurumun postası tablolu ve renkli): metnin altında
+ * HTML görünüm; "{tablo}" satırında tablo, yayın yeri, ملاحظة ve حصراً biçimli. Kaçışlı HTML (takdir.ts → postaGovdesi).
+ */
 function PostaTablosu({ e }: { e: TakdirEpostasi }) {
   if (!e.tablo) return null;
-  return <div className="takdir-tablo" data-takdir-tablo dangerouslySetInnerHTML={{ __html: e.tablo.html }} />;
+  return <div className="takdir-tablo" data-takdir-tablo dangerouslySetInnerHTML={{ __html: postaGovdesi(e).html ?? "" }} />;
 }

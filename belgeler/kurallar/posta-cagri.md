@@ -436,7 +436,10 @@
   satırları, `{tablo}`, "تحياتي". {jiha}: للأخبار (haber ve feature), للاقتصاد, للرياضة, "لبرنامج <ad>".
   {tablo}: Stok tablosunun o satırı, sıra no ve başlık satırı olmadan, tablodaki renginde, masrafsızsa
   "لاتوجد" (`stokTablosu.ts → postaTablosu`); posta HTML (`postaGovdesi`: "{tablo}" satırı tablo, düz
-  metinde sütun: değer; "ملاحظة:" kırmızı, "حصراً" sarı), önizlemede metnin altında. Adresler depoda yok,
+  metinde sütun: değer; kurumun postasındaki biçimler: "ملاحظة:" kırmızı, "حصراً" sarı, metindeki yayın
+  yeri haber, feature ve ekonomide kırmızı yazı, sporda yeşil, programda sarı, sabah programında
+  (tablodaki mavi satır) camgöbeği vurgu; `TakdirEpostasi.vurgular`), önizlemede metnin altında postanın
+  gidecek HTML görünümü. Adresler depoda yok,
   Ayarlar'dan girilir. Test `testler/takdir-kol.cjs`.
 - Görevlendirme postalarının (PKG geri bildirimi, stok, özel yayın, Programlar) Kime'si muhabirin iki
   adresi de (kullanıcı: iki adresi olan muhabire ikisine de; `muhabirIletisim.ts → muhabirAdresleri`,

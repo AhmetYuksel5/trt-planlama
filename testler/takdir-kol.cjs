@@ -78,6 +78,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
       tablo: await li.locator("[data-takdir-tablo] td").count(),
       renk: await li.locator("[data-takdir-tablo] td").first().evaluate((x) => getComputedStyle(x).backgroundColor).catch(() => ""),
       tabloMetni: await li.locator("[data-takdir-tablo]").innerText().catch(() => ""),
+      // Gidecek HTML'de biçimli parçalar: metin → arka plan / yazı rengi.
+      vurgu: await li.locator("[data-takdir-tablo] span[style]").evaluateAll((l) => l.map((x) => [x.textContent, x.style.color, x.style.backgroundColor])).catch(() => []),
     };
   };
   const pr = await onizle("program");
@@ -90,6 +92,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const kime = await p.locator('[data-takdir-paket="tk-program"] [data-takdir-kime]').innerText();
   ok(kime.includes("kisisel.muhabir@ornek.test") && kime.includes(m.eposta.toLowerCase()), "iki adresli muhabire ikisine de: " + kime);
   ok(pr.konu === "PROGRAM1 | حلقة برنامج", "programın kendi konusu: " + pr.konu);
+  const stil = (o, metin) => (o.vurgu.find(([t]) => t === metin) || []).slice(1).join("|");
+  ok(stil(pr, "ملاحظة:") === "rgb(192, 0, 0)|" && stil(pr, "حصراً") === "|rgb(255, 255, 0)", "ملاحظة kırmızı, حصراً sarı: " + JSON.stringify(pr.vurgu));
+  ok(stil(pr, `لبرنامج ${programAd}`) === "|rgb(255, 255, 0)", "programın yayın yeri sarı vurgulu: " + stil(pr, `لبرنامج ${programAd}`));
   const pr2 = await onizle("program2");
   const program2Ad = d0.programlar.find((x) => x.id === program2).ad;
   ok(pr2.konu === `تركيا | تكليف مقترح تقرير لبرنامج ${program2Ad} حول حلقة ثانية`, "öbür program kurumun genel konusuyla: " + pr2.konu);
@@ -101,6 +106,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(pr.kopya.includes("plan@ornek.test") && pr.kopya.includes("program@ornek.test") && pr.kopya.includes("birprogram@ornek.test") && (pr.kopya.match(/plan@ornek\.test/gi) || []).length === 1, "CC genel + kol + program, aynı adres bir kez: " + pr.kopya);
   const fe = await onizle("feature");
   ok(fe.konu === "FEATURE | تقرير tk-feature", "feature kolunun kendi konusu: " + fe.konu);
+  ok(stil(fe, "للأخبار") === "rgb(192, 0, 0)|", "feature'da للأخبار kırmızı: " + JSON.stringify(fe.vurgu));
   ok(fe.kopya.includes("plan@ornek.test") && !fe.kopya.includes("program@ornek.test"), "feature'da yalnız genel CC: " + fe.kopya);
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
