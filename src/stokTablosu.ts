@@ -266,7 +266,7 @@ export const TABLO_SUTUNLARI = [
 ] as const;
 export type TabloSutunu = (typeof TABLO_SUTUNLARI)[number][0];
 
-const AYLAR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+export const AYLAR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
 /* Bandın başlığı, kurumunki gibi: "مقترحات تقارير 28 نوفمبر - 04 ديسمبر 2026". */
 export const tabloBasligi = (hafta: string, son: string) => {
@@ -279,3 +279,28 @@ export const tabloBasligi = (hafta: string, son: string) => {
 /** Hücrenin çıktıdaki metni (sıra no dışarıdan). */
 export const hucreMetni = (s: TabloSatiri, c: TabloSutunu, n: number): string =>
   c === "n" ? String(n) : c === "teslim" ? tabloTarihi(s.teslim) : s[c];
+
+/* Kalemin tablodaki satırı (görevlendirme postası, takdir.ts): öneriden geldiyse önerisiyle. */
+export const kalemSatiri = (d: Durum, k: HaftalikKalem, haftaId?: string): TabloSatiri =>
+  satirKur(d, k.oneriId ? d.oneriler.find((o) => o.id === k.oneriId) : undefined, k, haftaId);
+
+/* Kopya, baskı ve posta için satırın açık tonu (xlsx.ts → TONLAR ile aynı). */
+export const TON_RENGI: Record<TabloRengi, string> = { beyaz: "#ffffff", mor: "#ece2f7", mavi: "#e1ecfb", sari: "#fdf2c8", yesil: "#e2f1df" };
+
+/*
+ * Görevlendirme postasındaki tablo (kullanıcı: kurumun stok postası; satır, sıra numarası ve başlık
+ * satırı olmadan, tablodaki renginde, sağdan sola). Metin karşılığı düz metinli posta için.
+ */
+const POSTA_SUTUNLARI = TABLO_SUTUNLARI.filter(([c]) => c !== "n");
+export const postaTablosu = (satir: TabloSatiri): { html: string; metin: string } => {
+  // Masrafı olmayan satırda kurumun postası "لاتوجد" yazıyor.
+  const s = satir.masraf.trim() ? satir : { ...satir, masraf: "لاتوجد" };
+  const kacis = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const hucre = `border:1px solid #000;padding:4px 6px;vertical-align:middle;text-align:right;white-space:pre-wrap;font-family:Arial,sans-serif;font-size:11pt;background:${TON_RENGI[s.renk]};`;
+  const html = `<table dir="rtl" style="border-collapse:collapse;direction:rtl;"><tr>${POSTA_SUTUNLARI.map(([c]) => `<td style="${hucre}${c === "teslim" ? "text-align:center;" : ""}">${kacis(hucreMetni(s, c, 1))}</td>`).join("")}</tr></table>`;
+  const metin = POSTA_SUTUNLARI.map(([c, ad]) => [ad, hucreMetni(s, c, 1)] as const)
+    .filter(([, x]) => x.trim())
+    .map(([ad, x]) => `${ad}: ${x}`)
+    .join("\n");
+  return { html, metin };
+};

@@ -1,12 +1,12 @@
 import { MailCheck, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Kart, Pencere, bildir, icerikAlani } from "../bilesenler/Parcalar";
+import { Icerik, Kart, Pencere, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { metin, useDil } from "../dil";
 import { ONERI_DURUM_ADI, TUR_ADI } from "../etiketler";
-import { geriBildirimSablonuKaydet, geriBildirimSablonuSil, ozelGorevSablonuKaydet, planGonderSablonuKaydet, programGorevSablonuKaydet, takdirSablonuKaydet } from "../eylemler";
+import { stokGorevSablonuKaydet, geriBildirimSablonuKaydet, geriBildirimSablonuSil, ozelGorevSablonuKaydet, planGonderSablonuKaydet, programGorevSablonuKaydet, takdirSablonuKaydet } from "../eylemler";
 import { PLAN_GONDER_ALANLARI, VARSAYILAN_PLAN_GONDER, planGonderSablonu, type PlanGonderTuru } from "../planGonder";
 import { sablonlar } from "../geriBildirim";
-import { TAKDIR_KOLLARI, OZEL_GOREV_ALANLARI, PROGRAM_GOREV_ALANLARI, TAKDIR_ALANLARI, VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_TAKDIR, ozelGorevSablonu, programGorevSablonu, takdirSablonu, type GorevPostasiTuru } from "../takdir";
+import { STOK_GOREV_ALANLARI, VARSAYILAN_STOK_GOREV, stokGorevSablonu, TAKDIR_KOLLARI, OZEL_GOREV_ALANLARI, PROGRAM_GOREV_ALANLARI, TAKDIR_ALANLARI, VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_TAKDIR, ozelGorevSablonu, programGorevSablonu, takdirSablonu, type GorevPostasiTuru } from "../takdir";
 import { GERI_BILDIRIM_KARARLARI, kimlik, useVeri, type GeriBildirimKarari, type GeriBildirimSablonu, type Kisi, type TakdirKolAyari, type TakdirKolu } from "../veri";
 
 /*
@@ -31,6 +31,15 @@ export function GeriBildirimAyarlari({ ben }: { ben: Kisi }) {
             <small>{t("tkPlanOnayi")}</small>
           </div>
           <button type="button" className="dugme dugme-sade dugme-ikon" onClick={() => setTakdir("takdir")} title={t("duzenle")} aria-label={t("duzenle")} data-takdir-duzenle>
+            <Pencil size={15} />
+          </button>
+        </li>
+        <li data-gb-sablonu="stok-gorev">
+          <div className="ad">
+            <b>{t("sgSablonBaslik")}</b>
+            <small>{t("sgSablonAlt")}</small>
+          </div>
+          <button type="button" className="dugme dugme-sade dugme-ikon" onClick={() => setTakdir("stok")} title={t("duzenle")} aria-label={t("duzenle")} data-stok-gorev-duzenle>
             <Pencil size={15} />
           </button>
         </li>
@@ -160,13 +169,14 @@ function SablonPenceresi({ ben, sablon, kapat }: { ben: Kisi; sablon: GeriBildir
  * "تكليف تقرير" postası. Konu, metin, CC ve BCC buradan; Kime muhabirin
  * adresi, planning grubu kapıda her zaman CC'de.
  */
-export const SABLON_BASLIGI = { takdir: "tkAyarBaslik", ozel: "ozgSablonBaslik", program: "pgSablonBaslik" } as const;
+export const SABLON_BASLIGI = { takdir: "tkAyarBaslik", ozel: "ozgSablonBaslik", program: "pgSablonBaslik", stok: "sgSablonBaslik" } as const;
 
 /* Görevlendirme postalarının şablonları (PKG geri bildirimi, özel yayın, Programlar): aynı form; şablon, alanlar ve kayıt eylemi değişiyor. */
 const SABLON_TURU = {
   takdir: { kayitli: takdirSablonu, varsayilan: VARSAYILAN_TAKDIR, kaydet: takdirSablonuKaydet, alanlar: TAKDIR_ALANLARI },
   ozel: { kayitli: ozelGorevSablonu, varsayilan: VARSAYILAN_OZEL_GOREV, kaydet: ozelGorevSablonuKaydet, alanlar: OZEL_GOREV_ALANLARI },
   program: { kayitli: programGorevSablonu, varsayilan: VARSAYILAN_PROGRAM_GOREV, kaydet: programGorevSablonuKaydet, alanlar: PROGRAM_GOREV_ALANLARI },
+  stok: { kayitli: stokGorevSablonu, varsayilan: VARSAYILAN_STOK_GOREV, kaydet: stokGorevSablonuKaydet, alanlar: STOK_GOREV_ALANLARI },
 };
 
 export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) {
@@ -181,7 +191,7 @@ export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) 
   const [s, setS] = useState(ilk);
   const [sekme, setSekme] = useState<"genel" | TakdirKolu>("genel");
   const degisti =
-    s.konu !== ilk.konu || s.govde !== ilk.govde || s.cc !== ilk.cc || s.bcc !== ilk.bcc || (s.ek ?? "") !== (ilk.ek ?? "") || JSON.stringify(s.kollar ?? {}) !== JSON.stringify(ilk.kollar ?? {});
+    s.konu !== ilk.konu || s.govde !== ilk.govde || s.cc !== ilk.cc || s.bcc !== ilk.bcc || (s.ek ?? "") !== (ilk.ek ?? "") || JSON.stringify(s.kollar ?? {}) !== JSON.stringify(ilk.kollar ?? {}) || JSON.stringify(s.programlar ?? {}) !== JSON.stringify(ilk.programlar ?? {});
   const kolDegis = (kol: TakdirKolu, g: Partial<TakdirKolAyari>) => {
     const eski = s.kollar?.[kol] ?? { cc: "", bcc: "" };
     setS({ ...s, kollar: { ...s.kollar, [kol]: { ...eski, ...g } } });
@@ -193,12 +203,17 @@ export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) 
     }
   };
   const kol = sekme === "genel" ? undefined : s.kollar?.[sekme];
+  const programlar = (v.programlar ?? []).filter((p) => !p.pasif);
+  const programDegis = (id: string, g: Partial<{ cc: string; bcc: string }>) => {
+    const eski = s.programlar?.[id] ?? { cc: "", bcc: "" };
+    setS({ ...s, programlar: { ...s.programlar, [id]: { ...eski, ...g } } });
+  };
   // Kendi metni olan kol sekmede işaretli.
   const ozelMetin = (k: TakdirKolu) => !!(s.kollar?.[k]?.konu?.trim() || s.kollar?.[k]?.govde?.trim());
   return (
       <div className="form" data-takdir-sablonu={tur}>
         {/* Kollar (kullanıcı: program, ekonomi, feature… paketinin postası ayrı CC'lerle ve ayrı metinle). */}
-        {tur === "takdir" && (
+        {(tur === "takdir" || tur === "stok") && (
           <div className="sekmeler" role="tablist" aria-label={t("tkKolAdresleri")} data-takdir-kollar>
             {(["genel", ...TAKDIR_KOLLARI] as const).map((x) => (
               <button key={x} type="button" role="tab" aria-selected={sekme === x} className={sekme === x ? "acik" : ""} onClick={() => setSekme(x)} data-takdir-kol-sekme={x}>
@@ -250,6 +265,23 @@ export function TakdirFormu({ ben, tur }: { ben: Kisi; tur: GorevPostasiTuru }) 
               {t("gbMetin")}
               <textarea {...icerikAlani} rows={12} value={kol?.govde ?? ""} placeholder={s.govde} onChange={(e) => kolDegis(sekme, { govde: e.target.value })} data-takdir-kol-metin={sekme} />
             </label>
+            {/* Programa göre ek adresler (kullanıcı: her programın CC'si ayrı); program kolununkine eklenir. */}
+            {sekme === "program" && programlar.length > 0 && (
+              <fieldset className="nafize-liste" data-takdir-programlar>
+                <legend>{t("tkProgramaGore")}</legend>
+                {programlar.map((pr) => (
+                  <div key={pr.id} className="form" data-takdir-program={pr.id}>
+                    <Icerik blok>
+                      <b>{pr.ad}</b>
+                    </Icerik>
+                    <div className="satir">
+                      <input dir="ltr" value={s.programlar?.[pr.id]?.cc ?? ""} onChange={(e) => programDegis(pr.id, { cc: e.target.value })} placeholder={t("tkEkCc")} aria-label={`${pr.ad} · ${t("tkEkCc")}`} data-takdir-program-cc={pr.id} />
+                      <input dir="ltr" value={s.programlar?.[pr.id]?.bcc ?? ""} onChange={(e) => programDegis(pr.id, { bcc: e.target.value })} placeholder={t("tkEkBcc")} aria-label={`${pr.ad} · ${t("tkEkBcc")}`} data-takdir-program-bcc={pr.id} />
+                    </div>
+                  </div>
+                ))}
+              </fieldset>
+            )}
             <div>
               {kol?.konu?.trim() || kol?.govde?.trim() ? (
                 <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => kolDegis(sekme, { konu: "", govde: "" })} data-takdir-kol-genel={sekme}>

@@ -5,7 +5,7 @@ import { ciktiTarihi, saatYaz, tarihYaz, useDil } from "../../dil";
 import { takdirBildirildi } from "../../eylemler";
 import { GERCEK } from "../../kip";
 import { postaGonder } from "../../posta-kapi";
-import { takdirAdresi, takdirEpostasi, takdirPaketleri, type TakdirEpostasi } from "../../takdir";
+import { postaGovdesi, takdirAdresi, takdirEpostasi, takdirPaketleri, type GorevPostasiTuru, type TakdirEpostasi } from "../../takdir";
 import { getir, kisiBul, paketBul, useVeri, type Durum, type Kisi, type NextDayPlan } from "../../veri";
 import { geriBildirimSablonuDuzenler, yapabilir } from "../../yetki";
 import { TakdirFormu } from "../GeriBildirimSablonlari";
@@ -59,7 +59,8 @@ export interface TakdirSatiri {
  * "Kabul edilen paketler" penceresi). Her satır ayrı posta; gönderilmiş olan
  * işaretli gelmez, "gönderildi" yazar; adresi olmayan seçilemez.
  */
-export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar: TakdirSatiri[]; yetkili: boolean }) {
+// `sablonTuru`: "Şablonu düzenle"nin açtığı şablon (Stok sekmesinde stok görevlendirmesi).
+export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir" }: { ben: Kisi; satirlar: TakdirSatiri[]; yetkili: boolean; sablonTuru?: GorevPostasiTuru }) {
   const { t, dil, ad } = useDil();
   const v = useVeri();
   const adresi = (muhabirId?: string) => takdirAdresi(kisiBul(v, muhabirId));
@@ -98,7 +99,8 @@ export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar:
     // Sırayla: her posta ayrı EWS bağlantısı; aynı anda açılınca kapı sınırına takılıyordu.
     for (const p of gidecek) {
       const e = postasi(p, getir());
-      const r = GERCEK ? await postaGonder({ kime: e.kime, cc: e.cc, bcc: e.bcc, konu: e.konu, metin: e.metin }) : { tamam: true as const };
+      const g = postaGovdesi(e);
+      const r = GERCEK ? await postaGonder({ kime: e.kime, cc: e.cc, bcc: e.bcc, konu: e.konu, metin: g.metin, ...(g.html && { html: g.html }) }) : { tamam: true as const };
       if (r.tamam) {
         p.isaretle(ben, e);
         tamam++;
@@ -118,7 +120,7 @@ export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar:
           <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setSablon(!sablon)} aria-expanded={sablon} data-takdir-sablon-ac>
             <Pencil size={14} /> {t("postaSablonDuzenle")}
           </button>
-          {sablon && <TakdirFormu ben={ben} tur="takdir" />}
+          {sablon && <TakdirFormu ben={ben} tur={sablonTuru} />}
         </div>
       )}
       <ul className="liste takdir-listesi" data-takdir-listesi>
@@ -170,6 +172,7 @@ export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar:
                       aria-label={t("postaMetin")}
                       data-takdir-posta-metin
                     />
+                    <PostaTablosu e={e} />
                     {elle[p.id] && (
                       <div className="takdir-duzen-alt">
                         <Rozet ton="bilgi">{t("tkDuzenlendi")}</Rozet>
@@ -196,6 +199,7 @@ export function TakdirListesi({ ben, satirlar, yetkili }: { ben: Kisi; satirlar:
                       <PostaKopyalari e={e} />
                       <Icerik blok className="takdir-konu">{e.konu}</Icerik>
                       <Icerik blok className="takdir-metin">{e.metin}</Icerik>
+                      <PostaTablosu e={e} />
                     </div>
                   )
                 )}
@@ -255,4 +259,10 @@ function PostaKopyalari({ e }: { e: TakdirEpostasi }) {
       {e.bcc.length > 0 && <span data-takdir-onizleme-bcc>{`${t("gbBcc")}: ${e.bcc.join(", ")}`}</span>}
     </small>
   );
+}
+
+/* Stok görevlendirmesinin tablosu önizlemede (metindeki "{tablo}" satırının yerine gönderilir); kaçışlı HTML, takdir.ts → postaTablosu. */
+function PostaTablosu({ e }: { e: TakdirEpostasi }) {
+  if (!e.tablo) return null;
+  return <div className="takdir-tablo" data-takdir-tablo dangerouslySetInnerHTML={{ __html: e.tablo.html }} />;
 }

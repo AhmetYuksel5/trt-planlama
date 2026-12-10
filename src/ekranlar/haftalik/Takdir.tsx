@@ -7,7 +7,7 @@ import { kalemAdi } from "../../haftalik";
 import { GERCEK } from "../../kip";
 import { useBen } from "../../oturum";
 import { postaGonder } from "../../posta-kapi";
-import { haftalikTakdirKalemleri, kalemBildirimi, kalemTakdirEpostasi, takdirAdresi, type TakdirEpostasi } from "../../takdir";
+import { haftalikTakdirKalemleri, kalemBildirimi, kalemTakdirEpostasi, postaGovdesi, takdirAdresi, type TakdirEpostasi } from "../../takdir";
 import { getir, kisiBul, useVeri, type Durum, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { yapabilir } from "../../yetki";
 import { TakdirListesi, type TakdirSatiri } from "../nextday/Takdir";
@@ -46,7 +46,7 @@ export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok }: { ben: Kisi
         ))}
       </div>}
       {/* Seçim listenin ilk halinden kuruluyor; sekme değişince liste yeniden kurulsun. */}
-      <TakdirListesi key={sekme} ben={ben} satirlar={satirlar} yetkili={yapabilir(ben, "haftalikDuzenle")} />
+      <TakdirListesi key={sekme} ben={ben} satirlar={satirlar} yetkili={yapabilir(ben, "haftalikDuzenle")} sablonTuru={sekme === "stok" ? "stok" : "takdir"} />
     </Pencere>
   );
 }
@@ -91,7 +91,8 @@ export function ZarfDugmesi({
     if (mesgul || !confirm(t("tkGonderOnay", { n: "1" }))) return;
     setMesgul(true);
     const p = eposta(getir(), ben);
-    const r = GERCEK ? await postaGonder({ kime: p.kime, cc: p.cc, bcc: p.bcc, konu: p.konu, metin: p.metin }) : { tamam: true as const };
+    const g = postaGovdesi(p);
+    const r = GERCEK ? await postaGonder({ kime: p.kime, cc: p.cc, bcc: p.bcc, konu: p.konu, metin: g.metin, ...(g.html && { html: g.html }) }) : { tamam: true as const };
     setMesgul(false);
     if (r.tamam && isaretle(ben, p)) bildir(t("tkGonderildi", { n: "1" }));
     else if (!r.tamam) bildir(`${t("tkGonderilemedi")} (${r.ayrinti ?? r.hata})`);

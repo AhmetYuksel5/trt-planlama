@@ -20,7 +20,7 @@ import { farkCikar, geriUygula, geriyeEkle, ileriAdimiAl, ileriyeEkle, sessizce,
 import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
 import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
-import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
+import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
 import { KISAYOL_EN_COK, kisayolGorebilir } from "./kisayol";
@@ -1343,11 +1343,18 @@ const sabitSablonYaz = (d: Durum, kayit: GeriBildirimSablonu) => {
 };
 
 /* Takdir bildiriminin şablonu (Ayarlar): geri bildirim şablonlarıyla aynı yetki. */
-export const takdirSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "konu" | "govde" | "cc" | "bcc" | "kollar" | "kolAdresleri">) => {
+export const takdirSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "konu" | "govde" | "cc" | "bcc" | "kollar" | "kolAdresleri" | "programlar">) => {
   if (!geriBildirimSablonuDuzenler(ben) || !s.konu.trim() || !s.govde.trim()) return false;
   // Eski adı (kolAdresleri) kaydedilirken kollar'a geçer, alan düşer (undefined yazılmaz).
   const { kolAdresleri, ...x } = { ...VARSAYILAN_TAKDIR, ...s };
   sabitSablonYaz(getir(), { ...x, ...((x.kollar ?? kolAdresleri) && { kollar: x.kollar ?? kolAdresleri }) });
+  return true;
+};
+
+/* Stoktan birimlere görevlendirme postası (Ayarlar): PKG geri bildirimiyle aynı yetki ve kollar. */
+export const stokGorevSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "konu" | "govde" | "cc" | "bcc" | "kollar" | "programlar">) => {
+  if (!geriBildirimSablonuDuzenler(ben) || !s.konu.trim() || !s.govde.trim()) return false;
+  sabitSablonYaz(getir(), { ...VARSAYILAN_STOK_GOREV, ...s, id: VARSAYILAN_STOK_GOREV.id, ad: VARSAYILAN_STOK_GOREV.ad });
   return true;
 };
 

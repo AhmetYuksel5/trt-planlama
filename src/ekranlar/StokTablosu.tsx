@@ -17,6 +17,7 @@ import {
   ciktiSatirlari,
   grupBasiMi,
   TABLO_RENKLERI,
+  TON_RENGI,
   hucreMetni,
   tabloBasligi,
   tabloSatirlari,
@@ -86,7 +87,7 @@ const GENISLIK: Record<TabloSutunu, number> = { n: 5, muhabir: 18, ulke: 16, str
 const TOPLAM = TABLO_SUTUNLARI.reduce((t, [c]) => t + GENISLIK[c], 0);
 const sutunAdi = (c: TabloSutunu) => TABLO_SUTUNLARI.find(([x]) => x === c)![1];
 /* Yayın yerinin rengi (stokTablosu.ts → jihaRengi); kopya ve Excel aynı tonlar (xlsx.ts → TONLAR). */
-const TON_RENGI: Record<string, string> = { beyaz: "#ffffff", mor: "#ece2f7", mavi: "#e1ecfb", sari: "#fdf2c8", yesil: "#e2f1df" };
+
 
 /*
  * Kopya ve baskı için kurumun tablosunun biçimi, satır içi stille (Google

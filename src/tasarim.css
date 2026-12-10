@@ -5609,3 +5609,6 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .ok-secili .girdi { flex: 1 1 140px; inline-size: auto; }
 .ok-elle { margin-top: var(--ara-2); align-items: center; }
 .ok-elle .girdi { flex: 1 1 160px; }
+/* Stok görevlendirmesinin önizlemedeki tablosu: dar pencerede yatay kayar, sayfa taşmaz. */
+.takdir-tablo { overflow-x: auto; max-inline-size: 100%; margin-block: var(--ara-2); }
+.takdir-tablo table { min-inline-size: 640px; color: #111; }

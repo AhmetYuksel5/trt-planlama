@@ -1,7 +1,8 @@
 import { muhabirAdresi } from "./muhabirIletisim";
 import { ciktiTarihi } from "./dil";
 import { kisiAr, paketYeri, sehirAr } from "./etiketler";
-import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
+import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
+import { AYLAR, kalemSatiri, postaTablosu } from "./stokTablosu";
 import { paketinMasasi } from "./yetki";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
 import { gundemde, kalemKesin } from "./haftalik";
@@ -89,9 +90,10 @@ const birlesik = (...l: string[]) => {
 /* Kolun ayarı; eski kayıtta adı kolAdresleri. */
 export const takdirKolAyari = (s: GeriBildirimSablonu, tur: IcerikTuru): TakdirKolAyari | undefined =>
   tur === "ozel" ? undefined : (s.kollar?.[tur] ?? s.kolAdresleri?.[tur]);
-export const takdirAdresleri = (s: GeriBildirimSablonu, tur: IcerikTuru) => {
+export const takdirAdresleri = (s: GeriBildirimSablonu, tur: IcerikTuru, programId?: string) => {
   const kol = takdirKolAyari(s, tur);
-  return { cc: birlesik(s.cc, kol?.cc ?? ""), bcc: birlesik(s.bcc, kol?.bcc ?? "") };
+  const pr = programId ? s.programlar?.[programId] : undefined;
+  return { cc: birlesik(s.cc, kol?.cc ?? "", pr?.cc ?? ""), bcc: birlesik(s.bcc, kol?.bcc ?? "", pr?.bcc ?? "") };
 };
 /* Kolun konusu ve metni; boşsa genelinki. */
 export const takdirKolMetni = (s: GeriBildirimSablonu, tur: IcerikTuru) => {
@@ -104,8 +106,26 @@ export interface TakdirEpostasi {
   cc: string[];
   bcc: string[];
   konu: string;
+  /** Metinde "{tablo}" satırı tablonun yeri (stok görevlendirmesi); gönderirken postaGovdesi açar. */
   metin: string;
+  tablo?: { html: string; metin: string };
 }
+
+/* Gönderilecek gövde: "{tablo}" satırı düz metinde tablonun metni, HTML'de kendisi (kullanıcı: kurumun postası tablolu). */
+const TABLO_YERI = "{tablo}";
+const kacHtml = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const postaGovdesi = (e: Pick<TakdirEpostasi, "metin" | "tablo">): { metin: string; html?: string } => {
+  if (!e.tablo) return { metin: e.metin };
+  const satirlar = e.metin.split("\n");
+  // Metinde yeri silinmişse tablo sona.
+  const yer = satirlar.some((x) => x.trim() === TABLO_YERI);
+  const metin = yer ? satirlar.map((x) => (x.trim() === TABLO_YERI ? e.tablo!.metin : x)).join("\n") : `${e.metin}\n\n${e.tablo.metin}`;
+  // Kurumun postasındaki vurgular: "ملاحظة:" kırmızı, "حصراً" sarı.
+  const vurgu = (x: string) => kacHtml(x).replace(/^ملاحظة:/, '<span style="color:#c00000">ملاحظة:</span>').replace(/حصراً/g, '<span style="background:#ffff00">حصراً</span>');
+  const govde = satirlar.map((x) => (x.trim() === TABLO_YERI ? e.tablo!.html : `<div>${vurgu(x) || "&nbsp;"}</div>`)).join("");
+  const html = `<div dir="rtl" style="direction:rtl;text-align:right;font-family:Arial,sans-serif;font-size:12pt;">${govde}${yer ? "" : e.tablo.html}</div>`;
+  return { metin, html };
+};
 
 export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildirimSablonu = takdirSablonu(d)): TakdirEpostasi => {
   const a = alanlar(d, p, gonderen);
@@ -153,7 +173,10 @@ const kalemAlanlari = (d: Durum, k: HaftalikKalem, gonderen?: Kisi): Record<stri
   };
 };
 
-export const kalemTakdirEpostasi = (d: Durum, k: HaftalikKalem, gonderen?: Kisi, s: GeriBildirimSablonu = takdirSablonu(d)): TakdirEpostasi => {
+export const kalemTakdirEpostasi = (d: Durum, k: HaftalikKalem, gonderen?: Kisi, s?: GeriBildirimSablonu): TakdirEpostasi => {
+  // Günsüz (Stok ve programlar) kalem kurumun stok görevlendirmesiyle (kullanıcı); günü olan PKG geri bildirimiyle.
+  if (!k.tarih) return stokGorevEpostasi(d, k, d.haftalik.find((h) => h.kalemler.some((x) => x.id === k.id))?.id, gonderen, s);
+  s ??= takdirSablonu(d);
   const a = kalemAlanlari(d, k, gonderen);
   const adres = takdirAdresi(kisiBul(d, k.muhabirler[0]));
   return {
@@ -277,9 +300,76 @@ export const programGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: Ger
  * Şablon paketin masasından: özel yayın içeriği kendi şablonu, Programlar paketi
  * Programlar'ınki, öbürü PKG geri bildirimi.
  */
-export type GorevPostasiTuru = "takdir" | "ozel" | "program";
+export type GorevPostasiTuru = "takdir" | "ozel" | "program" | "stok";
 export const gorevPostasiTuru = (p: Paket): GorevPostasiTuru => (p.ozelId && p.gorev ? "ozel" : paketinMasasi(p) === "program" ? "program" : "takdir");
 export const gorevPostasi = (d: Durum, p: Paket, gonderen?: Kisi): TakdirEpostasi => {
   const tur = gorevPostasiTuru(p);
   return tur === "ozel" ? ozelGorevEpostasi(d, p, gonderen) : tur === "program" ? programGorevEpostasi(d, p, gonderen) : takdirEpostasi(d, p, gonderen);
+};
+
+/*
+ * Stoktan birimlere görevlendirme (kullanıcı: kurumun stok postaları; şablonu onlardan). Konu
+ * "ÜLKE | تكليف مقترح تقرير للأخبار حول STRAP", hitap ilk adla (kadın işaretliyse الزميلة العزيزة),
+ * altında Stok tablosunun satırı renginde. CC kola ve programa göre (Ayarlar). Günsüz (stok) kalem için.
+ */
+export { STOK_GOREV_SABLONU };
+
+export const VARSAYILAN_STOK_GOREV: GeriBildirimSablonu = {
+  id: STOK_GOREV_SABLONU,
+  ad: "Stok görevlendirmesi",
+  konu: "{ulke} | تكليف مقترح تقرير {jiha} حول {strap}",
+  govde:
+    "{hitap} {ad}\nتحية طيبة\n\nيرجى إنجاز تقرير حول المقترح أدناه {jiha} وإرسال رشز وصور ثابتة.\nموعد التسليم {teslim}\n\nملاحظة: لن يتم قبول أي تقرير دون إرسال الصور الثابتة\nيرجى إرسال ستاند، نص، مقدمة، ستراب ورابط التقرير رداً على إيميل التكليف حصراً وعدم إرساله عبر إيميلات جديدة.\n\n{tablo}\n\nتحياتي",
+  cc: "",
+  bcc: "",
+};
+
+export const STOK_GOREV_ALANLARI = ["hitap", "ad", "muhabir", "ulke", "jiha", "strap", "teslim", "tablo", "gonderen"] as const;
+
+export const stokGorevSablonu = (d: Pick<Durum, "geriBildirimSablonlari">): GeriBildirimSablonu =>
+  d.geriBildirimSablonlari?.find((s) => s.id === STOK_GOREV_SABLONU) ?? VARSAYILAN_STOK_GOREV;
+
+/* "09 نوفمبر 2026" (kurumun postasındaki teslim günü). */
+const uzunTarih = (g?: string) => {
+  if (!g) return "";
+  const [y, a, gun] = g.split("-");
+  return `${gun} ${AYLAR[+a - 1]} ${y}`;
+};
+
+/* Yayın yerinin "ل"li hali: للأخبار, للاقتصاد, للرياضة, لبرنامج <ad> (kurumun konusu ve metni). */
+export const jihaLam = (jiha: string, tur: IcerikTuru, programAdi?: string) => {
+  if (programAdi) return `لبرنامج ${programAdi}`;
+  if (tur === "haber" || tur === "feature" || jiha === "Feature") return "للأخبار";
+  return jiha.startsWith("ال") ? `لل${jiha.slice(2)}` : `ل${jiha}`;
+};
+
+export const stokGorevEpostasi = (d: Durum, k: HaftalikKalem, haftaId?: string, gonderen?: Kisi, s: GeriBildirimSablonu = stokGorevSablonu(d)): TakdirEpostasi => {
+  const satir = kalemSatiri(d, k, haftaId);
+  const m = kisiBul(d, k.muhabirler[0]);
+  const o = oneriBul(d, k.oneriId);
+  const pid = o?.programId ?? satir.paket?.programBolumu?.programId;
+  const program = pid ? (d.programlar ?? []).find((p) => p.id === pid) : undefined;
+  const tablo = postaTablosu(satir);
+  const a: Record<string, string> = {
+    hitap: m?.kadin ? "الزميلة العزيزة" : "الزميل العزيز",
+    ad: kisiAr(m).split(/\s+/)[0] ?? "",
+    muhabir: kisiAr(m),
+    // Konuda yalnız ülke ("العراق - بغداد" değil).
+    ulke: satir.ulke.split(" - ")[0].trim(),
+    jiha: jihaLam(satir.jiha, k.tur, program?.ad),
+    strap: satir.strap,
+    teslim: uzunTarih(satir.teslim),
+    // Tablonun yeri metinde kalır; postaGovdesi açar.
+    tablo: TABLO_YERI,
+    gonderen: kisiAr(gonderen),
+  };
+  const adres = takdirAdresi(m);
+  const metin = takdirKolMetni(s, k.tur);
+  return {
+    kime: adres ? [adres] : [],
+    ...takdirAdresleri(s, k.tur, pid),
+    konu: takdirDoldur(metin.konu, a).replace(/\s*\n\s*/g, " "),
+    metin: takdirDoldur(metin.govde, a),
+    tablo,
+  };
 };

@@ -421,7 +421,19 @@
   `kolAdresleri`, okunur, kaydedilince `kollar`a geçer). Genel CC/BCC her postada, kolunkiler üstüne
   eklenir, aynı adres bir kez (`takdir.ts → takdirAdresleri`); kolun boş konusu ya da metni genelinkini
   alır (`takdirKolMetni`; yer tutucuda genel), "Genel metni kopyala" / "Genel metne dön"; kendi metni olan
-  kol sekmede noktalı. Önizlemede CC ve BCC satırı (`Takdir.tsx → PostaKopyalari`). Test `testler/takdir-kol.cjs`.
+  kol sekmede noktalı. Önizlemede CC ve BCC satırı (`Takdir.tsx → PostaKopyalari`).
+- Stok görevlendirmesi (kullanıcı: kurumun stoktan birimlere giden postaları; şablonu onlardan): günsüz
+  (Stok ve programlar) kalemin postası (`takdir.ts → stokGorevEpostasi`; `kalemTakdirEpostasi` günsüzü
+  buna verir), Ayarlar'da ayrı sabit şablon "Stok görevlendirmesi" (`STOK_GOREV_SABLONU`; kollar
+  sekmeleri ve Program sekmesinde programa göre ek CC/BCC, `GeriBildirimSablonu.programlar`; gönderim
+  penceresinin Stok sekmesindeki "Şablonu düzenle" de bunu açar). Varsayılan kurumun metni: konu
+  "{ulke} | تكليف مقترح تقرير {jiha} حول {strap}", "{hitap} {ad}" (ilk ad; kişi kadın işaretliyse
+  الزميلة العزيزة), "تحية طيبة", "يرجى إنجاز… {jiha}…", "موعد التسليم {teslim}" (09 نوفمبر 2026), ملاحظة
+  satırları, `{tablo}`, "تحياتي". {jiha}: للأخبار (haber ve feature), للاقتصاد, للرياضة, "لبرنامج <ad>".
+  {tablo}: Stok tablosunun o satırı, sıra no ve başlık satırı olmadan, tablodaki renginde, masrafsızsa
+  "لاتوجد" (`stokTablosu.ts → postaTablosu`); posta HTML (`postaGovdesi`: "{tablo}" satırı tablo, düz
+  metinde sütun: değer; "ملاحظة:" kırmızı, "حصراً" sarı), önizlemede metnin altında. Adresler depoda yok,
+  Ayarlar'dan girilir. Test `testler/takdir-kol.cjs`.
   Gönderim ekranında da düzenlenir (kullanıcı: planlardan sonra aynı ekrandan,
   varsayılan şablonun üstüne): listenin başında "Şablonu düzenle"
   (`TakdirListesi`, `data-takdir-sablon-ac`; Next Day sayfası ve Weekly'nin

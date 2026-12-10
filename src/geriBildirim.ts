@@ -48,7 +48,9 @@ export const TAKDIR_SABLONU = "takdir-bildirimi";
 /* Özel yayının içerik görevlendirmesinde muhabire giden kalıp posta (src/takdir.ts). */
 export const OZEL_GOREV_SABLONU = "ozel-gorev";
 export const PROGRAM_GOREV_SABLONU = "program-gorev";
-export const SABIT_SABLONLAR = new Set([TAKDIR_SABLONU, OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, "plan-gonder-nd", "plan-gonder-hf", "plan-gonder-oz"]);
+/* Stoktan birimlere görevlendirme postası (src/takdir.ts → stokGorevEpostasi). */
+export const STOK_GOREV_SABLONU = "stok-gorev";
+export const SABIT_SABLONLAR = new Set([TAKDIR_SABLONU, OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, "plan-gonder-nd", "plan-gonder-hf", "plan-gonder-oz"]);
 
 /** Kayıtta şablon yoksa (yeni kurulum, eski kayıt) varsayılanlar; hepsi silinirse de varsayılana dönülüyor. */
 export const sablonlar = (d: Durum): GeriBildirimSablonu[] => {

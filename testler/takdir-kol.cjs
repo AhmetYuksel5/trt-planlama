@@ -1,6 +1,6 @@
-// PKG geri bildiriminde kola göre ek CC/BCC ve kendi metni (kullanıcı: program paketinde CC'ye program, ekonomide başkası,
-// feature'da başkaları; şablon olarak düzenlensin). Genel CC her postada, kolun adresleri onun üstüne;
-// önizlemede CC görünür.
+// Stok görevlendirmesi (kullanıcı: kurumun stoktan birimlere postaları; şablonu onlardan): konu "ÜLKE |
+// تكليف مقترح تقرير للأخبار/لبرنامج X حول STRAP", hitap ilk adla, teslim, altında Stok tablosunun satırı
+// renginde; CC genel + kol + program. Kola ayrı metin de verilebilir (sekmeler).
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -17,53 +17,69 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.goto(B);
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
   await git("#/");
+  const programId = (await durum()).programlar.find((x) => !x.pasif).id;
 
-  // 1. Ayarlar: genel CC ve program kolunun ek CC/BCC'si
+  // 1. Ayarlar › Stok görevlendirmesi: genel CC, program kolunun ve programın ek CC'si; feature'a ayrı konu
   await git("#/ayarlar");
   await p.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((x) => (x.open = true)));
-  await p.locator("[data-takdir-duzenle]").first().click(); await p.waitForTimeout(300);
-  const f = p.locator('[data-takdir-sablonu="takdir"]');
-  ok((await f.locator("[data-takdir-kol-sekme]").count()) === 6, "Genel ve beş kol sekmesi (haber, feature, program, ekonomi, spor)");
+  await p.locator("[data-stok-gorev-duzenle]").click(); await p.waitForTimeout(300);
+  const f = p.locator('[data-takdir-sablonu="stok"]');
+  ok((await f.locator("[data-takdir-konu]").inputValue()) === "{ulke} | تكليف مقترح تقرير {jiha} حول {strap}", "varsayılan konu kurumun");
+  ok((await f.locator("[data-takdir-kol-sekme]").count()) === 6, "Genel ve beş kol sekmesi");
   await f.locator("[data-takdir-cc]").fill("plan@ornek.test");
   await f.locator('[data-takdir-kol-sekme="program"]').click();
   await f.locator('[data-takdir-kol-cc="program"]').fill("program@ornek.test, PLAN@ornek.test");
-  await f.locator('[data-takdir-kol-bcc="program"]').fill("arsiv@ornek.test");
-  // Kolun metni: genelden kopyalanıp değiştirilir.
-  await f.locator('[data-takdir-kol-kopyala="program"]').click();
-  ok((await f.locator('[data-takdir-kol-konu="program"]').inputValue()).includes("{strap}"), "genel metin kola kopyalandı");
-  await f.locator('[data-takdir-kol-konu="program"]').fill("تكليف برنامج | {strap}");
+  await f.locator(`[data-takdir-program-cc="${programId}"]`).fill("birprogram@ornek.test");
+  await f.locator('[data-takdir-kol-sekme="feature"]').click();
+  await f.locator('[data-takdir-kol-kopyala="feature"]').click();
+  await f.locator('[data-takdir-kol-konu="feature"]').fill("FEATURE | {strap}");
   await f.locator("[data-takdir-kaydet]").click(); await p.waitForTimeout(400);
-  const s = (await durum()).geriBildirimSablonlari.find((x) => x.ad === "PKG geri bildirimi");
-  ok(s?.kollar?.program?.cc === "program@ornek.test, PLAN@ornek.test" && s.kollar.program.bcc === "arsiv@ornek.test" && s.kollar.program.konu === "تكليف برنامج | {strap}" && !("kolAdresleri" in s), "kolun adresleri ve konusu şablonda kaydedildi");
-  ok((await f.locator('[data-takdir-kol-sekme="program"] em').count()) === 1 && (await f.locator('[data-takdir-kol-sekme="feature"] em').count()) === 0, "kendi metni olan kol sekmede işaretli");
+  const s = (await durum()).geriBildirimSablonlari.find((x) => x.id === "stok-gorev");
+  ok(s?.kollar?.program?.cc === "program@ornek.test, PLAN@ornek.test" && s.programlar?.[programId]?.cc === "birprogram@ornek.test" && s.kollar?.feature?.konu === "FEATURE | {strap}", "kol, program ve kolun konusu kaydedildi");
+  ok((await f.locator('[data-takdir-kol-sekme="feature"] em').count()) === 1 && (await f.locator('[data-takdir-kol-sekme="program"] em').count()) === 0, "kendi metni olan kol sekmede işaretli");
 
-  // 2. Kesinleşmiş stok haftasında program ve feature kalemi: önizlemede CC kola göre
+  // 2. Kesinleşmiş stok haftasında program ve feature kalemi
   await git("#/stok/teklifler");
   if (await p.locator("[data-stok-hafta-ac]").count()) { await p.locator("[data-stok-hafta-ac]").first().click(); await p.waitForTimeout(500); }
   const hafta = await p.locator("[data-stok-hafta]").getAttribute("data-stok-hafta");
-  await p.evaluate(({ k, hafta }) => {
+  await p.evaluate(({ k, hafta, programId }) => {
     const d = JSON.parse(localStorage.getItem(k));
     const h = d.haftalik.find((x) => x.baslangic === hafta);
     const m = d.kisiler.find((x) => x.birim === "muhabir" && x.eposta && !x.pasif);
     h.stokDurum = "kesinlesti";
-    const kalem = (id, tur) => ({ id, tur, karar: "kabul", yer: "", metin: "متن " + id, bicimler: ["pkg"], muhabirler: [m.id], paketBasligi: "تقرير " + id, teslimGunu: hafta });
-    h.kalemler.push(kalem("tk-program", "program"), kalem("tk-feature", "feature"));
+    d.oneriler.push({ id: "o-tk-program", muhabirId: m.id, ulke: "turkiye", haberBasligi: "حلقة", gelisme: "تطور", paketBasligi: "حلقة برنامج", islemeFikri: "زاوية المعالجة", gorselIsleme: "صور", tur: "program", programId, bicim: "pkg", sahaGerekli: false, zaman: new Date().toISOString(), kanal: "sistem", durum: "planaEklendi", hafta });
+    const kalem = (id, tur, ek) => ({ id, tur, karar: "kabul", yer: "", metin: "متن " + id, bicimler: ["pkg"], muhabirler: [m.id], paketBasligi: "تقرير " + id, teslimGunu: hafta, ...ek });
+    h.kalemler.push(kalem("tk-program", "program", { oneriId: "o-tk-program", paketBasligi: "حلقة برنامج" }), kalem("tk-feature", "feature"));
     localStorage.setItem(k, JSON.stringify(d));
-  }, { k: K, hafta });
+    return m.id;
+  }, { k: K, hafta, programId });
+  const d0 = await durum();
+  const m = d0.kisiler.find((x) => x.birim === "muhabir" && x.eposta && !x.pasif);
+  const programAd = d0.programlar.find((x) => x.id === programId).ad;
   await git("#/stok/teklifler");
   await p.locator("[data-stok-gorevlendirme]").click(); await p.waitForTimeout(400);
   const onizle = async (id) => {
-    await p.locator(`[data-takdir-paket="tk-${id}"] button[aria-label="Önizle"], [data-takdir-paket="tk-${id}"] button`).last().click(); await p.waitForTimeout(300);
-    return (await p.locator(`[data-takdir-paket="tk-${id}"] [data-takdir-kopyalar]`).innerText().catch(() => ""));
+    await p.locator(`[data-takdir-paket="tk-${id}"] > button`).last().click(); await p.waitForTimeout(300);
+    const li = p.locator(`[data-takdir-paket="tk-${id}"]`);
+    return {
+      konu: await li.locator("[data-takdir-posta-konu]").inputValue(),
+      metin: await li.locator("[data-takdir-posta-metin]").inputValue(),
+      kopya: await li.locator("[data-takdir-kopyalar]").innerText().catch(() => ""),
+      tablo: await li.locator("[data-takdir-tablo] td").count(),
+      renk: await li.locator("[data-takdir-tablo] td").first().evaluate((x) => getComputedStyle(x).backgroundColor).catch(() => ""),
+      tabloMetni: await li.locator("[data-takdir-tablo]").innerText().catch(() => ""),
+    };
   };
-  const konu = (id) => p.locator(`[data-takdir-paket="tk-${id}"] [data-takdir-onizleme] .takdir-konu`).first().evaluate((el) => el.value ?? el.textContent);
   const pr = await onizle("program");
-  ok((await konu("program")).startsWith("تكليف برنامج |"), "program paketinde kolun konusu");
-  ok(pr.includes("plan@ornek.test") && pr.includes("program@ornek.test") && pr.includes("arsiv@ornek.test"), "program paketinde genel ve program CC/BCC: " + pr);
-  ok((pr.match(/plan@ornek\.test/gi) || []).length === 1, "aynı adres bir kez");
+  ok(pr.konu === `تركيا | تكليف مقترح تقرير لبرنامج ${programAd} حول حلقة برنامج`, "program konusu kurumun biçiminde: " + pr.konu);
+  ok(pr.metin.startsWith(`${m.kadin ? "الزميلة العزيزة" : "الزميل العزيز"} ${m.ad.ar.split(/\s+/)[0]}\nتحية طيبة`), "hitap ilk adla: " + pr.metin.split("\n")[0]);
+  ok(pr.metin.includes("موعد التسليم ") && pr.metin.includes("{tablo}") && pr.metin.trim().endsWith("تحياتي"), "teslim, tablonun yeri ve kapanış");
+  ok(pr.tabloMetni.includes("لاتوجد") && pr.tabloMetni.includes("زاوية المعالجة"), "tabloda masrafsız satır لاتوجد, satırın metinleri");
+  ok(pr.tablo === 8 && pr.renk === "rgb(236, 226, 247)", "önizlemede tablonun satırı (8 hücre), program moru: " + pr.tablo + " " + pr.renk);
+  ok(pr.kopya.includes("plan@ornek.test") && pr.kopya.includes("program@ornek.test") && pr.kopya.includes("birprogram@ornek.test") && (pr.kopya.match(/plan@ornek\.test/gi) || []).length === 1, "CC genel + kol + program, aynı adres bir kez: " + pr.kopya);
   const fe = await onizle("feature");
-  ok((await konu("feature")).startsWith("تكليف تقرير من"), "feature paketinde genel konu");
-  ok(fe.includes("plan@ornek.test") && !fe.includes("program@ornek.test"), "feature paketinde yalnız genel CC: " + fe);
+  ok(fe.konu === "FEATURE | تقرير tk-feature", "feature kolunun kendi konusu: " + fe.konu);
+  ok(fe.kopya.includes("plan@ornek.test") && !fe.kopya.includes("program@ornek.test"), "feature'da yalnız genel CC: " + fe.kopya);
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);
