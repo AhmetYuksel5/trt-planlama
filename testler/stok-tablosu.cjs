@@ -89,13 +89,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await satir.locator('[data-tablo-hucre="teslim"]').innerText()).trim() === tarih, "teslim kurumun biçiminde: " + tarih);
   ok((await satir.locator('[data-tablo-hucre="masraf"]').innerText()).includes("USD 200"), "masraf sütunda");
   ok((await satir.getAttribute("data-durum")) === "yeni", "durum Yeni");
-  // Aynı muhabirin satırları bir arada, ad yalnız ilkinde; renk yayın yerinden
+  // Aynı muhabirin satırları bir arada, ad her satırda (kullanıcı); renk yayın yerinden
   const s2 = p.locator('[data-tablo-satir="o-o-tb-2"]');
   const renk = (id) => p.locator(`[data-tablo-satir="o-o-tb-${id}"]`).getAttribute("data-renk");
   const renkler = [await renk(1), await renk(5), await renk(6), await renk(7), await renk(8)];
   ok(renkler.join() === "beyaz,sari,yesil,mavi,mor", "haber beyaz, ekonomi sarı, spor yeşil, Yeni Sabah mavi, program mor: " + renkler.join());
   const adlar = [(await satir.locator('[data-tablo-hucre="muhabir"]').innerText()).trim(), (await s2.locator('[data-tablo-hucre="muhabir"]').innerText()).trim()];
-  ok(adlar[1] === "", "muhabirin adı grubun yalnız ilk satırında");
+  ok(!!adlar[0] && adlar[1] === adlar[0], "muhabirin adı her satırında: " + adlar.join(" · "));
   ok((await p.locator("[data-tablo-weekly]").count()) === 0, "düğmeler seçilmeden görünmüyor");
 
   // 3. Hücre yerinde düzeltilir: çift tık, yaz, Enter

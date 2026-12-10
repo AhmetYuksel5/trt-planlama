@@ -285,7 +285,8 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                             <HucreDuzeni c={c} ilk={c === "teslim" ? (s.teslim ?? "") : c === "jiha" ? (s.oneri?.programId ?? "") : c === "masraf" ? (s.oneri?.ekMasraf ?? s.masraf) : s[c as "strap"]} bitir={(x) => (x === null ? setDuzen(null) : kaydetHucre(s, c, x))} />
                           </td>
                         );
-                      const deger = c === "n" ? String(i + 1) : c === "muhabir" && !grupBasiMi(satirlar, i) ? "" : c === "jiha" ? jihaEkrani(s, dil) : hucreMetni(s, c, i + 1);
+                      // Muhabirin adı her satırda (kullanıcı: aynı muhabirin ikinci teklifinde boş kalıyordu); grup ayracı çizgide.
+                      const deger = c === "n" ? String(i + 1) : c === "jiha" ? jihaEkrani(s, dil) : hucreMetni(s, c, i + 1);
                       return (
                         <td
                           key={c}

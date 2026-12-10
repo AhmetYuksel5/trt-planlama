@@ -16,7 +16,7 @@ import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, pkgGruplari,
 import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
 import { stokKolu } from "../../stokSayfasi";
-import { TABLO_SUTUNLARI, ciktiSatirlari, grupBasiMi, hucreMetni, tabloSatirlari } from "../../stokTablosu";
+import { TABLO_SUTUNLARI, ciktiSatirlari, hucreMetni, tabloSatirlari } from "../../stokTablosu";
 import { planlamaciMasaIsi, gundemde, haftaGunleri, kalemKilitli, haftaSonu, onIncelemeyeGidebilir } from "../../haftalik";
 import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
@@ -409,7 +409,7 @@ function StokCiktiTablosu({ bas }: { bas: string }) {
         {satirlar.map((s, i) => (
           <tr key={s.id} className={`st-renk-${s.renk}`} data-hf-stok-satir={s.id}>
             {TABLO_SUTUNLARI.map(([k]) => (
-              <td key={k}>{k === "muhabir" && !grupBasiMi(satirlar, i) ? "" : hucreMetni(s, k, i + 1)}</td>
+              <td key={k}>{hucreMetni(s, k, i + 1)}</td>
             ))}
           </tr>
         ))}

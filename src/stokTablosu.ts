@@ -233,7 +233,7 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
   );
 };
 
-/** Grubun ilk satırı mı: muhabirin adı yalnız orada yazılır. */
+/** Grubun ilk satırı mı: ayraç çizgisi ve telefonda grubun başlığı orada (ad tabloda her satırda). */
 export const grupBasiMi = (satirlar: TabloSatiri[], i: number) =>
   i === 0 || (satirlar[i].muhabirId ?? satirlar[i].muhabir) !== (satirlar[i - 1].muhabirId ?? satirlar[i - 1].muhabir);
 
