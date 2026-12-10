@@ -1,5 +1,5 @@
 import { OzelBelgesi } from "../OzelCikti";
-import { ozelPlanda, yayinGunleri } from "../../ozel";
+import { ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
 import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "../haftalik/haftaSurukle";
@@ -12,7 +12,8 @@ import trtArabiBeyaz from "../../varliklar/trt-arabi-beyaz.svg";
 import type { Baski } from "./Baski";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, ciktiGunu, metin, sureYaz, useDil, type Anahtar } from "../../dil";
-import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, pkgGruplari, sehirAr } from "../../etiketler";
+import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, paketMuhabirAdi, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
+import { nafizeBasligi, nafizeSatirlari, ozelNafizeGorunumu } from "../nextday/Nafize";
 import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
 import { stokKolu } from "../../stokSayfasi";
@@ -428,14 +429,16 @@ function StokCiktiTablosu({ bas }: { bas: string }) {
  * muhabir"). Belge, çıktı ve toplantı görünümü aynı bölümü çizer.
  */
 /*
- * Rafta (kullanıcı: gün dağıtma şimdilik kalksın, özel yayın yalnız alttaki bölümde bütün olarak);
- * çağrılmıyor, geri açılınca Dosyalar'ın `ozel`ine ve plan ekranındaki DosyaGruplari'na verilir.
- * Weekly'nin gün bölümünde o güne düşen özel yayınlar (kullanıcı): متابعات'ın üstünde, yayının o günkü
- * planının tamamı (gün belgesi: açıklama, ekip, paketler, görevler, yapılacaklar); nafizeler günlere
- * dağılmasın, özel yayın bölümünde bütün olarak.
+ * Weekly'nin gün bölümünde o güne düşen özel yayınlar (kullanıcı: planın genel biçemine uyumlu): gündemin
+ * dosyası gibi; yayının adı dosya başlığı, altında o günün nafizeleri (Next Day nafizesinin satırları) ve
+ * içerikleri "PKG" / "PKG PROPOSAL" grubuyla "YER / strap / muhabir". متابعات'ın üstünde; salt okunur
+ * (içerik özel yayında yönetilir). Alttaki "التغطيات الخاصة" bölümü yayını bütün olarak ayrıca gösterir.
  */
 export const gunOzelYayinlari = (v: ReturnType<typeof useVeri>, g: string) =>
-  v.ozel.filter((o) => ozelPlanda(o) && yayinGunleri(o, v).includes(g));
+  v.ozel.filter((o) => ozelPlanda(o) && yayinGunleri(o, v).includes(g) && (gunOzelPaketleri(v, o.id, g).length > 0 || gunOzelNafizeleri(v, o.id, g).length > 0));
+const gunOzelPaketleri = (v: ReturnType<typeof useVeri>, ozelId: string, g: string) =>
+  v.paketler.filter((p) => p.ozelId === ozelId && ozelIcerikMi(p) && p.durum !== "iptal" && p.yayinGunu === g);
+const gunOzelNafizeleri = (v: ReturnType<typeof useVeri>, ozelId: string, g: string) => ozelNafizeleri(v, ozelId).filter((c) => c.tarih === g);
 
 export function GunOzelIcerikleri({ tarih }: { tarih: string }) {
   const v = useVeri();
@@ -443,11 +446,39 @@ export function GunOzelIcerikleri({ tarih }: { tarih: string }) {
   if (!yayinlar.length) return null;
   return (
     <>
-      {yayinlar.map((o) => (
-        <div key={o.id} className="hf-ozel-yayin hf-ozel-gun" data-gun-ozel={o.id} data-gun-ozel-tarih={tarih}>
-          <OzelBelgesi o={o} gun={tarih} nafizesiz />
-        </div>
-      ))}
+      {yayinlar.map((o) => {
+        const nafizeler = gunOzelNafizeleri(v, o.id, tarih);
+        const paketler = gunOzelPaketleri(v, o.id, tarih);
+        return (
+          <div key={o.id} className="cikti-baslik" data-gun-ozel={o.id} data-gun-ozel-tarih={tarih}>
+            <h3>{o.ad}</h3>
+            {nafizeler.length > 0 && (
+              <p className="alt-baslik" data-gun-ozel-nafize>
+                {nafizeBasligi(nafizeler.length)}
+              </p>
+            )}
+            {nafizeler.map((n) => (
+              <div key={n.id} data-gun-ozel-nafize-satir={n.id}>
+                {[<>{n.konu}</>, ...nafizeSatirlari(v, ozelNafizeGorunumu(n))].map((x, i) => (
+                  <p key={i}>{x}</p>
+                ))}
+              </div>
+            ))}
+            {pkgGruplari(paketler).map(([ad, grup]) => (
+              <Fragment key={ad}>
+                <p className="alt-baslik" data-gun-ozel-pkg={ad}>
+                  <bdi>{ad}</bdi>
+                </p>
+                {grup.map((p) => (
+                  <Satir key={p.id} yer={paketYeri(p)}>
+                    {p.baslik} / <b>{muhabirYeri([paketMuhabirAdi(p, (id) => kisiAr(kisiBul(v, id)))], p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))}</b>
+                  </Satir>
+                ))}
+              </Fragment>
+            ))}
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -506,7 +537,7 @@ export function HaftalikBelgesi({
    * geri alınabilsin). Önceden çıktı kesinleşince karar bekleyeni ve stok kolunu düşürüyordu.
    */
   const kalemler = toplanti ? hafta.kalemler.filter(gundemde) : hafta.kalemler.filter((k) => gundemde(k) && k.karar !== "ret");
-  const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length);
+  const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length || gunOzelYayinlari(v, g).length);
   const stok = kalemler.filter((k) => !k.tarih);
 
   const hareketBolumu = (
@@ -584,7 +615,7 @@ export function HaftalikBelgesi({
           {gunler.map((g) => (
             <div key={g} className="cikti-gun" {...hfYer(g)}>
               <h4 className="gun">{ciktiGunu(g, "ar")}</h4>
-              <Dosyalar liste={kalemler.filter((k) => k.tarih === g)} hafta={hafta} duzen={duzen} tarih={g} />
+              <Dosyalar liste={kalemler.filter((k) => k.tarih === g)} hafta={hafta} duzen={duzen} tarih={g} ozel={<GunOzelIcerikleri tarih={g} />} />
               <GunCanliNafize h={hafta} tarih={g} duzen={!!duzen} />
               {duzen && (
                 <EkleCubugu>

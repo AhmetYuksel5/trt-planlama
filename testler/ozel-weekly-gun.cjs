@@ -1,5 +1,6 @@
-// Weekly özel yayın: yalnız alttaki bölümde bütün plan (kullanıcı: gün dağıtma şimdilik rafta).
-// altında; nafizeler gün bölümlerine girmez, özel yayın bölümünde bütün olarak; özel yayın bölümünde gün başlığı yok.
+// Weekly özel yayın (kullanıcı): gün bölümünde planın biçiminde — yayının adı dosya başlığı, altında o günün
+// nafizesi ve PKG satırı "YER / strap / muhabir", متابعات'ın üstünde; alttaki bölüm de bütün olarak kalır.
+// Plan ekranında günler sırayla iki tonda.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -33,14 +34,25 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }, K);
   for (const yol of [`#/haftalik/${x.hf}/cikti`, `#/haftalik/${x.hf}/belge`]) {
     await git(yol);
-    // Gün dağıtma rafta (kullanıcı): gün bölümünde özel yayın yok, yalnız alttaki bölümde.
-    ok((await p.locator("[data-gun-ozel]").count()) === 0, `${yol}: gün bölümünde özel yayın yok`);
-    const bolum = p.locator(`[data-hafta-ozel-yayin="${x.ozel}"]`).first();
-    ok((await bolum.locator("h4.gun").count()) === 0 && (await bolum.innerText()).includes("نافذة الخاص"), `${yol}: özel yayın bölümü bütün, gün başlığı yok, nafize orada`);
+    const gun = p.locator(`.cikti-gun[data-hf-gun="${x.gun}"]`).first();
+    const blok = gun.locator(`[data-gun-ozel="${x.ozel}"]`);
+    ok((await blok.count()) === 1, `${yol}: o günün bölümünde özel yayın`);
+    ok((await blok.locator("h3").innerText()).trim() === x.ad, `${yol}: yayının adı dosya başlığı (h3)`);
+    const m = await blok.innerText();
+    ok(m.includes("نافذة الخاص") && m.includes("PKG") && m.includes("تقرير الخاص اليوم الثالث"), `${yol}: nafize ve PKG satırı başlığın altında`);
+    const sira = await gun.evaluate((el) => { const a = el.querySelector("[data-gun-ozel]"); const b = [...el.querySelectorAll("h3")].find((h) => h.textContent.includes("متابعات")); return !b || !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); });
+    ok(sira, `${yol}: متابعات'ın üstünde`);
+    ok((await p.locator(`[data-hafta-ozel-yayin="${x.ozel}"]`).count()) >= 1, `${yol}: alttaki özel yayın bölümü duruyor`);
   }
   await git(`#/haftalik/${x.hf}`);
-  ok((await p.locator("[data-gun-ozel]").count()) === 0, "plan ekranında gün bloğunda özel yayın yok");
-  ok((await p.locator(`[data-hafta-ozel-yayin="${x.ozel}"]`).count()) >= 1, "plan ekranında alttaki özel yayın bölümü");
+  await p.evaluate(() => document.querySelectorAll("main details").forEach((d) => (d.open = true)));
+  ok((await p.locator(`section.gun-blogu[data-hf-gun="${x.gun}"] [data-gun-ozel="${x.ozel}"]`).count()) === 1, "plan ekranında gün bloğunda özel yayın");
+  const tonlar = await p.evaluate(() => [...document.querySelectorAll("section.gun-blogu")].slice(0, 3).map((s) => getComputedStyle(s).backgroundColor));
+  ok(tonlar[0] !== tonlar[1] && tonlar[0] === tonlar[2], "günler sırayla iki tonda: " + tonlar.join(" | "));
+  await p.setViewportSize({ width: 390, height: 844 });
+  await git(`#/haftalik/${x.hf}`);
+  const tasma = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  ok(tasma <= 0, "390 px taşma: " + tasma);
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

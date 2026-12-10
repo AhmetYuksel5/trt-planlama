@@ -34,7 +34,7 @@ import { etiketUret } from "../../eposta";
 import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kalemAdi, kararBekleyenler, nextDayeGider, onIncelemeyeGidebilir, planlamaciMasaIsi, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
 import { bugun } from "../../tarih";
 import { haftayaDusenler } from "../../aylik";
-import { HaftaOzelBolumu } from "../belge/HaftalikBelge";
+import { HaftaOzelBolumu, GunOzelIcerikleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { HAFTA_DURUMLARI, ozelIcerikMi, paketBicimi, sahaGorevi, useVeri, type AnaKonu, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { haftalikDuzenler, hareketDuzenleyebilir, kararVerebilir, planAdimiYapabilir, toplantiNotuGorur, yapabilir } from "../../yetki";
@@ -707,22 +707,35 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
 }
 
 
+/* O güne düşen özel yayın (belgedeki dosya biçiminde), متابعات'tan önce; salt okunur. */
+function GunOzelKutusu({ tarih }: { tarih: string }) {
+  const v = useVeri();
+  if (!gunOzelYayinlari(v, tarih).length) return null;
+  return (
+    <article className="cikti hf gun-ozel" dir="rtl" lang="ar">
+      <GunOzelIcerikleri tarih={tarih} />
+    </article>
+  );
+}
+
 function GunlukGundem({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
   const { t, dil } = useDil();
   const [form, setForm] = useState<string | null>(null);
   const duzenler = haftalikDuzenler(ben, hafta);
   const gunlu = hafta.kalemler.filter((k) => k.tarih);
+  const v = useVeri();
   return (
     <Bolum no={3} baslik={t("gunlukGundem")} ek={t("kalemSayisi", { n: gunlu.length })}>
-      {haftaGunleri(hafta.baslangic).map((g) => {
+      {haftaGunleri(hafta.baslangic).map((g, i) => {
         const kalemler = gunlu.filter((k) => k.tarih === g);
         return (
-          <section key={g} className="gun-blogu" {...hfYer(g)}>
+          // Günler sırayla iki tonda (kullanıcı: uzun planda hangi dosyanın hangi günde olduğu ayırt edilsin); belgede yok.
+          <section key={g} className={`gun-blogu${i % 2 ? " gun-ton" : ""}`} {...hfYer(g)}>
             <h3>
               {gunAdi(g, dil)} <span>{tarihYaz(g, dil, "uzun")}</span>
             </h3>
-            {kalemler.length === 0 && !gunCanlilari(hafta, g).length && !gunNafizeleri(hafta, g).length && !form?.startsWith(g) && <p className="bos-kucuk">{t("buGunKalemYok")}</p>}
-            <DosyaGruplari ben={ben} hafta={hafta} kalemler={kalemler} tarih={g} />
+            {kalemler.length === 0 && !gunCanlilari(hafta, g).length && !gunNafizeleri(hafta, g).length && !gunOzelYayinlari(v, g).length && !form?.startsWith(g) && <p className="bos-kucuk">{t("buGunKalemYok")}</p>}
+            <DosyaGruplari ben={ben} hafta={hafta} kalemler={kalemler} tarih={g} ozel={<GunOzelKutusu tarih={g} />} />
             <GunCanliNafize h={hafta} tarih={g} klasik />
             {duzenler &&
               (form === g || form === g + "|pkg" ? (

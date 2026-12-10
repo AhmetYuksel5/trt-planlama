@@ -1639,7 +1639,10 @@ dialog.pencere[open] > .pencere-govde { flex: 1 1 auto; min-block-size: 0; }
 .pencere > footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--ara-2); padding: var(--ara-3) var(--ara-5); border-top: 1px solid var(--cizgi); background: var(--zemin); }
 
 /* --- Haftalık plan --- */
-.gun-blogu + .gun-blogu { margin-top: var(--ara-5); padding-top: var(--ara-4); border-top: 1px dashed var(--cizgi); }
+/* Günler sırayla iki tonda (kullanıcı: hangi dosya hangi günde, uzun planda ayırt edilsin); yalnız plan ekranı. */
+.gun-blogu { padding: var(--ara-3); border-radius: 10px; }
+.gun-blogu + .gun-blogu { margin-top: var(--ara-3); }
+.gun-blogu.gun-ton { background: var(--yuzey-2); }
 .gun-blogu h3 { font-size: var(--punto-orta); margin-bottom: var(--ara-2); display: flex; gap: var(--ara-2); align-items: baseline; }
 .gun-blogu h3 span { color: var(--sonuk); font-weight: 500; font-size: var(--punto-kucuk); }
 .dosya-grubu + .dosya-grubu { margin-top: var(--ara-3); }

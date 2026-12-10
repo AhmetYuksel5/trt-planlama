@@ -415,3 +415,5 @@
   kesinleşince öneriye gerekçe olarak geçer. Stok tablosunun satırında toplantının seçenekleri
   (`KararSecici`: kabul, şartlı kabul koşuluyla, plandan kaldır sebebiyle, Next Day'de karar;
   seçiliye basınca karar kalkar), dar sütunda simgeli. Test `testler/stok-karar.cjs`.
+- Plan ekranının günlük gündeminde günler sırayla iki tonda (kullanıcı: uzun planda hangi dosyanın hangi günde
+  olduğu ayırt edilsin; `Plan.tsx → GunlukGundem`, `.gun-blogu.gun-ton`); belgede ve çıktıda yok.
