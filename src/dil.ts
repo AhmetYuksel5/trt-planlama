@@ -3081,6 +3081,8 @@ const M = {
   yzSaglayiciEkle: m("Sağlayıcı ekle", "إضافة مزوّد", "Add provider"),
   yzOzellikler: m("Özellikler", "الميزات", "Features"),
   yzKisalt: m("Kısalt", "اختصار", "Shorten"),
+  yzDuzelt: m("Arapça düzelt", "تدقيق لغوي", "Polish Arabic"),
+  yzDuzeltTemiz: m("Düzeltilecek bir şey bulunmadı.", "لا شيء يحتاج إلى تصحيح.", "Nothing to correct."),
   yzBicimle: m("Biçimle", "تنسيق", "Format"),
   yzHaberDegeri: m("Haber değeri", "القيمة الإخبارية", "News value"),
   yzYonerge: m("Yönerge", "التعليمات", "Instructions"),

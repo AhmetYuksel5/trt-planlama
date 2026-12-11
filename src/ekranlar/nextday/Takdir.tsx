@@ -1,4 +1,5 @@
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Loader2, Lock, MailCheck, Pencil, Send } from "lucide-react";
+import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { useState } from "react";
 import { Bos, Icerik, Kart, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { ciktiTarihi, saatYaz, tarihYaz, useDil } from "../../dil";
@@ -175,6 +176,7 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir" }:
                       aria-label={t("postaMetin")}
                       data-takdir-posta-metin
                     />
+                    <YzDuzelt metin={e.metin} degistir={(m) => yaz("metin", m)} />
                     <PostaTablosu e={e} />
                     {elle[p.id] && (
                       <div className="takdir-duzen-alt">

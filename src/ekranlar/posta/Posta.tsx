@@ -1,4 +1,5 @@
 import { postaAdresi } from "../../girisKodu";
+import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { kapiHatasi } from "../../yz";
 import { muhabirAdresi, type PostaYaniti } from "../../muhabirIletisim";
 import { ArrowLeft, CheckCheck, ChevronDown, ChevronUp, File, FileText, Pencil, Loader2, Lock, Mail, MailOpen, MessageSquare, Plus, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
@@ -728,6 +729,7 @@ function Yazma({ ben, sohbet, grup }: { ben: Kisi; sohbet: Sohbet; grup: string 
           <Send size={16} className="yon" />
         </button>
       </div>
+      <YzDuzelt metin={metin} degistir={setMetin} />
     </div>
   );
 }
@@ -858,6 +860,7 @@ function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { 
         <label>
           {t("postaMetin")}
           <textarea {...icerikAlani} rows={6} value={metin} onChange={(e) => setMetin(e.target.value)} data-posta-yeni-metin />
+          <YzDuzelt metin={metin} degistir={setMetin} />
         </label>
       </div>
       {duzenlenen && (

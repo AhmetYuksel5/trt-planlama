@@ -1,4 +1,5 @@
 import { SaatGirdisi, TarihGirdisi } from "../../bilesenler/TarihSaat";
+import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { postaAdresi } from "../../girisKodu";
 import { ClipboardCopy, Inbox, Link2, Mail, MailCheck, MailMinus, MailQuestion, MailX, Megaphone, Paperclip, Scissors, Smartphone, Upload } from "lucide-react";
 import { GeriBag } from "../../bilesenler/GeriBag";
@@ -196,6 +197,7 @@ export function EpostaOnizleme({ eposta, govde, setGovde }: { eposta: GidenEpost
         </span>
       </header>
       <textarea className="girdi" {...icerikAlani} value={govde} onChange={(e) => setGovde(e.target.value)} />
+      <YzDuzelt metin={govde} degistir={setGovde} />
       {eposta.tablo && (
         <div className="tablo-sar eposta-tablosu" dir="rtl" lang="ar">
           <table>

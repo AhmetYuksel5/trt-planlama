@@ -3,7 +3,7 @@ import { metin, type Anahtar } from "./dil";
 import { izlemede } from "./izleme";
 import { GERCEK, firebaseYukle } from "./kip";
 import type { Bicim, YzGenel } from "./veri";
-import { demoImla, type ImlaOnerisi } from "./imla";
+import { demoDuzelt, demoImla, type ImlaOnerisi } from "./imla";
 
 /*
  * Yapay zeka kapısının istemcisi (worker/, belgeler/yapay-zeka.md).
@@ -16,7 +16,7 @@ import { demoImla, type ImlaOnerisi } from "./imla";
  * "Haber değeri" metinden türeyen sabit bir sonuç; ayar kaydedilmiyor.
  */
 
-export const YZ_OZELLIKLERI = ["kisalt", "bicimle", "haberDegeri", "takipMetni", "asistan", "imla", "arapcaAd"] as const;
+export const YZ_OZELLIKLERI = ["kisalt", "bicimle", "haberDegeri", "takipMetni", "asistan", "imla", "arapcaAd", "duzelt"] as const;
 export type YzOzellik = (typeof YZ_OZELLIKLERI)[number];
 
 export type SaglayiciTuru = "anthropic" | "openai";
@@ -214,6 +214,8 @@ interface Girdiler {
   imla: { satirlar: { id: string; metin: string }[] };
   /** Latin tam ad ve kayıttaki Arapça kısa ad (kapıda ozellikler.ts → arapcaAd). */
   arapcaAd: { ad: string; kisa?: string };
+  /** Kişinin yazdığı not ya da mesaj; düzeltilmiş hali forma gelir. */
+  duzelt: { metin: string };
 }
 interface Sonuclar {
   kisalt: string;
@@ -224,6 +226,7 @@ interface Sonuclar {
   asistan: never;
   imla: { duzeltmeler: ImlaOnerisi[] };
   arapcaAd: string;
+  duzelt: string;
 }
 
 /* Demoda kısaltma: ilk cümle, en çok yirmi sözcük. */
@@ -243,6 +246,8 @@ const demo = <O extends YzOzellik>(o: O, g: Girdiler[O]): Sonuclar[O] => {
   if (o === "arapcaAd") return `${(g as Girdiler["arapcaAd"]).kisa ?? ""} ${"التجريبي"}`.trim() as Sonuclar[O];
   // Demoda yapay zeka yok: Arapçanın sık hemze hataları sabit listeden (imla.ts → demoImla).
   if (o === "imla") return { duzeltmeler: demoImla((g as Girdiler["imla"]).satirlar) } as Sonuclar[O];
+  // Düzeltme de demoda yalnız aynı sabit hemze listesiyle: akış görünsün, cümle yeniden kurulmaz.
+  if (o === "duzelt") return demoDuzelt((g as Girdiler["duzelt"]).metin) as Sonuclar[O];
   // Demoda internete çıkılmıyor: bizdeki son satır, kaynaksız.
   if (o === "takipMetni") {
     const t = g as Girdiler["takipMetni"];
@@ -272,7 +277,7 @@ export const yzIste = async <O extends YzOzellik>(o: O, girdi: Girdiler[O]): Pro
   return r.tamam ? { tamam: true, veri: r.veri.sonuc } : r;
 };
 
-export const yzCalistir = (o: "kisalt", metin: string) => yzIste(o, { metin });
+export const yzCalistir = (o: "kisalt" | "duzelt", metin: string) => yzIste(o, { metin });
 
 /* --- Yönetici ayarı (yalnız gerçek kipte; tam yönetici) --- */
 

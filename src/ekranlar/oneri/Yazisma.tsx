@@ -1,4 +1,5 @@
 import { useSunucuyaEsit } from "../../kip";
+import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { useEsitYazis } from "../../bilesenler/esitYazis";
 import { Bell, Lightbulb, MessageSquare, Send, SmilePlus } from "lucide-react";
@@ -344,6 +345,7 @@ export function MuhabireOneriPenceresi({ ben, muhabirId, kapat }: { ben: Kisi; m
         <label>
           {t("gelismeAciklama")}
           <textarea {...icerikAlani} value={f.gelisme} onChange={(e) => setF({ ...f, gelisme: e.target.value })} placeholder={metin("gelismeIpucu", "ar")} data-muhabire-gelisme />
+          <YzDuzelt metin={f.gelisme} degistir={(x) => setF({ ...f, gelisme: x })} />
         </label>
         <label>
           {t("onerilenPaketBasligi")} <span className="ipucu">{t("varsa")}</span>

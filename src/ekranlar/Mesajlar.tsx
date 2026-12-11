@@ -1,4 +1,5 @@
 import { useSunucuyaEsit } from "../kip";
+import { YzDuzelt } from "../bilesenler/YzDuzelt";
 import { MessagesSquare, PenSquare, Search, Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { kisiUyar } from "../arama";
@@ -243,6 +244,7 @@ function Konusma({ ben, karsi }: { ben: Kisi; karsi: Kisi }) {
               <Send size={15} className="yon" /> {bekliyor ? t("esitleninceYazilacak") : t("gonder")}
             </button>
           </div>
+          <YzDuzelt metin={yazi} degistir={setYazi} />
         </div>
       )}
     </div>

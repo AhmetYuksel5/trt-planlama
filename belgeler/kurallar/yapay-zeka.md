@@ -15,6 +15,7 @@
 -   **Son gelişmeler**
 -   **Asistan**
 -   **İmla denetimi**
+-   **Arapça düzelt**
 -   Ayarlar'da her özelliğe yöneticinin yönergesi
 -   **Dağıtım:** .github/workflows/yz-yayin.yml. Gizli değerler
 -   **Testler:** cd worker && npm test
@@ -202,6 +203,26 @@
   kilitli Weekly kalemi değil); "önceki gün" işareti kalmaz. Demoda kapıya
   gidilmez, sık hemze hataları sabit listeden (`demoImla`). Test `testler/imla.cjs`,
   kapıda `worker/test/imla.test.ts`.
+
+### **Arapça düzelt**
+
+- **"Arapça düzelt"** (kullanıcı: birimin görüşüne sunarken, muhabire yazarken Arapça düzeltilsin, istenince;
+  yalnız imla değil cümle de; doğal dil korunarak; özellik `duzelt`): `bilesenler/YzDuzelt.tsx`.
+  - Nerede: not ve mesaj yazılan her yerde aynı düğme. Ortak not alanının (`AnmaGirdisi`) çok satırlısında
+    kendiliğinden (birimin görüşüne sun, masa yanıtı, yazışma, karar notu, ek talep, görev notu,
+    Newsdesk/aşama notu…); ayrıca posta yanıtı ve yeni posta, doğrudan mesaj, geri bildirim metni ve notu,
+    görev açıklaması, muhabire haber önerisinin gelişmesi, öneri postası, WhatsApp metni, PKG takdir postası.
+    Yeni bir yazışma alanı açılırsa düğme oraya da konur.
+  - Düğme yalnız metinde Arapça harf varken çıkar: Türkçe notun altı kalabalıklaşmasın.
+  - Sonuç alana gelir, kişi bakıp gönderir; "Önceki metin" geri alır. Metin sonuçtan saptığı anda geri alma
+    unutulur (sonradan yazılan silinmesin). Değişiklik yoksa "Düzeltilecek bir şey bulunmadı".
+  - Kapıda (`ozellikler.ts → duzelt`) imla süzgeci yok, bozuk cümle yeniden kurulabilir; ama yönerge en az
+    müdahale ister: yazanın sözcükleri, üslubu ve uzunluğu kalır, resmîleştirme, haber ajansı dili, süs
+    sözcük, özet ya da ekleme yok; ad, sayı, saat, @anma, bağlantı ve Latin harfli sözcük olduğu gibi,
+    satır sonları korunur.
+  - Demoda kapıya gidilmez, imla demosunun sabit hemze listesiyle (`imla.ts → demoDuzelt`).
+  - Ayarlar › Yapay zeka'da açılmadan görünmez. Test `testler/yz-duzelt.cjs`, kapıda
+    `worker/test/duzelt.test.ts`.
 
 ### Ayarlar'da her özelliğe yöneticinin yönergesi
 

@@ -6,12 +6,14 @@ import { bahsetmeGoruldu } from "../eylemler";
 import { kisiBul, useVeri, type Kisi } from "../veri";
 import { birimAdi } from "../yapi";
 import { Avatar, Icerik, Kart } from "./Parcalar";
+import { YzDuzelt } from "./YzDuzelt";
 
 /**
  * Notta kişi anma: "@" yazınca kişi listesi açılıyor, seçilen kişinin
  * Arapça adı nota yazılıyor. Kimin anıldığını kaydeden eylem metinden
  * çıkarıyor (bahsetme.ts → anilanlar); girdinin işi yalnız adı doğru
- * yazmak. Bütün not alanları bunu kullanıyor.
+ * yazmak. Bütün not alanları bunu kullanıyor. Çok satırlı alanın altında
+ * "Arapça düzelt" (YzDuzelt): not ve mesaj yazılan her yerde aynı düğme.
  */
 
 type Ortak = { deger: string; degistir: (x: string) => void };
@@ -103,6 +105,7 @@ export function AnmaGirdisi(p: GirdiOzellikleri | AlanOzellikleri) {
           ))}
         </ul>
       )}
+      {cokSatir && <YzDuzelt metin={deger} degistir={degistir} />}
     </span>
   );
 }

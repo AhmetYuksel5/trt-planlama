@@ -136,3 +136,6 @@ export const demoImla = (satirlar: ImlaSatiri[]): ImlaOnerisi[] =>
         return yeni ? [{ id: s.id, sira, eski: sozcuk, yeni }] : [];
       }),
   );
+
+/* Demoda "Arapça düzelt": sabit listedeki sözcükler yerinde değişir, boşluk ve satır sonları kalır. */
+export const demoDuzelt = (metin: string) => metin.replace(/\S+/g, (s) => DEMO_SOZLUK[s] ?? s);

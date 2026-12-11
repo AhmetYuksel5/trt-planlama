@@ -1,4 +1,5 @@
 import { Mail, MailCheck } from "lucide-react";
+import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { useState } from "react";
 import { Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { saatYaz, tarihYaz, useDil } from "../../dil";
@@ -107,11 +108,13 @@ function GeriBildirimPenceresi({ ben, oneri: o, kapat }: { ben: Kisi; oneri: One
         <label>
           {t("gbMetin")}
           <textarea {...icerikAlani} rows={8} value={govde} onChange={(e) => degistir("govde", e.target.value)} data-gb-metin />
+          <YzDuzelt metin={govde} degistir={(x) => degistir("govde", x)} />
         </label>
         {!duzen && (
           <label>
             {t("gbNot")}
             <textarea dir="auto" rows={2} value={not} onChange={(e) => setNot(e.target.value)} data-gb-not />
+            <YzDuzelt metin={not} degistir={setNot} />
           </label>
         )}
         <GonderDugmeleri eposta={eposta} dosyaAdi={`geri-bildirim-${o.id}.eml`} once={kaydet} />

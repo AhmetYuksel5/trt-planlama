@@ -121,6 +121,31 @@ export const istekKur = (ozellik: Ozellik, girdi: unknown, ayar?: OzellikAyari):
       };
     }
     /*
+     * Arapça düzeltme (kullanıcı: birimin görüşüne sunarken, muhabire yazarken Arapça düzeltilsin;
+     * yalnız imla değil, cümle de; doğal dil korunsun). İmla denetiminin süzgeci yok: bozuk cümle
+     * yeniden kurulabiliyor, ama yazanın sözcükleri ve üslubu kalıyor, resmîleştirme ya da kısaltma yok; sonuç forma geliyor, kişi bakıp gönderiyor.
+     */
+    case "duzelt": {
+      const metin = metinGirdisi(girdi);
+      if (!metin || metin.length > EN_UZUN_GIRDI) return null;
+      return {
+        sistem: yonergeli(
+          [
+            "You are an Arabic language editor at an Arabic-language TV newsroom. The text is a colleague's note or message to another colleague.",
+            "Correct it with the lightest touch: spelling (hamza, taa marbuta, alif maqsura), grammar, agreement, prepositions, punctuation, and only those sentences that are broken or unclear.",
+            "Above all keep it natural: keep the writer's own words, phrasing, register and voice. Do not make it more formal, literary or news-agency style, do not replace words that are already correct with fancier ones, and leave correct sentences exactly as they are.",
+            "Keep the meaning, the facts, the tone and the length; do not summarise, do not add information, greetings or opinions.",
+            "Keep names, numbers, times, @mentions, links and Latin-script words exactly as they are, and keep the line breaks.",
+            "If part of the text is not Arabic, leave that part unchanged.",
+            "Reply with the corrected text only: no quotes, no labels, no explanation.",
+          ],
+          ayar,
+        ),
+        kullanici: metin,
+        enCokCikti: 6000,
+      };
+    }
+    /*
      * Muhabirin önerisini kurumun biçimine çevirme: Header (haber dosyası,
      * plandaki başlık), Strap (önerilen paketin başlığı), plan satırının
      * gelişmesi ve haber türü. Header için başlık havuzu gidiyor: uyan
@@ -313,7 +338,7 @@ const baglantisiz = (m: string) =>
 
 /** Sağlayıcının metninden tarayıcıya gidecek sonuç; beklenen biçimde değilse null ("bos"). */
 export const sonucCoz = (ozellik: Ozellik, metin: string, kaynaklar: Kaynak[] = [], girdi?: unknown): string | BicimSonucu | DegerSonucu | TakipSonucu | { duzeltmeler: ImlaDuzeltmesi[] } | null => {
-  if (ozellik === "kisalt") return metin.trim() || null;
+  if (ozellik === "kisalt" || ozellik === "duzelt") return metin.trim() || null;
   // Yalnız Arapça harfli kısa bir ad; başka metin (açıklama, Latin) gelirse sonuç yok.
   if (ozellik === "arapcaAd") {
     const ad = metin.trim().replace(/^["'«]|["'»]$/g, "").trim();

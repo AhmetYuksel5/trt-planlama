@@ -1,4 +1,5 @@
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
+import { YzDuzelt } from "../bilesenler/YzDuzelt";
 import { ClipboardList, Users, X } from "lucide-react";
 import { useState } from "react";
 import { Kart, Rozet, bildir } from "../bilesenler/Parcalar";
@@ -47,6 +48,7 @@ export function GorevVerFormu({ ben, kapat }: { ben: Kisi; kapat: () => void }) 
       <label>
         {t("gvAciklama")}
         <textarea dir="auto" rows={3} value={aciklama} onChange={(e) => setAciklama(e.target.value)} data-gorev-ver-aciklama />
+        <YzDuzelt metin={aciklama} degistir={setAciklama} />
       </label>
       {ekipler.length > 0 && (
         <div>
