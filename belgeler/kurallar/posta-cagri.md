@@ -72,12 +72,17 @@
   balonda ince kenarlı alıntı stiliyle (`.posta-alinti`) gösteriliyor; böylece
   muhabirin mail üzerinden harekeleyip/düzeltip döndüğü metin görünüyor. Ekler başlıksız, dosya
   biçiminde kutu (`.posta-ek`, dosya ikonu + ad; basınca dosya iner, aşağıda "Ekin kendisi");
-  imza/gömülü görsel ekleri (`gizliEkMi`: svg/ico/gif/bmp/webp/tiff, GUID'li
-  otomatik adlar [trtlogo_<guid>.png], image001.png, logo/sosyal/imza,
-  çevre/yazdırma ["çevreye duyarlı olalım"] ve ünvan/başlık geçen
-  png/jpg) gösterilmiyor; kapı da gövdeye gömülü (IsInline) ya da 30 KB'tan
-  küçük görseli ek saymıyor (`worker/src/ews.ts → imzaGorseliMi`; kullanıcı:
-  5-10 KB'lık imza görselleri kalksın, fotoğraf büyük olduğu için kalır), pdf/docx gibi gerçek dosyalar kalıyor. Sohbet listesi kontürlü ayrı kartlar
+  ek standardı (`eposta.ts → ekGorunur`, `gizliEkMi` tersi; kullanıcı:
+  1x1 piksellik "pastedImage" ek diye görünüyordu, standarda uymayan hiç
+  görünmesin): belge, tablo, sunum, arşiv, ses, video ve iletilmiş posta her
+  zaman görünür; fotoğraf (jpg, png, heic) yalnız adı otomatik ad
+  (image001, image, pastedImage, Outlook-…, clip_image, unnamed, part1, GUID'li)
+  ya da imza/sosyal/logo/çevre/ünvan görseli değilse (telefonun IMG_1234.JPG'si
+  görünür); gerisi (gif, svg, bmp, webp, ico, tiff, winmail.dat, ics, uzantısız)
+  hiç görünmez. Kapı gövdeye gömülü (IsInline) ya da 30 KB'tan küçük görseli
+  ek saymıyor (`worker/src/ews.ts → imzaGorseliMi`; 5-10 KB'lık imza
+  görselleri, fotoğraf büyük olduğu için kalır). Standart Posta balonu,
+  sohbetin dosya sütunu ve Orijinal e-posta kartında aynı. Sohbet listesi kontürlü ayrı kartlar
   (`.posta-sohbet`: renkli avatar harfi, başlık, `@gönderen`, mesaj sayısı). Telefonda tek ekran:
   sohbet seçilince liste gizlenir, "← Sohbetler"le dönülür (`.posta-duzen.secili`).
   Boşluksuz uzun konu ve gönderen adı (gerçek postada "RE:FW:TRT_Arabi_…",

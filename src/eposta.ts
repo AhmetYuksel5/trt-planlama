@@ -269,28 +269,36 @@ const GORSEL_REF = /\[cid:[^\]]*\]|\[image:?[^\]]*\]|\[صورة[^\]]*\]|<[^<>\s]
 const GORSEL_SATIR = /^\s*\S+\.(?:png|jpe?g|gif|bmp|svg|webp|ico)\s*$/i;
 
 /*
- * Ek, imza/gömülü görseli mi: öyleyse ekranda gösterilmiyor, gerçek dosyalar
- * (pdf, docx…) kalıyor. E-posta istemcileri gövdedeki/imzadaki görselleri
- * otomatik adla ekliyor (image001.png, trtlogo_<guid>.png, facebook_<guid>.png);
- * bunlar "gönderilen dosya" değil, gürültü.
+ * Ek standardı (kullanıcı: 1x1 piksellik "pastedImage" gibi saçma dosyalar ek
+ * diye görünüyordu; bir standart olsun, uymayan hiç görünmesin). Ek yalnız
+ * tanınan bir türse görünür:
+ * 1. Belge, tablo, sunum, arşiv, ses, video ve iletilmiş posta her zaman.
+ * 2. Fotoğraf (jpg, jpeg, png, heic, heif) yalnız adı istemcinin verdiği
+ *    otomatik ad ya da imza görseli değilse. Kapı (worker/src/ews.ts →
+ *    imzaGorseliMi) gömülü ve 30 KB'tan küçük görseli zaten listeye almıyor;
+ *    adı kayıtta kalmış eski postalar için ada bakılıyor. Telefonun fotoğrafı
+ *    (IMG_1234.JPG) otomatik ad sayılmaz, Outlook'un image001.png'si sayılır.
+ * 3. Gerisi görünmez: gif, svg, bmp, webp, ico, tiff, emz/wmz, winmail.dat,
+ *    takvim/kartvizit/imza dosyaları ve uzantısız adlar.
  */
-const GORSEL_TUR = /\.(png|jpe?g|gif|bmp|svg|webp|ico|tiff?|emz|wmz)$/i;
-// Her zaman gömülü sayılan türler: svg/ico/gif/bmp/webp gerçek ek olarak gönderilmez.
-const VEKTOR_TUR = /\.(gif|bmp|svg|webp|ico|tiff?|emz|wmz)$/i;
-const INLINE_GORSEL = /^(?:image|img|logo|signature|sig|footer|header|banner|icon|emoji|~wr[dl]|oledata|outlook-emoji|part)[-_.]?\d*\./i;
+const IZINLI_EK = /\.(pdf|docx?|odt|rtf|txt|pages|xlsx?|xlsm|csv|ods|numbers|pptx?|odp|key|zip|rar|7z|mp3|wav|m4a|aac|ogg|opus|mp4|mov|m4v|avi|mkv|webm|mxf|3gp|eml|msg|srt)$/i;
+const FOTOGRAF = /\.(jpe?g|png|heic|heif)$/i;
+// İstemcinin gövdeye yapıştırılan ya da gömülü görsele verdiği ad: image001.png, pastedImage(1).png,
+// Outlook-a1b2.png, clip_image002.jpg, ~WRL0001.jpg, part1.png, unnamed.png.
+const OTOMATIK_GORSEL = /^(?:image\d{3}|image|pasted[ _-]?image|clip_image\d*|~wr[dl]\d*|oledata|outlook-emoji|part\d*|unnamed|noname|att\d+|logo|signature|sig|footer|header|banner|icon|emoji)[-_. ]?(?:\(\d+\))?\d*\.|^outlook-[\w-]+\./i;
 // Gövdeye gömülü görselin otomatik adındaki GUID/uzun onaltılık öbek.
 const GUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 // Adında imza/sosyal/logo geçen görsel ("trtlogo" gibi bitişik de); "çevreye duyarlı olalım,
 // yazdırmayın" ve ünvan/başlık şeridi görselleri de (kullanıcı: imzadaki abidik görseller kalksın).
 const IMZA_GORSEL_SOZ = /(logo|signature|imza|banner|footer|header|icon|avatar|facebook|twitter|instagram|linkedin|youtube|whatsapp|telegram|tiktok|sosyal|social|trt[-_]?ar|environment|environnement|umwelt|[cç]evre|print|title|unvan|disclaimer|^x[-_.])/i;
-export const gizliEkMi = (ad: string): boolean => {
+export const ekGorunur = (ad: string): boolean => {
   const t = ad.trim();
-  if (!GORSEL_TUR.test(t)) return false; // gerçek dosyalar (pdf, docx, xlsx…) kalır
-  if (VEKTOR_TUR.test(t)) return true; // svg/ico/gif/bmp/webp/tiff
-  if (INLINE_GORSEL.test(t)) return true; // image001.png, part1.png
-  if (GUID.test(t)) return true; // trtlogo_<guid>.png, facebook_<guid>.png
-  return IMZA_GORSEL_SOZ.test(t); // içinde logo/sosyal/imza geçen png/jpg
+  if (IZINLI_EK.test(t)) return true;
+  if (!FOTOGRAF.test(t)) return false;
+  return !OTOMATIK_GORSEL.test(t) && !GUID.test(t) && !IMZA_GORSEL_SOZ.test(t);
 };
+/** Standart dışı ek (ekranda gösterilmez). */
+export const gizliEkMi = (ad: string): boolean => !ekGorunur(ad);
 
 /*
  * Sondaki imza bölgesinin başladığı satır. Sadeleştirme onu atıyor, kişi

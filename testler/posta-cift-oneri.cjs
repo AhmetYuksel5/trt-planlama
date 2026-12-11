@@ -31,6 +31,12 @@ const eml = ({ kimden, ad, konu, govde, mid }) => {
     "",
     "iVBORw0KGgo=",
     `--${s}`,
+    'Content-Type: image/png; name="pastedImage.png"',
+    'Content-Disposition: attachment; filename="pastedImage.png"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    "iVBORw0KGgo=",
+    `--${s}`,
     'Content-Type: application/pdf; name="bayan-metni.pdf"',
     'Content-Disposition: attachment; filename="bayan-metni.pdf"',
     "Content-Transfer-Encoding: base64",
@@ -114,6 +120,7 @@ const eml = ({ kimden, ad, konu, govde, mid }) => {
   const bag = p.locator('.metin-kutu [data-metin-bag][href="https://kurgu.example/bayan?id=7"]');
   ok((await bag.count()) >= 1 && (await bag.first().getAttribute("target")) === "_blank", "gövdedeki bağlantı tıklanabilir, sondaki nokta dışarıda");
   ok((await p.locator("[data-eposta-ekler]").innerText()).indexOf("YouTube_") < 0, "imza görseli ek olarak görünmüyor");
+  ok((await p.locator("[data-eposta-ekler]").innerText()).indexOf("pastedImage") < 0, "standart dışı pastedImage.png görünmüyor");
 
   // 2) Önce posta, sonra sistem
   const strap2 = "مظاهرة في باريس للمطالبة بوقف الحرب";
