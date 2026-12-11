@@ -2232,7 +2232,7 @@ const M = {
   bPostaEklendi: m("Posta sohbete eklendi", "أُضيف البريد إلى المحادثة", "Mail added to the conversation"),
   bPostaTekrar: m("Bu posta zaten eklenmiş", "هذا البريد مُضاف من قبل", "This mail was already added"),
   // Kapıdan posta çekme (EWS)
-  postaCek: m("Postaları çek", "جلب الرسائل", "Fetch mail"),
+  postaCek: m("Postaları yenile", "تحديث البريد", "Refresh mail"),
   postaCekiliyor: m("Çekiliyor…", "جارٍ الجلب…", "Fetching…"),
   bPostaCekildi: m("{n} yeni posta geldi", "وصلت {n} رسالة جديدة", "{n} new messages arrived"),
   bPostaCekYok: m("Yeni posta yok", "لا بريد جديد", "No new mail"),

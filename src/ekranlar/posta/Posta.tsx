@@ -668,7 +668,7 @@ function Yazma({ ben, sohbet, grup }: { ben: Kisi; sohbet: Sohbet; grup: string 
         <textarea
           ref={alan}
           {...icerikAlani}
-          rows={2}
+          rows={1}
           value={metin}
           placeholder={t("postaYaz")}
           onChange={(e) => {
@@ -978,13 +978,15 @@ export function Posta({ ben }: { ben: Kisi }) {
   }, []);
   return (
     <>
+      {/* Yenile başlıkla aynı satırda, yazısız simge (kullanıcı: telefonda başlığın altında ayrı satır kaplıyordu). */}
       <SayfaBasi
+        className="posta-basi"
         ikon={<Mail size={26} />}
         baslik={t("postaBasligi")}
         sagUc={
           GERCEK ? (
-            <button className="dugme dugme-ikincil" onClick={() => cek()} disabled={cekiliyor} data-posta-cek>
-              <RefreshCw size={16} /> {t(cekiliyor ? "postaCekiliyor" : "postaCek")}
+            <button className="dugme dugme-ikincil dugme-ikon" onClick={() => cek()} disabled={cekiliyor} aria-busy={cekiliyor} aria-label={t(cekiliyor ? "postaCekiliyor" : "postaCek")} title={t(cekiliyor ? "postaCekiliyor" : "postaCek")} data-posta-cek>
+              <RefreshCw size={18} className={cekiliyor ? "donen" : undefined} />
             </button>
           ) : undefined
         }
@@ -1105,7 +1107,7 @@ export function Posta({ ben }: { ben: Kisi }) {
           {secik ? (
             <>
               {/* Geri tuşuyla aynı yol: adım geri alınınca sohbet kapanır, önceki adımın seçimi de temizlenir. */}
-              <button className="geri-bag yalniz-telefon" onClick={() => (telefon ? history.back() : setSecili(""))}>
+              <button className="dugme dugme-ikincil dugme-kucuk posta-geri yalniz-telefon" onClick={() => (telefon ? history.back() : setSecili(""))} data-posta-geri>
                 <ArrowLeft size={14} className="yon" /> {t("postaSohbetler")}
               </button>
               <Kart
@@ -1121,8 +1123,8 @@ export function Posta({ ben }: { ben: Kisi }) {
                         <MailOpen size={16} />
                       </button>
                     )}
-                    <button className="dugme dugme-sade dugme-kucuk" onClick={() => sil(secik.konuKimligi)} title={t("postaSohbetSil")} data-posta-sil>
-                      <Trash2 size={14} /> {t("sil")}
+                    <button type="button" className="dugme dugme-sade dugme-ikon" onClick={() => sil(secik.konuKimligi)} title={t("postaSohbetSil")} aria-label={t("postaSohbetSil")} data-posta-sil>
+                      <Trash2 size={16} />
                     </button>
                   </>
                 }

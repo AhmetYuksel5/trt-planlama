@@ -74,7 +74,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
     await p.locator(".posta-sohbet").first().tap();
     await p.waitForTimeout(400);
     ok((await p.locator("[data-posta-yaz]").inputValue()) === "نص تجريبي للرد", `${dil}: yanıt taslak olarak duruyor`);
-    await p.locator("button.geri-bag").first().tap();
+    await p.locator("[data-posta-geri]").first().tap();
     await p.waitForTimeout(450);
     ok(yer().startsWith("/posta") && (await p.locator(".posta-sohbet").count()) > 0, `${dil}: "← Sohbetler" listeye dönüyor`);
     await geri();

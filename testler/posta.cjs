@@ -262,7 +262,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const tasma4 = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(tasma4 <= 1, "390px sohbet aramasında taşma yok (" + d + "): " + tasma4);
     await p.locator("[data-posta-ara-kapat]").click();
-    await p.locator(".posta-sohbet-sutun .geri-bag").click();
+    await p.locator("[data-posta-geri]").click();
     await p.waitForTimeout(200);
     await p.locator("[data-posta-yeni-ac]").click();
     await p.waitForTimeout(200);

@@ -105,7 +105,7 @@ const oran = (a, b) => { const [x, y] = [parlaklik(a), parlaklik(b)].sort((m, n)
       await gir("pl2", "#/posta", dil);
       await p.locator(".posta-sohbet").first().tap();
       await p.waitForTimeout(400);
-      const geri = await p.locator("button.geri-bag").first().boundingBox();
+      const geri = await p.locator("[data-posta-geri]").first().boundingBox();
       ok(geri && geri.height >= 44, `${k}: Posta'nın geri düğmesi ${geri && geri.height} px`);
       ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${k}: taşma yok`);
     }

@@ -90,6 +90,14 @@
   `.posta-duzen { overflow-wrap: anywhere }`, esnek öğeler `min-inline-size: 0`),
   saat ve sayılar tek satırda. Demonun örnek postaları boşluklu olduğu için
   testler yakalamıyordu; `testler/posta.cjs` uzun konulu posta ekliyor.
+  Telefonda (kullanıcının düzeltmeleri): balon alanı boşa daralmaz (en çok
+  genişlik, gelen/gideni ayıran %8 girinti); yenile "Gelen posta"
+  başlığının sağında yazısız simge (`posta-basi`, `data-posta-cek`);
+  "← Sohbetler" düğme görünümünde (`.posta-geri`); başlık altındaki ara,
+  okunmadı ve sil yalnız simge, ilk balona boşluk az; tarih/saat ve kime/CC
+  satırı küçük ve sönük; bağlantı arayüz yazı tipinde ve biraz küçük; yanıt
+  kutusu Gönder'le aynı boyda (44 px) başlar, yazdıkça uzar, boşken ipucu
+  arayüzün yönünde (Türkçede solda, Arapçada sağda), dikeyde ortada.
   Sohbetin başlığında 🔍 (kullanıcı: sohbet içinde arama; `Posta.tsx →
   useSohbetAramasi`, `SohbetAramaCubugu`): balonda görünen metin, gönderenin
   adı ve ek adları aranır (`balonIcerigi`, `arama.ts → sozcuklerUyar`: hareke

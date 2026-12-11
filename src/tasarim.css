@@ -618,6 +618,12 @@ details.kart.katlanir > .katlanir-govde { padding-block: var(--ara-2) var(--ara-
  * kendi hafif tonu (--ton, Posta.tsx → gonderenTonu): zemin, kenar ve adı
  * aynı tondan; giden kırmızımsı. Köşeler az yuvarlak, gölgesiz.
  */
+/* Sohbet başlığındaki simgelerle ilk balon arası (kullanıcı: boşluk aşırıydı). */
+.posta-sohbet-sutun .kart-bas { margin-bottom: 0; }
+.posta-sohbet-sutun .posta-mesajlar { padding-block-start: var(--ara-1); }
+.posta-sohbet-sutun .posta-mesajlar > .posta-balon:first-child { margin-block-start: 0; }
+/* Sohbetlere dönüş düğme görünümünde, sayfa başlığına yakın. */
+.posta-geri { margin-block-end: var(--ara-2); min-block-size: 44px; }
 .posta-sohbet-ic { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ara-3); align-items: start; }
 .posta-govde { background: var(--yuzey); border-radius: var(--yaricap-kart); min-inline-size: 0; }
 .posta-mesajlar { list-style: none; margin: 0; padding: var(--ara-3) var(--ara-2); display: flex; flex-direction: column; gap: var(--ara-2); max-block-size: 66vh; overflow: auto; }
@@ -769,7 +775,7 @@ html body .hatirlatma-onizleme .hatirlatma-baslik { color: var(--kotu); font-wei
 .transfer-onizleme iframe, .transfer-onizleme video { display: block; inline-size: 100%; aspect-ratio: 16 / 9; border: 0; }
 .transfer-onizleme audio { display: block; inline-size: 100%; }
 /* Postadaki bağlantı: uzun adres satırı taşırmasın, dokunma alanı satır boyu. */
-.metin-bag { color: var(--vurgu); text-decoration: underline; overflow-wrap: anywhere; word-break: break-all; unicode-bidi: isolate; }
+.metin-bag { color: var(--vurgu); text-decoration: underline; overflow-wrap: anywhere; word-break: break-all; unicode-bidi: isolate; font-family: var(--yazi); font-size: 0.82em; }
 /* Önerinin "Orijinal e-posta" kartı: her bilgi kendi satırında, önemsizi sönük; imza gövdenin altında küçük ve sönük. */
 .eposta-ust { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; overflow-wrap: anywhere; }
 .eposta-ust > * { display: block; }
@@ -778,7 +784,8 @@ html body .hatirlatma-onizleme .hatirlatma-baslik { color: var(--kotu); font-wei
 .eposta-imza > bdi { display: block; unicode-bidi: plaintext; }
 .eposta-ekler { display: flex; flex-wrap: wrap; column-gap: var(--ara-4); }
 .eposta-ekler .posta-ek { margin-block-start: 0; }
-.posta-zaman { display: block; text-align: end; margin-block-start: var(--ara-1); font-size: var(--punto-kucuk); color: var(--sonuk); font-variant-numeric: tabular-nums; }
+/* Tarih ve CC ikincil bilgi: küçük ve sönük, metin öne çıksın (kullanıcı). */
+.posta-zaman { display: block; text-align: end; margin-block-start: var(--ara-1); font-size: 11px; color: var(--sonuk); opacity: 0.75; font-variant-numeric: tabular-nums; }
 /* Dosya ikonu: sayfa çizgisi ve altında türün etiketi, türün renginde. */
 .dosya-ikon { --dosya: var(--sonuk); position: relative; flex: 0 0 auto; display: inline-grid; place-items: center; color: var(--dosya); }
 .dosya-ikon b { position: absolute; inset-block-end: 5px; padding: 0 3px; border-radius: 2px; background: var(--dosya); color: #fff; font-size: 8px; font-weight: 700; line-height: 1.3; letter-spacing: 0.02em; }
@@ -798,11 +805,15 @@ html body .hatirlatma-onizleme .hatirlatma-baslik { color: var(--kotu); font-wei
 /* Giden (buradan gönderilen yanıt): sonda, girintili, kırmızımsı ton. */
 .posta-balon.giden { --ton: 355; align-self: flex-end; margin-inline-end: 0; margin-inline-start: 12%; background: hsl(var(--ton) 60% 96%); border-color: hsl(var(--ton) 45% 86%); }
 /* WhatsApp gibi yazma kutusu: sohbetin altında. */
-.posta-yaz { display: flex; gap: var(--ara-2); align-items: flex-end; padding-block-start: var(--ara-2); }
-.posta-yaz textarea { flex: 1; min-block-size: 40px; max-block-size: 120px; resize: none; }
+/* Yazı kutusu Gönder'le aynı boyda (44 px) başlar, yazdıkça uzar; boşken ipucu arayüzün yönünde
+   (Türkçede solda, Arapçada sağda), dikeyde ortada. Yazınca içerik yönü (sağdan sola) geçerli. */
+.posta-yaz { display: flex; gap: var(--ara-2); align-items: stretch; padding-block-start: var(--ara-2); }
+.posta-yaz textarea { flex: 1; min-block-size: 44px; max-block-size: 120px; resize: none; field-sizing: content; padding-block: 10px; line-height: 22px; box-sizing: border-box; }
+.posta-yaz textarea:placeholder-shown { direction: ltr; text-align: start; font-family: var(--yazi); }
+:root[dir="rtl"] .posta-yaz textarea:placeholder-shown { direction: rtl; }
 .posta-yaz .dugme { flex: 0 0 auto; align-self: stretch; }
 /* Kim kime yazdı: balonun altında sönük alıcı satırı, yanıtın üstünde alıcı çipleri. */
-.posta-alicilar { margin-block-start: 4px; font-size: 11px; color: var(--sonuk); overflow-wrap: anywhere; }
+.posta-alicilar { margin-block-start: 4px; font-size: 11px; color: var(--sonuk); opacity: 0.7; overflow-wrap: anywhere; }
 .posta-yaz-alani { padding-block-start: var(--ara-2); border-block-start: 1px solid var(--cizgi); margin-block-start: var(--ara-2); }
 .posta-alici-satiri { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--ara-2); font-size: var(--punto-kucuk); }
 .posta-alici-satiri .posta-adres-alani { flex: 1 1 160px; min-inline-size: 0; }
@@ -2091,8 +2102,16 @@ button.ok-plana-eklendi.bag:focus-visible { outline: 2px solid var(--vurgu); }
   .posta-dosya { padding: var(--ara-2) var(--ara-1); }
   .posta-dosya bdi { font-size: 11px; -webkit-line-clamp: 2; }
   .posta-dosya small { display: none; }
-  .posta-balon { max-inline-size: 90%; margin-inline-end: 6%; }
-  .posta-balon.giden { margin-inline-start: 6%; }
+  /* Telefonda balon alanı boşa daralmasın (kullanıcı): kenar boşluğu az, girinti yalnız gelen/gideni ayıracak kadar. */
+  .posta-balon { max-inline-size: none; margin-inline-end: 8%; }
+  .posta-balon.giden { margin-inline-start: 8%; margin-inline-end: 0; }
+  .posta-mesajlar { padding-inline: 0; }
+  .posta-sohbet-sutun > .kart { padding-inline: var(--ara-3); }
+  .sayfa-basi.posta-basi { flex-wrap: nowrap; flex-direction: row; align-items: center; justify-content: flex-start; text-align: start; }
+  .sayfa-basi.posta-basi > div:not(.sag-uc) { flex: 1 1 auto; min-inline-size: 0; }
+  .sayfa-basi.posta-basi .sag-uc { width: auto; margin-inline-start: auto; }
+  .sayfa-basi.posta-basi .tarih-kart { display: none; }
+  .posta-geri.yalniz-telefon { display: inline-flex; }
   /* Plan satırında ad üstte, ilerleme ve durum altta. */
   .plan-satiri { flex-wrap: wrap; row-gap: var(--ara-1); }
   .plan-satiri .ad { flex: 1 1 100%; }

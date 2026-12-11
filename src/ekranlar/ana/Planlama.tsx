@@ -51,12 +51,12 @@ import { gununNotu, type NotTuru } from "../../gununNotu";
  */
 
 /* Birimlerin ana sayfası sekmede "Ana sayfa" kalıyor (`sekme={false}`); birimin adı sol menünün başında zaten yazılı. */
-export function SayfaBasi({ ikon, baslik, alt, sagUc, sekme = true }: { ikon: ReactNode; baslik: string; alt?: ReactNode; sagUc?: ReactNode; sekme?: boolean }) {
+export function SayfaBasi({ ikon, baslik, alt, sagUc, sekme = true, className = "" }: { ikon: ReactNode; baslik: string; alt?: ReactNode; sagUc?: ReactNode; sekme?: boolean; className?: string }) {
   const { dil } = useDil();
   const B = bugun();
   useSekmeAdi(sekme ? baslik : undefined);
   return (
-    <header className="sayfa-basi">
+    <header className={`sayfa-basi${className ? ` ${className}` : ""}`}>
       <span className="ikon-kutu sayfa-adi-tekrar">{ikon}</span>
       <div>
         <h1 className="sayfa-adi-tekrar">{baslik}</h1>
