@@ -1,3 +1,4 @@
+import { TransferKartlari } from "../../bilesenler/TransferKarti";
 import { postaAdresi } from "../../girisKodu";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { kapiHatasi } from "../../yz";
@@ -316,6 +317,7 @@ function SohbetGovdesi({ sohbet, bulunan, simdi }: { sohbet: Sohbet; bulunan?: S
               ) : (
                 !m.giden && ekler.length === 0 && <span className="posta-bos">{t("postaBosGovde")}</span>
               )}
+              <TransferKartlari metin={govde} zaman={m.zaman} />
               {ekler.map((e, j) => (
                 <button type="button" className="posta-ek" key={j} onClick={() => ek.indir(m, e)} aria-busy={ek.suruyor(m, e)} title={t("postaEkIndir")} data-posta-ek={e}>
                   {ek.suruyor(m, e) ? <Loader2 size={22} className="donen" /> : <DosyaIkonu ad={e} />}

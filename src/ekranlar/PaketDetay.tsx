@@ -1,3 +1,6 @@
+import { TransferKartlari } from "../bilesenler/TransferKarti";
+import { paketTransferleri } from "../transfer";
+import { CloudDownload } from "lucide-react";
 import { ilerlemeGoruldu } from "../ozelIlerleme";
 import { YayinHazirligi } from "../bilesenler/YayinHazirligi";
 import { PaketMasaGorusu } from "./oneri/MasaSorusu";
@@ -53,6 +56,7 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
   const oneri = oneriBul(v, paket.oneriId);
   const muhabir = kisiBul(v, paket.muhabirId);
   const hareketler = v.hareketler.filter((h) => h.paketId === paket.id || (oneri && h.oneriId === oneri.id));
+  const transferler = paketTransferleri(v, paket);
   // Özel yayın içeriğinin yeni ilerleme işareti sayfa açılınca kalkar (ozelIlerleme.ts); açıkken gelen ilerleme de görülmüş sayılır.
   useEffect(() => {
     if (paket.ozelId) ilerlemeGoruldu(v, ben, paket.id);
@@ -126,6 +130,12 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
         gereksiz; metnin kendisi sırasıyla, künye, video ve ek masraf yeter. Geçmiş katlı.
       */}
       <YoneticiKarti ben={ben} paket={paket} />
+      {/* Muhabirin aktarım bağlantıları (önerisinden ve görevlendirme postasının yazışmasından); dosya kayda girmez. */}
+      {transferler.length > 0 && (
+        <Kart baslik={t("tfBaslik")} ikon={<CloudDownload size={18} />}>
+          <TransferKartlari l={transferler} />
+        </Kart>
+      )}
       <PaketMetniKarti paket={paket} />
       {/* İşin yazışması paketin yanında da (kullanıcı: mesaj yalnız önerinin penceresinde katlıydı, bulunmuyordu). */}
       {(konuKatilimcisi(ben, v, paketKonusu(paket), yapabilir(ben, "oneriDegerlendir")) || konuMesajlari(v, paketKonusu(paket)).length > 0) && (

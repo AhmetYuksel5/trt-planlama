@@ -230,7 +230,26 @@
   Postadaki bağlantılar tıklanabilir (kullanıcı): Posta balonu, kartın
   gövdesi, imzası ve tam metni `bilesenler/BaglantiliMetin.tsx`'ten geçer;
   http(s):// ve www. adresleri yeni sekmede açılan bağlantı, sondaki
-  noktalama (Arapça virgül dahil) adrese katılmaz.
+  noktalama (Arapça virgül dahil) adrese katılmaz. İşin yazışması
+  (`oneri/Yazisma.tsx`) ve doğrudan mesajlar da (kullanıcı: yazışmadaki
+  WeTransfer bağlantısı tıklanmıyordu).
+  Dosya aktarım bağlantıları (kullanıcı: muhabirler dosyayı WeTransfer ya da
+  benzeriyle gönderiyor; aşırı sistem kurmadan, yer harcatmadan önizleme):
+  `src/transfer.ts` WeTransfer, Smash, OneDrive, Google Drive ve Dropbox
+  bağlantısını tanır, `bilesenler/TransferKarti.tsx` metnin altında kart
+  gösterir (servis, ad, "Aç"). Dosya kayda ya da depoya girmez, sunucu yok:
+  Drive'da herkese açık dosyanın küçük resmi (`thumbnail?id=`, gelmezse
+  gizlenir) ve "Önizle"de Drive'ın oynatıcısı (`/preview`), klasörde gömülü
+  klasör görünümü; Dropbox'ta `raw=1` doğrudan dosya, görsel küçük resim,
+  video/ses "Önizle"de tarayıcının oynatıcısında. Çerçeve ve video yalnız
+  basınca yüklenir. WeTransfer/Smash 7 günden eski postada "süresi dolmuş
+  olabilir" (sönük). Kartlar: Posta balonu, Orijinal e-posta kartı, işin
+  yazışması, doğrudan mesaj, önerinin bağlantıları (öbür bağlantılar çip),
+  paket sayfası. Aktarım bağlantısı imza sayılmaz (`eposta.ts →
+  AKTARIM_BAGLANTISI`: yalnız bağlantıdan oluşan yanıt "yalnızca imza"
+  görünüyordu, bağlantıdaki uzun sayı telefon sanılıyordu); kapı HTML'i
+  metne çevirirken aktarım bağlantısının adresini yazının yanında tutar
+  (`ews.ts → htmlMetin`). Test `testler/transfer.cjs`.
   Yalnız selam ya da teşekkürden oluşan kısa yanıt ("günaydın", "صباح الخير",
   "شكرا"; `eposta.ts → selamMi`, `bosYanitMi` içinde) öneri olmaz, "önerisi
   yok" sayılır. E-postadan doğmuş, karara girmemiş öneriyi (yeni ya da

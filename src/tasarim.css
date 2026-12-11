@@ -749,6 +749,25 @@ html body .hatirlatma-onizleme .hatirlatma-baslik { color: var(--kotu); font-wei
 .posta-ek:hover bdi { text-decoration: underline; }
 .posta-ek[aria-busy="true"], .posta-dosya[aria-busy="true"] { opacity: 0.7; cursor: progress; }
 .posta-ek bdi { overflow-wrap: anywhere; }
+/* Aktarım bağlantısının kartı (WeTransfer, Drive, Dropbox…): servis, ad, küçük resim ve önizleme. */
+.transfer-kartlari { display: grid; gap: var(--ara-2); margin-block-start: var(--ara-2); min-inline-size: 0; }
+.transfer-kart { display: grid; gap: var(--ara-2); padding: var(--ara-2); border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--yuzey); min-inline-size: 0; max-inline-size: 420px; }
+.transfer-kart.eski { opacity: 0.75; }
+.transfer-satir { display: flex; align-items: center; gap: var(--ara-2); flex-wrap: wrap; min-inline-size: 0; }
+.transfer-ikon { flex: none; display: inline-grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 8px; background: var(--yuzey-2); color: var(--vurgu); }
+.transfer-ikon[data-servis="wetransfer"] { color: #409fff; }
+.transfer-ikon[data-servis="drive"] { color: #1e8e3e; }
+.transfer-ikon[data-servis="dropbox"] { color: #0061fe; }
+.transfer-ad { flex: 1 1 120px; min-inline-size: 0; display: grid; overflow-wrap: anywhere; font-weight: 600; }
+.transfer-ad small { font-weight: 400; color: var(--sonuk); }
+.transfer-satir .dugme { min-block-size: 44px; }
+.transfer-resim { position: relative; display: block; padding: 0; border: 0; background: var(--yuzey-2); border-radius: 6px; overflow: hidden; cursor: pointer; }
+.transfer-resim:disabled { cursor: default; }
+.transfer-resim img { display: block; inline-size: 100%; max-block-size: 220px; object-fit: cover; }
+.transfer-oynat { position: absolute; inset: 0; margin: auto; color: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6)); }
+.transfer-onizleme { border-radius: 6px; overflow: hidden; background: #000; }
+.transfer-onizleme iframe, .transfer-onizleme video { display: block; inline-size: 100%; aspect-ratio: 16 / 9; border: 0; }
+.transfer-onizleme audio { display: block; inline-size: 100%; }
 /* Postadaki bağlantı: uzun adres satırı taşırmasın, dokunma alanı satır boyu. */
 .metin-bag { color: var(--vurgu); text-decoration: underline; overflow-wrap: anywhere; word-break: break-all; unicode-bidi: isolate; }
 /* Önerinin "Orijinal e-posta" kartı: her bilgi kendi satırında, önemsizi sönük; imza gövdenin altında küçük ve sönük. */

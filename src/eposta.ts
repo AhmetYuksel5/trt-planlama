@@ -250,8 +250,12 @@ const adGibiSatir = (t: string): boolean =>
 // Satır neredeyse yalnız bağlantıdan mı ibaret (imza sitesi/sosyal): bağlantı
 // dışında çok az metin. Gövdedeki "şu haberi okuyun <link>" cümlesi değildir;
 // o yüzden ana metindeki bağlantılar korunur, yalnız imza bağlantısı atılır.
+// Dosya aktarım bağlantısı (transfer.ts) içeriktir: muhabir yanıtında yalnız WeTransfer bağlantısını
+// gönderince satır imzadaki site bağlantısı sanılıp atılıyor, posta "yalnızca imza" görünüyordu.
+const AKTARIM_BAGLANTISI = /(?:we\.tl|wetransfer\.com|fromsmash\.com|drive\.google\.com|docs\.google\.com|dropbox\.com|dropboxusercontent\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com)\//i;
 const baglantiSatiri = (t: string): boolean => {
   if (!/(?:https?:\/\/|www\.|t\.me\/|mailto:)/i.test(t)) return false;
+  if (AKTARIM_BAGLANTISI.test(t)) return false;
   return t.replace(BAGLANTI, "").replace(/[\s\p{P}]/gu, "").length <= 10;
 };
 // Alttan başlayan yasal uyarı / tarama bildirimi bloğu: buradan sona atılır.
@@ -312,6 +316,8 @@ const imzaBolgesi = (satirlar: string[], gonderenAd: string): { son: number; ser
   while (j > 0) {
     const t = satirlar[j - 1].trim();
     if (t === "") { j--; continue; }
+    // Aktarım bağlantısı içeriktir; içindeki uzun sayı (t_exp=…) telefon sanılmasın.
+    if (AKTARIM_BAGLANTISI.test(t)) break;
     // Sert çıpa: kimse bunu mesaj gövdesi olarak yazmaz (iletişim/kurum/bağlantı/ünvan).
     const sertCipa =
       IMZA_SATIRI.some((r) => r.test(t)) || KURUM_SATIRI.test(t) || baglantiSatiri(t) ||

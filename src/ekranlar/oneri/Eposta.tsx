@@ -1,3 +1,4 @@
+import { TransferKartlari } from "../../bilesenler/TransferKarti";
 import { SaatGirdisi, TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { postaAdresi } from "../../girisKodu";
@@ -790,6 +791,7 @@ export function EpostaKaynagi({ ben, oneri, yanit }: { ben: Kisi; oneri: Oneri; 
           </div>
         )}
       </div>
+      <TransferKartlari metin={yanit.metin} zaman={yanit.zaman} />
       {ekler.length > 0 && (
         <div className="eposta-ekler ara-ust" data-eposta-ekler>
           {ekler.map((e) => (

@@ -1,3 +1,5 @@
+import { BaglantiliMetin } from "../../bilesenler/BaglantiliMetin";
+import { TransferKartlari } from "../../bilesenler/TransferKarti";
 import { useSunucuyaEsit } from "../../kip";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
@@ -147,7 +149,10 @@ export function IsYazismasi({ ben, konu, kart = true, olaylar = false }: { ben: 
                       <b>{ad(k)}</b>
                     </small>
                   )}
-                  <p dir="auto">{m.metin}</p>
+                  <p dir="auto">
+                    <BaglantiliMetin>{m.metin}</BaglantiliMetin>
+                  </p>
+                  <TransferKartlari metin={m.metin} zaman={m.zaman} />
                   {/* Tepkiler saatin satırında: tepkisiz mesaj balonu uzamasın. */}
                   <div className="mesaj-alt">
                     <MesajTepkileri ben={ben} v={v} mesajId={m.id} yazabilir={yazabilir} />

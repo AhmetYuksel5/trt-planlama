@@ -361,6 +361,12 @@
 
 ## Görevlendirme postası
 
+- Paket sayfasında "Gönderilen dosyalar" (`PaketDetay.tsx`, `transfer.ts →
+  paketTransferleri`): önerinin bağlantıları ve postası ile görevlendirme
+  postasının yazışmasındaki aktarım bağlantıları (muhabir dosyayı çoğu zaman
+  o postaya yanıtla gönderiyor; `takdirBildirimi.konu`'nun konu çekirdeğiyle
+  aynı gelen postalar). Kart ve önizleme kuralı posta-cagri.md'de.
+
 - Görevlendirme postası (kullanıcı: Weekly'de şartlı kabul edilip sonra kabul edilen, Programlar için
   görevlendirilen paketin postası hiçbir yerden gönderilemiyordu: Next Day'in bildirim sayfası yalnız
   plandakini, Weekly'nin penceresi yalnız doğrudan kabulü alıyor; paket sayfası tek yer):

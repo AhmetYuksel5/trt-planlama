@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baslikliHtml, mesajKimligiGecerli, findItemIstegi, getItemIstegi, createItemIstegi, findItemCoz, getItemCoz, grubaUygun, yeniMetin, faultMetni, httpCerceveCoz, postalariCek, postalariCekOtomatik, postaGonderOtomatik, ekIndirOtomatik, ekListesiCoz, ekIcerikCoz, imidBulIstegi, staffingAramaIstegi, okunmamisIstegi, okunmamisCoz, yanitIstegi, metinHtml, satirYonu, type Soket, type EwsAyar } from "../src/ews.ts";
+import { baslikliHtml, mesajKimligiGecerli, findItemIstegi, getItemIstegi, createItemIstegi, findItemCoz, getItemCoz, grubaUygun, yeniMetin, faultMetni, httpCerceveCoz, postalariCek, postalariCekOtomatik, postaGonderOtomatik, ekIndirOtomatik, ekListesiCoz, ekIcerikCoz, imidBulIstegi, staffingAramaIstegi, okunmamisIstegi, okunmamisCoz, yanitIstegi, metinHtml, htmlMetin, satirYonu, type Soket, type EwsAyar } from "../src/ews.ts";
 
 /*
  * EWS istemcisinin saf parçaları (SOAP kurucu/çözücü, gövde temizleme, HTTP
@@ -541,4 +541,9 @@ test("imzadaki küçük ve gömülü görseller ek sayılmıyor, gerçek dosya v
     `<t:From><t:Mailbox><t:EmailAddress>omar@trt.net.tr</t:EmailAddress></t:Mailbox></t:From>` +
     `</t:Message>`;
   assert.deepEqual(getItemCoz(xml)[0].ekler, ["saha.jpg", "rapor.pdf"]);
+});
+
+test("HTML postada aktarım bağlantısının adresi yazının yanında kalıyor", () => {
+  const m = htmlMetin(`<p>الملفات: <a href="https://ornek.wetransfer.com/downloads/abc?t_exp=1&amp;x=2">Get your files</a></p><p><a href="https://site.example/x">موقعنا</a></p>`);
+  assert.equal(m, "الملفات: Get your files https://ornek.wetransfer.com/downloads/abc?t_exp=1&x=2\nموقعنا");
 });

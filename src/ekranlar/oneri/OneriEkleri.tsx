@@ -1,3 +1,5 @@
+import { TransferKartlari } from "../../bilesenler/TransferKarti";
+import { transferCoz } from "../../transfer";
 import { Link2, Plus, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Icerik, bildir } from "../../bilesenler/Parcalar";
@@ -314,6 +316,8 @@ export function OneriEkleriGoster({ o }: { o: Pick<Oneri, "programAdaylari" | "p
   const { t } = useDil();
   const v = useVeri();
   const adaylar = !o.programId ? (o.programAdaylari ?? []).map((id) => v.programlar?.find((p) => p.id === id)).filter((p) => !!p) : [];
+  const transferler = (o.baglantilar ?? []).map((u) => transferCoz(u)).filter((x) => !!x);
+  const siradan = (o.baglantilar ?? []).filter((u) => !transferCoz(u));
   if (!adaylar.length && !o.masraflar?.length && !o.baglantilar?.length) return null;
   return (
     <div className="oneri-ekleri ara-ust-2" data-oneri-ekleri>
@@ -331,9 +335,11 @@ export function OneriEkleriGoster({ o }: { o: Pick<Oneri, "programAdaylari" | "p
           <MasrafListesi masraflar={o.masraflar} />
         </div>
       ) : null}
-      {o.baglantilar?.length ? (
+      {/* Aktarım bağlantısı (WeTransfer, Drive, Dropbox…) kart ve önizlemeyle; öbürü çip. */}
+      <TransferKartlari l={transferler.map((t) => ({ t }))} />
+      {siradan.length ? (
         <div className="cipler" data-oneri-baglanti-gosterim>
-          {o.baglantilar.map((u) => (
+          {siradan.map((u) => (
             <a key={u} className="cip baglanti-cipi" href={u} target="_blank" rel="noopener noreferrer" title={u}>
               <Link2 size={13} /> <bdi dir="ltr">{siteAdi(u)}</bdi>
             </a>

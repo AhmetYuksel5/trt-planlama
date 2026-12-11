@@ -446,9 +446,16 @@ export const getItemHatalari = (xml: string): string[] =>
   );
 
 /* HTML gövdeden satırlı düz metin: Exchange'in metne çevirisi gibi hücre ve satır başına satır sonu. */
+/*
+ * Dosya aktarım bağlantısı ("Dosyaları al" yazısının arkasındaki WeTransfer, Drive,
+ * Dropbox adresi) metne çevrilirken kaybolmasın: uygulama onu kart ve önizleme
+ * olarak gösteriyor (src/transfer.ts). Öbür bağlantılar eskisi gibi yalnız yazı.
+ */
+const AKTARIM = /(?:we\.tl|wetransfer\.com|fromsmash\.com|drive\.google\.com|docs\.google\.com|dropbox\.com|dropboxusercontent\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com)\//i;
 export const htmlMetin = (html: string): string =>
   html
     .replace(/<(head|style|script)\b[\s\S]*?<\/\1>/gi, "")
+    .replace(/<a\b[^>]*?href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, yazi: string) => (AKTARIM.test(href) && !yazi.includes(href) ? `${yazi} ${href}` : yazi))
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|tr|td|th|li|h[1-6])>/gi, "\n")
     .replace(/<[^>]+>/g, "")

@@ -1,3 +1,5 @@
+import { BaglantiliMetin } from "../bilesenler/BaglantiliMetin";
+import { TransferKartlari } from "../bilesenler/TransferKarti";
 import { useSunucuyaEsit } from "../kip";
 import { YzDuzelt } from "../bilesenler/YzDuzelt";
 import { MessagesSquare, PenSquare, Search, Send } from "lucide-react";
@@ -209,7 +211,10 @@ function Konusma({ ben, karsi }: { ben: Kisi; karsi: Kisi }) {
                       <b>{ad(k)}</b>
                     </small>
                   )}
-                  <p dir="auto">{m.metin}</p>
+                  <p dir="auto">
+                    <BaglantiliMetin>{m.metin}</BaglantiliMetin>
+                  </p>
+                  <TransferKartlari metin={m.metin} zaman={m.zaman} />
                   <div className="mesaj-alt">
                     <time dateTime={m.zaman}>{saatYaz(m.zaman, dil)}</time>
                     {m.id === benimSon?.id && m.goruldu && (
