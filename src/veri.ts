@@ -2312,6 +2312,7 @@ export const HAREKET_TIPLERI = [
   "nitelikPuanlandi",
   "profilGuncellendi",
   "yanitOneriYok",
+  "postaOneriyeBaglandi",
   "oneriDuzenlendi",
   "oneriDuzeltmeIstendi",
   "oneriYenidenGonderildi",

@@ -749,6 +749,14 @@ html body .hatirlatma-onizleme .hatirlatma-baslik { color: var(--kotu); font-wei
 .posta-ek:hover bdi { text-decoration: underline; }
 .posta-ek[aria-busy="true"], .posta-dosya[aria-busy="true"] { opacity: 0.7; cursor: progress; }
 .posta-ek bdi { overflow-wrap: anywhere; }
+/* Önerinin "Orijinal e-posta" kartı: her bilgi kendi satırında, önemsizi sönük; imza gövdenin altında küçük ve sönük. */
+.eposta-ust { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; overflow-wrap: anywhere; }
+.eposta-ust > * { display: block; }
+.eposta-gonderen { font-weight: 600; }
+.eposta-imza { display: flex; flex-direction: column; margin-block-start: var(--ara-3); padding-block-start: var(--ara-2); border-block-start: 1px solid var(--cizgi); color: var(--sonuk); font-size: 0.85em; overflow-wrap: anywhere; }
+.eposta-imza > bdi { display: block; unicode-bidi: plaintext; }
+.eposta-ekler { display: flex; flex-wrap: wrap; column-gap: var(--ara-4); }
+.eposta-ekler .posta-ek { margin-block-start: 0; }
 .posta-zaman { display: block; text-align: end; margin-block-start: var(--ara-1); font-size: var(--punto-kucuk); color: var(--sonuk); font-variant-numeric: tabular-nums; }
 /* Dosya ikonu: sayfa çizgisi ve altında türün etiketi, türün renginde. */
 .dosya-ikon { --dosya: var(--sonuk); position: relative; flex: 0 0 auto; display: inline-grid; place-items: center; color: var(--dosya); }

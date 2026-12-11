@@ -73,8 +73,11 @@
   muhabirin mail üzerinden harekeleyip/düzeltip döndüğü metin görünüyor. Ekler başlıksız, dosya
   biçiminde kutu (`.posta-ek`, dosya ikonu + ad; basınca dosya iner, aşağıda "Ekin kendisi");
   imza/gömülü görsel ekleri (`gizliEkMi`: svg/ico/gif/bmp/webp/tiff, GUID'li
-  otomatik adlar [trtlogo_<guid>.png], image001.png, logo/sosyal/imza geçen
-  png/jpg) gösterilmiyor, pdf/docx gibi gerçek dosyalar kalıyor. Sohbet listesi kontürlü ayrı kartlar
+  otomatik adlar [trtlogo_<guid>.png], image001.png, logo/sosyal/imza,
+  çevre/yazdırma ["çevreye duyarlı olalım"] ve ünvan/başlık geçen
+  png/jpg) gösterilmiyor; kapı da gövdeye gömülü (IsInline) ya da 30 KB'tan
+  küçük görseli ek saymıyor (`worker/src/ews.ts → imzaGorseliMi`; kullanıcı:
+  5-10 KB'lık imza görselleri kalksın, fotoğraf büyük olduğu için kalır), pdf/docx gibi gerçek dosyalar kalıyor. Sohbet listesi kontürlü ayrı kartlar
   (`.posta-sohbet`: renkli avatar harfi, başlık, `@gönderen`, mesaj sayısı). Telefonda tek ekran:
   sohbet seçilince liste gizlenir, "← Sohbetler"le dönülür (`.posta-duzen.secili`).
   Boşluksuz uzun konu ve gönderen adı (gerçek postada "RE:FW:TRT_Arabi_…",
@@ -204,6 +207,26 @@
   postası (reddedilmemiş, geri çekilmemiş e-posta önerisi varken) yeni öneri
   açmaz: metni önerinin `satirlar`'ına girer, hareket `takipSatiriEklendi`
   (Planlama'ya); elle içe aktarmada da aynı. "Önerim yok" önerisiz.
+  Aynı öneri iki yoldan (kullanıcı: bazı muhabirler öneriyi hem sistemden
+  hem postayla gönderiyor, liste çift doluyordu): içerik karşılaştırılır
+  (`oneriPlanlari.ts → ayniIcerik`: kısa olanın anlamlı sözcüklerinin en az
+  %60'ı ötekinde, en az dört sözcük; postada imza `postaMetniSadelestir`le
+  atılıp). Önce sistem, sonra posta: posta aynı muhabirin o çağrının
+  (bağlı değilse aynı gün/hafta) sistem önerisine bağlanır, yeni öneri
+  açılmaz (`yanitiYerlestir → sistemde`; öneride `yanitId` boşsa yazılır,
+  hareket `postaOneriyeBaglandi`). Önce posta, sonra sistem: postanın açtığı
+  öneri Planlama dokunmamışsa (yeni, satırsız, arşivde değil) sistemden
+  gelenle yer değiştirir, kimliği ve `yanitId`'si kalır (`oneriGonder →
+  postada`); değerlendirmeye girmişse eş öneri kuralı sürer. Postada başka
+  öneri de varsa "Bu yanıttan öneri ayır". Test `testler/posta-cift-oneri.cjs`.
+  Önerinin "Orijinal e-posta" kartı (`Eposta.tsx → EpostaKaynagi`;
+  kullanıcı: altındaki bilgiler çöp gibiydi): gönderen, adres, gün ve konu
+  ayrı satırlarda, adın dışındakiler sönük; gövde Posta balonu gibi
+  sadeleşmiş, imza altında küçük ve sönük, her bilgisi ayrı satırda
+  (`imzaSatirlari`, `imzaSatiriTemizle`: Outlook'un "<mailto:…>" kopyası ve
+  "mailto:" atılır); ekler ad listesi değil Posta'daki dosya kutusu
+  (`bilesenler/PostaEki.tsx`: `DosyaIkonu`, `useEkIndir`; basınca iner),
+  imza görselleri (`gizliEkMi`) hiç görünmez.
   Yalnız selam ya da teşekkürden oluşan kısa yanıt ("günaydın", "صباح الخير",
   "شكرا"; `eposta.ts → selamMi`, `bosYanitMi` içinde) öneri olmaz, "önerisi
   yok" sayılır. E-postadan doğmuş, karara girmemiş öneriyi (yeni ya da

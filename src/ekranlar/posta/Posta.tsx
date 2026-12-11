@@ -2,7 +2,7 @@ import { postaAdresi } from "../../girisKodu";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { kapiHatasi } from "../../yz";
 import { muhabirAdresi, type PostaYaniti } from "../../muhabirIletisim";
-import { ArrowLeft, CheckCheck, ChevronDown, ChevronUp, File, FileText, Pencil, Loader2, Lock, Mail, MailOpen, MessageSquare, Plus, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, CheckCheck, ChevronDown, ChevronUp, FileText, Pencil, Loader2, Lock, Mail, MailOpen, MessageSquare, Plus, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
 import { GOMULU, useAdimDurumu, useGeriKapatir } from "../../yol";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bos, Icerik, Kart, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
@@ -13,8 +13,9 @@ import { useVeri, type Kisi, type PostaMesaji } from "../../veri";
 import { yerelGun } from "../../tarih";
 import { GERCEK, firebaseYukle, useSunucuyaEsit } from "../../kip";
 import { gorunenPostalar, okunmamisMi } from "../../postaOkuma";
-import { postaEkiGetir, postalariCek, postaGonder, postaKimlikGetir } from "../../posta-kapi";
+import { postalariCek, postaGonder, postaKimlikGetir } from "../../posta-kapi";
 import { SayfaBasi } from "../ana/Planlama";
+import { DosyaIkonu, useEkIndir, uzantisiz } from "../../bilesenler/PostaEki";
 import { sozcuklerUyar } from "../../arama";
 
 /**
@@ -260,51 +261,6 @@ const gonderenTonu = (adres: string): string => {
   for (const c of adres.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   // Giden balonun kırmızımsı tonuna (330–40) düşmesin: gelenle giden karışmasın.
   return String(40 + (h % 280));
-};
-
-/* Dosyanın türü uzantıdan: ikonun rengi ve üstündeki etiket (PDF kırmızı, XLS yeşil…). */
-const DOSYA_TURU: Record<string, string> = {
-  pdf: "pdf", doc: "doc", docx: "doc", rtf: "doc", txt: "doc", xls: "xls", xlsx: "xls", csv: "xls", ppt: "ppt", pptx: "ppt",
-  zip: "zip", rar: "zip", "7z": "zip", jpg: "gorsel", jpeg: "gorsel", png: "gorsel", heic: "gorsel", mp4: "video", mov: "video", mp3: "ses", wav: "ses", m4a: "ses",
-};
-/* İkondaki etiket kurumun alıştığı üç harf: .xlsx da XLS, .docx da DOC. */
-const ETIKET: Record<string, string> = { pdf: "pdf", xls: "xls", doc: "doc", ppt: "ppt", zip: "zip" };
-const uzanti = (ad: string) => (ad.includes(".") ? ad.split(".").pop()!.toLowerCase() : "");
-const uzantisiz = (ad: string) => (ad.includes(".") ? ad.slice(0, ad.lastIndexOf(".")) : ad);
-
-function DosyaIkonu({ ad, buyuk }: { ad: string; buyuk?: boolean }) {
-  const u = uzanti(ad);
-  return (
-    <span className={`dosya-ikon${buyuk ? " buyuk" : ""}`} data-tur={DOSYA_TURU[u] ?? "diger"} aria-hidden="true">
-      <File size={buyuk ? 44 : 26} strokeWidth={1.4} />
-      {u && <b>{(ETIKET[DOSYA_TURU[u]] ?? u.slice(0, 4)).toUpperCase()}</b>}
-    </span>
-  );
-}
-
-/*
- * Ekin kendisi: kayıtta yalnız adı var, dosyayı kapı kişinin kendi kutusundan
- * getirir (posta-kapi.ts → postaEkiGetir) ve tarayıcı indirir. Demoda kutu yok.
- */
-const useEkIndir = () => {
-  const { t } = useDil();
-  const [suren, setSuren] = useState("");
-  const indir = async (m: PostaMesaji, ad: string) => {
-    if (!GERCEK) return bildir(t("postaEkDemo"));
-    if (!m.mesajKimligi) return bildir(t("postaEkYok"));
-    const anahtar = `${m.id}:${ad}`;
-    if (suren) return;
-    setSuren(anahtar);
-    const r = await postaEkiGetir(m.mesajKimligi, ad);
-    setSuren("");
-    if (!r.tamam) return bildir(r.hata === "ekYok" ? t("postaEkYok") : r.hata === "ekBuyuk" ? t("postaEkBuyuk") : kapiHatasi(r, t("postaEkHata")));
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(r.veri);
-    a.download = ad;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-  };
-  return { indir, suruyor: (m: PostaMesaji, ad: string) => suren === `${m.id}:${ad}` };
 };
 
 /* Balondaki zaman: gün ve saat birlikte (gün ayracı yok). */

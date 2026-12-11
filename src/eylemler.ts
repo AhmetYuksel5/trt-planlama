@@ -5,7 +5,7 @@ import { staffingAdAnahtari, staffingEkibi, staffingOrnegi, staffingPostasi } fr
 import { adiylaBaslik } from "./baslikSecimi";
 import { kayipBasliklar, kayipMuhabirleri } from "./kayipKayitlar";
 import { adimAdi, adimTuru, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, geriHedefi, kolSahibi, ilkAdim, paketSahibi, sonrakiAdim, hazirSecilebilir, baskaPlandaHazir, type UretimAdimi } from "./akis";
-import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
+import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
 import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari } from "./haftalik";
@@ -32,7 +32,7 @@ import { planCiftleriniBirlestir } from "./planCiftleri";
 import { TBC, kisiAr, satir, sehirAdi, sehirAr, sehirListesi, sehirUlkesi } from "./etiketler";
 import { gecisOnizlemesi, gecisUygula } from "./gecis";
 import { kayipPlanlar } from "./kayipPlanlar";
-import { oneriBekleyenGorevPaketi, oneriPlanKaydi, baglanabilirKayitlar, acikGundemde, oneriArsivde, oneriGeriHedefleri, oneriHaftada, oneriPaketBasligi, oneriPlanaGore, oneriSonGunu, oneriYeri, TAKIP_SILME_GUNU, takibinOnerisi, plandanDonmus, type OneriGeriHedefi } from "./oneriPlanlari";
+import { oneriBekleyenGorevPaketi, oneriPlanKaydi, baglanabilirKayitlar, acikGundemde, oneriArsivde, oneriGeriHedefleri, oneriHaftada, oneriPaketBasligi, oneriPlanaGore, oneriSonGunu, oneriYeri, TAKIP_SILME_GUNU, takibinOnerisi, plandanDonmus, ayniIcerik, oneriIcerigi, type OneriGeriHedefi } from "./oneriPlanlari";
 import { donemAnahtari, gorevListesi, isListesi } from "./gorevler";
 import { kullanimIziKur, type KullanimCihazi, type KullanimKanali } from "./kullanim";
 import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, simdi, yerelGirdi } from "./tarih";
@@ -542,9 +542,24 @@ export const oneriGonder = (ben: Kisi, g: OneriGirdisi): string | null => {
       ? d.cagrilar.find((c) => cagriTuru(c) === "haftalik" && c.tarih === g.hafta)
       : (d.cagrilar.find((c) => cagriTuru(c) === "nextday" && c.tarih >= g.hedefTarih! && c.tarih <= son) ??
         d.cagrilar.find((c) => cagriTuru(c) === "haftalik" && c.tarih <= son && gunEkle(c.tarih, 6) >= g.hedefTarih!));
-  const id = kimlik("o");
+  /*
+   * Muhabir aynı öneriyi önce çağrı postasına yanıt olarak yazdıysa (kullanıcı: ikisinden
+   * de gönderen var, liste çift doluyordu) postanın açtığı öneri, Planlama henüz
+   * dokunmamışsa, sistemden gelenle yer değiştirir: kimliği ve postası kalır, ikinci
+   * kart düşmez. Plana alınmış ya da değerlendirmeye girmiş postayla eş öneri kuralı sürer.
+   */
+  const icerik = oneriIcerigi({ haberBasligi: g.haberBasligi, paketBasligi: g.paketBasligi, gelisme: g.gelisme });
+  const postada = muhabir && cagri && !takip
+    ? d.oneriler.find((o) => {
+        if (o.muhabirId !== ben.id || o.kanal !== "eposta" || o.cagriId !== cagri.id || o.durum !== "yeni" || o.satirlar?.length || oneriArsivde(o)) return false;
+        const y = d.yanitlar.find((x) => x.id === o.yanitId);
+        return ayniIcerik(y ? yanitSade(y, ben) : o.gelisme, icerik);
+      })
+    : undefined;
+  const id = postada?.id ?? kimlik("o");
   let oneri: Oneri = {
     id,
+    ...(postada?.yanitId && { yanitId: postada.yanitId }),
     muhabirId,
     kaynakTuru: sonra ? undefined : kaynakTuru,
     kaynakAdi: kaynakTuru && !sonra ? g.kaynakAdi?.trim() || undefined : undefined,
@@ -574,7 +589,7 @@ export const oneriGonder = (ben: Kisi, g: OneriGirdisi): string | null => {
     ...(takip && { paketBasligi: undefined, takipTuru: g.takipTuru ?? "diger" }),
     cagriId: cagri?.id,
   };
-  d = { ...d, oneriler: [oneri, ...d.oneriler] };
+  d = { ...d, oneriler: [oneri, ...d.oneriler.filter((o) => o.id !== id)] };
   // Elle girilende hareketi yapan giren kişi; geçmişte "gönderdi" değil "girdi" okunsun.
   const veri: Record<string, string> = takip ? (muhabir ? { sahip: "planlama" } : { kime: muhabirId! }) : { sahip: "planlama", ...(muhabir ? {} : { elle: "1" }) };
   const yazildi = kaydet(hareketYaz(d, { kisiId: ben.id, tip: takip ? "takipEklendi" : "oneriGeldi", oneriId: id, veri }));
@@ -5731,6 +5746,14 @@ export const cagriYanitiysaIsle = (ben: Kisi, gelen: GelenEposta): YanitSonucu |
   return cagri ? epostaYanitiIsle(ben, gelen, "posta", cagri) : null;
 };
 
+/* Postanın imza ve görsel izinden arınmış gövdesi: içerik karşılaştırmasında imzadaki ad, ünvan ve adres sözcük sayılmasın. */
+const yanitSade = (y: Yanit, kisi?: Kisi) => {
+  const ad = [y.kimdenAd, ...(kisi ? (typeof kisi.ad === "object" ? [kisi.ad.tr, kisi.ad.ar, kisi.ad.en] : [kisi.ad]) : [])].filter(Boolean).join(" ");
+  return postaMetniSadelestir(y.metin, ad) || y.metin;
+};
+/* Öneri bu çağrının günü için mi: çağrıya bağlı, ya da çağrı sonradan açıldıysa aynı gün/hafta. */
+const cagrininOnerisi = (o: Oneri, c: Cagri) => (o.cagriId ? o.cagriId === c.id : cagriTuru(c) === "haftalik" ? o.hafta === c.tarih : o.hedefTarih === c.tarih);
+
 /* Eşleşmiş yanıt: öneri ya da "önerisi yok" hareketi; eşleşmemiş yalnız saklanıyor. */
 const yanitiYerlestir = (d: Durum, y: Yanit): string | undefined => {
   const kisi = kisiBul(d, y.kisiId);
@@ -5754,6 +5777,19 @@ const yanitiYerlestir = (d: Durum, y: Yanit): string | undefined => {
     d = { ...d, oneriler: d.oneriler.map((o) => (o.id === onceki.id ? yeni : o)) };
     kaydet(hareketYaz(d, { kisiId: kisi.id, tip: "takipSatiriEklendi", oneriId: onceki.id, veri: { sahip: "planlama", kanal: "eposta" } }));
     return onceki.id;
+  }
+  /*
+   * Muhabir aynı öneriyi sistemden de göndermişse (kullanıcı: bazıları ikisinden
+   * de gönderiyor, liste çift doluyordu) posta yeni öneri açmaz: o öneriye bağlanır,
+   * kartında "Orijinal e-posta" görünür. Postada başka bir öneri de varsa oradan
+   * "Bu yanıttan öneri ayır"la açılır.
+   */
+  const sade = yanitSade(y, kisi);
+  const sistemde = d.oneriler.find((o) => o.muhabirId === kisi.id && o.kanal !== "eposta" && o.durum !== "reddedildi" && o.durum !== "geriCekildi" && cagrininOnerisi(o, cagri) && ayniIcerik(oneriIcerigi(o), sade));
+  if (sistemde) {
+    d = { ...d, oneriler: d.oneriler.map((o) => (o.id === sistemde.id && !o.yanitId ? { ...o, yanitId: y.id } : o)) };
+    kaydet(hareketYaz(d, { kisiId: kisi.id, tip: "postaOneriyeBaglandi", oneriId: sistemde.id, veri: { kanal: "eposta" } }));
+    return sistemde.id;
   }
   const oneri = yanittanOneriTaslagi(y, kisi, cagri, kimlik("o"));
   d = { ...d, oneriler: [oneri, ...d.oneriler] };

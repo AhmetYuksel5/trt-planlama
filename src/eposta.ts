@@ -276,8 +276,9 @@ const VEKTOR_TUR = /\.(gif|bmp|svg|webp|ico|tiff?|emz|wmz)$/i;
 const INLINE_GORSEL = /^(?:image|img|logo|signature|sig|footer|header|banner|icon|emoji|~wr[dl]|oledata|outlook-emoji|part)[-_.]?\d*\./i;
 // Gövdeye gömülü görselin otomatik adındaki GUID/uzun onaltılık öbek.
 const GUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
-// Adında imza/sosyal/logo geçen görsel ("trtlogo" gibi bitişik de).
-const IMZA_GORSEL_SOZ = /(logo|signature|imza|banner|footer|header|icon|avatar|facebook|twitter|instagram|linkedin|youtube|whatsapp|telegram|sosyal|social|trt[-_]?ar)/i;
+// Adında imza/sosyal/logo geçen görsel ("trtlogo" gibi bitişik de); "çevreye duyarlı olalım,
+// yazdırmayın" ve ünvan/başlık şeridi görselleri de (kullanıcı: imzadaki abidik görseller kalksın).
+const IMZA_GORSEL_SOZ = /(logo|signature|imza|banner|footer|header|icon|avatar|facebook|twitter|instagram|linkedin|youtube|whatsapp|telegram|tiktok|sosyal|social|trt[-_]?ar|environment|environnement|umwelt|[cç]evre|print|title|unvan|disclaimer|^x[-_.])/i;
 export const gizliEkMi = (ad: string): boolean => {
   const t = ad.trim();
   if (!GORSEL_TUR.test(t)) return false; // gerçek dosyalar (pdf, docx, xlsx…) kalır
@@ -358,6 +359,18 @@ export const imzaSatirlari = (tam: string, gonderenAd = ""): string[] => {
   if (uyari >= 0) satirlar = satirlar.slice(0, uyari);
   const { son } = imzaBolgesi(satirlar, gonderenAd);
   return satirlar.slice(son).map((s) => s.trim()).filter((s) => s && !IMZA_SATIRI[0].test(s));
+};
+
+/*
+ * İmza satırını göstermek için: Outlook adresin yanına "<mailto:…>" kopyasını
+ * yazıyor, ekranda "...mailto:ad@alan" gibi çöp görünüyordu. Kopya ve "mailto:"
+ * öneki atılır ("Tel:" etiketi kalır), aynı satır iki kez yazılmaz.
+ */
+export const imzaSatiriTemizle = (satirlar: string[]): string[] => {
+  const temiz = satirlar
+    .map((s) => s.replace(/<\s*(?:mailto|tel):[^>]*>/gi, "").replace(/mailto:/gi, "").replace(/^[.…\s]+|[.…\s]+$/g, "").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  return temiz.filter((s, i) => temiz.indexOf(s) === i);
 };
 
 const TELEFON = /\+?\d[\d ()\-./]{7,}\d/;

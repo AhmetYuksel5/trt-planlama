@@ -457,6 +457,21 @@ export const htmlMetin = (html: string): string =>
     .replace(/[ \t\u00a0]+/g, " ")
     .split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
 
+/*
+ * İmzadaki küçük görseller (logo, sosyal ikon, "çevreye duyarlı olalım"
+ * şeridi) dosya değil: adları her postada ek olarak listeleniyordu. Gövdeye
+ * gömülü (IsInline) ya da 30 KB'tan küçük görsel ek sayılmaz; fotoğraf
+ * büyüktür, kalır. Boyutu bilinmeyen gömülü olmayan görsel de kalır.
+ */
+const IMZA_GORSELI_SINIRI = 30_000;
+export const imzaGorseliMi = (ekXml: string, ad: string): boolean => {
+  const tur = etiketDegeri(ekXml, "ContentType") ?? "";
+  if (!/^image\//i.test(tur) && !/\.(png|jpe?g|gif|bmp|webp|svg|ico|emz|wmz)$/i.test(ad)) return false;
+  const boyut = Number(etiketDegeri(ekXml, "Size") ?? 0) || 0;
+  const gomulu = /^true$/i.test((etiketDegeri(ekXml, "IsInline") ?? "").trim());
+  return (boyut > 0 && boyut < IMZA_GORSELI_SINIRI) || (gomulu && (!boyut || boyut < 4 * IMZA_GORSELI_SINIRI));
+};
+
 export const getItemCoz = (xml: string, html = false): EwsMesaj[] => {
   const mesajlar: EwsMesaj[] = [];
   for (const blok of xml.matchAll(/<(?:[a-z]+:)?Message\b[^>]*>([\s\S]*?)<\/(?:[a-z]+:)?Message>/gi)) {
@@ -465,7 +480,7 @@ export const getItemCoz = (xml: string, html = false): EwsMesaj[] => {
     const ekler: string[] = [];
     for (const e of g.matchAll(/<(?:[a-z]+:)?FileAttachment\b[^>]*>([\s\S]*?)<\/(?:[a-z]+:)?FileAttachment>/gi)) {
       const ad = etiketDegeri(e[1], "Name");
-      if (ad) ekler.push(ad);
+      if (ad && !imzaGorseliMi(e[1], ad)) ekler.push(ad);
     }
     const govde = etiketDegeri(g, "Body") ?? "";
     const tam = html ? htmlMetin(govde) : govde;

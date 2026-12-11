@@ -1685,6 +1685,7 @@ const M = {
   hrKlipKodu: m("{kisi} videoyu yükledi; klip kodu {kod}", "رفع {kisi} الفيديو؛ رمز المقطع {kod}", "{kisi} uploaded the video; clip code {kod}"),
   hrTamamlandi: m("{kisi} son kontrolü yaptı; iNews'e aktarıldı, iş tamamlandı", "أجرى {kisi} التدقيق الأخير؛ نُقل إلى iNews واكتمل العمل", "{kisi} did the final check; in iNews, job complete"),
   hrNotEklendi: m("{kisi} not ekledi", "أضاف {kisi} ملاحظة", "{kisi} added a note"),
+  hrPostaOneriyeBaglandi: m("{kisi} aynı öneriyi e-postayla da gönderdi; posta bu öneriye bağlandı", "أرسل {kisi} المقترح نفسه بالبريد أيضا؛ رُبط البريد بهذا المقترح", "{kisi} also sent this proposal by email; the email was attached to it"),
   hrYanitOneriYok: m("{kisi} çağrıya yanıt verdi: önerisi yok", "ردّ {kisi} على الطلب: لا مقترحات", "{kisi} replied to the call: nothing to propose"),
   hrOneriDuzeltmeIstendi: m("{kisi} öneriyi düzeltmeye gönderdi", "أعاد {kisi} المقترح للتعديل", "{kisi} sent the proposal back for revision"),
   hrOneriYenidenGonderildi: m("{kisi} öneriyi düzeltip yeniden gönderdi", "عدّل {kisi} المقترح وأعاد إرساله", "{kisi} revised and resent the proposal"),

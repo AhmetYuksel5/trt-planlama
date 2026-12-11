@@ -525,3 +525,20 @@ test("guvenliHtml: öznitelik değerindeki etiket metin kalır, izinli etiket bo
   assert.ok(!/<img/i.test(x), x);
   assert.ok(x.includes(`<p style="x&lt;img src=x onerror=alert(1) ">a</p>`), x);
 });
+
+test("imzadaki küçük ve gömülü görseller ek sayılmıyor, gerçek dosya ve fotoğraf kalıyor", () => {
+  const ek = (ad: string, tur: string, boyut: number, gomulu = false) =>
+    `<t:FileAttachment><t:AttachmentId Id="${ad}"/><t:Name>${ad}</t:Name><t:ContentType>${tur}</t:ContentType><t:Size>${boyut}</t:Size><t:IsInline>${gomulu}</t:IsInline></t:FileAttachment>`;
+  const xml =
+    `<t:Message><t:Subject>k</t:Subject><t:Body BodyType="Text">x</t:Body>` +
+    `<t:Attachments>` +
+    ek("kanal.png", "image/png", 6200) +
+    ek("cevre.jpg", "image/jpeg", 9000, true) +
+    ek("gomulu-buyuk.png", "image/png", 60000, true) +
+    ek("saha.jpg", "image/jpeg", 850000) +
+    ek("rapor.pdf", "application/pdf", 12000) +
+    `</t:Attachments>` +
+    `<t:From><t:Mailbox><t:EmailAddress>omar@trt.net.tr</t:EmailAddress></t:Mailbox></t:From>` +
+    `</t:Message>`;
+  assert.deepEqual(getItemCoz(xml)[0].ekler, ["saha.jpg", "rapor.pdf"]);
+});

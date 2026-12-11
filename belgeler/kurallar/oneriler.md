@@ -222,7 +222,8 @@ muhabirin kendi önerisi "değerlendiriliyor"da kalıyor, "Plana ekle"
 sürüyordu. Header Arapça normalleştirilip karşılaştırılır (aynısı ya da kısa
 olanın anlamlı sözcüklerinin üçte ikisi; günleri bir haftadan uzak değil;
 talimat, teklif, ret, geri çekilmiş ve "Başka plana da ekle" kopyası dışarıda).
-Kendiliğinden birleştirilmez. Muhabir adına giriş formunda durum satırı
+Kendiliğinden birleştirilmez (istisna: aynı önerinin sistem ve çağrı postası
+kopyası, posta-cagri.md "Aynı öneri iki yoldan"). Muhabir adına giriş formunda durum satırı
 (`OneriFormu.tsx → EsUyarisi`); elle girilen eşi plana eklerken asıl öneri
 onay sorusunda (`PlanaEkle`). Ayrıntıda "Aynı haber olabilir" ve "Bu öneriye
 kat" (`Oneriler.tsx → EsOneriler`), öneriler sayfasında "N eş öneri" şeridi

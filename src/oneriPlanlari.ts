@@ -139,6 +139,22 @@ export const esBasliklar = (a: string, b: string): boolean => {
   for (const w of k) if (u.has(w)) n++;
   return n * 3 >= k.size * 2;
 };
+/*
+ * Aynı öneri iki yoldan (kullanıcı: bazı muhabirler öneriyi hem sistemden
+ * hem çağrı postasına yanıt olarak gönderiyor, liste çift doluyordu). Posta
+ * selam, imza ve başka cümlelerle geldiği için Header değil içerik
+ * karşılaştırılır: kısa olanın anlamlı sözcüklerinin en az %60'ı ötekinde
+ * (en az dört sözcük; tek tük ortak sözcük eşleştirmesin).
+ */
+export const ayniIcerik = (a: string, b: string): boolean => {
+  const [k, u] = [esSozler(a), esSozler(b)].sort((p, q) => p.size - q.size);
+  if (k.size < 4) return false;
+  let n = 0;
+  for (const w of k) if (u.has(w)) n++;
+  return n >= k.size * 0.6;
+};
+export const oneriIcerigi = (o: Pick<Oneri, "haberBasligi" | "paketBasligi" | "gelisme">) => [o.haberBasligi, o.paketBasligi ?? "", o.gelisme].join("\n");
+
 const esGunu = (o: Oneri) => o.hedefTarih ?? yerelGun(o.zaman);
 const gunFarki = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
 const esAday = (o: Oneri) => !!o.muhabirId && !o.talimatVeren && o.durum !== "reddedildi" && o.durum !== "geriCekildi" && o.durum !== "teklif";

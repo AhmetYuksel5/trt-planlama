@@ -1,13 +1,13 @@
 import { SaatGirdisi, TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { postaAdresi } from "../../girisKodu";
-import { ClipboardCopy, Inbox, Link2, Mail, MailCheck, MailMinus, MailQuestion, MailX, Megaphone, Paperclip, Scissors, Smartphone, Upload } from "lucide-react";
+import { ClipboardCopy, Inbox, Link2, Loader2, Mail, MailCheck, MailMinus, MailQuestion, MailX, Megaphone, Paperclip, Scissors, Smartphone, Upload } from "lucide-react";
 import { GeriBag } from "../../bilesenler/GeriBag";
 import { useState, type DragEvent } from "react";
 import { Avatar, Bos, Icerik, Kart, Rozet, Sayac, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { aralikYaz, metin, saatYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { cagriKaydet, cagriListesiKaydet, epostaYanitiIsle, yanitBagla, yanittanOneri, type YanitOneriGirdisi, type YanitSonucu } from "../../eylemler";
-import { ORNEK_PLANLAMA_ADRESI, cagriGovdesi, cagriKonusu, ADRES_SINIRI, emlUret, etiketUret, haftaAraligiAr, mailtoUret, type GelenEposta, type GidenEposta } from "../../eposta";
+import { gizliEkMi, imzaSatirlari, imzaSatiriTemizle, postaMetniSadelestir, ORNEK_PLANLAMA_ADRESI, cagriGovdesi, cagriKonusu, ADRES_SINIRI, emlUret, etiketUret, haftaAraligiAr, mailtoUret, type GelenEposta, type GidenEposta } from "../../eposta";
 import { TUR_ADI } from "../../etiketler";
 import { bugun, gunEkle, yerelGun } from "../../tarih";
 import { SECILEN_TURLER, TAKIP_BICIMI, oneriSinirIcinde, oneriEnAzIcinde, cagriTuru, kisiBul, muhabirler, cagriListesi, useVeri, type Bicim, type Cagri as CagriKaydi, type IcerikTuru, type Kisi, type Oneri, type OneriBicimi, type Yanit } from "../../veri";
@@ -21,6 +21,7 @@ import { YzBicimle } from "../../bilesenler/YzOneri";
 import { OneriMetinAlanlari } from "./OneriFormu";
 import { BaglantiAlani, EkBilgiler, MasrafKalemleri, ProgramAdaylari, ekOzeti } from "./OneriEkleri";
 import { GorselEkleAlani } from "../../bilesenler/OneriGorselleri";
+import { DosyaIkonu, useEkIndir } from "../../bilesenler/PostaEki";
 
 /**
  * Öneri çağrısı ve gelen yanıtlar.
@@ -752,21 +753,47 @@ export function EpostaKaynagi({ ben, oneri, yanit }: { ben: Kisi; oneri: Oneri; 
   const [secili, setSecili] = useState("");
   const kardesler = v.oneriler.filter((o) => o.yanitId === yanit.id && o.id !== oneri.id);
   const degerlendirir = yapabilir(ben, "oneriDegerlendir");
+  const ek = useEkIndir();
+  const kisi = kisiBul(v, yanit.kisiId);
+  const gonderen = yanit.kimdenAd || yanit.kimden;
+  // İmzadaki ad Latin yazımla da olabiliyor: kaydın bütün yazımları ve postadaki görünen ad.
+  const imzaAdi = [yanit.kimdenAd, ...(typeof kisi?.ad === "object" ? [kisi.ad.tr, kisi.ad.ar, kisi.ad.en] : [kisi?.ad])].filter(Boolean).join(" ");
+  // İmza gövdeden ayrılıp altta sönük, her bilgi kendi satırında; "<mailto:…>" kopyası atılıyor.
+  const sade = postaMetniSadelestir(yanit.metin, imzaAdi);
+  const govde = sade || yanit.metin;
+  const imza = sade ? imzaSatiriTemizle(imzaSatirlari(yanit.metin, imzaAdi)) : [];
+  // Gömülü imza görselleri (logo, sosyal ikon) dosya değil; gerçek ekler dosya kutusu olarak.
+  const ekler = [...new Set(yanit.ekler.filter((e) => !gizliEkMi(e)))];
   return (
     <Kart baslik={t("orijinalEposta")} ikon={<Mail size={18} />} ek={t(yanit.kaynak === "posta" ? "kaynakPosta" : "kaynakIceAktarma")}>
-      <p className="sonuk-yazi">
-        <bdi dir="ltr">{yanit.kimdenAd ? `${yanit.kimdenAd} <${yanit.kimden}>` : yanit.kimden}</bdi> · {tarihYaz(yerelGun(yanit.zaman), dil, "kisa")} {saatYaz(yanit.zaman, dil)}
-      </p>
-      <p className="sonuk-yazi">
-        <bdi dir="auto">{yanit.konu}</bdi>
-      </p>
-      <div className="metin-kutu ara-ust" onMouseUp={() => setSecili(window.getSelection()?.toString().trim() ?? "")}>
-        <Icerik blok>{yanit.metin}</Icerik>
+      {/* Gönderen, adres, gün ve konu tek satırda karışıyordu (kullanıcı: her bilgi ayrı satırda, önemsiz olan sönük). */}
+      <div className="eposta-ust" data-eposta-ust>
+        <bdi className="eposta-gonderen">{gonderen}</bdi>
+        {yanit.kimdenAd && <bdi className="sonuk-yazi">{yanit.kimden}</bdi>}
+        <span className="sonuk-yazi">
+          {tarihYaz(yerelGun(yanit.zaman), dil, "kisa")} {saatYaz(yanit.zaman, dil)}
+        </span>
+        <bdi className="sonuk-yazi">{yanit.konu}</bdi>
       </div>
-      {yanit.ekler.length > 0 && (
-        <p className="sonuk-yazi ara-ust">
-          <Paperclip size={13} /> {t("ekler")}: <bdi>{yanit.ekler.join(", ")}</bdi>
-        </p>
+      <div className="metin-kutu ara-ust" onMouseUp={() => setSecili(window.getSelection()?.toString().trim() ?? "")}>
+        <Icerik blok>{govde}</Icerik>
+        {imza.length > 0 && (
+          <div className="eposta-imza" data-eposta-imza>
+            {imza.map((s, i) => (
+              <bdi key={i}>{s}</bdi>
+            ))}
+          </div>
+        )}
+      </div>
+      {ekler.length > 0 && (
+        <div className="eposta-ekler ara-ust" data-eposta-ekler>
+          {ekler.map((e) => (
+            <button type="button" className="posta-ek" key={e} onClick={() => ek.indir(yanit, e)} aria-busy={ek.suruyor(yanit, e)} title={t("postaEkIndir")} data-posta-ek={e}>
+              {ek.suruyor(yanit, e) ? <Loader2 size={22} className="donen" /> : <DosyaIkonu ad={e} />}
+              <bdi>{e}</bdi>
+            </button>
+          ))}
+        </div>
       )}
       {yanit.tamMetin !== yanit.metin && (
         <details className="ara-ust-2">
