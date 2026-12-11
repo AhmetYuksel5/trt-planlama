@@ -97,6 +97,13 @@ export const ozelIcerikleri = (d: Pick<Durum, "paketler">, id: string): Paket[] 
     .filter((p) => p.ozelId === id && !eskiOzelPaket(p) && p.durum !== "iptal")
     .sort((a, b) => (a.yayinGunu ?? "").localeCompare(b.yayinGunu ?? "") || (a.sonTarih ?? "").localeCompare(b.sonTarih ?? ""));
 
+/*
+ * Ekrandaki içerik listesinde iş durumuna göre sıra (kullanıcı: en üstte
+ * tamamlananlar, sonra üretimdekiler, en altta başlanmamışlar). Aynı
+ * durumdakiler teslim sırasında kalır; çıktı belgesi bu sırayı kullanmıyor.
+ */
+export const ozelIcerikSirasi = (p: Pick<Paket, "durum">): number => (p.durum === "tamamlandi" ? 0 : p.durum === "uretimde" ? 1 : 2);
+
 /* Nafizeler: özel yayının canlı yayınları (veri.ts → CanliYayin.ozelId), gün ve GMT saat sırasıyla. */
 export const ozelNafizeleri = (d: Pick<Durum, "canliYayinlar">, ozelId: string): CanliYayin[] =>
   d.canliYayinlar.filter((c) => c.ozelId === ozelId).sort((a, b) => `${a.tarih} ${a.saatGmt || "99"}`.localeCompare(`${b.tarih} ${b.saatGmt || "99"}`));

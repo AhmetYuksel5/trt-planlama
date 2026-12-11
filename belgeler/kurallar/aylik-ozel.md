@@ -281,7 +281,11 @@
   alınabilsin; içerikteki görevlendirme tasarımı standart stoklardaki
   gibi): İçerik sekmesinde içerik Stok'un kartıyla (`StokSayfasi.tsx →
   StokKarti`, `yayinsiz`: yayının adı kartta tekrar edilmez; `.icerik-sarma`
-  `display: contents`), yayın günü yayın günü kart ızgarasında; altta görev
+  `display: contents`), yayın günü yayın günü kart ızgarasında, her günün
+  içinde iş durumuna göre (kullanıcı: önce tamamlananlar, sonra üretimdekiler,
+  en altta başlanmamışlar; `ozel.ts → ozelIcerikSirasi`, aynı durumdakiler
+  teslim sırasında; çıktı belgesi bu sırayı kullanmaz; test
+  `testler/ozel-icerik-sira.cjs`); altta görev
   postası, "Üretime al", "Görevi geri al" (`eylemler.ts → ozelIcerikGeriAl`,
   `ozelIcerikGeriAlinabilir`: ileri görev veren, onaylı, üretime ve sonuç
   işaretine girmemiş; iptal, plandan düşer, boş kalan yayın başlığı kalkar,

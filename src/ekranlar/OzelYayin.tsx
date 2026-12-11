@@ -77,6 +77,7 @@ import {
   ozelPaketAsamasi,
   ozelPaketSatirlari,
   ozelIcerikleri,
+  ozelIcerikSirasi,
   OZEL_PAKET_ASAMALARI,
   type OzelPaketAsamasi,
   type OzelPaketSatiri,
@@ -1527,6 +1528,7 @@ function Paketler({ ben, o }: { ben: Kisi; o: OzelYayin }) {
             <div className="ozel-tablo" dir="rtl">
               {icerikler
                 .filter((p) => (p.yayinGunu ?? "") === g)
+                .sort((a, b) => ozelIcerikSirasi(a) - ozelIcerikSirasi(b))
                 .map((p) => (
                   <IcerikKalemi key={p.id} ben={ben} p={p} />
                 ))}
