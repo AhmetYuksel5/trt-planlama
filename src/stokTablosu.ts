@@ -6,7 +6,7 @@ import { oneriHaftada } from "./oneriPlanlari";
 import { stokKolu, stokTeklifiMi } from "./stokSayfasi";
 import { muhabirOnerisi, stokPlanDurumu } from "./haftalik";
 import { MASA_KOLLARI } from "./veri";
-import { gunEkle } from "./tarih";
+import { gunEkle, yerelGun } from "./tarih";
 import { kisiBul, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Oneri, type Paket } from "./veri";
 
 /*
@@ -89,7 +89,9 @@ const durumBul = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, 
     if (s === "stokta") return "stokta";
     if (s === "uretimde") return "uretimde";
     if (s === "bekliyor") return "alinacak";
-    // Stok dışı (masa) paket: onaylıysa kabul, üretimdeyse üretimde.
+    // Stok dışı (masa) paket de stoktaki gibi (kullanıcı: aynı durum feature'da "Üretime alınacak", masada "Kabul"
+    // yazıyordu): onaylı paket üretime alınacak; görevi verilmiş (masanın takibindeki) paket üretimde.
+    if (p.durum === "onaylandi") return p.gorev ? "uretimde" : "alinacak";
     if (p.durum === "uretimde") return "uretimde";
     if (p.durum === "tamamlandi") return "stokta";
   }
@@ -99,6 +101,35 @@ const durumBul = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, 
   if (o?.durum === "duzeltme") return "duzeltme";
   if (o && (d.masaSorulari ?? []).some((s) => s.oneriId === o.id && !s.cevap)) return "baskasinda";
   return "yeni";
+};
+
+/*
+ * Satırın kontrol listesi (kullanıcı: bu hafta ne yapıldığına dönüp bakılsın): paketi doğmuş satırda
+ * Kabul → Görev postası → Üretimde → Hazır → Yayında; feature, ekonomi ve program aynı merdiven.
+ * Tarih kayıttan: paketin doğuşu, postanın izi, üretime alınma hareketi (yoksa görevin zamanı), yayın.
+ * Karar bekleyen, şartlı ya da Next Day'e bırakılan satırda yok (durum etiketi kalır).
+ */
+export type AdimAdi = "kabul" | "posta" | "uretim" | "hazir" | "yayin";
+export interface SatirAdimi {
+  ad: AdimAdi;
+  tamam: boolean;
+  /** YYYY-MM-DD */
+  tarih?: string;
+}
+export const satirAdimlari = (d: Pick<Durum, "hareketler">, s: Pick<TabloSatiri, "paket" | "kalem">): SatirAdimi[] | null => {
+  const p = s.paket;
+  if (!p || p.durum === "iptal" || p.durum === "taslak" || p.durum === "degerlendiriliyor") return null;
+  const posta = p.takdirBildirimi ?? s.kalem?.takdirBildirimi;
+  const uretimeAlindi = d.hareketler.find((h) => h.paketId === p.id && h.tip === "uretimeAlindi")?.zaman ?? p.gorevZamani;
+  const calisiyor = p.durum === "uretimde" || p.durum === "tamamlandi" || !!p.gorev;
+  const gun = (z?: string) => (z ? (z.length > 10 ? yerelGun(z) : z) : undefined);
+  return [
+    { ad: "kabul", tamam: true, tarih: gun(p.olusturma) },
+    { ad: "posta", tamam: !!posta, tarih: gun(posta?.zaman) },
+    { ad: "uretim", tamam: calisiyor, tarih: calisiyor ? gun(uretimeAlindi) : undefined },
+    { ad: "hazir", tamam: p.durum === "tamamlandi" },
+    { ad: "yayin", tamam: !!p.yayinlandi, tarih: gun(p.yayinlandi?.tarih) },
+  ];
 };
 
 const masrafMetni = (o?: Oneri, p?: Paket) => {

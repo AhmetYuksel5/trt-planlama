@@ -393,11 +393,12 @@ export function StokKarti({ ben, p, ek, yayinsiz, sablonlar, satir }: { ben: Kis
       </div>
     );
   return (
-    <div className="prg-icerik" data-stok-paket={p.id}>
+    // Kart içeriği Arapça: sağdan sola dizilir (kullanıcı: sağa yaslı), renkli kenar da sağda.
+    <div className="prg-icerik ar-kart" data-stok-paket={p.id}>
       <div className="prg-icerik-ust">
         <Rozet ton="masa">{t(BICIM_ADI(p.bicim ?? "pkg"))}</Rozet>
         <Icerik>{paketYeri(p)}</Icerik>
-        {!acik && gun && <span className="soluk">· {tarihYaz(gun, dil)}</span>}
+        {!acik && gun && <span className="soluk ayracli">{tarihYaz(gun, dil)}</span>}
         {p.haftalikKalemId && <HaftalikRozeti />}
         <span className="bosluk-esnek" />
         <StokRozeti p={p} />
@@ -653,8 +654,8 @@ function OzelKutusu({ ben }: { ben: Kisi }) {
       {yayinlar.length === 0 && <Bos kucuk metin={t("kayitYok")} />}
       {yayinlar.map((o) => (
         <section key={o.id} className="ara-ust-2" data-stok-ozel={o.id}>
-          <a href={`#/ozel/${o.id}`} className="alan-etiket">
-            <Tv size={14} /> <Icerik>{o.ad}</Icerik> · {o.bitis ? aralikYaz(o.tarih, o.bitis, dil) : tarihYaz(o.tarih, dil)}
+          <a href={`#/ozel/${o.id}`} className="alan-etiket stok-ozel-baslik">
+            <Tv size={14} /> <Icerik>{o.ad}</Icerik> <span className="soluk ayracli">{o.bitis ? aralikYaz(o.tarih, o.bitis, dil) : tarihYaz(o.tarih, dil)}</span>
           </a>
           <div className="prg-icerikler">
             {secili

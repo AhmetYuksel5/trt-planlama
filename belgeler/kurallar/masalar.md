@@ -50,6 +50,8 @@
 
 ### İçerikler
 
+- Kartlar (içerik, masa önerisi, görev talebi) sağdan sola (kullanıcı: içerik Arapça, sağa yaslı;
+  `.ar-kart`, Stok kartıyla ortak): tür ve yer sağda, durum rozeti ve düğmeler solda, renkli kenar sağda.
 - İçerikler: masanın paketleri (`masaIcerikleri`: masanın takibindeki ve kolu
   masaya ait; karar bekleyen görev talebi öneri sayılır) üç alanda
   (`AKTIF_ALANLAR`, `icerikDurumAlani`): Planlamada (talep, taslak, üretime

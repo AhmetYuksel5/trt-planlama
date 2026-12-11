@@ -228,14 +228,22 @@
   (satırın kararı ve düzeltmesi kalemin kendi Weekly'si, `TabloSatiri.haftaId`); tarihi hiç
   olmayan satır önerinin ya da kalemin haftasında. Satır tablodan düşmez, durumu ilerler (yeni → gündemde → karar → üretimde →
   stokta → yayınlandı; kaldırılan çizili, çıktıya girmez). Kurumun dokuz sütunu sırasıyla
-  (`TABLO_SUTUNLARI`, başlıklar her dilde Arapça), sonda ekranda Durum. Muhabire göre gruplu,
+  (`TABLO_SUTUNLARI`, başlıklar her dilde Arapça), sonda ekranda Durum. Paketi doğmuş satırda Durum
+  bir kontrol listesi (kullanıcı: bu hafta ne yapıldığına dönüp bakılsın; önce aynı durum feature'da
+  "Üretime alınacak", masada "Kabul" yazıyordu): Kabul → Görev postası → Üretimde → Hazır → Yayında
+  (`stokTablosu.ts → satirAdimlari`; feature, ekonomi, program aynı; tarih paketin doğuşu, postanın izi,
+  üretime alınma hareketi ya da görevin zamanı, yayın), sıradaki adım vurgulu (`data-st-adim`,
+  `data-tamam`); karar bekleyen, şartlı, Next Day'e bırakılan ve kaldırılan satırda durum etiketi. Masa
+  paketinin durumu da stoktaki gibi (`durumBul`: onaylı "Üretime alınacak", görevi verilmiş üretimde). Muhabire göre gruplu,
   ad her satırda (kullanıcı: aynı muhabirin ikinci teklifinde boş kalıyordu; telefonun kart görünümünde de
   her kartın bilgi satırında, grup başlığı yok), grup ayracı çizgide; satırın rengi yayın yerinden (kullanıcı; `stokTablosu.ts → jihaRengi`,
   `TabloSatiri.renk`; ekran, kopya ve Excel aynı açık tonlar): haber beyaz, ekonomi sarı, spor yeşil,
   adında "صباح" geçen program (صباح جديد) mavi, öbür programlar (القصة وما فيها) mor; programın renk
   kaydı yok, ad kuralı; uzun metin üç satırda kesik, seçili satır açılır, düğmeler yalnız onda (toplantıda her
   satırda): standart karar düğmeleri (`KararSecici`: kabul, şartlı, ret, Next Day'de karar; hazırlıkta
-  da), "Üretime al", ⋯ önerinin penceresi. "+ Weekly" yok (kullanıcı: stok teklifleri burada takip
+  da), görev postası (`Takdir.tsx → KalemPostaDugmesi`), "Üretime al" (kullanıcı: Planlama da alır,
+  aşamaları o belirler; `uretimYoluBelirleyebilir`, Üretim balonu; masanın takibindeki paket masanın), ⋯
+  önerinin penceresi. "+ Weekly" yok (kullanıcı: stok teklifleri burada takip
   edilip karara bağlanıyor): Weekly'ye alınmamış teklifte karar düğmesi önce günsüz kalemi açar
   (`KararSecici hazirla` → `oneriGundemeEkle`, teslim günü önerinin tahmini), kararı ona yazar. Birimin
   görüşündeki teklif de (masaya sorulmuş, cevap gelmemiş; kullanıcı: birimin görüşü bağlayıcı değil) aynı

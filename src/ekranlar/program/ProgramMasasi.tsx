@@ -289,11 +289,11 @@ export function IcerikKarti({ ben, birim, p, aktar, teslim }: { ben: Kisi; birim
   const prg = p.programBolumu && v.programlar?.find((x) => x.id === p.programBolumu!.programId);
   const arsiv = icerikDurumAlani(p) === "arsiv";
   return (
-    <div className="prg-icerik" data-prg-icerik={p.id}>
+    <div className="prg-icerik ar-kart" data-prg-icerik={p.id}>
       <div className="prg-icerik-ust">
         <Rozet ton="masa">{t(BICIM_ADI(p.bicim ?? "pkg"))}</Rozet>
         <Icerik>{paketYeri(p)}</Icerik>
-        {!teslim && p.sonTarih && <span className="soluk">· {tarihYaz(p.sonTarih, dil)}</span>}
+        {!teslim && p.sonTarih && <span className="soluk ayracli">{tarihYaz(p.sonTarih, dil)}</span>}
         <span className="bosluk-esnek" />
         <IcerikDurumu p={p} />
       </div>
@@ -423,10 +423,10 @@ function Oneriler({ ben, birim }: { ben: Kisi; birim: MasaBirimi }) {
           (acikSorular.length ? acikSorular.map((s) => <SoruKarti key={s.id} ben={ben} oneriId={s.oneriId} not={s.not} zaman={s.zaman} soran={s.soran} />) : <Bos metin={t("kayitYok")} />)}
         {sekme === "bizim" &&
           onerilerimiz.map((o) => (
-            <div key={o.id} className="prg-oneri" data-prg-masa-oneri={o.id}>
+            <div key={o.id} className="prg-oneri ar-kart" data-prg-masa-oneri={o.id}>
               <div className="prg-icerik-ust">
                 <OneriDurumRozeti oneri={o} />
-                {o.hedefTarih && <span className="soluk">· {tarihYaz(o.hedefTarih, dil)}</span>}
+                {o.hedefTarih && <span className="soluk ayracli">{tarihYaz(o.hedefTarih, dil)}</span>}
               </div>
               <a href={`#/oneriler/${o.id}`}>
                 <Icerik blok>{o.paketBasligi || o.haberBasligi}</Icerik>
@@ -439,10 +439,10 @@ function Oneriler({ ben, birim }: { ben: Kisi; birim: MasaBirimi }) {
         {sekme === "bizim" &&
           (bekleyen.length ? (
             bekleyen.map((p) => (
-              <div key={p.id} className="prg-oneri" data-prg-talep={p.id}>
+              <div key={p.id} className="prg-oneri ar-kart" data-prg-talep={p.id}>
                 <div className="prg-icerik-ust">
                   <Rozet ton="uyari">{t("pmKararda")}</Rozet>
-                  {p.sonTarih && <span className="soluk">· {tarihYaz(p.sonTarih, dil)}</span>}
+                  {p.sonTarih && <span className="soluk ayracli">{tarihYaz(p.sonTarih, dil)}</span>}
                 </div>
                 <a href={`#/paketler/${p.id}`}>
                   <Icerik blok>{p.baslik}</Icerik>

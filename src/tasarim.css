@@ -3746,6 +3746,14 @@ input.saat-girdisi:not(.vardiya-girdi) { max-inline-size: 7rem; }
 .st-kart-bas small { color: var(--sonuk); }
 .st-kart-bas > :last-child { flex: 1; font-weight: 700; }
 .st-kart-alt { display: flex; justify-content: space-between; align-items: center; gap: var(--ara-2); flex-wrap: wrap; font-size: var(--punto-kucuk); color: var(--sonuk); }
+/* Satırın kontrol listesi (Kabul → Görev postası → Üretimde → Hazır → Yayında): tabloda alt alta, kartta yan yana. */
+.st-adimlar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--punto-kucuk); color: var(--sonuk); }
+.st-adimlar li { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.st-adimlar li.tamam { color: var(--iyi); }
+.st-adimlar li.tamam span { color: var(--murekkep); }
+.st-adimlar li.sirada { color: var(--vurgu); font-weight: 700; }
+.st-adimlar bdi { color: var(--sonuk); font-weight: 400; }
+.st-kart .st-adimlar { flex-direction: row; flex-wrap: wrap; gap: 2px var(--ara-2); }
 .st-kart-metin { border-block-start: 1px dashed var(--cizgi); padding-block-start: var(--ara-1); }
 .st-kart-metin b { display: block; color: var(--sonuk); font-size: var(--punto-kucuk); }
 .st-kart .st-dugmeler .dugme { min-block-size: 44px; }
@@ -3843,6 +3851,20 @@ html.yeni-tasarim .menu.masa-newsdesk a.acik svg { color: var(--masa-newsdesk); 
 .prg-oneri { border-inline-start-color: var(--aylik); }
 .prg-icerik-ust, .prg-icerik-alt { display: flex; align-items: center; gap: var(--ara-2); flex-wrap: wrap; font-size: var(--punto-kucuk); min-width: 0; }
 .prg-icerik-baslik, .prg-oneri > a { color: var(--murekkep); text-decoration: none; font-weight: 600; font-size: var(--punto-orta); }
+/*
+ * Stok ve Programlar kartları, Special Coverage'da yayının başlığı: içerik Arapça, sağa yaslı (kullanıcı). Yalnız
+ * dizilişin sırası döner, yazının yönü değil: kartın kendisi sağdan sola olunca Türkçe "Teslim: 31 Eki · 41 gün
+ * gecikti" ters okunuyordu. Arapça arayüzde sayfa zaten sağdan sola, dokunulmaz.
+ */
+.stok-ozel-baslik { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; text-decoration: none; }
+:root:not([dir="rtl"]) .ar-kart { text-align: right; border-inline-start-width: 1px; border-inline-end: 4px solid var(--prg); }
+:root:not([dir="rtl"]) .ar-kart :is(.prg-icerik-ust, .prg-icerik-alt, .teslim-satiri),
+:root:not([dir="rtl"]) .stok-ozel-baslik { flex-direction: row-reverse; }
+:root:not([dir="rtl"]) .ar-kart > :is(.soluk, .teslim-satiri) { justify-self: end; }
+/* Tarihin ayıracı dizilişin önüne düşsün: sağa yaslı kartta tarihin arkasında ("17 Ara · عمّان"), öbür yerde önünde. */
+.ayracli::before { content: "· "; }
+:root:not([dir="rtl"]) :is(.ar-kart, .stok-ozel-baslik) .ayracli::before { content: none; }
+:root:not([dir="rtl"]) :is(.ar-kart, .stok-ozel-baslik) .ayracli::after { content: " ·"; }
 .prg-icerik-baslik:hover, .prg-oneri > a:hover { text-decoration: underline; }
 .prg-oneriler { display: grid; gap: var(--ara-3); }
 .prg-plan-sec { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ara-2); margin-block-end: var(--ara-3); }

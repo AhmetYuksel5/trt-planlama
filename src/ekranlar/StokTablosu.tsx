@@ -1,4 +1,4 @@
-import { ClipboardCopy, Download, MoreHorizontal, Printer, X } from "lucide-react";
+import { Check, Circle, ClipboardCopy, Download, MoreHorizontal, Printer, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Icerik, Rozet, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
@@ -22,7 +22,10 @@ import {
   tabloBasligi,
   tabloSatirlari,
   sonradanMi,
+  satirAdimlari,
   tabloTarihi,
+  type AdimAdi,
+  type SatirAdimi,
   type TabloDurumu,
   type TabloSatiri,
   type TabloSutunu,
@@ -30,7 +33,8 @@ import {
 import { bugun } from "../tarih";
 import { getir, useVeri, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../veri";
 import { XLSX_TURU, xlsxYaz } from "../xlsx";
-import { kararVerebilir, uretimeAlabilir, yapabilir } from "../yetki";
+import { kararVerebilir, uretimYoluBelirleyebilir, yapabilir } from "../yetki";
+import { KalemPostaDugmesi } from "./haftalik/Takdir";
 import { useTelefon } from "./takvim/ortak";
 import { OneriAyrinti } from "./oneri/OneriGovde";
 
@@ -58,6 +62,32 @@ const DURUM_ADI: Record<TabloDurumu, Anahtar> = {
   stokta: "sttStokta",
   yayinlandi: "sttYayinlandi",
 };
+const ADIM_ADI: Record<AdimAdi, Anahtar> = { kabul: "staKabul", posta: "staPosta", uretim: "staUretim", hazir: "staHazir", yayin: "staYayin" };
+
+/* Paketi doğmuş satırda durum etiketi yerine kontrol listesi (stokTablosu.ts → satirAdimlari); sıradaki adım vurgulu. */
+function SatirDurumu({ s }: { s: TabloSatiri }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const adimlar = s.dusuk ? null : satirAdimlari(v, s);
+  return adimlar ? <Adimlar adimlar={adimlar} /> : <Rozet ton={DURUM_TONU[s.durum]}>{t(DURUM_ADI[s.durum])}</Rozet>;
+}
+
+function Adimlar({ adimlar }: { adimlar: SatirAdimi[] }) {
+  const { t } = useDil();
+  const sirada = adimlar.findIndex((a) => !a.tamam);
+  return (
+    <ol className="st-adimlar" data-st-adimlar>
+      {adimlar.map((a, i) => (
+        <li key={a.ad} className={a.tamam ? "tamam" : i === sirada ? "sirada" : undefined} data-st-adim={a.ad} data-tamam={a.tamam || undefined}>
+          {a.tamam ? <Check size={12} aria-hidden /> : <Circle size={12} aria-hidden />}
+          <span>{t(ADIM_ADI[a.ad])}</span>
+          {a.tamam && a.tarih && <bdi dir="ltr">{tabloTarihi(a.tarih).slice(0, 5)}</bdi>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 const DURUM_TONU: Partial<Record<TabloDurumu, string>> = {
   yeni: "vurgu",
   duzeltme: "uyari",
@@ -219,7 +249,9 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
   const dugmeler = (s: TabloSatiri) => (
     <span className="st-dugmeler">
       {kararDugmeleri(s)}
-      {s.paket && uretimeAlabilir(ben, s.paket) && <UretimeAlDugmesi ben={ben} paket={s.paket} />}
+      {/* Kabulden sonra görev postası, sonra "Üretime al" (kullanıcı: Planlama da alır, aşamaları o belirler). */}
+      {s.kalem && satirPlani(s) && <KalemPostaDugmesi hafta={satirPlani(s)!} kalem={s.kalem} />}
+      {s.paket && s.paket.durum === "onaylandi" && !s.paket.uretim && uretimYoluBelirleyebilir(ben, s.paket) && <UretimeAlDugmesi ben={ben} paket={s.paket} />}
       {s.oneri && (
         <button type="button" className="dugme dugme-ikincil dugme-kucuk dugme-ikon" onClick={() => setPencere({ tur: "ayrinti", s })} title={t("ayrinti")} aria-label={t("ayrinti")} data-tablo-ayrinti={s.id}>
           <MoreHorizontal size={14} />
@@ -326,7 +358,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                       );
                     })}
                     <td className="st-durum">
-                      <Rozet ton={DURUM_TONU[s.durum]}>{t(DURUM_ADI[s.durum])}</Rozet>
+                      <SatirDurumu s={s} />
                       {acik ? dugmeler(s) : toplanti && toplantiKarari(s)}
                     </td>
                   </tr>
@@ -441,7 +473,7 @@ function TabloKartlari({
   dugmeler: (s: TabloSatiri) => React.ReactNode;
   karar?: (s: TabloSatiri) => React.ReactNode;
 }) {
-  const { t, dil } = useDil();
+  const { dil } = useDil();
   return (
     <div className="st-kartlar">
       {satirlar.map((s, i) => {
@@ -458,7 +490,7 @@ function TabloKartlari({
                 <span className="soluk">{[s.muhabir || "—", s.ulke, jihaEkrani(s, dil)].filter(Boolean).join(" · ")}</span>
               </Icerik>
               <div className="st-kart-alt">
-                <Rozet ton={DURUM_TONU[s.durum]}>{t(DURUM_ADI[s.durum])}</Rozet>
+                <SatirDurumu s={s} />
                 <span>
                   {s.teslim && <bdi dir="ltr">{tabloTarihi(s.teslim)}</bdi>}
                   {s.masraf && (

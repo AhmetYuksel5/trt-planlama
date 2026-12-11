@@ -77,6 +77,26 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   ok((await p.locator("[data-stok-gorevlendirme]").count()) === 1, "kesinleşmiş haftada Görevlendirme düğmesi");
 
+  // Satırın kontrol listesi (kullanıcı: bu hafta ne yapıldı; feature, ekonomi, program aynı merdiven):
+  // Kabul ✓, sırada Görev postası; posta gidince Planlama "Üretime al"la aşamaları seçip üretime alır.
+  const satir1 = p.locator('[data-tablo-satir="o-o-sk-1"]');
+  ok((await satir1.locator('[data-st-adim="kabul"][data-tamam]').count()) === 1 && (await satir1.locator('[data-st-adim="posta"][data-tamam]').count()) === 0, "kontrol listesi: Kabul işaretli, posta bekliyor");
+  const pk1 = d.paketler.find((x) => x.oneriId === "o-sk-1");
+  await p.evaluate(({ k, id }) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    d.paketler.find((x) => x.id === id).takdirBildirimi = { zaman: new Date().toISOString(), kisiId: "pl1" };
+    localStorage.setItem(k, JSON.stringify(d));
+  }, { k: K, id: pk1.id });
+  await git("#/stok/teklifler");
+  ok((await satir1.locator('[data-st-adim="posta"][data-tamam]').count()) === 1 && (await satir1.locator('[data-st-adim="uretim"].sirada').count()) === 1, "posta gidince işaretli, sırada Üretimde");
+  await satir1.locator("td").nth(2).click(); await p.waitForTimeout(300);
+  ok((await satir1.locator("[data-uretime-al]").count()) === 1, "Planlama'ya satırda Üretime al");
+  await satir1.locator("[data-uretime-al]").click(); await p.waitForTimeout(400);
+  await p.locator("[data-uretim-gonder]").click(); await p.waitForTimeout(500);
+  d = await durum();
+  ok(d.paketler.find((x) => x.id === pk1.id).durum === "uretimde", "Planlama üretime aldı");
+  ok((await satir1.locator('[data-st-adim="uretim"][data-tamam]').count()) === 1, "kontrol listesinde Üretimde işaretli");
+
   // Kesinleşmiş haftada karar düğmeleri (sonradan gelen teklif; kesinleşmedeki gibi hemen işlenir).
   await p.evaluate(({ k, hafta }) => {
     const d = JSON.parse(localStorage.getItem(k));

@@ -212,7 +212,8 @@
   `ozelKayitlariEsitle`). Plandan silinmez (`paketSil` reddeder); başlık
   altında paket varken çıkarılamıyor. Stok'ta altıncı kutucuk "Special
   Coverage" (`#/stok/ozel`, `StokSayfasi.tsx → OzelKutusu`, kural
-  `stokSayfasi.ts → ozelStokAlani`: süren / biten): yayın yayın, Stok'un
+  `stokSayfasi.ts → ozelStokAlani`: süren / biten; yayının başlık satırı ve kartlar sağdan sola,
+  kullanıcı: içerik Arapça, sağa yaslı; `.stok-ozel-baslik`, `.ar-kart`): yayın yayın, Stok'un
   kartıyla (aşama, kimde, teslim, muhabire ulaşma) ve "Üretime al" balonu;
   Üretim, Stokta ve Arşiv'de ikinci kez yok. Weekly'de salt okunur
   "التغطيات الخاصة" (`HaftalikBelge.tsx → HaftaOzelBolumu`; belge, çıktı,
