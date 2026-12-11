@@ -318,7 +318,13 @@
   saati, haftalığın günü ve saati, yanıt için son saat; varsayılan 09:00,
   Cuma 10:00, 15:00), `sablon` (Next Day ve Weekly metni; boşsa kurumun
   metni `cagriGovdesi`/`haftalikGovde`, yer tutucular {gun} {tarih} {saat},
-  {aralik} {adres}). Gönderen o çağrının görevlisi (kullanıcı: ayrı gönderen
+  {aralik} {adres}). Next Day şablonunda süslü parantez içinde yazılmış gün adı,
+  tarih ve saat de yer tutucu sayılır (`cagriSablonu.ts → ndYerTutuculari`;
+  kullanıcı: kurumun postasından yapıştırılan şablonda "{الخميس}" "{10.12.2026}"
+  kalmış, konu 12 Aralık iken her gün 10 Aralık gidiyor, parantez Arapçayı
+  bozuyordu); ayar formunda da yer tutucu olarak görünür, kaydedince düzelir.
+  Paket açılışta yeniden kurulduğu için kapıdaki sonraki çağrılar da düzelir.
+  Test `testler/cagri-sablonu.cjs`. Gönderen o çağrının görevlisi (kullanıcı: ayrı gönderen
   takvimi, istisna günleri ve tek tek "gönderme" işaretleri çok karışıktı;
   Görevler'de zaten görevli var): Next Day çağrısında gönderildiği günün Next
   Day görevlisi (o gün ertesi günün planını o hazırlıyor), haftalıkta Weekly

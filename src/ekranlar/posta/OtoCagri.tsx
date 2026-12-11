@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Icerik, Kart, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { gunAdi, metin, saatYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
+import { ndYerTutuculari } from "../../cagriSablonu";
 import { VARSAYILAN_ZAMAN, elleCagriGonder, elleCagriKalemi, otoBcc, otoCagriGetir, otoCagriYaz, otoPaketiBirak, type OtoGorunum, type OtoSablon, type OtoZaman } from "../../otoCagri";
 import { bugun } from "../../tarih";
 import { cagriListesi, kisiBul, useVeri } from "../../veri";
@@ -167,9 +168,10 @@ function ZamanMetin({ d, mesgul, kaydet }: { d: OtoGorunum; mesgul: boolean; kay
   const [z, setZ] = useState<OtoZaman>({ ...VARSAYILAN_ZAMAN, ...d.zaman });
   // Boş şablon kurumun metni: alan onunla dolu açılır, aynısı kaydedilirse boş sayılır.
   const varsayilan = { nd: metin("cagriSablonu", "ar"), hp: metin("haftalikCagriSablonu", "ar") };
-  const [s, setS] = useState({ nd: d.sablon.nd ?? varsayilan.nd, hp: d.sablon.hp ?? varsayilan.hp });
+  // Yer tutucu yerine yazılmış gün ve tarih alanda da yer tutucu olarak görünür, kaydedince düzelir (cagriSablonu.ts).
+  const [s, setS] = useState({ nd: d.sablon.nd ? ndYerTutuculari(d.sablon.nd) : varsayilan.nd, hp: d.sablon.hp ?? varsayilan.hp });
   const sablon: OtoSablon = {
-    ...(s.nd.trim() && s.nd !== varsayilan.nd && { nd: s.nd }),
+    ...(s.nd.trim() && s.nd !== varsayilan.nd && { nd: ndYerTutuculari(s.nd) }),
     ...(s.hp.trim() && s.hp !== varsayilan.hp && { hp: s.hp }),
   };
   const degisti = JSON.stringify(z) !== JSON.stringify({ ...VARSAYILAN_ZAMAN, ...d.zaman }) || JSON.stringify(sablon) !== JSON.stringify(d.sablon);

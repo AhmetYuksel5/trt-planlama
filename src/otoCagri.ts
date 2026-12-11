@@ -1,4 +1,5 @@
 import { postaAdresi } from "./girisKodu";
+import { ndYerTutuculari } from "./cagriSablonu";
 import { HAFTALIK_TABLO, cagriGovdesi, cagriKonusu, etiketUret, govdeHtml, haftaAraligiAr, haftalikGovde, noktali } from "./eposta";
 import { gunAdi } from "./dil";
 import { otoCagrilariKaydet } from "./eylemler";
@@ -95,8 +96,9 @@ const sarili = (ic: string) => `<html><body>${ic}</body></html>`;
 const yerlestir = (s: string, p: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, x: string) => p[x] ?? `{${x}}`);
 
 /* Next Day metni: ayardaki şablon, yoksa kurumun metni (elle çağrınınki). */
+// Kayıtlı şablonda yer tutucu yerine yazılmış gün ve tarih de yer tutucu sayılır (cagriSablonu.ts).
 export const ndMetni = (tarih: string, sonSaat: string, sablon?: string) =>
-  sablon ? yerlestir(sablon, { gun: gunAdi(tarih, "ar"), tarih: noktali(tarih), saat: sonSaat }) : cagriGovdesi(tarih, sonSaat);
+  sablon ? yerlestir(ndYerTutuculari(sablon), { gun: gunAdi(tarih, "ar"), tarih: noktali(tarih), saat: sonSaat }) : cagriGovdesi(tarih, sonSaat);
 export const hpMetni = (bas: string, grup: string, sablon?: string) =>
   sablon ? yerlestir(sablon, { aralik: haftaAraligiAr(bas), adres: grup }) : haftalikGovde(bas, grup);
 
