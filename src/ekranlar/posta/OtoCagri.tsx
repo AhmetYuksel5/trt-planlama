@@ -1,7 +1,7 @@
 import { CalendarClock, Check, Loader2, Send, X } from "lucide-react";
 import { kapiHatasi } from "../../yz";
 import { useEffect, useState } from "react";
-import { Icerik, Kart, bildir, icerikAlani } from "../../bilesenler/Parcalar";
+import { Icerik, Kart, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { gunAdi, metin, saatYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { ndYerTutuculari } from "../../cagriSablonu";
@@ -225,33 +225,72 @@ function ZamanMetin({ d, mesgul, kaydet }: { d: OtoGorunum; mesgul: boolean; kay
   );
 }
 
+/*
+ * Elle çağrı (kullanıcı: tıklayınca metin gelsin, tek dokunuşla gitsin; "zaten gönderilmiş" uyarısında hangi
+ * haftanın gittiği belli değildi): iki onay yerine önizleme penceresi; konu (gün ya da hafta aralığı), alıcı
+ * sayısı, metnin tamamı, aynı etiket gittiyse ne zaman ve kimin gönderdiği; altta tek "Gönder".
+ */
 function ElleCagri({ d }: { d: OtoGorunum }) {
-  const { t } = useDil();
+  const { t, ad, dil } = useDil();
   const v = useVeri();
   const ben = useBen();
   const [mesgul, setMesgul] = useState(false);
+  const [acik, setAcik] = useState<"nextday" | "haftalik" | null>(null);
   if (!ben || !yapabilir(ben, "cagriHazirla")) return null;
-  const gonder = async (tur: "nextday" | "haftalik") => {
-    const k = elleCagriKalemi(tur, bugun(), "", d.zaman, d.sablon);
-    if (!k) return;
-    if (v.cagrilar.some((c) => c.etiket === k.etiket) && !confirm(t("ecZaten"))) return;
-    if (!confirm(t("ecOnay", { n: otoBcc(v).bcc.length, konu: k.konu }))) return;
+  const k = acik ? elleCagriKalemi(acik, bugun(), "", d.zaman, d.sablon) : undefined;
+  const onceki = k ? v.cagrilar.filter((c) => c.etiket === k.etiket).sort((a, b) => b.zaman.localeCompare(a.zaman))[0] : undefined;
+  const gonder = async () => {
+    if (!acik) return;
     setMesgul(true);
-    const r = await elleCagriGonder(ben, tur, d);
+    const r = await elleCagriGonder(ben, acik, d);
     setMesgul(false);
     if (r.hata) bildir(r.hata === "kimlik" ? t("otoHataKimlik") : r.hata);
-    else bildir(t("ecGitti", { n: r.tamam }));
+    else {
+      bildir(t("ecGitti", { n: r.tamam }));
+      setAcik(null);
+    }
   };
   return (
     <div className="oto-elle" data-oto-elle>
       <b>{t("ecBaslik")}</b>
       <div className="ekle-yanyana">
         {(["nextday", "haftalik"] as const).map((tur) => (
-          <button key={tur} type="button" className="dugme dugme-ikincil dugme-kucuk" disabled={mesgul} onClick={() => void gonder(tur)} data-oto-elle-gonder={tur}>
+          <button key={tur} type="button" className="dugme dugme-ikincil dugme-kucuk" disabled={mesgul} onClick={() => setAcik(tur)} data-oto-elle-gonder={tur}>
             <Send size={14} className="yon" /> {t(tur === "nextday" ? "ecNd" : "ecHp")}
           </button>
         ))}
       </div>
+      {acik && k && (
+        <Pencere baslik={t(acik === "nextday" ? "ecNd" : "ecHp")} kapat={() => setAcik(null)}>
+          <div className="form" data-ec-onizleme={acik}>
+            {onceki && (
+              <p className="uyari-yazi" data-ec-onceki>
+                {t("ecOnceki", { zaman: `${tarihYaz(onceki.zaman, dil, "kisa")} ${saatYaz(onceki.zaman, dil)}`, kim: ad(kisiBul(v, onceki.olusturan)) || "—" })}
+              </p>
+            )}
+            <div>
+              <div className="alan-etiket">{t("konu")}</div>
+              <Icerik blok>
+                <b data-ec-konu>{k.konu}</b>
+              </Icerik>
+            </div>
+            <small className="sonuk-yazi" data-ec-alici>
+              {t("ecAlici", { n: otoBcc(v).bcc.length })}
+            </small>
+            <Icerik blok className="ec-metin" data-ec-metin>
+              {k.metin}
+            </Icerik>
+            <div className="dugmeler">
+              <button type="button" className="dugme dugme-ikincil" onClick={() => setAcik(null)}>
+                {t("iptal")}
+              </button>
+              <button type="button" className="dugme" disabled={mesgul} onClick={() => void gonder()} data-ec-gonder>
+                {mesgul ? <Loader2 size={14} className="donen" /> : <Send size={14} className="yon" />} {t(onceki ? "ecYineGonder" : "gonder")}
+              </button>
+            </div>
+          </div>
+        </Pencere>
+      )}
     </div>
   );
 }

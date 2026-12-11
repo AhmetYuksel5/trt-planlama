@@ -368,8 +368,12 @@
 - Elle çağrı (kullanıcı: otomatiğe ek, istenen an; başlık otomatikle aynı şablonda): aynı kartta
   "Elle gönder" (`data-oto-elle-gonder`: Next Day, haftalık; anahtar kapalıyken de, `cagriHazirla`).
   Kalem otomatiğinki bugünden (`otoCagri.ts → elleCagriKalemi`: Next Day yarının, haftalık
-  `hpHaftasi`'nin): konu `cagriKonusu`, metin ayardaki şablon, HTML, BCC `otoBcc` aynı. Gönderilmeden
-  konu ve alıcı sayısı sorulur, etiket kayıttaysa ayrıca. Kişinin EWS'iyle 45'erli (`elleCagriGonder`),
+  `hpHaftasi`'nin): konu `cagriKonusu`, metin ayardaki şablon, HTML, BCC `otoBcc` aynı. Düğme
+  önizleme penceresi açar (kullanıcı: tıklayınca metin gelsin, tek dokunuşla gitsin; "zaten gönderilmiş"
+  onayında hangi haftanın gittiği belli değildi): konu (gün ya da hafta aralığı), alıcı sayısı, metnin
+  tamamı (`data-ec-metin`); etiket kayıttaysa ne zaman ve kimin gönderdiği (`data-ec-onceki`, düğme
+  "Yine de gönder"); altta tek "Gönder" (`data-ec-gonder`). Cuma'nın haftalık çağrısı ertesi haftanın
+  değil ondan sonrakinin (`hpHaftasi`): otomatik o sabah gittiyse elle gönderilen aynı haftadır. Kişinin EWS'iyle 45'erli (`elleCagriGonder`),
   kayda otomatiğinki gibi (`otoCagrilariKaydet`, `oc-<etiket>`), sonra kapıdaki paket tazelenir: o etiket
   otomatikte ikinci kez gitmez, yanıt etiketle öneriye düşer. Saf deneme: konu/etiket otomatikle aynı.
 
