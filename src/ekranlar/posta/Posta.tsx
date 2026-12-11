@@ -16,6 +16,7 @@ import { gorunenPostalar, okunmamisMi } from "../../postaOkuma";
 import { postalariCek, postaGonder, postaKimlikGetir } from "../../posta-kapi";
 import { SayfaBasi } from "../ana/Planlama";
 import { DosyaIkonu, useEkIndir, uzantisiz } from "../../bilesenler/PostaEki";
+import { BaglantiliMetin } from "../../bilesenler/BaglantiliMetin";
 import { sozcuklerUyar } from "../../arama";
 
 /**
@@ -310,7 +311,7 @@ function SohbetGovdesi({ sohbet, bulunan, simdi }: { sohbet: Sohbet; bulunan?: S
               )}
               {govde.trim() ? (
                 <Icerik blok className={`posta-metin${!sade.trim() ? " posta-alinti" : ""}`}>
-                  {govde}
+                  <BaglantiliMetin>{govde}</BaglantiliMetin>
                 </Icerik>
               ) : (
                 !m.giden && ekler.length === 0 && <span className="posta-bos">{t("postaBosGovde")}</span>

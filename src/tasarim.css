@@ -384,7 +384,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 30;
   width: min(380px, calc(100vw - 24px)); background: var(--yuzey); border: 1px solid var(--cizgi);
   border-radius: var(--yaricap-kart); box-shadow: var(--golge-acilir); padding: var(--ara-2);
-  max-height: 70vh; overflow-y: auto;
+  max-height: 70vh; overflow-y: auto; overscroll-behavior: contain;
 }
 /* Ekranın altındaki düğmede menü yukarı açılır (IslemMenusu ölçüyor). */
 .acilir.yukari { top: auto; bottom: calc(100% + 8px); }
@@ -749,6 +749,8 @@ html body .hatirlatma-onizleme .hatirlatma-baslik { color: var(--kotu); font-wei
 .posta-ek:hover bdi { text-decoration: underline; }
 .posta-ek[aria-busy="true"], .posta-dosya[aria-busy="true"] { opacity: 0.7; cursor: progress; }
 .posta-ek bdi { overflow-wrap: anywhere; }
+/* Postadaki bağlantı: uzun adres satırı taşırmasın, dokunma alanı satır boyu. */
+.metin-bag { color: var(--vurgu); text-decoration: underline; overflow-wrap: anywhere; word-break: break-all; unicode-bidi: isolate; }
 /* Önerinin "Orijinal e-posta" kartı: her bilgi kendi satırında, önemsizi sönük; imza gövdenin altında küçük ve sönük. */
 .eposta-ust { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; overflow-wrap: anywhere; }
 .eposta-ust > * { display: block; }

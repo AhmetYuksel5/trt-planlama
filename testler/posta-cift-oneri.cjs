@@ -91,7 +91,7 @@ const eml = ({ kimden, ad, konu, govde, mid }) => {
   const sis = d.oneriler.find((o) => o.paketBasligi === strap1);
   ok(!!sis && sis.cagriId === "c-cift", "sistem önerisi yarının çağrısına bağlı");
   await oturum("pl2");
-  await postaYukle(eml({ kimden: "birinci.muhabir@kurgu.example", ad: "Birinci Muhabir", konu: `Re: طلب خطة اليوم التالي [${kur.etiket}]`, govde: `تحية مجددة\n\n${strap1}\n${metin1}${imza("Birinci Muhabir")}`, mid: "cift-1" }));
+  await postaYukle(eml({ kimden: "birinci.muhabir@kurgu.example", ad: "Birinci Muhabir", konu: `Re: طلب خطة اليوم التالي [${kur.etiket}]`, govde: `تحية مجددة\n\n${strap1}\n${metin1}\nالبيان: https://kurgu.example/bayan?id=7.${imza("Birinci Muhabir")}`, mid: "cift-1" }));
   d = await veri();
   const mu1 = d.oneriler.filter((o) => o.muhabirId === "mu1" && o.cagriId === "c-cift");
   ok(mu1.length === 1, "posta ikinci öneri açmadı (" + mu1.length + ")");
@@ -111,6 +111,8 @@ const eml = ({ kimden, ad, konu, govde, mid }) => {
   ok(imzaMetni.includes("Journaliste TRT") && !/mailto/i.test(imzaMetni), "imza altta, mailto kopyası yok: " + imzaMetni.replace(/\n/g, " | "));
   ok((await p.locator("[data-eposta-imza] > bdi").count()) >= 4, "imzanın her bilgisi ayrı satır");
   ok((await p.locator('[data-eposta-ekler] [data-posta-ek="bayan-metni.pdf"]').count()) === 1, "gerçek ek dosya kutusu");
+  const bag = p.locator('.metin-kutu [data-metin-bag][href="https://kurgu.example/bayan?id=7"]');
+  ok((await bag.count()) >= 1 && (await bag.first().getAttribute("target")) === "_blank", "gövdedeki bağlantı tıklanabilir, sondaki nokta dışarıda");
   ok((await p.locator("[data-eposta-ekler]").innerText()).indexOf("YouTube_") < 0, "imza görseli ek olarak görünmüyor");
 
   // 2) Önce posta, sonra sistem
@@ -134,6 +136,21 @@ const eml = ({ kimden, ad, konu, govde, mid }) => {
   d = await veri();
   const yeni = d.oneriler.filter((o) => o.muhabirId === "mu1" && o.cagriId === "c-cift");
   ok(yeni.length === 2, "başka içerikli posta ayrı öneri (" + yeni.length + ")");
+
+  // Posta balonundaki bağlantı
+  await p.evaluate((k) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    d.postaMesajlari = d.postaMesajlari ?? [];
+    d.postaMesajlari.push({ id: "pm-bag", konuKimligi: "sohbet-bag", kimden: "birinci.muhabir@kurgu.example", konu: "رابط التقرير", metin: "الرابط هنا: www.kurgu.example/video، شكرا", tamMetin: "x", zaman: new Date().toISOString(), ekler: [], kaynak: "posta" });
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+  }, K);
+  await git("#/posta");
+  await p.locator('[data-posta-sohbet-ac="sohbet-bag"], [data-sohbet="sohbet-bag"]').first().click().catch(() => {});
+  await p.locator("text=رابط التقرير").first().click().catch(() => {});
+  await p.waitForTimeout(400);
+  const pb = p.locator('[data-posta-mesaj="pm-bag"] [data-metin-bag]');
+  ok((await pb.count()) === 1 && (await pb.getAttribute("href")) === "https://www.kurgu.example/video", "Posta balonunda www. bağlantısı tıklanabilir, Arapça virgül dışarıda");
 
   // 390 px
   await p.setViewportSize({ width: 390, height: 840 });

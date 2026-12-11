@@ -76,6 +76,10 @@
   - Sıra: ☰, (menü gizliyken) logo, sekmeler ve "+", kısayollar, prototip
     etiketi, arama, dil (TR ▾), zil, avatar (ad, birim ve görev menünün
     başında).
+  - Zilin bildirim paneli açıkken yalnız panel kayar (kullanıcı: panelin
+    dışında kaydırınca arkadaki sayfa kayıyordu): `UstCubuk.tsx` panel
+    dışındaki `wheel`/`touchmove`'u yutar, panelde `overscroll-behavior:
+    contain` (ucuna gelince sayfaya geçmez). Test `testler/bildirim-kaydirma.cjs`.
   - Sekmeler (`ekranlar/ortam/Sekmeler.tsx → UstSekmeler`) tarayıcıdaki
     gibi:
     - sabit ilk sekme bulunulan sayfanın ikonu ve kısa adı; workspace'teyken

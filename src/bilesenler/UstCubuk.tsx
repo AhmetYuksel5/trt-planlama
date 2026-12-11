@@ -159,6 +159,24 @@ export default function UstCubuk({
    */
   const telefon = typeof matchMedia !== "undefined" && matchMedia("(max-width: 760px)").matches;
   useGeriKapatir(!!acik && telefon, () => setAcik(""));
+  /*
+   * Bildirimler açıkken yalnız panel kayar (kullanıcı: panelin dışında kaydırınca arkadaki
+   * sayfa kayıyordu). Dışarıdaki tekerlek ve dokunma kaydırması yutulur; panelin kendi
+   * kaydırması ucuna gelince sayfaya geçmesin diye CSS'te overscroll-behavior: contain.
+   */
+  const bildirimPaneli = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (acik !== "bildirim") return;
+    const yut = (e: Event) => {
+      if (!bildirimPaneli.current?.contains(e.target as Node)) e.preventDefault();
+    };
+    document.addEventListener("wheel", yut, { passive: false });
+    document.addEventListener("touchmove", yut, { passive: false });
+    return () => {
+      document.removeEventListener("wheel", yut);
+      document.removeEventListener("touchmove", yut);
+    };
+  }, [acik]);
   const araAdi = t("araTus", { tus: mac ? "⌘K" : "Ctrl K" });
   // Pencere odağı açanın üstüne bırakıyor; açan yoksa (kısayol tuşu, seçimle gezinme) odak boşta kalmasın.
   const paletiKapat = () => {
@@ -265,7 +283,7 @@ export default function UstCubuk({
           {okunmamis > 0 && <span className="rozet-say">{okunmamis}</span>}
         </button>
         {acik === "bildirim" && (
-          <div className="acilir">
+          <div className="acilir" ref={bildirimPaneli} data-bildirim-paneli>
             <h4>
               {t("bildirimler")}
               <button onClick={() => setAcik("")} aria-label={t("kapat")}>

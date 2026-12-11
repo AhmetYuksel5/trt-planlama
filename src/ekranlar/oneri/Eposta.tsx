@@ -22,6 +22,7 @@ import { OneriMetinAlanlari } from "./OneriFormu";
 import { BaglantiAlani, EkBilgiler, MasrafKalemleri, ProgramAdaylari, ekOzeti } from "./OneriEkleri";
 import { GorselEkleAlani } from "../../bilesenler/OneriGorselleri";
 import { DosyaIkonu, useEkIndir } from "../../bilesenler/PostaEki";
+import { BaglantiliMetin } from "../../bilesenler/BaglantiliMetin";
 
 /**
  * Öneri çağrısı ve gelen yanıtlar.
@@ -776,11 +777,15 @@ export function EpostaKaynagi({ ben, oneri, yanit }: { ben: Kisi; oneri: Oneri; 
         <bdi className="sonuk-yazi">{yanit.konu}</bdi>
       </div>
       <div className="metin-kutu ara-ust" onMouseUp={() => setSecili(window.getSelection()?.toString().trim() ?? "")}>
-        <Icerik blok>{govde}</Icerik>
+        <Icerik blok>
+          <BaglantiliMetin>{govde}</BaglantiliMetin>
+        </Icerik>
         {imza.length > 0 && (
           <div className="eposta-imza" data-eposta-imza>
             {imza.map((s, i) => (
-              <bdi key={i}>{s}</bdi>
+              <bdi key={i}>
+                <BaglantiliMetin>{s}</BaglantiliMetin>
+              </bdi>
             ))}
           </div>
         )}
@@ -799,7 +804,7 @@ export function EpostaKaynagi({ ben, oneri, yanit }: { ben: Kisi; oneri: Oneri; 
         <details className="ara-ust-2">
           <summary className="bos-kucuk">{t("tamMetin")}</summary>
           <pre className="tam-metin" dir="auto">
-            {yanit.tamMetin}
+            <BaglantiliMetin>{yanit.tamMetin}</BaglantiliMetin>
           </pre>
         </details>
       )}

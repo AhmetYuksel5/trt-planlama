@@ -227,6 +227,10 @@
   "mailto:" atılır); ekler ad listesi değil Posta'daki dosya kutusu
   (`bilesenler/PostaEki.tsx`: `DosyaIkonu`, `useEkIndir`; basınca iner),
   imza görselleri (`gizliEkMi`) hiç görünmez.
+  Postadaki bağlantılar tıklanabilir (kullanıcı): Posta balonu, kartın
+  gövdesi, imzası ve tam metni `bilesenler/BaglantiliMetin.tsx`'ten geçer;
+  http(s):// ve www. adresleri yeni sekmede açılan bağlantı, sondaki
+  noktalama (Arapça virgül dahil) adrese katılmaz.
   Yalnız selam ya da teşekkürden oluşan kısa yanıt ("günaydın", "صباح الخير",
   "شكرا"; `eposta.ts → selamMi`, `bosYanitMi` içinde) öneri olmaz, "önerisi
   yok" sayılır. E-postadan doğmuş, karara girmemiş öneriyi (yeni ya da
