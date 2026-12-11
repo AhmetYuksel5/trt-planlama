@@ -92,7 +92,11 @@
   (kullanıcı: tıklanınca altında açılan kutucuklar; orada çalışan bir yandan gelecek
   haftanın tekliflerini topluyor, bir yandan daha önce planladığının üretimini
   izliyor, bir yandan stoktaki paketleri kontrol edip planlara ekliyor; sıralama
-  tarih ya da muhabir; `ekranlar/StokSayfasi.tsx`, kurallar `stokSayfasi.ts`; önce
+  tarih ya da muhabir; her grubun içinde iş durumu (kullanıcı: özel yayının
+  içerikleri gibi önce tamamlananlar, sonra üretimdekiler, en altta
+  başlanmamışlar; `stokSayfasi.ts → paketIsSirasi`, `grupla → durum`, aynı
+  durumdakiler tarih sırasında; Üretim, Stokta, Programlar ve Special
+  Coverage kutusunda, arşivde değil); `ekranlar/StokSayfasi.tsx`, kurallar `stokSayfasi.ts`; önce
   "Haber merkezi / Programlar" seçimi ve sekmeli tablolardı). Beş kutucuk bağlantı
   (`#/stok/<bölüm>`, `data-stok-kutu`; geri tuşu bölümler arasında, menü vurgusu
   kalır), Planlama'nın renginde (`.prg-masa.masa-planlama`); telefonda üç sütun,

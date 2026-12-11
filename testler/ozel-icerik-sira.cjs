@@ -32,6 +32,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(JSON.stringify(tbc) === JSON.stringify(["s-tam", "s-ure", "s-bas1", "s-bas2"]), "TBC grubunda: tamamlanan, üretimde, başlanmamışlar teslim sırasıyla: " + tbc.join(","));
   const gun = await sira(yerel(1));
   ok(JSON.stringify(gun) === JSON.stringify(["s-tam2", "s-bas3"]), "gün grubunda tamamlanan üstte: " + gun.join(","));
+  // Stok › Special Coverage: süren alanında üretimdekiler başlanmamışların üstünde (aynı kural).
+  await git("#/stok/ozel");
+  const stok = await p.locator('[data-stok-ozel="oz-sira"] [data-stok-paket]').evaluateAll((l) => l.map((e) => e.getAttribute("data-stok-paket")));
+  ok(stok[0] === "s-ure" && stok.slice(1).every((x) => x.startsWith("s-bas")), "Stok'ta süren içerikler: üretimdeki üstte: " + stok.join(","));
   ok(!hatalar.length, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

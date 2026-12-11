@@ -40,6 +40,7 @@ import {
   arsivTarihi,
   eklenebilirPlanlar,
   grupla,
+  paketIsSirasi,
   haftaTeklifleri,
   stokArsivAlani,
   stokPaketGunu,
@@ -588,6 +589,7 @@ function Uretim({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; siraSe
       birim: "hafta",
       dil,
       bosOnce: true,
+      durum: paketIsSirasi,
     },
   );
   return (
@@ -660,7 +662,7 @@ function OzelKutusu({ ben }: { ben: Kisi }) {
           <div className="prg-icerikler">
             {secili
               .filter((p) => p.ozelId === o.id)
-              .sort((a, b) => (a.yayinGunu ?? "").localeCompare(b.yayinGunu ?? ""))
+              .sort((a, b) => paketIsSirasi(a) - paketIsSirasi(b) || (a.yayinGunu ?? "").localeCompare(b.yayinGunu ?? ""))
               .map((p) => (
                 <StokKarti key={p.id} ben={ben} p={p} sablonlar={ozelGorevSablonlari(ben, v, p, t)} ek={
                     <>
@@ -693,6 +695,7 @@ function Stokta({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; siraSe
     artan: false,
     birim: "hafta",
     dil,
+    durum: paketIsSirasi,
   });
   const isi = (p: Paket) =>
     ekleyebilir && (
@@ -766,6 +769,7 @@ function Programlar({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; si
       birim: "hafta",
       dil,
       bosOnce: true,
+      durum: paketIsSirasi,
     },
   );
   return (

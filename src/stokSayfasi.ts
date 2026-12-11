@@ -101,6 +101,13 @@ export const stokArsivAlani = (p: Paket): StokArsivAlani | null =>
   ozelIcerikMi(p) || !stokSayfasinda(p) ? null : stokDurumu(p) === "yayinlandi" ? "yayinlandi" : (p.stok || p.ozelId) && p.durum === "iptal" ? "yapilmadi" : null;
 export const arsivTarihi = (p: Paket): string => (p.yayinlandi?.tarih ?? p.yapilmadi?.zaman ?? p.reddedildi?.zaman ?? p.guncelleme).slice(0, 10);
 
+/*
+ * İş durumu sırası (kullanıcı: özel yayının içeriklerindeki gibi stokta da en
+ * üstte tamamlananlar, sonra üretimdekiler, en altta başlanmamışlar): her
+ * grubun içinde ikinci ölçüt, tarih sırası aynı durumdakiler arasında kalır.
+ */
+export const paketIsSirasi = (p: Paket): number => (bitmisMi(p) ? 0 : p.durum === "uretimde" ? 1 : 2);
+
 /* --- Sıralama: tarih ya da muhabir (kullanıcı) --- */
 
 export const STOK_SIRALARI = ["tarih", "muhabir"] as const;
@@ -132,6 +139,8 @@ export const grupla = <T>(
     birim?: GrupBirimi;
     dil?: string;
     bosOnce?: boolean;
+    /** Grubun içinde iş durumu sırası (paketIsSirasi); aynı durumdakiler tarih sırasında kalır. */
+    durum?: (x: T) => number;
   },
 ): StokGrubu<T>[] => {
   const tarihSirasi = (a: T, b: T) => {
@@ -149,7 +158,7 @@ export const grupla = <T>(
   }
   const sonuc = [...gruplar.entries()].map(([anahtar, l]) => ({
     anahtar,
-    liste: l,
+    liste: s.durum ? [...l].sort((a, b) => s.durum!(a) - s.durum!(b)) : l,
   }));
   if (sira === "muhabir") sonuc.sort((a, b) => (!a.anahtar !== !b.anahtar ? (a.anahtar ? -1 : 1) : s.ad(a.anahtar).localeCompare(s.ad(b.anahtar), s.dil)));
   return sonuc;
