@@ -167,6 +167,30 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   pt2 = d.paketler.find((x) => x.id === pt.id);
   ok(!pt2.yayinGunu && !pt2.planId, "TBC'ye dönünce plandan çıktı");
 
+  // Bitmiş içerikte de yayın günü değişir (kullanıcı): plana yazılıp yayına giremeyen içeriğe yeniden gün.
+  // Teslim günü kaydı kalır, muhabire teslim bildirimi gitmez; "yayınlandı" sayılmışsa iz kalkar.
+  await p.evaluate(([k, id, gun]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const x = d.paketler.find((y) => y.id === id);
+    x.durum = "tamamlandi"; x.sonTarih = gun; x.yayinlandi = { ozelId: "oz-p", tarih: gun };
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+  }, [K, pt.id, YARIN]);
+  await git("#/ozel/oz-p");
+  await p.click('[data-ozel-sekme="icerik"]');
+  await p.waitForTimeout(400);
+  ok((await p.locator(`[data-ozel-icerik="${pt.id}"] [data-ozel-yayin-gunu-ac]`).count()) === 1, "bitmiş içerikte de Yayın gününü belirle");
+  const bildirimOnce = d.hareketler.filter((h) => h.tip === "paketTeslimGunu" && h.paketId === pt.id && h.veri?.kime).length;
+  await p.locator(`[data-ozel-icerik="${pt.id}"] [data-ozel-yayin-gunu-ac]`).click();
+  await p.locator("[data-ozel-yayin-gunu-sec]").selectOption(SONRA);
+  await p.locator("[data-ozel-yayin-gunu-formu] .form-alt button.dugme:not(.dugme-ikincil)").last().click();
+  await p.waitForTimeout(400);
+  d = await durum();
+  pt2 = d.paketler.find((x) => x.id === pt.id);
+  ok(pt2.yayinGunu === SONRA && pt2.planId === d.planlar.find((x) => x.tarih === SONRA)?.id || (pt2.yayinGunu === SONRA && !d.planlar.some((x) => x.tarih === SONRA)), "bitmiş içerik yeni günde: " + pt2.yayinGunu);
+  ok(pt2.sonTarih === YARIN && pt2.durum === "tamamlandi" && !pt2.yayinlandi, "teslim kaydı yerinde, yayınlandı izi kalktı");
+  ok(d.hareketler.filter((h) => h.tip === "paketTeslimGunu" && h.paketId === pt.id && h.veri?.kime).length === bildirimOnce, "bitmiş içerikte muhabire teslim bildirimi yok");
+
   ok(hatalar.length === 0, "sayfa hatası yok" + (hatalar.length ? ": " + hatalar.join(" | ") : ""));
   console.log(`\n${gec} geçti, ${kal} kaldı`);
   await b.close();

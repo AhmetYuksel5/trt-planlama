@@ -8831,7 +8831,12 @@ export const paketiOzeleBagla = (ben: Kisi, paketId: string, ozelId: string, yay
  * gününün planına geçer, TBC'de plandan çıkar; teslim yeni günden sonraysa
  * yayın gününe çekilir. Muhabire gün bildirimi.
  */
-export const ozelIcerikYayinGunuDegisebilir = (ben: Kisi, p: Paket) => ileriGorevVerebilir(ben) && ozelIcerikMi(p) && (p.durum === "onaylandi" || p.durum === "uretimde");
+/*
+ * Yayın günü bitmiş içerikte de değişir (kullanıcı: hazır takrir en çok onu bekliyor; plana yazılıp o gün yayına
+ * giremeyen içeriğe yeniden gün verilir). Bitmişte teslim günü ve muhabire teslim bildirimi yok, iş bitti.
+ */
+export const ozelIcerikYayinGunuDegisebilir = (ben: Kisi, p: Paket) =>
+  ileriGorevVerebilir(ben) && ozelIcerikMi(p) && (p.durum === "onaylandi" || p.durum === "uretimde" || p.durum === "tamamlandi");
 
 export const ozelIcerikYayinGunu = (ben: Kisi, id: string, gun: string, saat?: string) => {
   const d = getir();
@@ -8841,12 +8846,21 @@ export const ozelIcerikYayinGunu = (ben: Kisi, id: string, gun: string, saat?: s
   const yeniSaat = gun ? (saat ?? p?.yayinSaati ?? "") : "";
   const gunAyni = (p?.yayinGunu ?? "") === gun;
   if (!p || !o || !ozelIcerikYayinGunuDegisebilir(ben, p) || (gun && !ozelIcerikGunuUygun(o, gun)) || (gunAyni && (p.yayinSaati ?? "") === yeniSaat)) return false;
-  let yeni = paketGuncelle(d, id, (x) => ({ ...x, yayinGunu: gun || undefined, yayinSaati: yeniSaat || undefined, ...(gun && x.sonTarih && x.sonTarih > gun ? { sonTarih: gun } : {}), guncelleme: simdi() }));
+  const bitti = p.durum === "tamamlandi";
+  let yeni = paketGuncelle(d, id, (x) => ({
+    ...x,
+    yayinGunu: gun || undefined,
+    yayinSaati: yeniSaat || undefined,
+    ...(!bitti && gun && x.sonTarih && x.sonTarih > gun ? { sonTarih: gun } : {}),
+    // Yayın bittiğinde "yayınlandı" sayılmış ama yeniden gün verilen içerik yayınlanmamış; yeni günü geçince yine işaretlenir.
+    ...(!gunAyni && x.yayinlandi?.ozelId ? { yayinlandi: undefined } : {}),
+    guncelleme: simdi(),
+  }));
   if (gunAyni) {
     kaydet(yeni);
     return true;
   }
-  if (p.muhabirId) yeni = hareketYaz(yeni, { kisiId: ben.id, tip: "paketTeslimGunu", paketId: id, ozelId: o.id, veri: { kime: p.muhabirId, yayin: "1", ...(gun ? { tarih: gun } : {}), ad: o.ad } });
+  if (p.muhabirId) yeni = hareketYaz(yeni, { kisiId: ben.id, tip: "paketTeslimGunu", paketId: id, ozelId: o.id, veri: { ...(!bitti && { kime: p.muhabirId }), yayin: "1", ...(gun ? { tarih: gun } : {}), ad: o.ad } });
   kaydet(ozelKayitlariEsitle(yeni));
   return true;
 };

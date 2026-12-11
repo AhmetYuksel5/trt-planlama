@@ -296,11 +296,16 @@
   planına girmez, teslim yayının son gününe dek (boşsa yayının ilk günü).
   Kartta "Yayın gününü belirle" (`data-ozel-yayin-gunu-ac`, pencerede
   yayının günleri ya da TBC; `eylemler.ts → ozelIcerikYayinGunu`, yetki
-  `ozelIcerikYayinGunuDegisebilir`): gün verilince o günün planına geçer,
+  `ozelIcerikYayinGunuDegisebilir`; onaylı, üretimde ve bitmiş içerikte;
+  kullanıcı: hazır takrir en çok yayın gününü bekliyor, plana yazılıp o gün
+  yayına giremeyen içeriğe yeniden gün verilir): gün verilince o günün planına geçer,
   TBC'ye dönünce plandan çıkar (`ozelPaketleriEsitle`; boş kalan yayın
   başlığı `ozelBaslikTemizle` ile kalkar), teslim yeni günden sonraysa ona
   çekilir; muhabire `paketTeslimGunu` (`veri.yayin`, metin
-  `hrOzelYayinGunu`/`hrOzelYayinGunuTbc`). İçerik sekmesinde TBC grubu
+  `hrOzelYayinGunu`/`hrOzelYayinGunuTbc`). Bitmiş içerikte teslim günü kaydı
+  kalır, hareket muhabire bildirim olmadan yazılır; yayın bitince "yayınlandı"
+  sayılmış içeriğe yeni gün verilince iz kalkar, yeni gün geçince yeniden
+  işaretlenir (`ozelYayinlananlariIsaretle`). İçerik sekmesinde TBC grubu
   sonda, Uygulama aşamasında eksik "Yayın günü belirlenmedi"
   (`oyEkYayinGunu`), çıktıda "TBC". Test `testler/ozel-plan.cjs`.
 
