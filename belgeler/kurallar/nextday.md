@@ -585,6 +585,10 @@
 - Dosyasız kayıt çıktının sonundaki yeşil "متابعات" bölümünde: başlıksız
   gelişmeler ve plana başlıksız giren haberler (paket, "YER / haber /
   muhabir"; hazır paketler kendi bölümünde).
+- Plan ekranının متابعات bölümündeki başlıksız paket başlıktaki PKG satırıyla aynı satır
+  (`BaslikKarti.tsx → PaketSatiri`): düzenle (Strap, muhabir; açık pakette tam form, onaylıda metin), karar
+  ve sil düğmeleri, sürükleyip başlığa taşıma. Kullanıcı: Weekly'den dosyasız gelen PKG TBC'nin Strap'i ve
+  muhabiri atanamıyordu; satır yalnız kod ve Strap'ti.
 
 ### 1–6 bölüm adları kurumun terimi
 

@@ -8,7 +8,7 @@ import { canliSonucIsaretleyebilir, yapabilir } from "../../yetki";
 import { CanliKunyesi } from "../../bilesenler/Kunye";
 import { ndBaslikSecenekleri } from "../../baslikSecimi";
 import { ekipAdayi, ekipGorevAdi, ekipGorevListesi, gorevAdi } from "../../yapi";
-import { PaketMetniFormu } from "./BaslikKarti";
+import { PaketMetniFormu, PaketSatiri } from "./BaslikKarti";
 import { ArrowRightLeft, Check, ChevronDown, Package, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Fragment, createContext, useContext, useState, type ReactNode, type HTMLAttributes, type MouseEvent } from "react";
 import { satiraNabiz } from "../../bilesenler/Etkilesim";
@@ -822,7 +822,8 @@ export function BaslikaTasiPenceresi({ plan, gelisme: g, kapat }: { plan: NextDa
 
 /* --- Takipler (متابعات): başlığa bağlı olmayan gelişmeler --- */
 
-export function TakipBolumu({ plan, duzenler, d, no }: { plan: NextDayPlan; duzenler: boolean; d: Durum; no: number }) {
+export function TakipBolumu({ plan, duzenler, icerik, d, no }: { plan: NextDayPlan; duzenler: boolean; icerik: boolean; d: Durum; no: number }) {
+  const [paketForm, setPaketForm] = useState("");
   const takipler = d.gelismeler.filter((g) => g.planId === plan.id && !g.planBaslikId);
   /*
    * Başlığa bağlı olmayan beklenen paket (doğrudan verilen haber görevi, verilen günün planına
@@ -838,14 +839,8 @@ export function TakipBolumu({ plan, duzenler, d, no }: { plan: NextDayPlan; duze
         <GelismeListesi plan={plan} gelismeler={takipler} duzenler={duzenler} />
       </div>
       {basliksiz.map((p) => (
-        <div key={p.id} className="kayit" data-nd-basliksiz-paket={p.id}>
-          <div className="kayit-bas">
-            <a href={`#/paketler/${p.id}`} className="kalin-bag">
-              <Package size={14} /> {p.kod}
-            </a>
-            <Icerik blok>{p.baslik}</Icerik>
-            <small>{kisiAr(kisiBul(d, p.muhabirId))}</small>
-          </div>
+        <div key={p.id} data-nd-basliksiz-paket={p.id}>
+          <PaketSatiri plan={plan} p={p} icerik={icerik} acik={paketForm === p.id} ac={(x) => setPaketForm(x ? p.id : "")} />
         </div>
       ))}
     </Bolum>

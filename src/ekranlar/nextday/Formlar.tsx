@@ -550,7 +550,7 @@ export function CanliFormu({ plan, planBaslikId, mevcut, kapat }: { plan: NextDa
 /* Şehir listesinde "Diğer": Sehir değerlerinden biri olamayacak bir değer. */
 const DIGER = "__diger";
 
-export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat }: { plan: NextDayPlan; planBaslikId: string; mevcut?: Paket; sonra?: string; gelismeId?: string; kapat: () => void }) {
+export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat }: { plan: NextDayPlan; planBaslikId?: string; mevcut?: Paket; sonra?: string; gelismeId?: string; kapat: () => void }) {
   const { t } = useDil();
   const v = useVeri();
   const ben = useBen();
@@ -575,7 +575,8 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
     gelismeId: mevcut ? mevcut.gelismeId ?? "" : gelismeId ?? "",
   });
   // Paketin yeri: başlığın PKG'si ya da başlığın içindeki daha özel konunun (gelişmenin) hemen altı.
-  const gelismeler = v.gelismeler.filter((g) => g.planId === plan.id && g.planBaslikId === planBaslikId);
+  // Başlıksız (متابعات) paketin altına girebileceği gelişme yok: takip gelişmesinin altı çizilmiyor.
+  const gelismeler = planBaslikId ? v.gelismeler.filter((g) => g.planId === plan.id && g.planBaslikId === planBaslikId) : [];
   /* Muhabir seçilince şehir onun şehrine geliyor; çıktıdaki "ŞEHİR /" çoğu zaman muhabirin yeri. TBC kalkıyor. */
   const muhabirSec = (id: string) => {
     const k = v.kisiler.find((x) => x.id === id);

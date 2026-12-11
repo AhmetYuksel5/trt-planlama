@@ -51,7 +51,7 @@ export default function BaslikKarti({
   /** Yeni görünümün yan panelinde açık gelir. */
   acik?: boolean;
 }) {
-  const { t, dil } = useDil();
+  const { t } = useDil();
   const v = useVeri();
   const ben = useBen();
   const yeni = useYeniTasarim();
@@ -76,60 +76,9 @@ export default function BaslikKarti({
    */
   const gelismeAltinda = (p: Paket) => !!p.gelismeId && gelismeler.some((g) => g.id === p.gelismeId);
   const basPaketleri = [...paketler].filter((p) => !gelismeAltinda(p)).sort(oncelikliOnce);
-  const paketSatiri = (p: Paket) =>
-            // Onaylı paket ve her aşamadaki özel yayın içeriği yalnız metin formuyla (taslak tam formla).
-            paketForm === p.id && (p.durum === "onaylandi" || ozelIcerikMi(p)) ? (
-              <PaketMetniFormu key={p.id} ben={ben!} paket={p} kapat={() => setPaketForm("")} />
-            ) : paketForm === p.id ? (
-              <PaketFormu key={p.id} plan={plan} planBaslikId={pb.id} mevcut={p} kapat={() => setPaketForm("")} />
-            ) : (
-              <div key={p.id} className="kayit" {...paketSuruklenir(p, icerik && !!ben, ben ?? undefined)}>
-                <div className="kayit-bas">
-                  <div>
-                    <a href={`#/paketler/${p.id}`} className="kalin-bag">
-                      <Icerik blok>{satir(paketYeri(p), p.baslik, muhabirYeri([paketMuhabirAdi(p, (id) => kisiAr(kisiBul(v, id)))], p.muhabirTbc))}<MasaEki d={v} p={p} />{bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}{paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}</Icerik>
-                    </a>
-                    {p.slug && (
-                      <span dir="ltr" className="slug" data-paket-kodu>
-                        {p.slug}
-                      </span>
-                    )}
-                    <PaketPlanNotlari paket={p} ben={icerik && ben ? ben : undefined} />
-                    <small>
-                      {yeni && ben && p.muhabirId && <KisiCipi ben={ben} kisi={kisiBul(v, p.muhabirId)} konu={p.baslik} sade />}
-                      {p.oncelikli && <OncelikRozeti />}
-                      {p.haftalikKalemId && <HaftalikRozeti />}
-                      <PaketDurumRozeti paket={p} />
-                      <span>{p.kod}</span>
-                      {p.yayin && <span>· {t("yayin")} {saatYaz(p.yayin, dil)}</span>}
-                      {p.sahaGerekli && <Rozet ton="uyari">{t("saha")}</Rozet>}
-                    </small>
-                  </div>
-                  <div className="islemler">
-                    <OneriyiAc oneriId={p.oneriId} />
-                    <PaketOneriBagi ben={ben} paket={p} />
-                    {icerik && ["taslak", "degerlendiriliyor"].includes(p.durum) && (
-                      <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => setPaketForm(p.id)} />
-                    )}
-                    {paketMetniDuzenlenebilir(ben, v, p) && (
-                      <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => setPaketForm(p.id)} />
-                    )}
-                    {/* Toplantıda paket başına karar: kabul muhabire görev, ret paketi iz olarak bırakır. */}
-                    <PaketKararDugmeleri ben={ben} paket={p} />
-                    {icerik && paketStogaAlinabilir(p) && (
-                      <IkonDugme ikon={<PackageCheck size={15} />} etiket={t("stokPaketOlarakEkle")} onClick={() => ben && confirm(t("stokPaketOnay")) && paketStogaAl(ben, p.id, confirm(t("stokBaslikta")))} />
-                    )}
-                    {/* Stoka alınıp başlığın altında da kalan paket buradan da silinir (yukarıdaki hazır paketlerdeki gibi). */}
-                    {icerik && ben && p.stok && stokPaketiSilinebilir(ben, v, plan, p) && (
-                      <IkonDugme ikon={<Trash2 size={15} />} etiket={t("sil")} onClick={() => confirm(t("silinsinMi")) && stokPaketiSil(ben, plan.id, p.id)} />
-                    )}
-                    {icerik && paketSilinebilir(p) && (
-                      <IkonDugme ikon={<Trash2 size={15} />} etiket={t("sil")} onClick={() => ben && confirm(t("silinsinMi")) && paketSil(ben, p.id)} />
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
+  const paketSatiri = (p: Paket) => (
+    <PaketSatiri key={p.id} plan={plan} planBaslikId={pb.id} p={p} icerik={icerik} acik={paketForm === p.id} ac={(x) => setPaketForm(x ? p.id : "")} />
+  );
   const gelismeAlti = (g: { id: string }) => (
     <>
       {[...paketler].filter((p) => p.gelismeId === g.id).sort(oncelikliOnce).map(paketSatiri)}
@@ -503,5 +452,72 @@ function HizliGelisme({ ben, planId, pbId }: { ben: Kisi; planId: string; pbId: 
         <Send size={16} className="yon" />
       </button>
     </form>
+  );
+}
+
+/*
+ * Plandaki PKG satırı: başlığın PKG bölümünde, gelişmenin altında ve başlıksız (متابعات) aynı satır. Başlıksız
+ * paket salt okunur çiziliyordu (kullanıcı: Weekly'de TBC bırakılan, dosyasız paketin Next Day'de Strap'i ve muhabiri
+ * atanamıyordu); düzenleme, karar ve sürükleyip başlığa taşıma burada da var.
+ */
+export function PaketSatiri({ plan, planBaslikId, p, icerik, acik, ac }: { plan: NextDayPlan; planBaslikId?: string; p: Paket; icerik: boolean; acik: boolean; ac: (x: boolean) => void }) {
+  const { t, dil } = useDil();
+  const v = useVeri();
+  const ben = useBen();
+  const yeni = useYeniTasarim();
+  return (
+// Onaylı paket ve her aşamadaki özel yayın içeriği yalnız metin formuyla (taslak tam formla).
+            acik && (p.durum === "onaylandi" || ozelIcerikMi(p)) ? (
+              <PaketMetniFormu key={p.id} ben={ben!} paket={p} kapat={() => ac(false)} />
+            ) : acik ? (
+              <PaketFormu key={p.id} plan={plan} planBaslikId={planBaslikId} mevcut={p} kapat={() => ac(false)} />
+            ) : (
+              <div key={p.id} className="kayit" {...paketSuruklenir(p, icerik && !!ben, ben ?? undefined)}>
+                <div className="kayit-bas">
+                  <div>
+                    <a href={`#/paketler/${p.id}`} className="kalin-bag">
+                      <Icerik blok>{satir(paketYeri(p), p.baslik, muhabirYeri([paketMuhabirAdi(p, (id) => kisiAr(kisiBul(v, id)))], p.muhabirTbc))}<MasaEki d={v} p={p} />{bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}{paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}</Icerik>
+                    </a>
+                    {p.slug && (
+                      <span dir="ltr" className="slug" data-paket-kodu>
+                        {p.slug}
+                      </span>
+                    )}
+                    <PaketPlanNotlari paket={p} ben={icerik && ben ? ben : undefined} />
+                    <small>
+                      {yeni && ben && p.muhabirId && <KisiCipi ben={ben} kisi={kisiBul(v, p.muhabirId)} konu={p.baslik} sade />}
+                      {p.oncelikli && <OncelikRozeti />}
+                      {p.haftalikKalemId && <HaftalikRozeti />}
+                      <PaketDurumRozeti paket={p} />
+                      <span>{p.kod}</span>
+                      {p.yayin && <span>· {t("yayin")} {saatYaz(p.yayin, dil)}</span>}
+                      {p.sahaGerekli && <Rozet ton="uyari">{t("saha")}</Rozet>}
+                    </small>
+                  </div>
+                  <div className="islemler">
+                    <OneriyiAc oneriId={p.oneriId} />
+                    <PaketOneriBagi ben={ben} paket={p} />
+                    {icerik && ["taslak", "degerlendiriliyor"].includes(p.durum) && (
+                      <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => ac(true)} />
+                    )}
+                    {paketMetniDuzenlenebilir(ben, v, p) && (
+                      <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => ac(true)} />
+                    )}
+                    {/* Toplantıda paket başına karar: kabul muhabire görev, ret paketi iz olarak bırakır. */}
+                    <PaketKararDugmeleri ben={ben} paket={p} />
+                    {icerik && paketStogaAlinabilir(p) && (
+                      <IkonDugme ikon={<PackageCheck size={15} />} etiket={t("stokPaketOlarakEkle")} onClick={() => ben && confirm(t("stokPaketOnay")) && paketStogaAl(ben, p.id, confirm(t("stokBaslikta")))} />
+                    )}
+                    {/* Stoka alınıp başlığın altında da kalan paket buradan da silinir (yukarıdaki hazır paketlerdeki gibi). */}
+                    {icerik && ben && p.stok && stokPaketiSilinebilir(ben, v, plan, p) && (
+                      <IkonDugme ikon={<Trash2 size={15} />} etiket={t("sil")} onClick={() => confirm(t("silinsinMi")) && stokPaketiSil(ben, plan.id, p.id)} />
+                    )}
+                    {icerik && paketSilinebilir(p) && (
+                      <IkonDugme ikon={<Trash2 size={15} />} etiket={t("sil")} onClick={() => ben && confirm(t("silinsinMi")) && paketSil(ben, p.id)} />
+                    )}
+                  </div>
+                </div>
+              </div>
+            )
   );
 }

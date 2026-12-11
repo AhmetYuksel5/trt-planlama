@@ -234,6 +234,12 @@
   paketin kaleminden yazılır. Muhabir kalemin, yoksa
   dosyanın tek muhabiri, yoksa TBC (`kalemPaketMuhabiri`, rastgele değil); sonradan paketin "Muhabiri
   değiştir"iyle. Test `testler/haftalik-paket-iste.cjs`.
+- Karar gerektirmeyen kalemin (paketsiz gelişme kabul, "PKG … TBC" notu Next Day'e) kendiliğinden kararı tek
+  kural (`haftalik.ts → kendiligindenKarar`): kesinleştirmede, kesinleşmiş haftada kalem kaydedilince
+  (`kalemKaydet` → `sonradanKarar`: günün planı açıksa hemen geçer, Weekly'de kilitlenir) ve sistemin açılış
+  işinde (`haftalikAktarimlariniTamamla`). Kullanıcı: Weekly'de TBC bırakılan paket Next Day'e gelmiyor,
+  Weekly'de değiştirilen yansımıyordu; kesinleştikten sonra eklenen kalem "bekliyor"da takılıp hiç geçmiyor,
+  kilitlenmediği için Weekly'de düzenlenmeye devam ediyordu. Test `testler/haftalik-sonradan-tbc.cjs`.
 
 ### Karar hazırlıkta da verilir
 

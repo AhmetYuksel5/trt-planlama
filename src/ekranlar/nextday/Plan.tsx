@@ -547,7 +547,7 @@ function KlasikPlan({
         <CanliBolumu plan={plan} duzenler={operasyon} d={v} />
         <HazirBolumu plan={plan} duzenler={icerik} d={v} />
         <GundemBolumu plan={plan} icerik={icerik} operasyon={operasyon} />
-        <TakipBolumu plan={plan} duzenler={operasyon} d={v} no={6} />
+        <TakipBolumu plan={plan} duzenler={operasyon} icerik={icerik} d={v} no={6} />
       </div>
 
       {arac === "oneriler" && (

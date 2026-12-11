@@ -101,6 +101,13 @@ const paketIstenen = (k: HaftalikKalem) => (!!k.paketBasligi?.trim() || !!k.pake
  */
 export const pkgNotu = (k: HaftalikKalem) =>
   !!k.tarih && !k.oneriId && !k.takdirBildirimi && paketIstenen(k) && (!k.paketBasligi?.trim() || !k.muhabirler.length);
+/*
+ * Karar gerektirmeyen kalemin kendiliğinden kararı: paketsiz gelişme kabul, "PKG … TBC" notu Next Day'e. Kesinleştirmede
+ * verilir; kesinleşmiş haftaya sonradan eklenen ya da düzeltilen kalemde de (kullanıcı: Weekly'de TBC bırakılan paket
+ * Next Day'e hiç gelmiyordu, Weekly'de değiştirilen de yansımıyordu: kalem "bekliyor"da takılıyordu).
+ */
+export const kendiligindenKarar = (k: HaftalikKalem): "kabul" | "nextday" | null =>
+  k.karar === "bekliyor" && !!k.tarih && gundemde(k) && !kararGerekir(k) ? (pkgNotu(k) ? "nextday" : "kabul") : null;
 export const kararBekleyenler = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter((k) => gundemde(k) && k.karar === "bekliyor" && kararGerekir(k));
 
 /* "Kalanları kabul et" ön incelemedeki kalemi almaz: kararı inceleyenin görüşü gelince, tek tek verilir. */
