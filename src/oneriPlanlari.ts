@@ -303,10 +303,33 @@ export const oneriSonGunu = (o: Oneri): string => {
   return c && c > p ? c : p;
 };
 
+/*
+ * Devreden stok teklifi (kullanıcı: Programlar'a giden, kararı verilmemiş paket
+ * önerisi günü geçince kayboluyordu; haftalığı kesinleşmiş haftaya düşen
+ * röportaj ne Stok'a ne toplantıya girdi): muhabirin stok kolundaki (haber
+ * dışı) önerisi karar aşamasındayken ve hiçbir plana ya da pakete girmemişken
+ * günü geçti diye arşive düşmez; Stok tablosunda açık ilk haftaya geçer
+ * (stokTablosu.ts → teklifHaftasi). Reddedilince ya da elle arşive gönderilince
+ * kalkar. Haftalık kalemi olan önerinin yerini kalem belirler, burada sorulmaz.
+ */
+export const DEVREDEN_DURUMLAR: readonly Oneri["durum"][] = ["yeni", "degerlendiriliyor", "sonra"];
+export const devredenTeklif = (o: Oneri) =>
+  o.tur !== "haber" &&
+  !!o.muhabirId &&
+  !o.talimatVeren &&
+  (!o.kaynakTuru || o.kaynakTuru === "muhabir") &&
+  o.yon !== "muhabire" &&
+  !o.kopyaKaynagi &&
+  DEVREDEN_DURUMLAR.includes(o.durum) &&
+  !o.planId &&
+  !o.planTarihi &&
+  !o.paketId;
+
 export const oneriArsivde = (o: Oneri, b: string = bugun()): boolean => {
   if (o.arsiv) return true;
   if (o.durum === "takip") return false;
   if (!o.arsivdenCikti && (o.durum === "reddedildi" || o.durum === "geriCekildi")) return true;
+  if (devredenTeklif(o)) return false;
   return gunEkle(oneriSonGunu(o), ARSIV_GUNU) < b;
 };
 

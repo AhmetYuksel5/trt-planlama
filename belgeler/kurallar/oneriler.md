@@ -167,7 +167,7 @@ düşmez: öneriye çevrilmeyen takip son gelişmesinden 2 gün sonra
 girdiyse planın günü, günü yoksa geldiği gün. Açık paket öneriyi tutmaz
 (kimsenin kapatmadığı eski onaylı paketler önerileri haftalarca güncelde
 bırakıyordu); paketin takibi Paketler sayfasında, onay kuyruğunda ve
-muhabirin "Senin sıran"ında. Reddedilen ve geri çekilen günü beklemez.
+muhabirin "Senin sıran"ında. Reddedilen ve geri çekilen günü beklemez. Devreden stok teklifi günü geçince arşive düşmez (haftalik.md, Devreden teklif).
 Planlamacı elle arşive gönderir (`oneriArsiveGonder`, `Oneri.arsiv`);
 arşivden çıkarma (`oneriArsivdenCikar`, `arsivdenCikarabilir`: hesap
 yetkisi `arsivdenCikarma`) günü o andan saydırır
@@ -668,9 +668,14 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
   `oneriMasayaIletildi` (`sahip`). Tek açık soru; almayan masadan sonra
   başka masaya sorulur, geçmiş kartta. Soru da "görevlendirme bekliyor" da
   yalnız öneri karar aşamasındayken listede (`masaninSorulari`:
-  `SORULABILIR_DURUM`, arşivde değil; kullanıcı: birimin uygun bulduğu öneri
+  `SORULABILIR_DURUM`; kullanıcı: birimin uygun bulduğu öneri
   Planlama'ca reddedilince "görevlendirme bekliyor" etiketiyle kalıyordu);
-  ana sayfanın birim görüşü sayısı da bu kuraldan.
+  "görevlendirme bekliyor" arşive düşünce kalkar, cevap bekleyen soru arşive
+  bakmaz (elle arşive gönderilen hariç; kullanıcı: günü geçmiş öneri birime
+  soruldu, birim hiç görmedi, "Görüş bekleniyor"da kaldı). Arşivdeki öneri
+  sorulunca arşivden çıkar (`oneriMasayaSor`, `arsivdenCikti`, hareket
+  `oneriArsivdenCikarildi`). Ana sayfanın birim görüşü sayısı da bu kuraldan.
+  Test `testler/devreden-teklif.cjs`.
 
 ### Masa
 

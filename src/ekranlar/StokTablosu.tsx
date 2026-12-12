@@ -69,7 +69,17 @@ function SatirDurumu({ s }: { s: TabloSatiri }) {
   const { t } = useDil();
   const v = useVeri();
   const adimlar = s.dusuk ? null : satirAdimlari(v, s);
-  return adimlar ? <Adimlar adimlar={adimlar} /> : <Rozet ton={DURUM_TONU[s.durum]}>{t(DURUM_ADI[s.durum])}</Rozet>;
+  const durum = adimlar ? <Adimlar adimlar={adimlar} /> : <Rozet ton={DURUM_TONU[s.durum]}>{t(DURUM_ADI[s.durum])}</Rozet>;
+  if (!s.devir) return durum;
+  // Devreden teklif: asıl haftası geçti ya da kesinleşti, karar bu haftaya kaldı (stokTablosu.ts → teklifHaftasi).
+  return (
+    <>
+      {durum}
+      <span data-st-devir={s.devir}>
+        <Rozet ton="uyari">{t("stDevreden", { t: tabloTarihi(s.devir).slice(0, 5) })}</Rozet>
+      </span>
+    </>
+  );
 }
 
 function Adimlar({ adimlar }: { adimlar: SatirAdimi[] }) {

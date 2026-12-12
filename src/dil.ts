@@ -2490,6 +2490,7 @@ const M = {
   tuHepsi: m("Tümünü seç ({n})", "تحديد الكل ({n})", "Select all ({n})"),
   tuAl: m("Seçilenleri üretime al ({n})", "إدخال المحدد إلى الإنتاج ({n})", "Start production for selected ({n})"),
   tuAlindi: m("{n} paket üretime alındı", "أُدخلت {n} حزم إلى الإنتاج", "{n} packages moved to production"),
+  stDevreden: m("{t} haftasından devretti", "مُرحّل من أسبوع {t}", "Carried over from week of {t}"),
   stSonradan: m("Sonradan eklenenler ({n})", "أضيفت لاحقاً ({n})", "Added later ({n})"),
   stKaldirilanlar: m("Kaldırılanlar ({n})", "المحذوفة ({n})", "Removed ({n})"),
   retSebebi: m("Sebep", "السبب", "Reason"),

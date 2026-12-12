@@ -418,6 +418,13 @@
   `stokTablosu.ts → sonradanMi`, `data-st-sonradan`); çıktıda ve kopyada yok. Olay günü olan (günlük)
   öneri haftalığı kesinleşmiş haftaya düşüp haftalığa girmemişse stokta hiç yok, Next Day'in adaylarında
   (kullanıcı: haftalığa girmeyen günlük öneri günlüğe düşer; kol ne olursa olsun). Test `testler/stok-sonradan.cjs`.
+- Devreden teklif (kullanıcı: Programlar'a giden, günü geçmiş paket önerisi ne Stok'a ne toplantıya girdi;
+  `oneriPlanlari.ts → devredenTeklif`, `stokTablosu.ts → teklifHaftasi`): muhabirin stok kolundaki (haber
+  dışı), karar aşamasındaki (yeni, değerlendiriliyor, sonra), plana ve pakete girmemiş, Weekly kalemi olmayan
+  önerisi günü (teslimi) geçince arşive düşmez; Stok'u kesinleşmemiş ilk planlanan haftanın tablosuna geçer,
+  satırda "… haftasından devretti" (`data-st-devir`), eski haftada yok. Günü gelmemişken yukarıdaki kural
+  sürer (iki yerde görünmesin). Karar düğmesi onu o haftanın günsüz kalemi yapar; reddedilince arşive düşer.
+  Test `testler/devreden-teklif.cjs`.
 - Gelen önerilerde "Yalnız haber önerileri" süzgeci (`data-hf-yalniz-haber`, süzgeç
   simgesi, görünüm seçicinin yanında; basılıyken vurgulu). Tercih ekranda, kayıtta değil.
 

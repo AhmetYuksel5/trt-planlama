@@ -4866,6 +4866,22 @@ export const oneriMasayaSor = (ben: Kisi, oneriId: string, birim: BirimId, not =
   d = { ...d, masaSorulari: [...(d.masaSorulari ?? []), soru] };
   // Planlama'nın dokunduğu öneri "değerlendiriliyor"a geçer: muhabir artık geri çekemez.
   if (o.durum === "yeni") d = { ...d, oneriler: d.oneriler.map((x) => (x.id === oneriId ? { ...x, durum: "degerlendiriliyor" as const } : x)) };
+  /*
+   * Arşivdeki öneri birime sorulunca arşivden çıkar (kullanıcı: günü geçmiş öneri
+   * birime soruldu, birim listesinde görmedi, "Görüş bekleniyor"da kaldı). Arşiv
+   * günü bu andan sayılır; cevap beklerken birimin listesi arşive bakmıyor.
+   */
+  if (oneriArsivde(o)) {
+    d = {
+      ...d,
+      oneriler: d.oneriler.map((x) => {
+        if (x.id !== oneriId) return x;
+        const { arsiv: _, ...y } = x;
+        return { ...y, arsivdenCikti: soru.zaman };
+      }),
+    };
+    d = hareketYaz(d, { kisiId: ben.id, tip: "oneriArsivdenCikarildi", oneriId, veri: o.muhabirId ? { kime: o.muhabirId } : undefined });
+  }
   d = hareketYaz(d, { kisiId: ben.id, tip: "oneriMasayaIletildi", oneriId, veri: { sahip: birim, birim } });
   if (soru.not) d = bahset(d, ben, soru.not, { yol: `#/oneriler/${oneriId}`, baslik: o.haberBasligi });
   kaydet(d);

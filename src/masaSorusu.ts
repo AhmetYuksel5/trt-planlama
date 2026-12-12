@@ -49,6 +49,9 @@ export const masaninSorulari = (d: Durum, birim: BirimId, b: string = bugun()) =
   (d.masaSorulari ?? []).filter((m) => {
     if (m.birim !== birim || sonSoru(d, m.oneriId)?.id !== m.id) return false;
     const o = d.oneriler.find((x) => x.id === m.oneriId);
-    if (!o || !SORULABILIR_DURUM.includes(o.durum) || oneriArsivde(o, b)) return false;
-    return !m.cevap || (m.cevap.kabul && !oneriGorevPaketi(d, o.id));
+    if (!o || !SORULABILIR_DURUM.includes(o.durum)) return false;
+    // Cevap bekleyen soru arşive bakmaz (kullanıcı: günü geçen öneri soruldu, birim hiç görmedi);
+    // görüşü verilmiş, görevlendirme bekleyen öneri arşive düşünce listeden kalkar.
+    if (!m.cevap) return !o.arsiv;
+    return m.cevap.kabul && !oneriGorevPaketi(d, o.id) && !oneriArsivde(o, b);
   });

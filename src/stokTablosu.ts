@@ -2,11 +2,11 @@ import { stokDurumu } from "./akis";
 import { metin } from "./dil";
 import { TUR_ADI, kisiAr, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
 import { masaBirimleri, masaEtiketi } from "./masaEtiketi";
-import { oneriHaftada } from "./oneriPlanlari";
+import { devredenTeklif, oneriHaftada } from "./oneriPlanlari";
 import { stokKolu, stokTeklifiMi } from "./stokSayfasi";
 import { muhabirOnerisi, stokPlanDurumu } from "./haftalik";
 import { MASA_KOLLARI } from "./veri";
-import { gunEkle, yerelGun } from "./tarih";
+import { bugun, gunEkle, haftaBasi, planlananHafta, yerelGun } from "./tarih";
 import { kisiBul, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Oneri, type Paket } from "./veri";
 
 /*
@@ -58,6 +58,8 @@ export interface TabloSatiri {
   dusuk: boolean;
   /** Yayın yerinin rengi (jihaRengi). */
   renk: TabloRengi;
+  /** Devreden teklifin asıl haftası (Cumartesi): günü geçmiş ya da haftası kesinleşmişti, bu haftaya geçti. */
+  devir?: string;
   /** Yayın yeri programdan ya da masadan değil kolun kendisinden: ekranda arayüz dilinde (Türkçede "Feature"), çıktıda Arapça. */
   jihaTur?: IcerikTuru;
 }
@@ -222,6 +224,23 @@ const satirKur = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, 
  * muhabirin satırları bir arada, aynı tonda): grup sırası muhabirin Arapça adı,
  * muhabirsiz sonda; grup içinde teslim günü.
  */
+/*
+ * Devreden teklifin haftası (oneriPlanlari.ts → devredenTeklif): günü (teslimi)
+ * geçmiş, kararı verilmemiş teklif Stok'u kesinleşmemiş ilk planlanan haftaya
+ * geçer, toplantıya girsin. Günü gelmemişken eski kural sürer (haftası
+ * kesinleşmişse günlük; Next Day'in adaylarında), iki yerde görünmesin.
+ */
+export const teklifHaftasi = (d: Pick<Durum, "haftalik">, b: string = bugun()) => {
+  const acik = (h: string) => {
+    const p = d.haftalik.find((x) => x.baslangic === h);
+    return !p || stokPlanDurumu(p) !== "kesinlesti";
+  };
+  let h = planlananHafta(b);
+  // Üst sınır: kesinleşmiş hafta zinciri sonsuz olamaz, yine de döngü kapalı kalsın.
+  for (let i = 0; i < 52 && !acik(h); i++) h = gunEkle(h, 7);
+  return h;
+};
+
 export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSatiri[] => {
   const son = gunEkle(hafta, 6);
   const icinde = (g?: string) => !!g && g >= hafta && g <= son;
@@ -245,9 +264,14 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
     if (!hepsi && bag?.k.tarih) continue;
     // Haftalığı kesinleşmiş haftaya düşen, olay günü olan ve haftalığa girmemiş öneri günlüktür: Next Day'in
     // adaylarında (gelismeOneriAdaylari), stokta değil (kullanıcı: haftalığa girmeyen günlük öneri günlüğe düşmeli).
-    if (!hepsi && !bag && o.hedefTarih && kesin) continue;
     const s = satirKur(d, o, bag?.k, bag?.h.id);
     if (bag) goruldu.add(bag.k.id);
+    // Devreden teklif günü geçmiş ya da kesinleşmiş haftasından açık haftaya geçer (devir).
+    if (!bag && s.teslim && s.teslim < bugun() && devredenTeklif(o)) {
+      if (teklifHaftasi(d) === hafta) satirlar.push({ ...s, devir: haftaBasi(s.teslim) });
+      continue;
+    }
+    if (!hepsi && !bag && o.hedefTarih && kesin) continue;
     if (s.teslim ? icinde(s.teslim) : oneriHaftada(o, { baslangic: hafta }) || bag?.h.baslangic === hafta) satirlar.push(s);
   }
   // Öneriden gelmeyen (Planlama'nın elle eklediği) kalem kendi satırı.
