@@ -32,7 +32,8 @@ import { planCiftleriniBirlestir } from "./planCiftleri";
 import { TBC, kisiAr, satir, sehirAdi, sehirAr, sehirListesi, sehirUlkesi } from "./etiketler";
 import { gecisOnizlemesi, gecisUygula } from "./gecis";
 import { kayipPlanlar } from "./kayipPlanlar";
-import { oneriBekleyenGorevPaketi, oneriPlanKaydi, baglanabilirKayitlar, acikGundemde, oneriArsivde, oneriGeriHedefleri, oneriHaftada, oneriPaketBasligi, oneriPlanaGore, oneriSonGunu, oneriSonrakiGunu, oneriYeri, TAKIP_SILME_GUNU, takibinOnerisi, plandanDonmus, ayniIcerik, oneriIcerigi, type OneriGeriHedefi } from "./oneriPlanlari";
+import { teklifHaftasi } from "./stokTablosu";
+import { DEVREDEN_DURUMLAR, oneriBekleyenGorevPaketi, oneriPlanKaydi, baglanabilirKayitlar, acikGundemde, oneriArsivde, oneriGeriHedefleri, oneriHaftada, oneriPaketBasligi, oneriPlanaGore, oneriSonGunu, oneriSonrakiGunu, oneriYeri, TAKIP_SILME_GUNU, takibinOnerisi, plandanDonmus, ayniIcerik, oneriIcerigi, type OneriGeriHedefi } from "./oneriPlanlari";
 import { donemAnahtari, gorevListesi, isListesi } from "./gorevler";
 import { kullanimIziKur, type KullanimCihazi, type KullanimKanali } from "./kullanim";
 import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, simdi, yerelGirdi } from "./tarih";
@@ -6118,6 +6119,17 @@ export const oneriDuzenle = (ben: Kisi, oneriId: string, g: YanitOneriGirdisi) =
     bicim: g.bicim,
     sahaGerekli: g.sahaGerekli,
   };
+  /*
+   * Günlük plana haber teklifi olarak gelmiş, plana ve haftalık gündeme
+   * girmemiş öneri feature'a çevrilince günlük plandan çıkar, sonraki
+   * haftanın Stok'una gider (kullanıcı): günü kalkar, haftası Stok'u
+   * kesinleşmemiş ilk planlanan hafta (feature zamansız; günü kalsaydı
+   * Next Day adaylarında kalıyordu).
+   */
+  if (o.tur === "haber" && g.tur === "feature" && o.hedefTarih && DEVREDEN_DURUMLAR.includes(o.durum) && !o.planId && !o.planTarihi && !o.paketId && !oneriYeri(d, o)) {
+    const { hedefTarih: _h, bitisTarih: _b, ...gunsuz } = yeni;
+    yeni = { ...gunsuz, hafta: teklifHaftasi(d) };
+  }
   // Plandaki gelişmenin metni oneriPlanaEkle'deki kuralla (planMetni).
   const metin = (x: Oneri, _paketli: boolean) => planMetni(x);
   const paketli = !!o.paketId;

@@ -267,8 +267,10 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
     const s = satirKur(d, o, bag?.k, bag?.h.id);
     if (bag) goruldu.add(bag.k.id);
     // Devreden teklif günü geçmiş ya da kesinleşmiş haftasından açık haftaya geçer (devir).
-    if (!bag && s.teslim && s.teslim < bugun() && devredenTeklif(o)) {
-      if (teklifHaftasi(d) === hafta) satirlar.push({ ...s, devir: haftaBasi(s.teslim) });
+    // Günsüz (yalnız haftası olan) teklifin günü haftasının son günü.
+    const gunu = s.teslim ?? (!o.hedefTarih && o.hafta ? gunEkle(o.hafta, 6) : undefined);
+    if (!bag && gunu && gunu < bugun() && devredenTeklif(o)) {
+      if (teklifHaftasi(d) === hafta) satirlar.push({ ...s, devir: haftaBasi(gunu) });
       continue;
     }
     if (!hepsi && !bag && o.hedefTarih && kesin) continue;

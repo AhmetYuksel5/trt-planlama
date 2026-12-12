@@ -425,6 +425,12 @@
   satırda "… haftasından devretti" (`data-st-devir`), eski haftada yok. Günü gelmemişken yukarıdaki kural
   sürer (iki yerde görünmesin). Karar düğmesi onu o haftanın günsüz kalemi yapar; reddedilince arşive düşer. Elle arşive gönderilen (`arsiv`) devretmez: Stok'tan kalkar, arşivde kalır (kullanıcı).
   Test `testler/devreden-teklif.cjs`.
+- Feature'a çevrilen haber teklifi (kullanıcı: günlük plana haber paketi teklifi olarak gelen öneri
+  feature'a çevrilince sonraki haftanın stoğuna gitsin; `eylemler.ts → oneriDuzenle`): karar aşamasındaki,
+  plana, pakete ve haftalık gündeme girmemiş haber önerisi düzenlemede feature yapılınca günü (hedefTarih,
+  bitisTarih) kalkar, `hafta`sı `teklifHaftasi` olur: Next Day adaylarından çıkar, o haftanın Stok
+  tablosunda. Haftası geçen günsüz teklif de yukarıdaki gibi devreder (günü haftanın son günü sayılır).
+  Test `testler/feature-stoga.cjs`.
 - Gelen önerilerde "Yalnız haber önerileri" süzgeci (`data-hf-yalniz-haber`, süzgeç
   simgesi, görünüm seçicinin yanında; basılıyken vurgulu). Tercih ekranda, kayıtta değil.
 
