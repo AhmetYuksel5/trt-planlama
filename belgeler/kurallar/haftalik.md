@@ -423,7 +423,7 @@
   dışı), karar aşamasındaki (yeni, değerlendiriliyor, sonra), plana ve pakete girmemiş, Weekly kalemi olmayan
   önerisi günü (teslimi) geçince arşive düşmez; Stok'u kesinleşmemiş ilk planlanan haftanın tablosuna geçer,
   satırda "… haftasından devretti" (`data-st-devir`), eski haftada yok. Günü gelmemişken yukarıdaki kural
-  sürer (iki yerde görünmesin). Karar düğmesi onu o haftanın günsüz kalemi yapar; reddedilince arşive düşer.
+  sürer (iki yerde görünmesin). Karar düğmesi onu o haftanın günsüz kalemi yapar; reddedilince arşive düşer. Elle arşive gönderilen (`arsiv`) devretmez: Stok'tan kalkar, arşivde kalır (kullanıcı).
   Test `testler/devreden-teklif.cjs`.
 - Gelen önerilerde "Yalnız haber önerileri" süzgeci (`data-hf-yalniz-haber`, süzgeç
   simgesi, görünüm seçicinin yanında; basılıyken vurgulu). Tercih ekranda, kayıtta değil.

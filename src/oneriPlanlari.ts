@@ -344,6 +344,8 @@ export const devredenTeklif = (o: Oneri) =>
   (!o.kaynakTuru || o.kaynakTuru === "muhabir") &&
   o.yon !== "muhabire" &&
   !o.kopyaKaynagi &&
+  // Elle arşive gönderilen teklif devretmez: Stok'tan kalkar, arşivde kalır (kullanıcı).
+  !o.arsiv &&
   DEVREDEN_DURUMLAR.includes(o.durum) &&
   !o.planId &&
   !o.planTarihi &&

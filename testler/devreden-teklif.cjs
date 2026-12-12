@@ -2,6 +2,7 @@
 // önerisi ne Stok'a ne toplantıya girdi; birime soruldu ama birim hiç görmedi, "Görüş bekleniyor"da kaldı).
 // - Muhabirin stok kolundaki, kararı verilmemiş, plana girmemiş önerisi günü geçince arşive düşmez; Stok'u
 //   kesinleşmemiş ilk planlanan haftanın tablosuna "devretti" işaretiyle geçer, eski haftada görünmez.
+// - Elle arşive gönderilen devreden teklif Stok'tan kalkar, arşivde kalır.
 // - Cevap bekleyen birim sorusu arşive bakmaz; arşivdeki öneri birime sorulunca arşivden çıkar.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
@@ -91,6 +92,17 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await gir("pr1", "#/programlar/oneriler");
     ok((await p.locator('[data-prg-soru="o-arsiv-sor"]').count()) === 1, "Programlar soruyu listesinde görüyor");
   }
+  // 5. Elle arşive gönderilen devreden teklif Stok'tan kalkar, arşivde kalır
+  await gir("pl1", "#/oneriler/o-devir");
+  await p.locator('[data-oneri-alt] button[aria-haspopup="menu"]').first().click(); await p.waitForTimeout(150);
+  await p.locator("[data-oneri-arsive]").click(); await p.waitForTimeout(400);
+  const od = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).oneriler.find((x) => x.id === "o-devir"), K);
+  ok(!!od.arsiv, "devreden teklif elle arşive gönderildi");
+  tablo = await stokHaftasi(bilgi.hedef);
+  ok((await tablo.locator('[data-tablo-satir="o-o-devir"]').count()) === 0, "arşive gönderilen teklif açık haftanın tablosundan kalktı");
+  await gir("pl1", "#/ana"); await gir("pl1", "#/oneriler/o-devir");
+  const od2 = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).oneriler.find((x) => x.id === "o-devir"), K);
+  ok(!!od2.arsiv, "yeniden açılışta arşivde kaldı");
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);
