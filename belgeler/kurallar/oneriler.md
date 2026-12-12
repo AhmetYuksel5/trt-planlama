@@ -168,6 +168,17 @@ girdiyse planın günü, günü yoksa geldiği gün. Açık paket öneriyi tutma
 (kimsenin kapatmadığı eski onaylı paketler önerileri haftalarca güncelde
 bırakıyordu); paketin takibi Paketler sayfasında, onay kuyruğunda ve
 muhabirin "Senin sıran"ında. Reddedilen ve geri çekilen günü beklemez. Devreden stok teklifi günü geçince arşive düşmez (haftalik.md, Devreden teklif).
+
+Günlük planı kaçıran öneri sonraki güne alınır (kullanıcı: toplantıdan sonra
+gelen öneriyi öneriye tıklayıp bir sonraki güne alabilelim; `oneriPlanlari.ts →
+oneriKacti`, `oneriSonrakiGunu`, eylem `oneriSonrakiGuneAl`, yetki
+`oneriSonrakiGuneAlinabilir`): karar bekleyen (yeni, değerlendiriliyor, sonra),
+günü olan, plana, pakete ve haftalık gündeme girmemiş, elle arşive
+gönderilmemiş öneride, son günü geçmiş ya da o günün Next Day planı
+onaylanmış/devralınmışsa, ⋯ menüsünde "… gününe al" (`data-oneri-sonraki-gun`,
+gün maddede yazılı). Gün: son gününden sonraki, yarından erken olmayan, planı
+onaylanmamış ilk gün; çok günlüde bitiş kalkar. Hareket
+`oneriSonrakiGuneAlindi` (muhabire). Test `testler/oneri-sonraki-gun.cjs`.
 Planlamacı elle arşive gönderir (`oneriArsiveGonder`, `Oneri.arsiv`);
 arşivden çıkarma (`oneriArsivdenCikar`, `arsivdenCikarabilir`: hesap
 yetkisi `arsivdenCikarma`) günü o andan saydırır

@@ -126,6 +126,7 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   nitelikPuanlandi: "hrNitelik",
   yanitOneriYok: "hrYanitOneriYok",
   postaOneriyeBaglandi: "hrPostaOneriyeBaglandi",
+  oneriSonrakiGuneAlindi: "hrOneriSonrakiGuneAlindi",
   oneriDuzenlendi: "hrOneriDuzenlendi",
   oneriDuzeltmeIstendi: "hrOneriDuzeltmeIstendi",
   oneriYenidenGonderildi: "hrOneriYenidenGonderildi",

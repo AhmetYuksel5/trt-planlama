@@ -1,7 +1,7 @@
 import { GorselListesi } from "../../bilesenler/OneriGorselleri";
 import { oneriSatiri, useEkranKaydi } from "../../asistan/ekran";
 import { useEsitYazis } from "../../bilesenler/esitYazis";
-import { Archive, ArchiveRestore, Ban, CheckCheck, ChevronDown, ClipboardList, Clock, Copy, ExternalLink, Lightbulb, Pencil, Plus, Send, Share2, Trash2, Undo2, UserPlus } from "lucide-react";
+import { Archive, ArchiveRestore, Ban, CheckCheck, ChevronDown, ClipboardList, Clock, Copy, CalendarArrowUp, ExternalLink, Lightbulb, Pencil, Plus, Send, Share2, Trash2, Undo2, UserPlus } from "lucide-react";
 import { MuhabirSecici } from "../nextday/Formlar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GeriBag } from "../../bilesenler/GeriBag";
@@ -32,15 +32,15 @@ import {
   takipSatiriEkle,
 } from "../../eylemler";
 import { MASA_HAREKETLERI } from "../../masaSorusu";
-import { oneriBekleyenGorevPaketi, oneriPlanKaydi, acikGundemde, baglanabilirKayitlar, esAsili, esOneriler, oneriArsivde, oneriGeriHedefleri, oneriYeri, type OneriGeriHedefi } from "../../oneriPlanlari";
+import { oneriBekleyenGorevPaketi, oneriPlanKaydi, acikGundemde, baglanabilirKayitlar, esAsili, esOneriler, oneriArsivde, oneriGeriHedefleri, oneriSonrakiGunu, oneriYeri, type OneriGeriHedefi } from "../../oneriPlanlari";
 import { bugun, yerelGun } from "../../tarih";
 import { temizle } from "../../temizlik";
 import { KisiIletisim } from "../../bilesenler/KisiCipi";
 import { OneriYolu } from "../../bilesenler/OneriYolu";
 import { BICIMLER, baslikBul, getir, kisiBul, paketBul, planBul, useVeri, type Bicim, type Durum, type Kisi, type Oneri } from "../../veri";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
-import { yapilmisPaketEkleyebilir } from "../../yetki";
-import { yapilmisPaketEkle } from "../../eylemler";
+import { oneriSonrakiGuneAlinabilir, yapilmisPaketEkleyebilir } from "../../yetki";
+import { oneriSonrakiGuneAl, yapilmisPaketEkle } from "../../eylemler";
 import { birimAdi, muhabirEkraniMi } from "../../yapi";
 import {
   arsivdenCikarabilir,
@@ -268,6 +268,18 @@ export function OneriAyrinti({
     (oneriDogrudanGorevlendirebilir(ben, o, v) || oneriGorevlendirebilir(ben, o, v)) && madde("gorev", <ClipboardList size={16} />, t("ogDogrudanGorevlendir"), () => setMod("gorev"), "data-oneri-dogrudan-gorev"),
     // Muhabirin bildirdiği, akıştan geçmemiş iş: görevlendirmeden ayrı, menünün kendi satırı (Paket.sonradan).
     yapilmisPaketEkleyebilir(ben, o) && madde("yapilmis", <CheckCheck size={16} />, t("ypMenu"), () => setMod("yapilmis"), "data-oneri-yapilmis"),
+    // Günlük planı kaçıran öneri (toplantıdan sonra geldi): planı onaylanmamış ilk güne.
+    oneriSonrakiGuneAlinabilir(ben, o, v) &&
+      madde(
+        "sonraki",
+        <CalendarArrowUp size={16} />,
+        t("ogSonrakiGuneAl", { t: tarihYaz(oneriSonrakiGunu(v, o), dil, "kisa") }),
+        () => {
+          const g = oneriSonrakiGuneAl(ben, o.id);
+          if (g) bildir(t("bSonrakiGuneAlindi", { t: tarihYaz(g, dil, "kisa") }));
+        },
+        "data-oneri-sonraki-gun",
+      ),
     masayaSorabilir(ben, o, v) && madde("masa", <Share2 size={16} />, t("msMasayaIlet"), () => setMod("masa"), "data-masaya-sor-ac"),
     teklifKarariVerebilir(ben, o) && madde("tdeg", <Clock size={16} />, t("degerlendirmeyeAl"), () => oneriDurum(ben, o.id, "degerlendiriliyor"), "data-teklif-degerlendir"),
     teklifKarariVerebilir(ben, o) && madde("ttkp", <Lightbulb size={16} />, t("takibeAl"), () => oneriDurum(ben, o.id, "takip") && bildir(t("bTakibeAlindi")), "data-teklif-takip"),

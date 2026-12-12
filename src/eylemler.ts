@@ -32,7 +32,7 @@ import { planCiftleriniBirlestir } from "./planCiftleri";
 import { TBC, kisiAr, satir, sehirAdi, sehirAr, sehirListesi, sehirUlkesi } from "./etiketler";
 import { gecisOnizlemesi, gecisUygula } from "./gecis";
 import { kayipPlanlar } from "./kayipPlanlar";
-import { oneriBekleyenGorevPaketi, oneriPlanKaydi, baglanabilirKayitlar, acikGundemde, oneriArsivde, oneriGeriHedefleri, oneriHaftada, oneriPaketBasligi, oneriPlanaGore, oneriSonGunu, oneriYeri, TAKIP_SILME_GUNU, takibinOnerisi, plandanDonmus, ayniIcerik, oneriIcerigi, type OneriGeriHedefi } from "./oneriPlanlari";
+import { oneriBekleyenGorevPaketi, oneriPlanKaydi, baglanabilirKayitlar, acikGundemde, oneriArsivde, oneriGeriHedefleri, oneriHaftada, oneriPaketBasligi, oneriPlanaGore, oneriSonGunu, oneriSonrakiGunu, oneriYeri, TAKIP_SILME_GUNU, takibinOnerisi, plandanDonmus, ayniIcerik, oneriIcerigi, type OneriGeriHedefi } from "./oneriPlanlari";
 import { donemAnahtari, gorevListesi, isListesi } from "./gorevler";
 import { kullanimIziKur, type KullanimCihazi, type KullanimKanali } from "./kullanim";
 import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, simdi, yerelGirdi } from "./tarih";
@@ -249,6 +249,7 @@ import {
   gorevTalebiKarariVerebilir,
   gorevTalebiGeriCekebilir,
   masayaSorabilir,
+  oneriSonrakiGuneAlinabilir,
   masaYanitlar,
   oneriGorevlendirebilir,
   oneriDogrudanGorevlendirebilir,
@@ -4886,6 +4887,30 @@ export const oneriMasayaSor = (ben: Kisi, oneriId: string, birim: BirimId, not =
   if (soru.not) d = bahset(d, ben, soru.not, { yol: `#/oneriler/${oneriId}`, baslik: o.haberBasligi });
   kaydet(d);
   return true;
+};
+
+/*
+ * Günlük planı kaçıran öneriyi sonraki güne almak (kullanıcı: toplantıdan sonra
+ * gelen öneri bir sonraki güne alınabilsin): gün planı onaylanmamış ilk güne
+ * taşınır (oneriPlanlari.ts → oneriSonrakiGunu), çok günlüde bitiş de oraya
+ * çekilir; o günün Next Day'inin gelen önerilerine düşer. Muhabir görür.
+ */
+export const oneriSonrakiGuneAl = (ben: Kisi, oneriId: string): string | null => {
+  let d = getir();
+  const o = oneriBul(d, oneriId);
+  if (!o || !oneriSonrakiGuneAlinabilir(ben, o, d)) return null;
+  const gun = oneriSonrakiGunu(d, o);
+  d = {
+    ...d,
+    oneriler: d.oneriler.map((x) => {
+      if (x.id !== oneriId) return x;
+      const { bitisTarih: _b, arsivdenCikti: _a, ...y } = x;
+      return { ...y, hedefTarih: gun };
+    }),
+  };
+  d = hareketYaz(d, { kisiId: ben.id, tip: "oneriSonrakiGuneAlindi", oneriId, veri: { tarih: gun, ...(o.muhabirId && { kime: o.muhabirId }) } });
+  kaydet(d);
+  return gun;
 };
 
 export const masaSorusunuYanitla = (ben: Kisi, oneriId: string, kabul: boolean, not = ""): boolean => {

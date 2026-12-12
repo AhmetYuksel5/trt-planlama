@@ -100,6 +100,30 @@ export const oneriPlanGunu = (o: Oneri): string | undefined => o.planTarihi ?? o
 export const oneriBuGunun = (o: Oneri, tarih: string) => oneriPlanGunu(o) === tarih;
 
 /*
+ * Günlük planı kaçıran öneri (kullanıcı: toplantıdan sonra gelen öneriyi bir
+ * sonraki güne alabilelim): karar bekleyen (yeni, değerlendiriliyor, sonra),
+ * günü olan, hiçbir plana ya da haftalık gündeme girmemiş öneri; son günü
+ * geçmiş ya da o günün Next Day planı onaylanmış/devralınmış. Sonraki gün,
+ * önerinin son gününden sonraki, yarından erken olmayan, planı onaylanmamış
+ * ilk gün (Next Day ertesi günün planı). Saf; bugün dışarıdan da verilir.
+ */
+const KACAN_DURUMLAR: readonly Oneri["durum"][] = ["yeni", "degerlendiriliyor", "sonra"];
+const gunKapali = (d: Pick<Durum, "planlar">, g: string, b: string) =>
+  g <= b || d.planlar.some((p) => p.tarih === g && (p.durum === "onayli" || p.durum === "devralindi"));
+export const oneriKacti = (d: Durum, o: Oneri, b: string = bugun()) => {
+  if (!o.hedefTarih || !KACAN_DURUMLAR.includes(o.durum) || o.planId || o.paketId || o.arsiv || o.kopyaKaynagi) return false;
+  if (oneriYeri(d, o)) return false;
+  return gunKapali(d, oneriAraligi(o)![1], b);
+};
+export const oneriSonrakiGunu = (d: Pick<Durum, "planlar">, o: Oneri, b: string = bugun()) => {
+  const son = oneriAraligi(o)?.[1] ?? b;
+  let g = gunEkle(son > b ? son : b, 1);
+  // Üst sınır: onaylı plan zinciri sonsuz olamaz, yine de döngü kapalı kalsın.
+  for (let i = 0; i < 60 && gunKapali(d, g, b); i++) g = gunEkle(g, 1);
+  return g;
+};
+
+/*
  * Takip öneriye dönüşmüşse (aynı muhabirin aynı Header'lı, takipten sonra
  * açılmış takip olmayan önerisi; Planlama onun adına elle girince ayrı kayıt
  * doğuyor) takip listelerde ikinci kart olarak kalmasın. Sistemin açılış işi

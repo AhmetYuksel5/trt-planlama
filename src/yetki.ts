@@ -26,7 +26,7 @@ import type { Anahtar } from "./dil";
 import { GERCEK } from "./kip";
 import { bugun } from "./tarih";
 import { SORULABILIR_DURUM, acikSoru, kabulSoru, oneriGorevPaketi, oneriSorulari, sonSoru } from "./masaSorusu";
-import { acikGundemde, oneriPlanKaydi } from "./oneriPlanlari";
+import { acikGundemde, oneriKacti, oneriPlanKaydi } from "./oneriPlanlari";
 import { muhasebeOkur } from "./depo/fark";
 import { gfxAcik } from "./uretim";
 import { MESAI_BIRIMLERI, birimBildirimAni } from "./mesai";
@@ -919,6 +919,10 @@ export const masaUyesi = (ben: Kisi, birim: BirimId) => !kisitliKisi(ben) && !be
 /** Planlama karar aşamasındaki muhabir önerisini masaya sorar; açık sorusu ya da görevi olmayanı. */
 export const masayaSorabilir = (ben: Kisi | undefined, o: Oneri, d: Durum): boolean =>
   !!ben && (yapabilir(ben, "oneriDegerlendir") || !!ben.hesapYoneticisi) && !!o.muhabirId && !o.talimatVeren && SORULABILIR_DURUM.includes(o.durum) && !acikSoru(d, o.id) && !oneriGorevPaketi(d, o.id);
+
+/** Günlük planı kaçıran öneri sonraki güne alınır (oneriPlanlari.ts → oneriKacti); öneriyi değerlendiren alır. */
+export const oneriSonrakiGuneAlinabilir = (ben: Kisi | undefined, o: Oneri, d: Durum): boolean =>
+  !!ben && yapabilir(ben, "oneriDegerlendir") && oneriKacti(d, o);
 
 /** Açık soruyu masanın üyesi yanıtlar. */
 export const masaYanitlar = (ben: Kisi | undefined, o: Oneri, d: Durum): boolean => {

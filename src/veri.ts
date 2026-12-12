@@ -2313,6 +2313,7 @@ export const HAREKET_TIPLERI = [
   "profilGuncellendi",
   "yanitOneriYok",
   "postaOneriyeBaglandi",
+  "oneriSonrakiGuneAlindi",
   "oneriDuzenlendi",
   "oneriDuzeltmeIstendi",
   "oneriYenidenGonderildi",
