@@ -692,6 +692,11 @@
   gelişme formunda saatin yanında kutu (`data-gelisme-ulaysot`). Planda, belgede ve çıktıda metnin
   sonunda, saatten sonra kalın "ULAY+SOT". O günün işi: ertesi güne devredilen kopyaya taşınmaz.
   Gelişmenin muhabirlerine (yoksa öneren muhabire) iş sayılır: muhasebe.md.
+- Gelişmede "In-house takip edilebilir" (kullanıcı: tek tik, sade; yalnız etiket, liste ya da bildirim
+  yok; `Gelisme.inhouse`): gelişme formunda kutu (`data-gelisme-inhouse`), satırın işlemlerinde aç/kapa
+  (`data-gelisme-inhouse-dugme`, `eylemler.ts → gelismeInhouse`, gelişmeyi düzenleyen). Planda ve çıktıda
+  (Word, posta dahil) metnin sonunda kalın "INHOUSE", ULAY+SOT'tan sonra; ayrı başlık yok. Haberin
+  özelliği: yarının planına işaretiyle taşınır. Test `testler/gelisme-inhouse.cjs`.
 
 - Gelişme metninin biçimi (kullanıcı; `bilesenler/BicimliMetin.tsx`): formda Enter'la geçilen satır
   plan ekranında, belgede, çıktıda (Word ve e-posta da) alt satır. Satırın başından ilk boşluklu "/"

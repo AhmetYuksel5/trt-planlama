@@ -182,6 +182,7 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
     tarih: mevcut ? yerelGirdi(mevcut.tarih).slice(0, 10) : plan.tarih > bugun() ? plan.tarih : gunEkle(bugun(), 1),
     saat: mevcut?.saat ?? "",
     ulaySot: !!mevcut?.ulaySot,
+    inhouse: !!mevcut?.inhouse,
     muhabirler: mevcut ? gelismeMuhabirleri(mevcut) : [],
     teams: mevcut?.teams ?? [],
     schedule: !!mevcut?.program?.length,
@@ -204,6 +205,7 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
       tarih: f.tarih ? new Date(`${f.tarih}T00:00`).toISOString() : "",
       saat: f.saat || undefined,
       ulaySot: f.ulaySot || undefined,
+      inhouse: f.inhouse || undefined,
       onerenId: f.onerenId || undefined,
       oneriId: mevcut?.oneriId,
       muhabirler: f.muhabirler.length ? f.muhabirler.map((m) => (m.yer?.trim() ? { kisiId: m.kisiId, yer: m.yer.trim() } : { kisiId: m.kisiId })) : undefined,
@@ -257,6 +259,9 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
         </label>
         <label className="onay-satiri">
           <input type="checkbox" checked={f.ulaySot} onChange={(e) => setF({ ...f, ulaySot: e.target.checked })} data-gelisme-ulaysot /> {t("bc_ulaySot")}
+        </label>
+        <label className="onay-satiri">
+          <input type="checkbox" checked={f.inhouse} onChange={(e) => setF({ ...f, inhouse: e.target.checked })} data-gelisme-inhouse /> {t("gelismeInhouse")}
         </label>
         <label>
           {t("onerenMuhabir")}

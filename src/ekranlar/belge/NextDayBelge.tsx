@@ -14,17 +14,7 @@ import { useBen } from "../../oturum";
 import { takdirEpostasi, takdirPaketleri } from "../../takdir";
 import { KararNotlari } from "../haftalik/Kalem";
 import { ZarfDugmesi } from "../haftalik/Takdir";
-import {
-  ArrowRightLeft,
-  ExternalLink,
-  Package,
-  PackageCheck,
-  Printer,
-  Combine,
-  Search,
-  GripVertical,
-  Trash2,
-} from "lucide-react";
+import { ArrowRightLeft, ExternalLink, Package, PackageCheck, Printer, Combine, Search, GripVertical, Trash2, House } from "lucide-react";
 // Kurumun logosu yalnız baskı tasarımlarında; kurumun düz çıktısı ve Word'de yok.
 import type { Baski } from "./Baski";
 import trtArabi from "../../varliklar/trt-arabi.svg";
@@ -58,41 +48,7 @@ import {
   sehirAr,
   hareketTuruBelge,
 } from "../../etiketler";
-import {
-  takdirBildirildi,
-  baslikDuzenle,
-  canliKaydet,
-  canliSil,
-  ekipCikar,
-  ekipGuncelle,
-  ekipKisiDegistir,
-  gelismeKaydet,
-  gelismeSil,
-  gelismeTasi,
-  gorevlendirmeMetni,
-  hazirPaketCikar,
-  hazirPaketTasi,
-  oncekiOnayla,
-  paketKaydet,
-  paketSil,
-  paketStogaAl,
-  paketStogaAlinabilir,
-  paketTasi,
-  planBaslikCikar,
-  planBaslikTasi,
-  planGorevlendirmeCikar,
-  planGorevlendirmeTasi,
-  planMuhabir,
-  planMuhabirGuncelle,
-  planMuhabirTasi,
-  planMuhabirTbc,
-  planBaslikLive,
-  paketMetniDuzenlenebilir,
-  stokPaketiSil,
-  stokPaketiSilinebilir,
-  paketMetniDuzenle,
-  beklenenSiraKaydet,
-} from "../../eylemler";
+import { takdirBildirildi, baslikDuzenle, canliKaydet, canliSil, ekipCikar, ekipGuncelle, ekipKisiDegistir, gelismeKaydet, gelismeSil, gelismeTasi, gorevlendirmeMetni, hazirPaketCikar, hazirPaketTasi, oncekiOnayla, paketKaydet, paketSil, paketStogaAl, paketStogaAlinabilir, paketTasi, planBaslikCikar, planBaslikTasi, planGorevlendirmeCikar, planGorevlendirmeTasi, planMuhabir, planMuhabirGuncelle, planMuhabirTasi, planMuhabirTbc, planBaslikLive, paketMetniDuzenlenebilir, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, beklenenSiraKaydet, gelismeInhouse } from "../../eylemler";
 import { beklenenDuzeni } from "../../beklenenSira";
 import { vardiyaYaz } from "../../tarih";
 import {
@@ -756,6 +712,9 @@ export function NextDayBelgesi({
                   metin={g.metin}
                   kaydet={(m) => ben && gelismeKaydet(ben, { ...g, metin: m })}
                 />
+                <span data-gelisme-inhouse-dugme={g.id}>
+                  <IkonDugme ikon={<House size={15} />} etiket={t(g.inhouse ? "gelismeInhouseKaldir" : "gelismeInhouseIsaretle")} basili={!!g.inhouse} onClick={() => ben && gelismeInhouse(ben, g.id, !g.inhouse)} />
+                </span>
               </>
             }
             cikar={
@@ -808,6 +767,8 @@ export function NextDayBelgesi({
           {g.saat && <b data-gelisme-saat-eki> {vardiyaYaz(g.saat)}</b>}
           {/* ULAY+SOT gelişmenin kendisi (paket değil): sonda kalın (kullanıcı). */}
           {g.ulaySot && <b data-gelisme-ulaysot-eki> ULAY+SOT</b>}
+          {/* In-house takip edilebilir: sonda kalın, ayrı başlık yok (kullanıcı). */}
+          {g.inhouse && <b data-gelisme-inhouse-eki> INHOUSE</b>}
         </Satir>
         {/* Schedule paragrafın hemen altında, saat sırasıyla; muhabirden önce, gelişmenin parçası. */}
         {gelismeProgrami(g).length > 0 && (

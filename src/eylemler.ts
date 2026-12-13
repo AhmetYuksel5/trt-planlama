@@ -3630,6 +3630,16 @@ const gelismeBasligaUygula = (d: Durum, plan: NextDayPlan, g: Gelisme, hedefPbId
 };
 
 /** Gelişme yalnız aynı başlığın (başlıksızsa takiplerin) içinde yer değiştiriyor. */
+/* In-house takip edilebilir işareti (kullanıcı: tek tik); gelişmeyi düzenleyen açar ya da kapatır. */
+export const gelismeInhouse = (ben: Kisi, id: string, acik: boolean) => {
+  const d = getir();
+  const g = d.gelismeler.find((x) => x.id === id);
+  const plan = planBul(d, g?.planId);
+  if (!g || !plan || !planOperasyonDuzenler(ben, plan) || !!g.inhouse === acik) return false;
+  kaydet({ ...d, gelismeler: d.gelismeler.map((x) => (x.id === id ? { ...x, inhouse: acik || undefined, onceki: undefined, devir: undefined } : x)) });
+  return true;
+};
+
 export const gelismeTasi = (ben: Kisi, id: string, yon: -1 | 1) => {
   const d = getir();
   const g = d.gelismeler.find((x) => x.id === id);

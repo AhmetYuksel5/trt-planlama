@@ -491,6 +491,11 @@ export interface Gelisme {
    * verilecek; planda metnin sonunda kalın "ULAY+SOT", gelişmenin muhabirlerine iş sayılır (muhasebe.ts).
    */
   ulaySot?: true;
+  /**
+   * In-house takip edilebilir (kullanıcı: gelişmenin altında etiket, tek tik): muhabir gerekmeden masadan
+   * izlenebilecek iş. Planda ve çıktıda metnin sonunda kalın "INHOUSE"; yarının planına işaretiyle taşınır.
+   */
+  inhouse?: true;
   onceki?: true;
   devir?: true;
 }

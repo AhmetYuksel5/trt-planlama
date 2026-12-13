@@ -10,12 +10,12 @@ import { CanliKunyesi } from "../../bilesenler/Kunye";
 import { ndBaslikSecenekleri } from "../../baslikSecimi";
 import { ekipAdayi, ekipGorevAdi, ekipGorevListesi, gorevAdi } from "../../yapi";
 import { PaketMetniFormu, PaketSatiri } from "./BaslikKarti";
-import { ArrowRightLeft, Check, ChevronDown, Package, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowRightLeft, Check, ChevronDown, Package, Pencil, Plus, Trash2, X, House } from "lucide-react";
 import { Fragment, createContext, useContext, useState, type ReactNode, type HTMLAttributes, type MouseEvent } from "react";
 import { satiraNabiz } from "../../bilesenler/Etkilesim";
 import { Avatar, Bos, Icerik, Pencere, Rozet, TurRozeti, icerikAlani } from "../../bilesenler/Parcalar";
 import { metin, tarihYaz, useDil } from "../../dil";
-import { baslikEkle, canliSil, gelismeKaydet, kisiPlanAdi, ekipCikar, ekipEkle, ekipGuncelle, gelismeBasligaTasi, gelismeSil, hazirPaketCikar, hazirPaketEkle, oncekiOnayla, paketMetniDuzenlenebilir, stokPaketiSil, stokPaketiSilinebilir, planBaslikEkle, planGorevlendirmeCikar, planGorevlendirmeEkle, type OncekiHedef } from "../../eylemler";
+import { baslikEkle, canliSil, gelismeKaydet, kisiPlanAdi, ekipCikar, ekipEkle, ekipGuncelle, gelismeBasligaTasi, gelismeSil, hazirPaketCikar, hazirPaketEkle, oncekiOnayla, paketMetniDuzenlenebilir, stokPaketiSil, stokPaketiSilinebilir, planBaslikEkle, planGorevlendirmeCikar, planGorevlendirmeEkle, type OncekiHedef, gelismeInhouse } from "../../eylemler";
 import { bicimEki, gelismeBicimEki, paketNotEki, adParcalari, ekipAdi, planAdiYaz, HAREKET_TURU_ADI, kisiAr, muhabirUnvani, paketYeri, satir, sehirAr } from "../../etiketler";
 import { baskaPlandaHazir, hazirSecilebilir } from "../../akis";
 import { useBen } from "../../oturum";
@@ -69,9 +69,9 @@ export function Bolum({ no, baslik, ek, children, ar = false }: { no: number | s
   );
 }
 
-export function IkonDugme({ ikon, etiket, onClick, ton = "", nabiz }: { ikon: ReactNode; etiket: string; onClick: (e?: MouseEvent<HTMLButtonElement>) => void; ton?: string; nabiz?: boolean }) {
+export function IkonDugme({ ikon, etiket, onClick, ton = "", nabiz, basili }: { ikon: ReactNode; etiket: string; onClick: (e?: MouseEvent<HTMLButtonElement>) => void; ton?: string; nabiz?: boolean; basili?: boolean }) {
   return (
-    <button type="button" className={`dugme dugme-sade dugme-ikon ${ton}`} onClick={onClick} title={etiket} aria-label={etiket} data-bugun-gecerli={nabiz ? "" : undefined}>
+    <button type="button" className={`dugme dugme-sade dugme-ikon ${ton}`} onClick={onClick} title={etiket} aria-label={etiket} aria-pressed={basili} data-bugun-gecerli={nabiz ? "" : undefined}>
       {ikon}
     </button>
   );
@@ -737,6 +737,7 @@ export function GelismeListesi({
                   {gelismeBicimEki(v, g) && <b data-bicim-eki> {gelismeBicimEki(v, g)}</b>}
                   {g.saat && <b data-gelisme-saat-eki> {vardiyaYaz(g.saat)}</b>}
                   {g.ulaySot && <b data-gelisme-ulaysot-eki> ULAY+SOT</b>}
+                  {g.inhouse && <b data-gelisme-inhouse-eki> INHOUSE</b>}
                 </Icerik>
                 <GelismeProgrami g={g} />
                 <GelismeMuhabirSatirlari g={g} v={v} />
@@ -757,6 +758,9 @@ export function GelismeListesi({
                       {g.onceki && <OncekiDugmesi planId={plan.id} hedef={{ gelisme: g.id }} />}
                       <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => setForm(g.id)} />
                       {ben && <YzKisaltSerit metin={g.metin} kaydet={(m) => gelismeKaydet(ben, { ...g, metin: m })} />}
+                      <span data-gelisme-inhouse-dugme={g.id}>
+                        <IkonDugme ikon={<House size={15} />} etiket={t(g.inhouse ? "gelismeInhouseKaldir" : "gelismeInhouseIsaretle")} basili={!!g.inhouse} onClick={() => ben && gelismeInhouse(ben, g.id, !g.inhouse)} />
+                      </span>
                       {(plan.basliklar.length > 1 || (plan.basliklar.length === 1 && !g.planBaslikId)) && (
                         <IkonDugme ikon={<ArrowRightLeft size={15} />} etiket={t("baskaBasligaTasi")} onClick={() => setTasinan(g)} />
                       )}
