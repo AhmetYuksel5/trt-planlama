@@ -75,7 +75,8 @@ export function OzelEkipKarti({ ben, o }: { ben: Kisi; o: OzelYayin }) {
   );
 }
 
-type Satir = { id: string; gorev: string; elle: boolean; kisiler: SunucuSatiri[]; yerler: Record<string, string> };
+/* `taslak`: kutuya yazılmış, "Elle ekle"ye basılmamış ad; Kaydet onu da ekler (kullanıcı: ikinci kişi kabul edilmiyordu). */
+type Satir = { id: string; gorev: string; elle: boolean; kisiler: SunucuSatiri[]; yerler: Record<string, string>; taslak?: string };
 const satirAnahtari = (k: SunucuSatiri) => (k.kisiId ? `k:${k.kisiId}` : `a:${k.ad.trim()}`);
 const DIGER = "__diger";
 
@@ -87,7 +88,11 @@ function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () =
   const [satirlar, setSatirlar] = useState<Satir[]>(o.ekip?.length ? o.ekip.map(ilk) : [{ id: "", gorev: hazir[0] ?? "", elle: !hazir.length, kisiler: [], yerler: {} }]);
   const degis = (i: number, f: Partial<Satir>) => setSatirlar((l) => l.map((x, j) => (j === i ? { ...x, ...f } : x)));
   const kaydet = () => {
-    if (ozelEkipKaydet(ben, o.id, satirlar.map((x) => ({ id: x.id, gorev: x.gorev, kisiler: sunucularaCevir(x.kisiler), yerler: x.yerler })))) bildir(t("bKaydedildi"));
+    const kisileri = (x: Satir) => {
+      const a = x.taslak?.trim();
+      return a && !x.kisiler.some((k) => !k.kisiId && k.ad.trim() === a) ? [...x.kisiler, { kisiId: "", ad: a }] : x.kisiler;
+    };
+    if (ozelEkipKaydet(ben, o.id, satirlar.map((x) => ({ id: x.id, gorev: x.gorev, kisiler: sunucularaCevir(kisileri(x)), yerler: x.yerler })))) bildir(t("bKaydedildi"));
     kapat();
   };
   return (
@@ -143,7 +148,7 @@ function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () =
                     })}
                   </div>
                 )}
-                <KisiKutulari secili={x.kisiler} degis={(l) => degis(i, { kisiler: l })} />
+                <KisiKutulari secili={x.kisiler} degis={(l) => degis(i, { kisiler: l })} elle={x.taslak ?? ""} setElle={(a) => degis(i, { taslak: a })} />
               </fieldset>
               {satirlar.length > 1 && (
                 <div className="form-alt">
@@ -171,19 +176,18 @@ function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () =
  */
 type Kume = "dis" | "output" | "ic" | "diger";
 const KUME_ADI: Record<Kume, Anahtar> = { dis: "okDisMuhabirler", output: "okOutput", ic: "okIcMuhabirler", diger: "okDiger" };
-function KisiKutulari({ secili, degis }: { secili: SunucuSatiri[]; degis: (l: SunucuSatiri[]) => void }) {
+function KisiKutulari({ secili, degis, elle, setElle }: { secili: SunucuSatiri[]; degis: (l: SunucuSatiri[]) => void; elle: string; setElle: (a: string) => void }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const [acik, setAcik] = useState<Kume | null>(null);
-  const [elle, setElle] = useState("");
   const kume = (k: Kisi): Kume => (disMuhabirMi(k) ? "dis" : icMuhabirMi(k) ? "ic" : altindaMi(k.birim, "output") ? "output" : "diger");
   const etkin = v.kisiler.filter((k) => !k.pasif).sort((a, b) => ad(a).localeCompare(ad(b), dil));
   const secildi = (id: string) => secili.some((s) => s.kisiId === id);
   const dokun = (id: string) => degis(secildi(id) ? secili.filter((s) => s.kisiId !== id) : [...secili, { kisiId: id, ad: "" }]);
   const elleEkle = () => {
     const a = elle.trim();
-    if (!a || secili.some((s) => !s.kisiId && s.ad.trim() === a)) return;
-    degis([...secili, { kisiId: "", ad: a }]);
+    if (!a) return;
+    if (!secili.some((s) => !s.kisiId && s.ad.trim() === a)) degis([...secili, { kisiId: "", ad: a }]);
     setElle("");
   };
   return (

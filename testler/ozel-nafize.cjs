@@ -75,7 +75,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await p.waitForTimeout(400);
   };
   await nafizeEkle(YARIN, "16:00", "الدوحة", "نافذة مع ضيف من الدوحة", true);
-  await nafizeEkle(SONRA, "10:30", "عمّان", "نافذة من عمّان");
+  // Konu ve konuk zorunlu değil (kullanıcı): boş konuyla da kaydedilir.
+  await nafizeEkle(SONRA, "10:30", "عمّان", "");
 
   d = await durum();
   const n1 = d.canliYayinlar.find((c) => c.ozelId === "oz-n" && c.tarih === YARIN);
@@ -83,7 +84,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(!!n1 && n1.saatGmt === "16:00" && n1.yer === "الدوحة", "nafize canlı kaydı olarak açıldı (GMT saat, yer)");
   ok(n1 && yarinPlani && n1.planId === yarinPlani.id, "günün planı açıkken ona bağlandı");
   ok(n1?.bitisGmt === "17:00" && n1?.sunucular?.length === 2 && n1?.konuklar?.[0]?.ad === "محمد علي" && n1?.konuklar?.[0]?.unvan === "محلل سياسي" && n1?.konuklar?.[0]?.durum === "aday", "bitiş, iki sunucu, konuk ad ve sıfat (" + JSON.stringify(n1 && { b: n1.bitisGmt, s: n1.sunucular, k: n1.konuklar }) + ")");
-  ok(!!n2 && n2.planId === "", "planı açılmamış gündeki nafize bekliyor");
+  ok(!!n2 && n2.planId === "" && !n2.konu && !(n2.konuklar ?? []).length, "konusuz ve konuksuz nafize kaydedildi, planı açılmamış günde bekliyor");
 
   // Yayının sayfasında: satır, planın bağı ya da "plan bekliyor"; konuk ve rezervasyon işareti.
   const k1 = await pencere(n1.id, YARIN);

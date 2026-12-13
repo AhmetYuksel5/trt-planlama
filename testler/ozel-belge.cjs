@@ -126,11 +126,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await e.locator("[data-ozel-ekip-gorev]").fill("المخرج");
   await e.locator('[data-ozel-ekip-satir="1"] [data-ozel-ekip-kisi-ad]').fill("رامي حداد");
   await e.locator('[data-ozel-ekip-satir="1"] [data-ozel-ekip-elle]').click();
+  // Aynı göreve ikinci kişi yazılıp "Elle ekle"ye basılmadan kaydedilirse de girer (kullanıcı: kabul etmiyordu).
+  await e.locator('[data-ozel-ekip-satir="1"] [data-ozel-ekip-kisi-ad]').fill("عمر يوسف");
   await e.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
   await p.waitForTimeout(300);
   d = await durum();
   const o = d.ozel.find((x) => x.id === "oz-b");
-  ok(o.ekip?.length === 2 && o.ekip[0].gorev === gorev1 && o.ekip[0].kisiler.length === 2 && o.ekip[1].gorev === "المخرج", "ekip kaydı: iki görev, ilkinde iki kişi (" + JSON.stringify(o.ekip) + ")");
+  ok(o.ekip?.length === 2 && o.ekip[0].gorev === gorev1 && o.ekip[0].kisiler.length === 2 && o.ekip[1].gorev === "المخرج" && o.ekip[1].kisiler.length === 2, "ekip kaydı: iki görev, ikişer kişi; yazılı kalan ad da girdi (" + JSON.stringify(o.ekip) + ")");
   ok((await p.locator("[data-ozel-ekip] [data-ozel-ekip-gorev]").count()) === 2, "Ekip kutucuğunda ekip satırları");
 
   // --- Belge ---
@@ -146,7 +148,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const muMetni = await belge.locator('[data-bolum="muhabirler"]').innerText();
   ok(muMetni.startsWith("المراسلون :") && muMetni.includes(`واشنطن / ${kur.prAd}`) && muMetni.includes(" – ") && muMetni.includes("سليم داود") && !muMetni.includes(kur.ad1), `muhabirler ekibin sonunda tek satır, yalnız ekipten (${muMetni})`);
   const malzeme = await belge.locator('[data-bolum="malzemeler"]').innerText();
-  ok(["مواد التغطية", "STING", "هيدر", "PANORAMA", "PROMO", "PKGS", "SCHEDULE"].every((x) => malzeme.includes(x)) && !malzeme.includes("clipcode"), "مواد التغطية: STING, هيدر, PANORAMA, PROMO, PKGS, SCHEDULE");
+  // Girilmemiş malzemenin başlığı yok (kullanıcı: veri verilmemiş başlık olmasın); içerik olduğu için PKGS var.
+  const girilen = (d.ozel.find((x) => x.id === "oz-b").malzemeler ?? []).map((x) => x.tur);
+  ok(["مواد التغطية", "PKGS"].every((x) => malzeme.includes(x)) && [["sting", "STING"], ["panorama", "PANORAMA"], ["promo", "PROMO"], ["schedule", "SCHEDULE"]].every(([t, a]) => girilen.includes(t) === malzeme.includes(a)) && !malzeme.includes("clipcode"), "مواد التغطية: PKGS ve yalnız girilen malzemeler (" + girilen.join(",") + ")");
   ok((await belge.locator('[data-bolum="malzemeler"] [data-ozel-belge-paket]').count()) >= 2, "paketler PKGS altında");
   const nafizeMetni = await belge.locator('[data-bolum="nafizeler"]').innerText();
   ok(/\d{4}G/.test(nafizeMetni) && /المذيع/.test(nafizeMetni) && /الضيف/.test(nafizeMetni) && /المراسلون:/.test(nafizeMetni) && nafizeMetni.includes(kur.ad2) && /الملاحظة:/.test(nafizeMetni), "nafize: saatG, المذيع, الضيف, المراسلون, الملاحظة");

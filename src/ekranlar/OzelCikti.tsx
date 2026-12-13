@@ -93,7 +93,8 @@ function Bb({ gomulu, children }: { gomulu: boolean; children: ReactNode }) {
  * yayında yapılan düzeltme hepsine birden yansır. Not ve muhabir boşsa satırı yazılmaz, konuk yoksa TBC
  * (kullanıcı: konuk belirlenmek zorunda değil).
  */
-export function OzelNafizeKaydi({ n }: { n: CanliYayin }) {
+/* `bosluksuz`: başlığın hemen altındaki ilk nafize; başlıkla arasında boş satır yok (kullanıcı), sonrakilerde var. */
+export function OzelNafizeKaydi({ n, bosluksuz }: { n: CanliYayin; bosluksuz?: boolean }) {
   const v = useVeri();
   const sunucular = (n.sunucular ?? []).map((x) => sunucuAdi(v, x)).filter(Boolean);
   const konuklar = (n.konuklar ?? []).filter((k) => k.durum !== "iptal").map((k) => konukYazisi({ ad: k.ad, unvan: k.unvan }));
@@ -101,7 +102,7 @@ export function OzelNafizeKaydi({ n }: { n: CanliYayin }) {
   const not = (n.notlar || n.konu || "").trim();
   return (
     <div data-ozel-belge-nafize={n.id}>
-      {BOS}
+      {!bosluksuz && BOS}
       <p>
         <b>{nafizeSaati(n.saatGmt)}</b>
         {n.yer ? ` / ${n.yer}` : ""}
@@ -284,9 +285,14 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
       {p.klip && <p className="ozel-klip">{p.klip}</p>}
     </Fragment>
   );
-  /* Kaplama malzemesi (OzelYayin.tsx → KaplamaMalzemeleri): şablondaki adı ve kalınlığı, klip kodu (girilmemişse satır yok), notu. */
+  /*
+   * Kaplama malzemesi (OzelYayin.tsx → KaplamaMalzemeleri): şablondaki adı ve kalınlığı, klip kodu (girilmemişse satır yok), notu.
+   * Girilmemiş malzemenin başlığı da yok (kullanıcı: veri verilmemiş başlık olmasın); boşalan satır kayıttan kalkar.
+   */
+  const malzemeVar = (tur: OzelMalzemeTuru) => (o.malzemeler ?? []).some((x) => x.tur === tur);
   const malzeme = (tur: OzelMalzemeTuru) => {
     const m = (o.malzemeler ?? []).find((x) => x.tur === tur);
+    if (!m) return null;
     const yer = tur === "schedule" ? "TBC" : "";
     return (
       <Fragment key={tur}>
@@ -337,22 +343,28 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
           )}
         </section>
       )}
-      <section data-bolum="malzemeler">
-        <p className="yesil-baslik">{c("oyMawadd")}</p>
-        {malzeme("sting")}
-        {malzeme("header")}
-        {malzeme("panorama")}
-        {malzeme("promo")}
-        <p className="alt-baslik" data-ozel-belge-bicim="pkg">PKGS</p>
-        {sirali(pkgler).map(satirPaket)}
-        {videowall.length > 0 && (
-          <>
-            <p data-ozel-belge-bicim="videowall">VIDEOWALLS</p>
-            {sirali(videowall).map(satirPaket)}
-          </>
-        )}
-        {malzeme("schedule")}
-      </section>
+      {(paketler.length > 0 || (["sting", "header", "panorama", "promo", "schedule"] as const).some(malzemeVar)) && (
+        <section data-bolum="malzemeler">
+          <p className="yesil-baslik">{c("oyMawadd")}</p>
+          {malzeme("sting")}
+          {malzeme("header")}
+          {malzeme("panorama")}
+          {malzeme("promo")}
+          {pkgler.length > 0 && (
+            <>
+              <p className="alt-baslik" data-ozel-belge-bicim="pkg">PKGS</p>
+              {sirali(pkgler).map(satirPaket)}
+            </>
+          )}
+          {videowall.length > 0 && (
+            <>
+              <p data-ozel-belge-bicim="videowall">VIDEOWALLS</p>
+              {sirali(videowall).map(satirPaket)}
+            </>
+          )}
+          {malzeme("schedule")}
+        </section>
+      )}
       {nafizeler.length > 0 && (
         <section data-bolum="nafizeler">
           {BOS}
@@ -385,7 +397,7 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
 }
 
 /* Kurumun belgesindeki boş satır: Word ve posta kopyası ekranın stilini almıyor, boşluk gerçek paragraf. */
-const BOS = <p className="bos-satir">&nbsp;</p>;
+export const BOS = <p className="bos-satir">&nbsp;</p>;
 /* Şablonun yer tutucusu: klip kodu girilmemiş malzeme (kurumun belgesindeki gibi). */
 /* "0800G": nafizenin saati, GMT. */
 const nafizeSaati = (saat?: string) => (saat ? `${saat.replace(":", "")}G` : "TBC");

@@ -1,5 +1,5 @@
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
-import { OzelBelgesi, OzelNafizeKaydi } from "../OzelCikti";
+import { BOS, OzelBelgesi, OzelNafizeKaydi } from "../OzelCikti";
 import { ozelGunPlani, ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
@@ -443,6 +443,8 @@ export function GunOzelIcerikleri({ tarih, ozelId, klasik }: { tarih: string; oz
             )}
             {(ekip.length > 0 || muhabirler.length > 0) && (
               <div data-gun-ozel-ekip>
+                {/* Ekip ve nafize başlığından önce bir boş satır, başlıkla ilk satır arasında yok (kullanıcı). */}
+                {!klasik && BOS}
                 <p className="alt-baslik">{c("oyEkip")}</p>
                 <NafizeBilgileri satirlar={ekip} />
                 {muhabirler.length > 0 && (
@@ -465,14 +467,17 @@ export function GunOzelIcerikleri({ tarih, ozelId, klasik }: { tarih: string; oz
               </Fragment>
             ))}
             {nafizeler.length > 0 && (
-              <p className="alt-baslik" data-gun-ozel-nafize>
-                {nafizeBasligi(nafizeler.length)}
-              </p>
+              <>
+                {!klasik && BOS}
+                <p className="alt-baslik" data-gun-ozel-nafize>
+                  {nafizeBasligi(nafizeler.length)}
+                </p>
+              </>
             )}
             {/* Özel yayın çıktısındaki biçim (kullanıcı): "SAAT / YER", المذيع, الضيف, المراسلون, الملاحظة. */}
-            {nafizeler.map((n) => (
+            {nafizeler.map((n, i) => (
               <div key={n.id} data-gun-ozel-nafize-satir={n.id}>
-                <OzelNafizeKaydi n={n} />
+                <OzelNafizeKaydi n={n} bosluksuz={i === 0} />
               </div>
             ))}
           </div>

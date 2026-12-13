@@ -162,7 +162,7 @@
   `ozelGorevPostasiGitti`; kapıda `postaGonder`'in açıklaması onu gösterir. Test
   `testler/ozel-icerik.cjs`.
   Nafizenin alanları Next Day nafizesininkiyle aynı (kullanıcı: ikisi aynı olsun): formda başlangıç
-  ve bitiş (`CanliYayin.bitisGmt`), sunucular (`CanliYayin.sunucular`), muhabirler, konuklar ad ve sıfat ayrı
+  ve bitiş (`CanliYayin.bitisGmt`), konu ve konuk zorunlu değil (kullanıcı; yalnız gün), sunucular (`CanliYayin.sunucular`), muhabirler, konuklar ad ve sıfat ayrı
   (`nafizeKaydet(…, { sunucular, muhabirler, konuklar })`; var olan konuğun durumu kimliğiyle korunur, yenisi
   "aday"); kalemde ve çıktıda aynı kalın etiketli satırlar, başlıkta "16G-17G". Test `testler/ozel-nafize.cjs`.
   Birden çok muhabir (kullanıcı): ortak `Nafize.tsx → MuhabirAlanlari` (Next Day, Weekly ve özel yayın formu),
@@ -174,13 +174,13 @@
   kişiler kayıtlı kişi ya da elle ad), Genel bakış'ta Ekip kartı ve penceresi (`ekranlar/OzelEkip.tsx`;
   görev seçiminde Plan ekibinin görev adları ve "Başka görev…"; kişi seçimi Next Day'in plan ekibinden
   ayrı, kutucuklarla, kullanıcı: Dış muhabirler, İç muhabirler, Output, Diğer; tıklanınca kişiler şehir
-  ve birimle, adlar arayüz dilinde, kayıtta ve belgede Arapça; "Elle ekle" kayıtsız ad; `KisiKutulari`), tek yazış `eylemler.ts → ozelEkipKaydet`
+  ve birimle, adlar arayüz dilinde, kayıtta ve belgede Arapça; "Elle ekle" kayıtsız ad, yazılıp eklenmemiş ad da Kaydet'te girer (kullanıcı: aynı göreve ikinci kişi kabul edilmiyordu; `Satir.taslak`); `KisiKutulari`), tek yazış `eylemler.ts → ozelEkipKaydet`
   (`ozelDuzenler`; boş satır ve aynı kişi düşer).
   Belge (`OzelCikti.tsx → OzelBelgesi`): bütün yayının planı kurumun şablonu (kullanıcı: "Özel
   yayının şablonu tam olarak bu şekilde", Word şablonu): başlık "خطة التغطية الخاصة <ad> (8-9 ديسمبر
   2026)", açıklama paragrafları; **الفريق الميداني** (ekip görevleri kalın etiketle girildiği sırayla,
   en sonda "المراسلون : yer / ad – yer / ad" tek satır); **مواد التغطية**: STING, هيدر, PANORAMA,
-  PROMO (Kaplama malzemeleri kutusundan: klip kodu yalnız girildiyse yazılır, STING ve
+  PROMO (yalnız girilen malzeme ve içerik varsa PKGS; hepsi boşsa bölüm başlığı da yok, kullanıcı: veri verilmemiş başlık olmasın. Kaplama malzemeleri kutusundan: klip kodu yalnız girildiyse yazılır, STING ve
   هيدر yalnız başlık; not varsa altında), PKGS ("**YER /** strap / muhabir - 07
   ديسمبر", günsüzde TBC; altında paketin klip kodu (yalnız girildiyse; yer tutucu yok)), VIDEOWALLS (videowall
   türü), SCHEDULE (kutudan, boşsa TBC); **النوافذ** gün gün (altı çizili "08 ديسمبر 2026"; her nafize
@@ -238,7 +238,7 @@
   yayının adı dosya başlığı (h3); "ŞEHİR / günün planı" gelişme satırı gibi (şehir kalın; günün planı yoksa
   genel plan, `ozelGunPlani`; şehir yayının künyesindeki `OzelYayin.sehir`, boşsa o günün ilk nafizesinin,
   yoksa ilk içeriğinin yeri); varsa ekip (الفريق, muhabirler son satır); varsa içerikler "PKG" / "PKG PROPOSAL" ile
-  "YER / strap / muhabir"; varsa nafizeler, özel yayın çıktısının biçiminde (kullanıcı; ortak
+  "YER / strap / muhabir"; varsa nafizeler, özel yayın çıktısının biçiminde (ekip ve nafize başlığından önce bir boş satır, başlıkla ilk satır arasında yok, nafizeler arasında var; Next Day özeti de böyle; `OzelNafizeKaydi bosluksuz`; kullanıcı; ortak
   `OzelCikti.tsx → OzelNafizeKaydi`: "SAAT / YER", المذيع, الضيف, المراسلون, الملاحظة); متابعات'ın üstünde, salt okunur. Plan ekranında öbür dosyalar gibi (kullanıcı: belgenin kâğıt biçimiyle kartların arasında bağımsız duruyordu;
   `Plan.tsx → GunOzelKutusu`): başlık satırında yayının adı ve yayının sayfasına bağlantı, içerik kartta
   (`GunOzelIcerikleri klasik`). Alttaki bölüm de kalır. Test

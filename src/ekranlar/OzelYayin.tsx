@@ -1434,7 +1434,7 @@ function NafizePenceresi({ ben, o, n, gun, saat, kapat }: { ben: Kisi; o: OzelYa
         <SunucuAlanlari deger={sunucular} degistir={setSunucular} />
         <MuhabirAlanlari deger={muhabirler} degistir={setMuhabirler} />
         <KonukAlanlari deger={konuklar} degistir={setKonuklar} />
-        <FormAlt kapat={kapat} kaydet={kaydet} devre={!f.konu.trim() || !f.tarih} />
+        <FormAlt kapat={kapat} kaydet={kaydet} devre={!f.tarih} />
       </div>
     </Pencere>
   );

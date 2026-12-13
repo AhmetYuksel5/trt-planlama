@@ -10,7 +10,7 @@ import { BelgeSatiri, SatirSeridi } from "./belge/Parcalar";
 import { IkonDugme } from "./nextday/Bolumler";
 import { NafizeBilgileri, nafizeBasligi } from "./nextday/Nafize";
 import { CanliSonucDugmeleri } from "./nextday/SatirIslemleri";
-import { OzelNafizeKaydi } from "./OzelCikti";
+import { BOS, OzelNafizeKaydi } from "./OzelCikti";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
 
 /*
@@ -57,6 +57,8 @@ export function OzelGunOzeti({ plan, pbId, klasik, duzen }: { plan: Pick<NextDay
       ))}
       {(ekip.length > 0 || muhabirler.length > 0) && (
         <div data-nd-ozel-ekip>
+          {/* Ekip ve nafize başlığından önce bir boş satır, başlıkla ilk satır arasında yok (kullanıcı; Weekly'deki gibi). */}
+          {!klasik && BOS}
           <p className="alt-baslik">
             <Sar>{c("oyEkip")}</Sar>
           </p>
@@ -72,10 +74,11 @@ export function OzelGunOzeti({ plan, pbId, klasik, duzen }: { plan: Pick<NextDay
       )}
       {nafizeler.length > 0 && (
         <div data-nd-ozel-nafizeler>
+          {!klasik && BOS}
           <p className="alt-baslik">
             <Sar>{nafizeBasligi(nafizeler.length)}</Sar>
           </p>
-          {nafizeler.map((n) => {
+          {nafizeler.map((n, i) => {
             /*
              * Nafize canlı listesinde olmadığından Newsdesk'in yapıldı/yapılmadı düğmeleri burada; düzenleme ve
              * silme yayının sayfasında (tek kayıt). Çıktıda düğme yok.
@@ -90,7 +93,7 @@ export function OzelGunOzeti({ plan, pbId, klasik, duzen }: { plan: Pick<NextDay
               return (
                 <div key={n.id} data-nd-ozel-nafize={n.id}>
                   <Icerik blok>
-                    <OzelNafizeKaydi n={n} />
+                    <OzelNafizeKaydi n={n} bosluksuz={i === 0} />
                   </Icerik>
                   <div className="islemler canli-sonuc">{islem}</div>
                 </div>
@@ -98,7 +101,7 @@ export function OzelGunOzeti({ plan, pbId, klasik, duzen }: { plan: Pick<NextDay
             return (
               <BelgeSatiri key={n.id} duzen={!!duzen} serit={<SatirSeridi ek={islem} />}>
                 <div data-nd-ozel-nafize={n.id}>
-                  <OzelNafizeKaydi n={n} />
+                  <OzelNafizeKaydi n={n} bosluksuz={i === 0} />
                 </div>
               </BelgeSatiri>
             );
