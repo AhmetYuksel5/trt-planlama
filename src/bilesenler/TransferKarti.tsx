@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Cloud, ExternalLink, File, Folder, Loader2, Play, X } from "lucide-react";
-import { useDil } from "../dil";
+import { Cloud, Download, ExternalLink, File, Folder, Loader2, Play, X } from "lucide-react";
+import { tarihYaz, useDil } from "../dil";
 import { aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
 import { useBen } from "../oturum";
 import { SERVIS_ADI, medyaTuru, metindekiTransferler, suresiDolmusOlabilir, type KaynakliTransfer, type Transfer } from "../transfer";
@@ -81,12 +81,34 @@ const boyutYaz = (b?: number) => (b === undefined ? "" : b >= 1e9 ? `${(b / 1e9)
  * doğrudan WeTransfer'den oynar (kayda, depoya girmez). Tek oynatılabilir dosya hemen açılır.
  * Tarayıcının oynatamadığı biçimde (ham MOV, MXF…) uyarı; "Aç" her zaman yerinde.
  */
+/*
+ * Tarayıcının hiç açamadığı yayın/kamera biçimleri (MXF, AVCHD, RAW…): "Önizle" yerine doğrudan "İndir"
+ * (kullanıcı: MXF'te önce deneyip sonra uyarı veriyordu). WeTransfer de bunları önizlemiyor (previewable: false).
+ */
+const HAM_VIDEO = /\.(mxf|mts|m2ts|r3d|braw|ari|dpx|avi|mkv)$/i;
+
 function WeTransferDosyalari({ url }: { url: string }) {
-  const { t } = useDil();
+  const { t, dil } = useDil();
   const [bilgi, setBilgi] = useState<AktarimBilgisi | "yukleniyor" | "yok" | "hata">("yukleniyor");
   // hata: "baglanti" adres alınamadı; "oynatma" tarayıcı dosyayı açamadı (ham MOV, MXF…).
   const [secili, setSecili] = useState<{ id: string; baglanti?: string; hata?: "baglanti" | "oynatma" } | null>(null);
-  const oynar = (d: AktarimDosyasi) => ["video", "ses", "gorsel"].includes(medyaTuru(d.ad));
+  const oynar = (d: AktarimDosyasi) => ["video", "ses", "gorsel"].includes(medyaTuru(d.ad)) && !HAM_VIDEO.test(d.ad);
+  /*
+   * Tek dosyanın geçici adresi yeni sekmede: pencere basışta açılır, adres gelince yönlenir
+   * (await sonrası açılan pencereyi telefon tarayıcısı engelliyor). Dosya kayda girmez.
+   */
+  const indir = async (d: AktarimDosyasi) => {
+    const w = window.open("", "_blank");
+    if (w) w.opener = null;
+    const r = await aktarimBaglantisiGetir(url, d.id).catch(() => null);
+    if (r?.tamam) {
+      if (w) w.location.href = r.veri.baglanti;
+      else location.href = r.veri.baglanti;
+    } else {
+      w?.close();
+      setSecili({ id: d.id, hata: "baglanti" });
+    }
+  };
   const ac = async (d: AktarimDosyasi) => {
     setSecili({ id: d.id });
     const r = await aktarimBaglantisiGetir(url, d.id).catch(() => null);
@@ -121,6 +143,11 @@ function WeTransferDosyalari({ url }: { url: string }) {
     );
   return (
     <div className="transfer-dosyalar" data-transfer-dosyalar>
+      {bilgi.sonGun && (
+        <p className="transfer-durum" data-transfer-songun>
+          {t("tfSonGun", { t: tarihYaz(bilgi.sonGun.slice(0, 10), dil, "kisa") })}
+        </p>
+      )}
       {bilgi.dosyalar.map((d) => {
         const medya = medyaTuru(d.ad);
         const s = secili?.id === d.id ? secili : null;
@@ -130,9 +157,16 @@ function WeTransferDosyalari({ url }: { url: string }) {
               <File size={16} aria-hidden="true" />
               <span className="transfer-ad">
                 <bdi>{d.ad}</bdi>
-                {d.boyut !== undefined && <small>{boyutYaz(d.boyut)}</small>}
+                <small>
+                  {[d.boyut !== undefined && boyutYaz(d.boyut), HAM_VIDEO.test(d.ad) && t("tfHamVideo", { u: d.ad.split(".").pop()!.toUpperCase() })].filter(Boolean).join(" · ")}
+                </small>
               </span>
-              {oynar(d) && (
+              {(!oynar(d) || s?.hata === "oynatma") && (
+                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => void indir(d)} data-transfer-dosya-indir={d.id}>
+                  <Download size={14} /> {t("tfIndir")}
+                </button>
+              )}
+              {oynar(d) && s?.hata !== "oynatma" && (
                 <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => (s ? setSecili(null) : void ac(d))} aria-expanded={!!s} data-transfer-dosya-onizle={d.id}>
                   {s ? <X size={14} /> : <Play size={14} />} {t(s ? "kapat" : "tfOnizle")}
                 </button>

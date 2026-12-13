@@ -18,7 +18,7 @@ const VIDEO = fs.readFileSync(path.join(__dirname, "ornek.webm"));
   const hatalar = [];
   p.on("pageerror", (e) => hatalar.push(String(e)));
   const disari = [];
-  await p.route(/wetransfer\.com|we\.tl/, (r) => {
+  await p.context().route(/wetransfer\.com|we\.tl/, (r) => {
     const u = r.request().url();
     if (u.startsWith("https://download.wetransfer.com/kurgu/saha.webm")) return r.fulfill({ status: 200, contentType: "video/webm", body: VIDEO });
     if (u.startsWith("https://download.wetransfer.com/")) return r.fulfill({ status: 200, contentType: "video/quicktime", body: "bozuk" });
@@ -32,8 +32,9 @@ const VIDEO = fs.readFileSync(path.join(__dirname, "ornek.webm"));
       if (adres === WT_YOK) return { hata: "yok" };
       if (dosya === "f-video") return { baglanti: "https://download.wetransfer.com/kurgu/saha.webm?token=x" };
       if (dosya === "f-mov") return { baglanti: "https://download.wetransfer.com/kurgu/ham.mov?token=x" };
+      if (dosya === "f-mxf") return { baglanti: "https://download.wetransfer.com/kurgu/haber.mxf?token=x" };
       if (adres === WT_TEK) return { dosyalar: [{ id: "f-video", ad: "tek.webm", boyut: 7228 }] };
-      return { dosyalar: [{ id: "f-video", ad: "saha.webm", boyut: 1_500_000_000 }, { id: "f-mov", ad: "ham.mov", boyut: 2_000_000 }, { id: "f-pdf", ad: "metin.pdf", boyut: 52_000 }] };
+      return { sonGun: "2027-01-12T14:54:15Z", dosyalar: [{ id: "f-video", ad: "saha.webm", boyut: 1_500_000_000 }, { id: "f-mov", ad: "ham.mov", boyut: 2_000_000 }, { id: "f-pdf", ad: "metin.pdf", boyut: 52_000 }, { id: "f-mxf", ad: "HABER 20261213.mxf", boyut: 1_290_826_016, onizlenir: false }] };
     };
   }, [WT, WT_TEK, WT_YOK]);
   const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(800); };
@@ -57,7 +58,16 @@ const VIDEO = fs.readFileSync(path.join(__dirname, "ornek.webm"));
   await k1.locator("[data-transfer-onizle]").click();
   await p.waitForTimeout(400);
   const dosyalar = await k1.locator("[data-transfer-dosya]").count();
-  ok(dosyalar === 3, "aktarımın dosyaları listelendi (" + dosyalar + ")");
+  ok(dosyalar === 4, "aktarımın dosyaları listelendi (" + dosyalar + ")");
+  ok((await k1.locator("[data-transfer-songun]").count()) === 1, "aktarımın son günü");
+  // Ham MXF (kullanıcı: önce deneyip uyarı veriyordu): önizleme yok, doğrudan İndir, notuyla
+  const mxf = k1.locator('[data-transfer-dosya="f-mxf"]');
+  ok((await mxf.locator("[data-transfer-dosya-onizle]").count()) === 0 && (await mxf.locator("[data-transfer-dosya-indir]").count()) === 1 && (await mxf.innerText()).includes("MXF"), "MXF'te önizleme yerine İndir ve ham video notu");
+  // İndirme yeni sekmede başlar; sekmenin adresi değişmez, istenen adrese bakılır.
+  const istek = p.context().waitForEvent("request", { predicate: (r) => r.url().startsWith("https://download.wetransfer.com/kurgu/haber.mxf"), timeout: 5000 }).catch(() => null);
+  const [sekme] = await Promise.all([p.context().waitForEvent("page"), mxf.locator("[data-transfer-dosya-indir]").click()]);
+  ok(!!(await istek), "İndir tek dosyanın geçici adresini yeni sekmede açtı");
+  await sekme.close().catch(() => {});
   ok((await k1.locator('[data-transfer-dosya="f-video"]').innerText()).includes("1.5 GB"), "dosya boyutu");
   ok((await k1.locator('[data-transfer-dosya="f-pdf"] [data-transfer-dosya-onizle]').count()) === 0, "belgede önizleme düğmesi yok");
   await k1.locator('[data-transfer-dosya-onizle="f-video"]').click();
@@ -68,7 +78,7 @@ const VIDEO = fs.readFileSync(path.join(__dirname, "ornek.webm"));
   ok(oynadi, "tarayıcı videoyu açtı (süre okundu)");
   await k1.locator('[data-transfer-dosya-onizle="f-mov"]').click();
   await p.waitForTimeout(1500);
-  ok((await k1.locator('[data-transfer-dosya="f-mov"] [data-transfer-durum="oynatma"]').count()) === 1, "oynatılamayan dosyada uyarı");
+  ok((await k1.locator('[data-transfer-dosya="f-mov"] [data-transfer-durum="oynatma"]').count()) === 1 && (await k1.locator('[data-transfer-dosya="f-mov"] [data-transfer-dosya-indir]').count()) === 1, "oynatılamayan dosyada uyarı ve İndir");
 
   // Tek dosyalı aktarım doğrudan açılır; silinmiş aktarım söylenir
   const k2 = kart(WT_TEK);

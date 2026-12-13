@@ -262,8 +262,12 @@
   çözülür; yalnız wetransfer.com/we.tl'ye gidilir. Video kapıdan geçmez, kayda girmez: tarayıcı
   WeTransfer'den oynatır. Kartta "Önizle" (`TransferKarti.tsx → WeTransferDosyalari`, `aktarimKapi.ts`;
   yalnız gerçek kipte, dış muhabirde yok): basınca dosya listesi, oynatılabilir dosyada (video, ses,
-  görsel) "Önizle"; tek dosyalı aktarım hemen açılır; tarayıcının oynatamadığı biçimde (ham MOV, MXF)
-  uyarı, silinmiş aktarımda "bulunamadı ya da süresi dolmuş". Resmî hizmet değil: WeTransfer değiştirirse
+  görsel) "Önizle"; tek dosyalı aktarım hemen açılır; silinmiş aktarımda "bulunamadı ya da süresi
+  dolmuş"; aktarımın son günü (`expires_at`). Ham yayın/kamera biçimi (MXF, AVCHD, RAW…; `HAM_VIDEO`;
+  kullanıcı: MXF'te önce deneyip uyarı veriyordu; WeTransfer de bunları önizlemiyor, `previewable: false`):
+  "Önizle" yok, "Ham video (MXF) · tarayıcıda önizlenemez" notu ve "İndir" (tek dosyanın geçici adresi
+  yeni sekmede; pencere basışta açılır, telefon tarayıcısı sonradan açılanı engelliyor). Oynatma hatası
+  veren dosyada da uyarı ve "İndir". Ham video oynatmak sunucuda dönüştürme ister (yapılmadı). Resmî hizmet değil: WeTransfer değiştirirse
   "ulaşılamıyor" der, "Aç" yerinde. Testler `worker/test/aktarim.test.ts`, `testler/transfer-wetransfer.cjs`
   (sahte okuma `window.__aktarimGetir`, sentetik `testler/ornek.webm`). WeTransfer/Smash 7 günden eski postada "süresi dolmuş
   olabilir" (sönük). Kartlar: Posta balonu, Orijinal e-posta kartı, işin

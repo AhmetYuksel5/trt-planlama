@@ -13,6 +13,8 @@ export interface AktarimDosyasi {
   id: string;
   ad: string;
   boyut?: number;
+  /** WeTransfer'in kendi önizleme bilgisi (`previewable`); ham MXF'de false. */
+  onizlenir?: boolean;
 }
 export interface AktarimBilgisi {
   dosyalar: AktarimDosyasi[];
@@ -72,7 +74,7 @@ export const dosyalariOku = (j: Record<string, unknown> | null): AktarimBilgisi 
   const liste = (Array.isArray(j?.files) ? j.files : Array.isArray(j?.items) ? j.items : []) as Record<string, unknown>[];
   const dosyalar = liste
     .filter((x) => x && typeof x.id === "string" && typeof x.name === "string" && x.content_identifier !== "folder" && x.type !== "folder")
-    .map((x) => ({ id: x.id as string, ad: (x.name as string).slice(0, 300), ...(typeof x.size === "number" ? { boyut: x.size } : {}) }))
+    .map((x) => ({ id: x.id as string, ad: (x.name as string).slice(0, 300), ...(typeof x.size === "number" ? { boyut: x.size } : {}), ...(typeof x.previewable === "boolean" ? { onizlenir: x.previewable } : {}) }))
     .slice(0, 200);
   const sonGun = typeof j?.expires_at === "string" ? j.expires_at : undefined;
   return { dosyalar, ...(sonGun ? { sonGun } : {}) };

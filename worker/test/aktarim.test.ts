@@ -29,6 +29,11 @@ test("dosya listesi: files ya da items, klasör öğesi atlanır", () => {
     { sonGun: "2026-12-20T10:00:00Z", dosyalar: [{ id: "f1abc", ad: "haber.mp4", boyut: 1200 }] },
   );
   assert.deepEqual(dosyalariOku({ items: [{ id: "f2abc", name: "ses.m4a", content_identifier: "file" }] }), { dosyalar: [{ id: "f2abc", ad: "ses.m4a" }] });
+  // Gerçek yanıtın biçimi (2026-12): items[], item_type, previewable; ham MXF önizlenemez.
+  assert.deepEqual(dosyalariOku({ expires_at: "2027-01-12T14:54:15Z", items: [{ id: "f3abc", name: "HABER.mxf", size: 1290826016, item_type: "file", previewable: false, content_identifier: "file" }] }), {
+    sonGun: "2027-01-12T14:54:15Z",
+    dosyalar: [{ id: "f3abc", ad: "HABER.mxf", boyut: 1290826016, onizlenir: false }],
+  });
   assert.deepEqual(dosyalariOku(null), { dosyalar: [] });
 });
 

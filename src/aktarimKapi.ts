@@ -11,6 +11,8 @@ export interface AktarimDosyasi {
   id: string;
   ad: string;
   boyut?: number;
+  /** WeTransfer'in kendi önizleme bilgisi; ham MXF'de false. */
+  onizlenir?: boolean;
 }
 export interface AktarimBilgisi {
   dosyalar: AktarimDosyasi[];
