@@ -3,7 +3,7 @@ import { kisiyeBildir, mesajBildir, oneriBildir, type KisiOlayi } from "./bildir
 import { girisAdi, postaAdresi } from "./girisKodu";
 import { staffingAdAnahtari, staffingEkibi, staffingOrnegi, staffingPostasi } from "./staffing";
 import { adiylaBaslik } from "./baslikSecimi";
-import { kayipBasliklar, kayipMuhabirleri } from "./kayipKayitlar";
+import { kayipBasliklar, kayipMuhabirleri, type KayipGrup } from "./kayipKayitlar";
 import { adimAdi, adimTuru, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, geriHedefi, kolSahibi, ilkAdim, paketSahibi, sonrakiAdim, hazirSecilebilir, baskaPlandaHazir, type UretimAdimi } from "./akis";
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
@@ -3170,6 +3170,13 @@ export const kayipBaslikGeriGetir = (ben: Kisi, planId: string, pbId: string, g:
   let baslikId = g.baslikId;
   if (!baslikId && g.yeniBaslik?.trim()) [baslikId, d] = dosyaAc(d, g.yeniBaslik);
   if (!baslikId) return false;
+  kaydet(kayipGrubuBagla(d, planId, grup, baslikId));
+  return true;
+};
+
+const kayipGrubuBagla = (d: Durum, planId: string, grup: KayipGrup, baslikId: string): Durum => {
+  const plan = planBul(d, planId)!;
+  const pbId = grup.pbId;
   const muhabirler = kayipMuhabirleri(grup);
   const hedef = plan.basliklar.find((b) => b.baslikId === baslikId);
   const muhabirEkle = (b: PlanBasligi) => {
@@ -3186,11 +3193,30 @@ export const kayipBaslikGeriGetir = (ben: Kisi, planId: string, pbId: string, g:
     };
     d = planGuncelle(d, planId, (p) => ({ ...p, basliklar: p.basliklar.map((b) => (b.id === hedef.id ? muhabirEkle(b) : b)) }));
   } else {
-    d = planGuncelle(d, planId, (p) => ({ ...p, basliklar: [...p.basliklar, muhabirEkle({ id: pbId, baslikId: baslikId!, muhabirler: [] })] }));
+    d = planGuncelle(d, planId, (p) => ({ ...p, basliklar: [...p.basliklar, muhabirEkle({ id: pbId, baslikId, muhabirler: [] })] }));
   }
   // Öneriden gelen kayıt önerinin dosyasıyla bağlı kalsın: başka başlık seçildiyse öneri de oraya.
   const oneriler = new Set([...grup.gelismeler, ...grup.paketler, ...grup.canlilar].map((x) => x.oneriId).filter(Boolean));
   if (oneriler.size) d = { ...d, oneriler: d.oneriler.map((o) => (oneriler.has(o.id) && o.planId === planId && o.baslikId !== baslikId ? { ...o, baslikId } : o)) };
+  return d;
+};
+
+/*
+ * Sistemin açılış işi: başlığı kaybolmuş kayıtları (kayipKayitlar.ts) dosyası
+ * biliniyorsa (öneriden ya da Weekly kaleminden) kendiliğinden başlığına geri
+ * koyar (kullanıcı: haftalıkta karar verilen işler Next Day'e kendiliğinden
+ * gelmeli). Gerçek kipte plan tek belge: aktarım başlığı ekledikten sonra eski
+ * başlık listesini tutan başka bir tarayıcı planı yazınca başlık düşüyor,
+ * gelişme ve paketler ayrı belgelerde kalıyordu; aktarım kalemi "geçti" saydığı
+ * için bir daha dokunulmuyordu. Devralınmış plana (Newsdesk'te) dokunulmaz;
+ * dosyası bilinmeyen grup elle geri getirilir.
+ */
+export const kayipBasliklariOnar = (): boolean => {
+  let d = getir();
+  const once = d;
+  for (const plan of d.planlar.filter(planAktarimaAcik))
+    for (const g of kayipBasliklar(d, plan)) if (g.onerilen && baslikBul(d, g.onerilen)) d = kayipGrubuBagla(d, plan.id, g, g.onerilen);
+  if (d === once) return false;
   kaydet(d);
   return true;
 };

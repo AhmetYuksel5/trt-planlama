@@ -387,7 +387,13 @@
   düzenleyen), grup grup başlık seçilip geri konur: başlık planda yoksa
   kayıtların gösterdiği kimlikle eklenir, varsa kayıtlar ona geçer;
   önerinin ya da Weekly kaleminin dosyası önerilir. Başlık çıkarma
-  altındakileri sildiği için şerit olağan akışta çıkmaz.
+  altındakileri sildiği için şerit olağan akışta çıkmaz. Plan tek belge:
+  aktarım (Weekly'den) başlığı ekledikten sonra eski başlık listesini tutan
+  başka bir tarayıcı planı yazınca başlık yine düşüyor (kullanıcı: bugünün
+  planında 12 kayıt). Açılış işi `kayipBasliklariOnar` dosyası bilinen
+  grubu (öneriden ya da kalemden) aynı kuralla kendiliğinden geri koyar
+  (devralınmamış plan); şeritte yalnız dosyası bilinmeyen kalır. Test
+  `testler/kayip-baslik.cjs`.
   Plan belgesi kaybolup bağlı gelişme, canlı ya da paketi kalırsa
   (`kayipPlanlar.ts`; gün `nd-<tarih>` kimliğinden ya da açılış
   hareketinden) sistem o günü yeniden açmaz, plan hiç görünmüyordu: Next
