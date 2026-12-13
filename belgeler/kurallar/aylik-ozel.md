@@ -84,9 +84,11 @@
   başlık (`<plan>-oz-<yayın>`; havuzda aynı adlı dosya varsa o) içeriği olmasa da açılır, gün dolu olduğunda
   (günün planı, nafize ya da içerik; `eylemler.ts → ozelBasliklariKur`, `ozelGunuDolu`). Başlığın altında
   "ŞEHİR / günün planı" ve ekip özel yayından okunur, kopyalanmaz (`ekranlar/OzelGunOzeti.tsx`; belgede,
-  çıktıda, klasik planda; şehir Weekly'deki kuralla). Nafize yayının başlığında (LIVE;
-  `ozelCanlilariEsitle`); genel "مباشر" bölümünde görünmez (kullanıcı; `NextDayBelge.tsx → genelCanlilar`,
-  klasik planda başlığa bağlı canlı zaten orada değil). Askıya alınan, plana eklenmeyen ya da boşalan yayının başlığı,
+  çıktıda, klasik planda; şehir Weekly'deki kuralla). Nafize yayının başlığına bağlı
+  (`ozelCanlilariEsitle`), özel yayın planındaki biçimde yazılır (kullanıcı; `OzelNafizeKaydi`: "0900G / yer",
+  المذيع, الضيف, المراسلون, الملاحظة; özette "نافذة/نوافذ" alt başlığıyla): başlığın LIVE satırında, genel
+  "مباشر"da (`NextDayBelge.tsx → genelCanlilar`) ve klasik planın canlı listesinde yok. Belgede ve klasik
+  planda yanında yayının sayfası ve Newsdesk'in yapıldı/yapılmadı düğmeleri; düzenleme ve silme yayının sayfasında. Askıya alınan, plana eklenmeyen ya da boşalan yayının başlığı,
   planlamacının eklediği bir şey yoksa kalkar (`ozelBasliklariTemizle`); geçmiş günlerin planına
   dokunulmaz; yarına taşınmaz. Test `testler/ozel-nextday.cjs`.
 
@@ -201,8 +203,8 @@
   (`ozelCanlilariEsitle`: nafize kaydında, plandaki canlı düzenlemesinde,
   `yarinPlaniniAc`'ta ve sistemin açılış işi `ozelCanlilariniBagla`'da); günü
   değişen yeni gününün planına geçer, eski başlık bağı düşer. Next Day'de
-  "مباشر"da aynı kayıt, özel yayının adı rozetle (`data-canli-ozel`), Newsdesk
-  "yapıldı/yapılmadı" der, Muhasebe canlı olarak sayar; plandan silinmez
+  yayının başlığında aynı kayıt (yukarıda, Plana ekle; başlığı yoksa "مباشر"da özel yayının adı rozetle,
+  `data-canli-ozel`), Newsdesk "yapıldı/yapılmadı" der, Muhasebe canlı olarak sayar; plandan silinmez
   (`canliSil` reddeder, düğme yok), yarının planına kopyalanmaz. Kayıt
   temizliği planı silince nafize kalır (bağı düşer), `kayipPlanlar` onu
   saymaz; özel yayın silinince gider. Durum kayıttan (`OzelYayin.tsx →

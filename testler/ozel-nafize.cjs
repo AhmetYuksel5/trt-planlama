@@ -100,13 +100,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const k2 = await pencere(n2.id, SONRA);
   ok((await k2.locator('[data-nafize-plan=""]').count()) === 1, "bekleyen nafizede 'plan açılınca girer'");
 
-  // Next Day: aynı kayıt "مباشر"da, özel yayının adıyla, silme düğmesi yok.
+  // Next Day: aynı kayıt yayının başlığında, özel yayın planının biçiminde (kullanıcı); canlı listesinde değil,
+  // düzenleme ve silme yayının sayfasında.
   await git("#/nextday/" + yarinPlani.id);
   await ac();
-  const satir = p.locator(`[data-canli-ozel="oz-n"]`);
-  ok((await satir.count()) >= 1, "Next Day'de canlı satırında özel yayın işareti");
-  const kutu = satir.first().locator("xpath=ancestor::div[contains(@class,'kayit')][1]");
-  ok((await kutu.locator('button[aria-label="Sil"]').count()) === 0, "Next Day'de nafizeyi silme düğmesi yok");
+  const satir = p.locator(`[data-nd-ozel-nafize="${n1.id}"]`);
+  ok((await satir.count()) >= 1, "Next Day'de nafize yayının başlığında, özel yayının biçiminde");
+  ok((await satir.first().locator('button[aria-label="Sil"]').count()) === 0 && (await p.locator(`[data-canli-ozel="oz-n"]`).count()) === 0, "Next Day'de nafize canlı listesinde değil, silme düğmesi yok");
 
   // Planı sonradan açılan gün: açılışta nafize bağlanıyor.
   await p.evaluate(([k, t]) => {

@@ -908,9 +908,11 @@ export function NextDayBelgesi({
                         !gelismeAltinda(p, gelismeler),
                     );
                     // Başlığa bağlı canlı yayın üstteki "مباشر"da ve başlığın altında da; okuyan haberle birlikte görsün.
+                    // Özel yayının nafizesi LIVE satırında değil, özetinde yayının biçiminde (OzelGunOzeti; kullanıcı).
                     const pbCanli = canlilar.filter(
-                      (x) => x.planBaslikId === pb.id,
+                      (x) => x.planBaslikId === pb.id && !x.ozelId,
                     );
+                    const pbOzelNafize = canlilar.some((x) => x.planBaslikId === pb.id && x.ozelId);
                     // Çıktıda boş başlık görünmüyor; belgede görünüyor ki içine eklenebilsin.
                     if (
                       !d &&
@@ -919,6 +921,7 @@ export function NextDayBelgesi({
                       !pb.muhabirTbc &&
                       !pb.live &&
                       !pbCanli.length &&
+                      !pbOzelNafize &&
                       !pkg.length
                     )
                       return null;
@@ -981,7 +984,7 @@ export function NextDayBelgesi({
                           </h3>
                         </BelgeSatiri>
                         {/* Özel yayının başlığında Weekly'deki gibi "ŞEHİR / günün planı" ve ekip (kullanıcı). */}
-                        <OzelGunOzeti plan={plan} pbId={pb.id} />
+                        <OzelGunOzeti plan={plan} pbId={pb.id} duzen={d} />
                         {gelismeler.map((g, j) =>
                           gelismeSatiri(g, j, gelismeler, pb.id),
                         )}
@@ -1795,9 +1798,11 @@ export function NextDayBelgesi({
                     p.planBaslikId === pb.id && !gelismeAltinda(p, gelismeler),
                 );
                 // Başlığa bağlı canlı yayın üstteki "مباشر"da ve başlığın altında da; okuyan haberle birlikte görsün.
+                // Özel yayının nafizesi LIVE satırında değil, özetinde yayının biçiminde (OzelGunOzeti; kullanıcı).
                 const pbCanli = canlilar.filter(
-                  (x) => x.planBaslikId === pb.id,
+                  (x) => x.planBaslikId === pb.id && !x.ozelId,
                 );
+                const pbOzelNafize = canlilar.some((x) => x.planBaslikId === pb.id && x.ozelId);
                 // Çıktıda boş başlık görünmüyor; belgede görünüyor ki içine eklenebilsin.
                 if (
                   !d &&
@@ -1806,6 +1811,7 @@ export function NextDayBelgesi({
                   !pb.muhabirTbc &&
                   !pb.live &&
                   !pbCanli.length &&
+                  !pbOzelNafize &&
                   !pkg.length
                 )
                   return null;
@@ -1862,7 +1868,7 @@ export function NextDayBelgesi({
                         )}
                       </h3>
                     </BelgeSatiri>
-                    <OzelGunOzeti plan={plan} pbId={pb.id} />
+                    <OzelGunOzeti plan={plan} pbId={pb.id} duzen={d} />
                     {gelismeler.map((g, j) =>
                       gelismeSatiri(g, j, gelismeler, pb.id),
                     )}

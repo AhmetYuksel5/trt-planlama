@@ -68,7 +68,8 @@ export default function BaslikKarti({
   const baslik = baslikBul(v, pb.baslikId);
   const gelismeler = v.gelismeler.filter((g) => g.planBaslikId === pb.id);
   const paketler = v.paketler.filter((p) => p.planBaslikId === pb.id);
-  const canlilar = v.canliYayinlar.filter((c) => c.planBaslikId === pb.id);
+  // Özel yayının nafizesi canlı listesinde değil, OzelGunOzeti'nde yayının biçiminde (kullanıcı); düzenlemesi yayının sayfasında.
+  const canlilar = v.canliYayinlar.filter((c) => c.planBaslikId === pb.id && !c.ozelId);
   const oneriler = baslikOnerileri(v, plan, pb);
   const cikabilir = !paketler.some((p) => p.durum !== "iptal");
   /*

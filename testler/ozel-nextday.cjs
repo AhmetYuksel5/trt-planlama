@@ -1,6 +1,7 @@
 // Aktif özel yayın Next Day'de Weekly'deki gibi (kullanıcı: Weekly'de görünüyor ama Next Day'e yalnız canlı
 // olarak geliyordu): yayının günü planda yayının adıyla başlık (içeriği olmasa da); altında "ŞEHİR / günün
-// planı" ve ekip (özel yayından okunur), nafize genel "مباشر"da değil başlıkta. Askıya alınca kalkar, aktif
+// planı" ve ekip (özel yayından okunur), nafize genel "مباشر"da değil başlıkta, özel yayın planının
+// biçiminde ("0900G / yer", المذيع, الضيف…; LIVE satırında değil). Askıya alınca kalkar, aktif
 // edilince geri gelir.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
@@ -47,10 +48,20 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const ct = await p.locator(".cikti").first().innerText();
   ok(ct.includes("تغطية القمة الطارئة") && ct.includes("تغطية مباشرة لأعمال القمة") && ct.includes("نافذة القمة"), "çıktıda yayının başlığı, günün planı ve nafizesi");
   ok(ct.split("نافذة القمة").length - 1 === 1, "nafize çıktıda bir kez, yayının başlığında (genel مباشر'da değil)");
+  const nf = p.locator('.cikti [data-nd-ozel-nafize="cy-n"]');
+  const nfMetin = (await nf.count()) === 1 ? await nf.innerText() : "";
+  ok(nfMetin.includes("0900G / الرياض") && nfMetin.includes("المذيع") && nfMetin.includes("الضيف") && nfMetin.includes("المراسلون"), "nafize çıktıda özel yayın planının biçiminde");
+  ok(!ct.includes("الرياض / نافذة القمة / 09G"), "nafize LIVE satırında canlı biçiminde yazılmıyor");
   await p.evaluate(() => localStorage.setItem("trt-planlama-nd-gorunum", "klasik"));
   await git("#/nextday/" + plan.id);
   await p.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((x) => (x.open = true)));
   ok((await p.locator(`[data-nd-ozel-ozet="oz-n"]`).count()) === 1, "klasik planda da günün planı");
+  ok((await p.locator(`[data-nd-ozel-ozet="oz-n"] [data-nd-ozel-nafize="cy-n"]`).count()) === 1, "klasik planda nafize özel yayının biçiminde");
+  await p.screenshot({ path: "ozel-nextday-klasik.png", fullPage: false }).catch(() => {});
+  const dg = p.locator('[data-nd-ozel-nafize="cy-n"] button[aria-label="Özel yayını aç"]');
+  ok((await dg.count()) === 1, "klasik planda nafizenin yanında yayının sayfası düğmesi");
+  await dg.click(); await p.waitForTimeout(400);
+  ok((await p.evaluate(() => location.hash)) === "#/ozel/oz-n", "düğme yayının sayfasını açıyor");
 
   // Askıya al / aktif et
   await git("#/ozel/oz-n");
