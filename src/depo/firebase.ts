@@ -51,8 +51,8 @@ import { bekleyenGecisleriTamamla, dilDenetmenleriniTasi, hesabaGecir, kendiKayi
 import { baglantiCanli, gercekDurumuYaz, sunucuyaEsitOlunca, sunucuyaEsitlendi } from "../kip";
 import { cikisYap, girisYap } from "../oturum";
 import { KOD_SURESI_SAAT, girisAdayAdresleri, girisAdi, hesapAdresi, kodSifresi, kullaniciAdresi, yeniKod as girisKoduUret } from "../girisKodu";
-import { bosDurum, disaridanGeldi, uzakDepoyuTak, yeniKisi, type BirimId, type Durum, type GorevId, type HesapYetkisi, type Rol, type Sehir } from "../veri";
-import { BIRLESEN_ALANLAR, belgeBirlestir, DIZI_ALANLARI, GENEL, HARITA_ALANLARI, KISITLI_OKUR, MUHASEBE_ALANLARI, muhasebeOkur, anahtarKimligi, belgeKimligi, erisimListesi, farkAlaniMi, farkCikar, kisiBelgedenOku, kisitliJson, ogeBelgesi, type Islem, type OgeBelgesi, type Siralar } from "./fark";
+import { bosDurum, disaridanGeldi, uzakDepoyuTak, yeniKisi, type BirimId, type Durum, type GorevId, type NextDayPlan, type PlanBasligi, type HesapYetkisi, type Rol, type Sehir } from "../veri";
+import { BIRLESEN_ALANLAR, belgeBirlestir, depoHali, duzBaslik, duzdenBaslik, PLAN_BASLIKLARI, pbBelgesi, type DepoHali, type DuzBaslik, DIZI_ALANLARI, GENEL, HARITA_ALANLARI, KISITLI_OKUR, MUHASEBE_ALANLARI, muhasebeOkur, anahtarKimligi, belgeKimligi, erisimListesi, farkAlaniMi, farkCikar, kisiBelgedenOku, kisitliJson, ogeBelgesi, type Islem, type OgeBelgesi, type Siralar } from "./fark";
 
 /**
  * Gerçek kipin Firebase katmanı: oturum (Auth), davet ve etkinleştirme
@@ -331,6 +331,8 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
   const onbellek: Record<string, Map<string, Onbellek>> = {};
   let siralar: Siralar = {};
   let d: Durum = bosDurum();
+  // Son yazışın depo hali: bir sonraki yazışın temeli (değişmeyen plan aynı nesne kalsın, yazılmasın).
+  let depoSon: { kaynak: Durum; hal: DepoHali } | undefined;
   const bekleyen = new Set<string>();
   /*
    * Dinlenen her şey (koleksiyon, kısıtlı kişinin tek belgeleri, genel ayar)
@@ -377,7 +379,7 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
         setTimeout(() =>
           sunucuyaEsitOlunca(() => {
             erisimiTazele();
-            void eskiIzleriSil(DIZI_ALANLARI.filter(farkAlaniMi));
+            void eskiIzleriSil([...DIZI_ALANLARI.filter(farkAlaniMi), PLAN_BASLIKLARI]);
           }),
         );
     } else if (degisti) {
@@ -416,11 +418,47 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
     if (id === uid && (kisitliJson(v.j) !== kisitli || muhasebeOkur(v) !== muhasebeOkur(kendi))) location.reload();
   };
 
+  const sirali = (alan: string) => [...(onbellek[alan] ?? new Map<string, Onbellek>()).entries()].sort((a, b) => a[1].s - b[1].s || (a[0] < b[0] ? -1 : 1));
   const diziKur = (alan: string) => {
-    const m = onbellek[alan];
-    const liste = [...m.entries()].sort((a, b) => a[1].s - b[1].s || (a[0] < b[0] ? -1 : 1));
+    const liste = sirali(alan);
     siralar = { ...siralar, [alan]: new Map(liste.map(([id, x]) => [id, x.s])) };
+    if (alan === "planlar" || alan === PLAN_BASLIKLARI) return planlariKur();
     d = { ...d, [alan]: liste.map(([, x]) => x.o) };
+  };
+  /*
+   * Plan başlıkları ayrı belgelerde (fark.ts → PLAN_BASLIKLARI): plan kurulurken takılır. Başlıkları hâlâ
+   * plan belgesinde duran eski planda o liste okunur; belgesi olan başlık belgedeki haliyle, silinmiş
+   * (işaretli) başlık düşer, belgede olup listede olmayan sona eklenir. Değişmeyen plan aynı nesne kalır.
+   */
+  const silinenPb = new Set<string>();
+  let silinenSurum = 0;
+  const kurulan = new Map<string, { ham: unknown; parcalar: DuzBaslik[]; surum: number; plan: NextDayPlan }>();
+  const basliklariTak = (planId: string, eskiler: PlanBasligi[], parcalar: DuzBaslik[]): PlanBasligi[] => {
+    const belgeli = new Map(parcalar.map((x) => [x.pbId, duzdenBaslik(x)]));
+    const kalan = eskiler.filter((pb) => belgeli.has(pb.id) || !silinenPb.has(pbBelgesi(planId, pb.id)));
+    if (kalan.every((pb) => belgeli.has(pb.id))) return parcalar.map(duzdenBaslik);
+    const sonuc = kalan.map((pb) => belgeli.get(pb.id) ?? pb);
+    for (const x of parcalar) if (!eskiler.some((pb) => pb.id === x.pbId)) sonuc.push(duzdenBaslik(x));
+    return sonuc;
+  };
+  const planlariKur = () => {
+    const gruplar = new Map<string, DuzBaslik[]>();
+    for (const [, x] of sirali(PLAN_BASLIKLARI)) {
+      const b = x.o as DuzBaslik;
+      const l = gruplar.get(b.planId);
+      if (l) l.push(b);
+      else gruplar.set(b.planId, [b]);
+    }
+    const planlar = sirali("planlar").map(([, x]) => {
+      const ham = x.o as NextDayPlan;
+      const parcalar = gruplar.get(ham.id) ?? [];
+      const o = kurulan.get(ham.id);
+      if (o && o.ham === ham && o.surum === silinenSurum && o.parcalar.length === parcalar.length && o.parcalar.every((y, i) => y === parcalar[i])) return o.plan;
+      const plan: NextDayPlan = { ...ham, basliklar: basliklariTak(ham.id, ham.basliklar ?? [], parcalar) };
+      kurulan.set(ham.id, { ham, parcalar, surum: silinenSurum, plan });
+      return plan;
+    });
+    d = { ...d, planlar };
   };
   /* Belgenin düz alanından tazelenecek olan: erişim listesi, kişide kısıt işareti (erisimiTazele). */
   // Kişide düz yetki alanları da: metin aynı kalıp yalnız düz alan değiştiyse (yönetici yetki verdi) kişi tazelensin.
@@ -430,6 +468,12 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
       : JSON.stringify(v.m ?? []);
   const belgeIsle = (alan: string, id: string, v: (OgeBelgesi & { silindi?: boolean }) | undefined): boolean => {
     const m = onbellek[alan];
+    // Silinmiş başlık eski plan belgesinin listesinden de düşsün (planlariKur).
+    if (alan === PLAN_BASLIKLARI && v && !!v.silindi !== silinenPb.has(id)) {
+      if (v.silindi) silinenPb.add(id);
+      else silinenPb.delete(id);
+      silinenSurum++;
+    }
     if (!v || v.silindi) return m.delete(id);
     if (alan === "kisiler") kendimDegisti(id, v);
     const eski = m.get(id);
@@ -581,6 +625,7 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
     // Kişiden kişiye mesajı yalnız iki taraf okur (kural): personel de yalnız kendi konuşmalarını dinler.
     for (const alan of DIZI_ALANLARI)
       if (alan !== "postaMesajlari" && (muhasebe || !(MUHASEBE_ALANLARI as readonly string[]).includes(alan))) diziDinle(alan, alan === "dogrudanMesajlar" ? "suz" : farkAlaniMi(alan) ? "fark" : "tam");
+    diziDinle(PLAN_BASLIKLARI, "fark");
     let postaAcik = false;
     postaBaslat = () => {
       if (postaAcik || durdu) return;
@@ -713,20 +758,29 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
    * yazıyı geri yankılaması bir şey değiştirmiyor, ekran sıçramıyor.
    */
   function yaz(eski: Durum, yeni: Durum) {
-    const sonuc = farkCikar(eski, yeni, siralar);
+    // Depoya giden hal: plan başlıksız, başlıklar ayrı belgeler (fark.ts → depoHali).
+    const E = depoSon?.kaynak === eski ? depoSon.hal : depoHali(eski, depoSon?.hal);
+    const Y = depoHali(yeni, E);
+    depoSon = { kaynak: yeni, hal: Y };
+    const sonuc = farkCikar(E, Y, siralar);
     siralar = sonuc.siralar;
     const kutu = karakutuSatirlari(eski, yeni, auth?.currentUser?.uid ?? "");
     d = yeni;
     if (kutu.length) karakutuyaYaz(kutu);
     if (!sonuc.islemler.length) return;
     const nesne = (alan: string, id: string): unknown => {
-      const deger = yeni[alan as keyof Durum];
+      const deger = Y[alan as keyof DepoHali];
       return Array.isArray(deger) ? (deger as { id: string }[]).find((o) => o.id === id) : (deger as Record<string, unknown> | undefined)?.[id];
     };
     for (const i of sonuc.islemler) {
       const m = onbellek[i.koleksiyon];
       if (!m) continue;
       const id = anahtarKimligi(i.id);
+      if (i.koleksiyon === PLAN_BASLIKLARI && (i.tur === "sil") !== silinenPb.has(id)) {
+        if (i.tur === "sil") silinenPb.add(id);
+        else silinenPb.delete(id);
+        silinenSurum++;
+      }
       if (i.tur === "sil") m.delete(id);
       else m.set(id, { s: (i.veri.s as number) ?? 0, j: i.veri.j as string, o: nesne(i.koleksiyon, id), e: ek(i.koleksiyon, i.veri as unknown as OgeBelgesi) });
     }
@@ -740,7 +794,7 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
     const toplu = sonuc.islemler.filter((i) => !(birlesen as Islem[]).includes(i));
     for (const i of birlesen) {
       const id = anahtarKimligi(i.id);
-      const eskiOge = (eski[i.koleksiyon as keyof Durum] as unknown as { id: string }[]).find((o) => o.id === id);
+      const eskiOge = (E[i.koleksiyon as keyof DepoHali] as unknown as { id: string }[]).find((o) => o.id === id);
       const yeniOge = nesne(i.koleksiyon, id) as { id: string } | undefined;
       const ref = doc(db, i.koleksiyon, i.id);
       const duz = () => {
@@ -761,8 +815,22 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
         const v = snap.exists() ? (snap.data() as OgeBelgesi & { silindi?: boolean }) : undefined;
         let veri = i.veri;
         if (v && !v.silindi) {
+          const sunucu = JSON.parse(v.j) as { id: string; basliklar?: PlanBasligi[] };
+          /*
+           * Başlıkları hâlâ belgesinde duran eski plan: ayrı belgesi olmayan başlıklar aynı işlemde belgelere
+           * geçer, plan belgesi başlıksız yazılır. Bu yazışta ya da önce silinmiş olan geçmez.
+           */
+          if (i.koleksiyon === "planlar" && sunucu.basliklar) {
+            const pbm = onbellek[PLAN_BASLIKLARI] ?? new Map<string, Onbellek>();
+            sunucu.basliklar.forEach((pb, k) => {
+              const bid = pbBelgesi(id, pb.id);
+              if (pbm.has(bid) || silinenPb.has(bid)) return;
+              tx.set(doc(db, PLAN_BASLIKLARI, belgeKimligi(bid)), { ...ogeBelgesi(PLAN_BASLIKLARI, duzBaslik(id, pb), k), z: serverTimestamp() });
+            });
+            delete sunucu.basliklar;
+          }
           // Bu tarayıcı belgeyi ilk kez yazıyorsa (yarının planını iki tarayıcı birlikte açtı) temel boş: iki listenin birleşimi.
-          const birlesik = belgeBirlestir(eskiOge ?? { id }, yeniOge, JSON.parse(v.j) as { id: string });
+          const birlesik = belgeBirlestir(eskiOge ?? { id }, yeniOge, sunucu);
           if (JSON.stringify(birlesik) !== JSON.stringify(yeniOge)) veri = ogeBelgesi(i.koleksiyon, birlesik, i.veri.s as number, yeni) as unknown as Record<string, unknown>;
         }
         tx.set(ref, farkAlaniMi(i.koleksiyon) ? { ...veri, z: serverTimestamp() } : veri);

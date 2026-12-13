@@ -1,4 +1,4 @@
-import { masaOnerisiGizli, type Durum, type Oneri } from "../veri";
+import { masaOnerisiGizli, type Durum, type NextDayPlan, type Oneri, type PlanBasligi } from "../veri";
 import { MASA_HAREKETLERI } from "../masaSorusu";
 
 /**
@@ -79,7 +79,62 @@ export const muhasebeOkur = (k: { birim?: string; rol?: string; hesapYoneticisi?
  * doluyordu. Kişiler hariç: kuralı yazılabilecek alanları tek tek sayıyor
  * (`z` onu bozardı), hem de küçük.
  */
-export const farkAlaniMi = (alan: string) => alan !== "kisiler" && (DIZI_ALANLARI as readonly string[]).includes(alan);
+export const farkAlaniMi = (alan: string) => alan !== "kisiler" && (alan === PLAN_BASLIKLARI || (DIZI_ALANLARI as readonly string[]).includes(alan));
+
+/*
+ * Plan başlıkları ayrı belgelerde (kullanıcı: Weekly'den aktarılan işlerin
+ * başlığı plandan düştü; başlıklar ayrı kayıtlara taşınsın). Uygulamanın içi
+ * değişmedi, plan başlıklarını yine `basliklar`'da taşıyor; depo planı
+ * başlıksız, her başlığı `planBasliklari` koleksiyonunda bir belge olarak
+ * yazıyor (kimlik plan~başlık, sıra `s`). Bir tarayıcı yalnız eklediği,
+ * değiştirdiği ya da sildiği başlığın belgesini yazar: görmediği başlığı
+ * silemez. Başlıkları hâlâ plan belgesinde duran eski plan okunur
+ * (depo/firebase.ts → planlariKur), plan yazılırken o başlıklar belgelere geçer.
+ */
+export const PLAN_BASLIKLARI = "planBasliklari";
+export type DuzBaslik = PlanBasligi & { planId: string; pbId: string };
+export const pbBelgesi = (planId: string, pbId: string) => `${planId}~${pbId}`;
+const duzler = new WeakMap<PlanBasligi, DuzBaslik>();
+const yalinlar = new WeakMap<NextDayPlan, Omit<NextDayPlan, "basliklar">>();
+const acilmis = new WeakMap<DuzBaslik, PlanBasligi>();
+
+export const duzBaslik = (planId: string, pb: PlanBasligi): DuzBaslik => {
+  let x = duzler.get(pb);
+  if (!x || x.planId !== planId) {
+    duzler.set(pb, (x = { ...pb, id: pbBelgesi(planId, pb.id), planId, pbId: pb.id }));
+    // Belgeden geri açılınca aynı nesne: plan yeniden kurulunca ekrandaki başlık değişmiş sayılmasın.
+    acilmis.set(x, pb);
+  }
+  return x;
+};
+export const duzdenBaslik = (x: DuzBaslik): PlanBasligi => {
+  let pb = acilmis.get(x);
+  if (!pb) {
+    const { planId: _p, pbId, ...r } = x;
+    acilmis.set(x, (pb = { ...r, id: pbId }));
+  }
+  return pb;
+};
+const yalinPlan = (p: NextDayPlan) => {
+  let y = yalinlar.get(p);
+  if (!y) {
+    const { basliklar: _b, ...r } = p;
+    yalinlar.set(p, (y = r));
+  }
+  return y;
+};
+
+/** Depoya giden hal: planlar başlıksız, başlıklar düz listede. Önceki depo haliyle aynı kalan plan aynı nesne (yazılmaz). */
+export type DepoHali = Durum & { planBasliklari: DuzBaslik[] };
+export const depoHali = (d: Durum, onceki?: DepoHali): DepoHali => {
+  const eski = new Map((onceki?.planlar ?? []).map((p) => [p.id, p]));
+  const planlar = d.planlar.map((p) => {
+    const y = yalinPlan(p);
+    const o = eski.get(p.id);
+    return (o && o !== y && JSON.stringify(o) === JSON.stringify(y) ? o : y) as NextDayPlan;
+  });
+  return { ...d, planlar, planBasliklari: d.planlar.flatMap((p) => (p.basliklar ?? []).map((pb) => duzBaslik(p.id, pb))) };
+};
 
 /*
  * Kısıtlı kişi (dış muhabir; yönetici onayı bekleyen kayıt): Firestore
@@ -316,7 +371,7 @@ export function farkCikar(eski: Durum, yeni: Durum, siralar: Siralar): { islemle
   const islemler: Islem[] = [];
   const yeniSiralar: Siralar = { ...siralar };
 
-  for (const alan of DIZI_ALANLARI) {
+  for (const alan of [...DIZI_ALANLARI, PLAN_BASLIKLARI] as (keyof Durum)[]) {
     const a = (eski[alan] ?? []) as Oge[];
     const b = (yeni[alan] ?? []) as Oge[];
     const eskiSira = siralar[alan] ?? new Map<string, number>();

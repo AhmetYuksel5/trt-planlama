@@ -388,18 +388,32 @@
   kayıtların gösterdiği kimlikle eklenir, varsa kayıtlar ona geçer;
   önerinin ya da Weekly kaleminin dosyası önerilir. Başlık çıkarma
   altındakileri sildiği için şerit olağan akışta çıkmaz.
-- Plan ve haftalık belgesi birleşerek yazılır (kullanıcı: Weekly'den
-  aktarılan işlerin başlığı plandan düştü, "Başlığı kaybolmuş 12 kayıt").
-  Plan başlıkları ve nafizeleriyle, haftalık kalemleriyle tek belge; eski
-  haliyle bütün belgeyi yazan tarayıcı (dinlemesi gecikmiş, açılış işi,
-  ikinci planlamacı) araya giren başlığı siliyordu. `depo/firebase.ts → yaz`
-  bu iki koleksiyonu işlemle (transaction) yazar, `depo/fark.ts →
-  belgeBirlestir` üç yönlü: temel bu tarayıcının yazmadan önceki hali;
-  değiştirmediği alan sunucudakidir, değiştirdiği kimlikli dizide kendi
-  eklediği, çıkardığı, değiştirdiği uygulanır, başkasının eklediği kalır.
-  Belgeyi ilk kez yazan tarayıcıda (yarının planını iki tarayıcı birlikte
-  açtı) temel boş: iki listenin birleşimi. İşlem kurulamazsa doğrudan yazılır. Test `testler/gercek-plan-birlesme.mjs`
-  (emülatör; eski kodda araya giren başlık düşüyor).
+- Plan başlıkları ayrı belgelerde (kullanıcı: Weekly'den aktarılan işlerin
+  başlığı plandan düştü, "Başlığı kaybolmuş 12 kayıt"; başlıklar ayrı
+  kayıtlara taşınsın). Uygulamanın içi değişmedi (`plan.basliklar`); depo
+  planı başlıksız, her başlığı `planBasliklari` koleksiyonunda bir belge
+  yazar (kimlik `<plan>~<başlık>`, sıra `s`; `depo/fark.ts → depoHali`,
+  `farkCikar`). Bir tarayıcı yalnız eklediği, değiştirdiği, taşıdığı ya da
+  çıkardığı başlığın belgesini yazar (çıkarılan "silindi" işaretli): görmediği
+  başlığı silemez. Okurken başlıklar plana takılır (`depo/firebase.ts →
+  planlariKur`). Kural ayrı satır istemez: listede olmayan koleksiyon gibi
+  personel okur-yazar, kısıtlı kişi okumaz.
+- Geçiş: başlıkları hâlâ plan belgesinde duran eski plan okunur (belgesi
+  olan başlık belgedeki haliyle, silinmiş işaretli düşer). İlk yazışta
+  sırası bilinmeyen başlıkların belgeleri yazılır; plan belgesi yazılırken
+  sunucudaki belgede kalan başlıklar (eski sürümün yazdığı dahil) aynı
+  işlemde belgelere geçer, plan belgesi başlıksız yazılır.
+- Plan ve haftalık belgesi birleşerek yazılır: işlemle (transaction),
+  `depo/fark.ts → belgeBirlestir` üç yönlü; temel bu tarayıcının yazmadan
+  önceki hali, değiştirmediği alan sunucudakidir, değiştirdiği kimlikli
+  dizide (nafizeler, kalemler) kendi eklediği, çıkardığı, değiştirdiği
+  uygulanır, başkasının eklediği kalır. Belgeyi ilk kez yazan tarayıcıda
+  (yarının planını iki tarayıcı birlikte açtı) temel boş: birleşim. İşlem
+  kurulamazsa doğrudan yazılır.
+- Test `testler/gercek-plan-birlesme.mjs` (emülatör, 18): bayat tarayıcı
+  planı yazarken araya giren başlık ve eski sürümün plan belgesine yazdığı
+  başlık korunur; eski düzendeki plan okunur, ilk yazışta başlıkları
+  belgelere geçer; taşıma ve çıkarma belgelerde.
 - Önceden düşmüş başlıklar için açılış işi `kayipBasliklariOnar`: dosyası
   bilinen grubu (öneriden ya da kalemden; bağı olmayan kayıtta başlık
   kimliğinden: `turet(plan, dosya)` Weekly'nin açtığı, `turet(plan, önceki
