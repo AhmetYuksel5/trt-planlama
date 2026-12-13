@@ -547,3 +547,11 @@ test("HTML postada aktarım bağlantısının adresi yazının yanında kalıyor
   const m = htmlMetin(`<p>الملفات: <a href="https://ornek.wetransfer.com/downloads/abc?t_exp=1&amp;x=2">Get your files</a></p><p><a href="https://site.example/x">موقعنا</a></p>`);
   assert.equal(m, "الملفات: Get your files https://ornek.wetransfer.com/downloads/abc?t_exp=1&x=2\nموقعنا");
 });
+
+test("posta güvenliğinin sardığı aktarım bağlantısı açılıyor (Trend Micro, Safe Links)", () => {
+  const tm = "https://ddei5-0-ctp.trendmicro.com:443/wis/clicktime/v1/query?url=https%3a%2f%2fwe.tl%2ft%2dKurgu123&amp;umid=AAA&amp;auth=0419-7952d8ed";
+  assert.equal(htmlMetin(`<p><a href="${tm}">Get your files</a></p>`), "Get your files https://we.tl/t-Kurgu123");
+  const sl = "https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwe.tl%2Ft-Abc&amp;data=05";
+  assert.equal(htmlMetin(`<a href="${sl}">https://we.tl/t-Abc</a>`), "https://we.tl/t-Abc");
+  assert.equal(htmlMetin(`<a href="https://ddei5-0-ctp.trendmicro.com/wis/clicktime/v1/query?url=https%3a%2f%2fsite.example%2fx">موقع</a>`), "موقع");
+});

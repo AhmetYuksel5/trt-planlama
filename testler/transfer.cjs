@@ -27,6 +27,8 @@ const DBX = "https://www.dropbox.com/scl/fi/abc123xyz/saha-cekimi.mp4?rlkey=k1&d
     const simdi = Date.now();
     d.mesajlar = d.mesajlar ?? [];
     d.mesajlar.push({ id: "ms-wt", oneriId: o.id, kisiId: pk.muhabirId, metin: WT, zaman: new Date(simdi - 60000).toISOString() });
+    // Posta güvenliğinin sardığı bağlantı (Trend Micro): düz metinde "asıl<sarılı>" (kurgusal kimlikler).
+    d.mesajlar.push({ id: "ms-wt-sar", oneriId: o.id, kisiId: pk.muhabirId, metin: "الستاند معدل\nhttps://we.tl/t-KurguSarili1<https://ddei5-0-ctp.trendmicro.com:443/wis/clicktime/v1/query?url=https%3a%2f%2fwe.tl%2ft%2dKurguSarili1&umid=AAAA-BBBB&auth=0419aa-7952d8ed>", zaman: new Date(simdi - 30000).toISOString() });
     d.mesajlar.push({ id: "ms-wt-eski", oneriId: o.id, kisiId: pk.muhabirId, metin: "قديم " + WT.replace("bb5287", "aa1111"), zaman: new Date(simdi - 10 * 86400000).toISOString() });
     pk.takdirBildirimi = { zaman: new Date(simdi - 3600000).toISOString(), kisiId: "pl2", konu: "تكليف: تقرير ميداني عن المعبر" };
     d.postaMesajlari = d.postaMesajlari ?? [];
@@ -42,7 +44,9 @@ const DBX = "https://www.dropbox.com/scl/fi/abc123xyz/saha-cekimi.mp4?rlkey=k1&d
   await git(`#/paketler/${kur.paket}`);
   const bag = p.locator(`[data-mesaj] [data-metin-bag][href="${WT}"]`);
   ok((await bag.count()) === 1 && (await bag.getAttribute("target")) === "_blank", "yazışmadaki WeTransfer bağlantısı tıklanabilir");
-  ok((await p.locator('[data-mesaj] [data-transfer="wetransfer"]').count()) === 2, "yazışmada WeTransfer kartları");
+  ok((await p.locator('[data-mesaj] [data-transfer="wetransfer"]').count()) === 3, "yazışmada WeTransfer kartları");
+  const sarili = await p.locator("[data-mesaj]").filter({ hasText: "الستاند معدل" }).first().innerText();
+  ok(!sarili.includes("trendmicro") && !sarili.includes("<") && sarili.includes("https://we.tl/t-KurguSarili1"), "posta güvenliğinin sardığı bağlantı açıldı, trendmicro adresi görünmüyor");
   const eski = await p.locator('[data-mesaj] [data-transfer="wetransfer"].eski').count();
   ok(eski === 1, "10 günlük WeTransfer süresi dolmuş olabilir diye işaretli (" + eski + ")");
   // Gönderilen dosyalar: önerinin Drive'ı ve görevlendirme postasına yanıttaki Dropbox

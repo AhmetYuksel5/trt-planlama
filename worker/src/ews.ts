@@ -452,10 +452,26 @@ export const getItemHatalari = (xml: string): string[] =>
  * olarak gösteriyor (src/transfer.ts). Öbür bağlantılar eskisi gibi yalnız yazı.
  */
 const AKTARIM = /(?:we\.tl|wetransfer\.com|fromsmash\.com|drive\.google\.com|docs\.google\.com|dropbox\.com|dropboxusercontent\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com)\//i;
+/*
+ * Kurumun posta güvenliği bağlantıyı kendi adresine sarıyor (Trend Micro "clicktime", Microsoft Safe
+ * Links); asıl adres `url=` parametresinde. Sarılı adres aktarım sayılmıyor, kart çıkmıyordu.
+ */
+const sarmalayiciAc = (href: string): string => {
+  if (!/trendmicro\.com[^"']*\/clicktime\/|safelinks\.protection\.outlook\.com\//i.test(href)) return href;
+  try {
+    const u = new URL(href.replace(/&amp;/g, "&")).searchParams.get("url");
+    return u && /^https?:\/\//i.test(u) ? u : href;
+  } catch {
+    return href;
+  }
+};
 export const htmlMetin = (html: string): string =>
   html
     .replace(/<(head|style|script)\b[\s\S]*?<\/\1>/gi, "")
-    .replace(/<a\b[^>]*?href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, yazi: string) => (AKTARIM.test(href) && !yazi.includes(href) ? `${yazi} ${href}` : yazi))
+    .replace(/<a\b[^>]*?href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, sarili: string, yazi: string) => {
+      const href = sarmalayiciAc(sarili);
+      return AKTARIM.test(href) && !yazi.includes(href) ? `${yazi} ${href}` : yazi;
+    })
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|tr|td|th|li|h[1-6])>/gi, "\n")
     .replace(/<[^>]+>/g, "")

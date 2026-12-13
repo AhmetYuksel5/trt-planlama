@@ -10,7 +10,32 @@ import { Fragment } from "react";
 const ADRES = /(https?:\/\/[^\s<>"'«»]+|www\.[^\s<>"'«»]+)/gi;
 const SON_NOKTALAMA = /[.,;:!?…)\]}»،؛؟'"]+$/;
 
-export const baglantiParcalari = (metin: string): { metin: string; href?: string }[] => {
+/*
+ * Kurumun posta güvenliği bağlantıları kendi adresine sarıyor (kullanıcı: WeTransfer bağlantısının
+ * yanında uzun bir trendmicro.com adresi ve "<…>" parçaları; Arapça satırda karışıyordu): Trend Micro
+ * "clicktime" ve Microsoft Safe Links. Asıl adres `url=` parametresinde; asıl adres hemen önünde
+ * yazılıysa (düz metin postada "asıl<sarılı>") sarmalayıcı silinir, değilse yerine asıl adres yazılır.
+ * Kayda dokunulmaz, gösterimde; eski postalar da düzelir.
+ */
+const SARMALAYICI = /<?(https?:\/\/[^\s<>"]*(?:trendmicro\.com[^\s<>"]*\/clicktime\/|safelinks\.protection\.outlook\.com\/)[^\s<>"]*)>?/gi;
+const asilAdres = (sarili: string): string | null => {
+  try {
+    const u = new URL(sarili).searchParams.get("url");
+    return u && /^https?:\/\//i.test(u) ? u : null;
+  } catch {
+    return null;
+  }
+};
+export const sarmalayicilariAc = (metin: string): string =>
+  metin.replace(SARMALAYICI, (tam: string, adres: string, i: number) => {
+    const asil = asilAdres(adres);
+    if (!asil) return tam;
+    const once = metin.slice(Math.max(0, i - asil.length - 3), i);
+    return once.includes(asil) ? "" : asil;
+  });
+
+export const baglantiParcalari = (ham: string): { metin: string; href?: string }[] => {
+  const metin = sarmalayicilariAc(ham);
   const parcalar: { metin: string; href?: string }[] = [];
   let son = 0;
   for (const m of metin.matchAll(ADRES)) {

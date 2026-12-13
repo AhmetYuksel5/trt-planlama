@@ -267,7 +267,13 @@
   kullanıcı: MXF'te önce deneyip uyarı veriyordu; WeTransfer de bunları önizlemiyor, `previewable: false`):
   "Önizle" yok, "Ham video (MXF) · tarayıcıda önizlenemez" notu ve "İndir" (tek dosyanın geçici adresi
   yeni sekmede; pencere basışta açılır, telefon tarayıcısı sonradan açılanı engelliyor). Oynatma hatası
-  veren dosyada da uyarı ve "İndir". Ham video oynatmak sunucuda dönüştürme ister (yapılmadı). Resmî hizmet değil: WeTransfer değiştirirse
+  veren dosyada da uyarı ve "İndir". Ham video oynatmak sunucuda dönüştürme ister (yapılmadı).
+  Posta güvenliğinin sardığı bağlantılar (kullanıcı: WeTransfer bağlantısının yanında uzun trendmicro.com
+  adresi ve "<…>" parçaları, Arapça satırda karışıyordu): Trend Micro "clicktime" ve Microsoft Safe Links,
+  asıl adres `url=`'de. Gösterimde açılır (`BaglantiliMetin.tsx → sarmalayicilariAc`, bağlantı ayrıştırıcısının
+  girişi; kayda dokunulmaz, eski postalar da düzelir): asıl adres hemen önünde yazılıysa ("asıl<sarılı>")
+  sarmalayıcı silinir, değilse yerine asıl adres. Kapı HTML'de de açar (`ews.ts → sarmalayiciAc`): sarılı
+  "Dosyaları al" adresi aktarım sayılmıyordu. Testler `worker/test/ews.test.ts`, `testler/transfer.cjs`. Resmî hizmet değil: WeTransfer değiştirirse
   "ulaşılamıyor" der, "Aç" yerinde. Testler `worker/test/aktarim.test.ts`, `testler/transfer-wetransfer.cjs`
   (sahte okuma `window.__aktarimGetir`, sentetik `testler/ornek.webm`). WeTransfer/Smash 7 günden eski postada "süresi dolmuş
   olabilir" (sönük). Kartlar: Posta balonu, Orijinal e-posta kartı, işin
