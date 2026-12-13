@@ -57,7 +57,6 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((x) => (x.open = true)));
   ok((await p.locator(`[data-nd-ozel-ozet="oz-n"]`).count()) === 1, "klasik planda da günün planı");
   ok((await p.locator(`[data-nd-ozel-ozet="oz-n"] [data-nd-ozel-nafize="cy-n"]`).count()) === 1, "klasik planda nafize özel yayının biçiminde");
-  await p.screenshot({ path: "ozel-nextday-klasik.png", fullPage: false }).catch(() => {});
   const dg = p.locator('[data-nd-ozel-nafize="cy-n"] button[aria-label="Özel yayını aç"]');
   ok((await dg.count()) === 1, "klasik planda nafizenin yanında yayının sayfası düğmesi");
   await dg.click(); await p.waitForTimeout(400);
