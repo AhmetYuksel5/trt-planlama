@@ -752,7 +752,7 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
         console.error(e);
         window.dispatchEvent(new CustomEvent("trt-kayit-hatasi", { detail: hataKodu(e) }));
       };
-      if (!eskiOge || !yeniOge) {
+      if (!yeniOge) {
         duz().catch(yazilamadi);
         continue;
       }
@@ -761,7 +761,8 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
         const v = snap.exists() ? (snap.data() as OgeBelgesi & { silindi?: boolean }) : undefined;
         let veri = i.veri;
         if (v && !v.silindi) {
-          const birlesik = belgeBirlestir(eskiOge, yeniOge, JSON.parse(v.j) as { id: string });
+          // Bu tarayıcı belgeyi ilk kez yazıyorsa (yarının planını iki tarayıcı birlikte açtı) temel boş: iki listenin birleşimi.
+          const birlesik = belgeBirlestir(eskiOge ?? { id }, yeniOge, JSON.parse(v.j) as { id: string });
           if (JSON.stringify(birlesik) !== JSON.stringify(yeniOge)) veri = ogeBelgesi(i.koleksiyon, birlesik, i.veri.s as number, yeni) as unknown as Record<string, unknown>;
         }
         tx.set(ref, farkAlaniMi(i.koleksiyon) ? { ...veri, z: serverTimestamp() } : veri);

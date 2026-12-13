@@ -4,6 +4,7 @@ import { girisAdi, postaAdresi } from "./girisKodu";
 import { staffingAdAnahtari, staffingEkibi, staffingOrnegi, staffingPostasi } from "./staffing";
 import { adiylaBaslik } from "./baslikSecimi";
 import { kayipBasliklar, kayipMuhabirleri, type KayipGrup } from "./kayipKayitlar";
+import { turet } from "./turet";
 import { adimAdi, adimTuru, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, geriHedefi, kolSahibi, ilkAdim, paketSahibi, sonrakiAdim, hazirSecilebilir, baskaPlandaHazir, type UretimAdimi } from "./akis";
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
@@ -302,12 +303,6 @@ const hareketYaz = (d: Durum, h: Omit<Hareket, "id" | "zaman">, id?: string): Du
  */
 export const gunPlaniKimligi = (tarih: string) => `nd-${tarih}`;
 
-/** Plandaki kaydın kimliği plandan ve kaynağından; kaynağın kimliği özetleniyor, yoksa kopya kopyası her gün uzardı. */
-const turet = (planId: string, kaynak: string) => {
-  let h = 5381;
-  for (let i = 0; i < kaynak.length; i++) h = ((h << 5) + h + kaynak.charCodeAt(i)) >>> 0;
-  return `${planId}-${h.toString(36)}`;
-};
 
 const planGuncelle = (d: Durum, id: string, f: (p: NextDayPlan) => NextDayPlan): Durum => ({
   ...d,

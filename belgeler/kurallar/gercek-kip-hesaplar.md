@@ -397,10 +397,13 @@
   belgeBirlestir` üç yönlü: temel bu tarayıcının yazmadan önceki hali;
   değiştirmediği alan sunucudakidir, değiştirdiği kimlikli dizide kendi
   eklediği, çıkardığı, değiştirdiği uygulanır, başkasının eklediği kalır.
-  İşlem kurulamazsa doğrudan yazılır. Test `testler/gercek-plan-birlesme.mjs`
+  Belgeyi ilk kez yazan tarayıcıda (yarının planını iki tarayıcı birlikte
+  açtı) temel boş: iki listenin birleşimi. İşlem kurulamazsa doğrudan yazılır. Test `testler/gercek-plan-birlesme.mjs`
   (emülatör; eski kodda araya giren başlık düşüyor).
 - Önceden düşmüş başlıklar için açılış işi `kayipBasliklariOnar`: dosyası
-  bilinen grubu (öneriden ya da kalemden) aynı kuralla kendiliğinden geri
+  bilinen grubu (öneriden ya da kalemden; bağı olmayan kayıtta başlık
+  kimliğinden: `turet(plan, dosya)` Weekly'nin açtığı, `turet(plan, önceki
+  planın başlığı)` önceki günden taşınan) aynı kuralla kendiliğinden geri
   koyar (devralınmamış plan); şeritte yalnız dosyası bilinmeyen kalır. Test
   `testler/kayip-baslik.cjs`.
   Plan belgesi kaybolup bağlı gelişme, canlı ya da paketi kalırsa
