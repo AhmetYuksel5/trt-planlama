@@ -187,7 +187,8 @@ export type NdPencere =
   | { tur: "muhabirEkle"; pbId: string; sonra?: string }
   | { tur: "muhabir"; pbId: string; kisiId: string }
   | { tur: "paket"; pbId: string; mevcut?: Paket; sonra?: string; gelismeId?: string }
-  | { tur: "paketMetni"; paket: Paket };
+  | { tur: "paketMetni"; paket: Paket }
+  | { tur: "sonGelismeler"; pbId: string };
 
 export interface NdDuzen {
   ben: Kisi;
@@ -222,6 +223,7 @@ function HizliEkle({
   const [yazi, setYazi] = useState("");
   const [secili, setSecili] = useState(0);
   const menu = yazi.startsWith("/");
+  const takipAcik = !!useYz("takipMetni");
   const secenekler: [Anahtar, NdPencere][] = [
     ["gelismeEkle", { tur: "gelisme", planBaslikId: pbId, sonra }],
     ...(icerik
@@ -231,6 +233,7 @@ function HizliEkle({
         ] as [Anahtar, NdPencere][])
       : []),
     ["canliEkle", { tur: "canli", pbId }],
+    ...(takipAcik ? ([["yzTakipMetni", { tur: "sonGelismeler", pbId }]] as [Anahtar, NdPencere][]) : []),
   ];
   const ara = yazi.slice(1).trim().toLocaleLowerCase();
   const uyan = secenekler.filter(
@@ -413,6 +416,8 @@ export function NextDayBelgesi({
   const takipSonda = baski === 2;
   const { t } = useDil();
   const v = useVeri();
+  // Son gelişmeler (yapay zeka) açıksa gelişmelerin altında da (kullanıcı: Weekly'deki gibi).
+  const takipAcik = !!useYz("takipMetni");
   const kisiAdi = (id?: string) => kisiAr(kisiBul(v, id));
   const sehir = (id?: string) => sehirAr(kisiBul(v, id)?.sehir);
   const ben = duzen?.ben;
@@ -1225,6 +1230,11 @@ export function NextDayBelgesi({
                               />
                             )}
                             {op && <OneridenAl plan={plan} planBaslikId={pb.id} />}
+                        {op && takipAcik && (
+                          <span data-nd-son-gelismeler={pb.id}>
+                            <EkleDugmesi metin={t("yzTakipMetni")} onClick={() => ac({ tur: "sonGelismeler", pbId: pb.id })} />
+                          </span>
+                        )}
                             {op && <EkleDugmesi metin={t("canliEkle")} onClick={() => ac({ tur: "canli", pbId: pb.id })} />}
 <NafizeEkleDugmesi plan={plan} planBaslikId={pb.id} />
                             {ic && (
@@ -2094,6 +2104,11 @@ export function NextDayBelgesi({
                           />
                         )}
                         {op && <OneridenAl plan={plan} planBaslikId={pb.id} />}
+                        {op && takipAcik && (
+                          <span data-nd-son-gelismeler={pb.id}>
+                            <EkleDugmesi metin={t("yzTakipMetni")} onClick={() => ac({ tur: "sonGelismeler", pbId: pb.id })} />
+                          </span>
+                        )}
                         {op && <EkleDugmesi metin={t("canliEkle")} onClick={() => ac({ tur: "canli", pbId: pb.id })} />}
 <NafizeEkleDugmesi plan={plan} planBaslikId={pb.id} />
                         {ic && (
@@ -2537,6 +2552,11 @@ export function NdPencereIcerik({
           kapat={kapat}
         />,
       );
+    case "sonGelismeler": {
+      // Weekly'deki "Son gelişmeler" gibi: bulunan metin başlığın altına gelişme olarak (kendi penceresi).
+      const pb = plan.basliklar.find((b) => b.id === p.pbId);
+      return pb ? <SonGelismelerPenceresi ben={ben} plan={plan} pb={pb} kapat={kapat} /> : null;
+    }
     case "paketMetni":
       // Onaylı paketin yalnız metni (Strap, açıklama); plan ekranının kalemiyle aynı form.
       return pencere(t("duzenle"), <PaketMetniFormu ben={ben} paket={p.paket} kapat={kapat} />);

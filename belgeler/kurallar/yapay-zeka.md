@@ -124,7 +124,10 @@
   kapıda `takipMetni`): başlık için internette arayıp kısa Arapça takip
   paragrafı (son 24 saat / 3 gün / 7 gün). Next Day'de başlığın "+"
   menüsünden pencere, "Gelişme olarak ekle" (kaynak türü medya, adı
-  alıntılanan siteler); Weekly'de ana dosya formunda "Durum özetine
+  alıntılanan siteler); belge görünümünde ayrıca gelişmelerin altındaki
+  ekleme çubuğunda düğme (`data-nd-son-gelismeler`) ve hızlı ekleme
+  satırının "/" menüsünde madde (kullanıcı: Weekly'deki gibi günlük planda
+  da; `NdPencere` "sonGelismeler", test `testler/nd-son-gelismeler.cjs`); Weekly'de ana dosya formunda "Durum özetine
   yaz"; başlığın sayfasında yalnız kopyala. Bizdeki son satırlar gider
   (`baslikGecmisi`), model yenisini yazsın. Kaynak bağlantıları modelin
   yazdığı değil, sağlayıcının alıntıları; metne sızan bağlantı ayıklanır.
