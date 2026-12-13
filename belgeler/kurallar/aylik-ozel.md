@@ -187,6 +187,16 @@
   "**0800G** / yer", المذيع, الضيف, المراسلون, الملاحظة; kullanıcı: not ve muhabir boşsa satırı yazılmaz,
   konuk zorunlu değil, yoksa "الضيف: TBC"; `OzelCikti.tsx → OzelNafizeKaydi`, Weekly ve Next Day de aynı parçayı
   kaydın kendisinden okur, yayındaki değişiklik hepsine birden yansır).
+  SCHEDULE (kullanıcı: Yapılacaklar'da; belgede ekibin altında, genel planın biçiminde): gün gün
+  `OzelYayin.programlar` (gün → `ProgramSatiri[]`, saat GMT isteğe bağlı; `eylemler.ts → ozelProgramKaydet`,
+  yetki `ozelDuzenler`, satırsız gün kalkar; `ozel.ts → ozelGunProgrami` saat sırasıyla). Yapılacaklar
+  sekmesinde ilk kart (`OzelYayin.tsx → OzelSchedule`, pencere `SchedulePenceresi`). Çizim Next Day
+  gelişmesinin Schedule'ı gibi (`OzelCikti.tsx → OzelScheduleSatirlari`): kalın "SCHEDULE", altında
+  "**SAAT /** olay"; bütün belgede ekipten hemen sonra (birden çok günlü yayında gün tarihi altı çizili
+  üstte), günün belgesinde, Weekly'nin gün bölümünde ve Next Day özetinde o günün satırları ekipten sonra
+  (önünde boş satır). Grafik malzemesi SCHEDULE'dan (klip kodu) ayrı. Next Day çıktısı özel yayının
+  başlığını boş saymaz (`ozelBasligininYayini`; yalnız günün planı, ekip ya da SCHEDULE olsa da görünür).
+  Test `testler/ozel-schedule.cjs`.
   Grafik (eski adı Kaplama malzemeleri; `OzelYayin.tsx → KaplamaMalzemeleri`, kendi sekmesi, son
   kutucuk `#/ozel/<id>/grafik`; telefonda yatay tablo değil, alt alta kartlar `.ozel-malzeme-kart`; kullanıcı):
   STING, Header (هيدر), PANORAMA, PROMO, SCHEDULE; satırında klip kodu, hazır, not, alandan çıkınca

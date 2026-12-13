@@ -8,8 +8,8 @@ import { ozelWordAdi } from "../bilesenler/PlanGonder";
 import { hemenYazdirIste, useHemenYazdir } from "./belge/Baski";
 import { aralikYaz, ciktiTarihi, gunAdi, metin, useDil, type Anahtar } from "../dil";
 import { kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
-import { nafizeGunBasligi, ozelGunPlani, ozelGunSirasiAr, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
-import { canliMuhabirleri, kisiBul, useVeri, type CanliYayin, type Durum, type OzelMalzemeTuru, type OzelYayin } from "../veri";
+import { nafizeGunBasligi, ozelGunPlani, ozelGunProgrami, ozelGunSirasiAr, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
+import { canliMuhabirleri, kisiBul, useVeri, type CanliYayin, type Durum, type OzelMalzemeTuru, type OzelYayin, type ProgramSatiri } from "../veri";
 import { CiktiAraclari } from "./belge/Parcalar";
 import { NafizeBilgileri, konukYazisi, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
@@ -93,6 +93,38 @@ function Bb({ gomulu, children }: { gomulu: boolean; children: ReactNode }) {
  * yayında yapılan düzeltme hepsine birden yansır. Not ve muhabir boşsa satırı yazılmaz, konuk yoksa TBC
  * (kullanıcı: konuk belirlenmek zorunda değil).
  */
+/*
+ * Özel yayının SCHEDULE'u Next Day gelişmesinin Schedule biçiminde (kullanıcı: genel planın biçimine
+ * uygun, günlük plandaki gibi): kalın "SCHEDULE", altında "SAAT / olay" (saat kalın), saatsizde yalnız olay.
+ * `gunler`: birden çok günlü yayında her günün tarihi altı çizili üstte. Belge, Weekly ve Next Day ortak.
+ */
+export function OzelScheduleSatirlari({ gunler }: { gunler: { gun?: string; satirlar: ProgramSatiri[] }[] }) {
+  const dolu = gunler.filter((g) => g.satirlar.length);
+  if (!dolu.length) return null;
+  return (
+    <div data-ozel-schedule>
+      <p>
+        <b data-schedule>{metin("schedule", ciktiDili())}</b>
+      </p>
+      {dolu.map((g) => (
+        <Fragment key={g.gun ?? ""}>
+          {g.gun && (
+            <p data-ozel-schedule-gun={g.gun}>
+              <u>{gunAyYil(g.gun, false)}</u>
+            </p>
+          )}
+          {g.satirlar.map((x, i) => (
+            <p key={i} data-ozel-schedule-satir>
+              {x.saat && <b>{x.saat} / </b>}
+              {x.olay}
+            </p>
+          ))}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
 /* `bosluksuz`: başlığın hemen altındaki ilk nafize; başlıkla arasında boş satır yok (kullanıcı), sonrakilerde var. */
 export function OzelNafizeKaydi({ n, bosluksuz }: { n: CanliYayin; bosluksuz?: boolean }) {
   const v = useVeri();
@@ -205,6 +237,12 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
             )}
           </section>
         )}
+        {/* SCHEDULE ekibin hemen altında (kullanıcı). */}
+        {ozelGunProgrami(o, gun).length > 0 && (
+          <section data-bolum="schedule">
+            <OzelScheduleSatirlari gunler={[{ satirlar: ozelGunProgrami(o, gun) }]} />
+          </section>
+        )}
         {(
           [
             ["beklenen", "ciktiBeklenen", gunPaketleri.filter((p) => !p.hazir)],
@@ -309,6 +347,9 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
   const sirali = (l: BelgePaketi[]) => [...l].sort((x, y) => (x.gun || "9").localeCompare(y.gun || "9"));
   const muhabirSatiri = muhabirler.map((m) => ozelMuhabirSatiri(v, m)).join(" – ");
   const nafizeGunleri = [...new Set(nafizeler.map((n) => n.tarih))].sort();
+  const yGunleri = yayinGunleri(o, v);
+  const programGunleri = yGunleri.filter((g) => ozelGunProgrami(o, g).length);
+  const tekGun = yGunleri.length <= 1;
   return (
     <article className="cikti ozel-sablon" ref={belgeRef} dir={ciktiYonu()} lang={ciktiDili()} data-ozel-belge={gun ?? "tum"}>
       {/* Şablon tek aralıklı: paragraflar arası boşluk yok, yalnız gerçek boş satırlar */}
@@ -341,6 +382,13 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
               <b>{c("oyMuhabirler")} :</b> {muhabirSatiri}
             </p>
           )}
+        </section>
+      )}
+      {/* SCHEDULE ekibin hemen altında (kullanıcı); birden çok günlü yayında gün gün. */}
+      {programGunleri.length > 0 && (
+        <section data-bolum="schedule">
+          {BOS}
+          <OzelScheduleSatirlari gunler={programGunleri.map((g) => ({ gun: tekGun ? undefined : g, satirlar: ozelGunProgrami(o, g) }))} />
         </section>
       )}
       {(paketler.length > 0 || (["sting", "header", "panorama", "promo", "schedule"] as const).some(malzemeVar)) && (

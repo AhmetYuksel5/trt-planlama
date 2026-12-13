@@ -41,7 +41,7 @@ import { kullanimIziKur, type KullanimCihazi, type KullanimKanali } from "./kull
 import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, simdi, yerelGirdi } from "./tarih";
 import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
-import { ozelGunPlanDisi, ozelGunPlani, ozelOnayli, ozelPaketAsamasi, yayinGunleri } from "./ozel";
+import { ozelGunPlanDisi, ozelGunPlani, ozelGunProgrami, ozelOnayli, ozelPaketAsamasi, yayinGunleri } from "./ozel";
 import { dahaTamAd, kartLatinAdi } from "./postaKisileri";
 import { olayAyi, olayBaglantilari, olayHareketleri, olayKalemGunleri, olaydanKalem, olaydanOzele } from "./aylik";
 import { dmAnahtari, dmYazabilir } from "./dogrudanMesaj";
@@ -8276,6 +8276,18 @@ export const ozelGunPlaniKaydet = (ben: Kisi, id: string, gun: string, metin: st
   return true;
 };
 
+/* Günün SCHEDULE'u (kullanıcı: Yapılacaklar'da); boş satır düşer, satırsız gün kayıttan kalkar. */
+export const ozelProgramKaydet = (ben: Kisi, id: string, gun: string, satirlar: ProgramSatiri[]) => {
+  const d = getir();
+  const o = ozelBul(d, id);
+  if (!o || !ozelDuzenler(ben) || !/^\d{4}-\d{2}-\d{2}$/.test(gun)) return false;
+  const temiz = satirlar.map((x) => ({ saat: x.saat.trim(), olay: x.olay.trim() })).filter((x) => x.olay);
+  const { [gun]: _eski, ...kalan } = o.programlar ?? {};
+  const yeni = temiz.length ? { ...kalan, [gun]: temiz } : kalan;
+  kaydet(ozelKayitlariEsitle(ozelGuncelle(d, id, (x) => ({ ...x, programlar: Object.keys(yeni).length ? yeni : undefined, iz: [...(x.iz ?? []), izYaz(ben, "duzenlendi")] }))));
+  return true;
+};
+
 /* Genel bakış tablosunun bölüm sırası (kullanıcı: sürükle-bırak); yayının herkes için tek sırası. */
 export const ozelGenelSiraKaydet = (ben: Kisi, id: string, sira: string[]) => {
   const d = getir();
@@ -8561,6 +8573,7 @@ const ozelPlanBasligi = (d: Durum, planId: string, o: OzelYayin): [string, Durum
 /* Yayının o günü planda bir şey taşıyor mu: günün planı, nafize ya da içerik (ekip ve günün planı başlıkta gösterimde, OzelGunOzeti). */
 const ozelGunuDolu = (d: Durum, o: OzelYayin, g: string) =>
   !!ozelGunPlani(o, g) ||
+  ozelGunProgrami(o, g).length > 0 ||
   d.canliYayinlar.some((c) => c.ozelId === o.id && c.tarih === g) ||
   d.paketler.some((p) => p.ozelId === o.id && ozelIcerikMi(p) && p.durum !== "iptal" && p.yayinGunu === g);
 /* Bugün ve sonraki günlerin açık planında aktif yayının başlığı açılır (geçmiş günlerin planına dokunulmaz). */

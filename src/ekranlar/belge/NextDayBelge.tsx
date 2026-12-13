@@ -1,4 +1,4 @@
-import { OzelGunOzeti } from "../OzelGunOzeti";
+import { OzelGunOzeti, ozelBasligininYayini } from "../OzelGunOzeti";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
@@ -922,6 +922,8 @@ export function NextDayBelgesi({
                       !pb.live &&
                       !pbCanli.length &&
                       !pbOzelNafize &&
+                      // Özel yayının başlığı özetiyle (günün planı, ekip, SCHEDULE) dolu; boş sayılmaz.
+                      !ozelBasligininYayini(v, plan, pb.id) &&
                       !pkg.length
                     )
                       return null;
@@ -1812,6 +1814,8 @@ export function NextDayBelgesi({
                   !pb.live &&
                   !pbCanli.length &&
                   !pbOzelNafize &&
+                      // Özel yayının başlığı özetiyle (günün planı, ekip, SCHEDULE) dolu; boş sayılmaz.
+                      !ozelBasligininYayini(v, plan, pb.id) &&
                   !pkg.length
                 )
                   return null;

@@ -1935,6 +1935,11 @@ export interface OzelYayin {
    * değiştirilebilsin). Yalnız değiştirilen günler; boşsa o gün `aciklama`.
    */
   gunPlanlari?: Record<string, string>;
+  /**
+   * Gün gün SCHEDULE (kullanıcı: Yapılacaklar'da; belgede ekibin altında, Next Day gelişmesinin
+   * Schedule biçiminde "SAAT / olay"). Grafik malzemesi SCHEDULE'dan (klip kodu) ayrı.
+   */
+  programlar?: Record<string, ProgramSatiri[]>;
   /** Genel bakış tablosunun bölüm sırası (kullanıcı: sürükle-bırakla); yoksa varsayılan (OzelYayin.tsx → GENEL_SIRA). */
   genelSira?: string[];
   /** Yoksa hazırlık (eski kayıt). */

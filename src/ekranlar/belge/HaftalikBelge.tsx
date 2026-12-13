@@ -1,6 +1,6 @@
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
-import { BOS, OzelBelgesi, OzelNafizeKaydi } from "../OzelCikti";
-import { ozelGunPlani, ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
+import { BOS, OzelBelgesi, OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
+import { ozelGunPlani, ozelGunProgrami, ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
@@ -452,6 +452,13 @@ export function GunOzelIcerikleri({ tarih, ozelId, klasik }: { tarih: string; oz
                     <b>{c("oyMuhabirler")}:</b> {muhabirler.map((m) => ozelMuhabirSatiri(v, m)).join(" – ")}
                   </p>
                 )}
+              </div>
+            )}
+            {/* SCHEDULE ekibin altında, Next Day gelişmesinin biçiminde (kullanıcı). */}
+            {ozelGunProgrami(o, tarih).length > 0 && (
+              <div data-gun-ozel-schedule>
+                {!klasik && BOS}
+                <OzelScheduleSatirlari gunler={[{ satirlar: ozelGunProgrami(o, tarih) }]} />
               </div>
             )}
             {pkgGruplari(paketler).map(([ad, grup]) => (

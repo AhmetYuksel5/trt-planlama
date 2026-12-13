@@ -3,14 +3,14 @@ import { Icerik } from "../bilesenler/Parcalar";
 import { metin, useDil, type Anahtar } from "../dil";
 import { paketYeri } from "../etiketler";
 import { ciktiDili } from "../ornekDili";
-import { ozelGunPlani, ozelNafizeleri } from "../ozel";
+import { ozelGunPlani, ozelGunProgrami, ozelNafizeleri } from "../ozel";
 import { useBen } from "../oturum";
 import { ozelIcerikMi, useVeri, type NextDayPlan } from "../veri";
 import { BelgeSatiri, SatirSeridi } from "./belge/Parcalar";
 import { IkonDugme } from "./nextday/Bolumler";
 import { NafizeBilgileri, nafizeBasligi } from "./nextday/Nafize";
 import { CanliSonucDugmeleri } from "./nextday/SatirIslemleri";
-import { BOS, OzelNafizeKaydi } from "./OzelCikti";
+import { BOS, OzelNafizeKaydi, OzelScheduleSatirlari } from "./OzelCikti";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
 
 /*
@@ -43,7 +43,8 @@ export function OzelGunOzeti({ plan, pbId, klasik, duzen }: { plan: Pick<NextDay
   const sehir = o.sehir?.trim() || nafizeler.find((n) => n.yer?.trim())?.yer?.trim() || (paketler[0] ? paketYeri(paketler[0]) : "");
   const ekip = ozelEkipSatirlari(v, o);
   const muhabirler = ozelEkipMuhabirleri(o);
-  if (!satirlar.length && !ekip.length && !muhabirler.length && !nafizeler.length) return null;
+  const program = ozelGunProgrami(o, tarih);
+  if (!satirlar.length && !ekip.length && !muhabirler.length && !nafizeler.length && !program.length) return null;
   const Sar = ({ children }: { children: React.ReactNode }) => (klasik ? <Icerik blok>{children}</Icerik> : <>{children}</>);
   return (
     <div className="nd-ozel-ozet" data-nd-ozel-ozet={o.id}>
@@ -70,6 +71,15 @@ export function OzelGunOzeti({ plan, pbId, klasik, duzen }: { plan: Pick<NextDay
               </Sar>
             </p>
           )}
+        </div>
+      )}
+      {/* SCHEDULE ekibin altında, Next Day gelişmesinin biçiminde (kullanıcı). */}
+      {program.length > 0 && (
+        <div data-nd-ozel-schedule>
+          {!klasik && BOS}
+          <Sar>
+            <OzelScheduleSatirlari gunler={[{ satirlar: program }]} />
+          </Sar>
         </div>
       )}
       {nafizeler.length > 0 && (

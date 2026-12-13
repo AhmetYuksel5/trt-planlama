@@ -4668,6 +4668,7 @@ const M = {
   oyGorevler: m("Dış görevlendirmeler", "المهام الخارجية", "Field assignments"),
   oyGorevEkle: m("Görevlendirme talebi", "طلب تكليف", "Request an assignment"),
   oyHazirlik: m("Yapılacaklar", "المهام", "Tasks"),
+  oyScheduleEkle: m("Schedule ekle", "إضافة SCHEDULE", "Add schedule"),
   oyMaddeEkle: m("Madde ekle", "إضافة بند", "Add item"),
   oyGecmis: m("Geçmiş ve notlar", "السجل والملاحظات", "History and notes"),
   oyNotEkle: m("Not ekle", "إضافة ملاحظة", "Add note"),

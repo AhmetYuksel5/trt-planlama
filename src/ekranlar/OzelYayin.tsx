@@ -19,6 +19,7 @@ import {
   nafizeKaydet,
   ozelSunucuKaydet,
   ozelGunPlaniKaydet,
+  ozelProgramKaydet,
   ozelGenelSiraKaydet,
   ozelSunucuSil,
   nafizeSil,
@@ -84,6 +85,7 @@ import {
   type OzelPaketAsamasi,
   type OzelPaketSatiri,
   ozelGunPlani,
+  ozelGunProgrami,
   ozelGunSirasiAr,
 } from "../ozel";
 import { bugun, gunEkle } from "../tarih";
@@ -121,6 +123,7 @@ import { SayfaBasi } from "./ana/Planlama";
 import { IslemMenusu } from "../bilesenler/IslemMenusu";
 import { PlanBasiKalibi } from "../bilesenler/PlanBasi";
 import { BicimSecici, FormAlt, MuhabirSecici } from "./nextday/Formlar";
+import { IkonDugme } from "./nextday/Bolumler";
 import { KonukAlanlari, MuhabirAlanlari, NafizeBilgileri, SaatAraligi, SunucuAlanlari, konuklaraCevir, muhabirlereCevir, nafizeSatirlari, ozelNafizeGorunumu, sunucuAdi, sunucuSatirlari, sunucularaCevir, type KonukSatiri } from "./nextday/Nafize";
 import { PAKET_ASAMA_ADI } from "../bilesenler/OzelGorevler";
 import { TakdirFormu } from "./GeriBildirimSablonlari";
@@ -719,6 +722,7 @@ export function OzelSayfa({ ben, id, bolum: istenen }: { ben: Kisi; id: string; 
       {bolum === "ekip" && <OzelEkipKarti ben={ben} o={o} />}
       {bolum === "hazirlik" && (
         <>
+          <OzelSchedule ben={ben} o={o} />
           <Maddeler ben={ben} o={o} />
           <Gorevlendirmeler ben={ben} o={o} />
         </>
@@ -2130,6 +2134,103 @@ function Maddeler({ ben, o }: { ben: Kisi; o: OzelYayin }) {
       </Bolum>
       {form && <MaddePenceresi ben={ben} o={o} h={form === "yeni" ? undefined : form} kapat={() => setForm(null)} />}
     </>
+  );
+}
+
+/*
+ * Yayının SCHEDULE'u gün gün (kullanıcı: Yapılacaklar'da; belgede ekibin altında, Next Day gelişmesinin
+ * Schedule biçiminde). Satır: saat (GMT, isteğe bağlı) ve olay; saat sırasıyla gösterilir.
+ */
+function OzelSchedule({ ben, o }: { ben: Kisi; o: OzelYayin }) {
+  const { t, dil } = useDil();
+  const v = useVeri();
+  const duzen = ozelDuzenler(ben);
+  const gunler = yayinGunleri(o, v);
+  const [form, setForm] = useState<string | null>(null);
+  const dolu = gunler.filter((g) => ozelGunProgrami(o, g).length);
+  const sayi = dolu.reduce((n, g) => n + ozelGunProgrami(o, g).length, 0);
+  const ilkBos = gunler.find((g) => !ozelGunProgrami(o, g).length) ?? gunler[0] ?? o.tarih;
+  return (
+    <>
+      <Bolum acik={sayi > 0} ad={t("schedule")} ikon={<CalendarDays size={18} />} ek={sayi || undefined} ekle={duzen ? { metin: t("oyScheduleEkle"), ac: () => setForm(ilkBos), veri: "data-ozel-schedule-ekle" } : undefined}>
+        {!dolu.length && <Bos kucuk metin={t("kayitYok")} />}
+        {dolu.map((g) => (
+          <div key={g} className="ara-ust-2" data-ozel-schedule-gunu={g}>
+            <div className="alan-etiket">
+              <span>{`${gunAdi(g, dil)} · ${tarihYaz(g, dil, "kisa")}`}</span>
+              {duzen && (
+                <button className="dugme dugme-sade dugme-ikon dugme-kucuk" onClick={() => setForm(g)} title={t("duzenle")} aria-label={t("duzenle")} data-ozel-schedule-duzenle={g}>
+                  <Pencil size={14} />
+                </button>
+              )}
+            </div>
+            <ul className="liste">
+              {ozelGunProgrami(o, g).map((x, i) => (
+                <li key={i}>
+                  <Icerik blok>
+                    {x.saat && <b>{x.saat} / </b>}
+                    {x.olay}
+                  </Icerik>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </Bolum>
+      {form && <SchedulePenceresi ben={ben} o={o} gun={form} kapat={() => setForm(null)} />}
+    </>
+  );
+}
+
+function SchedulePenceresi({ ben, o, gun: ilk, kapat }: { ben: Kisi; o: OzelYayin; gun: string; kapat: () => void }) {
+  const { t, dil } = useDil();
+  const v = useVeri();
+  const gunler = yayinGunleri(o, v);
+  const satirlariOku = (g: string) => (o.programlar?.[g]?.length ? o.programlar[g].map((x) => ({ ...x })) : [{ saat: "", olay: "" }]);
+  const [gun, setGun] = useState(ilk);
+  const [satirlar, setSatirlar] = useState(satirlariOku(ilk));
+  const degis = (i: number, alan: "saat" | "olay", deger: string) => setSatirlar((l) => l.map((y, j) => (j === i ? { ...y, [alan]: deger } : y)));
+  const kaydet = () => {
+    if (ozelProgramKaydet(ben, o.id, gun, satirlar)) bildir(t("bKaydedildi"));
+    kapat();
+  };
+  return (
+    <Pencere baslik={t("schedule")} kapat={kapat}>
+      <div className="form" data-ozel-schedule-formu>
+        {gunler.length > 1 && (
+          <label>
+            {t("gun")}
+            <select
+              value={gun}
+              onChange={(e) => {
+                setGun(e.target.value);
+                setSatirlar(satirlariOku(e.target.value));
+              }}
+              data-ozel-schedule-gun
+            >
+              {gunler.map((g) => (
+                <option key={g} value={g}>
+                  {`${gunAdi(g, dil)} · ${tarihYaz(g, dil, "kisa")}`}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {satirlar.map((x, i) => (
+          <div key={i} className="satir" data-ozel-schedule-satiri={i}>
+            <SaatGirdisi value={x.saat} aria-label={t("saat")} onChange={(e) => degis(i, "saat", e.target.value)} data-ozel-schedule-saat />
+            <input {...icerikAlani} className="girdi" value={x.olay} aria-label={t("programOlay")} placeholder={t("programOlay")} onChange={(e) => degis(i, "olay", e.target.value)} data-ozel-schedule-olay />
+            <IkonDugme ikon={<Trash2 size={15} />} etiket={t("cikar")} onClick={() => setSatirlar((l) => (l.length > 1 ? l.filter((_, j) => j !== i) : [{ saat: "", olay: "" }]))} />
+          </div>
+        ))}
+        <div>
+          <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setSatirlar((l) => [...l, { saat: "", olay: "" }])} data-ozel-schedule-satir-ekle>
+            <Plus size={15} /> {t("programSatiriEkle")}
+          </button>
+        </div>
+        <FormAlt kapat={kapat} kaydet={kaydet} />
+      </div>
+    </Pencere>
   );
 }
 

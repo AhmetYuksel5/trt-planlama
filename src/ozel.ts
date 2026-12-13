@@ -2,7 +2,7 @@ import { ct } from "./cikti";
 import { ciktiDili } from "./ornekDili";
 import { gunAy } from "./dil";
 import { bugun, gunEkle } from "./tarih";
-import { OZEL_SIRASI, eskiOzelPaket, type CanliYayin, type Durum, type Gorevlendirme, type Nafize, type OzelDurum, type OzelIz, type OzelPaketOnerisi, type OzelYayin, type Paket } from "./veri";
+import { OZEL_SIRASI, eskiOzelPaket, type CanliYayin, type Durum, type Gorevlendirme, type Nafize, type OzelDurum, type OzelIz, type OzelPaketOnerisi, type OzelYayin, type Paket, gelismeProgrami, type ProgramSatiri } from "./veri";
 
 /**
  * Özel yayının okuma kuralları: aşamaların sırası, hangi kalem bitti,
@@ -198,6 +198,8 @@ export const yayinGunleri = (o: OzelYayin, d: OzelKaynak): string[] => {
 export const ozelGecti = (o: OzelYayin, gun = bugun()) => (o.bitis ?? o.tarih) < gun;
 
 /* Günün genel planı: değiştirildiyse o günün metni, yoksa yayının genel planı. */
+/* Günün SCHEDULE'u saat sırasıyla, boş satırsız (Next Day gelişmesinin kuralı: gelismeProgrami). */
+export const ozelGunProgrami = (o: Pick<OzelYayin, "programlar">, gun: string): ProgramSatiri[] => gelismeProgrami({ program: o.programlar?.[gun] });
 export const ozelGunPlani = (o: Pick<OzelYayin, "aciklama" | "gunPlanlari">, gun: string): string => o.gunPlanlari?.[gun]?.trim() || o.aciklama?.trim() || "";
 
 /* Yayının kaçıncı günü (1'den), Arapça sıra sayısıyla: "اليوم الأول"… */
