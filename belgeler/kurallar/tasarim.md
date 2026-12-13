@@ -147,10 +147,31 @@
     ekranı ve belge), basınca önerinin penceresi.
   - Kişi çipi `sade` (yalnız avatar; satırda ad zaten "YER / ad"): Next Day
     başlığının muhabirleri, PKG satırı, Weekly kalemi. Çıktıda yok.
-  - Muhabirin "Şimdi"si (`muhabirDosyasi.ts`, `bilesenler/MuhabirSimdi.tsx`;
-    profilin başında, kendisi hariç): sırası bizde, sırası onda (yoldan;
-    önerisiz paket de), bugün ve yarın planda (başlığa götürür), takipleri;
-    başlıkta önümüzdeki 7 güne düşen izin ve son yazışma.
+  - Muhabirin sayfası (kullanıcı: kimlik kartı değil iş dosyası; "neler yaptığını, ne önerdiğini hızlıca
+    görelim, kalabalık olmasın, ilk giren anlasın"; künye kalktı; iki planlamacı ve bir gazeteci
+    gözüyle kuruldu): `ekranlar/MuhabirSayfasi.tsx`, hesaplar `muhabirSayfasi.ts`. Başkasının muhabir
+    sayfasında (`KisiDetay`, kendisi ve kısıtlı kişi hariç; kendi profili ve personel eski düzende).
+    Masa kalıbı (`prg-masa masa-muhabir`, `prg-kutu prg-k-ms-*`): sade başlık (küçük avatar, ad, öbür
+    yazımı, şehir ve biçimler, durum rozeti; birincil Görevlendir, WhatsApp ve posta; ⋯ menüsünde haber
+    öner, profili düzenle, fotoğraf; masaüstünde "haber öner" görünür), dört kutucuk, her biri kendi
+    adresinde (`#/muhabirler/<id>/<bölüm>`, App.tsx `yol.alt`; telefonda 2×2 sık):
+    - Bugün (açılış): 7 günlük müsaitlik şeridi (`musaitlikSeridi`: izin, saha görevi, çalışma günü
+      dışı; bugün kayıt yoksa kişinin durumu), Elinde (onaylı/üretimdeki paketler teslim gününe göre,
+      Yapılacaklar'ın kovası `surenPaketGunu` ile; geciken başta, kaç gün; sırası onda olan öneriler),
+      sırası bizde, bugün ve yarın planda (başlığa götürür), takipleri (`muhabirDosyasi.ts`), Temas
+      (son görev, son teslim, son yazışma, son 5 çağrıya yanıt ✓✗). Kutucukta geciken sayısı.
+    - İşleri: ay ay biten işler (Muhasebe'nin `muhabirIsleri`: paket, canlı, nafize, ULAY+SOT; son 6 ay,
+      "daha eski aylar"), altında görevlendirmeler.
+    - Rapor (yalnız `performansGorebilir`): dönem (bu hafta, bu ay, son 3 ay, bu yıl), önceki aynı
+      uzunlukta dönemle ▲▼; yapılan iş (türlere göre), öneri → plan (`oneriRaporu.ts → kabulMu`),
+      zamanında teslim (ortanca süre), ilk seferde geçen (`performans.ts → olcumler` gibi; görev
+      verilen güne göre). 3 işin altında oran yok, pay/payda (`ORAN_ESIGI`). Son 12 ay yığılmış çubuk
+      (PKG, LIVE, nafize; kütüphane yok, CSS), öneriden yayına akışı. Sıralama ve puan yok.
+    - Dosyaları: peşinde olduğu başlıklar (son 90 gün, `Oneri.baslikId` ve paketin plan başlığı),
+      haberi nereden buluyor (kendi, takip, talimat, bizim önerimiz), yapabildiği (Kisi.bicimler) ile
+      yaptığı (beyan edip hiç yapmadığı da), son ret/düzeltme notları metinle; muhabir takipleri, ona
+      önerilenler, öneri geçmişi.
+    Test `testler/muhabir-sayfasi.cjs`.
   - Durum rozeti her düzende kayıttan (`KisiDurumRozeti`, `kisiBugunDurumu`):
     personel ve muhabir listesi, profil. Önce kişideki alan, izindeki
     muhabir "görevde" görünüyordu.

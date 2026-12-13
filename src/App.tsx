@@ -483,7 +483,7 @@ export default function App() {
       case "personel":
         if (yol.id) {
           const k = kisiBul(v, yol.id);
-          icerik = k ? <KisiDetay ben={ben} kisi={k} /> : <Yetkisiz />;
+          icerik = k ? <KisiDetay key={k.id} ben={ben} kisi={k} bolum={yol.alt} /> : <Yetkisiz />;
         } else icerik = <PersonelListe ben={ben} sayfa={sayfa} />;
         break;
       case "izinler":

@@ -3,7 +3,7 @@ import { girisAdi, postaAdresi } from "../girisKodu";
 import { TopluCubuk } from "../bilesenler/TopluIletisim";
 import { useYeniTasarim } from "../tasarimSecimi";
 import { kisitliKisi } from "../yetki";
-import { KisiDurumRozeti, MuhabirSimdi } from "../bilesenler/MuhabirSimdi";
+import { KisiDurumRozeti } from "../bilesenler/MuhabirSimdi";
 import { agacAdi, altindaMi, birimAdi, birimAgaci, disMuhabirMi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { useAdimDurumu } from "../yol";
 import { GeriBag } from "../bilesenler/GeriBag";
@@ -26,6 +26,7 @@ import { ProfilTakipleri } from "./Takipler";
 import { SehirSecenekleri, YENI_SEHIR, YeniSehirAlanlari, bosYeniSehir } from "../bilesenler/SehirSecimi";
 import { SayfaBasi } from "./ana/Planlama";
 import { RotaProgramiKarti } from "../bilesenler/RotaProgrami";
+import { MuhabirSayfasi } from "./MuhabirSayfasi";
 
 /*
  * Personel ve görevlendirmeler. Yaklaşık yüz kişilik kadro için arama ve
@@ -272,7 +273,7 @@ export function PersonelListe({ ben, sayfa }: { ben: Kisi; sayfa: string }) {
  * ki localStorage'ın birkaç megabaytlık sınırını tek kişi doldurmasın.
  * Sunucu fazında dosya deposuna gidecek.
  */
-const fotoKucult = (dosya: File): Promise<string> =>
+export const fotoKucult = (dosya: File): Promise<string> =>
   new Promise((coz, reddet) => {
     const img = new Image();
     const url = URL.createObjectURL(dosya);
@@ -365,7 +366,7 @@ function PerformansKarti({ kisi }: { kisi: Kisi }) {
   );
 }
 
-function ProfilFormu({ ben, kisi, kapat }: { ben: Kisi; kisi: Kisi; kapat: () => void }) {
+export function ProfilFormu({ ben, kisi, kapat }: { ben: Kisi; kisi: Kisi; kapat: () => void }) {
   const { t } = useDil();
   const [f, setF] = useState<Required<Omit<ProfilGirdisi, "foto">>>({
     telefon: kisi.telefon,
@@ -484,7 +485,7 @@ function ProfilFormu({ ben, kisi, kapat }: { ben: Kisi; kisi: Kisi; kapat: () =>
   );
 }
 
-export function KisiDetay({ ben, kisi }: { ben: Kisi; kisi: Kisi }) {
+export function KisiDetay({ ben, kisi, bolum }: { ben: Kisi; kisi: Kisi; bolum?: string }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const [duzen, setDuzen] = useState(false);
@@ -498,6 +499,8 @@ export function KisiDetay({ ben, kisi }: { ben: Kisi; kisi: Kisi }) {
   const kendisi = ben.id === kisi.id;
   /* Ad arayüzün dilinde; altında öbür yazımı (Latin arayüzde Arapçası), rehberde ikisi de aranıyor. */
   const obur = oburAd(kisi.ad, dil);
+  // Başkasının muhabir sayfası iş dosyası (MuhabirSayfasi.tsx); kendi profili ve personel aşağıdaki gibi.
+  if (muhabir && !kendisi && !kisitliKisi(ben)) return <MuhabirSayfasi ben={ben} kisi={kisi} bolum={bolum} />;
   return (
     <>
       {!kendisi && (
@@ -538,7 +541,6 @@ export function KisiDetay({ ben, kisi }: { ben: Kisi; kisi: Kisi }) {
       {oner && <MuhabireOneriPenceresi ben={ben} muhabirId={kisi.id} kapat={() => setOner(false)} />}
       <div className="iz iz-ana-yan">
         <div className="iz">
-          {muhabir && !kendisi && <MuhabirSimdi ben={ben} kisi={kisi} />}
           {!muhabir && <RotaProgramiKarti kisiId={kisi.id} />}
           {muhabir && performansGorebilir(ben, kisi) && <PerformansKarti kisi={kisi} />}
           {muhabir && (
@@ -676,7 +678,7 @@ export function KisiDetay({ ben, kisi }: { ben: Kisi; kisi: Kisi }) {
   );
 }
 
-function GorevListesi({ gorevler }: { gorevler: Gorevlendirme[] }) {
+export function GorevListesi({ gorevler }: { gorevler: Gorevlendirme[] }) {
   const { t, dil } = useDil();
   const v = useVeri();
   return (

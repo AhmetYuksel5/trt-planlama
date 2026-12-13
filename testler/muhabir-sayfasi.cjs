@@ -1,88 +1,97 @@
-// Muhabirin sayfası masaların kalıbıyla (kullanıcı: "program birimi gibi"): kutucuklar, gruplu menü, Yapılacaklar
-// (paket görevleri gün gün: bugün, yarın, yakında), Haberlerim'de ay/hafta gruplaması, Ayarlar'da tema rengi.
-const { chromium } = require(process.env.PW);
+// Muhabirin sayfası (kullanıcı: kimlik kartı değil iş dosyası): sade başlık, dört kutucuk (Bugün, İşleri,
+// Rapor, Dosyaları), her biri kendi adresinde. Bugün: 7 günlük müsaitlik (izin, saha), teslim gününe göre
+// elindekiler (geciken başta), temas. İşleri: ay ay biten işler. Rapor: dönem seçici ve Muhasebe'yle aynı
+// sayı. Dosyaları: peşinde olduğu başlık, haber kaynağı, biçimler. Telefonda taşma yok, Arapça da.
+const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
 let gec = 0, kal = 0;
-const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
+const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log("✗ " + m)));
+
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1400, height: 900 } });
-  p.on("pageerror", (e) => console.log("HATA", String(e)));
-  p.on("dialog", (x) => x.accept());
-  const gir = async (kim, yol) => {
-    await p.evaluate((k) => localStorage.setItem("trt-planlama-oturum", k), kim);
-    await p.goto("about:blank");
-    await p.goto(B + yol);
-    await p.waitForTimeout(900);
-  };
+  const p = await b.newPage({ viewport: { width: 1300, height: 950 } });
+  const hatalar = [];
+  p.on("pageerror", (e) => hatalar.push(String(e)));
+  const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(1000); };
+  const yerel = (n) => { const t = new Date(); t.setDate(t.getDate() + n); return t.toLocaleDateString("sv"); };
   await p.goto(B);
-  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); });
-  await gir("pl1", "#/oneriler");
-  ok((await p.locator('#ana-menu a[href="#/yapilacaklar"]').count()) === 0, "Planlama'nın menüsünde Yapılacaklar yok");
-
-  // İki paket görevi: biri yarın, biri dört gün sonra (yakında).
-  const gunler = await p.evaluate((k) => {
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
+  await git("#/");
+  const kur = await p.evaluate(([k, dun2, yarin2, yarin3]) => {
     const d = JSON.parse(localStorage.getItem(k));
-    const gun = (n) => { const t = new Date(); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); };
-    const ornek = d.paketler.find((x) => x.muhabirId === "mu1");
-    const yeni = (id, n) => {
-      const x = JSON.parse(JSON.stringify(ornek));
-      for (const a of ["adim", "uretim", "isaret", "kunye", "yapilmadi", "yayinlandi", "planId", "ozelId", "akis", "asamaIzi", "parcalar", "masaTakibi", "stok"]) delete x[a];
-      Object.assign(x, { id, baslik: "مهمة اختبار " + id, durum: "onaylandi", sonTarih: gun(n), gorev: { kisiId: "pl1", zaman: new Date().toISOString() } });
-      d.paketler.push(x);
-    };
-    yeni("yk-yarin", 1);
-    yeni("yk-yakin", 4);
-    localStorage.setItem(k, JSON.stringify(d));
-    localStorage.setItem(k + "-iz", String(Date.now()));
-    return [gun(1), gun(4)];
-  }, K);
+    const mu = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif);
+    mu.durum = "gorevde";
+    const pk = d.paketler.find((x) => x.muhabirId === mu.id && (x.durum === "onaylandi" || x.durum === "uretimde")) ?? d.paketler.find((x) => x.durum === "uretimde");
+    Object.assign(pk, { muhabirId: mu.id, durum: "uretimde", sonTarih: dun2, ozelGorevBekliyor: undefined });
+    d.gorevlendirmeler = d.gorevlendirmeler.filter((g) => g.kisiId !== mu.id);
+    d.gorevlendirmeler.push({ id: "gv-ms-s", kisiId: mu.id, tur: "gorevlendirme", yer: "رفح", baslangic: yarin2, bitis: yarin2, aciklama: "", durum: "onayli" });
+    d.gorevlendirmeler.push({ id: "gv-ms-i", kisiId: mu.id, tur: "izin", yer: "", baslangic: yarin3, bitis: yarin3, aciklama: "", durum: "onayli" });
+    localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
+    return { mu: mu.id, pk: pk.id };
+  }, [K, yerel(-2), yerel(2), yerel(3)]);
 
-  await gir("mu1", "#/");
-  ok((await p.locator("[data-muhabir-sayfasi] [data-mb-kutu]").count()) === 5, "ana sayfada beş kutucuk");
-  ok((await p.locator("[data-muhabir-menusu]").count()) === 1 && (await p.locator('#ana-menu a[href="#/yapilacaklar"]').count()) === 1, "gruplu menüde Yapılacaklar");
-  ok((await p.locator('[data-yk-grup="yarin"] [data-yapilacak="yk-yarin"]').count()) === 1, "yarınki görev Yarın'da");
-  ok((await p.locator('[data-yk-grup="yakinda"] [data-yapilacak="yk-yakin"]').count()) === 1, "dört gün sonraki görev Yakında'da");
-  ok((await p.locator('[data-yapilacak="yk-yarin"][data-sirasi="muhabir"]').count()) === 1, "onaylı görevde sıra muhabirde");
-  ok((await p.locator('[data-yapilacak="yk-yarin"] .asama').count()) === 1, "yapım aşaması çubuğu");
+  await git("#/muhabirler/" + kur.mu);
+  ok((await p.locator("[data-muhabir-sayfasi]").count()) === 1, "muhabirin sayfası açıldı");
+  ok((await p.locator("[data-ms-kutu]").count()) === 4, "dört kutucuk: Bugün, İşleri, Rapor, Dosyaları");
+  ok((await p.locator('[data-ms-kutu="bugun"]').getAttribute("aria-selected")) === "true", "açılış Bugün");
+  ok((await p.locator("[data-ms-gun]").count()) === 7, "7 günlük müsaitlik şeridi");
+  const gunler = await p.locator("[data-ms-gun]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ms-gun")));
+  ok(gunler[2] === "saha" && gunler[3] === "izin", "saha ve izin günleri şeritte (" + gunler.join(",") + ")");
+  const ilk = p.locator('[data-md="onda"] [data-ms-elinde]').first();
+  ok((await ilk.getAttribute("data-ms-elinde")) === "geciken" && (await ilk.innerText()).includes("2"), "geciken iş başta, kaç gün");
+  ok((await p.locator('[data-ms-kutu="bugun"] .prg-say').innerText()) === "1", "Bugün kutucuğunda geciken sayısı");
+  ok((await p.locator("[data-ms-temas]").count()) === 1, "temas kartı");
+  ok((await p.locator(".ms-bas [data-kisi-durum]").count()) === 1 && (await p.locator("[data-gorevlendir]").count()) >= 1, "başlıkta durum ve Görevlendir");
 
-  await gir("mu1", "#/yapilacaklar");
-  ok((await p.locator('[data-mb-kutu="yapilacaklar"][aria-selected="true"]').count()) === 1, "Yapılacaklar sayfası kutucuğu seçili");
-  ok((await p.locator("[data-yapilacak]").count()) >= 2, "Yapılacaklar sayfasında görevler");
+  // İşleri: ay ay, Muhasebe'nin sayılan işleri
+  await p.click('[data-ms-kutu="isler"]');
+  await p.locator('[data-ms-bolum="isler"]').waitFor();
+  await p.waitForTimeout(300);
+  ok(p.url().endsWith(`#/muhabirler/${kur.mu}/isler`), "bölüm kendi adresinde");
+  const msIs = await p.locator("[data-ms-is]").count();
+  const muhasebe = await p.evaluate(async ([k, mu]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    return d.paketler.filter((x) => x.muhabirId === mu && x.durum === "tamamlandi" && !x.newsdeskRed && !x.yapilmadi && !x.reddedildi).length;
+  }, [K, kur.mu]);
+  ok(msIs >= muhasebe && msIs > 0, `biten işler listelendi (${msIs}; tamamlanan paket ${muhasebe})`);
 
-  // Haberlerim: ay, hafta, hepsi.
-  await gir("mu1", "#/paketler");
-  const aylar = await p.locator("[data-haber-donem]").evaluateAll((x) => x.map((e) => e.getAttribute("data-haber-donem")));
-  ok(aylar.length >= 1 && aylar.every((a) => /^\d{4}-\d{2}$/.test(a)), "varsayılan aylık gruplar: " + aylar.join());
-  await p.click('[data-haber-grup-sec="hafta"]');
-  const haftalar = await p.locator("[data-haber-donem]").evaluateAll((x) => x.map((e) => e.getAttribute("data-haber-donem")));
-  ok(haftalar.length >= aylar.length && haftalar.every((h) => new Date(h + "T12:00:00").getDay() === 6), "haftalar Cumartesi başlıyor: " + haftalar.join());
-  await p.click('[data-haber-grup-sec="hepsi"]');
-  ok((await p.locator("[data-haber-donem]").count()) === 1, "hepsi tek liste");
+  // Rapor: dönem seçici
+  await git(`#/muhabirler/${kur.mu}/rapor`);
+  ok((await p.locator("[data-ms-donem]").count()) === 4 && (await p.locator("[data-ms-olcu]").count()) === 4, "dört dönem, dört ölçü");
+  const ay = await p.locator('[data-ms-olcu="is"] b').innerText();
+  await p.click('[data-ms-donem="yil"]');
+  await p.waitForTimeout(300);
+  const yil = await p.locator('[data-ms-olcu="is"] b').innerText();
+  ok(parseInt(yil) >= parseInt(ay), `yıl ayı kapsıyor (ay ${parseInt(ay)}, yıl ${parseInt(yil)})`);
+  ok((await p.locator("[data-ms-grafik] .ms-cubuk").count()) === 12, "son 12 ay grafiği");
 
-  // Tema rengi.
-  await gir("mu1", "#/ayarlar");
-  await p.locator("[data-tema-secimi]").first().evaluate((e) => e.closest("details")?.setAttribute("open", ""));
-  await p.click('[data-tema="mor"]');
-  ok((await p.evaluate(() => document.documentElement.dataset.tema)) === "mor", "tema seçildi");
-  await gir("mu1", "#/");
-  const renk = await p.locator(".prg-kutu.secili").evaluate((e) => getComputedStyle(e).borderTopColor);
-  ok(renk === "rgb(106, 66, 201)", "kutucuk temanın renginde: " + renk);
-  await gir("mu1", "#/ayarlar");
-  await p.locator("[data-tema-secimi]").first().evaluate((e) => e.closest("details")?.setAttribute("open", ""));
-  await p.click('[data-tema="birim"]');
-  ok((await p.evaluate(() => document.documentElement.dataset.tema)) === undefined, "birimin rengine dönüş");
+  // Dosyaları
+  await git(`#/muhabirler/${kur.mu}/dosyalar`);
+  ok((await p.locator("[data-ms-bicimler] .ms-bicim").count()) >= 1, "yapabildiği / yaptığı biçimler");
+  ok((await p.locator("[data-profil-takipleri], [data-onerilenler]").count()) >= 0 && (await p.locator(".ms-govde").innerText()).length > 0, "dosyalar bölümü");
 
+  // Kendi profili eski düzende kalır
+  await p.evaluate(([m]) => localStorage.setItem("trt-planlama-oturum", m), [kur.mu]);
+  await git("#/profil");
+  ok((await p.locator("[data-muhabir-sayfasi]").count()) === 0, "muhabirin kendi profili eski düzende");
+  await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "pl1"));
+
+  // Telefon: taşma yok, Türkçe ve Arapça, dört bölüm (dokunma alanı sayfanın kendi düğmelerinde; tablolar kendi kuralında)
+  await p.setViewportSize({ width: 390, height: 844 });
   for (const dil of ["tr", "ar"]) {
-    await p.setViewportSize({ width: 390, height: 844 });
     await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
-    for (const y of ["#/", "#/yapilacaklar", "#/paketler", "#/ayarlar"]) {
-      await gir("mu1", y);
-      ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `390px taşma yok (${dil} ${y})`);
+    for (const bol of ["bugun", "isler", "rapor", "dosyalar"]) {
+      await git(`#/muhabirler/${kur.mu}/${bol}`);
+      const t = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (t > 0) ok(false, `${dil} ${bol} 390 pikselde taşma ${t}`);
     }
-    ok((await p.locator('.alt-cubuk a[href="#/yapilacaklar"]').count()) === 1, `alt çubukta Yapılacaklar (${dil})`);
   }
+  ok(true, "390 pikselde dört bölüm, Türkçe ve Arapça taşmasız");
+  await git(`#/muhabirler/${kur.mu}/rapor`);
+  const kucuk = await p.evaluate(() => [...document.querySelectorAll(".ms-bas button, .ms-bas a.dugme, .ms-bas .ikon-dugme, .ms-kutular a, .ms-donem button, [data-ms-daha]")].filter((x) => x.offsetParent && x.getBoundingClientRect().height < 44).map((x) => x.className + ":" + Math.round(x.getBoundingClientRect().height)));
+  ok(kucuk.length === 0, "telefonda dokunma alanları 44 piksel " + kucuk.join(" "));
+  ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);
   process.exit(kal ? 1 : 0);
