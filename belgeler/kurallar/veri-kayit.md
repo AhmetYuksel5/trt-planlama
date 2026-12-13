@@ -19,6 +19,17 @@
   kipte (aşağıda) kayıt Firestore'da; ekranlar ve eylemler aynı
   `useVeri`/`getir`/`kaydet`'i kullanıyor, fark yalnız `veri.ts`'in
   yükle/kaydet kısmında.
+  - Demonun örnek içeriği üç dilde (kullanıcı: demo hangi dilde açılırsa
+    içerik de o dilde). `ornek.ts` ve `ornekAjanda.ts` Arapça kurar;
+    `ornekCeviri.ts → ornegiCevir` sözlükle (`ornekSozluk.ts`: [ar, tr, en])
+    içerik diline (`ornekDili.ts`) çevirir: yalnız sözlükte birebir duran
+    metin (kullanıcının yazdığı kalır), çok satırlı metinde satır satır,
+    noktalı başlık satırı, şehir adı yerleşen kalıp (`{س}`, yerleşik
+    şehirlerin üç dilli adıyla). Kimlik ve kod alanlarına, kişi adının
+    yazımlarına (`Yazi`) bakılmaz. Örnek kurulurken, kayıt yüklenirken ve
+    arayüz dili değişince (`dil.ts → dilDinle`) yerinde; kayıt sıfırlanmaz.
+    Kurumun posta kalıbı (çağrı, yanıt konusu) Arapça kalır. Örneğe yeni
+    Arapça metin eklenince sözlüğe de eklenir. Test `testler/demo-dili.cjs`.
   - Aynı kaydı birden çok kopya paylaşıyor (workspace bölmeleri, sekmeler).
     Her yazış bir iz bırakır (`trt-planlama-v25-iz`); `getir` iz
     değişmişse kaydı yeniden okur, yani her eylem en taze kayıttan başlar.

@@ -6,6 +6,9 @@ import type { Yazi } from "./dil";
 import { izlemede } from "./izleme";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ORNEK } from "./ornek";
+import { ornegiCevir } from "./ornekCeviri";
+import { ornekDili } from "./ornekDili";
+import { dilDinle } from "./dil";
 import { bugun, gunEkle } from "./tarih";
 import type { Yapi } from "./yapi";
 
@@ -2622,15 +2625,24 @@ const yukle = (eksikseYaz: boolean): Durum => {
     const ham = localStorage.getItem(SAKLA);
     if (ham) {
       const d = JSON.parse(ham) as Durum;
-      if (d.surum === 18) return d;
+      // Dil başka sekmede ya da yeniden açılışta değiştiyse örnek içerik de o dile (ornekCeviri.ts).
+      if (d.surum === 18) {
+        if (GERCEK) return d;
+        const c = ornegiCevir(d, ornekDili());
+        if (c !== d) yaz(c);
+        return c;
+      }
     }
   } catch {
     /* bozuk kayıt: örnekten başla */
   }
-  const d = ORNEK();
+  // Örnek içerik demonun içerik dilinde (ornekCeviri.ts).
+  const d = ornekKur();
   if (eksikseYaz) yaz(d);
   return d;
 };
+
+const ornekKur = () => ornegiCevir(ORNEK(), ornekDili());
 
 /** Örnek kayıtsız iskelet: gerçek kip bununla başlıyor, kişiler davetle, gerisi kullanımla doluyor. */
 export const bosDurum = (): Durum => ({
@@ -2806,8 +2818,16 @@ export const kaydet = (yeni: Durum): boolean => {
 
 /* Örnek veriye dönüş yalnız demoda; gerçek kayıt silinmiyor. */
 export const sifirla = () => {
-  if (!GERCEK) kaydet(ORNEK());
+  if (!GERCEK) kaydet(ornekKur());
 };
+
+/* Demoda arayüz dili değişince örnek içerik de o dile döner; kayıt sıfırlanmaz, kullanıcının yazdığı kalır. */
+if (!GERCEK)
+  dilDinle(() => {
+    const d = getir();
+    const c = ornegiCevir(d, ornekDili());
+    if (c !== d) kaydet(c);
+  });
 
 /* Başka bölme ya da sekme yazınca bu kopya da yeni kayıtla çizilsin; anahtarsız olay localStorage.clear. Gerçek kipte Firestore haber veriyor. */
 if (!GERCEK)

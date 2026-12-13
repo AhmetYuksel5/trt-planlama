@@ -1,5 +1,6 @@
 import { muhabirEkraniMi } from "../yapi";
 import { useBen } from "../oturum";
+import { icerikYonu, ornekDili } from "../ornekDili";
 import { ArrowRight, CalendarRange, Check, ChevronDown, Construction, Flag, Inbox, Info, Lock, PenLine, X } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { SADE_ASAMA_ADI, adimAdi, type UretimAdimi, geciktiMi, paketYolu, sadeAkis, sadeSira, stokDurumu } from "../akis";
@@ -22,14 +23,25 @@ export function Icerik({ children, blok = false, className = "" }: { children?: 
   if (children === undefined || children === null || children === "") return null;
   const Oge = blok ? "span" : "bdi";
   return (
-    <Oge dir="rtl" lang="ar" className={`icerik${blok ? " blok" : ""}${className ? ` ${className}` : ""}`}>
+    <Oge dir={icerikYonu()} lang={ornekDili()} className={`icerik${blok ? " blok" : ""}${className ? ` ${className}` : ""}`}>
       {children}
     </Oge>
   );
 }
 
-/** İçerik yazılan form alanı: yazarken de sağdan sola. Dil denetimi yok; Latin özel isim serbest. */
-export const icerikAlani = { dir: "rtl", lang: "ar" } as const;
+/*
+ * İçerik yazılan form alanı: yazarken de sağdan sola. Dil denetimi yok; Latin özel isim serbest.
+ * Demoda içerik arayüzün dilindeyse (ornekDili.ts) yön yazılana göre; değer her açılışta okunur
+ * (`{...icerikAlani}`), dil değişince yeniden çizilen alan yenisini alır.
+ */
+export const icerikAlani = {
+  get dir() {
+    return icerikYonu();
+  },
+  get lang() {
+    return ornekDili();
+  },
+};
 
 /*
  * Katlanır kart (Ayarlar): başlık bir satır, basınca ayrıntı açılır. Kart

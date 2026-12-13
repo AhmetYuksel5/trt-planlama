@@ -4822,6 +4822,12 @@ export const metin = (k: Anahtar, d: Dil = dil, p?: Degisken): string => {
   return p ? ham.replace(/\{(\w+)\}/g, (_, x: string) => (x in p ? String(p[x]) : `{${x}}`)) : ham;
 };
 
+/** Dil değişince (bu sekmede ya da öbüründe); bileşen dışı dinleyici (demoda örnek içerik, veri.ts). */
+export const dilDinle = (f: () => void) => {
+  dinleyiciler.add(f);
+  return () => dinleyiciler.delete(f);
+};
+
 /** Seçili arayüz dili; bileşen dışındaki ad çözücüler (etiketler.ts → sehirAdi) için. */
 export const dilSimdi = (): Dil => dil;
 

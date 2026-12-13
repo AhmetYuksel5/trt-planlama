@@ -5725,3 +5725,12 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .posta-basi-satir > span[dir="ltr"] { overflow-wrap: anywhere; text-align: start; }
 .posta-basi-oto { color: var(--sonuk); }
 .posta-basi-oto svg { vertical-align: -1px; }
+
+/*
+ * Demoda içerik arayüzün dilinde (ornekDili.ts): Arapça olmayan içerik arayüzün yazısıyla, yazıldığı yöne
+ * yaslı. Arapçaya göre konmuş sağa yaslamalar (kart başlığı, paket başı) bunu ezmesin diye !important;
+ * gerçek kipte içerik hep Arapça, bu kural hiç eşleşmez.
+ */
+.icerik:not([lang="ar"]) { font-family: inherit; line-height: inherit; text-align: start !important; }
+html.yeni-tasarim .icerik:not([lang="ar"]) { font-family: inherit; font-size: inherit; }
+.ok-baslik:has(> .icerik:not([lang="ar"])), .ok-baslik:has(.icerik:not([lang="ar"])) { text-align: start; }

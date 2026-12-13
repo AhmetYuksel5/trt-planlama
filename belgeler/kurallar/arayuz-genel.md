@@ -25,6 +25,13 @@
     satırı, hücresi, paragrafı; sağa yaslı) ile gösterilir. Tablo sütunu
     `icerik-sutun`. Ekranlar `dir`/`lang` elle yazmaz.
   - Form alanı `{...icerikAlani}` alır, yer tutucu örneği Arapça.
+  - Demoda içerik arayüzün dilinde (kullanıcı: demo hangi dilde açılırsa
+    içerik de o dilde; `ornekDili.ts`): `Icerik` ve `icerikAlani` yönü ve
+    dili ondan alır, Arapça değilse `dir="auto"` (yazılana göre) ve o dilin
+    `lang`'ı; `icerikAlani` getter'lı, her açılışta okunur. Gerçek kipte
+    hep Arapça, sağdan sola. Belge ve çıktı ekranlarının sabit `dir="rtl"`'i
+    (kurumun Arapça biçimi) değişmez. Otomatik testte (`navigator.webdriver`)
+    içerik Arapça; `trt-planlama-ornek-dil` bir dili ya da "arayuz"u zorlar.
   - Dil denetimi yok: Latin harfli özel isim (NATO, OPEC+) serbest.
   - Next Day çalışma ekibindeki görev adları (منتج تنفيذي…) her arayüz
     dilinde çıktıdaki Arapçasıyla, form seçiminde de.
