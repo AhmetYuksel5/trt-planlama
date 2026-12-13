@@ -373,6 +373,15 @@ sekme: Günlük ve Stok ve programlar (günsüz kalemler; `data-takdir-sekme`). 
   önerinin e-posta takibi de), yapılmadı iptal eder (`Paket.yapilmadi`
   sebebiyle); geri çevrilen işaret silinir. Yetkilinin kendi işareti onay
   beklemez. Muhabire `paketIsaretOnaylandi` / `paketIsaretGeriCevrildi`.
+- Kapanmış paket yeniden açık görünmez (kullanıcı: "yapılmadı" onaylanmış
+  paketin sayfası yine "Yapıldı / Yapılmadı" soruyordu). Weekly kaleminin
+  paketi kalemden türeyen kimlikle; kalem yeniden aktarılınca var olan paket
+  ezilmez (`eylemler.ts → kalemPaketiAc`; gelişme de ikinci kez eklenmez).
+  Açılış işi `kapanmisPaketleriOnar`: son hareketi işaretin onayı olan, onaylı
+  ve işaretsiz paket onaya göre yeniden kapanır (yapılmadı → iptal, sebep boş;
+  yapıldı → tamamlandı); sonrasında hareketi olana dokunulmaz. Gerçek kipte
+  paket ve öneri de birleşerek yazılır (gercek-kip-hesaplar.md). Test
+  `testler/paket-kapanis-onar.cjs`.
 
 ### Yapılmadının türü
 

@@ -422,7 +422,11 @@ export function farkCikar(eski: Durum, yeni: Durum, siralar: Siralar): { islemle
  * kalır, başkasının değiştirdiği (bu tarayıcının dokunmadığı) sunucudaki
  * haliyle kalır. Aynı öğede ikisi de değiştirdiyse son yazan kazanır.
  */
-export const BIRLESEN_ALANLAR: readonly DiziAlani[] = ["planlar", "haftalik"];
+/*
+ * Paket ve öneri de (kullanıcı: "yapılmadı" onaylanıp kapanan paket yeniden açık göründü): eski haliyle
+ * yazan tarayıcı (açılış işi, künye, bağlama) paketin kapanışını, önerinin kararını eziyordu.
+ */
+export const BIRLESEN_ALANLAR: readonly DiziAlani[] = ["planlar", "haftalik", "paketler", "oneriler"];
 
 type Kimlikli = { id: string };
 const esit = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

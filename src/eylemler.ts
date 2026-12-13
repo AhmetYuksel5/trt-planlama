@@ -2252,11 +2252,17 @@ const kalemPaketAcar = (d: Durum, haftaId: string, k: HaftalikKalem) => {
 const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem, plan: NextDayPlan, pbId: string | undefined): [Durum, string | undefined] => {
   const kim = kalemPaketMuhabiri(d, haftaId, k);
   if (!kim || !kalemPaketAcar(d, haftaId, k)) return [d, undefined];
+  const paketId = `p-${turet(plan.id, k.id)}`;
+  /*
+   * Kimlik kalemden: aynı kalem yeniden aktarılırsa (kalemin "aktarıldı" izi başka bir tarayıcının eski
+   * yazışıyla düşmüştü) var olan paket ezilmez. Ezilince "yapılmadı" diye kapanmış paket yeniden "onaylandı"
+   * oluyor, geçmişi yerinde olduğu halde yine "Yapıldı / Yapılmadı" soruluyordu (kullanıcı).
+   */
+  if (d.paketler.some((x) => x.id === paketId)) return [d, paketId];
   const muhabirId = kim.muhabirId;
   const bicim = (k.bicimler.length ? k.bicimler.find((b) => b !== "canli") : "pkg")!;
   let kod: string;
   [kod, d] = yeniKod(d);
-  const paketId = `p-${turet(plan.id, k.id)}`;
   const paket: Paket = {
     id: paketId,
     kod,
@@ -2396,7 +2402,7 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
     ...(k.teams?.length && { teams: k.teams }),
   };
   // Yalnız PKG'si olan kalem (dosyanın altına eklenen ikinci, üçüncü paket) Next Day'e boş gelişme bırakmasın.
-  if (gelismeMetni) d = { ...d, gelismeler: [...d.gelismeler, gelisme] };
+  if (gelismeMetni && !d.gelismeler.some((g) => g.id === gelisme.id)) d = { ...d, gelismeler: [...d.gelismeler, gelisme] };
   // "LIVE" işaretli kalem Next Day'de başlığın canlı yayını; yalnız biçimdeydi, çıktının "مباشر" bölümüne girmiyordu.
   if (k.bicimler.includes("canli")) {
     const canli: CanliYayin = {
@@ -3918,6 +3924,34 @@ export const paketIsaretle = (ben: Kisi, id: string, tur: "yapildi" | "yapilmadi
   if (hemen) yeni = isaretUygula(yeni, ben, paketBul(yeni, id)!, true);
   kaydet(yeni);
   if (hemen) ertelemeyiUygula(ben, id);
+  return true;
+};
+
+/*
+ * Sistemin açılış işi: sonucu onaylanıp kapanmış ama yeniden açık görünen paket (kullanıcı: geçmişte
+ * "yapılmadı" bildirilip onaylanmış, sayfa yine "Yapıldı / Yapılmadı" soruyordu). Kalemi yeniden
+ * aktarılınca paket taze haliyle ezilmişti (kalemPaketiAc artık ezmiyor) ya da eski haliyle yazılmıştı.
+ * Paketin son hareketi işaretin onayıysa ve paket onaylı, işaretsizse onay yeniden uygulanır; sonrasında
+ * pakete bir şey olduysa (bilerek yeniden açıldı) dokunulmaz. Yapılmadının sebebi hareketlerde yok, boş kalır.
+ */
+export const kapanmisPaketleriOnar = (): boolean => {
+  let d = getir();
+  const once = d;
+  const sonHareket = new Map<string, Hareket>();
+  for (const h of d.hareketler) if (h.paketId && (!sonHareket.has(h.paketId) || h.zaman > sonHareket.get(h.paketId)!.zaman)) sonHareket.set(h.paketId, h);
+  for (const p of d.paketler) {
+    if (p.durum !== "onaylandi" || p.isaret) continue;
+    const h = sonHareket.get(p.id);
+    if (h?.tip !== "paketIsaretOnaylandi" || (h.veri?.tur !== "yapildi" && h.veri?.tur !== "yapilmadi")) continue;
+    const isaretleyen = d.hareketler.find((x) => x.paketId === p.id && x.tip === "paketIsaretlendi" && x.zaman <= h.zaman)?.kisiId ?? h.kisiId;
+    d = paketGuncelle(d, p.id, (x) =>
+      h.veri!.tur === "yapilmadi"
+        ? { ...x, durum: "iptal" as const, adim: undefined, yapilmadi: { sebep: "", zaman: h.zaman, kisiId: isaretleyen, onaylayan: h.kisiId } }
+        : { ...x, durum: "tamamlandi" as const, adim: undefined },
+    );
+  }
+  if (d === once) return false;
+  kaydet(d);
   return true;
 };
 

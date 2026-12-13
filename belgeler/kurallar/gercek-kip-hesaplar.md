@@ -403,7 +403,9 @@
   sırası bilinmeyen başlıkların belgeleri yazılır; plan belgesi yazılırken
   sunucudaki belgede kalan başlıklar (eski sürümün yazdığı dahil) aynı
   işlemde belgelere geçer, plan belgesi başlıksız yazılır.
-- Plan ve haftalık belgesi birleşerek yazılır: işlemle (transaction),
+- Plan, haftalık, paket ve öneri belgesi birleşerek yazılır (`fark.ts →
+  BIRLESEN_ALANLAR`; paket ve öneri, kullanıcı: kapanmış paket eski haliyle
+  yazılıp yeniden açık göründü). İşlemle (transaction),
   `depo/fark.ts → belgeBirlestir` üç yönlü; temel bu tarayıcının yazmadan
   önceki hali, değiştirmediği alan sunucudakidir, değiştirdiği kimlikli
   dizide (nafizeler, kalemler) kendi eklediği, çıkardığı, değiştirdiği
