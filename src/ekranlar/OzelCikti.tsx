@@ -89,13 +89,16 @@ function Bb({ gomulu, children }: { gomulu: boolean; children: ReactNode }) {
 
 /*
  * Özel yayın nafizesinin çıktıdaki biçimi (kullanıcı: Weekly'deki de bu olsun): "SAAT / YER" kalın saat,
- * المذيع, الضيف, المراسلون, الملاحظة. Özel yayının çıktısı ve Weekly'nin gün bölümü ortak.
+ * المذيع, الضيف, المراسلون, الملاحظة. Özel yayının çıktısı, Weekly ve Next Day ortak; hepsi kaydı okur,
+ * yayında yapılan düzeltme hepsine birden yansır. Not ve muhabir boşsa satırı yazılmaz, konuk yoksa TBC
+ * (kullanıcı: konuk belirlenmek zorunda değil).
  */
 export function OzelNafizeKaydi({ n }: { n: CanliYayin }) {
   const v = useVeri();
   const sunucular = (n.sunucular ?? []).map((x) => sunucuAdi(v, x)).filter(Boolean);
   const konuklar = (n.konuklar ?? []).filter((k) => k.durum !== "iptal").map((k) => konukYazisi({ ad: k.ad, unvan: k.unvan }));
   const muh = canliMuhabirleri(n).map((id) => kisiAr(kisiBul(v, id))).filter(Boolean);
+  const not = (n.notlar || n.konu || "").trim();
   return (
     <div data-ozel-belge-nafize={n.id}>
       {BOS}
@@ -106,15 +109,19 @@ export function OzelNafizeKaydi({ n }: { n: CanliYayin }) {
       <p>
         <b>{sunucular.length > 1 ? ct("المذيعون:") : ct("المذيع:")}</b> {sunucular.join(virgul())}
       </p>
-      <p>
-        <b className="kucuk-yazi">{konuklar.length > 1 ? ct("الضيوف:") : ct("الضيف:")}</b> {konuklar.join(virgul()) || konukYok()}
+      <p data-nafize-konuk>
+        <b className="kucuk-yazi">{konuklar.length > 1 ? ct("الضيوف:") : ct("الضيف:")}</b> {konuklar.join(virgul()) || "TBC"}
       </p>
-      <p>
-        <b>المراسلون:</b> {muh.join(virgul())}
-      </p>
-      <p>
-        <b>الملاحظة:</b> {n.notlar || n.konu || ""}
-      </p>
+      {muh.length > 0 && (
+        <p data-nafize-muhabir>
+          <b>المراسلون:</b> {muh.join(virgul())}
+        </p>
+      )}
+      {not && (
+        <p data-nafize-not>
+          <b>الملاحظة:</b> {not}
+        </p>
+      )}
     </div>
   );
 }
@@ -379,8 +386,6 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
 
 /* Kurumun belgesindeki boş satır: Word ve posta kopyası ekranın stilini almıyor, boşluk gerçek paragraf. */
 const BOS = <p className="bos-satir">&nbsp;</p>;
-/* Konuğu henüz belli olmayan nafize (kurumun şablonundaki gibi). */
-const konukYok = () => ct("سيحدد لاحقا");
 /* Şablonun yer tutucusu: klip kodu girilmemiş malzeme (kurumun belgesindeki gibi). */
 /* "0800G": nafizenin saati, GMT. */
 const nafizeSaati = (saat?: string) => (saat ? `${saat.replace(":", "")}G` : "TBC");

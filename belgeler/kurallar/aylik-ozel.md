@@ -184,8 +184,9 @@
   هيدر yalnız başlık; not varsa altında), PKGS ("**YER /** strap / muhabir - 07
   ديسمبر", günsüzde TBC; altında paketin klip kodu (yalnız girildiyse; yer tutucu yok)), VIDEOWALLS (videowall
   türü), SCHEDULE (kutudan, boşsa TBC); **النوافذ** gün gün (altı çizili "08 ديسمبر 2026"; her nafize
-  "**0800G** / yer", المذيع, الضيف, المراسلون, الملاحظة, etiketler boş olsa da yazılı; konuk yoksa
-  "سيحدد لاحقا").
+  "**0800G** / yer", المذيع, الضيف, المراسلون, الملاحظة; kullanıcı: not ve muhabir boşsa satırı yazılmaz,
+  konuk zorunlu değil, yoksa "الضيف: TBC"; `OzelCikti.tsx → OzelNafizeKaydi`, Weekly ve Next Day de aynı parçayı
+  kaydın kendisinden okur, yayındaki değişiklik hepsine birden yansır).
   Grafik (eski adı Kaplama malzemeleri; `OzelYayin.tsx → KaplamaMalzemeleri`, kendi sekmesi, son
   kutucuk `#/ozel/<id>/grafik`; telefonda yatay tablo değil, alt alta kartlar `.ozel-malzeme-kart`; kullanıcı):
   STING, Header (هيدر), PANORAMA, PROMO, SCHEDULE; satırında klip kodu, hazır, not, alandan çıkınca

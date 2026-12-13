@@ -50,7 +50,29 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(ct.split("نافذة القمة").length - 1 === 1, "nafize çıktıda bir kez, yayının başlığında (genel مباشر'da değil)");
   const nf = p.locator('.cikti [data-nd-ozel-nafize="cy-n"]');
   const nfMetin = (await nf.count()) === 1 ? await nf.innerText() : "";
-  ok(nfMetin.includes("0900G / الرياض") && nfMetin.includes("المذيع") && nfMetin.includes("الضيف") && nfMetin.includes("المراسلون"), "nafize çıktıda özel yayın planının biçiminde");
+  ok(nfMetin.includes("0900G / الرياض") && nfMetin.includes("المذيع") && nfMetin.includes("الضيف"), "nafize çıktıda özel yayın planının biçiminde");
+  ok(nfMetin.includes("الضيف: TBC") && !nfMetin.includes("المراسلون"), "konuk yoksa TBC, muhabir yoksa muhabir satırı yok");
+
+  // Eşitleme: yayında yapılan değişiklik Next Day'e ve Weekly'ye aynı anda (tek kayıt, kopya yok).
+  await p.evaluate(([k]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const c = d.canliYayinlar.find((x) => x.id === "cy-n");
+    c.konu = ""; c.konuklar = [{ id: "kn-1", ad: "خالد العتيبي", durum: "aday" }];
+    localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
+  }, [K]);
+  await git("#/nextday/" + plan.id + "/cikti");
+  const nf2 = await p.locator('.cikti [data-nd-ozel-nafize="cy-n"]').innerText();
+  ok(nf2.includes("خالد العتيبي") && !nf2.includes("TBC") && !nf2.includes("الملاحظة"), "yayındaki değişiklik Next Day'de; not boşsa not satırı yok");
+  const hfId = (await durum()).haftalik.find((h) => { const s = new Date(h.baslangic + "T12:00:00"); s.setDate(s.getDate() + 6); return h.baslangic <= YARIN && YARIN <= s.toLocaleDateString("sv"); })?.id;
+  await git(`#/haftalik/${hfId}/cikti`);
+  const hw = p.locator('[data-gun-ozel-nafize-satir="cy-n"]');
+  ok((await hw.count()) >= 1 && (await hw.first().innerText()).includes("خالد العتيبي"), "aynı değişiklik Weekly'de");
+  await p.evaluate(([k]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const c = d.canliYayinlar.find((x) => x.id === "cy-n");
+    c.konu = "نافذة القمة"; c.konuklar = [];
+    localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
+  }, [K]);
   ok(!ct.includes("الرياض / نافذة القمة / 09G"), "nafize LIVE satırında canlı biçiminde yazılmıyor");
   await p.evaluate(() => localStorage.setItem("trt-planlama-nd-gorunum", "klasik"));
   await git("#/nextday/" + plan.id);

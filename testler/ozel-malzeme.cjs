@@ -1,5 +1,5 @@
 // Özel yayının kaplama malzemeleri (kullanıcı: kurumun şablonundaki STING, هيدر, PANORAMA, PROMO, SCHEDULE'un yeri):
-// İçerikler'de kutu; klip kodu, hazır, not; belgenin مواد التغطية'sinde. Konuğu belli olmayan nafizede "سيحدد لاحقا".
+// İçerikler'de kutu; klip kodu, hazır, not; belgenin مواد التغطية'sinde. Konuğu belli olmayan nafizede "TBC".
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -34,7 +34,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(mal.includes("TRTA_PROMO_01") && mal.includes("يُبث كل ساعة"), "belgede PROMO'nun klip kodu ve notu");
   ok(!mal.includes("clipcode") && /PANORAMA\s*\n\s*PROMO/.test(mal), "klipsiz PANORAMA'nın altında satır yok");
   ok(/SCHEDULE\s*\n\s*TBC/.test(mal), "SCHEDULE boşken TBC");
-  ok((await p.locator('[data-bolum="nafizeler"]').innerText()).includes("الضيف: سيحدد لاحقا"), "konuğu olmayan nafizede سيحدد لاحقا");
+  ok((await p.locator('[data-bolum="nafizeler"]').innerText()).includes("الضيف: TBC"), "konuğu olmayan nafizede TBC");
 
   // Telefon
   await p.setViewportSize({ width: 390, height: 844 });
