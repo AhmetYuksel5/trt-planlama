@@ -32,6 +32,7 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   startAfter,
@@ -51,7 +52,7 @@ import { baglantiCanli, gercekDurumuYaz, sunucuyaEsitOlunca, sunucuyaEsitlendi }
 import { cikisYap, girisYap } from "../oturum";
 import { KOD_SURESI_SAAT, girisAdayAdresleri, girisAdi, hesapAdresi, kodSifresi, kullaniciAdresi, yeniKod as girisKoduUret } from "../girisKodu";
 import { bosDurum, disaridanGeldi, uzakDepoyuTak, yeniKisi, type BirimId, type Durum, type GorevId, type HesapYetkisi, type Rol, type Sehir } from "../veri";
-import { DIZI_ALANLARI, GENEL, HARITA_ALANLARI, KISITLI_OKUR, MUHASEBE_ALANLARI, muhasebeOkur, anahtarKimligi, belgeKimligi, erisimListesi, farkAlaniMi, farkCikar, kisiBelgedenOku, kisitliJson, ogeBelgesi, type OgeBelgesi, type Siralar } from "./fark";
+import { BIRLESEN_ALANLAR, belgeBirlestir, DIZI_ALANLARI, GENEL, HARITA_ALANLARI, KISITLI_OKUR, MUHASEBE_ALANLARI, muhasebeOkur, anahtarKimligi, belgeKimligi, erisimListesi, farkAlaniMi, farkCikar, kisiBelgedenOku, kisitliJson, ogeBelgesi, type Islem, type OgeBelgesi, type Siralar } from "./fark";
 
 /**
  * Gerçek kipin Firebase katmanı: oturum (Auth), davet ve etkinleştirme
@@ -729,10 +730,50 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
       if (i.tur === "sil") m.delete(id);
       else m.set(id, { s: (i.veri.s as number) ?? 0, j: i.veri.j as string, o: nesne(i.koleksiyon, id), e: ek(i.koleksiyon, i.veri as unknown as OgeBelgesi) });
     }
+    /*
+     * Plan ve haftalık belgesi sunucudaki son haliyle birleşerek yazılır (fark.ts → belgeBirlestir): eski
+     * haliyle bütün belgeyi yazan tarayıcı araya girmiş başlığı, kalemi siliyordu. İşlem (transaction)
+     * kurulamazsa (bağlantı yok, kural okutmuyor) doğrudan yazılır, önceki davranış; bağlantı canlı görünmese de
+     * önce denenir: dinlemesi gecikmiş tarayıcı tam da eski haliyle yazan tarayıcı.
+     */
+    const birlesen = sonuc.islemler.filter((i): i is Extract<Islem, { tur: "yaz" }> => i.tur === "yaz" && (BIRLESEN_ALANLAR as readonly string[]).includes(i.koleksiyon));
+    const toplu = sonuc.islemler.filter((i) => !(birlesen as Islem[]).includes(i));
+    for (const i of birlesen) {
+      const id = anahtarKimligi(i.id);
+      const eskiOge = (eski[i.koleksiyon as keyof Durum] as unknown as { id: string }[]).find((o) => o.id === id);
+      const yeniOge = nesne(i.koleksiyon, id) as { id: string } | undefined;
+      const ref = doc(db, i.koleksiyon, i.id);
+      const duz = () => {
+        const b = writeBatch(db);
+        b.set(ref, farkAlaniMi(i.koleksiyon) ? { ...i.veri, z: serverTimestamp() } : i.veri);
+        return b.commit();
+      };
+      const yazilamadi = (e: unknown) => {
+        console.error(e);
+        window.dispatchEvent(new CustomEvent("trt-kayit-hatasi", { detail: hataKodu(e) }));
+      };
+      if (!eskiOge || !yeniOge) {
+        duz().catch(yazilamadi);
+        continue;
+      }
+      runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        const v = snap.exists() ? (snap.data() as OgeBelgesi & { silindi?: boolean }) : undefined;
+        let veri = i.veri;
+        if (v && !v.silindi) {
+          const birlesik = belgeBirlestir(eskiOge, yeniOge, JSON.parse(v.j) as { id: string });
+          if (JSON.stringify(birlesik) !== JSON.stringify(yeniOge)) veri = ogeBelgesi(i.koleksiyon, birlesik, i.veri.s as number, yeni) as unknown as Record<string, unknown>;
+        }
+        tx.set(ref, farkAlaniMi(i.koleksiyon) ? { ...veri, z: serverTimestamp() } : veri);
+      }).catch((e) => {
+        console.warn("birleşik yazış olmadı, doğrudan yazılıyor", e);
+        duz().catch(yazilamadi);
+      });
+    }
     // Bir toplu yazış en çok 500 işlem alıyor.
-    for (let k = 0; k < sonuc.islemler.length; k += 450) {
+    for (let k = 0; k < toplu.length; k += 450) {
       const b = writeBatch(db);
-      for (const i of sonuc.islemler.slice(k, k + 450)) {
+      for (const i of toplu.slice(k, k + 450)) {
         const ref = doc(db, i.koleksiyon, i.id);
         // Fark okunan koleksiyonda silme de yazış: belge "silindi" işaretiyle kalıyor, fark sorgusu onu görsün.
         // Erişim listesi işarette kalıyor: kısıtlı kişi de silindiğini görsün, kural da ona yazdırsın.

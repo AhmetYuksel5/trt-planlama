@@ -354,3 +354,56 @@ export function farkCikar(eski: Durum, yeni: Durum, siralar: Siralar): { islemle
 
   return { islemler, siralar: yeniSiralar };
 }
+
+/*
+ * Plan ve haftalık belgesi üç yönlü birleşir (kullanıcı: Weekly'den Next
+ * Day'e aktarılan işlerin başlığı plandan düşüyordu, "Başlığı kaybolmuş 12
+ * kayıt"). Plan tek belge, başlıkları ve nafizeleri içinde; haftalık da
+ * kalemleriyle tek belge. Başka bir tarayıcı (açılış işi, aktarım, başka
+ * planlamacı) araya bir şey yazınca elindeki eski haliyle bütün belgeyi
+ * yazan tarayıcı onu eziyordu. Temel bu tarayıcının yazmadan önceki hali:
+ * değiştirmediği alan sunucudakidir; değiştirdiği kimlikli dizide kendi
+ * eklediği, çıkardığı ve değiştirdiği öğe uygulanır, başkasının eklediği
+ * kalır, başkasının değiştirdiği (bu tarayıcının dokunmadığı) sunucudaki
+ * haliyle kalır. Aynı öğede ikisi de değiştirdiyse son yazan kazanır.
+ */
+export const BIRLESEN_ALANLAR: readonly DiziAlani[] = ["planlar", "haftalik"];
+
+type Kimlikli = { id: string };
+const esit = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const kimlikliDizi = (x: unknown): x is Kimlikli[] =>
+  Array.isArray(x) && x.every((o) => !!o && typeof o === "object" && typeof (o as { id?: unknown }).id === "string");
+
+export const diziBirlestir = <T extends Kimlikli>(eski: T[], yeni: T[], sunucu: T[]): T[] => {
+  const E = new Map(eski.map((o) => [o.id, o]));
+  const Y = new Set(yeni.map((o) => o.id));
+  const S = new Map(sunucu.map((o) => [o.id, o]));
+  const sonuc: T[] = [];
+  for (const y of yeni) {
+    const e = E.get(y.id);
+    const s = S.get(y.id);
+    // Bu tarayıcı dokunmadı: sunucudaki hali (başkası değiştirdiyse onunki; sildiyse düşer).
+    if (e && esit(e, y)) {
+      if (s) sonuc.push(s);
+    } else sonuc.push(y);
+  }
+  // Başkasının eklediği (bu tarayıcı hiç görmediği).
+  for (const s of sunucu) if (!Y.has(s.id) && !E.has(s.id)) sonuc.push(s);
+  return sonuc;
+};
+
+export const belgeBirlestir = <T extends object>(eski: T, yeni: T, sunucu: T): T => {
+  const e = eski as Record<string, unknown>;
+  const y = yeni as Record<string, unknown>;
+  const s = sunucu as Record<string, unknown>;
+  const sonuc: Record<string, unknown> = { ...y };
+  for (const k of new Set([...Object.keys(e), ...Object.keys(y), ...Object.keys(s)])) {
+    if (esit(e[k], y[k])) {
+      if (s[k] === undefined) delete sonuc[k];
+      else sonuc[k] = s[k];
+    } else if (Array.isArray(y[k]) && kimlikliDizi(y[k]) && kimlikliDizi(e[k] ?? []) && kimlikliDizi(s[k] ?? [])) {
+      sonuc[k] = diziBirlestir((e[k] ?? []) as Kimlikli[], y[k] as Kimlikli[], (s[k] ?? []) as Kimlikli[]);
+    }
+  }
+  return sonuc as T;
+};
