@@ -108,7 +108,7 @@ export const mesajBildir = (g: { kime: string; mesajId: string; metin: string })
  * kapı abonenin dilinde kurar (worker/src/bildirim.ts → KISI_OLAYLARI). Demoda
  * ve izlemede gitmez; sonucu beklenmez.
  */
-export type KisiOlayi = "parcaIade" | "standOnay" | "videoSende" | "videoIade" | "tamam";
+export type KisiOlayi = "parcaIade" | "standOnay" | "videoSende" | "videoIade" | "tamam" | "turDegisti";
 export const kisiyeBildir = (g: { kime: string; olay: KisiOlayi; paketId: string; metin: string; anahtar: string }) => {
   if (!GERCEK || izlemede()) return;
   void kapiIstek("/bildirim/kisi", "POST", g).catch(() => {});

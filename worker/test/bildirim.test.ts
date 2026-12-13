@@ -93,6 +93,9 @@ test("kişiye olay: yalnız sabit olaylar, başlık abonenin dilinde, paketin sa
   assert.equal(y.baslik, "اعتُمد نص الستاند (PTC)");
   assert.equal(y.yol, "#/paketler/p1");
   assert.equal(kisiOlayYuku({ ...a, dil: "tr" }, "parcaIade", "x".repeat(300), "p1").metin.length, 180);
+  // Masa haberin türünü değiştirince muhabire (kullanıcı: önceki türe göre çekime çıkmasın).
+  assert.equal(kisiOlayiMi("turDegisti"), true);
+  assert.equal(kisiOlayYuku({ ...a, dil: "tr" }, "turDegisti", "x", "p1").baslik, "Haberinin türü değişti");
 });
 
 test("kişiden kişiye mesaj: başlık gönderenin adı abonenin dilinde, konuşmaya gider, aynı kişi tek bildirim", () => {

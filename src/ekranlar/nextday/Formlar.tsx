@@ -93,7 +93,7 @@ export function FormAlt({ kapat, kaydet, devre = false, kaydetMetni }: { kapat: 
 export function BicimSecici({ deger, degistir }: { deger: Bicim; degistir: (b: Bicim) => void }) {
   const { t } = useDil();
   return (
-    <select value={deger} onChange={(e) => degistir(e.target.value as Bicim)}>
+    <select value={deger} onChange={(e) => degistir(e.target.value as Bicim)} data-paket-bicim>
       {BICIMLER.map((b) => (
         <option key={b} value={b}>
           {t(BICIM_ADI(b))}

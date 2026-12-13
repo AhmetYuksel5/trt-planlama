@@ -7,8 +7,8 @@ import { ADIM_ADI, ASAMALAR, ASAMA_ADI, adimAdi, type UretimAdimi } from "../aki
 import { aralikYaz, gecenSure, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { haftaSonu, kalemAdi } from "../haftalik";
 import { gunEkle, yerelGun } from "../tarih";
-import { IS_DURUM_ADI, ONERI_DURUM_ADI } from "../etiketler";
-import { SISTEM, faaliyetBul, haftaBul, kisiBul, oneriBul, paketBul, planBul, type BaglantiTuru, type Birim, type Durum, type Hareket, type HareketTipi, type IsDurumu, type OneriDurum, type Paket } from "../veri";
+import { BICIM_ADI, IS_DURUM_ADI, ONERI_DURUM_ADI, TUR_ADI } from "../etiketler";
+import { SISTEM, faaliyetBul, haftaBul, kisiBul, oneriBul, paketBul, planBul, type BaglantiTuru, type Bicim, type Birim, type IcerikTuru, type Durum, type Hareket, type HareketTipi, type IsDurumu, type OneriDurum, type Paket } from "../veri";
 import { Avatar, Icerik, Rozet } from "./Parcalar";
 import { useBen } from "../oturum";
 import { sayfaGorebilir } from "../yetki";
@@ -62,6 +62,7 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   paketSartliKabul: "hrPaketSartliKabul",
   paketGorevVerildi: "hrPaketGorevVerildi",
   paketTeslimGunu: "hrPaketTeslimGunu",
+  paketTuruDegisti: "hrPaketTuruDegisti",
   gorevTalebiGeldi: "hrGorevTalebiGeldi",
   gorevTalebiReddedildi: "hrGorevTalebiReddedildi",
   gorevTalebiGeriCekildi: "hrGorevTalebiGeriCekildi",
@@ -200,6 +201,8 @@ const sablonSec = (h: Hareket): Anahtar => {
   if (h.tip === "paketTeslimGunu" && h.veri?.bag) return "hrOzeleBaglandi";
   if (h.tip === "paketTeslimGunu" && h.veri?.yayin) return h.veri.tarih ? "hrOzelYayinGunu" : "hrOzelYayinGunuTbc";
   if (h.tip === "paketTeslimGunu" && h.veri?.kaynak) return "hrPaketTeslimGunuDegisti";
+  if (h.tip === "paketTuruDegisti" && !h.veri?.yeniBicim) return "hrPaketKoluDegisti";
+  if (h.tip === "paketTuruDegisti" && !h.veri?.eskiBicim) return "hrPaketTuruBelirlendi";
   return SABLON[h.tip];
 };
 
@@ -236,6 +239,11 @@ export function useHareketMetni() {
       katilan: h.veri?.katilan ?? "",
       hedef: h.veri?.hedef ?? "",
       isDurumu: h.veri?.isDurumu && h.veri.isDurumu in IS_DURUM_ADI ? t(IS_DURUM_ADI[h.veri.isDurumu as IsDurumu]) : "",
+      // Haber türü ve kol arayüz sözcüğü (PKG, Haber): okuyanın dilinde.
+      eskiBicim: h.veri?.eskiBicim ? t(BICIM_ADI(h.veri.eskiBicim as Bicim)) : "",
+      yeniBicim: h.veri?.yeniBicim ? t(BICIM_ADI(h.veri.yeniBicim as Bicim)) : "",
+      eskiKol: h.veri?.eskiKol && h.veri.eskiKol in TUR_ADI ? t(TUR_ADI[h.veri.eskiKol as IcerikTuru]) : "",
+      yeniKol: h.veri?.yeniKol && h.veri.yeniKol in TUR_ADI ? t(TUR_ADI[h.veri.yeniKol as IcerikTuru]) : "",
       plan: h.veri?.tur && h.veri.tur in PLAN_TURU_ADI ? t(PLAN_TURU_ADI[h.veri.tur as BaglantiTuru]) : "",
     };
     const [once, sonra = ""] = t(sablonSec(h), degisken).split("\u0000");

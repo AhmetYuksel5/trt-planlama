@@ -3750,8 +3750,25 @@ export const paketKaydet = (ben: Kisi, g: PaketGirdisi, sonra?: string): string 
   const { not: formNotu, ...alanlar } = g;
   if (g.id) {
     const id = g.id;
-    if (d.paketler.find((x) => x.id === id)?.planId !== plan.id) return null;
-    kaydet(paketGuncelle(d, id, (p) => ({ ...p, ...alanlar, muhabirTbc: g.muhabirTbc || undefined, id, notlar: formNotuyla(p.notlar ?? [], id, formNotu, ben) })));
+    const eski = d.paketler.find((x) => x.id === id);
+    if (eski?.planId !== plan.id) return null;
+    d = paketGuncelle(d, id, (p) => ({ ...p, ...alanlar, muhabirTbc: g.muhabirTbc || undefined, id, notlar: formNotuyla(p.notlar ?? [], id, formNotu, ben) }));
+    // Kullanıcı: masa türü değiştirince muhabir bilsin; önceki türe göre çekime çıkmasın. Yalnız tür ya da
+    // kol değişince ve işi alan muhabir başkasıysa; başlık, not düzeltmesi muhabiri meşgul etmez.
+    const yeni = paketBul(d, id)!;
+    const bicimDegisti = !!yeni.bicim && yeni.bicim !== eski.bicim;
+    const kolDegisti = yeni.tur !== eski.tur;
+    if (yeni.muhabirId && yeni.muhabirId === eski.muhabirId && yeni.muhabirId !== ben.id && (bicimDegisti || kolDegisti)) {
+      d = hareketYaz(d, {
+        kisiId: ben.id,
+        tip: "paketTuruDegisti",
+        paketId: id,
+        planId: plan.id,
+        veri: { kime: yeni.muhabirId, ...(bicimDegisti ? { yeniBicim: yeni.bicim!, ...(eski.bicim && { eskiBicim: eski.bicim }) } : {}), ...(kolDegisti && { eskiKol: eski.tur, yeniKol: yeni.tur }) },
+      });
+      muhabireTelefon(yeni, "turDegisti");
+    }
+    kaydet(d);
     return id;
   }
   let kod: string;

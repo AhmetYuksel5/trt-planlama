@@ -279,10 +279,15 @@
   (`videoOnaylandi`) muhabirin ziline. "Değişiklikleri göster" parçada herkese, muhabire de.
   Telefona (Web Push, genel anahtar açıksa ve muhabir abone olduysa): kapıda `POST /bildirim/kisi`
   (`worker/src/bildirim.ts → KISI_OLAYLARI`: parça iadesi, stand onayı, metin hazır/video sende,
-  video iadesi, paket tamamlandı; başlık abonenin dilinde sabit listeden, tarayıcı yalnız olayı ve
+  video iadesi, paket tamamlandı, haber türü değişti; başlık abonenin dilinde sabit listeden, tarayıcı yalnız olayı ve
   Strap'i gönderir; kısıtlı kişi çağıramaz, olay başına tek anahtar, çağıran başına günde 300),
   tarayıcıda `bildirim.ts → kisiyeBildir`, eylemlerde `muhabireTelefon`. Test
   `testler/muhabir-sira.cjs`, kapıda `worker/test/bildirim.test.ts`.
+- Tür değişince muhabire (kullanıcı: masa türü değiştirince muhabir bilsin, önceki türe göre
+  çekime çıkmasın): plandaki paket formunda (`paketKaydet`, düzenleme) haber türü (`bicim`) ya da
+  masa (`tur`) değişirse hareket `paketTuruDegisti` (`veri.kime` muhabir; `eskiBicim`/`yeniBicim`,
+  `eskiKol`/`yeniKol`) zile, telefona `turDegisti`. Yalnız muhabir aynı kalıp değiştiren başkasıysa;
+  başlık, not, saat düzeltmesi gitmez. Test `testler/tur-degisti.cjs`.
 
 ## Biten paket şeridi
 

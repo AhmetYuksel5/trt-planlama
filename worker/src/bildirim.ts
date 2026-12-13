@@ -221,6 +221,7 @@ export const KISI_OLAYLARI = {
   videoSende: { tr: "Metin hazır, sıra videoda", ar: "النص جاهز، الدور على الفيديو", en: "Script ready, video is next" },
   videoIade: { tr: "Video revizyona döndü", ar: "أُعيد الفيديو للتعديل", en: "Video returned for revision" },
   tamam: { tr: "Paketin tamamlandı", ar: "اكتمل تقريرك", en: "Your package is complete" },
+  turDegisti: { tr: "Haberinin türü değişti", ar: "تغيّر نوع تقريرك", en: "Your story's format changed" },
 } as const;
 /*
  * Kişiden kişiye mesaj (src/dogrudanMesaj.ts; kullanıcı: mesaj gelince telefon da çalsın).
