@@ -1,3 +1,4 @@
+import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
 import { useYz } from "../../yz";
@@ -329,7 +330,7 @@ function Satir({ yer, children }: { yer?: ReactNode; children: ReactNode }) {
 }
 
 const c = (k: Anahtar, p?: Record<string, string | number>) =>
-  metin(k, "ar", p);
+  metin(k, ciktiDili(), p);
 
 /* Belgede yazılan paket başlığı için: paket eylemi bütün alanları istiyor, değişen yalnız başlık. */
 const paketGirdisi = (p: Paket, baslik: string) => ({
@@ -906,8 +907,8 @@ export function NextDayBelgesi({
     <article
       className={`cikti${sutunlu ? " cikti-sutunlu" : ""}${baski ? ` baski-${baski}` : ""}`}
       ref={belgeRef}
-      dir="rtl"
-      lang="ar"
+      dir={ciktiYonu()}
+      lang={ciktiDili()}
       // Düzenlerken gelişme, muhabir ve canlı sürükle-bırakı (planSurukle.ts); çıktıda dinleyici yok.
       {...(duzen ? planSurukleKabi(ben, plan) : {})}
     >
@@ -920,7 +921,7 @@ export function NextDayBelgesi({
         <Manset plan={plan} />
       ) : (
         <h1>
-          {c("ciktiBaslik")} {ciktiTarihi(plan.tarih, "ar")}
+          {c("ciktiBaslik")} {ciktiTarihi(plan.tarih, ciktiDili())}
         </h1>
       )}
 
@@ -1417,7 +1418,7 @@ export function NextDayBelgesi({
                             )
                           }
                         >
-                          {kisiAdi(g.kisiId)} / {hareketTuruBelge(g)} / {sureYaz(g.baslangic, g.bitis, "ar")}
+                          {kisiAdi(g.kisiId)} / {hareketTuruBelge(g)} / {sureYaz(g.baslangic, g.bitis, ciktiDili())}
                         </Satir>
                       </BelgeSatiri>
                     );
@@ -1682,7 +1683,7 @@ export function NextDayBelgesi({
                         )
                       }
                     >
-                      {kisiAdi(g.kisiId)} / {hareketTuruBelge(g)} / {sureYaz(g.baslangic, g.bitis, "ar")}
+                      {kisiAdi(g.kisiId)} / {hareketTuruBelge(g)} / {sureYaz(g.baslangic, g.bitis, ciktiDili())}
                     </Satir>
                   </BelgeSatiri>
                 );
@@ -2189,7 +2190,7 @@ function Manset({ plan }: { plan: NextDayPlan }) {
       <span className="bm-gun">{gun}</span>
       <span className="bm-ad">
         {c("ciktiBaslik")}
-        <small>{ciktiTarihi(plan.tarih, "ar")}</small>
+        <small>{ciktiTarihi(plan.tarih, ciktiDili())}</small>
       </span>
       <span className="bm-sayilar">
         <span>
@@ -2288,7 +2289,7 @@ function EkipUyesi({
             data-ekip-kisi
           >
             {adaylar.map((k) => (
-              <option key={k.id} value={k.id} lang="ar">
+              <option key={k.id} value={k.id} lang={ciktiDili()}>
                 {kisiAr(k)}
               </option>
             ))}
@@ -2303,7 +2304,7 @@ function EkipUyesi({
             }
           >
             {ekipGorevListesi(e.gorev).map((x) => (
-              <option key={x} value={x} lang="ar">
+              <option key={x} value={x} lang={ciktiDili()}>
                 {ekipGorevAdi(x)}
               </option>
             ))}
@@ -2381,7 +2382,7 @@ function MuhabirAyari({
             {...icerikAlani}
             value={f.yer}
             onChange={(e) => setF({ ...f, yer: e.target.value })}
-            placeholder={metin("yerIpucu", "ar")}
+            placeholder={metin("yerIpucu", ciktiDili())}
           />
         </label>
       </div>
@@ -2603,7 +2604,7 @@ export default function NextDayBelge({
         belge={temiz}
         word={{
           ad: `nextday-plan-${plan.tarih}.doc`,
-          baslik: `${c("ciktiBaslik")} ${ciktiTarihi(plan.tarih, "ar")}`,
+          baslik: `${c("ciktiBaslik")} ${ciktiTarihi(plan.tarih, ciktiDili())}`,
         }}
         ek={
           <>

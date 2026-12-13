@@ -1,3 +1,5 @@
+import { ct, virgul } from "../cikti";
+import { ciktiDili, ciktiYonu } from "../ornekDili";
 import { SaatGirdisi, TarihGirdisi } from "../bilesenler/TarihSaat";
 import { Clapperboard, PauseCircle, PlayCircle, GripVertical, Printer, AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
 import { useAdimDurumu, yerineGit } from "../yol";
@@ -346,7 +348,7 @@ function KunyePenceresi({ ben, o, kapat }: { ben: Kisi; o?: OzelYayin; kapat: ()
       <div className="form" data-ozel-kunye>
         <label>
           {t("oyAd")}
-          <input {...icerikAlani} value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} placeholder="الانتخابات الرئاسية" data-ozel-ad />
+          <input {...icerikAlani} value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} placeholder={ct("الانتخابات الرئاسية")} data-ozel-ad />
         </label>
         <div className="satir">
           <label>
@@ -821,8 +823,8 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
     );
   const paketKutusu = (p: (typeof paketler)[number]) => (
     <a key={p.id} className="ozel-tablo-kutu ozel-tablo-paket" href={`#/paketler/${p.id}`} data-ozel-genel-paket={p.id}>
-      <span className="ozel-tablo-tur" dir="rtl" lang="ar">
-        <Package size={14} /> {[p.saat && `${p.saat}G`, !gun && p.gun && gunAy(p.gun, "ar"), BICIM_KODU[p.bicim as Bicim] ?? p.bicim].filter(Boolean).join(" · ")}
+      <span className="ozel-tablo-tur" dir={ciktiYonu()} lang={ciktiDili()}>
+        <Package size={14} /> {[p.saat && `${p.saat}G`, !gun && p.gun && gunAy(p.gun, ciktiDili()), BICIM_KODU[p.bicim as Bicim] ?? p.bicim].filter(Boolean).join(" · ")}
       </span>
       <Icerik blok>{p.baslik}</Icerik>
       {p.kim && <Icerik blok className="sonuk-yazi">{p.kim}</Icerik>}
@@ -843,7 +845,7 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
     ),
     ekip: ekip.length > 0 && (
       <a className="ozel-tablo-kutu" href={`#/ozel/${o.id}/ekip`}>
-        <div className="ozel-tablo-kisiler" dir="rtl" lang="ar">
+        <div className="ozel-tablo-kisiler" dir={ciktiYonu()} lang={ciktiDili()}>
           {ekip.map((x, i) => (
             <span key={i}>{x}</span>
           ))}
@@ -860,13 +862,13 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
         const mu = canliMuhabirleri(n).map((id) => kisiBul(v, id)).filter((x): x is Kisi => !!x);
         return (
           <a key={n.id} className="ozel-tablo-kutu" href={`#/ozel/${o.id}/nafize`} data-ozel-genel-nafize={n.id}>
-            <span className="ozel-tablo-tur" dir="rtl" lang="ar">
+            <span className="ozel-tablo-tur" dir={ciktiYonu()} lang={ciktiDili()}>
               <Mic size={14} /> {gun ? nafizeGunBasligi(n) : nafizeBasligi(n)}
             </span>
             {n.konu && <Icerik blok>{n.konu}</Icerik>}
-            <div className="ozel-tablo-kisiler" dir="rtl" lang="ar">
-              {etiketli(sunucuAdlari.length > 1 ? "المذيعون" : "المذيع", sunucuAdlari)}
-              {etiketli(konuklar.length > 1 ? "الضيوف" : "الضيف", konuklar.map((x) => (x.unvan ? `${x.ad} - ${x.unvan}` : x.ad)))}
+            <div className="ozel-tablo-kisiler" dir={ciktiYonu()} lang={ciktiDili()}>
+              {etiketli(sunucuAdlari.length > 1 ? ct("المذيعون") : ct("المذيع"), sunucuAdlari)}
+              {etiketli(konuklar.length > 1 ? ct("الضيوف") : ct("الضيف"), konuklar.map((x) => (x.unvan ? `${x.ad} - ${x.unvan}` : x.ad)))}
               {etiketli(muhabirUnvani(mu), mu.map((m) => kisiAr(m)))}
             </div>
           </a>
@@ -875,14 +877,14 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
     sunucu:
       sunucular.length > 0 &&
       sunucular.map((x) => (
-        <div key={x.id} className="ozel-tablo-kutu" dir="rtl" lang="ar">
-          <b>{[!gun && gunAy(x.gun, "ar"), `${x.saat}${x.bitis ? ` - ${x.bitis}` : ""}`].filter(Boolean).join(" · ")}</b>
-          <span>{x.kisiler.map((k) => sunucuAdi(v, k)).join("، ")}</span>
+        <div key={x.id} className="ozel-tablo-kutu" dir={ciktiYonu()} lang={ciktiDili()}>
+          <b>{[!gun && gunAy(x.gun, ciktiDili()), `${x.saat}${x.bitis ? ` - ${x.bitis}` : ""}`].filter(Boolean).join(" · ")}</b>
+          <span>{x.kisiler.map((k) => sunucuAdi(v, k)).join(virgul())}</span>
         </div>
       )),
     muhabir: muhabirler.length > 0 && (
       <a className="ozel-tablo-kutu" href={`#/ozel/${o.id}/ekip`} data-ozel-genel-muhabirler>
-        <div className="ozel-tablo-kisiler" dir="rtl" lang="ar">
+        <div className="ozel-tablo-kisiler" dir={ciktiYonu()} lang={ciktiDili()}>
           {muhabirler.map((m, i) => (
             <span key={i}>{ozelMuhabirSatiri(v, m)}</span>
           ))}
@@ -892,8 +894,8 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
     gorev:
       gorevler.length > 0 &&
       gorevler.map((g) => (
-        <div key={g.id} className="ozel-tablo-kutu" dir="rtl" lang="ar">
-          {[g.yer, kisiAr(kisiBul(v, g.kisiId)), aralikYaz(g.baslangic, g.bitis, "ar")].filter(Boolean).join(" / ")}
+        <div key={g.id} className="ozel-tablo-kutu" dir={ciktiYonu()} lang={ciktiDili()}>
+          {[g.yer, kisiAr(kisiBul(v, g.kisiId)), aralikYaz(g.baslangic, g.bitis, ciktiDili())].filter(Boolean).join(" / ")}
         </div>
       )),
     madde: maddeler.length > 0 && (
@@ -945,10 +947,10 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
         </span>
       </div>
       {satirlar.length === 0 && <Bos kucuk metin={t("oyGunBos")} />}
-      <ol className="ozel-tablo" dir="rtl">
+      <ol className="ozel-tablo" dir={ciktiYonu()}>
         {satirlar.map((b) => (
           <li key={b} className={`ozel-tablo-satir${tutulan === b ? " surukleniyor" : ""}${hedef === b && tutulan !== b ? " sur-hedef" : ""}`} data-ozel-genel-satir={b}>
-            <div className="ozel-tablo-saat" dir="rtl" lang="ar">
+            <div className="ozel-tablo-saat" dir={ciktiYonu()} lang={ciktiDili()}>
               {duzen && (
                 <button
                   type="button"
@@ -968,7 +970,7 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
                   <GripVertical size={16} />
                 </button>
               )}
-              <b>{metin(GENEL_ADI[b], "ar")}</b>
+              <b>{metin(GENEL_ADI[b], ciktiDili())}</b>
             </div>
             <div className="ozel-tablo-orta">{icerik[b]}</div>
           </li>
@@ -1016,6 +1018,7 @@ export const sureAr = (bas?: string, bit?: string): string => {
   const dk = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3));
   let n = dk(bit) - dk(bas);
   if (n <= 0) n += 24 * 60;
+  if (ciktiDili() !== "ar") return n % 60 === 0 ? `${n / 60} ${ciktiDili() === "tr" ? "saat" : "h"}` : `${n} ${ciktiDili() === "tr" ? "dk" : "min"}`;
   const say = (k: number, bir: string, iki: string, az: string, cok: string) => (k === 1 ? bir : k === 2 ? iki : k <= 10 ? `${k} ${az}` : `${k} ${cok}`);
   return n % 60 === 0 ? say(n / 60, "ساعة", "ساعتان", "ساعات", "ساعة") : say(n, "دقيقة", "دقيقتان", "دقائق", "دقيقة");
 };
@@ -1076,7 +1079,7 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
       const d = nafizeDurumu(n);
       return (
         <li key={n.id} className="ozel-tablo-satir" data-ozel-saat-satiri={n.saatGmt ? n.saatGmt.slice(0, 2) : "yok"}>
-          <div className="ozel-tablo-saat" dir="rtl" lang="ar">
+          <div className="ozel-tablo-saat" dir={ciktiYonu()} lang={ciktiDili()}>
             <b>{n.saatGmt || t("oySaatsiz")}</b>
             {n.yer && <span>{n.yer}</span>}
             {sure && <small>{sure}</small>}
@@ -1087,10 +1090,10 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
                 <Mic size={14} /> {t("oySaatNafize")}
               </span>
               {n.konu && <Icerik blok>{n.konu}</Icerik>}
-              <div className="ozel-tablo-kisiler" dir="rtl" lang="ar">
-                {etiketli(sunucular.length > 1 ? "المذيعون" : "المذيع", sunucular)}
+              <div className="ozel-tablo-kisiler" dir={ciktiYonu()} lang={ciktiDili()}>
+                {etiketli(sunucular.length > 1 ? ct("المذيعون") : ct("المذيع"), sunucular)}
                 {etiketli(
-                  konuklar.length > 1 ? "الضيوف" : "الضيف",
+                  konuklar.length > 1 ? ct("الضيوف") : ct("الضيف"),
                   konuklar.map((x) => (x.unvan ? `${x.ad} - ${x.unvan}` : x.ad)),
                 )}
                 {etiketli(muhabirUnvani(muhabirler), muhabirler.map((m) => kisiAr(m)))}
@@ -1111,7 +1114,7 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
       const p = k.p;
       return (
         <li key={p.id} className="ozel-tablo-satir" data-ozel-saat-satiri={p.yayinSaati ? p.yayinSaati.slice(0, 2) : "yok"}>
-          <div className="ozel-tablo-saat" dir="rtl" lang="ar">
+          <div className="ozel-tablo-saat" dir={ciktiYonu()} lang={ciktiDili()}>
             <b>{p.yayinSaati || t("oySaatsiz")}</b>
           </div>
           <div className="ozel-tablo-orta">
@@ -1129,7 +1132,7 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
     const x = k.s;
     return (
       <li key={x.id} className="ozel-tablo-satir" data-ozel-saat-satiri={x.saat.slice(0, 2)}>
-        <div className="ozel-tablo-saat" dir="rtl" lang="ar">
+        <div className="ozel-tablo-saat" dir={ciktiYonu()} lang={ciktiDili()}>
           <b>{x.saat}</b>
           {x.bitis && <small>{sureAr(x.saat, x.bitis)}</small>}
         </div>
@@ -1145,8 +1148,8 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
             <span className="ozel-tablo-tur">
               <Tv size={14} /> {t("oySaatSunucu")}
             </span>
-            <div className="ozel-tablo-kisiler" dir="rtl" lang="ar">
-              {etiketli(x.kisiler.length > 1 ? "المذيعون" : "المذيع", x.kisiler.map((s) => sunucuAdi(v, s)))}
+            <div className="ozel-tablo-kisiler" dir={ciktiYonu()} lang={ciktiDili()}>
+              {etiketli(x.kisiler.length > 1 ? ct("المذيعون") : ct("المذيع"), x.kisiler.map((s) => sunucuAdi(v, s)))}
             </div>
           </button>
         </div>
@@ -1175,7 +1178,7 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
         )}
       </div>
       {kayitlar.length === 0 && <Bos kucuk metin={t("oyGunBos")} />}
-      <ol className="ozel-tablo" dir="rtl">
+      <ol className="ozel-tablo" dir={ciktiYonu()}>
         {kayitlar.map(satir)}
       </ol>
       {acik && (
@@ -1418,7 +1421,7 @@ function NafizePenceresi({ ben, o, n, gun, saat, kapat }: { ben: Kisi; o: OzelYa
           </label>
           <label>
             {t("oyYer")}
-            <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder="تل أبيب" data-nafize-yer />
+            <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={ct("تل أبيب")} data-nafize-yer />
           </label>
         </div>
         <div className="satir">
@@ -1525,7 +1528,7 @@ function Paketler({ ben, o }: { ben: Kisi; o: OzelYayin }) {
         {[...new Set(icerikler.map((p) => p.yayinGunu ?? ""))].sort((a, b) => (a || "9999").localeCompare(b || "9999")).map((g) => (
           <section key={g || "gunsuz"} className="ara-ust-2" data-ozel-icerikler={g}>
             <div className="alan-etiket">{g ? `${t("oyYayinGunu")} · ${gunAdi(g, dil)} ${tarihYaz(g, dil, "kisa")}` : `${t("oyYayinGunu")} · TBC`}</div>
-            <div className="ozel-tablo" dir="rtl">
+            <div className="ozel-tablo" dir={ciktiYonu()}>
               {icerikler
                 .filter((p) => (p.yayinGunu ?? "") === g)
                 .sort((a, b) => ozelIcerikSirasi(a) - ozelIcerikSirasi(b))

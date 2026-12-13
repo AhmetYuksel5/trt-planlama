@@ -4817,8 +4817,21 @@ export const dilAyarla = (yeni: Dil) => {
 type Degisken = Record<string, string | number>;
 
 /** Anahtarın verilen dildeki metni; {ad} gibi yer tutucular doldurulur. */
+/*
+ * Kurumun her dilde Arapça bıraktığı terimler (öneri formunun alanları, özel yayın belgesinin bölümleri):
+ * demoda içerik arayüzün dilindeyse çıktı çevirmeni (cikti.ts → ct) karşılığını verir; gerçek kipte Arapça.
+ * Kanca, döngüsel bağımlılık olmasın diye dışarıdan takılır.
+ */
+let arapcaTerim: ((ar: string) => string) | undefined;
+export const arapcaTerimCevirici = (f: (ar: string) => string) => {
+  arapcaTerim = f;
+};
+const ARAPCA = /[\u0600-\u06FF]/;
+const LATIN = /[A-Za-z]/;
+
 export const metin = (k: Anahtar, d: Dil = dil, p?: Degisken): string => {
-  const ham = M[k][d];
+  const ham0 = M[k][d];
+  const ham = d !== "ar" && arapcaTerim && ARAPCA.test(ham0) && !LATIN.test(ham0) ? arapcaTerim(ham0) : ham0;
   return p ? ham.replace(/\{(\w+)\}/g, (_, x: string) => (x in p ? String(p[x]) : `{${x}}`)) : ham;
 };
 

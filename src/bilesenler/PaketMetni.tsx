@@ -1,3 +1,4 @@
+import { ciktiDili } from "../ornekDili";
 import { Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { metin as dilMetni, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
@@ -22,7 +23,7 @@ export function PaketMetniKarti({ paket }: { paket: Paket }) {
   if (l.length < 2) return null;
   // Kopya düz metin, kurumun yazışındaki gibi Arapça; tür adları da Arapça (çıktının dili).
   const kopyala = async () => {
-    const yazi = l.map((x) => `${dilMetni(TUR_ADI[x.tur], "ar")}\n${x.asil ? `${x.asil}\n` : ""}${x.metin}`).join("\n\n");
+    const yazi = l.map((x) => `${dilMetni(TUR_ADI[x.tur], ciktiDili())}\n${x.asil ? `${x.asil}\n` : ""}${x.metin}`).join("\n\n");
     try {
       await navigator.clipboard.writeText(yazi);
       bildir(t("bKopyalandi"));

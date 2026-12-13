@@ -1,3 +1,5 @@
+import { virgul } from "../cikti";
+import { ciktiDili } from "../ornekDili";
 import { Check, Newspaper, Pencil, Pin, PinOff, Plus, X } from "lucide-react";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { useState } from "react";
@@ -38,7 +40,7 @@ export default function Basliklar({ ben }: { ben: Kisi }) {
             <div className="satir">
               <label>
                 {t("baslikAdi")}
-                <input {...icerikAlani} value={yeni.ad} onChange={(e) => setYeni({ ...yeni, ad: e.target.value })} placeholder={metin("yeniBaslikIpucu", "ar")} />
+                <input {...icerikAlani} value={yeni.ad} onChange={(e) => setYeni({ ...yeni, ad: e.target.value })} placeholder={metin("yeniBaslikIpucu", ciktiDili())} />
               </label>
               <label>
                 {t("ulke")} <span className="ipucu">{t("varsa")}</span>
@@ -263,7 +265,7 @@ export function BaslikSayfasi({ ben, id }: { ben: Kisi; id: string }) {
                   {pb.muhabirler.length > 0 && (
                     <p className="sonuk">
                       {t("muhabirler")}:{" "}
-                      <Icerik>{pb.muhabirler.map((m) => kisiAr(kisiBul(v, m.kisiId))).join("، ")}</Icerik>
+                      <Icerik>{pb.muhabirler.map((m) => kisiAr(kisiBul(v, m.kisiId))).join(virgul())}</Icerik>
                     </p>
                   )}
                   {paketler.map((x) => (

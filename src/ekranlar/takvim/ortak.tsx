@@ -1,3 +1,4 @@
+import { ciktiDili } from "../../ornekDili";
 import {
   Bell,
   Briefcase,
@@ -287,4 +288,4 @@ export function YaklasanListe({ liste, ac, kac = 8 }: { liste: Faaliyet[]; ac: (
 }
 
 /** Arapça yer tutucu: içerik alanı her dilde Arapça örnek gösteriyor. */
-export const arapcaIpucu = (k: Parameters<typeof metin>[0]) => metin(k, "ar");
+export const arapcaIpucu = (k: Parameters<typeof metin>[0]) => metin(k, ciktiDili());

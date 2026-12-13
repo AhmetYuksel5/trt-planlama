@@ -1,3 +1,4 @@
+import { ciktiDili } from "../../ornekDili";
 import { FilePen } from "lucide-react";
 import { useRef } from "react";
 import { ciktiTarihi, metin, useDil } from "../../dil";
@@ -22,7 +23,7 @@ export default function Cikti({ plan }: { plan: NextDayPlan }) {
       <CiktiAraclari
         geri={{ href: `#/nextday/${plan.id}`, metin: t("planaDon") }}
         belge={belge}
-        word={{ ad: `nextday-plan-${plan.tarih}.doc`, baslik: `${metin("ciktiBaslik", "ar")} ${ciktiTarihi(plan.tarih, "ar")}` }}
+        word={{ ad: `nextday-plan-${plan.tarih}.doc`, baslik: `${metin("ciktiBaslik", ciktiDili())} ${ciktiTarihi(plan.tarih, ciktiDili())}` }}
         ek={
           <>
             <BaskiSecimi baski={baski} sec={sec} />
@@ -51,7 +52,7 @@ export function CiktiOnizleme({ plan, kapat }: { plan: NextDayPlan; kapat: () =>
   return (
     <BaskiOnizleme
       id={plan.id}
-      alt={ciktiTarihi(plan.tarih, "ar")}
+      alt={ciktiTarihi(plan.tarih, ciktiDili())}
       tamSayfa={`#/nextday/${plan.id}/cikti`}
       kapat={kapat}
       belge={(baski) => <NextDayBelgesi plan={plan} baski={baski} />}

@@ -1,3 +1,4 @@
+import { ciktiDili } from "../ornekDili";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, Copy, ExternalLink, FileDown, Plus, Trash2, Upload } from "lucide-react";
 import {
@@ -81,12 +82,12 @@ export default function Ajanda({ ben }: { ben: Kisi }) {
   /* Brifing ve Word aynı sıradan: gün gün, gün içinde öncelik ve saat. Belge Arapça (kurumun çıktısı gibi). */
   const gunler = Array.from({ length: Math.round((Date.parse(son) - Date.parse(bas)) / 864e5) + 1 }, (_, i) => gunEkle(bas, i));
   const gunluk = gunler.map((g) => ({ g, l: suzulmus.filter((k) => gundeMi(k, g)).sort(ajandaSirasi) })).filter((x) => x.l.length);
-  const ar = (k: Anahtar) => metin(k, "ar");
+  const ar = (k: Anahtar) => metin(k, ciktiDili());
   const satirAr = (k: AjandaKaydi) =>
     [k.baslik, [k.yer, k.saat ? `${k.saat} GMT` : "", k.tbc ? ar("ajTbc") : ""].filter(Boolean).join(" · ")].filter(Boolean).join(" — ");
   const brifingKopyala = async () => {
-    const yazi = [`${ar("gdAjanda")} · ${gorunum === "gun" ? tarihYaz(imlec, "ar", "tam") : aralikYaz(bas, son, "ar")}`, ""]
-      .concat(gunluk.flatMap(({ g, l }) => [`${gunAdi(g, "ar")} ${tarihYaz(g, "ar", "uzun")}`, ...l.map((k) => `• ${satirAr(k)}`), ""]))
+    const yazi = [`${ar("gdAjanda")} · ${gorunum === "gun" ? tarihYaz(imlec, ciktiDili(), "tam") : aralikYaz(bas, son, ciktiDili())}`, ""]
+      .concat(gunluk.flatMap(({ g, l }) => [`${gunAdi(g, ciktiDili())} ${tarihYaz(g, ciktiDili(), "uzun")}`, ...l.map((k) => `• ${satirAr(k)}`), ""]))
       .join("\n");
     try {
       await navigator.clipboard.writeText(yazi);
@@ -98,11 +99,11 @@ export default function Ajanda({ ben }: { ben: Kisi }) {
   const kac = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
   const wordAl = () => {
     const govde =
-      `<h1>${kac(ar("gdAjanda"))}</h1><p class="kirmizi ortali">${kac(gorunum === "gun" ? tarihYaz(imlec, "ar", "tam") : aralikYaz(bas, son, "ar"))}</p>` +
+      `<h1>${kac(ar("gdAjanda"))}</h1><p class="kirmizi ortali">${kac(gorunum === "gun" ? tarihYaz(imlec, ciktiDili(), "tam") : aralikYaz(bas, son, ciktiDili()))}</p>` +
       gunluk
         .map(
           ({ g, l }) =>
-            `<h2>${kac(`${gunAdi(g, "ar")} ${tarihYaz(g, "ar", "uzun")}`)}</h2>` +
+            `<h2>${kac(`${gunAdi(g, ciktiDili())} ${tarihYaz(g, ciktiDili(), "uzun")}`)}</h2>` +
             l
               .map(
                 (k) =>

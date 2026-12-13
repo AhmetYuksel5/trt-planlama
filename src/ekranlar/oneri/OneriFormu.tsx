@@ -1,3 +1,4 @@
+import { ciktiDili } from "../../ornekDili";
 import { muhabirEkraniMi } from "../../yapi";
 import { useRef, useState, type ReactNode } from "react";
 import { Icerik, bildir, icerikAlani } from "../../bilesenler/Parcalar";
@@ -269,7 +270,7 @@ export function OneriAlanlari({ ben, f, setF, hedef }: { ben: Kisi; f: OneriForm
       {!muhabir && (
         <label>
           {t("haberBasligi")}
-          <input {...icerikAlani} value={f.haberBasligi} onChange={(e) => setF({ ...f, haberBasligi: e.target.value })} placeholder={metin("haberBasligiIpucu", "ar")} data-oneri-header />
+          <input {...icerikAlani} value={f.haberBasligi} onChange={(e) => setF({ ...f, haberBasligi: e.target.value })} placeholder={metin("haberBasligiIpucu", ciktiDili())} data-oneri-header />
         </label>
       )}
       {!muhabir && f.kaynak === "muhabir" && <EsUyarisi v={v} muhabirId={f.muhabirId} header={f.haberBasligi} />}
@@ -353,7 +354,7 @@ export function OneriIslemeMetinleri({ o }: { o: Pick<Oneri, "islemeFikri" | "go
         x ? (
           <div className="ara-ust-2" key={k} data-oneri-metni={ad}>
             <div className="alan-etiket">
-              <Icerik>{metin(k, "ar")}</Icerik>
+              <Icerik>{metin(k, ciktiDili())}</Icerik>
             </div>
             <div className="metin-kutu">
               <Icerik blok>{x}</Icerik>
@@ -365,17 +366,17 @@ export function OneriIslemeMetinleri({ o }: { o: Pick<Oneri, "islemeFikri" | "go
         <div className="satir ara-ust-2 oneri-ek-bilgi" data-oneri-ek-bilgi>
           {o.teslimTahmini && (
             <span>
-              <Icerik>{metin("ofTeslim", "ar")}</Icerik>: <bdi dir="ltr">{tabloTarihi(o.teslimTahmini)}</bdi>
+              <Icerik>{metin("ofTeslim", ciktiDili())}</Icerik>: <bdi dir="ltr">{tabloTarihi(o.teslimTahmini)}</bdi>
             </span>
           )}
           {program && (
             <span>
-              <Icerik>{metin("ofProgram", "ar")}</Icerik>: <Icerik>{program.ad}</Icerik>
+              <Icerik>{metin("ofProgram", ciktiDili())}</Icerik>: <Icerik>{program.ad}</Icerik>
             </span>
           )}
           {o.ekMasraf && (
             <span>
-              <Icerik>{metin("ofMasraf", "ar")}</Icerik>: <bdi dir="auto">{o.ekMasraf}</bdi>
+              <Icerik>{metin("ofMasraf", ciktiDili())}</Icerik>: <bdi dir="auto">{o.ekMasraf}</bdi>
             </span>
           )}
         </div>

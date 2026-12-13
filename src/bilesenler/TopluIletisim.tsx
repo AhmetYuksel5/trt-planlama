@@ -1,3 +1,4 @@
+import { ct } from "../cikti";
 import { Copy, Mail, MessageCircle, X } from "lucide-react";
 import { YzDuzelt } from "./YzDuzelt";
 import { useState } from "react";
@@ -66,7 +67,7 @@ function TopluWhatsApp({ kisiler, kapat }: { kisiler: Kisi[]; kapat: () => void 
   return (
     <Pencere baslik={t("tiWhatsappBaslik", { n: kisiler.length })} kapat={kapat}>
       <div className="form" data-toplu-wa>
-        <textarea className="girdi" rows={4} value={metin} onChange={(e) => setMetin(e.target.value)} {...icerikAlani} placeholder="مرحبًا، …" aria-label={t("tiMetin")} data-toplu-wa-metin />
+        <textarea className="girdi" rows={4} value={metin} onChange={(e) => setMetin(e.target.value)} {...icerikAlani} placeholder={ct("مرحبًا، …")} aria-label={t("tiMetin")} data-toplu-wa-metin />
         <YzDuzelt metin={metin} degistir={setMetin} />
         <div>
           <button type="button" className="dugme dugme-sade dugme-kucuk" disabled={!metin.trim()} onClick={kopyala}>

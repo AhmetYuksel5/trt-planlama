@@ -1,3 +1,4 @@
+import { ciktiDili } from "../ornekDili";
 import { TransferKartlari } from "../bilesenler/TransferKarti";
 import { paketTransferleri } from "../transfer";
 import { CloudDownload } from "lucide-react";
@@ -313,7 +314,7 @@ function EylemIcerigi({ ben, paket }: { ben: Kisi; paket: Paket }) {
         )}
         {adim === "metin" && (
           <>
-            <textarea {...icerikAlani} value={metin} onChange={(e) => setMetin(e.target.value)} rows={8} placeholder={dilMetni("metinIpucu", "ar")} />
+            <textarea {...icerikAlani} value={metin} onChange={(e) => setMetin(e.target.value)} rows={8} placeholder={dilMetni("metinIpucu", ciktiDili())} />
             <div className="form-alt">
               <button className="dugme" disabled={!metin.trim()} onClick={() => ilerle({ metin })}>
                 {t("metniGonder")}

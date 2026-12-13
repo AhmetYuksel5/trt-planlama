@@ -1,3 +1,4 @@
+import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { gelismeMasaEtiketi } from "../../masaEtiketi";
@@ -41,6 +42,8 @@ import { CanliFormu, GelismeFormu, HareketPenceresi, OneridenAl } from "./Formla
  */
 export const BolumAcik = createContext(false);
 export function Bolum({ no, baslik, ek, children, ar = false }: { no: number | string; baslik: string; ek?: ReactNode; children: ReactNode; ar?: boolean }) {
+  // Kurumun Arapça bölüm adı yalnız çıktı Arapçayken sağdan sola (demoda çıktı arayüzün dilinde).
+  ar = ar && ciktiDili() === "ar";
   const acik = useContext(BolumAcik);
   return (
     <details className={`bolum${ar ? " ar" : ""}`} open={acik || undefined}>
@@ -48,7 +51,7 @@ export function Bolum({ no, baslik, ek, children, ar = false }: { no: number | s
       <summary>
         <span className="no">{no}</span>
         {ar ? (
-          <bdi dir="rtl" lang="ar" className="bolum-ar">
+          <bdi dir={ciktiYonu()} lang={ciktiDili()} className="bolum-ar">
             {baslik}
           </bdi>
         ) : (
@@ -167,7 +170,7 @@ export function EkipEkleFormu({ plan, gorev: ilkGorev, kapat }: { plan: NextDayP
             }}
           >
             {gorevler.map((x) => (
-              <option key={x} value={x} lang="ar">
+              <option key={x} value={x} lang={ciktiDili()}>
                 {ekipGorevAdi(x)}
               </option>
             ))}
@@ -227,7 +230,7 @@ export function EkipBolumu({ plan, duzenler }: { plan: NextDayPlan; duzenler: bo
   const seciliUye = secili ? plan.ekip.find((e) => e.kisiId === secili) : undefined;
 
   return (
-    <Bolum ar no={1} baslik={metin("calismaEkibi", "ar")} ek={t("kisiSayisi", { n: plan.ekip.length })}>
+    <Bolum ar no={1} baslik={metin("calismaEkibi", ciktiDili())} ek={t("kisiSayisi", { n: plan.ekip.length })}>
       {plan.ekip.length === 0 && <Bos kucuk metin={t("ekipBos")} />}
       {ekipSirasi(plan).map((g) => {
         const uyeler = gorevEkibi(plan, g);
@@ -391,7 +394,7 @@ export function HareketBolumu({ plan, duzenler }: { plan: NextDayPlan; duzenler:
   const [duzenlenen, setDuzenlenen] = useState<Gorevlendirme | null>(null);
   const bagli = plan.gorevlendirmeler.map((id) => v.gorevlendirmeler.find((g) => g.id === id)).filter((g) => g !== undefined);
   return (
-    <Bolum ar no={2} baslik={metin("muhabirHareketleri", "ar")} ek={String(bagli.length)}>
+    <Bolum ar no={2} baslik={metin("muhabirHareketleri", ciktiDili())} ek={String(bagli.length)}>
       {bagli.length === 0 ? (
         <Bos kucuk metin={t("kayitYok")} />
       ) : (
@@ -518,7 +521,7 @@ export function CanliListesi({ plan, canlilar, duzenler, planBaslikId }: { plan:
 export function CanliBolumu({ plan, duzenler, d }: { plan: NextDayPlan; duzenler: boolean; d: Durum }) {
   const canlilar = d.canliYayinlar.filter((c) => c.planId === plan.id && !c.planBaslikId);
   return (
-    <Bolum ar no={3} baslik={metin("canliYayinlar", "ar")} ek={String(canlilar.length)}>
+    <Bolum ar no={3} baslik={metin("canliYayinlar", ciktiDili())} ek={String(canlilar.length)}>
       {/* Başlığa bağlı canlı buraya bırakılınca bağı kalkar (planSurukle.ts). */}
       <div data-sur-canli>
         <CanliListesi plan={plan} canlilar={canlilar} duzenler={duzenler} />
@@ -596,7 +599,7 @@ export function HazirBolumu({ plan, duzenler, d }: { plan: NextDayPlan; duzenler
   const ozelHazir = d.paketler.filter((p) => p.planId === plan.id && ozelIcerikMi(p) && p.durum === "tamamlandi" && !plan.hazirPaketler.includes(p.id));
   const liste = [...secili, ...ozelHazir];
   return (
-    <Bolum ar no={4} baslik={metin("hazirPaketler", "ar")} ek={String(liste.length)}>
+    <Bolum ar no={4} baslik={metin("hazirPaketler", ciktiDili())} ek={String(liste.length)}>
       {liste.length === 0 && <Bos kucuk metin={t("kayitYok")} />}
       {liste.map((p) => (
         <div key={p.id} className="kayit">
@@ -668,7 +671,7 @@ export function BaslikEkleFormu({ plan, sonra, kapat }: { plan: NextDayPlan; son
       <div className="satir">
         <label>
           {t("havuzaYeniBaslik")}
-          <input {...icerikAlani} value={yeni} onChange={(e) => setYeni(e.target.value)} placeholder={metin("yeniBaslikIpucu", "ar")} onKeyDown={(e) => e.key === "Enter" && yeniEkle()} />
+          <input {...icerikAlani} value={yeni} onChange={(e) => setYeni(e.target.value)} placeholder={metin("yeniBaslikIpucu", ciktiDili())} onKeyDown={(e) => e.key === "Enter" && yeniEkle()} />
         </label>
       </div>
       <div className="form-alt">
@@ -804,7 +807,7 @@ export function BaslikaTasiPenceresi({ plan, gelisme: g, kapat }: { plan: NextDa
                 {v.basliklar.find((x) => x.id === b.baslikId)?.ad}
               </option>
             ))}
-            {g.planBaslikId && <option value="">{metin("takipler", "ar")}</option>}
+            {g.planBaslikId && <option value="">{metin("takipler", ciktiDili())}</option>}
           </select>
         </label>
         <div className="form-alt">
@@ -833,7 +836,7 @@ export function TakipBolumu({ plan, duzenler, icerik, d, no }: { plan: NextDayPl
     (p) => p.planId === plan.id && !p.planBaslikId && p.durum !== "iptal" && !plan.hazirPaketler.includes(p.id) && !((p.stok || ozelIcerikMi(p)) && p.durum === "tamamlandi"),
   );
   return (
-    <Bolum ar no={no} baslik={metin("takipler", "ar")} ek={String(takipler.length + basliksiz.length)}>
+    <Bolum ar no={no} baslik={metin("takipler", ciktiDili())} ek={String(takipler.length + basliksiz.length)}>
       {/* Başlığın gelişmesi buraya bırakılınca başlıksız متابعات olur (planSurukle.ts). */}
       <div data-sur-takip>
         <GelismeListesi plan={plan} gelismeler={takipler} duzenler={duzenler} />
@@ -854,7 +857,7 @@ export function GelismeProgrami({ g }: { g: Pick<Gelisme, "program"> }) {
   return (
     <>
       <Icerik blok>
-        <b data-schedule>{metin("schedule", "ar")}</b>
+        <b data-schedule>{metin("schedule", ciktiDili())}</b>
       </Icerik>
       {program.map((x, i) => (
         <Icerik key={i} blok>

@@ -1,3 +1,4 @@
+import { ciktiDili } from "../ornekDili";
 import { TarihGirdisi } from "./TarihSaat";
 import { Check, ClipboardList, Hourglass, Lightbulb, Send, Undo2, X } from "lucide-react";
 import { MasaOneriPenceresi } from "../ekranlar/oneri/MasaOnerisi";
@@ -104,11 +105,11 @@ function GorevPenceresi({ ben, muhabirId, tur, talep, kapat }: { ben: Kisi; muha
         </div>
         <label>
           {t("onerilenPaketBasligi")}
-          <input {...icerikAlani} value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} placeholder={metin("haberBasligiIpucu", "ar")} data-gorev-baslik />
+          <input {...icerikAlani} value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} placeholder={metin("haberBasligiIpucu", ciktiDili())} data-gorev-baslik />
         </label>
         <label>
           {t("aciklama")}
-          <textarea {...icerikAlani} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} placeholder={metin("gelismeIpucu", "ar")} data-gorev-aciklama />
+          <textarea {...icerikAlani} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} placeholder={metin("gelismeIpucu", ciktiDili())} data-gorev-aciklama />
         </label>
         <label>
           {t("not")}

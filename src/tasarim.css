@@ -5734,3 +5734,12 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .icerik:not([lang="ar"]) { font-family: inherit; line-height: inherit; text-align: start !important; }
 html.yeni-tasarim .icerik:not([lang="ar"]) { font-family: inherit; font-size: inherit; }
 .ok-baslik:has(> .icerik:not([lang="ar"])), .ok-baslik:has(.icerik:not([lang="ar"])) { text-align: start; }
+
+/*
+ * Demoda içerik arayüzün dilindeyken (ornekDili.ts → data-icerik) kurumun Arapça biçimine göre sabit sağdan sola
+ * olan yerler soldan sağa, başa yaslı. Gerçek kipte data-icerik hep "ar", bu kurallar eşleşmez.
+ */
+html[data-icerik]:not([data-icerik="ar"]) :is(.bolum.ar > summary, .baslik-karti > summary, .baslik-govde, .hafta li, .gun-blogu, .st-bant, .st-kaydirma, .st-izgara, .st-izgara td.st-durum, .st-grup-adi, .sayacli-bas, .oto-konu, .gun-notu .gun-notu-ornek) { direction: ltr; }
+html[data-icerik]:not([data-icerik="ar"]) :is(.gun-blogu, .st-grup-adi, .oto-konu, .gun-notu .gun-notu-ornek, .icerik-sutun, .tablo .icerik-sutun, .eposta-tablosu th) { text-align: start; }
+html[data-icerik]:not([data-icerik="ar"]) :is(.yeni-plan .yp-belge .cikti, .yeni-plan .yp-belge .cikti h1, .yeni-plan .yp-belge .cikti h2, .cikti[class*="baski-"], .cikti[class*="baski-"] h1, .cikti[class*="baski-"] h2, .cikti[class*="baski-"] h3) { font-family: Inter, var(--yazi); }
+html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgara td, .st-grup-adi) { font-family: var(--yazi); }

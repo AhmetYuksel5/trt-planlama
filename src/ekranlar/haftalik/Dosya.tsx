@@ -1,3 +1,4 @@
+import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { Combine, Lightbulb, Package, Radio, Sparkles, UserPlus, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Icerik, LiveKutusu, Pencere, TbcKutusu, bildir, icerikAlani } from "../../bilesenler/Parcalar";
@@ -26,7 +27,7 @@ import { GundemeEkle } from "./Plan";
  * haftaliktanAktar).
  */
 
-const c = (k: Anahtar) => metin(k, "ar");
+const c = (k: Anahtar) => metin(k, ciktiDili());
 
 /* Satır: belgede kurumun kağıdının p'si, plan ekranında içerik satırı (bileşenin içinde tanımlanmaz). */
 function Satir({ belge, children, className, ...p }: { belge?: boolean; children: ReactNode; className?: string; [k: string]: unknown }) {
@@ -35,7 +36,7 @@ function Satir({ belge, children, className, ...p }: { belge?: boolean; children
       {children}
     </p>
   ) : (
-    <span dir="rtl" lang="ar" className="icerik blok kalem-satiri" {...p}>
+    <span dir={ciktiYonu()} lang={ciktiDili()} className="icerik blok kalem-satiri" {...p}>
       {children}
     </span>
   );

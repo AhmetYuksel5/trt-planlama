@@ -1,3 +1,4 @@
+import { ciktiDili } from "../../ornekDili";
 import { CalendarClock, Check, Loader2, Send, X } from "lucide-react";
 import { kapiHatasi } from "../../yz";
 import { useEffect, useState } from "react";
@@ -167,7 +168,7 @@ function ZamanMetin({ d, mesgul, kaydet }: { d: OtoGorunum; mesgul: boolean; kay
   const { t, dil } = useDil();
   const [z, setZ] = useState<OtoZaman>({ ...VARSAYILAN_ZAMAN, ...d.zaman });
   // Boş şablon kurumun metni: alan onunla dolu açılır, aynısı kaydedilirse boş sayılır.
-  const varsayilan = { nd: metin("cagriSablonu", "ar"), hp: metin("haftalikCagriSablonu", "ar") };
+  const varsayilan = { nd: metin("cagriSablonu", ciktiDili()), hp: metin("haftalikCagriSablonu", ciktiDili()) };
   // Yer tutucu yerine yazılmış gün ve tarih alanda da yer tutucu olarak görünür, kaydedince düzelir (cagriSablonu.ts).
   const [s, setS] = useState({ nd: d.sablon.nd ? ndYerTutuculari(d.sablon.nd) : varsayilan.nd, hp: d.sablon.hp ?? varsayilan.hp });
   const sablon: OtoSablon = {

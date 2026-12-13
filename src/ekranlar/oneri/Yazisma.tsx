@@ -1,3 +1,4 @@
+import { ciktiDili } from "../../ornekDili";
 import { BaglantiliMetin } from "../../bilesenler/BaglantiliMetin";
 import { TransferKartlari } from "../../bilesenler/TransferKarti";
 import { useSunucuyaEsit } from "../../kip";
@@ -345,11 +346,11 @@ export function MuhabireOneriPenceresi({ ben, muhabirId, kapat }: { ben: Kisi; m
         </div>
         <label>
           {t("haberBasligi")}
-          <input {...icerikAlani} value={f.haberBasligi} onChange={(e) => setF({ ...f, haberBasligi: e.target.value })} placeholder={metin("haberBasligiIpucu", "ar")} data-muhabire-baslik />
+          <input {...icerikAlani} value={f.haberBasligi} onChange={(e) => setF({ ...f, haberBasligi: e.target.value })} placeholder={metin("haberBasligiIpucu", ciktiDili())} data-muhabire-baslik />
         </label>
         <label>
           {t("gelismeAciklama")}
-          <textarea {...icerikAlani} value={f.gelisme} onChange={(e) => setF({ ...f, gelisme: e.target.value })} placeholder={metin("gelismeIpucu", "ar")} data-muhabire-gelisme />
+          <textarea {...icerikAlani} value={f.gelisme} onChange={(e) => setF({ ...f, gelisme: e.target.value })} placeholder={metin("gelismeIpucu", ciktiDili())} data-muhabire-gelisme />
           <YzDuzelt metin={f.gelisme} degistir={(x) => setF({ ...f, gelisme: x })} />
         </label>
         <label>

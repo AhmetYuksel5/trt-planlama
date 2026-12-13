@@ -50,21 +50,44 @@ const kalipla = (s: string, hedef: number): string | undefined => {
 
 const KOD_ALANI = /^(id|tur|durum|bicim|bicimler|birim|rol|tip|kanal|kaynakTuru|yon|gorev|ar|tr|en|eposta|kod|renk|ikon|saat|tarih|zaman)$|Id$|Idler$|Tarih$|Zamani?$/;
 
+/*
+ * Kaydın kendi adları: kişilerin yazımları (Yazi) ve yerleşik şehirler. Plan satırlarına ("YER / ad") ve
+ * gelişmeye gömülü ad da çevrilsin (örnek veri Arapça kurulur, ornekDili.ts → arapcaKur).
+ */
+let adlar = new Map<string, readonly [string, string, string]>();
+const adlariKur = (d: Durum) => {
+  adlar = new Map();
+  const ekle = (ar?: string, tr?: string, en?: string) => {
+    if (!ar?.trim()) return;
+    const x = [ar, tr || en || ar, en || tr || ar] as const;
+    for (const v of x) if (v && !adlar.has(v)) adlar.set(v, x);
+  };
+  for (const k of d.kisiler ?? []) if (typeof k.ad === "object") ekle(k.ad.ar, k.ad.tr, k.ad.en);
+  for (const k of Object.keys(SEHIRLER)) {
+    const a = `s_${k}` as Anahtar;
+    ekle(metin(a, "ar"), metin(a, "tr"), metin(a, "en"));
+  }
+  for (const x of d.sehirler ?? []) ekle(x.ad.ar, x.ad.tr, x.ad.en);
+};
+
 /* Tek metin: sözlükte birebir, yoksa kalıp; birkaç satırsa (paket metni, yanıt: satırlar alt alta) satır satır. */
-const yalin = (x: string, hedef: number) => sozluk().get(x)?.[hedef] ?? (x.length < 200 ? kalipla(x, hedef) : undefined);
+// Adlar yalnız birleşik satırın parçasında ("YER / ad"): tek başına duran ad (staffing postasındaki Latin yazım gibi) kendi yazımıyla kalır.
+const yalin = (x: string, hedef: number, adla = false) =>
+  sozluk().get(x)?.[hedef] ?? (adla ? adlar.get(x)?.[hedef] : undefined) ?? (x.length < 200 ? kalipla(x, hedef) : undefined);
 // Paket metninin ilk satırı başlığın noktalı hali (ornek.ts: `${baslik}.\n${aciklama}`).
-const satirCevir = (x: string, hedef: number) => {
-  const y = yalin(x, hedef);
+const satirCevir = (x: string, hedef: number, adla = false) => {
+  const y = yalin(x, hedef, adla);
   if (y !== undefined || !x.endsWith(".")) return y;
-  const z = yalin(x.slice(0, -1), hedef);
+  const z = yalin(x.slice(0, -1), hedef, adla);
   return z === undefined ? undefined : z.endsWith(".") ? z : `${z}.`;
 };
+// "YER / metin", "YER / ad": parça parça (biri bilinmiyorsa o parça olduğu gibi).
+const parcaCevir = (x: string, hedef: number) => satirCevir(x, hedef) ?? (x.includes(" / ") ? x.split(" / ").map((p) => satirCevir(p, hedef, true) ?? p).join(" / ") : x);
 const metinCevir = (x: string, hedef: number): string => {
   const tam = satirCevir(x, hedef);
   if (tam !== undefined) return tam;
-  if (!x.includes("\n")) return x;
-  const y = x.split("\n").map((l) => satirCevir(l, hedef) ?? l);
-  return y.join("\n");
+  if (!x.includes("\n")) return parcaCevir(x, hedef);
+  return x.split("\n").map((l) => parcaCevir(l, hedef)).join("\n");
 };
 
 const cevir = (x: unknown, hedef: number, anahtar: string): unknown => {
@@ -95,4 +118,7 @@ const cevir = (x: unknown, hedef: number, anahtar: string): unknown => {
 };
 
 /** Kaydın örnek içeriği hedef dilde; değişen yoksa aynı nesne. */
-export const ornegiCevir = (d: Durum, hedef: Dil): Durum => cevir(d, SIRA[hedef], "") as Durum;
+export const ornegiCevir = (d: Durum, hedef: Dil): Durum => {
+  adlariKur(d);
+  return cevir(d, SIRA[hedef], "") as Durum;
+};

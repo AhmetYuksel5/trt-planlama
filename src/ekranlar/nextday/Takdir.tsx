@@ -1,3 +1,4 @@
+import { ciktiDili } from "../../ornekDili";
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Loader2, Lock, MailCheck, Pencil, Send } from "lucide-react";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { useState } from "react";
@@ -39,7 +40,7 @@ export default function TakdirBildirimi({ ben, plan }: { ben: Kisi; plan: NextDa
         <ArrowLeft size={14} className="yon" /> {t("tkPlanaDon")}
       </a>
       <SayfaBasi ikon={<MailCheck size={26} />} baslik={`${t("tkBaslik")} · ${tarihYaz(plan.tarih, dil)}`} />
-      <Kart baslik={ciktiTarihi(plan.tarih, "ar")} ikon={<Send size={18} />}>
+      <Kart baslik={ciktiTarihi(plan.tarih, ciktiDili())} ikon={<Send size={18} />}>
         <TakdirListesi ben={ben} satirlar={satirlar} yetkili={yapabilir(ben, "planDuzenle")} />
       </Kart>
     </>

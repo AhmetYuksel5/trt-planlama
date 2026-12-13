@@ -1,3 +1,4 @@
+import { ct } from "../../cikti";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { MasaEki } from "./MasaEki";
 import { NafizeListesi } from "./Nafize";
@@ -447,7 +448,7 @@ function HizliGelisme({ ben, planId, pbId }: { ben: Kisi; planId: string; pbId: 
       }}
       data-hizli-gelisme={pbId}
     >
-      <input {...icerikAlani} value={yazi} onChange={(e) => setYazi(e.target.value)} placeholder="بغداد / …" aria-label={t("gelismeEkle")} enterKeyHint="send" />
+      <input {...icerikAlani} value={yazi} onChange={(e) => setYazi(e.target.value)} placeholder={ct("بغداد / …")} aria-label={t("gelismeEkle")} enterKeyHint="send" />
       <button type="submit" className="dugme dugme-ikincil dugme-ikon" aria-label={t("gelismeEkle")} title={t("gelismeEkle")} aria-disabled={!yazi.trim() || undefined}>
         <Send size={16} className="yon" />
       </button>

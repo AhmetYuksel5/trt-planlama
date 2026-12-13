@@ -1,3 +1,4 @@
+import { virgul } from "../cikti";
 import { ClipboardCopy, ExternalLink, Loader2, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { useDil, type Anahtar } from "../dil";
@@ -46,7 +47,7 @@ const alanAdi = (url: string) => {
 };
 
 /** Gelişmenin kaynak adı: alıntılanan sitelerin alan adları. */
-export const kaynakAdlari = (s: YzTakipSonucu) => [...new Set(s.kaynaklar.map((k) => alanAdi(k.url)))].slice(0, 3).join("، ");
+export const kaynakAdlari = (s: YzTakipSonucu) => [...new Set(s.kaynaklar.map((k) => alanAdi(k.url)))].slice(0, 3).join(virgul());
 
 export function YzSonGelismeler({
   baslik,

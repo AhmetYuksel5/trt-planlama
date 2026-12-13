@@ -1,3 +1,4 @@
+import { virgul } from "../cikti";
 import { konuAnahtari, konuBasligi } from "../mesajlasma";
 import { birimAdi, gorevAdi } from "../yapi";
 import { hareketKutusu } from "../akis";
@@ -231,7 +232,7 @@ export function useHareketMetni() {
         .split(",")
         .filter(Boolean)
         .map((id) => ad(kisiBul(d, id)))
-        .join("، "),
+        .join(virgul()),
       katilan: h.veri?.katilan ?? "",
       hedef: h.veri?.hedef ?? "",
       isDurumu: h.veri?.isDurumu && h.veri.isDurumu in IS_DURUM_ADI ? t(IS_DURUM_ADI[h.veri.isDurumu as IsDurumu]) : "",

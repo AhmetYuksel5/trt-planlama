@@ -1,3 +1,4 @@
+import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { useTasarimDili } from "../../tasarimSecimi";
 import { ModernHaftalik } from "./Modern";
 import { BekleyenListesi } from "../../bilesenler/BekleyenListesi";
@@ -281,7 +282,7 @@ export function OzelYayinBolumu({ hafta }: { hafta: HaftalikPlan }) {
   if (!n) return null;
   return (
     <Bolum no="◆" baslik={t("ozel")} ek={String(n)}>
-      <article className="cikti hf" dir="rtl" lang="ar">
+      <article className="cikti hf" dir={ciktiYonu()} lang={ciktiDili()}>
         <HaftaOzelBolumu bas={bas} bit={bit} />
       </article>
     </Bolum>
@@ -406,7 +407,7 @@ export function GundemeEkle({ ben, hafta, oneri, kapat, stok, yer }: { ben: Kisi
       {f.baslikId === "yeni" && (
         <label>
           {t("yeniDosya")}
-          <input {...icerikAlani} value={f.yeniBaslik} onChange={(e) => setF({ ...f, yeniBaslik: e.target.value })} placeholder={metin("dosyaIpucu", "ar")} />
+          <input {...icerikAlani} value={f.yeniBaslik} onChange={(e) => setF({ ...f, yeniBaslik: e.target.value })} placeholder={metin("dosyaIpucu", ciktiDili())} />
         </label>
       )}
       <FormAlt kapat={kapat} kaydet={kaydet} devre={f.baslikId === "yeni" && !f.yeniBaslik.trim()} kaydetMetni={t("gundemeEkle")} />
@@ -548,7 +549,7 @@ export function AnaKonuFormu({ ben, hafta, mevcut, sonra, kapat }: { ben: Kisi; 
       {yeni && (
         <label>
           {t("yeniBaslik")}
-          <input {...icerikAlani} value={f.yeniBaslik} onChange={(e) => setF({ ...f, yeniBaslik: e.target.value })} placeholder={metin("anaDosyaIpucu", "ar")} data-ana-konu-yeni />
+          <input {...icerikAlani} value={f.yeniBaslik} onChange={(e) => setF({ ...f, yeniBaslik: e.target.value })} placeholder={metin("anaDosyaIpucu", ciktiDili())} data-ana-konu-yeni />
         </label>
       )}
       <label>

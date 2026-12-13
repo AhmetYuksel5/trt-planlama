@@ -32,6 +32,23 @@
     hep Arapça, sağdan sola. Belge ve çıktı ekranlarının sabit `dir="rtl"`'i
     (kurumun Arapça biçimi) değişmez. Otomatik testte (`navigator.webdriver`)
     içerik Arapça; `trt-planlama-ornek-dil` bir dili ya da "arayuz"u zorlar.
+  - Demoda belgeler ve çıktılar da arayüzün dilinde (kullanıcı: "komple";
+    `ornekDili.ts → ciktiDili`, `ciktiYonu`, `ciktiYani`): aşağıda "her dilde
+    Arapça" denen kurumun biçimi (bölüm adları, ekip görev adları, plan
+    satırındaki şehir ve kişi adı, tarih ve ay adları, Word/baskı/posta HTML'inin
+    yönü, posta kalıpları) gerçek kipte Arapça, demoda çıktının dilinde.
+    `metin(k, "ar")` yerine `metin(k, ciktiDili())`; koda gömülü Arapça etiket
+    `cikti.ts → ct("…")` ile (sözlük `ciktiSozlugu.ts`), ad listesi ayıracı
+    `virgul()`, ay adları `aylar()`, varsayılan posta kalıbı `kalipDilde`.
+    dil.ts'te her dilde Arapça bırakılmış terimler (`ofStrap`, `oyMawadd`…)
+    demoda `metin` kancasıyla (`arapcaTerimCevirici`) çevrilir. Kökte
+    `data-icerik`: kurumun biçimine göre sabit sağdan sola sınıflar (bölüm ve
+    başlık kartı başlığı, Stok tablosu, Weekly şeridi) Arapça değilken soldan
+    sağa (tasarim.css). Örnek veri hep Arapça kurulur (`arapcaKur`), sonra
+    içerik diline çevrilir. Tanıma ve eşleştirme için yazılmış Arapça (posta
+    ayıklama, çağrı konusu eşleştirmesi, içe aktarma başlıkları, harf
+    sadeleştirme, imla listesi) ve gündemin kaynak dilleri değişmez. Test
+    `testler/demo-dili.cjs` (çıktılarda Arapça harf yok, soldan sağa).
   - Dil denetimi yok: Latin harfli özel isim (NATO, OPEC+) serbest.
   - Next Day çalışma ekibindeki görev adları (منتج تنفيذي…) her arayüz
     dilinde çıktıdaki Arapçasıyla, form seçiminde de.

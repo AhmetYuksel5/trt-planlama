@@ -1,3 +1,4 @@
+import { ciktiDili } from "../../ornekDili";
 import { BekleyenListesi } from "../../bilesenler/BekleyenListesi";
 import { GeriBag } from "../../bilesenler/GeriBag";
 import { PlanGonderDugmesi } from "../../bilesenler/PlanGonder";
@@ -1114,7 +1115,7 @@ function GundemBolumu({
     <Bolum
       ar
       no={5}
-      baslik={metin("haberGundemi", "ar")}
+      baslik={metin("haberGundemi", ciktiDili())}
       ek={t("baslikSayisi", { n: plan.basliklar.length })}
     >
       {plan.basliklar.length === 0 && <Bos metin={t("baslikYok")} />}

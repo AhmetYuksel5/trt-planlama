@@ -1,3 +1,5 @@
+import { aylar, ct } from "./cikti";
+import { ciktiDili, ciktiYani, ciktiYonu } from "./ornekDili";
 import { stokDurumu } from "./akis";
 import { metin } from "./dil";
 import { TUR_ADI, kisiAr, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
@@ -149,7 +151,7 @@ const ulkeMetni = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined,
   const kisi = kisiBul(d, muhabirId);
   const u = o?.ulke ?? (kisi ? sehirUlkesi(kisi.sehir, d) : undefined);
   if (!u) return "";
-  const ulke = metin(ulkeAdi(u), "ar");
+  const ulke = metin(ulkeAdi(u), ciktiDili());
   // Muhabir o ülkedeyse şehri de (kurumun tablosunda "العراق - بغداد").
   return kisi && sehirUlkesi(kisi.sehir, d) === u ? `${ulke} - ${sehirAr(kisi.sehir)}` : ulke;
 };
@@ -169,7 +171,7 @@ const jihaMetni = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined,
   const masa = masaEtiketi(d, tur, o?.id ?? k?.oneriId);
   if (masa) return masa;
   // Feature çıktıda da "Feature" (kullanıcı: Stok'ta Feature yazarken çıktıda "تقرير منوع" yazıyordu).
-  return tur === "haber" ? "الأخبار" : tur === "feature" ? "Feature" : metin(TUR_ADI[tur], "ar");
+  return tur === "haber" ? ct("الأخبار") : tur === "feature" ? "Feature" : metin(TUR_ADI[tur], ciktiDili());
 };
 
 const jihaKoldan = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, pk?: Paket) =>
@@ -309,7 +311,7 @@ export const sonradanMi = (s: TabloSatiri, plan?: Pick<HaftalikPlan, "id" | "dur
 export const ciktiSatirlari = (satirlar: TabloSatiri[], plan?: Pick<HaftalikPlan, "id" | "durum" | "stokDurum">) =>
   satirlar.filter((s) => !s.dusuk && !sonradanMi(s, plan));
 
-/* Kurumun tablosunun sütunları, sağdan sola sırasıyla; başlıklar her dilde Arapça. */
+/* Kurumun tablosunun sütunları, sağdan sola sırasıyla; başlıklar kurumun Arapçası, gösterilirken çıktının dilinde (cikti.ts → ct). */
 export const TABLO_SUTUNLARI = [
   ["n", "ن"],
   ["muhabir", "اسم المراسل"],
@@ -323,14 +325,14 @@ export const TABLO_SUTUNLARI = [
 ] as const;
 export type TabloSutunu = (typeof TABLO_SUTUNLARI)[number][0];
 
-export const AYLAR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+export { aylar } from "./cikti";
 
 /* Bandın başlığı, kurumunki gibi: "مقترحات تقارير 28 نوفمبر - 04 ديسمبر 2026". */
 export const tabloBasligi = (hafta: string, son: string) => {
   const [y1, a1, g1] = hafta.split("-");
   const [y2, a2, g2] = son.split("-");
-  const bas = a1 === a2 ? g1 : `${g1} ${AYLAR[+a1 - 1]}${y1 !== y2 ? ` ${y1}` : ""}`;
-  return `مقترحات تقارير ${bas} - ${g2} ${AYLAR[+a2 - 1]} ${y2}`;
+  const bas = a1 === a2 ? g1 : `${g1} ${aylar()[+a1 - 1]}${y1 !== y2 ? ` ${y1}` : ""}`;
+  return ct("مقترحات تقارير {aralik}").replace("{aralik}", `${bas} - ${g2} ${aylar()[+a2 - 1]} ${y2}`);
 };
 
 /** Hücrenin çıktıdaki metni (sıra no dışarıdan). */
@@ -351,11 +353,11 @@ export const TON_RENGI: Record<TabloRengi, string> = { beyaz: "#ffffff", mor: "#
 const POSTA_SUTUNLARI = TABLO_SUTUNLARI.filter(([c]) => c !== "n");
 export const postaTablosu = (satir: TabloSatiri): { html: string; metin: string } => {
   // Masrafı olmayan satırda kurumun postası "لاتوجد" yazıyor.
-  const s = satir.masraf.trim() ? satir : { ...satir, masraf: "لاتوجد" };
+  const s = satir.masraf.trim() ? satir : { ...satir, masraf: ct("لاتوجد") };
   const kacis = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const hucre = `border:1px solid #000;padding:4px 6px;vertical-align:middle;text-align:right;white-space:pre-wrap;font-family:Arial,sans-serif;font-size:11pt;background:${TON_RENGI[s.renk]};`;
-  const html = `<table dir="rtl" style="border-collapse:collapse;direction:rtl;"><tr>${POSTA_SUTUNLARI.map(([c]) => `<td style="${hucre}${c === "teslim" ? "text-align:center;" : ""}">${kacis(hucreMetni(s, c, 1))}</td>`).join("")}</tr></table>`;
-  const metin = POSTA_SUTUNLARI.map(([c, ad]) => [ad, hucreMetni(s, c, 1)] as const)
+  const hucre = `border:1px solid #000;padding:4px 6px;vertical-align:middle;text-align:${ciktiYani()};white-space:pre-wrap;font-family:Arial,sans-serif;font-size:11pt;background:${TON_RENGI[s.renk]};`;
+  const html = `<table dir="${ciktiYonu()}" style="border-collapse:collapse;direction:${ciktiYonu()};"><tr>${POSTA_SUTUNLARI.map(([c]) => `<td style="${hucre}${c === "teslim" ? "text-align:center;" : ""}">${kacis(hucreMetni(s, c, 1))}</td>`).join("")}</tr></table>`;
+  const metin = POSTA_SUTUNLARI.map(([c, ad]) => [ct(ad), hucreMetni(s, c, 1)] as const)
     .filter(([, x]) => x.trim())
     .map(([ad, x]) => `${ad}: ${x}`)
     .join("\n");

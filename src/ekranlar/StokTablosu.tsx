@@ -1,3 +1,5 @@
+import { ciktiYani, ciktiYonu } from "../ornekDili";
+import { ct } from "../cikti";
 import { Check, Circle, ClipboardCopy, Download, MoreHorizontal, Printer, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Icerik, Rozet, bildir, icerikAlani } from "../bilesenler/Parcalar";
@@ -125,7 +127,7 @@ const GENISLIK: Record<TabloSutunu, number> = { n: 5, muhabir: 18, ulke: 16, str
 
 /* Ekranda sütunlar Excel'deki oranla; durum sütunu kalan yüzde 12. */
 const TOPLAM = TABLO_SUTUNLARI.reduce((t, [c]) => t + GENISLIK[c], 0);
-const sutunAdi = (c: TabloSutunu) => TABLO_SUTUNLARI.find(([x]) => x === c)![1];
+const sutunAdi = (c: TabloSutunu) => ct(TABLO_SUTUNLARI.find(([x]) => x === c)![1]);
 /* Yayın yerinin rengi (stokTablosu.ts → jihaRengi); kopya ve Excel aynı tonlar (xlsx.ts → TONLAR). */
 
 
@@ -134,18 +136,18 @@ const sutunAdi = (c: TabloSutunu) => TABLO_SUTUNLARI.find(([x]) => x === c)![1];
  * Tablolar ve Excel yapıştırınca bandı, renkleri ve sütunları alıyor).
  */
 const tabloHtml = (baslik: string, satirlar: TabloSatiri[]) => {
-  const hucre = "border:1px solid #bfbfbf;padding:4px 6px;vertical-align:top;text-align:right;white-space:pre-wrap;font-family:Arial,sans-serif;font-size:11pt;";
+  const hucre = `border:1px solid #bfbfbf;padding:4px 6px;vertical-align:top;text-align:${ciktiYani()};white-space:pre-wrap;font-family:Arial,sans-serif;font-size:11pt;`;
   const bas = `<tr><td colspan="${TABLO_SUTUNLARI.length}" style="background:#e8742a;color:#ffffff;font-weight:bold;font-size:14pt;text-align:center;padding:6px;font-family:Arial,sans-serif;">${kacis(baslik)}</td></tr>`;
-  const ust = `<tr>${TABLO_SUTUNLARI.map(([, ad]) => `<th style="${hucre}background:#fbe3d3;font-weight:bold;text-align:center;">${ad}</th>`).join("")}</tr>`;
+  const ust = `<tr>${TABLO_SUTUNLARI.map(([, ad]) => `<th style="${hucre}background:#fbe3d3;font-weight:bold;text-align:center;">${ct(ad)}</th>`).join("")}</tr>`;
   const govde = satirlar
     .map((s, i) => `<tr>${TABLO_SUTUNLARI.map(([c]) => `<td style="${hucre}background:${TON_RENGI[s.renk]};${c === "n" || c === "teslim" ? "text-align:center;" : ""}">${kacis(hucreMetni(s, c, i + 1))}</td>`).join("")}</tr>`)
     .join("");
-  return `<table dir="rtl" style="border-collapse:collapse;direction:rtl;">${TABLO_SUTUNLARI.map(([c]) => `<col style="width:${GENISLIK[c] * 7}px">`).join("")}<thead>${bas}${ust}</thead><tbody>${govde}</tbody></table>`;
+  return `<table dir="${ciktiYonu()}" style="border-collapse:collapse;direction:${ciktiYonu()};">${TABLO_SUTUNLARI.map(([c]) => `<col style="width:${GENISLIK[c] * 7}px">`).join("")}<thead>${bas}${ust}</thead><tbody>${govde}</tbody></table>`;
 };
 
 const tabloMetni = (baslik: string, satirlar: TabloSatiri[]) => {
   const t = (x: string) => (/[\t\n"]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x);
-  return [baslik, TABLO_SUTUNLARI.map(([, ad]) => ad).join("\t"), ...satirlar.map((s, i) => TABLO_SUTUNLARI.map(([c]) => t(hucreMetni(s, c, i + 1))).join("\t"))].join("\n");
+  return [baslik, TABLO_SUTUNLARI.map(([, ad]) => ct(ad)).join("\t"), ...satirlar.map((s, i) => TABLO_SUTUNLARI.map(([c]) => t(hucreMetni(s, c, i + 1))).join("\t"))].join("\n");
 };
 
 /*
@@ -177,11 +179,11 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
   const excel = () => {
     const c = cikti();
     const veri = xlsxYaz({
-      ad: "مقترحات",
+      ad: ct("مقترحات"),
       sagdanSola: true,
       genislikler: TABLO_SUTUNLARI.map(([x]) => GENISLIK[x]),
       bant: baslik,
-      basliklar: TABLO_SUTUNLARI.map(([, ad]) => ad),
+      basliklar: TABLO_SUTUNLARI.map(([, ad]) => ct(ad)),
       satirlar: c.map((s, i) => TABLO_SUTUNLARI.map(([x]) => hucreMetni(s, x, i + 1))),
       tonlar: c.map((s) => TABLO_RENKLERI.indexOf(s.renk)),
     });
@@ -320,7 +322,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
               <tr>
                 {TABLO_SUTUNLARI.map(([c, ad]) => (
                   <th key={c}>
-                    <Icerik>{ad}</Icerik>
+                    <Icerik>{ct(ad)}</Icerik>
                   </th>
                 ))}
                 <th>{t("durum")}</th>

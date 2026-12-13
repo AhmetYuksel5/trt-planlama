@@ -1,3 +1,4 @@
+import { ct, virgul } from "../../cikti";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Icerik, Pencere, icerikAlani } from "../../bilesenler/Parcalar";
@@ -62,7 +63,7 @@ export const nafizeSatirlari = (v: Durum, n: NafizeGorunumu): ReactNode[] => {
   if (sunucular.length)
     satirlar.push(
       <span data-nafize-sunucular>
-        <b>{sunucular.length > 1 ? "المذيعون:" : "المذيع:"}</b> {sunucular.join("، ")}
+        <b>{sunucular.length > 1 ? ct("المذيعون:") : ct("المذيع:")}</b> {sunucular.join(virgul())}
       </span>,
     );
   // Muhabirler (kullanıcı: nafizeye birden çok muhabir); unvan çıktıdaki gibi (المراسل، المراسلة، المراسلون).
@@ -70,7 +71,7 @@ export const nafizeSatirlari = (v: Durum, n: NafizeGorunumu): ReactNode[] => {
   if (muhabirler.length)
     satirlar.push(
       <span data-nafize-muhabirler>
-        <b>{muhabirUnvani(muhabirler)}:</b> {muhabirler.map(kisiAr).join("، ")}
+        <b>{muhabirUnvani(muhabirler)}:</b> {muhabirler.map(kisiAr).join(virgul())}
       </span>,
     );
   if (n.konuklar.length === 1)
@@ -103,7 +104,7 @@ export function NafizeBilgileri({ satirlar, blok }: { satirlar: ReactNode[]; blo
   );
 }
 
-export const nafizeBasligi = (sayi: number) => (sayi > 1 ? "نوافذ" : "نافذة");
+export const nafizeBasligi = (sayi: number) => (sayi > 1 ? ct("نوافذ") : ct("نافذة"));
 
 /* --- Sunucu ve konuk alanları: Next Day, Weekly ve özel yayının formu ortak --- */
 
@@ -311,7 +312,7 @@ export function NafizeFormu({
               <SaatAraligi saat={x.saat} bitis={x.bitis} degistir={(f) => degis(i, f)} />
               <label>
                 {t("yer")}
-                <input {...icerikAlani} className="girdi" value={x.yer} onChange={(e) => degis(i, { yer: e.target.value })} placeholder="استوديو 1" data-nafize-yer />
+                <input {...icerikAlani} className="girdi" value={x.yer} onChange={(e) => degis(i, { yer: e.target.value })} placeholder={ct("استوديو 1")} data-nafize-yer />
               </label>
             </div>
             <SunucuAlanlari deger={x.sunucular} degistir={(l) => degis(i, { sunucular: l })} ekipSunuculari={ekipSunuculari} />

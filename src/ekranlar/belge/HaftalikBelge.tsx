@@ -1,3 +1,4 @@
+import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { OzelBelgesi, OzelNafizeKaydi } from "../OzelCikti";
 import { ozelGunPlani, ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
@@ -54,7 +55,7 @@ export interface HfDuzen {
   ac: (p: HfPencere) => void;
 }
 
-const c = (k: Anahtar, p?: Record<string, string | number>) => metin(k, "ar", p);
+const c = (k: Anahtar, p?: Record<string, string | number>) => metin(k, ciktiDili(), p);
 
 /*
  * "YER / metin" satırı; olayın adı yazılmışsa "YER - OLAY / metin" (kurumun
@@ -546,7 +547,7 @@ export function HaftalikBelgesi({
             const g = grup[0];
             return (
               <Satir key={g.id} yer={g.yer}>
-                {grup.map((x) => kisiAdi(x.kisiId)).join(" - ")} / {hareketTuruBelge(g)} / {sureYaz(g.baslangic, g.bitis, "ar")}
+                {grup.map((x) => kisiAdi(x.kisiId)).join(" - ")} / {hareketTuruBelge(g)} / {sureYaz(g.baslangic, g.bitis, ciktiDili())}
               </Satir>
             );
           })}
@@ -611,7 +612,7 @@ export function HaftalikBelgesi({
           <h2 className="kirmizi ortali">{c("gunlukGundem")}</h2>
           {gunler.map((g) => (
             <div key={g} className="cikti-gun" {...hfYer(g)}>
-              <h4 className="gun">{ciktiGunu(g, "ar")}</h4>
+              <h4 className="gun">{ciktiGunu(g, ciktiDili())}</h4>
               <Dosyalar liste={kalemler.filter((k) => k.tarih === g)} hafta={hafta} duzen={duzen} tarih={g} ozel={<GunOzelIcerikleri tarih={g} />} />
               <GunCanliNafize h={hafta} tarih={g} duzen={!!duzen} />
               {duzen && (
@@ -632,7 +633,7 @@ export function HaftalikBelgesi({
 
   return (
     <ToplantiSecimi.Provider value={toplanti ?? null}>
-    <article className={`cikti hf${baski ? ` baski-${baski}` : ""}${toplanti ? " toplanti-belgesi" : ""}`} ref={belgeRef} dir="rtl" lang="ar" {...(duzen?.ben ? haftaSurukleKabi(duzen.ben, hafta) : {})}>
+    <article className={`cikti hf${baski ? ` baski-${baski}` : ""}${toplanti ? " toplanti-belgesi" : ""}`} ref={belgeRef} dir={ciktiYonu()} lang={ciktiDili()} {...(duzen?.ben ? haftaSurukleKabi(duzen.ben, hafta) : {})}>
       {baski && baski !== 2 && (
         <div className="baski-logo">
           <img src={trtArabi} alt="TRT عربي" />
@@ -642,7 +643,7 @@ export function HaftalikBelgesi({
         <HaftaManset hafta={hafta} kalemler={kalemler} />
       ) : (
         <h1>
-          {c("haftalikCiktiBaslik")} {aralikYaz(bas, bit, "ar")}
+          {c("haftalikCiktiBaslik")} {aralikYaz(bas, bit, ciktiDili())}
         </h1>
       )}
       {/* 2. tasarımda Next Day'deki gibi iki sütun: sağda hareketler ve zamana bağlı olmayanlar, solda dosyalar ve günler. */}
@@ -683,7 +684,7 @@ function HaftaManset({ hafta, kalemler }: { hafta: HaftalikPlan; kalemler: Hafta
       </span>
       <span className="bm-ad">
         {c("haftalikCiktiBaslik")}
-        <small>{aralikYaz(bas, bit, "ar")}</small>
+        <small>{aralikYaz(bas, bit, ciktiDili())}</small>
       </span>
       <span className="bm-sayilar">
         <span>
@@ -731,7 +732,7 @@ export default function HaftalikBelge({ ben, hafta }: { ben: Kisi; hafta: Haftal
       <CiktiAraclari
         geri={{ href: `#/haftalik/${hafta.id}`, metin: t("haftalikPlanaDon") }}
         belge={temiz}
-        word={{ ad: `haftalik-plan-${bas}.doc`, baslik: `${c("haftalikCiktiBaslik")} ${aralikYaz(bas, haftaSonu(bas), "ar")}` }}
+        word={{ ad: `haftalik-plan-${bas}.doc`, baslik: `${c("haftalikCiktiBaslik")} ${aralikYaz(bas, haftaSonu(bas), ciktiDili())}` }}
         yazdirMetni="rpYazdir"
         ek={
           <>

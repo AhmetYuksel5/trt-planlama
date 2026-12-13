@@ -1,3 +1,5 @@
+import { ct, virgul } from "../../cikti";
+import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { Calendar, CalendarCheck, Check, ChevronLeft, ChevronRight, ClipboardCopy, FileDown, Plus, Printer, Trash2, Undo2 } from "lucide-react";
 import { useAdimDurumu } from "../../yol";
@@ -207,7 +209,7 @@ function OlaySatiri({ o, d, ac, ozet = false, gorev = false }: { o: AylikOlay; d
       {(gunSayisi > 0 || ekip.length > 0 || (gorev && o.gorev)) && (
         <small className="sonuk-yazi ay-satir-alt">
           {gunSayisi > 0 && <span>{t("ayGunSayisi", { n: gunSayisi })}</span>}
-          {ekip.length > 0 && <Icerik>{ekip.join("، ")}</Icerik>}
+          {ekip.length > 0 && <Icerik>{ekip.join(virgul())}</Icerik>}
           {gorev && o.gorev && <span>{[o.gorev.gidis && tarihYaz(o.gorev.gidis, dil), o.gorev.donus && tarihYaz(o.gorev.donus, dil)].filter(Boolean).join(" → ")}</span>}
         </small>
       )}
@@ -250,11 +252,11 @@ function BelgeAraclari({ belge, ay }: { belge: RefObject<HTMLElement | null>; ay
   );
 }
 
-const ayAdiAr = (ay: string) => tarihYaz(ay + "-01", "ar", "ay");
-const ayBasligi = (ay: string) => `${metin("ayCiktiBaslik", "ar")} ${ayAdiAr(ay)}`;
-const gunYaz = (bas: string, bit?: string) => (bit && bit > bas ? aralikYaz(bas, bit, "ar") : tarihYaz(bas, "ar", "uzun"));
+const ayAdiAr = (ay: string) => tarihYaz(ay + "-01", ciktiDili(), "ay");
+const ayBasligi = (ay: string) => `${metin("ayCiktiBaslik", ciktiDili())} ${ayAdiAr(ay)}`;
+const gunYaz = (bas: string, bit?: string) => (bit && bit > bas ? aralikYaz(bas, bit, ciktiDili()) : tarihYaz(bas, ciktiDili(), "uzun"));
 const ekipAdi = (d: Durum, e: AylikEkip) => (e.tbc ? "TBC" : e.ad || kisiAr(kisiBul(d, e.kisiId ?? "")) || "TBC");
-const ekipEtiketi = (e: AylikEkip) => metin(`ayEkip_${e.gorev}` as Anahtar, "ar");
+const ekipEtiketi = (e: AylikEkip) => metin(`ayEkip_${e.gorev}` as Anahtar, ciktiDili());
 const AYRAC = "—----------------";
 
 /*
@@ -278,31 +280,31 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
       </>
     );
   return (
-    <article ref={belgeRef} className="cikti ay-belge" dir="rtl" lang="ar">
+    <article ref={belgeRef} className="cikti ay-belge" dir={ciktiYonu()} lang={ciktiDili()}>
       <h1>{ayBasligi(plan.ay)}</h1>
       {ana.length > 0 && (
         <section>
-          <h2>**{metin("ayCiktiAna", "ar").replace("{ay}", ayAdiAr(plan.ay))}</h2>
+          <h2>**{metin("ayCiktiAna", ciktiDili()).replace("{ay}", ayAdiAr(plan.ay))}</h2>
           {ana.map((o) => (
             <div key={o.id} className="ay-kayit">
               <p className="ay-bant">
                 -{[o.yer, gunYaz(o.tarih, o.bitis), o.baslik].filter(Boolean).join(" / ")}
               </p>
               {o.anaOzet && <p>**{o.anaOzet}</p>}
-              {kapsamOzeti(o) && <p>{metin("ayKapsamCumlesi", "ar").replace("{tur}", kapsamOzeti(o))}</p>}
+              {kapsamOzeti(o) && <p>{metin("ayKapsamCumlesi", ciktiDili()).replace("{tur}", kapsamOzeti(o))}</p>}
               <p className="ay-ayrac">{AYRAC}</p>
             </div>
           ))}
         </section>
       )}
       <section>
-        <h2>**{metin("ayCiktiOlaylar", "ar").replace("{ay}", ayAdiAr(plan.ay))} :</h2>
+        <h2>**{metin("ayCiktiOlaylar", ciktiDili()).replace("{ay}", ayAdiAr(plan.ay))} :</h2>
         {ol.map((o) => {
           const kapsam = o.gunler.filter((g) => g.satirlar.length);
           return (
             <div key={o.id} className="ay-kayit" data-ay-belge-olay={o.id}>
               <p className="ay-bant">
-                -{o.tur === "gun" && `${metin("ayUlusGun", "ar")} / `}
+                -{o.tur === "gun" && `${metin("ayUlusGun", ciktiDili())} / `}
                 {[o.yer, o.baslik].filter(Boolean).join(" / ")}
                 {kodlar(o)}
               </p>
@@ -314,17 +316,17 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
               {kapsam.length > 0 && (
                 <>
                   <p>
-                    <b className="ay-alti-cizili">{metin("ayKapsamBolum", "ar")}:</b>
+                    <b className="ay-alti-cizili">{metin("ayKapsamBolum", ciktiDili())}:</b>
                   </p>
                   {(o.kapsamBas || o.kapsamBit) && (
                     <p>
-                      <b>{metin("ayKapsamSuresi", "ar")}:</b> {gunYaz(o.kapsamBas ?? o.tarih, o.kapsamBit)}
+                      <b>{metin("ayKapsamSuresi", ciktiDili())}:</b> {gunYaz(o.kapsamBas ?? o.tarih, o.kapsamBit)}
                     </p>
                   )}
                   {kapsam.map((g) => (
                     <div key={g.tarih}>
                       <p>
-                        <span className="ay-sari">{tarihYaz(g.tarih, "ar", "kisa")}</span>
+                        <span className="ay-sari">{tarihYaz(g.tarih, ciktiDili(), "kisa")}</span>
                       </p>
                       {g.satirlar.map((s) => (
                         <p key={s.id}>
@@ -340,7 +342,7 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
               {o.ekip.length > 0 && (
                 <>
                   <p>
-                    <b className="ay-alti-cizili">{metin("ayEkipBolum", "ar")}:</b>
+                    <b className="ay-alti-cizili">{metin("ayEkipBolum", ciktiDili())}:</b>
                   </p>
                   {o.ekip.map((e, i) => (
                     <p key={i}>
@@ -352,7 +354,7 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
               {/* Kullanıcı: bağlantılar başlığın yanında değil, altında satır satır. */}
               {olayBaglantilari(o).length > 0 && (
                 <>
-                  <p>{metin("ayBaglanti", "ar")} :</p>
+                  <p>{metin("ayBaglanti", ciktiDili())} :</p>
                   {olayBaglantilari(o).map((b) => (
                     // Adres Latin harfli: kullanıcı sola yaslı istedi; dir Word'de de hizayı veriyor.
                     <p key={b} className="ay-baglanti" dir="ltr">
@@ -363,7 +365,7 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
               )}
               {o.not && (
                 <p>
-                  <b>{metin("ayNotBolum", "ar")} //</b> {o.not}
+                  <b>{metin("ayNotBolum", ciktiDili())} //</b> {o.not}
                 </p>
               )}
               <p className="ay-ayrac">{AYRAC}</p>
@@ -377,13 +379,13 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
             <thead>
               <tr>
                 <th colSpan={3}>
-                  **{metin("ayCiktiGorevler", "ar").replace("{ay}", ayAdiAr(plan.ay))}
+                  **{metin("ayCiktiGorevler", ciktiDili()).replace("{ay}", ayAdiAr(plan.ay))}
                 </th>
               </tr>
               <tr>
-                <th>{metin("ayTabloKapsam", "ar")}</th>
-                <th>{metin("ayTabloUlke", "ar")}</th>
-                <th>{metin("ayTabloTarih", "ar")}</th>
+                <th>{metin("ayTabloKapsam", ciktiDili())}</th>
+                <th>{metin("ayTabloUlke", ciktiDili())}</th>
+                <th>{metin("ayTabloTarih", ciktiDili())}</th>
               </tr>
             </thead>
             <tbody>
@@ -402,11 +404,11 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
                   </td>
                   <td>{o.yer}</td>
                   <td>
-                    {o.gorev?.gidis && `${metin("ayGidis", "ar")} : ${tarihYaz(o.gorev.gidis, "ar", "kisa")}`}
+                    {o.gorev?.gidis && `${metin("ayGidis", ciktiDili())} : ${tarihYaz(o.gorev.gidis, ciktiDili(), "kisa")}`}
                     {o.gorev?.donus && (
                       <>
                         <br />
-                        {`${metin("ayDonus", "ar")} : ${tarihYaz(o.gorev.donus, "ar", "kisa")}`}
+                        {`${metin("ayDonus", ciktiDili())} : ${tarihYaz(o.gorev.donus, ciktiDili(), "kisa")}`}
                       </>
                     )}
                   </td>
@@ -508,13 +510,13 @@ function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; ol
         <DuzenBolumu baslik={t("ayKunye")} acik>
           <label>
             {t("ayOlay")}
-            <input {...icerikAlani} data-ay-baslik autoFocus value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} placeholder={gunMu ? "اليوم العالمي للقهوة" : "القمة العربية الطارئة"} />
+            <input {...icerikAlani} data-ay-baslik autoFocus value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} placeholder={gunMu ? ct("اليوم العالمي للقهوة") : ct("القمة العربية الطارئة")} />
           </label>
           <div className="satir">
             {!gunMu && (
               <label>
                 {t("ayYer")}
-                <input {...icerikAlani} value={f.yer ?? ""} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder="مصر / القاهرة" />
+                <input {...icerikAlani} value={f.yer ?? ""} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={ct("مصر / القاهرة")} />
               </label>
             )}
             <label>
@@ -550,7 +552,7 @@ function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; ol
             <DuzenBolumu baslik={t("ayOnemBolum")} acik={acik.onem} ac={() => setAcik({ ...acik, onem: true })}>
               <label>
                 {t("ayOnem")}
-                <textarea {...icerikAlani} data-ay-onem value={f.onem ?? ""} onChange={(e) => setF({ ...f, onem: e.target.value })} placeholder="وتكمن أهمية الحدث في…" />
+                <textarea {...icerikAlani} data-ay-onem value={f.onem ?? ""} onChange={(e) => setF({ ...f, onem: e.target.value })} placeholder={ct("وتكمن أهمية الحدث في…")} />
               </label>
               <label className="secim">
                 <input type="checkbox" data-ay-ana checked={!!f.anaKapsam} onChange={(e) => setF({ ...f, anaKapsam: e.target.checked || undefined })} />
@@ -559,7 +561,7 @@ function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; ol
               {f.anaKapsam && (
                 <label>
                   {t("ayAnaOzet")}
-                  <input {...icerikAlani} value={f.anaOzet ?? ""} onChange={(e) => setF({ ...f, anaOzet: e.target.value })} placeholder="من المخطط أن تبدأ التغطية…" />
+                  <input {...icerikAlani} value={f.anaOzet ?? ""} onChange={(e) => setF({ ...f, anaOzet: e.target.value })} placeholder={ct("من المخطط أن تبدأ التغطية…")} />
                 </label>
               )}
             </DuzenBolumu>

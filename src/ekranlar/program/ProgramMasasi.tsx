@@ -1,3 +1,4 @@
+import { ct } from "../../cikti";
 import { Archive, CalendarRange, Landmark, Trophy, ChevronLeft, ChevronRight, Clapperboard, FileText, Lightbulb, Pencil, Plus, Search, Trash2, Tv, X } from "lucide-react";
 import { MesajRozeti } from "../../bilesenler/MesajRozeti";
 import { OneriDurumRozeti } from "../../bilesenler/Tablolar";
@@ -694,7 +695,7 @@ function ProgramFormu({ ben, p, kapat }: { ben: Kisi; p?: ProgramTanimi; kapat: 
       <div className="form" data-prg-formu>
         <label>
           {t("pmProgramAdi")}
-          <input {...icerikAlani} value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} placeholder="نافذة على العالم" required data-prg-ad />
+          <input {...icerikAlani} value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} placeholder={ct("نافذة على العالم")} required data-prg-ad />
         </label>
         <div className="alanlar">
           <label>

@@ -1,3 +1,4 @@
+import { ct } from "../../cikti";
 import { Pencil, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Icerik, Pencere, icerikAlani } from "../../bilesenler/Parcalar";
@@ -44,12 +45,12 @@ function CanliPenceresi({ h, tarih, mevcut, dosya, kapat }: { h: HaftalikPlan; t
       <div className="form" data-hf-canli-formu>
         <label>
           {t("konu")}
-          <input {...icerikAlani} className="girdi" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} placeholder="القمة الخليجية" data-hf-canli-konu />
+          <input {...icerikAlani} className="girdi" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} placeholder={ct("القمة الخليجية")} data-hf-canli-konu />
         </label>
         <div className="satir">
           <label>
             {t("yer")}
-            <input {...icerikAlani} className="girdi" value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder="الدوحة" data-hf-canli-yer />
+            <input {...icerikAlani} className="girdi" value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={ct("الدوحة")} data-hf-canli-yer />
           </label>
           <label>
             {t("saatGmt")}
@@ -213,7 +214,7 @@ export function GunCanliNafize({ h, tarih, duzen, klasik, dosya }: { h: Haftalik
     );
   return (
     <div data-hf-gun-cn={tarih} data-hf-dosya-cn={dosya}>
-      {canlilar.length > 0 && altBaslik("مباشر", "canli")}
+      {canlilar.length > 0 && altBaslik(ct("مباشر"), "canli")}
       {canlilar.map((c) => kayit(c.id, !!c.aktarim, () => setAcik({ tur: "canli", mevcut: c }), [canliMetni(c)]))}
       {nafizeler.length > 0 && altBaslik(nafizeBasligi(nafizeler.length), "nafize")}
       {nafizeler.map((n) => kayit(n.id, !!n.aktarim, () => setAcik({ tur: "nafize", mevcut: n }), nafizeMetni(n).filter(Boolean) as ReactNode[]))}

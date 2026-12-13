@@ -1,3 +1,5 @@
+import { kalipDilde } from "./cikti";
+import { ciktiDili } from "./ornekDili";
 import { muhabirAdresi } from "./muhabirIletisim";
 import { ciktiTarihi } from "./dil";
 import type { GidenEposta } from "./eposta";
@@ -55,7 +57,7 @@ export const SABIT_SABLONLAR = new Set([TAKDIR_SABLONU, OZEL_GOREV_SABLONU, PROG
 /** Kayıtta şablon yoksa (yeni kurulum, eski kayıt) varsayılanlar; hepsi silinirse de varsayılana dönülüyor. */
 export const sablonlar = (d: Durum): GeriBildirimSablonu[] => {
   const l = (d.geriBildirimSablonlari ?? []).filter((s) => !SABIT_SABLONLAR.has(s.id));
-  return l.length ? l : VARSAYILAN_SABLONLAR;
+  return l.length ? l : VARSAYILAN_SABLONLAR.map(kalipDilde);
 };
 /** Karara uyan ilk şablon; yoksa ilk şablon. */
 export const kararSablonu = (d: Durum, o: Oneri): GeriBildirimSablonu | undefined => {
@@ -76,7 +78,7 @@ export const sablonDoldur = (metin: string, d: Durum, o: Oneri, not = "") => {
     muhabir: kisiAr(kisiBul(d, o.muhabirId)),
     header: o.haberBasligi,
     strap: o.paketBasligi ?? "",
-    plan: plan ? ciktiTarihi(plan.tarih, "ar") : o.hedefTarih ? ciktiTarihi(o.hedefTarih, "ar") : "",
+    plan: plan ? ciktiTarihi(plan.tarih, ciktiDili()) : o.hedefTarih ? ciktiTarihi(o.hedefTarih, ciktiDili()) : "",
     gerekce: o.gerekce ?? "",
     not: not.trim(),
   };

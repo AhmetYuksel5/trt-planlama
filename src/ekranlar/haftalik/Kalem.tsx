@@ -1,3 +1,4 @@
+import { ciktiDili } from "../../ornekDili";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Pencil, Send, Trash2, X } from "lucide-react";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
@@ -143,7 +144,7 @@ export function KalemFormu({
   const yeniDosya = f.baslikId === YENI_DOSYA && (
     <label>
       {t("yeniDosya")}
-      <input {...icerikAlani} value={f.yeniBaslik} onChange={(e) => setF({ ...f, yeniBaslik: e.target.value })} placeholder={metin("dosyaIpucu", "ar")} data-kalem-yeni-dosya />
+      <input {...icerikAlani} value={f.yeniBaslik} onChange={(e) => setF({ ...f, yeniBaslik: e.target.value })} placeholder={metin("dosyaIpucu", ciktiDili())} data-kalem-yeni-dosya />
     </label>
   );
   const gunSecimi = (
@@ -216,7 +217,7 @@ export function KalemFormu({
       <div className="satir">
         <label>
           {t("yer")}
-          <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", "ar")} data-kalem-yer />
+          <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", ciktiDili())} data-kalem-yer />
         </label>
         <label className="alan-dar">
           {t("saat")}
@@ -226,7 +227,7 @@ export function KalemFormu({
       <label>
         {/* Strap'li paketin metni isteğe bağlı (kalemIcerigiVar): metinsiz PKG kalemi de kaydedilir. */}
         {t("metin")} {(pkg || !!f.paketBasligi.trim()) && <span className="ipucu">{t("varsa")}</span>}
-        <textarea {...icerikAlani} rows={3} value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} placeholder={metin("kalemMetniIpucu", "ar")} />
+        <textarea {...icerikAlani} rows={3} value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} placeholder={metin("kalemMetniIpucu", ciktiDili())} />
       </label>
       <YzKisalt metin={f.metin} degistir={(m) => setF((x) => ({ ...x, metin: m }))} />
       <div>

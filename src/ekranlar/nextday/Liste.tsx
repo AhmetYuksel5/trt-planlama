@@ -1,3 +1,4 @@
+import { virgul } from "../../cikti";
 import { CalendarDays, Printer, Upload } from "lucide-react";
 import { useState } from "react";
 import { Bos, Icerik, Kart, Pencere, Rozet, bildir } from "../../bilesenler/Parcalar";
@@ -168,12 +169,12 @@ function GecmisPenceresi({ ben, kapat }: { ben: Kisi; kapat: () => void }) {
           </ul>
           {yeniEkip.size > 0 && (
             <p data-gecmis-yeni-kisi={yeniEkip.size}>
-              {t("gecmisYeniKisiler")}: <Icerik>{[...yeniEkip.values()].join("، ")}</Icerik>
+              {t("gecmisYeniKisiler")}: <Icerik>{[...yeniEkip.values()].join(virgul())}</Icerik>
             </p>
           )}
           {bulunamayan.length > 0 && (
             <p className="not-kutu uyari" data-gecmis-bulunamayan>
-              {t("aktarBulunamayan")}: <Icerik>{bulunamayan.join("، ")}</Icerik>
+              {t("aktarBulunamayan")}: <Icerik>{bulunamayan.join(virgul())}</Icerik>
             </p>
           )}
         </div>

@@ -1,3 +1,4 @@
+import { ciktiDili } from "./ornekDili";
 import { parcaTuru } from "./paketMetni";
 import { kisiyeBildir, mesajBildir, oneriBildir, type KisiOlayi } from "./bildirim";
 import { girisAdi, postaAdresi } from "./girisKodu";
@@ -630,7 +631,7 @@ export const masaOneriGonder = (ben: Kisi, g: MasaOneriGirdisi): string | null =
   const oneri: Oneri = {
     id,
     muhabirId: muhabir?.id,
-    ...(!muhabir && { kaynakTuru: "kurum" as const, kaynakAdi: birimAdiDilde(masa, "ar") }),
+    ...(!muhabir && { kaynakTuru: "kurum" as const, kaynakAdi: birimAdiDilde(masa, ciktiDili()) }),
     giren: ben.id,
     masa,
     ulke: muhabir ? ulkesi(muhabir.sehir) : "turkiye",
@@ -5659,7 +5660,7 @@ export interface YeniSehir {
 const sehirKur = (d: Durum, y: YeniSehir): { d: Durum; id: Sehir } => {
   const ar = y.ar.trim();
   const sade = (x: string) => x.trim().replace(/\s+/g, " ");
-  const var_ = sehirListesi(d).find((s) => sade(sehirAdi(s, "ar", d)) === sade(ar));
+  const var_ = sehirListesi(d).find((s) => sade(sehirAdi(s, ciktiDili(), d)) === sade(ar));
   if (var_) return { d, id: var_ };
   const id = kimlik("s-");
   const ad = { ar, ...(y.tr?.trim() && { tr: y.tr.trim() }), ...(y.en?.trim() && { en: y.en.trim() }) };
@@ -7324,7 +7325,7 @@ export const aylikOlayiGundemeEkle = (ben: Kisi, haftaId: string, olayId: string
 const aylikKalemleriEsitle = (d: Durum, olayId: string, ekle: string[] = []): Durum => {
   const olay = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === olayId);
   const ekipAdi = (e: AylikOlay["ekip"][number]) => (e.kisiId ? kisiAr(kisiBul(d, e.kisiId)) : e.ad?.trim() ?? "");
-  const gorevAdi = (g: AylikOlay["ekip"][number]["gorev"]) => metin(`ayEkip_${g}` as Anahtar, "ar");
+  const gorevAdi = (g: AylikOlay["ekip"][number]["gorev"]) => metin(`ayEkip_${g}` as Anahtar, ciktiDili());
   let gundemde = false;
   for (const h of d.haftalik) {
     if (!ekle.includes(h.id) && !h.kalemler.some((k) => k.aylikOlayId === olayId)) continue;
@@ -7371,7 +7372,7 @@ export const aylikOlaydanOzel = (ben: Kisi, olayId: string): string | null => {
   if (!ozelId) return null;
   const d = getir();
   // Kapsam satırları, ekip ve görevlendirme yayının içine (aylik.ts → olaydanOzele); tek yazış.
-  const g = olaydanOzele(olay, (e) => (e.kisiId ? kisiAr(kisiBul(d, e.kisiId)) : e.ad ?? ""), (x) => metin(`ayEkip_${x}` as Anahtar, "ar"));
+  const g = olaydanOzele(olay, (e) => (e.kisiId ? kisiAr(kisiBul(d, e.kisiId)) : e.ad ?? ""), (x) => metin(`ayEkip_${x}` as Anahtar, ciktiDili()));
   const nafizeler: CanliYayin[] = g.nafizeler.map((n) => ({ id: kimlik("cy"), planId: "", ozelId, konu: n.konu, aciklama: "", tarih: n.tarih, saatGmt: "", yer: n.yer ?? "", ...(n.muhabirId ? { muhabirId: n.muhabirId } : {}), notlar: "", konuklar: [], ekleyen: { kisiId: ben.id, zaman: simdi() } }));
   // PKG ve Walk & Talk satırı görevlendirilecek iş: o günün yapılacak maddesi (içerik İçerik sekmesinden muhabire verilir).
   const muhabirAdi = (id?: string) => (id ? kisiAr(kisiBul(d, id)) : "TBC");

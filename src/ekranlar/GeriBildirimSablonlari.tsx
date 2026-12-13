@@ -1,3 +1,4 @@
+import { ciktiDili } from "../ornekDili";
 import { MailCheck, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Kart, Pencere, bildir, icerikAlani } from "../bilesenler/Parcalar";
@@ -146,7 +147,7 @@ function SablonPenceresi({ ben, sablon, kapat }: { ben: Kisi; sablon: GeriBildir
         </label>
         <label>
           {t("gbMetin")}
-          <textarea {...icerikAlani} rows={8} value={s.govde} onChange={(e) => setS({ ...s, govde: e.target.value })} placeholder={metin("gbMetinIpucu", "ar")} data-gb-sablon-metin />
+          <textarea {...icerikAlani} rows={8} value={s.govde} onChange={(e) => setS({ ...s, govde: e.target.value })} placeholder={metin("gbMetinIpucu", ciktiDili())} data-gb-sablon-metin />
         </label>
         <small className="sonuk" dir="ltr">
           {"{muhabir} {header} {strap} {plan} {gerekce} {not}"}

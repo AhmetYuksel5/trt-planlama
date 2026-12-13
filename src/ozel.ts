@@ -1,3 +1,5 @@
+import { ct } from "./cikti";
+import { ciktiDili } from "./ornekDili";
 import { gunAy } from "./dil";
 import { bugun, gunEkle } from "./tarih";
 import { OZEL_SIRASI, eskiOzelPaket, type CanliYayin, type Durum, type Gorevlendirme, type Nafize, type OzelDurum, type OzelIz, type OzelPaketOnerisi, type OzelYayin, type Paket } from "./veri";
@@ -39,7 +41,7 @@ export const nafizeBasligi = (n: Pick<Nafize, "tarih" | "yer"> & { saat?: string
   const bas = kisa(n.saatGmt ?? n.saat);
   const bit = kisa(n.bitisGmt);
   const saat = bas && bit ? `${bas}-${bit}` : bas;
-  return [gunAy(n.tarih, "ar"), n.yer, saat].filter(Boolean).join(" - ");
+  return [gunAy(n.tarih, ciktiDili()), n.yer, saat].filter(Boolean).join(" - ");
 };
 
 /*
@@ -203,6 +205,7 @@ const SIRA_AR = ["الأول", "الثاني", "الثالث", "الرابع", "
 export const ozelGunSirasi = (o: Pick<OzelYayin, "tarih">, gun: string): number => Math.round((Date.parse(gun + "T12:00:00Z") - Date.parse(o.tarih + "T12:00:00Z")) / 864e5) + 1;
 export const ozelGunSirasiAr = (o: Pick<OzelYayin, "tarih">, gun: string): string => {
   const n = ozelGunSirasi(o, gun);
+  if (ciktiDili() !== "ar") return ct("اليوم {n}").replace("{n}", String(n));
   return n >= 1 && n <= SIRA_AR.length ? `اليوم ${SIRA_AR[n - 1]}` : `اليوم ${n}`;
 };
 

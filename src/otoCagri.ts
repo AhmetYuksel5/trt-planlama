@@ -1,6 +1,7 @@
+import { ciktiDili } from "./ornekDili";
 import { postaAdresi } from "./girisKodu";
 import { ndYerTutuculari } from "./cagriSablonu";
-import { HAFTALIK_TABLO, cagriGovdesi, cagriKonusu, etiketUret, govdeHtml, haftaAraligiAr, haftalikGovde, noktali } from "./eposta";
+import { haftalikTablo, cagriGovdesi, cagriKonusu, etiketUret, govdeHtml, haftaAraligiAr, haftalikGovde, noktali } from "./eposta";
 import { gunAdi } from "./dil";
 import { otoCagrilariKaydet } from "./eylemler";
 import { postaGonder, postaKimlikGetir } from "./posta-kapi";
@@ -98,7 +99,7 @@ const yerlestir = (s: string, p: Record<string, string>) => s.replace(/\{(\w+)\}
 /* Next Day metni: ayardaki şablon, yoksa kurumun metni (elle çağrınınki). */
 // Kayıtlı şablonda yer tutucu yerine yazılmış gün ve tarih de yer tutucu sayılır (cagriSablonu.ts).
 export const ndMetni = (tarih: string, sonSaat: string, sablon?: string) =>
-  sablon ? yerlestir(ndYerTutuculari(sablon), { gun: gunAdi(tarih, "ar"), tarih: noktali(tarih), saat: sonSaat }) : cagriGovdesi(tarih, sonSaat);
+  sablon ? yerlestir(ndYerTutuculari(sablon), { gun: gunAdi(tarih, ciktiDili()), tarih: noktali(tarih), saat: sonSaat }) : cagriGovdesi(tarih, sonSaat);
 export const hpMetni = (bas: string, grup: string, sablon?: string) =>
   sablon ? yerlestir(sablon, { aralik: haftaAraligiAr(bas), adres: grup }) : haftalikGovde(bas, grup);
 
@@ -119,7 +120,7 @@ export const otoCagriKalemleri = (gun: string, grup: string, z: OtoZaman = VARSA
     if (haftaninGunu(gonderim) === z.hpGun) {
       const bas = hpHaftasi(gonderim);
       const hm = hpMetni(bas, grup, sablon.hp);
-      k.push({ etiket: etiketUret(bas, "haftalik"), tur: "haftalik", tarih: bas, gonderim, saat: z.hp, konu: cagriKonusu(bas, "haftalik"), metin: hm, html: sarili(govdeHtml(hm, { vurgu: haftaAraligiAr(bas), tablo: HAFTALIK_TABLO })), sonSaat: "", gorevli: gorevli("haftalik", gonderim) });
+      k.push({ etiket: etiketUret(bas, "haftalik"), tur: "haftalik", tarih: bas, gonderim, saat: z.hp, konu: cagriKonusu(bas, "haftalik"), metin: hm, html: sarili(govdeHtml(hm, { vurgu: haftaAraligiAr(bas), tablo: haftalikTablo() })), sonSaat: "", gorevli: gorevli("haftalik", gonderim) });
     }
   }
   return k;

@@ -1,3 +1,4 @@
+import { ct } from "./cikti";
 import { useSyncExternalStore } from "react";
 import { metin, type Anahtar } from "./dil";
 import { izlemede } from "./izleme";
@@ -243,7 +244,7 @@ const ozet = (m: string) => [...m].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >
 const demo = <O extends YzOzellik>(o: O, g: Girdiler[O]): Sonuclar[O] => {
   if (o === "kisalt") return demoKisalt((g as Girdiler["kisalt"]).metin) as Sonuclar[O];
   // Demoda yazım yok: kısa adın arkasına soyadın harf harf yazımı yerine sabit ek (yalnız akışı göstermek için).
-  if (o === "arapcaAd") return `${(g as Girdiler["arapcaAd"]).kisa ?? ""} ${"التجريبي"}`.trim() as Sonuclar[O];
+  if (o === "arapcaAd") return `${(g as Girdiler["arapcaAd"]).kisa ?? ""} ${ct("التجريبي")}`.trim() as Sonuclar[O];
   // Demoda yapay zeka yok: Arapçanın sık hemze hataları sabit listeden (imla.ts → demoImla).
   if (o === "imla") return { duzeltmeler: demoImla((g as Girdiler["imla"]).satirlar) } as Sonuclar[O];
   // Düzeltme de demoda yalnız aynı sabit hemze listesiyle: akış görünsün, cümle yeniden kurulmaz.

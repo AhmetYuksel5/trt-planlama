@@ -1,3 +1,4 @@
+import { ciktiDili } from "../ornekDili";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { birimAdi, gorevAdi } from "../yapi";
 import { AlertTriangle, ArrowLeft, CheckCircle, CirclePlay, ClipboardCheck, ClipboardList, Eye, Flag, Gauge, PenLine } from "lucide-react";
@@ -238,11 +239,11 @@ function TalimatFormu({ ben, kapat }: { ben: Kisi; kapat: () => void }) {
     <div className="form" data-talimat-formu>
       <label>
         {t("haberBasligi")}
-        <input {...icerikAlani} value={f.haberBasligi} onChange={(e) => setF({ ...f, haberBasligi: e.target.value })} placeholder={metin("talimatBaslikIpucu", "ar")} />
+        <input {...icerikAlani} value={f.haberBasligi} onChange={(e) => setF({ ...f, haberBasligi: e.target.value })} placeholder={metin("talimatBaslikIpucu", ciktiDili())} />
       </label>
       <label>
         {t("talimatMetni")}
-        <textarea {...icerikAlani} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} placeholder={metin("talimatMetinIpucu", "ar")} />
+        <textarea {...icerikAlani} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} placeholder={metin("talimatMetinIpucu", ciktiDili())} />
       </label>
       <div className="satir">
         <label>

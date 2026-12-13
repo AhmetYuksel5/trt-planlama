@@ -1,3 +1,4 @@
+import { ct } from "../../cikti";
 import { CalendarRange, ChevronDown, History, Lightbulb, MessageSquare, NotebookPen, Pencil, Plane, Plus, Trash2, Tv, X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icerik, Pencere } from "../../bilesenler/Parcalar";
@@ -261,7 +262,7 @@ function MhDosya({
   const [acDosya, dosyaPenceresi] = useDosyaPenceresi(ben, hafta, tarih, baslikId);
   const duzenler = haftalikDuzenler(ben, hafta);
   const karar = kararVerebilir(ben, hafta);
-  const ad = baslikId ? (v.basliklar.find((b) => b.id === baslikId)?.ad ?? "") : "متابعات";
+  const ad = baslikId ? (v.basliklar.find((b) => b.id === baslikId)?.ad ?? "") : ct("متابعات");
   const gelismeler = kalemler.filter((k) => !kalemPaketli(k) || k.metin.trim() || k.baslik);
   const paketler = kalemler.filter(kalemPaketli);
   const nf = nafizeler ?? gunNafizeleri(hafta, tarih).filter((n) => n.baslikId === baslikId);

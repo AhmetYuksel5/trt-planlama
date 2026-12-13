@@ -1,3 +1,4 @@
+import { ciktiDili } from "./ornekDili";
 import type { Asama, UretimAdimi } from "./akis";
 import { metin, yaz, type Anahtar, type Dil, type Metin, type Yazi } from "./dil";
 import { BIRIM_ADI, EKIP_GOREV_ADI, GOREV_ADI, sehirAdi } from "./etiketler";
@@ -709,7 +710,8 @@ export const ekipGorevListesi = (dahil?: EkipGoreviId, y: Yapi = yapi()): EkipGo
     .map((g) => g.id);
 
 /** Görevin adı: çıktıdaki gibi varsayılan Arapça; yöneticinin verdiği ad, yoksa dil tablosu. */
-export const ekipGorevAdi = (id: EkipGoreviId, d: Dil = "ar", y: Yapi = yapi()): string => {
+// Varsayılan çıktının dili: kurumun Arapçası, demoda arayüzün dili (ornekDili.ts → ciktiDili).
+export const ekipGorevAdi = (id: EkipGoreviId, d: Dil = ciktiDili(), y: Yapi = yapi()): string => {
   const g = ekipGorevleri(y).find((x) => x.id === id);
   if (g?.ad) return yaz(g.ad, d);
   return yerlesikEkipGorevi(id) ? metin(EKIP_GOREV_ADI[id as EkipGorevi], d) : id;

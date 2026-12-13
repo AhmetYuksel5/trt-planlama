@@ -1,3 +1,4 @@
+import { ciktiDili } from "../ornekDili";
 import { metin, useDil, type Anahtar } from "../dil";
 import { Icerik, icerikAlani } from "./Parcalar";
 
@@ -37,7 +38,7 @@ export function SayacliAlan({
   return (
     <label className="sayacli-alan">
       <span className="sayacli-bas">
-        <Icerik>{metin(etiket, "ar")}</Icerik>
+        <Icerik>{metin(etiket, ciktiDili())}</Icerik>
         {ek}
       </span>
       <textarea {...icerikAlani} rows={satir} value={deger} onChange={(e) => degistir(e.target.value)} aria-invalid={n > sinir || undefined} {...{ [`data-${veri}`]: "" }} />

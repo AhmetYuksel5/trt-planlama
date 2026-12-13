@@ -1,4 +1,6 @@
 import type { StokDurumu } from "./akis";
+import { ciktiDili } from "./ornekDili";
+import { ct, virgul } from "./cikti";
 import type { OneriEtiketi } from "./oneriPlanlari";
 import { dilSimdi, metin, yaz, type Anahtar, type Dil, type Yazi } from "./dil";
 import { SEHIRLER, anlik, type Durum, type Kisi as KisiT, type SehirTanimi, type YerlesikSehir } from "./veri";
@@ -255,7 +257,7 @@ export const HAREKET_TURU_ADI: Record<HareketTuru, Anahtar> = {
  *  açıklama boşsa türün Arapça adı. */
 export function hareketTuruBelge(g: { tur: HareketTuru; aciklama?: string }): string {
   const a = g.tur === "diger" ? (g.aciklama ?? "").trim() : "";
-  return a || metin(HAREKET_TURU_ADI[g.tur], "ar");
+  return a || metin(HAREKET_TURU_ADI[g.tur], ciktiDili());
 }
 
 export const GOREVLENDIRME_DURUM_ADI: Record<GorevlendirmeDurum, Anahtar> = {
@@ -300,14 +302,14 @@ export const ulkeAdi = (u: Ulke): Anahtar => `u_${u}`;
 
 /*
  * Planın içerik satırı ("ŞEHİR / BAŞLIK / MUHABİR") kurumun çıktısındaki
- * gibi baştan sona Arapça; şehir ve kişi adı da. Satır sağdan sola tek
+ * gibi baştan sona Arapça; şehir ve kişi adı da (demoda çıktının dilinde, ornekDili.ts → ciktiDili). Satır sağdan sola tek
  * parça akıyor; araya arayüz dilinde bir ad girse sıra okuyana ters
  * görünürdü. Çıktı ve düzenleme ekranı satırı buradan kuruyor.
  */
-export const sehirAr = (s?: Sehir) => (s ? sehirAdi(s, "ar") : "");
+export const sehirAr = (s?: Sehir) => (s ? sehirAdi(s, ciktiDili()) : "");
 /* Paketin "YER /"u: elle yazılan yer varsa o, yoksa şehrin Arapçası. */
 export const paketYeri = (p: { sehir: Sehir; yer?: string }) => p.yer || sehirAr(p.sehir);
-export const kisiAr = (k?: { ad: Yazi }) => (k ? yaz(k.ad, "ar") : "");
+export const kisiAr = (k?: { ad: Yazi }) => (k ? yaz(k.ad, ciktiDili()) : "");
 /* Arapça adın parçaları: "عبد المنعم", "أبو بكر" gibi bileşik ad tek parça sayılıyor, yoksa "عبد" tek başına yazılırdı. */
 const BILESIK = new Set(["عبد", "أبو", "ابو", "أبي", "بن", "ابن", "بنت"]);
 export const adParcalari = (tam: string) => {
@@ -325,7 +327,7 @@ export const planAdiYaz = (tam: string, secim?: PlanAdi) => {
   return secim === "ad" ? p[0] : p[p.length - 1];
 };
 /** Planın ekip satırındaki ad: kurum yazı uzamasın diye adı ya da soyadı yazıyor (Kisi.planAdi). */
-export const ekipAdi = (k?: { ad: Yazi; planAdi?: PlanAdi }) => (k ? planAdiYaz(yaz(k.ad, "ar"), k.planAdi) : "");
+export const ekipAdi = (k?: { ad: Yazi; planAdi?: PlanAdi }) => (k ? planAdiYaz(yaz(k.ad, ciktiDili()), k.planAdi) : "");
 export const satir = (...parcalar: (string | undefined)[]) => parcalar.filter(Boolean).join(" / ");
 
 /* Planlama görevleri: temel görevin adı menüdeki planın adı; işin durumu. */
@@ -340,13 +342,13 @@ export const TBC = "TBC";
 /** Paketin muhabirinin adı: kişi kaydı, yoksa elle yazılan ad. */
 export const paketMuhabirAdi = (p: { muhabirId?: string; muhabirAdi?: string }, kisiAdi: (id: string) => string) =>
   p.muhabirId ? kisiAdi(p.muhabirId) : (p.muhabirAdi ?? "");
-export const muhabirYeri = (adlar: string[], tbc?: boolean) => adlar.filter(Boolean).join("، ") || (tbc ? TBC : metin("atanmadi", "ar"));
+export const muhabirYeri = (adlar: string[], tbc?: boolean) => adlar.filter(Boolean).join(virgul()) || (tbc ? TBC : metin("atanmadi", ciktiDili()));
 
 /* Gelişmenin altındaki muhabir satırının unvanı, çıktıdaki gibi Arapça: kadınsa المراسلة, birden çoksa çoğul. */
 export const muhabirUnvani = (kisiler: (KisiT | undefined)[]) => {
   const kadinlar = kisiler.every((k) => k?.kadin);
-  if (kisiler.length > 1) return kadinlar ? "المراسلات" : "المراسلون";
-  return kadinlar ? "المراسلة" : "المراسل";
+  if (kisiler.length > 1) return ct(kadinlar ? "المراسلات" : "المراسلون");
+  return ct(kadinlar ? "المراسلة" : "المراسل");
 };
 
 /* Haber türü PKG değilse planda haberin sonuna kodu yazılıyor (kurumun çıktısı: "… / ad VideoWall"); PKG zaten bölümün adı. */

@@ -7,7 +7,7 @@ import { izlemede } from "./izleme";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ORNEK } from "./ornek";
 import { ornegiCevir } from "./ornekCeviri";
-import { ornekDili } from "./ornekDili";
+import { arapcaKur, ornekDili } from "./ornekDili";
 import { dilDinle } from "./dil";
 import { bugun, gunEkle } from "./tarih";
 import type { Yapi } from "./yapi";
@@ -2642,7 +2642,7 @@ const yukle = (eksikseYaz: boolean): Durum => {
   return d;
 };
 
-const ornekKur = () => ornegiCevir(ORNEK(), ornekDili());
+const ornekKur = () => ornegiCevir(arapcaKur(ORNEK), ornekDili());
 
 /** Örnek kayıtsız iskelet: gerçek kip bununla başlıyor, kişiler davetle, gerisi kullanımla doluyor. */
 export const bosDurum = (): Durum => ({

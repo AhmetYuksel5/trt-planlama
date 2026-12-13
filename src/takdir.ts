@@ -1,8 +1,10 @@
+import { ct, kalipDilde } from "./cikti";
+import { ciktiDili, ciktiYani, ciktiYonu } from "./ornekDili";
 import { muhabirAdresi, muhabirAdresleri } from "./muhabirIletisim";
 import { ciktiTarihi } from "./dil";
 import { kisiAr, paketYeri, sehirAr } from "./etiketler";
 import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
-import { AYLAR, kalemSatiri, postaTablosu } from "./stokTablosu";
+import { aylar, kalemSatiri, postaTablosu } from "./stokTablosu";
 import { paketinMasasi } from "./yetki";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Oneri, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
 import { gundemde, kalemKesin } from "./haftalik";
@@ -31,7 +33,7 @@ export const VARSAYILAN_TAKDIR: GeriBildirimSablonu = {
 export const TAKDIR_ALANLARI = ["muhabir", "gun", "teslim", "sehir", "strap", "baslik", "aciklama", "yer", "not", "gonderen"] as const;
 
 export const takdirSablonu = (d: Pick<Durum, "geriBildirimSablonlari">): GeriBildirimSablonu =>
-  d.geriBildirimSablonlari?.find((s) => s.id === TAKDIR_SABLONU) ?? VARSAYILAN_TAKDIR;
+  d.geriBildirimSablonlari?.find((s) => s.id === TAKDIR_SABLONU) ?? kalipDilde(VARSAYILAN_TAKDIR);
 
 /* Planda kabul edilmiş, muhabiri belli paket: taslak, karar bekleyen, iptal (ret dahil) ve özel yayın paketi değil. */
 export const takdirPaketleri = (d: Pick<Durum, "paketler">, planId: string): Paket[] =>
@@ -45,7 +47,7 @@ export const takdirAdresi = (k?: Kisi) => muhabirAdresi(k);
  * teslim günü, yoksa önerinin teslim tahmini. Yayın günüyle aynıysa yazılmaz,
  * satır düşer: "ليوم {gun}" zaten söylüyor.
  */
-const teslimYaz = (teslim: string | undefined, gun: string | undefined) => (teslim && teslim !== gun ? ciktiTarihi(teslim, "ar") : "");
+const teslimYaz = (teslim: string | undefined, gun: string | undefined) => (teslim && teslim !== gun ? ciktiTarihi(teslim, ciktiDili()) : "");
 
 const alanlar = (d: Durum, p: Paket, gonderen?: Kisi): Record<string, string> => {
   const plan = planBul(d, p.planId);
@@ -54,7 +56,7 @@ const alanlar = (d: Durum, p: Paket, gonderen?: Kisi): Record<string, string> =>
   const gun = plan?.tarih ?? p.sonTarih;
   return {
     muhabir: kisiAr(kisiBul(d, p.muhabirId)),
-    gun: gun ? ciktiTarihi(gun, "ar") : "",
+    gun: gun ? ciktiTarihi(gun, ciktiDili()) : "",
     teslim: teslimYaz(p.sonTarih ?? oneriBul(d, p.oneriId)?.teslimTahmini, gun),
     sehir: paketYeri(p),
     strap: p.baslik.trim(),
@@ -142,7 +144,7 @@ export const postaGovdesi = (e: Pick<TakdirEpostasi, "metin" | "tablo" | "vurgul
       kacHtml(x).replace(/^ملاحظة:/, '<span style="color:#c00000">ملاحظة:</span>').replace(/حصراً/g, '<span style="background:#ffff00">حصراً</span>'),
     );
   const govde = satirlar.map((x) => (x.trim() === TABLO_YERI ? e.tablo!.html : `<div>${vurgu(x) || "&nbsp;"}</div>`)).join("");
-  const html = `<div dir="rtl" style="direction:rtl;text-align:right;font-family:Arial,sans-serif;font-size:12pt;">${govde}${yer ? "" : e.tablo.html}</div>`;
+  const html = `<div dir="${ciktiYonu()}" style="direction:${ciktiYonu()};text-align:${ciktiYani()};font-family:Arial,sans-serif;font-size:12pt;">${govde}${yer ? "" : e.tablo.html}</div>`;
   return { metin, html };
 };
 
@@ -180,7 +182,7 @@ const kalemAlanlari = (d: Durum, k: HaftalikKalem, gonderen?: Kisi): Record<stri
   const yer = k.yer?.trim() || sehirAr(m?.sehir);
   return {
     muhabir: kisiAr(m),
-    gun: k.tarih ? ciktiTarihi(k.tarih, "ar") : "",
+    gun: k.tarih ? ciktiTarihi(k.tarih, ciktiDili()) : "",
     teslim: teslimYaz(k.teslimGunu ?? oneriBul(d, k.oneriId)?.teslimTahmini, k.tarih),
     sehir: yer,
     strap: kalemStrapi(d, k).trim(),
@@ -228,15 +230,15 @@ export const VARSAYILAN_OZEL_GOREV: GeriBildirimSablonu = {
 export const OZEL_GOREV_ALANLARI = ["muhabir", "yayin", "gun", "teslim", "strap", "aciklama", "yer", "not", "gonderen"] as const;
 
 export const ozelGorevSablonu = (d: Pick<Durum, "geriBildirimSablonlari">): GeriBildirimSablonu =>
-  d.geriBildirimSablonlari?.find((s) => s.id === OZEL_GOREV_SABLONU) ?? VARSAYILAN_OZEL_GOREV;
+  d.geriBildirimSablonlari?.find((s) => s.id === OZEL_GOREV_SABLONU) ?? kalipDilde(VARSAYILAN_OZEL_GOREV);
 
 export const ozelGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildirimSablonu = ozelGorevSablonu(d)): TakdirEpostasi => {
   const a: Record<string, string> = {
     muhabir: kisiAr(kisiBul(d, p.muhabirId)),
     yayin: (d.ozel.find((o) => o.id === p.ozelId)?.ad ?? p.ozelAd ?? "").trim(),
-    gun: p.yayinGunu ? ciktiTarihi(p.yayinGunu, "ar") : "",
+    gun: p.yayinGunu ? ciktiTarihi(p.yayinGunu, ciktiDili()) : "",
     // Teslim yayın günüyse ayrıca yazılmaz (aynı günü iki satırda okumasın).
-    teslim: p.sonTarih && p.sonTarih !== p.yayinGunu ? ciktiTarihi(p.sonTarih, "ar") : "",
+    teslim: p.sonTarih && p.sonTarih !== p.yayinGunu ? ciktiTarihi(p.sonTarih, ciktiDili()) : "",
     strap: p.baslik.trim(),
     aciklama: p.aciklama.trim(),
     yer: paketYeri(p),
@@ -272,12 +274,12 @@ export const VARSAYILAN_PROGRAM_GOREV: GeriBildirimSablonu = {
 export const PROGRAM_GOREV_ALANLARI = ["muhabir", "program", "strap", "aciklama", "teslim", "yer", "not", "telefon", "gonderen"] as const;
 
 export const programGorevSablonu = (d: Pick<Durum, "geriBildirimSablonlari">): GeriBildirimSablonu =>
-  d.geriBildirimSablonlari?.find((s) => s.id === PROGRAM_GOREV_SABLONU) ?? VARSAYILAN_PROGRAM_GOREV;
+  d.geriBildirimSablonlari?.find((s) => s.id === PROGRAM_GOREV_SABLONU) ?? kalipDilde(VARSAYILAN_PROGRAM_GOREV);
 
 /* "25 نوفمبر 2026": kurumun postasındaki biçim (gün adı yok, yıl var). */
 const tamTarih = (iso: string) => {
   const t = new Date(iso.slice(0, 10) + "T12:00:00");
-  return `${t.getDate()} ${new Intl.DateTimeFormat("ar", { month: "long" }).format(t)} ${t.getFullYear()}`;
+  return `${t.getDate()} ${new Intl.DateTimeFormat(ciktiDili(), { month: "long" }).format(t)} ${t.getFullYear()}`;
 };
 
 /* Programın adı: içeriğin aktarıldığı bölüm, yoksa Planlama'nın seçtiği program, yoksa muhabirin adayları. */
@@ -292,7 +294,7 @@ export const programGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: Ger
   const teslim = p.sonTarih ?? oneriBul(d, p.oneriId)?.teslimTahmini;
   const a: Record<string, string> = {
     muhabir: kisiAr(kisiBul(d, p.muhabirId)),
-    program: programAdi(d, p) || "البرامج",
+    program: programAdi(d, p) || ct("البرامج"),
     strap: p.baslik.trim(),
     aciklama: p.aciklama.trim(),
     teslim: teslim ? tamTarih(teslim) : "",
@@ -343,17 +345,23 @@ export const VARSAYILAN_STOK_GOREV: GeriBildirimSablonu = {
 export const STOK_GOREV_ALANLARI = ["hitap", "ad", "muhabir", "ulke", "jiha", "strap", "teslim", "tablo", "gonderen"] as const;
 
 export const stokGorevSablonu = (d: Pick<Durum, "geriBildirimSablonlari">): GeriBildirimSablonu =>
-  d.geriBildirimSablonlari?.find((s) => s.id === STOK_GOREV_SABLONU) ?? VARSAYILAN_STOK_GOREV;
+  d.geriBildirimSablonlari?.find((s) => s.id === STOK_GOREV_SABLONU) ?? kalipDilde(VARSAYILAN_STOK_GOREV);
 
 /* "09 نوفمبر 2026" (kurumun postasındaki teslim günü). */
 const uzunTarih = (g?: string) => {
   if (!g) return "";
   const [y, a, gun] = g.split("-");
-  return `${gun} ${AYLAR[+a - 1]} ${y}`;
+  return `${gun} ${aylar()[+a - 1]} ${y}`;
 };
 
 /* Yayın yerinin "ل"li hali: للأخبار, للاقتصاد, للرياضة, لبرنامج <ad> (kurumun konusu ve metni). */
 export const jihaLam = (jiha: string, tur: IcerikTuru, programAdi?: string) => {
+  // Demoda çıktı başka dildeyse (cikti.ts): "Haber için" / "for News", "… programı için" / "for the … programme".
+  const d = ciktiDili();
+  if (d !== "ar") {
+    const ad = programAdi ? (d === "tr" ? `${programAdi} programı` : `the ${programAdi} programme`) : tur === "haber" || tur === "feature" ? ct("الأخبار") : jiha;
+    return d === "tr" ? `${ad} için` : `for ${ad}`;
+  }
   if (programAdi) return `لبرنامج ${programAdi}`;
   if (tur === "haber" || tur === "feature" || jiha === "Feature") return "للأخبار";
   return jiha.startsWith("ال") ? `لل${jiha.slice(2)}` : `ل${jiha}`;
@@ -374,7 +382,7 @@ export const stokGorevEpostasi = (d: Durum, k: HaftalikKalem, haftaId?: string, 
   const program = pid ? (d.programlar ?? []).find((p) => p.id === pid) : undefined;
   const tablo = postaTablosu(satir);
   const a: Record<string, string> = {
-    hitap: m?.kadin ? "الزميلة العزيزة" : "الزميل العزيز",
+    hitap: m?.kadin ? ct("الزميلة العزيزة") : ct("الزميل العزيز"),
     ad: kisiAr(m).split(/\s+/)[0] ?? "",
     muhabir: kisiAr(m),
     // Konuda yalnız ülke ("العراق - بغداد" değil).

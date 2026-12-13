@@ -1,3 +1,4 @@
+import { ciktiDili } from "./ornekDili";
 import { kolSahibi } from "./akis";
 import { MASA_KOLLARI, type BirimId, type Durum, type Gelisme, type IcerikTuru, type Paket } from "./veri";
 import { birimAdiDilde } from "./yapi";
@@ -21,7 +22,7 @@ export const masaBirimleri = (d: Pick<Durum, "masaSorulari" | "oneriler">, tur?:
 
 /* Plan metninde her arayüz dilinde Arapça (çıktının dili). */
 export const masaEtiketi = (d: Pick<Durum, "masaSorulari" | "oneriler">, tur?: IcerikTuru, oneriId?: string) =>
-  masaBirimleri(d, tur, oneriId).map((b) => birimAdiDilde(b, "ar")).join(" · ");
+  masaBirimleri(d, tur, oneriId).map((b) => birimAdiDilde(b, ciktiDili())).join(" · ");
 
 /* Gelişmenin kolu önerisinden ya da Weekly kaleminden. */
 const gelismeKendiEtiketi = (d: Pick<Durum, "masaSorulari" | "oneriler" | "haftalik">, g: Gelisme) => {

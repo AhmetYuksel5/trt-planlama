@@ -1,3 +1,4 @@
+import { ciktiDili } from "../ornekDili";
 import { SimgeGecisi } from "./Etkilesim";
 import { Mail, MailCheck } from "lucide-react";
 import { useRef, useState } from "react";
@@ -49,7 +50,7 @@ export function PlanGonderPenceresi({ ben, hedef, kapat }: { ben: Kisi; hedef: H
   const { t } = useDil();
   const v = useVeri();
   const tarih = hedef.tur === "nextday" ? hedef.plan.tarih : hedef.tur === "ozel" ? (hedef.gun ?? hedef.plan.tarih) : hedef.plan.baslangic;
-  const ozelTarih = hedef.tur === "ozel" ? (hedef.gun ? `${gunAdi(hedef.gun, "ar")} ${ciktiTarihi(hedef.gun, "ar")}` : hedef.plan.bitis ? aralikYaz(hedef.plan.tarih, hedef.plan.bitis, "ar") : ciktiTarihi(hedef.plan.tarih, "ar")) : "";
+  const ozelTarih = hedef.tur === "ozel" ? (hedef.gun ? `${gunAdi(hedef.gun, ciktiDili())} ${ciktiTarihi(hedef.gun, ciktiDili())}` : hedef.plan.bitis ? aralikYaz(hedef.plan.tarih, hedef.plan.bitis, ciktiDili()) : ciktiTarihi(hedef.plan.tarih, ciktiDili())) : "";
   const [p, setP] = useState(() => planPostasi(v, hedef.tur, tarih, hedef.tur === "ozel" ? { yayin: hedef.plan.ad, tarih: ozelTarih } : undefined));
   const [gidiyor, setGidiyor] = useState(false);
   const belge = useRef<HTMLElement>(null);
@@ -59,8 +60,8 @@ export function PlanGonderPenceresi({ ben, hedef, kapat }: { ben: Kisi; hedef: H
     hedef.tur === "ozel"
       ? `${hedef.plan.ad} ${ozelTarih}`
       : hedef.tur === "nextday"
-      ? `${dilMetni("ciktiBaslik", "ar")} ${ciktiTarihi(tarih, "ar")}`
-      : `${dilMetni("haftalikCiktiBaslik", "ar")} ${aralikYaz(tarih, gunEkle(tarih, 6), "ar")}`;
+      ? `${dilMetni("ciktiBaslik", ciktiDili())} ${ciktiTarihi(tarih, ciktiDili())}`
+      : `${dilMetni("haftalikCiktiBaslik", ciktiDili())} ${aralikYaz(tarih, gunEkle(tarih, 6), ciktiDili())}`;
   const gonder = async () => {
     if (!belge.current || gidiyor) return;
     if (hedef.tur !== "ozel" && hedef.plan.gonderildi && !confirm(t("pgYeniden"))) return;

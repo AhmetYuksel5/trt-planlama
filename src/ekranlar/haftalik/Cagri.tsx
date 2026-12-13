@@ -5,7 +5,7 @@ import { aralikYaz, saatYaz, tarihYaz, useDil } from "../../dil";
 import { cagriKaydet } from "../../eylemler";
 import { GERCEK } from "../../kip";
 import { cagriHatirlatmasiGonder } from "../../hatirlatmaGonder";
-import { HAFTALIK_TABLO, HATIRLATMA_BASLIGI, cagriKonusu, cagriMesajKimligi, etiketUret, hatirlatmaKonusu, haftaAraligiAr, haftalikGovde, type GidenEposta } from "../../eposta";
+import { haftalikTablo, HATIRLATMA_BASLIGI, cagriKonusu, cagriMesajKimligi, etiketUret, hatirlatmaKonusu, haftaAraligiAr, haftalikGovde, type GidenEposta } from "../../eposta";
 import { haftaSonu } from "../../haftalik";
 import { getir, kisiBul, useVeri, type Cagri, type HaftalikPlan, type Kisi } from "../../veri";
 import { SayfaBasi } from "../ana/Planlama";
@@ -35,7 +35,7 @@ export default function HaftalikCagri({ ben, hafta }: { ben: Kisi; hafta: Haftal
     konu: cagriKonusu(bas, "haftalik"),
     govde,
     vurgu: haftaAraligiAr(bas),
-    tablo: HAFTALIK_TABLO,
+    tablo: haftalikTablo(),
   };
   /* Gövdedeki yanıt adresi Kime'yi izliyor; planlamacı gövdeyi elle değiştirdiyse dokunulmuyor. */
   const kimeDegistir = (yeni: string) => {

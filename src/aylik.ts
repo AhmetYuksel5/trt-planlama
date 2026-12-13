@@ -1,3 +1,4 @@
+import { ct } from "./cikti";
 import { haftaSonu } from "./haftalik";
 import { gunEkle } from "./tarih";
 import type { AylikEkip, AylikEtiketi, AylikOlay, AylikPlan, AylikSatirTuru, Bicim, Durum, HaftalikPlan, IcerikTuru } from "./veri";
@@ -55,9 +56,16 @@ export const SATIR_KODU: Record<AylikSatirTuru, string> = {
   live: "LIVE",
   walktalk: "WALK & TALK",
   rebroadcast: "rebroadcast",
-  nafize: "نافذة",
-  konuk: "ضيف",
-  grafik: "جرافيك",
+  // Arapça kodlar demoda çıktının dilinde (cikti.ts): her okunuşta.
+  get nafize() {
+    return ct("نافذة");
+  },
+  get konuk() {
+    return ct("ضيف");
+  },
+  get grafik() {
+    return ct("جرافيك");
+  },
   diger: "",
 };
 export const ETIKET_KODU: Record<AylikEtiketi, string> = {
@@ -70,8 +78,8 @@ export const ETIKET_KODU: Record<AylikEtiketi, string> = {
   yeniSabah: "YENI SABAH",
 };
 /** Ana kapsam satırındaki "تشمل التغطية المقترحة ( تقارير + لايفات )": olayın satır türlerinden. */
-const TUR_AR: Partial<Record<AylikSatirTuru, string>> = { pkg: "تقارير", live: "لايفات", walktalk: "ووك آند توك", nafize: "نوافذ", konuk: "ضيوف", grafik: "جرافيك" };
-export const kapsamOzeti = (o: AylikOlay): string => [...new Set(o.gunler.flatMap((g) => g.satirlar.map((s) => TUR_AR[s.tur]).filter(Boolean)))].join(" + ");
+const turAr = (): Partial<Record<AylikSatirTuru, string>> => ({ pkg: ct("تقارير"), live: ct("لايفات"), walktalk: ct("ووك آند توك"), nafize: ct("نوافذ"), konuk: ct("ضيوف"), grafik: ct("جرافيك") });
+export const kapsamOzeti = (o: AylikOlay): string => [...new Set(o.gunler.flatMap((g) => g.satirlar.map((s) => turAr()[s.tur]).filter(Boolean)))].join(" + ");
 
 /** Belgenin sonundaki görevlendirme tablosu, gidiş sırasıyla. */
 export const gorevler = (p: AylikPlan | undefined) => olaylar(p).filter((o) => o.gorev).sort((a, b) => (a.gorev?.gidis ?? a.tarih).localeCompare(b.gorev?.gidis ?? b.tarih));

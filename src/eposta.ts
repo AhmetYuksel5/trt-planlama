@@ -1,3 +1,5 @@
+import { ct } from "./cikti";
+import { arapcaKur, ciktiDili, ciktiYani, ciktiYonu } from "./ornekDili";
 import { aralikYaz, gunAdi, metin, sureYaz } from "./dil";
 import { gunEkle } from "./tarih";
 import { sehirUlkesi } from "./etiketler";
@@ -35,12 +37,12 @@ export const etiketBul = (konu: string) => konu.match(/(ND|HP)-\d{8}/)?.[0];
 export const noktali = (tarih: string) => tarih.split("-").reverse().join(".");
 
 /** Haftalık e-postadaki dönem: "10 - 16 أكتوبر"; kurumun e-postasında kırmızı. */
-export const haftaAraligiAr = (bas: string) => aralikYaz(bas, gunEkle(bas, 6), "ar");
+export const haftaAraligiAr = (bas: string) => aralikYaz(bas, gunEkle(bas, 6), ciktiDili());
 
 export const cagriKonusu = (tarih: string, tur: CagriTuru = "nextday") =>
   tur === "haftalik"
-    ? `${metin("haftalikCagriKonu", "ar", { aralik: haftaAraligiAr(tarih) })} [${etiketUret(tarih, tur)}]`
-    : `${metin("cagriKonu", "ar", { gun: gunAdi(tarih, "ar"), tarih: sureYaz(tarih, tarih, "ar") })} [${etiketUret(tarih)}]`;
+    ? `${metin("haftalikCagriKonu", ciktiDili(), { aralik: haftaAraligiAr(tarih) })} [${etiketUret(tarih, tur)}]`
+    : `${metin("cagriKonu", ciktiDili(), { gun: gunAdi(tarih, ciktiDili()), tarih: sureYaz(tarih, tarih, ciktiDili()) })} [${etiketUret(tarih)}]`;
 
 /*
  * Kurumun istediği başlıktan önce gönderilmiş çağrıların başlığı: etiketi
@@ -48,8 +50,14 @@ export const cagriKonusu = (tarih: string, tur: CagriTuru = "nextday") =>
  * cagriYanitiysaIsle).
  */
 export const cagriKonulari = (tarih: string, tur: CagriTuru = "nextday") => [
-  cagriKonusu(tarih, tur),
-  tur === "haftalik" ? `مقترحات الخطة الأسبوعية – ${haftaAraligiAr(tarih)}` : `خطة الغد – ${gunAdi(tarih, "ar")} ${noktali(tarih)}`,
+  ...new Set([
+    cagriKonusu(tarih, tur),
+    // Eşleştirme kurumun Arapça konusunu her zaman tanır (demoda çıktı başka dilde olsa da).
+    ...arapcaKur(() => [
+      cagriKonusu(tarih, tur),
+      tur === "haftalik" ? `مقترحات الخطة الأسبوعية – ${haftaAraligiAr(tarih)}` : `خطة الغد – ${gunAdi(tarih, "ar")} ${noktali(tarih)}`,
+    ]),
+  ]),
 ];
 
 /*
@@ -75,13 +83,13 @@ export const cagriMesajKimligi = (postalar: PostaMesaji[], etiket: string): stri
     .sort((a, b) => a.zaman.localeCompare(b.zaman))[0]?.mesajKimligi;
 
 export const cagriGovdesi = (tarih: string, sonSaat: string) =>
-  metin("cagriSablonu", "ar", { gun: gunAdi(tarih, "ar"), tarih: noktali(tarih), saat: sonSaat });
+  metin("cagriSablonu", ciktiDili(), { gun: gunAdi(tarih, ciktiDili()), tarih: noktali(tarih), saat: sonSaat });
 
 /** Haftalık çağrı: kurumun e-postası; yanıt adresi Kime'deki planlama adresi. */
-export const haftalikGovde = (bas: string, adres: string) => metin("haftalikCagriSablonu", "ar", { aralik: haftaAraligiAr(bas), adres });
+export const haftalikGovde = (bas: string, adres: string) => metin("haftalikCagriSablonu", ciktiDili(), { aralik: haftaAraligiAr(bas), adres });
 
 /** Haftalık e-postanın ekindeki tablo: muhabir her olayı bir satıra yazıyor. */
-export const HAFTALIK_TABLO = ["الدولة | المدينة", "اليوم", "التاريخ", "الحدث و أهميته", "مقترح التعامل مع الحدث"];
+export const haftalikTablo = () => [ct("الدولة | المدينة"), ct("اليوم"), ct("التاريخ"), ct("الحدث و أهميته"), ct("مقترح التعامل مع الحدث")];
 
 /* HTML'e giren metnin kaçışı: e-posta gövdesi, plan postası, stok tablosunun kopyası. */
 export const kac = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -91,9 +99,9 @@ const KIRMIZI = "#c00000";
 /* Kurumun e-postasındaki tablo: kırmızı başlıklar, muhabirin dolduracağı üç boş satır. */
 const tabloHtml = (basliklar: string[]) => {
   const hucre = "border:1px solid #808080;padding:6px 10px;vertical-align:top";
-  const bas = basliklar.map((b) => `<th style="${hucre};background:#efe7e1;color:${KIRMIZI};text-align:right">${kac(b)}</th>`).join("");
+  const bas = basliklar.map((b) => `<th style="${hucre};background:#efe7e1;color:${KIRMIZI};text-align:${ciktiYani()}">${kac(b)}</th>`).join("");
   const bos = `<tr>${basliklar.map(() => `<td style="${hucre};height:28px">&nbsp;</td>`).join("")}</tr>`;
-  return `<table dir="rtl" style="border-collapse:collapse;margin-top:12px;font-size:12pt"><tr>${bas}</tr>${bos.repeat(3)}</table>`;
+  return `<table dir="${ciktiYonu()}" style="border-collapse:collapse;margin-top:12px;font-size:12pt"><tr>${bas}</tr>${bos.repeat(3)}</table>`;
 };
 
 /**
@@ -101,7 +109,7 @@ const tabloHtml = (basliklar: string[]) => {
  * kurumun e-postasındaki gibi kırmızı; haftalıkta altında tablo.
  */
 export const govdeHtml = (govde: string, ek: { vurgu?: string; tablo?: string[] } = {}) =>
-  `<div dir="rtl" lang="ar" style="font-family:Calibri,Arial,sans-serif;font-size:14pt;text-align:right">` +
+  `<div dir="${ciktiYonu()}" lang="${ciktiDili()}" style="font-family:Calibri,Arial,sans-serif;font-size:14pt;text-align:${ciktiYani()}">` +
   govde
     .split("\n")
     .map((s) => {

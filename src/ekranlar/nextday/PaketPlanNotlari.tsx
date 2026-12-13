@@ -1,3 +1,4 @@
+import { ciktiYonu, ciktiDili } from "../../ornekDili";
 import { X } from "lucide-react";
 import { useDil } from "../../dil";
 import { paketPlanNotuSil } from "../../eylemler";
@@ -19,7 +20,7 @@ export function PaketPlanNotlari({ paket, ben }: { paket: Paket; ben?: Kisi }) {
   return (
     <>
       {alanlar.map((a) => (
-        <p key={a} className="cikti-pkg-not" dir="rtl" lang="ar" data-pkg-not={a}>
+        <p key={a} className="cikti-pkg-not" dir={ciktiYonu()} lang={ciktiDili()} data-pkg-not={a}>
           <i>{paket[a]}</i>
           {ben && (
             <IkonDugme ikon={<X size={14} />} etiket={t("pkgNotuSil")} onClick={() => confirm(t("silinsinMi")) && paketPlanNotuSil(ben, paket.id, a)} />

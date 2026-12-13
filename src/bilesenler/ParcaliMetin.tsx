@@ -1,3 +1,4 @@
+import { ciktiDili } from "../ornekDili";
 import { MetinKutusu, OkumaSuresi } from "./MetinKutusu";
 import { useGonderimBildirimi } from "./MuhabirDurumSeridi";
 import { CircleCheck, Copy, Lock, Plus, Send, Undo2 } from "lucide-react";
@@ -294,7 +295,7 @@ function ParcaFormu({ ben, paket, parca, kapat }: { ben: Kisi; paket: Paket; par
           <textarea rows={3} dir="auto" value={asil} onChange={(e) => setAsil(e.target.value)} data-parca-asil />
         </label>
       )}
-      <textarea {...icerikAlani} rows={6} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder={dilMetni("metinIpucu", "ar")} aria-label={t("parcaAdi")} data-parca-metni />
+      <textarea {...icerikAlani} rows={6} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder={dilMetni("metinIpucu", ciktiDili())} aria-label={t("parcaAdi")} data-parca-metni />
       <div className="form-alt">
         <button className="dugme dugme-ikincil" onClick={kapat}>
           {t("iptal")}

@@ -1,3 +1,5 @@
+import { ct, virgul } from "../cikti";
+import { ciktiDili } from "../ornekDili";
 import { Check, Pencil, Plus, Trash2, Users, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Bos, Icerik, Pencere, bildir, icerikAlani } from "../bilesenler/Parcalar";
@@ -38,7 +40,7 @@ export const ozelMuhabirSatiri = (v: Durum, m: { k: NafizeSunucusu; yer?: string
 export const ozelEkipSatirlari = (v: Durum, o: OzelYayin, muhabirlerle = false): ReactNode[] =>
   (o.ekip ?? []).filter((g) => muhabirlerle || g.gorev !== OZEL_MUHABIR_GOREVI).map((g) => (
     <span key={g.id} data-ozel-ekip-gorev={g.id}>
-      <b>{g.gorev}:</b> {g.kisiler.map((k) => sunucuAdi(v, k)).join("، ")}
+      <b>{ct(g.gorev)}:</b> {g.kisiler.map((k) => sunucuAdi(v, k)).join(virgul())}
     </span>
   ));
 
@@ -80,7 +82,7 @@ const DIGER = "__diger";
 function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () => void }) {
   const { t, ad } = useDil();
   const v = useVeri();
-  const hazir = [...new Set([OZEL_MUHABIR_GOREVI, ...ekipGorevListesi().map((id) => ekipGorevAdi(id, "ar"))])];
+  const hazir = [...new Set([OZEL_MUHABIR_GOREVI, ...ekipGorevListesi().map((id) => ekipGorevAdi(id, ciktiDili()))])];
   const ilk = (g: OzelEkipGorevi): Satir => ({ id: g.id, gorev: g.gorev, elle: !hazir.includes(g.gorev), kisiler: sunucuSatirlari(g.kisiler), yerler: g.yerler ?? {} });
   const [satirlar, setSatirlar] = useState<Satir[]>(o.ekip?.length ? o.ekip.map(ilk) : [{ id: "", gorev: hazir[0] ?? "", elle: !hazir.length, kisiler: [], yerler: {} }]);
   const degis = (i: number, f: Partial<Satir>) => setSatirlar((l) => l.map((x, j) => (j === i ? { ...x, ...f } : x)));
@@ -109,7 +111,7 @@ function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () =
                 {x.elle && (
                   <label>
                     {t("oyEkipGorev")}
-                    <input {...icerikAlani} className="girdi" value={x.gorev} onChange={(e) => degis(i, { gorev: e.target.value })} placeholder="المخرج" data-ozel-ekip-gorev />
+                    <input {...icerikAlani} className="girdi" value={x.gorev} onChange={(e) => degis(i, { gorev: e.target.value })} placeholder={ct("المخرج")} data-ozel-ekip-gorev />
                   </label>
                 )}
               </div>

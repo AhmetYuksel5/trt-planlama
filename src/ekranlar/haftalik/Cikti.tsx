@@ -1,3 +1,4 @@
+import { ciktiDili } from "../../ornekDili";
 import { FilePen } from "lucide-react";
 import { useRef } from "react";
 import { aralikYaz, metin, useDil } from "../../dil";
@@ -31,7 +32,7 @@ export default function HaftalikCikti({ hafta }: { hafta: HaftalikPlan }) {
       <CiktiAraclari
         geri={{ href: `#/haftalik/${hafta.id}`, metin: t("haftalikPlanaDon") }}
         belge={belge}
-        word={{ ad: `haftalik-plan-${bas}.doc`, baslik: `${metin("haftalikCiktiBaslik", "ar")} ${aralikYaz(bas, haftaSonu(bas), "ar")}` }}
+        word={{ ad: `haftalik-plan-${bas}.doc`, baslik: `${metin("haftalikCiktiBaslik", ciktiDili())} ${aralikYaz(bas, haftaSonu(bas), ciktiDili())}` }}
         yazdirMetni="rpYazdir"
         ek={
           <>
@@ -62,7 +63,7 @@ export function HaftalikCiktiOnizleme({ hafta, kapat }: { hafta: HaftalikPlan; k
   return (
     <BaskiOnizleme
       id={hafta.id}
-      alt={aralikYaz(bas, haftaSonu(bas), "ar")}
+      alt={aralikYaz(bas, haftaSonu(bas), ciktiDili())}
       tamSayfa={`#/haftalik/${hafta.id}/cikti`}
       kapat={kapat}
       belge={(baski) => <HaftalikBelgesi hafta={hafta} baski={baski} />}

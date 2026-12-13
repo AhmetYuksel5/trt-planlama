@@ -1,3 +1,4 @@
+import { ciktiDili } from "../ornekDili";
 import { muhabirEkraniMi } from "../yapi";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { useEsitYazis } from "../bilesenler/esitYazis";
@@ -89,7 +90,7 @@ function TakipFormu({ ben, kapat }: { ben: Kisi; kapat: () => void }) {
         </div>
         <label>
           {t("mtKonu")}
-          <input {...icerikAlani} value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} placeholder={metin("mtKonuIpucu", "ar")} data-takip-konu />
+          <input {...icerikAlani} value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} placeholder={metin("mtKonuIpucu", ciktiDili())} data-takip-konu />
         </label>
         <label>
           {t("mtAciklama")} <span className="ipucu">{t("varsa")}</span>
@@ -190,7 +191,7 @@ function OneriyeCevirFormu({ ben, oneri: o, kapat }: { ben: Kisi; oneri: Oneri; 
     <div className="form form-kutu" data-oneriye-cevir={o.id}>
       <label>
         {t("onerilenPaketBasligi")}
-        <input {...icerikAlani} value={f.paketBasligi} onChange={(e) => setF({ ...f, paketBasligi: e.target.value })} placeholder={metin("mtKonuIpucu", "ar")} data-cevir-strap />
+        <input {...icerikAlani} value={f.paketBasligi} onChange={(e) => setF({ ...f, paketBasligi: e.target.value })} placeholder={metin("mtKonuIpucu", ciktiDili())} data-cevir-strap />
       </label>
       <div className="satir">
         <label>

@@ -1,3 +1,4 @@
+import { ct } from "../cikti";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import {
   Bookmark,
@@ -1088,7 +1089,7 @@ function OneriyeCevir({
             {...icerikAlani}
             value={g.haberBasligi}
             onChange={(e) => setG({ ...g, haberBasligi: e.target.value })}
-            placeholder="العنوان الإخباري"
+            placeholder={ct("العنوان الإخباري")}
             data-cevir-header
           />
         </label>

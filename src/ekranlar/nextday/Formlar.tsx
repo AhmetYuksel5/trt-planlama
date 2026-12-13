@@ -1,3 +1,5 @@
+import { ct } from "../../cikti";
+import { ciktiDili } from "../../ornekDili";
 import { SaatGirdisi, TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { YzKisalt } from "../../bilesenler/YzKisalt";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -213,7 +215,7 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
   const yerAlani = (
     <label>
       {t("yer")}
-      <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", "ar")} />
+      <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", ciktiDili())} />
     </label>
   );
   const metinAlani = (
@@ -299,7 +301,7 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
  */
 export type Team = TeamUyesi;
 /* Görev önerileri: çıktıda aynı yazılsın diye önce kayıtlarda kullanılanlar, sonra yaygın olanlar (içerik, Arapça). */
-const TEAM_GOREVLERI = ["مصور", "مونتاج", "منتج", "مترجم"];
+const teamGorevleri = () => [ct("مصور"), ct("مونتاج"), ct("منتج"), ct("مترجم")];
 export function TeamsAlani({ teams, degistir }: { teams: Team[]; degistir: (t: Team[]) => void }) {
   const { t, ad } = useDil();
   const v = useVeri();
@@ -309,7 +311,7 @@ export function TeamsAlani({ teams, degistir }: { teams: Team[]; degistir: (t: T
   const kullanilan = [...v.gelismeler.flatMap((g) => g.teams ?? []), ...v.haftalik.flatMap((h) => h.kalemler.flatMap((k) => k.teams ?? []))]
     .map((x) => x.gorev?.trim())
     .filter((x): x is string => !!x);
-  const oneriler = [...new Set([...kullanilan, ...TEAM_GOREVLERI])];
+  const oneriler = [...new Set([...kullanilan, ...teamGorevleri()])];
   const ekle = (x: { kisiId: string } | { ad: string }) => {
     degistir([...teams, { ...x, ...(gorev.trim() && { gorev: gorev.trim() }) }]);
     setGorev("");
@@ -509,7 +511,7 @@ export function CanliFormu({ plan, planBaslikId, mevcut, kapat }: { plan: NextDa
         </label>
         <label>
           {t("yer")}
-          <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", "ar")} />
+          <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", ciktiDili())} />
         </label>
       </div>
       <div className="satir">
@@ -635,7 +637,7 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
         {f.diger && (
           <label>
             {t("sehirDigerAdi")}
-            <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder="الدوحة" autoFocus data-paket-yer />
+            <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={ct("الدوحة")} autoFocus data-paket-yer />
           </label>
         )}
         <label>
@@ -768,7 +770,7 @@ export function GorevlendirmeFormu({ plan, mevcut, gun, kapat }: { plan?: NextDa
         </label>
         <label>
           {t("yer")}
-          <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", "ar")} data-hareket-yer />
+          <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", ciktiDili())} data-hareket-yer />
         </label>
       </div>
       <div className="satir">

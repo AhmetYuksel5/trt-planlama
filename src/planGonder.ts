@@ -1,3 +1,5 @@
+import { kalipDilde } from "./cikti";
+import { ciktiDili } from "./ornekDili";
 import { aralikYaz, ciktiTarihi, gunAdi, metin } from "./dil";
 import { adresler } from "./geriBildirim";
 import { haftaAraligiAr, kac } from "./eposta";
@@ -43,13 +45,13 @@ export const PLAN_GONDER_ALANLARI: Record<PlanGonderTuru, string[]> = { nextday:
 export const haftaAraligiEn = (bas: string) => aralikYaz(bas, gunEkle(bas, 6), "en").toUpperCase();
 
 export const planGonderSablonu = (d: Pick<Durum, "geriBildirimSablonlari">, tur: PlanGonderTuru): GeriBildirimSablonu =>
-  d.geriBildirimSablonlari?.find((s) => s.id === PLAN_GONDER_SABLONU[tur]) ?? VARSAYILAN_PLAN_GONDER[tur];
+  d.geriBildirimSablonlari?.find((s) => s.id === PLAN_GONDER_SABLONU[tur]) ?? kalipDilde(VARSAYILAN_PLAN_GONDER[tur]);
 
 /** Şablondaki {tarih} {gun} (Next Day) ve {aralik} (Weekly) planın gününden; kurumun yazımıyla, Arapça. */
 /* Özel yayında {yayin} ve {tarih} çağırandan (`ek`): tüm planda yayının aralığı, günde o gün. */
 export const planGonderDoldur = (sablonMetni: string, tur: PlanGonderTuru, tarih: string, ek: Record<string, string> = {}) => {
   const alanlar: Record<string, string> =
-    tur === "ozel" ? ek : tur === "nextday" ? { tarih: ciktiTarihi(tarih, "ar"), gun: gunAdi(tarih, "ar") } : { aralik: haftaAraligiAr(tarih), aralikEn: haftaAraligiEn(tarih) };
+    tur === "ozel" ? ek : tur === "nextday" ? { tarih: ciktiTarihi(tarih, ciktiDili()), gun: gunAdi(tarih, ciktiDili()) } : { aralik: haftaAraligiAr(tarih), aralikEn: haftaAraligiEn(tarih) };
   return sablonMetni.replace(/\{(\w+)\}/g, (tam, a: string) => alanlar[a] ?? tam).trim();
 };
 
@@ -70,7 +72,7 @@ export const planPostasi = (d: Pick<Durum, "geriBildirimSablonlari">, tur: PlanG
     kime: adresler(s.kime ?? ""),
     cc: adresler(s.cc),
     bcc: adresler(s.bcc),
-    konu: planGonderDoldur(s.konu, tur, tarih, ek) || metin("ciktiBaslik", "ar"),
+    konu: planGonderDoldur(s.konu, tur, tarih, ek) || metin("ciktiBaslik", ciktiDili()),
     govde: planGonderDoldur(s.govde, tur, tarih, ek),
     ek: s.ek ?? VARSAYILAN_PLAN_GONDER[tur].ek ?? "metin",
   };

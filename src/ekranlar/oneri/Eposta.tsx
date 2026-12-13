@@ -1,3 +1,4 @@
+import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { TransferKartlari } from "../../bilesenler/TransferKarti";
 import { SaatGirdisi, TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
@@ -36,7 +37,7 @@ import { BaglantiliMetin } from "../../bilesenler/BaglantiliMetin";
  */
 
 /* Giden e-posta her zaman Arapça; arayüz dili ne olursa olsun. */
-export const metinAr = (k: Anahtar, p?: Record<string, string>) => metin(k, "ar", p);
+export const metinAr = (k: Anahtar, p?: Record<string, string>) => metin(k, ciktiDili(), p);
 
 export const panoya = async (metin: string, t: (k: Anahtar) => string) => {
   try {
@@ -202,7 +203,7 @@ export function EpostaOnizleme({ eposta, govde, setGovde }: { eposta: GidenEpost
       <textarea className="girdi" {...icerikAlani} value={govde} onChange={(e) => setGovde(e.target.value)} />
       <YzDuzelt metin={govde} degistir={setGovde} />
       {eposta.tablo && (
-        <div className="tablo-sar eposta-tablosu" dir="rtl" lang="ar">
+        <div className="tablo-sar eposta-tablosu" dir={ciktiYonu()} lang={ciktiDili()}>
           <table>
             <thead>
               <tr>

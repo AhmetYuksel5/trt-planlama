@@ -1,3 +1,4 @@
+import { ciktiDili, ciktiYani, ciktiYonu } from "../ornekDili";
 /** Tarayıcıda dosya indirme: sunucu olmadan Outlook taslağı ve rapor dosyası için. */
 export const indir = (ad: string, icerik: string, tur: string) => {
   const a = document.createElement("a");
@@ -19,8 +20,9 @@ export const indir = (ad: string, icerik: string, tur: string) => {
  * açılınca araya bir Enter basılmış gibi): `bosSatirlaAyir` başlıkların önüne
  * boş paragraf koyar, başlığın kendi üst boşluğu yok.
  */
-const WORD_BICIMI = `
-body { font-family: Calibri, Arial, sans-serif; font-size: 13pt; line-height: 115%; direction: rtl; text-align: right; }
+/* Kurumun Arapça belgesi sağdan sola; demoda çıktı başka dildeyse o dilin yönüyle (ornekDili.ts → ciktiYonu). */
+const wordBicimi = () => `
+body { font-family: Calibri, Arial, sans-serif; font-size: 13pt; line-height: 115%; direction: ${ciktiYonu()}; text-align: ${ciktiYani()}; }
 h1 { font-size: 16pt; line-height: 115%; text-align: center; color: #c00000; margin: 0; }
 h2 { font-size: 14pt; line-height: 115%; margin: 0; }
 h2.yesil { color: #4f7a28; } h2.kirmizi { color: #c00000; } h2.ortali { text-align: center; }
@@ -62,7 +64,7 @@ const bosSatirli = (govde: string) => {
 /* Word dosyasının kendisi (indirilen ve planı gönderin eki aynı dosya). */
 export const wordBelgesi = (baslik: string, govde_: string) => {
   const govde = bosSatirli(govde_);
-  return "\uFEFF" + `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${baslik}</title><style>${WORD_BICIMI}</style></head><body dir="rtl" lang="ar">${govde}</body></html>`;
+  return "\uFEFF" + `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="${ciktiDili()}" dir="${ciktiYonu()}"><head><meta charset="utf-8"><title>${baslik}</title><style>${wordBicimi()}</style></head><body dir="${ciktiYonu()}" lang="${ciktiDili()}">${govde}</body></html>`;
 };
 export const wordIndir = (ad: string, baslik: string, govde: string) => indir(ad, wordBelgesi(baslik, govde), "application/msword");
 
@@ -102,10 +104,10 @@ const blokStili = (c: CSSStyleDeclaration) => {
     `font-style:${c.fontStyle === "italic" ? "italic" : "normal"}`,
     `text-decoration:${c.textDecorationLine.includes("underline") ? "underline" : "none"}`,
     `color:${hex(c.color) || "#000000"}`,
-    `text-align:${c.textAlign === "center" ? "center" : c.textAlign === "left" ? "left" : "right"}`,
+    `text-align:${c.textAlign === "center" ? "center" : c.textAlign === "left" || c.textAlign === "right" ? c.textAlign : ciktiYani()}`,
     "line-height:115%",
     "margin:0",
-    "direction:rtl",
+    `direction:${ciktiYonu()}`,
   ];
   const zemin = hex(c.backgroundColor);
   if (zemin) l.push(`background:${zemin}`);
@@ -145,7 +147,7 @@ export const epostaHtml = (govde: string): string => {
   try {
     const cd = cerceve.contentDocument!;
     cd.open();
-    cd.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>${WORD_BICIMI}</style></head><body dir="rtl">${kaynak.innerHTML}</body></html>`);
+    cd.write(`<!doctype html><html dir="${ciktiYonu()}" lang="${ciktiDili()}"><head><meta charset="utf-8"><style>${wordBicimi()}</style></head><body dir="${ciktiYonu()}">${kaynak.innerHTML}</body></html>`);
     cd.close();
     const pencere = cerceve.contentWindow!;
     const govdeBicimi = pencere.getComputedStyle(cd.body);
@@ -159,11 +161,11 @@ export const epostaHtml = (govde: string): string => {
     ogeler.forEach((el, i) => {
       [...el.attributes].forEach((a) => a.name !== "href" && el.removeAttribute(a.name));
       if (stiller[i]) el.setAttribute("style", stiller[i]);
-      if (BLOK.has(el.tagName)) el.setAttribute("dir", "rtl");
+      if (BLOK.has(el.tagName)) el.setAttribute("dir", ciktiYonu());
     });
     cd.body.querySelectorAll("h1, h2, h3, h4").forEach((h) => yenidenAdlandir(h, "p"));
     cd.body.querySelectorAll("bdi, mark").forEach((x) => yenidenAdlandir(x, "span"));
-    return `<div dir="rtl" lang="ar" style="font-family:${YAZI_TIPI};font-size:${pt(govdeBicimi.fontSize)};line-height:115%;direction:rtl;text-align:right;color:#000000">${cd.body.innerHTML}</div>`;
+    return `<div dir="${ciktiYonu()}" lang="${ciktiDili()}" style="font-family:${YAZI_TIPI};font-size:${pt(govdeBicimi.fontSize)};line-height:115%;direction:${ciktiYonu()};text-align:${ciktiYani()};color:#000000">${cd.body.innerHTML}</div>`;
   } finally {
     cerceve.remove();
   }

@@ -73,6 +73,26 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(JSON.stringify(arKayit.basliklar.map((x) => x.ad)) === JSON.stringify(geri.basliklar.map((x) => x.ad)), "dosya adları baştaki gibi");
   ok(geri.oneriler.find((o) => o.id === "o-test-yazilan")?.haberBasligi === "Kullanıcının yazdığı başlık", "yazılan metin dil değişimlerinde korunur");
 
+  // Belgeler ve çıktılar da arayüzün dilinde (kullanıcı: "komple"): Türkçe demoda çıktıda Arapça harf yok.
+  await p.evaluate(() => localStorage.setItem("trt-planlama-dil", "tr"));
+  await ac("#/ana");
+  const d2 = await kayit();
+  const pid = d2.planlar.find((x) => x.durum !== "devralindi").id;
+  const arapcaHarf = (t) => (t.match(/[\u0600-\u06FF]+/g) || []);
+  for (const [yol, ad] of [["#/nextday/" + pid + "/cikti", "Next Day çıktısı"], ["#/haftalik/" + d2.haftalik[0].id + "/cikti", "Weekly çıktısı"], ["#/aylik/" + (d2.aylik[0] && d2.aylik[0].id), "aylık plan"], ["#/ozel/" + d2.ozel[0].id + "/cikti", "özel yayın çıktısı"]]) {
+    await ac(yol);
+    if (yol.startsWith("#/aylik")) { await p.locator('[data-ay-gorunum="cikti"]').click(); await p.waitForTimeout(400); }
+    const c = p.locator(".cikti").first();
+    const metin = (await c.count()) ? await c.innerText() : "";
+    const kalan = arapcaHarf(metin);
+    ok(metin.length > 50 && kalan.length === 0 && (await c.getAttribute("dir")) === "ltr", `${ad} Türkçe ve soldan sağa (${kalan.length} Arapça sözcük) ${kalan.slice(0, 6).join(" ")}`);
+  }
+
+  await p.evaluate(() => localStorage.setItem("trt-planlama-dil", "en"));
+  await ac("#/nextday/" + pid + "/cikti");
+  const en = await p.locator(".cikti").first().innerText();
+  ok(/News agenda/.test(en) && arapcaHarf(en).length === 0, "İngilizce demoda Next Day çıktısı İngilizce");
+
   // 390 piksel, Türkçe içerik: taşma yok.
   await p.evaluate(() => localStorage.setItem("trt-planlama-dil", "tr"));
   await p.setViewportSize({ width: 390, height: 844 });

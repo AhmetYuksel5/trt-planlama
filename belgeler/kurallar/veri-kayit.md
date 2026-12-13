@@ -25,7 +25,9 @@
     içerik diline (`ornekDili.ts`) çevirir: yalnız sözlükte birebir duran
     metin (kullanıcının yazdığı kalır), çok satırlı metinde satır satır,
     noktalı başlık satırı, şehir adı yerleşen kalıp (`{س}`, yerleşik
-    şehirlerin üç dilli adıyla). Kimlik ve kod alanlarına, kişi adının
+    şehirlerin üç dilli adıyla), "YER / ad" satırının parçalarında kişi ve
+    şehir adları (kayıttaki yazımlarıyla; tek başına duran ad, staffing
+    postasındaki Latin yazım gibi, kendi yazımıyla kalır). Kimlik ve kod alanlarına, kişi adının
     yazımlarına (`Yazi`) bakılmaz. Örnek kurulurken, kayıt yüklenirken ve
     arayüz dili değişince (`dil.ts → dilDinle`) yerinde; kayıt sıfırlanmaz.
     Kurumun posta kalıbı (çağrı, yanıt konusu) Arapça kalır. Örneğe yeni
