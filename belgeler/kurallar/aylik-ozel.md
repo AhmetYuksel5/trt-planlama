@@ -79,6 +79,17 @@
 
 ### Plana ekle
 
+- Next Day'de özel yayın Weekly'deki gibi (kullanıcı: aktif yayın Weekly'de görünüyor, Next Day'e yalnız
+  canlı olarak geliyordu): bugün ve sonraki her yayın gününde, o günün devredilmemiş planında yayının adıyla
+  başlık (`<plan>-oz-<yayın>`; havuzda aynı adlı dosya varsa o) içeriği olmasa da açılır, gün dolu olduğunda
+  (günün planı, nafize ya da içerik; `eylemler.ts → ozelBasliklariKur`, `ozelGunuDolu`). Başlığın altında
+  "ŞEHİR / günün planı" ve ekip özel yayından okunur, kopyalanmaz (`ekranlar/OzelGunOzeti.tsx`; belgede,
+  çıktıda, klasik planda; şehir Weekly'deki kuralla). Nafize yayının başlığında (LIVE;
+  `ozelCanlilariEsitle`); genel "مباشر" bölümünde görünmez (kullanıcı; `NextDayBelge.tsx → genelCanlilar`,
+  klasik planda başlığa bağlı canlı zaten orada değil). Askıya alınan, plana eklenmeyen ya da boşalan yayının başlığı,
+  planlamacının eklediği bir şey yoksa kalkar (`ozelBasliklariTemizle`); geçmiş günlerin planına
+  dokunulmaz; yarına taşınmaz. Test `testler/ozel-nextday.cjs`.
+
 - Plana ekle (kullanıcı: Planlama, Onay, Uygulama, Teslim, Yayına hazır aşamaları ve "Planı
   onayla" kartı havada kalan, ne işe yaradığı belli olmayan süreçlerdi, tamamen kalktı; aşağıdaki
   4. adımın aşamaları yerine): yeni yayın `OzelYayin.planaBekliyor` işaretiyle açılır (`ozelOlustur`,
@@ -86,8 +97,7 @@
   (`ozelPaketleriEsitle`, `ozelCanlilariEsitle`), Weekly'nin özel yayın bölümü onu saymaz. ⋯ menüsünde
   ve masaüstünde başlıkta "Plana ekle" (`data-ozel-plana-ekle`, onay sorulur; `eylemler.ts →
   ozelPlanaEkle`, yetki `ozelPlanaEklenebilir`: özel yayını düzenleyen ya da `ozOnay`): işaret kalkar,
-  yayın günlerinin Next Day planına (yayının başlığı altında içerikler, "مباشر"da nafizeler) ve
-  Weekly'ye geçer, sonradan eklenen de kendiliğinden; eski düzenin onay bekleyen paket önerileri
+  yayın günlerinin Next Day planına ve Weekly'ye geçer, sonradan eklenen de kendiliğinden; eski düzenin onay bekleyen paket önerileri
   onaylanır; hareket `ozelPlanaEklendi`. İşaretsiz eski kayıt planda sayılır (`ozel.ts → ozelPlanda`).
   Künyede "Planda: Next Day <gün>…" (`ozelPlanlari`, `data-ozel-plan-durumu`) ya da "Plana eklenmedi";
   listede, yönetici panelinde ve kokpitin kartında aynı durum (aşama çubuğu kalktı). `ozelOnayla`

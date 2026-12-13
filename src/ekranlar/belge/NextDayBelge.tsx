@@ -1,3 +1,4 @@
+import { OzelGunOzeti } from "../OzelGunOzeti";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
@@ -395,6 +396,8 @@ export function NextDayBelgesi({
   const canlilar = v.canliYayinlar
     .filter((x) => x.planId === plan.id)
     .sort((a, b) => (a.tarih + a.saatGmt).localeCompare(b.tarih + b.saatGmt));
+  // Genel "مباشر": özel yayının nafizesi yayının başlığında (kullanıcı: genel bölüme gelmez); başlığı yoksa burada.
+  const genelCanlilar = canlilar.filter((x) => !(x.ozelId && x.planBaslikId));
   const paketler = v.paketler.filter(
     (p) => p.planId === plan.id && p.durum !== "iptal",
   );
@@ -977,6 +980,8 @@ export function NextDayBelgesi({
                             )}
                           </h3>
                         </BelgeSatiri>
+                        {/* Özel yayının başlığında Weekly'deki gibi "ŞEHİR / günün planı" ve ekip (kullanıcı). */}
+                        <OzelGunOzeti plan={plan} pbId={pb.id} />
                         {gelismeler.map((g, j) =>
                           gelismeSatiri(g, j, gelismeler, pb.id),
                         )}
@@ -1395,10 +1400,10 @@ export function NextDayBelgesi({
                 </section>
               )}
 
-              {(canlilar.length > 0 || op) && (
+              {(genelCanlilar.length > 0 || op) && (
                 <section data-bolum="canli" data-sur-canli>
                   <h2 className="kirmizi">{c("ciktiCanli")}</h2>
-                  {canlilar.map((x) => (
+                  {genelCanlilar.map((x) => (
                     <BelgeSatiri
                       key={x.id}
                       duzen={op}
@@ -1660,10 +1665,10 @@ export function NextDayBelgesi({
             </section>
           )}
 
-          {(canlilar.length > 0 || op) && (
+          {(genelCanlilar.length > 0 || op) && (
             <section data-bolum="canli" data-sur-canli>
               <h2 className="kirmizi">{c("ciktiCanli")}</h2>
-              {canlilar.map((x) => (
+              {genelCanlilar.map((x) => (
                 <BelgeSatiri
                   key={x.id}
                   duzen={op}
@@ -1857,6 +1862,7 @@ export function NextDayBelgesi({
                         )}
                       </h3>
                     </BelgeSatiri>
+                    <OzelGunOzeti plan={plan} pbId={pb.id} />
                     {gelismeler.map((g, j) =>
                       gelismeSatiri(g, j, gelismeler, pb.id),
                     )}

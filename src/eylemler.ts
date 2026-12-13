@@ -41,7 +41,7 @@ import { kullanimIziKur, type KullanimCihazi, type KullanimKanali } from "./kull
 import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, simdi, yerelGirdi } from "./tarih";
 import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
-import { ozelGunPlanDisi, ozelOnayli, ozelPaketAsamasi } from "./ozel";
+import { ozelGunPlanDisi, ozelGunPlani, ozelOnayli, ozelPaketAsamasi, yayinGunleri } from "./ozel";
 import { dahaTamAd, kartLatinAdi } from "./postaKisileri";
 import { olayAyi, olayBaglantilari, olayHareketleri, olayKalemGunleri, olaydanKalem, olaydanOzele } from "./aylik";
 import { dmAnahtari, dmYazabilir } from "./dogrudanMesaj";
@@ -8542,6 +8542,54 @@ const kalemDegistir = <T extends KalemTuru>(ben: Kisi, ozelId: string, tur: T, k
 const ozelCanlisiPlani = (d: Durum, tarih: string) =>
   d.planlar.filter((p) => p.tarih === tarih).sort((a, b) => Number(a.durum === "devralindi") - Number(b.durum === "devralindi"))[0];
 
+/*
+ * Yayının o günkü planda başlığı (kullanıcı: aktif özel yayın Weekly'de görünüyor, Next Day'e yalnız canlı
+ * olarak geliyordu): havuzda yayının adıyla dosya, planda kimliği `<plan>-oz-<yayın>`; plan o dosyayı zaten
+ * taşıyorsa o başlık.
+ */
+const ozelPlanBasligi = (d: Durum, planId: string, o: OzelYayin): [string, Durum] => {
+  let baslikId: string | undefined;
+  [baslikId, d] = dosyaAc(d, o.ad);
+  let pb = planBul(d, planId)!.basliklar.find((b) => b.baslikId === baslikId);
+  if (!pb) {
+    pb = { id: `${planId}-oz-${o.id}`, baslikId: baslikId!, muhabirler: [] };
+    const yeni = pb;
+    d = planGuncelle(d, planId, (x) => ({ ...x, basliklar: [...x.basliklar, yeni] }));
+  }
+  return [pb.id, d];
+};
+/* Yayının o günü planda bir şey taşıyor mu: günün planı, nafize ya da içerik (ekip ve günün planı başlıkta gösterimde, OzelGunOzeti). */
+const ozelGunuDolu = (d: Durum, o: OzelYayin, g: string) =>
+  !!ozelGunPlani(o, g) ||
+  d.canliYayinlar.some((c) => c.ozelId === o.id && c.tarih === g) ||
+  d.paketler.some((p) => p.ozelId === o.id && ozelIcerikMi(p) && p.durum !== "iptal" && p.yayinGunu === g);
+/* Bugün ve sonraki günlerin açık planında aktif yayının başlığı açılır (geçmiş günlerin planına dokunulmaz). */
+const ozelBasliklariKur = (d: Durum): Durum => {
+  const B = bugun();
+  for (const o of d.ozel)
+    for (const g of yayinGunleri(o, d)) {
+      if (g < B || ozelGunPlanDisi(o, g, B) || !ozelGunuDolu(d, o, g)) continue;
+      const plan = ozelCanlisiPlani(d, g);
+      if (!plan || plan.durum === "devralindi" || plan.basliklar.some((b) => b.id === `${plan.id}-oz-${o.id}`)) continue;
+      [, d] = ozelPlanBasligi(d, plan.id, o);
+    }
+  return d;
+};
+/* Askıya alınan, plana eklenmeyen ya da boşalan yayının başlığı (planlamacının eklediği bir şey yoksa) kalkar. */
+const ozelBasliklariTemizle = (d: Durum): Durum => {
+  const B = bugun();
+  for (const plan of d.planlar) {
+    if (plan.tarih < B || plan.durum === "devralindi") continue;
+    for (const pb of plan.basliklar) {
+      if (!pb.id.startsWith(`${plan.id}-oz-`)) continue;
+      const o = ozelBul(d, pb.id.slice(`${plan.id}-oz-`.length));
+      if (o && !ozelGunPlanDisi(o, plan.tarih, B) && ozelGunuDolu(d, o, plan.tarih)) continue;
+      d = ozelBaslikTemizle(d, plan.id, pb.id, o?.id);
+    }
+  }
+  return d;
+};
+
 export const ozelCanlilariEsitle = (d: Durum): Durum => {
   let degisti = false;
   const B = bugun();
@@ -8551,12 +8599,15 @@ export const ozelCanlilariEsitle = (d: Durum): Durum => {
     const disi = !!o && ozelGunPlanDisi(o, c.tarih, B);
     const simdiki = c.planId ? planBul(d, c.planId) : undefined;
     // Plana eklenmemiş yayının nafizesi hiçbir planda değil.
-    if (simdiki && simdiki.tarih === c.tarih && !disi) return c;
-    const planId = disi ? "" : (ozelCanlisiPlani(d, c.tarih)?.id ?? "");
-    if (planId === c.planId) return c;
+    const planId = disi ? "" : simdiki && simdiki.tarih === c.tarih ? simdiki.id : (ozelCanlisiPlani(d, c.tarih)?.id ?? "");
+    // Nafize yayının başlığında (kullanıcı: genel "مباشر"da canlı gibi duruyordu); başlık yoksa genel bölümde.
+    const plan = planId ? planBul(d, planId) : undefined;
+    const dosya = o ? d.basliklar.find((b) => b.ad === o.ad)?.id : undefined;
+    const pbId = o && plan ? (plan.basliklar.find((b) => b.id === `${plan.id}-oz-${o.id}`) ?? plan.basliklar.find((b) => !!dosya && b.baslikId === dosya))?.id : undefined;
+    if (planId === (c.planId ?? "") && pbId === c.planBaslikId) return c;
     degisti = true;
     const { planBaslikId: _b, ...k } = c;
-    return { ...k, planId };
+    return { ...k, planId, ...(pbId && { planBaslikId: pbId }) };
   });
   return degisti ? { ...d, canliYayinlar: canlilar } : d;
 };
@@ -8664,7 +8715,7 @@ const ozelPaketleriEsitle = (d: Durum): Durum => {
   return d;
 };
 
-export const ozelKayitlariEsitle = (d: Durum): Durum => ozelPaketleriEsitle(ozelCanlilariEsitle(d));
+export const ozelKayitlariEsitle = (d: Durum): Durum => ozelBasliklariTemizle(ozelPaketleriEsitle(ozelCanlilariEsitle(ozelBasliklariKur(d))));
 
 /** Sistemin açılış işi: plan sonradan açıldıysa (geri getirme, elle) bekleyen nafizeler ona bağlanır. */
 export const ozelCanlilariniBagla = (): number => {
