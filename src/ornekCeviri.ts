@@ -70,10 +70,60 @@ const adlariKur = (d: Durum) => {
   for (const x of d.sehirler ?? []) ekle(x.ad.ar, x.ad.tr, x.ad.en);
 };
 
+/*
+ * Kurumun posta kalıpları (dil.ts: öneri çağrısının konusu ve metni, haftalık çağrı): örnek veri onları Arapça
+ * kurup yanıtlara da alıntılıyor. Kalıbın satırları üç dilde hizalı; yer tutucu ({gun}, {tarih}, {saat},
+ * {aralik}, {adres}) yakalanır, içindeki gün ve ay adları hedef dile çevrilir, sayılar olduğu gibi kalır.
+ */
+const POSTA_KALIPLARI: Anahtar[] = ["cagriSablonu", "haftalikCagriSablonu", "cagriKonu", "haftalikCagriKonu"];
+let postaSatirlari: { re: RegExp; x: string[] }[] | undefined;
+let takvimAdlari: Map<string, string[]> | undefined;
+const kacis = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const postaKur = () => {
+  postaSatirlari = [];
+  for (const k of POSTA_KALIPLARI) {
+    const l = (["ar", "tr", "en"] as const).map((d) => metin(k, d).split("\n"));
+    if (l.some((x) => x.length !== l[0].length)) continue;
+    for (let i = 0; i < l[0].length; i++) {
+      const x = [l[0][i], l[1][i], l[2][i]];
+      if (!x[0].trim()) continue;
+      for (const v of x) {
+        const desen = kacis(v).replace(/\\\{(\w+)\\\}/g, "(?<$1>.+?)");
+        postaSatirlari.push({ re: new RegExp(`^${desen}$`), x });
+      }
+    }
+  }
+  // Gün ve ay adları üç dilde (yer tutucunun içinde).
+  takvimAdlari = new Map();
+  const ekle = (v: string[]) => v.forEach((a) => a && !takvimAdlari!.has(a) && takvimAdlari!.set(a, v));
+  const bicim = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(d, { ...o, timeZone: "UTC" });
+  const yer = ["ar-u-nu-latn", "tr-TR", "en-GB"];
+  for (let i = 0; i < 7; i++) ekle(yer.map((d) => bicim(d, { weekday: "long" }).format(new Date(Date.UTC(2026, 0, 4 + i)))));
+  for (let i = 0; i < 12; i++) {
+    ekle(yer.map((d) => bicim(d, { month: "long" }).format(new Date(Date.UTC(2026, i, 15)))));
+    ekle(yer.map((d) => bicim(d, { month: "short" }).format(new Date(Date.UTC(2026, i, 15)))));
+  }
+};
+const degerCevir = (v: string, hedef: number) => v.replace(/[\p{L}]+/gu, (w) => takvimAdlari!.get(w)?.[hedef] ?? w);
+const postaSatiri = (x: string, hedef: number): string | undefined => {
+  // Satır satır eşleşir; çok satırlı metin metinCevir'de bölünüyor.
+  if (x.includes("\n")) return undefined;
+  if (!postaSatirlari) postaKur();
+  // Konunun sonundaki eşleştirme etiketi ([ND-20261213]) olduğu gibi kalır.
+  const m = /^(.*?)(\s*\[[A-Z]{2}-[\d-]+\])?$/.exec(x)!;
+  for (const { re, x: k } of postaSatirlari!) {
+    const r = re.exec(m[1]);
+    if (!r) continue;
+    const y = k[hedef].replace(/\{(\w+)\}/g, (_, a: string) => (r.groups?.[a] !== undefined ? degerCevir(r.groups[a], hedef) : `{${a}}`));
+    return y + (m[2] ?? "");
+  }
+  return undefined;
+};
+
 /* Tek metin: sözlükte birebir, yoksa kalıp; birkaç satırsa (paket metni, yanıt: satırlar alt alta) satır satır. */
 // Adlar yalnız birleşik satırın parçasında ("YER / ad"): tek başına duran ad (staffing postasındaki Latin yazım gibi) kendi yazımıyla kalır.
 const yalin = (x: string, hedef: number, adla = false) =>
-  sozluk().get(x)?.[hedef] ?? (adla ? adlar.get(x)?.[hedef] : undefined) ?? (x.length < 200 ? kalipla(x, hedef) : undefined);
+  sozluk().get(x)?.[hedef] ?? (adla ? adlar.get(x)?.[hedef] : undefined) ?? (x.length < 200 ? (kalipla(x, hedef) ?? postaSatiri(x, hedef)) : undefined);
 // Paket metninin ilk satırı başlığın noktalı hali (ornek.ts: `${baslik}.\n${aciklama}`).
 const satirCevir = (x: string, hedef: number, adla = false) => {
   const y = yalin(x, hedef, adla);
@@ -82,12 +132,29 @@ const satirCevir = (x: string, hedef: number, adla = false) => {
   return z === undefined ? undefined : z.endsWith(".") ? z : `${z}.`;
 };
 // "YER / metin", "YER / ad": parça parça (biri bilinmiyorsa o parça olduğu gibi).
-const parcaCevir = (x: string, hedef: number) => satirCevir(x, hedef) ?? (x.includes(" / ") ? x.split(" / ").map((p) => satirCevir(p, hedef, true) ?? p).join(" / ") : x);
+const parcaCevir = (x: string, hedef: number): string => {
+  const y = satirCevir(x, hedef);
+  if (y !== undefined) return y;
+  // Latin ön ekli satır ("PKG: başlık", "RE: konu"): ön ek kalır, gerisi çevrilir.
+  const on = /^([A-Za-z][A-Za-z +&]{0,15}): (.+)$/.exec(x);
+  if (on) {
+    const z = parcaCevir(on[2], hedef);
+    if (z !== on[2]) return `${on[1]}: ${z}`;
+  }
+  if (x.includes(" / ")) return x.split(" / ").map((p) => satirCevir(p, hedef, true) ?? p).join(" / ");
+  return x;
+};
+// Anma ("@ad"): adın o dildeki yazımı (kayıttaki kişiler).
+const anmaCevir = (x: string, hedef: number) => {
+  if (!x.includes("@")) return x;
+  let y = x;
+  for (const [v, k] of adlar) if (v.includes(" ") && y.includes(`@${v}`)) y = y.split(`@${v}`).join(`@${k[hedef]}`);
+  return y;
+};
 const metinCevir = (x: string, hedef: number): string => {
   const tam = satirCevir(x, hedef);
-  if (tam !== undefined) return tam;
-  if (!x.includes("\n")) return parcaCevir(x, hedef);
-  return x.split("\n").map((l) => parcaCevir(l, hedef)).join("\n");
+  const y = tam !== undefined ? tam : !x.includes("\n") ? parcaCevir(x, hedef) : x.split("\n").map((l) => parcaCevir(l, hedef)).join("\n");
+  return anmaCevir(y, hedef);
 };
 
 const cevir = (x: unknown, hedef: number, anahtar: string): unknown => {

@@ -27,7 +27,12 @@
     noktalı başlık satırı, şehir adı yerleşen kalıp (`{س}`, yerleşik
     şehirlerin üç dilli adıyla), "YER / ad" satırının parçalarında kişi ve
     şehir adları (kayıttaki yazımlarıyla; tek başına duran ad, staffing
-    postasındaki Latin yazım gibi, kendi yazımıyla kalır). Kimlik ve kod alanlarına, kişi adının
+    postasındaki Latin yazım gibi, kendi yazımıyla kalır); kurumun posta
+    kalıplarının (dil.ts: çağrının konusu ve metni, haftalık çağrı) satırları
+    üç dilde hizalı eşleşir, yer tutucudaki gün ve ay adları çevrilir, konunun
+    [ND-…] etiketi kalır; Latin ön ekli satır ("PKG: …", "RE: …") ön ekiyle;
+    "@ad" anması adın o dildeki yazımıyla. Kayıtta Arapça kalan yalnız
+    gündemin dış kaynaklı haberinden doğan takvim adayı (orijinal dilinde). Kimlik ve kod alanlarına, kişi adının
     yazımlarına (`Yazi`) bakılmaz. Örnek kurulurken, kayıt yüklenirken ve
     arayüz dili değişince (`dil.ts → dilDinle`) yerinde; kayıt sıfırlanmaz.
     Kurumun posta kalıbı (çağrı, yanıt konusu) Arapça kalır. Örneğe yeni

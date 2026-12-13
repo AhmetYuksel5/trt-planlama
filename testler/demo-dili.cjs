@@ -23,7 +23,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
       if (Array.isArray(x)) return x.forEach((o) => gez(o, k));
       if (x && typeof x === "object") for (const [a, v] of Object.entries(x)) if (a !== "ar" && a !== "kaynak") gez(v, k + "." + a);
     };
-    for (const a of ["oneriler", "paketler", "basliklar", "gelismeler", "haftalik", "ozel", "aylik", "ajanda", "canliYayinlar"]) gez(d[a], a);
+    // Bütün kayıt; gündemin dış kaynaklı haberinden doğan takvim adayı ve kaynak adresi orijinal dilinde (bilerek).
+    for (const a of Object.keys(d)) if (a !== "takvimAdaylari") gez(d[a], a);
     return { n, ornek };
   };
 
@@ -50,7 +51,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }
   ok(trKayit.basliklar.some((x) => x.ad === "Sudan"), "Türkçe arayüzde dosya adı Türkçe (Sudan)");
   const kalan = arapcaKalan(trKayit);
-  ok(kalan.n <= 15, `içerikte Arapça kalan az (${kalan.n}) ${kalan.ornek.join(" || ")}`);
+  ok(kalan.n === 0, `kayıtta Arapça kalan yok (${kalan.n}) ${kalan.ornek.join(" || ")}`);
+  const yk = trKayit.yanitlar.find((y) => /\[ND-/.test(y.konu ?? ""));
+  ok(!!yk && /^RE: Ertesi günün plan talebi \/ .+ - .+ \[ND-\d+\]$/.test(yk.konu), `posta yanıtının konusu Türkçe, etiketi yerinde (${yk?.konu})`);
+  ok(trKayit.bahsetmeler.every((b) => !/@[\u0600-\u06FF]/.test(b.metin)), "anmadaki ad Türkçe yazımıyla");
   ok(trKayit.oneriler.find((o) => o.id === "o-test-yazilan")?.haberBasligi === "Kullanıcının yazdığı başlık", "kullanıcının yazdığı metin olduğu gibi");
   ok(trKayit.paketler.some((x) => /^[^؀-ۿ]+: /.test(x.baslik ?? "") && x.id.startsWith("pa-")), "kalıplı arşiv başlığı şehir adıyla Türkçe");
 
