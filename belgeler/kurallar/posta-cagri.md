@@ -267,7 +267,16 @@
   kullanıcı: MXF'te önce deneyip uyarı veriyordu; WeTransfer de bunları önizlemiyor, `previewable: false`):
   "Önizle" yok, "Ham video (MXF) · tarayıcıda önizlenemez" notu ve "İndir" (tek dosyanın geçici adresi
   yeni sekmede; pencere basışta açılır, telefon tarayıcısı sonradan açılanı engelliyor). Oynatma hatası
-  veren dosyada da uyarı ve "İndir". Ham video oynatmak sunucuda dönüştürme ister (yapılmadı).
+  veren dosyada da uyarı ve "İndir". Ham videoyu oynatmak sunucuda dönüştürme ister (ücretli; kullanıcı
+  istemedi). Yerine MXF film şeridi (kullanıcı: "paralı bir şey istemiyorum, sadece önizleme"; `src/mxfSerit.ts`,
+  `TransferKarti.tsx → MxfSeridi`): "Önizle"ye basınca dosyanın başındaki bilgi kısmı (ilk görüntü verisi
+  anahtarına dek, ~30 KB) ve videonun 6 noktasından (%4…%95) 4'er MB kapıdan alınır (`POST /aktarim
+  {adres, dosya, bas, uzunluk}`, `aktarim.ts → aktarimParcasi`, Range; WeTransfer'in indirme sunucusu köken
+  izni vermiyor; geçici adres 2 dk önbellekte, reddedilirse yenisi); tarayıcı ffmpeg.wasm (çekirdek
+  @ffmpeg/core 0.12.10, jsDelivr'den yalnız basınca, ~30 MB, tarayıcı saklar) ile her parçadan bir tam kare
+  çıkarır (yalnız ilk görüntü kanalı, `-skip_frame nokey`; kare PNG: wasm'ın MJPEG kodlayıcısı gerçek XDCAM
+  karesinde çöküyordu). Kareler süreden (bilgi kısmındaki Duration) zamanla etiketli, basınca büyür. Gerçek
+  XDCAM HD422 (50 Mbit/s, 1,2 GB) dosyada ~25 MB veriyle 6 kare. Test sentetik MXF'le, çekirdek yerelden.
   Posta güvenliğinin sardığı bağlantılar (kullanıcı: WeTransfer bağlantısının yanında uzun trendmicro.com
   adresi ve "<…>" parçaları, Arapça satırda karışıyordu): Trend Micro "clicktime" ve Microsoft Safe Links,
   asıl adres `url=`'de. Gösterimde açılır (`BaglantiliMetin.tsx → sarmalayicilariAc`, bağlantı ayrıştırıcısının

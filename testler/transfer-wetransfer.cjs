@@ -12,6 +12,14 @@ const WT = "https://we.tl/t-KurguAktarim1";
 const WT_TEK = "https://we.tl/t-KurguTekDosya";
 const WT_YOK = "https://we.tl/t-KurguSilinmis";
 const VIDEO = fs.readFileSync(path.join(__dirname, "ornek.webm"));
+// Ham video önizlemesi için sentetik MXF (XDCAM'e benzer: MPEG-2 4:2:2, GOP 12); kurumun dosyası değil.
+const os = require("os");
+const MXF_YOL = path.join(os.tmpdir(), "kurgu-serit.mxf");
+try {
+  require("child_process").execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=25", "-t", "5", "-c:v", "mpeg2video", "-pix_fmt", "yuv422p", "-b:v", "15M", "-g", "12", "-f", "mxf", MXF_YOL]);
+} catch {}
+const MXF = fs.existsSync(MXF_YOL) ? fs.readFileSync(MXF_YOL) : null;
+const CEKIRDEK = path.resolve(__dirname, "../node_modules/@ffmpeg/core/dist/esm");
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1280, height: 1000 } });
@@ -25,7 +33,14 @@ const VIDEO = fs.readFileSync(path.join(__dirname, "ornek.webm"));
     disari.push(u);
     return r.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" });
   });
-  await p.addInitScript(([WT, WT_TEK, WT_YOK]) => {
+  // ffmpeg çekirdeği CDN yerine yerel paketten (ağa gidilmez).
+  await p.context().route(/cdn\.jsdelivr\.net\/npm\/@ffmpeg\/core@0\.12\.10\/dist\/esm\/(.*)/, (r) => {
+    const f = r.request().url().split("/").pop();
+    r.fulfill({ status: 200, body: fs.readFileSync(path.join(CEKIRDEK, f)), contentType: f.endsWith(".wasm") ? "application/wasm" : "text/javascript", headers: { "access-control-allow-origin": "*" } });
+  });
+  await p.exposeFunction("__mxfParca", (bas, uz) => (MXF ? MXF.subarray(bas, bas + uz).toString("base64") : ""));
+  await p.addInitScript(([WT, WT_TEK, WT_YOK, MXF_BOYUT]) => {
+    window.__aktarimParca = async (a, d, bas, uz) => Uint8Array.from(atob(await window.__mxfParca(bas, uz)), (c) => c.charCodeAt(0));
     window.__aktarimCagri = [];
     window.__aktarimGetir = async (adres, dosya) => {
       window.__aktarimCagri.push([adres, dosya]);
@@ -34,9 +49,9 @@ const VIDEO = fs.readFileSync(path.join(__dirname, "ornek.webm"));
       if (dosya === "f-mov") return { baglanti: "https://download.wetransfer.com/kurgu/ham.mov?token=x" };
       if (dosya === "f-mxf") return { baglanti: "https://download.wetransfer.com/kurgu/haber.mxf?token=x" };
       if (adres === WT_TEK) return { dosyalar: [{ id: "f-video", ad: "tek.webm", boyut: 7228 }] };
-      return { sonGun: "2027-01-12T14:54:15Z", dosyalar: [{ id: "f-video", ad: "saha.webm", boyut: 1_500_000_000 }, { id: "f-mov", ad: "ham.mov", boyut: 2_000_000 }, { id: "f-pdf", ad: "metin.pdf", boyut: 52_000 }, { id: "f-mxf", ad: "HABER 20261213.mxf", boyut: 1_290_826_016, onizlenir: false }] };
+      return { sonGun: "2027-01-12T14:54:15Z", dosyalar: [{ id: "f-video", ad: "saha.webm", boyut: 1_500_000_000 }, { id: "f-mov", ad: "ham.mov", boyut: 2_000_000 }, { id: "f-pdf", ad: "metin.pdf", boyut: 52_000 }, { id: "f-mxf", ad: "HABER 20261213.mxf", boyut: MXF_BOYUT, onizlenir: false }] };
     };
-  }, [WT, WT_TEK, WT_YOK]);
+  }, [WT, WT_TEK, WT_YOK, MXF ? MXF.length : 1_290_826_016]);
   const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(800); };
   await p.goto(B);
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl2"); });
@@ -62,12 +77,21 @@ const VIDEO = fs.readFileSync(path.join(__dirname, "ornek.webm"));
   ok((await k1.locator("[data-transfer-songun]").count()) === 1, "aktarımın son günü");
   // Ham MXF (kullanıcı: önce deneyip uyarı veriyordu): önizleme yok, doğrudan İndir, notuyla
   const mxf = k1.locator('[data-transfer-dosya="f-mxf"]');
-  ok((await mxf.locator("[data-transfer-dosya-onizle]").count()) === 0 && (await mxf.locator("[data-transfer-dosya-indir]").count()) === 1 && (await mxf.innerText()).includes("MXF"), "MXF'te önizleme yerine İndir ve ham video notu");
+  ok((await mxf.locator("[data-transfer-dosya-onizle]").count()) === 0 && (await mxf.locator("[data-transfer-dosya-indir]").count()) === 1 && (await mxf.innerText()).includes("MXF"), "MXF'te oynatıcı yok: İndir, film şeridi ve ham video notu");
   // İndirme yeni sekmede başlar; sekmenin adresi değişmez, istenen adrese bakılır.
   const istek = p.context().waitForEvent("request", { predicate: (r) => r.url().startsWith("https://download.wetransfer.com/kurgu/haber.mxf"), timeout: 5000 }).catch(() => null);
   const [sekme] = await Promise.all([p.context().waitForEvent("page"), mxf.locator("[data-transfer-dosya-indir]").click()]);
   ok(!!(await istek), "İndir tek dosyanın geçici adresini yeni sekmede açtı");
   await sekme.close().catch(() => {});
+  // Film şeridi (kullanıcı: ücretsiz, yalnız önizleme): bilgi kısmı ve birkaç parça, kareler tarayıcıda.
+  if (MXF) {
+    await mxf.locator("[data-transfer-dosya-serit]").click();
+    await mxf.locator("[data-mxf-serit], [data-transfer-durum=serit]").first().waitFor({ timeout: 120000 });
+    const kare = await mxf.locator("[data-mxf-kare]").count();
+    ok(kare === 6 && (await mxf.locator("[data-mxf-kare] small").count()) === 6, "MXF film şeridi: 6 kare, zaman etiketli (" + kare + ")");
+    await mxf.locator("[data-mxf-kare]").nth(2).click();
+    ok((await mxf.locator(".mxf-buyuk").count()) === 1, "kareye basınca büyüyor");
+  } else ok(true, "ffmpeg yok: film şeridi denenmedi");
   ok((await k1.locator('[data-transfer-dosya="f-video"]').innerText()).includes("1.5 GB"), "dosya boyutu");
   ok((await k1.locator('[data-transfer-dosya="f-pdf"] [data-transfer-dosya-onizle]').count()) === 0, "belgede önizleme düğmesi yok");
   await k1.locator('[data-transfer-dosya-onizle="f-video"]').click();

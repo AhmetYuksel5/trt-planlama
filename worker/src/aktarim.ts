@@ -105,3 +105,33 @@ export const aktarimBaglantisi = async (adres: unknown, dosya: unknown, f: typeo
   const baglanti = typeof j?.direct_link === "string" ? j.direct_link : "";
   return /^https:\/\//.test(baglanti) ? { baglanti } : { hata: "servis", ayrinti: "baglanti" };
 };
+
+/*
+ * Ham videonun (MXF) önizlemesi için dosyanın bir parçası (kullanıcı: ücretsiz, yalnız önizleme):
+ * tarayıcı WeTransfer'in indirme sunucusuna köken izni olmadığından doğrudan istek atamıyor; kapı
+ * aralık isteğiyle (Range) en çok PARCA_SINIRI bayt getirir, saklamaz. Tarayıcı başındaki bilgi kısmı
+ * ve videonun birkaç yerinden aldığı parçalarla kareleri kendisi çözer (src/mxfSerit.ts).
+ */
+export const PARCA_SINIRI = 4 * 1024 * 1024;
+export const parcaGecerli = (bas: unknown, uzunluk: unknown): bas is number =>
+  Number.isInteger(bas) && (bas as number) >= 0 && Number.isInteger(uzunluk) && (uzunluk as number) > 0 && (uzunluk as number) <= PARCA_SINIRI;
+
+/* Geçici adres yalnız WeTransfer'in indirme sunucusundaysa kullanılır (kapı başka adrese istek attırılamaz). */
+export const indirmeAdresiGecerli = (x: string) => {
+  try {
+    const u = new URL(x);
+    return u.protocol === "https:" && (u.hostname === "download.wetransfer.com" || u.hostname.endsWith(".wetransfer.net") || u.hostname.endsWith(".wetransfer.com"));
+  } catch {
+    return false;
+  }
+};
+
+export const aktarimParcasi = async (baglanti: string, bas: number, uzunluk: number, f: typeof fetch): Promise<Response | AktarimHata> => {
+  if (!indirmeAdresiGecerli(baglanti)) return { hata: "servis", ayrinti: "adres" };
+  const r = await f(baglanti, { headers: { range: `bytes=${bas}-${bas + uzunluk - 1}`, "user-agent": TARAYICI }, signal: AbortSignal.timeout(20000) });
+  if (r.status === 404 || r.status === 410 || r.status === 403) return { hata: "yok" };
+  if (r.status !== 206 && r.status !== 200) return { hata: "servis", ayrinti: String(r.status) };
+  // Sunucu aralığı tanımazsa (200) bütün dosyayı göndermesin: yalnız istenen kadar okunur.
+  const veri = new Uint8Array(await new Response(r.body).arrayBuffer()).slice(0, uzunluk);
+  return new Response(veri, { headers: { "content-type": "application/octet-stream", "cache-control": "no-store", ...(r.headers.get("content-range") ? { "x-aralik": r.headers.get("content-range")! } : {}) } });
+};

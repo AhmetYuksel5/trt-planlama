@@ -3,7 +3,7 @@ import { ayarBirlestir, bosAyar, gorunur, OZELLIKLER, ozellikSaglayicisi, type A
 import { googleAnahtarlari, oturumuDogrula, type AnahtarBul, type Kimlik } from "./dogrula.ts";
 import { istekKur, sonucCoz } from "./ozellikler.ts";
 import { makaleCoz, yonlendirmeCoz, type Makale } from "./makale.ts";
-import { aktarimBaglantisi, aktarimBilgisi } from "./aktarim.ts";
+import { aktarimBaglantisi, aktarimBilgisi, aktarimParcasi, parcaGecerli } from "./aktarim.ts";
 import { akisAdresiGecerli, akisCoz, telegramCoz, telegramKanali, type AkisOgesi } from "./rss.ts";
 import { asistanCagir, cagir, modelleriGetir } from "./saglayici.ts";
 import { ARAC_TURU_CARPANI, ARACLAR, asistanIstegiCoz, derinMi, sistemYonergesi } from "./asistan.ts";
@@ -23,7 +23,7 @@ import { bosPostaAyar, bosPostaKimlik, postaAyarBirlestir, postaGorunur, postaKi
  *   POST /dene       (tam yönetici) {saglayici} kısa deneme çağrısı
  *   POST /rss        (tam yönetici ve paylaştığı birim/kişi)
  *   POST /makale     (aynı kişiler) {adres} → {makale: {adres, site, baslik, paragraflar}}; okuma penceresi {adresler} → {akislar: [{adres, ogeler|hata}]}; gündem takibinin akışları
- *   POST /aktarim    (kısıtlı kişi hariç) {adres} → {dosyalar, sonGun}; {adres, dosya} → {baglanti}; WeTransfer önizlemesi (aktarim.ts)
+ *   POST /aktarim    (kısıtlı kişi hariç) {adres} → {dosyalar, sonGun}; {adres, dosya} → {baglanti}; {adres, dosya, bas, uzunluk} → ikili parça (en çok 4 MB); WeTransfer önizlemesi (aktarim.ts)
  * Kişinin kim olduğu Firebase oturum belgesinden, yetkisi kişi kaydından
  * (Firestore, kişinin kendi oturumuyla okunuyor; tam yöneticilik alanını
  * kurallar koruyor).
@@ -480,8 +480,29 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
    */
   if (req.method === "POST" && yol === "/aktarim") {
     if (kisi.kisitli) return yanit({ hata: "yetki" }, 403);
-    const g = (await req.json().catch(() => null)) as { adres?: unknown; dosya?: unknown } | null;
+    const g = (await req.json().catch(() => null)) as { adres?: unknown; dosya?: unknown; bas?: unknown; uzunluk?: unknown } | null;
     try {
+      // Ham videonun önizleme parçası (aktarim.ts → aktarimParcasi): ikili yanıt, saklanmaz.
+      if (g?.dosya !== undefined && g.bas !== undefined) {
+        if (!parcaGecerli(g.bas, g.uzunluk)) return yanit({ hata: "girdi" }, 400);
+        // Geçici adres kısa ömürlü: önbellekteki adres reddedilirse bir kez yenisi alınır.
+        const bAnahtar = `aktarim-bag:${String(g.adres)}:${String(g.dosya)}`;
+        const yeniAdres = async () => {
+          const b = await aktarimBaglantisi(g.adres, g.dosya, d.fetch);
+          if (!("hata" in b)) await d.onbellek?.put(bAnahtar, b.baglanti, 120).catch(() => {});
+          return b;
+        };
+        const onceki = await d.onbellek?.get(bAnahtar).catch(() => null);
+        let p = onceki ? await aktarimParcasi(onceki, g.bas, g.uzunluk as number, d.fetch) : null;
+        if (!p || "hata" in p) {
+          const b = await yeniAdres();
+          if ("hata" in b) return yanit(b, b.hata === "girdi" ? 400 : b.hata === "yok" ? 404 : 502);
+          p = await aktarimParcasi(b.baglanti, g.bas, g.uzunluk as number, d.fetch);
+        }
+        if ("hata" in p) return yanit(p, p.hata === "yok" ? 404 : 502);
+        for (const [k, v] of Object.entries(cors)) p.headers.set(k, v);
+        return p;
+      }
       if (g?.dosya !== undefined) {
         const r = await aktarimBaglantisi(g?.adres, g.dosya, d.fetch);
         return yanit(r, "hata" in r ? (r.hata === "girdi" ? 400 : r.hata === "yok" ? 404 : 502) : 200);

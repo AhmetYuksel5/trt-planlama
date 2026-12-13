@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Cloud, Download, ExternalLink, File, Folder, Loader2, Play, X } from "lucide-react";
 import { tarihYaz, useDil } from "../dil";
 import { aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
+import { mxfSeridi, type SeritAsamasi, type SeritKaresi } from "../mxfSerit";
 import { useBen } from "../oturum";
 import { SERVIS_ADI, medyaTuru, metindekiTransferler, suresiDolmusOlabilir, type KaynakliTransfer, type Transfer } from "../transfer";
 import { kisitliKisi } from "../yetki";
@@ -86,12 +87,57 @@ const boyutYaz = (b?: number) => (b === undefined ? "" : b >= 1e9 ? `${(b / 1e9)
  * (kullanıcı: MXF'te önce deneyip sonra uyarı veriyordu). WeTransfer de bunları önizlemiyor (previewable: false).
  */
 const HAM_VIDEO = /\.(mxf|mts|m2ts|r3d|braw|ari|dpx|avi|mkv)$/i;
+/* MXF kareleriyle önizlenir (mxfSerit.ts): bilgi kısmı ve videonun birkaç yerinden parça, çözücü tarayıcıda. */
+const KARELI = /\.mxf$/i;
+const sureYazi = (sn: number) => `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, "0")}`;
+
+function MxfSeridi({ url, d }: { url: string; d: AktarimDosyasi }) {
+  const { t } = useDil();
+  const [asama, setAsama] = useState<SeritAsamasi | null>({ tur: "cozucu" });
+  const [kareler, setKareler] = useState<SeritKaresi[] | "hata" | null>(null);
+  const [buyuk, setBuyuk] = useState<string | null>(null);
+  useEffect(() => {
+    let iptal = false;
+    void mxfSeridi(url, d.id, d.boyut ?? 0, (a) => !iptal && setAsama(a))
+      .then((l) => !iptal && (setKareler(l.length ? l : "hata"), setAsama(null)))
+      .catch(() => !iptal && (setKareler("hata"), setAsama(null)));
+    return () => {
+      iptal = true;
+    };
+  }, [url, d.id, d.boyut]);
+  if (asama)
+    return (
+      <p className="transfer-durum" data-mxf-serit-durum={asama.tur}>
+        <Loader2 size={14} className="donen" /> {asama.tur === "cozucu" ? t("tfSeritCozucu") : t("tfSeritKare", { n: asama.n, m: asama.m })}
+      </p>
+    );
+  if (kareler === "hata" || !kareler)
+    return (
+      <p className="transfer-durum" data-transfer-durum="serit">
+        {t("tfSeritHata")}
+      </p>
+    );
+  return (
+    <div className="mxf-serit" data-mxf-serit>
+      {buyuk && <img className="mxf-buyuk" src={buyuk} alt="" onClick={() => setBuyuk(null)} />}
+      <div className="mxf-kareler">
+        {kareler.map((k) => (
+          <button key={k.oran} type="button" className={`mxf-kare${buyuk === k.url ? " secili" : ""}`} onClick={() => setBuyuk(buyuk === k.url ? null : k.url)} data-mxf-kare={k.oran}>
+            <img src={k.url} alt="" />
+            {k.an !== undefined && <small>{sureYazi(k.an)}</small>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function WeTransferDosyalari({ url }: { url: string }) {
   const { t, dil } = useDil();
   const [bilgi, setBilgi] = useState<AktarimBilgisi | "yukleniyor" | "yok" | "hata">("yukleniyor");
   // hata: "baglanti" adres alınamadı; "oynatma" tarayıcı dosyayı açamadı (ham MOV, MXF…).
   const [secili, setSecili] = useState<{ id: string; baglanti?: string; hata?: "baglanti" | "oynatma" } | null>(null);
+  const [serit, setSerit] = useState<string | null>(null);
   const oynar = (d: AktarimDosyasi) => ["video", "ses", "gorsel"].includes(medyaTuru(d.ad)) && !HAM_VIDEO.test(d.ad);
   /*
    * Tek dosyanın geçici adresi yeni sekmede: pencere basışta açılır, adres gelince yönlenir
@@ -158,9 +204,14 @@ function WeTransferDosyalari({ url }: { url: string }) {
               <span className="transfer-ad">
                 <bdi>{d.ad}</bdi>
                 <small>
-                  {[d.boyut !== undefined && boyutYaz(d.boyut), HAM_VIDEO.test(d.ad) && t("tfHamVideo", { u: d.ad.split(".").pop()!.toUpperCase() })].filter(Boolean).join(" · ")}
+                  {[d.boyut !== undefined && boyutYaz(d.boyut), HAM_VIDEO.test(d.ad) && t(KARELI.test(d.ad) ? "tfHamKareler" : "tfHamVideo", { u: d.ad.split(".").pop()!.toUpperCase() })].filter(Boolean).join(" · ")}
                 </small>
               </span>
+              {KARELI.test(d.ad) && !!d.boyut && (
+                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setSerit(serit === d.id ? null : d.id)} aria-expanded={serit === d.id} data-transfer-dosya-serit={d.id}>
+                  {serit === d.id ? <X size={14} /> : <Play size={14} />} {t(serit === d.id ? "kapat" : "tfOnizle")}
+                </button>
+              )}
               {(!oynar(d) || s?.hata === "oynatma") && (
                 <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => void indir(d)} data-transfer-dosya-indir={d.id}>
                   <Download size={14} /> {t("tfIndir")}
@@ -172,6 +223,7 @@ function WeTransferDosyalari({ url }: { url: string }) {
                 </button>
               )}
             </div>
+            {serit === d.id && <MxfSeridi url={url} d={d} />}
             {s && !s.baglanti && !s.hata && (
               <p className="transfer-durum">
                 <Loader2 size={14} className="donen" /> {t("tfYukleniyor")}

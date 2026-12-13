@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aktarimBaglantisi, aktarimBilgisi, dosyalariOku, weTransferAdresi, weTransferParcala } from "../src/aktarim.ts";
+import { PARCA_SINIRI, aktarimBaglantisi, aktarimBilgisi, aktarimParcasi, dosyalariOku, indirmeAdresiGecerli, parcaGecerli, weTransferAdresi, weTransferParcala } from "../src/aktarim.ts";
 
 /* WeTransfer önizlemesi (worker/src/aktarim.ts). Ağ yok: WeTransfer sahte fetch'le; kimlikler uydurma. */
 
@@ -76,4 +76,24 @@ test("süresi dolmuş ya da bulunmayan aktarım 'yok'; başka adrese gidilmez", 
   assert.ok(cagrilar.every((c) => /^https:\/\/(we\.tl|wetransfer\.com)\//.test(c.adres)));
   const { f: f2 } = sahte(() => Response.json({ direct_link: "http://duz.example/a" }));
   assert.equal((await aktarimBaglantisi(`https://wetransfer.com/downloads/${A}/kod777`, "f1abc", f2) as { hata: string }).hata, "servis");
+});
+
+test("ham video önizlemesi: parça sınırı, yalnız WeTransfer'in indirme sunucusu, aralık isteği", async () => {
+  assert.ok(parcaGecerli(0, 31744));
+  assert.ok(!parcaGecerli(-1, 10) && !parcaGecerli(0, 0) && !parcaGecerli(0, PARCA_SINIRI + 1) && !parcaGecerli("0", 10) && !parcaGecerli(1.5, 10));
+  assert.ok(indirmeAdresiGecerli("https://download.wetransfer.com/eu2/abc/a.mxf?token=x"));
+  assert.ok(!indirmeAdresiGecerli("https://ornek.example/a.mxf") && !indirmeAdresiGecerli("http://download.wetransfer.com/a"));
+  let aralik = "";
+  const f = (async (_: string | URL, o?: RequestInit) => {
+    aralik = new Headers(o?.headers).get("range") ?? "";
+    return new Response(new Uint8Array(100).fill(7), { status: 206, headers: { "content-range": "bytes 10-109/1000" } });
+  }) as typeof fetch;
+  const r = await aktarimParcasi("https://download.wetransfer.com/eu2/abc/a.mxf", 10, 100, f);
+  assert.ok(r instanceof Response);
+  assert.equal(aralik, "bytes=10-109");
+  assert.equal((await (r as Response).arrayBuffer()).byteLength, 100);
+  // Aralığı tanımayan sunucu bütün dosyayı gönderse de yalnız istenen kadar döner.
+  const f2 = (async () => new Response(new Uint8Array(5000), { status: 200 })) as typeof fetch;
+  assert.equal((await ((await aktarimParcasi("https://download.wetransfer.com/a", 0, 64, f2)) as Response).arrayBuffer()).byteLength, 64);
+  assert.deepEqual(await aktarimParcasi("https://ornek.example/a", 0, 64, f2), { hata: "servis", ayrinti: "adres" });
 });

@@ -778,6 +778,14 @@ html body .hatirlatma-onizleme .hatirlatma-baslik { color: var(--kotu); font-wei
 /* WeTransfer aktarımının dosyaları (TransferKarti.tsx → WeTransferDosyalari). */
 .transfer-dosyalar { display: grid; gap: var(--ara-2); min-inline-size: 0; }
 .transfer-dosya { display: grid; gap: var(--ara-1); padding-block-start: var(--ara-2); border-block-start: 1px solid var(--cizgi); min-inline-size: 0; }
+/* MXF film şeridi (TransferKarti.tsx → MxfSeridi): 6 kare, basınca büyük. */
+.mxf-serit { display: grid; gap: var(--ara-2); min-width: 0; }
+.mxf-kareler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ara-1); }
+.mxf-kare { position: relative; padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: #000; cursor: zoom-in; min-block-size: var(--dokunma); }
+.mxf-kare.secili { border-color: var(--vurgu); }
+.mxf-kare img { display: block; inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.mxf-kare small { position: absolute; inset-block-end: 2px; inset-inline-start: 4px; color: #fff; font-size: var(--punto-mini); font-weight: 700; text-shadow: 0 1px 2px rgb(0 0 0 / .8); direction: ltr; }
+.mxf-buyuk { display: block; inline-size: 100%; border-radius: 6px; cursor: zoom-out; }
 .transfer-durum { display: flex; align-items: center; gap: var(--ara-1); margin: 0; color: var(--sonuk); font-size: 0.9em; }
 /* Postadaki bağlantı: uzun adres satırı taşırmasın, dokunma alanı satır boyu. */
 .metin-bag { color: var(--vurgu); text-decoration: underline; overflow-wrap: anywhere; word-break: break-all; unicode-bidi: isolate; font-family: var(--yazi); font-size: 0.82em; }

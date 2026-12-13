@@ -1,5 +1,5 @@
 import { GERCEK } from "./kip";
-import { kapiIstek, type YzSonuc } from "./yz";
+import { kapiDosya, kapiIstek, type YzSonuc } from "./yz";
 
 /*
  * WeTransfer önizlemesi kapı üzerinden (worker/src/aktarim.ts): WeTransfer tarayıcıya köken izni
@@ -22,6 +22,8 @@ export interface AktarimBilgisi {
 declare global {
   interface Window {
     __aktarimGetir?: (adres: string, dosya?: string) => Promise<AktarimBilgisi | { baglanti: string } | { hata: string }>;
+    /** Test: ham videonun parçası (aralık) sahte okumayla. */
+    __aktarimParca?: (adres: string, dosya: string, bas: number, uzunluk: number) => Promise<Uint8Array | null>;
   }
 }
 
@@ -39,3 +41,10 @@ export const aktarimBilgisiGetir = async (adres: string): Promise<YzSonuc<Aktari
 
 export const aktarimBaglantisiGetir = async (adres: string, dosya: string): Promise<YzSonuc<{ baglanti: string }>> =>
   (await sahte<{ baglanti: string }>(adres, dosya)) ?? kapiIstek<{ baglanti: string }>("/aktarim", "POST", { adres, dosya });
+
+/* Ham videonun (MXF) önizlemesi için dosyanın bir parçası, kapı üzerinden (en çok 4 MB; mxfSerit.ts). */
+export const aktarimParcasiGetir = async (adres: string, dosya: string, bas: number, uzunluk: number): Promise<Uint8Array | null> => {
+  if (window.__aktarimParca) return window.__aktarimParca(adres, dosya, bas, uzunluk);
+  const r = await kapiDosya("/aktarim", { adres, dosya, bas, uzunluk });
+  return r.tamam ? new Uint8Array(await r.veri.arrayBuffer()) : null;
+};
