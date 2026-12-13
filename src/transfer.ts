@@ -12,7 +12,10 @@ import type { Durum, Oneri, Paket } from "./veri";
  *   kendi oynatıcısı (/preview), klasörde gömülü klasör görünümü.
  * - Dropbox: paylaşım bağlantısı raw=1 ile doğrudan dosya; görsel küçük
  *   resim, video ve ses tarayıcının oynatıcısında (yalnız basınca yüklenir).
- * - WeTransfer, Smash, OneDrive: açık bir önizleme yolu yok; kart ve "Aç".
+ * - WeTransfer: açık önizleme yolu yok; kapı WeTransfer'in kendi indirme sayfasının isteğiyle dosyaları
+ *   ve tek dosyanın geçici adresini alıyor, video tarayıcıda WeTransfer'den oynuyor (aktarimKapi.ts,
+ *   worker/src/aktarim.ts; yalnız gerçek kipte).
+ * - Smash, OneDrive: açık bir önizleme yolu yok; kart ve "Aç".
  *   WeTransfer ve Smash bağlantısı birkaç günde siliniyor: postanın günü
  *   bilinirse süresi geçmiş olabileceği söylenir.
  */
@@ -51,7 +54,7 @@ const UZANTI_MEDYA: [RegExp, TransferMedya][] = [
   [/\.(mp3|wav|m4a|aac|ogg)$/i, "ses"],
   [/\.(pdf|docx?|xlsx?|pptx?|txt|rtf)$/i, "belge"],
 ];
-const medyaTuru = (ad: string): TransferMedya => UZANTI_MEDYA.find(([r]) => r.test(ad))?.[1] ?? "diger";
+export const medyaTuru = (ad: string): TransferMedya => UZANTI_MEDYA.find(([r]) => r.test(ad))?.[1] ?? "diger";
 
 const DRIVE_KIMLIK = /^[\w-]{10,}$/;
 

@@ -3,6 +3,7 @@ import { ayarBirlestir, bosAyar, gorunur, OZELLIKLER, ozellikSaglayicisi, type A
 import { googleAnahtarlari, oturumuDogrula, type AnahtarBul, type Kimlik } from "./dogrula.ts";
 import { istekKur, sonucCoz } from "./ozellikler.ts";
 import { makaleCoz, yonlendirmeCoz, type Makale } from "./makale.ts";
+import { aktarimBaglantisi, aktarimBilgisi } from "./aktarim.ts";
 import { akisAdresiGecerli, akisCoz, telegramCoz, telegramKanali, type AkisOgesi } from "./rss.ts";
 import { asistanCagir, cagir, modelleriGetir } from "./saglayici.ts";
 import { ARAC_TURU_CARPANI, ARACLAR, asistanIstegiCoz, derinMi, sistemYonergesi } from "./asistan.ts";
@@ -22,6 +23,7 @@ import { bosPostaAyar, bosPostaKimlik, postaAyarBirlestir, postaGorunur, postaKi
  *   POST /dene       (tam yönetici) {saglayici} kısa deneme çağrısı
  *   POST /rss        (tam yönetici ve paylaştığı birim/kişi)
  *   POST /makale     (aynı kişiler) {adres} → {makale: {adres, site, baslik, paragraflar}}; okuma penceresi {adresler} → {akislar: [{adres, ogeler|hata}]}; gündem takibinin akışları
+ *   POST /aktarim    (kısıtlı kişi hariç) {adres} → {dosyalar, sonGun}; {adres, dosya} → {baglanti}; WeTransfer önizlemesi (aktarim.ts)
  * Kişinin kim olduğu Firebase oturum belgesinden, yetkisi kişi kaydından
  * (Firestore, kişinin kendi oturumuyla okunuyor; tam yöneticilik alanını
  * kurallar koruyor).
@@ -469,6 +471,30 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
       return yanit({ makale });
     } catch (e) {
       return yanit({ hata: String(e instanceof Error ? e.message : e).slice(0, 120) }, 502);
+    }
+  }
+
+  /*
+   * WeTransfer önizlemesi (aktarim.ts): yalnız kişi karta basınca. Dosya listesi 10 dakika önbellekte;
+   * indirme adresi geçici, her seferinde yeniden alınır. Video kapıdan geçmez.
+   */
+  if (req.method === "POST" && yol === "/aktarim") {
+    if (kisi.kisitli) return yanit({ hata: "yetki" }, 403);
+    const g = (await req.json().catch(() => null)) as { adres?: unknown; dosya?: unknown } | null;
+    try {
+      if (g?.dosya !== undefined) {
+        const r = await aktarimBaglantisi(g?.adres, g.dosya, d.fetch);
+        return yanit(r, "hata" in r ? (r.hata === "girdi" ? 400 : r.hata === "yok" ? 404 : 502) : 200);
+      }
+      const kAnahtar = `aktarim:${String(g?.adres)}`;
+      const onceki = await d.onbellek?.get(kAnahtar).catch(() => null);
+      if (onceki) return yanit(JSON.parse(onceki));
+      const r = await aktarimBilgisi(g?.adres, d.fetch);
+      if ("hata" in r) return yanit(r, r.hata === "girdi" ? 400 : r.hata === "yok" ? 404 : 502);
+      await d.onbellek?.put(kAnahtar, JSON.stringify(r), 600).catch(() => {});
+      return yanit(r);
+    } catch (e) {
+      return yanit({ hata: "servis", ayrinti: String(e instanceof Error ? e.message : e).slice(0, 120) }, 502);
     }
   }
 

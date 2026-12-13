@@ -1,0 +1,101 @@
+// WeTransfer önizlemesi (kullanıcı: WeTransfer'le gelen videoların da önizlemesi): kapı sahte okumayla
+// (window.__aktarimGetir); dosya listesi, boyut, videonun oynatıcıda açılması (sentetik webm), oynatılamayan
+// dosyada uyarı, süresi dolmuş aktarım, dış muhabirde düğme yok. Kurgusal adresler; WeTransfer'e gidilmez.
+const { chromium } = require(process.env.PW || "playwright");
+const fs = require("fs");
+const path = require("path");
+const B = "http://localhost:4173/";
+const K = "trt-planlama-v25";
+let gec = 0, kal = 0;
+const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log("✗ " + m)));
+const WT = "https://we.tl/t-KurguAktarim1";
+const WT_TEK = "https://we.tl/t-KurguTekDosya";
+const WT_YOK = "https://we.tl/t-KurguSilinmis";
+const VIDEO = fs.readFileSync(path.join(__dirname, "ornek.webm"));
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1280, height: 1000 } });
+  const hatalar = [];
+  p.on("pageerror", (e) => hatalar.push(String(e)));
+  const disari = [];
+  await p.route(/wetransfer\.com|we\.tl/, (r) => {
+    const u = r.request().url();
+    if (u.startsWith("https://download.wetransfer.com/kurgu/saha.webm")) return r.fulfill({ status: 200, contentType: "video/webm", body: VIDEO });
+    if (u.startsWith("https://download.wetransfer.com/")) return r.fulfill({ status: 200, contentType: "video/quicktime", body: "bozuk" });
+    disari.push(u);
+    return r.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" });
+  });
+  await p.addInitScript(([WT, WT_TEK, WT_YOK]) => {
+    window.__aktarimCagri = [];
+    window.__aktarimGetir = async (adres, dosya) => {
+      window.__aktarimCagri.push([adres, dosya]);
+      if (adres === WT_YOK) return { hata: "yok" };
+      if (dosya === "f-video") return { baglanti: "https://download.wetransfer.com/kurgu/saha.webm?token=x" };
+      if (dosya === "f-mov") return { baglanti: "https://download.wetransfer.com/kurgu/ham.mov?token=x" };
+      if (adres === WT_TEK) return { dosyalar: [{ id: "f-video", ad: "tek.webm", boyut: 7228 }] };
+      return { dosyalar: [{ id: "f-video", ad: "saha.webm", boyut: 1_500_000_000 }, { id: "f-mov", ad: "ham.mov", boyut: 2_000_000 }, { id: "f-pdf", ad: "metin.pdf", boyut: 52_000 }] };
+    };
+  }, [WT, WT_TEK, WT_YOK]);
+  const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(800); };
+  await p.goto(B);
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl2"); });
+  await git("#/oneriler");
+  const kur = await p.evaluate(([k, WT, WT_TEK, WT_YOK]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const pk = d.paketler.find((x) => x.oneriId && x.muhabirId && x.durum !== "iptal");
+    const simdi = Date.now();
+    d.mesajlar = d.mesajlar ?? [];
+    [WT, WT_TEK, WT_YOK].forEach((m, i) => d.mesajlar.push({ id: "ms-wt" + i, oneriId: pk.oneriId, kisiId: pk.muhabirId, metin: m, zaman: new Date(simdi - 60000 + i).toISOString() }));
+    localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(simdi));
+    return { paket: pk.id, muhabir: pk.muhabirId };
+  }, [K, WT, WT_TEK, WT_YOK]);
+  await git(`#/paketler/${kur.paket}`);
+  const kart = (u) => p.locator(`[data-mesaj] [data-transfer="wetransfer"]`).filter({ has: p.locator(`a[data-transfer-ac][href="${u}"]`) }).first();
+  const k1 = kart(WT);
+  ok((await k1.locator("[data-transfer-onizle]").count()) === 1, "WeTransfer kartında Önizle");
+  ok((await p.evaluate(() => window.__aktarimCagri.length)) === 0, "liste yalnız basınca alınır");
+  await k1.locator("[data-transfer-onizle]").click();
+  await p.waitForTimeout(400);
+  const dosyalar = await k1.locator("[data-transfer-dosya]").count();
+  ok(dosyalar === 3, "aktarımın dosyaları listelendi (" + dosyalar + ")");
+  ok((await k1.locator('[data-transfer-dosya="f-video"]').innerText()).includes("1.5 GB"), "dosya boyutu");
+  ok((await k1.locator('[data-transfer-dosya="f-pdf"] [data-transfer-dosya-onizle]').count()) === 0, "belgede önizleme düğmesi yok");
+  await k1.locator('[data-transfer-dosya-onizle="f-video"]').click();
+  await p.waitForTimeout(1500);
+  const v = k1.locator('[data-transfer-dosya="f-video"] video');
+  ok((await v.getAttribute("src"))?.startsWith("https://download.wetransfer.com/kurgu/saha.webm"), "video WeTransfer'in geçici adresinden");
+  const oynadi = await v.evaluate((x) => x.readyState >= 1 && x.duration > 0).catch(() => false);
+  ok(oynadi, "tarayıcı videoyu açtı (süre okundu)");
+  await k1.locator('[data-transfer-dosya-onizle="f-mov"]').click();
+  await p.waitForTimeout(1500);
+  ok((await k1.locator('[data-transfer-dosya="f-mov"] [data-transfer-durum="oynatma"]').count()) === 1, "oynatılamayan dosyada uyarı");
+
+  // Tek dosyalı aktarım doğrudan açılır; silinmiş aktarım söylenir
+  const k2 = kart(WT_TEK);
+  await k2.locator("[data-transfer-onizle]").click();
+  await p.waitForTimeout(1200);
+  ok((await k2.locator("video").count()) === 1, "tek dosyalı aktarımda video hemen açıldı");
+  const k3 = kart(WT_YOK);
+  await k3.locator("[data-transfer-onizle]").click();
+  await p.waitForTimeout(400);
+  ok((await k3.locator('[data-transfer-durum="yok"]').count()) === 1, "süresi dolmuş aktarım söylendi");
+  ok(disari.length === 0, "WeTransfer'in sayfasına gidilmedi " + disari.join(" "));
+
+  // Telefon: taşma yok
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.waitForTimeout(300);
+  const tasma = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(tasma <= 0, "390 pikselde taşma yok (" + tasma + ")");
+
+  // Dış muhabir (gönderen taraf): düğme yok
+  await p.evaluate(([m]) => localStorage.setItem("trt-planlama-oturum", m), [kur.muhabir]);
+  const disMuhabir = await p.evaluate(([k, m]) => JSON.parse(localStorage.getItem(k)).kisiler.find((x) => x.id === m)?.birim, [K, kur.muhabir]);
+  if (disMuhabir === "muhabir") {
+    await git(`#/paketler/${kur.paket}`);
+    ok((await p.locator('[data-transfer="wetransfer"] [data-transfer-onizle]').count()) === 0, "dış muhabirde WeTransfer önizlemesi yok");
+  }
+  ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
+  await b.close();
+  console.log(`\n${gec} geçti, ${kal} kaldı`);
+  process.exit(kal ? 1 : 0);
+})();

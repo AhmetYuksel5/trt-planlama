@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { aktarimBaglantisi, aktarimBilgisi, dosyalariOku, weTransferAdresi, weTransferParcala } from "../src/aktarim.ts";
+
+/* WeTransfer önizlemesi (worker/src/aktarim.ts). Ağ yok: WeTransfer sahte fetch'le; kimlikler uydurma. */
+
+const A = "0123456789abcdef0123456789abcdef20261213000000";
+
+test("yalnız WeTransfer adresi kabul edilir", () => {
+  assert.ok(weTransferAdresi("https://we.tl/t-AbCdEf1234"));
+  assert.ok(weTransferAdresi(`https://wetransfer.com/downloads/${A}/abc123`));
+  assert.ok(weTransferAdresi(`https://firma.wetransfer.com/downloads/${A}/abc123`));
+  assert.equal(weTransferAdresi("http://we.tl/t-x"), null);
+  assert.equal(weTransferAdresi("https://wetransfer.com.ornek.example/downloads/a/b"), null);
+  assert.equal(weTransferAdresi("https://169.254.169.254/latest"), null);
+  assert.equal(weTransferAdresi(42), null);
+});
+
+test("indirme adresinden aktarım, alıcı ve güvenlik kodu", () => {
+  assert.deepEqual(weTransferParcala(new URL(`https://wetransfer.com/downloads/${A}/abc123?t_exp=1`)), { aktarim: A, kod: "abc123" });
+  assert.deepEqual(weTransferParcala(new URL(`https://wetransfer.com/downloads/${A}/alici99/abc123`)), { aktarim: A, alici: "alici99", kod: "abc123" });
+  assert.equal(weTransferParcala(new URL("https://wetransfer.com/")), null);
+  assert.equal(weTransferParcala(new URL(`https://wetransfer.com/downloads/${A}/../x`)), null);
+});
+
+test("dosya listesi: files ya da items, klasör öğesi atlanır", () => {
+  assert.deepEqual(
+    dosyalariOku({ expires_at: "2026-12-20T10:00:00Z", files: [{ id: "f1abc", name: "haber.mp4", size: 1200 }, { id: "d1abc", name: "klasor", type: "folder" }] }),
+    { sonGun: "2026-12-20T10:00:00Z", dosyalar: [{ id: "f1abc", ad: "haber.mp4", boyut: 1200 }] },
+  );
+  assert.deepEqual(dosyalariOku({ items: [{ id: "f2abc", name: "ses.m4a", content_identifier: "file" }] }), { dosyalar: [{ id: "f2abc", ad: "ses.m4a" }] });
+  assert.deepEqual(dosyalariOku(null), { dosyalar: [] });
+});
+
+type Cagri = { adres: string; govde?: Record<string, unknown> };
+const sahte = (yanitlar: (c: Cagri) => Response) => {
+  const cagrilar: Cagri[] = [];
+  const f = (async (adres: string | URL, o?: RequestInit) => {
+    const c = { adres: String(adres), govde: o?.body ? JSON.parse(String(o.body)) : undefined };
+    cagrilar.push(c);
+    return yanitlar(c);
+  }) as typeof fetch;
+  return { f, cagrilar };
+};
+const yonlenmis = (url: string) => {
+  const r = new Response("<html></html>", { status: 200 });
+  Object.defineProperty(r, "url", { value: url });
+  return r;
+};
+
+test("we.tl çözülür, dosyalar ve geçici adres alınır", async () => {
+  const { f, cagrilar } = sahte((c) => {
+    if (c.adres.startsWith("https://we.tl/")) return yonlenmis(`https://wetransfer.com/downloads/${A}/kod777?t_s=link`);
+    if (c.adres.endsWith("/prepare-download")) return Response.json({ state: "downloadable", files: [{ id: "f1abc", name: "a.mp4", size: 5 }] });
+    if (c.adres.endsWith("/download")) return Response.json({ direct_link: "https://download.wetransfer.com/eu2/abc/a.mp4?token=x" });
+    return new Response("", { status: 500 });
+  });
+  assert.deepEqual(await aktarimBilgisi("https://we.tl/t-AbCdEf1234", f), { dosyalar: [{ id: "f1abc", ad: "a.mp4", boyut: 5 }] });
+  assert.equal(cagrilar[1].adres, `https://wetransfer.com/api/v4/transfers/${A}/prepare-download`);
+  assert.deepEqual(cagrilar[1].govde, { security_hash: "kod777" });
+  assert.deepEqual(await aktarimBaglantisi("https://we.tl/t-AbCdEf1234", "f1abc", f), { baglanti: "https://download.wetransfer.com/eu2/abc/a.mp4?token=x" });
+  assert.deepEqual(cagrilar[3].govde, { security_hash: "kod777", intent: "single_file", file_ids: ["f1abc"] });
+});
+
+test("süresi dolmuş ya da bulunmayan aktarım 'yok'; başka adrese gidilmez", async () => {
+  const { f, cagrilar } = sahte((c) => (c.adres.startsWith("https://we.tl/") ? yonlenmis("https://www.wetransfer.com/redirect/error") : Response.json({ message: "Transfer not found" }, { status: 404 })));
+  assert.deepEqual(await aktarimBilgisi("https://we.tl/t-yok", f), { hata: "yok" });
+  assert.deepEqual(await aktarimBilgisi(`https://wetransfer.com/downloads/${A}/kod`, f), { hata: "yok" });
+  assert.deepEqual(await aktarimBilgisi("https://ornek.example/x", f), { hata: "girdi" });
+  assert.deepEqual(await aktarimBaglantisi(`https://wetransfer.com/downloads/${A}/kod`, "../x", f), { hata: "girdi" });
+  assert.ok(cagrilar.every((c) => /^https:\/\/(we\.tl|wetransfer\.com)\//.test(c.adres)));
+  const { f: f2 } = sahte(() => Response.json({ direct_link: "http://duz.example/a" }));
+  assert.equal((await aktarimBaglantisi(`https://wetransfer.com/downloads/${A}/kod777`, "f1abc", f2) as { hata: string }).hata, "servis");
+});

@@ -250,12 +250,22 @@
   benzeriyle gönderiyor; aşırı sistem kurmadan, yer harcatmadan önizleme):
   `src/transfer.ts` WeTransfer, Smash, OneDrive, Google Drive ve Dropbox
   bağlantısını tanır, `bilesenler/TransferKarti.tsx` metnin altında kart
-  gösterir (servis, ad, "Aç"). Dosya kayda ya da depoya girmez, sunucu yok:
+  gösterir (servis, ad, "Aç"). Dosya kayda ya da depoya girmez (WeTransfer'de yalnız liste kapıdan):
   Drive'da herkese açık dosyanın küçük resmi (`thumbnail?id=`, gelmezse
   gizlenir) ve "Önizle"de Drive'ın oynatıcısı (`/preview`), klasörde gömülü
   klasör görünümü; Dropbox'ta `raw=1` doğrudan dosya, görsel küçük resim,
   video/ses "Önizle"de tarayıcının oynatıcısında. Çerçeve ve video yalnız
-  basınca yüklenir. WeTransfer/Smash 7 günden eski postada "süresi dolmuş
+  basınca yüklenir. WeTransfer (kullanıcı: WeTransfer'le gelen videoların da önizlemesi olsun):
+  açık önizleme yolu ve köken izni yok; kapı (`worker/src/aktarim.ts`, `POST /aktarim`, kısıtlı kişi
+  hariç) WeTransfer'in kendi indirme sayfasının iki isteğini yapar: `prepare-download` (dosyalar: ad,
+  boyut; 10 dk önbellek) ve tek dosya için `download` (geçici doğrudan adres, önbelleksiz). we.tl
+  çözülür; yalnız wetransfer.com/we.tl'ye gidilir. Video kapıdan geçmez, kayda girmez: tarayıcı
+  WeTransfer'den oynatır. Kartta "Önizle" (`TransferKarti.tsx → WeTransferDosyalari`, `aktarimKapi.ts`;
+  yalnız gerçek kipte, dış muhabirde yok): basınca dosya listesi, oynatılabilir dosyada (video, ses,
+  görsel) "Önizle"; tek dosyalı aktarım hemen açılır; tarayıcının oynatamadığı biçimde (ham MOV, MXF)
+  uyarı, silinmiş aktarımda "bulunamadı ya da süresi dolmuş". Resmî hizmet değil: WeTransfer değiştirirse
+  "ulaşılamıyor" der, "Aç" yerinde. Testler `worker/test/aktarim.test.ts`, `testler/transfer-wetransfer.cjs`
+  (sahte okuma `window.__aktarimGetir`, sentetik `testler/ornek.webm`). WeTransfer/Smash 7 günden eski postada "süresi dolmuş
   olabilir" (sönük). Kartlar: Posta balonu, Orijinal e-posta kartı, işin
   yazışması, doğrudan mesaj, önerinin bağlantıları (öbür bağlantılar çip),
   paket sayfası. Aktarım bağlantısı imza sayılmaz (`eposta.ts →

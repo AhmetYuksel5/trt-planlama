@@ -1,7 +1,10 @@
-import { useState } from "react";
-import { Cloud, ExternalLink, Folder, Play, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Cloud, ExternalLink, File, Folder, Loader2, Play, X } from "lucide-react";
 import { useDil } from "../dil";
-import { SERVIS_ADI, metindekiTransferler, suresiDolmusOlabilir, type KaynakliTransfer, type Transfer } from "../transfer";
+import { aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
+import { useBen } from "../oturum";
+import { SERVIS_ADI, medyaTuru, metindekiTransferler, suresiDolmusOlabilir, type KaynakliTransfer, type Transfer } from "../transfer";
+import { kisitliKisi } from "../yetki";
 
 /*
  * Aktarım bağlantısının kartı (transfer.ts): servis, dosya adı, varsa küçük
@@ -15,6 +18,9 @@ export function TransferKarti({ t: tr, zaman }: { t: Transfer; zaman?: string })
   const [acik, setAcik] = useState(false);
   const [resimYok, setResimYok] = useState(false);
   const eski = suresiDolmusOlabilir(tr, zaman);
+  const ben = useBen();
+  // WeTransfer kapı üzerinden (aktarimKapi.ts); dış muhabir gönderen taraf, önizlemesi yok.
+  const weTransfer = tr.servis === "wetransfer" && aktarimOnizlenebilir() && !!ben && !kisitliKisi(ben);
   const onizlenir = !!(tr.cerceve || tr.dogrudan);
   const ad = tr.ad || t(tr.klasor ? "tfKlasor" : "tfDosyalar");
   return (
@@ -25,7 +31,8 @@ export function TransferKarti({ t: tr, zaman }: { t: Transfer; zaman?: string })
           {tr.medya !== "gorsel" && onizlenir && <Play size={28} className="transfer-oynat" aria-hidden="true" />}
         </button>
       )}
-      {acik && (
+      {acik && weTransfer && <WeTransferDosyalari url={tr.url} />}
+      {acik && onizlenir && (
         <div className="transfer-onizleme" data-transfer-onizleme>
           {tr.cerceve ? (
             <iframe src={tr.cerceve} title={ad} allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer" />
@@ -47,6 +54,11 @@ export function TransferKarti({ t: tr, zaman }: { t: Transfer; zaman?: string })
             {eski && <> · {t("tfSuresiDoldu")}</>}
           </small>
         </span>
+        {weTransfer && (
+          <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setAcik(!acik)} aria-expanded={acik} data-transfer-onizle>
+            {acik ? <X size={14} /> : <Play size={14} />} {t(acik ? "kapat" : "tfOnizle")}
+          </button>
+        )}
         {onizlenir && (
           <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setAcik(!acik)} aria-expanded={acik} data-transfer-onizle>
             {acik ? <X size={14} /> : <Play size={14} />} {t(acik ? "kapat" : "tfOnizle")}
@@ -56,6 +68,100 @@ export function TransferKarti({ t: tr, zaman }: { t: Transfer; zaman?: string })
           <ExternalLink size={14} /> {t("tfAc")}
         </a>
       </div>
+    </div>
+  );
+}
+
+/* "1,2 GB" gibi; WeTransfer'in verdiği bayt. */
+const boyutYaz = (b?: number) => (b === undefined ? "" : b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
+
+/*
+ * WeTransfer aktarımının dosyaları (kullanıcı: WeTransfer'le gelen videoların da önizlemesi): liste
+ * yalnız "Önizle"ye basınca alınır; oynatılabilir dosyada geçici adres basınca alınır ve video
+ * doğrudan WeTransfer'den oynar (kayda, depoya girmez). Tek oynatılabilir dosya hemen açılır.
+ * Tarayıcının oynatamadığı biçimde (ham MOV, MXF…) uyarı; "Aç" her zaman yerinde.
+ */
+function WeTransferDosyalari({ url }: { url: string }) {
+  const { t } = useDil();
+  const [bilgi, setBilgi] = useState<AktarimBilgisi | "yukleniyor" | "yok" | "hata">("yukleniyor");
+  // hata: "baglanti" adres alınamadı; "oynatma" tarayıcı dosyayı açamadı (ham MOV, MXF…).
+  const [secili, setSecili] = useState<{ id: string; baglanti?: string; hata?: "baglanti" | "oynatma" } | null>(null);
+  const oynar = (d: AktarimDosyasi) => ["video", "ses", "gorsel"].includes(medyaTuru(d.ad));
+  const ac = async (d: AktarimDosyasi) => {
+    setSecili({ id: d.id });
+    const r = await aktarimBaglantisiGetir(url, d.id).catch(() => null);
+    setSecili(r?.tamam ? { id: d.id, baglanti: r.veri.baglanti } : { id: d.id, hata: "baglanti" });
+  };
+  useEffect(() => {
+    let iptal = false;
+    void aktarimBilgisiGetir(url)
+      .catch(() => null)
+      .then((r) => {
+        if (iptal) return;
+        if (!r?.tamam) return setBilgi(r && !r.tamam && r.hata === "yok" ? "yok" : "hata");
+        setBilgi(r.veri);
+        if (r.veri.dosyalar.length === 1 && oynar(r.veri.dosyalar[0])) void ac(r.veri.dosyalar[0]);
+      });
+    return () => {
+      iptal = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url]);
+  if (bilgi === "yukleniyor")
+    return (
+      <p className="transfer-durum" data-transfer-durum="yukleniyor">
+        <Loader2 size={14} className="donen" /> {t("tfYukleniyor")}
+      </p>
+    );
+  if (bilgi === "yok" || bilgi === "hata")
+    return (
+      <p className="transfer-durum" data-transfer-durum={bilgi}>
+        {t(bilgi === "yok" ? "tfBulunamadi" : "tfUlasilamadi")}
+      </p>
+    );
+  return (
+    <div className="transfer-dosyalar" data-transfer-dosyalar>
+      {bilgi.dosyalar.map((d) => {
+        const medya = medyaTuru(d.ad);
+        const s = secili?.id === d.id ? secili : null;
+        return (
+          <div key={d.id} className="transfer-dosya" data-transfer-dosya={d.id}>
+            <div className="transfer-satir">
+              <File size={16} aria-hidden="true" />
+              <span className="transfer-ad">
+                <bdi>{d.ad}</bdi>
+                {d.boyut !== undefined && <small>{boyutYaz(d.boyut)}</small>}
+              </span>
+              {oynar(d) && (
+                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => (s ? setSecili(null) : void ac(d))} aria-expanded={!!s} data-transfer-dosya-onizle={d.id}>
+                  {s ? <X size={14} /> : <Play size={14} />} {t(s ? "kapat" : "tfOnizle")}
+                </button>
+              )}
+            </div>
+            {s && !s.baglanti && !s.hata && (
+              <p className="transfer-durum">
+                <Loader2 size={14} className="donen" /> {t("tfYukleniyor")}
+              </p>
+            )}
+            {s?.hata && (
+              <p className="transfer-durum" data-transfer-durum={s.hata}>
+                {t(s.hata === "oynatma" ? "tfOynatilamiyor" : "tfUlasilamadi")}
+              </p>
+            )}
+            {s?.baglanti && !s.hata && (
+              <div className="transfer-onizleme" data-transfer-onizleme>
+                {medya === "gorsel" ? (
+                  <img src={s.baglanti} alt="" referrerPolicy="no-referrer" onError={() => setSecili({ id: d.id, hata: "oynatma" })} />
+                ) : medya === "ses" ? (
+                  <audio src={s.baglanti} controls autoPlay onError={() => setSecili({ id: d.id, hata: "oynatma" })} />
+                ) : (
+                  <video src={s.baglanti} controls autoPlay playsInline preload="metadata" onError={() => setSecili({ id: d.id, hata: "oynatma" })} />
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -774,6 +774,11 @@ html body .hatirlatma-onizleme .hatirlatma-baslik { color: var(--kotu); font-wei
 .transfer-onizleme { border-radius: 6px; overflow: hidden; background: #000; }
 .transfer-onizleme iframe, .transfer-onizleme video { display: block; inline-size: 100%; aspect-ratio: 16 / 9; border: 0; }
 .transfer-onizleme audio { display: block; inline-size: 100%; }
+.transfer-onizleme img { display: block; inline-size: 100%; max-block-size: 420px; object-fit: contain; }
+/* WeTransfer aktarımının dosyaları (TransferKarti.tsx → WeTransferDosyalari). */
+.transfer-dosyalar { display: grid; gap: var(--ara-2); min-inline-size: 0; }
+.transfer-dosya { display: grid; gap: var(--ara-1); padding-block-start: var(--ara-2); border-block-start: 1px solid var(--cizgi); min-inline-size: 0; }
+.transfer-durum { display: flex; align-items: center; gap: var(--ara-1); margin: 0; color: var(--sonuk); font-size: 0.9em; }
 /* Postadaki bağlantı: uzun adres satırı taşırmasın, dokunma alanı satır boyu. */
 .metin-bag { color: var(--vurgu); text-decoration: underline; overflow-wrap: anywhere; word-break: break-all; unicode-bidi: isolate; font-family: var(--yazi); font-size: 0.82em; }
 /* Önerinin "Orijinal e-posta" kartı: her bilgi kendi satırında, önemsizi sönük; imza gövdenin altında küçük ve sönük. */
