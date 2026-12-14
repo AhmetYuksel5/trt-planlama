@@ -14,7 +14,7 @@ import { useVeri, type Kisi, type PostaMesaji } from "../../veri";
 import { yerelGun } from "../../tarih";
 import { GERCEK, firebaseYukle, useSunucuyaEsit } from "../../kip";
 import { gorunenPostalar, okunmamisMi } from "../../postaOkuma";
-import { postalariCek, postaGonder, postaKimlikGetir } from "../../posta-kapi";
+import { postaCekilebilir, postalariCek, postaGonder, postaKimlikGetir } from "../../posta-kapi";
 import { SayfaBasi } from "../ana/Planlama";
 import { DosyaIkonu, useEkIndir, uzantisiz } from "../../bilesenler/PostaEki";
 import { BaglantiliMetin } from "../../bilesenler/BaglantiliMetin";
@@ -984,7 +984,7 @@ export function Posta({ ben }: { ben: Kisi }) {
         ikon={<Mail size={26} />}
         baslik={t("postaBasligi")}
         sagUc={
-          GERCEK ? (
+          postaCekilebilir() ? (
             <button className="dugme dugme-ikincil dugme-ikon" onClick={() => cek()} disabled={cekiliyor} aria-busy={cekiliyor} aria-label={t(cekiliyor ? "postaCekiliyor" : "postaCek")} title={t(cekiliyor ? "postaCekiliyor" : "postaCek")} data-posta-cek>
               <RefreshCw size={18} className={cekiliyor ? "donen" : undefined} />
             </button>

@@ -389,6 +389,25 @@
   `sartliKabulEt`) bildirimde "Görevlendirme postası" düğmesi paketin sayfasına gidip pencereyi açar
   (`gorevPostasinaGit`). Test `testler/gorev-postasi.cjs`.
 
+- Görev postasının yanıtındaki video pakete (kullanıcı: muhabir videonun bağlantısını görevlendirme
+  yazışmasının sonunda gönderiyor; konu paketle eşleşince pakete kendiliğinden yazılsın;
+  `postaVideo.ts → postaVideoEslesmesi`, `eylemler.ts → postaVideosunuIsle`, her yeni gelen postada
+  `postaIsle`'den). Kural dar, yanlış bağlantı kaçırılandan zararlı: gönderen paketin muhabiri
+  (`muhabirAdresleri`); konu çekirdeği gönderilen görev postasının konusu (`takdirBildirimi.konu`) ya da
+  şablonun bugünkü konusu, olmazsa konuda strap geçiyor (en az 8 harf); onaylı, üretimde ya da
+  tamamlanmış, reddedilmemiş paket; görev 45 günden eski değil, görev postası yanıttan sonra değil;
+  metnin yeni yazılan kısmında (alıntı/imza hariç) video bağlantısı: aktarım servisleri
+  "Gönderilen dosyalar"ın kuralından (`transferCoz`; Google Docs belgesi, Dropbox görseli/belgesi
+  değil), video siteleri ve video dosya uzantısı. Konuda eşleşen birden çok paket ya da dolu video
+  alanı (Newsdesk iade etmediyse) → yazılmaz, posta Posta'da kalır. Birden çok bağlantıda ilki
+  video, öbürleri muhabirin adıyla paketin notu. Paket muhabirin video durağındaysa (ya da parçalı
+  metnin parçaları dönmüşse) muhabir sistemden göndermiş gibi `adimIlerle`: teslim anı postanın
+  saati (`postaZamani`), sıradaki masaya bildirim; değilse yalnız `Paket.video` (balonsuz pakette
+  muhabirin kutusunda görünür) ve görevi gönderene (`takdirBildirimi.kisiId`) haber. Hareket
+  `videoGeldi`, muhabirin adıyla, `veri.posta` ("görev postasına yanıtla gönderdi"). Çekme yalnız
+  bir Planlama tarayıcısı açıkken (EWS köprüsü). Test `testler/posta-video.cjs` (kutu
+  `window.__postaCek` ile sahte; verilince demoda da çekme düğmesi çıkar).
+
 ## Ek masraflar
 
 - Ek masraflar (kullanıcı: muhabir girer, Planlama onaylar; "Yapıldı"nın onayı

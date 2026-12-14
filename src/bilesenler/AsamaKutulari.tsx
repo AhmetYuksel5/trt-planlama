@@ -237,7 +237,8 @@ export function AsamaKutulari({ ben, paket, eylem, kutu }: { ben: Kisi; paket: P
         </div>
       );
     }
-    if ((tur === "videoKontrol" || tur === "video") && paket.video)
+    // Balonsuz pakette video durağı yok; görev postasına yanıtla gelen bağlantı muhabirdeki kutuda (postaVideo.ts).
+    if ((tur === "videoKontrol" || tur === "video" || id === "sade-muhabirde") && paket.video)
       return (
         <p className="asama-bilgi">
           <a href={paket.video} target="_blank" rel="noreferrer" dir="ltr" data-video-baglanti>

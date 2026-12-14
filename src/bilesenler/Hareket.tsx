@@ -203,6 +203,7 @@ const sablonSec = (h: Hareket): Anahtar => {
   if (h.tip === "paketTeslimGunu" && h.veri?.bag) return "hrOzeleBaglandi";
   if (h.tip === "paketTeslimGunu" && h.veri?.yayin) return h.veri.tarih ? "hrOzelYayinGunu" : "hrOzelYayinGunuTbc";
   if (h.tip === "paketTeslimGunu" && h.veri?.kaynak) return "hrPaketTeslimGunuDegisti";
+  if (h.tip === "videoGeldi" && h.veri?.posta) return "hrVideoPostadan";
   if (h.tip === "paketTuruDegisti" && !h.veri?.yeniBicim) return "hrPaketKoluDegisti";
   if (h.tip === "paketTuruDegisti" && !h.veri?.eskiBicim) return "hrPaketTuruBelirlendi";
   return SABLON[h.tip];

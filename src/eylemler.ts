@@ -23,6 +23,7 @@ import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
 import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
 import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
+import { postaVideoEslesmesi } from "./postaVideo";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
 import { KISAYOL_EN_COK, kisayolGorebilir } from "./kisayol";
@@ -5144,6 +5145,8 @@ export interface AdimGirdisi {
   klipKodu?: string;
   /** Genel durakta sorumlunun kısa notu; paketin notlarına giriyor. */
   not?: string;
+  /** Video görev postasının yanıtından geldi (postaVideosunuIsle): teslim anı postanın saati. */
+  postaZamani?: string;
 }
 
 const ADIM_HAREKETI: Record<UretimAdimi, Hareket["tip"]> = {
@@ -5186,7 +5189,7 @@ export const adimIlerle = (ben: Kisi, paketId: string, g: AdimGirdisi = {}) => {
     ...(g.klipKodu ? { klipKodu: g.klipKodu } : {}),
     ...(g.not?.trim() ? { notlar: [...p.notlar, { id: kimlik("n"), kisiId: ben.id, zaman: simdi(), metin: g.not.trim() }] } : {}),
     ...(adim === "newsdesk" ? { gorevZamani: simdi() } : {}),
-    ...(adim === "video" || parcali ? { muhabirTeslimi: simdi(), videoIade: undefined } : {}),
+    ...(adim === "video" || parcali ? { muhabirTeslimi: g.postaZamani ?? simdi(), videoIade: undefined } : {}),
     // Balonlu üretimde son durak video kontrolü: teslim alındı, yayına hazırlık iç iş olarak başlar (uretim.ts).
     ...(sonraki === "tamam" ? { durum: "tamamlandi", adim: undefined, ...(p.uretim && { hazirlaniyor: true as const }) } : { adim: sonraki }),
   };
@@ -5200,6 +5203,7 @@ export const adimIlerle = (ben: Kisi, paketId: string, g: AdimGirdisi = {}) => {
   if (g.klipKodu) veri.kod = g.klipKodu;
   if (g.muhabirId) veri.muhabir = g.muhabirId;
   if (adim === "is") veri.durak = adimAdi(p.adim, p);
+  if (g.postaZamani) veri.posta = "1";
   const yazildi = kaydet(hareketYaz(d, { kisiId: ben.id, tip: adim === "is" ? "durakTamamlandi" : parcali ? "videoGeldi" : ADIM_HAREKETI[adim], paketId, planId: p.planId, veri }));
   if (yazildi && sonraki === "tamam" && ben.id !== p.muhabirId) muhabireTelefon(p, "tamam");
   return true;
@@ -6103,7 +6107,39 @@ export const postaIsle = (ben: Kisi | undefined, gelen: GelenEposta, kaynak: Pos
     ...(gelen.cc?.length ? { cc: kucukListe(gelen.cc) } : {}),
   };
   kaydet({ ...d, postaMesajlari: [mesaj, ...mevcut] });
+  // Kendi gönderdiğimizin yankısı yukarıda ayıklandı; kalan (kutudan ya da elle içe aktarılan) muhabirin postası olabilir.
+  postaVideosunuIsle(ben, gelen);
   return { durum: "eklendi", mesajId: mesaj.id, konuKimligi };
+};
+
+/*
+ * Görev postasının yanıtındaki video bağlantısı pakete (postaVideo.ts kuralı). Paket muhabirin
+ * video durağındaysa muhabir sistemden göndermiş gibi ilerler (teslim anı postanın saati,
+ * sıradaki masaya bildirim). Durağı yoksa (balonsuz, sonucu bekleyen paket) ya da metin
+ * parçaları henüz dönmediyse yalnız bağlantı yazılır ve görevi gönderene haber gider; durak
+ * gelince alan dolu açılır. Hareket muhabirin adıyla: işi o yaptı, tarayıcı yalnız aracı.
+ */
+export const postaVideosunuIsle = (ben: Kisi | undefined, gelen: GelenEposta): "ilerledi" | "yazildi" | "belirsiz" | null => {
+  if (!ben || !postaGorebilir(ben)) return null;
+  let d = getir();
+  const e = postaVideoEslesmesi(d, gelen);
+  if (!e) return null;
+  if ("belirsiz" in e) return "belirsiz";
+  const p = paketBul(d, e.paketId);
+  const muhabir = kisiBul(d, p?.muhabirId);
+  if (!p || !muhabir) return null;
+  // Öbür bağlantılar notta; adimIlerle'nin notuna verilmez: orada anma aranıyor, "youtube.com/@ad" kişi sanılırdı.
+  const notla = (x: Paket): Paket =>
+    e.digerleri.length ? { ...x, notlar: [...x.notlar, { id: kimlik("n"), kisiId: muhabir.id, zaman: simdi(), metin: e.digerleri.join("\n") }] } : x;
+  const tur = adimTuru(p);
+  if ((tur === "video" || (tur === "metin" && parcaliMi(p) && parcalarHazir(p))) && adimYapabilir(muhabir, p)) {
+    if (!adimIlerle(muhabir, p.id, { video: e.video, postaZamani: gelen.zaman ?? simdi() })) return null;
+    if (e.digerleri.length) kaydet(paketGuncelle(getir(), p.id, notla));
+    return "ilerledi";
+  }
+  d = paketGuncelle(d, p.id, (x) => notla({ ...x, video: e.video }));
+  const kime = p.takdirBildirimi?.kisiId ?? ben.id;
+  return kaydet(hareketYaz(d, { kisiId: muhabir.id, tip: "videoGeldi", paketId: p.id, planId: p.planId, veri: { posta: "1", kime } })) ? "yazildi" : null;
 };
 
 /*

@@ -1681,6 +1681,7 @@ const M = {
   sistemKodu: m("Sistem kodu (isteğe bağlı)", "رمز النظام (اختياري)", "System code (optional)"),
   sistemeYuklendi: m("Sisteme yüklendi", "تم الرفع إلى النظام", "Uploaded to the system"),
   hrVideoGeldi: m("{kisi} video bağlantısını gönderdi", "أرسل {kisi} رابط الفيديو", "{kisi} sent the video link"),
+  hrVideoPostadan: m("{kisi} video bağlantısını görev postasına yanıtla gönderdi; pakete yazıldı", "أرسل {kisi} رابط الفيديو ردًّا على بريد التكليف، وأُضيف إلى التقرير", "{kisi} sent the video link in reply to the assignment email; added to the package"),
   hrMediayaGonderildi: m("{kisi} videoyu Media Manager'a iletti", "أحال {kisi} الفيديو إلى Media Manager", "{kisi} passed the video to Media Manager"),
   hrKlipKodu: m("{kisi} videoyu yükledi; klip kodu {kod}", "رفع {kisi} الفيديو؛ رمز المقطع {kod}", "{kisi} uploaded the video; clip code {kod}"),
   hrTamamlandi: m("{kisi} son kontrolü yaptı; iNews'e aktarıldı, iş tamamlandı", "أجرى {kisi} التدقيق الأخير؛ نُقل إلى iNews واكتمل العمل", "{kisi} did the final check; in iNews, job complete"),

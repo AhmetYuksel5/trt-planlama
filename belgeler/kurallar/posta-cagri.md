@@ -292,6 +292,8 @@
   görünüyordu, bağlantıdaki uzun sayı telefon sanılıyordu); kapı HTML'i
   metne çevirirken aktarım bağlantısının adresini yazının yanında tutar
   (`ews.ts → htmlMetin`). Test `testler/transfer.cjs`.
+  Görev postasının yanıtındaki video bağlantısı pakete kendiliğinden yazılıyor: kural
+  uretim-paket-sayfasi.md › Görevlendirme postası.
   Yalnız selam ya da teşekkürden oluşan kısa yanıt ("günaydın", "صباح الخير",
   "شكرا"; `eposta.ts → selamMi`, `bosYanitMi` içinde) öneri olmaz, "önerisi
   yok" sayılır. E-postadan doğmuş, karara girmemiş öneriyi (yeni ya da

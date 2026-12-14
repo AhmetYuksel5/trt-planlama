@@ -3,6 +3,7 @@ import { cagriYanitiysaIsle, postaIsle, postaOutlookOkunmamis } from "./eylemler
 import { type GelenEposta } from "./eposta";
 import { type Kisi } from "./veri";
 import { otoCagriEsitle } from "./otoCagri";
+import { GERCEK } from "./kip";
 
 /*
  * Posta köprüsünün istemcisi: Exchange kutusunu NTLM ile okuyan kapı
@@ -71,7 +72,17 @@ export const rotaGetir = (tarih: string, yenile = false, tur: "rota" | "sunucu" 
 /* Ekin kendisi: kapı postayı kişinin kendi kutusunda Message-ID ile bulup eki getirir; kayda girmez. */
 export const postaEkiGetir = (mesajKimligi: string, ad: string) => kapiDosya("/posta/ek", { mesajKimligi, ad });
 
-interface KapiMesaji {
+declare global {
+  interface Window {
+    /** Test: kapının "/posta/cek" cevabı yerine sahte postalar (demoda çekme düğmesi de bununla çıkar). */
+    __postaCek?: () => KapiMesaji[];
+  }
+}
+
+/* Çekme düğmesi: gerçek kipte; demoda yalnız uçtan uca test sahte kutu verdiyse (aktarimKapi.ts ile aynı yol). */
+export const postaCekilebilir = () => GERCEK || typeof window.__postaCek === "function";
+
+export interface KapiMesaji {
   kimden: string;
   kimdenAd?: string;
   konu: string;
@@ -104,10 +115,11 @@ export interface StaffingTanisi {
 
 export const postalariCek = async (ben: Kisi, adet = 25, grup?: string): Promise<{ eklenen: number; toplam: number; oneri: number; uyari?: string; staffing?: StaffingTanisi } | { hata: string; ayrinti?: string }> => {
   // Kapının sabah gönderdiği çağrı önce kayda girsin: yanıtı o çağrıya bağlanıp öneri olsun.
-  await otoCagriEsitle(ben).catch(() => null);
+  if (!window.__postaCek) await otoCagriEsitle(ben).catch(() => null);
   // uyari: kapı bir grubu alamadı, alınanlar yine geldi (bağlantı kopunca hepsi gitmesin).
   type Cekis = { mesajlar: KapiMesaji[]; uyari?: string; staffing?: { bulunan: number; okunan: { konu: string }[]; hata?: string }; okunmamis?: string[] };
-  const r: YzSonuc<Cekis> = await kapiIstek<Cekis>("/posta/cek", "POST", { adet });
+  const sahte = window.__postaCek;
+  const r: YzSonuc<Cekis> = sahte ? { tamam: true, veri: { mesajlar: sahte() } } : await kapiIstek<Cekis>("/posta/cek", "POST", { adet });
   if (!r.tamam) return { hata: r.hata, ayrinti: r.ayrinti };
   // En eski önce yazılsın ki sohbet sırası doğru olsun (kapı en yeni önce veriyor).
   const mesajlar = [...r.veri.mesajlar].reverse();
