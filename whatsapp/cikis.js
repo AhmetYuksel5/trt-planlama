@@ -1,0 +1,119 @@
+// WhatsApp botunun Firestore katmani (kaynakta suzgec ve yazis). bot.js'ten ayri: Baileys olmadan, emulatorde
+// sahte mesajla sinanabilsin (whatsapp/test-cikis.js). Uygulamadaki karsiligi src/whatsapp.ts; kural
+// firestore.rules → botMu. Bot kisi kaydi olmayan ayri bir hesapla girer: yalniz whatsappMesajlari ve
+// ayar/whatsappDurum'a yazar, ayar/whatsapp'i okur.
+'use strict';
+const crypto = require('crypto');
+const { initializeApp } = require('firebase/app');
+const { getAuth, signInWithEmailAndPassword, connectAuthEmulator } = require('firebase/auth');
+const {
+  initializeFirestore, connectFirestoreEmulator, doc, setDoc, onSnapshot, serverTimestamp,
+  collection, query, where, getDocs, writeBatch, limit, Timestamp,
+} = require('firebase/firestore');
+
+// Uygulamanin herkese acik Firebase kimligi (src/firebase-ayar.ts ile ayni; erisimi kurallar sinirliyor).
+const VARSAYILAN_FIREBASE = {
+  apiKey: 'AIzaSyB2HmZgg1J_kXqszuBuRAUA7vAZ_X3OyHM',
+  authDomain: 'planners-flow-2026.firebaseapp.com',
+  projectId: 'planners-flow-2026',
+  appId: '1:293900578655:web:7bde04c1c93d314f1990ea',
+};
+
+const digits = (s) => String(s || '').replace(/\D/g, '');
+// Uygulamayla ayni ozet (src/whatsapp.ts → numaraOzeti): son 10 hane, "wa:" onekli SHA-256, ilk 16 hane.
+// Ham numara ayar belgesine yazilmiyor; bot gelen numarayi ozetleyip karsilastiriyor.
+function numaraOzeti(numara) {
+  const a = digits(numara);
+  if (a.length < 10) return '';
+  return crypto.createHash('sha256').update('wa:' + a.slice(-10)).digest('hex').slice(0, 16);
+}
+// Belge kimligi: ayni mesaj ikinci kez gelse (telafi, yeniden baglanma) ayni belgeye yazilsin.
+const belgeKimligi = (sohbet, id) => crypto.createHash('sha1').update(String(sohbet) + '|' + String(id)).digest('hex').slice(0, 24);
+
+// Uygulama ve veritabani bir kez kurulur: giris basarisiz olup yeniden denenince ayni adla ikinci kez kurmak hata veriyordu.
+let kurulu = null;
+function kur(ayar) {
+  if (kurulu) return kurulu;
+  const app = initializeApp(Object.assign({}, VARSAYILAN_FIREBASE, ayar.firebase || {}), 'wa-bot');
+  const auth = getAuth(app);
+  const db = initializeFirestore(app, {});
+  if (ayar.emulator) {
+    connectAuthEmulator(auth, 'http://' + ayar.emulator.auth, { disableWarnings: true });
+    const [h, p] = String(ayar.emulator.firestore).split(':');
+    connectFirestoreEmulator(db, h, Number(p));
+  }
+  kurulu = { auth, db };
+  return kurulu;
+}
+
+async function baglan(ayar, log) {
+  const { auth, db } = kur(ayar);
+  await signInWithEmailAndPassword(auth, String(ayar.eposta || ''), String(ayar.sifre || ''));
+
+  // Tam yoneticinin ayari: izlenen gruplar, kapsam, kayitli numara ozetleri, saklama suresi. Canli dinlenir.
+  const durum = { gruplar: {}, numaralar: new Set(), saklamaGun: 30, geldi: false };
+  let hazir;
+  const ilk = new Promise((r) => (hazir = r));
+  onSnapshot(doc(db, 'ayar', 'whatsapp'), (s) => {
+    const d = s.exists() ? s.data() : {};
+    durum.gruplar = d.gruplar || {};
+    durum.numaralar = new Set(Array.isArray(d.numaralar) ? d.numaralar : []);
+    durum.saklamaGun = Math.max(1, Number(d.saklamaGun || 30));
+    if (!durum.geldi) { durum.geldi = true; hazir(); }
+  }, (e) => log('[HATA] Grup ayari okunamadi (bot hesabi tanimli mi?):', (e && e.code) || e));
+
+  const kayitli = (numara) => !!numara && durum.numaralar.has(numaraOzeti(numara));
+
+  /*
+   * Kaynakta suzgec (kullanici: kisisel gruplar sisteme girmesin; gruplarda kimin ne gonderdigi onemli):
+   * grupta yalniz izlenen grup; kapsam "kayitli"ysa gonderen kayitli olmali (bizim gonderdigimiz hep yazilir).
+   * Ozel sohbette karsi taraf kayitli olmali (iki yonde de).
+   */
+  function izinli(m) {
+    if (m.grup) {
+      const g = durum.gruplar[m.sohbet];
+      if (!g || !g.izle) return false;
+      if (g.kapsam === 'kayitli' && !m.giden && !kayitli(m.numara)) return false;
+      return true;
+    }
+    return kayitli(m.karsiNumara);
+  }
+
+  async function mesajYaz(m) {
+    if (!izinli(m)) return false;
+    const kayit = { id: m.id, zaman: m.zaman, sohbet: m.sohbet, grup: !!m.grup, numara: digits(m.numara), tur: m.tur };
+    if (m.sohbetAdi) kayit.sohbetAdi = m.sohbetAdi;
+    if (m.lid) kayit.lid = true;
+    if (m.ad) kayit.ad = String(m.ad).slice(0, 120);
+    if (m.giden) kayit.giden = true;
+    if (m.metin) kayit.metin = String(m.metin).slice(0, 8000);
+    if (m.dosyaAdi) kayit.dosyaAdi = String(m.dosyaAdi).slice(0, 200);
+    await setDoc(doc(db, 'whatsappMesajlari', belgeKimligi(m.sohbet, m.id)), { j: JSON.stringify(kayit), z: serverTimestamp() });
+    return true;
+  }
+
+  // Botun durumu: nabiz ve gordugu gruplar (Ayarlar > WhatsApp'taki secim listesi). Numara yazilmaz.
+  async function durumYaz(nabiz, gruplar) {
+    await setDoc(doc(db, 'ayar', 'whatsappDurum'), { j: JSON.stringify({ nabiz, gruplar }), z: serverTimestamp() });
+  }
+
+  // Saklama suresi dolanlar (kullanici: 30 gun). Toplu, 300'er.
+  async function eskileriSil() {
+    const sinir = Timestamp.fromMillis(Date.now() - durum.saklamaGun * 86400000);
+    let toplam = 0;
+    for (;;) {
+      const s = await getDocs(query(collection(db, 'whatsappMesajlari'), where('z', '<', sinir), limit(300)));
+      if (s.empty) break;
+      const b = writeBatch(db);
+      s.docs.forEach((d) => b.delete(d.ref));
+      await b.commit();
+      toplam += s.size;
+      if (s.size < 300) break;
+    }
+    return toplam;
+  }
+
+  return { ilk, izinli, mesajYaz, durumYaz, eskileriSil, durum };
+}
+
+module.exports = { baglan, numaraOzeti, belgeKimligi, digits };

@@ -17,6 +17,19 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   mesajları ve durumu okur, yazamaz (genel kuraldan dışarıda); `ayar/whatsapp`'ı yalnız tam yönetici yazar;
   muhabir hiçbirini okumaz. Test `kurallar.mjs`.
 
+## Bot kodu (whatsapp/)
+
+- Kurumun kurulum belgesindeki bot (Baileys 7.2.0, sürüm sabit) temel alındı: log güvenliği (oturum anahtarı
+  log'a düşmez), Node 22.12 denetimi, LID çözme, bağlantı ve QR akışı, tek kopya kilidi, canlı mesaj bekçisi,
+  geçmiş telafi, `.bat`/`.vbs`/`.ps1` (yalnız ASCII) aynen. Değişen çıkış: Drive'a dosya ve .txt yerine
+  Firestore (`whatsapp/cikis.js`), medya indirilmez (tür ve açıklama), grup listesi ve nabız
+  `ayar/whatsappDurum`'da, saklama silmesi 6 saatte bir. Telafi yalnız izlenen gruplarda istenir.
+- `cikis.js` ayrı: Baileys olmadan emülatörde sınanır (`testler/whatsapp-bot.mjs`: gerçek giriş akışı, süzgecin
+  bütün durumları, tek belge, durum, silme; `--only firestore,auth`). Belge kimliği sohbet ve mesaj kimliğinden
+  (sha1): telafi ya da yeniden bağlanmada aynı mesaj tek belge.
+- Kurulum `whatsapp/KURULUM.md` (bilgisayardaki Claude'a ya da BT'ye verilir). `ayar.json` (bot hesabının
+  şifresi), `auth/` ve durum dosyaları depoya girmez (`whatsapp/.gitignore`).
+
 ## Kaynakta süzgeç (bot)
 
 - Grup listesi botun durum belgesinde (`WaDurum.gruplar`); tam yönetici izlenecekleri işaretler

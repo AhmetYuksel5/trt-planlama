@@ -1,0 +1,11 @@
+# Bilgisayardaki calisma dosyalari: oturum anahtarlari, sifreli ayar, log ve durum. Hicbiri depoya girmez.
+node_modules/
+auth/
+auth.eski-*/
+ayar.json
+bot-log*.txt
+bot.kilit
+canli-bekci.json
+sohbet-capa.json
+qr.html
+package-lock.json
