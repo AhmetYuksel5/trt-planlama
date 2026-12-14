@@ -74,8 +74,10 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await p.waitForTimeout(400);
   d = await durum();
   ok(d.paketler.find((x) => x.id === "mt-2").durum === "tamamlandi", "onaylanınca tamamlandı");
-  await gir("pr2", "#/programlar/arsiv");
-  ok((await p.locator('[data-prg-arsiv="mt-2"]').count()) === 1, "kapanan arşivde");
+  // Programlar'ın içeriği bir bölüme konana dek hazırda (programa aktar orada).
+  await gir("pr2", "#/programlar/icerikler");
+  await p.click('[data-prg-alan="hazir"]');
+  ok((await p.locator('[data-prg-icerik="mt-2"] [data-prg-aktar]').count()) === 1, "onaylanan Programlar içeriği hazırda, programa aktarılabilir");
 
   // Muhabir: teslim ediyor (mt-eski); işaret onaylayana, masaya da haber.
   await gir(muhabir.id, "#/paketler/mt-eski");
@@ -85,6 +87,24 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   const h = d.hareketler.find((x) => x.tip === "paketIsaretlendi" && x.paketId === "mt-eski");
   ok(!!h?.veri?.sahip?.split(",").includes("program") && d.paketler.find((x) => x.id === "mt-eski").durum === "onaylandi", "teslim masaya da bildirildi, paket onay bekliyor");
   ok(!!h?.veri?.kime?.split(",").includes(yonetici.id), "işaret onaylayana gitti");
+
+  // Masanın kendi akışında biten paket: yayın kararı yok. Spor'da arşive geçer; Programlar'da bölüme aktarılana dek hazırda.
+  d = await durum();
+  d.paketler.unshift(
+    paket("mt-spor", { tur: "spor", gorev: undefined, masaTakibi: undefined, durum: "tamamlandi" }),
+    paket("mt-prg", { tur: "program", gorev: undefined, masaTakibi: undefined, durum: "tamamlandi" }),
+  );
+  await yaz(d);
+  const sporcu = d.kisiler.find((k) => k.birim === "spor" && !k.pasif && !k.hesapsiz);
+  if (sporcu) {
+    await gir(sporcu.id, "#/spor/arsiv");
+    ok((await p.locator('[data-prg-arsiv="mt-spor"]').count()) === 1, "Spor'da biten paket arşivde");
+    ok(/Tamamlandı/.test(await p.locator('[data-prg-arsiv="mt-spor"]').innerText()), "arşivde 'Tamamlandı' (Yayınlandı değil)");
+  } else ok(false, "demoda Spor kişisi yok");
+  await gir("pr2", "#/programlar/icerikler");
+  await p.click('[data-prg-alan="hazir"]');
+  ok((await p.locator('[data-prg-icerik="mt-prg"]').count()) === 1, "Programlar'da biten içerik bölüme konana dek hazırda");
+  ok((await p.locator("[data-masa-yayinlandi], [data-masa-yayinlanmadi]").count()) === 0, "masada hiçbir pakette yayın kararı yok");
 
   for (const dil of ["tr", "ar"]) {
     await p.setViewportSize({ width: 390, height: 844 });

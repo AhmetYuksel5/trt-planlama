@@ -6,7 +6,6 @@ import { oneriArsivde } from "../../oneriPlanlari";
 import { UretimeAlDugmesi } from "../../bilesenler/UretimBalonu";
 import { useState, type ReactNode } from "react";
 import { GorevlendirDugmesi } from "../../bilesenler/PaketGorevi";
-import { MasaYayinDugmeleri } from "../../bilesenler/PaketSonucu";
 import { Bos, Icerik, Kart, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { darGunAdi, kisaGunAdi, saatYaz, uzunGunAdi, tarihYaz, useDil, type Anahtar } from "../../dil";
@@ -273,7 +272,8 @@ function IcerikDurumu({ p }: { p: Paket }) {
   const { t } = useDil();
   const a = icerikDurumAlani(p);
   if (a === "arsiv")
-    return p.yayinlandi ? <Rozet ton="iyi">{t("mtYayinlandi")}</Rozet> : p.yayinlanmadi ? <Rozet ton="kotu">{t("mtYayinlanmadi")}</Rozet> : <Rozet>{t("pmIptal")}</Rozet>;
+    // Yayın izi eski kayıtlarda; masa artık yayın kararı vermiyor, biten paket "Tamamlandı".
+    return p.yayinlandi ? <Rozet ton="iyi">{t("mtYayinlandi")}</Rozet> : p.yayinlanmadi ? <Rozet ton="kotu">{t("mtYayinlanmadi")}</Rozet> : p.durum === "tamamlandi" ? <Rozet ton="iyi">{t("sadeTamam")}</Rozet> : <Rozet>{t("pmIptal")}</Rozet>;
   if (p.isaret) return <Rozet ton={p.isaret.tur === "yapildi" ? "iyi" : "uyari"}>{t(p.isaret.tur === "yapildi" ? "mtTeslimEdildi" : "mtYapilmadiDedi")}</Rozet>;
   if (a === "hazir") return <Rozet ton="iyi">{t("pmAlanHazir")}</Rozet>;
   if (p.durum === "uretimde") return <Rozet ton="uyari">{t("pmMontajda")}</Rozet>;
@@ -328,7 +328,6 @@ export function IcerikKarti({ ben, birim, p, aktar, teslim }: { ben: Kisi; birim
         )}
         {/* Masanın paketi üretime masada alınıyor (eski masa kartındaki gibi kartın üstünden). */}
         {uretimeAlabilir(ben, p) && <UretimeAlDugmesi ben={ben} paket={p} />}
-        <MasaYayinDugmeleri ben={ben} paket={p} kucuk />
       </div>
     </div>
   );
@@ -839,7 +838,7 @@ function Arsiv({ birim }: { birim: MasaBirimi }) {
 function ArsivSatiri({ k, programAdi, muhabir }: { k: ArsivKaydi; programAdi: string; muhabir: string }) {
   const { t, dil } = useDil();
   const rozet =
-    k.tur === "yayinlandi" ? <Rozet ton="iyi">{t("mtYayinlandi")}</Rozet>
+    k.tur === "yayinlandi" ? <Rozet ton="iyi">{t(k.paket?.yayinlandi ? "mtYayinlandi" : "sadeTamam")}</Rozet>
     : k.tur === "yayinlanmadi" ? <Rozet ton="kotu">{t("mtYayinlanmadi")}</Rozet>
     : k.tur === "iptal" ? <Rozet>{t("pmIptal")}</Rozet>
     : k.tur === "soru" ? <Rozet ton={k.kabul ? "iyi" : "kotu"}>{t(k.kabul ? "msAldi" : "msAlmadi")}</Rozet>

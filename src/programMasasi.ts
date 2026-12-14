@@ -36,9 +36,9 @@ export type IcerikAlani = (typeof ICERIK_ALANLARI)[number];
 export const AKTIF_ALANLAR: IcerikAlani[] = ["planlamada", "gorevli", "uretimde", "hazir"];
 
 export const icerikDurumAlani = (p: Paket): IcerikAlani => {
-  // Görevlendirilen paket onayla kapanıyor, yayın kararı beklemiyor: kapanınca arşivde.
-  if (p.durum === "iptal" || p.yayinlandi || p.yayinlanmadi || (p.masaTakibi && p.durum === "tamamlandi")) return "arsiv";
-  if (p.durum === "tamamlandi") return "hazir";
+  if (p.durum === "iptal" || p.yayinlandi || p.yayinlanmadi) return "arsiv";
+  // Masada yayın kararı yok (kullanıcı): biten paket arşivde. Programlar'ın içeriği bir bölüme aktarılana dek hazırda.
+  if (p.durum === "tamamlandi") return paketinMasasi(p) === "program" && !p.programBolumu ? "hazir" : "arsiv";
   if (p.durum === "uretimde") return "uretimde";
   if (p.durum === "onaylandi" && (p.masaTakibi || p.gorev)) return p.isaret?.tur === "yapildi" ? "hazir" : "gorevli";
   return "planlamada";
@@ -91,7 +91,7 @@ export const sonOzel = (d: Pick<Durum, "ozel">): OzelYayin | undefined =>
 
 /* --- Rozetler: masanın önündeki karar işleri --- */
 
-/** Yayın kararı bekleyen (Yayına hazır alanı), yanıt bekleyen soru, programa konmamış hazır içerik. */
+/** Yayına hazır alanı (teslimi onay bekleyen, Programlar'da bölüme konmamış), yanıt bekleyen soru, programa konmamış hazır içerik. */
 export const masaKararlari = (d: Durum, birim: BirimId) => {
   const hazir = masaIcerikleri(d, birim).filter((p) => icerikDurumAlani(p) === "hazir");
   return {

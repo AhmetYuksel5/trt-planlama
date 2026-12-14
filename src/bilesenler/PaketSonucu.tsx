@@ -4,9 +4,9 @@ import { useState } from "react";
 import { tarihYaz, useDil } from "../dil";
 import { TarihGirdisi } from "./TarihSaat";
 import { bugun, gunEkle } from "../tarih";
-import { masaYayinKarari, paketIsaretKarar, paketIsaretle, yapilmamaNedeni } from "../eylemler";
+import { paketIsaretKarar, paketIsaretle, yapilmamaNedeni } from "../eylemler";
 import { kisiBul, useVeri, type Kisi, type Paket, type YapilmamaNedeni } from "../veri";
-import { masaYayinKarariVerebilir, paketIsaretOnaylayabilir, paketIsaretleyebilir } from "../yetki";
+import { paketIsaretOnaylayabilir, paketIsaretleyebilir } from "../yetki";
 import { Icerik, Kart, Rozet, bildir } from "./Parcalar";
 
 /*
@@ -34,7 +34,6 @@ export function PaketSonucDugmeleri({ ben, paket: p, kucuk = false }: { ben: Kis
             {i.sebep}
           </span>
         )}
-        <MasaYayinDugmeleri ben={ben} paket={p} kucuk={kucuk} />
         {paketIsaretOnaylayabilir(ben, p) && (
           <>
             <button type="button" className={`dugme dugme-iyi${k}`} onClick={() => confirm(t("isaretOnayOnay")) && paketIsaretKarar(ben, p.id, true) && bildir(t("bKaydedildi"))} data-isaret-onayla>
@@ -48,7 +47,7 @@ export function PaketSonucDugmeleri({ ben, paket: p, kucuk = false }: { ben: Kis
       </div>
     );
   }
-  if (!paketIsaretleyebilir(ben, p, v)) return <MasaYayinDugmeleri ben={ben} paket={p} kucuk={kucuk} />;
+  if (!paketIsaretleyebilir(ben, p, v)) return null;
   if (sebep !== null)
     return (
       <div className="form form-kutu" data-yapilmadi-formu={p.id}>
@@ -168,50 +167,5 @@ export function OnayKuyrugu({ ben }: { ben: Kisi }) {
         ))}
       </ul>
     </Kart>
-  );
-}
-
-/*
- * Masanın takibindeki paketin sonu: "Yayınlandı" ya da sebebiyle
- * "Yayınlanmadı" (eylemler.ts → masaYayinKarari). Muhabirin teslimini
- * beklemeden de verilir.
- */
-export function MasaYayinDugmeleri({ ben, paket: p, kucuk = false }: { ben: Kisi; paket: Paket; kucuk?: boolean }) {
-  const { t } = useDil();
-  const [sebep, setSebep] = useState<string | null>(null);
-  if (!masaYayinKarariVerebilir(ben, p)) return null;
-  const k = kucuk ? " dugme-kucuk" : "";
-  if (sebep !== null)
-    return (
-      <div className="form form-kutu" data-yayinlanmadi-formu={p.id}>
-        <label>
-          {t("mtSebep")}
-          <textarea dir="auto" rows={2} value={sebep} onChange={(e) => setSebep(e.target.value)} autoFocus data-yayinlanmadi-sebep />
-        </label>
-        <div className="form-alt">
-          <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setSebep(null)}>
-            {t("iptal")}
-          </button>
-          <button
-            type="button"
-            className="dugme dugme-kotu dugme-kucuk"
-            disabled={!sebep.trim()}
-            onClick={() => confirm(t("mtYayinlanmadiOnay")) && masaYayinKarari(ben, p.id, false, sebep) && (setSebep(null), bildir(t("bKaydedildi")))}
-            data-yayinlanmadi-gonder
-          >
-            {t("mtYayinlanmadi")}
-          </button>
-        </div>
-      </div>
-    );
-  return (
-    <span className="dugmeler" data-masa-yayin={p.id}>
-      <button type="button" className={`dugme dugme-iyi${k}`} onClick={() => confirm(t("mtYayinlandiOnay")) && masaYayinKarari(ben, p.id, true) && bildir(t("bKaydedildi"))} data-masa-yayinlandi={p.id}>
-        <CheckCircle size={14} /> {t("mtYayinlandi")}
-      </button>
-      <button type="button" className={`dugme dugme-ikincil${k}`} onClick={() => setSebep("")} data-masa-yayinlanmadi={p.id}>
-        <CircleSlash size={14} /> {t("mtYayinlanmadi")}
-      </button>
-    </span>
   );
 }

@@ -695,11 +695,6 @@ export const paketIsaretOnaylayabilir = (k: Kisi | undefined, _p?: Paket): boole
 export const paketinMasasi = (p: Paket): BirimId | undefined => p.masaTakibi ?? (masaPaketi(p) ? kolSahibi(p.tur) : undefined);
 
 /*
- * Masa yayın kararı ("Yayınlandı / Yayınlanmadı"): masanın takibindeki onaylı
- * paket ve masanın akışında tamamlanıp yayın kararı verilmemiş masa paketi;
- * masanın üyesi ya da tam yönetici.
- */
-/*
  * Paketi iptal edebilen (kullanıcı: herhangi bir aşamada; paket sayfasının
  * işlem menüsü): karar veren (Planlama, kendi planında Newsdesk), tam yönetici,
  * masanın takibindeki pakette masa. Biten paket ve özel yayın içeriği değil:
@@ -713,12 +708,6 @@ export const paketIptalEdilebilir = (k: Kisi | undefined, d: Pick<Durum, "planla
   !p.ozelId &&
   (paketKararVerebilir(k, d, p) || !!k.hesapYoneticisi || (!!p.masaTakibi && masaUyesi(k, p.masaTakibi)));
 
-// Masanın takibindeki (görevlendirilen) pakette değil: o "Yapıldı / Yapılmadı" ve onayla kapanıyor.
-export const masaYayinKarariVerebilir = (k: Kisi | undefined, p: Paket): boolean => {
-  const birim = paketinMasasi(p);
-  if (!k || !birim || p.ozelId || p.masaTakibi) return false;
-  return p.durum === "tamamlandi" && !p.yayinlandi && !p.yayinlanmadi && masaUyesi(k, birim);
-};
 
 /** Programlar'ın programlarını açar, düzenler, kaldırır; içeriği bölüme aktarır. */
 export const programDuzenler = (k: Kisi | undefined): boolean => !!k && masaUyesi(k, "program");

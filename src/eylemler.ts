@@ -263,8 +263,6 @@ import {
   masaYanitlar,
   oneriGorevlendirebilir,
   oneriDogrudanGorevlendirebilir,
-  masaYayinKarariVerebilir,
-  paketinMasasi,
   programDuzenler,
   icerikAktarabilir,
   masrafGirebilir,
@@ -4102,41 +4100,6 @@ const ertelemeyiUygula = (ben: Kisi, paketId: string) => {
   kaydet(d);
   const plan = d.planlar.find((x) => x.tarih === gun && x.durum !== "devralindi");
   if (plan) oneriPlanaEkle(ben, o.id, { planId: plan.id, ...(dosya ? { baslikId: dosya } : { yeniBaslik: o.haberBasligi }), paketOlustur: true, muhabirId: p.muhabirId });
-};
-
-/*
- * Masanın takibindeki paketin sonu (kullanıcı: paketi masa yayınlıyor, takibi
- * onda): "Yayınlandı" paketi tamamlar ve yayınlanmış sayar; "Yayınlanmadı"
- * sebep ister. Muhabir teslim ettiyse ("Yapıldı" işareti) iş yine tamamlanmış
- * sayılır, Muhasebe onu muhabirin işi olarak sayar (kullanıcı kararı); teslim
- * yoksa paket iptal. Muhabirin teslimini beklemeden de kapatılır (hesapsız
- * muhabir, masanın kendi bildiği).
- */
-export const masaYayinKarari = (ben: Kisi, id: string, yayinlandi: boolean, sebep = "") => {
-  const d = getir();
-  const p = paketBul(d, id);
-  if (!p || !masaYayinKarariVerebilir(ben, p) || (!yayinlandi && !sebep.trim())) return false;
-  const z = simdi();
-  const i = p.isaret;
-  const teslim = i?.tur === "yapildi" && i.kisiId === p.muhabirId ? i.zaman : undefined;
-  const birim = paketinMasasi(p);
-  // Masanın akışında tamamlanmış masa paketi: iş bitti, yalnız yayın kararı yazılıyor.
-  const tamam = p.durum === "tamamlandi";
-  const yeni = paketGuncelle(d, id, (x) => {
-    if (tamam)
-      return yayinlandi
-        ? { ...x, guncelleme: z, yayinlandi: { tarih: bugun(), masa: birim, kisiId: ben.id } }
-        : { ...x, guncelleme: z, yayinlanmadi: { sebep: sebep.trim(), zaman: z, kisiId: ben.id } };
-    const { isaret: _, ...y } = x;
-    const ortak = { ...y, adim: undefined, guncelleme: z, ...(teslim && !x.muhabirTeslimi ? { muhabirTeslimi: teslim } : {}) };
-    if (yayinlandi) return kunyeYaz({ ...ortak, durum: "tamamlandi", yayinlandi: { tarih: bugun(), masa: birim, kisiId: ben.id } }, "onaylayan", ben.id, z);
-    const iz = { sebep: sebep.trim(), zaman: z, kisiId: ben.id };
-    return teslim
-      ? kunyeYaz({ ...ortak, durum: "tamamlandi", yayinlanmadi: iz }, "onaylayan", ben.id, z)
-      : { ...ortak, durum: "iptal", yayinlanmadi: iz, yapilmadi: { ...iz, onaylayan: ben.id } };
-  });
-  kaydet(hareketYaz(yeni, { kisiId: ben.id, tip: yayinlandi ? "masaYayinladi" : "masaYayinlamadi", paketId: id, veri: { ...(p.muhabirId && { kime: p.muhabirId }), ...(!yayinlandi && { sebep: sebep.trim() }) } }));
-  return true;
 };
 
 /*

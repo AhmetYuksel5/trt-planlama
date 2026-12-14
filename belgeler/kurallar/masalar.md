@@ -35,7 +35,7 @@
   Programlar'da beş (Yayın planları, İçerikler, Öneriler, Programlar, Arşiv),
   öbürlerinde dört (`masaBolumleri`). Renk `.masa-<birim>` (`--masa-*`
   token'ları; menüde açık tonu). Ana sayfada kutucukların üstünde "Bugün karar
-  vereceklerim" (`KararOzeti`, `masaKararlari`: yayın kararı bekleyen, görüş
+  vereceklerim" (`KararOzeti`, `masaKararlari`: yayına hazır, görüş
   bekleyen soru, programa konmamış hazır içerik; yoksa çizilmez); Ekonomi'de
   Weekly ön incelemesi bekliyorsa onun kartı. Planlama ve yönetim de sayfayı
   açar, karar düğmeleri yok.
@@ -57,16 +57,17 @@
   (`AKTIF_ALANLAR`, `icerikDurumAlani`): Planlamada (talep, taslak, üretime
   alınmamış; "Üretime al" kartta), Görevlendirilen (Planlama'nın masa için
   görevlendirdiği, muhabirde teslim bekleyen), Üretimde (akışta), Yayına
-  hazır (teslim edilmiş ya da masanın akışında bitmiş, yayın kararı bekleyen).
+  hazır (teslimi onay bekleyen; Programlar'da bölüme aktarılmamış biten içerik).
   Kartta tür, yer, gün, durum, muhabir; işin muhabirine WhatsApp ve posta
   (kullanıcı: bütün muhabirlere değil, çalıştığı muhabire iş bazında;
   `data-prg-iletisim`, yalnız masanın üyesi; posta `KisiCipi.tsx →
   KisiIletisim`, `posta/Posta.tsx → IsPostasiPenceresi`: yeni posta penceresi Kime muhabirin adresi, konu paketin
   başlığı, kişinin grubu CC'de); "Programa aktar" (Programlar) ve masanın
-  yayın kararı (`MasaYayinDugmeleri`; yalnız masanın kendi akışında tamamlanan
-  paketinde, `masaYayinKarariVerebilir`, `paketinMasasi`; masa için görevlendirilen
-  paket "Yapıldı / Yapılmadı" ve onayla kapanıyor, oneriler.md). "Yayınlanmadı" denen masa
-  paketi Next Day'in hazır paketlerinden de düşer.
+  masada yayın kararı yok (kullanıcı: kaldırıldı; `MasaYayinDugmeleri`, `masaYayinKarari`
+  silindi). Görevlendirilen paket "Yapıldı / Yapılmadı" ve onayla (oneriler.md), masanın kendi
+  akışındaki paket yol bitince tamamlanır. Biten paket Arşiv'de ("Tamamlandı"; süzgeç
+  Tamamlananlar / Yapılmayanlar); Programlar'ın içeriği bir bölüme aktarılana dek "Yayına
+  hazır"da (`icerikDurumAlani`). Eski yayın izli kayıtlar ("Yayınlandı/Yayınlanmadı") okunur.
 
 ### Öneriler
 
@@ -132,7 +133,7 @@ listenin sonunda). Test `testler/programlar.cjs`.
   çalışma alanlarına, ihtiyaçlarına ve görev çerçevelerine uygun; iki
   programcı ve bir planlamacı ajanla brifing): `AnaMenu.tsx → masaMenusu`
   (`menuGruplari`, telefondaki panel de): Ana sayfa; Masam (İçerikler ·
-  yayın kararı sayısı, Öneriler · görüş bekleyen sayısı, Programlar
+  yayına hazır sayısı, Öneriler · görüş bekleyen sayısı, Programlar
   [yalnız Programlar], Arşiv, Üretim panosu [kullanıcı: kalsın]); Planlar
   (Yayın planları, Weekly yalnız yöneticiye ve Ekonomi'ye [ön inceleme],
   Takvim); İletişim (Posta, İzinler); Ayarlar altta. Gruplar katlanmıyor,

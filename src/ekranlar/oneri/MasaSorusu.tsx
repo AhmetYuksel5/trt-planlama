@@ -1,6 +1,5 @@
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { Check, ClipboardList, Radio, Send, Share2, X } from "lucide-react";
-import { MasaYayinDugmeleri } from "../../bilesenler/PaketSonucu";
 import { useState } from "react";
 import { MasrafOnayKutusu } from "./OneriEkleri";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
@@ -295,7 +294,6 @@ export function MasaTakibi({ ben }: { ben: Kisi }) {
               </small>
             </div>
             {durum(p)}
-            <MasaYayinDugmeleri ben={ben} paket={p} kucuk />
           </li>
         ))}
       </ul>
@@ -316,7 +314,7 @@ export function MasaTakibi({ ben }: { ben: Kisi }) {
                     {p.yayinlanmadi?.sebep && ` · ${p.yayinlanmadi.sebep}`}
                   </small>
                 </div>
-                <Rozet ton={p.yayinlanmadi ? "kotu" : "iyi"}>{t(p.yayinlanmadi ? "mtYayinlanmadi" : "mtYayinlandi")}</Rozet>
+                <Rozet ton={p.yayinlanmadi || p.durum === "iptal" ? "kotu" : "iyi"}>{t(p.yayinlanmadi ? "mtYayinlanmadi" : p.yayinlandi ? "mtYayinlandi" : p.durum === "iptal" ? "pmIptal" : "sadeTamam")}</Rozet>
               </li>
             ))}
           </ul>
