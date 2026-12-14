@@ -1306,6 +1306,9 @@ export const newsdeskMasasi = (k: Kisi): boolean => !k.hesapYoneticisi && !kisit
 /* Gelen posta: dış muhabirler (ve onay bekleyen) hariç haber merkezinin herkesi;
    her birim kendi grup adresiyle kendi yazışmalarını görür (worker da aynı kuralla). */
 export const postaGorebilir = (k: Kisi | undefined): boolean => !!k && !kisitliKisi(k);
+/* Fikra (fikra.ts): Planlama gönderir (öneriyi değerlendiren), tam yönetici de; muhabir yalnız kendine geleni cevaplar. */
+export const fikraGonderebilir = (k: Kisi | undefined): boolean => !!k && !k.pasif && !kisitliKisi(k) && (!!k.hesapYoneticisi || yapabilir(k, "oneriDegerlendir"));
+
 export const takipEkleyebilir = (k: Kisi | undefined): boolean =>
   !!k && k.birim === "muhabir" && !k.hesapsiz;
 

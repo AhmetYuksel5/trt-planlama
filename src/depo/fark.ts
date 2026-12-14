@@ -49,6 +49,7 @@ export const DIZI_ALANLARI = [
   "gorevler",
   "isler",
   "bahsetmeler",
+  "fikralar",
   "gundemKaynaklari",
   "gundemArsivi",
   "ajanda",
@@ -150,7 +151,7 @@ const KISITLI_DESENLERI = [/"birim":"muhabir"[,}]/, /"kontrolBekliyor":true[,}]/
 export const kisitliJson = (j: string) => KISITLI_DESENLERI.some((d) => d.test(j));
 
 /** Kısıtlı kişinin okuyabildiği koleksiyonlar (kendi belgeleri; kişiler ve yapı ayrıca). */
-export const KISITLI_OKUR = ["oneriler", "paketler", "takipler", "gorevlendirmeler", "faaliyetler", "mesajlar", "mesajTepkileri", "dogrudanMesajlar", "yanitlar", "cagrilar", "hareketler", "bahsetmeler", "gelismeler"] as const;
+export const KISITLI_OKUR = ["oneriler", "paketler", "takipler", "gorevlendirmeler", "faaliyetler", "mesajlar", "mesajTepkileri", "dogrudanMesajlar", "yanitlar", "cagrilar", "hareketler", "bahsetmeler", "gelismeler", "fikralar"] as const;
 
 type Kayit = { id: string; ulaySot?: boolean; muhabirler?: (string | { kisiId: string })[]; onerenId?: string; durum?: string; masa?: string; gorevTalebi?: unknown; muhabirId?: string; kisiId?: string; yazanId?: string; kime?: string; oneriId?: string; paketId?: string; bcc?: string[]; veri?: Record<string, string>; tur?: string; tarih?: string };
 const bul = (d: Durum, alan: keyof Durum, id?: string) => (id ? ((d[alan] ?? []) as unknown as Kayit[]).find((x) => x.id === id) : undefined);
@@ -190,6 +191,8 @@ export const erisimListesi = (alan: string, oge: Oge, d: Durum): string[] => {
   }
   // Notta anma: anılan ve yazan (muhabir planlamacıyı da anabiliyor).
   else if (alan === "bahsetmeler") l = [o.kisiId, o.yazanId];
+  // Fikra yalnız alan muhabire (ve gönderene).
+  else if (alan === "fikralar") l = [o.kisiId, o.yazanId];
   // Kişiden kişiye mesaj: yalnız iki taraf (herkes için; kural personele de yalnız bunu okutuyor).
   else if (alan === "dogrudanMesajlar") l = [o.kisiId, o.kime];
   else if (alan === "mesajlar" || alan === "mesajTepkileri") l = o.oneriId ? [oneriMuhabiri(o.oneriId)] : paketMuhabirleri(o.paketId);

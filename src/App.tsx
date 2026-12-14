@@ -83,7 +83,7 @@ import { NewsdeskSayfasi } from "./ekranlar/ana/Newsdesk";
 import { NEWSDESK_BOLUMLERI, type NewsdeskBolumu } from "./newsdesk";
 import { MASA_YOLU, PROGRAM_BOLUMLERI, type MasaBirimi, type ProgramBolumu } from "./programMasasi";
 import { rotaAktarabilir, rotaDoneminiAktar } from "./rotaAktar";
-import { demoStaffingPostasi, demoTakvimAdaylari, dilDenetmenleriniTasi, eskiOnerileriCevir, eskiTakipleriSil, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, muhabirUnvanlariniEsitle, ozelNafizeleriCevir, ozelCanlilariniBagla, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, onerileriPlanlaEsitle, planCiftleriniTopla, yarinPlaniniAc, yonetimiAgacaTasi, kullanimYaz, oneriRaporuHazirla, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat } from "./eylemler";
+import { demoStaffingPostasi, demoTakvimAdaylari, dilDenetmenleriniTasi, eskiOnerileriCevir, eskiTakipleriSil, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, muhabirUnvanlariniEsitle, ozelNafizeleriCevir, ozelCanlilariniBagla, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, onerileriPlanlaEsitle, planCiftleriniTopla, yarinPlaniniAc, yonetimiAgacaTasi, kullanimYaz, oneriRaporuHazirla, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle } from "./eylemler";
 import { izlemede } from "./izleme";
 import { cihazAlgila, kanalAlgila } from "./kullanim";
 import { otoCagriEsitle, otoHataYeni } from "./otoCagri";
@@ -180,7 +180,7 @@ export default function App() {
        * kayıtsız açılınca sorun yoktu). Bozulan iş atlanıyor, öbürleri ve
        * sayfa çalışıyor; hata konsolda.
        */
-      for (const is of [ozelNafizeleriCevir, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelCanlilariniBagla, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, planCiftleriniTopla, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, yarinPlaniniAc, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, eskiOnerileriCevir, eskiTakipleriSil, onerileriPlanlaEsitle, muhabirUnvanlariniEsitle, dilDenetmenleriniTasi, yonetimiAgacaTasi, demoTakvimAdaylari, demoStaffingPostasi, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat]) {
+      for (const is of [ozelNafizeleriCevir, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelCanlilariniBagla, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, planCiftleriniTopla, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, yarinPlaniniAc, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, eskiOnerileriCevir, eskiTakipleriSil, onerileriPlanlaEsitle, muhabirUnvanlariniEsitle, dilDenetmenleriniTasi, yonetimiAgacaTasi, demoTakvimAdaylari, demoStaffingPostasi, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle]) {
         if (!kisiTasir && (is === dilDenetmenleriniTasi || is === yonetimiAgacaTasi)) continue;
         try {
           is();
@@ -403,7 +403,7 @@ export default function App() {
         break;
       case "oneriler": {
         if (yol.id === "yeni")
-          icerik = <YeniOneri ben={ben} haftalik={yol.alt === "haftalik"} />;
+          icerik = <YeniOneri key={yol.alt ?? ""} ben={ben} haftalik={yol.alt === "haftalik"} fikraId={yol.alt?.startsWith("fk") ? yol.alt : undefined} />;
         else if (yol.id === "arsiv") icerik = muhabirEkraniMi(ben) ? <MuhabirOnerilerim ben={ben} arsiv /> : <OnerilerListe ben={ben} arsiv />;
         else if (yol.id === "cagri")
           icerik = yapabilir(ben, "cagriHazirla") ? (

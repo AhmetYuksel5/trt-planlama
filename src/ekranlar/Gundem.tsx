@@ -12,6 +12,7 @@ import {
   RefreshCw,
   ShoppingBasket,
   Settings,
+  Send,
   Share2,
   Star,
   Trash2,
@@ -90,7 +91,8 @@ import {
 import { git, yerineGit, useAdimDurumu } from "../yol";
 import { gundemAkislari, gundemMakale, type Makale } from "../yz";
 import { acikGunPlanlari, oneriArsivde } from "../oneriPlanlari";
-import { gundemGorebilir, kisitliKisi, oneriSatiriEkleyebilir } from "../yetki";
+import { fikraGonderebilir, gundemGorebilir, kisitliKisi, oneriSatiriEkleyebilir } from "../yetki";
+import { BugunGidenFikralar, FikraGonderPenceresi } from "../bilesenler/Fikra";
 import { birimAdi, kisiBirimleri } from "../yapi";
 import { SayfaBasi } from "./ana/Planlama";
 import Ajanda from "./Ajanda";
@@ -287,6 +289,7 @@ export default function Gundem({ ben, sekme }: { ben: Kisi; sekme?: string }) {
           </div>
         }
       />
+      {fikraGonderebilir(ben) && <BugunGidenFikralar />}
       <nav className="sekmeler gundem-sekmeler" role="tablist">
         {GUNDEM_BOLUMLERI.map((b, i) => (
           <a
@@ -415,6 +418,7 @@ function OlaySatiri({
   const [arsiv, setArsiv] = useState(false);
   const [oku, setOku] = useState(false);
   const [cevir, setCevir] = useState(false);
+  const [fikra, setFikra] = useState(false);
   const bizde = bizdeki(v, o);
   const kayitli = (v.gundemArsivi ?? []).some(
     (n) =>
@@ -447,6 +451,12 @@ function OlaySatiri({
         >
           <Lightbulb size={16} />
         </button>
+        {/* Fikra (fikra.ts): haberi o ülkenin muhabirine at; görev değil, kısa ömürlü. */}
+        {fikraGonderebilir(ben) && (
+          <button className="dugme dugme-sade dugme-ikon" onClick={() => setFikra(true)} title={t("fkMuhabireAt")} aria-label={t("fkMuhabireAt")} data-olay-fikra>
+            <Send size={15} />
+          </button>
+        )}
         <button
           className="dugme dugme-sade dugme-ikon"
           onClick={() => setArsiv(true)}
@@ -511,6 +521,7 @@ function OlaySatiri({
         <ArsivPenceresi o={o} ben={ben} kapat={() => setArsiv(false)} />
       )}
       {oku && <OkumaPenceresi o={o} ben={ben} kapat={() => setOku(false)} />}
+      {fikra && <FikraGonderPenceresi baslik={o.baslik} kaynak={o.haberler[0].kaynak} adres={o.haberler[0].baglanti} ulkeler={olayUlkeleri(o)} kapat={() => setFikra(false)} />}
       {cevir && (
         <OneriyeCevir
           baslik={o.baslik}
@@ -1175,6 +1186,7 @@ function OkumaIcerik({ o, ben, bant = false }: { o: Olay; ben: Kisi; bant?: bool
   const [durum, setDurum] = useState<{ adres: string; makale?: Makale; hata?: string } | null>(null);
   const [not, setNot] = useState(false);
   const [cevir, setCevir] = useState(false);
+  const [fikra, setFikra] = useState(false);
   const kutu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const yerel = (): Makale => ({ adres: h.baglanti, site: h.kaynak, baslik: h.baslik, paragraflar: [h.baslik, h.ozet ?? ""].filter((x, j, l) => x && l.indexOf(x) === j) });
@@ -1225,6 +1237,11 @@ function OkumaIcerik({ o, ben, bant = false }: { o: Olay; ben: Kisi; bant?: bool
         <button className="dugme dugme-kucuk" onClick={() => setCevir(true)} data-okuma-cevir data-olay-cevir>
           <Lightbulb size={15} /> {t("gdOneriyeCevir")}
         </button>
+        {fikraGonderebilir(ben) && (
+          <button className="dugme dugme-kucuk dugme-ikincil" onClick={() => setFikra(true)} data-okuma-fikra data-olay-fikra>
+            <Send size={15} /> {t("fkMuhabireAt")}
+          </button>
+        )}
       </div>
       {bant && (
         <h2 className="gundem-okuyucu-bant" dir="auto">
@@ -1267,6 +1284,7 @@ function OkumaIcerik({ o, ben, bant = false }: { o: Olay; ben: Kisi; bant?: bool
         ))}
       </div>
       {not && <ArsivPenceresi o={o} ben={ben} kapat={() => setNot(false)} />}
+      {fikra && <FikraGonderPenceresi baslik={o.baslik} kaynak={h.kaynak} adres={h.baglanti} ulkeler={olayUlkeleri(o)} kapat={() => setFikra(false)} />}
       {cevir && (
         <OneriyeCevir
           baslik={o.baslik}

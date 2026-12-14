@@ -10,7 +10,8 @@
   `--masa-muhabir*`). Ana sayfa ve bölüm sayfaları (Yapılacaklar, Önerilerim,
   Takiplerim, Haberlerim, Görevlendirmelerim; `App.tsx` sarar) beş kutucuğun
   altında (`data-mb-kutu`, bağlantı, sayısıyla); telefonda bölüm sayfasında
-  kutucuklar gizli. Ana sayfa kutucuklar ve Yapılacaklar. Menü gruplu
+  kutucuklar gizli. Ana sayfa kutucuklar ve Yapılacaklar; Yapılacaklar'ın başında Planlama'nın
+  gönderdiği fikralar ("Bugünün fikirleri", gundem.md → Fikra; yoksa görünmez). Menü gruplu
   (`AnaMenu.tsx → muhabirMenusu`, `birimMenusu` tür "muhabir"): Ana sayfa ve
   Öneri gönder; İşlerim (Yapılacaklar, Önerilerim, Takiplerim,
   Görevlendirmelerim); Yayınlananlar (Haberlerim); Ayarlar altta. Birim kutusu

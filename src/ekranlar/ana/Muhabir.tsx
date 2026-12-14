@@ -1,3 +1,4 @@
+import { FikraKutusu } from "../../bilesenler/Fikra";
 import { useDurumSatiri } from "../../bilesenler/MuhabirDurumSeridi";
 import type { MuhabireIs } from "../../muhabirDurumu";
 import { AnildigimNotlar } from "../../bilesenler/Anma";
@@ -435,13 +436,19 @@ export function MuhabirYapilacaklar({ ben }: { ben: Kisi }) {
   const { t } = useDil();
   const v = useVeri();
   const isler = muhabirYapilacaklari(v, ben);
+  // Fikralar (fikra.ts) Yapılacaklar'ın başında; yoksa kutu hiç görünmez.
   if (!isler.length)
     return (
-      <Kart>
-        <Bos kucuk metin={t("ykYok")} />
-      </Kart>
+      <>
+        <FikraKutusu ben={ben} />
+        <Kart>
+          <Bos kucuk metin={t("ykYok")} />
+        </Kart>
+      </>
     );
   return (
+    <>
+    <FikraKutusu ben={ben} />
     <Kart className="muhabir-gruplari" data-yapilacaklar>
       {YAPILACAK_GRUPLARI.map((g) => {
         const l = isler.filter((y) => y.grup === g);
@@ -460,6 +467,7 @@ export function MuhabirYapilacaklar({ ben }: { ben: Kisi }) {
         );
       })}
     </Kart>
+    </>
   );
 }
 

@@ -222,6 +222,7 @@ export const KISI_OLAYLARI = {
   videoIade: { tr: "Video revizyona döndü", ar: "أُعيد الفيديو للتعديل", en: "Video returned for revision" },
   tamam: { tr: "Paketin tamamlandı", ar: "اكتمل تقريرك", en: "Your package is complete" },
   turDegisti: { tr: "Haberinin türü değişti", ar: "تغيّر نوع تقريرك", en: "Your story's format changed" },
+  fikra: { tr: "Planlama'dan yeni fikir", ar: "فكرة جديدة من التخطيط", en: "New idea from Planning" },
   sonucGir: { tr: "Haberinin sonucunu gir: yapıldı mı?", ar: "سجّل نتيجة تقريرك: هل أُنجز؟", en: "Log your story's outcome: was it done?" },
 } as const;
 /*
@@ -243,6 +244,7 @@ export const kisiOlayiMi = (x: unknown): x is KisiOlayi => typeof x === "string"
 export const kisiOlayYuku = (a: Abonelik, olay: KisiOlayi, metin: string, paketId: string): Yuk => ({
   baslik: KISI_OLAYLARI[olay][a.dil] ?? KISI_OLAYLARI[olay].tr,
   metin: metin.slice(0, 180),
-  yol: `#/paketler/${encodeURIComponent(paketId)}`,
+  // Fikra paket değil: muhabirin ana sayfasında (Yapılacaklar'ın başı); paketId fikranın kimliği.
+  yol: olay === "fikra" ? "#/" : `#/paketler/${encodeURIComponent(paketId)}`,
   etiket: `paket-${paketId}-${olay}`,
 });

@@ -142,6 +142,26 @@
   düşerek ekler (`Durum.gundemArsivi`, `gundemNotuKaydet`; aynı haber
   çoğalmaz, kişinin kendi notları).
 
+## Fikra (muhabire fikir)
+
+- Fikra (kullanıcı: gün içinde muhabirlere kendi ülkelerinden haber, fikir atalım; görev değil, kalıcı
+  değil, sürekli değişen; Arapçası فكرة, kutu «أفكار اليوم»: üç dil ajanı «أفكار لك»yı "for you"
+  çevirisi, reklam kokulu buldu; `veri.ts → Fikra`, kurallar `fikra.ts`, ekranlar `bilesenler/Fikra.tsx`):
+  gündem okuyucusunda ve brifing satırında "Muhabire at" (`fikraGonderebilir`: Planlama, tam
+  yönetici). Pencerede haberin ülkesindeki muhabirler seçili gelir (`fikraMuhabirleri`, hesapsız
+  dışarıda), öbürleri katlanır; izinde, aynı haber elinde (süresi dolmamış, adres ya da başlık) ya da
+  bugün beş fikra almış muhabir seçilemez (`fikraEngeli`). Not isteğe bağlı, süre bugün (24 saat) ya
+  da 3 gün. Muhabir başına kayıt (erişim listesi muhabir ve gönderen), zile `fikraGeldi`, telefona
+  `fikra` (yalnız İstanbul 08–22; kapıda yolu `#/`). Muhabirin Yapılacaklar'ının başında "Bugünün
+  fikirleri" (yoksa görünmez): Öneriye çevir (form fikrayla dolu, `#/oneriler/yeni/<fikra>`;
+  başlık ve not gelişmede, bağlantı bağlantılarda; gönderilince `fikraCevapla(…, "oneri", id)`),
+  Takibe al (takip burada açılır), Geç. Süresi dolan düşer, arşive girmez, raporda sayılmaz; iki gün
+  sonra kayıttan silinir (`fikralariTemizle`, sistem işi). Planlama gündem sayfasının başında yalnız
+  bugün gönderilenleri görür (`BugunGidenFikralar`: kime, ne oldu). Kural: muhabir yalnız kendine
+  geleni okur ve cevaplar, yenisini açamaz (firestore.rules, `testler/kurallar.mjs`). Test
+  `testler/fikra.cjs`. Sonraki adım (onay bekliyor): kendiliğinden gelen fikralar ve muhabir
+  sayfasında özet.
+
 ## Haber ajandası (6. sekme)
 
 - Gündem takibinin yanında, onun yerine değil (kullanıcı: "bu dursun, alternatifini yapacağız,

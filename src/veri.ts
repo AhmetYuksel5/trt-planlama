@@ -2027,6 +2027,33 @@ export interface Bahsetme {
   goruldu?: string;
 }
 
+/*
+ * Fikra (kullanıcı: gün içinde muhabire kendi ülkesinden haber, fikir atalım; Arapçası فكرة): görev değil,
+ * peşine düşülebilecek bir uç. Planlama gündem akışından gönderir, kısa ömürlü: süresi dolunca muhabirin
+ * ekranından düşer, arşive girmez, raporda sayılmaz. Muhabir öneriye çevirir, takibe alır ya da geçer.
+ * Muhabir başına ayrı kayıt: erişim listesi tek kişi (fark.ts → erisimListesi).
+ */
+export type FikraCevabi = "oneri" | "takip" | "gec";
+export interface Fikra {
+  id: string;
+  /** Alan muhabir. */
+  kisiId: string;
+  yazanId: string;
+  zaman: string;
+  /** Muhabirin ekranından düştüğü an (ISO). */
+  bitis: string;
+  /** Haberin başlığı (içerik, kaynağın dilinde). */
+  baslik: string;
+  kaynak?: string;
+  adres?: string;
+  /** Planlamacının notu ("yerel tepkisi olur mu?"). */
+  not?: string;
+  cevap?: FikraCevabi;
+  cevapZamani?: string;
+  /** Öneriye ya da takibe çevrildiyse o öneri. */
+  oneriId?: string;
+}
+
 /* --- Planlama takvimi: ileride haber olabilecek faaliyetler --- */
 
 /*
@@ -2251,6 +2278,7 @@ export const HAREKET_TIPLERI = [
   "paketTeslimGunu",
   "paketTuruDegisti",
   "sonucHatirlatildi",
+  "fikraGeldi",
   "masaYayinladi",
   "programaAktarildi",
   "masaYayinlamadi",
@@ -2491,6 +2519,7 @@ export interface Durum {
   gorevler?: GorevTanimi[];
   isler?: Is[];
   bahsetmeler?: Bahsetme[];
+  fikralar?: Fikra[];
   /** Gündem takibinin kaynakları (boşsa gundem.ts → VARSAYILAN_KAYNAKLAR) ve araştırma arşivi. */
   gundemKaynaklari?: GundemKaynagi[];
   gundemArsivi?: GundemNotu[];
@@ -2692,6 +2721,7 @@ export const bosDurum = (): Durum => ({
   gorevler: [],
   isler: [],
   bahsetmeler: [],
+  fikralar: [],
   gundemKaynaklari: [],
   gundemArsivi: [],
   ajanda: [],

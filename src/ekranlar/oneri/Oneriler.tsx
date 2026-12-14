@@ -10,7 +10,7 @@ import { useState } from "react";
 import { Bos, Icerik, Kart, NotKutu, Pencere, bildir } from "../../bilesenler/Parcalar";
 import { OneriDurumRozeti, OneriPlanEtiketleri, OneriTablosu, useKaynakMetni } from "../../bilesenler/Tablolar";
 import { tarihYaz, useDil, type Anahtar } from "../../dil";
-import { oneriGonder } from "../../eylemler";
+import { fikraCevapla, oneriGonder } from "../../eylemler";
 import { ONERI_ETIKET_ADI, TUR_ADI, ulkeAdi } from "../../etiketler";
 import { bugun, gunEkle, haftaBasi } from "../../tarih";
 import { OneriZamani, teslimEki, zamanBaslangic, zamanGecerli, zamanGirdisi, zamanModu } from "./OneriEkleri";
@@ -335,7 +335,7 @@ export function OneriDetay({ ben, oneri }: { ben: Kisi; oneri: Oneri }) {
   return <OneriAyrinti ben={ben} oneri={oneri} />;
 }
 
-export function YeniOneri({ ben, haftalik = false }: { ben: Kisi; haftalik?: boolean }) {
+export function YeniOneri({ ben, haftalik = false, fikraId }: { ben: Kisi; haftalik?: boolean; fikraId?: string }) {
   const { t, dil } = useDil();
   const v = useVeri();
   const muhabir = muhabirEkraniMi(ben);
@@ -359,7 +359,16 @@ export function YeniOneri({ ben, haftalik = false }: { ben: Kisi; haftalik?: boo
    * teslim günü, öneri o günün haftasında (Weekly › Stok ve programlar).
    */
   const [z, setZ] = useState(() => zamanBaslangic(haftalik && haftalikCagri ? (haftalikCagri.tarih > B ? haftalikCagri.tarih : B) : (cagri?.tarih ?? gunEkle(B, 1))));
-  const [f, setF] = useState(() => oneriFormuBaslangic(ben, "eposta"));
+  /*
+   * Fikradan gelince (fikra.ts, "Öneriye çevir") form fikrayla dolu: muhabirin formunda başlık alanı yok
+   * (Strap'i kendisi yazar), haberin başlığı ve Planlama'nın notu gelişmeye, haberin bağlantısı bağlantılara.
+   */
+  const fikra = fikraId ? v.fikralar?.find((x) => x.id === fikraId && x.kisiId === ben.id && !x.cevap) : undefined;
+  const [f, setF] = useState(() => {
+    const ilk = oneriFormuBaslangic(ben, "eposta");
+    if (!fikra) return ilk;
+    return { ...ilk, gelisme: [fikra.baslik, fikra.not ?? ""].filter(Boolean).join("\n"), baglantilar: fikra.adres ? [fikra.adres] : [] };
+  });
   const takipFormu = f.bicim === TAKIP_BICIMI;
   const mod = zamanModu(z, f.tur, takipFormu);
   const zaman = zamanGirdisi(z, mod, haftaBasi);
@@ -398,6 +407,7 @@ export function YeniOneri({ ben, haftalik = false }: { ben: Kisi; haftalik?: boo
   const gonder = () => {
     if (!gecerli || !confirm(t("eminMisin"))) return;
     const id = oneriGonder(ben, { ...oneriFormuGirdisi(f), ...zaman });
+    if (id && fikra) fikraCevapla(ben, fikra.id, f.bicim === TAKIP_BICIMI ? "takip" : "oneri", id);
     if (id && f.bicim === TAKIP_BICIMI) {
       // Takip Takip aşamasında öneri; muhabir onu Takiplerim'de izliyor.
       // Gönderilen form geçmişte kalmasın: geri tuşu boş forma dönüyordu (mobil denetim).

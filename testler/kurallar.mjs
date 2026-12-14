@@ -213,6 +213,17 @@ await t("muhabir karakutudan silemez", false, deleteDoc(doc(db("mu"), "karakutu"
 await t("personel karakutuyu okuyamaz", false, getDoc(doc(db("pl"), "karakutu", "kk1")));
 await t("muhabir karakutuyu okuyamaz", false, getDoc(doc(db("mu"), "karakutu", "kk1")));
 await t("tam yönetici karakutuyu okur", true, getDoc(doc(db("adm"), "karakutu", "kk1")));
+// Fikra (src/fikra.ts): Planlama gönderir; muhabir yalnız kendine geleni okur ve cevaplar, yenisini açamaz.
+const fk = (id, kime, ek = {}) => ({ s: 0, j: JSON.stringify({ id, kisiId: kime, yazanId: "pl", baslik: "x", ...ek }), m: [kime, "pl"] });
+await t("planlamacı fikra gönderir", true, setDoc(doc(db("pl"), "fikralar", "fk1"), fk("fk1", "mu")));
+await t("planlamacı başka muhabire de gönderir", true, setDoc(doc(db("pl"), "fikralar", "fk2"), fk("fk2", "mu2")));
+await t("muhabir kendi fikrasını okur", true, getDoc(doc(db("mu"), "fikralar", "fk1")));
+await t("muhabir başkasının fikrasını okuyamaz", false, getDoc(doc(db("mu"), "fikralar", "fk2")));
+await t("muhabir kendi fikrasını cevaplar", true, setDoc(doc(db("mu"), "fikralar", "fk1"), fk("fk1", "mu", { cevap: "gec" })));
+await t("muhabir başkasının fikrasını cevaplayamaz", false, setDoc(doc(db("mu"), "fikralar", "fk2"), fk("fk2", "mu2", { cevap: "gec" })));
+await t("muhabir yeni fikra açamaz", false, setDoc(doc(db("mu"), "fikralar", "fk3"), fk("fk3", "mu")));
+await t("muhabir fikrayı başkasına aktaramaz", false, setDoc(doc(db("mu"), "fikralar", "fk1"), { ...fk("fk1", "mu"), m: ["mu2"] }));
+
 console.log(`\n${gec} geçti, ${kal} kaldı`);
 await env.cleanup();
 process.exit(kal ? 1 : 0);

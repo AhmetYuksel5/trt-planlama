@@ -313,7 +313,9 @@ service cloud.firestore {
                   // Özel yayın paketini işi yapan teslim ediyor (ozelPaketTeslimEdebilir); öbürü işaret ve onayla kapanır.
                   || (durumu(n, "tamamlandi") && jVar(n, '"ozelId":"') && jVar(eski.data, '"ozelId":"') && (durumu(eski.data, "onaylandi") || durumu(eski.data, "uretimde")))))
         || (alan in ["hareketler", "mesajlar", "mesajTepkileri"] && yazanGecerli(n, eski))
-        || alan in ["takipler", "bahsetmeler"]);
+        || alan in ["takipler", "bahsetmeler"]
+        // Fikra: muhabir yalnız kendine gelenin cevabını yazar; yenisini açamaz (Planlama gönderir).
+        || (alan == "fikralar" && eski != null));
     }
 
     // Kişiden kişiye mesaj (src/dogrudanMesaj.ts): yalnız iki taraf okur, yazan yalnız kendi adıyla açar
@@ -360,13 +362,13 @@ service cloud.firestore {
             || (request.resource.data.get("gundemPaylasim", null) == (resource == null ? null : resource.data.get("gundemPaylasim", null))
                 && request.resource.data.get("gorselAdresi", null) == (resource == null ? null : resource.data.get("gorselAdresi", null))));
       allow read: if etkin() && kisitli()
-        && ((alan in ["oneriler", "paketler", "takipler", "gorevlendirmeler", "faaliyetler", "mesajlar", "mesajTepkileri", "yanitlar", "cagrilar", "hareketler", "bahsetmeler", "gelismeler"] && erisir(resource.data))
+        && ((alan in ["oneriler", "paketler", "takipler", "gorevlendirmeler", "faaliyetler", "mesajlar", "mesajTepkileri", "yanitlar", "cagrilar", "hareketler", "bahsetmeler", "gelismeler", "fikralar"] && erisir(resource.data))
             || kendiAyari(alan, belge)
             || (alan == "ayar" && belge == "genel")
             // Eklenen şehirler herkese açık: muhabirin ve paketin yeri adlansın.
             || alan == "sehirler");
       allow create, update: if etkin() && kisitli()
-        && ((alan in ["oneriler", "paketler", "takipler", "mesajlar", "mesajTepkileri", "hareketler", "bahsetmeler"]
+        && ((alan in ["oneriler", "paketler", "takipler", "mesajlar", "mesajTepkileri", "hareketler", "bahsetmeler", "fikralar"]
              && erisir(request.resource.data) && (resource == null || erisir(resource.data))
              && kisitliIcerik(alan, request.resource.data, resource))
             || kendiAyari(alan, belge)

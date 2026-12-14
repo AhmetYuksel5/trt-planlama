@@ -64,6 +64,7 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   paketTeslimGunu: "hrPaketTeslimGunu",
   paketTuruDegisti: "hrPaketTuruDegisti",
   sonucHatirlatildi: "hrSonucHatirlatildi",
+  fikraGeldi: "hrFikraGeldi",
   gorevTalebiGeldi: "hrGorevTalebiGeldi",
   gorevTalebiReddedildi: "hrGorevTalebiReddedildi",
   gorevTalebiGeriCekildi: "hrGorevTalebiGeriCekildi",
@@ -277,6 +278,8 @@ export function useHareketKonusu() {
     // Notta anma: konu notun yazıldığı sayfa (özel yayın, paket, öneri, haftalık plan).
     // Haftalık öneri raporu: konu raporun kendisi, haftanın aralığıyla.
     if (h.tip === "oneriRaporuHazir" && h.veri?.yol) return { href: h.veri.yol, metin: h.veri.hafta ? aralikYaz(gunEkle(h.veri.hafta, -7), h.veri.hafta, dil) : "" };
+    // Fikra muhabirin ana sayfasında (Yapılacaklar'ın başında); başlık kaynağın dilinde, içerik.
+    if (h.tip === "fikraGeldi") return { href: h.veri?.yol ?? "#/", ...(h.veri?.baslik ? { baslik: h.veri.baslik } : { metin: "" }) };
     if (h.tip === "bahsedildi" && h.veri?.yol) return { href: h.veri.yol, ...(h.veri.baslik ? { baslik: h.veri.baslik } : { metin: "" }) };
     /* Takvim hareketinde konu faaliyetin kendisi; plana alındıysa da plan değil, faaliyet. */
     const f = faaliyetBul(d, h.veri?.faaliyetId);

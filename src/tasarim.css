@@ -5871,3 +5871,27 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .sonuc-son-giris { color: var(--sonuk); }
 .sonuc-satiri .dugmeler .dugme { min-height: 44px; }
 .sonuc-son-giris.kotu-yazi { color: var(--kotu); }
+
+/* Fikra (bilesenler/Fikra.tsx): muhabirin "Bugünün fikirleri" kutusu, Planlama'nın gönderme penceresi ve bugün gidenler. */
+.fikra-kutusu .grup-basligi { display: flex; align-items: center; gap: var(--ara-2); }
+.fikra-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ara-3); }
+.fikra-liste > li { display: grid; gap: var(--ara-1); min-width: 0; padding-block-end: var(--ara-3); border-block-end: 1px solid var(--cizgi); }
+.fikra-liste > li:last-child { padding-block-end: 0; border-block-end: 0; }
+.fikra-liste b { overflow-wrap: anywhere; }
+.fikra-not { display: flex; align-items: center; gap: var(--ara-2); color: var(--ikincil, var(--sonuk)); overflow-wrap: anywhere; }
+.fikra-liste small { display: flex; align-items: center; gap: var(--ara-1); color: var(--sonuk); }
+.fikra-bag { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: inherit; }
+.fikra-liste .dugmeler { display: flex; flex-wrap: wrap; gap: var(--ara-2); }
+.fikra-liste .dugmeler .dugme { min-height: 44px; }
+.fikra-kisiler { display: grid; gap: 0; margin: 0; padding: 0; border: 0; min-width: 0; }
+.fikra-kisiler legend, .fikra-kisiler summary { font-weight: 600; padding-block: var(--ara-1); min-height: 44px; display: flex; align-items: center; }
+.form .fikra-kisi, .fikra-kisi { display: flex; flex-direction: row; color: var(--murekkep); font-weight: 500; align-items: center; gap: var(--ara-2); min-height: 44px; min-width: 0; cursor: pointer; }
+.fikra-kisi input { flex: none; margin: 0; width: 20px; height: 20px; }
+.fikra-kisi span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fikra-kisi small { margin-inline-start: auto; color: var(--sonuk); white-space: nowrap; }
+.fikra-kisi.sonuk { cursor: default; }
+.fikra-kisi.sonuk span { color: var(--sonuk); }
+.fikra-giden { margin-block-end: var(--ara-3); }
+.fikra-giden li { display: flex; align-items: center; gap: var(--ara-2); min-width: 0; }
+.fikra-giden-baslik { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.form-alt [data-fikra-gonder] { white-space: nowrap; flex-wrap: nowrap; flex: none; }

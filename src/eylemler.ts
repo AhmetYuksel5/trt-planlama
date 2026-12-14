@@ -31,6 +31,7 @@ import { TAKVIM_KAYNAGI } from "./takvim";
 import { temizle, type TemizlikSecimi } from "./temizlik";
 import { bitmisMi } from "./bitmisPaket";
 import { hatirlatilacaklar } from "./sonucHatirlatma";
+import { fikraBitisi, fikraEngeli, fikraSilinir, fikraTelefonSaati, type FikraSuresi } from "./fikra";
 import { planCiftleriniBirlestir } from "./planCiftleri";
 import { TBC, kisiAr, satir, sehirAdi, sehirAr, sehirListesi, sehirUlkesi } from "./etiketler";
 import { gecisOnizlemesi, gecisUygula } from "./gecis";
@@ -139,6 +140,8 @@ import {
   type OzelPaketOnerisi,
   type PlanBasligi,
   type Bahsetme,
+  type Fikra,
+  type FikraCevabi,
   type PlanDurum,
   type PlanMuhabiri,
   type Sehir,
@@ -218,6 +221,7 @@ import {
   profilDuzenler,
   sayfaGorebilir,
   takipEkleyebilir,
+  fikraGonderebilir,
   talimatVerebilir,
   yapabilir,
   yapiDuzenleyebilir,
@@ -2694,6 +2698,67 @@ export const sonucHatirlat = (): number => {
   if (!kaydet(d)) return 0;
   for (const p of liste) kisiyeBildir({ kime: p.muhabirId!, olay: "sonucGir", paketId: p.id, metin: p.baslik, anahtar: `${p.id}:sonucGir` });
   return liste.length;
+};
+
+/* --- Fikra (fikra.ts) --- */
+
+export interface FikraGirdisi {
+  kisiIdler: string[];
+  baslik: string;
+  kaynak?: string;
+  adres?: string;
+  not?: string;
+  gun: FikraSuresi;
+}
+
+/*
+ * Planlama fikrayı seçtiği muhabirlere gönderir: muhabir başına kayıt ve zile hareket; telefon gündüz.
+ * Engeli olana (izinde, aynısı elinde, günlük sınır) gitmez. Dönen: giden muhabir sayısı.
+ */
+export const fikraGonder = (ben: Kisi, g: FikraGirdisi): number => {
+  if (!fikraGonderebilir(ben) || !g.baslik.trim()) return 0;
+  let d = getir();
+  const an = Date.now();
+  const b = bugun();
+  const taban = { baslik: g.baslik.trim(), ...(g.kaynak?.trim() && { kaynak: g.kaynak.trim() }), ...(g.adres?.trim() && { adres: g.adres.trim() }), ...(g.not?.trim() && { not: g.not.trim() }) };
+  const giden: Fikra[] = [];
+  for (const id of [...new Set(g.kisiIdler)]) {
+    const m = kisiBul(d, id);
+    if (!m || m.birim !== "muhabir" || m.pasif || fikraEngeli(d, m, taban, an, b)) continue;
+    const f: Fikra = { id: kimlik("fk"), kisiId: m.id, yazanId: ben.id, zaman: simdi(), bitis: fikraBitisi(an, g.gun), ...taban };
+    d = { ...d, fikralar: [f, ...(d.fikralar ?? [])] };
+    d = hareketYaz(d, { kisiId: ben.id, tip: "fikraGeldi", veri: { kime: m.id, yol: "#/", baslik: taban.baslik.slice(0, 160) } }, `h-${f.id}`);
+    giden.push(f);
+  }
+  if (!giden.length || !kaydet(d)) return 0;
+  if (fikraTelefonSaati(an)) for (const f of giden) kisiyeBildir({ kime: f.kisiId, olay: "fikra", paketId: f.id, metin: f.baslik, anahtar: f.id });
+  return giden.length;
+};
+
+/*
+ * Muhabirin cevabı: öneriye çevirdi (öneri formundan, oneriId ile), takibe aldı (takip burada açılır) ya da geçti.
+ * Yalnız kendine gelen, süresi dolmamış ve cevaplanmamış fikra.
+ */
+export const fikraCevapla = (ben: Kisi, id: string, cevap: FikraCevabi, oneriId?: string): string | null => {
+  const f = getir().fikralar?.find((x) => x.id === id);
+  if (!f || f.kisiId !== ben.id || f.cevap) return null;
+  let bag = oneriId;
+  // Takip öneri formundan geldiyse (biçim "Takip") takip zaten açıldı: oneriId ile bağlanır.
+  if (cevap === "takip" && !oneriId) {
+    bag = takipKaydet(ben, { konu: f.baslik, aciklama: [f.not, f.adres].filter(Boolean).join("\n") || undefined, tur: "olay" }) ?? undefined;
+    if (!bag) return null;
+  }
+  const d = getir();
+  kaydet({ ...d, fikralar: (d.fikralar ?? []).map((x) => (x.id === id ? { ...x, cevap, cevapZamani: simdi(), ...(bag && { oneriId: bag }) } : x)) });
+  return bag ?? id;
+};
+
+/* Süresi iki gün önce dolan fikra kayıttan silinir (arşive girmez); sistem işi (App.tsx). */
+export const fikralariTemizle = () => {
+  const d = getir();
+  const b = bugun();
+  const kalan = (d.fikralar ?? []).filter((f) => !fikraSilinir(f, b));
+  if (kalan.length !== (d.fikralar ?? []).length) kaydet({ ...d, fikralar: kalan });
 };
 
 export const oneriRaporuHazirla = (): string | null => {

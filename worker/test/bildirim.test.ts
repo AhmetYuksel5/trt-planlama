@@ -99,6 +99,9 @@ test("kişiye olay: yalnız sabit olaylar, başlık abonenin dilinde, paketin sa
   // Teslim gününden sonraki sabah sonucu girilmemiş pakette (src/sonucHatirlatma.ts).
   assert.equal(kisiOlayiMi("sonucGir"), true);
   assert.equal(kisiOlayYuku(a, "sonucGir", "x", "p1").baslik, "سجّل نتيجة تقريرك: هل أُنجز؟");
+  // Fikra paket değil: muhabirin ana sayfasına gider.
+  assert.equal(kisiOlayYuku(a, "fikra", "x", "fk1").yol, "#/");
+  assert.equal(kisiOlayYuku(a, "fikra", "x", "fk1").baslik, "فكرة جديدة من التخطيط");
 });
 
 test("kişiden kişiye mesaj: başlık gönderenin adı abonenin dilinde, konuşmaya gider, aynı kişi tek bildirim", () => {
