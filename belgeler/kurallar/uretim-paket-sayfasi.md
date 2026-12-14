@@ -22,6 +22,7 @@
 - Haber üretimi panosu
 - Üretime giren paket akışın sürümünü taşır
 - veri.ts kaydı tembel kurar
+- Videolar sayfası
 
 ## Üretim balonu
 
@@ -509,3 +510,25 @@
   (`ilk`) göre çıkarılan kırmızı üstü çizili, eklenen yeşil; altında küçük açıklama. Kopyala hep temiz
   metni. Silinenin ardından eklenen gelince araya boşluk (`FarkYazisi`; sözcükler yapışıyordu).
   Düzelten kişi yazarken fark eskisi gibi katlanır "Değişiklikleri göster". Test `muhabir-sira.cjs`.
+
+## Videolar sayfası
+
+- Videolar (`#/videolar`, menüde Paketler grubunda; kullanıcı: gelen paketlerin videoları YouTube gibi,
+  başlık, kısa açıklama ve yapanla; ekstra bir şey değil, elimizdekinin başka gösterimi; süresi biten
+  kendiliğinden kalksın). Kural `src/vitrin.ts` (saf, saklanmaz), ekran `ekranlar/Videolar.tsx`.
+  Kaynak paketin video bağlantısı (`Paket.video`); iptal paket ve görülemeyen paket (`paketGorebilir`) yok.
+  İzin `SAYFA_IZNI.videolar` (üretimi izleyen birimler; muhabir ve dış muhabir değil). Menü: Planlama
+  (Paketler grubu), Newsdesk (Masam), yönetici (Yönetim).
+- Geliş anı `Paket.videoZamani` (adimIlerle'nin video yazışı ve postadan gelen video; postadan geldiyse
+  postanın saati: geçmiş tarama günler önceki postayı işleyebiliyor); eski kayıtta teslim anı
+  (`muhabirTeslimi`), son "video geldi" hareketi, en son paketin son değişikliği. Sıra yenisi önce.
+- Kalkma: WeTransfer ve Smash geldiği günden 7 gün sonra (`transfer.ts → SURE_GUN`,
+  `suresiDolmusOlabilir`); kartta "n gün kaldı" (2 ve altı sarı). Süresi olmayan bağlantı (Drive,
+  Dropbox, YouTube, diğer) vitrin kalsın diye 30 gün sonra (`VITRIN_GUN`); paket sayfasında durur.
+- Kart (`data-vitrin-paket`): 16:9 alan, servisin küçük resmi (Drive `thumbnail`, YouTube
+  `i.ytimg.com`; gelmezse düz zemin), servis adı, başlık ve açıklama iki satır, muhabir ve göreli
+  zaman. Liste açılınca video ya da çerçeve yüklenmez (muhabirin dosyaları indirilmesin). Basınca
+  pencere (`data-vitrin-oynatici`): YouTube gömülü (`youtube-nocookie`), aktarım bağlantısı
+  `TransferKarti` önizlemesi açık başlar (`hemen`; WeTransfer kapıdan, yalnız gerçek kipte; MXF
+  şeridi), tanınmayan bağlantıda "Videoyu aç"; altta açıklama ve "Paketi aç". Test `testler/videolar.cjs`.
+

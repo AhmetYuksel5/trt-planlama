@@ -2,7 +2,7 @@ import { onayBekleyenler } from "./HesapOnayi";
 import { useYeniTasarim } from "../tasarimSecimi";
 import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { oneriArsivde } from "../oneriPlanlari";
-import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon } from "lucide-react";
+import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Film, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDil, type Anahtar } from "../dil";
 import { MASA_YOLU, masaKararlari, type MasaBirimi } from "../programMasasi";
@@ -139,6 +139,8 @@ export const MENU: Grup[] = [
       },
       { sayfa: "basliklar", ad: "mBasliklar", kisa: "kaBasliklar", ikon: Newspaper },
       { sayfa: "paketler", ad: "mPaketler", adMuhabir: "mPaketlerim", kisa: "kaPaketler", kisaMuhabir: "kaPaketlerim", ikon: Package },
+      // Gelen paket videoları video sitesi gibi (vitrin.ts); süresi biten kendiliğinden kalkar.
+      { sayfa: "videolar", ad: "mVideolar", kisa: "kaVideolar", ikon: Film },
       { sayfa: "feature", ad: "mFeature", kisa: "kaFeature", ikon: TrendingUp },
       { sayfa: "ekonomi", ad: "mEkonomi", kisa: "kaEkonomi", ikon: Landmark },
       { sayfa: "programlar", ad: "mProgramlar", kisa: "kaProgramlar", ikon: Clapperboard },
@@ -274,6 +276,7 @@ export const newsdeskMenusu = (ben: Kisi): Grup[] => {
       tablodan("uretim"),
       tablodan("metinkontrol"),
       tablodan("video"),
+      tablodan("videolar"),
     ]),
     grup("mgYayinPlanlari", [tablodan("nextday"), tablodan("haftalik"), tablodan("takvim")]),
     grup("mgEkip", [tablodan("muhabirler"), tablodan("hareketler"), tablodan("izinler")]),
@@ -306,6 +309,7 @@ export const planlamaMenusu = (ben: Kisi): Grup[] => {
     grup("mgGelenler", [tablodan("oneriler", { say: k((x) => x.oneri) }), tablodan("takipler"), tablodan("mesajlar"), tablodan("anmalar"), tablodan("posta", { say: k((x) => x.posta) })]),
     grup("mgPaketlerGrubu", [
       tablodan("paketler", { say: k((x) => x.onay + x.sartli + x.gorevTalebi) }),
+      tablodan("videolar"),
       tablodan("stok", { say: k((x) => x.uretim) }),
       (yonetici || ben.gorev === "stokTakip") && tablodan("uretim"),
       tablodan("saha"),
@@ -347,7 +351,7 @@ export const yoneticiMenusu = (ben: Kisi): Grup[] => {
     grup(undefined, [tablodan("ana", { ad: "kpKanal", kisa: "kpKanal", ikon: Gauge })]),
     grup("mgYayinPlanlari", [tablodan("nextday"), tablodan("haftalik"), tablodan("aylik"), tablodan("ozel"), tablodan("takvim")]),
     grup("mgEkip", [tablodan("hareketler"), tablodan("muhabirler"), tablodan("personel"), tablodan("izinler")]),
-    grup("mgYonetim", [tablodan("raporlar"), tablodan("uretim"), tablodan("gorevler"), tablodan("organizasyon"), tablodan("muhasebe"), tablodan("gundem")]),
+    grup("mgYonetim", [tablodan("raporlar"), tablodan("uretim"), tablodan("videolar"), tablodan("gorevler"), tablodan("organizasyon"), tablodan("muhasebe"), tablodan("gundem")]),
   ];
   // Kademedeki tam yönetici (ör. Input müdürü) hesap sayfalarını kaybetmesin: Planlama menüsündeki gibi Yönetim'in sonunda.
   if (ben.hesapYoneticisi) {

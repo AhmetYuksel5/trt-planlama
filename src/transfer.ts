@@ -46,7 +46,7 @@ export const SERVIS_ADI: Record<TransferServisi, string> = {
 };
 
 /* Aktarım bağlantısı silinmeden önceki gün sayısı (ücretsiz sürümler): bundan eskisi "süresi dolmuş olabilir". */
-const SURE_GUN: Partial<Record<TransferServisi, number>> = { wetransfer: 7, smash: 7 };
+export const SURE_GUN: Partial<Record<TransferServisi, number>> = { wetransfer: 7, smash: 7 };
 
 const UZANTI_MEDYA: [RegExp, TransferMedya][] = [
   [/\.(jpe?g|png|gif|webp|heic|bmp)$/i, "gorsel"],

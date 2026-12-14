@@ -5163,7 +5163,7 @@ export const adimIlerle = (ben: Kisi, paketId: string, g: AdimGirdisi = {}) => {
     ...(g.muhabirId ? { muhabirId: g.muhabirId } : {}),
     ...(g.teslim ? { teslim: g.teslim } : {}),
     ...(g.metin ? { metin: g.metin } : {}),
-    ...(g.video ? { video: g.video } : {}),
+    ...(g.video ? { video: g.video, videoZamani: g.postaZamani ?? simdi() } : {}),
     ...(g.klipKodu ? { klipKodu: g.klipKodu } : {}),
     ...(g.not?.trim() ? { notlar: [...p.notlar, { id: kimlik("n"), kisiId: ben.id, zaman: simdi(), metin: g.not.trim() }] } : {}),
     ...(adim === "newsdesk" ? { gorevZamani: simdi() } : {}),
@@ -6155,7 +6155,7 @@ export const postaVideosunuIsle = (ben: Kisi | undefined, gelen: GelenEposta, ge
     telefon();
     return "ilerledi";
   }
-  d = paketGuncelle(d, p.id, (x) => notla({ ...x, video: e.video }));
+  d = paketGuncelle(d, p.id, (x) => notla({ ...x, video: e.video, videoZamani: gelen.zaman ?? simdi() }));
   if (!kaydet(hareketYaz(d, { kisiId: muhabir.id, tip: "videoGeldi", paketId: p.id, planId: p.planId, veri: { posta: "1", kime } }))) return null;
   telefon();
   return "yazildi";

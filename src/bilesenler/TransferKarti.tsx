@@ -14,9 +14,9 @@ import { kisitliKisi } from "../yetki";
  * isteyen Drive dosyası) sessizce gizlenir. Video ve çerçeve yalnız basınca
  * yüklenir: liste açılınca muhabirin dosyaları indirilmesin.
  */
-export function TransferKarti({ t: tr, zaman }: { t: Transfer; zaman?: string }) {
+export function TransferKarti({ t: tr, zaman, hemen = false }: { t: Transfer; zaman?: string; /** Önizleme açık başlasın (Videolar sayfasının penceresi: basış zaten yapıldı). */ hemen?: boolean }) {
   const { t } = useDil();
-  const [acik, setAcik] = useState(false);
+  const [acik, setAcik] = useState(hemen);
   const [resimYok, setResimYok] = useState(false);
   const eski = suresiDolmusOlabilir(tr, zaman);
   const ben = useBen();

@@ -21,6 +21,7 @@ import Tanitim from "./ekranlar/Tanitim";
 import Takipler from "./ekranlar/Takipler";
 import Gorevler from "./ekranlar/Gorevler";
 import Hareketler from "./ekranlar/Hareketler";
+import Videolar from "./ekranlar/Videolar";
 import KayitSayfasi from "./ekranlar/KayitSayfasi";
 import KodlaGiris from "./ekranlar/KodlaGiris";
 import NdToplanti from "./ekranlar/nextday/Toplanti";
@@ -391,6 +392,9 @@ export default function App() {
         break;
       case "hareketler":
         icerik = <Hareketler ben={ben} />;
+        break;
+      case "videolar":
+        icerik = <Videolar ben={ben} />;
         break;
       case "mesajlar":
         icerik = <Mesajlar ben={ben} secili={yol.id} />;

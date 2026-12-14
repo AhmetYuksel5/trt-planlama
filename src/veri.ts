@@ -1377,6 +1377,11 @@ export interface Paket {
   oneriId?: string;
   metin?: string;
   video?: string;
+  /**
+   * Video bağlantısının geldiği an (postadan geldiyse postanın saati). Videolar sayfası aktarımın
+   * süresini (WeTransfer 7 gün) bununla sayar; hareket kaydı sınırlı, işlenme anı da postanınkinden geç olabilir.
+   */
+  videoZamani?: string;
   /** Parçalı metin durağında metnin bölümleri (yeni yol). */
   parcalar?: MetinParcasi[];
   /*
