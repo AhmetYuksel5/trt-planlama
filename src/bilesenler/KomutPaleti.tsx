@@ -1,7 +1,7 @@
 import { Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { kayitAra, sozcuklerUyar, ucDilde } from "../arama";
-import { useDil, type Anahtar } from "../dil";
+import { metin, useDil, type Anahtar } from "../dil";
 import { KisayolKutusu, kisayolBilgisi } from "../ekranlar/ortam/Kisayollar";
 import { useOrtamGorunumu } from "../ekranlar/ortam/gorunum";
 import { useOrtamEtiketi } from "../ekranlar/ortam/Sekmeler";
@@ -90,7 +90,7 @@ export function KomutPaleti({ ben, kapat }: { ben: Kisi; kapat: () => void }) {
           ad: ({ paket: "paletPaketler", oneri: "paletOneriler", kisi: "paletKisiler" } as const)[tur],
           secenekler: kayitAra(v, ben, q, dil)
             .filter((s) => s.tur === tur)
-            .map((s) => ({ id: `${tur}-${s.id}`, href: s.href, ust: s.ust, metin: s.metin, icerik: s.icerik })),
+            .map((s) => ({ id: `${tur}-${s.id}`, href: s.href, ust: s.tahmini ? `${s.ust} · ${metin("paletBenzerAd", dil)}` : s.ust, metin: s.metin, icerik: s.icerik })),
         })),
       ]
     : [

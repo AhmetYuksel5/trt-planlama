@@ -3,6 +3,8 @@ import { sehirAdi } from "./etiketler";
 import { DILLER, metin, yaz, type Anahtar, type Dil } from "./dil";
 import type { Durum, Kisi } from "./veri";
 import { oneriGorebilir, paketGorebilir } from "./yetki";
+import { kisiEslestir } from "./kisiEslestir";
+import { sade } from "./sade";
 
 /**
  * Aramanın kuralları: arama penceresi (bilesenler/KomutPaleti.tsx) ve
@@ -10,20 +12,7 @@ import { oneriGorebilir, paketGorebilir } from "./yetki";
  * sonucu çiziyor.
  */
 
-/*
- * Arama dilden bağımsız: Arapçada hareke, hemze ve tatvil, Türkçede nokta
- * ve şapka fark etmiyor ("secim" "seçim"i, "انتخابات" "الإنتخابات"ı
- * buluyor).
- */
-export const sade = (s: string) =>
-  s
-    .toLocaleLowerCase("tr")
-    .normalize("NFD")
-    // Kaçışla yazılı: birleşen işaretler düz yazılınca düzenleyicide yer değiştirip aralığı bozuyor (U+0300–U+064B bütün Arapça harfleri siliyordu).
-    .replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, "")
-    .replace(/ı/g, "i")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي");
+export { sade } from "./sade";
 
 /** Sorgunun her sözcüğü metinde geçiyor mu; boş sorgu her şeye uyar. */
 export const sozcuklerUyar = (samanlik: string, sorgu: string) => {
@@ -45,6 +34,8 @@ export interface KayitSonucu {
   metin: string;
   /** Arapça içerik (başlık): ekranda <Icerik>; kişi adı içerik değil. */
   icerik: boolean;
+  /** Kişi adı birebir değil, yazım ya da ses benzerliğiyle bulundu (kisiEslestir.ts). */
+  tahmini?: boolean;
   href: string;
 }
 
@@ -66,14 +57,20 @@ export function kayitAra(d: Durum, ben: Kisi, sorgu: string, dil: Dil): KayitSon
       .filter((o) => oneriGorebilir(ben, o) && uyar(o.haberBasligi, o.paketBasligi, o.gelisme))
       .slice(0, 4)
       .map((o): KayitSonucu => ({ id: o.id, tur: "oneri", ust: metin("oneri", dil), metin: o.haberBasligi, icerik: true, href: `#/oneriler/${o.id}` })),
-    ...(ben.birim === "muhabir"
-      ? []
-      : d.kisiler
-          .filter((k) => uyar(kisiAdlari(k)))
-          .slice(0, 4)
-          .map((k): KayitSonucu => ({ id: k.id, tur: "kisi", ust: birimAdi(k.birim), metin: yaz(k.ad, "ar"), icerik: false, href: `#/muhabirler/${k.id}` }))),
+    ...(ben.birim === "muhabir" ? [] : kisiSonuclari(d, sorgu, uyar, kisiAdlari)),
   ];
 }
+
+/*
+ * Kişi: önce adında sorgunun bütün sözcükleri geçenler; hiç yoksa yazım ya da ses benzerliğiyle
+ * (kullanıcı: "Neciye" yazınca "Veciye" bulunmuyordu) en çok üç aday, "tahmini" işaretli.
+ */
+const kisiSonuclari = (d: Durum, sorgu: string, uyar: (...p: (string | undefined)[]) => boolean, kisiAdlari: (k?: Kisi) => string): KayitSonucu[] => {
+  const sonuc = (k: Kisi, tahmini = false): KayitSonucu => ({ id: k.id, tur: "kisi", ust: birimAdi(k.birim), metin: yaz(k.ad, "ar"), icerik: false, href: `#/muhabirler/${k.id}`, ...(tahmini && { tahmini }) });
+  const tam = d.kisiler.filter((k) => uyar(kisiAdlari(k))).slice(0, 4);
+  if (tam.length) return tam.map((k) => sonuc(k));
+  return kisiEslestir(d.kisiler.filter((k) => !k.pasif), sorgu, 3).map((x) => sonuc(x.kisi, x.tur === "tahmini"));
+};
 
 /*
  * Kişi araması (Organizasyon › Kişiler): ad üç dilde, e-postalar, birim, ünvan ve şehir, aramanın

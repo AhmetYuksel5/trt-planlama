@@ -64,6 +64,11 @@ test("yönerge dili, bugünü ve yöneticinin notunu taşıyor", () => {
   assert.ok(y.includes("2026-11-24") && y.includes("Arapça") && y.includes("Kısa yaz"));
 });
 
+test("tahmini kişi eşleşmesinde önce sorulur (yazım ya da ses hatası)", () => {
+  const y = sistemYonergesi(baglam);
+  assert.ok(y.includes("'tahmini'") && y.includes("mi demek istediniz") && y.includes("onaylamadan"));
+});
+
 test("uzun ya da çok turlu istekte derin düşünme", () => {
   assert.equal(derinMi([{ role: "user", content: "yarının planını göster" }]), false);
   assert.equal(derinMi([{ role: "user", content: "x".repeat(400) }]), true);

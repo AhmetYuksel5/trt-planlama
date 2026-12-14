@@ -184,6 +184,18 @@
   medium (`worker/src/asistan.ts → derinMi`), max_tokens 8000. Test `testler/asistan-guclu.cjs`.
   Weekly kalemi Next Day gelişmesinin alanlarıyla (`kalemEkle`: saat, Teams virgülle, Schedule satır
   satır "SS:DD olay") ve günün dosyasına muhabir, yer, not, TBC, LIVE (`haftaDosyaMuhabiri`).
+  Kişi adı eşleştirme (kullanıcı: sesle "Neciye" dedi, "Veciye" demek istiyordu; hem yazarak hem sesle
+  kullanıyor; başkalarının yolu uyarlandı): `src/kisiEslestir.ts` (saf). Ad üç dilde, sözcük sözcük:
+  birebir 1; baştan (en az 3 harf) 0,97; ses anahtarı (Arapça adın Latin yazımları için ünsüz iskeleti,
+  kh→h, q→k, sh→s, w→v, j→c, sonda t→d; Khaled = Halid, Mohammed = Muhammet) 0,93; yazım mesafesi
+  (Damerau-Levenshtein, 3–5 harfte 1, 6–9'da 2 hata) ve Jaro-Winkler. Sorgunun her sözcüğü eşini
+  bulmalı, en zayıfı belirler. 0,97 ve üstü "tam", 0,82 ve üstü "tahmini"; tam varsa yalnız tamlar.
+  Unvanlar (hanım, bey, hoca, السيد, الأستاذ…) ve kesmeden sonrası atılır; kesmesiz Türkçe ek
+  ("Veciyenin") 0,96 (tahmini: "Halide" gibi ayrı ad da bu kalıba uyuyor). `kisileriListele` sorguda
+  bununla arar, `eslesme` (tam / tahmini / yok), `benzerlik` ve tahminide "sor" notu döner; yönerge
+  tahminide "X'i mi demek istediniz?" sordurur, onaysız işlem yaptırmaz (`worker/src/asistan.ts`).
+  `sade` ayrı dosyada (`src/sade.ts`): arama.ts ile döngüsel içe aktarma açılışta çökertiyordu.
+  Test `testler/kisi-eslestir.cjs`, kapıda `asistan.test.ts`.
 
 ### **İmla denetimi**
 

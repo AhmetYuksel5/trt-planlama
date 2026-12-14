@@ -117,7 +117,9 @@
     - açılış: 🔍, Ctrl/⌘+K ya da yazı alanı dışında "/" (tuş `e.code` ile,
       Arapça klavyede de);
     - arananlar: sayfalar (adlar üç dilde), workspace'ler, paket, öneri,
-      kişi; yalnız kişinin görebildikleri (`kayitAra`);
+      kişi; yalnız kişinin görebildikleri (`kayitAra`); kişide birebir sonuç yoksa
+      yazım ya da ses benzerliğiyle en çok üç aday "Benzer ad" notuyla (`kisiEslestir.ts`,
+      yapay-zeka.md › Asistan);
     - boşken kısayollar ve workspace'ler.
   - Sayfanın adı sabit sekmede (`sekmeAdi.ts → useSekmeAdi`): `SayfaBasi`
     başlığını, plan ekranları planı ve tarihini ("Next Day · 12 Eki Pzt")

@@ -3135,6 +3135,7 @@ const M = {
   paletSayfalar: m("Sayfalar", "الصفحات", "Pages"),
   paletPaketler: m("Paketler", "التقارير", "Packages"),
   paletOneriler: m("Öneriler", "المقترحات", "Proposals"),
+  paletBenzerAd: m("Benzer ad", "اسم مشابه", "Similar name"),
   paletKisiler: m("Kişiler", "الأشخاص", "People"),
   paletYardim: m("↑↓ seç · Enter aç · Esc kapat", "↑↓ للتنقل · Enter للفتح · Esc للإغلاق", "↑↓ move · Enter open · Esc close"),
   sonucSayisi: m("{n} sonuç", "{n} نتيجة", "{n} results"),

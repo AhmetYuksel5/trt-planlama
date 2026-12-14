@@ -1,4 +1,4 @@
-import { metin, kisiAdiDilde, yaz, type Anahtar, type Dil } from "../dil";
+import { metin, kisiAdiDilde, type Anahtar, type Dil } from "../dil";
 import {
   baslikEkle,
   canliKaydet,
@@ -86,6 +86,7 @@ import { GERCEK } from "../kip";
 import { kisiBugunDurumu, muhabirAdresi } from "../muhabirIletisim";
 import { acikGundemde, acikGunPlanlari, oneriHaftada, oneriYeri } from "../oneriPlanlari";
 import { oneriSekmesi, type OneriSekmesi } from "../oneriSekmeleri";
+import { kisiEslestir } from "../kisiEslestir";
 import { paketSekmesi } from "../paketSekmeleri";
 import { postaGonder as kapiPostaGonder, postaKimlikGetir } from "../posta-kapi";
 import { olusumlar } from "../takvim";
@@ -314,7 +315,7 @@ const OKUMA: Record<string, Yurutucu> = {
   ara: (g, { ben, dil }) => {
     const sorgu = s(g.sorgu, 200);
     if (!sorgu) return hata("girdi");
-    return { sonuc: { sonuclar: kayitAra(getir(), ben, sorgu, dil).slice(0, 15).map((x) => ({ tur: x.tur, id: x.id, ad: x.metin, ust: x.ust ?? "", yol: x.href ?? "" })) } };
+    return { sonuc: { sonuclar: kayitAra(getir(), ben, sorgu, dil).slice(0, 15).map((x) => ({ tur: x.tur, id: x.id, ad: x.metin, ust: x.ust ?? "", yol: x.href ?? "", ...(x.tahmini && { eslesme: "tahmini" }) })) } };
   },
 
   sayfaAc: (g, { git }) => {
@@ -476,13 +477,27 @@ const OKUMA: Record<string, Yurutucu> = {
   kisileriListele: (g, { dil }) => {
     const d = getir();
     const tur = s(g.tur) || "muhabir";
-    const sorgu = s(g.sorgu, 80).toLocaleLowerCase(dil);
-    const liste = d.kisiler
-      .filter((k) => !k.pasif && (tur === "hepsi" || (tur === "muhabir" ? muhabirMi(k) : !disMuhabirMi(k))))
-      .filter((k) => !sorgu || (["tr", "ar", "en"] as Dil[]).some((l) => yaz(k.ad, l).toLocaleLowerCase(dil).includes(sorgu)))
-      .slice(0, 60)
-      .map((k) => ({ kisiId: k.id, ad: kisiAdi(k, dil), adAr: kisiAr(k), birim: birimAdi(k.birim), unvan: gorevAdi(k.gorev), sehir: sehirAdi(k.sehir, dil), bugun: metin(KISI_DURUM_ADI[kisiBugunDurumu(d, k)], dil) }));
-    return { sonuc: { sayi: liste.length, kisiler: liste } };
+    const sorgu = s(g.sorgu, 80);
+    const turdeki = d.kisiler.filter((k) => !k.pasif && (tur === "hepsi" || (tur === "muhabir" ? muhabirMi(k) : !disMuhabirMi(k))));
+    /*
+     * Ad yazım ya da ses benzerliğiyle de bulunur (kisiEslestir.ts; kullanıcı: "Neciye" deyince "Veciye"
+     * bulunmuyordu). Birebir olmayan aday "tahmini" döner; yönerge onaylatmadan işlem yaptırmaz.
+     */
+    const eslesen = sorgu ? kisiEslestir(turdeki, sorgu, 8) : null;
+    const yazi = (k: Kisi) => ({ kisiId: k.id, ad: kisiAdi(k, dil), adAr: kisiAr(k), birim: birimAdi(k.birim), unvan: gorevAdi(k.gorev), sehir: sehirAdi(k.sehir, dil), bugun: metin(KISI_DURUM_ADI[kisiBugunDurumu(d, k)], dil) });
+    if (!eslesen) {
+      const liste = turdeki.slice(0, 60).map(yazi);
+      return { sonuc: { sayi: liste.length, kisiler: liste } };
+    }
+    const tahmini = eslesen.some((x) => x.tur === "tahmini");
+    return {
+      sonuc: {
+        sayi: eslesen.length,
+        eslesme: eslesen.length ? (tahmini ? "tahmini" : "tam") : "yok",
+        ...(tahmini && { not: "Ad birebir bulunamadı; yazım ya da ses benzerliğiyle bulunan adaylar. Kişiye hangisini kastettiğini sor, onaylamadan bu kişiyle işlem yapma." }),
+        kisiler: eslesen.map((x) => ({ ...yazi(x.kisi), benzerlik: x.puan })),
+      },
+    };
   },
 
   takvimListele: (g, { dil }) => {
