@@ -1,137 +1,523 @@
-import { Clock, ExternalLink, Film, Play } from "lucide-react";
-import { useState } from "react";
-import { Avatar, Bos, Icerik, Pencere, Rozet } from "../bilesenler/Parcalar";
-import { TransferKarti } from "../bilesenler/TransferKarti";
-import { gecenSure, tarihYaz, useDil } from "../dil";
+import { Clock, Download, ExternalLink, Film, Link2, Loader2, Package, Play, Search, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
+import { asamaListesi } from "../akis";
+import { Avatar, Bos, Icerik } from "../bilesenler/Parcalar";
+import { KARELI, MxfSeridi, aktarimDosyasiOynar, boyutYaz } from "../bilesenler/TransferKarti";
+import { gecenSure, useDil, type Anahtar } from "../dil";
+import { sehirAr } from "../etiketler";
+import { paketKimde } from "../newsdesk";
 import { SERVIS_ADI } from "../transfer";
 import { kisiBul, useVeri, type Kisi } from "../veri";
-import { kalanGun, vitrinVideolari, type VitrinOgesi } from "../vitrin";
+import { VITRIN_GRUPLARI, kisaKod, levhaTonu, veriNotu, vitrinVideolari, type VeriNotu, type VitrinGrubu, type VitrinOgesi } from "../vitrin";
+import { useBen } from "../oturum";
+import { kisitliKisi } from "../yetki";
+import { pencereAdimi, useAdimDurumu } from "../yol";
+import { useMedya } from "./takvim/ortak";
 import { SayfaBasi } from "./ana/Planlama";
 
 /*
- * Videolar (kullanıcı: gelen paketlerin videoları video sitesi gibi; başlık, kısa açıklama, yapan).
- * Kural vitrin.ts'de: elimizdekinin başka gösterimi, süresi biten kalkar. Liste açılınca hiçbir
- * video indirilmez (muhabirin dosyaları): kartta yalnız servisin küçük resmi, oynatma basınca
- * pencerede, servisin kendi oynatıcısında (TransferKarti; YouTube gömülü).
+ * Videolar (kullanıcı: gelen paketlerin videoları video sitesi gibi; elimizdekinin başka gösterimi).
+ * Kural vitrin.ts'de. Tasarım üç taslağın karışımı (kullanıcı seçti): sık satırlı inceleme listesi,
+ * küçük resimsiz videoya künye levhası, "Yakında silinecek" grubu önde. Karta basınca pencere ya da
+ * sayfa açılmaz (kullanıcı): video olduğu yerde oynar. Telefonda satırın yerinde açılır, ayrıntı
+ * okunurken üstte yapışık kalır, öğeden çıkınca alt çubuğun üstünde mini şeride iner (aynı öğe,
+ * yalnız biçimi değişir: oynatma kesilmez); geri tuşu önce oynatıcıyı kapatır. Masaüstünde liste ve
+ * yanında sabit panel. Liste açılınca hiçbir video indirilmez (muhabirin dosyaları).
  */
+const SUZGECLER = ["tumu", "izlenmedi", "siliniyor", "uretimde", "tamamlandi"] as const;
+type Suzgec = (typeof SUZGECLER)[number];
+const SUZGEC_ADI: Record<Suzgec, Anahtar> = { tumu: "vtTumu", izlenmedi: "vtIzlenmedi", siliniyor: "vtSiliniyor", uretimde: "vtUretimde", tamamlandi: "vtTamamlandi" };
+const GRUP_ADI: Record<VitrinGrubu, Anahtar> = { siliniyor: "vtGrupSiliniyor", bugun: "vtGrupBugun", dun: "vtGrupDun", once: "vtGrupOnce" };
+
+/*
+ * İzlenenler kişinin kendi tarayıcısında (kullanıcının onayladığı: kayda yazılmaz, yalnız "izlenmedi"
+ * noktası için; başka tarayıcıda yeniden izlenmemiş görünmesi zararsız).
+ */
+const izlenenAnahtari = (kisiId: string) => `trt-planlama-izlenen-${kisiId}`;
+function useIzlenen(kisiId: string): [Set<string>, (id: string) => void] {
+  const [l, setL] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(izlenenAnahtari(kisiId)) ?? "[]") as string[];
+    } catch {
+      return [];
+    }
+  });
+  const isaretle = (id: string) =>
+    setL((x) => {
+      if (x.includes(id)) return x;
+      const y = [id, ...x].slice(0, 500);
+      try {
+        localStorage.setItem(izlenenAnahtari(kisiId), JSON.stringify(y));
+      } catch {
+        /* özel pencere: nokta bu oturumda kalkar, yeter */
+      }
+      return y;
+    });
+  return [new Set(l), isaretle];
+}
+
 export default function Videolar({ ben }: { ben: Kisi }) {
-  const { t } = useDil();
+  const { t, ad } = useDil();
   const v = useVeri();
-  const liste = vitrinVideolari(v, ben);
-  const [acikId, setAcikId] = useState<string | null>(null);
-  const acik = liste.find((o) => o.paket.id === acikId);
-  return (
-    <>
-      <SayfaBasi ikon={<Film size={26} />} baslik={t("mVideolar")} alt={liste.length ? t("vtOzet", { n: liste.length }) : undefined} />
+  const genis = useMedya("(min-width: 1100px)");
+  const hepsi = vitrinVideolari(v, ben);
+  const [izlenen, izlendi] = useIzlenen(ben.id);
+  const [suzgec, setSuzgec] = useAdimDurumu<Suzgec>("videolar:suzgec", "tumu");
+  const [aranan, setAranan] = useState("");
+  const [secili, setSecili] = useState<string | null>(null);
+  const [oynuyor, setOynuyor] = useState(false);
+
+  const uyar = (o: VitrinOgesi, s: Suzgec) =>
+    s === "tumu" ||
+    (s === "izlenmedi" && !izlenen.has(o.paket.id)) ||
+    (s === "siliniyor" && o.grup === "siliniyor") ||
+    (s === "tamamlandi" && o.paket.durum === "tamamlandi") ||
+    (s === "uretimde" && o.paket.durum !== "tamamlandi");
+  const q = aranan.trim().toLocaleLowerCase();
+  const aranmis = q
+    ? hepsi.filter((o) => `${o.paket.baslik} ${o.paket.aciklama ?? ""} ${ad(kisiBul(v, o.paket.muhabirId))} ${o.paket.yer ?? ""} ${sehirAr(o.paket.sehir)}`.toLocaleLowerCase().includes(q))
+    : hepsi;
+  // Ekrandaki sıra gruplarla (silinecekler önde): panelin ilk videosu da listenin ilki olsun.
+  const liste = VITRIN_GRUPLARI.flatMap((g) => aranmis.filter((o) => o.grup === g && uyar(o, suzgec)));
+  const sec = (id: string) => {
+    setSecili(id);
+    setOynuyor(true);
+    izlendi(id);
+  };
+  const kapat = () => {
+    setOynuyor(false);
+    if (!genis) setSecili(null);
+  };
+  // Panelde seçili yoksa en yenisi kapağıyla durur (masaüstü); telefonda seçim yoksa hiçbir şey açık değil.
+  const paneldeki = liste.find((o) => o.paket.id === secili) ?? (genis ? liste[0] : undefined);
+
+  // Telefonda oynatıcı açıkken geri tuşu önce onu kapatsın (Pencere'nin kalıbı).
+  const kapatRef = useRef(kapat);
+  kapatRef.current = kapat;
+  useEffect(() => {
+    if (genis || !oynuyor || !secili) return;
+    return pencereAdimi(() => kapatRef.current());
+  }, [genis, oynuyor, secili]);
+
+  const satir = (o: VitrinOgesi) =>
+    !genis && secili === o.paket.id && oynuyor ? (
+      <IzlemeAlani key={o.paket.id} o={o} oynuyor satirIci kapat={kapat} oynat={() => undefined} />
+    ) : (
+      <VideoSatiri key={o.paket.id} o={o} secili={genis && paneldeki?.paket.id === o.paket.id} izlenmedi={!izlenen.has(o.paket.id)} ac={() => sec(o.paket.id)} />
+    );
+
+  const listeBolumu = (
+    <div className="vt-liste" data-vitrin>
       {liste.length === 0 ? (
+        <Bos kucuk metin={t("vtYok")} />
+      ) : (
+        VITRIN_GRUPLARI.map((g) => {
+          const l = liste.filter((o) => o.grup === g);
+          if (!l.length) return null;
+          return (
+            <section key={g} className={`vt-grup${g === "siliniyor" ? " uyari" : ""}`} data-vt-grup={g}>
+              <h2 className="vt-grup-basi">
+                {t(GRUP_ADI[g])} <em>{l.length}</em>
+              </h2>
+              {l.map(satir)}
+            </section>
+          );
+        })
+      )}
+    </div>
+  );
+
+  return (
+    <div className="vt-sayfa">
+      <SayfaBasi ikon={<Film size={26} />} baslik={t("mVideolar")} alt={hepsi.length ? t("vtOzet", { n: hepsi.length }) : undefined} />
+      {hepsi.length === 0 ? (
         <Bos metin={t("vtYok")} ikon={<Film size={28} />} />
       ) : (
-        <div className="vitrin" data-vitrin>
-          {liste.map((o) => (
-            <VitrinKarti key={o.paket.id} o={o} ac={() => setAcikId(o.paket.id)} />
-          ))}
-        </div>
+        <>
+          <div className="vt-arac">
+            <label className="arama arama-kutu vt-ara">
+              <Search size={16} />
+              <input type="search" dir="auto" value={aranan} onChange={(e) => setAranan(e.target.value)} placeholder={t("vtAra")} aria-label={t("vtAra")} />
+            </label>
+            <div className="cipler vt-cipler" data-vt-suzgecler>
+              {SUZGECLER.map((s) => {
+                const n = aranmis.filter((o) => uyar(o, s)).length;
+                if (!n && s !== "tumu" && s !== suzgec) return null;
+                return (
+                  <button key={s} type="button" className={`cip cip-dugme${suzgec === s ? " secili" : ""}${s === "siliniyor" ? " uyari" : ""}`} aria-pressed={suzgec === s} onClick={() => setSuzgec(s)} data-vt-suzgec={s}>
+                    {t(SUZGEC_ADI[s])} <em>{n}</em>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {genis ? (
+            <div className="vt-duzen">
+              {listeBolumu}
+              <aside className="vt-panel" data-vt-panel>
+                {paneldeki && (
+                  <IzlemeAlani
+                    key={paneldeki.paket.id}
+                    o={paneldeki}
+                    oynuyor={oynuyor && secili === paneldeki.paket.id}
+                    oynat={() => sec(paneldeki.paket.id)}
+                    kapat={kapat}
+                  />
+                )}
+              </aside>
+            </div>
+          ) : (
+            listeBolumu
+          )}
+        </>
       )}
-      {acik && <VitrinPenceresi o={acik} kapat={() => setAcikId(null)} />}
-    </>
+    </div>
   );
 }
 
-const kucukResim = (o: VitrinOgesi) => (o.youtube ? `https://i.ytimg.com/vi/${o.youtube}/hqdefault.jpg` : o.transfer?.kucukResim);
+/* --- Kapak: servisin küçük resmi, yoksa künye levhası --- */
 
-function VitrinKarti({ o, ac }: { o: VitrinOgesi; ac: () => void }) {
+const kucukResim = (o: VitrinOgesi) => (o.youtube ? `https://i.ytimg.com/vi/${o.youtube}/hqdefault.jpg` : o.transfer?.kucukResim);
+const yerAdi = (o: VitrinOgesi) => o.paket.yer?.trim() || sehirAr(o.paket.sehir);
+const servisAdi = (o: VitrinOgesi, t: (a: Anahtar) => string) => (o.youtube ? "YouTube" : o.transfer ? SERVIS_ADI[o.transfer.servis] : t("vtBaglanti"));
+/* Levhadaki saat GMT: haber merkezinin ortak saati (üst çubukta da GMT önde). */
+const gmt = (iso: string) => {
+  const d = new Date(iso);
+  const iki = (n: number) => String(n).padStart(2, "0");
+  return `${iki(d.getUTCDate())}.${iki(d.getUTCMonth() + 1)} · ${iki(d.getUTCHours())}:${iki(d.getUTCMinutes())} GMT`;
+};
+
+function Kapak({ o, kucuk = false, children }: { o: VitrinOgesi; kucuk?: boolean; children?: ReactNode }) {
+  const { t } = useDil();
+  const [resimYok, setResimYok] = useState(false);
+  const resim = kucukResim(o);
+  const yer = yerAdi(o);
+  return (
+    <span className={`vt-kapak${kucuk ? " kucuk" : ""}${resim && !resimYok ? "" : ` levha ton-${levhaTonu(yer || o.paket.id)}`}`} data-vt-kapak={resim && !resimYok ? "resim" : "levha"}>
+      {resim && !resimYok ? (
+        <img src={resim} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setResimYok(true)} />
+      ) : (
+        <span className="vt-levha" aria-hidden="true">
+          {!kucuk && <span className="vt-levha-kod">PKG · {kisaKod(o.paket.kod)}</span>}
+          <Icerik className="vt-levha-yer">{yer}</Icerik>
+          {!kucuk && <span className="vt-levha-an">{gmt(o.zaman)}</span>}
+        </span>
+      )}
+      <span className="vt-servis">{servisAdi(o, t)}</span>
+      {o.kalan !== undefined && !kucuk && (
+        <span className={`vt-kalan${o.kalan <= 2 ? " uyari" : ""}`} data-vitrin-kalan={o.kalan}>
+          <Clock size={12} /> {t("vtKalan", { n: o.kalan })}
+        </span>
+      )}
+      {children}
+    </span>
+  );
+}
+
+/* --- Liste satırı --- */
+
+function Kunye({ o }: { o: VitrinOgesi }) {
   const { t, ad } = useDil();
   const v = useVeri();
-  const [resimYok, setResimYok] = useState(false);
   const muhabir = kisiBul(v, o.paket.muhabirId);
-  const resim = kucukResim(o);
-  const kalan = kalanGun(o);
+  const tamam = o.paket.durum === "tamamlandi";
+  const asama = tamam ? "" : paketKimde(v, o.paket).asama;
   return (
-    <button type="button" className="vitrin-kart" onClick={ac} data-vitrin-paket={o.paket.id}>
-      <span className="vitrin-medya">
-        {resim && !resimYok ? (
-          <img src={resim} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setResimYok(true)} />
-        ) : null}
-        <Play size={36} className="vitrin-oynat" aria-hidden="true" />
-        <span className="vitrin-servis">{o.youtube ? "YouTube" : o.transfer ? SERVIS_ADI[o.transfer.servis] : t("vtBaglanti")}</span>
-      </span>
-      <span className="vitrin-govde">
+    <span className="vt-kunye">
+      <span className="vt-kunye-kisi">
         <Avatar kisi={muhabir} boy="kucuk" />
-        <span className="vitrin-yazi">
-          <Icerik blok className="vitrin-baslik">
-            {o.paket.baslik}
-          </Icerik>
-          {o.paket.aciklama?.trim() && (
-            <Icerik blok className="vitrin-aciklama">
-              {o.paket.aciklama}
-            </Icerik>
-          )}
-          <small className="vitrin-kunye">
-            {muhabir && <bdi>{ad(muhabir)}</bdi>}
-            {muhabir && " · "}
-            {gecenSure(o.zaman)}
-            {kalan !== undefined && (
-              <span data-vitrin-kalan={kalan}>
-                {" "}
-                <Rozet ton={kalan <= 2 ? "uyari" : ""}>
-                  <Clock size={12} /> {t("vtKalan", { n: kalan })}
-                </Rozet>
-              </span>
-            )}
-          </small>
-        </span>
+        {muhabir && <bdi>{ad(muhabir)}</bdi>}
+        <span className="soluk">· {gecenSure(o.zaman)}</span>
       </span>
+      <span className="vt-kunye-durum">
+        {o.kalan !== undefined && (
+          <span className={`vt-gun${o.kalan <= 2 ? " uyari" : ""}`} data-vitrin-kalan={o.kalan}>
+            <Clock size={12} /> {t("vtKalan", { n: o.kalan })}
+          </span>
+        )}
+        <span className={`vt-asama${tamam ? " tamam" : ""}`}>{tamam ? t("vtTamamlandi") : asama || t("vtUretimde")}</span>
+      </span>
+    </span>
+  );
+}
+
+function VideoSatiri({ o, secili, izlenmedi, ac }: { o: VitrinOgesi; secili: boolean; izlenmedi: boolean; ac: () => void }) {
+  const { t } = useDil();
+  return (
+    <button type="button" className={`vt-satir${secili ? " secili" : ""}`} onClick={ac} aria-current={secili || undefined} data-vitrin-paket={o.paket.id}>
+      <Kapak o={o} kucuk>
+        <span className="vt-oynat-kucuk" aria-hidden="true">
+          <Play size={16} />
+        </span>
+      </Kapak>
+      <span className="vt-satir-yazi">
+        <Icerik blok className="vt-baslik">
+          {o.paket.baslik}
+        </Icerik>
+        {o.paket.aciklama?.trim() && (
+          <Icerik blok className="vt-aciklama">
+            {o.paket.aciklama}
+          </Icerik>
+        )}
+      </span>
+      <Kunye o={o} />
+      {izlenmedi && <span className="vt-yeni" title={t("vtIzlenmedi")} aria-label={t("vtIzlenmedi")} data-vt-izlenmedi />}
     </button>
   );
 }
 
-function VitrinPenceresi({ o, kapat }: { o: VitrinOgesi; kapat: () => void }) {
-  const { t, ad, dil } = useDil();
-  const v = useVeri();
-  const muhabir = kisiBul(v, o.paket.muhabirId);
+/* --- İzleme alanı: oynatıcı (ya da kapak) ve ayrıntı --- */
+
+function IzlemeAlani({ o, oynuyor, satirIci = false, oynat, kapat }: { o: VitrinOgesi; oynuyor: boolean; satirIci?: boolean; oynat: () => void; kapat: () => void }) {
+  const { t } = useDil();
+  const telefon = useMedya("(max-width: 760px)");
+  const kutu = useRef<HTMLElement>(null);
+  const [mini, setMini] = useState(false);
+  const [not, setNot] = useState<VeriNotu>(null);
+  const [acik, setAcik] = useState(false);
+
+  // Telefonda öğenin dışına kaydırılınca mini şerit: aynı oynatıcı, yalnız yeri değişir (oynatma kesilmez).
+  useEffect(() => {
+    if (!satirIci || !kutu.current || typeof IntersectionObserver === "undefined") return;
+    const g = new IntersectionObserver(([e]) => setMini(!e.isIntersecting), { threshold: 0 });
+    g.observe(kutu.current);
+    return () => g.disconnect();
+  }, [satirIci]);
+
+  // İlk açılışta satır yerine geçen oynatıcı ekranda kalsın (satırın yeri üst çubuğun altına gelir).
+  useEffect(() => {
+    if (satirIci) kutu.current?.scrollIntoView({ block: "nearest" });
+  }, [satirIci]);
+
+  // Mobil veri notu yalnız oynatma başladıktan sonra, videonun altında (kullanıcı: önce uyarı yok).
+  const oynadi = (boyut?: number) => {
+    if (o.youtube) return;
+    const c = (navigator as Navigator & { connection?: { type?: string; saveData?: boolean } }).connection;
+    setNot(veriNotu(c, telefon, boyut));
+  };
+
+  const yol = asamaListesi(o.paket);
   return (
-    <Pencere
-      genis
-      icerikBasligi
-      baslik={<Icerik>{o.paket.baslik}</Icerik>}
-      alt={
-        <>
-          {muhabir && <bdi>{ad(muhabir)}</bdi>}
-          {muhabir && " · "}
-          {tarihYaz(o.zaman.slice(0, 10), dil, "kisa")}
-        </>
-      }
-      kapat={kapat}
-    >
-      <div className="vitrin-oynatici" data-vitrin-oynatici={o.paket.id}>
-        {o.youtube ? (
-          <div className="transfer-onizleme">
-            <iframe
-              src={`https://www.youtube-nocookie.com/embed/${o.youtube}?autoplay=1`}
-              title={o.paket.baslik}
-              allow="autoplay; fullscreen; picture-in-picture"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
+    <section ref={kutu} className={`vt-izleme${satirIci ? " satir-ici" : ""}`} data-vt-izleme={o.paket.id}>
+      <div className="vt-oynatici-yer">
+        <div className={`vt-oynatici${mini && oynuyor ? " mini" : ""}`} data-vitrin-oynatici={oynuyor ? o.paket.id : undefined}>
+          <div className="vt-oynatici-medya">
+            {oynuyor ? (
+              <Oynatici o={o} oynadi={oynadi} />
+            ) : (
+              <button type="button" className="vt-kapak-dugme" onClick={oynat} aria-label={t("vtOynat")} data-vt-oynat={o.paket.id}>
+                <Kapak o={o}>
+                  <span className="vt-oynat" aria-hidden="true">
+                    <Play size={26} />
+                  </span>
+                </Kapak>
+              </button>
+            )}
           </div>
-        ) : o.transfer ? (
-          <TransferKarti t={o.transfer} zaman={o.zaman} hemen />
-        ) : (
-          <a className="dugme" href={o.video} target="_blank" rel="noopener noreferrer" data-vitrin-ac>
-            <ExternalLink size={16} /> {t("vtVideoyuAc")}
-          </a>
-        )}
+          {mini && oynuyor && (
+            <button type="button" className="vt-mini-baslik" onClick={() => kutu.current?.scrollIntoView({ block: "start", behavior: "smooth" })} data-vt-mini>
+              <Icerik blok>{o.paket.baslik}</Icerik>
+            </button>
+          )}
+          {oynuyor && satirIci && (
+            <button type="button" className="vt-kapat" onClick={kapat} aria-label={t("kapat")} title={t("kapat")} data-vt-kapat>
+              <X size={18} />
+            </button>
+          )}
+        </div>
       </div>
-      {o.paket.aciklama?.trim() && (
-        <p className="ara-ust-3">
-          <Icerik blok>{o.paket.aciklama}</Icerik>
+      {not && (
+        <p className="vt-veri-notu" data-vt-veri-notu={not.tur}>
+          {not.boyut !== undefined ? t(not.tur === "mobil" ? "vtVeriMobil" : "vtVeriBelki", { b: boyutYaz(not.boyut) }) : t("vtVeriMobilBoyutsuz")}
         </p>
       )}
-      <div className="dugmeler ara-ust-3">
-        <a className="dugme dugme-ikincil" href={`#/paketler/${o.paket.id}`} onClick={kapat} data-vitrin-paket-ac>
-          {t("vtPaketiAc")}
-        </a>
+      <div className="vt-ayrinti">
+        <Icerik blok className="vt-izleme-baslik">
+          {o.paket.baslik}
+        </Icerik>
+        <Kunye o={o} />
+        <div className="vt-eylemler">
+          <a className="dugme" href={`#/paketler/${o.paket.id}`} data-vitrin-paket-ac>
+            <Package size={16} /> {t("vtPaketiAc")}
+          </a>
+          <a className="dugme dugme-ikincil" href={o.video} target="_blank" rel="noopener noreferrer" data-vt-kaynak>
+            <Link2 size={16} /> {servisAdi(o, t)}
+          </a>
+        </div>
+        {o.paket.aciklama?.trim() && (
+          <div className={`vt-uzun${acik ? " acik" : ""}`} data-vt-aciklama>
+            <Icerik blok>{o.paket.aciklama}</Icerik>
+            <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => setAcik(!acik)} aria-expanded={acik} data-vt-devami>
+              {t(acik ? "vtDahaAz" : "vtDevami")}
+            </button>
+          </div>
+        )}
+        {yol.length > 1 && (
+          <ol className="vt-yol" data-vt-yol aria-label={t("vtPaketYolu")}>
+            {yol.map((a) => (
+              <li key={a.id} className={a.durum || undefined}>
+                <span />
+                <small>{a.ad}</small>
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
-    </Pencere>
+    </section>
+  );
+}
+
+/* --- Oynatıcı: servisin kendisinden; dosya kayda ya da depoya girmez --- */
+
+function Oynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: number) => void }) {
+  const tr = o.transfer;
+  const ilk = useRef(false);
+  const bir = (boyut?: number) => {
+    if (ilk.current) return;
+    ilk.current = true;
+    oynadi(boyut);
+  };
+  // Çerçevede oynayanın "başladı" anı okunamıyor: çerçeve açıldığında sayılır.
+  const cerceve = !o.youtube && !!tr?.cerceve;
+  useEffect(() => {
+    if (cerceve) bir();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cerceve]);
+  if (o.youtube)
+    return (
+      <iframe
+        src={`https://www.youtube-nocookie.com/embed/${o.youtube}?autoplay=1&playsinline=1`}
+        title={o.paket.baslik}
+        allow="autoplay; fullscreen; picture-in-picture"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
+    );
+  if (tr?.cerceve) return <iframe src={tr.cerceve} title={o.paket.baslik} allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer" />;
+  if (tr?.dogrudan && tr.medya === "video") return <video src={tr.dogrudan} controls autoPlay playsInline onPlaying={() => bir()} />;
+  if (tr?.servis === "wetransfer") return <WeTransferOynatici o={o} oynadi={bir} />;
+  return <KaynaktaAc o={o} />;
+}
+
+function KaynaktaAc({ o, metin }: { o: VitrinOgesi; metin?: Anahtar }) {
+  const { t } = useDil();
+  return (
+    <div className="vt-durum" data-vt-durum="kaynak">
+      {metin && <p>{t(metin)}</p>}
+      <a className="dugme dugme-ikincil" href={o.video} target="_blank" rel="noopener noreferrer" data-vitrin-ac>
+        <ExternalLink size={16} /> {t("vtKaynaktaAc")}
+      </a>
+    </div>
+  );
+}
+
+/*
+ * WeTransfer: dosya listesi ve tek dosyanın geçici adresi kapıdan (aktarimKapi.ts), video tarayıcıda
+ * doğrudan WeTransfer'den oynar. Oynayan ilk dosya kendiliğinden açılır; birden çok dosyada çipler.
+ * Ham MXF'te film şeridi, öbür ham biçimde "İndir". Demoda ve dış muhabirde kapı yok: kaynakta aç.
+ */
+function WeTransferOynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: number) => void }) {
+  const { t } = useDil();
+  const ben = useBen();
+  const url = o.transfer!.url;
+  const [bilgi, setBilgi] = useState<AktarimBilgisi | "yukleniyor" | "yok" | "hata">("yukleniyor");
+  const [secili, setSecili] = useState<AktarimDosyasi | null>(null);
+  const [baglanti, setBaglanti] = useState<string | "hata" | "oynatma" | null>(null);
+  // Dış muhabir gönderen taraf: önizleme yok (TransferKarti'yle aynı kural).
+  const kapiVar = aktarimOnizlenebilir() && !!ben && !kisitliKisi(ben);
+  const sec = async (d: AktarimDosyasi) => {
+    setSecili(d);
+    setBaglanti(null);
+    if (!aktarimDosyasiOynar(d)) return;
+    const r = await aktarimBaglantisiGetir(url, d.id).catch(() => null);
+    setBaglanti(r?.tamam ? r.veri.baglanti : "hata");
+  };
+  useEffect(() => {
+    if (!kapiVar) return;
+    let iptal = false;
+    void aktarimBilgisiGetir(url)
+      .catch(() => null)
+      .then((r) => {
+        if (iptal) return;
+        if (!r?.tamam) return setBilgi(r && !r.tamam && r.hata === "yok" ? "yok" : "hata");
+        setBilgi(r.veri);
+        const ilk = r.veri.dosyalar.find(aktarimDosyasiOynar) ?? r.veri.dosyalar[0];
+        if (ilk) void sec(ilk);
+      });
+    return () => {
+      iptal = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, kapiVar]);
+  const indir = async (d: AktarimDosyasi) => {
+    const w = window.open("", "_blank");
+    if (w) w.opener = null;
+    const r = await aktarimBaglantisiGetir(url, d.id).catch(() => null);
+    if (r?.tamam) {
+      if (w) w.location.href = r.veri.baglanti;
+      else location.href = r.veri.baglanti;
+    } else w?.close();
+  };
+  if (!kapiVar) return <KaynaktaAc o={o} />;
+  if (bilgi === "yukleniyor" || (secili && aktarimDosyasiOynar(secili) && baglanti === null))
+    return (
+      <div className="vt-durum yukleniyor" data-vt-durum="yukleniyor">
+        <Kapak o={o} />
+        <span className="vt-hazirlaniyor">
+          <Loader2 size={18} className="donen" /> {t("vtHazirlaniyor")}
+        </span>
+      </div>
+    );
+  if (bilgi === "yok" || bilgi === "hata") return <KaynaktaAc o={o} metin={bilgi === "yok" ? "tfBulunamadi" : "tfUlasilamadi"} />;
+  const dosyalar = bilgi.dosyalar;
+  const cipler =
+    dosyalar.length > 1 ? (
+      <div className="vt-dosyalar" data-vt-dosyalar>
+        {dosyalar.map((d, i) => (
+          <button key={d.id} type="button" className={`cip cip-dugme${secili?.id === d.id ? " secili" : ""}`} aria-pressed={secili?.id === d.id} onClick={() => void sec(d)} data-vt-dosya={d.id}>
+            {i + 1} · <bdi>{d.ad}</bdi>
+          </button>
+        ))}
+      </div>
+    ) : null;
+  let govde: ReactNode = null;
+  if (secili && !aktarimDosyasiOynar(secili))
+    govde = (
+      <div className="vt-durum koyu" data-vt-durum="ham">
+        {KARELI.test(secili.ad) && !!secili.boyut ? <MxfSeridi url={url} d={secili} /> : <p>{t("tfHamVideo", { u: secili.ad.split(".").pop()!.toUpperCase() })}</p>}
+        <button type="button" className="dugme dugme-ikincil" onClick={() => void indir(secili)} data-vt-indir>
+          <Download size={16} /> {t("tfIndir")} {secili.boyut !== undefined && <small>· {boyutYaz(secili.boyut)}</small>}
+        </button>
+      </div>
+    );
+  else if (secili && (baglanti === "hata" || baglanti === "oynatma"))
+    govde = (
+      <div className="vt-durum koyu" data-vt-durum={baglanti}>
+        <p>{t(baglanti === "oynatma" ? "tfOynatilamiyor" : "tfUlasilamadi")}</p>
+        <button type="button" className="dugme dugme-ikincil" onClick={() => void indir(secili)} data-vt-indir>
+          <Download size={16} /> {t("tfIndir")}
+        </button>
+      </div>
+    );
+  else if (secili && baglanti)
+    govde = (
+      <video
+        key={baglanti}
+        src={baglanti}
+        controls
+        autoPlay
+        playsInline
+        preload="metadata"
+        onPlaying={() => oynadi(secili.boyut)}
+        onError={() => setBaglanti("oynatma")}
+        data-vt-video={secili.id}
+      />
+    );
+  return (
+    <div className="vt-wetransfer">
+      {govde}
+      {cipler}
+    </div>
   );
 }

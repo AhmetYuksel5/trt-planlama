@@ -74,7 +74,7 @@ export function TransferKarti({ t: tr, zaman, hemen = false }: { t: Transfer; za
 }
 
 /* "1,2 GB" gibi; WeTransfer'in verdiği bayt. */
-const boyutYaz = (b?: number) => (b === undefined ? "" : b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
+export const boyutYaz = (b?: number) => (b === undefined ? "" : b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 
 /*
  * WeTransfer aktarımının dosyaları (kullanıcı: WeTransfer'le gelen videoların da önizlemesi): liste
@@ -86,12 +86,14 @@ const boyutYaz = (b?: number) => (b === undefined ? "" : b >= 1e9 ? `${(b / 1e9)
  * Tarayıcının hiç açamadığı yayın/kamera biçimleri (MXF, AVCHD, RAW…): "Önizle" yerine doğrudan "İndir"
  * (kullanıcı: MXF'te önce deneyip sonra uyarı veriyordu). WeTransfer de bunları önizlemiyor (previewable: false).
  */
-const HAM_VIDEO = /\.(mxf|mts|m2ts|r3d|braw|ari|dpx|avi|mkv)$/i;
+export const HAM_VIDEO = /\.(mxf|mts|m2ts|r3d|braw|ari|dpx|avi|mkv)$/i;
 /* MXF kareleriyle önizlenir (mxfSerit.ts): bilgi kısmı ve videonun birkaç yerinden parça, çözücü tarayıcıda. */
-const KARELI = /\.mxf$/i;
+export const KARELI = /\.mxf$/i;
+/* Tarayıcının kendi oynatıcısında açılan aktarım dosyası (video, ses, görsel; ham biçim değil). */
+export const aktarimDosyasiOynar = (d: AktarimDosyasi) => ["video", "ses", "gorsel"].includes(medyaTuru(d.ad)) && !HAM_VIDEO.test(d.ad);
 const sureYazi = (sn: number) => `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, "0")}`;
 
-function MxfSeridi({ url, d }: { url: string; d: AktarimDosyasi }) {
+export function MxfSeridi({ url, d }: { url: string; d: AktarimDosyasi }) {
   const { t } = useDil();
   const [asama, setAsama] = useState<SeritAsamasi | null>({ tur: "cozucu" });
   const [kareler, setKareler] = useState<SeritKaresi[] | "hata" | null>(null);
@@ -138,7 +140,7 @@ function WeTransferDosyalari({ url }: { url: string }) {
   // hata: "baglanti" adres alınamadı; "oynatma" tarayıcı dosyayı açamadı (ham MOV, MXF…).
   const [secili, setSecili] = useState<{ id: string; baglanti?: string; hata?: "baglanti" | "oynatma" } | null>(null);
   const [serit, setSerit] = useState<string | null>(null);
-  const oynar = (d: AktarimDosyasi) => ["video", "ses", "gorsel"].includes(medyaTuru(d.ad)) && !HAM_VIDEO.test(d.ad);
+  const oynar = aktarimDosyasiOynar;
   /*
    * Tek dosyanın geçici adresi yeni sekmede: pencere basışta açılır, adres gelince yönlenir
    * (await sonrası açılan pencereyi telefon tarayıcısı engelliyor). Dosya kayda girmez.

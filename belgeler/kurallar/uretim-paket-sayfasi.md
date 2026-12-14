@@ -525,10 +525,34 @@
 - Kalkma: WeTransfer ve Smash geldiği günden 7 gün sonra (`transfer.ts → SURE_GUN`,
   `suresiDolmusOlabilir`); kartta "n gün kaldı" (2 ve altı sarı). Süresi olmayan bağlantı (Drive,
   Dropbox, YouTube, diğer) vitrin kalsın diye 30 gün sonra (`VITRIN_GUN`); paket sayfasında durur.
-- Kart (`data-vitrin-paket`): 16:9 alan, servisin küçük resmi (Drive `thumbnail`, YouTube
-  `i.ytimg.com`; gelmezse düz zemin), servis adı, başlık ve açıklama iki satır, muhabir ve göreli
-  zaman. Liste açılınca video ya da çerçeve yüklenmez (muhabirin dosyaları indirilmesin). Basınca
-  pencere (`data-vitrin-oynatici`): YouTube gömülü (`youtube-nocookie`), aktarım bağlantısı
-  `TransferKarti` önizlemesi açık başlar (`hemen`; WeTransfer kapıdan, yalnız gerçek kipte; MXF
-  şeridi), tanınmayan bağlantıda "Videoyu aç"; altta açıklama ve "Paketi aç". Test `testler/videolar.cjs`.
-
+- Tasarım (kullanıcı: üç tasarımcı ajanın taslağından karışımı seçti; önce kart ızgarası ve pencere vardı,
+  küçük resimsiz kart boş lacivert kutuydu, açıklama kesilmiyordu, karta basınca pencere açılıyordu):
+  - Sık satırlı liste (`VideoSatiri`, `data-vitrin-paket`): solda 112 px kapak karosu, yanında Arapça başlık
+    ve açıklama (ikişer satır; `.icerik.vt-…`, `.icerik.blok` daha güçlü olduğu için iki sınıflı seçici),
+    altta iki kenara dayalı Türkçe künye (muhabir ve zaman / "n gün kaldı" ve paketin aşaması,
+    `newsdesk.ts → paketKimde`). İzlenmemişte mavi nokta.
+  - Gruplar (`vitrin.ts → VITRIN_GRUPLARI`): "Yakında silinecek" (2 gün ve altı, `SILINIYOR_GUN`) önde,
+    sonra Bugün, Dün, Önceki günler. Süzgeç çipleri Tümü, İzlenmedi, Siliniyor, Üretimde, Tamamlandı ve
+    arama (başlık, açıklama, muhabir, yer).
+  - Küçük resimsiz kapak künye levhası (`Kapak`): yer büyük (`Paket.yer`, yoksa şehrin Arapça adı), kod
+    (`kisaKod`) ve geliş saati GMT küçük, yerden sabit dört tondan biri (`levhaTonu`). Drive/YouTube
+    küçük resmi gelmezse de levha.
+  - Basınca pencere açılmaz. Masaüstünde (1100 px ve üstü) liste ve yanında yapışık panel
+    (`data-vt-panel`): seçili yoksa ilk videonun kapağı, basınca orada oynar. Telefonda satır yerinde
+    oynatıcıya döner (`IzlemeAlani satirIci`, `data-vt-izleme`): oynatıcı öğe boyunca üst çubuğun altında
+    yapışık (grup `overflow: clip`; `hidden` yapışkanlığı bozuyordu), öğeden çıkınca alt çubuğun üstünde
+    mini şerit (aynı öğe sabitlenir, oynatma kesilmez; başlığa basınca öğeye döner), geri tuşu önce
+    oynatıcıyı kapatır (`pencereAdimi`). Ayrıntı: başlık, künye, "Paketi aç", kaynağın bağlantısı,
+    üç satır + "devamı" açıklama, paketin yolu (`asamaListesi`).
+  - Oynatıcı (`Oynatici`): YouTube gömülü (`youtube-nocookie`), Drive çerçevesi, Dropbox videosu
+    doğrudan; WeTransfer kapıdan (`WeTransferOynatici`: yüklenirken soluk levha ve "Hazırlanıyor",
+    oynayan ilk dosya kendiliğinden, birden çok dosyada üstte çipler, ham MXF'te film şeridi ve
+    "İndir" boyutuyla; silinmişte "Kaynakta aç"); demoda ve dış muhabirde ve tanınmayan bağlantıda
+    "Kaynakta aç". Liste açılınca video ya da çerçeve yüklenmez.
+  - Mobil veri notu (kullanıcı: kota; önce uyarı ya da düğme yok, oynatma başladıktan sonra altında
+    sönük tek satır): `vitrin.ts → veriNotu`. Tarayıcı mobil verideyse (yalnız Android Chrome söylüyor)
+    ya da veri tasarrufu açıksa boyutu bilinmeyen ya da 50 MB üstü dosyada "1.8 GB · mobil veride
+    izleniyor"; bağlantı türü bilinmiyorsa (iPhone) yalnız telefonda ve 200 MB üstünde "kotadan düşer";
+    Wi-Fi'da ve YouTube'da yok.
+  - İzlenenler kişinin tarayıcısında (`trt-planlama-izlenen-<kişi>`, en çok 500): kayda yazılmaz.
+  Test `testler/videolar.cjs`.
