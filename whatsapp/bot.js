@@ -182,6 +182,8 @@ async function mesajIsle(m){
     const yazildi = await depo.mesajYaz(kayit);
     islenen.add(k.id); if (islenen.size > 5000) islenen.clear();
     if (yazildi) log('-> Kaydedildi:', grup ? '[' + kayit.sohbetAdi + ']' : '[ozel]', kayit.tur, '••' + digits(kayit.numara).slice(-4));
+    // Muhabirin isine yarar gonderisi gunluk takibine (cikis.js → takipYaz); yalniz yazilan (izinli) mesajda.
+    if (yazildi) { const tk = await depo.takipYaz(kayit).catch(e => { log('[HATA] Takip yazilamadi:', (e && e.code) || (e && e.message) || e); return null; }); if (tk) log('   takibe eklendi'); }
   } catch(e){ log('[HATA] Mesaj yazilamadi:', (e && e.code) || (e && e.message) || e); }
 }
 

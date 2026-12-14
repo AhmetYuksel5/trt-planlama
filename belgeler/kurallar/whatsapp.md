@@ -57,3 +57,16 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   kapsam, saklama süresi, paylaşılan numara özeti sayısı.
 - Demo kurgusal (`waVeri.ts → demoMesajlari`: üç grup, örnek muhabirlerin sıfırlı numaraları, bir kayıtsız,
   bir giden); ayar tarayıcıda. Test `testler/whatsapp.cjs`.
+
+## Muhabir takibi (bot yazar)
+
+- Kullanıcı kararı: muhabirin izlenen gruptaki ya da özel sohbetteki gönderisi o muhabirin günlük takibine
+  düşer; takibi bot kendisi yazar (uygulama açık olmasa da). Yalnız muhabirler: `WaAyar.muhabirler`
+  (numara özeti → kişi kimliği) ve `muhabirIdleri`, `waNumaralariEsitle` kişilerle eşitler.
+- Belge `oneriler/wa-takip-<kisiId>-<İstanbul günü>`: `durum takip`, `kanal whatsapp`, `bicim takip`,
+  başlık ilk satırdan; her gönderi `{zaman, metin}` satırı olarak eklenir (aynı metin ikinci kez girmez).
+  Selam/teşekkür gibi işe yaramayanlar yazılmaz (`cikis.js → isimeYarar`). Planlamacı takibi başka duruma
+  taşıdıysa bot o güne `-2`…`-5` ekli yeni belge açar, taşınanı değiştirmez.
+- Kural (`firestore.rules → waTakipGecerli`): bot yalnız `wa-takip-*` okur/yazar; `m` tek kişi ve
+  `muhabirIdleri`'nde, `j` içinde id, muhabirId, durum takip, kanal whatsapp zorunlu; silinmiş ya da
+  durumu değişmiş belgeyi güncelleyemez. Test `testler/whatsapp-bot.mjs` (emülatör).

@@ -664,7 +664,7 @@ export const sahaGorevi = (g: Gorevlendirme) => g.tur !== "izin";
  */
 export const ONERI_DURUMLARI = ["teklif", "yeni", "degerlendiriliyor", "duzeltme", "takip", "planaEklendi", "reddedildi", "sonra", "geriCekildi"] as const;
 export type OneriDurum = (typeof ONERI_DURUMLARI)[number];
-export const KANALLAR = ["sistem", "eposta", "telefon", "mesaj", "yuzYuze"] as const;
+export const KANALLAR = ["sistem", "eposta", "telefon", "mesaj", "yuzYuze", "whatsapp"] as const;
 export type Kanal = (typeof KANALLAR)[number];
 
 /*

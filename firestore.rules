@@ -361,6 +361,24 @@ service cloud.firestore {
       allow create, update: if botMu() && botBelgesi(request.resource.data);
       allow delete: if botMu();
     }
+    /*
+     * Bot muhabirin WhatsApp gönderisini onun günlük takibine yazar (kullanıcı: "bot kendisi yazsın"). Yalnız
+     * kendi adlandırdığı belgeler (wa-takip-…), yalnız takip durumunda ve WhatsApp kanalıyla, erişim listesi
+     * tek kişi: ayarda adı geçen bir muhabir ve kaydın muhabiri o. Planlamacı takibi öneriye çevirdiyse ya da
+     * silindiyse bot o belgeye dokunamaz (yenisini açar).
+     */
+    function waTakipGecerli(d, belge) {
+      return d.keys().hasOnly(["s", "j", "z", "m"]) && d.z == request.time && d.j is string && d.j.size() < 100000
+        && d.m is list && d.m.size() == 1 && d.m[0] in get(waAyarYolu()).data.get("muhabirIdleri", [])
+        && jVar(d, '"id":"' + belge + '"') && jVar(d, '"muhabirId":"' + d.m[0] + '"') && !jVar(d, '"muhabirId":.*"muhabirId":')
+        && jVar(d, '"durum":"takip"') && tekDurum(d) && jVar(d, '"kanal":"whatsapp"') && jDuz(d);
+    }
+    match /oneriler/{belge} {
+      allow read: if botMu() && belge.matches('wa-takip-.*');
+      allow create: if botMu() && belge.matches('wa-takip-.*') && waTakipGecerli(request.resource.data, belge);
+      allow update: if botMu() && belge.matches('wa-takip-.*') && resource.data.get("silindi", false) != true
+        && jVar(resource.data, '"durum":"takip"') && tekDurum(resource.data) && waTakipGecerli(request.resource.data, belge);
+    }
     match /ayar/{belge} {
       allow read: if belge == "whatsapp" && botMu();
       allow write: if belge == "whatsappDurum" && botMu() && botBelgesi(request.resource.data);

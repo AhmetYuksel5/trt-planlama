@@ -8,7 +8,7 @@ const { initializeApp } = require('firebase/app');
 const { getAuth, signInWithEmailAndPassword, connectAuthEmulator } = require('firebase/auth');
 const {
   initializeFirestore, connectFirestoreEmulator, doc, setDoc, onSnapshot, serverTimestamp,
-  collection, query, where, getDocs, writeBatch, limit, Timestamp,
+  collection, query, where, getDocs, writeBatch, limit, Timestamp, runTransaction,
 } = require('firebase/firestore');
 
 // Uygulamanin herkese acik Firebase kimligi (src/firebase-ayar.ts ile ayni; erisimi kurallar sinirliyor).
@@ -51,7 +51,7 @@ async function baglan(ayar, log) {
   await signInWithEmailAndPassword(auth, String(ayar.eposta || ''), String(ayar.sifre || ''));
 
   // Tam yoneticinin ayari: izlenen gruplar, kapsam, kayitli numara ozetleri, saklama suresi. Canli dinlenir.
-  const durum = { gruplar: {}, numaralar: new Set(), saklamaGun: 30, geldi: false };
+  const durum = { gruplar: {}, numaralar: new Set(), saklamaGun: 30, muhabirler: {}, geldi: false };
   let hazir;
   const ilk = new Promise((r) => (hazir = r));
   onSnapshot(doc(db, 'ayar', 'whatsapp'), (s) => {
@@ -59,6 +59,7 @@ async function baglan(ayar, log) {
     durum.gruplar = d.gruplar || {};
     durum.numaralar = new Set(Array.isArray(d.numaralar) ? d.numaralar : []);
     durum.saklamaGun = Math.max(1, Number(d.saklamaGun || 30));
+    durum.muhabirler = d.muhabirler || {};
     if (!durum.geldi) { durum.geldi = true; hazir(); }
   }, (e) => log('[HATA] Grup ayari okunamadi (bot hesabi tanimli mi?):', (e && e.code) || e));
 
@@ -113,7 +114,70 @@ async function baglan(ayar, log) {
     return toplam;
   }
 
-  return { ilk, izinli, mesajYaz, durumYaz, eskileriSil, durum };
+  /*
+   * Muhabirin gonderisi onun gunluk takibine (kullanici: gonderiler her muhabir icin takip olarak toplanip
+   * planda kullanilsin; "bot kendisi yazsin"). Takip uygulamadaki muhabir takibiyle ayni kayit (oneriler,
+   * durum "takip", gelisme satirlari): plan ekranindaki "Muhabir takipleri" penceresinde gorunur, uygulama
+   * son satirindan 2 gun sonra kendiliginden siler. Belge Istanbul gunune gore muhabir basina bir; ilk gonderi
+   * basligi kurar. Planlamaci oneriye cevirdiyse ya da silindiyse ayni gunun yenisi acilir (kural eskisine
+   * yazdirmiyor). Okuma ve yazma tek islemde: planlamacinin o arada yaptigi duzenleme ezilmez.
+   */
+  async function takipYaz(m) {
+    if (m.giden || !isimeYarar(m)) return null;
+    const mu = durum.muhabirler[numaraOzeti(m.numara)];
+    if (!mu || !mu.id) return null;
+    const gun = istanbulGunu(m.zaman);
+    const satir = { zaman: m.zaman, metin: takipMetni(m) };
+    for (let n = 1; n <= 5; n++) {
+      const id = 'wa-takip-' + mu.id + '-' + gun + (n > 1 ? '-' + n : '');
+      const sonuc = await runTransaction(db, async (t) => {
+        const ref = doc(db, 'oneriler', id);
+        const s = await t.get(ref);
+        let o = null;
+        if (s.exists()) {
+          const v = s.data();
+          try { o = v.silindi ? null : JSON.parse(v.j); } catch (e) { o = null; }
+          if (!o || o.durum !== 'takip') return 'baska';
+          if ((o.satirlar || []).some((x) => x.zaman === satir.zaman && x.metin === satir.metin)) return id;
+          o = Object.assign({}, o, { satirlar: (o.satirlar || []).concat([satir]).sort((a, b) => a.zaman.localeCompare(b.zaman)) });
+        } else {
+          const ilk = satir.metin.split('\n')[0];
+          o = { id, muhabirId: mu.id, ulke: mu.ulke || 'turkiye', haberBasligi: ilk.length > 90 ? ilk.slice(0, 88) + '…' : ilk,
+            gelisme: m.sohbetAdi ? 'واتساب · ' + m.sohbetAdi : 'واتساب', tur: 'haber', bicim: 'takip', takipTuru: 'olay',
+            sahaGerekli: false, zaman: m.zaman, kanal: 'whatsapp', hedefTarih: gun, durum: 'takip', satirlar: [satir] };
+        }
+        t.set(ref, { s: -1, j: JSON.stringify(o), z: serverTimestamp(), m: [mu.id] });
+        return id;
+      });
+      if (sonuc !== 'baska') return sonuc;
+    }
+    return null;
+  }
+
+  // db yalniz deneme icin (testler/whatsapp-bot.mjs: kuralin bota ne yazdirdigi).
+  return { ilk, izinli, mesajYaz, takipYaz, durumYaz, eskileriSil, durum, db };
 }
 
-module.exports = { baglan, numaraOzeti, belgeKimligi, digits };
+// Takip satirinin metni: gonderinin metni, medyada turu (Arapca) ve aciklamasi.
+const TUR_AR = { foto: '[صورة]', video: '[فيديو]', belge: '[مستند]', konum: '[موقع]' };
+function takipMetni(m) {
+  const t = String(m.metin || '').trim();
+  const on = TUR_AR[m.tur] ? TUR_AR[m.tur] + (m.dosyaAdi ? ' ' + m.dosyaAdi : '') : '';
+  return [on, t].filter(Boolean).join(' ').slice(0, 4000);
+}
+// Uygulamadaki isimeYarar'in botta kalan hali (src/whatsapp.ts): medya, baglanti ya da selam olmayan en az 4 sozcuk.
+const SELAM = /^(صباح الخير|مساء الخير|السلام عليكم|تمام|شكرا|شكراً|حسنا|حاضر|ok|okay|tamam|tamamdır|günaydın|merhaba|teşekkürler|sağol)[\s!.،,؟?]*$/i;
+function isimeYarar(m) {
+  if (m.tur === 'foto' || m.tur === 'video' || m.tur === 'belge' || m.tur === 'konum') return true;
+  if (m.tur !== 'metin') return false;
+  const t = String(m.metin || '').trim();
+  if (!t || SELAM.test(t)) return false;
+  if (/https?:\/\//i.test(t)) return true;
+  return t.split(/\s+/).length >= 4;
+}
+// Haber merkezinin gunu Istanbul'a gore (bilgisayarin saat dilimi ne olursa olsun).
+function istanbulGunu(iso) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+}
+
+module.exports = { baglan, numaraOzeti, belgeKimligi, digits, isimeYarar, istanbulGunu };

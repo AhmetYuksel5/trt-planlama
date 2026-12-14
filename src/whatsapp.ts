@@ -52,6 +52,12 @@ export interface WaAyar {
   gruplar: Record<string, WaGrupAyari>;
   /** Kayıtlı kişilerin numara özetleri (numaraOzeti): bot ham numara görmeden "kayıtlı mı" bakar. */
   numaralar: string[];
+  /*
+   * Muhabirlerin numara özeti → kimlik ve ülke: bot gönderiyi muhabirin günlük takibine yazar (kullanıcı:
+   * "bot kendisi yazsın"). Kural botun takip yazabileceği muhabirleri `muhabirIdleri`'nden denetler.
+   */
+  muhabirler?: Record<string, { id: string; ulke: string }>;
+  muhabirIdleri?: string[];
 }
 export const SAKLAMA_GUN = 30;
 export const bosWaAyar = (): WaAyar => ({ saklamaGun: SAKLAMA_GUN, gruplar: {}, numaralar: [] });
@@ -104,6 +110,12 @@ export const numaraHaritasi = (kisiler: Kisi[]): Map<string, Kisi> => {
   return m;
 };
 export const kayitliOzetler = async (kisiler: Kisi[]): Promise<string[]> => (await Promise.all([...numaraHaritasi(kisiler).keys()].map(numaraOzeti))).sort();
+/* Muhabirlerin özet → { kimlik, ülke } eşlemesi (botun takip yazışı için). */
+export const muhabirOzetleri = async (kisiler: Kisi[], ulkesi: (k: Kisi) => string): Promise<Record<string, { id: string; ulke: string }>> => {
+  const l = [...numaraHaritasi(kisiler).entries()].filter(([, k]) => k.birim === "muhabir");
+  const ozet = await Promise.all(l.map(([a]) => numaraOzeti(a)));
+  return Object.fromEntries(l.map(([, k], i) => [ozet[i], { id: k.id, ulke: ulkesi(k) }]));
+};
 
 /* Ekranda numaranın yalnız son dört hanesi (belgenin güvenlik kuralı). */
 export const maskeliNumara = (n: string) => "••" + n.replace(/\D/g, "").slice(-4);

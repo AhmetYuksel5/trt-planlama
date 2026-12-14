@@ -10,7 +10,7 @@ import { getAuth, connectAuthEmulator, createUserWithEmailAndPassword } from "fi
 import fs from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const { baglan, numaraOzeti, belgeKimligi } = require("./cikis.js");
+const { baglan, numaraOzeti, belgeKimligi, istanbulGunu } = require("./cikis.js");
 
 const env = await initializeTestEnvironment({ projectId: "demo-trt", firestore: { rules: fs.readFileSync(new URL("../firestore.rules", import.meta.url), "utf8"), host: "127.0.0.1", port: 8080 } });
 let gec = 0, kal = 0;
@@ -32,6 +32,9 @@ await env.withSecurityRulesDisabled(async (c) => {
     gruplar: { "g1@g.us": { izle: true, kapsam: "herkes" }, "g2@g.us": { izle: true, kapsam: "kayitli" }, "g3@g.us": { izle: false, kapsam: "herkes" } },
     // Uygulama kayıtlı numarayı 0'la yazsa da özet son 10 haneden: aynı.
     numaralar: [numaraOzeti("0500 111 22 33")],
+    // Kayıtlı numara bir muhabirin: bot gönderisini onun günlük takibine yazar.
+    muhabirler: { [numaraOzeti(KAYITLI)]: { id: "mu7", ulke: "suriye" } },
+    muhabirIdleri: ["mu7"],
   });
   await setDoc(doc(db, "whatsappMesajlari", "eski"), { j: "{}", z: Timestamp.fromMillis(Date.now() - 40 * 86400000) });
 });
@@ -74,6 +77,44 @@ ok((await depo.eskileriSil()) === 1, "saklama süresi dolan silindi");
 await env.withSecurityRulesDisabled(async (c) => {
   ok(!(await getDoc(doc(c.firestore(), "whatsappMesajlari", "eski"))).exists(), "eski belge yok");
 });
+
+// Muhabir takibi: işe yarar gönderi günlük takibe, ikinci gönderi aynı takibe satır, selam takibe girmez.
+const t1 = m("t1", { numara: KAYITLI, metin: "انقطاع الكهرباء في أحياء واسعة من حلب منذ الفجر" });
+const t2 = m("t2", { numara: KAYITLI, tur: "foto", metin: "طوابير أمام محطة الوقود", zaman: new Date(Date.now() + 1000).toISOString() });
+const gun = istanbulGunu(t1.zaman);
+const tid = await depo.takipYaz(t1);
+ok(tid === `wa-takip-mu7-${gun}`, "takip belgesi: " + tid);
+await depo.takipYaz(t2);
+await depo.takipYaz(t1);
+ok((await depo.takipYaz(m("t3", { numara: KAYITLI, metin: "تمام" }))) === null, "selam takibe girmez");
+ok((await depo.takipYaz(m("t4", { numara: KAYITSIZ, metin: "خبر طويل من شخص غير مسجل هنا" }))) === null, "muhabir olmayan takibe girmez");
+let tk;
+await env.withSecurityRulesDisabled(async (c) => {
+  // Bağlamın veritabanı bir kez alınır: c.firestore() her çağrıda ayarları yeniden uyguluyor, ikincisi hata veriyordu.
+  const db = c.firestore();
+  const v = (await getDoc(doc(db, "oneriler", tid))).data();
+  tk = JSON.parse(v.j);
+  ok(tk.durum === "takip" && tk.kanal === "whatsapp" && tk.muhabirId === "mu7" && tk.ulke === "suriye" && v.m[0] === "mu7", "takip kaydı uygulamanın biçiminde");
+  ok(tk.satirlar.length === 2 && tk.satirlar[1].metin.startsWith("[صورة]") && tk.haberBasligi.startsWith("انقطاع"), "iki satır, tekrar yok: " + tk.satirlar.length);
+  // Planlamacı öneriye çevirdi: bot o güne yenisini açar.
+  await setDoc(doc(db, "oneriler", tid), { s: 0, j: JSON.stringify({ ...tk, durum: "yeni" }), z: new Date(), m: ["mu7"] });
+});
+const t5 = m("t5", { numara: KAYITLI, metin: "عودة جزئية للتيار الكهربائي في حلب مساء اليوم", zaman: new Date(Date.now() + 2000).toISOString() });
+ok((await depo.takipYaz(t5)) === `wa-takip-mu7-${gun}-2`, "öneriye çevrilmiş takibe dokunmaz, yenisini açar");
+
+// Kural: bot yalnız kendi takip belgesine, yalnız ayardaki muhabire, yalnız takip durumunda yazar.
+// Bot'un kendi oturumu ve veritabanı (CommonJS firebase: cikis.js'inkiyle aynı modül).
+const botDb = depo.db;
+const { doc: bdoc, setDoc: bsetDoc, serverTimestamp: bzaman } = require("firebase/firestore");
+const kural = async (ad, beklenen, p) => { let tamam = true; try { await p; } catch { tamam = false; } ok(tamam === beklenen, ad); };
+const tj = (o) => ({ s: -1, j: JSON.stringify(o), z: bzaman(), m: [o.muhabirId] });
+const ornek = { id: "wa-takip-mu7-2099-01-01", muhabirId: "mu7", durum: "takip", kanal: "whatsapp", satirlar: [] };
+await kural("bot kendi takibini açar", true, bsetDoc(bdoc(botDb, "oneriler", ornek.id), tj(ornek)));
+await kural("bot başka öneriye yazamaz", false, bsetDoc(bdoc(botDb, "oneriler", "o1"), tj({ ...ornek, id: "o1" })));
+await kural("bot listede olmayan muhabire yazamaz", false, bsetDoc(bdoc(botDb, "oneriler", "wa-takip-mu9-2099-01-01"), tj({ ...ornek, id: "wa-takip-mu9-2099-01-01", muhabirId: "mu9" })));
+await kural("bot durumu takip dışına çeviremez", false, bsetDoc(bdoc(botDb, "oneriler", ornek.id), tj({ ...ornek, durum: "yeni" })));
+await kural("bot kanalı değiştiremez", false, bsetDoc(bdoc(botDb, "oneriler", ornek.id), tj({ ...ornek, kanal: "sistem" })));
+await kural("bot öneriye çevrilmiş takibe yazamaz", false, bsetDoc(bdoc(botDb, "oneriler", tid), tj({ ...tk, satirlar: [] })));
 
 console.log(`\n${gec} geçti, ${kal} kaldı`);
 await env.cleanup();

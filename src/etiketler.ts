@@ -234,6 +234,7 @@ export const KANAL_ADI: Record<Kanal, Anahtar> = {
   telefon: "knTelefon",
   mesaj: "knMesaj",
   yuzYuze: "knYuzYuze",
+  whatsapp: "knWhatsApp",
 };
 
 export const KAYNAK_ADI: Record<KaynakTuru, Anahtar> = {

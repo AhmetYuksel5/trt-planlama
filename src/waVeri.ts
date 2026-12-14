@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { GERCEK, firebaseYukle } from "./kip";
 import { getir, type Kisi } from "./veri";
-import { bosWaAyar, kayitliOzetler, type WaAyar, type WaDurum, type WhatsAppMesaji } from "./whatsapp";
+import { sehirUlkesi } from "./etiketler";
+import { bosWaAyar, kayitliOzetler, muhabirOzetleri, type WaAyar, type WaDurum, type WhatsAppMesaji } from "./whatsapp";
 
 /*
  * WhatsApp verisinin ekranlara geldiği yer: gerçek kipte Firestore (depo/firebase.ts → waMesajlariDinle,
@@ -124,10 +125,17 @@ export const waAyarYaz = async (a: Partial<WaAyar>): Promise<void> => {
 
 export const waBotHesabiOlustur = async () => (await firebaseYukle()).waBotHesabiOlustur();
 
-/* Kayıtlı numaraların özetleri ayardakinden farklıysa yazar (tam yönetici; bot "kayıtlı mı"ya bunla bakar). */
+/*
+ * Kayıtlı numaraların özetleri ve muhabir eşlemesi ayardakinden farklıysa yazar (tam yönetici; bot "kayıtlı
+ * mı"ya ve gönderiyi hangi muhabirin takibine yazacağına bununla bakar).
+ */
+// Firestore'dan geri okunan eşlemenin anahtar sırası farklı olabilir: karşılaştırma sıradan bağımsız.
+const sirali = (o: Record<string, { id: string; ulke: string }>) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k].id, o[k].ulke]));
 export const waNumaralariEsitle = async (kisiler: Kisi[], ayar: WaAyar): Promise<string[] | null> => {
   const yeni = await kayitliOzetler(kisiler);
-  if (yeni.join() === [...(ayar.numaralar ?? [])].sort().join()) return null;
-  await waAyarYaz({ numaralar: yeni });
+  const muhabirler = await muhabirOzetleri(kisiler, (k) => sehirUlkesi(k.sehir));
+  const muhabirIdleri = [...new Set(Object.values(muhabirler).map((x) => x.id))].sort();
+  if (yeni.join() === [...(ayar.numaralar ?? [])].sort().join() && sirali(muhabirler) === sirali(ayar.muhabirler ?? {})) return null;
+  await waAyarYaz({ numaralar: yeni, muhabirler, muhabirIdleri });
   return yeni;
 };

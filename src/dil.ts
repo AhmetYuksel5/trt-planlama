@@ -1080,6 +1080,7 @@ const M = {
   knEposta: m("E-posta", "البريد الإلكتروني", "Email"),
   knTelefon: m("Telefon", "الهاتف", "Phone"),
   knMesaj: m("Mesaj", "رسالة", "Message"),
+  knWhatsApp: m("WhatsApp", "واتساب", "WhatsApp"),
   knYuzYuze: m("Yüz yüze", "وجها لوجه", "In person"),
   haberBasligi: m("Header", "العنوان الإخباري", "Header"),
   haberBasligiIpucu: m("Örn. Gazze'de hastaneler", "مثال: مستشفيات غزة", "e.g. Gaza hospitals"),
