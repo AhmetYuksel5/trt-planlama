@@ -79,6 +79,7 @@ yayınlanıyor, bu yüzden belgeler/kurallar/.)
 | veri-kayit.md | haber türü/BICIMLER, localStorage demo kaydı, iz, yedek, kayıt temizliği, kod incelemesi kuralları |
 | gercek-kip-hesaplar.md | Firebase, davet, kayıt bağlantısı, giriş kodu, hesapsız kişi, Excel, e-posta eşleştir, postadan kişiler, şehir, WhatsApp, hesap yetkileri, kişi silme, fark okuma/yazma, eşitlenme, firestore.rules, kısıtlı muhabir, izleme |
 | bildirimler-anma.md | mesaiye göre bildirim, Web Push, bildirim tercihleri, @ anma (bahsetme) |
+| whatsapp.md | WhatsApp botu, bot hesabı ve kuralı, grup süzgeci, numara özeti, WhatsApp sayfası, nabız |
 | tanitim-egitim-indirme.md | tanıtım sayfası, eğitim sahnesi, proje planı, /download, APK/TWA, manifest |
 | yapay-zeka.md | kapı (worker), Kısalt, Biçimle, Haber değeri, Son gelişmeler, asistan, imla denetimi |
 | gundem.md | gündem takibi, RSS/Telegram, brifing, sepet, okuma penceresi, etiketler, fırsatlar, arşiv, haber ajandası (Newsroom Planner yerine) |

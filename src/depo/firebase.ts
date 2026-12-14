@@ -1451,3 +1451,94 @@ export const kayitBilgisiOku = (): KayitBilgisi | null => {
  */
 const basvuruKaydet = (e: string, b: KayitBilgisi) => setDoc(doc(db, "kayitBasvurulari", e), { ...b, zaman: new Date().toISOString() });
 const basvuruOku = async (e: string) => kayitBilgisiCoz((await getDoc(doc(db, "kayitBasvurulari", e))).data() as Partial<KayitBilgisi> | undefined);
+
+/*
+ * WhatsApp (src/whatsapp.ts): mesajlar ortak kayda girmiyor, yalnız WhatsApp sayfası açıkken dinleniyor.
+ * Önce bu tarayıcının Firestore önbelleğinden (ücretsiz), sunucudan yalnız önbellekteki en yeniden sonrası:
+ * her açılışta son günlerin bütün mesajlarını yeniden okumak kotayı yerdi. Pencere dışına düşen (bot silmiş
+ * olsa da önbellekte kalan) mesaj süzülür.
+ */
+export const waMesajlariDinle = (gun: number, cb: (l: import("../whatsapp").WhatsAppMesaji[]) => void): (() => void) => {
+  const col = collection(db, "whatsappMesajlari");
+  const sinir = Timestamp.fromMillis(Date.now() - gun * 86_400_000);
+  const harita = new Map<string, { m: import("../whatsapp").WhatsAppMesaji; z: number }>();
+  let durdu = false;
+  let dinle: Unsubscribe | null = null;
+  const yay = () => {
+    const alt = sinir.toMillis();
+    cb([...harita.values()].filter((x) => x.z >= alt).map((x) => x.m).sort((a, b) => b.zaman.localeCompare(a.zaman)));
+  };
+  const al = (id: string, v: DocumentData) => {
+    try {
+      const z = v.z instanceof Timestamp ? v.z.toMillis() : 0;
+      harita.set(id, { m: JSON.parse(v.j), z });
+      return z;
+    } catch {
+      return 0;
+    }
+  };
+  void (async () => {
+    let son = sinir.toMillis();
+    const o = await getDocsFromCache(query(col, where("z", ">=", sinir))).catch(() => null);
+    for (const d of o?.docs ?? []) son = Math.max(son, al(d.id, d.data()));
+    if (durdu) return;
+    yay();
+    dinle = onSnapshot(
+      query(col, where("z", ">", Timestamp.fromMillis(son))),
+      (snap) => {
+        if (!snap.metadata.fromCache) okumaSay("whatsappMesajlari", snap.docChanges().length);
+        for (const c of snap.docChanges()) {
+          if (c.type === "removed") harita.delete(c.doc.id);
+          else al(c.doc.id, c.doc.data());
+        }
+        yay();
+      },
+      () => yay(),
+    );
+  })();
+  return () => {
+    durdu = true;
+    dinle?.();
+  };
+};
+
+/* Botun durumu (nabız, gördüğü gruplar): yalnız WhatsApp sayfası ya da ayarı açıkken. */
+export const waDurumDinle = (cb: (d: import("../whatsapp").WaDurum | null) => void): (() => void) =>
+  onSnapshot(
+    doc(db, "ayar", "whatsappDurum"),
+    (s) => {
+      if (!s.metadata.fromCache) okumaSay("ayar", 1);
+      try {
+        cb(s.exists() ? (JSON.parse(s.data().j) as import("../whatsapp").WaDurum) : null);
+      } catch {
+        cb(null);
+      }
+    },
+    () => cb(null),
+  );
+
+export const waAyarGetir = async (): Promise<import("../whatsapp").WaAyar | null> => {
+  const s = await getDoc(doc(db, "ayar", "whatsapp")).catch(() => null);
+  return s?.exists() ? (s.data() as import("../whatsapp").WaAyar) : null;
+};
+/* Yalnız tam yönetici (kural). */
+export const waAyarKaydet = (a: Partial<import("../whatsapp").WaAyar>) => setDoc(doc(db, "ayar", "whatsapp"), a, { merge: true });
+
+/*
+ * Bot hesabı: kişi kaydı olmayan ayrı Firebase hesabı (kural genel izinleri ona vermiyor). İkinci oturumla
+ * açılır (tam yöneticinin oturumu bozulmasın); şifre bir kez gösterilir, kayda girmez. Yeniden oluşturmak
+ * eskisini geçersiz kılar (kural kimliğe bakıyor).
+ */
+export const waBotHesabiOlustur = async (): Promise<{ eposta: string; sifre: string }> => {
+  const ia = ikinciAuth();
+  const rastgele = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const eposta = `whatsapp-bot-${rastgele}@bot.plannersflow.net`;
+  const sifre = rastgeleSifre();
+  try {
+    const u = await createUserWithEmailAndPassword(ia, eposta, sifre);
+    await waAyarKaydet({ botUid: u.user.uid });
+    return { eposta, sifre };
+  } finally {
+    await signOut(ia).catch(() => {});
+  }
+};

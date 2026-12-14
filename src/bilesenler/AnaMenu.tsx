@@ -2,7 +2,7 @@ import { onayBekleyenler } from "./HesapOnayi";
 import { useYeniTasarim } from "../tasarimSecimi";
 import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { oneriArsivde } from "../oneriPlanlari";
-import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Film, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon } from "lucide-react";
+import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Film, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MessageCircle, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDil, type Anahtar } from "../dil";
 import { MASA_YOLU, masaKararlari, type MasaBirimi } from "../programMasasi";
@@ -125,6 +125,8 @@ export const MENU: Grup[] = [
       { sayfa: "yapilacaklar", ad: "mYapilacaklar", kisa: "kaYapilacaklar", ikon: ListTodo, say: (d, ben) => bugunkuYapilacakSayisi(d, ben) },
       // Gelen posta sohbeti: planlama kutusuna düşen postalar (yetki.ts → SAYFA_IZNI.posta).
       { sayfa: "posta", ad: "mPosta", kisa: "kaPosta", ikon: Mail, say: (d, ben) => okunmamisSayisi(d, ben.id) },
+      // Muhabirlerin WhatsApp grup gönderileri (whatsapp.ts); bot yalnız seçilen grupları yazar.
+      { sayfa: "whatsapp", ad: "mWhatsApp", kisa: "kaWhatsApp", ikon: MessageCircle },
       // Kişiden kişiye mesaj (dogrudanMesaj.ts): sayı okunmamış gelen mesaj.
       { sayfa: "mesajlar", ad: "mMesajlar", kisa: "kaMesajlar", ikon: MessagesSquare, say: (d, ben) => dmOkunmamisSayisi(d, ben.id) },
       // Anmalar (kullanıcı: işin yazışmaları aslında anma): görülmemiş anılma ve okunmamış iş yazışması.
@@ -306,7 +308,7 @@ export const planlamaMenusu = (ben: Kisi): Grup[] => {
   const gruplar = [
     grup(undefined, [tablodan("ana"), yonetici && MENU[0].maddeler.find((m) => m.sayfa === "panel")]),
     grup("mgYayinPlanlari", [tablodan("nextday"), tablodan("haftalik"), tablodan("aylik"), tablodan("ozel"), tablodan("takvim")]),
-    grup("mgGelenler", [tablodan("oneriler", { say: k((x) => x.oneri) }), tablodan("takipler"), tablodan("mesajlar"), tablodan("anmalar"), tablodan("posta", { say: k((x) => x.posta) })]),
+    grup("mgGelenler", [tablodan("oneriler", { say: k((x) => x.oneri) }), tablodan("takipler"), tablodan("mesajlar"), tablodan("anmalar"), tablodan("posta", { say: k((x) => x.posta) }), tablodan("whatsapp")]),
     grup("mgPaketlerGrubu", [
       tablodan("paketler", { say: k((x) => x.onay + x.sartli + x.gorevTalebi) }),
       tablodan("videolar"),

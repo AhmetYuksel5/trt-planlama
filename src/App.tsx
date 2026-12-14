@@ -38,6 +38,7 @@ import NextDayListe from "./ekranlar/nextday/Liste";
 import PlanEkrani from "./ekranlar/nextday/Plan";
 import { Cagri, Yanitlar } from "./ekranlar/oneri/Eposta";
 import { Posta } from "./ekranlar/posta/Posta";
+import WhatsAppSayfasi from "./ekranlar/WhatsAppSayfasi";
 import { Mesajlar } from "./ekranlar/Mesajlar";
 import { Anmalar } from "./ekranlar/Anmalar";
 import {
@@ -404,6 +405,9 @@ export default function App() {
         break;
       case "posta":
         icerik = postaGorebilir(ben) ? <Posta ben={ben} /> : <Yetkisiz />;
+        break;
+      case "whatsapp":
+        icerik = <WhatsAppSayfasi />;
         break;
       case "oneriler": {
         if (yol.id === "yeni")

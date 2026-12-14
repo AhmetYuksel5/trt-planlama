@@ -6036,3 +6036,28 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
   .vt-sayfa .vt-grup { border-radius: 0; border-inline: 0; margin-inline: calc(-1 * var(--ara-3)); }
   .vt-ara { max-inline-size: none; }
 }
+
+/* WhatsApp sayfası (ekranlar/WhatsAppSayfasi.tsx) ve ayarı (WhatsAppAyari.tsx). */
+.wa-suzgec { flex-wrap: wrap; gap: var(--ara-2); }
+.wa-suzgec .arama { flex: 1 1 200px; }
+.wa-suzgec .cip { min-block-size: var(--dokunma); }
+.wa-gun { display: grid; gap: 0; margin-block-start: var(--ara-3); }
+.wa-mesaj { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ara-2) var(--ara-3); padding: var(--ara-3) 0; border-block-start: 1px solid var(--cizgi); min-inline-size: 0; }
+.wa-mesaj.giden { opacity: 0.85; }
+.wa-kisi .wa-mesaj { grid-template-columns: minmax(0, 1fr); padding-inline-start: var(--ara-4); }
+.wa-govde { display: grid; gap: var(--ara-1); min-inline-size: 0; }
+.wa-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-1) var(--ara-2); font-size: var(--punto-kucuk); min-inline-size: 0; }
+.wa-ust a { font-weight: 600; color: var(--murekkep); }
+.wa-grup-adi { padding: 0 8px; border-radius: var(--yaricap-hap); background: var(--yuzey-2); color: var(--sonuk); font-size: var(--punto-mini); }
+.wa-tur { display: inline-flex; align-items: center; gap: 4px; color: var(--sonuk); font-size: var(--punto-kucuk); }
+.wa-metin { margin: 0; line-height: 1.8; overflow-wrap: anywhere; }
+.wa-kisiler { display: grid; margin-block-start: var(--ara-2); }
+.wa-kisi { border-block-start: 1px solid var(--cizgi); }
+.wa-kisi-basi { display: flex; align-items: center; gap: var(--ara-2); inline-size: 100%; min-block-size: var(--dokunma); padding: var(--ara-2) 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.wa-kisi-ad { flex: 1; min-inline-size: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wa-kisi-basi em { font-style: normal; color: var(--sonuk); }
+.wa-ayar-durum { align-items: center; gap: var(--ara-2); flex-wrap: wrap; }
+.wa-hesap { display: grid; gap: var(--ara-1); margin-block-start: var(--ara-2); padding: var(--ara-3); border-radius: var(--yaricap); background: var(--zemin); }
+.wa-hesap code { overflow-wrap: anywhere; user-select: all; }
+.wa-gruplar { display: grid; gap: var(--ara-1); }
+.wa-grup-satiri { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ara-2); min-block-size: var(--dokunma); }

@@ -16,6 +16,7 @@ import { KayitYedegi } from "./KayitYedegi";
 import { YapayZekaAyari } from "./YapayZeka";
 import { PostaAyari } from "./PostaAyari";
 import { RotaAyari } from "./RotaAyari";
+import { WhatsAppAyari } from "./WhatsAppAyari";
 import { PostaKimlikKart } from "./posta/PostaKimlik";
 import { OtoCagriKart } from "./posta/OtoCagri";
 import { BildirimAyari } from "./BildirimAyari";
@@ -62,6 +63,7 @@ export function Ayarlar({ ben }: { ben: Kisi }) {
         {ben.hesapYoneticisi && <YapayZekaAyari />}
         {ben.hesapYoneticisi && <PostaAyari />}
         {GERCEK && ben.hesapYoneticisi && <RotaAyari />}
+        {ben.hesapYoneticisi && <WhatsAppAyari />}
         {GERCEK && ben.hesapYoneticisi && <GorselAyari ben={ben} />}
         {GERCEK && postaGorebilir(ben) && <PostaKimlikKart />}
         {GERCEK && postaGorebilir(ben) && yapabilir(ben, "cagriHazirla") && <OtoCagriKart />}

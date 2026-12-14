@@ -348,6 +348,25 @@ service cloud.firestore {
         && (request.resource.data.k in kimliklerim() || dmJ(request.resource.data) == dmJ(resource.data));
     }
 
+    // WhatsApp (src/whatsapp.ts, whatsapp/; kullanıcı: muhabirlerin gruplardaki gönderileri). Bot kişi kaydı
+    // olmayan ayrı bir hesap: genel "etkin personel" izinlerinin hiçbiri ona işlemez. Kimliğini tam yönetici
+    // ayar/whatsapp'a yazar (botUid). Bot yalnız mesajları ve kendi durum belgesini yazar, grup ayarını okur;
+    // mesajları ve durumu personel okur, yazamaz (genel kuraldan dışarıda). Muhabir hiçbirini okumaz.
+    function waAyarYolu() { return /databases/$(veritabani)/documents/ayar/whatsapp; }
+    function botMu() { return oturum() && exists(waAyarYolu()) && get(waAyarYolu()).data.get("botUid", "") == request.auth.uid; }
+    // Bot belgesi: yalnız metin (j) ve sunucu zamanı (z); metin sınırlı.
+    function botBelgesi(d) { return d.keys().hasOnly(["j", "z"]) && d.j is string && d.j.size() < 20000 && d.z == request.time; }
+    match /whatsappMesajlari/{belge} {
+      allow read: if botMu() || (etkin() && !kisitli());
+      allow create, update: if botMu() && botBelgesi(request.resource.data);
+      allow delete: if botMu();
+    }
+    match /ayar/{belge} {
+      allow read: if belge == "whatsapp" && botMu();
+      allow write: if belge == "whatsappDurum" && botMu() && botBelgesi(request.resource.data);
+      allow write: if belge == "whatsapp" && hesapYoneticisi();
+    }
+
     // Öbür bütün kayıt: etkin personel okur ve yazar. Kısıtlı kişi (muhabir) yalnız erişim listesinde (m)
     // adı geçen belgeyi okur; yalnız kendi işinin koleksiyonlarına, listesinde adı kalan belgeyi yazar
     // (src/depo/fark.ts → erisimListesi). Kişiye bağlı ayarlarda (bildirim okundu, ana sayfa, görünüm,
@@ -357,7 +376,8 @@ service cloud.firestore {
       // Gündem paylaşımı genel ayar belgesinde; herkes sayacı yazıyor, paylaşımı yalnız tam yönetici
       // değiştirir (yoksa her personel kendini ekleyip kapıdan akış okuyabilirdi). Öneri görsellerinin
       // adresi de (gorselAdresi): başkası değiştirse muhabirlerin görselleri kendi sunucusuna giderdi.
-      allow write: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar", "karakutu"]) && !kisitli()
+      allow write: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar", "karakutu", "whatsappMesajlari"]) && !kisitli()
+        && !(alan == "ayar" && belge in ["whatsapp", "whatsappDurum"])
         && (!(alan == "ayar" && belge == "genel") || hesapYoneticisi()
             || (request.resource.data.get("gundemPaylasim", null) == (resource == null ? null : resource.data.get("gundemPaylasim", null))
                 && request.resource.data.get("gorselAdresi", null) == (resource == null ? null : resource.data.get("gorselAdresi", null))));

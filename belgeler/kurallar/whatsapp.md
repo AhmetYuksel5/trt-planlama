@@ -1,0 +1,46 @@
+# WhatsApp
+
+Kullanıcı: muhabirler gün boyu gelişmeleri WhatsApp gruplarına yazıyor; gruplarda kimin ne gönderdiği önemli,
+bunlar her muhabir için takip olarak toplanıp günlük ve haftalık planda kullanılsın. Resmî Cloud API grupları
+almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesinin (Baileys, salt okur) uyarlaması.
+
+## Bot ve kimliği
+
+- Bot iş telefonundaki WhatsApp'a bağlı cihaz olarak eklenir; salt okur, mesaj göndermez, okundu bilgisi
+  göndermez, çevrimiçi görünmez. Telefon 14 günde bir internete çıkmalı (WhatsApp bağlı cihazları düşürür).
+- Bot kişi kaydı olmayan ayrı bir Firebase hesabı: genel "etkin personel" kuralları ona işlemez. Tam yönetici
+  Ayarlar › WhatsApp'ta "Bot hesabı oluştur" (`depo/firebase.ts → waBotHesabiOlustur`, ikinci oturumla;
+  şifre bir kez gösterilir, kayda girmez); kimlik `ayar/whatsapp.botUid`. Yeniden oluşturmak eskisini geçersiz
+  kılar. Hizmet hesabı kullanılmadı: kuralları atlıyor.
+- Kural (`firestore.rules`, `botMu`): bot yalnız `whatsappMesajlari`'na ve `ayar/whatsappDurum`'a yazar
+  (yalnız `j` ve sunucu zamanı `z`, metin < 20 000), `ayar/whatsapp`'ı okur, eski mesajı siler. Personel
+  mesajları ve durumu okur, yazamaz (genel kuraldan dışarıda); `ayar/whatsapp`'ı yalnız tam yönetici yazar;
+  muhabir hiçbirini okumaz. Test `kurallar.mjs`.
+
+## Kaynakta süzgeç (bot)
+
+- Grup listesi botun durum belgesinde (`WaDurum.gruplar`); tam yönetici izlenecekleri işaretler
+  (`WaAyar.gruplar[id].izle`), varsayılan kapalı (kişisel gruplar sisteme girmez). Grup başına kapsam:
+  herkesin mesajı ya da yalnız kayıtlı kişiler.
+- Özel sohbet yalnız kayıtlı kişiden. Kayıtlı mı: kişilerin telefonunun son 10 hanesinin özeti
+  (`whatsapp.ts → numaraOzeti`, SHA-256 "wa:"+numara, ilk 16 hane) `WaAyar.numaralar`'da; ham numara ayar
+  belgesine yazılmaz. Tam yönetici Ayarlar › WhatsApp'ı açınca kişilerle eşitlenir (`waNumaralariEsitle`).
+- Ham kayıt `WaAyar.saklamaGun` gün (kullanıcı: 30), sonra bot siler.
+
+## Uygulama
+
+- Mesajlar ortak kayda (`Durum`) girmez: yalnız WhatsApp sayfası açıkken dinlenir (`waVeri.ts →
+  useWaMesajlari`, `depo/firebase.ts → waMesajlariDinle`): önce tarayıcının Firestore önbelleğinden, sunucudan
+  yalnız önbellekteki en yeniden sonrası; pencere 2 gün, "Daha eski günler" 7 ve 30 (okuma kotası: geçmiş bir
+  kerede yüklenmez). Botun durumu da yalnız sayfa ya da ayar açıkken.
+- Sayfa `#/whatsapp` (`ekranlar/WhatsAppSayfasi.tsx`; izin Planlama, Yönetim, Newsdesk; menüde Gelenler,
+  Posta'nın altında). Gönderen numarayla kişiye (`numaraHaritasi`, son 10 hane; Türkiye'de 0 ya da 90 ile
+  yazılan aynı); kayıtsızda WhatsApp adı ve son dört hane (`maskeliNumara`). Süzgeç: grup, kişi
+  (ya da kayıtsızlar), tür, "işe yarar" (`isimeYarar`; varsayılan açık: selam, teşekkür, kısa yanıt ve sesli
+  mesaj gizli), arama. Görünüm akış (gün gün) ya da kişiye göre. Bağlantıda aktarım kartı.
+- Botun nabzından uyarı (`nabizUyarisi`, kurulum belgesinin sahadaki eşikleri): 45 dakikadır nabız yoksa
+  "çalışmıyor", 30 dakikadır kopuksa "kopuk", oturum kapalıysa "yeniden eşleştir", canlı mesaj yoksa uyarı.
+- Ayarlar › WhatsApp (`ekranlar/WhatsAppAyari.tsx`, yalnız tam yönetici): durum, bot hesabı, gruplar ve
+  kapsam, saklama süresi, paylaşılan numara özeti sayısı.
+- Demo kurgusal (`waVeri.ts → demoMesajlari`: üç grup, örnek muhabirlerin sıfırlı numaraları, bir kayıtsız,
+  bir giden); ayar tarayıcıda. Test `testler/whatsapp.cjs`.

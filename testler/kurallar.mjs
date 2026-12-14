@@ -228,6 +228,32 @@ await t("muhabir başkasının fikrasını cevaplayamaz", false, setDoc(doc(db("
 await t("muhabir yeni fikra açamaz", false, setDoc(doc(db("mu"), "fikralar", "fk3"), fk("fk3", "mu")));
 await t("muhabir fikrayı başkasına aktaramaz", false, setDoc(doc(db("mu"), "fikralar", "fk1"), { ...fk("fk1", "mu"), m: ["mu2"] }));
 
+
+// WhatsApp: bot kişi kaydı olmayan ayrı hesap; kimliği ayar/whatsapp'ta (tam yönetici yazar).
+await t("personel bot kimliğini yazamaz", false, setDoc(doc(db("pl"), "ayar", "whatsapp"), { botUid: "pl" }));
+await t("tam yönetici bot kimliğini yazar", true, setDoc(doc(db("adm"), "ayar", "whatsapp"), { botUid: "bot", gruplar: {}, numaralar: [] }));
+const wa = (id) => ({ j: JSON.stringify({ id, zaman: "2026-12-14T10:00:00Z", sohbet: "g1@g.us", grup: true, numara: "905000000000", tur: "metin", metin: "x" }), z: serverTimestamp() });
+await t("bot mesaj yazar", true, setDoc(doc(db("bot"), "whatsappMesajlari", "w1"), wa("w1")));
+await t("bot belgeye fazla alan yazamaz", false, setDoc(doc(db("bot"), "whatsappMesajlari", "w2"), { ...wa("w2"), m: ["mu"] }));
+await t("bot sunucu zamanı yerine kendi zamanını yazamaz", false, setDoc(doc(db("bot"), "whatsappMesajlari", "w3"), { ...wa("w3"), z: new Date(0) }));
+await t("bot durumunu yazar", true, setDoc(doc(db("bot"), "ayar", "whatsappDurum"), { j: "{}", z: serverTimestamp() }));
+await t("bot grup ayarını okur", true, getDoc(doc(db("bot"), "ayar", "whatsapp")));
+await t("bot grup ayarını değiştiremez", false, setDoc(doc(db("bot"), "ayar", "whatsapp"), { botUid: "bot", gruplar: { g1: { izle: true } } }));
+await t("bot öneri yazamaz", false, setDoc(doc(db("bot"), "oneriler", "ob"), { s: 0, j: JSON.stringify({ id: "ob", durum: "yeni" }) }));
+await t("bot genel ayarı yazamaz", false, setDoc(doc(db("bot"), "ayar", "genel"), { j: "{}" }));
+await t("bot kişileri okuyamaz", false, getDoc(doc(db("bot"), "kisiler", "pl")));
+await t("bot eski mesajı siler", true, deleteDoc(doc(db("bot"), "whatsappMesajlari", "w1")));
+await setDoc(doc(db("bot"), "whatsappMesajlari", "w4"), wa("w4"));
+await t("başka hesap mesaj yazamaz", false, setDoc(doc(db("yabanci"), "whatsappMesajlari", "w5"), wa("w5")));
+await t("personel mesajları okur", true, getDoc(doc(db("pl"), "whatsappMesajlari", "w4")));
+await t("personel mesaj yazamaz", false, setDoc(doc(db("pl"), "whatsappMesajlari", "w4"), wa("w4")));
+await t("personel mesaj silemez", false, deleteDoc(doc(db("pl"), "whatsappMesajlari", "w4")));
+await t("personel bot durumunu yazamaz", false, setDoc(doc(db("pl"), "ayar", "whatsappDurum"), { j: "{}", z: serverTimestamp() }));
+await t("personel bot durumunu okur", true, getDoc(doc(db("pl"), "ayar", "whatsappDurum")));
+await t("muhabir mesajları okuyamaz", false, getDoc(doc(db("mu"), "whatsappMesajlari", "w4")));
+await t("muhabir grup ayarını okuyamaz", false, getDoc(doc(db("mu"), "ayar", "whatsapp")));
+await t("personel genel ayarı yazmaya devam eder", true, setDoc(doc(db("pl"), "ayar", "gecici"), { j: "{}" }));
+
 console.log(`\n${gec} geçti, ${kal} kaldı`);
 await env.cleanup();
 process.exit(kal ? 1 : 0);
