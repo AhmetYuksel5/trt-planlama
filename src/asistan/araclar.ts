@@ -326,12 +326,14 @@ const OKUMA: Record<string, Yurutucu> = {
   },
 
   onerileriListele: (g, { ben }) => {
+    // Kapıdaki araç tanımında teklif sekmesi yok; "baskasinda" teklifleri de kapsar (önce ikisi aynı sekmedeydi).
+    const sekmeUyar = (x: OneriSekmesi | null, istenen: OneriSekmesi) => x === istenen || (istenen === "baskasinda" && x === "teklif");
     const d = getir();
     const sekme = (["karar", "baskasinda", "planda", "arsiv"].includes(s(g.sekme)) ? s(g.sekme) : "karar") as OneriSekmesi;
     const t = gun(g.gun);
     const m = s(g.muhabirId, 100);
     const liste = d.oneriler
-      .filter((o) => oneriGorebilir(ben, o) && oneriSekmesi(d, o) === sekme && (!m || o.muhabirId === m) && (!t || o.hedefTarih === t || (!!o.bitisTarih && o.hedefTarih! <= t && t <= o.bitisTarih)))
+      .filter((o) => oneriGorebilir(ben, o) && sekmeUyar(oneriSekmesi(d, o), sekme) && (!m || o.muhabirId === m) && (!t || o.hedefTarih === t || (!!o.bitisTarih && o.hedefTarih! <= t && t <= o.bitisTarih)))
       .slice(0, 40)
       .map((o) => oneriOzeti(d, o.id));
     return { sonuc: { sekme, sayi: liste.length, oneriler: liste } };

@@ -57,7 +57,8 @@ export function oneriAkisi(d: Durum, ben: Kisi, b: string): OneriAkisi {
   let baskasinda = 0, takip = 0;
   for (const o of d.oneriler) {
     const s = oneriSekmesi(d, o, b);
-    if (s === "baskasinda") baskasinda++;
+    // Muhabire gönderilen teklif de karar beklemiyor, cevabı muhabirde: ana sayfada "başkasında" sayılır.
+    if (s === "baskasinda" || s === "teklif") baskasinda++;
     // Takiplerim'in kuralı (Takipler.tsx → takipOnerileri): öneriye dönüşmüş takip sayılmaz.
     if (o.durum === "takip" && !oneriArsivde(o, b) && !takibinOnerisi(d, o)) takip++;
   }

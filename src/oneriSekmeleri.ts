@@ -7,20 +7,23 @@ import type { Durum, Oneri } from "./veri";
  * Öneriler sayfasının sekmeleri (saf; saklanmaz). Kullanıcı: sayfa karışıktı,
  * plana girmiş öneri günü geçene dek "güncel"de duruyordu, on durum çipi vardı.
  * Planlamacının sorusu "neye karar vereceğim": varsayılan sekme karar bekleyen.
- * Sırası başkasında olan (muhabire teklif, düzeltme, birimin görüşü) ve plana ya
+ * Sırası başkasında olan (düzeltme, birimin görüşü) ve plana ya
  * da gündeme girmiş olan ayrı sekmede; plana giren öneri karar listesinden hemen
  * kalkar (önerinin durumu değil kayıt: gündemdeki öneri durumda hâlâ
  * "değerlendiriliyor"). Arşiv kuralı değişmedi (`oneriArsivde`). Takip öneri
- * sayfasında değil, muhabir takiplerinde.
+ * sayfasında değil, muhabir takiplerinde. Muhabire gönderilen teklif kendi
+ * sekmesinde (kullanıcı: "Sırası başkasında"nın içinde planlamacı onları
+ * bulamıyordu); karar Planlama'da olduğu için oradan doğrudan plana eklenir.
  */
-export const ONERI_SEKMELERI = ["karar", "baskasinda", "planda", "arsiv"] as const;
+export const ONERI_SEKMELERI = ["karar", "teklif", "baskasinda", "planda", "arsiv"] as const;
 export type OneriSekmesi = (typeof ONERI_SEKMELERI)[number];
 
 export const oneriSekmesi = (d: Durum, o: Oneri, b: string = bugun()): OneriSekmesi | null => {
   if (oneriArsivde(o, b)) return "arsiv";
   if (o.durum === "takip") return null;
   if (o.durum === "planaEklendi" || oneriYeri(d, o)) return "planda";
-  if (o.durum === "teklif" || o.durum === "duzeltme" || acikSoru(d, o.id)) return "baskasinda";
+  if (o.durum === "teklif") return "teklif";
+  if (o.durum === "duzeltme" || acikSoru(d, o.id)) return "baskasinda";
   return "karar";
 };
 

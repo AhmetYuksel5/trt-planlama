@@ -290,7 +290,7 @@ export function OnerilerListe({ ben, arsiv = false }: { ben: Kisi; arsiv?: boole
   );
 }
 
-const SEKME_ADI: Record<OneriSekmesi, Anahtar> = { karar: "kararBekleyen", baskasinda: "oneriSirasiBaskasinda", planda: "oneriPlandaGundemde", arsiv: "oneriArsivi" };
+const SEKME_ADI: Record<OneriSekmesi, Anahtar> = { karar: "kararBekleyen", teklif: "oneriTeklifleri", baskasinda: "oneriSirasiBaskasinda", planda: "oneriPlandaGundemde", arsiv: "oneriArsivi" };
 const GUN_GRUBU_ADI: Record<GunGrubu | "son7" | "eski", Anahtar> = { bugun: "bugun", yarin: "yarin", ileri: "ileriGunler", gunsuz: "zamanaBagliDegil", son7: "arSon7", eski: "arDahaEski" };
 
 /* Öneriler sayfasında eş çiftlerinin toplu görünümü: elle girilip takılmış eski çiftler buradan bulunur. */

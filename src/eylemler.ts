@@ -793,10 +793,11 @@ export const planMetni = (o: Oneri) => o.gelisme.trim() || o.haberBasligi;
 
 /*
  * Plana ya da gündeme yalnız karar bekleyen öneri girer. Yetki yalnız düğmede
- * soruluyordu: muhabire giden teklif, reddedilen, geri çekilen, düzeltmede
- * bekleyen ya da arşive düşmüş öneri eylemle plana girebiliyordu.
+ * soruluyordu: reddedilen, geri çekilen, düzeltmede bekleyen ya da arşive
+ * düşmüş öneri eylemle plana girebiliyordu. Muhabire giden teklif girer
+ * (kullanıcı): kararı zaten Planlama'da, muhabir reddedemiyor.
  */
-const plandaKarara = (o: Oneri) => !["teklif", "reddedildi", "geriCekildi", "duzeltme"].includes(o.durum) && !oneriArsivde(o);
+const plandaKarara = (o: Oneri) => !["reddedildi", "geriCekildi", "duzeltme"].includes(o.durum) && !oneriArsivde(o);
 
 export const oneriPlanaEkle = (
   ben: Kisi,

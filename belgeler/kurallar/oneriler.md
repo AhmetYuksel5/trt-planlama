@@ -189,9 +189,12 @@ menü ve yönetici paneli sayıları, "Önerilerden al" arşivi saymaz.
 
 Öneriler sayfası (kullanıcı: karışıktı, plana giren öneri günü geçene dek
 "güncel"de duruyordu, on durum çipi vardı; altı ajanla incelendi, birinci
-aşama; `Oneriler.tsx → OnerilerListe`, kurallar `oneriSekmeleri.ts`): dört
-sekme, varsayılan "Karar bekleyen" (yeni, değerlendiriliyor); "Sırası
-başkasında" (muhabire teklif, düzeltme, birimin görüşündeki: `acikSoru`);
+aşama; `Oneriler.tsx → OnerilerListe`, kurallar `oneriSekmeleri.ts`): beş
+sekme, varsayılan "Karar bekleyen" (yeni, değerlendiriliyor); "Muhabire
+teklifler" (`teklif`; kullanıcı: "Sırası başkasında"nın içinde planlamacı
+bulamıyordu; ana sayfanın "başkasında" sayısı onu da sayar, asistanın
+`baskasinda`'sı da kapsar: kapıdaki araç tanımı değişmedi); "Sırası
+başkasında" (düzeltme, birimin görüşündeki: `acikSoru`);
 "Planda / gündemde" (`oneriYeri` ya da "plana eklendi": gündemdeki öneri
 durumda "değerlendiriliyor" olsa da karar listesinden hemen kalkar); "Arşiv"
 (`oneriArsivde`, kural aynı; `#/oneriler/arsiv` bu sekmeyle açılır; liste "Son 7
@@ -216,8 +219,12 @@ ama yalnız plandaki metin hâlâ önerinin eski metniyse; havuzdaki başlığı
 adına dokunulmaz.
 
 Plana ve gündeme yalnız karar bekleyen öneri girer, eylem de sorar
-(`eylemler.ts → plandaKarara`: teklif, ret, geri çekilmiş, düzeltmede,
-arşivde değil). Açık haftanın gündemindeki öneri reddedilmez, düzeltmeye
+(`eylemler.ts → plandaKarara`: ret, geri çekilmiş, düzeltmede, arşivde
+değil). Muhabire teklif de karar bekleyen sayılır (kullanıcı: oradan
+doğrudan plana eklensin): ayrıntıda ve listenin hızlı düğmesinde "Plana
+ekle" / "Gündeme ekle" (`OneriGovde.tsx → teklifEklenir`), "Değerlendirmeye
+al" ara adımı gerekmez; ret, düzeltme ve takip düğmesi teklifte yok (muhabir
+reddedemez; vazgeçmek "Geri çek"). Açık haftanın gündemindeki öneri reddedilmez, düzeltmeye
 ve takibe gitmez (`oneriPlanlari.ts → acikGundemde`; önce "Gündemden
 çıkar"). `oneriDuzenle` devralınmış planın kaydına dokunmaz, paketi yalnız
 taslakta tam, onaylıda yalnız metniyle günceller. Öneriden gelen gelişme
@@ -626,8 +633,8 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
   ya da muhabirin profilinden öneri gönderir. Öneri `yon: "muhabire"`,
   durum `teklif` ("Muhabire teklif"). Muhabir reddedemez, yazışmada konuşur
   (ekranında yalnız `TeklifNotu`); kararı gönderen ya da Planlama verir
-  (`yetki.ts → teklifKarariVerebilir`): değerlendirmeye alır (`oneriDurum`)
-  ya da geri çeker (`oneriGeriCek`, durum `geriCekildi`, arşive). Muhabir
+  (`yetki.ts → teklifKarariVerebilir`): Planlama doğrudan plana ya da
+  gündeme ekler, değerlendirmeye alır (`oneriDurum`) ya da geri çeker (`oneriGeriCek`, durum `geriCekildi`, arşive). Muhabir
   de önerisini Planlama dokunmadıysa geri çeker (`oneriGeriCekebilir`:
   "yeni", elle girilmemiş, düzeltme istenmemiş). Öneriler sayfasını görmeyen
   gönderen önerisini ve yazışmasını muhabirin profilinde izler

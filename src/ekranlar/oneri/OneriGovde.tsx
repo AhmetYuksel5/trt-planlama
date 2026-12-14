@@ -228,7 +228,9 @@ export function OneriAyrinti({
   const degerlendirir = yapabilir(ben, "oneriDegerlendir") && !["planaEklendi", "teklif", "geriCekildi", "reddedildi"].includes(o.durum) && !yer;
   // Doğrudan görevlendirilmiş öneri ("plana eklendi" ama planda kaydı yok) yine plana eklenir; görev paketi onaylı PKG olarak girer.
   const gorevli = yapabilir(ben, "oneriDegerlendir") && !!oneriBekleyenGorevPaketi(v, o) && !oneriPlanKaydi(v, o);
-  const ekler = (degerlendirir && !muhabirde && (!!ekleFormu || !!o.hedefTarih || (!!haftaPlani && !haftaPlani.kalemler.some((k) => k.oneriId === o.id)))) || (gorevli && (!!ekleFormu || !!o.hedefTarih));
+  // Muhabire gönderilen teklif doğrudan plana ya da gündeme girer (kullanıcı); ret, düzeltme ve takip onda yok.
+  const teklifEklenir = o.durum === "teklif" && yapabilir(ben, "oneriDegerlendir") && !yer;
+  const ekler = ((degerlendirir || teklifEklenir) && !muhabirde && (!!ekleFormu || !!o.hedefTarih || (!!haftaPlani && !haftaPlani.kalemler.some((k) => k.oneriId === o.id)))) || (gorevli && (!!ekleFormu || !!o.hedefTarih));
   const reddeder = degerlendirir && !gundemde && !talimat;
   const duzeltir = degerlendirir && !gundemde && oneriDuzeltmeyeGider(ben, o);
   const takibeAlir = ertelenebilir && degerlendirir && !gundemde && !talimat && !muhabirde && !!o.muhabirId && o.durum !== "takip";
@@ -287,7 +289,7 @@ export function OneriAyrinti({
     duzeltir && madde("duz", <Undo2 size={16} />, t("duzeltmeyeGonder"), () => setMod("duzelt"), "data-duzeltmeye-gonder"),
     takibeAlir && madde("tkp", <Lightbulb size={16} />, t("takipOlarakKalsin"), () => oneriDurum(ben, o.id, "takip") && bildir(t("bTakibeAlindi")), "data-takip-olarak-kalsin"),
     // Weekly'nin önerisi haftalık planın gündemine orada (gün ve dosya seçilerek) giriyor.
-    !ekleFormu && degerlendirir && !muhabirde && haftaPlani && (
+    !ekleFormu && (degerlendirir || teklifEklenir) && !muhabirde && haftaPlani && (
       <a key="hafta" role="menuitem" className="acilir-satir" href={`#/haftalik/${haftaPlani.id}`}>
         <ExternalLink size={16} /> {t("haftalikPlandaDegerlendir")}
       </a>
@@ -674,12 +676,13 @@ export function OneriListesi({
 
   const hizli = (o: Oneri) => {
     if (!yapabilir(ben, "oneriDegerlendir")) return undefined;
-    // Muhabire önerilen haberde sıra muhabirde; gündeme alınmış öneri de karar almış sayılıyor.
-    const kararAcik = !["reddedildi", "planaEklendi", "teklif", "geriCekildi"].includes(o.durum) && !oneriYeri(d, o);
+    // Gündeme alınmış öneri de karar almış sayılıyor.
+    // Teklifte de karar Planlama'da: doğrudan plana eklenir; muhabir reddedemediği için ret düğmesi yok (geri çekme ayrıntıda).
+    const kararAcik = !["reddedildi", "planaEklendi", "geriCekildi"].includes(o.durum) && !oneriYeri(d, o);
     if (!kararAcik) return undefined;
     // Düzeltmedeki öneride sıra muhabirde; Planlama yalnız vazgeçip reddedebiliyor.
     const ekle = o.durum !== "duzeltme";
-    const ret = !o.talimatVeren && !acikGundemde(d, o);
+    const ret = !o.talimatVeren && !acikGundemde(d, o) && o.durum !== "teklif";
     if (!ekle && !ret) return undefined;
     return (
       <>

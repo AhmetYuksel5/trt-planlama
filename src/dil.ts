@@ -932,6 +932,7 @@ const M = {
   gunSec: m("Gün seç", "اختر اليوم", "Pick a date"),
   temizle: m("Temizle", "مسح", "Clear"),
   oneriGir: m("Öneri gir", "إدخال مقترح", "Add proposal"),
+  oneriTeklifleri: m("Muhabire teklifler", "عروض للمراسلين", "Offers to reporters"),
   oneriSirasiBaskasinda: m("Sırası başkasında", "بانتظار طرف آخر", "Waiting on others"),
   oneriPlandaGundemde: m("Planda", "في الخطة", "In plan"),
   ileriGunler: m("İleri günler", "الأيام القادمة", "Later days"),

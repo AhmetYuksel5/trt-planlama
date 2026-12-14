@@ -1,5 +1,6 @@
 // Öneriler sayfasının sekmeleri (oneriSekmeleri.ts): varsayılan karar bekleyen; gündeme giren öneri
-// hemen "Planda / gündemde"ye, teklif "Sırası başkasında"ya geçer; takip sayfada yok; sayılar süzgeçle
+// hemen "Planda / gündemde"ye, muhabire teklif kendi sekmesine ("Muhabire teklifler") geçer ve oradan
+// doğrudan plana eklenir (ret düğmesi yok); takip sayfada yok; sayılar süzgeçle
 // tutarlı; gün grupları; ⋯ menüsü; 390 pikselde taşma yok (Türkçe ve Arapça).
 const { chromium } = require(process.env.PW);
 const B = "http://localhost:4173/";
@@ -9,6 +10,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
   p.on("pageerror", (e) => console.log("HATA", String(e)));
+  p.on("dialog", (x) => x.accept());
   const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(600); };
   const veri = () => p.evaluate(() => JSON.parse(localStorage.getItem("trt-planlama-v25")));
   const yaz = (d) => p.evaluate((x) => { localStorage.setItem("trt-planlama-v25", JSON.stringify(x)); localStorage.setItem("trt-planlama-v25-iz", String(Date.now())); }, d);
@@ -43,15 +45,16 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   const sayi = async (s) => Number((await p.locator(`[data-oneri-sekme="${s}"] em`).innerText().catch(() => "0")) || 0);
   ok((await sayi("karar")) === 1, "karar sayısı aramayla 1");
   ok((await sayi("planda")) === 1, "planda sayısı aramayla 1");
-  ok((await sayi("baskasinda")) === 1, "başkasında sayısı aramayla 1");
+  ok((await sayi("teklif")) === 1, "teklif sayısı aramayla 1");
   ok((await p.locator("[data-oneri]").count()) === (await sayi("karar")), "sayı listedeki kartla aynı");
 
   await p.click('[data-oneri-sekme="planda"]');
   await p.waitForTimeout(300);
   ok((await p.locator('[data-oneri="o-sk-gundem"]').count()) === 1, "gündemdeki öneri Planda sekmesinde");
-  await p.click('[data-oneri-sekme="baskasinda"]');
+  await p.click('[data-oneri-sekme="teklif"]');
   await p.waitForTimeout(300);
-  ok((await p.locator('[data-oneri="o-sk-teklif"]').count()) === 1, "teklif Sırası başkasında sekmesinde");
+  ok((await p.locator('[data-oneri="o-sk-teklif"]').count()) === 1, "teklif Muhabire teklifler sekmesinde");
+  ok(!(await p.locator('[data-oneri-sekme="baskasinda"]').count()) || (await sayi("baskasinda")) === 0, "teklif Sırası başkasında'da sayılmaz");
   ok(!(await p.locator('[data-oneri-sekme="arsiv"]').count()) || (await sayi("arsiv")) === 0, "boş arşiv sekmesi yok ya da sıfır");
 
   // Geri gelince sekme bırakıldığı gibi.
@@ -59,7 +62,24 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await p.waitForTimeout(400);
   await p.goBack();
   await p.waitForTimeout(600);
-  ok((await p.getAttribute('[data-oneri-sekme="baskasinda"]', "aria-selected")) === "true", "geri dönünce sekme yerinde");
+  ok((await p.getAttribute('[data-oneri-sekme="teklif"]', "aria-selected")) === "true", "geri dönünce sekme yerinde");
+
+  // Teklif doğrudan plana: ayrıntıda "Plana ekle" var, "Reddet" yok; eklenince Planda sekmesine geçer.
+  await p.click('[data-oneri="o-sk-teklif"]');
+  await p.waitForTimeout(400);
+  ok((await p.locator("[data-oneri-reddet]").count()) === 0, "teklifte Reddet yok");
+  ok((await p.locator("[data-oneri-plana-ekle]").count()) === 1, "teklifte Plana ekle var");
+  await p.click("[data-oneri-plana-ekle]");
+  await p.waitForTimeout(300);
+  await p.click("[data-pe-ekle]");
+  await p.waitForTimeout(500);
+  const sonra = await veri();
+  const tk = sonra.oneriler.find((o) => o.id === "o-sk-teklif");
+  ok(tk.durum === "planaEklendi" && !!tk.planId && sonra.gelismeler.some((g) => g.oneriId === "o-sk-teklif"), "teklif plana eklendi: " + tk.durum);
+  await git("#/oneriler");
+  await p.fill('input[type="search"]', IZ);
+  await p.waitForTimeout(300);
+  ok((await sayi("planda")) === 2 && (await sayi("teklif")) === 0, "eklenen teklif Planda sekmesinde");
 
   // ⋯ menüsü: gelen yanıtlar, çağrı, takipler.
   await git("#/oneriler");
