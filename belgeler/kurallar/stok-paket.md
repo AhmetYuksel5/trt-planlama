@@ -383,6 +383,15 @@ sekme: Günlük ve Stok ve programlar (günsüz kalemler; `data-takdir-sekme`). 
   paket ve öneri de birleşerek yazılır (gercek-kip-hesaplar.md). Test
   `testler/paket-kapanis-onar.cjs`.
 
+- Sonucu girilmemiş pakette hatırlatma (kullanıcı: muhabir sonucu sisteme girmiyor, Görevli
+  birikiyor; `sonucHatirlatma.ts`, `eylemler.ts → sonucHatirlat`, sistem işi App.tsx): teslim
+  gününden sonraki sabah (İstanbul 08:00'den sonra) muhabire zil (`sonucHatirlatildi`, kimlik
+  `h-sh-<paket>`, pakete bir kez) ve telefon (`sonucGir`). Yalnız son iki günün paketleri (yeni
+  sürümde birikmiş eskilere yağmasın; onlar "Sonucu girilmemiş" listesinde), izindekine ve
+  kendi işaretleyemediği pakete gitmez. Kapı kaydı okuyamadığı için sistemi yazan tarayıcı yoklar.
+  Listede muhabirin son girişi (`data-son-giris`, gün olarak) yalnız tam yöneticide (kullanım izi
+  organizasyon.md). Test `testler/sonuc-hatirlatma.cjs`, `testler/sonuc-bekleyen.cjs`.
+
 ### Yapılmadının türü
 
 - "Yapılmadı"nın türü (kullanıcı: ziyaret iptal olunca muhabire verilen paket

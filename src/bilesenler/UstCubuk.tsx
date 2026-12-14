@@ -22,7 +22,7 @@ import { bildirimleriOku } from "../eylemler";
 import { useDil } from "../dil";
 import { GERCEK, demoyuAc, girisiAc } from "../kip";
 import { oturumdanCik } from "../oturum";
-import { useVeri, type Kisi } from "../veri";
+import { SISTEM, useVeri, type Kisi } from "../veri";
 import { UstKisayollar } from "../ekranlar/ortam/Kisayollar";
 import { UstSekmeler } from "../ekranlar/ortam/Sekmeler";
 import { bildirimAni, masaBirimi, sadeEkranMi } from "../yetki";
@@ -304,10 +304,17 @@ export default function UstCubuk({
                     href={k?.href ?? "#/"}
                     onClick={() => setAcik("")}
                   >
-                    <Avatar kisi={m.kisi} boy="kucuk" />
+                    {h.kisiId === SISTEM && !m.kisi ? (
+                      <span className="avatar kucuk avatar-fazla" aria-hidden="true">
+                        <Bell size={13} />
+                      </span>
+                    ) : (
+                      <Avatar kisi={m.kisi} boy="kucuk" />
+                    )}
                     <div>
                       {m.once}
-                      <b>{m.kisi ? ad(m.kisi) : "?"}</b>
+                      {/* Sistemin yazdığı (rapor, sonuç hatırlatması) kişisiz: sona "?" düşmesin. */}
+                      {(m.kisi || h.kisiId !== SISTEM) && <b>{m.kisi ? ad(m.kisi) : "?"}</b>}
                       {m.sonra}
                       {k && (
                         <small>

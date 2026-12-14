@@ -70,10 +70,10 @@ function OneriSeridi({ ben }: { ben: Kisi }) {
   return (
     <section className="ap-serit" aria-label={t("apSerit")}>
       {kutu("#/oneriler", "apHam", k.oneri, t("apHamAlt", { yakin: k.oneriYakin, baska: a.baskasinda }), "ton-vurgu", true)}
-      {kutu("#/paketler/gorevli", "apGorevli", a.gorevli, a.geciken ? t("apGorevliAlt", { n: a.geciken }) : "", "ton-iyi")}
+      {/* Arşiv kutuları kalktı (kullanıcı: arşive günlük ihtiyacım yok); Görevli süren iş, günü geçip sonucu girilmemiş ayrı. */}
+      {kutu("#/paketler/gorevli", "apGorevli", a.gorevli - a.sonucBekleyen, a.geciken > a.sonucBekleyen ? t("apGorevliAlt", { n: a.geciken - a.sonucBekleyen }) : "", "ton-iyi")}
+      {kutu("#/paketler/sonuc", "apSonucBekleyen", a.sonucBekleyen, "", a.sonucBekleyen ? "ton-kotu" : "ton-sonuk")}
       {kutu("#/takipler", "apTakip", a.takip, "", "ton-uyari")}
-      {kutu("#/oneriler/arsiv", "apArsivOneri", a.arsivOneri, t("apBuHafta"), "ton-sonuk")}
-      {kutu("#/paketler/arsiv", "apArsivPaket", a.arsivPaket, a.yapilmadi ? t("apYapilmadiAlt", { n: a.yapilmadi }) : t("apBuHafta"), "ton-sonuk")}
     </section>
   );
 }

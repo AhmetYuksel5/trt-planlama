@@ -2,13 +2,13 @@ import { asamaListesi, gorunenSahip } from "./akis";
 import { sartliBekleyen } from "./haftalik";
 import { masaninSorulari, SORU_MASALARI } from "./masaSorusu";
 import { oneriSekmesi } from "./oneriSekmeleri";
-import { oneriArsivde, oneriSonGunu, takibinOnerisi } from "./oneriPlanlari";
+import { oneriArsivde, takibinOnerisi } from "./oneriPlanlari";
 import { surenPaketGunu } from "./bitmisPaket";
-import { arsivSonucu, arsivdeYeni, paketArsivGunu, paketSekmesi } from "./paketSekmeleri";
+import { paketSekmesi } from "./paketSekmeleri";
 import { stoktaMi, uretimAlani } from "./stokSayfasi";
 import { gunEkle, yerelGun } from "./tarih";
 import type { BirimId, Durum, Kisi, Paket } from "./veri";
-import { gorevTalebiKarariVerebilir, hesapYetkisi, paketGorebilir, paketIsaretOnaylayabilir, yapabilir } from "./yetki";
+import { gorevTalebiKarariVerebilir, hesapYetkisi, paketGorebilir, paketIsaretOnaylayabilir, paketIsaretleyebilir, yapabilir } from "./yetki";
 
 /*
  * Planlama'nın masaüstü ana sayfası (kullanıcı: sabit sayfa, bütün alan dolu,
@@ -22,19 +22,19 @@ import { gorevTalebiKarariVerebilir, hesapYetkisi, paketGorebilir, paketIsaretOn
 
 /*
  * Kullanıcının çizdiği öneri akışı: ham öneri (karar bekleyen; sırası
- * başkasında olan ayrıca sayılır), görevlendirilmiş, takip, arşivdeki öneri
- * ve paket. Her kutu açtığı sekmenin kuralıyla sayar (öneri: oneriSekmeleri.ts,
- * paket: paketSekmeleri.ts); arşivler sekmenin ilk grubu, son 7 gün. Masaüstü
- * panonun şeridi ve telefondaki kutular bu tek kuraldan sayar.
+ * başkasında olan ayrıca sayılır), görevlendirilmiş (süren), sonucu girilmemiş,
+ * takip. Her kutu açtığı sekmenin kuralıyla sayar (öneri: oneriSekmeleri.ts,
+ * paket: paketSekmeleri.ts, sonucBekliyor). Arşiv kutuları kalktı (kullanıcı: arşive
+ * günlük ihtiyaç yok; sekmede ve aramada). Masaüstü panonun şeridi ve telefondaki
+ * kutular bu tek kuraldan sayar.
  */
 export interface OneriAkisi {
   baskasinda: number;
   gorevli: number;
   geciken: number;
   takip: number;
-  arsivOneri: number;
-  arsivPaket: number;
-  yapilmadi: number;
+  /** Görevli içinde teslim günü geçmiş, sonucu girilmemiş (sonucBekliyor); telefondaki "Görevli" bunlarsız sayar. */
+  sonucBekleyen: number;
   /** Paketler › Karar bekleyen (telefondaki Paketler kutusu). */
   paketKarar: number;
   /** Stok sayfasının Üretim (üretime alınacak) ve Stokta alanları (stokSayfasi.ts). */
@@ -42,19 +42,28 @@ export interface OneriAkisi {
   stokta: number;
 }
 
+/*
+ * Sonucu girilmemiş paket (kullanıcı: "Görevli"de bir sürü birikmiş paket var, kimisi yapılmış ama
+ * muhabir sisteme girmemiş): görevli, teslim günü geçmiş ve sonucu bu kişi şimdi işaretleyebiliyor.
+ * İşaret onay bekliyorsa sonucu girilmiş sayılır (onay kuyruğunda); masanın paketi kendi akışıyla biter.
+ */
+export const sonucBekliyor = (d: Durum, ben: Kisi, p: Paket, b: string): boolean => {
+  if (paketSekmesi(p) !== "gorevli") return false;
+  const g = surenPaketGunu(d, p);
+  return !!g && g < b && paketIsaretleyebilir(ben, p, d);
+};
+
 export function oneriAkisi(d: Durum, ben: Kisi, b: string): OneriAkisi {
-  let baskasinda = 0, takip = 0, arsivOneri = 0;
+  let baskasinda = 0, takip = 0;
   for (const o of d.oneriler) {
     const s = oneriSekmesi(d, o, b);
     if (s === "baskasinda") baskasinda++;
-    else if (s === "arsiv" && arsivdeYeni(oneriSonGunu(o), b)) arsivOneri++;
     // Takiplerim'in kuralı (Takipler.tsx → takipOnerileri): öneriye dönüşmüş takip sayılmaz.
     if (o.durum === "takip" && !oneriArsivde(o, b) && !takibinOnerisi(d, o)) takip++;
   }
   // Paketler sayfasının gördüğü paketler (paketGorebilir), sekmesinin kuralıyla.
   const gorunen = d.paketler.filter((p) => paketGorebilir(ben, p, d));
   const gorevli = gorunen.filter((p) => paketSekmesi(p) === "gorevli");
-  const arsiv = gorunen.filter((p) => paketSekmesi(p) === "arsiv" && arsivdeYeni(paketArsivGunu(d, p), b));
   return {
     baskasinda,
     gorevli: gorevli.length,
@@ -64,9 +73,7 @@ export function oneriAkisi(d: Durum, ben: Kisi, b: string): OneriAkisi {
       return !!g && g < b;
     }).length,
     takip,
-    arsivOneri,
-    arsivPaket: arsiv.length,
-    yapilmadi: arsiv.filter((p) => arsivSonucu(p) === "yapilmadi").length,
+    sonucBekleyen: gorevli.filter((p) => sonucBekliyor(d, ben, p, b)).length,
     paketKarar: gorunen.filter((p) => paketSekmesi(p) === "karar").length,
     stokAlinacak: d.paketler.filter((p) => uretimAlani(p) === "alinacak").length,
     stokta: d.paketler.filter(stoktaMi).length,

@@ -2250,6 +2250,7 @@ export const HAREKET_TIPLERI = [
   "paketGorevVerildi",
   "paketTeslimGunu",
   "paketTuruDegisti",
+  "sonucHatirlatildi",
   "masaYayinladi",
   "programaAktarildi",
   "masaYayinlamadi",

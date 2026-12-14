@@ -222,6 +222,7 @@ export const KISI_OLAYLARI = {
   videoIade: { tr: "Video revizyona döndü", ar: "أُعيد الفيديو للتعديل", en: "Video returned for revision" },
   tamam: { tr: "Paketin tamamlandı", ar: "اكتمل تقريرك", en: "Your package is complete" },
   turDegisti: { tr: "Haberinin türü değişti", ar: "تغيّر نوع تقريرك", en: "Your story's format changed" },
+  sonucGir: { tr: "Haberinin sonucunu gir: yapıldı mı?", ar: "سجّل نتيجة تقريرك: هل أُنجز؟", en: "Log your story's outcome: was it done?" },
 } as const;
 /*
  * Kişiden kişiye mesaj (src/dogrudanMesaj.ts; kullanıcı: mesaj gelince telefon da çalsın).

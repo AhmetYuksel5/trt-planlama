@@ -1,5 +1,7 @@
 import { birimAdi, guncelYapi, type DurakTuru, muhabirEkraniMi } from "../yapi";
-import { PAKET_SIRALARI, PaketListesi, type PaketSirasi } from "../bilesenler/BitmisPaket";
+import { PAKET_SIRALARI, PaketListesi, PaketSeridi, type PaketSirasi } from "../bilesenler/BitmisPaket";
+import { PaketSonucDugmeleri } from "../bilesenler/PaketSonucu";
+import { surenPaketGunu } from "../bitmisPaket";
 import { useAdimDurumu } from "../yol";
 import { ARSIV_SONUCLARI, PAKET_SEKMELERI, arsivSonucu, arsivdeYeni, paketArsivGunu, paketSekmesi, type ArsivSonucu, type PaketSekmesi } from "../paketSekmeleri";
 import { Clapperboard, Landmark, MonitorPlay, Package, Search, SpellCheck, TrendingUp, Wallet, Workflow } from "lucide-react";
@@ -10,10 +12,10 @@ import { GorevTalepleri, SartliPaketler, GorevlendirDugmesi } from "../bilesenle
 import { MasaOnerileri, MasaTakibi } from "./oneri/MasaSorusu";
 import { gecenSure, saatYaz, tarihYaz, useDil, yaz, type Anahtar } from "../dil";
 import { ASAMA_ADI, PANO_SUTUNLARI, gfxAcik, panoMasasi, panoSutunu, type PanoSutunu } from "../uretim";
-import { UZUN_DAKIKA } from "../anaPano";
+import { UZUN_DAKIKA, sonucBekliyor } from "../anaPano";
 import { PAKET_DURUM_ADI, TUR_ADI } from "../etiketler";
 import { ICERIK_TURLERI, kisiBul, useVeri, type IcerikTuru, type Kisi, type Paket } from "../veri";
-import { bugun } from "../tarih";
+import { bugun, gunFarki, yerelGun } from "../tarih";
 import { paketGorebilir, ucretGorebilir } from "../yetki";
 import { SayfaBasi } from "./ana/Planlama";
 
@@ -57,9 +59,12 @@ export function Paketler({ ben, sayfa, acilis = "gorevli" }: { ben: Kisi; sayfa:
   const q = aranan.trim().toLocaleLowerCase();
   // Sayılar arama ve tür süzgecinden geçmiş listeden: sekme "12" deyip liste 3 göstermesin.
   const suzulmus = gorunen.filter((p) => (!tur || p.tur === tur) && (!q || `${p.kod} ${p.baslik} ${ad(kisiBul(v, p.muhabirId))}`.toLocaleLowerCase().includes(q)));
-  const sekmede = suzulmus.filter((p) => paketSekmesi(p) === sekme);
-  const liste = sekmede.filter((p) => sekme !== "arsiv" || !sonuc || arsivSonucu(p) === sonuc).sort((a, b) => b.guncelleme.localeCompare(a.guncelleme));
+  // Günü geçmiş, sonucu girilmemiş paket Görevli'de sayılmaz (ana sayfanın kutusuyla aynı): kendi listesinde (SonucBekleyenler).
   const B = bugun();
+  const sekmesi = (p: Paket): PaketSekmesi | null => (paketSekmesi(p) === "gorevli" && sonucBekliyor(v, ben, p, B) ? null : paketSekmesi(p));
+  const sonucBekleyen = suzulmus.filter((p) => paketSekmesi(p) === "gorevli" && !sekmesi(p)).length;
+  const sekmede = suzulmus.filter((p) => sekmesi(p) === sekme);
+  const liste = sekmede.filter((p) => sekme !== "arsiv" || !sonuc || arsivSonucu(p) === sonuc).sort((a, b) => b.guncelleme.localeCompare(a.guncelleme));
   const yeni = liste.filter((p) => arsivdeYeni(paketArsivGunu(v, p), B));
   const eski = liste.filter((p) => !arsivdeYeni(paketArsivGunu(v, p), B));
   return (
@@ -96,10 +101,15 @@ export function Paketler({ ben, sayfa, acilis = "gorevli" }: { ben: Kisi; sayfa:
         <div className="sekmeler suzgec" role="tablist" data-paket-sekmeleri>
           {PAKET_SEKMELERI.map((x) => (
             <button key={x} type="button" role="tab" aria-selected={sekme === x} className={sekme === x ? "acik" : ""} onClick={() => setSekme(x)} data-paket-sekme={x}>
-              {t(PAKET_SEKME_ADI[x])} <em>{suzulmus.filter((p) => paketSekmesi(p) === x).length}</em>
+              {t(PAKET_SEKME_ADI[x])} <em>{suzulmus.filter((p) => sekmesi(p) === x).length}</em>
             </button>
           ))}
         </div>
+        {sekme === "gorevli" && sonucBekleyen > 0 && (
+          <a href="#/paketler/sonuc" className="cip cip-dugme kotu-yazi ara-alt-2" data-sonuc-bagi>
+            {t("apSonucBekleyen")} <em>{sonucBekleyen}</em>
+          </a>
+        )}
         {sekme === "arsiv" && (
           <div className="cipler ara-alt-2" data-arsiv-sonuc>
             {(["", ...ARSIV_SONUCLARI] as const).map((x) => {
@@ -133,6 +143,69 @@ export function Paketler({ ben, sayfa, acilis = "gorevli" }: { ben: Kisi; sayfa:
         )}
       </Kart>
     </>
+  );
+}
+
+/*
+ * Sonucu girilmemiş paketler (ana sayfanın kutusu, "#/paketler/sonuc"; kullanıcı: Görevli'de birikmiş,
+ * kimisi yapılmış ama muhabir girmemiş). Teslim gününe göre, en yeni üstte: yakın günü hatırlamak kolay.
+ * Satırda paket sayfasının sonuç düğmeleri; kapanan liste dışına düşer.
+ */
+export function SonucBekleyenler({ ben }: { ben: Kisi }) {
+  const { t, dil } = useDil();
+  const v = useVeri();
+  const B = bugun();
+  const liste = v.paketler.filter((p) => paketGorebilir(ben, p, v) && sonucBekliyor(v, ben, p, B));
+  // Muhabirin son girişi (kullanıcı: kimi arayacağını listeden bilsin); kullanım izi yalnız tam yöneticide (organizasyon.md).
+  const kullanimGorur = !!ben.hesapYoneticisi;
+  const gruplar = new Map<string, Paket[]>();
+  for (const p of liste.sort((a, b) => (surenPaketGunu(v, b) ?? "").localeCompare(surenPaketGunu(v, a) ?? ""))) {
+    const g = surenPaketGunu(v, p) ?? "";
+    gruplar.set(g, [...(gruplar.get(g) ?? []), p]);
+  }
+  return (
+    <>
+      <SayfaBasi ikon={<Package size={26} />} baslik={`${t("psSonucBaslik")} · ${liste.length}`} />
+      <Kart>
+        {!liste.length ? (
+          <Bos metin={t("kayitYok")} />
+        ) : (
+          <div className="bp-gruplar" data-sonuc-bekleyen>
+            {[...gruplar].map(([g, l]) => (
+              <section key={g} className="bp-grup" data-paket-grup={g}>
+                <h3 className="bp-grup-baslik">
+                  {tarihYaz(g, dil, "tam")} <em>{l.length}</em>
+                </h3>
+                <div className="bp-liste">
+                  {l.map((p) => (
+                    <div key={p.id} className="sonuc-satiri" data-sonuc-satiri={p.id}>
+                      <PaketSeridi ben={ben} paket={p} />
+                      {kullanimGorur && <SonGiris v={v} kisiId={p.muhabirId} b={B} />}
+                      <PaketSonucDugmeleri ben={ben} paket={p} kucuk />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </Kart>
+    </>
+  );
+}
+
+/* Son giriş gün olarak: iz günde bir yazılıyor, saat yanıltır. Hesapsız muhabirde yok. */
+function SonGiris({ v, kisiId, b }: { v: ReturnType<typeof useVeri>; kisiId?: string; b: string }) {
+  const { t } = useDil();
+  const k = kisiBul(v, kisiId);
+  if (!k || k.hesapsiz) return null;
+  const son = v.kullanim?.[k.id]?.son;
+  const gun = son ? gunFarki(yerelGun(son), b) : -1;
+  const metin = !son ? t("sgHicGirmedi") : gun <= 0 ? t("sgBugun") : gun === 1 ? t("sgDun") : t("sgGunOnce", { n: gun });
+  return (
+    <small className={`sonuc-son-giris${!son || gun >= 3 ? " kotu-yazi" : ""}`} data-son-giris={kisiId}>
+      {t("sgSonGiris")}: {metin}
+    </small>
   );
 }
 

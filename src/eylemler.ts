@@ -30,6 +30,7 @@ import { BOLME_EN_COK, ORTAM_EN_COK, bolmeyeGirer, kisininOrtamlari, varsayilanD
 import { TAKVIM_KAYNAGI } from "./takvim";
 import { temizle, type TemizlikSecimi } from "./temizlik";
 import { bitmisMi } from "./bitmisPaket";
+import { hatirlatilacaklar } from "./sonucHatirlatma";
 import { planCiftleriniBirlestir } from "./planCiftleri";
 import { TBC, kisiAr, satir, sehirAdi, sehirAr, sehirListesi, sehirUlkesi } from "./etiketler";
 import { gecisOnizlemesi, gecisUygula } from "./gecis";
@@ -2681,6 +2682,20 @@ export const kayipPlaniGeriGetir = (ben: Kisi, id: string): boolean => {
  * Geçmiş haftalar için bildirim yağmasın: yalnız saati gelmiş son hafta.
  * Döndürdüğü hafta, bu tarayıcının yazdığı: Drive kopyasını o yükler (App.tsx).
  */
+/*
+ * Sonucu girilmemiş pakette muhabire hatırlatma (sonucHatirlatma.ts): sistem yazar, pakete bir kez;
+ * kimlik paketten türüyor, iki tarayıcı aynı anda yazsa da tek hareket. Telefona da (anahtar pakete bağlı).
+ */
+export const sonucHatirlat = (): number => {
+  let d = getir();
+  const liste = hatirlatilacaklar(d, bugun(), Date.now());
+  if (!liste.length) return 0;
+  for (const p of liste) d = hareketYaz(d, { kisiId: SISTEM, tip: "sonucHatirlatildi", paketId: p.id, veri: { kime: p.muhabirId! } }, `h-sh-${p.id}`);
+  if (!kaydet(d)) return 0;
+  for (const p of liste) kisiyeBildir({ kime: p.muhabirId!, olay: "sonucGir", paketId: p.id, metin: p.baslik, anahtar: `${p.id}:sonucGir` });
+  return liste.length;
+};
+
 export const oneriRaporuHazirla = (): string | null => {
   const hafta = sonRaporHaftasi();
   const d = getir();

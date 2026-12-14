@@ -96,6 +96,9 @@ test("kişiye olay: yalnız sabit olaylar, başlık abonenin dilinde, paketin sa
   // Masa haberin türünü değiştirince muhabire (kullanıcı: önceki türe göre çekime çıkmasın).
   assert.equal(kisiOlayiMi("turDegisti"), true);
   assert.equal(kisiOlayYuku({ ...a, dil: "tr" }, "turDegisti", "x", "p1").baslik, "Haberinin türü değişti");
+  // Teslim gününden sonraki sabah sonucu girilmemiş pakette (src/sonucHatirlatma.ts).
+  assert.equal(kisiOlayiMi("sonucGir"), true);
+  assert.equal(kisiOlayYuku(a, "sonucGir", "x", "p1").baslik, "سجّل نتيجة تقريرك: هل أُنجز؟");
 });
 
 test("kişiden kişiye mesaj: başlık gönderenin adı abonenin dilinde, konuşmaya gider, aynı kişi tek bildirim", () => {

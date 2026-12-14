@@ -235,21 +235,25 @@
   sahada ve izinde olanlar, okunmamış posta iplikleri. Kişisel alan ("+" ile kendi
   kutuları) sonraki adım. Üst çubuktaki saat 1100 pikselden dar çubukta gizli
   (1280 ekranda avatarı dışarı itiyordu). Test `testler/ana-pano.cjs`.
-  5. aşama, öneri akışı (kullanıcının çizimi: ham öneri, görevlendirilmiş, takip,
-  arşiv · öneri, arşiv · paket; telefonda bütün temel girişler tek ekranda):
-  her kutu açtığı sekmenin kuralıyla sayar (`anaPano.ts → oneriAkisi`; kullanıcı:
-  arşiv kutuları "Haber önerileri", "Haber paketleri"ne düşüyor, zorlama
-  birliktelik gibiydi): ham öneri Öneriler › Karar bekleyen (menüyle aynı), yanında
-  "sırası başkasında"; görevlendirilmiş Paketler › Görevlendirilmiş
-  (`#/paketler/gorevli`, `paketSekmeleri.ts`, Paketler'in gördüğü paketler),
-  geciken paketin gününden; takip Takiplerim'in kuralı; arşivler sekmesinin ilk
-  grubu, son 7 gün (`ARSIV_PENCERESI`; Öneriler › Arşiv `#/oneriler/arsiv`,
-  Paketler › Arşiv `#/paketler/arsiv`), paket arşivinde "yapılmadı" sayısı.
+  5. aşama, öneri akışı (kullanıcının çizimi: ham öneri, görevlendirilmiş, takip;
+  telefonda bütün temel girişler tek ekranda): her kutu açtığı sekmenin kuralıyla sayar
+  (`anaPano.ts → oneriAkisi`): ham öneri Öneriler › Karar bekleyen (menüyle aynı), yanında
+  "sırası başkasında"; Görevli yalnız süren iş, Paketler › Görevlendirilmiş
+  (`#/paketler/gorevli`, `paketSekmeleri.ts`, Paketler'in gördüğü paketler); "Sonucu
+  girilmemiş" ayrı kutu (kullanıcı: Görevli'de birikmiş paketler, kimisi yapılmış ama
+  muhabir girmemiş; `anaPano.ts → sonucBekliyor`: görevli, teslim günü geçmiş, sonucu bu
+  kişi işaretleyebiliyor; onay bekleyen işaret sayılmaz), sıfır değilken kırmızı, kendi
+  listesini açar (`#/paketler/sonuc`, `Listeler.tsx → SonucBekleyenler`: teslim gününe göre,
+  en yeni üstte, satırda paket sayfasının sonuç düğmeleri); Görevlendirilmiş sekmesi
+  bunları saymaz, başında bağlantı (`data-sonuc-bagi`). Takip Takiplerim'in kuralı. Arşiv
+  kutuları kalktı (kullanıcı: arşive günlük ihtiyacım yok; menüye de eklenmedi): arşiv
+  Öneriler › Arşiv ve Paketler › Arşiv sekmelerinde ve aramada. Test
+  `testler/sonuc-bekleyen.cjs`.
   Masaüstünde zaman çizgisinin altında ince şerit (`AnaPano.tsx → OneriSeridi`,
   `.ap-serit`, her kutu kendi sekmesini açar); zaman çizgisi, Sıradaki ve üç sütun yerinde (kullanıcı:
   yerli yerindelik bozulmasın, Sıradaki masaüstünde kalsın). Telefon ve tablette
   `KutuluAna` tek ekran (`.py-tek`, Sıradaki yok): Öneriler (ham öneri satırı panel
-  açar, altında akışın dört kutusu), Kararlar ve işlerim (paket, birim görüşü,
+  açar, altında akışın üç kutusu), Kararlar ve işlerim (paket, birim görüşü,
   görevlerim, anmalar, varsa hesap onayı; küçük sayı kutuları, panelde), Planlar
   2×2, altında Stok (üretime alınacak ve stokta, `stokSayfasi.ts`'in kuralı), Paketler (Karar bekleyen
   sekmesi) ve iki sütunu kaplayan Planlama takvimi; Ekip ikili ızgara: Muhabirler (doğrudan Dış muhabirler sayfası,

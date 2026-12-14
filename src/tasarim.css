@@ -4071,7 +4071,7 @@ html.yeni-tasarim .menu.masa-newsdesk a.acik svg { color: var(--masa-newsdesk); 
 .py-tek .py-ham .py-sayi { font-size: 1.75rem; }
 .py-tek .py-ham.vurgu .py-sayi { color: var(--masa-planlama); }
 .py-tek .py-ham.sonuk { min-height: 52px; }
-.py-tek .py-akis-hucreler { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.py-tek .py-akis-hucreler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .py-tek .py-akis-kutu { display: grid; justify-items: center; align-content: center; gap: 0; min-height: 52px; padding: var(--ara-1); color: var(--murekkep); text-decoration: none; text-align: center; }
 .py-tek .py-akis-kutu + .py-akis-kutu { border-inline-start: 1px solid var(--cizgi); }
 .py-tek .py-akis-kutu b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
@@ -4079,6 +4079,7 @@ html.yeni-tasarim .menu.masa-newsdesk a.acik svg { color: var(--masa-newsdesk); 
 .py-tek .py-akis-kutu.ton-iyi b { color: var(--iyi); }
 .py-tek .py-akis-kutu.ton-uyari b { color: var(--uyari); }
 .py-tek .py-akis-kutu.ton-sonuk b { color: var(--sonuk); }
+.py-tek .py-akis-kutu.ton-kotu b { color: var(--kotu); }
 /* Sayı kutuları tek satırda eşit paylı (dört, hesap onayı varsa beş; ekipte üç): delik kalmaz. */
 .py-tek .py-kutular.py-sira { display: flex; gap: var(--ara-2); }
 .py-tek .py-kutular.py-sira > .py-kutu { flex: 1 1 0; min-width: 0; }
@@ -4381,7 +4382,7 @@ dialog.pencere[data-yeni-acildi] > .pencere-govde { pointer-events: none; }
  */
 .ap { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: var(--ara-3); }
 /* Öneri akışı şeridi: beş kutu tek satırda; ham öneri geniş. */
-.ap-serit { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)); background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--yaricap-kart); }
+.ap-serit { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--yaricap-kart); }
 .ap-serit-kutu { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: var(--ara-3); padding: var(--ara-2) var(--ara-4); color: var(--murekkep); text-decoration: none; min-height: 52px; }
 .ap-serit-kutu + .ap-serit-kutu { border-inline-start: 1px solid var(--cizgi); }
 .ap-serit-kutu:hover { background: var(--yuzey-2); }
@@ -4393,6 +4394,7 @@ dialog.pencere[data-yeni-acildi] > .pencere-govde { pointer-events: none; }
 .ap-serit-kutu.ton-iyi b { color: var(--iyi); }
 .ap-serit-kutu.ton-uyari b { color: var(--uyari); }
 .ap-serit-kutu.ton-sonuk b { color: var(--sonuk); }
+.ap-serit-kutu.ton-kotu b { color: var(--kotu); }
 @media (min-height: 720px) {
   .ap { height: calc(100dvh - var(--ust-yukseklik) - var(--ap-bosluk, 48px)); }
   .ap-sutun-govde { overflow: auto; overscroll-behavior: contain; }
@@ -5862,3 +5864,10 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .ms-bicim.beyansiz { font-style: italic; }
 .ms-geri li { display: flex; gap: var(--ara-2); align-items: baseline; min-width: 0; }
 .ms-geri a { min-width: 0; overflow-wrap: anywhere; }
+
+/* Sonucu girilmemiş paket: şeridin altında sonuç düğmeleri, satırlar arası ince çizgi. */
+.sonuc-satiri { display: grid; gap: var(--ara-1); padding-block-end: var(--ara-2); border-block-end: 1px solid var(--cizgi); }
+.sonuc-satiri .dugmeler, .sonuc-son-giris { padding-inline: var(--ara-2); }
+.sonuc-son-giris { color: var(--sonuk); }
+.sonuc-satiri .dugmeler .dugme { min-height: 44px; }
+.sonuc-son-giris.kotu-yazi { color: var(--kotu); }

@@ -20,7 +20,8 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   const m = await b.newPage({ viewport: { width: 1440, height: 900 } });
   m.on("pageerror", (e) => hatalar.push(String(e)));
   await gir(m, "pl1", "tr");
-  ok((await m.locator(".ap-serit [data-ap-serit]").count()) === 5, "masaüstünde şeritte beş kutu");
+  // Arşiv kutuları kalktı (kullanıcı: arşive günlük ihtiyaç yok): ham, görevli, sonucu girilmemiş, takip.
+  ok((await m.locator(".ap-serit [data-ap-serit]").count()) === 4, "masaüstünde şeritte dört kutu");
   const sira = await m.evaluate(() => [...document.querySelector("[data-ana-pano]").children].map((e) => e.className));
   ok(sira[0] === "ap-cizgi" && sira[1] === "ap-serit" && sira[2] === "ap-izgara", "sıra: zaman çizgisi, şerit, üç sütun: " + sira.join(","));
   ok((await m.locator("[data-ap-sutun]").count()) === 3, "üç sütun yerinde");
@@ -39,10 +40,12 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await m.locator("main h1").first().textContent()).includes("·"), "başlıkta açık sekme");
   await gir(m, "pl1", "tr", "#/paketler/arsiv");
   ok((await m.locator('[data-paket-sekme="arsiv"][aria-selected="true"]').count()) === 1, "Arşiv sekmesi açık");
-  ok((await em('[data-paket-arsiv-grubu="son7"] em')) === masa.apArsivPaket, `paket arşivi son 7 gün aynı (${await em('[data-paket-arsiv-grubu="son7"] em')}/${masa.apArsivPaket})`);
   ok((await m.locator("[data-arsiv-sonuc] [data-paket-sonucu]").count()) >= 2, "arşivde sonuç süzgeci");
-  await gir(m, "pl1", "tr", "#/oneriler/arsiv");
-  ok((await em('[data-oneri-gun="son7"] em')) === masa.apArsivOneri, `öneri arşivi son 7 gün aynı (${await em('[data-oneri-gun="son7"] em')}/${masa.apArsivOneri})`);
+  // Sonucu girilmemiş kutusu kendi listesini açar; sayı aynı, Görevli sekmesinde bağlantı.
+  await gir(m, "pl1", "tr");
+  ok((await m.locator('[data-ap-serit="apSonucBekleyen"]').getAttribute("href")) === "#/paketler/sonuc", "sonucu girilmemiş kutusu kendi listesine");
+  await gir(m, "pl1", "tr", "#/paketler/sonuc");
+  ok((await m.locator("[data-sonuc-satiri]").count()) === masa.apSonucBekleyen, `sonucu girilmemiş sayısı aynı (${await m.locator("[data-sonuc-satiri]").count()}/${masa.apSonucBekleyen})`);
 
   // Birimin uygun bulduğu öneri reddedilince "görevlendirme bekliyor"dan çıkar (masaSorusu.ts → masaninSorulari).
   const soru = await m.evaluate(() => {
@@ -85,13 +88,12 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
     const enler = await p.evaluate(() => ["stok", "paketler", "takvim", "muhabir", "mesajlar", "posta", "hareketler"].map((x) => Math.round(document.querySelector(`[data-py-kutu="${x}"]`).getBoundingClientRect().width)));
     ok(enler[0] === enler[1] && enler[2] > enler[0] * 1.8 && new Set(enler.slice(3)).size === 1 && Math.abs(enler[3] - enler[0]) <= 1, `${dil}: kutu enleri simetrik (${enler})`);
     ok((await p.locator(".ap-sira, [data-ana-pano]").count()) === 0, `${dil}: telefonda Sıradaki ve pano yok`);
-    ok((await p.locator("[data-py-akis]").count()) === 4, `${dil}: akışın dört kutusu`);
+    ok((await p.locator("[data-py-akis]").count()) === 3, `${dil}: akışın üç kutusu`);
     const tel = await p.evaluate(() => ({
       apHam: Number(document.querySelector('[data-py-kutu="oneri"] .py-sayi').textContent),
       apGorevli: Number(document.querySelector('[data-py-akis="gorevli"] b').textContent),
+      apSonucBekleyen: Number(document.querySelector('[data-py-akis="sonuc"] b').textContent),
       apTakip: Number(document.querySelector('[data-py-akis="takip"] b').textContent),
-      apArsivOneri: Number(document.querySelector('[data-py-akis="arsivOneri"] b').textContent),
-      apArsivPaket: Number(document.querySelector('[data-py-akis="arsivPaket"] b').textContent),
     }));
     ok(JSON.stringify(tel) === JSON.stringify(masa), `${dil}: sayılar masaüstüyle aynı ${JSON.stringify(tel)} / ${JSON.stringify(masa)}`);
     ok((await p.locator('[data-py-akis="takip"]').getAttribute("href")) === "#/takipler", `${dil}: takip Takiplerim'e götürüyor`);

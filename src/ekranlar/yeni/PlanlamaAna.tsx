@@ -121,10 +121,11 @@ function KutuluAna({ ben }: { ben: Kisi }) {
             <span className="py-sayi">{k.oneri}</span>
           </button>
           <div className="py-akis-hucreler">
-            {akis("gorevli", "apGorevliKisa", a.gorevli, "#/paketler/gorevli", "ton-iyi")}
+            {/* Arşiv kutuları kalktı (kullanıcı: arşive günlük ihtiyacım yok); arşiv Öneriler ve Paketler sayfasında.
+                Görevli yalnız süren iş; günü geçip sonucu girilmemiş olan ayrı, işi gösteren sayı. */}
+            {akis("gorevli", "apGorevliKisa", a.gorevli - a.sonucBekleyen, "#/paketler/gorevli", "ton-iyi")}
+            {akis("sonuc", "apSonucBekleyen", a.sonucBekleyen, "#/paketler/sonuc", a.sonucBekleyen ? "ton-kotu" : "ton-sonuk")}
             {akis("takip", "apTakip", a.takip, "#/takipler", "ton-uyari")}
-            {akis("arsivOneri", "apArsivOneri", a.arsivOneri, "#/oneriler/arsiv", "ton-sonuk")}
-            {akis("arsivPaket", "apArsivPaket", a.arsivPaket, "#/paketler/arsiv", "ton-sonuk")}
           </div>
         </div>
       </section>
