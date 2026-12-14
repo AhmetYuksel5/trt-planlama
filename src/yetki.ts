@@ -658,9 +658,9 @@ export const paketTamamlayabilir = (
       // Masa paketi (ekonomi, program, spor) muhabirin işaretiyle değil masanın akışıyla biter.
       !masaPaketi(p) &&
       p.durum === "onaylandi" &&
-      ((k.birim === "muhabir" && p.muhabirId === k.id) ||
-        // Masanın takibindeki paket Planlama'nın gözetiminden çıktı: onun adına masa kapatıyor (masaYayinKarari).
-        (!p.masaTakibi && yapabilir(k, "paketDegerlendir")));
+      // Masanın takibindeki paket de (kullanıcı: Spor'un görev paketi eski düzenle "Yayınlandı / Yayınlanmadı"
+      // soruyordu) öbürleri gibi kapanıyor: muhabir ya da onun adına Planlama.
+      ((k.birim === "muhabir" && p.muhabirId === k.id) || yapabilir(k, "paketDegerlendir"));
 
 /*
  * Ek masraf (kullanıcı: muhabir girer, Planlama onaylar): onaylı ya da
@@ -686,12 +686,10 @@ export const paketIsaretleyebilir = (
   d: Durum,
 ): boolean => !eskiOzelPaket(p) && !p.isaret && paketTamamlayabilir(k, p, d);
 /*
- * İşaretin onayı yetkiyle: tam yönetici ya da ona "paket onayı" verdiği kişi.
- * Masanın takibindeki paketin işareti onaya gitmiyor; masa yayın kararıyla
- * kapatıyor (`masaYayinKarariVerebilir`).
+ * İşaretin onayı yetkiyle: tam yönetici ya da ona "paket onayı" verdiği kişi;
+ * masanın takibindeki paketin işareti de.
  */
-export const paketIsaretOnaylayabilir = (k: Kisi | undefined, p?: Paket): boolean =>
-  !!k && !k.pasif && !p?.masaTakibi && hesapYetkisi(k, "paketOnayi");
+export const paketIsaretOnaylayabilir = (k: Kisi | undefined, _p?: Paket): boolean => !!k && !k.pasif && hesapYetkisi(k, "paketOnayi");
 
 /* Paketi takip eden masa: masanın takibindeki ya da kolu masaya ait (ekonomi, program, spor) masa paketi. */
 export const paketinMasasi = (p: Paket): BirimId | undefined => p.masaTakibi ?? (masaPaketi(p) ? kolSahibi(p.tur) : undefined);
@@ -713,13 +711,13 @@ export const paketIptalEdilebilir = (k: Kisi | undefined, d: Pick<Durum, "planla
   !kisitliKisi(k) &&
   !["tamamlandi", "iptal"].includes(p.durum) &&
   !p.ozelId &&
-  (paketKararVerebilir(k, d, p) || !!k.hesapYoneticisi || (!!p.masaTakibi && masaYayinKarariVerebilir(k, p)));
+  (paketKararVerebilir(k, d, p) || !!k.hesapYoneticisi || (!!p.masaTakibi && masaUyesi(k, p.masaTakibi)));
 
+// Masanın takibindeki (görevlendirilen) pakette değil: o "Yapıldı / Yapılmadı" ve onayla kapanıyor.
 export const masaYayinKarariVerebilir = (k: Kisi | undefined, p: Paket): boolean => {
   const birim = paketinMasasi(p);
-  if (!k || !birim || p.ozelId) return false;
-  const acik = p.masaTakibi ? p.durum === "onaylandi" : p.durum === "tamamlandi" && !p.yayinlandi && !p.yayinlanmadi;
-  return acik && masaUyesi(k, birim);
+  if (!k || !birim || p.ozelId || p.masaTakibi) return false;
+  return p.durum === "tamamlandi" && !p.yayinlandi && !p.yayinlanmadi && masaUyesi(k, birim);
 };
 
 /** Programlar'ın programlarını açar, düzenler, kaldırır; içeriği bölüme aktarır. */
@@ -1015,7 +1013,7 @@ export const tamamlamaGeriAlabilir = (
   !!ben &&
   p.durum === "tamamlandi" &&
   !eskiOzelPaket(p) &&
-  (p.masaTakibi ? masaUyesi(ben, p.masaTakibi) : yalnizPlanlama(d) && paketIsaretOnaylayabilir(ben));
+  ((!!p.masaTakibi && masaUyesi(ben, p.masaTakibi)) || ((yalnizPlanlama(d) || !!p.masaTakibi) && paketIsaretOnaylayabilir(ben)));
 
 /** Profil: kişi kendi profilini, Planlama, News Gathering ve Yönetim herkesinkini düzenler. */
 export const profilDuzenler = (k: Kisi | undefined, kisi: Kisi): boolean =>

@@ -36,7 +36,8 @@ export type IcerikAlani = (typeof ICERIK_ALANLARI)[number];
 export const AKTIF_ALANLAR: IcerikAlani[] = ["planlamada", "gorevli", "uretimde", "hazir"];
 
 export const icerikDurumAlani = (p: Paket): IcerikAlani => {
-  if (p.durum === "iptal" || p.yayinlandi || p.yayinlanmadi) return "arsiv";
+  // Görevlendirilen paket onayla kapanıyor, yayın kararı beklemiyor: kapanınca arşivde.
+  if (p.durum === "iptal" || p.yayinlandi || p.yayinlanmadi || (p.masaTakibi && p.durum === "tamamlandi")) return "arsiv";
   if (p.durum === "tamamlandi") return "hazir";
   if (p.durum === "uretimde") return "uretimde";
   if (p.durum === "onaylandi" && (p.masaTakibi || p.gorev)) return p.isaret?.tur === "yapildi" ? "hazir" : "gorevli";
@@ -128,7 +129,8 @@ export const masaArsivi = (d: Durum, birim: BirimId): ArsivKaydi[] => {
     .filter((p) => icerikDurumAlani(p) === "arsiv")
     .map((p) => ({
       id: p.id,
-      tur: p.yayinlandi ? "yayinlandi" : p.yayinlanmadi ? "yayinlanmadi" : "iptal",
+      // Görevlendirilen paket yayın kararı beklemeden "Yapıldı"nın onayıyla tamamlanıyor: yapılanlarda.
+      tur: p.yayinlandi || (p.durum === "tamamlandi" && !p.yayinlanmadi) ? "yayinlandi" : p.yayinlanmadi ? "yayinlanmadi" : "iptal",
       tarih: gun(p.yayinlandi?.tarih ?? p.programBolumu?.tarih ?? p.guncelleme),
       baslik: p.baslik,
       muhabirId: p.muhabirId,

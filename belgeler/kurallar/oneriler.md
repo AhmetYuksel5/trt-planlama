@@ -747,17 +747,16 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
 - Paket masanın takibine geçer (kullanıcı: masanın paketi Planlama'nın
   günlük ve haftalık planına girmiyor, masa yayınlıyor ve takip ediyor;
   `Paket.masaTakibi`, stok değil): Planlama'nın Stok'unda, Next Day "Hazır
-  paketler"inde ve onay kuyruğunda yok, Planlama onun adına işaret de
-  vermez. Muhabir "Yapıldı / Yapılmadı"yla teslim eder (işaret masaya,
-  `sahip`), onaya gitmez (`paketIsaretOnaylayabilir(k, p)`). Masa
-  (`masaYayinKarariVerebilir`: masanın üyesi ya da tam yönetici) teslimi
-  beklemeden de "Yayınlandı" ya da sebebiyle "Yayınlanmadı" der
-  (`eylemler.ts → masaYayinKarari`, `PaketSonucu.tsx → MasaYayinDugmeleri`;
-  hareket `masaYayinladi`/`masaYayinlamadi`, muhabire bildirim). Yayınlandı:
-  tamamlandı, `yayinlandi.masa`. Yayınlanmadı: muhabir teslim ettiyse paket
-  tamamlanmış sayılır, Muhasebe sayar (kullanıcı kararı; `yayinlanmadi`),
-  etmediyse iptal (`yapilmadi`). "Tamamlamayı geri al" masada da (yayın izi
-  silinir). Masa paketleri masa sayfasının İçerikler'inde, kapananlar
+  paketler"inde yok. Sonucu öbür paketler gibi (kullanıcı: Spor'un görev
+  paketi eski düzenle "Yayınlandı / Yayınlanmadı" soruyordu; masanın yayın
+  kararı bu pakette kalktı, `masaYayinKarariVerebilir` false): muhabir ya da
+  onun adına Planlama "Yapıldı / Yapılmadı" der (`paketTamamlayabilir`), işaret
+  "paket onayı" yetkilisinin onayına (`paketIsaretOnaylayabilir`, onay
+  kuyruğu, "Sonucu girilmemiş", sabah hatırlatması), sonuç masaya da
+  (`paketIsaretlendi` `sahip`). Onaylanınca tamamlandı ya da iptal; masa
+  sayfasında Arşiv'de, süzgeçte yapılanlarla (`icerikDurumAlani`,
+  `masaArsivi`). İptal ve "Tamamlamayı geri al" masada da. Eski yayın izli
+  (`yayinlandi.masa`, `yayinlanmadi`) kayıtlar olduğu gibi okunur. Masa paketleri masa sayfasının İçerikler'inde, kapananlar
   Arşiv'de (aşağıda; eski "Takibimizdeki paketler" kartı ana sayfadan
   kalktı). Bu kuraldan önce görevlendirilmiş paketi sistemin açılış işi
   takibe alır (`masaGorevleriniTakibeAl`). Test `testler/masa-takibi.cjs`.

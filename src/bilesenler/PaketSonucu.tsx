@@ -26,7 +26,7 @@ export function PaketSonucDugmeleri({ ben, paket: p, kucuk = false }: { ben: Kis
     return (
       <div className="dugmeler" data-paket-isaret={p.id}>
         <Rozet ton="uyari">
-          {p.masaTakibi ? t(i.tur === "yapildi" ? "mtTeslimEdildi" : "mtYapilmadiDedi") : `${t("isaretOnayBekliyor")} · ${t(i.tur === "yapildi" ? "yapildi" : "yapilmadi")}`}
+          {`${t("isaretOnayBekliyor")} · ${t(i.tur === "yapildi" ? "yapildi" : "yapilmadi")}`}
         </Rozet>
         {i.sebep && (
           <span dir="auto" className="soluk">
@@ -149,8 +149,7 @@ export function OnayKuyrugu({ ben }: { ben: Kisi }) {
   const { t } = useDil();
   const v = useVeri();
   if (!paketIsaretOnaylayabilir(ben)) return null;
-  // Masanın takibindeki paketin teslimi masanın kartında (MasaTakibi), Planlama'nın kuyruğunda değil.
-  const liste = v.paketler.filter((p) => p.isaret && p.durum === "onaylandi" && !p.masaTakibi).sort((a, b) => a.isaret!.zaman.localeCompare(b.isaret!.zaman));
+  const liste = v.paketler.filter((p) => p.isaret && p.durum === "onaylandi").sort((a, b) => a.isaret!.zaman.localeCompare(b.isaret!.zaman));
   if (!liste.length) return null;
   return (
     <Kart baslik={t("psOnayBekleyen")} ikon={<CheckCircle size={18} />} ek={String(liste.length)}>

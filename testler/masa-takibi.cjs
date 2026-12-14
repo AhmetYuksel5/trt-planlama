@@ -1,7 +1,6 @@
-// Masanın takibi (masaTakibi): masanın "Uygundur" dediği öneriden görevlendirilen paket Planlama'nın stoğuna,
-// hazır paketlerine ve onay kuyruğuna girmiyor; muhabir teslim ediyor, masa "Yayınlandı / Yayınlanmadı" diyor.
-// Teslim edilip yayınlanmayan iş tamamlanmış sayılıyor (Muhasebe), teslim edilmeyen iptal. Eski görev paketi
-// açılış işiyle takibe geçiyor.
+// Masanın takibi (masaTakibi): masa için görevlendirilen paket Planlama'nın stoğuna ve hazır paketlerine
+// girmiyor; sonucu öbür paketler gibi "Yapıldı / Yapılmadı" ve onayla (kullanıcı: Spor'un görev paketi eski
+// düzenle "Yayınlandı / Yayınlanmadı" soruyordu). Eski görev paketi açılış işiyle takibe geçiyor.
 const { chromium } = require(process.env.PW);
 const B = "http://localhost:4173/";
 let gec = 0, kal = 0;
@@ -46,46 +45,46 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   const eski = d.paketler.find((x) => x.id === "mt-eski");
   ok(eski.masaTakibi === "program" && !eski.stok, "eski görev paketi masanın takibine geçti, stoktan çıktı");
 
-  // Planlama: onay kuyruğunda ve Stok'ta yok.
-  ok((await p.locator('[data-kuyruk="mt-2"]').count()) === 0, "teslim Planlama'nın onay kuyruğunda değil");
+  // Planlama: Stok'ta yok; teslim (işaret) öbür paketler gibi onay kuyruğunda.
   await gir("pl1", "#/stok");
   ok(!(await p.locator("main").innerText()).includes("تقرير متابعة mt-"), "Stok'ta masanın paketi yok");
   await gir("pl1", "#/paketler/mt-2");
-  ok((await p.locator("[data-masa-yayinlandi], [data-isaret-onayla]").count()) === 0, "Planlama paket sayfasında karar veremiyor");
-
-  // Masa: Programlar'da İçerikler (Ekonomi ve Spor'da "Takibimizdeki paketler" kartı); teslim durumu, karar.
-  await gir("pr2", "#/programlar/icerikler");
-  await p.click('[data-prg-alan="gorevli"]');
-  ok((await p.locator("[data-prg-icerik]").count()) >= 3, "Programlar'ın İçerikler'inde takibindeki paketler");
-  await p.click('[data-prg-alan="hazir"]');
-  ok(/Teslim edildi/.test(await p.locator('[data-prg-icerik="mt-2"]').innerText()), "teslim edileni gösteriyor");
-  await p.click('[data-prg-icerik="mt-2"] [data-masa-yayinlanmadi]');
-  await p.fill("[data-yayinlanmadi-sebep]", "البرنامج تأجل");
-  await p.click("[data-yayinlanmadi-gonder]");
-  await p.waitForTimeout(300);
-  await p.click('[data-prg-alan="gorevli"]');
-  await p.click('[data-prg-icerik="mt-1"] [data-masa-yayinlandi]');
-  await p.waitForTimeout(300);
-  await p.click('[data-prg-icerik="mt-3"] [data-masa-yayinlanmadi]');
-  await p.fill("[data-yayinlanmadi-sebep]", "لم يصل التقرير");
-  await p.click("[data-yayinlanmadi-gonder]");
+  ok((await p.locator("[data-masa-yayinlandi], [data-masa-yayinlanmadi]").count()) === 0, "paket sayfasında Yayınlandı / Yayınlanmadı yok");
+  ok(/onay/i.test(await p.locator('[data-paket-isaret="mt-2"]').innerText()), "işaret onay bekliyor");
+  // Planlama muhabir adına sonucu giriyor (Yapıldı / Yapılmadı).
+  await gir("pl1", "#/paketler/mt-1");
+  ok((await p.locator("[data-paket-yapildi]").count()) === 1, "Planlama'da Yapıldı / Yapılmadı");
+  await p.locator("[data-paket-yapildi]").click();
   await p.waitForTimeout(400);
   d = await durum();
-  const pk = (id) => d.paketler.find((x) => x.id === id);
-  ok(pk("mt-1").durum === "tamamlandi" && pk("mt-1").yayinlandi?.masa === "program", "Yayınlandı: tamamlandı, yayın izi masada");
-  ok(pk("mt-2").durum === "tamamlandi" && pk("mt-2").yayinlanmadi?.sebep === "البرنامج تأجل" && !pk("mt-2").yapilmadi && !!pk("mt-2").muhabirTeslimi, "teslim edilip yayınlanmayan tamamlanmış sayılıyor");
-  ok(pk("mt-3").durum === "iptal" && !!pk("mt-3").yapilmadi && !!pk("mt-3").yayinlanmadi, "teslimsiz yayınlanmayan iptal");
-  ok(d.hareketler.some((h) => h.tip === "masaYayinladi" && h.paketId === "mt-1" && h.veri?.kime === muhabir.id), "muhabire bildirim");
-  await gir("pr2", "#/programlar/arsiv");
-  ok((await p.locator('[data-prg-arsiv="mt-1"], [data-prg-arsiv="mt-2"], [data-prg-arsiv="mt-3"]').count()) === 3, "kapananlar arşivde");
+  ok(!!d.paketler.find((x) => x.id === "mt-1").isaret, "Planlama'nın işareti kayıtta");
 
-  // Muhabir: teslim edebiliyor (mt-eski), işaret Planlama'ya değil masaya.
+  // Masa: İçerikler'de takibindeki paketler; yayın kararı düğmesi yok.
+  await gir("pr2", "#/programlar/icerikler");
+  await p.click('[data-prg-alan="gorevli"]');
+  ok((await p.locator("[data-prg-icerik]").count()) >= 1, "Programlar'ın İçerikler'inde takibindeki paketler");
+  await p.click('[data-prg-alan="hazir"]');
+  ok(/Teslim edildi/.test(await p.locator('[data-prg-icerik="mt-2"]').innerText()), "teslim edileni gösteriyor");
+  ok((await p.locator("[data-masa-yayinlandi], [data-masa-yayinlanmadi]").count()) === 0, "masada görevlendirilen pakete yayın kararı yok");
+
+  // Tam yönetici onaylıyor: tamamlandı, masada arşivde.
+  const yonetici = d.kisiler.find((k) => k.hesapYoneticisi && !k.pasif && !k.hesapsiz);
+  await gir(yonetici.id, "#/paketler/mt-2");
+  await p.locator("[data-isaret-onayla]").click();
+  await p.waitForTimeout(400);
+  d = await durum();
+  ok(d.paketler.find((x) => x.id === "mt-2").durum === "tamamlandi", "onaylanınca tamamlandı");
+  await gir("pr2", "#/programlar/arsiv");
+  ok((await p.locator('[data-prg-arsiv="mt-2"]').count()) === 1, "kapanan arşivde");
+
+  // Muhabir: teslim ediyor (mt-eski); işaret onaylayana, masaya da haber.
   await gir(muhabir.id, "#/paketler/mt-eski");
   await p.locator("[data-paket-yapildi]").click();
   await p.waitForTimeout(400);
   d = await durum();
   const h = d.hareketler.find((x) => x.tip === "paketIsaretlendi" && x.paketId === "mt-eski");
-  ok(h?.veri?.sahip === "program" && d.paketler.find((x) => x.id === "mt-eski").durum === "onaylandi", "teslim masaya gitti, paket masanın kararını bekliyor");
+  ok(!!h?.veri?.sahip?.split(",").includes("program") && d.paketler.find((x) => x.id === "mt-eski").durum === "onaylandi", "teslim masaya da bildirildi, paket onay bekliyor");
+  ok(!!h?.veri?.kime?.split(",").includes(yonetici.id), "işaret onaylayana gitti");
 
   for (const dil of ["tr", "ar"]) {
     await p.setViewportSize({ width: 390, height: 844 });

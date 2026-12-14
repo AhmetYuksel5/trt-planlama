@@ -63,13 +63,16 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await gir("pr1", "#/programlar/programlar");
   ok((await p.locator(`[data-prg-program="${prg.id}"] a[href="#/paketler/prg-test"]`).count()) === 1, "bölümde içerik görünüyor");
 
-  // Yayın kararı: Yayınlandı → Arşiv.
+  // Görevlendirilen paket yayın kararı beklemiyor: muhabirin "Yapıldı"sı onaylanınca Arşiv.
   await gir("pr1", "#/programlar/icerikler");
   await p.click('[data-prg-alan="hazir"]');
-  await p.click('[data-prg-icerik="prg-test"] [data-masa-yayinlandi]');
+  ok((await p.locator('[data-prg-icerik="prg-test"] [data-masa-yayinlandi]').count()) === 0, "görevlendirilen pakette yayın kararı yok");
+  const yonetici = d.kisiler.find((k) => k.hesapYoneticisi && !k.pasif && !k.hesapsiz);
+  await gir(yonetici.id, "#/paketler/prg-test");
+  await p.locator("[data-isaret-onayla]").click();
   await p.waitForTimeout(400);
   await gir("pr1", "#/programlar/arsiv");
-  ok((await p.locator('[data-prg-arsiv="prg-test"]').count()) === 1, "yayınlanan arşivde");
+  ok((await p.locator('[data-prg-arsiv="prg-test"]').count()) === 1, "onaylanan arşivde");
   await p.fill("[data-prg-arsiv-ara]", "اختبار البرنامج");
   ok((await p.locator("[data-prg-arsiv]").count()) === 1, "arşivde arama");
   await p.selectOption("[data-prg-arsiv-program]", prg.id);

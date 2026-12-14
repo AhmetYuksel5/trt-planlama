@@ -61,7 +61,7 @@ export function planlamaKararlari(d: Durum, ben: Kisi, b: string = bugun()): Pla
     const gun = o.hedefTarih ?? "";
     if (gun && gun <= yarinGun && (o.bitisTarih ?? gun) >= b) oneriYakin++;
   }
-  const onayListesi = paketIsaretOnaylayabilir(ben) ? d.paketler.filter((p) => p.isaret && p.durum === "onaylandi" && !p.masaTakibi) : [];
+  const onayListesi = paketIsaretOnaylayabilir(ben) ? d.paketler.filter((p) => p.isaret && p.durum === "onaylandi") : [];
   const sorular = SORU_MASALARI.flatMap((m) => masaninSorulari(d, m));
   const nextDay = calisilanPlan(d, b);
   const hafta = planlananHafta(b);

@@ -4021,14 +4021,11 @@ export const paketIsaretle = (ben: Kisi, id: string, tur: "yapildi" | "yapilmadi
   if (neden === "ertelendi" && (!ertelemeGunu || ertelemeGunu <= bugun())) return false;
   const isaret = { tur, zaman: simdi(), kisiId: ben.id, ...(tur === "yapilmadi" && { sebep: sebep.trim(), ...(neden && { neden }), ...(neden === "ertelendi" && { ertelemeGunu }) }) };
   let yeni = paketGuncelle(d, id, (x) => ({ ...x, isaret, guncelleme: simdi() }));
-  // Masanın takibindeki paketin teslimi masaya gidiyor; yayın kararını o veriyor (masaYayinKarari).
-  if (p.masaTakibi) {
-    kaydet(hareketYaz(yeni, { kisiId: ben.id, tip: "paketIsaretlendi", paketId: id, veri: { tur, sahip: p.masaTakibi } }));
-    return true;
-  }
   // Onay bekleyen işaret onaylayabilecek kişilere gidiyor: yetki Planlama dışından birine de verilmiş olabilir.
+  // Masanın takibindeki paketin sonucu masaya da (işini takip ediyor).
   const onaylayanlar = d.kisiler.filter((k) => k.id !== ben.id && paketIsaretOnaylayabilir(k)).map((k) => k.id);
-  yeni = hareketYaz(yeni, { kisiId: ben.id, tip: "paketIsaretlendi", paketId: id, planId: p.planId, veri: { tur, ...(onaylayanlar.length ? { kime: onaylayanlar.join(",") } : { sahip: "planlama" }) } });
+  const sahip = [...(onaylayanlar.length ? [] : ["planlama"]), ...(p.masaTakibi ? [p.masaTakibi] : [])].join(",");
+  yeni = hareketYaz(yeni, { kisiId: ben.id, tip: "paketIsaretlendi", paketId: id, planId: p.planId, veri: { tur, ...(onaylayanlar.length && { kime: onaylayanlar.join(",") }), ...(sahip && { sahip }) } });
   const hemen = paketIsaretOnaylayabilir(ben, p);
   if (hemen) yeni = isaretUygula(yeni, ben, paketBul(yeni, id)!, true);
   kaydet(yeni);

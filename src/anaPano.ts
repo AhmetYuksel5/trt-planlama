@@ -200,7 +200,7 @@ export function kararKuyrugu(d: Durum, ben: Kisi, b: string): KuyrukOgesi[] {
   }
   if (paketIsaretOnaylayabilir(ben))
     for (const p of d.paketler)
-      if (p.isaret && p.durum === "onaylandi" && !p.masaTakibi) l.push({ id: `onay-${p.id}`, tur: "onay", ref: p.id, baslik: p.baslik, icerik: true, kisiId: p.muhabirId ?? p.isaret.kisiId, zaman: p.isaret.zaman, acil: true });
+      if (p.isaret && p.durum === "onaylandi") l.push({ id: `onay-${p.id}`, tur: "onay", ref: p.id, baslik: p.baslik, icerik: true, kisiId: p.muhabirId ?? p.isaret.kisiId, zaman: p.isaret.zaman, acil: true });
   if (yapabilir(ben, "paketDegerlendir"))
     for (const p of d.paketler)
       if (sartliBekleyen(p) && !p.ozelId) l.push({ id: `sartli-${p.id}`, tur: "sartli", ref: p.id, baslik: p.baslik, icerik: true, kisiId: p.muhabirId, zaman: p.guncelleme, son: p.kosulSon, acil: !!p.kosulSon && p.kosulSon <= yarin });

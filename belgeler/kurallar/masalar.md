@@ -63,8 +63,9 @@
   `data-prg-iletisim`, yalnız masanın üyesi; posta `KisiCipi.tsx →
   KisiIletisim`, `posta/Posta.tsx → IsPostasiPenceresi`: yeni posta penceresi Kime muhabirin adresi, konu paketin
   başlığı, kişinin grubu CC'de); "Programa aktar" (Programlar) ve masanın
-  yayın kararı (`MasaYayinDugmeleri`; masa paketinin tamamlanmış halinde de,
-  `masaYayinKarariVerebilir`, `paketinMasasi`). "Yayınlanmadı" denen masa
+  yayın kararı (`MasaYayinDugmeleri`; yalnız masanın kendi akışında tamamlanan
+  paketinde, `masaYayinKarariVerebilir`, `paketinMasasi`; masa için görevlendirilen
+  paket "Yapıldı / Yapılmadı" ve onayla kapanıyor, oneriler.md). "Yayınlanmadı" denen masa
   paketi Next Day'in hazır paketlerinden de düşer.
 
 ### Öneriler
