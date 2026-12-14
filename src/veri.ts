@@ -648,7 +648,8 @@ export const sahaGorevi = (g: Gorevlendirme) => g.tur !== "izin";
  */
 /*
  * "teklif": Planlama'nın muhabire önerdiği haber. Muhabir reddedemez,
- * yazışmada konuşur; kararı (değerlendirmeye alma, geri çekme) gönderen verir.
+ * "tamam" der (`teklifKabul`) ya da yazışmada konuşur; kararı (plana alma,
+ * değerlendirmeye alma, geri çekme) Planlama ya da gönderen verir.
  */
 /*
  * "takip": güncel haber, muhabirin bölgesinde süren gelişme. Muhabir
@@ -763,6 +764,11 @@ export interface Oneri {
   gerekce?: string;
   /** Başka muhabire verilen paketten doğan teklifse o paket; teklif akışına giriyor. */
   kaynakPaketId?: string;
+  /**
+   * Muhabirin teklife "tamam" dediği an (kullanıcı: muhabirden dönüş yoktu). Durum "teklif"te kalır:
+   * reddetme yok, plana alma kararı yine Planlama'da; muhabirin sırası biter, gönderene bildirim gider.
+   */
+  teklifKabul?: string;
   /** İkinci plana girmek için kopyalandıysa asıl önerinin kimliği; ikisi birbirine bağlı görünüyor. */
   kopyaKaynagi?: string;
   /** Planlamacının elle arşive gönderdiği an; günü beklemeden arşivde. */

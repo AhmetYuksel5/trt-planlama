@@ -78,7 +78,7 @@ export function MuhabirOnerilerim({
   const paketler = v.paketler.filter((p) => paketGorebilir(ben, p, v));
   const bolumu = new Map(oneriler.map((o) => [o.id, muhabirBolumu(v, o, B)]));
   const bende = oneriler.filter(
-    (o) => o.durum === "teklif" || o.durum === "duzeltme",
+    (o) => (o.durum === "teklif" && !o.teklifKabul) || o.durum === "duzeltme",
   );
   // Newsdesk yokken onaylı paketin sonucu muhabirden: o da sırası gelen iş.
   const siram = paketler
@@ -387,7 +387,7 @@ export function MuhabirCerceve({ ben, bolum, ana, children }: { ben: Kisi; bolum
   const isler = muhabirYapilacaklari(v, ben, B);
   const bugunku = isler.filter((y) => y.grup === "geciken" || y.grup === "bugun").length;
   const oneriler = v.oneriler.filter((o) => o.muhabirId === ben.id && o.durum !== "takip" && oneriGorebilir(ben, o) && !oneriArsivde(o, B));
-  const bekleyen = oneriler.filter((o) => o.durum === "duzeltme" || o.durum === "teklif").length;
+  const bekleyen = oneriler.filter((o) => o.durum === "duzeltme" || (o.durum === "teklif" && !o.teklifKabul)).length;
   const takip = v.oneriler.filter((o) => o.muhabirId === ben.id && o.durum === "takip").length;
   const haber = v.paketler.filter((p) => p.muhabirId === ben.id && p.durum === "tamamlandi" && paketGorebilir(ben, p, v)).length;
   const gorev = v.gorevlendirmeler.filter((g) => g.kisiId === ben.id && g.durum !== "bitti").length;

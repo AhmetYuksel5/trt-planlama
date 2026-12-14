@@ -196,6 +196,11 @@ export function OneriDurumRozeti({ oneri, planaGizle = false }: { oneri: Oneri; 
       ) : (
         <Rozet ton={ONERI_DURUM_TONU[oneri.durum]}>{t(ONERI_DURUM_ADI[oneri.durum])}</Rozet>
       )}
+      {oneri.durum === "teklif" && oneri.teklifKabul && (
+        <span data-oneri-teklif-kabul>
+          <Rozet ton="iyi">{t("odTeklifKabul")}</Rozet>
+        </span>
+      )}
       {paketsiz && (
         <span data-oneri-paketsiz>
           <Rozet>{t("odGelismeOlarak")}</Rozet>

@@ -556,6 +556,10 @@ export const teklifKarariVerebilir = (k: Kisi | undefined, o: Oneri): boolean =>
   k.id !== o.muhabirId &&
   (yapabilir(k, "oneriDegerlendir") || k.id === o.giren);
 
+/* Muhabir kendisine gelen teklife bir kez "tamam" der; reddetmek yok. */
+export const teklifKabulEdebilir = (k: Kisi | undefined, o: Oneri): boolean =>
+  !!k && !k.pasif && o.durum === "teklif" && o.muhabirId === k.id && !o.teklifKabul;
+
 /*
  * Muhabir önerisini yalnız Planlama henüz dokunmadıysa geri çeker: durum
  * "yeni", düzeltme istenmemiş, Planlama onun adına girmemiş. Teklifi

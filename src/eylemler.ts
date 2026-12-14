@@ -204,6 +204,7 @@ import {
   oneriGeriCekebilir,
   oneriMuhabirAtanabilir,
   teklifKarariVerebilir,
+  teklifKabulEdebilir,
   oneriYenidenGonderebilir,
   onIncelemeci,
   paketGorebilir,
@@ -4278,6 +4279,19 @@ export const gorevDuragindaKalanlariGecir = (): number => {
   }
   kaydet(d);
   return l.length;
+};
+
+/*
+ * Muhabirin teklife dönüşü (kullanıcı: "tamamdır" demenin yolu yoktu). Durum değişmez,
+ * karar Planlama'da kalır; gönderen (yoksa Planlama birimi) zilden haberdar olur.
+ */
+export const teklifiKabulEt = (ben: Kisi, oneriId: string): boolean => {
+  let d = getir();
+  const o = oneriBul(d, oneriId);
+  if (!o || !teklifKabulEdebilir(ben, o)) return false;
+  d = { ...d, oneriler: d.oneriler.map((x) => (x.id === o.id ? { ...x, teklifKabul: simdi() } : x)) };
+  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "teklifKabulEdildi", oneriId: o.id, veri: o.giren && o.giren !== ben.id ? { kime: o.giren } : { sahip: "planlama" } }));
+  return true;
 };
 
 /*

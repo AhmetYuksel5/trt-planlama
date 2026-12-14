@@ -59,9 +59,10 @@ export function oneriYolu(d: Durum, o: Oneri): OneriYolu {
   } else if (!planda) {
     ekle("degerlendirme", "simdi");
     const soru = acikSoru(d, o.id);
-    if (o.durum === "teklif" || o.durum === "duzeltme") kimde = o.muhabirId ? { kisiId: o.muhabirId } : undefined;
+    // Kabul edilmiş teklifte sıra yeniden Planlama'da (plana alma kararı).
+    if ((o.durum === "teklif" && !o.teklifKabul) || o.durum === "duzeltme") kimde = o.muhabirId ? { kisiId: o.muhabirId } : undefined;
     else if (soru) kimde = { birim: soru.birim };
-    else if (KARAR.has(o.durum)) kimde = { birim: "planlama" };
+    else if (KARAR.has(o.durum) || o.durum === "teklif") kimde = { birim: "planlama" };
     ekle("plan", "sirada");
   } else {
     ekle("degerlendirme", "gecti");

@@ -37,7 +37,7 @@
     renk (menünün etkin maddesi, kutucuklar, seçimler); "Birimin rengi" geri
     döner. Tarayıcıda (`trt-planlama-tema`), `<html data-tema>` ve `--tema*`;
     planların ve durumların renkleri değişmez.
-  - Önerilerim: Güncel sekmesinde "Senin sıran" (teklif, düzeltme isteği,
+  - Önerilerim: Güncel sekmesinde "Senin sıran" (kabul edilmemiş teklif, düzeltme isteği,
     sonucu bildirilecek paket, özel yayın görevi; plana girmiş öneri de,
     onaylı paketi yoksa ve planın günü geçmemişse: gün öneride,
     `Oneri.planTarihi`, kısıtlı muhabir planı okuyamıyor), anıldığı notlar

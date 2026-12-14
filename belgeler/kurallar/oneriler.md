@@ -631,8 +631,16 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
   çalışan birim de) ve tam yönetici (`yetki.ts → muhabireOneriGonderebilir`;
   Ayarlar'daki birim seçimi kalktı, kullanıcı: havada kalıyordu) öneriler sayfasından
   ya da muhabirin profilinden öneri gönderir. Öneri `yon: "muhabire"`,
-  durum `teklif` ("Muhabire teklif"). Muhabir reddedemez, yazışmada konuşur
-  (ekranında yalnız `TeklifNotu`); kararı gönderen ya da Planlama verir
+  durum `teklif` ("Muhabire teklif"). Muhabir reddedemez; "Tamam, yaparım"
+  der (kullanıcı: dönüş yolu yoktu; `eylemler.ts → teklifiKabulEt`, yetki
+  `teklifKabulEdebilir`, bir kez) ya da yazışmada konuşur (`TeklifNotu`).
+  Kabulde durum teklifte kalır (Firestore kuralı muhabire durum değiştirtmiyor;
+  karar Planlama'da), `Oneri.teklifKabul` yazılır, hareket `teklifKabulEdildi`
+  gönderene (`kime`; göndereni yoksa Planlama birimine), rozet "Muhabir kabul
+  etti" (`data-oneri-teklif-kabul`), sıra Planlama'ya geçer (`oneriYolu`),
+  muhabirin "Senin sıran"ından ve menü sayısından düşer. Test
+  `testler/teklif-kabul.cjs`.
+  Karar: kararı gönderen ya da Planlama verir
   (`yetki.ts → teklifKarariVerebilir`): Planlama doğrudan plana ya da
   gündeme ekler, değerlendirmeye alır (`oneriDurum`) ya da geri çeker (`oneriGeriCek`, durum `geriCekildi`, arşive). Muhabir
   de önerisini Planlama dokunmadıysa geri çeker (`oneriGeriCekebilir`:

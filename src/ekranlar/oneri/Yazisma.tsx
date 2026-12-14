@@ -5,7 +5,7 @@ import { useSunucuyaEsit } from "../../kip";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { useEsitYazis } from "../../bilesenler/esitYazis";
-import { Bell, Lightbulb, MessageSquare, Send, SmilePlus } from "lucide-react";
+import { Bell, Check, Lightbulb, MessageSquare, Send, SmilePlus } from "lucide-react";
 import { useHareketMetni } from "../../bilesenler/Hareket";
 import { birimAdi } from "../../yapi";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
@@ -13,12 +13,12 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar, Bos, Icerik, Kart, NotKutu, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { OneriDurumRozeti } from "../../bilesenler/Tablolar";
 import { metin, saatYaz, tarihYaz, useDil } from "../../dil";
-import { TEPKI_EMOJILERI, mesajGonder, mesajOkundu, mesajTepkisi, muhabireOneriGonder, ulkesi } from "../../eylemler";
+import { TEPKI_EMOJILERI, mesajGonder, mesajOkundu, mesajTepkisi, muhabireOneriGonder, teklifiKabulEt, ulkesi } from "../../eylemler";
 import { konuAnahtari, konuKatilimcisi, konuMesajlari, konuMuhabiri, mesajAlicilari, type MesajKonusu } from "../../mesajlasma";
 import { SECILEN_TURLER, kisiBul, useVeri, type Durum, type Bicim, type BirimId, type IcerikTuru, type Kisi, type Oneri } from "../../veri";
 import { TUR_ADI } from "../../etiketler";
 import { bugun, gunEkle, yerelGun } from "../../tarih";
-import { yapabilir } from "../../yetki";
+import { teklifKabulEdebilir, yapabilir } from "../../yetki";
 import { BicimSecici, MuhabirSecici } from "../nextday/Formlar";
 
 /**
@@ -263,17 +263,28 @@ export function OneriYazismasi({ ben, oneri, kart = true }: { ben: Kisi; oneri: 
 }
 
 /*
- * Muhabire gelen teklif: muhabir reddedemez, kararı planlamacı yazışmadan
- * sonra veriyor. Muhabire yalnız kimin önerdiği görünüyor.
+ * Muhabire gelen teklif: muhabir reddedemez, "tamam" der (kullanıcı: dönüş
+ * yolu yoktu) ya da yazışmada konuşur; plana alma kararı planlamacıda.
  */
 export function TeklifNotu({ ben, oneri }: { ben: Kisi; oneri: Oneri }) {
-  const { t, ad } = useDil();
+  const { t, ad, dil } = useDil();
   const v = useVeri();
   if (oneri.durum !== "teklif" || oneri.muhabirId !== ben.id) return null;
   return (
     <div className="duzeltme-istegi" data-teklif>
-      <NotKutu ton="uyari" ikon={<Lightbulb size={16} />}>
+      <NotKutu ton={oneri.teklifKabul ? "iyi" : "uyari"} ikon={oneri.teklifKabul ? <Check size={16} /> : <Lightbulb size={16} />}>
         <b>{t("teklifGeldi", { kisi: ad(kisiBul(v, oneri.giren)) })}</b>
+        {oneri.teklifKabul ? (
+          <p data-teklif-kabul-edildi>{t("tkKabulEttin", { t: `${tarihYaz(yerelGun(oneri.teklifKabul), dil, "kisa")} ${saatYaz(oneri.teklifKabul)}` })}</p>
+        ) : (
+          teklifKabulEdebilir(ben, oneri) && (
+            <div className="dugmeler ara-ust-2">
+              <button type="button" className="dugme" onClick={() => teklifiKabulEt(ben, oneri.id) && bildir(t("bTeklifKabul"))} data-teklif-kabul>
+                <Check size={16} /> {t("tkTamam")}
+              </button>
+            </div>
+          )
+        )}
       </NotKutu>
     </div>
   );

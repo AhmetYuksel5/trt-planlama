@@ -196,7 +196,7 @@ export const muhabirMaddeleri = (ben: Kisi, sayfalar: string[]) =>
     .map((s) => (s === ONERI_GONDER.sayfa ? ONERI_GONDER : MENU.flatMap((g) => g.maddeler).find((m) => m.sayfa === s)))
     .filter((m): m is Madde => !!m && sayfaGorebilir(ben, m.sayfa.split("/")[0]));
 /* Muhabirde Önerilerim'in sayısı önündeki iş: düzeltme istenen ve Planlama'nın ona önerdiği. */
-const muhabirOneriSayisi = (d: Durum, ben: Kisi) => d.oneriler.filter((o) => o.muhabirId === ben.id && (o.durum === "duzeltme" || o.durum === "teklif") && !oneriArsivde(o)).length;
+const muhabirOneriSayisi = (d: Durum, ben: Kisi) => d.oneriler.filter((o) => o.muhabirId === ben.id && (o.durum === "duzeltme" || (o.durum === "teklif" && !o.teklifKabul)) && !oneriArsivde(o)).length;
 
 /*
  * Muhabirin menüsü masaların kalıbıyla (kullanıcı: muhabir sayfası program
