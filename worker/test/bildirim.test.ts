@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aboneEkle, aboneleriOku, b64uCoz, gonder, kisiOlayiMi, kisiOlayYuku, mesajYuku, pushAdresiUygun, vapidAl, yeniOneriYuku, yukSifrele, type Abonelik } from "../src/bildirim.ts";
+import { aboneEkle, aboneleriOku, b64uCoz, gonder, kisiOlayiMi, kisiOlayYuku, mesajYuku, pushAdresiUygun, telefonAcik, tercihAyikla, tercihYaz, vapidAl, yeniOneriYuku, yukSifrele, type Abonelik } from "../src/bildirim.ts";
 
 /* Web Push (worker/src/bildirim.ts): şifreleme alıcıda RFC 8291'e göre çözülüyor mu, VAPID imzası, abonelik kuralları. */
 
@@ -114,4 +114,28 @@ test("kişiden kişiye mesaj: başlık gönderenin adı abonenin dilinde, konuş
   assert.equal(mesajYuku({ ...a, dil: "en" }, ad, "x", "k1").baslik, "عائشة", "İngilizcesi yoksa Arapçası");
   assert.equal(mesajYuku(a, undefined, "x", "k1").baslik, "Yeni mesaj", "adı bilinmeyen eski önbellek kaydı");
   assert.equal(mesajYuku(a, ad, "x".repeat(300), "k1").metin.length, 180);
+});
+
+test("telefon tercihi: varsayılan eski davranış, kişinin bütün cihazlarına yazılır, yeniden abone olunca korunur", async () => {
+  const kv = kvYap();
+  const ab = (n: number, uid: string, tercih?: Record<string, boolean>): Abonelik => ({ endpoint: `https://fcm.googleapis.com/fcm/send/t${n}`, p256dh: "p", auth: "a", uid, kisitli: false, dil: "tr", zaman: n, ...(tercih && { tercih }) });
+  await aboneEkle(kv, ab(1, "pl"));
+  await aboneEkle(kv, ab(2, "pl"));
+  await aboneEkle(kv, ab(3, "baska"));
+  let l = await aboneleriOku(kv);
+  assert.equal(telefonAcik(l[0], "oneri"), true, "öneri varsayılan açık");
+  assert.equal(telefonAcik(l[0], "mesaj"), true, "mesaj varsayılan açık");
+  assert.equal(telefonAcik(l[0], "videoGeldi"), false, "video varsayılan kapalı");
+  assert.equal(telefonAcik(l[0], "videoIade"), true, "listede olmayan (muhabirin olayı) hep gider");
+  assert.equal(await tercihYaz(kv, "pl", { oneri: false, videoGeldi: true, mesaj: true }), 2, "iki cihaza");
+  l = await aboneleriOku(kv);
+  const pl = l.filter((a) => a.uid === "pl");
+  assert.ok(pl.every((a) => !telefonAcik(a, "oneri") && telefonAcik(a, "videoGeldi")), "kişinin cihazları süzüyor");
+  assert.ok(telefonAcik(l.find((a) => a.uid === "baska")!, "oneri"), "başkasınınki değişmedi");
+  await aboneEkle(kv, ab(1, "pl"));
+  assert.equal(telefonAcik((await aboneleriOku(kv)).find((a) => a.endpoint.endsWith("t1"))!, "oneri"), false, "tercihsiz yeniden abone olan eski tercihi korur");
+  assert.deepEqual(tercihAyikla({ oneri: false, kotu: true, mesaj: "evet" }), { oneri: false }, "bilinmeyen olay ve bool olmayan atılır");
+  assert.equal(tercihAyikla("x"), undefined);
+  assert.equal(kisiOlayiMi("videoGeldi"), true);
+  assert.equal(kisiOlayYuku(ab(9, "pl"), "videoGeldi", "عنوان", "p1").yol, "#/paketler/p1");
 });

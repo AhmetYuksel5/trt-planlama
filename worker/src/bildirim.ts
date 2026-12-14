@@ -28,7 +28,23 @@ export interface Abonelik {
   kisitli: boolean;
   dil: "tr" | "ar" | "en";
   zaman: number;
+  /** Kişinin telefon tercihi (src/bildirimTercihi.ts); yoksa TELEFON_VARSAYILAN. */
+  tercih?: Record<string, boolean>;
 }
+
+/*
+ * Telefon tercihi (kullanıcı: bildirimlerin içinden isteyen seçsin). Kapı kaydı okuyamıyor; tercih
+ * aboneliğin içinde, tek KV kaydında (göndermek ek okuma istemiyor). Listede olmayan olay (muhabirin
+ * işindeki olaylar) hep gider. Varsayılanlar tercihten önceki davranış.
+ */
+export const TELEFON_VARSAYILAN: Record<string, boolean> = { videoGeldi: false, oneri: true, mesaj: true };
+export const telefonAcik = (a: Abonelik, olay: string): boolean => a.tercih?.[olay] ?? TELEFON_VARSAYILAN[olay] ?? true;
+/* Tarayıcıdan gelen tercih: yalnız bilinen olaylar, yalnız true/false. */
+export const tercihAyikla = (x: unknown): Record<string, boolean> | undefined => {
+  if (!x || typeof x !== "object") return undefined;
+  const l = Object.entries(x as Record<string, unknown>).filter(([k, v]) => k in TELEFON_VARSAYILAN && typeof v === "boolean");
+  return l.length ? (Object.fromEntries(l) as Record<string, boolean>) : undefined;
+};
 export interface BildirimAyar {
   acik: boolean;
 }
@@ -85,12 +101,23 @@ export const aboneleriOku = async (kv: KVBenzeri): Promise<Abonelik[]> => {
 const aboneleriYaz = (kv: KVBenzeri, l: Abonelik[]) => kv.put(ABONELER, JSON.stringify(l));
 
 export const aboneEkle = async (kv: KVBenzeri, a: Abonelik) => {
-  const l = (await aboneleriOku(kv)).filter((x) => x.endpoint !== a.endpoint);
-  l.push(a);
+  const hepsi = await aboneleriOku(kv);
+  // Tercihsiz gelen (eski tarayıcı) aynı kişinin bilinen tercihini alır: yeniden abone olunca kapattığı açılmasın.
+  const tercih = a.tercih ?? hepsi.find((x) => x.uid === a.uid && x.tercih)?.tercih;
+  const l = hepsi.filter((x) => x.endpoint !== a.endpoint);
+  l.push({ ...a, ...(tercih && { tercih }) });
   // Kişi başına en çok beş cihaz; eskisi düşer.
   const kisinin = l.filter((x) => x.uid === a.uid).sort((x, y) => y.zaman - x.zaman);
   const dusen = new Set(kisinin.slice(5).map((x) => x.endpoint));
   await aboneleriYaz(kv, l.filter((x) => !dusen.has(x.endpoint)));
+};
+/* Kişinin bütün cihazlarına yeni tercih; yazılan cihaz sayısı. */
+export const tercihYaz = async (kv: KVBenzeri, uid: string, tercih: Record<string, boolean>): Promise<number> => {
+  const l = await aboneleriOku(kv);
+  let n = 0;
+  const yeni = l.map((x) => (x.uid === uid ? (n++, { ...x, tercih }) : x));
+  if (n) await aboneleriYaz(kv, yeni);
+  return n;
 };
 export const aboneCikar = async (kv: KVBenzeri, endpoint: string, uid: string) => {
   const l = await aboneleriOku(kv);
@@ -224,6 +251,8 @@ export const KISI_OLAYLARI = {
   turDegisti: { tr: "Haberinin türü değişti", ar: "تغيّر نوع تقريرك", en: "Your story's format changed" },
   fikra: { tr: "Planlama'dan yeni fikir", ar: "فكرة جديدة من التخطيط", en: "New idea from Planning" },
   sonucGir: { tr: "Haberinin sonucunu gir: yapıldı mı?", ar: "سجّل نتيجة تقريرك: هل أُنجز؟", en: "Log your story's outcome: was it done?" },
+  // Planlamacıya: görev verdiği paketin videosu geldi (src/postaVideo.ts); tercihle açılır.
+  videoGeldi: { tr: "Görev verdiğin paketin videosu geldi", ar: "وصل فيديو التقرير الذي كلّفت به", en: "Video arrived for a package you assigned" },
 } as const;
 /*
  * Kişiden kişiye mesaj (src/dogrudanMesaj.ts; kullanıcı: mesaj gelince telefon da çalsın).

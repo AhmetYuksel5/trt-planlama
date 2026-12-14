@@ -54,7 +54,7 @@ export const genelAnahtar = (acik: boolean) => kapiIstek<{ acik: boolean }>("/bi
  * Cihazı abone eder. Kapının anahtarı değişmişse (eski abonelik başka anahtarla)
  * eski abonelik bırakılıp yenisi açılır.
  */
-export const cihaziAc = async (dil: Dil): Promise<true | string> => {
+export const cihaziAc = async (dil: Dil, tercih?: Record<string, boolean>): Promise<true | string> => {
   if (!desteklenir()) return "destek";
   const izin = await Notification.requestPermission();
   if (izin !== "granted") return "izin";
@@ -69,7 +69,7 @@ export const cihaziAc = async (dil: Dil): Promise<true | string> => {
     abone = null;
   }
   abone ??= await k.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: anahtar });
-  const y = await kapiIstek("/bildirim/abone", "POST", { endpoint: abone.endpoint, p256dh: baytB64u(abone.getKey("p256dh")), auth: baytB64u(abone.getKey("auth")), dil });
+  const y = await kapiIstek("/bildirim/abone", "POST", { endpoint: abone.endpoint, p256dh: baytB64u(abone.getKey("p256dh")), auth: baytB64u(abone.getKey("auth")), dil, ...(tercih && { tercih }) });
   return y.tamam ? true : y.hata;
 };
 
@@ -108,20 +108,31 @@ export const mesajBildir = (g: { kime: string; mesajId: string; metin: string })
  * kapı abonenin dilinde kurar (worker/src/bildirim.ts → KISI_OLAYLARI). Demoda
  * ve izlemede gitmez; sonucu beklenmez.
  */
-export type KisiOlayi = "parcaIade" | "standOnay" | "videoSende" | "videoIade" | "tamam" | "turDegisti" | "sonucGir" | "fikra";
+export type KisiOlayi = "parcaIade" | "standOnay" | "videoSende" | "videoIade" | "tamam" | "turDegisti" | "sonucGir" | "fikra" | "videoGeldi";
 export const kisiyeBildir = (g: { kime: string; olay: KisiOlayi; paketId: string; metin: string; anahtar: string }) => {
   if (!GERCEK || izlemede()) return;
   void kapiIstek("/bildirim/kisi", "POST", g).catch(() => {});
 };
 
-export const useBildirimDurumu = (yenile: number) => {
+/*
+ * Telefon tercihi kapıya (bildirimTercihi.ts): kapı bu kişinin aboneliklerine yazar, gönderirken
+ * süzer. Cihaz abone olurken de gönderilir (yeni cihaz eski tercihle açılsın). Demoda gitmez.
+ */
+export const telefonTercihiniKapiyaYaz = (tercih: Record<string, boolean>) => {
+  if (!GERCEK || izlemede()) return;
+  void kapiIstek("/bildirim/tercih", "PUT", { tercih }).catch(() => {});
+};
+
+export const useBildirimDurumu = (yenile: number, etkin = true) => {
   const [d, setD] = useState<BildirimDurumu | { hata: string } | null>(null);
   useEffect(() => {
+    // Demoda kapı yok: Ayarlar'da yalnız zil tercihleri.
+    if (!etkin) return;
     let iptal = false;
     durumGetir().then((x) => !iptal && setD(x), () => !iptal && setD({ hata: "kapi" }));
     return () => {
       iptal = true;
     };
-  }, [yenile]);
+  }, [yenile, etkin]);
   return d;
 };

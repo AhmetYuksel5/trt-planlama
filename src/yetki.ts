@@ -1,3 +1,4 @@
+import { tercihAcik, zilOlayi } from "./bildirimTercihi";
 import type { MasaBirimi } from "./programMasasi";
 import {
   ADIM_ADI,
@@ -782,6 +783,9 @@ export const ucretGorebilir = (k: Kisi | undefined, p: Paket): boolean => {
  */
 export const bildirimAni = (k: Kisi, h: Hareket, d: Durum): string | null => {
   if (h.kisiId === k.id) return null;
+  // Kişinin kapattığı olay zile düşmez (bildirimTercihi.ts); tercih yalnız kendi tarayıcısında yüklü, başkası için varsayılan.
+  const olay = zilOlayi(h);
+  if (olay && !tercihAcik(d.bildirimTercihleri?.[k.id], olay, "zil")) return null;
   const kime = h.veri?.kime ? h.veri.kime.split(",") : [];
   if (kime.includes(k.id)) return h.zaman;
   if (k.birim === "muhabir") return !kime.length && muhabirBildirimi(k, h, d) ? h.zaman : null;

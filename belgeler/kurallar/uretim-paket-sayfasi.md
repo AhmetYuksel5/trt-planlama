@@ -403,7 +403,8 @@
   video, öbürleri muhabirin adıyla paketin notu. Paket muhabirin video durağındaysa (ya da parçalı
   metnin parçaları dönmüşse) muhabir sistemden göndermiş gibi `adimIlerle`: teslim anı postanın
   saati (`postaZamani`), sıradaki masaya bildirim; değilse yalnız `Paket.video` (balonsuz pakette
-  muhabirin kutusunda görünür) ve görevi gönderene (`takdirBildirimi.kisiId`) haber. Hareket
+  muhabirin kutusunda görünür). İki yolda da görevi gönderene (`takdirBildirimi.kisiId`, yoksa
+  postayı çeken) zil ve tercihine göre telefon (bildirimler-anma.md › Bildirim tercihleri). Hareket
   `videoGeldi`, muhabirin adıyla, `veri.posta` ("görev postasına yanıtla gönderdi"). Çekme yalnız
   bir Planlama tarayıcısı açıkken (EWS köprüsü). Test `testler/posta-video.cjs` (kutu
   `window.__postaCek` ile sahte; verilince demoda da çekme düğmesi çıkar).

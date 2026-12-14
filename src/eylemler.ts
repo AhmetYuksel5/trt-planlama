@@ -1,6 +1,7 @@
 import { ciktiDili } from "./ornekDili";
 import { parcaTuru } from "./paketMetni";
-import { kisiyeBildir, mesajBildir, oneriBildir, type KisiOlayi } from "./bildirim";
+import { kisiyeBildir, mesajBildir, oneriBildir, telefonTercihiniKapiyaYaz, type KisiOlayi } from "./bildirim";
+import { telefonTercihi, type BildirimKanali, type TercihOlayi } from "./bildirimTercihi";
 import { girisAdi, postaAdresi } from "./girisKodu";
 import { staffingAdAnahtari, staffingEkibi, staffingOrnegi, staffingPostasi } from "./staffing";
 import { adiylaBaslik } from "./baslikSecimi";
@@ -5147,6 +5148,8 @@ export interface AdimGirdisi {
   not?: string;
   /** Video görev postasının yanıtından geldi (postaVideosunuIsle): teslim anı postanın saati. */
   postaZamani?: string;
+  /** Sıradaki masanın yanında bildirimin yazıldığı kişi (posta yolunda görevi veren planlamacı). */
+  kime?: string;
 }
 
 const ADIM_HAREKETI: Record<UretimAdimi, Hareket["tip"]> = {
@@ -5204,6 +5207,7 @@ export const adimIlerle = (ben: Kisi, paketId: string, g: AdimGirdisi = {}) => {
   if (g.muhabirId) veri.muhabir = g.muhabirId;
   if (adim === "is") veri.durak = adimAdi(p.adim, p);
   if (g.postaZamani) veri.posta = "1";
+  if (g.kime && g.kime !== ben.id) veri.kime = g.kime;
   const yazildi = kaydet(hareketYaz(d, { kisiId: ben.id, tip: adim === "is" ? "durakTamamlandi" : parcali ? "videoGeldi" : ADIM_HAREKETI[adim], paketId, planId: p.planId, veri }));
   if (yazildi && sonraki === "tamam" && ben.id !== p.muhabirId) muhabireTelefon(p, "tamam");
   return true;
@@ -6132,14 +6136,19 @@ export const postaVideosunuIsle = (ben: Kisi | undefined, gelen: GelenEposta): "
   const notla = (x: Paket): Paket =>
     e.digerleri.length ? { ...x, notlar: [...x.notlar, { id: kimlik("n"), kisiId: muhabir.id, zaman: simdi(), metin: e.digerleri.join("\n") }] } : x;
   const tur = adimTuru(p);
+  // Görevi veren planlamacı her iki yolda da haber alır (zil; telefonu tercihine göre, kapı süzer).
+  const kime = p.takdirBildirimi?.kisiId ?? ben.id;
+  const telefon = () => kisiyeBildir({ kime, olay: "videoGeldi", paketId: p.id, metin: p.baslik, anahtar: `video-${e.video}` });
   if ((tur === "video" || (tur === "metin" && parcaliMi(p) && parcalarHazir(p))) && adimYapabilir(muhabir, p)) {
-    if (!adimIlerle(muhabir, p.id, { video: e.video, postaZamani: gelen.zaman ?? simdi() })) return null;
+    if (!adimIlerle(muhabir, p.id, { video: e.video, postaZamani: gelen.zaman ?? simdi(), kime })) return null;
     if (e.digerleri.length) kaydet(paketGuncelle(getir(), p.id, notla));
+    telefon();
     return "ilerledi";
   }
   d = paketGuncelle(d, p.id, (x) => notla({ ...x, video: e.video }));
-  const kime = p.takdirBildirimi?.kisiId ?? ben.id;
-  return kaydet(hareketYaz(d, { kisiId: muhabir.id, tip: "videoGeldi", paketId: p.id, planId: p.planId, veri: { posta: "1", kime } })) ? "yazildi" : null;
+  if (!kaydet(hareketYaz(d, { kisiId: muhabir.id, tip: "videoGeldi", paketId: p.id, planId: p.planId, veri: { posta: "1", kime } }))) return null;
+  telefon();
+  return "yazildi";
 };
 
 /*
@@ -6395,6 +6404,18 @@ export const anaSayfaKaydet = (ben: Kisi, duzen: string, alanlar: string[] | nul
  * kişinin tercihi. Aynı tarayıcıda başka biri girince kendi seçimini
  * görsün diye tarayıcıda değil kayıtta; hareket yazılmıyor.
  */
+/*
+ * Kişinin kendi bildirim tercihi (bildirimTercihi.ts). Telefon kanalı kapıda da
+ * tutuluyor (başkasının tarayıcısı tetikliyor, kapı kaydı okuyamıyor): değişince oraya da yazılır.
+ */
+export const bildirimTercihiKaydet = (ben: Kisi, olay: TercihOlayi, kanal: BildirimKanali, acik: boolean) => {
+  const d = getir();
+  const yeni = { ...(d.bildirimTercihleri?.[ben.id] ?? {}), [`${olay}:${kanal}`]: acik };
+  if (!kaydet({ ...d, bildirimTercihleri: { ...(d.bildirimTercihleri ?? {}), [ben.id]: yeni } })) return false;
+  if (kanal === "telefon") telefonTercihiniKapiyaYaz(telefonTercihi(yeni));
+  return true;
+};
+
 export const oneriGorunumuKaydet = (ben: Kisi, gorunum: OneriGorunumu) => {
   const d = getir();
   kaydet({ ...d, oneriGorunumu: { ...(d.oneriGorunumu ?? {}), [ben.id]: gorunum } });
@@ -6777,6 +6798,7 @@ export const kisiSil = (ben: Kisi, kisiId: string) => {
         postaOkunan: anahtarlariAt(d.postaOkunan, kendi),
         mesajOkunan: anahtarlariAt(d.mesajOkunan, kendi),
         kullanim: anahtarlariAt(d.kullanim, kendi),
+        bildirimTercihleri: anahtarlariAt(d.bildirimTercihleri, kendi),
       },
       { kisiId: ben.id, tip: "kisiSilindi", veri: { ad } },
     ),

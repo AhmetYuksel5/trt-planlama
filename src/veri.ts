@@ -2551,6 +2551,8 @@ export interface Durum {
   anaSayfa?: Record<string, string[]>;
   /** Kişinin plan ekranlarındaki öneri görünümü (kişi → kart ya da liste); yoksa kart. */
   oneriGorunumu?: Record<string, OneriGorunumu>;
+  /** Kişinin bildirim tercihleri (kişi → olay:kanal; bildirimTercihi.ts); yoksa varsayılan. */
+  bildirimTercihleri?: Record<string, import("./bildirimTercihi").BildirimTercihi>;
   /** Kişinin workspace'leri (kişi → sekme sırasıyla); ana sayfa düzeni gibi kişisel. */
   ortamlar?: Record<string, Ortam[]>;
   /** Kişinin üst çubuktaki kısayolları (kişi → sıralı yol); yoksa birimin varsayılanı. */

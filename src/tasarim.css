@@ -5895,3 +5895,12 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .fikra-giden li { display: flex; align-items: center; gap: var(--ara-2); min-width: 0; }
 .fikra-giden-baslik { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .form-alt [data-fikra-gonder] { white-space: nowrap; flex-wrap: nowrap; flex: none; }
+
+/* Bildirim tercihleri (Ayarlar › Bildirimler): olay, zil, telefon; kutular 44 px dokunma alanında. */
+.bildirim-tercihleri { display: grid; gap: 0; }
+.bt-satir { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem; align-items: center; min-block-size: 44px; border-block-end: 1px solid var(--cizgi); }
+.bt-telefonlu .bt-satir { grid-template-columns: minmax(0, 1fr) 4.5rem 4.5rem; }
+.bt-satir > span:not(:first-child) { display: flex; justify-content: center; }
+.bt-satir input[type="checkbox"] { inline-size: 22px; block-size: 22px; margin: 11px; }
+.bt-bas { font-size: 0.85em; color: var(--sonuk); min-block-size: 36px; }
+.bt-bas b { color: var(--murekkep); font-size: 1.1em; }

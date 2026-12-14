@@ -53,7 +53,7 @@ export function Ayarlar({ ben }: { ben: Kisi }) {
         <TasarimAyari />
         <TemaAyari ben={ben} />
         <SesAyari />
-        {GERCEK && <BildirimAyari ben={ben} />}
+        {(GERCEK || !muhabirEkraniMi(ben)) && <BildirimAyari ben={ben} />}
         {ben.hesapYoneticisi && <IsAkisiAyari />}
         {ben.hesapYoneticisi && <GunNotuAyari ben={ben} />}
         {geriBildirimSablonuDuzenler(ben) && <PlanPostasiAyarlari ben={ben} />}

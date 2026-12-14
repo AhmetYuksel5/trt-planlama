@@ -1,4 +1,4 @@
-import { aboneCikar, aboneEkle, aboneleriOku, ayarOku as bildirimAyarOku, ayarYaz as bildirimAyarYaz, denemeYuku, gonder as bildirimGonder, kisiOlayiMi, kisiOlayYuku, mesajYuku, pushAdresiUygun, type KisiAdi, vapidAl, yeniOneriYuku } from "./bildirim.ts";
+import { aboneCikar, aboneEkle, aboneleriOku, telefonAcik, tercihAyikla, tercihYaz, ayarOku as bildirimAyarOku, ayarYaz as bildirimAyarYaz, denemeYuku, gonder as bildirimGonder, kisiOlayiMi, kisiOlayYuku, mesajYuku, pushAdresiUygun, type KisiAdi, vapidAl, yeniOneriYuku } from "./bildirim.ts";
 import { ayarBirlestir, bosAyar, gorunur, OZELLIKLER, ozellikSaglayicisi, type Ayar, type Ozellik } from "./ayar.ts";
 import { googleAnahtarlari, oturumuDogrula, type AnahtarBul, type Kimlik } from "./dogrula.ts";
 import { istekKur, sonucCoz } from "./ozellikler.ts";
@@ -577,7 +577,7 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
     return yanit(await bildirimAyarOku(env.YZ));
   }
   if (req.method === "POST" && (yol === "/bildirim/abone" || yol === "/bildirim/birak")) {
-    const g = (await req.json().catch(() => null)) as { endpoint?: unknown; p256dh?: unknown; auth?: unknown; dil?: unknown } | null;
+    const g = (await req.json().catch(() => null)) as { endpoint?: unknown; p256dh?: unknown; auth?: unknown; dil?: unknown; tercih?: unknown } | null;
     const endpoint = typeof g?.endpoint === "string" ? g.endpoint : "";
     if (!pushAdresiUygun(endpoint)) return yanit({ hata: "adres" }, 400);
     if (yol === "/bildirim/birak") {
@@ -588,8 +588,16 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
     const auth = typeof g?.auth === "string" ? g.auth : "";
     if (!/^[A-Za-z0-9_-]{80,100}$/.test(p256dh) || !/^[A-Za-z0-9_-]{16,32}$/.test(auth)) return yanit({ hata: "anahtar" }, 400);
     const dil = g?.dil === "ar" || g?.dil === "en" ? g.dil : "tr";
-    await aboneEkle(env.YZ, { endpoint, p256dh, auth, uid: kisi.kimlik.uid, kisitli: kisi.kisitli, dil, zaman: d.simdi() });
+    const tercih = tercihAyikla(g?.tercih);
+    await aboneEkle(env.YZ, { endpoint, p256dh, auth, uid: kisi.kimlik.uid, kisitli: kisi.kisitli, dil, zaman: d.simdi(), ...(tercih && { tercih }) });
     return yanit({ tamam: true });
+  }
+  /* Kişinin telefon tercihi bütün cihazlarına (src/bildirimTercihi.ts); yalnız kendisininki. */
+  if (req.method === "PUT" && yol === "/bildirim/tercih") {
+    const g = (await req.json().catch(() => null)) as { tercih?: unknown } | null;
+    const tercih = tercihAyikla(g?.tercih);
+    if (!tercih) return yanit({ hata: "istek" }, 400);
+    return yanit({ cihaz: await tercihYaz(env.YZ, kisi.kimlik.uid, tercih) });
   }
   if (req.method === "POST" && yol === "/bildirim/dene") {
     const benim = (await aboneleriOku(env.YZ)).filter((a) => a.uid === kisi.kimlik.uid);
@@ -620,7 +628,7 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
     await d.onbellek?.put(tekAnahtar, "1", 86400).catch(() => {});
     await d.onbellek?.put(sayAnahtar, String(sayi + 1), 86400).catch(() => {});
     const metin = typeof g?.metin === "string" ? g.metin : "";
-    const hedef = (await aboneleriOku(env.YZ)).filter((a) => a.uid === kime);
+    const hedef = (await aboneleriOku(env.YZ)).filter((a) => a.uid === kime && telefonAcik(a, olay));
     if (!hedef.length) return yanit({ giden: 0 });
     return yanit(await bildirimGonder(env.YZ, env.POSTA_ANAHTARI, hedef, (a) => kisiOlayYuku(a, olay, metin, paketId), d.fetch, d.simdi()));
   }
@@ -645,7 +653,7 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
     if (sayi >= 300) return yanit({ hata: "sinir" }, 429);
     await d.onbellek?.put(tekAnahtar, "1", 86400).catch(() => {});
     await d.onbellek?.put(sayAnahtar, String(sayi + 1), 86400).catch(() => {});
-    const hedef = (await aboneleriOku(env.YZ)).filter((a) => a.uid === kime && !(kisi.kisitli && a.kisitli));
+    const hedef = (await aboneleriOku(env.YZ)).filter((a) => a.uid === kime && !(kisi.kisitli && a.kisitli) && telefonAcik(a, "mesaj"));
     if (!hedef.length) return yanit({ giden: 0 });
     return yanit(await bildirimGonder(env.YZ, env.POSTA_ANAHTARI, hedef, (a) => mesajYuku(a, kisi.ad, metin, kisi.kimlik.uid), d.fetch, d.simdi()));
   }
@@ -666,7 +674,7 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
     const baslik = typeof g?.baslik === "string" ? g.baslik.slice(0, 140) : "";
     const kaynak = typeof g?.kaynak === "string" ? g.kaynak.slice(0, 60) : "";
     // Öneriyi gönderen kendisi ve kısıtlı kişiler (başkasının önerisini görmez) almaz.
-    const hedef = (await aboneleriOku(env.YZ)).filter((a) => a.uid !== kisi.kimlik.uid && !a.kisitli);
+    const hedef = (await aboneleriOku(env.YZ)).filter((a) => a.uid !== kisi.kimlik.uid && !a.kisitli && telefonAcik(a, "oneri"));
     return yanit(await bildirimGonder(env.YZ, env.POSTA_ANAHTARI, hedef, (a) => yeniOneriYuku(a, baslik, kaynak, oneriId), d.fetch, d.simdi()));
   }
 

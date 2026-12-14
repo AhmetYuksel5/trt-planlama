@@ -55,3 +55,29 @@
   `oneriGonder` yazınca (takip değil) `oneriBildir`: gönderen ve kısıtlı kişiler
   almaz; demoda ve izlemede gitmez. Kişiden kişiye mesaj da (`/bildirim/mesaj`, yukarıda Mesajlar). Bildirimin başlığı abonenin dilinde. iPhone'da
   yalnız ana ekrana eklenmiş uygulamada. Kapı testi `worker/test/bildirim.test.ts`.
+
+## Bildirim tercihleri
+
+- Bildirim tercihleri (kullanıcı: bildirimlerin içinden isteyen seçsin, ona gelsin;
+  `bildirimTercihi.ts`, Ayarlar › Bildirimler `BildirimAyari.tsx`, `data-bildirim-tercihleri`):
+  olaylar Video geldi (`videoGeldi`), Yeni haber önerisi (`oneriGeldi`), Haberin sonucu girildi
+  (`paketIsaretlendi`), Mesaj; satırda zil ve telefon kutusu. Varsayılan eski davranış (zil hep
+  açık; telefon öneri ve mesajda açık, videoda kapalı): kimse seçmeden bir şey değişmez. Liste
+  muhabir ekranı olmayanda (muhabirin işindeki bildirimler hep gider); seçilecek kanalı olmayan
+  satır yok (demoda telefon sütunu yok, mesajın zili yok: kendi okunmamış sayısı var).
+  - Zil: `Durum.bildirimTercihleri` (kişi → "olay:kanal"), kişiye bağlı ayar belgesi
+    (`HARITA_ALANLARI`, firestore.rules `kendiAyari`: yalnız kendisi okur/yazar), geri al dışı,
+    kişi silinince düşer. `yetki.ts → bildirimAni` kapalı olayı süzer; tercih yalnız kendi
+    tarayıcısında yüklü, başkası için varsayılan. Demoda da.
+  - Telefon: başkasının tarayıcısı tetikliyor, kapı kaydı okuyamıyor: tercih kapıda
+    aboneliğin içinde (`Abonelik.tercih`, `TELEFON_VARSAYILAN`, `telefonAcik`; tek KV kaydı,
+    göndermek ek okuma istemiyor). Değişince `PUT /bildirim/tercih` kişinin bütün cihazlarına
+    (`bildirimTercihiKaydet` → `telefonTercihiniKapiyaYaz`), abone olurken de gönderilir;
+    tercihsiz yeniden abone olan eski tercihi korur. `/bildirim/oneri`, `/bildirim/mesaj`,
+    `/bildirim/kisi` süzer; listede olmayan olay (muhabirin işi) hep gider. Kutu cihaz
+    açıkken seçilir. Muhabirin tarayıcısı kısıtlı, kişi olayı gönderemez: "sonuç girildi"
+    yalnız zilde.
+  - Görev postasına yanıtla gelen video (`postaVideosunuIsle`) görevi verene (`kime`) her iki
+    yolda: zil, telefonu `videoGeldi` kişi olayıyla (tercihe bağlı). Video durağındaki pakette
+    sıradaki masa da alır.
+  Testler `testler/bildirim-tercihi.cjs`, `worker/test/bildirim.test.ts`, `testler/kurallar.mjs`.

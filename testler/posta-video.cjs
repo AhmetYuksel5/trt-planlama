@@ -37,7 +37,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     );
     // B: balonlu parçalı paket, parçalar dönmüş; video gelince durak geçer.
     d.paketler = d.paketler.map((x) =>
-      x.id === "p-kudus" ? { ...x, parcalar: x.parcalar.map((y) => ({ ...y, asama: "tamam" })), uretim: { ...x.uretim, parca: { ...x.uretim.parca, stand: false, gfx: false } } } : x,
+      x.id === "p-kudus" ? { ...x, takdirBildirimi: { zaman: new Date(Date.now() - 2 * 86400000).toISOString(), kisiId: "pl2" }, parcalar: x.parcalar.map((y) => ({ ...y, asama: "tamam" })), uretim: { ...x.uretim, parca: { ...x.uretim.parca, stand: false, gfx: false } } } : x,
     );
     localStorage.setItem(k, JSON.stringify(d));
     localStorage.setItem(k + "-iz", String(Date.now()));
@@ -88,7 +88,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(bb.muhabirTeslimi === mB.zaman, "B: muhabirin teslim anı postanın saati");
   ok(bb.notlar.some((n) => n.metin.includes("kurgu-ham.mov") && n.kisiId === "mu2"), "B: ikinci bağlantı paketin notunda");
   d = await veri();
-  ok(d.hareketler.some((h) => h.paketId === "p-kudus" && h.tip === "videoGeldi" && h.kisiId === "mu2" && h.veri?.posta === "1"), "B: hareket postadan işaretli");
+  const hB = d.hareketler.find((h) => h.paketId === "p-kudus" && h.tip === "videoGeldi");
+  ok(!!hB && hB.kisiId === "mu2" && hB.veri?.posta === "1", "B: hareket postadan işaretli");
+  ok(hB?.veri?.kime === "pl2" && !!hB?.veri?.sahip, "B: görevi veren planlamacıya da, sıradaki masaya da");
 
   // 4) Elenenler: aynı straplı iki paket, başka gönderen, konu tutmayan, video olmayan bağlantı, görevden eski posta
   await cek([

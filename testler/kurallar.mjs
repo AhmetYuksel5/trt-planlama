@@ -121,6 +121,10 @@ await t("bütün mesajlar listelenemez", false, getDocs(collection(db("kd"), "do
 // Kullanım izi (kullanim.ts): kısıtlı muhabir yalnız kendi izini yazar.
 await t("muhabir kendi kullanım izi", true, setDoc(doc(db("mu"), "kullanim", "mu"), { j: JSON.stringify({ son: "z", ilk: "z", kanal: "apk", cihaz: "telefon", kanallar: ["apk"] }) }));
 await t("muhabir başkasının kullanım izi", false, setDoc(doc(db("mu"), "kullanim", "adm"), { j: "{}" }));
+// Bildirim tercihi (bildirimTercihi.ts): kişi yalnız kendi tercihini yazar ve okur.
+await t("kişi kendi bildirim tercihi", true, setDoc(doc(db("mu"), "bildirimTercihleri", "mu"), { j: JSON.stringify({ "videoGeldi:zil": false }) }));
+await t("başkasının bildirim tercihi yazılmaz", false, setDoc(doc(db("mu"), "bildirimTercihleri", "adm"), { j: "{}" }));
+await t("başkasının bildirim tercihi okunmaz", false, getDoc(doc(db("mu"), "bildirimTercihleri", "adm")));
 // 3. Davet ve önceki kimlik
 const dv = (adres, kisiId) => setDoc(doc(db("dv"), "davetler", adres), { eposta: adres, durum: "bekliyor", birim: "muhabir", hesapYoneticisi: false, yetkiler: [], kisiId });
 await t("davet etkin muhabiri gösterir", false, dv("a@x.test", "mu2"));
