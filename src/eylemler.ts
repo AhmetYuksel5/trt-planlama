@@ -24,7 +24,7 @@ import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
 import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
 import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
-import { postaVideoEslesmesi } from "./postaVideo";
+import { postaVideoEslesmesi, postaVideoIncele, type PostaVideoNedeni } from "./postaVideo";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
 import { KISAYOL_EN_COK, kisayolGorebilir } from "./kisayol";
@@ -6117,13 +6117,47 @@ export const postaIsle = (ben: Kisi | undefined, gelen: GelenEposta, kaynak: Pos
 };
 
 /*
+ * Posta › geçmiş postaları tara (kullanıcı: özellik gelmeden Posta'ya düşen video yanıtları
+ * işlenmemişti, hangisinin neden takıldığı da görünsün). Son 45 günün gelen postaları aynı
+ * kuralla; en yeni önce: aynı pakete sonradan düzeltilmiş bağlantı geldiyse o yazılsın, eskisi
+ * "dolu" kalsın. Yeniden basmak zararsız: yazılan paket dolu sayılır.
+ */
+export interface GecmisVideoSonucu {
+  mesajId: string;
+  konu: string;
+  kimden: string;
+  zaman: string;
+  paketId?: string;
+  durum: "yazildi" | "ilerledi" | PostaVideoNedeni;
+}
+export const gecmisPostaVideolari = (ben: Kisi): GecmisVideoSonucu[] | null => {
+  if (!postaGorebilir(ben)) return null;
+  const sinir = new Date(Date.now() - 45 * 86_400_000).toISOString();
+  const postalar = (getir().postaMesajlari ?? []).filter((m) => !m.giden && m.zaman >= sinir).sort((a, b) => b.zaman.localeCompare(a.zaman));
+  const sonuc: GecmisVideoSonucu[] = [];
+  for (const m of postalar) {
+    const gelen: GelenEposta = { kimden: m.kimden, kimdenAd: m.kimdenAd, konu: m.konu, metin: m.tamMetin || m.metin, zaman: m.zaman, mesajKimligi: m.mesajKimligi };
+    const r = postaVideoIncele(getir(), gelen);
+    if (!r) continue;
+    const ozet = { mesajId: m.id, konu: m.konu, kimden: m.kimdenAd || m.kimden, zaman: m.zaman };
+    if ("neden" in r) {
+      sonuc.push({ ...ozet, durum: r.neden, ...(r.paketler?.length === 1 && { paketId: r.paketler[0] }) });
+      continue;
+    }
+    const y = postaVideosunuIsle(ben, gelen, true);
+    sonuc.push({ ...ozet, paketId: r.eslesme.paketId, durum: y === "ilerledi" ? "ilerledi" : y === "yazildi" ? "yazildi" : "durum" });
+  }
+  return sonuc;
+};
+
+/*
  * Görev postasının yanıtındaki video bağlantısı pakete (postaVideo.ts kuralı). Paket muhabirin
  * video durağındaysa muhabir sistemden göndermiş gibi ilerler (teslim anı postanın saati,
  * sıradaki masaya bildirim). Durağı yoksa (balonsuz, sonucu bekleyen paket) ya da metin
  * parçaları henüz dönmediyse yalnız bağlantı yazılır ve görevi gönderene haber gider; durak
  * gelince alan dolu açılır. Hareket muhabirin adıyla: işi o yaptı, tarayıcı yalnız aracı.
  */
-export const postaVideosunuIsle = (ben: Kisi | undefined, gelen: GelenEposta): "ilerledi" | "yazildi" | "belirsiz" | null => {
+export const postaVideosunuIsle = (ben: Kisi | undefined, gelen: GelenEposta, gecmis = false): "ilerledi" | "yazildi" | "belirsiz" | null => {
   if (!ben || !postaGorebilir(ben)) return null;
   let d = getir();
   const e = postaVideoEslesmesi(d, gelen);
@@ -6138,7 +6172,8 @@ export const postaVideosunuIsle = (ben: Kisi | undefined, gelen: GelenEposta): "
   const tur = adimTuru(p);
   // Görevi veren planlamacı her iki yolda da haber alır (zil; telefonu tercihine göre, kapı süzer).
   const kime = p.takdirBildirimi?.kisiId ?? ben.id;
-  const telefon = () => kisiyeBildir({ kime, olay: "videoGeldi", paketId: p.id, metin: p.baslik, anahtar: `video-${e.video}` });
+  // Geçmiş tarama telefonu çaldırmaz: günler önceki video "şimdi geldi" diye çalmasın; zilde kayıt kalır.
+  const telefon = () => !gecmis && kisiyeBildir({ kime, olay: "videoGeldi", paketId: p.id, metin: p.baslik, anahtar: `video-${e.video}` });
   if ((tur === "video" || (tur === "metin" && parcaliMi(p) && parcalarHazir(p))) && adimYapabilir(muhabir, p)) {
     if (!adimIlerle(muhabir, p.id, { video: e.video, postaZamani: gelen.zaman ?? simdi(), kime })) return null;
     if (e.digerleri.length) kaydet(paketGuncelle(getir(), p.id, notla));

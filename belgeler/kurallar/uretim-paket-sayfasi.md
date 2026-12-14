@@ -404,7 +404,14 @@
   metnin parçaları dönmüşse) muhabir sistemden göndermiş gibi `adimIlerle`: teslim anı postanın
   saati (`postaZamani`), sıradaki masaya bildirim; değilse yalnız `Paket.video` (balonsuz pakette
   muhabirin kutusunda görünür). İki yolda da görevi gönderene (`takdirBildirimi.kisiId`, yoksa
-  postayı çeken) zil ve tercihine göre telefon (bildirimler-anma.md › Bildirim tercihleri). Hareket
+  postayı çeken) zil ve tercihine göre telefon (bildirimler-anma.md › Bildirim tercihleri).
+  Özellikten önce düşen ya da takılan postalar için Posta başlığında "Geçmiş postalardaki videoları
+  pakete yaz" (`data-posta-video-tara`, `gecmisPostaVideolari`; kullanıcı: halihazırdaki postaları
+  görmüyordu, hangisi neden takıldı görünsün): son 45 günün gelen postaları aynı kuralla, en yeni
+  önce (sonradan düzeltilmiş bağlantı yazılsın, eskisi "dolu" kalsın); telefon çalmaz, zilde kayıt
+  kalır. Pencerede yazılanlar önce, sonra neden (`postaVideoIncele`: gönderen muhabir değil, konu
+  tutmadı, iki paket, video alanı dolu, paket uygun değil, zaten pakette); paketi belli satır
+  pakete gider. Yeniden basmak zararsız (yazılan "zaten pakette"). Hareket
   `videoGeldi`, muhabirin adıyla, `veri.posta` ("görev postasına yanıtla gönderdi"). Çekme yalnız
   bir Planlama tarayıcısı açıkken (EWS köprüsü). Test `testler/posta-video.cjs` (kutu
   `window.__postaCek` ile sahte; verilince demoda da çekme düğmesi çıkar).

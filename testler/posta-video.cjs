@@ -128,6 +128,55 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/");
   ok((await zil("الإشعارات")).includes("ردًّا على بريد التكليف"), "Arapça zilde hareket cümlesi");
 
+  // 6) Özellikten önce Posta'ya düşmüş postalar: geçmişi tara, yazılanlar ve takılanlar nedeniyle
+  await p.setViewportSize({ width: 1280, height: 1000 });
+  await p.evaluate(() => localStorage.setItem("trt-planlama-dil", "tr"));
+  await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "pl1"));
+  await p.evaluate(([k, sa]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const sablon = d.paketler.find((x) => x.id === "pv-d");
+    d.paketler.unshift({ ...sablon, id: "pv-e", kod: "PV-E", muhabirId: "mu2", baslik: "تقرير عن موسم الحصاد في السهول الشرقية", video: undefined, notlar: [] });
+    const z = (s) => new Date(Date.now() - s * 3600000).toISOString();
+    const pm = (id, kimden, konu, metin, saat) => ({ id, konuKimligi: id, kimden, kimdenAd: "Kurgu", konu, metin, tamMetin: metin, zaman: z(saat), mesajKimligi: `<${id}@kurgu.example>`, ekler: [], kaynak: "posta" });
+    d.postaMesajlari = [
+      pm("pm-g1", "ikinci.muhabir@kurgu.example", "RE: تقرير عن موسم الحصاد في السهول الشرقية", "الرابط https://we.tl/t-kurgu-hasat", 5),
+      pm("pm-g2", "ikinci.muhabir@kurgu.example", "RE: تقرير عن موسم الحصاد في السهول الشرقية", "نسخة أقدم https://we.tl/t-kurgu-hasat-eski", 30),
+      pm("pm-g3", "yabanci@kurgu.example", "RE: شيء ما", "https://we.tl/t-kurgu-yabanci2", 6),
+      pm("pm-g4", "birinci.muhabir@kurgu.example", "موضوع آخر تماما", "https://we.tl/t-kurgu-baska", 7),
+      pm("pm-g5", "ucuncu.muhabir@kurgu.example", "RE: مهرجان الزيتون السنوي في القرى الجبلية", "https://we.tl/t-kurgu-c2", 8),
+      pm("pm-g6", "birinci.muhabir@kurgu.example", "RE: " + "تكليف تقرير من غزة | " + sa, "https://we.tl/t-kurgu123", 9),
+      pm("pm-g7", "ikinci.muhabir@kurgu.example", "سؤال", "بلا رابط", 3),
+      ...(d.postaMesajlari ?? []),
+    ];
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+  }, [K, STRAP_A]);
+  await git("#/posta");
+  await p.locator("[data-posta-video-tara]").click();
+  await p.waitForTimeout(500);
+  const satir = async (durum) => p.locator(`[data-posta-video="${durum}"]`).count();
+  ok((await p.locator("[data-posta-videolari]").count()) === 1, "tarama penceresi açıldı");
+  ok((await paket("pv-e")).video === "https://we.tl/t-kurgu-hasat", "en yeni posta yazıldı (eski bağlantı değil)");
+  ok((await satir("yazildi")) >= 1 && (await satir("dolu")) >= 1, "eski bağlantılı posta: video dolu");
+  ok((await satir("gonderen")) >= 1, "neden: gönderen muhabir değil");
+  ok((await satir("konu")) >= 1, "neden: konu tutmadı");
+  ok((await satir("belirsiz")) >= 1, "neden: iki paket eşleşti");
+  ok((await satir("yazili")) >= 1, "daha önce yazılan: zaten pakette");
+  ok(!(await p.locator("[data-posta-videolari]").innerText()).includes("بلا رابط"), "videosuz posta listede yok");
+  ok((await p.locator("[data-posta-video=yazildi]").first().locator("[data-posta-video-paket]").count()) === 1, "yazılan satır pakete bağlantı");
+  ok((await p.locator("[data-posta-video]").first().getAttribute("data-posta-video")) === "yazildi", "yazılanlar önce");
+  await p.locator(".pencere header button").last().click();
+  await p.locator("[data-posta-video-tara]").click();
+  await p.waitForTimeout(400);
+  ok((await satir("yazildi")) === 0 && (await satir("yazili")) >= 2, "ikinci tarama yeni bir şey yazmaz");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate(() => localStorage.setItem("trt-planlama-dil", "ar"));
+  await git("#/posta");
+  await p.locator("[data-posta-video-tara]").click();
+  await p.waitForTimeout(400);
+  ok(await p.evaluate(() => [...document.querySelectorAll("dialog[open] *")].every((e) => e.getBoundingClientRect().right <= 391)), "Arapça 390 px pencere taşmıyor");
+  await p.screenshot({ path: "posta-video-tara.png" });
+
   ok(!hatalar.length, "sayfa hatası yok " + hatalar.join(" | "));
   console.log(`\n${gec} geçti, ${kal} kaldı`);
   await b.close();

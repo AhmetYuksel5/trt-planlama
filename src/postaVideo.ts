@@ -64,34 +64,49 @@ const konuDerecesi = (d: Durum, p: Paket, cekirdek: string): number => {
   return strap.length >= STRAP_EN_AZ && cekirdek.includes(strap) ? 1 : 0;
 };
 
-export const postaVideoEslesmesi = (d: Durum, gelen: GelenEposta): PostaVideoEslesmesi | null => {
+/*
+ * Videolu postanın pakete gitmeme nedeni (Posta › geçmişi tara; kullanıcı: hangi koşul takıldı görünsün).
+ * Sırası kuralın sırası: önce gönderen, sonra konu, sonra paketin durumu.
+ */
+export type PostaVideoNedeni = "gonderen" | "konu" | "yazili" | "dolu" | "durum" | "belirsiz";
+export type PostaVideoIncelemesi = { eslesme: Extract<PostaVideoEslesmesi, { paketId: string }> } | { neden: PostaVideoNedeni; paketler?: string[] };
+
+/** Videosuz posta null; videolu postada eşleşme ya da eşleşmeme nedeni. */
+export const postaVideoIncele = (d: Durum, gelen: GelenEposta): PostaVideoIncelemesi | null => {
   const linkler = videoBaglantilari(gelen.metin);
+  if (!linkler.length) return null;
   const cekirdek = postaKonuCekirdegi(gelen.konu);
-  if (!linkler.length || !cekirdek) return null;
   const kimden = gelen.kimden.trim().toLowerCase();
   const zaman = gelen.zaman ?? new Date().toISOString();
   const enEski = new Date(new Date(zaman).getTime() - PENCERE_GUN * 86_400_000).toISOString().slice(0, 10);
-  let enIyi = 0;
-  let adaylar: Paket[] = [];
-  for (const p of d.paketler) {
-    if (!p.muhabirId || p.reddedildi || p.newsdeskRed || !["onaylandi", "uretimde", "tamamlandi"].includes(p.durum)) continue;
-    // Video zaten var: yalnız Newsdesk iade ettiyse yenisi beklenir.
-    if (p.video?.trim() && !p.videoIade) continue;
-    if (linkler.includes(p.video ?? "")) continue;
-    if (!muhabirAdresleri(kisiBul(d, p.muhabirId)).includes(kimden)) continue;
-    if (p.takdirBildirimi && p.takdirBildirimi.zaman > zaman) continue;
+  const muhabirin = d.paketler.filter((p) => p.muhabirId && muhabirAdresleri(kisiBul(d, p.muhabirId)).includes(kimden));
+  if (!muhabirin.length) return { neden: "gonderen" };
+  const konulu = cekirdek ? muhabirin.map((p) => ({ p, derece: konuDerecesi(d, p, cekirdek) })).filter((x) => x.derece > 0) : [];
+  if (!konulu.length) return { neden: "konu" };
+  const uygun = konulu.filter(({ p }) => {
+    if (p.reddedildi || p.newsdeskRed || !["onaylandi", "uretimde", "tamamlandi"].includes(p.durum)) return false;
+    if (p.takdirBildirimi && p.takdirBildirimi.zaman > zaman) return false;
     const gun = gorevGunu(d, p);
-    if (gun && gun < enEski) continue;
-    const derece = konuDerecesi(d, p, cekirdek);
-    if (!derece || derece < enIyi) continue;
-    if (derece > enIyi) {
-      enIyi = derece;
-      adaylar = [];
-    }
-    adaylar.push(p);
+    return !gun || gun >= enEski;
+  });
+  if (!uygun.length) return { neden: "durum", paketler: konulu.map((x) => x.p.id) };
+  // Video zaten var: yalnız Newsdesk iade ettiyse (ve bu başka bağlantıysa) yenisi beklenir.
+  const bos = uygun.filter(({ p }) => (!p.video?.trim() || !!p.videoIade) && !linkler.includes(p.video ?? ""));
+  if (!bos.length) {
+    // Bu postanın bağlantısı pakette: daha önce işlenmiş (ya da elle aynısı girilmiş), takılan bir şey yok.
+    const yazili = uygun.filter(({ p }) => linkler.includes(p.video ?? ""));
+    return yazili.length ? { neden: "yazili", paketler: yazili.map((x) => x.p.id) } : { neden: "dolu", paketler: uygun.map((x) => x.p.id) };
   }
-  if (!adaylar.length) return null;
-  if (adaylar.length > 1) return { belirsiz: adaylar.map((p) => p.id) };
+  const enIyi = Math.max(...bos.map((x) => x.derece));
+  const adaylar = bos.filter((x) => x.derece === enIyi).map((x) => x.p);
+  if (adaylar.length > 1) return { neden: "belirsiz", paketler: adaylar.map((p) => p.id) };
   const [video, ...digerleri] = linkler;
-  return { paketId: adaylar[0].id, video, digerleri };
+  return { eslesme: { paketId: adaylar[0].id, video, digerleri } };
+};
+
+export const postaVideoEslesmesi = (d: Durum, gelen: GelenEposta): PostaVideoEslesmesi | null => {
+  const r = postaVideoIncele(d, gelen);
+  if (!r) return null;
+  if ("eslesme" in r) return r.eslesme;
+  return r.neden === "belirsiz" ? { belirsiz: r.paketler ?? [] } : null;
 };

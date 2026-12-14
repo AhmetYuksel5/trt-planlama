@@ -3,12 +3,12 @@ import { postaAdresi } from "../../girisKodu";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { kapiHatasi } from "../../yz";
 import { muhabirAdresi, type PostaYaniti } from "../../muhabirIletisim";
-import { ArrowLeft, CheckCheck, ChevronDown, ChevronUp, FileText, Pencil, Loader2, Lock, Mail, MailOpen, MessageSquare, Plus, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, CheckCheck, ChevronDown, ChevronUp, FileText, Film, Pencil, Loader2, Lock, Mail, MailOpen, MessageSquare, Plus, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
 import { GOMULU, useAdimDurumu, useGeriKapatir } from "../../yol";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bos, Icerik, Kart, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
-import { saatYaz, useDil } from "../../dil";
-import { postaGidenEkle, postaSil, postaEtiketsizleriGruba, postaHepsiOkundu, postaOkumaBaslat, postaOkundu, postaOkunmadi } from "../../eylemler";
+import { saatYaz, tarihYaz, useDil } from "../../dil";
+import { gecmisPostaVideolari, postaGidenEkle, postaSil, type GecmisVideoSonucu, postaEtiketsizleriGruba, postaHepsiOkundu, postaOkumaBaslat, postaOkundu, postaOkunmadi } from "../../eylemler";
 import { gizliEkMi, gondereniBul, komutSatiri, postaAlintiMetni, postaKomutlari, postaKonuBasligi, postaKonuCekirdegi, postaMetniSadelestir, yeniMetin, type KomutTuru } from "../../eposta";
 import { useVeri, type Kisi, type PostaMesaji } from "../../veri";
 import { yerelGun } from "../../tarih";
@@ -939,6 +939,7 @@ export function Posta({ ben }: { ben: Kisi }) {
     if (postaSil(ben, kimlikler) && secili === konuKimligi) setSecili("");
   };
   const [cekiliyor, setCekiliyor] = useState(false);
+  const [videolar, setVideolar] = useState<GecmisVideoSonucu[] | null>(null);
   const cek = async (g = grup) => {
     setCekiliyor(true);
     if (GERCEK) await (await firebaseYukle()).postaDinle();
@@ -984,13 +985,19 @@ export function Posta({ ben }: { ben: Kisi }) {
         ikon={<Mail size={26} />}
         baslik={t("postaBasligi")}
         sagUc={
-          postaCekilebilir() ? (
-            <button className="dugme dugme-ikincil dugme-ikon" onClick={() => cek()} disabled={cekiliyor} aria-busy={cekiliyor} aria-label={t(cekiliyor ? "postaCekiliyor" : "postaCek")} title={t(cekiliyor ? "postaCekiliyor" : "postaCek")} data-posta-cek>
-              <RefreshCw size={18} className={cekiliyor ? "donen" : undefined} />
+          <>
+            <button className="dugme dugme-ikincil dugme-ikon" onClick={() => setVideolar(gecmisPostaVideolari(ben) ?? [])} aria-label={t("pvTara")} title={t("pvTara")} data-posta-video-tara>
+              <Film size={18} />
             </button>
-          ) : undefined
+            {postaCekilebilir() && (
+              <button className="dugme dugme-ikincil dugme-ikon" onClick={() => cek()} disabled={cekiliyor} aria-busy={cekiliyor} aria-label={t(cekiliyor ? "postaCekiliyor" : "postaCek")} title={t(cekiliyor ? "postaCekiliyor" : "postaCek")} data-posta-cek>
+                <RefreshCw size={18} className={cekiliyor ? "donen" : undefined} />
+              </button>
+            )}
+          </>
         }
       />
+      {videolar && <GecmisVideolar sonuc={videolar} kapat={() => setVideolar(null)} />}
       <div className={`posta-duzen${secik ? " secili" : ""}`}>
         <div className="iz posta-liste-sutun">
           <Kart
@@ -1146,3 +1153,52 @@ export function Posta({ ben }: { ben: Kisi }) {
     </>
   );
 }
+
+/*
+ * Geçmiş postaları tarama sonucu (eylemler.ts → gecmisPostaVideolari): yazılanlar önce, sonra
+ * takılanlar nedeniyle (kullanıcı: hangi koşul takıldı görünsün). Paketi belli olan satır pakete gider.
+ */
+const VIDEO_DURUMU: Record<GecmisVideoSonucu["durum"], Parameters<ReturnType<typeof useDil>["t"]>[0]> = {
+  yazildi: "pvYazildi",
+  ilerledi: "pvIlerledi",
+  yazili: "pvYazili",
+  gonderen: "pvGonderen",
+  konu: "pvKonu",
+  dolu: "pvDolu",
+  durum: "pvDurum",
+  belirsiz: "pvBelirsiz",
+};
+const VIDEO_SIRASI: GecmisVideoSonucu["durum"][] = ["yazildi", "ilerledi", "belirsiz", "konu", "gonderen", "dolu", "durum", "yazili"];
+
+function GecmisVideolar({ sonuc, kapat }: { sonuc: GecmisVideoSonucu[]; kapat: () => void }) {
+  const { t, dil } = useDil();
+  const yazilan = sonuc.filter((x) => x.durum === "yazildi" || x.durum === "ilerledi").length;
+  const eslesmeyen = sonuc.filter((x) => x.durum !== "yazildi" && x.durum !== "ilerledi" && x.durum !== "yazili").length;
+  const sirali = [...sonuc].sort((a, b) => VIDEO_SIRASI.indexOf(a.durum) - VIDEO_SIRASI.indexOf(b.durum));
+  return (
+    <Pencere baslik={t("pvBaslik")} alt={sonuc.length ? t("pvOzet", { y: String(yazilan), n: String(eslesmeyen) }) : undefined} kapat={kapat}>
+      {!sonuc.length ? (
+        <Bos metin={t("pvYok")} />
+      ) : (
+        <ul className="pv-liste" data-posta-videolari>
+          {sirali.map((x) => (
+            <li key={x.mesajId} className={`pv-satir pv-${x.durum === "ilerledi" ? "yazildi" : x.durum}`} data-posta-video={x.durum}>
+              <Icerik className="pv-konu">{postaKonuBasligi(x.konu)}</Icerik>
+              <small className="sonuk">
+                {x.kimden} · {tarihYaz(yerelGun(x.zaman), dil)} {saatYaz(x.zaman)}
+              </small>
+              {x.paketId ? (
+                <a href={`#/paketler/${x.paketId}`} onClick={kapat} data-posta-video-paket={x.paketId}>
+                  {t(VIDEO_DURUMU[x.durum])}
+                </a>
+              ) : (
+                <span>{t(VIDEO_DURUMU[x.durum])}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Pencere>
+  );
+}
+
