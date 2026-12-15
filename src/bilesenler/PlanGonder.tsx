@@ -1,7 +1,7 @@
 import { ciktiDili } from "../ornekDili";
 import { SimgeGecisi } from "./Etkilesim";
 import { Mail, MailCheck } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { aralikYaz, ciktiTarihi, gunAdi, metin as dilMetni, tarihYaz, saatYaz, useDil } from "../dil";
 import { planGonderildi } from "../eylemler";
 import { GERCEK } from "../kip";
@@ -30,7 +30,12 @@ type Hedef = PlanGonderHedefi;
 /* Özel yayının dosya adı: tüm plan ya da gün. */
 export const ozelWordAdi = (o: Pick<OzelYayin, "tarih">, gun?: string) => `ozel-yayin-${gun ?? o.tarih}${gun ? "" : "-tum"}.doc`;
 
-export function PlanGonderDugmesi({ ben, hedef }: { ben: Kisi; hedef: Hedef }) {
+/*
+ * `onizleme`: planın gönderilecek belgesi başka bir yüzeyden (Next Day'in serbest belgesi; kullanıcı:
+ * Planı gönder serbest belgeye bağlansın). Verilmezse planın kurum çıktısı.
+ */
+type Onizleme = (ref: RefObject<HTMLElement | null>) => ReactNode;
+export function PlanGonderDugmesi({ ben, hedef, onizleme }: { ben: Kisi; hedef: Hedef; onizleme?: Onizleme }) {
   const { t } = useDil();
   const [acik, setAcik] = useState(false);
   if (!planGonderebilir(ben, hedef.tur, hedef.plan)) return null;
@@ -41,12 +46,12 @@ export function PlanGonderDugmesi({ ben, hedef }: { ben: Kisi; hedef: Hedef }) {
       <button type="button" className={`dugme dugme-ikincil dugme-ikon${g ? " iyi-yazi" : ""}`} title={ad} aria-label={ad} onClick={() => setAcik(true)} data-plan-gonder={g ? "gonderildi" : ""}>
         <SimgeGecisi acik={!!g} once={<Mail size={16} />} sonra={<MailCheck size={16} />} />
       </button>
-      {acik && <PlanGonderPenceresi ben={ben} hedef={hedef} kapat={() => setAcik(false)} />}
+      {acik && <PlanGonderPenceresi ben={ben} hedef={hedef} onizleme={onizleme} kapat={() => setAcik(false)} />}
     </>
   );
 }
 
-export function PlanGonderPenceresi({ ben, hedef, kapat }: { ben: Kisi; hedef: Hedef; kapat: () => void }) {
+export function PlanGonderPenceresi({ ben, hedef, kapat, onizleme }: { ben: Kisi; hedef: Hedef; kapat: () => void; onizleme?: Onizleme }) {
   const { t } = useDil();
   const v = useVeri();
   const tarih = hedef.tur === "nextday" ? hedef.plan.tarih : hedef.tur === "ozel" ? (hedef.gun ?? hedef.plan.tarih) : hedef.plan.baslangic;
@@ -122,7 +127,9 @@ export function PlanGonderPenceresi({ ben, hedef, kapat }: { ben: Kisi; hedef: H
           </div>
         )}
         <div className="cikti-sarici pg-onizleme">
-          {hedef.tur === "nextday" ? (
+          {onizleme ? (
+            onizleme(belge)
+          ) : hedef.tur === "nextday" ? (
             <NextDayBelgesi plan={hedef.plan} belgeRef={belge} />
           ) : hedef.tur === "ozel" ? (
             <OzelBelgesi o={hedef.plan} gun={hedef.gun} belgeRef={belge} />

@@ -33,14 +33,15 @@ import {
 } from "../../eylemler";
 import { MASA_HAREKETLERI } from "../../masaSorusu";
 import { oneriBekleyenGorevPaketi, oneriPlanKaydi, acikGundemde, baglanabilirKayitlar, esAsili, esOneriler, oneriArsivde, oneriGeriHedefleri, oneriSonrakiGunu, oneriYeri, type OneriGeriHedefi } from "../../oneriPlanlari";
-import { bugun, yerelGun } from "../../tarih";
+import { bugun, haftaBasi, yerelGun } from "../../tarih";
 import { temizle } from "../../temizlik";
 import { KisiIletisim } from "../../bilesenler/KisiCipi";
 import { OneriYolu } from "../../bilesenler/OneriYolu";
 import { BICIMLER, baslikBul, getir, kisiBul, paketBul, planBul, useVeri, type Bicim, type Durum, type Kisi, type Oneri } from "../../veri";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { oneriSonrakiGuneAlinabilir, yapilmisPaketEkleyebilir } from "../../yetki";
-import { oneriSonrakiGuneAl, yapilmisPaketEkle } from "../../eylemler";
+import { oneriGunuDegisir, oneriSonrakiGuneAl, oneriZamaniDuzenle, yapilmisPaketEkle } from "../../eylemler";
+import { OneriZamani, zamanGecerli, zamanGirdisi, zamanModu, type ZamanDurumu } from "./OneriEkleri";
 import { birimAdi, muhabirEkraniMi } from "../../yapi";
 import {
   arsivdenCikarabilir,
@@ -353,19 +354,7 @@ export function OneriAyrinti({
     ) : mod === "geriAl" ? (
       <GeriAlFormu ben={ben} oneri={o} hedefler={hedefler} kapat={formKapat} />
     ) : mod === "duzenle" ? (
-      <div className="form-kutu" data-oneri-duzenle-formu>
-        <KisaOneriFormu
-          takip={!!o.muhabirId && !o.yon}
-          muhabirId={o.muhabirId}
-          ilk={{ haberBasligi: o.haberBasligi, gelisme: o.gelisme, paketBasligi: o.paketBasligi, islemeFikri: o.islemeFikri, gorselIsleme: o.gorselIsleme, teslimTahmini: o.teslimTahmini ?? "", ekMasraf: o.ekMasraf ?? "", programId: o.programId ?? "", masraflar: o.masraflar ?? [], baglantilar: o.baglantilar ?? [], programAdaylari: o.programAdaylari ?? [], gorseller: o.gorseller ?? [], tur: o.tur, bicim: o.bicim, sahaGerekli: o.sahaGerekli }}
-          kaydet={(g) => {
-            const ok = oneriDuzenle(ben, o.id, g);
-            if (ok) bildir(t("bKaydedildi"));
-            return ok;
-          }}
-          kapat={formKapat}
-        />
-      </div>
+      <OneriDuzenleFormu ben={ben} o={o} kapat={formKapat} />
     ) : null;
 
   // Önerinin şimdiki notu Özet'in başında: düzeltme isteği ya da ret/erteleme gerekçesi.
@@ -1032,6 +1021,66 @@ function YapilmisPaketFormu({ ben, oneri, kapat }: { ben: Kisi; oneri: Oneri; ka
           {t("kaydet")}
         </button>
       </div>
+    </div>
+  );
+}
+
+/*
+ * Planlamacının öneriyi düzenlemesi: içerik (KisaOneriFormu) ve zamanı (kullanıcı: önerinin teslim
+ * süreleri ve haberin yapılma günü planlamacı tarafından düzenlenebilsin). Zaman bölümü muhabirin
+ * formundakinin aynısı (OneriEkleri.tsx → OneriZamani); plana, Weekly'ye ya da pakete girmiş öneride
+ * yalnız teslim günü (eylemler.ts → oneriZamaniDuzenle). Geçmiş gün de seçilebilir: eski öneri düzeltilir.
+ */
+function OneriDuzenleFormu({ ben, o, kapat }: { ben: Kisi; o: Oneri; kapat: () => void }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const takip = !!o.muhabirId && !o.yon;
+  const gunDegisir = oneriGunuDegisir(v, o);
+  const [z, setZ] = useState<ZamanDurumu>(() => ({
+    secim: o.hedefTarih ? "olay" : o.hafta ? "zamansiz" : "",
+    hedefTarih: o.hedefTarih ?? "",
+    bitis: o.bitisTarih ?? "",
+    birkacGun: !!o.bitisTarih,
+    teslim: o.teslimTahmini ?? "",
+    teslimOnce: !!o.teslimTahmini && !!o.hedefTarih,
+  }));
+  const [teslim, setTeslim] = useState(o.teslimTahmini ?? "");
+  const mod = zamanModu(z, o.tur, takip);
+  const zamaniYaz = () => {
+    if (!gunDegisir) return oneriZamaniDuzenle(ben, o.id, { hedefTarih: o.hedefTarih, bitisTarih: o.bitisTarih, hafta: o.hafta, teslimTahmini: teslim || undefined });
+    if (!zamanGecerli(z, mod)) {
+      bildir(t("ozZamanEksik"));
+      return false;
+    }
+    const g = zamanGirdisi(z, mod, haftaBasi);
+    return oneriZamaniDuzenle(ben, o.id, { hedefTarih: g.hedefTarih, bitisTarih: g.bitisTarih, hafta: "hafta" in g ? g.hafta : undefined, teslimTahmini: g.teslimTahmini });
+  };
+  return (
+    <div className="form-kutu" data-oneri-duzenle-formu>
+      <fieldset className="oneri-duzenle-zaman" data-oneri-duzenle-zaman={gunDegisir ? "gun" : "teslim"}>
+        <legend>{t("ozZaman")}</legend>
+        {gunDegisir ? (
+          <OneriZamani z={z} setZ={setZ} tur={o.tur} takip={takip} min="" />
+        ) : (
+          <label>
+            {t("ozTeslimGunu")}
+            <TarihGirdisi value={teslim} onChange={(e) => setTeslim(e.target.value)} data-oneri-teslim />
+          </label>
+        )}
+      </fieldset>
+      <KisaOneriFormu
+        takip={takip}
+        muhabirId={o.muhabirId}
+        ilk={{ haberBasligi: o.haberBasligi, gelisme: o.gelisme, paketBasligi: o.paketBasligi, islemeFikri: o.islemeFikri, gorselIsleme: o.gorselIsleme, teslimTahmini: o.teslimTahmini ?? "", ekMasraf: o.ekMasraf ?? "", programId: o.programId ?? "", masraflar: o.masraflar ?? [], baglantilar: o.baglantilar ?? [], programAdaylari: o.programAdaylari ?? [], gorseller: o.gorseller ?? [], tur: o.tur, bicim: o.bicim, sahaGerekli: o.sahaGerekli }}
+        kaydet={(g) => {
+          // Önce zaman (içeriğin teslim alanı formda yok, kayıttakini geri yazıyor: zamanın teslimi kazansın).
+          if (!zamaniYaz()) return false;
+          const ok = oneriDuzenle(ben, o.id, { ...g, teslimTahmini: getir().oneriler.find((x) => x.id === o.id)?.teslimTahmini ?? "" });
+          if (ok) bildir(t("bKaydedildi"));
+          return ok;
+        }}
+        kapat={kapat}
+      />
     </div>
   );
 }

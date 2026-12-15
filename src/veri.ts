@@ -394,25 +394,42 @@ export interface PlanBasligi {
 }
 
 /*
- * Serbest belge (kullanıcı: plan şablona bağlı kalınca arkadaşları zorluyor; Word gibi
- * serbest yazılsın, yalnız takip gereken şey sisteme girsin). Plan kaydının yanında ayrı
- * belge: her tuşta planın kendisi yazılmasın, metin yazımı planın öbür alanlarını ezmesin.
- * Belge metin parçalarıyla çiplerden oluşur; çip gerçek kayda (paket, muhabir hareketi)
- * bağlı, kaydı kendi formu açar. Ekip belgede yazılmaz: kayıttan, kilitli gelir.
+ * Serbest belge (kullanıcı: plan şablona bağlı kalınca arkadaşları zorluyor; Word gibi açılıp
+ * serbest yazılsın, yalnız takip gereken şey sisteme girsin). Plan kaydının yanında ayrı belge:
+ * metin yazımı planın kendisini yazmıyor. İçerik ProseMirror belgesi, kayıtta Yjs durumu (`yjs`,
+ * base64; kullanıcı: Google Drive gibi aynı anda yazılsın): iki kişinin değişikliği birbirini
+ * ezmeden birleşiyor (ekranlar/nextday/SerbestPlan.tsx). Çip düğümü gerçek kayda bağlı.
  */
+/** Birinci sürümün parçaları (metin + çip); yalnız eski kaydı okumak için (serbestBelge.ts → bloklardanIcerik). */
 export type SerbestBlok =
-  | { id: string; tur: "metin"; metin: string; /** Önceki planın belgesinden aktarılıp dokunulmamış: soluk. */ onceki?: true }
+  | { id: string; tur: "metin"; metin: string; onceki?: true }
   | { id: string; tur: "pkg"; paketId: string; onceki?: true }
   | { id: string; tur: "hareket"; hareketId: string; onceki?: true };
 export interface SerbestBelge {
   /** `sb-<planId>`: iki tarayıcı aynı anda açsa da tek belge. */
   id: string;
   planId: string;
-  bloklar: SerbestBlok[];
+  /** Yjs belgesinin durumu (Y.encodeStateAsUpdate, base64). */
+  yjs?: string;
+  bloklar?: SerbestBlok[];
   /** Aktarımın kaynağı: önceki planın belgesi ya da (ilk açılışta) planın kendi içeriği. */
   kaynak?: string;
   guncelleyen?: string;
   guncelleme?: string;
+}
+/*
+ * Belgede o an yazanlar (kullanıcı: kimin çalıştığı metin üzerinde görülsün): kişi başına bir kayıt,
+ * 15 saniyede bir yenilenir; imleci Yjs'in göreli konumu (yer değişse de doğru yeri gösterir).
+ */
+export interface SerbestVarlik {
+  /** `sv-<planId>-<kisiId>-<istemci>`. */
+  id: string;
+  planId: string;
+  kisiId: string;
+  /** Yjs istemci kimliği: imleç onunla eşleşiyor. */
+  istemci: number;
+  imlec?: unknown;
+  zaman: string;
 }
 
 export interface NextDayPlan {
@@ -2559,6 +2576,7 @@ export interface Durum {
   rotaProgramlari?: RotaProgrami[];
   /** Next Day'in serbest belgesi (plan başına bir; serbestBelge.ts); eski kayıtta yok. */
   serbestBelgeler?: SerbestBelge[];
+  serbestVarliklar?: SerbestVarlik[];
   /** Programlar biriminin programları; eski kayıtta yok. */
   programlar?: ProgramTanimi[];
   /** Üretim balonunun şablonları (uretim.ts); boşsa yerleşikler. */
@@ -2770,6 +2788,7 @@ export const bosDurum = (): Durum => ({
   asamaNotlari: [],
   rotaProgramlari: [],
   serbestBelgeler: [],
+  serbestVarliklar: [],
   sehirler: [],
   gorevler: [],
   isler: [],

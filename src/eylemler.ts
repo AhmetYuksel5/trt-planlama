@@ -115,7 +115,6 @@ import {
   type Rol,
   type NextDayPlan,
   type SerbestBelge,
-  type SerbestBlok,
   type PlanNafize,
   type NafizeSunucusu,
   type NafizeKonugu,
@@ -178,7 +177,7 @@ import {
   eskiOzelPaket,
   ozelIcerikMi,
 } from "./veri";
-import { cipiYerlestir, ilkBloklar, metinleriBirlestir, serbestBelgeBul, serbestBelgeKimligi } from "./serbestBelge";
+import { serbestBelgeBul, serbestBelgeKimligi, serbestVarlikKimligi } from "./serbestBelge";
 import {
   adimYapabilir,
   parcaYapabilir,
@@ -6391,6 +6390,31 @@ export const yanittanOneri = (ben: Kisi, yanitId: string, g: YanitOneriGirdisi):
  * değiştirilmişse o emek ezilmesin). Başlık havuzundaki başlığın adına
  * dokunulmuyor: başka gelişmeler de onun altında olabilir.
  */
+/*
+ * Önerinin zamanı (kullanıcı: teslim süreleri ve haberin yapılma günü planlamacı tarafından
+ * düzenlenebilsin): olay günü, çok günlüde son gün, teslim günü; zamana bağlı olmayanda teslim
+ * günü ve onun haftası. Plana, Weekly'ye ya da pakete girmiş önerinin günü değişmez (plandaki yeri
+ * öbür günde kalırdı); onda yalnız teslim günü. Yetki öneriyi düzenleyenle aynı.
+ */
+export const oneriZamaniDuzenle = (ben: Kisi, oneriId: string, g: { hedefTarih?: string; bitisTarih?: string; hafta?: string; teslimTahmini?: string }) => {
+  const d = getir();
+  const o = oneriBul(d, oneriId);
+  if (!o || !oneriDuzenleyebilir(ben, o, d)) return false;
+  const yerinde = !!(o.planId || o.planTarihi || o.paketId || oneriYeri(d, o));
+  const gunDegisti = (g.hedefTarih || undefined) !== o.hedefTarih || (g.bitisTarih || undefined) !== o.bitisTarih || (g.hafta || undefined) !== o.hafta;
+  const teslimDegisti = (g.teslimTahmini || undefined) !== o.teslimTahmini;
+  if (gunDegisti && yerinde) return false;
+  if (!gunDegisti && !teslimDegisti) return true;
+  if (gunDegisti && !g.hedefTarih && !g.hafta) return false;
+  const { hedefTarih: _h, bitisTarih: _b, hafta: _w, teslimTahmini: _t, ...temel } = o;
+  const zaman = gunDegisti ? { hedefTarih: g.hedefTarih || undefined, bitisTarih: g.bitisTarih || undefined, hafta: g.hafta || undefined } : { hedefTarih: o.hedefTarih, bitisTarih: o.bitisTarih, hafta: o.hafta };
+  const yeni: Oneri = { ...temel, ...Object.fromEntries(Object.entries({ ...zaman, teslimTahmini: g.teslimTahmini || undefined }).filter(([, x]) => x !== undefined)) };
+  kaydet(hareketYaz({ ...d, oneriler: d.oneriler.map((x) => (x.id === oneriId ? yeni : x)) }, { kisiId: ben.id, tip: "oneriDuzenlendi", oneriId, veri: { onceki: o.haberBasligi } }));
+  return true;
+};
+/** Önerinin günü değiştirilebilir mi (plana, Weekly'ye, pakete girmemiş). */
+export const oneriGunuDegisir = (d: Durum, o: Oneri) => !(o.planId || o.planTarihi || o.paketId || oneriYeri(d, o));
+
 export const oneriDuzenle = (ben: Kisi, oneriId: string, g: YanitOneriGirdisi) => {
   let d = getir();
   const o = oneriBul(d, oneriId);
@@ -9728,97 +9752,67 @@ export const tabloHucresiKaydet = (ben: Kisi, alan: TabloAlani, deger: string, h
 /* --- Next Day serbest belgesi (serbestBelge.ts, ekranlar/nextday/SerbestPlan.tsx) --- */
 
 /*
- * Belgeyi yalnız planın içeriğini düzenleyen yazar (plan ekranıyla aynı yetki). Belge ayrı kayıt:
- * metin yazmak planın kendisini yazmıyor, başkasının plandaki işini ezmiyor.
+ * Belgenin Yjs durumunu yazmak. Birleştirme ekranda (Y.mergeUpdates, yjs ana pakete girmesin diye):
+ * gelen durum kayıttakini ve yazanın değişikliğini birlikte taşıyor. Hareket kaydı yalnız belge ilk
+ * açılınca: yazı birkaç saniyede bir kaydediliyor, her kayıt geçmişe düşseydi plan geçmişi dolardı.
+ * Yetki plan ekranıyla aynı (planın içeriğini düzenleyen).
  */
-const serbestYaz = (d: Durum, ben: Kisi, planId: string, bloklar: SerbestBlok[], kaynak?: string): Durum => {
-  const id = serbestBelgeKimligi(planId);
-  const eski = serbestBelgeBul(d, planId);
-  const yeni: SerbestBelge = { ...(eski ?? { id, planId }), bloklar, ...(kaynak && { kaynak }), guncelleyen: ben.id, guncelleme: simdi() };
-  const liste = d.serbestBelgeler ?? [];
-  return { ...d, serbestBelgeler: eski ? liste.map((b) => (b === eski ? yeni : b)) : [...liste, yeni] };
-};
-const serbestHazirla = (ben: Kisi, planId: string) => {
+export const serbestDurumYaz = (ben: Kisi, planId: string, yjs: string, kaynak?: string): boolean => {
   const d = getir();
   const plan = planBul(d, planId);
-  if (!plan || !planIcerikDuzenler(ben, plan)) return null;
-  return { d, plan, belge: serbestBelgeBul(d, planId) };
-};
-
-/* İlk açılış: önceki planın belgesi ya da planın kendi içeriği (serbestBelge.ts → ilkBloklar). */
-export const serbestBelgeAc = (ben: Kisi, planId: string): boolean => {
-  const h = serbestHazirla(ben, planId);
-  if (!h) return false;
-  if (h.belge) return true;
-  const { bloklar, kaynak } = ilkBloklar(h.d, h.plan);
-  const ilk = bloklar.length ? bloklar : [{ id: kimlik("sbb-"), tur: "metin" as const, metin: "" }];
-  kaydet(hareketYaz(serbestYaz(h.d, ben, planId, ilk, kaynak), { kisiId: ben.id, tip: "serbestBelgeAcildi", planId }));
+  if (!plan || !planIcerikDuzenler(ben, plan) || !yjs) return false;
+  const eski = serbestBelgeBul(d, planId);
+  if (eski?.yjs === yjs) return true;
+  const yeni: SerbestBelge = { ...(eski ?? { id: serbestBelgeKimligi(planId), planId }), yjs, ...(kaynak && { kaynak }), guncelleyen: ben.id, guncelleme: simdi() };
+  // Eski sürümün parçaları JSON'a çevrilip Yjs'e geçti: bir daha okunmasın.
+  delete yeni.bloklar;
+  const liste = d.serbestBelgeler ?? [];
+  const sonra: Durum = { ...d, serbestBelgeler: eski ? liste.map((b) => (b === eski ? yeni : b)) : [...liste, yeni] };
+  kaydet(eski?.yjs ? sonra : hareketYaz(sonra, { kisiId: ben.id, tip: "serbestBelgeAcildi", planId }));
   return true;
 };
 
 /*
- * Metin parçasını yazmak. Hareket kaydı yok: yazı kutusu birkaç saniyede bir kaydediyor, her
- * kayıt harekete düşseydi planın geçmişi yazı parçalarıyla dolardı. Yazılan parça "dünden"
- * sayılmaz artık.
+ * Belgede yazanın varlığı (imleç ve "şu an burada"): kişi başına tek kayıt, 15 sn'de bir ve imleç
+ * değişince. Aynı planın bayatlamış (10 dk) kayıtları da temizlenir: ayrılan tarayıcı silemeden kapandıysa.
  */
-export const serbestMetinYaz = (ben: Kisi, planId: string, blokId: string, metin: string): boolean => {
-  const h = serbestHazirla(ben, planId);
-  const b = h?.belge?.bloklar.find((x) => x.id === blokId);
-  if (!h?.belge || !b || b.tur !== "metin" || (b.metin === metin && !b.onceki)) return false;
-  const bloklar = h.belge.bloklar.map((x) => (x.id === blokId ? { id: x.id, tur: "metin" as const, metin } : x));
-  kaydet(serbestYaz(h.d, ben, planId, bloklar));
+export const serbestVarlikYaz = (ben: Kisi, planId: string, istemci: number, imlec?: unknown): boolean => {
+  const d = getir();
+  const plan = planBul(d, planId);
+  if (!plan || !(planIcerikDuzenler(ben, plan) || planOperasyonDuzenler(ben, plan))) return false;
+  const id = serbestVarlikKimligi(planId, ben.id, istemci);
+  const simdiMs = Date.now();
+  const kalan = (d.serbestVarliklar ?? []).filter((x) => x.id !== id && !(x.planId === planId && simdiMs - Date.parse(x.zaman) > 600_000));
+  kaydet({ ...d, serbestVarliklar: [...kalan, { id, planId, kisiId: ben.id, istemci, ...(imlec !== undefined && { imlec }), zaman: new Date(simdiMs).toISOString() }] });
+  return true;
+};
+export const serbestVarlikSil = (ben: Kisi, planId: string, istemci: number) => {
+  const d = getir();
+  const id = serbestVarlikKimligi(planId, ben.id, istemci);
+  if (!(d.serbestVarliklar ?? []).some((x) => x.id === id)) return false;
+  kaydet({ ...d, serbestVarliklar: (d.serbestVarliklar ?? []).filter((x) => x.id !== id) });
   return true;
 };
 
 /*
- * Çip: belgede zaten kaydı olan PKG ya da hareket (kendi formuyla açıldı). Aynı kayıt belgede
- * ikinci kez durmaz; varsa yeri değişir.
+ * Belgedeki başlığın plandaki karşılığı (kullanıcı: yeni paket hangi başlığın altındaysa klasikte de o
+ * başlığın altında görünsün). Plan başlığı adından bulunur; planda yoksa başlık havuzundaki aynı adlı
+ * (yoksa yeni) başlık plana eklenir. Döner: plan başlığının kimliği.
  */
-export const serbestCipEkle = (
-  ben: Kisi,
-  planId: string,
-  cip: { tur: "pkg"; paketId: string } | { tur: "hareket"; hareketId: string },
-  yer?: { blokId: string; konum: number },
-): boolean => {
-  const h = serbestHazirla(ben, planId);
-  if (!h) return false;
-  if (cip.tur === "pkg" && !paketBul(h.d, cip.paketId)) return false;
-  if (cip.tur === "hareket" && !h.d.gorevlendirmeler.some((g) => g.id === cip.hareketId)) return false;
-  const ayni = (b: SerbestBlok) => (cip.tur === "pkg" ? b.tur === "pkg" && b.paketId === cip.paketId : b.tur === "hareket" && b.hareketId === cip.hareketId);
-  const kalan = (h.belge?.bloklar ?? []).filter((b) => !ayni(b));
-  const yeni: SerbestBlok = { id: kimlik("sbb-"), ...cip };
-  const bloklar = metinleriBirlestir(cipiYerlestir(kalan, yeni, yer, kimlik("sbb-")));
-  kaydet(hareketYaz(serbestYaz(h.d, ben, planId, bloklar), { kisiId: ben.id, tip: "serbestCipEklendi", planId, ...(cip.tur === "pkg" && { paketId: cip.paketId }), veri: { tur: cip.tur } }));
-  return true;
-};
-
-/*
- * Çipi belgeden çıkarmak kaydı silmez, iptal de etmez (kullanıcı: kendiliğinden iptal olmasın):
- * paket ya da hareket "belgede yok" listesine düşer, iptali kendi sayfasında.
- */
-export const serbestCipCikar = (ben: Kisi, planId: string, blokId: string): boolean => {
-  const h = serbestHazirla(ben, planId);
-  const b = h?.belge?.bloklar.find((x) => x.id === blokId);
-  if (!h?.belge || !b || b.tur === "metin") return false;
-  const bloklar = metinleriBirlestir(h.belge.bloklar.filter((x) => x.id !== blokId));
-  kaydet(hareketYaz(serbestYaz(h.d, ben, planId, bloklar.length ? bloklar : [{ id: kimlik("sbb-"), tur: "metin", metin: "" }]), { kisiId: ben.id, tip: "serbestCipCikarildi", planId, ...(b.tur === "pkg" && { paketId: b.paketId }), veri: { tur: b.tur } }));
-  return true;
-};
-
-/* Dünden gelen çip "bugün de geçerli": soluk kalkar. */
-export const serbestOnayla = (ben: Kisi, planId: string, blokId: string): boolean => {
-  const h = serbestHazirla(ben, planId);
-  const b = h?.belge?.bloklar.find((x) => x.id === blokId);
-  if (!h?.belge || !b?.onceki) return false;
-  kaydet(serbestYaz(h.d, ben, planId, h.belge.bloklar.map((x) => (x.id === blokId ? (({ onceki: _, ...y }) => y)(x) as SerbestBlok : x))));
-  return true;
-};
-
-/* "Dokunulmayanları temizle": dünden gelip hiç dokunulmamış metin ve çipler belgeden çıkar (kayıtlar kalır). */
-export const serbestOncekileriTemizle = (ben: Kisi, planId: string): boolean => {
-  const h = serbestHazirla(ben, planId);
-  if (!h?.belge || !h.belge.bloklar.some((b) => b.onceki)) return false;
-  const kalan = metinleriBirlestir(h.belge.bloklar.filter((b) => !b.onceki));
-  kaydet(serbestYaz(h.d, ben, planId, kalan.length ? kalan : [{ id: kimlik("sbb-"), tur: "metin", metin: "" }]));
-  return true;
+export const serbestBaslikBagla = (ben: Kisi, planId: string, ad: string): string | null => {
+  let d = getir();
+  const plan = planBul(d, planId);
+  const temiz = ad.trim();
+  if (!plan || !planIcerikDuzenler(ben, plan) || !temiz) return null;
+  const ayni = (x: string) => x.trim().replace(/\s+/g, " ") === temiz.replace(/\s+/g, " ");
+  const var_ = plan.basliklar.find((pb) => ayni(baslikBul(d, pb.baslikId)?.ad ?? ""));
+  if (var_) return var_.id;
+  let baslikId: string | undefined;
+  [baslikId, d] = dosyaAc(d, temiz);
+  if (!baslikId) return null;
+  const pbId = kimlik("pb");
+  const bid = baslikId;
+  d = planGuncelle(d, planId, (p) => (p.basliklar.some((b) => b.baslikId === bid) ? p : { ...p, basliklar: [...p.basliklar, { id: pbId, baslikId: bid, muhabirler: [] }] }));
+  kaydet(d);
+  return planBul(d, planId)?.basliklar.find((b) => b.baslikId === bid)?.id ?? null;
 };

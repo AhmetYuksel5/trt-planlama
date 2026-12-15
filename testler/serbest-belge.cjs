@@ -1,12 +1,13 @@
-// Next Day serbest belgesi (kullanıcı: plan Word gibi serbest yazılsın, takip gereken PKG ve muhabir hareketi
-// çip olsun, ekip kayıttan kilitli gelsin, önceki plan metne aktarılsın; bir seçenek olarak). Belge açılınca
-// önceki planın belgesi soluk aktarılıyor mu, metin yazılıp kaydediliyor mu, "/pkg" komutu paketi açıp çipi
-// satırın yerine koyuyor mu, ara başlık, çip çıkar/geri ekle, dünden kalanları temizle, telefonda taşma ve 44 px.
+// Next Day serbest belgesi (kullanıcı: Word dosyası gibi; üstte biçim çubuğu; PKG ve muhabir hareketi çip; ekip
+// kilitli; önceki plan metne aktarılır; yeni paket altındaki başlığa bağlanır; Weekly'dekiler kendiliğinden gelir;
+// Google Drive gibi aynı anda yazılır, öbür yazanın imleci görünür; Planı gönder belgeyi gönderir).
 const { chromium, devices } = require(process.env.PW || "playwright");
 let gec = 0, kal = 0;
 const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
 const ADRES = "http://localhost:4173/";
-const kayit = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("trt-planlama-v25")));
+const K = "trt-planlama-v25";
+const kayit = (p) => p.evaluate((K) => JSON.parse(localStorage.getItem(K)), K);
+const bekle = (p, ms) => p.waitForTimeout(ms);
 
 (async () => {
   const b = await chromium.launch();
@@ -17,139 +18,149 @@ const kayit = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("trt-planl
   p.on("dialog", (d) => d.accept());
   await p.goto(ADRES);
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-oturum", "pl2"); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-nd-gorunum", "serbest"); });
-  await p.goto("about:blank");
-  await p.goto(ADRES + "#/nextday/yarin");
-  await p.waitForTimeout(1500);
-  // Yarının planı açıldı ama belgesi kurulmadan önce önceki planın belgesi açılsın: önce onu aç.
+  const git = async (q, h) => { await q.goto("about:blank"); await q.goto(ADRES + h); await bekle(q, 1800); };
+  await git(p, "#/nextday/yarin");
   let d = await kayit(p);
-  const yarinTarih = [...d.planlar].sort((a, x) => x.tarih.localeCompare(a.tarih))[0].tarih;
-  const yarin = d.planlar.find((x) => x.tarih === yarinTarih);
-  const onceki = [...d.planlar].filter((x) => x.tarih < yarinTarih).sort((a, x) => x.tarih.localeCompare(a.tarih))[0];
-  ok(!!onceki, "önceki plan var");
-  // Yarının belgesini kaldırıp önce önceki planınkini kur: aktarım sırası.
-  await p.evaluate((id) => {
-    const k = JSON.parse(localStorage.getItem("trt-planlama-v25"));
-    k.serbestBelgeler = (k.serbestBelgeler || []).filter((x) => x.planId !== id);
-    localStorage.setItem("trt-planlama-v25", JSON.stringify(k));
-  }, yarin.id);
-  await p.goto("about:blank");
-  await p.goto(ADRES + "#/nextday/" + onceki.id);
-  await p.waitForTimeout(1500);
+  const yarin = [...d.planlar].sort((a, x) => x.tarih.localeCompare(a.tarih))[0];
+  const onceki = [...d.planlar].filter((x) => x.tarih < yarin.tarih).sort((a, x) => x.tarih.localeCompare(a.tarih))[0];
+
+  // Weekly: yarının planına aktarılmış bir kalem kur (gelişmesi plandaki bir başlıkta), belge kurulduktan sonra gelsin.
+  const pb = yarin.basliklar[0];
+  const baslikAdi = d.basliklar.find((x) => x.id === pb.baslikId).ad;
+  // Önce yarının belgesini kaldırıp önceki planın belgesini kur: aktarım sırası.
+  await p.evaluate(([K, id]) => { const k = JSON.parse(localStorage.getItem(K)); k.serbestBelgeler = (k.serbestBelgeler || []).filter((x) => x.planId !== id); localStorage.setItem(K, JSON.stringify(k)); }, [K, yarin.id]);
+  await git(p, "#/nextday/" + onceki.id);
   d = await kayit(p);
   const ob = d.serbestBelgeler.find((x) => x.planId === onceki.id);
-  ok(ob && ob.bloklar.length > 0, "önceki planın belgesi planın içeriğinden kuruldu");
-  ok(ob && !ob.bloklar.some((x) => x.onceki), "planın kendi içeriği soluk değil");
-  ok(await p.locator("[data-sb-ekip]").count() === 1, "ekip kilitli bölümü var");
-  ok(await p.locator("[data-sb-ekip] textarea, [data-sb-ekip] input, [data-sb-ekip] button").count() === 0, "ekip belgede düzenlenmiyor");
+  ok(ob && ob.yjs, "önceki planın belgesi Yjs olarak kuruldu");
+  ok(await p.locator("[data-sb-duzenleyici][contenteditable=true]").count() === 1, "belge doğrudan düzenlenebilir (kutu açılmıyor)");
+  ok(await p.locator("[data-sb-ekip]").count() === 1 && await p.locator("[data-sb-ekip] [contenteditable=true]").count() === 0, "ekip kilitli, düzenleyicinin dışında");
+  ok(await p.locator("[data-sb-duzenleyici] h3").count() > 0, "başlıklar biçimli");
+  ok(await p.locator("[data-sb-duzenleyici] strong").count() > 0, "yer kalın");
 
-  await p.goto("about:blank");
-  await p.goto(ADRES + "#/nextday/yarin");
-  await p.waitForTimeout(1500);
+  await git(p, "#/nextday/yarin");
   d = await kayit(p);
   let yb = d.serbestBelgeler.find((x) => x.planId === yarin.id);
   ok(yb && yb.kaynak === ob.id, "yarının belgesi önceki planın belgesinden aktarıldı");
-  ok(yb && yb.bloklar.filter((x) => x.tur === "metin").every((x) => x.onceki), "aktarılan metin soluk");
-  ok(await p.locator(".sb-metin.onceki").count() > 0, "ekranda soluk metin");
+  ok(await p.locator("[data-sb-duzenleyici] [data-kaynak=onceki]").count() > 0, "aktarılan metin soluk");
   ok(await p.locator("[data-sb-temizle]").count() === 1, "dünden kalanları temizle düğmesi");
-  // Yarının kendi paketleri belgede değil: "belgede olmayanlar" listesinde.
-  const yarinPaket = d.paketler.filter((x) => x.planId === yarin.id && x.durum !== "iptal" && !yarin.hazirPaketler.includes(x.id));
-  if (yarinPaket.length) ok(await p.locator("[data-sb-disarda-pkg]").count() >= 1, "belgede olmayan paketler listede");
 
-  // Yazma: ilk metin parçası tıklanınca yazı kutusu, yazılan kaydedilir, soluk kalkar.
-  const ilk = p.locator("[data-sb-metin]").first();
-  const ilkId = await ilk.getAttribute("data-sb-metin");
-  await ilk.click();
-  const kutu = p.locator(`[data-sb-yazi="${ilkId}"]`);
-  ok(await kutu.count() === 1, "tıklanınca yazı kutusu");
-  await kutu.press("Control+End");
-  await kutu.type("\nاختبار / سطر تجريبي");
-  await p.waitForTimeout(1400);
-  d = await kayit(p);
-  yb = d.serbestBelgeler.find((x) => x.planId === yarin.id);
-  const yazilan = yb.bloklar.find((x) => x.id === ilkId);
-  ok(yazilan && yazilan.metin.endsWith("اختبار / سطر تجريبي"), "yazılan kaydedildi");
-  ok(yazilan && !yazilan.onceki, "yazılan parça soluk değil");
+  // Yazma: ilk paragrafın sonuna; kaydedilir, soluk kalkar.
+  const ilkP = p.locator("[data-sb-duzenleyici] p").first();
+  await ilkP.click();
+  await p.keyboard.press("End");
+  await p.keyboard.type(" تجربة");
+  await bekle(p, 1200);
+  ok(!(await ilkP.getAttribute("data-kaynak")), "yazılan paragraf soluk değil");
+  const yjs1 = (await kayit(p)).serbestBelgeler.find((x) => x.planId === yarin.id).yjs;
+  ok(yjs1 && yjs1 !== yb.yjs, "yazılan kaydedildi");
 
-  // "/pkg" + Enter: paket formu, kaydedince çip komut satırının yerine girer.
-  await kutu.type("\n/pkg");
-  await kutu.press("Enter");
-  await p.waitForTimeout(400);
+  // Yeni satır: ara başlık yap, adı yaz; alt satırda kalın.
+  await p.keyboard.press("End");
+  await p.keyboard.press("Enter");
+  await p.selectOption("[data-sb-bicim=tur]", "h3");
+  await p.keyboard.type("عنوان جديد");
+  await p.keyboard.press("Enter");
+  ok(await p.locator("[data-sb-duzenleyici] h3", { hasText: "عنوان جديد" }).count() === 1, "biçim çubuğundan ara başlık");
+  await p.click("[data-sb-bicim=kalin]");
+  await p.keyboard.type("كلمة");
+  ok(await p.locator("[data-sb-duzenleyici] strong", { hasText: "كلمة" }).count() === 1, "kalın düğmesi");
+  await p.keyboard.press("Enter");
+
+  // "/pkg" + Enter: paket formu; kaydedince çip satırın yerinde, paket "عنوان جديد" başlığına bağlı.
+  await p.keyboard.type("/pkg");
+  await p.keyboard.press("Enter");
+  await bekle(p, 400);
   ok(await p.locator("[data-paket-strap]").count() === 1, "/pkg paket formunu açtı");
   await p.fill("[data-paket-strap]", "تقرير من المستند الحر");
   await p.locator("dialog .dugme:not(.dugme-ikincil)").last().click();
-  await p.waitForTimeout(500);
+  await bekle(p, 1200);
   d = await kayit(p);
-  yb = d.serbestBelgeler.find((x) => x.planId === yarin.id);
-  const yeniPaket = d.paketler.find((x) => x.baslik === "تقرير من المستند الحر");
-  ok(yeniPaket && yeniPaket.planId === yarin.id, "paket plana girdi");
-  const ci = yb.bloklar.findIndex((x) => x.tur === "pkg" && yeniPaket && x.paketId === yeniPaket.id);
-  ok(ci > 0 && yb.bloklar[ci - 1].id === ilkId, "çip yazılan satırın hemen altında");
-  ok(!yb.bloklar.some((x) => x.tur === "metin" && x.metin.includes("/pkg")), "komut satırı metinden silindi");
-  ok(await p.locator(`[data-sb-kayit="${yeniPaket?.id}"]`).count() === 1, "çip ekranda");
+  const yp = d.paketler.find((x) => x.baslik === "تقرير من المستند الحر");
+  const plan2 = d.planlar.find((x) => x.id === yarin.id);
+  const pbYeni = plan2.basliklar.find((x) => x.id === yp?.planBaslikId);
+  ok(yp && yp.planId === yarin.id, "paket plana girdi");
+  ok(pbYeni && d.basliklar.find((x) => x.id === pbYeni.baslikId)?.ad === "عنوان جديد", "paket belgedeki başlığına bağlandı (klasikte de orada)");
+  ok(await p.locator(`[data-sb-kayit="${yp?.id}"]`).count() === 1, "çip belgede");
+  ok(await p.locator("[data-sb-duzenleyici] p", { hasText: "/pkg" }).count() === 0, "komut satırı silindi");
 
-  // Ara başlık: imleç satırdayken düğme satırı "# " yapar, okunurken h3.
-  await p.locator(`[data-sb-metin="${ilkId}"] [data-satir]`).last().click();
-  await p.waitForTimeout(200);
-  await p.click("[data-sb-arabaslik]");
-  await p.waitForTimeout(300);
+  // Çipi çıkar: kayıt kalır, belgede olmayanlara düşer; geri eklenir.
+  await p.locator(`[data-sb-kayit="${yp.id}"] [data-sb-cikar]`).click();
+  await bekle(p, 400);
   d = await kayit(p);
-  yb = d.serbestBelgeler.find((x) => x.planId === yarin.id);
-  ok(yb.bloklar.find((x) => x.id === ilkId).metin.split("\n").includes("# اختبار / سطر تجريبي"), "satır ara başlık oldu");
-  ok(await p.locator(`[data-sb-metin="${ilkId}"] h3`).filter({ hasText: "سطر تجريبي" }).count() === 1, "ara başlık h3");
+  ok(d.paketler.some((x) => x.id === yp.id && x.durum !== "iptal"), "çipi çıkarmak paketi silmedi");
+  ok(await p.locator(`[data-sb-disarda-pkg="${yp.id}"]`).count() === 1, "çıkarılan paket belgede olmayanlarda");
+  await p.locator(`[data-sb-disarda-pkg="${yp.id}"] [data-sb-yerlestir]`).click();
+  await bekle(p, 400);
+  ok(await p.locator(`[data-sb-kayit="${yp.id}"]`).count() === 1, "geri eklendi");
 
-  // Çip çıkar: kayıt kalır, belgede olmayanlara düşer; oradan geri eklenir.
-  await p.locator(`[data-sb-kayit="${yeniPaket.id}"] [data-sb-cikar]`).click();
-  await p.waitForTimeout(300);
-  d = await kayit(p);
-  ok(d.paketler.some((x) => x.id === yeniPaket.id && x.durum !== "iptal"), "çipi çıkarmak paketi silmedi");
-  ok(await p.locator(`[data-sb-disarda-pkg="${yeniPaket.id}"]`).count() === 1, "çıkarılan paket belgede olmayanlarda");
-  await p.locator(`[data-sb-disarda-pkg="${yeniPaket.id}"] [data-sb-yerlestir]`).click();
-  await p.waitForTimeout(300);
-  ok(await p.locator(`[data-sb-kayit="${yeniPaket.id}"]`).count() === 1, "geri eklendi");
+  // Weekly: aktarılmış kalem belgede yoksa başlığının altına kendiliğinden girer, Weekly işaretiyle.
+  await bekle(p, 1000);
+  await p.evaluate(([K, planId, pbId]) => {
+    const k = JSON.parse(localStorage.getItem(K));
+    const h = k.haftalik[0];
+    h.kalemler.push({ id: "k-sb-test", tur: "haber", metin: "x", yer: "", bicimler: [], karar: "kabul", tarih: k.planlar.find((p) => p.id === planId).tarih, aktarim: { planId } });
+    k.gelismeler.push({ id: "g-sb-test", planId, planBaslikId: pbId, yer: "عمّان", metin: "بند من الأسبوعية", kaynakTuru: "kurum", kaynakAdi: "", tarih: "", haftalikKalemId: "k-sb-test" });
+    localStorage.setItem(K, JSON.stringify(k));
+  }, [K, yarin.id, pb.id]);
+  await git(p, "#/nextday/yarin");
+  const hp = p.locator("[data-sb-duzenleyici] [data-kaynak=haftalik]", { hasText: "بند من الأسبوعية" });
+  ok(await hp.count() === 1, "Weekly kalemi kendiliğinden geldi");
+  const sira = await p.evaluate((ad) => {
+    const l = [...document.querySelectorAll("[data-sb-duzenleyici] > *")];
+    const b = l.findIndex((x) => x.tagName === "H3" && x.textContent.trim() === ad);
+    const k = l.findIndex((x) => x.textContent.includes("بند من الأسبوعية"));
+    const sonraki = l.findIndex((x, i) => i > b && /^H[23]$/.test(x.tagName));
+    return { b, k, sonraki };
+  }, baslikAdi);
+  ok(sira.b >= 0 && sira.k > sira.b && (sira.sonraki < 0 || sira.k < sira.sonraki), "Weekly kalemi kendi başlığının bölümünde: " + JSON.stringify(sira));
+  await git(p, "#/nextday/yarin");
+  ok(await p.locator("[data-sb-duzenleyici] [data-kaynak=haftalik]", { hasText: "بند من الأسبوعية" }).count() === 1, "Weekly kalemi ikinci kez eklenmedi");
 
-  // Muhabir hareketi düğmesi formu açar.
-  await p.click("[data-sb-ekle=hareket]");
-  await p.waitForTimeout(300);
-  ok(await p.locator("[data-hareket-formu]").count() === 1, "hareket formu açıldı");
-  await p.keyboard.press("Escape");
-  await p.waitForTimeout(300);
+  // Aynı anda yazma ve öbür yazanın imleci gerçek kipte sınanıyor (testler/gercek-serbest.mjs, emülatör): demoda iki sekme
+  // bütün kaydı aynı localStorage'a yazıyor, Chromium'da sekmeler arası eşitleme eşzamansız, biri öbürünü eziyor.
 
-  // Dünden kalanları temizle: dokunulmayanlar gider, yazılan kalır.
-  await p.click("[data-sb-temizle]");
-  await p.waitForTimeout(400);
-  d = await kayit(p);
-  yb = d.serbestBelgeler.find((x) => x.planId === yarin.id);
-  ok(!yb.bloklar.some((x) => x.onceki), "soluk parça kalmadı");
-  ok(yb.bloklar.some((x) => x.id === ilkId), "yazılan parça kaldı");
-  ok(yb.bloklar.some((x) => x.tur === "pkg" && x.paketId === yeniPaket.id), "yeni çip kaldı");
-
-  // Temiz kopya: düğme ve soluk fon yok, ara başlık ve çip satırı var.
-  const temiz = await p.evaluate(() => { const e = document.querySelector(".sb-temiz"); return { btn: e.querySelectorAll("button, textarea").length, h3: e.querySelectorAll("h3").length, metin: e.innerText }; });
+  // Temiz kopya: düğme yok; kalın, başlık ve çip satırı var.
+  const temiz = await p.evaluate(() => { const e = document.querySelector(".belge-temiz [data-sb-temiz]"); return { btn: e.querySelectorAll("button, [contenteditable]").length, b: e.querySelectorAll("b").length, h3: e.querySelectorAll("h3").length, metin: e.innerText }; });
   ok(temiz.btn === 0, "temiz kopyada denetim yok");
-  ok(temiz.metin.includes("تقرير من المستند الحر"), "temiz kopyada çip satırı");
+  ok(temiz.metin.includes("تقرير من المستند الحر") && temiz.h3 > 0 && temiz.b > 0, "temiz kopyada çip satırı, başlık ve kalın");
+
+  // Dünden kalanları temizle.
+  await p.click("[data-sb-temizle]");
+  await bekle(p, 600);
+  ok(await p.locator("[data-sb-duzenleyici] [data-kaynak=onceki]").count() === 0, "soluk parça kalmadı");
+  ok(await p.locator("[data-sb-duzenleyici]", { hasText: "تجربة" }).count() === 1, "yazılan parça kaldı");
+
+  // Planı gönder: onaylı planda serbest belgeyi gönderir.
+  await bekle(p, 1000);
+  await p.evaluate(([K, id]) => { const k = JSON.parse(localStorage.getItem(K)); k.planlar.find((x) => x.id === id).durum = "onayli"; localStorage.setItem(K, JSON.stringify(k)); }, [K, yarin.id]);
+  await git(p, "#/nextday/yarin");
+  await p.locator("[data-plan-gonder]").first().click();
+  await bekle(p, 500);
+  ok(await p.locator("[data-plan-gonder-penceresi] [data-sb-temiz]").count() === 1, "Planı gönder serbest belgeyi gönderiyor");
+  ok((await p.locator("[data-plan-gonder-penceresi] [data-sb-temiz]").innerText()).includes("تقرير من المستند الحر"), "gönderilen belgede çip satırı");
   ok(hatalar.length === 0, "sayfa hatası yok: " + hatalar.join(" | "));
   await c.close();
 
   // Telefon: tr ve ar, 390 px taşma yok, düğmeler 44 px.
   for (const dil of ["tr", "ar"]) {
     const t = await b.newContext({ ...devices["iPhone 13"], viewport: { width: 390, height: 844 } });
-    const q = await t.newPage();
-    await q.goto(ADRES);
-    await q.evaluate((x) => { localStorage.clear(); localStorage.setItem("trt-planlama-oturum", "pl2"); localStorage.setItem("trt-planlama-dil", x); localStorage.setItem("trt-planlama-nd-gorunum", "serbest"); }, dil);
-    await q.goto("about:blank");
-    await q.goto(ADRES + "#/nextday/yarin");
-    await q.waitForTimeout(1800);
-    const r = await q.evaluate(() => ({
-      tasma: document.documentElement.scrollWidth - window.innerWidth,
-      kucuk: [...document.querySelectorAll("[data-serbest-plan] button, [data-serbest-plan] a")]
-        .filter((x) => x.offsetParent && !x.closest(".belge-temiz"))
-        .filter((x) => { const r = x.getBoundingClientRect(); return r.height < 43.5; })
-        .map((x) => x.className + ":" + Math.round(x.getBoundingClientRect().height)),
+    const r = await t.newPage();
+    await r.goto(ADRES);
+    await r.evaluate((x) => { localStorage.clear(); localStorage.setItem("trt-planlama-oturum", "pl2"); localStorage.setItem("trt-planlama-dil", x); localStorage.setItem("trt-planlama-nd-gorunum", "serbest"); }, dil);
+    await git(r, "#/nextday/yarin");
+    const s = await r.evaluate(() => ({
+      // Sayfa geniş çizilince tarayıcı uzaklaşıp innerWidth büyüyor: 390'a göre ölç.
+      tasma: Math.max(document.documentElement.scrollWidth, window.innerWidth) - 390,
+      kucuk: [...document.querySelectorAll("[data-serbest-plan] button, [data-serbest-plan] a, [data-serbest-plan] select")]
+        .filter((x) => x.offsetParent && !x.closest(".belge-temiz") && !x.closest(".sb-cip-govde"))
+        .filter((x) => x.getBoundingClientRect().height < 43.5)
+        .map((x) => (x.dataset.sbBicim || x.className) + ":" + Math.round(x.getBoundingClientRect().height)),
       cip: document.querySelectorAll("[data-sb-cip]").length,
     }));
-    ok(r.tasma <= 0, `${dil}: 390 px taşma ${r.tasma}`);
-    ok(r.cip > 0, `${dil}: çipler var`);
-    ok(r.kucuk.length === 0, `${dil}: 44 px altı: ${r.kucuk.slice(0, 6).join(", ")}`);
+    ok(s.tasma <= 0, `${dil}: 390 px taşma ${s.tasma}`);
+    ok(s.cip > 0, `${dil}: çipler var`);
+    ok(s.kucuk.length === 0, `${dil}: 44 px altı: ${s.kucuk.slice(0, 6).join(", ")}`);
     await t.close();
   }
   await b.close();

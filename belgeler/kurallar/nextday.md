@@ -113,43 +113,55 @@
 
 ## Serbest belge
 
-- Dördüncü görünüm "Serbest" (kullanıcı: planı şablon zorluyor; Word gibi açılıp serbest
-  yazılsın, yalnız sistemin zorunlu istediği şey otomasyonla girsin; bir seçenek olarak).
-  `nextday/SerbestPlan.tsx`, okuma kuralları `serbestBelge.ts`, eylemler `eylemler.ts →
-  serbestBelgeAc / serbestMetinYaz / serbestCipEkle / serbestCipCikar / serbestOnayla /
-  serbestOncekileriTemizle`. Öbür üç görünüm olduğu gibi duruyor; plan kaydı aynı.
-  - Belge plan kaydının yanında ayrı kayıt (`Durum.serbestBelgeler`, kimlik `sb-<planId>`,
-    gerçek kipte kendi koleksiyonu): metin yazımı planın kendisini yazmıyor, başkasının
-    plandaki işini ezmiyor. Belge metin parçaları ve çiplerden oluşur (`SerbestBlok`).
-  - Takip gereken iki şey çip (kullanıcı: paket görevlendirmeleri, muhabir hareketleri):
-    PKG ve muhabir hareketi. Çip gerçek kayda bağlı; araç çubuğundaki "PKG" ve "Muhabir
-    hareketi" ya da satıra "/pkg" ("/p") veya "/h" yazıp Enter plan ekranının formunu
-    (`PaketFormu`, `GorevlendirmeFormu`, `kaydedildi` ile yeni kimlik) açar, çip imlecin
-    satırının altına girer (komut satırı silinir). Paket başlıksız (متابعات) açılır. Değerlendirmedeki
-    paketin çipi formu açar, ilerlemişin yalnız paket sayfası bağı; çipte durum rozeti.
-  - Çipi çıkarmak kaydı silmez, iptal etmez (kullanıcı: kendiliğinden iptal olmasın):
-    belgenin altındaki "Belgede olmayanlar"a düşer; başka görünümde eklenen PKG ve hareket de
-    orada, "Belgeye ekle" imlecin yerine koyar.
-  - Ekip kilitli (kullanıcı: ekipler otomatik gelir, değişmez): staffing ya da rotadan plana
-    yazılan ekip, belgenin başında kesik çizgili kutuda, belgede düzenlenmez.
-  - Önceki plan metne aktarılır (kullanıcı: istenen kullanılır, gerisi silinir): belge ilk
-    açılınca planın tarihinden önceki en yakın belgenin parçaları gelir, soluk (`onceki`,
-    plan ekranındaki dünden rengi). Süren paketin ve hareketin çipi aynı kayda bağlı kalır
-    (yeni görevlendirme açılmaz); biten (tamamlandı, iptal) paket ve bitmiş hareket gelmez.
-    Yazılan parça soluk olmaz; çipte "bugün de geçerli"; "Dünden kalanları temizle" dokunulmayanları
-    çıkarır (kayıtlar kalır). Önceki belge yoksa planın kendi içeriği metne dökülür: başlık "# ad",
-    gelişmeler "YER / metin", başlığın paketleri çip, takipler ve hareketler sonda.
-  - Metin: okunurken çıktının satırı ("# " satırı ara başlık, yer kalın: `BicimliMetin`),
-    tıklanınca aynı yerde yazı kutusu (düzenlerken düz). Bir saniye yazılmazsa ya da kutudan
-    çıkınca kaydedilir; hareket kaydı yok (her kayıt geçmişe düşerdi). Yazı kutusu kendi değerini
-    tutar, yazarken kayıt değişse de kaymaz. "Ara başlık" imlecin satırını "# " yapar/kaldırır;
-    düğmeye basınca kutu kapanıp kaydediyor, yoksa kutu eski değerini sonradan geri yazıyordu.
-  - Aynı anda iki kişi aynı belgeyi yazarsa son kaydeden kazanır (kayıt düzeyinde); yazanı
-    gösteren işaret yok.
-  - Çıktı temiz kopyadan (`.belge-temiz`): yazdır, Word, e-posta için kopyala; çip satırı
-    çıktının satırı gibi ("YER / Strap / muhabir PKG", hareket "YER / kişi / tür / süre").
-  - Telefonda araç çubuğu tek satır, yalnız simgeler (ad `aria-label`'da); görünüm seçici
-    telefonda tam genişlik, 44 px. Test `testler/serbest-belge.cjs`.
+- Dördüncü görünüm "Serbest" (kullanıcı: planı şablon zorluyor; Word dosyası gibi açılıp serbest
+  yazılsın, sistemin zorunlu istediği şey otomasyonla girsin; bir seçenek olarak). Öbür üç görünüm
+  olduğu gibi; plan kaydı aynı. Ekran `nextday/SerbestPlan.tsx` (Plan.tsx'te `lazy`: düzenleyici ve
+  yjs yalnız bu görünüm açılınca yükleniyor), okuma kuralları `serbestBelge.ts` (saf, yjs'siz), eylemler
+  `eylemler.ts → serbestDurumYaz / serbestVarlikYaz / serbestVarlikSil / serbestBaslikBagla`.
+  - Düzenleyici TipTap (ProseMirror; kullanıcı: tıklayınca kutu açılmasın, belge Word gibi olsun):
+    kağıdın kendisi düzenleniyor. Üstte biçim çubuğu (kullanıcı: genel geçer şeyler): geri al/yinele,
+    Metin / Ara başlık (h3, kurumun altı çizili başlığı) / Bölüm başlığı (h2, yeşil), kalın, italik,
+    altı çizili, madde ve numaralı liste, sağa/orta/sola hizalama. Kod, alıntı, bağlantı yok.
+    Çubuk yapışık (üst çubuğun altında); telefonda tek satır, kendi içinde yana kayar, 44 px.
+  - Aynı anda yazma (kullanıcı: Google Drive'daki mantık, kimin çalıştığı metin üzerinde görünsün):
+    içerik Yjs belgesi, kayıtta `SerbestBelge.yjs` (base64 durum). Yerel değişiklik 0,7 sn beklemeyle
+    yazılır; yazılan, kayıttakiyle bizimkinin birleşimi (`Y.mergeUpdates`); gelen durumda bizdeki bir
+    şey eksikse (sunucuda son yazan kazandı) yeniden yazılır, iki taraf aynı belgeye varır. Geri al
+    yalnız kendi yazdığını geri alır. Yazanlar `Durum.serbestVarliklar` (sekme başına kayıt
+    `sv-<plan>-<kişi>-<istemci>`, 15 sn'de bir ve imleç değişince; 45 sn yenilenmeyen ayrılmış,
+    10 dk'lık bayat kaydı yazan temizler): imleç Yjs göreli konumu, CollaborationCaret adıyla ve
+    kişinin renginde (`yazanRengi`) çiziyor; çubukta yazanların rozeti. Demoda iki sekme aynı
+    localStorage'ı eziyor (Chromium'da eşzamansız), aynı anda yazma gerçek kipte sınanır:
+    `testler/gercek-serbest.mjs` (emülatör).
+  - Takip gereken iki şey çip düğümü (`planCip`, blok, bölünmez; kullanıcı: paket görevlendirmeleri,
+    muhabir hareketleri): PKG ve muhabir hareketi, gerçek kayda bağlı, içeriği kayıttan çiziliyor.
+    Çubuktaki "PKG" ve ✈ ya da satıra "/pkg" ("/p") veya "/h" yazıp Enter plan ekranının formunu
+    açar; çip imlecin bloğunun altına, imleç boş satırdaysa onun yerine. Paket imlecin üstündeki son
+    başlığa bağlanır (kullanıcı: yeni paket hangi başlığın altındaysa klasikte de orada):
+    `serbestBaslikBagla` adından plan başlığını bulur, yoksa havuzdaki aynı adlı (yoksa yeni) başlığı
+    plana ekler. Başlıksız yerde paket متابعات'te. Değerlendirmedeki paketin çipi formu açar, ilerlemişin
+    paket sayfası bağı; hareket çipi ekibin tamamını görevleriyle gösterir.
+  - Çipi silmek kaydı silmez, iptal etmez (kullanıcı: kendiliğinden iptal olmasın): "Belgede
+    olmayanlar"a düşer; başka görünümde eklenen PKG ve hareket de orada, "Belgeye ekle" imlecin yerine.
+  - Ekip kilitli (kullanıcı: ekipler otomatik gelir, değişmez): staffing ya da rotadan plana yazılan
+    ekip, düzenleyicinin dışında, kağıdın başında kesik çizgili kutuda.
+  - Önceki plan metne aktarılır (kullanıcı: istenen kullanılır, gerisi silinir): belge ilk açılınca
+    tarihten önceki en yakın belgenin içeriği, her blok `kaynak: "onceki"` (dünden rengi). Süren
+    paketin ve hareketin çipi aynı kayda bağlı kalır; biten (tamamlandı, iptal) paket ve bitmiş
+    hareket gelmez. Yazılan blok dünden olmaktan çıkar (yerel düzenleme; öbür yazandan gelen
+    değişiklik değil); çipte ✓ "bugün de geçerli"; "Dünden kalanları temizle" dokunulmayanları siler.
+    Önceki belge yoksa planın kendi içeriği: başlık ara başlık, gelişmeler "YER /" kalın, paket
+    çipleri; takipler, dosyasız paketler ve hareketler sonda. İlk durum sabit Yjs istemcisiyle (1)
+    yazılır: iki tarayıcı aynı anda kurarsa çift içerik olmaz. Birinci sürümün (metin parçası + çip)
+    kaydı bir kez Yjs'e çevrilir (`bloklardanIcerik`).
+  - Weekly'dekiler kendiliğinden gelir (kullanıcı: olmazsa olmaz): Weekly'den plana aktarılmış
+    (`haftaliktanAktar`) ve belgede olmayan kalemin gelişmeleri ve paket çipi (`haftalikEkler`),
+    aktarımın başlığının bölümünün sonuna (başlık belgede yoksa sona, başlığıyla), `kaynak: "haftalik"`
+    (yeşil şerit). Alınanlar Yjs'teki `haftalik` haritasında: ikinci kez eklenmez, silinen geri gelmez.
+  - Çıktı temiz kopyadan (`.belge-temiz`, `SerbestIcerik`): yazdır, Word, e-posta için kopyala ve
+    Planı gönder (kullanıcı: Planı gönder serbest belgeye bağlansın; `PlanGonderDugmesi onizleme`).
+    Çip satırı çıktının satırı ("YER / Strap / muhabir PKG", hareket "YER / kişiler / tür / süre").
+  - Test `testler/serbest-belge.cjs` (demo), `testler/gercek-serbest.mjs` (aynı anda yazma, emülatör).
 
 ## Next Day plan ekranı
 

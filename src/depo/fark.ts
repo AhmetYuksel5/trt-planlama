@@ -44,6 +44,7 @@ export const DIZI_ALANLARI = [
   "asamaNotlari",
   "rotaProgramlari",
   "serbestBelgeler",
+  "serbestVarliklar",
   "programlar",
   "uretimSablonlari",
   "sehirler",

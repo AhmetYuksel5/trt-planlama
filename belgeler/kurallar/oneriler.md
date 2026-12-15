@@ -109,6 +109,14 @@ yine "Yapıldı"nın onayıyla, Muhasebe'ye oradan. Eski `ekMasraf` metni
 eski kayıtta görünür, formda yok. Masanın önerisi ve düzeltme formu aynı
 parçaları kullanır. Test `testler/oneri-ekleri.cjs`, `stok-tablosu.cjs`.
 
+Planlamacı önerinin zamanını düzenler (kullanıcı: önerilerin teslim süreleri ve haberin yapılma günü
+planlamacı tarafından düzenlenebilsin): öneri ayrıntısındaki kalem (`OneriGovde.tsx → OneriDuzenleFormu`)
+içeriğin üstünde "Zaman" bölümüyle açılır, muhabirin formundaki `OneriZamani`'nın aynısı (olay günü,
+birkaç gün, teslim günü; zamana bağlı değilde teslim günü ve haftası); geçmiş gün de seçilir (eski
+öneri düzeltilir). Plana, Weekly'ye ya da pakete girmiş öneride (`oneriGunuDegisir`) yalnız teslim günü:
+günü değişse plandaki yeri öbür günde kalırdı. Eylem `eylemler.ts → oneriZamaniDuzenle` (yetki
+`oneriDuzenleyebilir`, hareket `oneriDuzenlendi`), içerikten önce yazılır. Test `testler/oneri-zamani.cjs`.
+
 Öneri formunda ülke sorulmaz, muhabirin şehrinden gelir; yalnız "Saha
 görevlendirmesi gerekiyor" işaretlenince (ve muhabiri olmayan kaynakta)
 sorulur. Kolun ekrandaki adı "Masa" (`dil.ts → tur`). "Yeni öneri"

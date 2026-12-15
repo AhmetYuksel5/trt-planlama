@@ -28,7 +28,7 @@ import {
 import { CiktiOnizleme } from "./Cikti";
 import { PlanTakipleri, takipOnerileri } from "../Takipler";
 import { oneriBuGunun, oneriYeri } from "../../oneriPlanlari";
-import { useState, type ReactNode } from "react";
+import { Suspense, lazy, useState, type ReactNode } from "react";
 import {
   Bos,
   Icerik,
@@ -87,7 +87,6 @@ import GeriAlDugmesi from "../../bilesenler/GeriAl";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { DurumAdimlari, PlanBasiKalibi, adimlariKur } from "../../bilesenler/PlanBasi";
 import IceAktarPenceresi from "./IceAktar";
-import SerbestPlan from "./SerbestPlan";
 import { StaffingSeridi } from "./Staffing";
 import {
   BaslikEkleFormu,
@@ -120,6 +119,8 @@ type AracPenceresi = "oneriler" | "takipler" | "takvim" | "aktar" | "imla" | nul
  * Yeni görünüm denemede: seçim tarayıcıda, beğenilirse klasik silinecek.
  */
 const GORUNUM_ANAHTARI = "trt-planlama-nd-gorunum";
+/* Serbest belgenin düzenleyicisi (TipTap, Yjs) büyük: yalnız o görünüm açılınca yüklenir. */
+const SerbestPlan = lazy(() => import("./SerbestPlan"));
 /* "serbest" (kullanıcı: bir seçenek olarak): plan Word gibi yazılır, PKG ve hareket çip (SerbestPlan.tsx). */
 type NdGorunum = "klasik" | "yeni" | "sutunlu" | "serbest";
 const GORUNUMLER: NdGorunum[] = ["klasik", "yeni", "sutunlu", "serbest"];
@@ -153,7 +154,11 @@ export default function PlanEkrani({
   if (gorunum === "klasik")
     return <KlasikPlan ben={ben} plan={plan} secim={secim} />;
   if (gorunum === "serbest")
-    return <SerbestPlan ben={ben} plan={plan} secim={secim} />;
+    return (
+      <Suspense fallback={<div className="sb-yukleniyor" aria-busy="true" />}>
+        <SerbestPlan ben={ben} plan={plan} secim={secim} />
+      </Suspense>
+    );
   return (
     <YeniPlan
       key={gorunum}
