@@ -20,7 +20,7 @@ import { HareketGecmisi } from "../../bilesenler/Hareket";
 import { Bos, Icerik, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { aralikYaz, gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { HAFTA_DURUM_ADI, pkgGruplari } from "../../etiketler";
-import { dosyaDuzeni, kalemPaketli } from "../../bilesenler/Haftalik";
+import { dosyaDuzeni, gelismeKalemi, kalemPaketli } from "../../bilesenler/Haftalik";
 import {
   anaKonuKaydet,
   aylikOlayiGundemeEkle,
@@ -725,6 +725,22 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
   const duzen = dosyaDuzeni(liste);
   const gruplar = duzen.gruplar.filter((g) => !kalemPaketli(g.gelisme) || g.paketler.length);
   const bagsiz = duzen.bagsiz.filter((k) => !gruplar.some((g) => g.gelisme.id === k.id));
+  // Eski birleşik kalemde de (kullanıcı): PKG bölümündeki kartının altında, bağlanan PKG ile kalem gruba geçer.
+  const pkgEkle = (gelisme: HaftalikKalem) =>
+    duzenler &&
+    !kalemKilitli(hafta, gelisme) && (
+      <button
+        type="button"
+        className="baglanti-dugme gelisme-pkg-ekle"
+        onClick={() => {
+          setPkgGelismesi(gelisme.id);
+          setForm("pkg");
+        }}
+        data-gelisme-pkg-ekle={gelisme.id}
+      >
+        <Plus size={14} /> {t("gelismeyePkgEkle")}
+      </button>
+    );
   return (
     <div className="dosya-grubu" {...hfYer(tarih, baslikId)}>
       <div className="alan-etiket dosya-basi" {...haftaSuruklenir("dosya", `${tarih}|${baslikId}`, !!baslikId && duzenler)}>
@@ -746,19 +762,7 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
                     <KalemKarti ben={ben} hafta={hafta} kalem={x} />
                   </div>
                 ))}
-              {duzenler && !kalemKilitli(hafta, gelisme) && (
-                <button
-                  type="button"
-                  className="baglanti-dugme gelisme-pkg-ekle"
-                  onClick={() => {
-                    setPkgGelismesi(gelisme.id);
-                    setForm("pkg");
-                  }}
-                  data-gelisme-pkg-ekle={gelisme.id}
-                >
-                  <Plus size={14} /> {t("gelismeyePkgEkle")}
-                </button>
-              )}
+              {pkgEkle(gelisme)}
             </div>
           ))
         : liste.map((k) => <KalemKarti key={k.id} ben={ben} hafta={hafta} kalem={k} />)}
@@ -771,7 +775,10 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
               <bdi>{ad}</bdi>
             </div>
             {grup.map(({ k }) => (
-              <KalemKarti key={k.id} ben={ben} hafta={hafta} kalem={k} />
+              <Fragment key={k.id}>
+                <KalemKarti ben={ben} hafta={hafta} kalem={k} />
+                {gelismeKalemi(k) && pkgEkle(k)}
+              </Fragment>
             ))}
           </Fragment>
         ))}

@@ -113,7 +113,9 @@
   (metinli paketli "birleşik" kalem kendi gelişmesi, PKG'si dosyanın PKG bölümünde; Next Day'de de
   başlığın PKG'sinde). Düzen `haftalik.ts → dosyaDuzeni` (gelişme + bağlı PKG'leri, sonra bağsızlar;
   `gelismeKalemi`, `kalemPaketli` aynı yerde): plan ekranında `data-hf-gelisme-grubu` içinde bağlı
-  PKG'ler girintili (`data-hf-gelisme-pkg`) ve "Gelişmeye PKG ekle" (`data-gelisme-pkg-ekle`);
+  PKG'ler girintili (`data-hf-gelisme-pkg`) ve "Gelişmeye PKG ekle" (`data-gelisme-pkg-ekle`; eski
+  birleşik kalemde de, kullanıcı: PKG bölümündeki kartının altında, bağ kurulunca kalem gruba geçer;
+  belgede gelişme satırının şeridinde 📦);
   belgede (`HaftalikBelge → DosyaBolumu`) ve modern kartta (`Modern.tsx`, gelişme satırının hemen
   altında) aynı sıra; Weekly serbest belgesinin ilk içeriği de bu sırayla (`serbestBelge.ts →
   haftaIcerigi`). Bağ üç yoldan: gelişmenin altındaki düğme, kalem formunda "Gelişmesi" seçimi

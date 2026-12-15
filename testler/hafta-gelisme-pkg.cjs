@@ -61,6 +61,22 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator('[data-hf-gelisme-grubu="kg-1"] [data-hf-gelisme-pkg="kg-1"]').count()) === 2, "plan ekranında iki PKG gelişmenin altında");
   ok(!kalemi(d, "kb-1").gelismeKalemId && !kalemi(d, "kp-1").gelismeKalemId, "diğer kalemler değişmedi");
 
+  // Eski birleşik kalemde de düğme (kullanıcı): PKG bölümündeki kartının altında; bağlanınca kalem gruba geçer
+  ok((await p.locator('[data-gelisme-pkg-ekle="kb-1"]').count()) === 1, "eski kalemde gelişmeye PKG ekle düğmesi");
+  await p.locator('[data-gelisme-pkg-ekle="kb-1"]').click();
+  {
+    const form = p.locator(".dosya-grubu .form-kutu").first();
+    ok((await form.locator("[data-kalem-gelisme]").inputValue()) === "kb-1", "formda eski kalem seçili");
+    await form.locator("[data-kalem-strap]").fill("تقرير للتطور القديم");
+    await form.locator("button", { hasText: "Kaydet" }).click();
+    await p.waitForTimeout(400);
+  }
+  d = await oku();
+  const eskiye = hafta(d).kalemler.find((k) => k.paketBasligi === "تقرير للتطور القديم");
+  ok(eskiye?.gelismeKalemId === "kb-1", "eski kaleme PKG bağlandı");
+  ok((await p.locator('[data-hf-gelisme-grubu="kb-1"] [data-hf-gelisme-pkg="kb-1"]').count()) === 1, "eski kalem bağlı PKG'siyle grupta");
+  ok((await p.locator('[data-kalem="kb-1"]').count()) === 1, "eski kalem tek kart");
+
   // 2. Belge: bağsız PKG'yi gelişmeye sürükle
   await git(`#/haftalik/${ids.hid}/belge`);
   // Belge sayfada baskı kopyasıyla iki kez çiziliyor; ilk kopya sayılır.
@@ -72,7 +88,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   d = await oku();
   ok(kalemi(d, "kp-1").gelismeKalemId === "kg-1", "sürüklenen PKG gelişmeye bağlandı");
   ok((await belge.locator('[data-hf-gelisme-pkg="kg-1"]').count()) === 3, "belgede üç PKG gelişmenin altında");
-  ok((await belge.locator('[data-hf-gelisme-pkg="kb-1"]').count()) === 0 && (await belge.locator("[data-kalem-pkg]", { hasText: "تقرير قديم" }).count()) === 1, "eski birleşik kalemin PKG'si eskisi gibi PKG bölümünde");
+  ok((await belge.locator('[data-hf-gelisme-pkg="kb-1"]').count()) === 1 && (await belge.locator("[data-kalem-pkg]", { hasText: "تقرير قديم" }).count()) === 1, "eski kalemin kendi PKG'si PKG bölümünde, bağlanan altında");
+  ok((await belge.locator('[data-gelisme-pkg-ekle="kb-1"]').count()) === 1 && (await belge.locator('[data-gelisme-pkg-ekle="kg-1"]').count()) === 1, "belgede gelişme satırlarında PKG ekle");
 
   // Formdan bağ kaldırılır: "Gelişmesiz" seçilince dosyanın PKG bölümüne döner
   await git("#/haftalik/" + ids.hid);
@@ -106,6 +123,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(d.gelismeler.filter((g) => ["kp-1", ...yeni.map((k) => k.id)].includes(g.haftalikKalemId)).length === 0, "bağlı PKG'ler boş gelişme açmadı");
   ok(["kp-1", ...yeni.map((k) => k.id)].every((id) => paketOf(id)?.gelismeId === gKg?.id), "bağlı PKG'ler Next Day'de gelişmenin altında");
   ok(!!paketOf("kb-1") && !paketOf("kb-1").gelismeId, "eski birleşik kalemin paketi eskisi gibi başlığın PKG'sinde");
+  ok(paketOf(eskiye.id)?.gelismeId === gKb?.id, "eski kaleme bağlanan PKG Next Day'de onun gelişmesinin altında");
   ok(new Set(["kp-1", "kb-1", ...yeni.map((k) => k.id)].map((id) => paketOf(id)?.planBaslikId)).size === 1, "hepsi aynı başlıkta");
 
   for (const dil of ["tr", "ar"]) {

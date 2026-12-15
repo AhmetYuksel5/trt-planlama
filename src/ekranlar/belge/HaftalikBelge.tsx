@@ -46,7 +46,7 @@ import { BelgeSatiri, CiktiAraclari, EkleCubugu, EkleDugmesi, SatirSeridi, Yerin
  * de yok.
  */
 
-export type HfPencere = { tur: "anaKonu"; mevcut?: AnaKonu; sonra?: string } | { tur: "kalem"; mevcut?: HaftalikKalem; tarih?: string; dosya?: string; sonra?: string; pkg?: boolean; gelisme?: boolean };
+export type HfPencere = { tur: "anaKonu"; mevcut?: AnaKonu; sonra?: string } | { tur: "kalem"; mevcut?: HaftalikKalem; tarih?: string; dosya?: string; sonra?: string; pkg?: boolean; gelisme?: boolean; gelismeKalemId?: string };
 
 export interface HfDuzen {
   ben: Kisi;
@@ -122,6 +122,12 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
   const [notAcik, setNotAcik] = useState(false);
   // Karar notu ve ek talep kesinleşmiş (kilitli) kalemde de yazılıyor; plan ekranının kartıyla aynı kural.
   const notYazar = !!d?.ben && kararNotuYazabilir(d.ben, hafta) && gundemde(k);
+  // Gelişme satırında (eski birleşik kalem dahil) bu gelişmeye bağlı PKG; plan ekranındaki düğmenin eşi.
+  const pkgDugme = parca === "gelisme" && duzen && ben && (
+    <span data-gelisme-pkg-ekle={k.id}>
+      <IkonDugme ikon={<Package size={15} />} etiket={t("gelismeyePkgEkle")} onClick={() => duzen.ac({ tur: "kalem", tarih: k.tarih ?? "", dosya: k.baslikId, sonra: k.id, pkg: true, gelismeKalemId: k.id })} />
+    </span>
+  );
 
   return (
     <BelgeSatiri
@@ -130,7 +136,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
       ozellik={haftaSuruklenir("kalem", k.id, !!duzen && !!ben)}
       serit={
         !asil ? (
-          duzen && ben && <SatirSeridi duzenle={() => duzen.ac({ tur: "kalem", mevcut: k })} ek={<YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} />} />
+          duzen && ben && <SatirSeridi duzenle={() => duzen.ac({ tur: "kalem", mevcut: k })} ek={<>{pkgDugme}<YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} /></>} />
         ) : !duzen && d?.ben && notYazar ? (
           <SatirSeridi ek={<IkonDugme ikon={<MessageSquarePlus size={15} />} etiket={t("kararNotuEkTalep")} onClick={() => setNotAcik(true)} />} />
         ) : (
@@ -144,6 +150,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
             duzenle={() => duzen.ac({ tur: "kalem", mevcut: k })}
             ek={
               <>
+                {pkgDugme}
                 <YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} />
                 <KararRozeti kalem={k} />
                 {duzen.karar &&
@@ -734,7 +741,7 @@ function HfPencereIcerik({ ben, hafta, p, kapat }: { ben: Kisi; hafta: HaftalikP
     );
   return (
     <Pencere baslik={t(p.mevcut ? "duzenle" : p.pkg ? "dosyayaPkgEkle" : "kalemEkle")} kapat={kapat}>
-      <KalemFormu ben={ben} hafta={hafta} mevcut={p.mevcut} tarih={p.tarih} dosya={p.dosya} sonra={p.sonra} pkg={p.pkg} gelisme={p.gelisme} kapat={kapat} />
+      <KalemFormu ben={ben} hafta={hafta} mevcut={p.mevcut} tarih={p.tarih} dosya={p.dosya} sonra={p.sonra} pkg={p.pkg} gelisme={p.gelisme} gelismeKalemId={p.gelismeKalemId} kapat={kapat} />
     </Pencere>
   );
 }
