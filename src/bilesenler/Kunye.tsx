@@ -10,7 +10,7 @@ import { yerelGun } from "../tarih";
  * canlı satırında ve Muhasebe dökümünün iş satırında aynı liste.
  */
 
-const ROL_ADI: Record<KunyeSatiri["rol"], Anahtar> = {
+export const ROL_ADI: Record<KunyeSatiri["rol"], Anahtar> = {
   oneren: "knOneren",
   gorevlendiren: "knGorevlendiren",
   muhabir: "muhabir",

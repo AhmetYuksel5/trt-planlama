@@ -97,11 +97,11 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok(sh?.veri?.sahip === "planlama" && sh?.veri?.kime === k.stokMuh, "Planlama ve muhabire bildirim");
   await p.click('[data-nd-grup-sec="stok"]');
   ok((await p.locator('[data-nd-grup="stok"] [data-nd-paket="pk-nd-stok"]').count()) === 1, "Stoka dönen grubunda");
-  await gir("pl2", "#/paketler/pk-nd-stok");
+  await gir("pl2", "#/paketler/pk-nd-stok/yapim");
   ok(await p.locator("[data-stoga-dondu]").isVisible(), "paket sayfasında stoka dönüş satırı");
 
   // Teslim gerekçeyle reddedilir; gerekçesiz olmaz; ödeme yok; geri alınır.
-  await gir("nd4", "#/paketler/pk-nd-red");
+  await gir("nd4", "#/paketler/pk-nd-red/yapim");
   await p.click("[data-paket-newsdesk-reddet]");
   ok(await p.locator("[data-newsdesk-red-onay]").isDisabled(), "gerekçesiz reddedilmez");
   await p.fill("[data-newsdesk-red-gerekce]", "الصورة رديئة");

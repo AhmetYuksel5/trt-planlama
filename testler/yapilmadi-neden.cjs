@@ -50,14 +50,14 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator("[data-isaret-onayla]").first().click(); await p.waitForTimeout(500);
   const kapandi = await paket(pk.id);
   ok(kapandi.durum === "iptal" && kapandi.yapilmadi?.neden === "haber", "kapanışta tür: haber düştü");
-  await gir("yo3", `#/paketler/${pk.id}`);
+  await gir("yo3", `#/paketler/${pk.id}/yapim`);
   ok((await p.locator('[data-yapilmadi-satiri="haber"]').count()) === 1, "paket sayfasında yapılmadı satırı, türüyle");
   ok((await yapilmayan()) === once, "haber düştü raporda yapılmayan sayılmıyor");
 
   // 3. Onay yetkilisi türü değiştirir; muhabir değiştiremez
-  await gir("mu2", `#/paketler/${pk.id}`);
+  await gir("mu2", `#/paketler/${pk.id}/yapim`);
   ok((await p.locator("[data-yapilmadi-tur-degistir]").count()) === 0, "muhabirde tür değiştirme yok");
-  await gir("yo3", `#/paketler/${pk.id}`);
+  await gir("yo3", `#/paketler/${pk.id}/yapim`);
   await p.locator("[data-yapilmadi-tur-degistir]").click(); await p.waitForTimeout(200);
   await p.locator('[data-yapilmadi-satiri] [data-neden="muhabir"]').click(); await p.waitForTimeout(400);
   ok((await paket(pk.id)).yapilmadi?.neden === "muhabir", "tür muhabir yapamadı oldu");
@@ -67,7 +67,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   for (const dil of ["tr", "ar"]) {
     await p.setViewportSize({ width: 390, height: 840 });
     await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
-    await gir("yo3", `#/paketler/${pk.id}`);
+    await gir("yo3", `#/paketler/${pk.id}/yapim`);
     await p.locator("[data-yapilmadi-tur-degistir]").click(); await p.waitForTimeout(200);
     const tasma = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(tasma <= 0, `390 pikselde taşma yok (${dil})`);

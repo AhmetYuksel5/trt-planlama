@@ -75,7 +75,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(!!yeni && hp.basliklar.find((x) => x.id === yeni.planBaslikId)?.baslikId === kur.dosya, "aynı dosyanın altında");
   const o1 = d.oneriler.find((x) => x.id === "on-er1");
   ok(o1.durum === "planaEklendi" && o1.planId === kur.hedef && o1.hedefTarih === kur.hedefGun, "öneri yeni günün planında");
-  await git("#/paketler/p-er1");
+  await git("#/paketler/p-er1/yapim");
   ok((await p.locator('[data-yapilmadi-satiri="ertelendi"]').innerText()).includes("Ertelendi"), "paket sayfasında Ertelendi rozeti");
 
   // 2. Planı olmayan güne: öneri o günü bekler.

@@ -53,7 +53,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const pb = (id) => d.paketler.find((x) => x.id === id);
   ok(pb("p-kapali-yapilmadi").durum === "iptal" && !!pb("p-kapali-yapilmadi").yapilmadi, "son hareketi yapılmadı onayı olan paket yeniden kapandı");
   ok(pb("p-sonra-acilan").durum === "onaylandi", "onaydan sonra hareketi olan pakete dokunulmadı");
-  await ac("#/paketler/p-kapali-yapilmadi");
+  await ac("#/paketler/p-kapali-yapilmadi/yapim");
   ok((await p.locator("[data-paket-isaret]").count()) === 0, "paket sayfasında Yapıldı / Yapılmadı yok");
   ok((await p.locator("[data-yapilmadi-satiri]").count()) === 1, "yapılmadı satırı görünüyor");
 

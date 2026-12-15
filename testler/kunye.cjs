@@ -28,8 +28,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator("[data-gorev-gonder]").click(); await p.waitForTimeout(400);
   const pk = (await veri()).paketler.find((x) => x.baslik === "تقرير البطاقة التعريفية");
   ok(!!pk, "görev paketi açıldı");
-  await gir("mu2", "#/oneriler");
-  await p.locator(`[data-paket="${pk.id}"] [data-paket-yapildi]`).click(); await p.waitForTimeout(400);
+  await gir("mu2", "#/yapilacaklar");
+  await p.locator(`[data-yapilacak="${pk.id}"] [data-paket-yapildi]`).click(); await p.waitForTimeout(400);
   ok(!!(await veri()).paketler.find((x) => x.id === pk.id).isaret, "muhabir Yapıldı dedi");
   ok(!(await veri()).paketler.find((x) => x.id === pk.id).kunye, "onaydan önce künye boş (görev Paket.gorev'de)");
   await gir("yo3", `#/paketler/${pk.id}`);
@@ -41,7 +41,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // 2. Paket sayfasında künye: görevlendiren, muhabir, onaylayan
   await gir("pl1", `#/paketler/${pk.id}`);
   ok((await p.locator("[data-kunye]").count()) === 1, "biten pakette künye kartı");
-  for (const r of ["gorevlendiren", "muhabir", "onaylayan"]) ok((await rol("[data-kunye]", r).count()) === 1, `künyede ${r} satırı`);
+  // Haber öğesinde muhabir imzada (adı bir kez); künyede yalnız öbür roller. Tam künye yapım dosyasında.
+  for (const r of ["gorevlendiren", "onaylayan"]) ok((await rol("[data-kunye]", r).count()) === 1, `künyede ${r} satırı`);
+  ok((await rol("[data-kunye]", "muhabir").count()) === 0 && (await p.locator(".pk-imza .pk-muhabir").count()) === 1, "muhabir imzada, künyede tekrar yok");
+  await gir("pl1", `#/paketler/${pk.id}/yapim`);
+  for (const r of ["gorevlendiren", "muhabir", "onaylayan"]) ok((await rol("[data-kunye]", r).count()) === 1, `yapım dosyasının künyesinde ${r} satırı`);
   ok((await rol("[data-kunye]", "metin").count()) === 0, "boş rol (metin düzelten) çizilmiyor");
   const adlar = await p.locator("[data-kunye]").innerText();
   const kisi = (id) => p.evaluate((i) => JSON.parse(localStorage.getItem("trt-planlama-v25")).kisiler.find((k) => k.id === i).ad, id).then((a) => a.tr || a.ar);

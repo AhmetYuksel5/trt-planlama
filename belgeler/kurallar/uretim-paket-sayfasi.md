@@ -303,7 +303,7 @@
   "Sayfayı aç". Görünürlük `bitmisGorunum`: süre Planlama, kademe ve tam
   yöneticide hepsi, masada yalnız kendi aşaması; ekip notu `asamaNotuGorur`;
   muhabir süre ve not görmez; muhasebeci yalnız yapanlar. Paket sayfasında
-  aşama kutularının yerinde aynı içerik ve tam künye; muhabirin
+  yalnız Yapım dosyasında (`#/paketler/<id>/yapim`) aynı içerik ve tam künye; muhabirin
   Haberlerim'inde şerit listesi. Paketler sayfasının her sekmesi de şerit
   (kullanıcı: paketler dağınık durmasın, yalnız başlık, gün, muhabir;
   öneriden ayırt edilsin, muhabire ve güne göre sıralansın; `PaketSeridi`,
@@ -318,19 +318,32 @@
 
 ## Sade paket sayfası
 
-- Sade paket sayfası (kullanıcı: biten paketin sayfasında koordinasyon notları,
-  muhabirin bilgileri, önerinin özeti, Strap kartı saçma; metnin kendisi sırasıyla,
-  künye, video ve ek masraf yeter; `ekranlar/PaketDetay.tsx`): koordinasyon notları,
-  "Bilgiler" kartı (şehir, yayın saati, saha, nitelik puanı, ücret, kısa açıklama),
-  Strap düzenleme kartı ve "Başka muhabire ver" sayfadan kalktı (eylemleri yerinde);
-  muhabir başlığın altında yalnız çip, özel yayın bağı başlıkta (`OzelBag`), hareket
-  geçmişi katlı (`data-paket-gecmis`). "Paket metni" kartı (`bilesenler/PaketMetni.tsx
-  → PaketMetniKarti`, kurallar `paketMetni.ts → paketSenaryosu`): Strap → intro →
-  metin (röportajlar girildiği yerde, aslı sönük üstte) → stand; gfx grafiğin içeriği,
-  kendi kutusunda. Parçanın türü `MetinParcasi.tur` (intro, metin, röportaj, stand,
-  balonda gfx seçildiyse gfx; formda düğme, adı türden gelir, serbest), röportajda
-  konuşmanın aslı `asil`; eski parçada addan tahmin (`parcaTuru`: INTRO, PTC, SOT,
-  مقابلة…). Biten paketin şeridi sayfada metni tekrar etmez.
+- Biten paketin sayfası haber öğesi (kullanıcı, üç tur taslaktan sonra: kartta çok düğme var; paket
+  ortaya çıktıktan sonra yapım aşamalarının fiili işlevi kalmıyor, ortaya çıkanın temiz çıktısı olsun,
+  süreç ana ekranda olmasın; "ajans haber öğesi" taslağı seçildi; `ekranlar/PaketOgesi.tsx`): kod satırı
+  (biçim · tür · şehir · gün · süre), imza (muhabir bir kez, sonuç: Yayınlandı/Stokta/Yayın bekliyor/
+  Yapılmadı), Arapça başlık, video (`Videolar.tsx → PaketOynaticisi`, yerinde oynar), metin senaryo
+  düzeninde (`PaketMetniKarti sade`: parça etiketi, okuma süresi, parça kopyala, "Tümünü kopyala"), künye
+  (aynı kişinin rolleri tek satır `birlesikKunye`, muhabir imzada; teslim, yayın, video, "Yapım dosyası ·
+  n aşama · süre · iade" özeti `yapimOzeti`, süre/iade `bitmisGorunum`'e göre). Telefonda video, metin,
+  künye; masaüstünde (961+) başlık boydan, solda video ve künye, sağda metin. Düğme yok; yalnız sağ üstte
+  "Yapım dosyası" ve "İşlemler" menüsü; yayına hazırlık sürüyorsa onun satırı; teslimin Newsdesk reddi
+  ve stoka dönüş paketin sonucu olduğu için imzanın altında (`NewsdeskSatirlari`, muhabir de görür).
+- Süresi dolan video (`vitrin.ts → paketVideosu`: WeTransfer/Smash 7 gün; kullanıcı: işe yaramayan koca
+  alan kalmasın): kutu çizilmez, künyede klip kodu ve "<servis> bağlantısının süresi doldu". Süresiz
+  bağlantı (Drive, YouTube) sayfada hep oynar; vitrinin 30 günü yalnız Videolar'ın.
+- Yapım dosyası (`#/paketler/<id>/yapim`; bildirimin aşama kutusu bağlantısı da buraya düşer): ürüne
+  geri bağlantı, muhabir çipi, işlemler, görev künyesi, yapım aşamaları (`PaketSeridi sayfada`) ve tam
+  künye, karar düğmeleri (geri alma, stoka dönüş, Newsdesk reddi, yapılmadı), Newsdesk notları,
+  gönderilen dosyalar, yazışma, ek masraf, hareket geçmişi. Metin yalnız ürün sayfasında.
+- Süren paket eski düzende (aşama kutuları iş tezgahı); koordinasyon notları, "Bilgiler" kartı, Strap
+  düzenleme kartı ve "Başka muhabire ver" sayfadan kalktı (eylemleri yerinde), hareket geçmişi katlı
+  (`data-paket-gecmis`). "Paket metni" kartı (`bilesenler/PaketMetni.tsx → PaketMetniKarti`, kurallar
+  `paketMetni.ts → paketSenaryosu`): Strap → intro → metin (röportajlar girildiği yerde, aslı sönük
+  üstte) → stand; gfx grafiğin içeriği, kendi kutusunda. Parçanın türü `MetinParcasi.tur` (intro, metin,
+  röportaj, stand, balonda gfx seçildiyse gfx; formda düğme, adı türden gelir, serbest), röportajda
+  konuşmanın aslı `asil`; eski parçada addan tahmin (`parcaTuru`: INTRO, PTC, SOT, مقابلة…). Test
+  `testler/paket-ogesi.cjs`.
 
 ## Görevlendirme kartı
 

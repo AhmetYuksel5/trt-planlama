@@ -35,7 +35,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await veri()).paketler.find((x) => x.id === pk.id).durum === "tamamlandi", "paket tamamlandı");
 
   // 1. Paket sayfası: aşama kutuları yerine yapım aşamaları ve künye
-  await gir("pl1", `#/paketler/${pk.id}`);
+  // Süreç yapım dosyasında (ana ekran haber öğesi, paket-ogesi.cjs).
+  await gir("pl1", `#/paketler/${pk.id}/yapim`);
   ok((await p.locator("[data-asama-listesi]").count()) === 0, "biten pakette aşama kutuları yok");
   ok((await p.locator(`[data-bitmis-ic="${pk.id}"]`).count()) === 1, "sayfada yapım aşamaları");
   ok((await p.locator("[data-kunye]").count()) === 1, "sayfada künye");

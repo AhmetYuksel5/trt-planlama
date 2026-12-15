@@ -369,6 +369,51 @@ function IzlemeAlani({ o, oynuyor, satirIci = false, oynat, kapat }: { o: Vitrin
   );
 }
 
+/*
+ * Paket sayfasının videosu (kullanıcının seçtiği "haber öğesi" tasarımı): Videolar'ın kapağı ve
+ * oynatıcısı, yerinde; mini şerit ve ayrıntı yok (başlık ve künye sayfanın kendisinde).
+ */
+export function PaketOynaticisi({ o }: { o: VitrinOgesi }) {
+  const { t } = useDil();
+  const telefon = useMedya("(max-width: 760px)");
+  const [oynuyor, setOynuyor] = useState(false);
+  const [not, setNot] = useState<VeriNotu>(null);
+  const oynadi = (boyut?: number) => {
+    if (o.youtube) return;
+    const c = (navigator as Navigator & { connection?: { type?: string; saveData?: boolean } }).connection;
+    setNot(veriNotu(c, telefon, boyut));
+  };
+  return (
+    <div className="pk-video" data-pk-video={o.paket.id}>
+      <div className={`vt-oynatici-yer${oynuyor && !o.youtube && o.transfer?.servis === "drive" ? " drive" : ""}`}>
+        <div className="vt-oynatici" data-vitrin-oynatici={oynuyor ? o.paket.id : undefined}>
+          <div className="vt-oynatici-medya">
+            {oynuyor ? (
+              <Oynatici o={o} oynadi={oynadi} />
+            ) : (
+              <button type="button" className="vt-kapak-dugme" onClick={() => setOynuyor(true)} aria-label={t("vtOynat")} data-vt-oynat={o.paket.id}>
+                <Kapak o={o}>
+                  <span className="vt-oynat" aria-hidden="true">
+                    <Play size={26} />
+                  </span>
+                </Kapak>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+      {not && (
+        <p className="vt-veri-notu" data-vt-veri-notu={not.tur}>
+          {not.boyut !== undefined ? t(not.tur === "mobil" ? "vtVeriMobil" : "vtVeriBelki", { b: boyutYaz(not.boyut) }) : t("vtVeriMobilBoyutsuz")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Videonun servisinin adı (WeTransfer, Google Drive, YouTube…): paket sayfasının bağlantısı da bu adla. */
+export { servisAdi as videoServisAdi };
+
 /* --- Oynatıcı: servisin kendisinden; dosya kayda ya da depoya girmez --- */
 
 function Oynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: number) => void }) {

@@ -11,7 +11,7 @@ import { TarihSaatGirdisi } from "../bilesenler/TarihSaat";
 import { birimAdi, muhabirEkraniMi } from "../yapi";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { AnmaGirdisi } from "../bilesenler/Anma";
-import { Ban, ChevronDown, CircleCheck, Hourglass, Undo2, Workflow } from "lucide-react";
+import { ArrowLeft, Ban, ChevronDown, CircleCheck, Hourglass, Undo2, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
 import { adimAdi, adimTuru, parcaliMi, geriHedefi, geciktiMi, paketSahibi } from "../akis";
 import { HareketGecmisi } from "../bilesenler/Hareket";
@@ -42,6 +42,7 @@ import { konuKatilimcisi, konuMesajlari, paketKonusu } from "../mesajlasma";
 import { IsYazismasi } from "./oneri/Yazisma";
 import { PaketSeridi } from "../bilesenler/BitmisPaket";
 import { bitmisMi, surenPaketGunu } from "../bitmisPaket";
+import { PaketOgesi } from "./PaketOgesi";
 
 /**
  * Paket detayı: ortak kaydın kendisi (rapor bölüm 7).
@@ -63,9 +64,31 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
     if (paket.ozelId) ilerlemeGoruldu(v, ben, paket.id);
   }, [paket.ozelId, paket.id, v.hareketler, ben]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Biten paketin ana ekranı haber öğesi (PaketOgesi); süreç "Yapım dosyası"nda: `#/paketler/<id>/yapim`
+  // ya da bildirimin götürdüğü aşama kutusu.
+  const bitti = bitmisMi(paket);
+  if (bitti && !kutu) return <PaketOgesi ben={ben} paket={paket} />;
+
   return (
     <>
-      <GeriBag href="#/paketler" metin={t(muhabirEkraniMi(ben) ? "mPaketlerim" : "mPaketler")} />
+      {bitti ? (
+        <header className="pk-yapim-bas" data-pk-yapim>
+          <a className="geri-bag" href={`#/paketler/${paket.id}`} data-pk-urune>
+            <ArrowLeft size={14} className="yon" /> {t("pkPakete")}
+          </a>
+          <h1>{t("pkYapimDosyasi")}</h1>
+          <Icerik blok className="pk-yapim-strap">
+            {paket.baslik}
+          </Icerik>
+          <p className="paket-muhabir">
+            {muhabir && <KisiCipi ben={ben} kisi={muhabir} konu={paket.baslik} />} <PaketIslemleri ben={ben} paket={paket} />
+          </p>
+          <GorevKunyesi p={paket} />
+        </header>
+      ) : (
+        <GeriBag href="#/paketler" metin={t(muhabirEkraniMi(ben) ? "mPaketlerim" : "mPaketler")} />
+      )}
+      {!bitti && (
       <header className="sayfa-basi paket-basi">
         <span className="ikon-kutu">
           <Workflow size={26} />
@@ -93,6 +116,7 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
           <OzelBag paket={paket} />
         </div>
       </header>
+      )}
       <IptalSatiri paket={paket} />
       <YayinHazirligi ben={ben} paket={paket} />
       <PaketMasaGorusu ben={ben} oneriId={paket.oneriId} />
@@ -137,7 +161,8 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
           <TransferKartlari l={transferler} />
         </Kart>
       )}
-      <PaketMetniKarti paket={paket} />
+      {/* Biten pakette metin haber öğesinde (PaketOgesi); yapım dosyasında tekrar edilmez. */}
+      {!bitti && <PaketMetniKarti paket={paket} />}
       {/* İşin yazışması paketin yanında da (kullanıcı: mesaj yalnız önerinin penceresinde katlıydı, bulunmuyordu). */}
       {(konuKatilimcisi(ben, v, paketKonusu(paket), yapabilir(ben, "oneriDegerlendir")) || konuMesajlari(v, paketKonusu(paket)).length > 0) && (
         <IsYazismasi ben={ben} konu={paketKonusu(paket)} />

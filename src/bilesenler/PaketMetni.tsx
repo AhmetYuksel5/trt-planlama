@@ -8,6 +8,7 @@ import { MASRAF_TURLERI, kisiBul, useVeri, type Kisi, type Masraf, type MasrafTu
 import { masrafGirebilir, masrafOnaylayabilir } from "../yetki";
 import { HarekeliMetin } from "./Hareke";
 import { MetinKutusu } from "./MetinKutusu";
+import { okumaSaniyesi, okunanSozcukler, sureYaz, VARSAYILAN_OKUMA_HIZI } from "../okumaSuresi";
 import { Icerik, Kart, Rozet, bildir } from "./Parcalar";
 
 const TUR_ADI: Record<SenaryoTuru, Anahtar> = { strap: "pmStrap", intro: "pt_intro", metin: "pt_metin", roportaj: "pt_roportaj", stand: "pt_stand" };
@@ -17,8 +18,9 @@ const TUR_ADI: Record<SenaryoTuru, Anahtar> = { strap: "pmStrap", intro: "pt_int
  * intro, metin (röportajlar içinde, aslıyla), stand. Yalnız Strap varsa (metin
  * henüz gelmedi) kart çizilmez: başlık sayfanın üstünde zaten.
  */
-export function PaketMetniKarti({ paket }: { paket: Paket }) {
+export function PaketMetniKarti({ paket, sade = false }: { paket: Paket; /** Biten paketin haber öğesi görünümü: kartsız, senaryo düzeni. */ sade?: boolean }) {
   const { t } = useDil();
+  const v = useVeri();
   const l = paketSenaryosu(paket);
   if (l.length < 2) return null;
   // Kopya düz metin, kurumun yazışındaki gibi Arapça; tür adları da Arapça (çıktının dili).
@@ -31,6 +33,42 @@ export function PaketMetniKarti({ paket }: { paket: Paket }) {
       /* Pano izni yoksa sessiz: metin ekranda seçilebilir. */
     }
   };
+  if (sade) {
+    const hiz = v.okumaHizi ?? VARSAYILAN_OKUMA_HIZI;
+    const hepsi = l.filter((x) => x.tur !== "strap").map((x) => x.metin).join(" ");
+    return (
+      <section className="pk-metin" data-pk-metin>
+        <header className="pk-bolum-bas">
+          <h2>{t("metin")}</h2>
+          <small>{t("pkMetinBilgi", { n: okunanSozcukler(hepsi), s: sureYaz(okumaSaniyesi(hepsi, hiz)) })}</small>
+          <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={kopyala} data-pm-kopyala>
+            {t("pkTumunuKopyala")}
+          </button>
+        </header>
+        <ol className="pk-senaryo" data-paket-metni>
+          {l.map((x) => (
+            <li key={x.id} className={`pk-parca pm-${x.tur}`} data-pm-tur={x.tur}>
+              <div className="pk-parca-bas">
+                <small>
+                  {t(TUR_ADI[x.tur])}
+                  {okumaSaniyesi(x.metin, hiz) > 0 && <> ≈<span dir="ltr">{sureYaz(okumaSaniyesi(x.metin, hiz))}</span></>}
+                </small>
+                <ParcaKopyala metin={x.metin} />
+              </div>
+              {x.asil && (
+                <p className="pm-asil" dir="auto">
+                  {x.asil}
+                </p>
+              )}
+              <Icerik blok className="pk-parca-metin">
+                <HarekeliMetin metin={x.metin} />
+              </Icerik>
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+  }
   return (
     <Kart
       baslik={t("pmBaslik")}
@@ -64,6 +102,23 @@ export function PaketMetniKarti({ paket }: { paket: Paket }) {
         ))}
       </ol>
     </Kart>
+  );
+}
+
+function ParcaKopyala({ metin }: { metin: string }) {
+  const { t } = useDil();
+  const kopyala = async () => {
+    try {
+      await navigator.clipboard.writeText(metin);
+      bildir(t("bKopyalandi"));
+    } catch {
+      /* Pano izni yoksa sessiz: metin seçilebilir. */
+    }
+  };
+  return (
+    <button type="button" className="ikon-dugme" onClick={() => void kopyala()} title={t("mkTumunuKopyala")} aria-label={t("mkTumunuKopyala")} data-metin-kopyala>
+      <Copy size={15} />
+    </button>
   );
 }
 

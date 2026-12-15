@@ -1,0 +1,200 @@
+import { ChevronRight, FolderOpen } from "lucide-react";
+import { bitmisGorunum, bitmisTarihi } from "../bitmisPaket";
+import { BICIM_ADI, TUR_ADI, sehirAdi } from "../etiketler";
+import { saatYaz, tarihYaz, useDil } from "../dil";
+import { paketKunyesi, type KunyeSatiri } from "../kunye";
+import { yerelGun } from "../tarih";
+import { SERVIS_ADI } from "../transfer";
+import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
+import { muhabirEkraniMi } from "../yapi";
+import { paketVideosu } from "../vitrin";
+import { GeriBag } from "../bilesenler/GeriBag";
+import { Icerik } from "../bilesenler/Parcalar";
+import { PaketMetniKarti } from "../bilesenler/PaketMetni";
+import { PaketIslemleri } from "../bilesenler/PaketIslemleri";
+import { YayinHazirligi } from "../bilesenler/YayinHazirligi";
+import { NewsdeskSatirlari } from "../bilesenler/NewsdeskIslemleri";
+import { SON_KUTU, listeKur, sureYazisi } from "../bilesenler/AsamaKutulari";
+import { ROL_ADI } from "../bilesenler/Kunye";
+import { PaketOynaticisi } from "./Videolar";
+
+/*
+ * Biten paketin sayfası "haber öğesi" (kullanıcı, üç tur taslaktan sonra: kartta çok düğme vardı;
+ * paket ortaya çıktıktan sonra yapım aşamalarının fiili işlevi kalmıyor, ortaya çıkanın temiz bir
+ * çıktısı olsun, süreç ana ekranda olmasın; ajans haber öğesi taslağı seçildi). Ana ekranda yalnız
+ * ürün: kod satırı, imza, başlık, video, metin, künye. Aşamalar, kararlar, Newsdesk, yazışma, masraf,
+ * dosyalar ve geçmiş tek "Yapım dosyası" girişinin arkasında (`#/paketler/<id>/yapim`, PaketDetay).
+ * Süresi dolan videonun kutusu çizilmez (kullanıcı: işe yaramayan koca alan kalmasın), künyede tek satır.
+ */
+export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
+  const { t, ad, dil } = useDil();
+  const v = useVeri();
+  const muhabirId = paket.muhabirId ?? paket.hazirlayanId;
+  const video = paketVideosu(v, paket);
+  const zaman = (z: string) => `${tarihYaz(yerelGun(z), dil, "kisa")} ${saatYaz(z, dil)}`;
+  const kod = [paket.bicim && t(BICIM_ADI(paket.bicim)), t(TUR_ADI[paket.tur]), sehirAdi(paket.sehir, dil, v), tarihYaz(bitmisTarihi(paket), dil, "kisa"), paket.sure].filter(Boolean);
+  const ozet = yapimOzeti(ben, paket, t);
+  return (
+    <article className="pk-oge" data-pk-oge={paket.id}>
+      <div className="pk-ust">
+        <GeriBag href="#/paketler" metin={t(muhabirEkraniMi(ben) ? "mPaketlerim" : "mPaketler")} />
+        <span className="pk-ust-sag">
+          <a className="pk-yapim-bag" href={`#/paketler/${paket.id}/yapim`} data-pk-yapim-ac>
+            {t("pkYapimDosyasi")}
+          </a>
+          <PaketIslemleri ben={ben} paket={paket} />
+        </span>
+      </div>
+
+      <header className="pk-bas">
+        <p className="pk-kod" data-pk-kod>
+          {kod.map((x, i) => (
+            <span key={i}>{x}</span>
+          ))}
+        </p>
+        <p className="pk-imza">
+          {muhabirId && <bdi className="pk-muhabir">{ad(kisiBul(v, muhabirId))}</bdi>}
+          <Sonuc paket={paket} />
+        </p>
+        <h1 className="pk-baslik">
+          <Icerik blok>{paket.baslik}</Icerik>
+        </h1>
+      </header>
+
+      {/* Teslimin reddi ve stoka dönüş paketin sonucu: muhabir de bilmeli, süreç değil. */}
+      <NewsdeskSatirlari ben={ben} paket={paket} />
+      <YayinHazirligi ben={ben} paket={paket} />
+
+      <div className={`pk-govde${video?.oge ? "" : " videosuz"}`}>
+        <div className="pk-yan">
+          {video?.oge && (
+            <figure className="pk-video-sar">
+              <PaketOynaticisi o={video.oge} />
+              <figcaption>
+                <span dir="ltr">{paket.klipKodu ?? ""}</span>
+                <a href={video.oge.video} target="_blank" rel="noopener noreferrer" data-pk-kaynak>
+                  {video.oge.youtube ? "YouTube" : video.oge.transfer ? SERVIS_ADI[video.oge.transfer.servis] : t("pkVideo")} ↗
+                </a>
+              </figcaption>
+            </figure>
+          )}
+          <section className="pk-kunye-bolum">
+            <h2 className="pk-bolum-adi">{t("knBaslik")}</h2>
+            <dl className="pk-kunye" data-kunye>
+              <Satir ad={t("pkTurBicim")}>{[t(TUR_ADI[paket.tur]), paket.bicim && t(BICIM_ADI(paket.bicim))].filter(Boolean).join(" · ")}</Satir>
+              {birlesikKunye(paketKunyesi(v, paket), muhabirId).map((s) => (
+                <div key={s.roller.join()} className="pk-kunye-satir" data-kunye-rol={s.roller[0]}>
+                  <dt>{[...new Set(s.roller.map((r) => t(ROL_ADI[r])))].join(", ")}</dt>
+                  <dd>{s.ad ? <bdi>{s.ad}</bdi> : s.kisiler.map((k) => <bdi key={k}>{ad(kisiBul(v, k))}</bdi>)}</dd>
+                </div>
+              ))}
+              {(paket.muhabirTeslimi ?? paket.teslim) && <Satir ad={t("teslim")}>{zaman((paket.muhabirTeslimi ?? paket.teslim)!)}</Satir>}
+              <Satir ad={t("pkYayin")}>
+                <Sonuc paket={paket} uzun />
+              </Satir>
+              {(video || paket.klipKodu) && (
+                <Satir ad={t("pkVideo")} veri="video">
+                  {paket.klipKodu && <span dir="ltr">{paket.klipKodu}</span>}
+                  {video?.doldu && (
+                    <small className="sonuk" data-pk-video-doldu>
+                      {t("pkVideoDoldu", { servis: SERVIS_ADI[video.doldu.transfer.servis] })}
+                    </small>
+                  )}
+                </Satir>
+              )}
+              <div className="pk-kunye-satir pk-kunye-yapim">
+                <dt>{t("pkYapimDosyasi")}</dt>
+                <dd>
+                  <a href={`#/paketler/${paket.id}/yapim`} data-pk-yapim-ozet>
+                    <FolderOpen size={15} aria-hidden="true" /> {ozet}
+                    <ChevronRight size={15} className="yon" aria-hidden="true" />
+                  </a>
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+        <div className="pk-ana">
+          <PaketMetniKarti paket={paket} sade />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function Satir({ ad, veri, children }: { ad: string; veri?: string; children: React.ReactNode }) {
+  return (
+    <div className="pk-kunye-satir" data-pk-satir={veri}>
+      <dt>{ad}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+/* Paketin sonucu: yayın (günüyle), stok, yayın bekliyor ya da yapılmadı (sebebiyle). */
+function Sonuc({ paket: p, uzun = false }: { paket: Paket; uzun?: boolean }) {
+  const { t, dil } = useDil();
+  if (p.durum === "iptal")
+    return (
+      <span className="pk-sonuc kotu" data-pk-sonuc="yapilmadi">
+        {t("yapilmadi")}
+        {uzun && p.yapilmadi?.sebep && (
+          <>
+            {" · "}
+            <span dir="auto">{p.yapilmadi.sebep}</span>
+          </>
+        )}
+      </span>
+    );
+  if (p.yayinlandi)
+    return (
+      <span className="pk-sonuc iyi" data-pk-sonuc="yayin">
+        {t("sdYayinlandi")} · {tarihYaz(p.yayinlandi.tarih.slice(0, 10), dil, "kisa")}
+      </span>
+    );
+  if (p.stok)
+    return (
+      <span className="pk-sonuc" data-pk-sonuc="stok">
+        {t("sdStokta")}
+      </span>
+    );
+  return (
+    <span className="pk-sonuc" data-pk-sonuc="bekliyor">
+      {t("pkYayinBekliyor")}
+    </span>
+  );
+}
+
+/*
+ * Künye satırları birleşik (kullanıcı: aynı kişinin adı dört kez geçiyordu): aynı kişi ya da kişilere
+ * düşen roller tek satır; muhabir imzada olduğu için künyede yalnız başka rolüyle.
+ */
+type BirlesikSatir = { roller: KunyeSatiri["rol"][]; ad?: string; kisiler: string[] };
+export const birlesikKunye = (l: KunyeSatiri[], muhabirId?: string): BirlesikSatir[] => {
+  const sonuc: BirlesikSatir[] = [];
+  for (const s of l) {
+    if (s.rol === "muhabir" && !s.ad && s.kisiler.every((k) => k.kisiId === muhabirId)) continue;
+    const kisiler = [...new Set(s.kisiler.map((k) => k.kisiId))];
+    const anahtar = s.ad ?? kisiler.join();
+    const eski = sonuc.find((x) => (x.ad ?? x.kisiler.join()) === anahtar);
+    if (eski) eski.roller.push(s.rol);
+    else sonuc.push({ roller: [s.rol], ad: s.ad, kisiler });
+  }
+  return sonuc;
+};
+
+/* "5 aşama · 2 gün · 1 iade": süre ve iade yalnız görebilene (bitmisGorunum; muhabir görmez). */
+const yapimOzeti = (ben: Kisi, p: Paket, t: ReturnType<typeof useDil>["t"]): string => {
+  const g = bitmisGorunum(ben);
+  const asamalar = listeKur(p).filter((a) => !SON_KUTU.has(a.id) && a.id !== "gfx");
+  let sure = 0;
+  let iade = 0;
+  for (const a of asamalar) {
+    const iz = p.asamaIzi?.[a.id];
+    if (!iz || !g.sure(a.masa)) continue;
+    sure += iz.sure;
+    iade += iz.iade ?? 0;
+  }
+  return [t("pkAsamaSayisi", { n: asamalar.length }), sure >= 60_000 && sureYazisi(sure, t), iade > 0 && t("pkIadeSayisi", { n: iade })].filter(Boolean).join(" · ");
+};
+

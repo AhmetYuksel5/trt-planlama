@@ -62,21 +62,32 @@ const gelisAni = (d: Pick<Durum, "hareketler">, p: Paket): string | undefined =>
   return h ?? p.guncelleme;
 };
 
+/*
+ * Paketin videosu: oynatılabilir öğe ya da süresinin dolduğu (paket sayfası, kullanıcı: süresi dolan
+ * bağlantı için işe yaramayan koca video alanı kalmasın; yerine künyede tek satır). Süresiz bağlantı
+ * (Drive, YouTube) paketin sayfasında hep durur; vitrinin 30 günü yalnız Videolar sayfasının.
+ */
+export type PaketVideosu = { oge: VitrinOgesi; doldu?: undefined } | { oge?: undefined; doldu: { transfer: Transfer; zaman: string } };
+export const paketVideosu = (d: Pick<Durum, "hareketler">, p: Paket, simdi = Date.now()): PaketVideosu | null => {
+  const video = p.video?.trim();
+  const zaman = video && gelisAni(d, p);
+  if (!video || !zaman) return null;
+  const transfer = transferCoz(video);
+  if (transfer && suresiDolmusOlabilir(transfer, zaman, simdi)) return { doldu: { transfer, zaman } };
+  const kalan = kalanGunu(transfer, zaman, simdi);
+  const gun = yerelGun(zaman);
+  const b = bugun();
+  const grup: VitrinGrubu = kalan !== undefined && kalan <= SILINIYOR_GUN ? "siliniyor" : gun >= b ? "bugun" : gun === gunEkle(b, -1) ? "dun" : "once";
+  return { oge: { paket: p, video, zaman, transfer, youtube: youtubeKimligi(video), kalan, grup } };
+};
+
 export const vitrinVideolari = (d: Durum, ben: Kisi, simdi = Date.now()): VitrinOgesi[] => {
   const l: VitrinOgesi[] = [];
   for (const p of d.paketler) {
-    const video = p.video?.trim();
-    if (!video || p.durum === "iptal" || !paketGorebilir(ben, p, d)) continue;
-    const zaman = gelisAni(d, p);
-    if (!zaman) continue;
-    const transfer = transferCoz(video);
-    if (transfer && suresiDolmusOlabilir(transfer, zaman, simdi)) continue;
-    if (simdi - Date.parse(zaman) > VITRIN_GUN * 86_400_000) continue;
-    const kalan = kalanGunu(transfer, zaman, simdi);
-    const gun = yerelGun(zaman);
-    const b = bugun();
-    const grup: VitrinGrubu = kalan !== undefined && kalan <= SILINIYOR_GUN ? "siliniyor" : gun >= b ? "bugun" : gun === gunEkle(b, -1) ? "dun" : "once";
-    l.push({ paket: p, video, zaman, transfer, youtube: youtubeKimligi(video), kalan, grup });
+    if (p.durum === "iptal" || !paketGorebilir(ben, p, d)) continue;
+    const o = paketVideosu(d, p, simdi)?.oge;
+    if (!o || simdi - Date.parse(o.zaman) > VITRIN_GUN * 86_400_000) continue;
+    l.push(o);
   }
   return l.sort((a, b) => b.zaman.localeCompare(a.zaman));
 };

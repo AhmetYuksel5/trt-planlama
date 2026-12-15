@@ -48,6 +48,8 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator('[data-pm-tur="roportaj"] .pm-asil').innerText()).includes("rebuild"), "röportajın aslı");
   ok((await p.locator("[data-paket-metni]").innerText()).includes("خريطة") === false, "gfx metinde yok");
   ok((await p.locator("[data-paket-notu]").count()) === 0 && (await p.locator("[data-baska-muhabire-formu]").count()) === 0 && (await p.locator("[data-paket-metni-ac]").count()) === 0, "notlar, başka muhabire ver ve Strap kartı yok");
+  // Masraf ve geçmiş biten paketin yapım dosyasında.
+  await gir("pl2", "#/paketler/" + pk.id + "/yapim");
   ok((await p.locator("[data-masraf-onayli]").count()) === 1 && (await p.locator("[data-masraf-sil], [data-masraf-ac]").count()) === 0, "onaylı masraf salt okunur");
   ok((await p.locator("[data-paket-gecmis]").count()) === 1 && !(await p.locator("[data-paket-gecmis]").evaluate((e) => e.open)), "geçmiş katlı");
   ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, "taşma yok");
