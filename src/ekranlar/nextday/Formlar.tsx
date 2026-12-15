@@ -557,7 +557,8 @@ export function CanliFormu({ plan, planBaslikId, mevcut, kapat }: { plan: NextDa
 /* Şehir listesinde "Diğer": Sehir değerlerinden biri olamayacak bir değer. */
 const DIGER = "__diger";
 
-export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat }: { plan: NextDayPlan; planBaslikId?: string; mevcut?: Paket; sonra?: string; gelismeId?: string; kapat: () => void }) {
+/* `kaydedildi`: yeni paketin kimliği (serbest belge onu çip olarak yerleştiriyor). */
+export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat, kaydedildi }: { plan: NextDayPlan; planBaslikId?: string; mevcut?: Paket; sonra?: string; gelismeId?: string; kapat: () => void; kaydedildi?: (id: string) => void }) {
   const { t } = useDil();
   const v = useVeri();
   const ben = useBen();
@@ -614,6 +615,7 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
       not: f.not,
     }, sonra);
     if (id) bildir(t(mevcut ? "bKaydedildi" : "bPaketEklendi"));
+    if (id && !mevcut) kaydedildi?.(id);
     kapat();
   };
   // TBC muhabir sütununda, seçimin altında: satırın öbür alanlarını kaydırmasın.
@@ -730,7 +732,7 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
  * Next Day ve Weekly aynı yeri açsın): yeni kayıt ya da var olanın düzeltmesi;
  * Next Day'den açılınca o plana bağlanır (`plan`), gün varsayılanı planın günü.
  */
-export function GorevlendirmeFormu({ plan, mevcut, gun, kapat }: { plan?: NextDayPlan; mevcut?: Gorevlendirme; gun?: string; kapat: () => void }) {
+export function GorevlendirmeFormu({ plan, mevcut, gun, kapat, kaydedildi }: { plan?: NextDayPlan; mevcut?: Gorevlendirme; gun?: string; kapat: () => void; kaydedildi?: (id: string) => void }) {
   const { t } = useDil();
   const ben = useBen();
   const ilk = gun ?? plan?.tarih ?? "";
@@ -744,8 +746,10 @@ export function GorevlendirmeFormu({ plan, mevcut, gun, kapat }: { plan?: NextDa
   });
   const kaydet = () => {
     if (!ben || !f.kisiId || !f.yer.trim() || !f.baslangic) return;
-    if (hareketKaydet(ben, f, { id: mevcut?.id, planId: mevcut ? undefined : plan?.id })) {
+    const id = hareketKaydet(ben, f, { id: mevcut?.id, planId: mevcut ? undefined : plan?.id });
+    if (id) {
       bildir(t("bKaydedildi"));
+      if (!mevcut) kaydedildi?.(id);
       kapat();
     }
   };

@@ -393,6 +393,28 @@ export interface PlanBasligi {
   devir?: true;
 }
 
+/*
+ * Serbest belge (kullanıcı: plan şablona bağlı kalınca arkadaşları zorluyor; Word gibi
+ * serbest yazılsın, yalnız takip gereken şey sisteme girsin). Plan kaydının yanında ayrı
+ * belge: her tuşta planın kendisi yazılmasın, metin yazımı planın öbür alanlarını ezmesin.
+ * Belge metin parçalarıyla çiplerden oluşur; çip gerçek kayda (paket, muhabir hareketi)
+ * bağlı, kaydı kendi formu açar. Ekip belgede yazılmaz: kayıttan, kilitli gelir.
+ */
+export type SerbestBlok =
+  | { id: string; tur: "metin"; metin: string; /** Önceki planın belgesinden aktarılıp dokunulmamış: soluk. */ onceki?: true }
+  | { id: string; tur: "pkg"; paketId: string; onceki?: true }
+  | { id: string; tur: "hareket"; hareketId: string; onceki?: true };
+export interface SerbestBelge {
+  /** `sb-<planId>`: iki tarayıcı aynı anda açsa da tek belge. */
+  id: string;
+  planId: string;
+  bloklar: SerbestBlok[];
+  /** Aktarımın kaynağı: önceki planın belgesi ya da (ilk açılışta) planın kendi içeriği. */
+  kaynak?: string;
+  guncelleyen?: string;
+  guncelleme?: string;
+}
+
 export interface NextDayPlan {
   id: string;
   tarih: string;
@@ -2269,6 +2291,9 @@ export const HAREKET_TIPLERI = [
   "aylikHazirligaAlindi",
   "baslikBirlestirildi",
   "planlarBirlestirildi",
+  "serbestBelgeAcildi",
+  "serbestCipEklendi",
+  "serbestCipCikarildi",
   "gorevKaydedildi",
   "isAtandi",
   "isDurumu",
@@ -2520,6 +2545,8 @@ export interface Durum {
   toplantiNotlari?: ToplantiNotu[];
   asamaNotlari?: AsamaNotu[];
   rotaProgramlari?: RotaProgrami[];
+  /** Next Day'in serbest belgesi (plan başına bir; serbestBelge.ts); eski kayıtta yok. */
+  serbestBelgeler?: SerbestBelge[];
   /** Programlar biriminin programları; eski kayıtta yok. */
   programlar?: ProgramTanimi[];
   /** Üretim balonunun şablonları (uretim.ts); boşsa yerleşikler. */
@@ -2730,6 +2757,7 @@ export const bosDurum = (): Durum => ({
   toplantiNotlari: [],
   asamaNotlari: [],
   rotaProgramlari: [],
+  serbestBelgeler: [],
   sehirler: [],
   gorevler: [],
   isler: [],

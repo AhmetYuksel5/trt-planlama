@@ -6,6 +6,7 @@
 
 - Next Day her gün kesintisiz sürer
 - Next Day'in iki görünümü
+- Serbest belge
 - Next Day plan ekranı
 -   Tek satır başlık
 -   Altında Sıradaki kartı
@@ -109,6 +110,46 @@
   yapışkan sütunda. İçindekiler yok; öneriler, takipler, takvim ve durum
   "Öneriler ve takvim" çekmecesinde (kipsiz, öneri belgeye sürüklenir).
   Çıktı, baskı ve Word tek sütunda kalır.
+
+## Serbest belge
+
+- Dördüncü görünüm "Serbest" (kullanıcı: planı şablon zorluyor; Word gibi açılıp serbest
+  yazılsın, yalnız sistemin zorunlu istediği şey otomasyonla girsin; bir seçenek olarak).
+  `nextday/SerbestPlan.tsx`, okuma kuralları `serbestBelge.ts`, eylemler `eylemler.ts →
+  serbestBelgeAc / serbestMetinYaz / serbestCipEkle / serbestCipCikar / serbestOnayla /
+  serbestOncekileriTemizle`. Öbür üç görünüm olduğu gibi duruyor; plan kaydı aynı.
+  - Belge plan kaydının yanında ayrı kayıt (`Durum.serbestBelgeler`, kimlik `sb-<planId>`,
+    gerçek kipte kendi koleksiyonu): metin yazımı planın kendisini yazmıyor, başkasının
+    plandaki işini ezmiyor. Belge metin parçaları ve çiplerden oluşur (`SerbestBlok`).
+  - Takip gereken iki şey çip (kullanıcı: paket görevlendirmeleri, muhabir hareketleri):
+    PKG ve muhabir hareketi. Çip gerçek kayda bağlı; araç çubuğundaki "PKG" ve "Muhabir
+    hareketi" ya da satıra "/pkg" ("/p") veya "/h" yazıp Enter plan ekranının formunu
+    (`PaketFormu`, `GorevlendirmeFormu`, `kaydedildi` ile yeni kimlik) açar, çip imlecin
+    satırının altına girer (komut satırı silinir). Paket başlıksız (متابعات) açılır. Değerlendirmedeki
+    paketin çipi formu açar, ilerlemişin yalnız paket sayfası bağı; çipte durum rozeti.
+  - Çipi çıkarmak kaydı silmez, iptal etmez (kullanıcı: kendiliğinden iptal olmasın):
+    belgenin altındaki "Belgede olmayanlar"a düşer; başka görünümde eklenen PKG ve hareket de
+    orada, "Belgeye ekle" imlecin yerine koyar.
+  - Ekip kilitli (kullanıcı: ekipler otomatik gelir, değişmez): staffing ya da rotadan plana
+    yazılan ekip, belgenin başında kesik çizgili kutuda, belgede düzenlenmez.
+  - Önceki plan metne aktarılır (kullanıcı: istenen kullanılır, gerisi silinir): belge ilk
+    açılınca planın tarihinden önceki en yakın belgenin parçaları gelir, soluk (`onceki`,
+    plan ekranındaki dünden rengi). Süren paketin ve hareketin çipi aynı kayda bağlı kalır
+    (yeni görevlendirme açılmaz); biten (tamamlandı, iptal) paket ve bitmiş hareket gelmez.
+    Yazılan parça soluk olmaz; çipte "bugün de geçerli"; "Dünden kalanları temizle" dokunulmayanları
+    çıkarır (kayıtlar kalır). Önceki belge yoksa planın kendi içeriği metne dökülür: başlık "# ad",
+    gelişmeler "YER / metin", başlığın paketleri çip, takipler ve hareketler sonda.
+  - Metin: okunurken çıktının satırı ("# " satırı ara başlık, yer kalın: `BicimliMetin`),
+    tıklanınca aynı yerde yazı kutusu (düzenlerken düz). Bir saniye yazılmazsa ya da kutudan
+    çıkınca kaydedilir; hareket kaydı yok (her kayıt geçmişe düşerdi). Yazı kutusu kendi değerini
+    tutar, yazarken kayıt değişse de kaymaz. "Ara başlık" imlecin satırını "# " yapar/kaldırır;
+    düğmeye basınca kutu kapanıp kaydediyor, yoksa kutu eski değerini sonradan geri yazıyordu.
+  - Aynı anda iki kişi aynı belgeyi yazarsa son kaydeden kazanır (kayıt düzeyinde); yazanı
+    gösteren işaret yok.
+  - Çıktı temiz kopyadan (`.belge-temiz`): yazdır, Word, e-posta için kopyala; çip satırı
+    çıktının satırı gibi ("YER / Strap / muhabir PKG", hareket "YER / kişi / tür / süre").
+  - Telefonda araç çubuğu tek satır, yalnız simgeler (ad `aria-label`'da); görünüm seçici
+    telefonda tam genişlik, 44 px. Test `testler/serbest-belge.cjs`.
 
 ## Next Day plan ekranı
 

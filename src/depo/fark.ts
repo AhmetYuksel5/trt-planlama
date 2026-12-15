@@ -43,6 +43,7 @@ export const DIZI_ALANLARI = [
   "toplantiNotlari",
   "asamaNotlari",
   "rotaProgramlari",
+  "serbestBelgeler",
   "programlar",
   "uretimSablonlari",
   "sehirler",

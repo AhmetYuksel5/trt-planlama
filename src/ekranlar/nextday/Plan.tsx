@@ -87,6 +87,7 @@ import GeriAlDugmesi from "../../bilesenler/GeriAl";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { DurumAdimlari, PlanBasiKalibi, adimlariKur } from "../../bilesenler/PlanBasi";
 import IceAktarPenceresi from "./IceAktar";
+import SerbestPlan from "./SerbestPlan";
 import { StaffingSeridi } from "./Staffing";
 import {
   BaslikEkleFormu,
@@ -119,8 +120,9 @@ type AracPenceresi = "oneriler" | "takipler" | "takvim" | "aktar" | "imla" | nul
  * Yeni görünüm denemede: seçim tarayıcıda, beğenilirse klasik silinecek.
  */
 const GORUNUM_ANAHTARI = "trt-planlama-nd-gorunum";
-type NdGorunum = "klasik" | "yeni" | "sutunlu";
-const GORUNUMLER: NdGorunum[] = ["klasik", "yeni", "sutunlu"];
+/* "serbest" (kullanıcı: bir seçenek olarak): plan Word gibi yazılır, PKG ve hareket çip (SerbestPlan.tsx). */
+type NdGorunum = "klasik" | "yeni" | "sutunlu" | "serbest";
+const GORUNUMLER: NdGorunum[] = ["klasik", "yeni", "sutunlu", "serbest"];
 const kayitliGorunum = (): NdGorunum => {
   try {
     const g = localStorage.getItem(GORUNUM_ANAHTARI) as NdGorunum | null;
@@ -150,6 +152,8 @@ export default function PlanEkrani({
   const secim = <NdGorunumSecimi deger={gorunum} degistir={degistir} />;
   if (gorunum === "klasik")
     return <KlasikPlan ben={ben} plan={plan} secim={secim} />;
+  if (gorunum === "serbest")
+    return <SerbestPlan ben={ben} plan={plan} secim={secim} />;
   return (
     <YeniPlan
       key={gorunum}
@@ -185,7 +189,7 @@ function NdGorunumSecimi({
           data-nd-gorunum={g}
         >
           {t(
-            g === "klasik" ? "ndKlasik" : g === "yeni" ? "ndYeni" : "ndSutunlu",
+            g === "klasik" ? "ndKlasik" : g === "yeni" ? "ndYeni" : g === "sutunlu" ? "ndSutunlu" : "ndSerbest",
           )}
         </button>
       ))}
@@ -756,7 +760,7 @@ function PlanMenusu({
  * Önce "Hepsini bugüne al" tam genişlik mavi şeritti, sayfanın en ağır öğesiydi;
  * plan akışının düğmeleri sayfanın dibindeydi.
  */
-function useSiradakiIs(ben: Kisi, plan: NextDayPlan): { metin: ReactNode; dugmeler: ReactNode } {
+export function useSiradakiIs(ben: Kisi, plan: NextDayPlan): { metin: ReactNode; dugmeler: ReactNode } {
   const { t } = useDil();
   const a = usePlanAkisi(ben, plan);
   let metin: ReactNode = null;
@@ -827,7 +831,7 @@ function useSiradakiIs(ben: Kisi, plan: NextDayPlan): { metin: ReactNode; dugmel
 }
 
 /* Kartın kısa adımları: Newsdesk sistemde değilken "devraldı" adımı gelmiyor, gösterilmez. */
-function useNdAdimlari(plan: NextDayPlan) {
+export function useNdAdimlari(plan: NextDayPlan) {
   const { t } = useDil();
   const v = useVeri();
   const sira = yalnizPlanlama(v) && plan.durum !== "devralindi" ? PLAN_DURUMLARI.filter((d) => d !== "devralindi") : PLAN_DURUMLARI;
