@@ -1,0 +1,591 @@
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, useEditorState, type Editor, type NodeViewProps } from "@tiptap/react";
+import { Extension, Node, getSchema, mergeAttributes, type AnyExtension } from "@tiptap/core";
+import { Plugin, type Transaction } from "@tiptap/pm/state";
+import StarterKit from "@tiptap/starter-kit";
+import TextAlign from "@tiptap/extension-text-align";
+import Collaboration from "@tiptap/extension-collaboration";
+import CollaborationCaret from "@tiptap/extension-collaboration-caret";
+import { prosemirrorJSONToYXmlFragment, yXmlFragmentToProsemirrorJSON, ySyncPluginKey } from "@tiptap/y-tiptap";
+import * as Y from "yjs";
+import { Awareness } from "y-protocols/awareness";
+import { AlignCenter, AlignLeft, AlignRight, Bold, Check, ClipboardCopy, Eraser, FileDown, Italic, List, ListOrdered, Printer, Redo2, Underline, Undo2 } from "lucide-react";
+import { bildir } from "../../bilesenler/Parcalar";
+import { epostaHtml, wordIndir, zenginKopyala } from "../../bilesenler/indir";
+import { useDil, type Anahtar } from "../../dil";
+import { serbestDurumYaz, serbestVarlikSil, serbestVarlikYaz } from "../../eylemler";
+import { ciktiDili, ciktiYonu } from "../../ornekDili";
+import { CIP, bloklardanIcerik, dugumMetni, serbestBelgeBul, tazeVarliklar, yazanRengi, type BlokKaynagi, type PmDugum } from "../../serbestBelge";
+import { getir, kisiBul, useVeri, type Kisi, type SerbestBlok } from "../../veri";
+import { onayla } from "../belge/Parcalar";
+
+/**
+ * Serbest belgenin çekirdeği (Next Day ve Weekly ortak; kullanıcı: Word gibi, aynı anda yazılır, öbür
+ * yazanın imleci görünür; Weekly'de de aynı sistem). Düzenleyici TipTap, içerik Yjs belgesi; kayıt
+ * `SerbestBelge.yjs`. Plana özgü olan (çiplerin ne olduğu, ilk içerik, kilitli bölüm, ek düğmeler)
+ * sarmalayıcıda: nextday/SerbestPlan.tsx, haftalik/SerbestHafta.tsx. Bu parça lazy yükleniyor.
+ */
+
+export const ALAN = "default";
+/* Yjs güncellemesi bu kaynakla uygulanınca kayıttan gelmiştir, geri yazılmaz. */
+const UZAK = "uzak";
+const YAZ_BEKLEME = 700;
+const VARLIK_YENILE = 15_000;
+
+const b64 = (u: Uint8Array) => {
+  let s = "";
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+const b64Coz = (s: string) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
+
+/*
+ * Blok kaynağı (dünün belgesinden, Weekly'den): paragraf, başlık ve çipte `kaynak`. Yerel düzenleme
+ * değen bloğun kaynağını siler (dünden gelen, yazılınca bugünün olur); öbür yazandan gelen değişiklik
+ * (y-sync) silmez. Başlıkta `gun`: Weekly'nin gün başlığının tarihi (yeni kalem o güne girer).
+ */
+const KaynakIzi = Extension.create({
+  name: "kaynakIzi",
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["paragraph", "heading"],
+        attributes: {
+          kaynak: { default: null, parseHTML: (el) => el.getAttribute("data-kaynak"), renderHTML: (a) => (a.kaynak ? { "data-kaynak": a.kaynak } : {}) },
+        },
+      },
+      {
+        types: ["heading"],
+        attributes: {
+          gun: { default: null, parseHTML: (el) => el.getAttribute("data-gun"), renderHTML: (a) => (a.gun ? { "data-gun": a.gun } : {}) },
+        },
+      },
+    ];
+  },
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        appendTransaction(trs, eski, yeni) {
+          if (!trs.some((tr) => tr.docChanged && !tr.getMeta(ySyncPluginKey) && !tr.getMeta("kaynakKorunsun"))) return null;
+          const bas = eski.doc.content.findDiffStart(yeni.doc.content);
+          if (bas == null) return null;
+          const son = eski.doc.content.findDiffEnd(yeni.doc.content)?.b ?? bas;
+          let tr: Transaction | null = null;
+          yeni.doc.nodesBetween(Math.max(0, bas - 1), Math.min(yeni.doc.content.size, Math.max(son, bas) + 1), (n, pos) => {
+            if (n.isTextblock && n.attrs.kaynak) tr = (tr ?? yeni.tr).setNodeAttribute(pos, "kaynak", null);
+            return !n.isTextblock;
+          });
+          return tr;
+        },
+      }),
+    ];
+  },
+});
+
+/* Çipin içini plana özgü sarmalayıcı çizer (bağlamdan); kabuk burada. */
+export interface CipCizimi {
+  tur: string;
+  id: string;
+  kaynak: BlokKaynagi | null;
+  guncelle: (a: Record<string, unknown>) => void;
+  sil: () => void;
+}
+export interface CipBaglami {
+  ciz: (c: CipCizimi) => ReactNode;
+  /** Temiz kopyadaki satır (baskı, Word, e-posta, Planı gönder). */
+  satir: (tur: string, id: string) => ReactNode;
+}
+export const CipBag = createContext<CipBaglami | null>(null);
+
+function CipGorunumu({ node, updateAttributes, deleteNode, selected }: NodeViewProps) {
+  const b = useContext(CipBag);
+  const tur = String(node.attrs.tur);
+  const id = String(node.attrs.kayitId ?? "");
+  const kaynak = node.attrs.kaynak as BlokKaynagi | null;
+  return (
+    <NodeViewWrapper className={`sb-cip sb-cip-${tur}${kaynak ? ` ${kaynak}` : ""}${selected ? " secili" : ""}`} data-sb-cip={tur} data-sb-kayit={id} data-kaynak={kaynak ?? undefined} contentEditable={false}>
+      {b?.ciz({ tur, id, kaynak, guncelle: updateAttributes, sil: deleteNode })}
+    </NodeViewWrapper>
+  );
+}
+
+const PlanCip = Node.create({
+  name: CIP,
+  group: "block",
+  atom: true,
+  selectable: true,
+  draggable: true,
+  addAttributes() {
+    return { tur: { default: "pkg" }, kayitId: { default: "" }, kaynak: { default: null } };
+  },
+  parseHTML() {
+    return [{ tag: "div[data-plan-cip]", getAttrs: (el) => ({ tur: el.getAttribute("data-tur"), kayitId: el.getAttribute("data-kayit"), kaynak: el.getAttribute("data-kaynak") }) }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["div", mergeAttributes({ "data-plan-cip": "", "data-tur": HTMLAttributes.tur, "data-kayit": HTMLAttributes.kayitId })];
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(CipGorunumu);
+  },
+});
+
+/* Şema (ilk içerik bundan Yjs'e yazılıyor). Başlık 2 bölüm, 3 ara başlık, 4 Weekly'nin gün başlığı. */
+const temelUzantilar = (): AnyExtension[] => [
+  StarterKit.configure({ undoRedo: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false, link: false, heading: { levels: [2, 3, 4] } }),
+  TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["right", "center", "left"] }),
+  KaynakIzi,
+  PlanCip,
+];
+let sema: ReturnType<typeof getSchema> | null = null;
+const semasi = () => (sema ??= getSchema(temelUzantilar()));
+
+/* Kayıttaki belgenin JSON'u: Yjs durumu ya da birinci sürümün parçaları. */
+export const belgeninJsonu = (b: { yjs?: string; bloklar?: SerbestBlok[] } | undefined): PmDugum | undefined => {
+  if (b?.yjs) {
+    const y = new Y.Doc();
+    Y.applyUpdate(y, b64Coz(b.yjs));
+    return yXmlFragmentToProsemirrorJSON(y.getXmlFragment(ALAN)) as PmDugum;
+  }
+  if (b?.bloklar) return bloklardanIcerik(b.bloklar);
+  return undefined;
+};
+
+/*
+ * İlk içeriğin Yjs durumu. Sabit istemci kimliğiyle: iki tarayıcı aynı anda kurarsa aynı kimlikli aynı
+ * içerik çıkar, birleşince çift olmaz. `alinanlar`: kendiliğinden eklenenlerin haritaları (ikinci kez eklenmesin).
+ */
+export const ilkDurum = (json: PmDugum, alinanlar: Record<string, string[]> = {}) => {
+  const y = new Y.Doc();
+  y.clientID = 1;
+  prosemirrorJSONToYXmlFragment(semasi(), json, y.getXmlFragment(ALAN));
+  for (const [harita, idler] of Object.entries(alinanlar)) {
+    const m = y.getMap<boolean>(harita);
+    for (const id of idler) m.set(id, true);
+  }
+  return b64(Y.encodeStateAsUpdate(y));
+};
+
+const bizdeFazlaVar = (doc: Y.Doc, gelen: Uint8Array) => {
+  const fark = Y.decodeUpdate(Y.encodeStateAsUpdate(doc, Y.encodeStateVectorFromUpdate(gelen)));
+  return fark.structs.length > 0 || fark.ds.clients.size > 0;
+};
+
+/*
+ * Belgenin işleyişi: Yjs belgesi ve kayıtla eşitlenmesi, ilk içerik, düzenleyici, öbür yazanlar.
+ * `ilkIcerik`: belge yoksa (ilk açılış) yazılacak durum; `komut`: "/pkg" gibi satır komutu Enter'la.
+ */
+export function useSerbestBelge(o: {
+  ben: Kisi;
+  belgeId: string;
+  yazabilir: boolean;
+  varlikYazar: boolean;
+  ilkIcerik: () => { durum: string; kaynak?: string } | null;
+  komut?: (satir: string) => boolean;
+}) {
+  const { t, ad } = useDil();
+  const v = useVeri();
+  const { ben, belgeId, yazabilir } = o;
+  const belge = serbestBelgeBul(v, belgeId);
+  const [json, setJson] = useState<PmDugum | undefined>(undefined);
+  const odaklandi = useRef(false);
+  const ydoc = useMemo(() => new Y.Doc(), [belgeId]);
+  const awareness = useMemo(() => new Awareness(ydoc), [ydoc]);
+  useEffect(
+    () => () => {
+      awareness.destroy();
+      ydoc.destroy();
+    },
+    [awareness, ydoc],
+  );
+
+  /*
+   * Kayıt ↔ Yjs. Kayıttaki durum gelince uygulanır (UZAK, geri yazılmaz). Yerel değişiklik kısa beklemeyle
+   * yazılır; yazılan, kayıttakiyle bizimkinin birleşimi (mergeUpdates). Gelen durumda bizdeki bir şey
+   * eksikse (sunucuda son yazan kazandı) yeniden yazılır: iki taraf da sonunda aynı belgeye varır.
+   */
+  const zaman = useRef<number | undefined>(undefined);
+  const yazRef = useRef(() => {});
+  yazRef.current = () => {
+    window.clearTimeout(zaman.current);
+    zaman.current = undefined;
+    if (!yazabilir) return;
+    const benimki = Y.encodeStateAsUpdate(ydoc);
+    const kayitli = serbestBelgeBul(getir(), belgeId)?.yjs;
+    serbestDurumYaz(ben, belgeId, b64(kayitli ? Y.mergeUpdates([b64Coz(kayitli), benimki]) : benimki));
+  };
+  const planlaRef = useRef(() => {
+    window.clearTimeout(zaman.current);
+    zaman.current = window.setTimeout(() => yazRef.current(), YAZ_BEKLEME);
+  });
+  const [yuklendi, setYuklendi] = useState(false);
+  useEffect(() => {
+    if (!belge?.yjs) return;
+    const gelen = b64Coz(belge.yjs);
+    Y.applyUpdate(ydoc, gelen, UZAK);
+    setYuklendi(true);
+    if (yazabilir && bizdeFazlaVar(ydoc, gelen)) planlaRef.current();
+  }, [belge?.yjs, ydoc, yazabilir]);
+  useEffect(() => {
+    const f = (_: Uint8Array, kaynak: unknown) => {
+      if (kaynak !== UZAK) planlaRef.current();
+    };
+    ydoc.on("update", f);
+    return () => {
+      ydoc.off("update", f);
+      if (zaman.current !== undefined) yazRef.current();
+    };
+  }, [ydoc]);
+
+  // İlk açılış (ya da birinci sürümün parçaları): sarmalayıcının ilk içeriği yazılır.
+  const ilkRef = useRef(o.ilkIcerik);
+  ilkRef.current = o.ilkIcerik;
+  useEffect(() => {
+    if (!yazabilir || belge?.yjs) return;
+    if (belge?.bloklar) {
+      serbestDurumYaz(ben, belgeId, ilkDurum(bloklardanIcerik(belge.bloklar)));
+      return;
+    }
+    const ilk = ilkRef.current();
+    if (ilk) serbestDurumYaz(ben, belgeId, ilk.durum, ilk.kaynak);
+  }, [yazabilir, belge, ben, belgeId]);
+
+  const komutRef = useRef(o.komut);
+  komutRef.current = o.komut;
+  const editor = useEditor(
+    {
+      extensions: [...temelUzantilar(), Collaboration.configure({ document: ydoc, field: ALAN }), CollaborationCaret.configure({ provider: { awareness }, user: { name: ad(ben), color: yazanRengi(ben.id) } })],
+      editable: yazabilir,
+      editorProps: {
+        attributes: { class: "sb-duzenleyici", dir: ciktiYonu(), lang: ciktiDili(), "aria-label": t("sbMetin"), "data-sb-duzenleyici": "" },
+        // Satır komutu ("/pkg" gibi) Enter'la: satır silinir, sarmalayıcı ilgili formu açar.
+        handleKeyDown: (view, e) => {
+          if (e.key !== "Enter" || e.shiftKey || !komutRef.current) return false;
+          const $f = view.state.selection.$from;
+          if (!$f.parent.isTextblock) return false;
+          const s = $f.parent.textContent.trim().toLocaleLowerCase();
+          if (!s.startsWith("/")) return false;
+          const bos = view.state.tr.delete($f.start(), $f.end());
+          if (!komutRef.current(s)) return false;
+          view.dispatch(bos);
+          return true;
+        },
+        handleDOMEvents: {
+          focus: () => {
+            odaklandi.current = true;
+            return false;
+          },
+        },
+      },
+      onUpdate: ({ editor: e }) => setJson(e.getJSON() as PmDugum),
+      onCreate: ({ editor: e }) => setJson(e.getJSON() as PmDugum),
+    },
+    [ydoc],
+  );
+  useEffect(() => {
+    editor?.setEditable(yazabilir);
+  }, [editor, yazabilir]);
+
+  // Öbür yazanlar: kendi imlecimiz kayda (kısa beklemeyle ve 15 sn'de bir), onlarınki kayıttan awareness'e.
+  const varlikYazRef = useRef(() => {});
+  varlikYazRef.current = () => {
+    const imlec = awareness.getLocalState()?.cursor;
+    serbestVarlikYaz(ben, belgeId, ydoc.clientID, imlec ? JSON.parse(JSON.stringify(imlec)) : undefined);
+  };
+  useEffect(() => {
+    if (!o.varlikYazar) return;
+    varlikYazRef.current();
+    const aralik = window.setInterval(() => varlikYazRef.current(), VARLIK_YENILE);
+    let bekle: number | undefined;
+    const f = (_: unknown, kaynak: unknown) => {
+      if (kaynak !== "local") return;
+      window.clearTimeout(bekle);
+      bekle = window.setTimeout(() => varlikYazRef.current(), 600);
+    };
+    awareness.on("update", f);
+    return () => {
+      window.clearInterval(aralik);
+      window.clearTimeout(bekle);
+      awareness.off("update", f);
+      serbestVarlikSil(ben, belgeId, ydoc.clientID);
+    };
+  }, [awareness, o.varlikYazar, ben, belgeId, ydoc]);
+  const yazanlar = tazeVarliklar(v, belgeId, Date.now()).filter((x) => x.istemci !== ydoc.clientID);
+  const yazanAnahtari = yazanlar.map((x) => `${x.istemci}:${x.zaman}`).join(",");
+  useEffect(() => {
+    const eklenen: number[] = [];
+    const degisen: number[] = [];
+    const giden: number[] = [];
+    const simdiki = new Set(yazanlar.map((x) => x.istemci));
+    for (const x of yazanlar) {
+      const kisi = kisiBul(v, x.kisiId);
+      (awareness.states.has(x.istemci) ? degisen : eklenen).push(x.istemci);
+      awareness.states.set(x.istemci, { user: { name: kisi ? ad(kisi) : "", color: yazanRengi(x.kisiId) }, cursor: x.imlec ?? null });
+      awareness.meta.set(x.istemci, { clock: (awareness.meta.get(x.istemci)?.clock ?? 0) + 1, lastUpdated: Date.now() });
+    }
+    for (const id of [...awareness.states.keys()])
+      if (id !== ydoc.clientID && !simdiki.has(id)) {
+        awareness.states.delete(id);
+        awareness.meta.delete(id);
+        giden.push(id);
+      }
+    if (eklenen.length || degisen.length || giden.length) {
+      const olay = { added: eklenen, updated: degisen, removed: giden };
+      awareness.emit("change", [olay, UZAK]);
+      awareness.emit("update", [olay, UZAK]);
+    }
+    // Yalnız yazanlar değişince (anahtar); yazanlar dizisi her çizimde yeni.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [yazanAnahtari, awareness]);
+
+  /* Çip imlecin bloğunun altına; imleç boş satırdaysa o satırın yerine. Düzenleyiciye hiç girilmediyse sona. */
+  const cipEkle = (tur: string, kayitId: string) => {
+    if (!editor) return;
+    const { state } = editor;
+    const dugum = { type: CIP, attrs: { tur, kayitId, kaynak: null } };
+    if (!odaklandi.current) return void editor.chain().insertContentAt(state.doc.content.size, dugum).run();
+    const $f = state.selection.$from;
+    if ($f.depth < 1) return void editor.chain().insertContentAt(state.selection.from, dugum).run();
+    const blok = $f.node(1);
+    const bos = blok.type.name === "paragraph" && blok.content.size === 0;
+    editor.chain().insertContentAt(bos ? { from: $f.before(1), to: $f.after(1) } : $f.after(1), dugum).run();
+  };
+  /* İmlecin üstündeki son başlıklar: yeni kaydın yeri (Next Day'de paketin başlığı, Weekly'de günü ve dosyası). */
+  const ustBasliklar = () => {
+    const sonuc: { gun?: string; seviye: Record<number, string> } = { seviye: {} };
+    if (!editor || !odaklandi.current) return sonuc;
+    const sira = editor.state.selection.$from.index(0);
+    editor.state.doc.forEach((n, _, i) => {
+      if (i > sira || n.type.name !== "heading") return;
+      const ad_ = n.textContent.trim();
+      const sev = Number(n.attrs.level);
+      // Üst seviye başlık gelince alttakiler sıfırlanır (yeni günün dosyası öncekinden kalmasın).
+      for (const k of Object.keys(sonuc.seviye)) if (Number(k) > sev) delete sonuc.seviye[Number(k)];
+      if (ad_) sonuc.seviye[sev] = ad_;
+      // Gün başlığı tarihini taşır; bölüm başlığı (h2) gün bölümünü kapatır.
+      if (n.attrs.gun) sonuc.gun = String(n.attrs.gun);
+      else if (sev <= 2) sonuc.gun = undefined;
+    });
+    return sonuc;
+  };
+  const dunden = (json?.content ?? []).some((n) => n.attrs?.kaynak === "onceki");
+  const temizle = () => {
+    if (!editor) return;
+    const tr = editor.state.tr;
+    const silinecek: [number, number][] = [];
+    editor.state.doc.forEach((n, pos) => {
+      if (n.attrs.kaynak === "onceki") silinecek.push([pos, pos + n.nodeSize]);
+    });
+    for (const [a, b] of silinecek.reverse()) tr.delete(a, b);
+    editor.view.dispatch(tr);
+  };
+  return { belge, editor, ydoc, json, yuklendi, yazanlar, cipEkle, ustBasliklar, dunden, temizle };
+}
+
+/*
+ * Biçim çubuğu (kullanıcı: yukarıda biçim kısmı, genel geçer şeyler): geri al/yinele (Yjs'in: yalnız kendi
+ * yazdığını), Metin / Ara başlık / Bölüm başlığı (Weekly'de Gün başlığı da), kalın, italik, altı çizili,
+ * listeler, hizalama.
+ */
+export function BicimCubugu({ editor, gunBasligi }: { editor: Editor; gunBasligi?: boolean }) {
+  const { t } = useDil();
+  const s = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      kalin: e.isActive("bold"),
+      italik: e.isActive("italic"),
+      alti: e.isActive("underline"),
+      madde: e.isActive("bulletList"),
+      numara: e.isActive("orderedList"),
+      seviye: [2, 3, 4].find((l) => e.isActive("heading", { level: l })) ?? 0,
+      sag: e.isActive({ textAlign: "right" }),
+      orta: e.isActive({ textAlign: "center" }),
+      sol: e.isActive({ textAlign: "left" }),
+      geri: e.can().undo(),
+      ileri: e.can().redo(),
+    }),
+  });
+  const zincir = () => editor.chain().focus();
+  // Düğmeye basınca seçim kaybolmasın (mousedown odak almasın).
+  const d = (etkin: boolean, ikon: ReactNode, etiket: Anahtar, f: () => void, veri: string, kapali = false) => (
+    <button type="button" className={`sb-dugme${etkin ? " etkin" : ""}`} aria-pressed={etkin} title={t(etiket)} aria-label={t(etiket)} onMouseDown={(e) => e.preventDefault()} onClick={f} disabled={kapali} data-sb-bicim={veri}>
+      {ikon}
+    </button>
+  );
+  const tur = s.seviye ? `h${s.seviye}` : "p";
+  return (
+    <>
+      <span className="sb-arac-grup">
+        {d(false, <Undo2 size={16} />, "geriAl", () => zincir().undo().run(), "geri", !s.geri)}
+        {d(false, <Redo2 size={16} />, "sbYinele", () => zincir().redo().run(), "ileri", !s.ileri)}
+      </span>
+      <select
+        className="sb-tur"
+        value={tur}
+        aria-label={t("sbBicim")}
+        onChange={(e) => {
+          const x = e.target.value;
+          if (x === "p") zincir().setParagraph().run();
+          else zincir().setHeading({ level: Number(x.slice(1)) as 2 | 3 | 4 }).run();
+        }}
+        data-sb-bicim="tur"
+      >
+        <option value="p">{t("sbParagraf")}</option>
+        <option value="h3">{t("sbAraBaslik")}</option>
+        <option value="h2">{t("sbBolumBasligi")}</option>
+        {(gunBasligi || s.seviye === 4) && <option value="h4">{t("sbGunBasligi")}</option>}
+      </select>
+      <span className="sb-arac-grup">
+        {d(s.kalin, <Bold size={16} />, "sbKalin", () => zincir().toggleBold().run(), "kalin")}
+        {d(s.italik, <Italic size={16} />, "sbItalik", () => zincir().toggleItalic().run(), "italik")}
+        {d(s.alti, <Underline size={16} />, "sbAltiCizili", () => zincir().toggleUnderline().run(), "alti")}
+      </span>
+      <span className="sb-arac-grup">
+        {d(s.madde, <List size={16} />, "sbMaddeListesi", () => zincir().toggleBulletList().run(), "madde")}
+        {d(s.numara, <ListOrdered size={16} />, "sbNumaraliListe", () => zincir().toggleOrderedList().run(), "numara")}
+      </span>
+      <span className="sb-arac-grup">
+        {d(s.sag, <AlignRight size={16} />, "sbSagaHizala", () => zincir().setTextAlign("right").run(), "sag")}
+        {d(s.orta, <AlignCenter size={16} />, "sbOrtala", () => zincir().setTextAlign("center").run(), "orta")}
+        {d(s.sol, <AlignLeft size={16} />, "sbSolaHizala", () => zincir().setTextAlign("left").run(), "sol")}
+      </span>
+    </>
+  );
+}
+
+/*
+ * Araç çubuğunun tamamı: biçim, sarmalayıcının ekleme düğmeleri, dünden kalanları temizle, yazanların
+ * rozetleri ve çıktı düğmeleri (temiz kopyadan: e-posta için kopyala, Word, yazdır).
+ */
+export function AracCubugu({
+  b,
+  yazabilir,
+  ekle,
+  gunBasligi,
+  temiz,
+  word,
+}: {
+  b: ReturnType<typeof useSerbestBelge>;
+  yazabilir: boolean;
+  ekle?: ReactNode;
+  gunBasligi?: boolean;
+  temiz: RefObject<HTMLElement | null>;
+  word: { ad: string; baslik: string };
+}) {
+  const { t, ad } = useDil();
+  const v = useVeri();
+  const [kopyalandi, setKopyalandi] = useState(false);
+  const kopyala = async () => {
+    const el = temiz.current;
+    if (!el) return;
+    const oldu = await zenginKopyala(epostaHtml(el.innerHTML), el.innerText);
+    bildir(t(oldu ? "bKopyalandi" : "kopyalanamadi"));
+    if (oldu) {
+      setKopyalandi(true);
+      setTimeout(() => setKopyalandi(false), 1600);
+    }
+  };
+  return (
+    <div className="sb-arac" role="toolbar" aria-label={t("sbBicim")} data-sb-arac>
+      {b.editor && yazabilir && <BicimCubugu editor={b.editor} gunBasligi={gunBasligi} />}
+      {yazabilir && (
+        <span className="sb-arac-grup">
+          {ekle}
+          {b.dunden && (
+            <button type="button" className="sb-dugme" onClick={onayla(t("sbTemizleSoru"), b.temizle)} title={t("sbTemizle")} aria-label={t("sbTemizle")} data-sb-temizle>
+              <Eraser size={16} />
+            </button>
+          )}
+        </span>
+      )}
+      <span className="bosluk-esnek" />
+      {b.yazanlar.length > 0 && (
+        <span className="sb-yazanlar" data-sb-yazanlar={b.yazanlar.length}>
+          {b.yazanlar.map((x) => {
+            const kisi = kisiBul(v, x.kisiId);
+            const adi = kisi ? ad(kisi) : "";
+            return (
+              <span key={x.id} className="sb-yazan" style={{ background: yazanRengi(x.kisiId) }} title={t("sbYaziyor", { ad: adi })} data-sb-yazan={x.kisiId}>
+                {adi.slice(0, 1)}
+              </span>
+            );
+          })}
+        </span>
+      )}
+      <span className="sb-arac-grup">
+        <button type="button" className="sb-dugme" onClick={kopyala} title={t("metniKopyala")} aria-label={t("metniKopyala")} data-kopyala={kopyalandi ? "oldu" : ""}>
+          {kopyalandi ? <Check size={16} /> : <ClipboardCopy size={16} />}
+        </button>
+        <button type="button" className="sb-dugme" onClick={() => wordIndir(word.ad, word.baslik, temiz.current?.innerHTML ?? "")} title={t("wordIndir")} aria-label={t("wordIndir")} data-sb-word>
+          <FileDown size={16} />
+        </button>
+        <button type="button" className="sb-dugme" onClick={() => window.print()} title={t("yazdir")} aria-label={t("yazdir")} data-sb-yazdir>
+          <Printer size={16} />
+        </button>
+      </span>
+    </div>
+  );
+}
+
+export function Duzenleyici({ b }: { b: ReturnType<typeof useSerbestBelge> }) {
+  return <EditorContent editor={b.editor} />;
+}
+
+/*
+ * Belgenin temiz okunuşu (baskı, Word, e-posta, Planı gönder): ProseMirror JSON'undan HTML. Bölüm başlığı
+ * kırmızı ortalı ya da yeşil (h2), ara başlık altı çizili (h3), gün başlığı (h4) kurumun çıktısındaki gibi;
+ * çip satırı sarmalayıcının okunuşu (bağlamdan).
+ */
+export function SerbestIcerik({ json }: { json?: PmDugum }) {
+  return <>{(json?.content ?? []).map((n, i) => <TemizDugum key={i} n={n} />)}</>;
+}
+const hizasi = (n: PmDugum) => (n.attrs?.textAlign ? { textAlign: n.attrs.textAlign as "right" | "center" | "left" } : undefined);
+function TemizDugum({ n }: { n: PmDugum }): ReactNode {
+  const b = useContext(CipBag);
+  const ic = (n.content ?? []).map((x, i) => <TemizDugum key={i} n={x} />);
+  switch (n.type) {
+    case "paragraph":
+      return <p style={hizasi(n)}>{ic.length ? ic : <br />}</p>;
+    case "heading":
+      // Ortalı bölüm başlığı kurumun kırmızı başlığı (الأجندة اليومية gibi), öbürü yeşil.
+      return n.attrs?.level === 2 ? (
+        <h2 className={n.attrs?.textAlign === "center" ? "kirmizi ortali" : "yesil"} style={hizasi(n)}>
+          {ic}
+        </h2>
+      ) : n.attrs?.level === 4 ? (
+        <h4 className="gun" style={hizasi(n)}>
+          {ic}
+        </h4>
+      ) : (
+        <h3 style={hizasi(n)}>{ic}</h3>
+      );
+    case "bulletList":
+      return <ul>{ic}</ul>;
+    case "orderedList":
+      return <ol>{ic}</ol>;
+    case "listItem":
+      return <li>{ic}</li>;
+    case "hardBreak":
+      return <br />;
+    case CIP:
+      return <p>{b?.satir(String(n.attrs?.tur), String(n.attrs?.kayitId))}</p>;
+    case "text": {
+      let x: ReactNode = n.text;
+      for (const m of n.marks ?? []) {
+        if (m.type === "bold") x = <b>{x}</b>;
+        else if (m.type === "italic") x = <i>{x}</i>;
+        else if (m.type === "underline") x = <u>{x}</u>;
+        else if (m.type === "strike") x = <s>{x}</s>;
+      }
+      return x;
+    }
+    default:
+      return ic.length ? <>{ic}</> : dugumMetni(n) || null;
+  }
+}
+
+/* Kayıttaki belgenin temiz okunuşu (Planı gönder pencereleri; belge açık olmasa da). */
+export function KayitliIcerik({ belgeId }: { belgeId: string }) {
+  const v = useVeri();
+  const json = useMemo(() => belgeninJsonu(serbestBelgeBul(v, belgeId)), [v, belgeId]);
+  return <SerbestIcerik json={json} />;
+}

@@ -14,7 +14,7 @@ import { PlanTakipleri, takipOnerileri } from "../Takipler";
 import GeriAlDugmesi from "../../bilesenler/GeriAl";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { PlanBasiKalibi, adimlariKur } from "../../bilesenler/PlanBasi";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, Suspense, lazy, useState, type ReactNode } from "react";
 import { ozelPlanda } from "../../ozel";
 import { HareketGecmisi } from "../../bilesenler/Hareket";
 import { Bos, Icerik, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
@@ -74,6 +74,23 @@ const kalemPkgAdi = (k: HaftalikKalem) => k.paketBasligi?.trim() || kalemAdi(k);
  * gündem ve zamana bağlı olmayan (stok) dosya. Bölümler Next Day'deki
  * gibi kapalı açılıyor.
  */
+/*
+ * Weekly'nin iki görünümü (kullanıcı: Next Day'deki serbest sistemin aynısı Weekly'de de; bir seçenek olarak):
+ * klasik (bölümler ve kartlar) ve serbest (Word gibi belge, SerbestHafta.tsx). Seçim tarayıcıda; serbest
+ * düzenleyici büyük, yalnız o görünüm açılınca yüklenir.
+ */
+const HF_GORUNUM = "trt-planlama-hf-gorunum";
+type HfGorunum = "klasik" | "serbest";
+const SerbestHafta = lazy(() => import("./SerbestHafta"));
+const HaftaTemizKopya = lazy(() => import("./SerbestHafta").then((m) => ({ default: m.HaftaTemiz })));
+const kayitliHfGorunum = (): HfGorunum => {
+  try {
+    return localStorage.getItem(HF_GORUNUM) === "serbest" ? "serbest" : "klasik";
+  } catch {
+    return "klasik";
+  }
+};
+
 export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
   const { t, dil } = useDil();
   const v = useVeri();
@@ -102,6 +119,16 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
   const aktarimBekleyen = gundem.filter((k) => nextDayeGider(k) && !k.aktarim?.planId && k.tarih! >= bugun()).length;
 
   const modern = useTasarimDili() === "modern";
+  const [gorunum, setGorunumDurumu] = useState(kayitliHfGorunum);
+  const setGorunum = (g: HfGorunum) => {
+    setGorunumDurumu(g);
+    try {
+      localStorage.setItem(HF_GORUNUM, g);
+    } catch {
+      /* tarayıcı saklamıyor: bu oturumda geçerli */
+    }
+  };
+  const serbest = gorunum === "serbest";
   const durumDegistir = (yeni: "hazirlik" | "toplantida", mesaj: Anahtar) => haftalikDurum(ben, hafta.id, yeni) && bildir(t(mesaj));
 
   return (
@@ -115,7 +142,20 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
         uc={
           <>
             {duzenler && <GeriAlDugmesi ben={ben} planId={hafta.id} />}
-            <PlanGonderDugmesi ben={ben} hedef={{ tur: "haftalik", plan: hafta }} />
+            {/* Serbest görünümde gönderilen belge serbest belge (Next Day'deki gibi). */}
+            <PlanGonderDugmesi
+              ben={ben}
+              hedef={{ tur: "haftalik", plan: hafta }}
+              onizleme={
+                serbest
+                  ? (ref) => (
+                      <Suspense fallback={null}>
+                        <HaftaTemizKopya hafta={hafta} ref={ref} />
+                      </Suspense>
+                    )
+                  : undefined
+              }
+            />
             <IslemMenusu etiket={t("digerIslemler")} dugmeSinifi="dugme dugme-ikincil dugme-ikon" menuSinifi="plan-menusu" katman>
               {(kararVerebilir(ben, hafta) || toplantiNotuGorur(ben)) && (
                 <a role="menuitem" className="acilir-satir" href={`#/haftalik/${hafta.id}/toplanti`} data-arac="toplanti">
@@ -215,12 +255,21 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
         }
         kunye={t("haftaOzetSatiri", { kalem: gundem.length, bekleyen, dosya: hafta.anaKonular.length })}
         araclar={
-          duzenler && (
-            <button type="button" className="dugme dugme-ikincil" onClick={() => setTakipler(true)} data-arac="takipler" title={t("mtAcikTakipler")}>
-              <Binoculars size={16} /> {t("pbTakip")}
-              {takipOnerileri(ben, v).length > 0 && <em className="dugme-sayi">{takipOnerileri(ben, v).length}</em>}
-            </button>
-          )
+          <>
+            {duzenler && (
+              <button type="button" className="dugme dugme-ikincil" onClick={() => setTakipler(true)} data-arac="takipler" title={t("mtAcikTakipler")}>
+                <Binoculars size={16} /> {t("pbTakip")}
+                {takipOnerileri(ben, v).length > 0 && <em className="dugme-sayi">{takipOnerileri(ben, v).length}</em>}
+              </button>
+            )}
+            <div className="nd-gorunum yazdirma-gizle" role="group" aria-label={t("ndGorunum")}>
+              {(["klasik", "serbest"] as const).map((g) => (
+                <button key={g} type="button" aria-pressed={gorunum === g} className={gorunum === g ? "secili" : ""} onClick={() => setGorunum(g)} data-hf-gorunum={g}>
+                  {t(g === "klasik" ? "ndKlasik" : "ndSerbest")}
+                </button>
+              ))}
+            </div>
+          </>
         }
       />
 
@@ -236,7 +285,11 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
         </Pencere>
       )}
       {/* Modern tasarım dili (kullanıcı: önce bu başlıkla denensin): gövde yeni düzende (Modern.tsx); başlık ortak. */}
-      {modern ? (
+      {serbest ? (
+        <Suspense fallback={<div className="sb-yukleniyor" aria-busy="true" />}>
+          <SerbestHafta ben={ben} hafta={hafta} />
+        </Suspense>
+      ) : modern ? (
         <ModernHaftalik ben={ben} hafta={hafta} />
       ) : (
         <>

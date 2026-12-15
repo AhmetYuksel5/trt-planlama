@@ -115,9 +115,13 @@
 
 - Dördüncü görünüm "Serbest" (kullanıcı: planı şablon zorluyor; Word dosyası gibi açılıp serbest
   yazılsın, sistemin zorunlu istediği şey otomasyonla girsin; bir seçenek olarak). Öbür üç görünüm
-  olduğu gibi; plan kaydı aynı. Ekran `nextday/SerbestPlan.tsx` (Plan.tsx'te `lazy`: düzenleyici ve
-  yjs yalnız bu görünüm açılınca yükleniyor), okuma kuralları `serbestBelge.ts` (saf, yjs'siz), eylemler
-  `eylemler.ts → serbestDurumYaz / serbestVarlikYaz / serbestVarlikSil / serbestBaslikBagla`.
+  olduğu gibi; plan kaydı aynı. Çekirdek `serbest/Cekirdek.tsx` (Next Day ve Weekly ortak: düzenleyici,
+  Yjs eşitlemesi, yazanlar, biçim çubuğu, temiz kopya; `useSerbestBelge`), Next Day'e özgü olan
+  `nextday/SerbestPlan.tsx` (Plan.tsx'te `lazy`: düzenleyici ve yjs yalnız serbest görünümde yükleniyor),
+  okuma kuralları `serbestBelge.ts` (saf, yjs'siz), eylemler `eylemler.ts → serbestDurumYaz /
+  serbestVarlikYaz / serbestVarlikSil / serbestBaslikBagla` (sahibi plan ya da Weekly, `serbestYazar`).
+  Başlık kurumun Next Day çıktısınınki (kullanıcı: alışılagelmiş metnimizle aynı olsun, farklı başlık
+  verme): "الأجندة الإخبارية tarih", ekip "فريق العمل". Weekly'de aynı sistem: haftalik.md.
   - Düzenleyici TipTap (ProseMirror; kullanıcı: tıklayınca kutu açılmasın, belge Word gibi olsun):
     kağıdın kendisi düzenleniyor. Üstte biçim çubuğu (kullanıcı: genel geçer şeyler): geri al/yinele,
     Metin / Ara başlık (h3, kurumun altı çizili başlığı) / Bölüm başlığı (h2, yeşil), kalın, italik,

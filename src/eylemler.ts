@@ -9757,10 +9757,19 @@ export const tabloHucresiKaydet = (ben: Kisi, alan: TabloAlani, deger: string, h
  * açılınca: yazı birkaç saniyede bir kaydediliyor, her kayıt geçmişe düşseydi plan geçmişi dolardı.
  * Yetki plan ekranıyla aynı (planın içeriğini düzenleyen).
  */
+/*
+ * Belgenin sahibi Next Day planı ya da Weekly (kullanıcı: aynı sistem Weekly'de de): yazma yetkisi
+ * planın içeriğini ya da haftayı düzenleyenin; varlık (imleç) için Next Day'de operasyon da.
+ */
+const serbestYazar = (d: Durum, ben: Kisi, belgeId: string, varlik = false) => {
+  const plan = planBul(d, belgeId);
+  if (plan) return planIcerikDuzenler(ben, plan) || (varlik && planOperasyonDuzenler(ben, plan));
+  const hafta = d.haftalik.find((h) => h.id === belgeId);
+  return !!hafta && haftalikDuzenler(ben, hafta);
+};
 export const serbestDurumYaz = (ben: Kisi, planId: string, yjs: string, kaynak?: string): boolean => {
   const d = getir();
-  const plan = planBul(d, planId);
-  if (!plan || !planIcerikDuzenler(ben, plan) || !yjs) return false;
+  if (!serbestYazar(d, ben, planId) || !yjs) return false;
   const eski = serbestBelgeBul(d, planId);
   if (eski?.yjs === yjs) return true;
   const yeni: SerbestBelge = { ...(eski ?? { id: serbestBelgeKimligi(planId), planId }), yjs, ...(kaynak && { kaynak }), guncelleyen: ben.id, guncelleme: simdi() };
@@ -9778,8 +9787,7 @@ export const serbestDurumYaz = (ben: Kisi, planId: string, yjs: string, kaynak?:
  */
 export const serbestVarlikYaz = (ben: Kisi, planId: string, istemci: number, imlec?: unknown): boolean => {
   const d = getir();
-  const plan = planBul(d, planId);
-  if (!plan || !(planIcerikDuzenler(ben, plan) || planOperasyonDuzenler(ben, plan))) return false;
+  if (!serbestYazar(d, ben, planId, true)) return false;
   const id = serbestVarlikKimligi(planId, ben.id, istemci);
   const simdiMs = Date.now();
   const kalan = (d.serbestVarliklar ?? []).filter((x) => x.id !== id && !(x.planId === planId && simdiMs - Date.parse(x.zaman) > 600_000));
@@ -9792,6 +9800,23 @@ export const serbestVarlikSil = (ben: Kisi, planId: string, istemci: number) => 
   if (!(d.serbestVarliklar ?? []).some((x) => x.id === id)) return false;
   kaydet({ ...d, serbestVarliklar: (d.serbestVarliklar ?? []).filter((x) => x.id !== id) });
   return true;
+};
+
+/*
+ * Weekly'nin serbest belgesinde dosya başlığının karşılığı (kullanıcı: Weekly'de de aynı sistem): yeni
+ * kalem imlecin üstündeki ara başlığın dosyasına girer; havuzda aynı adlı dosya yoksa açılır, haftanın
+ * dosyalarına eklenir. Döner: dosyanın (başlığın) kimliği.
+ */
+export const haftaDosyasiBagla = (ben: Kisi, haftaId: string, ad: string): string | null => {
+  let d = getir();
+  const hafta = haftaBul(d, haftaId);
+  if (!hafta || !haftalikDuzenler(ben, hafta) || !ad.trim()) return null;
+  let baslikId: string | undefined;
+  [baslikId, d] = dosyaAc(d, ad.trim());
+  if (!baslikId) return null;
+  d = haftayaDosya(d, haftaId, baslikId);
+  kaydet(d);
+  return baslikId;
 };
 
 /*

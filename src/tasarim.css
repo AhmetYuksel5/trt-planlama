@@ -6162,7 +6162,10 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 /* Düzenleyici: kağıdın kendisi; satırlar çıktının satırı gibi (1,15, başlıklar arasında bir boş satır). */
 .sb-duzenleyici { min-block-size: 50vh; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: #111; }
 .sb-duzenleyici p { margin: 0; min-block-size: var(--cikti-bos); }
-.sb-duzenleyici h2, .sb-duzenleyici h3 { margin: var(--cikti-bos) 0 0; }
+.sb-duzenleyici h2, .sb-duzenleyici h3, .sb-duzenleyici h4 { margin: var(--cikti-bos) 0 0; }
+.sb-duzenleyici h2 { color: var(--cikti-yesil); }
+.sb-duzenleyici h2[style*="center"] { color: var(--cikti-kirmizi); }
+.sb-duzenleyici h4 { font-size: 14.5px; }
 .sb-duzenleyici > :first-child { margin-block-start: 0; }
 .sb-duzenleyici ul, .sb-duzenleyici ol, .sb-temiz ul, .sb-temiz ol { margin: 0; padding-inline-start: 1.6em; }
 .sb-duzenleyici [data-kaynak], .sb-cip[data-kaynak] { box-shadow: inset 0 0 0 1px var(--onceki-cizgi); border-inline-start: 3px solid var(--onceki-serit); padding-inline-start: 6px; }

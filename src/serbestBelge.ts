@@ -1,4 +1,7 @@
-import { baslikBul, type Durum, type Gorevlendirme, type NextDayPlan, type Paket, type SerbestBelge, type SerbestBlok } from "./veri";
+import { ciktiGunu, metin } from "./dil";
+import { gundemde, haftaGunleri } from "./haftalik";
+import { ciktiDili } from "./ornekDili";
+import { baslikBul, type Durum, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type NextDayPlan, type Paket, type SerbestBelge, type SerbestBlok } from "./veri";
 
 /**
  * Next Day'in serbest belgesinin okuma kuralları (saf; yjs'e bağlı değil, ana pakete girer).
@@ -29,7 +32,7 @@ export interface PmDugum {
 export type BlokKaynagi = "onceki" | "haftalik";
 
 export const CIP = "planCip";
-export type CipTuru = "pkg" | "hareket";
+export type CipTuru = "pkg" | "hareket" | "kalem";
 
 /*
  * "YER / metin" satırında yer kalın (gelişmenin kuralı, BicimliMetin): serbest belgede kalınlık
@@ -146,6 +149,57 @@ export const haftalikEkler = (d: Durum, plan: NextDayPlan, alinan: ReadonlySet<s
     }
   return ekler;
 };
+
+/* --- Weekly'nin serbest belgesi (haftalik/SerbestHafta.tsx) --- */
+
+/* Gün başlığı (h4, `gun` tarihi taşır): yeni kalem o güne girer. Kurumun Weekly çıktısındaki gün yazısı. */
+export const gunDugumu = (gun: string, kaynak?: BlokKaynagi): PmDugum => ({ type: "heading", attrs: { level: 4, gun, kaynak: kaynak ?? null }, content: [{ type: "text", text: ciktiGunu(gun, ciktiDili()) }] });
+const bolumDugumu = (ad: string): PmDugum => ({ type: "heading", attrs: { level: 2, textAlign: "center", kaynak: null }, content: [{ type: "text", text: ad }] });
+/* Weekly'de belgeye giren kalemler: gündemde, günü haftanın içinde (günsüzler Stok'ta). */
+const belgelikKalem = (h: HaftalikPlan, k: HaftalikKalem) => gundemde(k) && !!k.tarih && haftaGunleri(h.baslangic).includes(k.tarih);
+
+/*
+ * Weekly'nin ilk içeriği, kurumun Weekly çıktısının sırasıyla (kullanıcı: alışılagelmiş metnimiz):
+ * haftanın ana dosyaları (başlık ve durum özeti), sonra gün gün gündem: gün başlığı, dosyasız kalemler,
+ * dosya dosya (ara başlık) kalem çipleri. Muhabir hareketleri belgenin üstünde kilitli (kayıttan).
+ */
+export const haftaIcerigi = (d: Durum, h: HaftalikPlan): { belge: PmDugum; kalemler: string[] } => {
+  const n: PmDugum[] = [];
+  const c = (k: Parameters<typeof metin>[0]) => metin(k, ciktiDili());
+  if (h.anaKonular.length) {
+    n.push(bolumDugumu(c("haftaninAnaDosyalari")));
+    for (const a of h.anaKonular) {
+      n.push(baslikDugumu(a.baslik));
+      for (const satir of (a.metin ?? "").split("\n").filter((x) => x.trim())) n.push(paragraf(satir));
+    }
+  }
+  const kalemler = h.kalemler.filter((k) => belgelikKalem(h, k));
+  n.push(bolumDugumu(c("gunlukGundem")));
+  for (const g of haftaGunleri(h.baslangic)) {
+    n.push(gunDugumu(g));
+    const gunun = kalemler.filter((k) => k.tarih === g);
+    for (const k of gunun.filter((x) => !x.baslikId)) n.push(cipDugumu("kalem", k.id));
+    for (const dosya of [...new Set(gunun.map((x) => x.baslikId).filter((x): x is string => !!x))]) {
+      n.push(baslikDugumu(baslikBul(d, dosya)?.ad ?? ""));
+      for (const k of gunun.filter((x) => x.baslikId === dosya)) n.push(cipDugumu("kalem", k.id));
+    }
+  }
+  return { belge: belgeJson(n), kalemler: kalemler.map((k) => k.id) };
+};
+
+/*
+ * Belgeye kendiliğinden girecek kalemler (kullanıcı: Weekly'deki sistem de aynı; öneriden "Gündeme ekle",
+ * Aylık, başka görünümde eklenen kalem belgede kaybolmasın): belgede olmayan, alınmamış kalem, gününün ve
+ * dosyasının altına.
+ */
+export const haftaKalemEkleri = (d: Durum, h: HaftalikPlan, alinan: ReadonlySet<string>) =>
+  h.kalemler
+    .filter((k) => belgelikKalem(h, k) && !alinan.has(k.id))
+    .map((k) => ({ kalemId: k.id, gun: k.tarih!, dosyaAdi: k.baslikId ? baslikBul(d, k.baslikId)?.ad : undefined }));
+
+/* Belgede olmayan kalemler (silinmiş ya da alınmamış): listede "Belgeye ekle". */
+export const haftaBelgedeOlmayanlar = (h: HaftalikPlan, cipler: { tur: CipTuru; kayitId: string }[]) =>
+  h.kalemler.filter((k) => belgelikKalem(h, k) && !cipler.some((c) => c.tur === "kalem" && c.kayitId === k.id));
 
 /* Belgedeki çipler (JSON'dan): belgede olmayanları ve temiz kopyayı okumak için. */
 export const belgeCipleri = (belge: PmDugum | undefined): { tur: CipTuru; kayitId: string }[] =>

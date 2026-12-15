@@ -4,6 +4,7 @@
 
 ## İçindekiler
 
+- Serbest belge
 - Haftalık plan
 -   Üst kısım PlanBasiKalibi
 -   Sürükle-bırak
@@ -26,6 +27,32 @@
 -   Ön inceleme yalnız günü olmayan
 -   Kesinleşince kabul edilen haber Next Day'e onaylı paket…
 -   Çıktı kurumun الأجندة الأسبوعية belgesini izler
+
+## Serbest belge
+
+- Weekly'nin iki görünümü (kullanıcı: Next Day'deki serbest sistemin aynısı Weekly'de de; bir seçenek
+  olarak): plan başlığının araçlarında "Klasik / Serbest" (`data-hf-gorunum`, seçim tarayıcıda
+  `trt-planlama-hf-gorunum`). Serbest gövde `haftalik/SerbestHafta.tsx` (Plan.tsx'te `lazy`), çekirdek
+  Next Day'inkiyle ortak (`serbest/Cekirdek.tsx`; nextday.md, Serbest belge): Word gibi düzenleme, biçim
+  çubuğu (Weekly'de "Gün başlığı" da), aynı anda yazma ve öbür yazanların imleci, temiz kopya. Plan başı
+  (adımlar, Sıradaki, ⋯) iki görünümde aynı.
+  - Başlıklar kurumun Weekly çıktısınınki (kullanıcı: alışılagelmiş metnimizle aynı): "الأجندة الأسبوعية
+    aralık", muhabir hareketleri kilitli bölümde (saha görevlendirmelerinden, aynı yer ve süre tek satır;
+    belgede düzenlenmez), "أهم ملفات الأسبوع" (ana dosyalar: başlık ve durum özeti), "الأجندة اليومية",
+    gün başlıkları (h4, `gun` tarihi taşır, `ciktiGunu`), dosyalar ara başlık. Ortalı bölüm başlığı kırmızı.
+  - Çip Weekly kalemi (`planCip` `tur: "kalem"`): satırı "YER / strap ya da metin / muhabir" ve biçim kodları,
+    karar rozeti, karar veren için karar düğmeleri (`KararSecici`); basınca kalemin formu.
+  - Yeni kalem: çubuktaki "PKG" ve kalem düğmesi ya da "/pkg", "/k" + Enter; günü imlecin üstündeki gün
+    başlığı, dosyası o gündeki son ara başlık (`eylemler.ts → haftaDosyasiBagla`: havuzda yoksa açılır,
+    haftanın dosyalarına eklenir).
+  - Başka yerden eklenen kalem (öneriden "Gündeme ekle", Aylık, klasik görünüm) kendiliğinden gününün
+    bölümüne, dosyasının altına (yoksa ara başlığıyla), Weekly işaretiyle (`serbestBelge.ts →
+    haftaKalemEkleri`); alınanlar Yjs'teki `kalemler` haritasında, ikinci kez eklenmez. Belgeden silinen
+    "Belgede olmayanlar"da. Günsüz kalemler (Stok) belgede yok.
+  - İlk açılış haftanın kendi içeriğinden (`haftaIcerigi`); önceki haftanın belgesi aktarılmaz (kalemler
+    haftanın, günler değişiyor).
+  - Planı gönder serbest görünümde serbest belgeyi gönderir (`HaftaTemiz`, kayıttaki belgeden).
+  - Test `testler/serbest-hafta.cjs`.
 
 ## Haftalık plan
 

@@ -1760,6 +1760,7 @@ const M = {
   sbBicim: m("Biçim", "التنسيق", "Format"),
   sbYinele: m("Yinele", "إعادة", "Redo"),
   sbParagraf: m("Metin", "نص", "Text"),
+  sbGunBasligi: m("Gün başlığı", "عنوان اليوم", "Day heading"),
   sbBolumBasligi: m("Bölüm başlığı", "عنوان قسم", "Section heading"),
   sbKalin: m("Kalın", "غامق", "Bold"),
   sbItalik: m("İtalik", "مائل", "Italic"),
