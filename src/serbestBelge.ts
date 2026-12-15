@@ -1,6 +1,6 @@
 import { ciktiGunu, metin } from "./dil";
-import { dosyaDuzeni, gundemde, haftaGunleri } from "./haftalik";
-import { TBC, bicimEki, kisiAr, paketMuhabirAdi, paketYeri, sehirAr } from "./etiketler";
+import { dosyaDuzeni, gelismeKalemi, gundemde, haftaGunleri, kalemPaketli } from "./haftalik";
+import { BICIM_KODU, TBC, bicimEki, kisiAr, paketMuhabirAdi, paketYeri, sehirAr } from "./etiketler";
 import { ciktiDili } from "./ornekDili";
 import { baslikBul, kisiBul, type Durum, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type NextDayPlan, type Paket, type SerbestBelge, type SerbestBlok } from "./veri";
 
@@ -181,11 +181,40 @@ export const haftalikEkler = (d: Durum, plan: NextDayPlan, alinan: ReadonlySet<s
 
 /* --- Weekly'nin serbest belgesi (haftalik/SerbestHafta.tsx) --- */
 
+/*
+ * Weekly kalemi açık metin satırları (4. aşama; kullanıcı: serbest yazım planın öbür öğeleriyle koordineli):
+ * kalem gelişme ve PKG'yi birlikte taşıyabiliyor, satır hangi parçayı taşıdığını bağında söyler ("kg:"
+ * gelişme, "kp:" PKG; serbestHaftaBag.ts). Gelişme "YER / metin" (paketsiz kalemin biçimi sonda), PKG
+ * kurumun Weekly satırı "YER / Strap / muhabirler PKG + LIVE" (Strap'siz paket istenen TBC).
+ */
+const kalemKodlari = (k: HaftalikKalem) => k.bicimler.map((x) => (x === "pkg" ? "PKG" : (BICIM_KODU[x] ?? ""))).filter(Boolean).join(" + ");
+export const kalemGelismeMetni = (k: HaftalikKalem) => {
+  const govde = k.metin.trim() || k.baslik?.trim() || "";
+  const kod = kalemPaketli(k) ? "" : kalemKodlari(k);
+  return `${k.yer ? `${k.yer} / ` : ""}${govde}${kod ? ` ${kod}` : ""}`;
+};
+export const kalemPaketYeri = (d: Durum, k: HaftalikKalem) => k.yer || (k.muhabirler[0] ? sehirAr(kisiBul(d, k.muhabirler[0])?.sehir) : "");
+export const kalemPaketMuhabiri = (d: Durum, k: HaftalikKalem) => k.muhabirler.map((id) => kisiAr(kisiBul(d, id))).filter(Boolean).join("، ") || (k.muhabirTbc ? TBC : "");
+export const kalemPaketMetni = (d: Durum, k: HaftalikKalem) => {
+  const yer = kalemPaketYeri(d, k);
+  const m = kalemPaketMuhabiri(d, k);
+  return `${yer ? `${yer} / ` : ""}${k.paketBasligi?.trim() || TBC}${m ? ` / ${m}` : ""} ${kalemKodlari(k) || "PKG"}`;
+};
+const satirDugumu = (metin: string, bag: string, kaynak?: BlokKaynagi): PmDugum => {
+  const n = paragraf(metin, kaynak);
+  return { ...n, attrs: { ...(n.attrs ?? {}), bag } };
+};
+/* Kalemin satırları: gelişmesi (varsa) ve PKG'si (varsa); birleşik kalem iki satır. */
+export const kalemDugumleri = (d: Durum, k: HaftalikKalem, kaynak?: BlokKaynagi): PmDugum[] => [
+  ...(gelismeKalemi(k) && (k.metin.trim() || k.baslik?.trim()) ? [satirDugumu(kalemGelismeMetni(k), `kg:${k.id}`, kaynak)] : []),
+  ...(kalemPaketli(k) ? [satirDugumu(kalemPaketMetni(d, k), `kp:${k.id}`, kaynak)] : []),
+];
+
 /* Gün başlığı (h4, `gun` tarihi taşır): yeni kalem o güne girer. Kurumun Weekly çıktısındaki gün yazısı. */
 export const gunDugumu = (gun: string, kaynak?: BlokKaynagi): PmDugum => ({ type: "heading", attrs: { level: 4, gun, kaynak: kaynak ?? null }, content: [{ type: "text", text: ciktiGunu(gun, ciktiDili()) }] });
 const bolumDugumu = (ad: string): PmDugum => ({ type: "heading", attrs: { level: 2, textAlign: "center", kaynak: null }, content: [{ type: "text", text: ad }] });
 /* Weekly'de belgeye giren kalemler: gündemde, günü haftanın içinde (günsüzler Stok'ta). */
-const belgelikKalem = (h: HaftalikPlan, k: HaftalikKalem) => gundemde(k) && !!k.tarih && haftaGunleri(h.baslangic).includes(k.tarih);
+export const belgelikKalem = (h: HaftalikPlan, k: HaftalikKalem) => gundemde(k) && !!k.tarih && haftaGunleri(h.baslangic).includes(k.tarih);
 
 /*
  * Weekly'nin ilk içeriği, kurumun Weekly çıktısının sırasıyla (kullanıcı: alışılagelmiş metnimiz):
@@ -207,6 +236,7 @@ export const haftaIcerigi = (d: Durum, h: HaftalikPlan): { belge: PmDugum; kalem
   for (const g of haftaGunleri(h.baslangic)) {
     n.push(gunDugumu(g));
     const gunun = kalemler.filter((k) => k.tarih === g);
+    // 4. aşamada (serbestHaftaBag.ts) kalemler açık metin satırı olacak (kalemDugumleri); ekran bağlanana kadar çip.
     for (const k of gunun.filter((x) => !x.baslikId)) n.push(cipDugumu("kalem", k.id));
     for (const dosya of [...new Set(gunun.map((x) => x.baslikId).filter((x): x is string => !!x))]) {
       n.push(baslikDugumu(baslikBul(d, dosya)?.ad ?? ""));
@@ -235,12 +265,15 @@ export const haftaBelgedeOlmayanlar = (h: HaftalikPlan, cipler: { tur: CipTuru; 
   h.kalemler.filter((k) => belgelikKalem(h, k) && !cipler.some((c) => c.tur === "kalem" && c.kayitId === k.id));
 
 /* Belgedeki çipler (JSON'dan): belgede olmayanları ve temiz kopyayı okumak için. */
-/* PKG satırı (bag "p:") da paketin belgedeki yeri sayılır. */
+/* PKG satırı (bag "p:") da paketin, Weekly satırı ("kg:", "kp:") kalemin belgedeki yeri sayılır. */
 export const belgeCipleri = (belge: PmDugum | undefined): { tur: CipTuru; kayitId: string }[] =>
   (belge?.content ?? []).flatMap((n) => {
     if (n.type === CIP) return [{ tur: n.attrs?.tur as CipTuru, kayitId: String(n.attrs?.kayitId ?? "") }];
     const bag = String(n.attrs?.bag ?? "");
-    return bag.startsWith("p:") ? [{ tur: "pkg" as CipTuru, kayitId: bag.slice(2) }] : [];
+    if (bag.startsWith("p:")) return [{ tur: "pkg" as CipTuru, kayitId: bag.slice(2) }];
+    // Weekly kaleminin gelişme ya da PKG satırı: kalem belgede.
+    if (bag.startsWith("kg:") || bag.startsWith("kp:")) return [{ tur: "kalem" as CipTuru, kayitId: bag.slice(3) }];
+    return [];
   });
 
 /* Hareketin ekibi: aynı ekipId'li kayıtlar (ekipsiz kayıtta yalnız kendisi). */

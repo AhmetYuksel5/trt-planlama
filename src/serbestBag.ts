@@ -48,6 +48,8 @@ export interface BagBlogu {
   imlecli?: boolean;
   /** Çip düğümü (eski PKG çipi metin satırına çevrilir). */
   cip?: { tur: string; id: string };
+  /** Weekly'nin gün başlığının tarihi (h4). */
+  gun?: string;
 }
 
 export type Islem =
@@ -95,15 +97,30 @@ const gelismeSatiri = (g: { yer?: string; metin: string }) => (g.yer ? `${g.yer}
  * Biçim satırdan değişmez (formdan); yalnız yer, strap ve muhabir.
  */
 const KODLAR = [...new Set(Object.values(BICIM_KODU))].sort((a, b) => b.length - a.length);
-export const paketYazisi = (s: string): { yer?: string; strap: string; muhabir: string } => {
+/* Sondaki biçim kodları ("PKG", Weekly'de "PKG + LIVE"): hepsi ayıklanır. */
+export const kodlariAyikla = (s: string) => {
   let x = s.trim();
-  for (const k of KODLAR) {
-    if (x.toLowerCase() === k.toLowerCase()) return { strap: "", muhabir: "" };
-    if (x.toLowerCase().endsWith(` ${k.toLowerCase()}`)) {
-      x = x.slice(0, -k.length).trim();
-      break;
+  for (let tekrar = true; tekrar; ) {
+    tekrar = false;
+    if (x.endsWith("+")) {
+      x = x.slice(0, -1).trim();
+      tekrar = true;
+      continue;
+    }
+    for (const k of KODLAR) {
+      if (x.toLowerCase() === k.toLowerCase()) return "";
+      if (x.toLowerCase().endsWith(` ${k.toLowerCase()}`)) {
+        x = x.slice(0, -k.length).trim();
+        tekrar = true;
+        break;
+      }
     }
   }
+  return x;
+};
+export const paketYazisi = (s: string): { yer?: string; strap: string; muhabir: string } => {
+  const x = kodlariAyikla(s);
+  if (!x) return { strap: "", muhabir: "" };
   const p = x.split("/").map((y) => y.trim());
   return p.length > 1 ? { yer: p[0] || undefined, strap: p[1], muhabir: p.slice(2).join(" / ") } : { strap: p[0], muhabir: "" };
 };

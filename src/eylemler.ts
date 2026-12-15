@@ -179,6 +179,7 @@ import {
 } from "./veri";
 import { serbestBelgeBul, serbestBelgeKimligi, serbestVarlikKimligi } from "./serbestBelge";
 import type { Islem as SerbestIslem } from "./serbestBag";
+import type { HaftaIslemi } from "./serbestHaftaBag";
 import {
   adimYapabilir,
   parcaYapabilir,
@@ -1781,6 +1782,81 @@ export const kalemKaydet = (ben: Kisi, haftaId: string, g: KalemGirdisi, sonra?:
   const id = kimlik("hk");
   kaydet(kesinse(anma(haftaGuncelle(d, haftaId, (x) => ({ ...x, kalemler: arkasina([...x.kalemler, { id, ...alanlar, karar: "bekliyor" as const }], kimlikOf, id, sonra) }))), id));
   return id;
+};
+
+/*
+ * Weekly serbest belgesinin satırlarından haftaya (4. aşama; kural serbestHaftaBag.ts): dosya, kalemin gelişmesi
+ * ve PKG'si, dosyanın muhabiri. Önce yetki (haftalikDuzenler), sonra tek kayıt; Next Day'e aktarılmış kalem ve
+ * kilitli dosya bilgisi değişmez. Kesinleşmiş haftaya satırdan giren kalem kalemKaydet'teki gibi kendi kararını
+ * alıp Next Day'e geçer (yoksa "bekliyor"da takılırdı).
+ */
+export const serbestHaftaEsitle = (ben: Kisi, haftaId: string, islemler: HaftaIslemi[]) => {
+  let d = getir();
+  const h0 = haftaBul(d, haftaId);
+  if (!h0 || !haftalikDuzenler(ben, h0) || !islemler.length) return false;
+  const yeniler: string[] = [];
+  const dosyaDegistir = (tarih: string, baslikId: string, f: (x: HaftaDosyasi) => HaftaDosyasi) => {
+    d = haftaGuncelle(d, haftaId, (h) => {
+      if (!baslikId || haftaDosyasiKilitli(h, tarih, baslikId)) return h;
+      const yeni = f(haftaDosyasi(h, tarih, baslikId));
+      const bos = !yeni.muhabirler.length && !yeni.muhabirTbc && !yeni.live;
+      const digerleri = (h.dosyaBilgileri ?? []).filter((x) => !(x.tarih === tarih && x.baslikId === baslikId));
+      return { ...h, dosyaBilgileri: bos ? digerleri : [...digerleri, yeni] };
+    });
+  };
+  for (const x of islemler) {
+    const h = haftaBul(d, haftaId)!;
+    if (x.tur === "dosya") {
+      if (!d.basliklar.some((b) => b.id === x.baslikId)) {
+        if (!yapabilir(ben, "baslikYonet")) continue;
+        d = { ...d, basliklar: [...d.basliklar, { id: x.baslikId, ad: x.ad.trim(), aktif: true }] };
+      }
+      d = haftayaDosya(d, haftaId, x.baslikId);
+    } else if (x.tur === "kalemEkle") {
+      if (h.kalemler.some((k) => k.id === x.id) || x.tarih < h.baslangic || x.tarih > haftaSonu(h.baslangic)) continue;
+      const k: HaftalikKalem = {
+        ...(x.eski ?? { tur: "haber" as const, bicimler: [], muhabirler: [], karar: "bekliyor" as const }),
+        id: x.id,
+        tarih: x.tarih,
+        baslikId: x.baslikId,
+        yer: x.yer,
+        metin: x.metin,
+        ...(x.eski ? {} : { karar: "bekliyor" as const }),
+      };
+      d = haftayaDosya(d, haftaId, x.baslikId);
+      d = haftaGuncelle(d, haftaId, (y) => ({ ...y, kalemler: [...y.kalemler, k] }));
+      if (!x.eski) yeniler.push(x.id);
+    } else if (x.tur === "kalemGuncelle") {
+      const k = h.kalemler.find((y) => y.id === x.id);
+      if (!k || kalemKilitli(h, k)) continue;
+      const tarih = x.alanlar.tarih;
+      if (tarih && (tarih < h.baslangic || tarih > haftaSonu(h.baslangic))) continue;
+      d = haftayaDosya(d, haftaId, x.alanlar.baslikId);
+      d = kalemGuncelle(d, haftaId, x.id, (y) => ({ ...y, ...x.alanlar }));
+    } else if (x.tur === "kalemSil") {
+      const k = h.kalemler.find((y) => y.id === x.id);
+      if (!k || kalemKilitli(h, k)) continue;
+      d = haftaGuncelle(d, haftaId, (y) => ({ ...y, kalemler: y.kalemler.filter((z) => z.id !== x.id) }));
+      if (k.oneriId) d = { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, durum: "degerlendiriliyor" } : o)) };
+    } else if (x.tur === "muhabirEkle" || x.tur === "muhabirYer") {
+      const m = { kisiId: x.kisiId, ...(x.yer?.trim() && { yer: x.yer.trim() }) };
+      dosyaDegistir(x.tarih, x.baslikId, (f) => ({
+        ...f,
+        muhabirTbc: undefined,
+        muhabirler: f.muhabirler.some((y) => y.kisiId === x.kisiId) ? f.muhabirler.map((y) => (y.kisiId === x.kisiId ? { ...y, ...m } : y)) : [...f.muhabirler, m],
+      }));
+    } else if (x.tur === "muhabirCikar") {
+      dosyaDegistir(x.tarih, x.baslikId, (f) => ({ ...f, muhabirler: f.muhabirler.filter((y) => y.kisiId !== x.kisiId) }));
+    }
+  }
+  for (const id of yeniler) {
+    const hk = haftaBul(d, haftaId);
+    const k = hk?.kalemler.find((y) => y.id === id);
+    const karar = hk && k && kalemKesin(hk, k) ? kendiligindenKarar(k) : null;
+    if (karar) d = sonradanKarar(kalemGuncelle(d, haftaId, id, (y) => ({ ...y, karar })), ben, haftaId, id);
+  }
+  kaydet(d);
+  return true;
 };
 
 /** Kalem aynı gün ve aynı dosyanın içinde yer değiştiriyor; başka güne gitmesi formdan (tarih). */

@@ -28,58 +28,67 @@ const ANAHTAR = new PluginKey("sbPaket");
 
 export interface PaketYazilari {
   t: (k: Anahtar) => string;
-  planId: string;
   /** ✓ basıldı: satırın başındaki konum. */
   onayla: (pos: number) => void;
+  /** Bağlı PKG satırı (Next Day "p:", Weekly "kp:"): kaydı, kilidi, rozeti ve bağlantısı; değilse null. */
+  bagli: (bag: string) => { id: string; kilitli: boolean; rozet?: string; href?: string } | null;
+  /** Kayıtlı metinler (Next Day gelişme, Weekly kalem): aynı metinli satır öneri değil. */
+  kayitli: () => Set<string>;
 }
 
-const rozetMetni = (y: PaketYazilari, id: string) => {
-  const p = paketBul(getir(), id);
-  if (!p) return "";
-  return p.durum === "uretimde" && p.adim ? adimAdi(p.adim, p) : y.t(PAKET_DURUM_ADI[p.durum]);
+/* Next Day'in bağlı PKG satırı: paketin aşaması (üretimde adım, yoksa durum) ve paket sayfası. */
+export const planPaketBagi = (t: (k: Anahtar) => string) => (bag: string) => {
+  const b = bagOku(bag);
+  const p = b?.tur === "p" ? paketBul(getir(), b.id) : undefined;
+  if (!p) return null;
+  return { id: p.id, kilitli: !paketAcik(p), rozet: p.durum === "uretimde" && p.adim ? adimAdi(p.adim, p) : t(PAKET_DURUM_ADI[p.durum]), href: `#/paketler/${p.id}` };
 };
 
 const susle = (st: EditorState, y: PaketYazilari): DecorationSet => {
   const tanimlar = TANIMA.getState(st)?.tanimlar ?? [];
-  const d = getir();
   const deco: Decoration[] = [];
-  // Planda aynı metinli gelişmesi olan satır PKG önerisi değil (başlıksız takip "القاهرة / kısa metin" gibi):
+  // Kayıtta aynı metinli gelişmesi olan satır PKG önerisi değil (başlıksız takip "القاهرة / kısa metin" gibi):
   // ✓ yanlışlıkla paket açmasın.
-  const gelismeMetinleri = new Set(d.gelismeler.filter((g) => g.planId === y.planId).map((g) => arSade(g.metin)));
+  const gelismeMetinleri = y.kayitli();
   st.doc.forEach((n, pos, i) => {
     if (n.type.name !== "paragraph") return;
-    const bag = bagOku(n.attrs.bag);
+    const bagMetni = n.attrs.bag ? String(n.attrs.bag) : "";
     const son = pos + n.nodeSize - 1;
-    if (bag?.tur === "p") {
-      const p = paketBul(d, bag.id);
-      if (!p) return;
-      deco.push(Decoration.node(pos, pos + n.nodeSize, { class: "sb-pkg-satir", "data-sb-pkg": p.id, ...(!paketAcik(p) && { "data-sb-pkg-kilitli": "" }) }));
-      const rozet = rozetMetni(y, p.id);
-      deco.push(
-        Decoration.widget(
-          son,
-          () => {
-            const s = document.createElement("span");
-            s.className = "sb-pkg-uc";
-            s.contentEditable = "false";
-            const r = document.createElement("span");
-            r.className = "rozet";
-            r.textContent = rozet;
-            const a = document.createElement("a");
-            a.className = "sb-pkg-ac";
-            a.href = `#/paketler/${p.id}`;
-            a.title = y.t("sbPaketiAc");
-            a.setAttribute("aria-label", y.t("sbPaketiAc"));
-            a.textContent = "↗";
-            a.setAttribute("data-sb-pkg-ac", p.id);
-            s.append(r, a);
-            return s;
-          },
-          { side: 1, key: `pkg-${p.id}-${rozet}`, ignoreSelection: true },
-        ),
-      );
+    const p = bagMetni ? y.bagli(bagMetni) : null;
+    if (p) {
+      deco.push(Decoration.node(pos, pos + n.nodeSize, { class: "sb-pkg-satir", "data-sb-pkg": p.id, ...(p.kilitli && { "data-sb-pkg-kilitli": "" }) }));
+      if (p.rozet || p.href)
+        deco.push(
+          Decoration.widget(
+            son,
+            () => {
+              const s = document.createElement("span");
+              s.className = "sb-pkg-uc";
+              s.contentEditable = "false";
+              if (p.rozet) {
+                const r = document.createElement("span");
+                r.className = "rozet";
+                r.textContent = p.rozet;
+                s.append(r);
+              }
+              if (p.href) {
+                const a = document.createElement("a");
+                a.className = "sb-pkg-ac";
+                a.href = p.href;
+                a.title = y.t("sbPaketiAc");
+                a.setAttribute("aria-label", y.t("sbPaketiAc"));
+                a.textContent = "↗";
+                a.setAttribute("data-sb-pkg-ac", p.id);
+                s.append(a);
+              }
+              return s;
+            },
+            { side: 1, key: `pkg-${p.id}-${p.rozet ?? ""}`, ignoreSelection: true },
+          ),
+        );
       return;
     }
+    const bag = bagOku(n.attrs.bag) ?? (bagMetni ? bagMetni : null);
     if (bag || tanimlar[i]?.tur !== "pkg" || !n.textContent.trim()) return;
     if (gelismeMetinleri.has(arSade(yerAyir(n.textContent).metin))) return;
     deco.push(Decoration.node(pos, pos + n.nodeSize, { class: "sb-pkg-oneri", "data-sb-pkg-oneri": "" }));

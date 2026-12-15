@@ -3,8 +3,10 @@ import { relativePositionToAbsolutePosition, ySyncPluginKey } from "@tiptap/y-ti
 import * as Y from "yjs";
 import { serbestPlanEsitle } from "../../eylemler";
 import { esitle, type BagBlogu } from "../../serbestBag";
+import type { PmDugum } from "../../serbestBelge";
+import type { SatirTanimi } from "../../serbestTanima";
 import { CIP } from "../../serbestBelge";
-import { getir, kimlik, kisiBul, planBul, useVeri, type Gelisme, type Kisi, type NextDayPlan } from "../../veri";
+import { getir, kimlik, kisiBul, planBul, useVeri, type Kisi, type NextDayPlan } from "../../veri";
 import { planIcerikDuzenler } from "../../yetki";
 import { ALAN, TANIMA, tanimaBlogu, type useSerbestBelge } from "../serbest/Cekirdek";
 
@@ -45,27 +47,47 @@ const imlecYerleri = (b: Belge): number[] => {
   return yerler;
 };
 
-export function usePlanEsitleyici(b: Belge, ben: Kisi, plan: NextDayPlan, yazabilir: boolean) {
-  const v = useVeri();
+/** Eşitlemenin belgeye dönen sonucu (Next Day serbestBag.ts, Weekly serbestHaftaBag.ts). */
+export interface BelgeSonucu {
+  baglar: Map<number, string | null>;
+  yazilar: Map<number, PmDugum>;
+  /** Bloğun kendisi değişir; dizi birden çok bloğa (Weekly'nin birleşik kalem çipi iki satır). */
+  degistir: Map<number, PmDugum | PmDugum[]>;
+  silinecek: number[];
+  eklenecek: { once: number; dugum: PmDugum }[];
+  son: Map<string, string>;
+  silinen: Map<string, unknown>;
+}
+export interface EsitlemeGirdisi {
+  bloklar: BagBlogu[];
+  tanimlar: SatirTanimi[];
+  son: ReadonlyMap<string, string>;
+  silinen: ReadonlyMap<string, unknown>;
+  ilkMetinler: ReadonlySet<string>;
+}
+
+/*
+ * Ortak eşitleyici: tek eşitleyici seçimi, imleçli satır, bekleme ve belgeye uygulama. `esitle` kuralı
+ * çalıştırır ve kayda kendisi yazar (Next Day serbestPlanEsitle, Weekly serbestHaftaEsitle); `aday` kişinin
+ * eşitleyici olabilmesi (belgeyi düzenleyebilen); `tetik` kayıttaki değişiklik (öbür görünümlerden).
+ */
+export function useSerbestEsitleyici(b: Belge, o: { anahtar: string; yazabilir: boolean; aday: (kisiId: string) => boolean; esitle: (g: EsitlemeGirdisi) => BelgeSonucu | null; tetik: unknown[] }) {
   const son = useRef(new Map<string, string>());
-  const silinen = useRef(new Map<string, Gelisme | { pbId: string; kisiler: string[] }>());
+  const silinen = useRef(new Map<string, unknown>());
   const ilkMetinler = useRef<Set<string> | null>(null);
   useEffect(() => {
     son.current = new Map();
     silinen.current = new Map();
     ilkMetinler.current = null;
-  }, [plan.id]);
+  }, [o.anahtar]);
 
   const calis = useRef(() => {});
   calis.current = () => {
     const { editor, ydoc } = b;
-    if (!editor || editor.isDestroyed || !yazabilir || !b.yuklendi) return;
-    const d = getir();
-    const p = planBul(d, plan.id);
-    if (!p) return;
-    // Aday: planı düzenleyebilen ve son 20 sn'de kendini yenilemiş yazan (15 sn'de bir yenileniyor; kapanan sekme çabuk düşsün).
+    if (!editor || editor.isDestroyed || !o.yazabilir || !b.yuklendi) return;
+    // Aday: belgeyi düzenleyebilen ve son 20 sn'de kendini yenilemiş yazan (15 sn'de bir yenileniyor; kapanan sekme çabuk düşsün).
     const simdi = Date.now();
-    const adaylar = [ydoc.clientID, ...b.yazanlar.filter((x) => simdi - Date.parse(x.zaman) < ADAY_OMRU && planIcerikDuzenler(kisiBul(d, x.kisiId), p)).map((x) => x.istemci)];
+    const adaylar = [ydoc.clientID, ...b.yazanlar.filter((x) => simdi - Date.parse(x.zaman) < ADAY_OMRU && o.aday(x.kisiId)).map((x) => x.istemci)];
     if (Math.min(...adaylar) !== ydoc.clientID) return;
 
     const doc = editor.state.doc;
@@ -83,19 +105,20 @@ export function usePlanEsitleyici(b: Belge, ben: Kisi, plan: NextDayPlan, yazabi
         kaynak: n.attrs.kaynak ?? null,
         imlecli: imlecler.some((x) => x > pos && x < pos + n.nodeSize),
         ...(n.type.name === CIP && { cip: { tur: String(n.attrs.tur), id: String(n.attrs.kayitId ?? "") } }),
+        ...(n.attrs.gun && { gun: String(n.attrs.gun) }),
       });
     });
     const tanimlar = TANIMA.getState(editor.state)?.tanimlar ?? [];
     ilkMetinler.current ??= new Set(bloklar.map((x) => x.metin.trim()).filter(Boolean));
-    const e = esitle({ bloklar, tanimlar, d, plan: p, son: son.current, silinen: silinen.current, ilkMetinler: ilkMetinler.current, kimlik });
+    const e = o.esitle({ bloklar, tanimlar, son: son.current, silinen: silinen.current, ilkMetinler: ilkMetinler.current });
+    if (!e) return;
     son.current = e.son;
     silinen.current = e.silinen;
-    if (e.islemler.length) serbestPlanEsitle(ben, plan.id, e.islemler);
     if (!e.baglar.size && !e.yazilar.size && !e.degistir.size && !e.silinecek.length && !e.eklenecek.length) return;
 
     const { schema } = editor.state;
     const tr = editor.state.tr;
-    for (const [i, bag] of e.baglar) if (!e.silinecek.includes(i)) tr.setNodeAttribute(tr.mapping.map(konum[i].pos), "bag", bag);
+    for (const [i, bag] of e.baglar) if (!e.silinecek.includes(i) && !e.degistir.has(i)) tr.setNodeAttribute(tr.mapping.map(konum[i].pos), "bag", bag);
     for (const [i, dugum] of e.yazilar) {
       const { pos, boy } = konum[i];
       const yeni = schema.nodeFromJSON(dugum);
@@ -104,7 +127,7 @@ export function usePlanEsitleyici(b: Belge, ben: Kisi, plan: NextDayPlan, yazabi
     }
     for (const [i, dugum] of e.degistir) {
       const { pos, boy } = konum[i];
-      tr.replaceWith(tr.mapping.map(pos), tr.mapping.map(pos + boy), schema.nodeFromJSON(dugum));
+      tr.replaceWith(tr.mapping.map(pos), tr.mapping.map(pos + boy), (Array.isArray(dugum) ? dugum : [dugum]).map((x) => schema.nodeFromJSON(x)));
     }
     for (const i of [...e.silinecek].sort((a, c) => c - a)) {
       const { pos, boy } = konum[i];
@@ -118,7 +141,7 @@ export function usePlanEsitleyici(b: Belge, ben: Kisi, plan: NextDayPlan, yazabi
     editor.view.dispatch(tr.setMeta("kaynakKorunsun", true).setMeta("addToHistory", false));
   };
 
-  // Belge ya da plan kaydı değişince (öbür görünümlerden) bekleyip eşitle.
+  // Belge ya da kayıt değişince (öbür görünümlerden) bekleyip eşitle.
   const zaman = useRef<number | undefined>(undefined);
   const planla = useRef(() => {
     window.clearTimeout(zaman.current);
@@ -136,9 +159,32 @@ export function usePlanEsitleyici(b: Belge, ben: Kisi, plan: NextDayPlan, yazabi
       window.clearTimeout(zaman.current);
     };
   }, [b.editor]);
-  const gelismeleri = v.gelismeler;
-  const plani = planBul(v, plan.id);
   useEffect(() => {
     planla.current();
-  }, [gelismeleri, plani, b.yuklendi]);
+    // Tetikler kaydın parçaları (dizi her çizimde yeni ama öğeleri değişmedikçe aynı).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...o.tetik, b.yuklendi]);
+}
+
+/* Next Day: satırlar plana (serbestBag.ts). */
+export function usePlanEsitleyici(b: Belge, ben: Kisi, plan: NextDayPlan, yazabilir: boolean) {
+  const v = useVeri();
+  useSerbestEsitleyici(b, {
+    anahtar: plan.id,
+    yazabilir,
+    aday: (kisiId) => {
+      const d = getir();
+      const p = planBul(d, plan.id);
+      return !!p && planIcerikDuzenler(kisiBul(d, kisiId), p);
+    },
+    esitle: (g) => {
+      const d = getir();
+      const p = planBul(d, plan.id);
+      if (!p) return null;
+      const e = esitle({ ...g, d, plan: p, silinen: g.silinen as Parameters<typeof esitle>[0]["silinen"], kimlik });
+      if (e.islemler.length) serbestPlanEsitle(ben, plan.id, e.islemler);
+      return e as BelgeSonucu;
+    },
+    tetik: [v.gelismeler, planBul(v, plan.id)],
+  });
 }

@@ -96,8 +96,13 @@ const adParcalari = (metin: string, bas: number) => {
 
 const KODLAR = [...new Set(Object.values(BICIM_KODU))].sort((a, b) => b.length - a.length);
 const kodsuz = (s: string) => {
-  const k = KODLAR.find((x) => s.trimEnd().toLowerCase().endsWith(` ${x.toLowerCase()}`));
-  return k ? s.trimEnd().slice(0, -k.length) : s;
+  // "… / ad PKG + LIVE": sondaki kodların hepsi (Weekly'de birden çok biçim).
+  let x = s.trimEnd();
+  for (let k = KODLAR.find((y) => x.toLowerCase().endsWith(` ${y.toLowerCase()}`)); k; k = KODLAR.find((y) => x.toLowerCase().endsWith(` ${y.toLowerCase()}`))) {
+    x = x.slice(0, -k.length).trimEnd();
+    if (x.endsWith("+")) x = x.slice(0, -1).trimEnd();
+  }
+  return x;
 };
 const PKG_BASLIGI = /^(live\s*\+\s*)?pkgs?$/i;
 const MUHABIR_BASLIKLARI = ["المراسل", "المراسلون", "المراسلين", "المراسلة", "المراسلات"].map(arSade);
@@ -114,7 +119,7 @@ export const belgeTanimasi = (bloklar: TanimaBlogu[], d: Durum): SatirTanimi[] =
   return bloklar.map((b) => {
     const x = satirTanimi(b);
     // Bağlı satırın türü bağından (elle seçilmediyse): "عمان / kısa metin" gelişmesi PKG görünmesin.
-    const bagTuru = ({ b: "baslik", g: "gelisme", m: "muhabir", p: "pkg" } as Record<string, SatirTuru>)[String(b.bag ?? "").split(":")[0]];
+    const bagTuru = ({ b: "baslik", g: "gelisme", m: "muhabir", p: "pkg", d: "baslik", kg: "gelisme", kp: "pkg", hm: "muhabir" } as Record<string, SatirTuru>)[String(b.bag ?? "").split(":")[0]];
     return bagTuru && !x.elle && x.tur !== bagTuru ? { ...x, tur: bagTuru } : x;
   });
   function satirTanimi(b: TanimaBlogu): SatirTanimi {

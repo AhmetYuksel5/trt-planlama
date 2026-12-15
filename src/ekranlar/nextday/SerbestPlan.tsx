@@ -21,7 +21,8 @@ import { ekipSirasi, gorevEkibi } from "./Bolumler";
 import { GorevlendirmeFormu, PaketFormu } from "./Formlar";
 import { useNdAdimlari, useSiradakiIs } from "./Plan";
 import { usePlanEsitleyici } from "./SerbestEsitleyici";
-import { PKG_YENILE, PaketSatiri as PaketSatiriUzantisi, satirdanPaket, type PaketYazilari } from "./SerbestPaket";
+import { PKG_YENILE, PaketSatiri as PaketSatiriUzantisi, planPaketBagi, satirdanPaket, type PaketYazilari } from "./SerbestPaket";
+import { arSade } from "../../planAktar";
 
 /**
  * Next Day'in serbest belgesi (kullanıcı: plan Word dosyası gibi açılıp serbest yazılsın, sistemin zorunlu
@@ -57,7 +58,7 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
     return { durum: ilkDurum(y.belge, { haftalik: y.haftalik }) };
   };
   // PKG satırı (3. aşama): yeşil zemin, aşama rozeti; tanınan bağsız satırda ✓ taslak paket açar.
-  const paketYazisi = useRef<PaketYazilari>({ t, planId: plan.id, onayla: () => {} });
+  const paketYazisi = useRef<PaketYazilari>({ t, onayla: () => {}, bagli: () => null, kayitli: () => new Set() });
   const [ekUzantilar] = useState(() => [PaketSatiriUzantisi(paketYazisi)]);
   const b = useSerbestBelge({
     ekUzantilar,
@@ -76,7 +77,9 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
   const { editor, ydoc, yuklendi } = b;
   paketYazisi.current = {
     t,
-    planId: plan.id,
+    bagli: planPaketBagi(t),
+    // Planda aynı metinli gelişmesi olan satır PKG önerisi değil.
+    kayitli: () => new Set(getir().gelismeler.filter((g) => g.planId === plan.id).map((g) => arSade(g.metin))),
     onayla: (pos) => {
       if (!editor) return;
       const st = editor.state;
