@@ -157,6 +157,14 @@ const gir = async (p, kim, yol) => {
   ok((await t.locator("[data-vt-izleme]").count()) === 0 && t.url().endsWith("#/videolar"), "geri oynatıcıyı kapatır: " + t.url());
   ok((await t.locator('[data-vitrin-paket="vt-we"]').count()) === 1, "satır yerine döndü");
 
+  // Drive oynatıcısı kendi çubuklarını ekliyor: kutu 16:9'dan uzun, denetimler kesilmesin (kullanıcı).
+  await t.click('[data-vitrin-paket="vt-drive"]');
+  await t.waitForTimeout(400);
+  const drv = await t.evaluate(() => { const r = document.querySelector('[data-vt-izleme="vt-drive"] .vt-oynatici-yer').getBoundingClientRect(); const f = document.querySelector('[data-vt-izleme="vt-drive"] iframe').getBoundingClientRect(); return [r.width, r.height, f.height]; });
+  ok(drv[1] >= drv[0] * 9 / 16 + 60 && Math.abs(drv[2] - drv[1]) <= 1, "Drive kutusu çubuk payıyla: " + drv.map(Math.round).join(" / "));
+  await t.goBack();
+  await t.waitForTimeout(400);
+
   for (const dil of ["tr", "ar"]) {
     await t.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
     await gir(t, "pl1", "#/videolar");

@@ -300,7 +300,8 @@ function IzlemeAlani({ o, oynuyor, satirIci = false, oynat, kapat }: { o: Vitrin
   const yol = asamaListesi(o.paket);
   return (
     <section ref={kutu} className={`vt-izleme${satirIci ? " satir-ici" : ""}`} data-vt-izleme={o.paket.id}>
-      <div className="vt-oynatici-yer">
+      {/* Drive'ın oynatıcısı videonun üstüne ve altına kendi çubuklarını koyuyor: 16:9 kutuda denetimler kesiliyordu (kullanıcı). */}
+      <div className={`vt-oynatici-yer${oynuyor && !o.youtube && o.transfer?.servis === "drive" ? " drive" : ""}`}>
         <div className={`vt-oynatici${mini && oynuyor ? " mini" : ""}`} data-vitrin-oynatici={oynuyor ? o.paket.id : undefined}>
           <div className="vt-oynatici-medya">
             {oynuyor ? (

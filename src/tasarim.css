@@ -5987,6 +5987,9 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .vt-izleme { display: grid; background: var(--yuzey); min-inline-size: 0; }
 .vt-panel { position: sticky; top: calc(var(--ust-yukseklik) + var(--ara-3)); max-block-size: calc(100dvh - var(--ust-yukseklik) - var(--ara-4) * 2); overflow: auto; border: 1px solid var(--cizgi); border-radius: var(--yaricap-kart); background: var(--yuzey); overscroll-behavior: contain; }
 .vt-oynatici-yer { aspect-ratio: 16 / 9; background: #000; }
+/* Drive: 16:9 artı çubuklarının payı; yüzde dolgu genişliğe göre, mini şerit yine sabit konumlu. */
+.vt-oynatici-yer.drive { aspect-ratio: auto; position: relative; block-size: 0; padding-block-end: calc(56.25% + 72px); }
+.vt-oynatici-yer.drive > .vt-oynatici:not(.mini) { position: absolute; inset: 0; }
 .vt-oynatici { position: relative; block-size: 100%; background: #000; }
 .vt-oynatici-medya { block-size: 100%; }
 .vt-oynatici-medya > iframe, .vt-oynatici-medya > video, .vt-wetransfer > video { display: block; inline-size: 100%; block-size: 100%; border: 0; background: #000; }

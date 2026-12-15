@@ -544,7 +544,8 @@
     mini şerit (aynı öğe sabitlenir, oynatma kesilmez; başlığa basınca öğeye döner), geri tuşu önce
     oynatıcıyı kapatır (`pencereAdimi`). Ayrıntı: başlık, künye, "Paketi aç", kaynağın bağlantısı,
     üç satır + "devamı" açıklama, paketin yolu (`asamaListesi`).
-  - Oynatıcı (`Oynatici`): YouTube gömülü (`youtube-nocookie`), Drive çerçevesi, Dropbox videosu
+  - Oynatıcı (`Oynatici`): YouTube gömülü (`youtube-nocookie`), Drive çerçevesi (kutusu 16:9 artı
+    72 px: Drive kendi üst çubuğunu ve denetimlerini ekliyor, 16:9'da denetimler kesiliyordu; `.drive`), Dropbox videosu
     doğrudan; WeTransfer kapıdan (`WeTransferOynatici`: yüklenirken soluk levha ve "Hazırlanıyor",
     oynayan ilk dosya kendiliğinden, birden çok dosyada üstte çipler, ham MXF'te film şeridi ve
     "İndir" boyutuyla; silinmişte "Kaynakta aç"); demoda ve dış muhabirde ve tanınmayan bağlantıda
