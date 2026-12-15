@@ -2,7 +2,7 @@ import { ct } from "../../cikti";
 import { CalendarRange, ChevronDown, History, Lightbulb, MessageSquare, NotebookPen, Pencil, Plane, Plus, Trash2, Tv, X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icerik, Pencere } from "../../bilesenler/Parcalar";
-import { kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
+import { dosyaDuzeni, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
 import { HareketGecmisi } from "../../bilesenler/Hareket";
 import { ToplantiNotlari } from "./Toplanti";
 import { gunAdi, kisaGunAdi, tarihYaz, useDil } from "../../dil";
@@ -222,7 +222,7 @@ function MhGun({ ben, hafta, tarih }: { ben: Kisi; hafta: HaftalikPlan; tarih: s
   );
 }
 
-type Form = { tur: "gelisme" | "pkg" } | { tur: "duzen"; kalem: HaftalikKalem } | { tur: "not"; kalem: HaftalikKalem } | null;
+type Form = { tur: "gelisme" } | { tur: "pkg"; gelisme?: string } | { tur: "duzen"; kalem: HaftalikKalem } | { tur: "not"; kalem: HaftalikKalem } | null;
 
 function MhDosya({
   ben,
@@ -263,8 +263,11 @@ function MhDosya({
   const duzenler = haftalikDuzenler(ben, hafta);
   const karar = kararVerebilir(ben, hafta);
   const ad = baslikId ? (v.basliklar.find((b) => b.id === baslikId)?.ad ?? "") : ct("متابعات");
-  const gelismeler = kalemler.filter((k) => !kalemPaketli(k) || k.metin.trim() || k.baslik);
-  const paketler = kalemler.filter(kalemPaketli);
+  // Bağlı PKG'ler gelişmelerinin sırasıyla, bağsızlar sonda (Next Day başlık modülü gibi).
+  const { gruplar, bagsiz } = dosyaDuzeni(kalemler);
+  const gelismeler = gruplar.map((g) => g.gelisme);
+  const paketler = gruplar.flatMap((g) => g.paketler).concat(bagsiz);
+
   const nf = nafizeler ?? gunNafizeleri(hafta, tarih).filter((n) => n.baslikId === baslikId);
   const cl = canlilar ?? gunCanlilari(hafta, tarih).filter((c) => !!baslikId && c.baslikId === baslikId);
   // Muhabir satırı: dosyanın muhabirleri ve gelişmelerin muhabirleri bir arada (aynı kişi bir kez), "YER / ad".
@@ -309,11 +312,33 @@ function MhDosya({
       </div>
     );
   };
+  const pkgSatiri = (k: HaftalikKalem, i: number, gelismeId?: string) =>
+          satirEl(
+            `p-${k.id}`,
+            kalemPkgEtiketi(k),
+            "e-pkg",
+            <>
+              {satir(
+                k.yer || k.muhabirYerleri?.[k.muhabirler[0]] || sehirAr(kisiBul(v, k.muhabirler[0])?.sehir),
+                kalemStrapYazisi(k),
+                muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(v, id))), k.muhabirTbc),
+              )}
+              {karar && hafta.durum !== "hazirlik" && (
+                <span className="mh-karar">
+                  <KararSecici ben={ben} hafta={hafta} kalem={k} adli={telefon} />
+                </span>
+              )}
+              <KararNotlari kalem={k} />
+            </>,
+            kalemIslem(k, i === 0 && duzenler ? arti(t("pkgEkle"), () => setForm({ tur: "pkg" }), "data-mh-arti-pkg") : undefined),
+            { "data-kalem": k.id, ...(gelismeId && { "data-hf-gelisme-pkg": gelismeId }) },
+            haftaSuruklenir("kalem", k.id, duzenler && !kalemKilitli(hafta, k)),
+          );
   const eksik: { metin: string; ac: () => void; veri: string }[] = [];
   if (duzenler) {
     if (!gelismeler.length && baslikId) eksik.push({ metin: t("gelismeEkle"), ac: () => setForm({ tur: "gelisme" }), veri: "data-mh-ekle-gelisme" });
     if (!muhabirVar && baslikId) eksik.push({ metin: t("muhabirAta"), ac: () => acDosya("muhabir"), veri: "data-mh-ekle-muhabir" });
-    if (!paketler.length) eksik.push({ metin: t("pkgEkle"), ac: () => setForm({ tur: "pkg" }), veri: "data-mh-ekle-pkg" });
+    if (!bagsiz.length) eksik.push({ metin: t("pkgEkle"), ac: () => setForm({ tur: "pkg" }), veri: "data-mh-ekle-pkg" });
     if (!nf.length) eksik.push({ metin: t("nafizeEkle"), ac: () => setCn({ tur: "nafize", dosya: baslikId || undefined }), veri: "data-mh-ekle-nafize" });
     if (!cl.length) eksik.push({ metin: t("mhCanliEkle"), ac: () => setCn({ tur: "canli", dosya: baslikId || undefined }), veri: "data-mh-ekle-canli" });
   }
@@ -334,7 +359,7 @@ function MhDosya({
       </div>
       {(!telefon || acik) && (
       <div className="mh-satirlar">
-        {gelismeler.map((k, i) =>
+        {gruplar.map(({ gelisme: k, paketler: altinda }, i) => [
           satirEl(
             `g-${k.id}`,
             t("mhGelisme"),
@@ -346,11 +371,21 @@ function MhDosya({
               )}
               <KararNotlari kalem={k} />
             </>,
-            kalemIslem(k, i === 0 && duzenler ? arti(t("gelismeEkle"), () => setForm({ tur: "gelisme" }), "data-mh-arti-gelisme") : undefined),
+            kalemIslem(
+              k,
+              duzenler ? (
+                <>
+                  {i === 0 && arti(t("gelismeEkle"), () => setForm({ tur: "gelisme" }), "data-mh-arti-gelisme")}
+                  {!kalemKilitli(hafta, k) && arti(t("gelismeyePkgEkle"), () => setForm({ tur: "pkg", gelisme: k.id }), "data-gelisme-pkg-ekle")}
+                </>
+              ) : undefined,
+            ),
             { "data-kalem": k.id },
             haftaSuruklenir("kalem", k.id, duzenler && !kalemKilitli(hafta, k)),
           ),
-        )}
+          // Gelişmenin kendi PKG'si (birleşik kalem) satırı zaten gelişme satırıdır.
+          ...altinda.filter((p) => p.id !== k.id).map((p, j) => pkgSatiri(p, j + 1, k.id)),
+        ])}
         {muhabirVar &&
           satirEl(
             "m",
@@ -370,29 +405,7 @@ function MhDosya({
             ),
             duzenler && arti(t("muhabirAta"), () => acDosya("muhabir"), "data-mh-arti-muhabir"),
           )}
-        {paketler.map((k, i) =>
-          satirEl(
-            `p-${k.id}`,
-            kalemPkgEtiketi(k),
-            "e-pkg",
-            <>
-              {satir(
-                k.yer || k.muhabirYerleri?.[k.muhabirler[0]] || sehirAr(kisiBul(v, k.muhabirler[0])?.sehir),
-                kalemStrapYazisi(k),
-                muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(v, id))), k.muhabirTbc),
-              )}
-              {karar && hafta.durum !== "hazirlik" && (
-                <span className="mh-karar">
-                  <KararSecici ben={ben} hafta={hafta} kalem={k} adli={telefon} />
-                </span>
-              )}
-              <KararNotlari kalem={k} />
-            </>,
-            kalemIslem(k, i === 0 && duzenler ? arti(t("pkgEkle"), () => setForm({ tur: "pkg" }), "data-mh-arti-pkg") : undefined),
-            { "data-kalem": k.id },
-            haftaSuruklenir("kalem", k.id, duzenler && !kalemKilitli(hafta, k)),
-          ),
-        )}
+        {bagsiz.map((k, i) => pkgSatiri(k, i))}
         {nf.map((n, i) =>
           satirEl(
             `n-${n.id}`,
@@ -451,7 +464,7 @@ function MhDosya({
             ) : form.tur === "duzen" ? (
               <KalemFormu ben={ben} hafta={hafta} mevcut={form.kalem} kapat={() => setForm(null)} />
             ) : (
-              <KalemFormu ben={ben} hafta={hafta} tarih={tarih} dosya={baslikId || undefined} sonra={son} pkg={form.tur === "pkg"} gelisme={form.tur === "gelisme"} yerSabit={telefon} kapat={() => setForm(null)} />
+              <KalemFormu ben={ben} hafta={hafta} tarih={tarih} dosya={baslikId || undefined} sonra={son} pkg={form.tur === "pkg"} gelisme={form.tur === "gelisme"} gelismeKalemId={form.tur === "pkg" ? form.gelisme : undefined} yerSabit={telefon} kapat={() => setForm(null)} />
             )}
           </div>
         )}

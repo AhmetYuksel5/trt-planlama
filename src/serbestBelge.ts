@@ -1,5 +1,5 @@
 import { ciktiGunu, metin } from "./dil";
-import { gundemde, haftaGunleri } from "./haftalik";
+import { dosyaDuzeni, gundemde, haftaGunleri } from "./haftalik";
 import { ciktiDili } from "./ornekDili";
 import { baslikBul, type Durum, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type NextDayPlan, type Paket, type SerbestBelge, type SerbestBlok } from "./veri";
 
@@ -181,7 +181,11 @@ export const haftaIcerigi = (d: Durum, h: HaftalikPlan): { belge: PmDugum; kalem
     for (const k of gunun.filter((x) => !x.baslikId)) n.push(cipDugumu("kalem", k.id));
     for (const dosya of [...new Set(gunun.map((x) => x.baslikId).filter((x): x is string => !!x))]) {
       n.push(baslikDugumu(baslikBul(d, dosya)?.ad ?? ""));
-      for (const k of gunun.filter((x) => x.baslikId === dosya)) n.push(cipDugumu("kalem", k.id));
+      // Weekly'nin dosya düzeniyle: gelişme, altına bağlı PKG'ler, sonra bağsız PKG'ler.
+      const ks = gunun.filter((x) => x.baslikId === dosya);
+      const { gruplar, bagsiz } = dosyaDuzeni(ks);
+      const sirali = [...new Set([...gruplar.flatMap((x) => [x.gelisme, ...x.paketler]), ...bagsiz, ...ks])];
+      for (const k of sirali) n.push(cipDugumu("kalem", k.id));
     }
   }
   return { belge: belgeJson(n), kalemler: kalemler.map((k) => k.id) };

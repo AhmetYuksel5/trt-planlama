@@ -11,7 +11,7 @@ import { adimAdi, adimTuru, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, 
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
-import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari } from "./haftalik";
+import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari, kalemPaketli, gelismeKalemi } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
 import { izlemede } from "./izleme";
@@ -1618,6 +1618,8 @@ export interface KalemGirdisi {
   aylikOlayId?: string;
   /** "Stok ve programlar" kaleminin teslim günü (haftalik.ts → teslimGunuSorulur). */
   teslimGunu?: string;
+  /** Paket kaleminin bağlandığı gelişme kalemi (aynı gün ve dosya); boş değer bağı kaldırır, verilmezse kalır. */
+  gelismeKalemId?: string;
   /* Next Day gelişmesinin alanları; düzeltmede verilmeyen (undefined) alan kalır, boş değer siler. */
   saat?: string;
   program?: ProgramSatiri[];
@@ -1753,6 +1755,7 @@ export const kalemKaydet = (ben: Kisi, haftaId: string, g: KalemGirdisi, sonra?:
     }),
     ...(g.kaynakTuru !== undefined && { kaynakTuru: g.kaynakTuru || undefined }),
     ...(g.kaynakAdi !== undefined && { kaynakAdi: g.kaynakAdi.trim() || undefined }),
+    ...(g.gelismeKalemId !== undefined && { gelismeKalemId: g.gelismeKalemId || undefined }),
   };
   // Kalemin notları (sarı not, karar notu, ek talep) tek metin gibi: anılan yeni kişiye bildirim.
   const notlar = (k: { not?: string; kararNotu?: string; ekTalep?: string }) => [k.not, k.kararNotu, k.ekTalep].filter(Boolean).join("\n");
@@ -1806,16 +1809,27 @@ export const kalemSurukle = (ben: Kisi, haftaId: string, kalemId: string, hedef:
   // null: dosyasız (متابعات); undefined: dosyası kalır.
   const baslikId = y ? y.baslikId : hedef.baslikId === null ? undefined : (hedef.baslikId ?? k.baslikId);
   if (tarih && (tarih < h.baslangic || tarih > haftaSonu(h.baslangic))) return false;
+  /*
+   * PKG gelişmenin üstüne bırakılınca o gelişmenin paketi olur (kullanıcı: Next Day'deki gibi sürükleyip
+   * gelişmenin altına); kendi gelişmesi olan (metinli) paketli kalem bağlanmaz, yer değiştirir. Başka yere
+   * bırakılan bağlı paket bağsız kalır (dosyanın PKG bölümüne).
+   */
+  const pkg = kalemPaketli(k) && !(k.metin.trim() || k.baslik);
+  const bagla = pkg && !!y && gelismeKalemi(y) ? y.id : undefined;
+  const bag = pkg || k.gelismeKalemId ? bagla : k.gelismeKalemId;
   const yer = tarih !== k.tarih || baslikId !== k.baslikId;
-  if (!yer && !y) return false;
-  const yeni: HaftalikKalem = yer
-    ? { ...k, tarih, baslikId, teslimGunu: teslimGunuSorulur({ tarih, bicimler: k.bicimler }) ? k.teslimGunu : undefined }
-    : k;
+  if (!yer && !y && bag === k.gelismeKalemId) return false;
+  const yeni: HaftalikKalem = {
+    ...(yer ? { ...k, tarih, baslikId, teslimGunu: teslimGunuSorulur({ tarih, bicimler: k.bicimler }) ? k.teslimGunu : undefined } : k),
+    gelismeKalemId: bag,
+  };
+  if (!yeni.gelismeKalemId) delete yeni.gelismeKalemId;
   d = haftayaDosya(d, haftaId, baslikId);
   d = haftaGuncelle(d, haftaId, (x) => {
     let ks = x.kalemler.map((z) => (z.id === kalemId ? yeni : z));
     // Hedef kalem yoksa grubun sonuna: dizinin sonu, dosya grubunun sırası ilk geçtiği yerden.
-    ks = y ? yerineKoy(ks, kimlikOf, kalemId, y.id) : yer ? [...ks.filter((z) => z.id !== kalemId), yeni] : ks;
+    // Gelişmeye bağlanan paket gelişmenin yerine geçmez, gelişmenin ardına (dizide); sıra yine dizinin sırası.
+    ks = bagla ? arkasina(ks.filter((z) => z.id !== kalemId).concat(yeni), kimlikOf, kalemId, bagla) : y ? yerineKoy(ks, kimlikOf, kalemId, y.id) : yer ? [...ks.filter((z) => z.id !== kalemId), yeni] : ks;
     return { ...x, kalemler: ks };
   });
   kaydet(d);
@@ -2259,7 +2273,7 @@ const kalemPaketAcar = (d: Durum, haftaId: string, k: HaftalikKalem) => {
   return !!kalemPaketMuhabiri(d, haftaId, k) && !!bicim && paketDogurur(k) && (!!kalemStrapPaketi(d, k) || !!k.takdirBildirimi);
 };
 
-const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem, plan: NextDayPlan, pbId: string | undefined): [Durum, string | undefined] => {
+const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem, plan: NextDayPlan, pbId: string | undefined, gelismeId?: string): [Durum, string | undefined] => {
   const kim = kalemPaketMuhabiri(d, haftaId, k);
   if (!kim || !kalemPaketAcar(d, haftaId, k)) return [d, undefined];
   const paketId = `p-${turet(plan.id, k.id)}`;
@@ -2278,6 +2292,7 @@ const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKal
     kod,
     planId: plan.id,
     planBaslikId: pbId,
+    ...(gelismeId && pbId && { gelismeId }),
     baslik: kalemPaketBasligi(d, k),
     sehir: kisiBul(d, muhabirId)?.sehir ?? "istanbul",
     ...kalemPaketYeri(k, kisiBul(d, muhabirId)?.sehir ?? "istanbul"),
@@ -2354,7 +2369,9 @@ const eksikKalemPaketi = (d: Durum, haftaId: string, k: HaftalikKalem): Durum =>
   const plan = k.aktarim?.planId ? planBul(d, k.aktarim.planId) : undefined;
   if (!plan || k.aktarim?.paketId || !planAktarimaAcik(plan) || !kalemPaketAcar(d, haftaId, k) || d.paketler.some((p) => p.haftalikKalemId === k.id)) return d;
   let paketId: string | undefined;
-  [d, paketId] = kalemPaketiAc(d, SISTEM, haftaId, k, plan, kalemPlanBasligi(d, plan, k));
+  // Bağlandığı gelişme planda varsa paket onun altında.
+  const gid = k.gelismeKalemId && turet(plan.id, k.gelismeKalemId);
+  [d, paketId] = kalemPaketiAc(d, SISTEM, haftaId, k, plan, kalemPlanBasligi(d, plan, k), gid && d.gelismeler.some((g) => g.id === gid) ? gid : undefined);
   if (!paketId) return d;
   d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { planId: plan.id, paketId } }));
   return k.oneriId ? { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, paketId } : o)) } : d;
@@ -2411,8 +2428,10 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
     ...(k.program?.length && { program: k.program }),
     ...(k.teams?.length && { teams: k.teams }),
   };
-  // Yalnız PKG'si olan kalem (dosyanın altına eklenen ikinci, üçüncü paket) Next Day'e boş gelişme bırakmasın.
-  if (gelismeMetni && !d.gelismeler.some((g) => g.id === gelisme.id)) d = { ...d, gelismeler: [...d.gelismeler, gelisme] };
+  // Yalnız PKG'si olan kalem (dosyanın altına eklenen ikinci, üçüncü paket) Next Day'e boş gelişme bırakmasın;
+  // bir gelişmeye bağlı paket kaleminin metni paketin açıklaması, ayrı gelişme değil.
+  const kendiGelismesi = !!gelismeMetni && !k.gelismeKalemId;
+  if (kendiGelismesi && !d.gelismeler.some((g) => g.id === gelisme.id)) d = { ...d, gelismeler: [...d.gelismeler, gelisme] };
   // "LIVE" işaretli kalem Next Day'de başlığın canlı yayını; yalnız biçimdeydi, çıktının "مباشر" bölümüne girmiyordu.
   if (k.bicimler.includes("canli")) {
     const canli: CanliYayin = {
@@ -2434,7 +2453,13 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
   }
 
   let paketId: string | undefined;
-  [d, paketId] = kalemPaketiAc(d, kisiId, haftaId, k, plan, pbId);
+  /*
+   * Paket Next Day'de gelişmesinin altında (kullanıcı: Weekly'de de gelişme–paket bağı): bağlı paket
+   * kalemi bağlandığı kalemin gelişmesine (kimliği plandan ve kalemden, gelişme sonra aktarılsa da aynı).
+   * Metni olan eski (bağsız) paketli kalem eskisi gibi başlığın PKG'sinde: kayıtlar ve görünüm çevrilmez.
+   */
+  const gelismeId = k.gelismeKalemId ? turet(plan.id, k.gelismeKalemId) : undefined;
+  [d, paketId] = kalemPaketiAc(d, kisiId, haftaId, k, plan, pbId, gelismeId);
   d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { planId: plan.id, paketId } }));
   if (k.oneriId) d = { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, planId: plan.id, planTarihi: plan.tarih, paketId: paketId ?? o.paketId } : o)) };
   return hareketYaz(d, { kisiId, tip: "haftaliktanAktarildi", haftaId, planId: plan.id, paketId, veri: { tarih: plan.tarih, kalem: k.id } }, `h-${turet(plan.id, k.id)}`);

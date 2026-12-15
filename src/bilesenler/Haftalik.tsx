@@ -3,7 +3,7 @@ import { useState } from "react";
 import { aralikYaz, gunAdi, saatYaz, tarihYaz, useDil } from "../dil";
 import { BICIM_KODU, KARAR_ADI, KARAR_TONU, TBC } from "../etiketler";
 import { onIncelemeGorusu, onIncelemeReddet } from "../eylemler";
-import { haftaSonu, kabulMu, kalemAdi, onIncelemeBekleyenler, teslimGunuSorulur } from "../haftalik";
+import { haftaSonu, kabulMu, kalemPaketli, kalemAdi, onIncelemeBekleyenler, teslimGunuSorulur } from "../haftalik";
 import { yerelGun } from "../tarih";
 import { masaEtiketi } from "../masaEtiketi";
 import { kisiBul, useVeri, type Durum, type HaftalikKalem, type Kisi } from "../veri";
@@ -62,7 +62,8 @@ export const bicimSatiri = (k: HaftalikKalem) => kalanBicimler(k).map((b) => BIC
  * satırında tekrar yazılmıyor, öbürleri (LIVE…) kalıyor.
  */
 // Paketsiz takipte paket istenmiyor: strap ve PKG satırı yazılmaz, haber gelişme olarak kalır.
-export const kalemPaketli = (k: HaftalikKalem) => (!!k.paketBasligi || !!k.paketIstendi) && k.karar !== "bilgi" && k.bicimler.some((b) => b !== "canli");
+/* Paketli kalem ve dosyanın düzeni saf modülde (haftalik.ts): eylemler de okuyor. */
+export { kalemPaketli, gelismeKalemi, dosyaDuzeni } from "../haftalik";
 /* Paket satırının Strap'i: "Paket iste"de Strap henüz yoksa TBC (Next Day'deki paketin başlığı da). */
 export const kalemStrapYazisi = (k: HaftalikKalem) => k.paketBasligi?.trim() || TBC;
 /* Kurumun terimi: kabul edilmemiş (bekleyen, şartlı, bilgi) paket "PKG PROPOSAL", Next Day'deki gibi (kullanıcı). */

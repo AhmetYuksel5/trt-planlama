@@ -3,7 +3,7 @@ import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Pencil, Send, Trash2, X } from "lucide-react";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
 import { useState } from "react";
-import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
+import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, gelismeKalemi, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
 import { Icerik, Pencere, Rozet, TbcKutusu, TurRozeti, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { useKaynakMetni } from "../../bilesenler/Tablolar";
 import { gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
@@ -56,6 +56,7 @@ export function KalemFormu({
   // Dosyanın "Gelişme ekle"si: PKG formda düğmeyle açılıyor, ayrı davranış yok.
   gelisme: _gelisme = false,
   kaydedildi,
+  gelismeKalemId,
   kapat,
   yerSabit = false,
 }: {
@@ -71,6 +72,8 @@ export function KalemFormu({
   /** Dosyanın gelişmesi (Next Day'in gelişmesi gibi): Strap sorulmaz, paket "PKG ekle"den ayrı kalem. */
   gelisme?: boolean;
   kaydedildi?: (id: string) => void;
+  /** Gelişmenin "PKG ekle"si: yeni paket o gelişmeye bağlı açılır (Next Day'deki gibi). */
+  gelismeKalemId?: string;
   kapat: () => void;
   /** Karttan açılan yeni kalem (Modern Weekly, telefon): gün ve dosya karttan belli, sorulmaz; form asıl alanla başlar. */
   yerSabit?: boolean;
@@ -100,6 +103,7 @@ export function KalemFormu({
     teams: mevcut?.teams ?? [],
     schedule: !!mevcut?.program?.length,
     program: mevcut?.program ?? [],
+    gelismeKalemId: mevcut ? (mevcut.gelismeKalemId ?? "") : (gelismeKalemId ?? ""),
   });
   const telefon = useTelefon();
   // Yalnız bu haftanın dosyaları: her hafta boş başlıyor, eski haftaların dosyaları önüne gelmiyor.
@@ -107,6 +111,11 @@ export function KalemFormu({
   const dosyalar = v.basliklar.filter((b) => haftanin.has(b.id));
   // Günsüz ("Stok ve programlar") kalem ve "PKG ekle" hep paket; günlü kalemde PKG düğmesi.
   const paketIstenir = pkg || !f.tarih || f.paketIste;
+  /*
+   * Paketin gelişmesi (kullanıcı: Next Day'deki gibi gelişmenin altında birden çok PKG): aynı gün ve dosyadaki
+   * gelişme kalemleri; kendisi değil. Dosyasız ve günsüz kalemde yok.
+   */
+  const gelismeAdaylari = f.tarih && f.baslikId && f.baslikId !== YENI_DOSYA ? hafta.kalemler.filter((x) => x.id !== mevcut?.id && x.tarih === f.tarih && x.baslikId === f.baslikId && gundemde(x) && gelismeKalemi(x)) : [];
   const kaydet = () => {
     const { schedule, program, paketIste: _p, ...g } = f;
     const id = kalemKaydet(ben, hafta.id, {
@@ -122,7 +131,9 @@ export function KalemFormu({
       id: mevcut?.id,
       baslikId: f.baslikId === YENI_DOSYA ? undefined : f.baslikId,
       yeniBaslik: f.baslikId === YENI_DOSYA ? f.yeniBaslik : undefined,
-    }, sonra);
+      // Gelişme bağı yalnız paketli kalemde ve seçilen gelişme hâlâ aynı gün ve dosyadaysa.
+      gelismeKalemId: paketIstenir && gelismeAdaylari.some((x) => x.id === f.gelismeKalemId) ? f.gelismeKalemId : "",
+    }, gelismeKalemId && !mevcut ? gelismeKalemId : sonra);
     if (id) {
       bildir(t("bKaydedildi"));
       kaydedildi?.(id);
@@ -279,6 +290,19 @@ export function KalemFormu({
             {t("onerilenPaketBasligi")} {!pkg && <span className="ipucu">{t("varsa")}</span>}
             <input {...icerikAlani} value={f.paketBasligi} onChange={(e) => setF({ ...f, paketBasligi: e.target.value })} data-kalem-strap />
           </label>
+          {gelismeAdaylari.length > 0 && (
+            <label>
+              {t("kalemGelismesi")}
+              <select value={f.gelismeKalemId} onChange={(e) => setF({ ...f, gelismeKalemId: e.target.value })} data-kalem-gelisme>
+                <option value="">{t("gelismesiz")}</option>
+                {gelismeAdaylari.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {(yerOlay(x.yer, x.baslik) ? `${yerOlay(x.yer, x.baslik)} / ` : "") + (x.metin || x.paketBasligi || "").slice(0, 80)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {/* LIVE kalemde seçilmez (kullanıcı: iki yerde görünüyordu); dosyanın LIVE'ı ve "Canlı yayın ekle" var. */}
           <fieldset className="secim-grubu" aria-label={t("bicimSatiri")}>
             {BICIMLER.filter((b) => b !== "canli").map((b) => (

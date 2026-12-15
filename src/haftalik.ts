@@ -158,3 +158,24 @@ export const onIncelemeBekleyenler = (d: Durum, k: Kisi) =>
 /** Henüz görüş yazmadığı: panelde sayı olarak. */
 export const gorusBekleyenler = (d: Durum, k: Kisi) =>
   onIncelemeBekleyenler(d, k).filter(({ kalem }) => !kalem.onInceleme?.gorusler.some((g) => g.kisiId === k.id));
+
+export const kalemPaketli = (k: HaftalikKalem) => (!!k.paketBasligi || !!k.paketIstendi) && k.karar !== "bilgi" && k.bicimler.some((b) => b !== "canli");
+/* Gelişme satırı olan kalem: paketsiz, ya da metni olan ve bir gelişmeye bağlanmamış paketli kalem (kendi gelişmesi). */
+export const gelismeKalemi = (k: HaftalikKalem) => !kalemPaketli(k) || ((!!k.metin.trim() || !!k.baslik) && !k.gelismeKalemId);
+/*
+ * Dosyanın düzeni Next Day'in başlığı gibi (kullanıcı): gelişmeler sırayla, her birinin altında paketleri
+ * (kendi paketi ve ona bağlanan paket kalemleri); bağı olmayan paketler dosyanın PKG bölümünde. Bağ yalnız
+ * aynı listedeki (gün ve dosya) gelişmeye; gelişme silinir ya da taşınırsa paket bağsız kalır.
+ */
+export const dosyaDuzeni = (ks: HaftalikKalem[]) => {
+  const gelismeler = ks.filter(gelismeKalemi);
+  const paketler = ks.filter(kalemPaketli);
+  const yerlesen = new Set<string>();
+  const gruplar = gelismeler.map((g) => {
+    // Yalnız açıkça bağlanan PKG'ler; eski birleşik kalemin kendi PKG'si eskisi gibi dosyanın PKG bölümünde.
+    const altinda = paketler.filter((p) => !gelismeKalemi(p) && p.gelismeKalemId === g.id);
+    for (const p of altinda) yerlesen.add(p.id);
+    return { gelisme: g, paketler: altinda };
+  });
+  return { gruplar, bagsiz: paketler.filter((p) => !yerlesen.has(p.id)) };
+};

@@ -1760,6 +1760,8 @@ const M = {
   sbBicim: m("Biçim", "التنسيق", "Format"),
   sbYinele: m("Yinele", "إعادة", "Redo"),
   sbParagraf: m("Metin", "نص", "Text"),
+  kalemGelismesi: m("Gelişmesi", "التطور", "Development"),
+  gelismesiz: m("Gelişmesiz (dosyanın PKG'si)", "بلا تطور (حزمة الملف)", "No development (file's PKG)"),
   sbGunBasligi: m("Gün başlığı", "عنوان اليوم", "Day heading"),
   sbBolumBasligi: m("Bölüm başlığı", "عنوان قسم", "Section heading"),
   sbKalin: m("Kalın", "غامق", "Bold"),

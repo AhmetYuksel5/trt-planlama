@@ -8,7 +8,7 @@ import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "../haftalik/haftaSuruk
 import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Package, Printer, Send } from "lucide-react";
 import GeriAlDugmesi from "../../bilesenler/GeriAl";
 import { Fragment, createContext, useContext, useRef, useState, type ReactNode, type Ref } from "react";
-import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
+import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, dosyaDuzeni, kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
 import trtArabi from "../../varliklar/trt-arabi.svg";
 import trtArabiBeyaz from "../../varliklar/trt-arabi-beyaz.svg";
 import type { Baski } from "./Baski";
@@ -337,8 +337,9 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
   const [acDosya, pencere] = useDosyaPenceresi(ben, hafta, tarih, baslikId);
   const ad = baslikId ? (baslikBul(v, baslikId)?.ad ?? "") : "";
   const son = ks[ks.length - 1]?.id;
-  const paketler = ks.filter(kalemPaketli);
-  const gelismeler = ks.filter((k) => !kalemPaketli(k) || k.metin.trim() || k.baslik);
+  // Next Day'in başlık modülü gibi: bağlı PKG'ler gelişmesinin altında,
+  // bağsızlar dosyanın PKG bölümünde.
+  const { gruplar, bagsiz } = dosyaDuzeni(ks);
   return (
     <div className="cikti-baslik" {...hfYer(tarih, baslikId)}>
       {baslikId && (
@@ -370,11 +371,20 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
         ks.map((k, i) => <Kalem key={k.id} k={k} hafta={hafta} duzen={duzen} ilk={i === 0} son={i === ks.length - 1} />)}
       {/* Next Day'in başlığı gibi: gelişmeler, başlığın muhabirleri ve LIVE, en sonda paketler. */}
       {baslikId &&
-        gelismeler.map((k, i) => <Kalem key={k.id} k={k} hafta={hafta} duzen={duzen} ilk={i === 0} son={i === gelismeler.length - 1} parca="gelisme" />)}
+        gruplar.map(({ gelisme: k, paketler: altinda }, i) => (
+          <Fragment key={k.id}>
+            <Kalem k={k} hafta={hafta} duzen={duzen} ilk={i === 0} son={i === gruplar.length - 1} parca="gelisme" />
+            {altinda.map((p, j) => (
+              <div key={`p-${p.id}`} className="gelisme-pkg" data-hf-gelisme-pkg={k.id}>
+                <Kalem k={p} hafta={hafta} duzen={duzen} ilk={j === 0} son={j === altinda.length - 1} parca="pkg" />
+              </div>
+            ))}
+          </Fragment>
+        ))}
       {baslikId && <GunCanliNafize h={hafta} tarih={tarih} duzen={!!duzen} dosya={baslikId} />}
       {baslikId && <DosyaBilgisi hafta={hafta} tarih={tarih} baslikId={baslikId} belge />}
       {baslikId &&
-        pkgGruplari(paketler.map((k) => ({ k, durum: k.karar === "kabul" ? "onaylandi" : "taslak" }))).map(([ad, grup]) => (
+        pkgGruplari(bagsiz.map((k) => ({ k, durum: k.karar === "kabul" ? "onaylandi" : "taslak" }))).map(([ad, grup]) => (
           <Fragment key={ad}>
             <p className="alt-baslik" data-kalem-pkg-etiketi data-pkg-grubu={ad}>
               <bdi>{ad}</bdi>

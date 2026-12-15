@@ -7,7 +7,7 @@ import { useSekmeAdi } from "../../sekmeAdi";
 import { PlanGonderDugmesi } from "../../bilesenler/PlanGonder";
 import { GeriBag } from "../../bilesenler/GeriBag";
 import { haftaninOnerisi, oneriAraligi, oneriYeri } from "../../oneriPlanlari";
-import { Filter, SpellCheck, Tv } from "lucide-react";
+import { Filter, Plus, SpellCheck, Tv } from "lucide-react";
 import { ImlaPenceresi, useImlaAcik } from "../../bilesenler/YzImla";
 import { ArrowDown, ArrowUp, BellRing, Binoculars, Check, CheckCheck, FilePen, Inbox, MailCheck, Megaphone, Pencil, Presentation, Printer, Send, Trash2, Undo2 } from "lucide-react";
 import { PlanTakipleri, takipOnerileri } from "../Takipler";
@@ -20,7 +20,7 @@ import { HareketGecmisi } from "../../bilesenler/Hareket";
 import { Bos, Icerik, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { aralikYaz, gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { HAFTA_DURUM_ADI, pkgGruplari } from "../../etiketler";
-import { kalemPaketli } from "../../bilesenler/Haftalik";
+import { dosyaDuzeni, kalemPaketli } from "../../bilesenler/Haftalik";
 import {
   anaKonuKaydet,
   aylikOlayiGundemeEkle,
@@ -31,7 +31,7 @@ import {
   oneriGundemeEkle,
   } from "../../eylemler";
 import { etiketUret } from "../../eposta";
-import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kalemAdi, kararBekleyenler, nextDayeGider, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
+import { gundemde, kalemKilitli, haftaGunleri, haftaSonu, haftaninDosyalari, kalemAdi, kararBekleyenler, nextDayeGider, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
 import { bugun } from "../../tarih";
 import { haftayaDusenler } from "../../aylik";
 import { HaftaOzelBolumu, GunOzelIcerikleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
@@ -714,9 +714,17 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
   const { t } = useDil();
   const v = useVeri();
   const [form, setForm] = useState<"" | "kalem" | "pkg" | "gelisme">("");
+  // Gelişmenin "PKG ekle"si: yeni paket o gelişmeye bağlı (Next Day'deki gibi).
+  const [pkgGelismesi, setPkgGelismesi] = useState("");
   const duzenler = haftalikDuzenler(ben, hafta);
   const [ac, pencere] = useDosyaPenceresi(ben, hafta, tarih, baslikId);
   const son = liste[liste.length - 1]?.id;
+  // Dosya Next Day'in başlığı gibi (kullanıcı): gelişme, altında paketleri; bağsız paketler PKG bölümünde.
+  // Klasik kartta eski birleşik kalem (gelişme ve kendi PKG'si tek kart) PKG bölümünde kalır; kendisine
+  // PKG bağlanınca gelişme grubunda, bağlı PKG'leriyle (iki yerde aynı kart olmasın).
+  const duzen = dosyaDuzeni(liste);
+  const gruplar = duzen.gruplar.filter((g) => !kalemPaketli(g.gelisme) || g.paketler.length);
+  const bagsiz = duzen.bagsiz.filter((k) => !gruplar.some((g) => g.gelisme.id === k.id));
   return (
     <div className="dosya-grubu" {...hfYer(tarih, baslikId)}>
       <div className="alan-etiket dosya-basi" {...haftaSuruklenir("dosya", `${tarih}|${baslikId}`, !!baslikId && duzenler)}>
@@ -727,13 +735,37 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
         )}
       </div>
       {/* Next Day'in başlığı gibi (kullanıcı: başlık tek paketin işi gibi görünüyordu): gelişmeler, başlığın muhabirleri, sonra paketler. */}
-      {(baslikId ? liste.filter((k) => !kalemPaketli(k)) : liste).map((k) => (
-        <KalemKarti key={k.id} ben={ben} hafta={hafta} kalem={k} />
-      ))}
+      {baslikId
+        ? gruplar.map(({ gelisme, paketler }) => (
+            <div key={gelisme.id} className="gelisme-grubu" data-hf-gelisme-grubu={gelisme.id}>
+              <KalemKarti ben={ben} hafta={hafta} kalem={gelisme} />
+              {paketler
+                .filter((x) => x.id !== gelisme.id)
+                .map((x) => (
+                  <div key={x.id} className="gelisme-pkg" data-hf-gelisme-pkg={gelisme.id}>
+                    <KalemKarti ben={ben} hafta={hafta} kalem={x} />
+                  </div>
+                ))}
+              {duzenler && !kalemKilitli(hafta, gelisme) && (
+                <button
+                  type="button"
+                  className="baglanti-dugme gelisme-pkg-ekle"
+                  onClick={() => {
+                    setPkgGelismesi(gelisme.id);
+                    setForm("pkg");
+                  }}
+                  data-gelisme-pkg-ekle={gelisme.id}
+                >
+                  <Plus size={14} /> {t("gelismeyePkgEkle")}
+                </button>
+              )}
+            </div>
+          ))
+        : liste.map((k) => <KalemKarti key={k.id} ben={ben} hafta={hafta} kalem={k} />)}
       {baslikId && <GunCanliNafize h={hafta} tarih={tarih} klasik dosya={baslikId} />}
       {baslikId && <DosyaBilgisi hafta={hafta} tarih={tarih} baslikId={baslikId} />}
       {baslikId &&
-        pkgGruplari(liste.filter(kalemPaketli).map((k) => ({ k, durum: k.karar === "kabul" ? "onaylandi" : "taslak" }))).map(([ad, grup]) => (
+        pkgGruplari(bagsiz.map((k) => ({ k, durum: k.karar === "kabul" ? "onaylandi" : "taslak" }))).map(([ad, grup]) => (
           <Fragment key={ad}>
             <div className="alt-baslik ara-ust" data-pkg-grubu={ad}>
               <bdi>{ad}</bdi>
@@ -746,7 +778,20 @@ function DosyaGrubu({ ben, hafta, tarih, baslikId, liste }: { ben: Kisi; hafta: 
       {/* Dosyasız grupta da (kullanıcı: başlığın altına metinsiz başka paket eklenemiyordu). */}
       {duzenler &&
         (form ? (
-          <KalemFormu ben={ben} hafta={hafta} tarih={tarih} dosya={baslikId || undefined} sonra={son} pkg={form === "pkg"} gelisme={form === "gelisme"} kapat={() => setForm("")} />
+          <KalemFormu
+            ben={ben}
+            hafta={hafta}
+            tarih={tarih}
+            dosya={baslikId || undefined}
+            sonra={son}
+            pkg={form === "pkg"}
+            gelisme={form === "gelisme"}
+            gelismeKalemId={form === "pkg" ? pkgGelismesi || undefined : undefined}
+            kapat={() => {
+              setForm("");
+              setPkgGelismesi("");
+            }}
+          />
         ) : (
           <>
             <HizliKalem ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} sonra={son} kalemAc={(pkg) => setForm(pkg ? "pkg" : baslikId ? "gelisme" : "kalem")} ac={ac} />

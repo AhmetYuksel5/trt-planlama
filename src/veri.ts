@@ -1669,6 +1669,13 @@ export interface HaftalikKalem {
   /** Kabul edilip aktarılınca: Next Day planı ve doğan paket. */
   aktarim?: { planId?: string; paketId?: string };
   /*
+   * Paket kaleminin gelişmesi (kullanıcı: Next Day'deki gibi başlığın altında gelişme, birden çok PKG, PKG
+   * sürüklenip gelişmenin altına; bağlar tutarlı ilerlesin): aynı gün ve dosyadaki gelişme kalemi. Kalem
+   * yapısı değişmedi (eski kayıt dönüştürülmez): metni olan paketli kalem kendi gelişmesi; bağlı paket
+   * kaleminin metni paketin açıklaması. Next Day'e aktarılınca paket o gelişmenin altına (Paket.gelismeId).
+   */
+  gelismeKalemId?: string;
+  /*
    * Görevlendirme postası gönderildi (takdir.ts, Weekly ⋯ › Kabul edilen paketler).
    * Paket henüz doğmamış olabiliyor (günü gelince Next Day'e geçiyor): iz kalemde,
    * doğan pakete de taşınıyor; Next Day'in bildirim sayfası onu "gönderildi" görür.

@@ -6204,3 +6204,12 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 /* Süren paketin haber öğesinde durum şeridi (PaketOgesi.tsx): aşama, teslim, Yapım dosyası düğmesi. */
 .pk-suren { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2) var(--ara-3); padding: var(--ara-2) var(--ara-3); border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--yuzey-2); }
 .pk-suren .dugme { margin-inline-start: auto; min-block-size: var(--dokunma); }
+
+/* Weekly: gelişmeye bağlı PKG'ler gelişmesinin altında, Next Day başlık modülündeki gibi içerde. */
+.gelisme-grubu { display: grid; gap: 6px; }
+.gelisme-pkg { margin-inline-start: 18px; padding-inline-start: 10px; border-inline-start: 2px solid var(--cizgi); min-inline-size: 0; }
+.gelisme-pkg-ekle { min-block-size: 44px; justify-self: start; margin-inline-start: 18px; }
+.mh-satir[data-hf-gelisme-pkg] > .mh-satir-icerik { padding-inline-start: 18px; }
+@media (max-width: 640px) {
+  .gelisme-pkg, .gelisme-pkg-ekle { margin-inline-start: 8px; }
+}

@@ -10,6 +10,7 @@
 -   Sürükle-bırak
 -   Kalemin dosyası merkezi başlık havuzundaki başlık
 -   Bir dosyaya istediği kadar PKG
+-   PKG gelişmeye bağlanır
 -   Dosyanın
 -   Gün gündemi Next Day'in başlık altıyla eş
 -   Günün canlı yayını ve nafizesi
@@ -103,6 +104,25 @@
   seçilir); kalem formunda Strap yazılınca metin "varsa" (kullanıcı: gün gün planda
   başlığın altına metinsiz başka paket ekleyemiyordu, düğme yalnız dolu dosya grubundaydı).
   Test `testler/haftalik-gun-pkg.cjs`.
+
+### PKG gelişmeye bağlanır
+
+- PKG gelişmeye bağlanır (kullanıcı: Next Day'in başlık modülü gibi; bir gelişmenin altında birden
+  fazla PKG, sürükleyip gelişmenin altına bağlamak): `HaftalikKalem.gelismeKalemId` aynı gün ve
+  dosyadaki gelişme kalemini gösterir. Eklemeli: eski kayıtlar çevrilmez, bağsız kalem eskisi gibi
+  (metinli paketli "birleşik" kalem kendi gelişmesi, PKG'si dosyanın PKG bölümünde; Next Day'de de
+  başlığın PKG'sinde). Düzen `haftalik.ts → dosyaDuzeni` (gelişme + bağlı PKG'leri, sonra bağsızlar;
+  `gelismeKalemi`, `kalemPaketli` aynı yerde): plan ekranında `data-hf-gelisme-grubu` içinde bağlı
+  PKG'ler girintili (`data-hf-gelisme-pkg`) ve "Gelişmeye PKG ekle" (`data-gelisme-pkg-ekle`);
+  belgede (`HaftalikBelge → DosyaBolumu`) ve modern kartta (`Modern.tsx`, gelişme satırının hemen
+  altında) aynı sıra; Weekly serbest belgesinin ilk içeriği de bu sırayla (`serbestBelge.ts →
+  haftaIcerigi`). Bağ üç yoldan: gelişmenin altındaki düğme, kalem formunda "Gelişmesi" seçimi
+  (`data-kalem-gelisme`; "Gelişmesiz" bağı kaldırır), metinsiz PKG'yi gelişmenin üstüne sürüklemek
+  (`kalemSurukle`: arkasına dizer ve bağlar; başka yere sürüklenen bağlı PKG'nin bağı düşer).
+  Bağlı kalemin metni ayrı gelişme açmaz, paketin açıklaması olur. Kesinleşince
+  (`haftaliktanAktar` → `kalemPaketiAc`) paket `Paket.gelismeId` ile o gelişmenin altına geçer
+  (kimlik `turet(plan.id, gelismeKalemId)`, gelişme sonra aktarılsa da aynı; `eksikKalemPaketi` de
+  yalnız gelişme planda varsa bağlar). Test `testler/hafta-gelisme-pkg.cjs`.
 
 ### Dosyanın
 
