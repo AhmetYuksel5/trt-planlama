@@ -86,7 +86,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(bb.video === "https://drive.google.com/file/d/kurgu-b/view", "B: ilk video bağlantısı pakete");
   ok(bb.adim !== kur.bAdim, `B: metin durağı geçti (${kur.bAdim} → ${bb.adim})`);
   ok(bb.muhabirTeslimi === mB.zaman, "B: muhabirin teslim anı postanın saati");
-  ok(bb.notlar.some((n) => n.metin.includes("kurgu-ham.mov") && n.kisiId === "mu2"), "B: ikinci bağlantı paketin notunda");
+  // Öbür bağlantı paketin ek listesinde; "النسخة الخام" ifadesi onu rushes yapar (kullanıcı: muhabir rushes da gönderiyor).
+  ok((bb.ekVideolar ?? []).some((x) => x.url.includes("kurgu-ham.mov") && x.rushes && x.kisiId === "mu2"), "B: ikinci bağlantı ek listede, rushes");
   d = await veri();
   const hB = d.hareketler.find((h) => h.paketId === "p-kudus" && h.tip === "videoGeldi");
   ok(!!hB && hB.kisiId === "mu2" && hB.veri?.posta === "1", "B: hareket postadan işaretli");
@@ -96,17 +97,51 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await cek([
     posta("ucuncu.muhabir@kurgu.example", `RE: ${STRAP_C}`, "https://we.tl/t-kurgu-c"),
     posta("yabanci@kurgu.example", "RE: حملة تشجير واسعة في ضواحي العاصمة", "https://we.tl/t-kurgu-yabanci"),
-    posta("birinci.muhabir@kurgu.example", "سؤال عن الإجازة", "https://we.tl/t-kurgu-konusuz"),
     posta("birinci.muhabir@kurgu.example", "RE: حملة تشجير واسعة في ضواحي العاصمة", "المصدر https://www.kurgu.example/haber/12\nالنص https://docs.google.com/document/d/kurgu-metin-123/edit\nصورة https://www.dropbox.com/s/kurgu/kapak.jpg"),
   ]);
   const pk = (await veri()).paketler;
   ok(!pk.find((x) => x.id === "pv-c1").video && !pk.find((x) => x.id === "pv-c2").video, "aynı straplı iki paket: hiçbirine yazılmaz");
-  ok(!pk.find((x) => x.id === "pv-d").video, "başka gönderen, konusuz posta, video olmayan bağlantı (haber, Docs metni, Dropbox görseli) yazılmaz");
+  ok(!pk.find((x) => x.id === "pv-d").video, "başka gönderen, video olmayan bağlantı (haber, Docs metni, Dropbox görseli) yazılmaz");
   // YouTube bağlantısı paketin videosu değil (kullanıcı: muhabirler YouTube'dan göndermiyor; kaynak ya da kanal).
   await cek([posta("birinci.muhabir@kurgu.example", "RE: حملة تشجير واسعة في ضواحي العاصمة", "شاهد المصدر https://youtu.be/AbCdEfGhIjK\nhttps://www.youtube.com/watch?v=AbCdEfGhIjK")]);
   ok(!(await paket("pv-d")).video, "YouTube bağlantısı pakete video olarak yazılmaz");
   await cek([posta("birinci.muhabir@kurgu.example", "RE: حملة تشجير واسعة في ضواحي العاصمة", "https://1drv.ms/v/kurgu-d")]);
   ok((await paket("pv-d")).video === "https://1drv.ms/v/kurgu-d", "D: muhabirin kendi konusundaki OneDrive bağlantısı yazılır");
+
+  // 4b) Konu tutmasa da gönderenden (kullanıcı: görevli muhabirin her postası izlensin): video bekleyen tek pakete.
+  // Birden çok bağlantıda ana video postadaki ifadeden (rushes ile paket); öbürü ek listede, "Ana video yap" değiştirir.
+  await p.evaluate((k) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const m = d.kisiler.find((x) => x.id === "mu1");
+    d.kisiler.push({ ...m, id: "mu-pv", ad: { ar: "مراسل التجربة", tr: "Deneme Muhabir", en: "Test Reporter" }, eposta: "besinci.muhabir@kurgu.example", telefon: undefined });
+    const sablon = d.paketler.find((x) => x.id === "pv-d");
+    d.paketler.unshift({ ...sablon, id: "pv-f", kod: "PV-F", muhabirId: "mu-pv", baslik: "تقرير عن معرض الكتاب الدولي", video: undefined, ekVideolar: undefined, notlar: [], takdirBildirimi: undefined });
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+  }, K);
+  await git("#/posta");
+  await p.evaluate(() => { window.__postaCek = () => []; });
+  await p.goto(B + "#/oneriler"); await p.waitForTimeout(300);
+  await p.goto(B + "#/posta"); await p.waitForTimeout(500);
+  await cek([posta("besinci.muhabir@kurgu.example", "الروابط", "مرحبا\nلقطات خام: https://we.tl/t-kurgu-rush\nرابط التقرير النهائي: https://we.tl/t-kurgu-ana")]);
+  let f = await paket("pv-f");
+  ok(f.video === "https://we.tl/t-kurgu-ana", "konu tutmadı: muhabirin video bekleyen tek paketine, ana video ifadeden: " + f.video);
+  ok((f.ekVideolar ?? []).length === 1 && f.ekVideolar[0].url === "https://we.tl/t-kurgu-rush" && f.ekVideolar[0].rushes, "rushes ek listede");
+  ok((await veri()).hareketler.some((h) => h.paketId === "pv-f" && h.tip === "videoGeldi" && h.veri?.konusuz === "1"), "hareket: konu tutmadı, tek bekleyen paket");
+  await git("#/paketler/pv-f");
+  ok((await p.locator("[data-pk-ek-videolar] [data-pk-ek-video]").count()) === 1, "paket sayfasında ek bağlantılar");
+  await p.locator("[data-pk-ana-video]").click();
+  await p.waitForTimeout(400);
+  f = await paket("pv-f");
+  ok(f.video === "https://we.tl/t-kurgu-rush" && f.ekVideolar.some((x) => x.url === "https://we.tl/t-kurgu-ana"), "Ana video yap: yer değiştirdi");
+  ok((await veri()).hareketler.some((h) => h.paketId === "pv-f" && h.tip === "anaVideoDegisti"), "hareket: ana video değişti");
+  // Aynı bağlantı yeniden gelirse ikinci kez yazılmaz.
+  await git("#/posta");
+  await p.evaluate(() => { window.__postaCek = () => []; });
+  await p.goto(B + "#/oneriler"); await p.waitForTimeout(300);
+  await p.goto(B + "#/posta"); await p.waitForTimeout(500);
+  await cek([posta("besinci.muhabir@kurgu.example", "تذكير", "https://we.tl/t-kurgu-ana")]);
+  ok((await paket("pv-f")).video === "https://we.tl/t-kurgu-rush", "aynı bağlantı yeniden gelince değişmez");
 
   // 5) Ekranda: balonsuz paketin muhabir kutusunda bağlantı, hareket cümlesi
   await git("#/paketler/pv-a/yapim");
@@ -164,6 +199,21 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await satir("gonderen")) >= 1, "neden: gönderen muhabir değil");
   ok((await satir("konu")) >= 1, "neden: konu tutmadı");
   ok((await satir("belirsiz")) >= 1, "neden: iki paket eşleşti");
+  // Belirsizde paket pencereden seçilir (kullanıcı: tahmin edilmesin, seçilsin).
+  const sec = async (mesajId, paketId) => {
+    const l = p.locator(`[data-posta-video-sec="${mesajId}"]`);
+    await l.locator("select").selectOption(paketId);
+    await l.locator("[data-posta-video-yaz]").click();
+    await p.waitForTimeout(400);
+  };
+  ok((await p.locator('[data-posta-video-sec="pm-g5"]').count()) === 1, "belirsiz satırda paket seçimi");
+  await sec("pm-g5", "pv-c2");
+  ok((await paket("pv-c2")).video === "https://we.tl/t-kurgu-c2" && !(await paket("pv-c1")).video, "seçilen pakete yazıldı, öbürüne değil");
+  // Aynı straplı öbür postanın (canlı gelen) bağlantısı öbür pakete.
+  const canli = (await veri()).postaMesajlari.find((m) => m.metin.includes("t-kurgu-c") && !m.metin.includes("t-kurgu-c2"));
+  await sec(canli.id, "pv-c1");
+  ok((await paket("pv-c1")).video === "https://we.tl/t-kurgu-c", "öbür belirsiz posta öbür pakete");
+  ok((await veri()).hareketler.some((h) => h.paketId === "pv-c2" && h.tip === "videoGeldi" && h.veri?.secen === "pl1"), "hareket: elle seçildi");
   ok((await satir("yazili")) >= 1, "daha önce yazılan: zaten pakette");
   ok(!(await p.locator("[data-posta-videolari]").innerText()).includes("بلا رابط"), "videosuz posta listede yok");
   ok((await p.locator("[data-posta-video=yazildi]").first().locator("[data-posta-video-paket]").count()) === 1, "yazılan satır pakete bağlantı");

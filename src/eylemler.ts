@@ -24,7 +24,7 @@ import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
 import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
 import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
-import { postaVideoEslesmesi, postaVideoIncele, type PostaVideoNedeni } from "./postaVideo";
+import { anaVideoSec, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
 import { KISAYOL_EN_COK, kisayolGorebilir } from "./kisayol";
@@ -5301,6 +5301,8 @@ export interface AdimGirdisi {
   postaZamani?: string;
   /** Sıradaki masanın yanında bildirimin yazıldığı kişi (posta yolunda görevi veren planlamacı). */
   kime?: string;
+  /** Postadan gelen videonun nasıl eşleştiği (konusuz, seçen): hareketin ek bilgisi, geçmişte görünsün. */
+  isaret?: Record<string, string>;
 }
 
 const ADIM_HAREKETI: Record<UretimAdimi, Hareket["tip"]> = {
@@ -5359,6 +5361,7 @@ export const adimIlerle = (ben: Kisi, paketId: string, g: AdimGirdisi = {}) => {
   if (adim === "is") veri.durak = adimAdi(p.adim, p);
   if (g.postaZamani) veri.posta = "1";
   if (g.kime && g.kime !== ben.id) veri.kime = g.kime;
+  if (g.isaret) Object.assign(veri, g.isaret);
   const yazildi = kaydet(hareketYaz(d, { kisiId: ben.id, tip: adim === "is" ? "durakTamamlandi" : parcali ? "videoGeldi" : ADIM_HAREKETI[adim], paketId, planId: p.planId, veri }));
   if (yazildi && sonraki === "tamam" && ben.id !== p.muhabirId) muhabireTelefon(p, "tamam");
   return true;
@@ -6279,6 +6282,8 @@ export interface GecmisVideoSonucu {
   kimden: string;
   zaman: string;
   paketId?: string;
+  /** Belirsizde gönderenin video bekleyen paketleri: pencerede biri seçilir. */
+  adaylar?: string[];
   durum: "yazildi" | "ilerledi" | PostaVideoNedeni;
 }
 export const gecmisPostaVideolari = (ben: Kisi): GecmisVideoSonucu[] | null => {
@@ -6292,7 +6297,7 @@ export const gecmisPostaVideolari = (ben: Kisi): GecmisVideoSonucu[] | null => {
     if (!r) continue;
     const ozet = { mesajId: m.id, konu: m.konu, kimden: m.kimdenAd || m.kimden, zaman: m.zaman };
     if ("neden" in r) {
-      sonuc.push({ ...ozet, durum: r.neden, ...(r.paketler?.length === 1 && { paketId: r.paketler[0] }) });
+      sonuc.push({ ...ozet, durum: r.neden, ...(r.paketler?.length === 1 && { paketId: r.paketler[0] }), ...(r.neden === "belirsiz" && r.paketler?.length && { adaylar: r.paketler }) });
       continue;
     }
     const y = postaVideosunuIsle(ben, gelen, true);
@@ -6310,31 +6315,75 @@ export const gecmisPostaVideolari = (ben: Kisi): GecmisVideoSonucu[] | null => {
  */
 export const postaVideosunuIsle = (ben: Kisi | undefined, gelen: GelenEposta, gecmis = false): "ilerledi" | "yazildi" | "belirsiz" | null => {
   if (!ben || !postaGorebilir(ben)) return null;
-  let d = getir();
-  const e = postaVideoEslesmesi(d, gelen);
+  const e = postaVideoEslesmesi(getir(), gelen);
   if (!e) return null;
   if ("belirsiz" in e) return "belirsiz";
+  return eslesmeyiYaz(ben, gelen, e, gecmis);
+};
+
+/* Eşleşen postanın videosu pakete (otomatik ya da tarama penceresinde seçilen paket). */
+const eslesmeyiYaz = (ben: Kisi, gelen: GelenEposta, e: Extract<PostaVideoEslesmesi, { paketId: string }>, gecmis: boolean, secen?: string): "ilerledi" | "yazildi" | null => {
+  let d = getir();
   const p = paketBul(d, e.paketId);
   const muhabir = kisiBul(d, p?.muhabirId);
   if (!p || !muhabir) return null;
-  // Öbür bağlantılar notta; adimIlerle'nin notuna verilmez: orada anma aranıyor, "youtube.com/@ad" kişi sanılırdı.
-  const notla = (x: Paket): Paket =>
-    e.digerleri.length ? { ...x, notlar: [...x.notlar, { id: kimlik("n"), kisiId: muhabir.id, zaman: simdi(), metin: e.digerleri.join("\n") }] } : x;
+  const zaman = gelen.zaman ?? simdi();
+  // Öbür bağlantılar (rushes, ek görüntü) paketin ek listesinde; aynı adres ikinci kez girmez.
+  const ekle = (x: Paket): Paket => {
+    const yeni = e.digerleri.filter((y) => y.url !== x.video && !(x.ekVideolar ?? []).some((z) => z.url === y.url));
+    return yeni.length ? { ...x, ekVideolar: [...(x.ekVideolar ?? []), ...yeni.map((y) => ({ url: y.url, ...(y.rushes && { rushes: true as const }), kisiId: muhabir.id, zaman }))] } : x;
+  };
   const tur = adimTuru(p);
   // Görevi veren planlamacı her iki yolda da haber alır (zil; telefonu tercihine göre, kapı süzer).
   const kime = p.takdirBildirimi?.kisiId ?? ben.id;
   // Geçmiş tarama telefonu çaldırmaz: günler önceki video "şimdi geldi" diye çalmasın; zilde kayıt kalır.
   const telefon = () => !gecmis && kisiyeBildir({ kime, olay: "videoGeldi", paketId: p.id, metin: p.baslik, anahtar: `video-${e.video}` });
+  // Konu tutmadan (gönderenden) ya da elle seçilen pakete yazıldıysa geçmişte görünsün: yanlışsa düzeltilir.
+  const isaret = { ...(e.konusuz && { konusuz: "1" }), ...(secen && { secen }) };
   if ((tur === "video" || (tur === "metin" && parcaliMi(p) && parcalarHazir(p))) && adimYapabilir(muhabir, p)) {
-    if (!adimIlerle(muhabir, p.id, { video: e.video, postaZamani: gelen.zaman ?? simdi(), kime })) return null;
-    if (e.digerleri.length) kaydet(paketGuncelle(getir(), p.id, notla));
+    // İşaret durağın kendi hareketine (ikinci bir "video geldi" hareketi bildirimi iki kez tetiklerdi).
+    if (!adimIlerle(muhabir, p.id, { video: e.video, postaZamani: zaman, kime, ...(Object.keys(isaret).length && { isaret }) })) return null;
+    if (e.digerleri.length) kaydet(paketGuncelle(getir(), p.id, ekle));
     telefon();
     return "ilerledi";
   }
-  d = paketGuncelle(d, p.id, (x) => notla({ ...x, video: e.video, videoZamani: gelen.zaman ?? simdi() }));
-  if (!kaydet(hareketYaz(d, { kisiId: muhabir.id, tip: "videoGeldi", paketId: p.id, planId: p.planId, veri: { posta: "1", kime } }))) return null;
+  d = paketGuncelle(d, p.id, (x) => ekle({ ...x, video: e.video, videoZamani: zaman }));
+  if (!kaydet(hareketYaz(d, { kisiId: muhabir.id, tip: "videoGeldi", paketId: p.id, planId: p.planId, veri: { posta: "1", kime, ...isaret } }))) return null;
   telefon();
   return "yazildi";
+};
+
+/*
+ * Tarama penceresinde belirsiz postanın paketi elle seçilir (kullanıcı: muhabirin birden çok paketi video
+ * bekliyorken tahmin edilmesin, seçilsin). Yalnız gönderenin video bekleyen paketlerinden biri.
+ */
+export const postaVideosunuPaketeYaz = (ben: Kisi, mesajId: string, paketId: string): "ilerledi" | "yazildi" | null => {
+  if (!postaGorebilir(ben) || !yapabilir(ben, "paketGorevVer")) return null;
+  const d = getir();
+  const m = (d.postaMesajlari ?? []).find((x) => x.id === mesajId);
+  if (!m) return null;
+  const gelen: GelenEposta = { kimden: m.kimden, kimdenAd: m.kimdenAd, konu: m.konu, metin: m.tamMetin || m.metin, zaman: m.zaman, mesajKimligi: m.mesajKimligi };
+  const r = postaVideoIncele(d, gelen);
+  // Seçilen paket kuralın adaylarından biri (belirsiz) ya da kuralın zaten götürdüğü paket (öbür belirsiz posta
+  // yazılınca bu tek kalmış olabilir).
+  const uygun = r && ("eslesme" in r ? r.eslesme.paketId === paketId : r.neden === "belirsiz" && !!r.paketler?.includes(paketId));
+  if (!uygun) return null;
+  const linkler = videoBaglantilari(gelen.metin);
+  return eslesmeyiYaz(ben, gelen, { paketId, ...anaVideoSec(gelen.metin, linkler) }, true, ben.id);
+};
+
+/* Ek bağlantılardan biri ana video olur, eski ana video ek listeye geçer (kullanıcı: yanlış seçilirse tek tıkla). */
+export const anaVideoYap = (ben: Kisi, paketId: string, url: string) => {
+  const d = getir();
+  const p = paketBul(d, paketId);
+  if (!p || !yapabilir(ben, "paketGorevVer") || !paketGorebilir(ben, p, d)) return false;
+  const ek = (p.ekVideolar ?? []).find((x) => x.url === url);
+  if (!ek) return false;
+  const kalan = (p.ekVideolar ?? []).filter((x) => x.url !== url);
+  const eski = p.video?.trim() ? [{ url: p.video, zaman: p.videoZamani ?? simdi(), ...(p.muhabirId && { kisiId: p.muhabirId }) }] : [];
+  const y = paketGuncelle(d, paketId, (x) => ({ ...x, video: url, ekVideolar: [...eski, ...kalan] }));
+  kaydet(hareketYaz(y, { kisiId: ben.id, tip: "anaVideoDegisti", paketId, planId: p.planId }));
+  return true;
 };
 
 /*

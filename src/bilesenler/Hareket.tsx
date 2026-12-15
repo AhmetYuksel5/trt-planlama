@@ -116,6 +116,7 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   durakTamamlandi: "hrDurakTamamlandi",
   sonScript: "hrSonScript",
   videoGeldi: "hrVideoGeldi",
+  anaVideoDegisti: "hrAnaVideoDegisti",
   parcaGeldi: "hrParcaGeldi",
   parcaDuzeltildi: "hrParcaDuzeltildi",
   parcaIade: "hrParcaIade",
@@ -206,6 +207,9 @@ const sablonSec = (h: Hareket): Anahtar => {
   if (h.tip === "paketTeslimGunu" && h.veri?.bag) return "hrOzeleBaglandi";
   if (h.tip === "paketTeslimGunu" && h.veri?.yayin) return h.veri.tarih ? "hrOzelYayinGunu" : "hrOzelYayinGunuTbc";
   if (h.tip === "paketTeslimGunu" && h.veri?.kaynak) return "hrPaketTeslimGunuDegisti";
+  // Postadan konu tutmadan (muhabirin video bekleyen tek paketi) ya da tarama penceresinde seçilen pakete.
+  if (h.tip === "videoGeldi" && h.veri?.secen) return "hrVideoPostadanSecildi";
+  if (h.tip === "videoGeldi" && h.veri?.konusuz) return "hrVideoPostadanKonusuz";
   if (h.tip === "videoGeldi" && h.veri?.posta) return "hrVideoPostadan";
   if (h.tip === "paketTuruDegisti" && !h.veri?.yeniBicim) return "hrPaketKoluDegisti";
   if (h.tip === "paketTuruDegisti" && !h.veri?.eskiBicim) return "hrPaketTuruBelirlendi";

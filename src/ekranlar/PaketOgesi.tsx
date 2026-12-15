@@ -4,7 +4,9 @@ import { BICIM_ADI, TUR_ADI, sehirAdi } from "../etiketler";
 import { saatYaz, tarihYaz, useDil } from "../dil";
 import { paketKunyesi, type KunyeSatiri } from "../kunye";
 import { yerelGun } from "../tarih";
-import { SERVIS_ADI } from "../transfer";
+import { SERVIS_ADI, transferCoz } from "../transfer";
+import { anaVideoYap } from "../eylemler";
+import { yapabilir } from "../yetki";
 import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
 import { muhabirEkraniMi } from "../yapi";
 import { paketVideosu } from "../vitrin";
@@ -99,6 +101,7 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
               </figcaption>
             </figure>
           )}
+          <EkVideolar ben={ben} paket={paket} />
           <section className="pk-kunye-bolum">
             <h2 className="pk-bolum-adi">{t("knBaslik")}</h2>
             <dl className="pk-kunye" data-kunye>
@@ -221,3 +224,36 @@ const yapimOzeti = (ben: Kisi, p: Paket, t: ReturnType<typeof useDil>["t"]): str
   return [t("pkAsamaSayisi", { n: asamalar.length }), sure >= 60_000 && sureYazisi(sure, t), iade > 0 && t("pkIadeSayisi", { n: iade })].filter(Boolean).join(" · ");
 };
 
+/*
+ * Videoyla gelen öbür bağlantılar (kullanıcı: muhabir paketle birlikte rushes da gönderiyor; ana videoyu postadaki
+ * ifadeden seçiyoruz, yanlışsa tek tıkla düzeltilsin): rushes ya da ek görüntü, "Ana video yap" yer değiştirir.
+ */
+function EkVideolar({ ben, paket }: { ben: Kisi; paket: Paket }) {
+  const { t } = useDil();
+  const ekler = paket.ekVideolar ?? [];
+  if (!ekler.length) return null;
+  const degistirir = yapabilir(ben, "paketGorevVer");
+  return (
+    <section className="pk-ek-videolar" data-pk-ek-videolar>
+      <h2 className="pk-bolum-adi">{t("pkEkVideolar")}</h2>
+      <ul>
+        {ekler.map((x) => {
+          const servis = transferCoz(x.url)?.servis;
+          return (
+            <li key={x.url} data-pk-ek-video={x.url}>
+              <Rozet ton={x.rushes ? "uyari" : undefined}>{t(x.rushes ? "pkRushes" : "pkEkGoruntu")}</Rozet>
+              <a href={x.url} target="_blank" rel="noopener noreferrer" dir="ltr">
+                {servis ? SERVIS_ADI[servis] : new URL(x.url).hostname} ↗
+              </a>
+              {degistirir && (
+                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => anaVideoYap(ben, paket.id, x.url)} data-pk-ana-video>
+                  {t("pkAnaVideoYap")}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

@@ -1442,6 +1442,11 @@ export interface Paket {
   uretim?: UretimYolu;
   /** Newsdesk'in video kontrolünde revizyon gerekçesi; muhabir yeni videoyu gönderince kalkar. */
   videoIade?: string;
+  /*
+   * Postayla videoyla birlikte gelen öbür bağlantılar (kullanıcı: muhabir paketle birlikte rushes da gönderiyor):
+   * ana video `video`, bunlar paket sayfasında listede; "Ana video yap" yer değiştirir (eylemler.ts → anaVideoYap).
+   */
+  ekVideolar?: { url: string; rushes?: true; kisiId?: string; zaman: string }[];
   /** Haftalıkta şartlı kabul edildi: taslakta bu koşulla bekliyor, Next Day onayı kendiliğinden kabul etmiyor. */
   kosul?: string;
   /** Koşulun son günü (kalemden): geçince bekleyenler listesinde kırmızı. */
@@ -2410,6 +2415,7 @@ export const HAREKET_TIPLERI = [
   "durakTamamlandi",
   "sonScript",
   "videoGeldi",
+  "anaVideoDegisti",
   "parcaGeldi",
   "parcaDuzeltildi",
   "parcaIade",

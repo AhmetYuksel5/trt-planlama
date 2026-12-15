@@ -8,9 +8,10 @@ import { GOMULU, useAdimDurumu, useGeriKapatir } from "../../yol";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bos, Icerik, Kart, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { saatYaz, tarihYaz, useDil } from "../../dil";
-import { gecmisPostaVideolari, postaGidenEkle, postaSil, type GecmisVideoSonucu, postaEtiketsizleriGruba, postaHepsiOkundu, postaOkumaBaslat, postaOkundu, postaOkunmadi } from "../../eylemler";
+import { gecmisPostaVideolari, postaVideosunuPaketeYaz, postaGidenEkle, postaSil, type GecmisVideoSonucu, postaEtiketsizleriGruba, postaHepsiOkundu, postaOkumaBaslat, postaOkundu, postaOkunmadi } from "../../eylemler";
 import { gizliEkMi, gondereniBul, komutSatiri, postaAlintiMetni, postaKomutlari, postaKonuBasligi, postaKonuCekirdegi, postaMetniSadelestir, yeniMetin, type KomutTuru } from "../../eposta";
-import { useVeri, type Kisi, type PostaMesaji } from "../../veri";
+import { paketBul, useVeri, type Kisi, type PostaMesaji } from "../../veri";
+import { yapabilir } from "../../yetki";
 import { yerelGun } from "../../tarih";
 import { GERCEK, firebaseYukle, useSunucuyaEsit } from "../../kip";
 import { gorunenPostalar, okunmamisMi } from "../../postaOkuma";
@@ -997,7 +998,7 @@ export function Posta({ ben }: { ben: Kisi }) {
           </>
         }
       />
-      {videolar && <GecmisVideolar sonuc={videolar} kapat={() => setVideolar(null)} />}
+      {videolar && <GecmisVideolar ben={ben} sonuc={videolar} kapat={() => setVideolar(null)} />}
       <div className={`posta-duzen${secik ? " secili" : ""}`}>
         <div className="iz posta-liste-sutun">
           <Kart
@@ -1155,6 +1156,38 @@ export function Posta({ ben }: { ben: Kisi }) {
 }
 
 /*
+ * Belirsiz postanın paketi (kullanıcı: muhabirin birden çok paketi video beklerken tahmin edilmesin, seçilsin):
+ * gönderenin video bekleyen paketleri; seçilen pakete yazılır (eylemler.ts → postaVideosunuPaketeYaz).
+ */
+function BelirsizPaket({ ben, x, yazildi }: { ben: Kisi; x: GecmisVideoSonucu; yazildi: (paketId: string, y: "yazildi" | "ilerledi") => void }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const [secili, setSecili] = useState(x.adaylar?.[0] ?? "");
+  return (
+    <span className="pv-sec" data-posta-video-sec={x.mesajId}>
+      <select className="girdi" value={secili} onChange={(e) => setSecili(e.target.value)} aria-label={t("pvPaketSec")}>
+        {(x.adaylar ?? []).map((id) => (
+          <option key={id} value={id}>
+            {paketBul(v, id)?.baslik ?? id}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        className="dugme dugme-kucuk"
+        onClick={() => {
+          const y = postaVideosunuPaketeYaz(ben, x.mesajId, secili);
+          if (y) yazildi(secili, y);
+        }}
+        data-posta-video-yaz
+      >
+        {t("pvPaketeYaz")}
+      </button>
+    </span>
+  );
+}
+
+/*
  * Geçmiş postaları tarama sonucu (eylemler.ts → gecmisPostaVideolari): yazılanlar önce, sonra
  * takılanlar nedeniyle (kullanıcı: hangi koşul takıldı görünsün). Paketi belli olan satır pakete gider.
  */
@@ -1170,8 +1203,10 @@ const VIDEO_DURUMU: Record<GecmisVideoSonucu["durum"], Parameters<ReturnType<typ
 };
 const VIDEO_SIRASI: GecmisVideoSonucu["durum"][] = ["yazildi", "ilerledi", "belirsiz", "konu", "gonderen", "dolu", "durum", "yazili"];
 
-function GecmisVideolar({ sonuc, kapat }: { sonuc: GecmisVideoSonucu[]; kapat: () => void }) {
+function GecmisVideolar({ ben, sonuc: ilk, kapat }: { ben: Kisi; sonuc: GecmisVideoSonucu[]; kapat: () => void }) {
   const { t, dil } = useDil();
+  // Belirsiz satırda seçilen pakete yazılınca satır "yazıldı" olur.
+  const [sonuc, setSonuc] = useState(ilk);
   const yazilan = sonuc.filter((x) => x.durum === "yazildi" || x.durum === "ilerledi").length;
   const eslesmeyen = sonuc.filter((x) => x.durum !== "yazildi" && x.durum !== "ilerledi" && x.durum !== "yazili").length;
   const sirali = [...sonuc].sort((a, b) => VIDEO_SIRASI.indexOf(a.durum) - VIDEO_SIRASI.indexOf(b.durum));
@@ -1193,6 +1228,13 @@ function GecmisVideolar({ sonuc, kapat }: { sonuc: GecmisVideoSonucu[]; kapat: (
                 </a>
               ) : (
                 <span>{t(VIDEO_DURUMU[x.durum])}</span>
+              )}
+              {x.durum === "belirsiz" && !!x.adaylar?.length && yapabilir(ben, "paketGorevVer") && (
+                <BelirsizPaket
+                  ben={ben}
+                  x={x}
+                  yazildi={(paketId, y) => setSonuc((l) => l.map((z) => (z.mesajId === x.mesajId ? { ...z, paketId, adaylar: undefined, durum: y } : z)))}
+                />
               )}
             </li>
           ))}
