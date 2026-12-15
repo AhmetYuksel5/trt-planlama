@@ -128,7 +128,7 @@ import { KonukAlanlari, MuhabirAlanlari, NafizeBilgileri, SaatAraligi, SunucuAla
 import { PAKET_ASAMA_ADI } from "../bilesenler/OzelGorevler";
 import { TakdirFormu } from "./GeriBildirimSablonlari";
 import type { PostaSablonu } from "./posta/Posta";
-import { StokKarti } from "./StokSayfasi";
+import { OzelMetniDugmesi, StokKarti } from "./StokSayfasi";
 import { OzelEkipKarti, ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
 import { OzelOnizleme, ozelBelgePaketleri } from "./OzelCikti";
 import { PlanGonderPenceresi } from "../bilesenler/PlanGonder";
@@ -1537,7 +1537,7 @@ function Paketler({ ben, o }: { ben: Kisi; o: OzelYayin }) {
                 .filter((p) => (p.yayinGunu ?? "") === g)
                 .sort((a, b) => ozelIcerikSirasi(a) - ozelIcerikSirasi(b))
                 .map((p) => (
-                  <IcerikKalemi key={p.id} ben={ben} p={p} />
+                  <OzelIcerikKarti key={p.id} ben={ben} p={p} satir />
                 ))}
             </div>
           </section>
@@ -1588,11 +1588,15 @@ export const ozelGorevSablonlari = (ben: Kisi, d: Durum, p: Paket, t: (k: Anahta
 };
 
 /*
- * Yeni düzenin içeriği Stok'un kartıyla (kullanıcı: görevlendirme tasarımı standart stoklardaki gibi):
- * tür, yer, aşama · kimde, başlık, teslim satırı, muhabir ve ona ulaşma; altta görev postası, "Üretime al"
- * ve geri alma (görevi ya da tamamlamayı). Ayrıntı ve üretim paketin sayfasında.
+ * Özel yayının içerik kartı: yayının İçerikler bölümü ve Stok'un Special Coverage kutusu aynı kartı
+ * kullanıyor (kullanıcı: her yerde aynı olsun, her yerden eş zamanlı düzenlensin). Stok'un standart
+ * kartı (StokKarti): tür, yer, aşama · kimde, başlık (paketin sayfasına: künye, yapım dosyası), teslim
+ * satırı, muhabir ve ona ulaşma; altta görev postası, strap/şehir/açıklama/slug düzenleme, "Üretime al",
+ * yayın günü ve geri alma (görevi ya da tamamlamayı). İki yer aynı kayıttan okuyor: biri düzenleyince
+ * öbürü de değişir. Önce yayının sayfasında tablo satırıydı, düzenleme yalnız Stok'taydı.
  */
-function IcerikKalemi({ ben, p }: { ben: Kisi; p: Paket }) {
+/* `satir`: yayının sayfasında nafize satırı düzeni (kullanıcı); Stok'ta kart. Düğmeler ikisinde aynı. */
+export function OzelIcerikKarti({ ben, p, satir }: { ben: Kisi; p: Paket; satir?: boolean }) {
   const { t, dil } = useDil();
   const v = useVeri();
   const sablonlar = ozelGorevSablonlari(ben, v, p, t);
@@ -1610,11 +1614,12 @@ function IcerikKalemi({ ben, p }: { ben: Kisi; p: Paket }) {
         ben={ben}
         p={p}
         yayinsiz
-        satir
+        satir={satir}
         sablonlar={sablonlar}
         ek={
           <>
             {posta}
+            <OzelMetniDugmesi ben={ben} p={p} />
             {uretimYoluBelirleyebilir(ben, p) && p.durum === "onaylandi" && !p.uretim && <UretimeAlDugmesi ben={ben} paket={p} />}
             {ozelIcerikYayinGunuDegisebilir(ben, p) && (
               <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setGunAc(true)} data-ozel-yayin-gunu-ac>

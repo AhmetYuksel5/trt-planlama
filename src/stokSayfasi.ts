@@ -185,5 +185,10 @@ export const stokPaketKisisi = (p: Paket) => p.muhabirId ?? p.hazirlayanId;
  */
 export const OZEL_STOK_ALANLARI = ["suren", "biten"] as const;
 export type OzelStokAlani = (typeof OZEL_STOK_ALANLARI)[number];
+/*
+ * Yayının sayfasındaki içerik listesiyle aynı kural (ozel.ts → ozelIcerikleri; kullanıcı: özel yayında
+ * reddedilen paket Stok'ta da düşsün, iki yer birbirinden bağımsız durmasın): görevi geri alınan
+ * (iptal) içerik ikisinde de yok. Önce Stok'ta "biten"de kalıyordu.
+ */
 export const ozelStokAlani = (p: Paket): OzelStokAlani | null =>
-  !ozelIcerikMi(p) ? null : p.durum === "onaylandi" || p.durum === "uretimde" ? "suren" : "biten";
+  !ozelIcerikMi(p) || p.durum === "iptal" ? null : p.durum === "onaylandi" || p.durum === "uretimde" ? "suren" : "biten";

@@ -61,12 +61,12 @@ import { bugun, gunEkle, haftaBasi } from "../tarih";
 import { eskiOzelPaket, kisiBul, ozelIcerikMi, useVeri, type HaftalikPlan, type Kisi, type Paket } from "../veri";
 import { PaketMetniFormu } from "./nextday/BaslikKarti";
 import { birimAdi } from "../yapi";
-import { planAdimiYapabilir, gorevTalebiKarariVerebilir, teslimGunuBelirleyebilir, uretimYoluBelirleyebilir, uretimeAlabilir, yapabilir } from "../yetki";
+import { planAdimiYapabilir, gorevTalebiKarariVerebilir, teslimGunuBelirleyebilir, uretimeAlabilir, yapabilir } from "../yetki";
 import { useAdimDurumu } from "../yol";
 import { SayfaBasi } from "./ana/Planlama";
 import { StokTablosu } from "./StokTablosu";
 import { tabloSatirlari } from "../stokTablosu";
-import { OzelTalepAlani, ozelGorevSablonlari } from "./OzelYayin";
+import { OzelIcerikKarti, OzelTalepAlani } from "./OzelYayin";
 import { ALAN_ADI, IcerikKarti, MASA_ADI } from "./program/ProgramMasasi";
 
 /*
@@ -294,7 +294,7 @@ function PaketGruplari({ gruplar, sira, kart }: { gruplar: StokGrubu<Paket>[]; s
 }
 
 /* Özel yayın içeriğinin strap'i, yeri, açıklaması ve kodu Stok'tan da düzeltilir (kullanıcı). */
-function OzelMetniDugmesi({ ben, p }: { ben: Kisi; p: Paket }) {
+export function OzelMetniDugmesi({ ben, p }: { ben: Kisi; p: Paket }) {
   const { t } = useDil();
   const v = useVeri();
   const [acik, setAcik] = useState(false);
@@ -402,6 +402,8 @@ export function StokKarti({ ben, p, ek, yayinsiz, sablonlar, satir }: { ben: Kis
         {!acik && gun && <span className="soluk ayracli">{tarihYaz(gun, dil)}</span>}
         {p.haftalikKalemId && <HaftalikRozeti />}
         <span className="bosluk-esnek" />
+        {/* Özel yayın içeriğinde yeni ilerleme (ozelIlerleme.ts): yayının sayfasındaki satırla aynı işaret. */}
+        {yeni && <span className="ilerleme-noktasi" role="status" title={t("ilYeni")} aria-label={t("ilYeni")} data-ilerleme-yeni />}
         <StokRozeti p={p} />
       </div>
       <a href={`#/paketler/${p.id}`} className="prg-icerik-baslik">
@@ -664,13 +666,7 @@ function OzelKutusu({ ben }: { ben: Kisi }) {
               .filter((p) => p.ozelId === o.id)
               .sort((a, b) => paketIsSirasi(a) - paketIsSirasi(b) || (a.yayinGunu ?? "").localeCompare(b.yayinGunu ?? ""))
               .map((p) => (
-                <StokKarti key={p.id} ben={ben} p={p} sablonlar={ozelGorevSablonlari(ben, v, p, t)} ek={
-                    <>
-                      <OzelMetniDugmesi ben={ben} p={p} />
-                      {uretimYoluBelirleyebilir(ben, p) && p.durum === "onaylandi" && !p.uretim && <UretimeAlDugmesi ben={ben} paket={p} />}
-                    </>
-                  }
-                />
+                <OzelIcerikKarti key={p.id} ben={ben} p={p} />
               ))}
           </div>
         </section>

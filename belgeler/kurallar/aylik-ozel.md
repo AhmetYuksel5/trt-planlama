@@ -518,6 +518,15 @@
   İçerikler nafize satırı düzeninde (`StokKarti` `satir`): sağ kutuda içeriğin
   türü, altında muhabir, altında şehir/yer; solda başlık, altında açıklaması;
   teslim satırı ve düğmeler altında.
+  Yayının İçerikler'i ve Stok'un Special Coverage kutusu tek kart ve tek kural (kullanıcı: özel
+  yayında reddedilen paket Stok'a yansımıyordu, iki yer bağımsızdı; Stok'taki düzenleme özel yayında
+  da olsun, her yerden eş zamanlı düzenlensin): kart `OzelYayin.tsx → OzelIcerikKarti` (yayında
+  `satir`, Stok'ta kart; düğmeler aynı: görev postası, strap/şehir/açıklama/slug düzenle
+  `StokSayfasi.tsx → OzelMetniDugmesi` → `PaketMetniFormu`, Üretime al, yayın günü, görevi geri al,
+  tamamlamayı geri al; yeni ilerleme noktası ikisinde). Liste kuralı aynı: görevi geri alınan (iptal)
+  içerik ikisinde de yok (`ozel.ts → ozelIcerikleri`, `stokSayfasi.ts → ozelStokAlani`; Stok'ta önce
+  "biten"de kalıyordu). İkisi aynı kayıttan okur: biri düzenleyince öbürü de değişir. Başlık paketin
+  sayfasına gider. Test `testler/ozel-stok-esit.cjs`.
 
 - Özel yayının gün belgesinde muhabirler ayrı bölüm değil, ekibin son
   satırı ("المراسلون: yer / ad – ..."), genel belgedeki gibi. Günün
