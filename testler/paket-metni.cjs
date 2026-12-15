@@ -57,7 +57,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   // Onaylı pakette muhabir masraf girer ve siler; "diğer" açıklamasız eklenmez.
   const d = await p.evaluate(() => JSON.parse(localStorage.getItem("trt-planlama-v25")));
   const acik = d.paketler.find((x) => x.durum === "onaylandi" && !x.isaret && !x.ozelId && !x.masaTakibi && d.kisiler.find((k) => k.id === x.muhabirId)?.birim === "muhabir");
-  await gir(acik.muhabirId, "#/paketler/" + acik.id);
+  await gir(acik.muhabirId, "#/paketler/" + acik.id + "/yapim");
   await p.click("[data-masraf-ac]");
   await p.click('[data-masraf-tur="diger"]');
   await p.fill("[data-masraf-tutar]", "30");
@@ -78,7 +78,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   for (const dil of ["tr", "ar"]) {
     await p.setViewportSize({ width: 390, height: 844 });
     await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
-    await gir("pl2", "#/paketler/" + pk.id);
+    await gir("pl2", "#/paketler/" + pk.id + "/yapim");
     ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `390px taşma yok (${dil})`);
   }
   await b.close();

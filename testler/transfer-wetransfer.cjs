@@ -65,7 +65,7 @@ const CEKIRDEK = path.resolve(__dirname, "../node_modules/@ffmpeg/core/dist/esm"
     localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(simdi));
     return { paket: pk.id, muhabir: pk.muhabirId };
   }, [K, WT, WT_TEK, WT_YOK]);
-  await git(`#/paketler/${kur.paket}`);
+  await git(`#/paketler/${kur.paket}/yapim`);
   const kart = (u) => p.locator(`[data-mesaj] [data-transfer="wetransfer"]`).filter({ has: p.locator(`a[data-transfer-ac][href="${u}"]`) }).first();
   const k1 = kart(WT);
   ok((await k1.locator("[data-transfer-onizle]").count()) === 1, "WeTransfer kartında Önizle");
@@ -125,7 +125,7 @@ const CEKIRDEK = path.resolve(__dirname, "../node_modules/@ffmpeg/core/dist/esm"
   await p.evaluate(([m]) => localStorage.setItem("trt-planlama-oturum", m), [kur.muhabir]);
   const disMuhabir = await p.evaluate(([k, m]) => JSON.parse(localStorage.getItem(k)).kisiler.find((x) => x.id === m)?.birim, [K, kur.muhabir]);
   if (disMuhabir === "muhabir") {
-    await git(`#/paketler/${kur.paket}`);
+    await git(`#/paketler/${kur.paket}/yapim`);
     ok((await p.locator('[data-transfer="wetransfer"] [data-transfer-onizle]').count()) === 0, "dış muhabirde WeTransfer önizlemesi yok");
   }
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));

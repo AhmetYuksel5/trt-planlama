@@ -41,7 +41,7 @@ const DBX = "https://www.dropbox.com/scl/fi/abc123xyz/saha-cekimi.mp4?rlkey=k1&d
   }, [K, WT, DRIVE, DBX]);
 
   // Paket sayfası: yazışmadaki WeTransfer bağlantısı tıklanır ve kart
-  await git(`#/paketler/${kur.paket}`);
+  await git(`#/paketler/${kur.paket}/yapim`);
   const bag = p.locator(`[data-mesaj] [data-metin-bag][href="${WT}"]`);
   ok((await bag.count()) === 1 && (await bag.getAttribute("target")) === "_blank", "yazışmadaki WeTransfer bağlantısı tıklanabilir");
   ok((await p.locator('[data-mesaj] [data-transfer="wetransfer"]').count()) === 3, "yazışmada WeTransfer kartları");
@@ -75,7 +75,7 @@ const DBX = "https://www.dropbox.com/scl/fi/abc123xyz/saha-cekimi.mp4?rlkey=k1&d
 
   // 390 px
   await p.setViewportSize({ width: 390, height: 840 });
-  for (const h of [`#/paketler/${kur.paket}`, `#/oneriler/${kur.oneri}`]) {
+  for (const h of [`#/paketler/${kur.paket}/yapim`, `#/oneriler/${kur.oneri}`]) {
     await git(h);
     const tasma = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(tasma <= 0, `390px taşma yok ${h}: ${tasma}`);

@@ -36,7 +36,7 @@ const { chromium } = require(process.env.PW);
   }, K);
   ok(!!pid, "demoda görevlendirmede bekleyen balonlu paket var");
   await kim(kisi);
-  await git("#/paketler/" + pid);
+  await git("#/paketler/" + pid + "/yapim");
 
   // Masaüstü: liste solda, içerik sağda; şimdiki kutu açık ve işi içinde.
   ok((await p.locator("[data-asama-listesi] [data-asama-kutu]").count()) >= 4, "kutular listede");
@@ -62,7 +62,7 @@ const { chromium } = require(process.env.PW);
   ok((await p.locator('[data-asama-kutu="tamam"].acik').count()) === 1, "geri gelince seçili kutu yerinde");
 
   // İlerleyince yeni kutu: seçimsiz açılışta Newsdesk görev verir, şimdiki kutu metne geçer.
-  await git("#/paketler/" + pid);
+  await git("#/paketler/" + pid + "/yapim");
   const once = await p.locator('[data-asama-kutu].acik').getAttribute("data-asama-kutu");
   const dugme = p.locator('.asama-yan button.dugme').first();
   await dugme.click(); await p.waitForTimeout(700);
@@ -73,7 +73,7 @@ const { chromium } = require(process.env.PW);
   await p.setViewportSize({ width: 390, height: 840 });
   for (const dil of ["tr", "ar"]) {
     await kim(kisi, dil);
-    await git("#/paketler/" + pid);
+    await git("#/paketler/" + pid + "/yapim");
     ok((await p.locator(".asama-yan").count()) === 0, dil + ": telefonda yan sütun yok");
     ok((await p.locator("[data-asama-kutu].acik [data-asama-icerik]").count()) === 1, dil + ": içerik açık kutunun içinde");
     const tasma = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -87,7 +87,7 @@ const { chromium } = require(process.env.PW);
   await git("#/paketler");
   const sade = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).paketler.find((x) => x.durum === "onaylandi" && !x.uretim && !x.ozelId && !["ekonomi", "program", "spor"].includes(x.tur))?.id, K);
   if (sade) {
-    await git("#/paketler/" + sade);
+    await git("#/paketler/" + sade + "/yapim");
     ok((await p.locator('[data-asama-kutu^="sade-"]').count()) === 3, "sade akışta üç kutu");
   }
 
@@ -103,23 +103,23 @@ const { chromium } = require(process.env.PW);
     };
   }, K);
   if (ids.gfx) {
-    await git("#/paketler/" + ids.gfx);
+    await git("#/paketler/" + ids.gfx + "/yapim");
     ok((await p.locator('[data-asama-kutu="gfx"].yan-is').count()) === 1, "gfx'li pakette yan iş kutusu");
     await p.locator('[data-asama-kutu="gfx"] button').click();
     ok((await p.locator('[data-asama-icerik="gfx"]').count()) === 1, "gfx kutusu açılıyor");
   } else ok(false, "demoda gfx'li paket yok");
-  await git("#/paketler/" + ids.oneri);
+  await git("#/paketler/" + ids.oneri + "/yapim");
   await p.locator('[data-asama-kutu="planlama"] button').click();
   const pl = p.locator('[data-asama-icerik="planlama"]');
   ok((await pl.locator('a[href^="#/oneriler/"]').count()) === 1 && (await pl.locator('a[href^="#/nextday/"]').count()) === 1, "Planlama kutusunda öneri ve plan");
   ok((await pl.locator("[data-uretim-ozet]").count()) === 1, "Planlama kutusunda üretim şablonu");
   ok((await p.locator('.kart a[href^="#/oneriler/"]').count()) === 0, "öneri bağlantısı Bilgiler kartında tekrar edilmiyor");
   if (ids.ozel) {
-    await git("#/paketler/" + ids.ozel);
+    await git("#/paketler/" + ids.ozel + "/yapim");
     ok((await p.locator('[data-asama-kutu^="oz-"]').count()) === 5, "özel yayın paketinde kendi beş aşaması");
   }
   if (ids.iptal) {
-    await git("#/paketler/" + ids.iptal);
+    await git("#/paketler/" + ids.iptal + "/yapim");
     ok((await p.locator(".asama-kutulari.iptal").count()) === 1 && (await p.locator("[data-asama-kutu].acik").count()) === 0, "iptal pakette kutu açık değil");
     await p.locator("[data-asama-kutu] button").first().evaluate((e) => e.click());
     ok((await p.locator("[data-asama-kutu].acik").count()) === 0, "iptal pakette kutu açılmıyor");
@@ -128,7 +128,7 @@ const { chromium } = require(process.env.PW);
 
   // 3. parti: süre ve iade izi, ekip notu, derin bağlantı, "Şimdi" satırı, fark, taslak, görünüm.
   await kim("pl1"); await p.setViewportSize({ width: 1440, height: 1000 });
-  await git("#/paketler/" + pid);
+  await git("#/paketler/" + pid + "/yapim");
   {
     const d = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
     const x = d.paketler.find((y) => y.id === pid);
@@ -156,7 +156,7 @@ const { chromium } = require(process.env.PW);
   await p.click("[data-ak-gorunum]");
   await p.click('[data-ak-ayar="yazi-buyut"]');
   await p.click('[data-ak-ayar="siklik-siki"]');
-  await git("#/paketler/" + pid);
+  await git("#/paketler/" + pid + "/yapim");
   ok((await p.locator('[data-asama-kutulari][data-siklik="siki"]').count()) === 1, "görünüm ayarı kaldı");
   const boy = await p.locator("[data-asama-kutulari]").evaluate((e) => getComputedStyle(e).getPropertyValue("--ak-yazi").trim());
   ok(boy === "1.15", "yazı boyu büyüdü: " + boy);
@@ -175,7 +175,7 @@ const { chromium } = require(process.env.PW);
     return { id: x.id, parca: pr.id, kisi: x.uretim.yol.editoryal === "planlama" ? "pl1" : "nd1", adim: x.adim };
   }, K);
   if (ed) {
-    await kim(ed.kisi); await git("#/paketler/" + ed.id);
+    await kim(ed.kisi); await git("#/paketler/" + ed.id + "/yapim");
     const fark = p.locator(`[data-parca-farki]`).first();
     ok((await fark.count()) === 1, "editördeki parçada 'Değişiklikleri göster'");
     await fark.locator("summary").click();
@@ -190,7 +190,7 @@ const { chromium } = require(process.env.PW);
   // Muhabir: ekip notunu görmez.
   const muh = await p.evaluate(([k, id]) => JSON.parse(localStorage.getItem(k)).paketler.find((x) => x.id === id).muhabirId, [K, pid]);
   if (muh) {
-    await kim(muh); await git("#/paketler/" + pid);
+    await kim(muh); await git("#/paketler/" + pid + "/yapim");
     ok((await p.locator("[data-asama-notlari]").count()) === 0, "muhabir ekip notunu görmüyor");
   }
 

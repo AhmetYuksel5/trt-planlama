@@ -68,7 +68,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await p.click('[data-prg-alan="hazir"]');
   ok((await p.locator('[data-prg-icerik="prg-test"] [data-masa-yayinlandi]').count()) === 0, "görevlendirilen pakette yayın kararı yok");
   const yonetici = d.kisiler.find((k) => k.hesapYoneticisi && !k.pasif && !k.hesapsiz);
-  await gir(yonetici.id, "#/paketler/prg-test");
+  await gir(yonetici.id, "#/paketler/prg-test/yapim");
   await p.locator("[data-isaret-onayla]").click();
   await p.waitForTimeout(400);
   await gir("pr1", "#/programlar/arsiv");

@@ -63,7 +63,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
 
   // Sonuç onayı: muhabir masraf girip "Yapıldı" der; onaylayan satırda masrafı görür, onay masrafı da onaylar.
   const pk = d1.paketler.find((x) => x.durum === "onaylandi" && !x.isaret && !x.masaTakibi && !x.ozelId && !x.adim && d1.kisiler.find((k) => k.id === x.muhabirId)?.birim === "muhabir");
-  await gir(pk.muhabirId, "#/paketler/" + pk.id);
+  await gir(pk.muhabirId, "#/paketler/" + pk.id + "/yapim");
   await p.click("[data-masraf-ac]");
   await p.click('[data-masraf-tur="konaklama"]');
   await p.fill("[data-masraf-tutar]", "120");

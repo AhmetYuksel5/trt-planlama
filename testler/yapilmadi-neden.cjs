@@ -35,7 +35,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator("[data-gorev-gonder]").click(); await p.waitForTimeout(400);
   const pk = (await veri()).paketler.find((x) => x.baslik === "زيارة رئيس الوزراء");
   ok(!!pk, "görev paketi açıldı");
-  await gir("mu2", `#/paketler/${pk.id}`);
+  await gir("mu2", `#/paketler/${pk.id}/yapim`);
   await p.locator(`[data-paket-yapilmadi="${pk.id}"]`).click(); await p.waitForTimeout(200);
   await p.locator("[data-yapilmadi-sebep]").fill("ألغيت الزيارة");
   ok(await p.locator("[data-yapilmadi-gonder]").isDisabled(), "tür seçilmeden gönderilmiyor");
@@ -45,7 +45,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await paket(pk.id)).isaret?.neden === "haber", "işarette tür: haber düştü");
 
   // 2. Yetkili onaylar: tür kapanışa geçer, rapor saymaz
-  await gir("yo3", `#/paketler/${pk.id}`);
+  await gir("yo3", `#/paketler/${pk.id}/yapim`);
   ok((await p.locator("[data-paket-isaret]").innerText()).includes("Haber düştü"), "onay bekleyen işarette tür yazılı");
   await p.locator("[data-isaret-onayla]").first().click(); await p.waitForTimeout(500);
   const kapandi = await paket(pk.id);

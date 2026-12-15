@@ -81,7 +81,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   // Kişi çipi: paket sayfasında, posta konusu paketin başlığı.
   const d = await p.evaluate(() => JSON.parse(localStorage.getItem("trt-planlama-v25")));
   const pk = d.paketler.find((x) => x.muhabirId && x.durum === "onaylandi" && d.kisiler.find((k) => k.id === x.muhabirId)?.eposta);
-  await gir("pl2", "#/paketler/" + pk.id);
+  await gir("pl2", "#/paketler/" + pk.id + "/yapim");
   await p.locator(`[data-kisi-cipi="${pk.muhabirId}"] button`).first().click();
   await p.waitForTimeout(300);
   ok((await p.locator(".kisi-karti [data-kisi-durum]").count()) === 1, "çipin kartında bugünkü durum");
@@ -91,7 +91,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
 
   // Muhabirin kendisi çip kartını görmüyor.
   const muh = d.kisiler.find((k) => k.id === pk.muhabirId);
-  await gir(muh.id, "#/paketler/" + pk.id);
+  await gir(muh.id, "#/paketler/" + pk.id + "/yapim");
   ok((await p.locator(".kisi-karti, [data-kisi-iletisim]").count()) === 0, "muhabir iletişim kartını görmüyor");
 
   for (const dil of ["tr", "ar"]) {

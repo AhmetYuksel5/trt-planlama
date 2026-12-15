@@ -26,7 +26,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await yaz(d);
   const paket = async () => (await veri()).paketler.find((y) => y.id === pk.id);
 
-  await kim("yo3", "#/paketler/" + pk.id);
+  await kim("yo3", "#/paketler/" + pk.id + "/yapim");
   await p.click(`[data-uretim-ac="${pk.id}"]`);
   await p.waitForTimeout(300);
   await p.check('[data-uretim-parca="stand"]');
@@ -36,7 +36,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await paket()).adim === "metin", "üretim metin durağında");
 
   const gonder = async (tur, metin) => {
-    await kim("mu1", "#/paketler/" + pk.id);
+    await kim("mu1", "#/paketler/" + pk.id + "/yapim");
     await p.click("[data-parca-ekle]");
     await p.locator(`[data-parca-tur="${tur}"]`).click();
     await p.fill("[data-parca-metni]", metin);
@@ -51,7 +51,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   // Stand da gidiyor: sıra Newsdesk'te.
   bil = await gonder("stand", "ستاند من الموقع");
   ok(bil.includes("Şimdi:") && bil.includes("Newsdesk"), "gönderim bildiriminde şimdi ve birim (" + bil + ")");
-  await kim("mu1", "#/paketler/" + pk.id);
+  await kim("mu1", "#/paketler/" + pk.id + "/yapim");
   ok((await p.locator('[data-muhabir-durum="baska"]').count()) === 1, "şerit: sıra sende değil");
   const serit = await p.locator("[data-muhabir-durum]").innerText();
   ok(serit.includes("Newsdesk") && serit.includes("itibarıyla") && serit.includes("0/2"), "şeritte birim, olgu ve parça sayısı (" + serit + ")");
@@ -62,7 +62,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await satir.innerText()).includes("Newsdesk"), "Yapılacaklar satırında birim");
 
   // Editör standı düzeltip notla geçirir; dil denetmeni son halini verir: muhabire ayrı stand haberi.
-  await kim("nd1", "#/paketler/" + pk.id);
+  await kim("nd1", "#/paketler/" + pk.id + "/yapim");
   const stand = p.locator('[data-parca-asama="newsdesk"]').filter({ hasText: "STAND" }).first();
   const standAd = await p.locator('[data-parca-asama="newsdesk"]').nth(1).getAttribute("data-parca");
   const kutu = p.locator(`[data-parca="${standAd}"]`);
@@ -74,14 +74,14 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   d = await veri();
   const duz = d.hareketler.find((h) => h.tip === "parcaDuzeltildi" && h.paketId === pk.id && h.veri?.not);
   ok(duz && duz.veri.kime === "mu1", "onay notu muhabire (kime)");
-  await kim("ou2", "#/paketler/" + pk.id);
+  await kim("ou2", "#/paketler/" + pk.id + "/yapim");
   await p.locator(`[data-parca="${standAd}"] [data-parca-ilerlet]`).click();
   await p.waitForTimeout(300);
   d = await veri();
   ok(d.hareketler.some((h) => h.tip === "parcaStandOnaylandi" && h.paketId === pk.id && h.veri?.kime === "mu1"), "stand onayı ayrı bildirim");
 
   // Muhabir: notu, farkı ve zilde stand onayını görür.
-  await kim("mu1", "#/paketler/" + pk.id);
+  await kim("mu1", "#/paketler/" + pk.id + "/yapim");
   ok((await p.locator(`[data-parca="${standAd}"] [data-parca-onay-notu]`).innerText()).includes("عشرين"), "muhabir onay notunu görüyor");
   // Muhabir düzeltilmiş metni tek kutuda görür: varsayılan temiz metin, "Değişiklikler"le farklar (kullanıcı).
   const standKutu = p.locator(`[data-parca="${standAd}"]`);
@@ -94,13 +94,13 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator("body").innerText()).includes("stand (PTC)"), "zilde stand onayı");
 
   // Intro da geçince metin hazır: sıra muhabirde, iş video.
-  await kim("nd1", "#/paketler/" + pk.id);
+  await kim("nd1", "#/paketler/" + pk.id + "/yapim");
   await p.locator("[data-parca-ilerlet]").first().click();
   await p.waitForTimeout(300);
-  await kim("ou2", "#/paketler/" + pk.id);
+  await kim("ou2", "#/paketler/" + pk.id + "/yapim");
   await p.locator("[data-parca-ilerlet]").first().click();
   await p.waitForTimeout(300);
-  await kim("mu1", "#/paketler/" + pk.id);
+  await kim("mu1", "#/paketler/" + pk.id + "/yapim");
   ok((await p.locator('[data-muhabir-durum="sende"]').innerText()).includes("Video"), "şerit: sıra sende, video");
   await kim("mu1", "#/yapilacaklar");
   ok((await p.locator(`[data-yapilacak="${pk.id}"]`).getAttribute("data-sirasi")) === "muhabir", "Yapılacaklar: sıra muhabirde");
@@ -108,7 +108,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   // Telefonda taşma yok, Arapçada da.
   await p.setViewportSize({ width: 390, height: 844 });
   await p.evaluate(() => localStorage.setItem("trt-planlama-dil", "ar"));
-  await kim("mu1", "#/paketler/" + pk.id);
+  await kim("mu1", "#/paketler/" + pk.id + "/yapim");
   ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, "390'da taşma yok");
 
   ok(!hatalar.length, "sayfa hatası yok " + hatalar.join(" | "));

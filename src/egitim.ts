@@ -88,13 +88,13 @@ const SABIT: { id: string; anahtar: Anahtar }[] = [
 
 /* Üretimdeki paketin sıradaki işi: durağın türünden, metin durağında parçaların hâlinden. */
 const uretimIsi = (d: Durum, p: Paket, muhabirId: string): EgitimIsi | undefined => {
-  const yol = `paketler/${p.id}`;
+  const yol = `paketler/${p.id}/yapim`;
   const u = p.uretim;
   const masaninKisisi = (asama: keyof NonNullable<Paket["uretim"]>["yol"]) => masaKisisi(d, u?.yol[asama]);
   // Gfx açık ve yükleme onu bekliyorsa önce grafik.
   if (gfxAcik(p) && gfxBekliyor(p) && (p.adim === "inews" || p.adim === "media")) {
     const k = masaninKisisi("grafik");
-    if (k) return { kisiId: k, yol: `${yol}/gfx`, secici: "[data-gfx-hazir]", metin: "egGfx" };
+    if (k) return { kisiId: k, yol: `paketler/${p.id}/gfx`, secici: "[data-gfx-hazir]", metin: "egGfx" };
   }
   const tur = durakBul(p, p.adim)?.tur ?? p.adim;
   const muhabir = p.muhabirId ?? muhabirId;
@@ -152,8 +152,8 @@ export const egitimDurumu = (d: Durum, b: EgitimBaglami): EgitimDurumu => {
   let is: EgitimIsi | undefined;
   if (!o) is = { kisiId: b.muhabirId, yol: "oneriler/yeni", secici: "[data-oneri-gonder]", metin: "egOneri" };
   else if (!p) is = { kisiId: "pl1", yol: `oneriler/${o.id}`, secici: "[data-oneri-plana-ekle], [data-pe-paket], [data-pe-ekle]", metin: "egPlan" };
-  else if (!kabul) is = { kisiId: "pl1", yol: `paketler/${p.id}`, secici: "[data-paket-kabul]", metin: "egKabul" };
-  else if (!uretimde) is = { kisiId: "pl1", yol: `paketler/${p.id}`, secici: "[data-uretim-ac], [data-uretim-sablon='u-gunluk'], [data-uretim-gonder]", metin: "egUretim" };
+  else if (!kabul) is = { kisiId: "pl1", yol: `paketler/${p.id}/yapim`, secici: "[data-paket-kabul]", metin: "egKabul" };
+  else if (!uretimde) is = { kisiId: "pl1", yol: `paketler/${p.id}/yapim`, secici: "[data-uretim-ac], [data-uretim-sablon='u-gunluk'], [data-uretim-gonder]", metin: "egUretim" };
   else if (!bitti && p.durum === "uretimde") is = uretimIsi(d, p, b.muhabirId);
   return { adimlar: [...sabit, ...yol], is, bitti, oneriId: o?.id, paketId: p?.id };
 };

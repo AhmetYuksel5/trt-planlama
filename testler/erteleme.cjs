@@ -52,7 +52,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }, K);
 
   const ertele = async (id, gun) => {
-    await git(`#/paketler/${id}`);
+    await git(`#/paketler/${id}/yapim`);
     await p.locator(`[data-paket-yapilmadi="${id}"]`).click();
     await p.waitForTimeout(200);
     await p.locator("[data-yapilmadi-sebep]").fill("أُجّلت القمة");

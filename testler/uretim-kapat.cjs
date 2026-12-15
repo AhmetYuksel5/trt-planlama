@@ -26,10 +26,10 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   });
   await yaz(d);
 
-  await kim(pk.muhabirId, "#/paketler/" + pk.id);
+  await kim(pk.muhabirId, "#/paketler/" + pk.id + "/yapim");
   ok((await p.locator("[data-uretim-kapat]").count()) === 0, "muhabir kapatamaz");
 
-  await kim("yo3", "#/paketler/" + pk.id);
+  await kim("yo3", "#/paketler/" + pk.id + "/yapim");
   const dugme = p.locator(`[data-uretim-kapat="${pk.id}"]`).first();
   ok((await dugme.count()) === 1, "tam yöneticide düğme var");
   await dugme.click();
@@ -41,7 +41,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok(x.kunye?.onaylayan?.[0]?.kisiId === "yo3", "künyede onaylayan");
   ok(d.hareketler.some((h) => h.tip === "uretimKapatildi" && h.paketId === pk.id), "hareket yazıldı");
 
-  await kim("yo3", "#/paketler/" + pk.id + "/yapim");
+  await kim("yo3", "#/paketler/" + pk.id + "/yapim" + "/yapim");
   await p.locator("[data-tamamlama-geri-al]").first().click();
   await p.waitForTimeout(500);
   x = (await veri()).paketler.find((y) => y.id === pk.id);

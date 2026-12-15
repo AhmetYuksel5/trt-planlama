@@ -19,14 +19,14 @@ const { chromium } = require(process.env.PW);
   const gir = async (kisi, yol) => { await p.evaluate((x) => localStorage.setItem("trt-planlama-oturum", x), kisi); await p.goto("about:blank"); await p.goto(B + yol); await p.waitForTimeout(1000); };
   const pak = () => p.evaluate(([K, id]) => JSON.parse(localStorage.getItem(K)).paketler.find((x) => x.id === id), [K, k.pk]);
   // Muhabir iki parça gönderir; video düğmesi kapalı
-  await gir(k.m, `#/paketler/${k.pk}`);
+  await gir(k.m, `#/paketler/${k.pk}/yapim`);
   for (const [ad, m] of [["INTRO", "مقدمة التقرير"], ["PTC", "نص الظهور أمام الكاميرا"]]) {
     await p.click("[data-parca-ekle]"); await p.fill("[data-parca-adi]", ad); await p.fill("[data-parca-metni]", m); await p.click("[data-parca-gonder]"); await p.waitForTimeout(300);
   }
   sonuc.ikiParca = (await pak()).parcalar.filter((x) => x.asama === "newsdesk").length === 2;
   sonuc.videoKapali = await p.locator("[data-parca-video-gonder]").isDisabled();
   // Newsdesk: INTRO'yu iade, PTC'yi düzeltip ilerletir
-  await gir(k.nd, `#/paketler/${k.pk}`);
+  await gir(k.nd, `#/paketler/${k.pk}/yapim`);
   await p.locator('[data-parca="INTRO"] [data-parca-iade]').click(); await p.fill("[data-parca-iade-gerekce]", "أعد الصياغة"); await p.click("[data-parca-iade-gonder]"); await p.waitForTimeout(300);
   await p.locator('[data-parca="PTC"] [data-parca-alan]').fill("نص الظهور المصحح"); await p.locator('[data-parca="PTC"] [data-parca-ilerlet]').click(); await p.waitForTimeout(300);
   let x = await pak();
@@ -36,23 +36,23 @@ const { chromium } = require(process.env.PW);
   sonuc.ddKart = await p.locator("[data-dd-metin]").count() >= 1;
   await p.locator(`[data-dd-metin="${x.parcalar[1].id}"] [data-dd-gonder]`).click(); await p.waitForTimeout(300);
   // Muhabir INTRO'yu düzeltir; Newsdesk ve Script Editor geçirir
-  await gir(k.m, `#/paketler/${k.pk}`);
+  await gir(k.m, `#/paketler/${k.pk}/yapim`);
   await p.locator('[data-parca="INTRO"] [data-parca-duzenle]').click(); await p.fill("[data-parca-metni]", "مقدمة جديدة"); await p.click("[data-parca-gonder]"); await p.waitForTimeout(300);
-  await gir(k.nd, `#/paketler/${k.pk}`); await p.locator('[data-parca="INTRO"] [data-parca-ilerlet]').click(); await p.waitForTimeout(300);
-  await gir(k.dd, `#/paketler/${k.pk}`); await p.locator('[data-parca="INTRO"] [data-parca-ilerlet]').click(); await p.waitForTimeout(300);
+  await gir(k.nd, `#/paketler/${k.pk}/yapim`); await p.locator('[data-parca="INTRO"] [data-parca-ilerlet]').click(); await p.waitForTimeout(300);
+  await gir(k.dd, `#/paketler/${k.pk}/yapim`); await p.locator('[data-parca="INTRO"] [data-parca-ilerlet]').click(); await p.waitForTimeout(300);
   x = await pak(); sonuc.parcalarHazir = x.parcalar.every((y) => y.asama === "tamam") && x.metin.includes("نص الظهور المصحح");
   // Muhabir videoyu gönderir
-  await gir(k.m, `#/paketler/${k.pk}`);
+  await gir(k.m, `#/paketler/${k.pk}/yapim`);
   await p.fill("[data-parca-video]", "https://ornek.test/v1"); await p.click("[data-parca-video-gonder]"); await p.waitForTimeout(300);
   sonuc.videoKontrolde = (await pak()).adim === "videoKontrol";
   // Newsdesk revizyona gönderir, muhabir yeni videoyu yollar, Newsdesk onaylar ve kodsuz yükler
-  await gir(k.nd, `#/paketler/${k.pk}`);
+  await gir(k.nd, `#/paketler/${k.pk}/yapim`);
   await p.click("[data-video-revizyon]"); await p.fill("[data-geri-gerekce]", "الصوت منخفض"); await p.locator("[data-geri-gerekce] ~ * .dugme-kotu, .form-kutu .dugme-kotu").last().click(); await p.waitForTimeout(300);
   x = await pak(); sonuc.revizyon = x.adim === "metin" && x.videoIade === "الصوت منخفض";
-  await gir(k.m, `#/paketler/${k.pk}`);
+  await gir(k.m, `#/paketler/${k.pk}/yapim`);
   await p.fill("[data-parca-video]", "https://ornek.test/v2"); await p.click("[data-parca-video-gonder]"); await p.waitForTimeout(300);
-  await gir(k.nd, `#/paketler/${k.pk}`); await p.click("[data-video-onayla]"); await p.waitForTimeout(300);
-  await gir(k.nd, `#/paketler/${k.pk}`); await p.click("[data-sistem-yukle]"); await p.waitForTimeout(300);
+  await gir(k.nd, `#/paketler/${k.pk}/yapim`); await p.click("[data-video-onayla]"); await p.waitForTimeout(300);
+  await gir(k.nd, `#/paketler/${k.pk}/yapim`); await p.click("[data-sistem-yukle]"); await p.waitForTimeout(300);
   x = await pak(); sonuc.yayinaHazir = x.durum === "tamamlandi" && !x.klipKodu && x.video === "https://ornek.test/v2";
   console.log(sonuc, "hata", hata);
   await b.close(); process.exit(Object.values(sonuc).every(Boolean) && !hata ? 0 : 1);

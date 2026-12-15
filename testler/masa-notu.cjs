@@ -45,11 +45,11 @@ const UZUN = "المرجوة توضيح زاوية الاقتصاد في هذا 
     localStorage.setItem(k, JSON.stringify(d));
     return [pk.id, pk.muhabirId];
   }, [K, oid]);
-  await git("#/paketler/" + pid[0]);
+  await git("#/paketler/" + pid[0] + "/yapim");
   ok((await p.locator("[data-paket-masa-gorusu] [data-masa-notu]").innerText().catch(() => "")).trim() === UZUN, "paket sayfasında birim görüşünün yanıtı");
   ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, "paket sayfası 390 pikselde taşmıyor");
   await p.evaluate((m) => localStorage.setItem("trt-planlama-oturum", m), pid[1]);
-  await git("#/paketler/" + pid[0]);
+  await git("#/paketler/" + pid[0] + "/yapim");
   ok((await p.locator("[data-paket-masa-gorusu]").count()) === 0, "muhabir paket sayfasında birim görüşünü görmüyor");
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();

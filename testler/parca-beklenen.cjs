@@ -28,7 +28,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   const paket = async () => (await veri()).paketler.find((y) => y.id === pk.id);
 
   // Balon: stand ve gfx'li, editoryal Newsdesk.
-  await kim("yo3", "#/paketler/" + pk.id);
+  await kim("yo3", "#/paketler/" + pk.id + "/yapim");
   await p.click(`[data-uretim-ac="${pk.id}"]`);
   await p.waitForTimeout(300);
   await p.check('[data-uretim-parca="stand"]');
@@ -39,7 +39,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await paket()).adim === "metin", "üretim metin durağında");
 
   const gonder = async (tur, metin) => {
-    await kim("mu1", "#/paketler/" + pk.id);
+    await kim("mu1", "#/paketler/" + pk.id + "/yapim");
     await p.click("[data-parca-ekle]");
     await p.locator(`[data-parca-tur="${tur}"]`).click();
     await p.fill("[data-parca-metni]", metin);
@@ -48,14 +48,14 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   };
   const denetle = async () => {
     for (const k of ["nd1", "ou2"]) {
-      await kim(k, "#/paketler/" + pk.id);
+      await kim(k, "#/paketler/" + pk.id + "/yapim");
       while (await p.locator("[data-parca-ilerlet]").count()) { await p.locator("[data-parca-ilerlet]").first().click(); await p.waitForTimeout(250); }
     }
   };
   const gfxHaberi = async () => (await veri()).hareketler.some((h) => h.tip === "gfxSirada" && h.paketId === pk.id);
 
   // Yalnız intro: onaylansa da metin bitmiş sayılmaz.
-  await kim("mu1", "#/paketler/" + pk.id);
+  await kim("mu1", "#/paketler/" + pk.id + "/yapim");
   ok((await p.locator("[data-parca-bekleniyor]").count()) === 3, "başta metin, stand ve gfx bekleniyor");
   await gonder("intro", "مقدمة التقرير");
   await denetle();
@@ -63,7 +63,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok(x.parcalar.length === 1 && x.parcalar[0].asama === "tamam", "intro denetimden geçti");
   ok(!x.metin, "tek parçayla metin birleşmedi");
   ok(!(await gfxHaberi()), "gfx parçası yokken Grafik'e haber gitmedi");
-  await kim("mu1", "#/paketler/" + pk.id);
+  await kim("mu1", "#/paketler/" + pk.id + "/yapim");
   ok(await p.locator("[data-parca-video]").isDisabled(), "yalnız intro onaylıyken video kapalı");
   ok((await p.locator('[data-parca-bekleniyor="stand"]').count()) === 1 && (await p.locator('[data-parca-bekleniyor="gfx"]').count()) === 1 && (await p.locator('[data-parca-bekleniyor="metin"]').count()) === 0, "kartta stand ve gfx bekleniyor, intro metni karşıladı");
 
@@ -71,18 +71,18 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await gonder("gfx", "نص الغرافيك");
   await denetle();
   ok(await gfxHaberi(), "gfx parçası dil denetiminden geçince Grafik'e haber");
-  await kim("mu1", "#/paketler/" + pk.id);
+  await kim("mu1", "#/paketler/" + pk.id + "/yapim");
   ok(await p.locator("[data-parca-video]").isDisabled(), "stand gelmeden video kapalı");
   ok(!(await paket()).metin, "stand gelmeden metin birleşmedi");
 
   // Stand gelir ve geçer: metin hazır, video açılır.
   await gonder("stand", "ستاند أب");
-  await kim("mu1", "#/paketler/" + pk.id);
+  await kim("mu1", "#/paketler/" + pk.id + "/yapim");
   ok(await p.locator("[data-parca-video]").isDisabled(), "stand denetimdeyken video kapalı");
   await denetle();
   x = await paket();
   ok(!!x.metin && x.metin.includes("ستاند أب") && x.metin.includes("مقدمة التقرير"), "bütün parçalarla metin birleşti");
-  await kim("mu1", "#/paketler/" + pk.id);
+  await kim("mu1", "#/paketler/" + pk.id + "/yapim");
   ok(!(await p.locator("[data-parca-video]").isDisabled()) && (await p.locator("[data-parca-bekleniyor]").count()) === 0, "video açıldı, bekleyen parça yok");
 
   ok(!hatalar.length, "sayfa hatası yok " + hatalar.join(" | "));

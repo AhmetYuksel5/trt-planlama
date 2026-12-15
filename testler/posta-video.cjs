@@ -109,7 +109,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await paket("pv-d")).video === "https://1drv.ms/v/kurgu-d", "D: muhabirin kendi konusundaki OneDrive bağlantısı yazılır");
 
   // 5) Ekranda: balonsuz paketin muhabir kutusunda bağlantı, hareket cümlesi
-  await git("#/paketler/pv-a");
+  await git("#/paketler/pv-a/yapim");
   ok((await p.locator('[data-video-baglanti]').first().getAttribute("href")) === "https://we.tl/t-kurgu123", "paket sayfasında video bağlantısı");
   // Görevi gönderen planlamacının zilinde
   const zil = async (etiket) => {
@@ -122,10 +122,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await zil("Bildirimler")).includes("görev postasına yanıtla"), "zilde hareket cümlesi: postayla geldi");
   await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "pl1"));
   await p.setViewportSize({ width: 390, height: 844 });
-  await git("#/paketler/pv-a");
+  await git("#/paketler/pv-a/yapim");
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390), "390 px taşma yok");
   await p.evaluate(() => localStorage.setItem("trt-planlama-dil", "ar"));
-  await git("#/paketler/pv-a");
+  await git("#/paketler/pv-a/yapim");
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390), "Arapça 390 px taşma yok");
   await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "pl2"));
   await git("#/");

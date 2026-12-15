@@ -9,7 +9,9 @@ import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
 import { muhabirEkraniMi } from "../yapi";
 import { paketVideosu } from "../vitrin";
 import { GeriBag } from "../bilesenler/GeriBag";
-import { Icerik } from "../bilesenler/Parcalar";
+import { Icerik, PaketDurumRozeti, Rozet } from "../bilesenler/Parcalar";
+import { bitmisMi } from "../bitmisPaket";
+import { geciktiMi } from "../akis";
 import { PaketMetniKarti } from "../bilesenler/PaketMetni";
 import { PaketIslemleri } from "../bilesenler/PaketIslemleri";
 import { YayinHazirligi } from "../bilesenler/YayinHazirligi";
@@ -32,7 +34,11 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const muhabirId = paket.muhabirId ?? paket.hazirlayanId;
   const video = paketVideosu(v, paket);
   const zaman = (z: string) => `${tarihYaz(yerelGun(z), dil, "kisa")} ${saatYaz(z, dil)}`;
-  const kod = [paket.bicim && t(BICIM_ADI(paket.bicim)), t(TUR_ADI[paket.tur]), sehirAdi(paket.sehir, dil, v), tarihYaz(bitmisTarihi(paket), dil, "kisa"), paket.sure].filter(Boolean);
+  // Süren paket (kullanıcı: süren pakette de aynı kart): tarih teslim günü, imzada aşama, başlığın altında
+  // durum şeridi ve Yapım dosyası düğmesi (üretimin işleri orada; bildirim aşama kutusuna doğrudan götürür).
+  const suren = !bitmisMi(paket);
+  const gun = suren ? (paket.sonTarih ?? paket.teslim?.slice(0, 10)) : bitmisTarihi(paket);
+  const kod = [paket.bicim && t(BICIM_ADI(paket.bicim)), t(TUR_ADI[paket.tur]), sehirAdi(paket.sehir, dil, v), gun && tarihYaz(gun, dil, "kisa"), paket.sure].filter(Boolean);
   const ozet = yapimOzeti(ben, paket, t);
   return (
     <article className="pk-oge" data-pk-oge={paket.id}>
@@ -54,12 +60,27 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
         </p>
         <p className="pk-imza">
           {muhabirId && <bdi className="pk-muhabir">{ad(kisiBul(v, muhabirId))}</bdi>}
-          <Sonuc paket={paket} />
+          {suren ? <PaketDurumRozeti paket={paket} /> : <Sonuc paket={paket} />}
         </p>
         <h1 className="pk-baslik">
           <Icerik blok>{paket.baslik}</Icerik>
         </h1>
       </header>
+
+      {suren && (
+        <div className="pk-suren" data-pk-suren>
+          <PaketDurumRozeti paket={paket} />
+          {geciktiMi(paket) && <Rozet ton="kotu">{t("gecikti")}</Rozet>}
+          {gun && (
+            <span className="sonuk-yazi">
+              {t("teslim")}: {tarihYaz(gun, dil, "kisa")}
+            </span>
+          )}
+          <a className="dugme" href={`#/paketler/${paket.id}/yapim`} data-pk-yapim-git>
+            <FolderOpen size={16} aria-hidden="true" /> {t("pkYapimDosyasi")}
+          </a>
+        </div>
+      )}
 
       {/* Teslimin reddi ve stoka dönüş paketin sonucu: muhabir de bilmeli, süreç değil. */}
       <NewsdeskSatirlari ben={ben} paket={paket} />
@@ -89,9 +110,11 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
                 </div>
               ))}
               {(paket.muhabirTeslimi ?? paket.teslim) && <Satir ad={t("teslim")}>{zaman((paket.muhabirTeslimi ?? paket.teslim)!)}</Satir>}
-              <Satir ad={t("pkYayin")}>
-                <Sonuc paket={paket} uzun />
-              </Satir>
+              {!suren && (
+                <Satir ad={t("pkYayin")}>
+                  <Sonuc paket={paket} uzun />
+                </Satir>
+              )}
               {(video || paket.klipKodu) && (
                 <Satir ad={t("pkVideo")} veri="video">
                   {paket.klipKodu && <span dir="ltr">{paket.klipKodu}</span>}

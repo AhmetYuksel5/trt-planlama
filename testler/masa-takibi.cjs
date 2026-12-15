@@ -48,11 +48,11 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   // Planlama: Stok'ta yok; teslim (işaret) öbür paketler gibi onay kuyruğunda.
   await gir("pl1", "#/stok");
   ok(!(await p.locator("main").innerText()).includes("تقرير متابعة mt-"), "Stok'ta masanın paketi yok");
-  await gir("pl1", "#/paketler/mt-2");
+  await gir("pl1", "#/paketler/mt-2/yapim");
   ok((await p.locator("[data-masa-yayinlandi], [data-masa-yayinlanmadi]").count()) === 0, "paket sayfasında Yayınlandı / Yayınlanmadı yok");
   ok(/onay/i.test(await p.locator('[data-paket-isaret="mt-2"]').innerText()), "işaret onay bekliyor");
   // Planlama muhabir adına sonucu giriyor (Yapıldı / Yapılmadı).
-  await gir("pl1", "#/paketler/mt-1");
+  await gir("pl1", "#/paketler/mt-1/yapim");
   ok((await p.locator("[data-paket-yapildi]").count()) === 1, "Planlama'da Yapıldı / Yapılmadı");
   await p.locator("[data-paket-yapildi]").click();
   await p.waitForTimeout(400);
@@ -69,7 +69,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
 
   // Tam yönetici onaylıyor: tamamlandı, masada arşivde.
   const yonetici = d.kisiler.find((k) => k.hesapYoneticisi && !k.pasif && !k.hesapsiz);
-  await gir(yonetici.id, "#/paketler/mt-2");
+  await gir(yonetici.id, "#/paketler/mt-2/yapim");
   await p.locator("[data-isaret-onayla]").click();
   await p.waitForTimeout(400);
   d = await durum();
@@ -80,7 +80,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator('[data-prg-icerik="mt-2"] [data-prg-aktar]').count()) === 1, "onaylanan Programlar içeriği hazırda, programa aktarılabilir");
 
   // Muhabir: teslim ediyor (mt-eski); işaret onaylayana, masaya da haber.
-  await gir(muhabir.id, "#/paketler/mt-eski");
+  await gir(muhabir.id, "#/paketler/mt-eski/yapim");
   await p.locator("[data-paket-yapildi]").click();
   await p.waitForTimeout(400);
   d = await durum();

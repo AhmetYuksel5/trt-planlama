@@ -8,8 +8,7 @@ import { PaketMasaGorusu } from "./oneri/MasaSorusu";
 import { KisiCipi } from "../bilesenler/KisiCipi";
 import { HarekeliMetin } from "../bilesenler/Hareke";
 import { TarihSaatGirdisi } from "../bilesenler/TarihSaat";
-import { birimAdi, muhabirEkraniMi } from "../yapi";
-import { GeriBag } from "../bilesenler/GeriBag";
+import { birimAdi } from "../yapi";
 import { AnmaGirdisi } from "../bilesenler/Anma";
 import { ArrowLeft, Ban, ChevronDown, CircleCheck, Hourglass, Undo2, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -64,10 +63,12 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
     if (paket.ozelId) ilerlemeGoruldu(v, ben, paket.id);
   }, [paket.ozelId, paket.id, v.hareketler, ben]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Biten paketin ana ekranı haber öğesi (PaketOgesi); süreç "Yapım dosyası"nda: `#/paketler/<id>/yapim`
-  // ya da bildirimin götürdüğü aşama kutusu.
+  /*
+   * Paketin ana ekranı haber öğesi (PaketOgesi; kullanıcı: biten pakette başladı, süren pakette de aynı
+   * kart): süreç "Yapım dosyası"nda (`#/paketler/<id>/yapim`) ya da bildirimin götürdüğü aşama kutusunda.
+   */
   const bitti = bitmisMi(paket);
-  if (bitti && !kutu) return <PaketOgesi ben={ben} paket={paket} />;
+  if (!kutu) return <PaketOgesi ben={ben} paket={paket} />;
 
   return (
     <>
@@ -86,7 +87,10 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
           <GorevKunyesi p={paket} />
         </header>
       ) : (
-        <GeriBag href="#/paketler" metin={t(muhabirEkraniMi(ben) ? "mPaketlerim" : "mPaketler")} />
+        // Süren paketin yapım dosyası: geri bağ paketin kendisine (haber öğesi), liste oradan.
+        <a className="geri-bag" href={`#/paketler/${paket.id}`} data-pk-urune>
+          <ArrowLeft size={14} className="yon" /> {t("pkPakete")}
+        </a>
       )}
       {!bitti && (
       <header className="sayfa-basi paket-basi">
@@ -147,7 +151,7 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
           <EylemKarti ben={ben} paket={paket} />
         </>
       ) : (
-        <AsamaKutulari ben={ben} paket={paket} kutu={kutu} eylem={<EylemKarti ben={ben} paket={paket} />} />
+        <AsamaKutulari ben={ben} paket={paket} kutu={kutu === "yapim" ? undefined : kutu} eylem={<EylemKarti ben={ben} paket={paket} />} />
       )}
 
       {/*

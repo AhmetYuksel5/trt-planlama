@@ -14,11 +14,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(1300); };
   await p.goto(B);
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-oturum", "nd1"); localStorage.setItem("trt-planlama-dil", "tr"); });
-  await git("#/paketler/p-kudus");
+  await git("#/paketler/p-kudus/yapim");
   // Harekeli metin: 8 sözcük ve bir talimat (sayılmaz)
   const METIN = "قُيُودٌ جَدِيدَةٌ فِي مُحِيطِ المَسْجِدِ الأَقْصَى [SOT] اليوم صباحاً";
   await p.evaluate(([k, m]) => { const d = JSON.parse(localStorage.getItem(k)); d.paketler.find((x) => x.id === "p-kudus").parcalar[0].metin = m; localStorage.setItem(k, JSON.stringify(d)); }, [K, METIN]);
-  await git("#/paketler/p-kudus");
+  await git("#/paketler/p-kudus/yapim");
   await p.addStyleTag({ content: ".asistan-ac{display:none!important}" });
 
   // 1. Okuma süresi: 8 sözcük, 125 sözcük/dk (kurumun iNews hızı) → 4 sn
@@ -49,7 +49,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 5. Newsdesk'in düzenlediği yazı alanı: düz alan, yazı boyunu izler, metin taşmaz
   await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); const x = d.paketler.find((y) => y.id === "p-kudus").parcalar[0]; x.asama = "newsdesk"; delete x.ustlenen; localStorage.setItem(k, JSON.stringify(d)); }, K);
-  await git("#/paketler/p-kudus");
+  await git("#/paketler/p-kudus/yapim");
   const alan = p.locator("[data-parca-alan]").first();
   ok((await alan.count()) === 1, "Newsdesk'te yazı alanı açık");
   const boylar = () => alan.evaluate((e) => [getComputedStyle(e).fontSize, e.scrollHeight <= e.offsetHeight ? getComputedStyle(e).fontSize : "tasti"]);
@@ -66,7 +66,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.setViewportSize({ width: 390, height: 844 });
   for (const dil of ["tr", "ar"]) {
     await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
-    await git("#/paketler/p-kudus");
+    await git("#/paketler/p-kudus/yapim");
     const t = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(t <= 0, `390px ${dil} taşma ${t}`);
   }

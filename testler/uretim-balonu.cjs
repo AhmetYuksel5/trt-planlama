@@ -37,7 +37,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator("button", { hasText: "Planı Newsdesk olarak devral" }).count()) === 0, "Newsdesk anahtarı kayıtta açık olsa da Devral yok");
 
   // Balon: şablon kolundan seçili gelir; tikler istisna olur; şablon kaydedilir; üretim başlar.
-  await kim("yo3", "#/paketler/" + pk.id);
+  await kim("yo3", "#/paketler/" + pk.id + "/yapim");
   await p.click(`[data-uretim-ac="${pk.id}"]`);
   await p.waitForTimeout(300);
   ok((await p.locator('[data-uretim-sablon="u-gunluk-pl"][aria-pressed="true"]').count()) === 1, "haber paketi Planlama'nın günlük şablonuyla açılıyor");
@@ -75,7 +75,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator('[data-asama-kutu="newsdesk"][data-asama-durum="gecti"]').count()) === 1, "görevlendirme kutusu geçti");
 
   // Muhabir parçaları gönderir: Metin ve Gfx önerileri.
-  await kim("mu1", "#/paketler/" + pk.id);
+  await kim("mu1", "#/paketler/" + pk.id + "/yapim");
   for (const ad of ["Metin", "Gfx"]) {
     await p.click("[data-parca-ekle]");
     ok((await p.locator("[data-parca-onerileri] button").count()) === 5, "parça türleri (intro, metin, röportaj, stand, gfx)");
@@ -88,16 +88,16 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator('[data-parca-asama="newsdesk"]').first().innerText()).includes("Editoryal kontrol"), "rozet aşamayı ve masayı söylüyor");
 
   // Editoryal kontrol Newsdesk'te, dil Script Editor'de.
-  await kim("nd1", "#/paketler/" + pk.id);
+  await kim("nd1", "#/paketler/" + pk.id + "/yapim");
   while (await p.locator("[data-parca-ilerlet]").count()) { await p.locator("[data-parca-ilerlet]").first().click(); await p.waitForTimeout(250); }
-  await kim("ou2", "#/paketler/" + pk.id);
+  await kim("ou2", "#/paketler/" + pk.id + "/yapim");
   while (await p.locator("[data-parca-ilerlet]").count()) { await p.locator("[data-parca-ilerlet]").first().click(); await p.waitForTimeout(250); }
   d = await veri();
   ok(d.paketler.find((y) => y.id === pk.id).parcalar.every((y) => y.asama === "tamam"), "parçalar hazır");
   ok(d.hareketler.some((h) => h.tip === "gfxSirada" && h.paketId === pk.id && h.veri?.sahip === "grafik"), "Grafik'e gfx sırası haberi");
 
   // Muhabir videoyu gönderir: video kontrolü Newsdesk'te; gfx yan iş, teslimi beklemiyor.
-  await kim("mu1", "#/paketler/" + pk.id);
+  await kim("mu1", "#/paketler/" + pk.id + "/yapim");
   await p.fill("[data-parca-video]", "https://ornek.local/v1");
   await p.click("[data-parca-video-gonder]");
   await p.waitForTimeout(300);
@@ -108,12 +108,12 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   // Grafik gfx'i bitirir (Sıradaki işlerim'de de görünür).
   await kim("gr1", "#/");
   ok((await p.getByText(pk.baslik).count()) > 0, "gfx işi grafikerin sıradaki işlerinde");
-  await kim("gr1", "#/paketler/" + pk.id);
+  await kim("gr1", "#/paketler/" + pk.id + "/yapim");
   await p.click("[data-gfx-hazir]");
   await p.waitForTimeout(300);
 
   // Video kontrolü geçince teslim alındı: paket tamamlandı, yayına hazırlanıyor.
-  await kim("nd1", "#/paketler/" + pk.id);
+  await kim("nd1", "#/paketler/" + pk.id + "/yapim");
   await p.click("[data-video-onayla]");
   await p.waitForTimeout(300);
   x = (await veri()).paketler.find((y) => y.id === pk.id);
@@ -131,12 +131,12 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await veri()).hareketler.some((h) => h.tip === "teknikIade" && h.paketId === pk.id), "iade hareket kaydında");
 
   // Muhabir yeniden gönderir, video kontrolünden yeniden geçer.
-  await kim("mu1", "#/paketler/" + pk.id);
+  await kim("mu1", "#/paketler/" + pk.id + "/yapim");
   ok((await p.locator("[data-yayin-hazirligi]").count()) === 0, "muhabir yayına hazırlık bölümünü görmüyor");
   await p.fill("[data-parca-video]", "https://ornek.local/v2");
   await p.click("[data-parca-video-gonder]");
   await p.waitForTimeout(300);
-  await kim("nd1", "#/paketler/" + pk.id);
+  await kim("nd1", "#/paketler/" + pk.id + "/yapim");
   await p.click("[data-video-onayla]");
   await p.waitForTimeout(300);
   await p.click("[data-yayina-hazir]");
@@ -153,7 +153,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   const ikinci = d.paketler.find((y) => y.durum === "onaylandi" && !y.ozelId && !y.masaTakibi && !y.isaret);
   await t.evaluate((x) => { localStorage.setItem("trt-planlama-v25", JSON.stringify(x)); }, d);
   if (ikinci) {
-    await t.goto("about:blank"); await t.goto(B + "#/paketler/" + ikinci.id); await t.waitForTimeout(700);
+    await t.goto("about:blank"); await t.goto(B + "#/paketler/" + ikinci.id + "/yapim"); await t.waitForTimeout(700);
     await t.click(`[data-uretim-ac="${ikinci.id}"]`); await t.waitForTimeout(300);
     ok((await t.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, "ar telefon: balon taşmıyor");
   }

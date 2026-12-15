@@ -46,7 +46,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // 3. Yönetici devralır.
   // Yönetici rolündeki dil denetmeninin ana sayfası başka: paketin sayfasından.
   await yaz(`d.kisiler = d.kisiler.map((k) => (k.id === "ou3" ? { ...k, rol: "yonetici" } : k));`);
-  await git("#/paketler/p-kudus");
+  await git("#/paketler/p-kudus/yapim");
   await satir().locator("[data-parca-devral]").click();
   await p.waitForTimeout(400);
   ok((await parcasi("p-kudus", "Metin")).ustlenen?.kisiId === "ou3", "yönetici devraldı");
@@ -77,7 +77,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 7. Başkası parçayı gönderip aşamasını geçirirse yazılan kaybolmaz: paket sayfasında çakışma satırı.
   await kim("nd2");
-  await git("#/paketler/p-altin");
+  await git("#/paketler/p-altin/yapim");
   const ed = p.locator('[data-parca="Metin"]').first();
   await ed.locator("[data-parca-alan]").fill("تحرير لم يُرسل");
   await p.waitForTimeout(300);

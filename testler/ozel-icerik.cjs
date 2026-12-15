@@ -83,7 +83,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator(`[data-ozel-icerik="${pk.id}"] [data-ozel-posta="gitti"]`).count()) === 1, "kartta 'görev postası gitti'");
 
   // Balon özel yayın şablonuyla açılır.
-  await git("#/paketler/" + pk.id);
+  await git("#/paketler/" + pk.id + "/yapim");
   const ac = p.locator(`[data-uretim-ac="${pk.id}"], [data-uretime-al="${pk.id}"]`).first();
   ok((await ac.count()) === 1, "paket sayfasında üretim balonu");
   if (await ac.count()) {
@@ -97,7 +97,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await oturum(kur.mu);
   await git("#/yapilacaklar");
   ok((await p.getByText("تقرير التغطية الخاصة").count()) >= 1, "muhabirin Yapılacaklar'ında");
-  await git("#/paketler/" + pk.id);
+  await git("#/paketler/" + pk.id + "/yapim");
   ok((await p.locator("[data-paket-yapildi]").count()) >= 1, "muhabir 'Yapıldı / Yapılmadı' diyebiliyor");
 
   // Ayarlar: kalıp postanın şablonu.

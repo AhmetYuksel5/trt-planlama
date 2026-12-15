@@ -118,7 +118,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
 
   // 4. Paket sayfası: teslim günü başta, yetkiliye değiştirme düğmesi
-  await git("#/paketler/" + varId);
+  await git("#/paketler/" + varId + "/yapim");
   await p.click("[data-paket-islemler] .acilir-kap > button");
   ok((await p.locator(`.paket-teslim [data-teslim-satiri="${yerel(9)}"]`).count()) === 1 && (await p.locator(`[data-paket-islemler] [data-teslim-belirle="${varId}"]`).count()) === 1, "paket sayfasında teslim günü, değiştirme İşlemler menüsünde");
 
@@ -130,7 +130,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     localStorage.setItem(k, JSON.stringify(d));
   }, { k: K, mu: kur.mu });
   await oturum(kur.mu);
-  await git("#/paketler/" + varId);
+  await git("#/paketler/" + varId + "/yapim");
   ok((await p.locator(`.paket-teslim [data-teslim-satiri="${yerel(9)}"]`).count()) === 1 && (await p.locator("[data-teslim-degistir], [data-teslim-belirle]").count()) === 0, "muhabir teslim gününü görür, değiştiremez");
   await git("#/yapilacaklar");
   ok((await p.locator(`[data-yk-grup="yarin"] [data-yapilacak="${yokId}"]`).count()) === 1, "Yapılacaklar: teslimi yarın olan iş Yarın'da");
@@ -169,7 +169,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.setViewportSize({ width: 390, height: 844 });
   for (const dil of ["tr", "ar"]) {
     await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
-    for (const h of ["#/stok/uretim", "#/paketler/" + varId]) {
+    for (const h of ["#/stok/uretim", "#/paketler/" + varId] + "/yapim") {
       await git(h);
       const t = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       ok(t <= 1, `390px taşma yok (${dil} ${h}): ${t}`);

@@ -336,7 +336,14 @@
   geri bağlantı, muhabir çipi, işlemler, görev künyesi, yapım aşamaları (`PaketSeridi sayfada`) ve tam
   künye, karar düğmeleri (geri alma, stoka dönüş, Newsdesk reddi, yapılmadı), Newsdesk notları,
   gönderilen dosyalar, yazışma, ek masraf, hareket geçmişi. Metin yalnız ürün sayfasında.
-- Süren paket eski düzende (aşama kutuları iş tezgahı); koordinasyon notları, "Bilgiler" kartı, Strap
+- Süren paketin ana ekranı da haber öğesi (kullanıcı: standart kart her yerde, süren pakette de):
+  imzada aşama rozeti (`PaketDurumRozeti`), kod satırında teslim günü, başlığın altında durum şeridi
+  (`data-pk-suren`: aşama, gecikti, teslim, mavi "Yapım dosyası" düğmesi `data-pk-yapim-git`); künyede
+  yayın satırı yok. Üretimin işleri (aşama kutuları, parça, video, onay) Yapım dosyasında
+  (`#/paketler/<id>/yapim`, geri bağ "Pakete" `data-pk-urune`); bildirimin aşama kutusu bağlantısı
+  (`#/paketler/<id>/<kutu>`) ve eğitim sahnesi (`egitim.ts`) doğrudan oraya. "yapim" aşama kutusu
+  seçimi değil (`AsamaKutulari kutu`'ya geçmez: geri gelince seçili kutu korunur). Test `testler/paket-suren.cjs`.
+- Süren paketin yapım dosyası eski düzende (aşama kutuları iş tezgahı); koordinasyon notları, "Bilgiler" kartı, Strap
   düzenleme kartı ve "Başka muhabire ver" sayfadan kalktı (eylemleri yerinde), hareket geçmişi katlı
   (`data-paket-gecmis`). "Paket metni" kartı (`bilesenler/PaketMetni.tsx → PaketMetniKarti`, kurallar
   `paketMetni.ts → paketSenaryosu`): Strap → intro → metin (röportajlar girildiği yerde, aslı sönük

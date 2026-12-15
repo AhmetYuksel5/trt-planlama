@@ -30,7 +30,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(await p.locator(`[data-paket="${pk.id}"] [data-paket-yapildi]`).count() === 0 && await p.locator(`[data-oneri-ise="${pk.id}"]`).count() === 1, "Önerilerim'de iş düğmesi yok, Yapılacaklar'a bağlantı var");
   await gir("mu2", "#/yapilacaklar");
   await p.locator(`[data-yapilacak="${pk.id}"] [data-paket-yapildi]`).click(); await p.waitForTimeout(400);
-  await gir("yo3", `#/paketler/${pk.id}`);
+  await gir("yo3", `#/paketler/${pk.id}/yapim`);
   await p.locator("[data-isaret-onayla]").first().click(); await p.waitForTimeout(500);
   ok((await veri()).paketler.find((x) => x.id === pk.id).durum === "tamamlandi", "paket tamamlandı");
 

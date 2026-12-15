@@ -6200,3 +6200,7 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
   .sb-cip { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--ara-2); }
   .sb-cip-uc { grid-column: 1 / -1; justify-self: end; }
 }
+
+/* Süren paketin haber öğesinde durum şeridi (PaketOgesi.tsx): aşama, teslim, Yapım dosyası düğmesi. */
+.pk-suren { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2) var(--ara-3); padding: var(--ara-2) var(--ara-3); border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--yuzey-2); }
+.pk-suren .dugme { margin-inline-start: auto; min-block-size: var(--dokunma); }

@@ -32,7 +32,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator(`[data-yapilacak="${pk.id}"] [data-paket-yapildi]`).click(); await p.waitForTimeout(400);
   ok(!!(await veri()).paketler.find((x) => x.id === pk.id).isaret, "muhabir Yapıldı dedi");
   ok(!(await veri()).paketler.find((x) => x.id === pk.id).kunye, "onaydan önce künye boş (görev Paket.gorev'de)");
-  await gir("yo3", `#/paketler/${pk.id}`);
+  await gir("yo3", `#/paketler/${pk.id}/yapim`);
   ok((await p.locator("[data-kunye]").count()) === 0, "bitmemiş pakette künye kartı yok");
   await p.locator("[data-isaret-onayla]").first().click(); await p.waitForTimeout(500);
   const bitti = (await veri()).paketler.find((x) => x.id === pk.id);

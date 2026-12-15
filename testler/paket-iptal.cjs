@@ -29,7 +29,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }, K);
 
   // 1. Başlık: Arapça sağa yaslı, kod yok; muhabirin adı kesilmeden.
-  await git("#/paketler/" + pk.id);
+  await git("#/paketler/" + pk.id + "/yapim");
   const bas = await p.locator(".paket-basi").evaluate((h) => {
     const t = h.querySelector("h1 .icerik");
     const r = document.createRange(); r.selectNodeContents(t);
@@ -85,7 +85,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     localStorage.setItem(k + "-iz", String(Date.now()));
     return x.id;
   }, K);
-  await git("#/paketler/" + tid);
+  await git("#/paketler/" + tid + "/yapim");
   await menu();
   await p.click("[data-paket-iptal-ac]"); await p.waitForTimeout(300);
   await p.click("[data-paket-iptal-et]"); await p.waitForTimeout(500);
@@ -101,7 +101,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }, K);
   if (sid) {
     await kim(sid.muhabirId);
-    await git("#/paketler/" + sid.id);
+    await git("#/paketler/" + sid.id + "/yapim");
     if (await p.locator("[data-paket-islemler]").count()) await menu();
     ok((await p.locator("[data-paket-iptal-ac]").count()) === 0, "muhabirde iptal yok");
   }

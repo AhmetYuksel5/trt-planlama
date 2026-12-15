@@ -28,7 +28,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // Muhabir paketin sayfasından yazıyor.
   await kim("mu3");
-  await git("#/paketler/p-beyrut");
+  await git("#/paketler/p-beyrut/yapim");
   const kart = p.locator('[data-yazisma="o-o-beyrut"]');
   ok((await kart.count()) === 1, "paket sayfasında işin yazışması");
   await kart.locator("[data-mesaj-yazi]").fill("وصلت إلى بيروت، التصوير غداً");
