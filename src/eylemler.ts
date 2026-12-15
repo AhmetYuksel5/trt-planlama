@@ -91,6 +91,7 @@ import {
   type GeriBildirimSablonu,
   type Gelisme,
   type Gorevlendirme,
+  type HareketTuru,
   type GorevTanimi,
   type Is,
   type IsDurumu,
@@ -3104,6 +3105,77 @@ export const hareketKaydet = (ben: Kisi, g: HareketGirdisi, ek: { id?: string; p
 };
 
 /* Kaydın kendisi silinir; bütün planlardaki bağlantısı da (geçmiş planda satır boş kalmasın). */
+/*
+ * Ekipli görevlendirme (GorevlendirmeFormu): kayıtlı her kişiye bir hareket, hepsi aynı ekipId'yle;
+ * ortak alanlar (tür, yer, ülke, şehir, tarihler, açıklama) hepsinde aynı. Grupta olup listeden
+ * çıkan kişinin kaydı silinir, gelen kişiye kayıt açılır, kalanınki yerinde güncellenir (kimliği
+ * değişmez: plandaki bağı ve Next Day'deki yeri kalır). `mevcutId`: ekipsiz eski kayıt ekibe döner.
+ * Dönen: grubun ilk kaydı (serbest belgenin çipi ona bağlanır).
+ */
+export interface HareketEkibiGirdisi {
+  tur: HareketTuru;
+  yer: string;
+  ulke?: Ulke;
+  sehir?: Sehir;
+  baslangic: string;
+  bitis: string;
+  aciklama: string;
+  uyeler: { gorev: string; kisiId?: string; ad?: string }[];
+}
+export const hareketEkibiKaydet = (ben: Kisi, g: HareketEkibiGirdisi, ek: { ekipId?: string; mevcutId?: string; planId?: string } = {}): string | null => {
+  let d = getir();
+  const plan = ek.planId ? planBul(d, ek.planId) : undefined;
+  if (!hareketDuzenleyebilir(ben) && !(plan && planIcerikDuzenler(ben, plan))) return null;
+  if (!g.yer.trim() || !g.baslangic) return null;
+  const kayitli: { gorev: string; kisiId: string }[] = [];
+  for (const u of g.uyeler) if (u.kisiId && !kayitli.some((x) => x.kisiId === u.kisiId)) kayitli.push({ gorev: u.gorev.trim(), kisiId: u.kisiId });
+  if (!kayitli.length) return null;
+  const elle = g.uyeler.filter((u) => !u.kisiId && u.ad?.trim()).map((u) => ({ gorev: u.gorev.trim(), ad: u.ad!.trim() }));
+  const ekipId = ek.ekipId ?? kimlik("ge");
+  const eskiler = d.gorevlendirmeler.filter((x) => (ek.ekipId && x.ekipId === ek.ekipId) || (ek.mevcutId && x.id === ek.mevcutId));
+  const ortak = {
+    tur: g.tur,
+    yer: g.yer.trim(),
+    ulke: g.ulke,
+    sehir: g.sehir,
+    aciklama: g.aciklama.trim(),
+    baslangic: g.baslangic,
+    bitis: g.bitis && g.bitis > g.baslangic ? g.bitis : g.baslangic,
+    ekipId,
+    ekipElle: elle.length ? elle : undefined,
+  };
+  const ids: string[] = [];
+  const yeniler: Gorevlendirme[] = [];
+  let liste = d.gorevlendirmeler;
+  for (const u of kayitli) {
+    const eski = eskiler.find((x) => x.kisiId === u.kisiId);
+    if (eski) {
+      ids.push(eski.id);
+      liste = liste.map((x) => (x.id === eski.id ? { ...x, ...ortak, kisiId: u.kisiId, gorev: u.gorev || undefined } : x));
+    } else {
+      const id = kimlik("gr");
+      ids.push(id);
+      yeniler.push({ ...ortak, id, kisiId: u.kisiId, gorev: u.gorev || undefined, durum: "onayli" });
+    }
+  }
+  const gidenler = eskiler.filter((x) => !kayitli.some((u) => u.kisiId === x.kisiId)).map((x) => x.id);
+  d = { ...d, gorevlendirmeler: [...yeniler, ...liste.filter((x) => !gidenler.includes(x.id))] };
+  for (const id of gidenler)
+    for (const p of d.planlar)
+      if (p.gorevlendirmeler.includes(id)) d = planGuncelle(d, p.id, (x) => ({ ...x, gorevlendirmeler: cikar(x.gorevlendirmeler, id), oncekiHareketler: bosIse(cikar(x.oncekiHareketler ?? [], id)) }));
+  if (plan) d = planGuncelle(d, plan.id, (x) => ({ ...x, gorevlendirmeler: [...x.gorevlendirmeler, ...ids.filter((id) => !x.gorevlendirmeler.includes(id))] }));
+  for (const id of ids) d = hareketPlanlariEsitle(d, id, plan?.id);
+  kaydet(d);
+  return ids[0];
+};
+/* Ekibin hepsi birden silinir (pencerede tek "Sil"); ekipsiz kayıtta yalnız kendisi. */
+export const hareketEkibiSil = (ben: Kisi, id: string) => {
+  const d = getir();
+  const g = d.gorevlendirmeler.find((x) => x.id === id);
+  if (!g || !hareketDuzenleyebilir(ben)) return false;
+  const ids = g.ekipId ? d.gorevlendirmeler.filter((x) => x.ekipId === g.ekipId).map((x) => x.id) : [id];
+  return ids.map((x) => hareketSil(ben, x)).every(Boolean);
+};
 export const hareketSil = (ben: Kisi, id: string) => {
   let d = getir();
   if (!hareketDuzenleyebilir(ben) || !d.gorevlendirmeler.some((x) => x.id === id)) return false;

@@ -653,6 +653,18 @@ export interface Gorevlendirme {
   ozelId?: string;
   /** Aylık olayın görevlendirmesinden doğdu (aylik.ts → olayHareketleri): olay değişince eşitlenir, silinince gider. */
   aylikOlayId?: string;
+  /*
+   * Ekipli görevlendirme (kullanıcı: özel yayının "Ekip ekle" düzeni görevlendirmede de olsun).
+   * Hareketi okuyan her yer (rota, Muhasebe, bildirim, künye) kişi başına kayıt okuyor; ekip bu
+   * yüzden kayıtlı kişi başına bir kayıt, hepsi aynı `ekipId`'yle. `gorev` kişinin ekipteki
+   * görevi (Arapça, serbest); kayıtta olmayan ve elle yazılan kişiler `ekipElle`'de, grubun her kaydında.
+   */
+  ekipId?: string;
+  gorev?: string;
+  ekipElle?: { gorev: string; ad: string }[];
+  /** Gidilecek ülke ve şehir (kullanıcı: görevlendirmede ülke ve şehrin adı); `yer` ikisinden "şehir، ülke" yazılır. Eski kayıtta yalnız `yer`. */
+  ulke?: Ulke;
+  sehir?: Sehir;
 }
 
 /*

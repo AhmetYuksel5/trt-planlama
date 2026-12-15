@@ -7,9 +7,11 @@ import { useTelefon } from "../takvim/ortak";
 import { Icerik, Pencere, TbcKutusu, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { Lightbulb, Plus } from "lucide-react";
 import { metin, tarihYaz, useDil } from "../../dil";
-import { canliKaydet, gelismeKaydet, hareketKaydet, hareketSil, oneriPaketsizGirer, oneriPlanaEkle, paketKaydet, formNotuKimligi } from "../../eylemler";
+import { canliKaydet, gelismeKaydet, hareketEkibiKaydet, hareketEkibiSil, oneriPaketsizGirer, oneriPlanaEkle, paketKaydet, formNotuKimligi } from "../../eylemler";
 import { gelismeOneriAdaylari, oneriPaketBasligi } from "../../oneriPlanlari";
-import { BICIM_ADI, BIRIM_ADI, HAREKET_TURU_ADI, TUR_ADI, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
+import { BICIM_ADI, BIRIM_ADI, HAREKET_TURU_ADI, TUR_ADI, sehirAdi, sehirAr, sehirListesi, sehirUlkesi, ulkeAdi } from "../../etiketler";
+import { EkipSatirDuzeni, bosEkipSatiri, ekipHazirGorevler, ekipSatiriAc, ekipSatiriKisileri, type EkipSatiri } from "../OzelEkip";
+import type { SunucuSatiri } from "./Nafize";
 import { useBen } from "../../oturum";
 import { bugun, girdidenIso, gunEkle, saatCoz, yerelGirdi, zaman } from "../../tarih";
 import {
@@ -35,6 +37,8 @@ import {
   type Oneri,
   type Paket,
   type Sehir,
+  type Ulke,
+  ULKELER,
   gelismeMuhabirleri,
 } from "../../veri";
 import { disMuhabirMi, icMuhabirMi } from "../../yapi";
@@ -732,21 +736,55 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
  * Next Day ve Weekly aynı yeri açsın): yeni kayıt ya da var olanın düzeltmesi;
  * Next Day'den açılınca o plana bağlanır (`plan`), gün varsayılanı planın günü.
  */
+/*
+ * Görevlendirme (muhabir hareketi) formu: Saha görevlendirmeleri, Next Day, Weekly ve serbest belge aynı
+ * formu açar. Kişiler özel yayının ekibindeki gibi görev satırlarıyla (kullanıcı: "Ekip ekle" düzeni
+ * burada da olsun; OzelEkip.tsx → EkipSatirDuzeni), yer gidilecek ülke ve şehirden (kullanıcı: ülke ve
+ * şehrin adı da olsun). Kayıt eylemler.ts → hareketEkibiKaydet: kayıtlı kişi başına bir hareket.
+ */
+const DIGER_SEHIR = "__diger";
 export function GorevlendirmeFormu({ plan, mevcut, gun, kapat, kaydedildi }: { plan?: NextDayPlan; mevcut?: Gorevlendirme; gun?: string; kapat: () => void; kaydedildi?: (id: string) => void }) {
   const { t } = useDil();
   const ben = useBen();
+  const v = useVeri();
   const ilk = gun ?? plan?.tarih ?? "";
+  const hazir = ekipHazirGorevler();
+  // Ekip: grubun bütün kayıtları (ekipsiz eski kayıtta yalnız kendisi), görevlerine göre satır satır.
+  const grup = mevcut ? (mevcut.ekipId ? v.gorevlendirmeler.filter((x) => x.ekipId === mevcut.ekipId) : [mevcut]) : [];
+  const [satirlar, setSatirlar] = useState<EkipSatiri[]>(() => {
+    if (!grup.length) return [bosEkipSatiri(hazir)];
+    const gorevler = new Map<string, SunucuSatiri[]>();
+    const ekle = (g: string, k: SunucuSatiri) => gorevler.set(g, [...(gorevler.get(g) ?? []), k]);
+    for (const x of grup) ekle(x.gorev || hazir[0] || "", { kisiId: x.kisiId, ad: "" });
+    for (const x of grup[0].ekipElle ?? []) ekle(x.gorev || hazir[0] || "", { kisiId: "", ad: x.ad });
+    return [...gorevler].map(([g, k]) => ekipSatiriAc(hazir, "", g, k));
+  });
   const [f, setF] = useState({
-    kisiId: mevcut?.kisiId ?? "",
     tur: (mevcut?.tur ?? "gorevlendirme") as HareketTuru,
-    yer: mevcut?.yer ?? "",
+    ulke: (mevcut?.ulke ?? (mevcut?.sehir ? sehirUlkesi(mevcut.sehir) : "")) as Ulke | "",
+    // Eski kayıtta yalnız yazılı yer: "Diğer"de durur, kaybolmaz.
+    sehir: mevcut ? (mevcut.sehir ?? (mevcut.yer ? DIGER_SEHIR : "")) : "",
+    yerElle: mevcut && !mevcut.sehir ? mevcut.yer : "",
     baslangic: mevcut?.baslangic ?? ilk,
     bitis: mevcut?.bitis ?? ilk,
     aciklama: mevcut?.aciklama ?? "",
   });
+  const sehirler = f.ulke ? sehirListesi().filter((x) => sehirUlkesi(x) === f.ulke) : sehirListesi();
+  const diger = f.sehir === DIGER_SEHIR;
+  // Kayıttaki yer "şehir، ülke" (kullanıcı: ülke ve şehrin adı); Next Day satırı, rota ve liste bunu okuyor.
+  const sehirYazisi = diger ? f.yerElle.trim() : f.sehir ? sehirAr(f.sehir) : "";
+  const ulkeYazisi = f.ulke ? metin(ulkeAdi(f.ulke), ciktiDili()) : "";
+  const yer = [sehirYazisi, ulkeYazisi && ulkeYazisi !== sehirYazisi ? ulkeYazisi : ""].filter(Boolean).join("، ");
+  const uyeler = satirlar.flatMap((x) => ekipSatiriKisileri(x).map((k) => ({ gorev: x.gorev, kisiId: k.kisiId || undefined, ad: k.ad })));
+  const kayitliVar = uyeler.some((u) => u.kisiId);
+  const devre = !kayitliVar || !sehirYazisi || !f.baslangic;
   const kaydet = () => {
-    if (!ben || !f.kisiId || !f.yer.trim() || !f.baslangic) return;
-    const id = hareketKaydet(ben, f, { id: mevcut?.id, planId: mevcut ? undefined : plan?.id });
+    if (!ben || devre) return;
+    const id = hareketEkibiKaydet(
+      ben,
+      { tur: f.tur, yer, ulke: f.ulke || undefined, sehir: diger || !f.sehir ? undefined : f.sehir, baslangic: f.baslangic, bitis: f.bitis, aciklama: f.aciklama, uyeler },
+      { ekipId: mevcut?.ekipId, mevcutId: mevcut && !mevcut.ekipId ? mevcut.id : undefined, planId: mevcut ? undefined : plan?.id },
+    );
     if (id) {
       bildir(t("bKaydedildi"));
       if (!mevcut) kaydedildi?.(id);
@@ -755,7 +793,7 @@ export function GorevlendirmeFormu({ plan, mevcut, gun, kapat, kaydedildi }: { p
   };
   const sil = () => {
     if (!ben || !mevcut || !confirm(t("hareketSilinsinMi"))) return;
-    if (hareketSil(ben, mevcut.id)) {
+    if (hareketEkibiSil(ben, mevcut.id)) {
       bildir(t("bSilindi"));
       kapat();
     }
@@ -763,10 +801,6 @@ export function GorevlendirmeFormu({ plan, mevcut, gun, kapat, kaydedildi }: { p
   return (
     <div className="form form-kutu" data-hareket-formu={mevcut?.id ?? "yeni"}>
       <div className="satir">
-        <label>
-          {t("muhabir")}
-          <MuhabirSecici deger={f.kisiId} degistir={(id) => setF({ ...f, kisiId: id })} />
-        </label>
         <label>
           {t("hareketTuru")}
           <select value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value as HareketTuru })} data-hareket-tur>
@@ -778,9 +812,41 @@ export function GorevlendirmeFormu({ plan, mevcut, gun, kapat, kaydedildi }: { p
           </select>
         </label>
         <label>
-          {t("yer")}
-          <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", ciktiDili())} data-hareket-yer />
+          {t("ulke")}
+          <select value={f.ulke} onChange={(e) => setF({ ...f, ulke: e.target.value as Ulke | "", sehir: diger ? f.sehir : "" })} data-hareket-ulke>
+            <option value="">—</option>
+            {ULKELER.map((u) => (
+              <option key={u} value={u}>
+                {t(ulkeAdi(u))}
+              </option>
+            ))}
+          </select>
         </label>
+        <label>
+          {t("sehir")}
+          <select
+            value={f.sehir}
+            onChange={(e) => {
+              const x = e.target.value;
+              setF({ ...f, sehir: x, ulke: x && x !== DIGER_SEHIR ? sehirUlkesi(x) : f.ulke });
+            }}
+            data-hareket-sehir
+          >
+            <option value="">—</option>
+            {sehirler.map((x) => (
+              <option key={x} value={x}>
+                {sehirAdi(x)}
+              </option>
+            ))}
+            <option value={DIGER_SEHIR}>{t("sehirDiger")}</option>
+          </select>
+        </label>
+        {diger && (
+          <label>
+            {t("sehirDigerAdi")}
+            <input {...icerikAlani} value={f.yerElle} onChange={(e) => setF({ ...f, yerElle: e.target.value })} placeholder={metin("yerIpucu", ciktiDili())} data-hareket-yer />
+          </label>
+        )}
       </div>
       <div className="satir">
         <label>
@@ -792,10 +858,16 @@ export function GorevlendirmeFormu({ plan, mevcut, gun, kapat, kaydedildi }: { p
           <TarihGirdisi value={f.bitis} min={f.baslangic} onChange={(e) => setF({ ...f, bitis: e.target.value })} data-hareket-bitis />
         </label>
       </div>
+      <EkipSatirDuzeni satirlar={satirlar} setSatirlar={setSatirlar} hazir={hazir} />
       <label>
         {t("aciklama")}
         <input {...icerikAlani} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} data-hareket-aciklama />
       </label>
+      {yer && (
+        <p className="sonuk-yazi" data-hareket-yer-ozet>
+          <Icerik>{yer}</Icerik>
+        </p>
+      )}
       {mevcut && ben && hareketDuzenleyebilir(ben) && (
         <div className="dugmeler">
           <button type="button" className="dugme dugme-kotu dugme-kucuk" onClick={sil} data-hareket-sil>
@@ -803,7 +875,7 @@ export function GorevlendirmeFormu({ plan, mevcut, gun, kapat, kaydedildi }: { p
           </button>
         </div>
       )}
-      <FormAlt kapat={kapat} kaydet={kaydet} devre={!f.kisiId || !f.yer.trim() || !f.baslangic} />
+      <FormAlt kapat={kapat} kaydet={kaydet} devre={devre} />
     </div>
   );
 }

@@ -609,6 +609,18 @@
   tarihi değişince düşmeyenden çıkar (`hareketPlanlariEsitle`; talep girmez);
   yarının planı önceki günden süreni taşır, o gün başlayanı da alır
   (`yarinPlaniniAc`). Weekly kayıttan okur. Test `testler/hareketler.cjs`.
+- Görevlendirme formu ekipli (kullanıcı: özel yayının "Ekip ekle" düzeni muhabir görevlendirmesinde de
+  olsun; gidilecek ülke ve şehrin adı da): görev satırları ve kişi kutucukları özel yayınınkiyle aynı parça
+  (`OzelEkip.tsx → EkipSatirDuzeni`, `KisiKutulari`; kayıtlı kişi ya da elle ad). Yer ülke ve şehir
+  seçimi: ülke seçilince şehir listesi o ülkenin, şehir seçilince ülke onun; listede olmayan şehir
+  "Diğer…" ile elle. Kayıtta `ulke`, `sehir` ve `yer` "şehir، ülke" (Arapça; Next Day satırı, rota ve
+  liste `yer`'i okuyor). Kayıt `eylemler.ts → hareketEkibiKaydet`: hareketi okuyan her yer kişi başına
+  okuduğu için kayıtlı kişi başına bir hareket, hepsi aynı `ekipId`; kişinin görevi `gorev`, elle
+  yazılanlar grubun her kaydında `ekipElle`. Düzenleme grubun hepsini satırlarıyla açar; çıkan
+  kişinin kaydı silinir (planlardan da), kalanın kimliği değişmez; ekipsiz eski kayıt kaydedince
+  ekibe döner, yalnız yazılı yeri "Diğer"de durur. "Sil" ekibin hepsini siler (`hareketEkibiSil`).
+  En az bir kayıtlı kişi ve şehir yoksa kaydet kapalı. Serbest belgede çip ekibin tamamı, görevleriyle.
+  Test `testler/hareket-ekibi.cjs`.
 
 ### Muhabir hareketleri
 

@@ -124,11 +124,21 @@ export const belgedeOlmayanlar = (d: Durum, plan: NextDayPlan, belge?: SerbestBe
   const paketler = d.paketler.filter(
     (p) => p.planId === plan.id && p.durum !== "iptal" && !plan.hazirPaketler.includes(p.id) && !bloklar.some((b) => b.tur === "pkg" && b.paketId === p.id),
   );
+  // Ekipli görevlendirmede çip ekibin tamamını gösteriyor: ekibin bir kaydı belgedeyse hepsi belgede; listede ekip bir kez.
+  const belgedeki = new Set(bloklar.flatMap((b) => (b.tur === "hareket" ? [b.hareketId, ...ekipKayitlari(d, b.hareketId).map((g) => g.id)] : [])));
   const hareketler = plan.gorevlendirmeler
     .map((id) => d.gorevlendirmeler.find((g) => g.id === id))
     .filter((g) => g !== undefined)
-    .filter((g) => !bloklar.some((b) => b.tur === "hareket" && b.hareketId === g.id));
+    .filter((g) => !belgedeki.has(g.id))
+    .filter((g, i, l) => !g.ekipId || l.findIndex((x) => x.ekipId === g.ekipId) === i);
   return { paketler, hareketler };
+};
+
+/* Hareketin ekibi: aynı ekipId'li kayıtlar (ekipsiz kayıtta yalnız kendisi). */
+export const ekipKayitlari = (d: Durum, hareketId: string) => {
+  const g = d.gorevlendirmeler.find((x) => x.id === hareketId);
+  if (!g) return [];
+  return g.ekipId ? d.gorevlendirmeler.filter((x) => x.ekipId === g.ekipId) : [g];
 };
 
 /* Belgenin düz metni (arama ve e-posta düz kopyası için): çip satırı kendi okunuşuyla. */

@@ -175,7 +175,9 @@
   görev seçiminde Plan ekibinin görev adları ve "Başka görev…"; kişi seçimi Next Day'in plan ekibinden
   ayrı, kutucuklarla, kullanıcı: Dış muhabirler, İç muhabirler, Output, Diğer; tıklanınca kişiler şehir
   ve birimle, adlar arayüz dilinde, kayıtta ve belgede Arapça; "Elle ekle" kayıtsız ad, yazılıp eklenmemiş ad da Kaydet'te girer (kullanıcı: aynı göreve ikinci kişi kabul edilmiyordu; `Satir.taslak`); `KisiKutulari`), tek yazış `eylemler.ts → ozelEkipKaydet`
-  (`ozelDuzenler`; boş satır ve aynı kişi düşer).
+  (`ozelDuzenler`; boş satır ve aynı kişi düşer). Satırların düzenleyicisi ortak (`EkipSatirDuzeni`): muhabir
+  görevlendirme formu da aynısını kullanır (nextday.md, ekipli görevlendirme); muhabirin yayındaki yer kutusu
+  yalnız özel yayında (`muhabirYeri`).
   Belge (`OzelCikti.tsx → OzelBelgesi`): bütün yayının planı kurumun şablonu (kullanıcı: "Özel
   yayının şablonu tam olarak bu şekilde", Word şablonu): başlık "خطة التغطية الخاصة <ad> (8-9 ديسمبر
   2026)", açıklama paragrafları; **الفريق الميداني** (ekip görevleri kalın etiketle girildiği sırayla,

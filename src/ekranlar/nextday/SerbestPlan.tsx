@@ -11,7 +11,7 @@ import { ciktiTarihi, kisaGunAdi, metin, sureYaz, tarihYaz, useDil, type Anahtar
 import { TBC, bicimEki, ekipAdi, hareketTuruBelge, kisiAr, paketMuhabirAdi, paketYeri } from "../../etiketler";
 import { serbestBelgeAc, serbestCipCikar, serbestCipEkle, serbestMetinYaz, serbestOncekileriTemizle, serbestOnayla } from "../../eylemler";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
-import { BASLIK_ISARETI, baslikSatiriMi, belgedeOlmayanlar, serbestBelgeBul } from "../../serbestBelge";
+import { BASLIK_ISARETI, baslikSatiriMi, belgedeOlmayanlar, ekipKayitlari, serbestBelgeBul } from "../../serbestBelge";
 import { vardiyaYaz } from "../../tarih";
 import { ekipGorevAdi } from "../../yapi";
 import { getir, kisiBul, paketBul, useVeri, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type SerbestBlok } from "../../veri";
@@ -450,12 +450,19 @@ function PaketSatiri({ id }: { id: string }) {
   const p = paketBul(useVeri(), id);
   return p ? <PaketOkunusu p={p} /> : null;
 }
+/* Hareketin satırı; ekipli görevlendirmede bütün ekip, görevleriyle ("ad، ad (مصور)"). */
 function HareketOkunusu({ g }: { g: Gorevlendirme }) {
   const v = useVeri();
+  const ekip = ekipKayitlari(v, g.id);
+  const kisiler = ekip.length > 1 || ekip[0]?.gorev || g.ekipElle?.length
+    ? [...ekip.map((x) => ({ ad: kisiAr(kisiBul(v, x.kisiId)), gorev: x.gorev })), ...(g.ekipElle ?? [])]
+        .map((x) => (x.gorev ? `${x.ad} (${x.gorev})` : x.ad))
+        .join("، ")
+    : kisiAr(kisiBul(v, g.kisiId));
   return (
     <>
       <b>{g.yer} / </b>
-      {kisiAr(kisiBul(v, g.kisiId))} / {hareketTuruBelge(g)} / {sureYaz(g.baslangic, g.bitis, ciktiDili())}
+      {kisiler} / {hareketTuruBelge(g)} / {sureYaz(g.baslangic, g.bitis, ciktiDili())}
     </>
   );
 }

@@ -24,7 +24,10 @@ const K = "trt-planlama-v25";
   }, [sec, deger]);
   const doldur = async (yer, bas, bit) => {
     const f = p.locator("dialog [data-hareket-formu]");
-    await f.locator("select").first().selectOption({ index: 1 });
+    // Kişi ekip satırının kutucuklarından (OzelEkip.tsx → EkipSatirDuzeni); yer "Diğer" ile elle (ülke seçilmeyince yalnız şehir).
+    await f.locator("[data-ok-kutu]").first().click();
+    await f.locator("[data-ok-kisi]").first().click();
+    await f.locator("[data-hareket-sehir]").selectOption("__diger");
     await f.locator("[data-hareket-yer]").fill(yer);
     await tarihYaz("dialog [data-hareket-baslangic]", bas);
     await tarihYaz("dialog [data-hareket-bitis]", bit);
