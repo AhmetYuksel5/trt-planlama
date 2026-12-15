@@ -73,6 +73,14 @@ await env.withSecurityRulesDisabled(async (c) => {
   ok(s.exists() && JSON.parse(s.data().j).gruplar[0].ad === "مراسلو سوريا", "durum ve grup listesi yazıldı");
 });
 
+// Çok gruplu iş telefonu (kullanıcı: bağlı ama gruplar gelmedi): 600 grubun listesi de yazılır.
+const cokGrup = Array.from({ length: 600 }, (_, i) => ({ id: `120363${String(i).padStart(12, "0")}@g.us`, ad: `مجموعة مراسلي الأخبار العاجلة رقم ${i}`, uye: 250 }));
+await depo.durumYaz({ ts: new Date().toISOString(), durum: "bagli" }, cokGrup);
+await env.withSecurityRulesDisabled(async (c) => {
+  const s = await getDoc(doc(c.firestore(), "ayar", "whatsappDurum"));
+  ok(JSON.parse(s.data().j).gruplar.length === 600, "600 grubun listesi yazıldı");
+});
+
 ok((await depo.eskileriSil()) === 1, "saklama süresi dolan silindi");
 await env.withSecurityRulesDisabled(async (c) => {
   ok(!(await getDoc(doc(c.firestore(), "whatsappMesajlari", "eski"))).exists(), "eski belge yok");

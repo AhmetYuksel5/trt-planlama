@@ -13,7 +13,8 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   şifre bir kez gösterilir, kayda girmez); kimlik `ayar/whatsapp.botUid`. Yeniden oluşturmak eskisini geçersiz
   kılar. Hizmet hesabı kullanılmadı: kuralları atlıyor.
 - Kural (`firestore.rules`, `botMu`): bot yalnız `whatsappMesajlari`'na ve `ayar/whatsappDurum`'a yazar
-  (yalnız `j` ve sunucu zamanı `z`, metin < 20 000), `ayar/whatsapp`'ı okur, eski mesajı siler. Personel
+  (yalnız `j` ve sunucu zamanı `z`; mesajda metin < 100 000, durumda < 400 000: grup listesi iş telefonunun
+  yüzlerce grubunda 20 000'i aşıyor, bağlı görünüp gruplar gelmiyordu), `ayar/whatsapp`'ı okur, eski mesajı siler. Personel
   mesajları ve durumu okur, yazamaz (genel kuraldan dışarıda); `ayar/whatsapp`'ı yalnız tam yönetici yazar;
   muhabir hiçbirini okumaz. Test `kurallar.mjs`.
 
