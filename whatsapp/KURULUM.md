@@ -1,5 +1,7 @@
 # Plannersflow WhatsApp botu — Windows kurulumu
 
+> Mac için: `KURULUM-MAC.md`.
+
 Bu belge, ofiste sürekli açık kalacak Windows bilgisayara WhatsApp botunu kurmak içindir. O bilgisayarda komut
 çalıştırabilen bir Claude'a ya da kurumun BT'sine olduğu gibi verilebilir. Bot, başka bir kurumda aylardır çalışan
 bir kayıt botunun uyarlamasıdır; kodun her satırı yaşanmış bir arızanın düzeltmesi. **Kodu "iyileştirmeye" çalışma.**

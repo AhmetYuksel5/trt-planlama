@@ -262,6 +262,10 @@ function kilitSahibiYasiyor(){
     if (process.platform === 'win32') {
       const t = require('child_process').execSync('tasklist /FI "PID eq ' + pid + '" /NH', { encoding: 'utf8', windowsHide: true });
       if (!/node\.exe/i.test(t)) return false;
+    } else {
+      // Mac/Linux: ayni numarayi yeniden alan baska bir surec kilidi tutmus sayilmasin.
+      const t = require('child_process').execSync('ps -p ' + pid + ' -o comm=', { encoding: 'utf8' });
+      if (!/node/i.test(t)) return false;
     }
     return true;
   } catch(e){ return false; }
@@ -282,6 +286,8 @@ async function qrGoster(qr){
       '<style>body{font:16px Segoe UI,Arial,sans-serif;text-align:center;padding:24px;background:#fff;color:#111}</style></head><body>' +
       '<h2>Telefonda: WhatsApp &gt; Ayarlar &gt; Bagli Cihazlar &gt; Cihaz Bagla</h2><img src="' + url + '" alt="QR"><p>QR 20 sn\'de bir yenilenir; sayfa kendiliginden tazelenir.</p></body></html>', 'utf8');
     if (!qrAcildi && process.platform === 'win32') { qrAcildi = true; require('child_process').exec('start "" "' + QR_HTML + '"'); }
+    // Mac: QR penceresinde (qr-baglan.command) tarayicida da ac; gizli calisirken acma.
+    if (!qrAcildi && process.platform === 'darwin' && QR_PENCERE) { qrAcildi = true; require('child_process').execFile('open', [QR_HTML]); }
   } catch(e){ log('[UYARI] qr.html yazilamadi:', (e && e.message) || e); }
 }
 function qrTemizle(){

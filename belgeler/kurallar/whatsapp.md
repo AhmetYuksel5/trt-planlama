@@ -27,7 +27,14 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
 - `cikis.js` ayrı: Baileys olmadan emülatörde sınanır (`testler/whatsapp-bot.mjs`: gerçek giriş akışı, süzgecin
   bütün durumları, tek belge, durum, silme; `--only firestore,auth`). Belge kimliği sohbet ve mesaj kimliğinden
   (sha1): telafi ya da yeniden bağlanmada aynı mesaj tek belge.
-- Kurulum `whatsapp/KURULUM.md` (bilgisayardaki Claude'a ya da BT'ye verilir). `ayar.json` (bot hesabının
+- Kurulum `whatsapp/KURULUM.md` (Windows) ve `whatsapp/KURULUM-MAC.md` (kullanıcı: ofisteki Mac, macOS 11 Big
+  Sur; Node 22 LTS bu sürümü destekleyen son çizgi). Mac'te aynı bot, başlatıcılar ayrı: `baslat.sh` (döngü,
+  `caffeinate -is` ile uyku yok), `durdur.sh`, `baslat-hizmet.sh`, `qr-baglan.command` (Finder'da çift tık),
+  açılışta launchd kullanıcı hizmeti `net.plannersflow.wabot` (`acilis-kur.sh`; tek başlatıcı). Klasör
+  `~/wa-bot` (iCloud'un eşitlediği Masaüstü/Belgeler değil: `auth` buluta çıkmasın); dosyalar `curl` ile
+  indirilir (tarayıcı karantinası çift tıkı engelliyordu). bot.js'te yalnız platform eki: Mac'te kilit sahibi
+  `ps` ile, QR sayfası QR penceresinde `open` ile. Bilgisayarlar arasında `auth` taşınmaz, yeni QR.
+  Her iki kurulum belgesi bilgisayardaki Claude'a ya da BT'ye verilir. `ayar.json` (bot hesabının
   şifresi), `auth/` ve durum dosyaları depoya girmez (`whatsapp/.gitignore`).
 
 ## Kaynakta süzgeç (bot)
