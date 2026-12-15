@@ -24,7 +24,9 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   log'a düşmez), Node 22.12 denetimi, LID çözme, bağlantı ve QR akışı, tek kopya kilidi, canlı mesaj bekçisi,
   geçmiş telafi, `.bat`/`.vbs`/`.ps1` (yalnız ASCII) aynen. Değişen çıkış: Drive'a dosya ve .txt yerine
   Firestore (`whatsapp/cikis.js`), medya indirilmez (tür ve açıklama), grup listesi ve nabız
-  `ayar/whatsappDurum`'da, saklama silmesi 6 saatte bir. Telafi yalnız izlenen gruplarda istenir; geriye 3 gün (`telafiGun`, kullanıcı: geriye dönük çekme kotayı
+  `ayar/whatsappDurum`'da, saklama silmesi 6 saatte bir. Grup listesi (kullanıcı: bağlı ama gruplar gelmedi): toplu istek
+  (`groupFetchAllParticipating`) alınamaz ya da boş gelirse 2, 5, 10, 20, sonra 30 dk arayla yeniden; yedek yol
+  olarak mesajı gelen grup adı öğrenilince listeye girer (30 sn toplanıp nabızla yazılır). Telafi yalnız izlenen gruplarda istenir; geriye 3 gün (`telafiGun`, kullanıcı: geriye dönük çekme kotayı
   yemesin; ilk eşleşmede ve her kopuklukta o kadarı yazılır, hafta sonu kopukluğunu kapsar).
 - `cikis.js` ayrı: Baileys olmadan emülatörde sınanır (`testler/whatsapp-bot.mjs`: gerçek giriş akışı, süzgecin
   bütün durumları, tek belge, durum, silme; `--only firestore,auth`). Belge kimliği sohbet ve mesaj kimliğinden

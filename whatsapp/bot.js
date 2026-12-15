@@ -5,7 +5,7 @@
 // turu ve aciklamasi), grup listesi ve nabiz Firestore'da (ayar/whatsappDurum).
 // Bot SALT OKUR: mesaj gondermez, okundu bilgisi gondermez, cevrimici gorunmez.
 // Ayarlar: bu klasordeki ayar.json (ayar.ornek.json'dan). Kod tek kaynak: depodaki whatsapp/ klasoru.
-const BOT_SURUM = '2026-12-14-pf';
+const BOT_SURUM = '2026-12-15-pf';
 const fs = require('fs');
 const path = require('path');
 
@@ -135,10 +135,19 @@ async function jidNumara(jid, alt){
 
 const grupAdlari = {};
 async function grupAdi(jid){
-  if (grupAdlari[jid]) return grupAdlari[jid];
-  try { const md = await sock.groupMetadata(jid); grupAdlari[jid] = (md && md.subject) || 'Grup'; }
+  if (grupAdlari[jid]) { grubuListeyeEkle(jid, grupAdlari[jid]); return grupAdlari[jid]; }
+  try { const md = await sock.groupMetadata(jid); grupAdlari[jid] = (md && md.subject) || 'Grup';
+    grubuListeyeEkle(jid, grupAdlari[jid], md && Array.isArray(md.participants) ? md.participants.length : undefined); }
   catch(e){ grupAdlari[jid] = 'Grup'; }
   return grupAdlari[jid];
+}
+// Yedek yol (kullanici: bagli ama gruplar gelmedi): toplu liste istegi kalabalik hesapta reddedilebiliyor.
+// Mesaji gelen grup adi ogrenilince listeye girer; nabiz 30 sn toplanip bir kez yazilir.
+let listeZaman = null;
+function grubuListeyeEkle(id, ad, uye){
+  if (!id || !ad || ad === 'Grup' || gruplar.some(x => x.id === id)) return;
+  gruplar = gruplar.concat([{ id: id, ad: ad, uye: uye }]).sort((a, b) => a.ad.localeCompare(b.ad));
+  clearTimeout(listeZaman); listeZaman = setTimeout(nabizYaz, 30000);
 }
 
 // ---------------- MESAJ → KAYIT ----------------
@@ -191,15 +200,28 @@ async function mesajIsle(m){
 // ---------------- GRUP LISTESI ----------------
 // Ayarlar > WhatsApp'ta tam yonetici izlenecek gruplari bu listeden secer (varsayilan: hicbiri).
 let gruplar = [];
+// Toplu liste alinamaz ya da bos gelirse 6 saat beklenmez: 2, 5, 10, 20, sonra 30 dk arayla yeniden denenir.
+const GRUP_DENEME_DK = [2, 5, 10, 20, 30];
+let grupDeneme = 0, grupZaman = null;
 async function gruplariTopla(){
   if (!sock) return;
+  clearTimeout(grupZaman);
   try {
     const g = await sock.groupFetchAllParticipating();
-    gruplar = Object.values(g || {}).map(x => ({ id: x.id, ad: x.subject || 'Grup', uye: Array.isArray(x.participants) ? x.participants.length : undefined }))
-      .sort((a, b) => a.ad.localeCompare(b.ad));
+    const gelen = Object.values(g || {}).map(x => ({ id: x.id, ad: x.subject || 'Grup', uye: Array.isArray(x.participants) ? x.participants.length : undefined }));
+    if (!gelen.length) throw new Error('liste bos geldi');
+    // Mesajdan ogrenilip toplu listede olmayan grup da kalsin.
+    const eski = gruplar.filter(x => !gelen.some(y => y.id === x.id));
+    gruplar = gelen.concat(eski).sort((a, b) => a.ad.localeCompare(b.ad));
     gruplar.forEach(x => { grupAdlari[x.id] = x.ad; });
+    grupDeneme = 0;
+    log('Grup listesi alindi: ' + gruplar.length + ' grup.');
     nabizYaz();
-  } catch(e){ log('[UYARI] Grup listesi alinamadi:', (e && e.message) || e); }
+  } catch(e){
+    const dk = GRUP_DENEME_DK[Math.min(grupDeneme, GRUP_DENEME_DK.length - 1)]; grupDeneme++;
+    log('[UYARI] Grup listesi alinamadi:', (e && e.message) || e, '- ' + dk + ' dk sonra yeniden denenecek.');
+    grupZaman = setTimeout(() => { if (nabiz.durum === 'bagli') gruplariTopla(); }, dk * 60000);
+  }
 }
 setInterval(() => { if (nabiz.durum === 'bagli') gruplariTopla(); }, 6 * 3600 * 1000);
 
