@@ -102,6 +102,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const pk = (await veri()).paketler;
   ok(!pk.find((x) => x.id === "pv-c1").video && !pk.find((x) => x.id === "pv-c2").video, "aynı straplı iki paket: hiçbirine yazılmaz");
   ok(!pk.find((x) => x.id === "pv-d").video, "başka gönderen, konusuz posta, video olmayan bağlantı (haber, Docs metni, Dropbox görseli) yazılmaz");
+  // YouTube bağlantısı paketin videosu değil (kullanıcı: muhabirler YouTube'dan göndermiyor; kaynak ya da kanal).
+  await cek([posta("birinci.muhabir@kurgu.example", "RE: حملة تشجير واسعة في ضواحي العاصمة", "شاهد المصدر https://youtu.be/AbCdEfGhIjK\nhttps://www.youtube.com/watch?v=AbCdEfGhIjK")]);
+  ok(!(await paket("pv-d")).video, "YouTube bağlantısı pakete video olarak yazılmaz");
   await cek([posta("birinci.muhabir@kurgu.example", "RE: حملة تشجير واسعة في ضواحي العاصمة", "https://1drv.ms/v/kurgu-d")]);
   ok((await paket("pv-d")).video === "https://1drv.ms/v/kurgu-d", "D: muhabirin kendi konusundaki OneDrive bağlantısı yazılır");
 

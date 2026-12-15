@@ -23,9 +23,10 @@ import { transferCoz } from "./transfer";
  * video siteleri. İmzadaki kurum sitesi, sosyal hesap ya da haber kaynağı
  * video sanılmasın diye açık liste; listede olmayan yerden gelen dosya
  * uzantısıyla tanınır. Metin de çoğu zaman bağlantıyla geliyor: Google
- * Docs'taki belge ve Dropbox'taki görsel/belge video değil.
+ * Docs'taki belge ve Dropbox'taki görsel/belge video değil. YouTube listede değil (kullanıcı: muhabirler
+ * haberi YouTube'dan göndermiyor; yanıttaki YouTube bağlantısı kaynak ya da kanal, paketin videosu sanılıyordu).
  */
-const VIDEO_SITESI = /(^|\.)(youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|db\.tt|mega\.nz|icloud\.com|box\.com|filemail\.com|swisstransfer\.com|transfernow\.net|mediafire\.com|frame\.io|f\.io)$/i;
+const VIDEO_SITESI = /(^|\.)(vimeo\.com|dailymotion\.com|db\.tt|mega\.nz|icloud\.com|box\.com|filemail\.com|swisstransfer\.com|transfernow\.net|mediafire\.com|frame\.io|f\.io)$/i;
 const VIDEO_UZANTISI = /\.(mp4|mov|mxf|m4v|avi|mkv|webm)$/i;
 
 const videoMu = (u: string): boolean => {

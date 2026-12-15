@@ -412,7 +412,8 @@
   tamamlanmış, reddedilmemiş paket; görev 45 günden eski değil, görev postası yanıttan sonra değil;
   metnin yeni yazılan kısmında (alıntı/imza hariç) video bağlantısı: aktarım servisleri
   "Gönderilen dosyalar"ın kuralından (`transferCoz`; Google Docs belgesi, Dropbox görseli/belgesi
-  değil), video siteleri ve video dosya uzantısı. Konuda eşleşen birden çok paket ya da dolu video
+  değil), video siteleri (YouTube değil: kullanıcı, muhabirler haberi YouTube'dan göndermiyor; yanıttaki
+  YouTube bağlantısı kaynak ya da kanal, video sanılıyordu) ve video dosya uzantısı. Konuda eşleşen birden çok paket ya da dolu video
   alanı (Newsdesk iade etmediyse) → yazılmaz, posta Posta'da kalır. Birden çok bağlantıda ilki
   video, öbürleri muhabirin adıyla paketin notu. Paket muhabirin video durağındaysa (ya da parçalı
   metnin parçaları dönmüşse) muhabir sistemden göndermiş gibi `adimIlerle`: teslim anı postanın
