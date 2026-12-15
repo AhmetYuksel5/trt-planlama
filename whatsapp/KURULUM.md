@@ -60,7 +60,7 @@ klasörünün içindekileri buraya kopyala: `package.json`, `bot.js`, `cikis.js`
 |---|---|
 | `cihazAdi` | Telefonda Bağlı Cihazlar'da görünen ad |
 | `telefon` | Boş = QR. Doluysa (ülke koduyla yalnız rakam) QR yerine 8 haneli eşleştirme kodu |
-| `telafi`, `telafiGun` | Telefondan eski mesaj isteyerek kaçanı alma ve kaç gün geriye |
+| `telafi`, `telafiGun` | Telefondan eski mesaj isteyerek kaçanı alma ve kaç gün geriye (3: hafta sonu kopukluğunu kapsar; büyütmek ilk gün ve her kopuklukta yazma kotasını yer) |
 | `mesaiGunleri`, `mesaiBas`, `mesaiBit` | Canlı mesaj bekçisinin çalıştığı zaman (0 = Pazar; haber merkezi her gün) |
 | `bekciSaat` | Mesai içinde bu kadar saat canlı mesaj gelmezse bot kendini temiz yeniden başlatır. Gruplar her 1-2 saatte yazıyorsa 2, seyrekse 4, günde birkaç mesajsa 0 (kapalı) |
 

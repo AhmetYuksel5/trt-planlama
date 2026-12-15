@@ -58,7 +58,8 @@ catch(e) { log('[HATA] ayar.json okunamadi:', (e && e.message) || e, '— bot ba
 if (!AYAR.eposta || !AYAR.sifre) { log('[HATA] ayar.json > eposta/sifre bos (Ayarlar > WhatsApp > Bot hesabi olustur). Bot baslatilmadi.'); process.exit(1); }
 const CIHAZ_ADI = String(AYAR.cihazAdi || 'Plannersflow WhatsApp');
 const TELAFI_ACIK = AYAR.telafi !== false;
-const TELAFI_GUN = Math.max(1, Number(AYAR.telafiGun || 16));
+// Varsayilan 3 gun (kullanici: geriye donuk cekme okuma/yazma kotasini yemesin); hafta sonu kopuklugu da kapsar.
+const TELAFI_GUN = Math.max(1, Number(AYAR.telafiGun || 3));
 const MESAI_GUNLER = Array.isArray(AYAR.mesaiGunleri) ? AYAR.mesaiGunleri.map(Number) : [0,1,2,3,4,5,6];   // haber merkezi her gun
 const MESAI_BAS = Number(AYAR.mesaiBas == null ? 8 : AYAR.mesaiBas);
 const MESAI_BIT = Number(AYAR.mesaiBit == null ? 21 : AYAR.mesaiBit);
