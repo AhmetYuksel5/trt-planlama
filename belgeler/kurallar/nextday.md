@@ -170,7 +170,7 @@
     yazmaz; 2) başlık, gelişme, muhabir iki yönlü kayda bağlı (satır silinince gelişme de silinir, geri
     al döner); 3) PKG ve hareket satırı açık metin (yeşil zemin kalır, kilitli kutu değil), tanınan PKG
     "PKG önerisi", tek tıkla (✓) kesinleşir; kendiliğinden açılmaz çünkü görevlendirme postası,
-    bildirim, masraf başlatıyor; silinen PKG "Belgede olmayanlar"a düşer; 4) Weekly. Şu an 1. aşama.
+    bildirim, masraf başlatıyor; silinen PKG "Belgede olmayanlar"a düşer; 4) Weekly. Şu an 2. aşama.
     Kural saf `serbestTanima.ts → belgeTanimasi` ("Geçmiş plandan aktar"ın ölçüleri, `planAktar.ts →
     arSade`): ara başlık (h3) ya da tamamı altı çizili çizgisiz satır başlık (havuzla eşleşir); "ad /"
     ya da "YER / ad" muhabir; "YER / Strap / ad", PKG kelimesi, PKG alt başlığının altı ya da şehirle
@@ -184,6 +184,30 @@
     (kapatılan aynı parçada açılmaz), dokunarak; ilk parçada seçilenin arkasına " / ". Öneri satırı 44 px.
     Düzenleyicide `overflow-x: clip` (öbür yazanın imleç adı Arapçada sayfayı kaydırıyordu). Test
     `testler/serbest-tanima.cjs`.
+  - Satır kayda bağlı (2. aşama): düğümün `bag` özniteliği kaydı taşır ("b:<planBaşlığı>",
+    "g:<gelişme>", "m:<planBaşlığı>:<kişiler>"). Kural saf `serbestBag.ts → esitle`, uygulayan
+    `nextday/SerbestEsitleyici.ts`, kayda yazan tek eylem `eylemler.ts → serbestPlanEsitle` (her işlem
+    kendi yetkisiyle: başlık ve muhabir plan içeriği, gelişme operasyon). Tek eşitleyici: belgeyi açık
+    tutan, planı düzenleyebilen ve son 20 sn'de varlığını yenilemiş yazanlardan istemci kimliği en
+    küçüğü (herkes eşitleseydi aynı satırdan iki gelişme açılırdı); belge ya da kayıt 1,5 sn durunca.
+    İçinde bir yazanın imleci olan satıra dokunulmaz (yarım başlık havuza girmesin; öbürlerinin imleci
+    awareness'ten). Eşitleyicinin belgeye yaptığı geri al yığınına girmez. Kim kazanır: her bağın son
+    eşitlenen değeri tutulur; satır ayrıldıysa kayda yazılır, kayıt ayrıldıysa satır yeniden yazılır,
+    ilk okumada kayıt kazanır. Başlık satırı: plandaki aynı adlı başlığa, yoksa havuzdakine (yoksa yeni)
+    bağlanır; altındaki satırlar onun. Bölüm (h2) ve gün (h4) başlığı bağlamı kapatır; başlığı
+    olmayan satır bağlanmaz (takip, canlı bu aşamada yok). Gelişme "YER / metin" (yer ilk çizgiden,
+    en çok 40 harf); başka başlığın altına taşınan satır gelişmeyi taşır, takipteki gelişme başlığa
+    çekilmez. Muhabir satırı başlığın muhabirlerine yeriyle. Silinen satır gelişmeyi siler, muhabiri
+    çıkarır (kullanıcı); yazısı silinen satır bağını tutar, geri al aynı kimlikle döndürür. Kaydı başka
+    yerde silinen gelişmenin, çıkarılan muhabirin satırı gider; klasikte eklenen gelişme ve muhabir
+    başlığının bölümüne (gelişme muhabirlerden önce) girer (Weekly'den gelen gelişme kendi yolundan).
+    Kayıt açmaz: dünden ya da Weekly'den gelip dokunulmamış satır, belge açıldığında olup hiçbir kayda
+    uymayan satır (eski belge; önce aynı başlıkta aynı metinli gelişmeye eşlenir), PKG satırı. Bağlı
+    satırın etiketi bağından ("عمان / kısa metin" gelişmesi PKG görünmez). İlk içerik (`yapidanIcerik`)
+    bağlı kurulur, muhabir satırlarıyla; başlıksız takipler "متابعات" bölüm başlığının altında (son
+    başlığın gelişmesi sanılmasın). Sekme kapanırken varlık kaydı yalnız gerçek kipte silinir (demoda
+    kayıt bütün yazıldığı için başka sekmenin yazdığını ezerdi). Test `testler/serbest-bag.cjs`,
+    `testler/gercek-serbest.mjs` (üç tarayıcıda tek kayıt).
   - Test `testler/serbest-belge.cjs` (demo), `testler/gercek-serbest.mjs` (aynı anda yazma, emülatör).
 
 ## Next Day plan ekranı

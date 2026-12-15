@@ -19,6 +19,7 @@ import { AracCubugu, CipBag, Duzenleyici, SerbestIcerik, belgeninJsonu, ilkDurum
 import { ekipSirasi, gorevEkibi } from "./Bolumler";
 import { GorevlendirmeFormu, PaketFormu } from "./Formlar";
 import { useNdAdimlari, useSiradakiIs } from "./Plan";
+import { usePlanEsitleyici } from "./SerbestEsitleyici";
 
 /**
  * Next Day'in serbest belgesi (kullanıcı: plan Word dosyası gibi açılıp serbest yazılsın, sistemin zorunlu
@@ -67,6 +68,8 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
     },
   });
   const { editor, ydoc, yuklendi } = b;
+  // Satırlar plana bağlı (başlık, gelişme, muhabir): serbestBag.ts, tek eşitleyici.
+  usePlanEsitleyici(b, ben, plan, icerik);
 
   /*
    * Weekly'den gelenler (kullanıcı: kendiliğinden gelsin, olmazsa olmaz): plana aktarılmış ve belgede olmayan

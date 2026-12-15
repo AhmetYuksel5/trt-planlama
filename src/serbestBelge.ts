@@ -1,7 +1,8 @@
 import { ciktiGunu, metin } from "./dil";
 import { dosyaDuzeni, gundemde, haftaGunleri } from "./haftalik";
+import { kisiAr, sehirAr } from "./etiketler";
 import { ciktiDili } from "./ornekDili";
-import { baslikBul, type Durum, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type NextDayPlan, type Paket, type SerbestBelge, type SerbestBlok } from "./veri";
+import { baslikBul, kisiBul, type Durum, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type NextDayPlan, type Paket, type SerbestBelge, type SerbestBlok } from "./veri";
 
 /**
  * Next Day'in serbest belgesinin okuma kuralları (saf; yjs'e bağlı değil, ana pakete girer).
@@ -92,16 +93,28 @@ export const yapidanIcerik = (d: Durum, plan: NextDayPlan): { belge: PmDugum; ha
   const haftalik = new Set<string>();
   const paketler = d.paketler.filter((p) => p.planId === plan.id && p.durum !== "iptal" && !plan.hazirPaketler.includes(p.id));
   const kalemi = (x: { haftalikKalemId?: string }) => x.haftalikKalemId && haftalik.add(x.haftalikKalemId);
+  // Satırlar plana bağlı kurulur (serbestBag.ts: "b:", "g:", "m:"); eşitleyici sonra aynı kayda yazar.
+  const bagli = (x: PmDugum, bag: string): PmDugum => ({ ...x, attrs: { ...(x.attrs ?? {}), bag } });
   for (const pb of plan.basliklar) {
     const ad = baslikBul(d, pb.baslikId)?.ad ?? "";
-    if (ad) n.push(baslikDugumu(ad));
+    if (ad) n.push(bagli(baslikDugumu(ad), `b:${pb.id}`));
     for (const g of d.gelismeler.filter((x) => x.planId === plan.id && x.planBaslikId === pb.id)) {
-      n.push(paragraf(gelismeSatiri(g)));
+      n.push(ad ? bagli(paragraf(gelismeSatiri(g)), `g:${g.id}`) : paragraf(gelismeSatiri(g)));
       kalemi(g);
     }
+    // Başlığın muhabirleri kurumun yazımıyla "YER / ad" (yer yoksa kişinin şehri).
+    if (ad)
+      for (const m of pb.muhabirler) {
+        const k = kisiBul(d, m.kisiId);
+        const yer = m.yer?.trim() || sehirAr(k?.sehir);
+        n.push(bagli(paragraf(yer ? `${yer} / ${kisiAr(k)}` : kisiAr(k)), `m:${pb.id}:${m.kisiId}`));
+      }
     for (const p of paketler.filter((x) => x.planBaslikId === pb.id)) n.push(cipDugumu("pkg", p.id));
   }
-  for (const g of d.gelismeler.filter((x) => x.planId === plan.id && !x.planBaslikId)) {
+  // Başlıksız takipler kendi bölüm başlığının altında: son başlığın gelişmesi sanılmasın.
+  const takipler = d.gelismeler.filter((x) => x.planId === plan.id && !x.planBaslikId);
+  if (takipler.length) n.push({ type: "heading", attrs: { level: 2, kaynak: null }, content: [{ type: "text", text: metin("takipler", ciktiDili()) }] });
+  for (const g of takipler) {
     n.push(paragraf(gelismeSatiri(g)));
     kalemi(g);
   }

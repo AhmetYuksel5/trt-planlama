@@ -1,0 +1,388 @@
+import { kisiAr, sehirAr } from "./etiketler";
+import { arSade } from "./planAktar";
+import { paragraf, type PmDugum } from "./serbestBelge";
+import type { SatirTanimi } from "./serbestTanima";
+import { baslikBul, kisiBul, type Durum, type Gelisme, type NextDayPlan } from "./veri";
+
+/**
+ * Serbest belgenin satırları ile plan kaydı arasındaki bağ (2. aşama; kullanıcı: serbest yazım planın öbür
+ * öğeleriyle koordineli olsun). Satırın düğümünde `bag` özniteliği bağlandığı kaydı taşır:
+ *   "b:<planBaşlığı>"           başlık satırı
+ *   "g:<gelişme>"               gelişme satırı ("YER / metin")
+ *   "m:<planBaşlığı>:<kişi,…>"  muhabir satırı ("YER / ad")
+ * Bu dosya saf: belgenin bloklarından ve kayıttan yapılacakları çıkarır (kayda işlemler, satırlara bağ,
+ * kayıttan değişen satırın yeni yazısı, eklenecek ya da silinecek satırlar). Uygulayan
+ * nextday/SerbestPlan.tsx (tek eşitleyici), kayda yazan eylemler.ts → serbestPlanEsitle.
+ *
+ * Hangi taraf kazanır: son eşitlenen değer (`son`) her bağ için tutulur. Satır ondan ayrıldıysa yazı
+ * değişmiştir, kayda yazılır; kayıt ayrıldıysa başka yerde değişmiştir, satır yeniden yazılır. İlk
+ * okumada (son yok) kayıt kazanır: kayıt ortak gerçek, belge kapalıyken değişmiş olabilir.
+ *
+ * Kayıt açmayan durumlar (kullanıcıyı şaşırtmasın): içinde imleç olan satır (yazılıyor; yarım başlık
+ * havuza girmesin), dünden ya da Weekly'den gelip dokunulmamış satır, belge açıldığında zaten olan ve
+ * hiçbir kayda uymayan satır (eski belge), başlığı olmayan satır (bölüm başlığı altındaki takip, canlı
+ * gibi; bunlar bu aşamada bağlanmıyor).
+ */
+
+export type Bag = { tur: "b"; pbId: string } | { tur: "g"; id: string } | { tur: "m"; pbId: string; kisiler: string[] };
+export const bagOku = (s: unknown): Bag | null => {
+  if (typeof s !== "string") return null;
+  const [tur, a, b] = s.split(":");
+  if (tur === "b" && a) return { tur, pbId: a };
+  if (tur === "g" && a) return { tur, id: a };
+  if (tur === "m" && a && b) return { tur, pbId: a, kisiler: b.split(",").filter(Boolean) };
+  return null;
+};
+export const bagYaz = (b: Bag) => (b.tur === "b" ? `b:${b.pbId}` : b.tur === "g" ? `g:${b.id}` : `m:${b.pbId}:${[...b.kisiler].sort().join(",")}`);
+
+export interface BagBlogu {
+  tur: "paragraph" | "heading" | "diger";
+  seviye?: number;
+  metin: string;
+  bag?: string | null;
+  kaynak?: string | null;
+  /** İçinde bir yazanın imleci var (bizimki ya da öbürünün). */
+  imlecli?: boolean;
+}
+
+export type Islem =
+  | { tur: "baslik"; pbId: string; baslikId: string; ad: string }
+  | { tur: "gelismeEkle"; id: string; pbId?: string; yer?: string; metin: string; eski?: Gelisme }
+  | { tur: "gelismeGuncelle"; id: string; pbId?: string; yer?: string; metin: string }
+  | { tur: "gelismeSil"; id: string }
+  | { tur: "muhabirEkle"; pbId: string; kisiId: string; yer?: string }
+  | { tur: "muhabirCikar"; pbId: string; kisiId: string }
+  | { tur: "muhabirYer"; pbId: string; kisiId: string; yer?: string };
+
+export interface Esitleme {
+  islemler: Islem[];
+  /** Bağı değişen bloklar (sıra → yeni bağ; null kaldırır). */
+  baglar: Map<number, string | null>;
+  /** Kayıt başka yerde değişti: bloğun yeni içeriği. */
+  yazilar: Map<number, PmDugum>;
+  /** Kaydı başka yerde silinen satırlar. */
+  silinecek: number[];
+  /** Belgede olmayan kayıt: `once` sıradaki bloğun önüne (blok sayısı = sona). */
+  eklenecek: { once: number; dugum: PmDugum }[];
+  /** Yeni "son eşitlenen" değerler. */
+  son: Map<string, string>;
+  /** Yazıdan silinen kayıtlar (geri al satırı döndürürse aynı kimlikle geri gelir). */
+  silinen: Map<string, Gelisme | { pbId: string; kisiler: string[] }>;
+}
+
+/* "YER / metin": ilk eğik çizgiden (yer kısa); çizgisizse yalnız metin. */
+export const yerAyir = (s: string): { yer?: string; metin: string } => {
+  const i = s.indexOf("/");
+  if (i < 0) return { metin: s.trim() };
+  const yer = s.slice(0, i).trim();
+  return yer.length > 0 && yer.length <= 40 ? { yer, metin: s.slice(i + 1).trim() } : { metin: s.trim() };
+};
+const gDeger = (g: { yer?: string; metin: string }) => `${arSade(g.yer ?? "")}|${arSade(g.metin)}`;
+const mDeger = (kisiler: string[], yer?: string) => `${[...kisiler].sort().join(",")}|${arSade(yer ?? "")}`;
+const gelismeSatiri = (g: { yer?: string; metin: string }) => (g.yer ? `${g.yer} / ${g.metin}` : g.metin);
+
+/* Muhabir satırı kurumun yazımıyla: "YER / ad"; yer yoksa kişinin şehri. */
+const gorunenYer = (d: Durum, kisiId: string, yer?: string) => yer?.trim() || sehirAr(kisiBul(d, kisiId)?.sehir);
+export const muhabirSatiri = (d: Durum, kisiId: string, yer?: string, bag?: string): PmDugum => {
+  const y = gorunenYer(d, kisiId, yer);
+  const ad = kisiAr(kisiBul(d, kisiId));
+  return bagli(paragraf(y ? `${y} / ${ad}` : ad), bag);
+};
+export const gelismeDugumu = (g: { yer?: string; metin: string }, bag?: string, kaynak?: "onceki" | "haftalik"): PmDugum => bagli(paragraf(gelismeSatiri(g), kaynak), bag);
+const bagli = (n: PmDugum, bag?: string): PmDugum => (bag ? { ...n, attrs: { ...(n.attrs ?? {}), bag } } : n);
+
+export const esitle = (o: {
+  bloklar: BagBlogu[];
+  tanimlar: SatirTanimi[];
+  d: Durum;
+  plan: NextDayPlan;
+  son: ReadonlyMap<string, string>;
+  silinen: ReadonlyMap<string, Gelisme | { pbId: string; kisiler: string[] }>;
+  /** Belge açıldığında olan satırların metni: dokunulmamış eski satır kayıt açmaz. */
+  ilkMetinler: ReadonlySet<string>;
+  kimlik: (on: string) => string;
+}): Esitleme => {
+  const { bloklar, tanimlar, d, plan } = o;
+  const e: Esitleme = { islemler: [], baglar: new Map(), yazilar: new Map(), silinecek: [], eklenecek: [], son: new Map(o.son), silinen: new Map(o.silinen) };
+  const gelismeler = new Map(d.gelismeler.filter((g) => g.planId === plan.id).map((g) => [g.id, g]));
+  // Plan başlıkları bu turda eklenenlerle; muhabir listeleri bu turun işlemleriyle güncel tutulur.
+  const pbler = new Map(plan.basliklar.map((pb) => [pb.id, { baslikId: pb.baslikId, muhabirler: new Map(pb.muhabirler.map((m) => [m.kisiId, m.yer])) }]));
+  const pbAdi = (pbId: string) => arSade(baslikBul(d, pbler.get(pbId)?.baslikId ?? "")?.ad ?? yeniBasliklar.get(pbId) ?? "");
+  const yeniBasliklar = new Map<string, string>();
+  const havuzda = new Map<string, string>();
+  for (const b of d.basliklar) if (!havuzda.has(arSade(b.ad))) havuzda.set(arSade(b.ad), b.id);
+
+  // Bağın sahibi: aynı bağ iki satırda (kopyala-yapıştır, satır bölme) ise son eşitlenen değeri taşıyan, yoksa ilk dolu satır.
+  const blokDegeri = (b: BagBlogu, bag: Bag | null, t: SatirTanimi) =>
+    bag?.tur === "g" ? gDeger(yerAyir(b.metin)) : bag?.tur === "m" ? mDeger(t.kisiIdleri ?? [], t.yer) : arSade(b.metin);
+  const sahip = new Map<string, number>();
+  bloklar.forEach((b, i) => {
+    const bag = bagOku(b.bag);
+    if (!bag) return;
+    const k = bagYaz(bag);
+    const onceki = sahip.get(k);
+    if (onceki === undefined) return void sahip.set(k, i);
+    const uyar = (j: number) => blokDegeri(bloklar[j], bag, tanimlar[j]) === o.son.get(k);
+    if (!uyar(onceki) && (uyar(i) || (!bloklar[onceki].metin.trim() && b.metin.trim()))) sahip.set(k, i);
+  });
+  const gecerli = (bag: Bag | null): boolean =>
+    !!bag && (bag.tur === "g" ? gelismeler.has(bag.id) : pbler.has(bag.pbId));
+
+  const bagliGelisme = new Set<string>();
+  const bagliMuhabir = new Map<string, Set<string>>();
+  const muhabirBagla = (pbId: string, kisiler: string[]) => {
+    const s = bagliMuhabir.get(pbId) ?? new Set<string>();
+    for (const k of kisiler) s.add(k);
+    bagliMuhabir.set(pbId, s);
+  };
+  const bolumBasi = new Map<string, number>();
+  const bagla = (i: number, bag: Bag | null, eski: string | null | undefined) => {
+    const yeni = bag ? bagYaz(bag) : null;
+    if ((eski ?? null) !== yeni) e.baglar.set(i, yeni);
+  };
+  const muhabirEkle = (pbId: string, kisiId: string, yer?: string) => {
+    e.islemler.push({ tur: "muhabirEkle", pbId, kisiId, ...(yer && { yer }) });
+    pbler.get(pbId)?.muhabirler.set(kisiId, yer);
+  };
+  const muhabirCikar = (pbId: string, kisiId: string) => {
+    if (!pbler.get(pbId)?.muhabirler.has(kisiId)) return;
+    e.islemler.push({ tur: "muhabirCikar", pbId, kisiId });
+    pbler.get(pbId)?.muhabirler.delete(kisiId);
+  };
+
+  // Bağlı kayıtlar önce: belgede sonra gelen bağlı satırın kaydı öndeki bağsız satıra eşlenmesin.
+  bloklar.forEach((b, i) => {
+    const x = bagOku(b.bag);
+    if (!x || sahip.get(bagYaz(x)) !== i || !gecerli(x)) return;
+    if (x.tur === "g") bagliGelisme.add(x.id);
+    if (x.tur === "m") muhabirBagla(x.pbId, x.kisiler);
+  });
+
+  let ctx: string | undefined;
+  bloklar.forEach((b, i) => {
+    const t = tanimlar[i] ?? { tur: null };
+    const ham = bagOku(b.bag);
+    const anahtar = ham ? bagYaz(ham) : "";
+    const sahibi = !!ham && sahip.get(anahtar) === i;
+    // Elle başka tür seçildiyse bağ düşer (kayıt aşağıda, bağı belgede kalmadığı için silinir).
+    const elleBaska = !!ham && t.elle && t.tur !== { b: "baslik", g: "gelisme", m: "muhabir" }[ham.tur];
+    const bag = sahibi && !elleBaska && gecerli(ham) ? ham : null;
+    // Yazıdan silinen kaydın bağı satırda kalır: geri al yazıyı döndürünce kayıt aynı kimlikle geri gelir.
+    const geriGelebilir = !!ham && !elleBaska && o.silinen.has(anahtar);
+    if (ham && !bag && !geriGelebilir) bagla(i, null, b.bag);
+    if (b.tur === "diger") return;
+    if (b.tur === "heading" && b.seviye !== 3) {
+      ctx = undefined;
+      return;
+    }
+    // Bağlı (ya da geri gelebilecek) satırın türü bağından: "عمان / kısa metin" gelişmesi PKG sanılmasın.
+    const bagTuru = bag ?? (geriGelebilir ? ham : null);
+    const tur = bagTuru ? ({ b: "baslik", g: "gelisme", m: "muhabir" } as const)[bagTuru.tur] : t.tur;
+    const metin = b.metin.trim();
+
+    if (tur === "baslik") {
+      ctx = undefined;
+      if (!metin) return void (bag && bagla(i, null, b.bag));
+      if (bag?.tur === "b" && pbAdi(bag.pbId) === arSade(metin)) {
+        ctx = bag.pbId;
+        return void bolumBasi.set(ctx, i);
+      }
+      if (b.imlecli) {
+        ctx = bag?.tur === "b" ? bag.pbId : undefined;
+        if (ctx) bolumBasi.set(ctx, i);
+        return;
+      }
+      const ad = arSade(metin);
+      const pb = [...pbler.keys()].find((id) => pbAdi(id) === ad);
+      if (pb) {
+        ctx = pb;
+        bolumBasi.set(pb, i);
+        return bagla(i, { tur: "b", pbId: pb }, b.bag);
+      }
+      // Dünden, Weekly'den ya da belge açıldığında olan başlık plana kendiliğinden eklenmez.
+      if (b.kaynak || o.ilkMetinler.has(metin)) return;
+      const baslikId = havuzda.get(ad) ?? o.kimlik("b");
+      const pbId = o.kimlik("pb");
+      e.islemler.push({ tur: "baslik", pbId, baslikId, ad: metin });
+      pbler.set(pbId, { baslikId, muhabirler: new Map() });
+      yeniBasliklar.set(pbId, metin);
+      havuzda.set(ad, baslikId);
+      ctx = pbId;
+      bolumBasi.set(pbId, i);
+      return bagla(i, { tur: "b", pbId }, b.bag);
+    }
+
+    if (tur === "gelisme") {
+      const yazi = yerAyir(b.metin);
+      const deger = gDeger(yazi);
+      if (bag?.tur === "g") {
+        const k = bagYaz(bag);
+        const rec = gelismeler.get(bag.id)!;
+        bagliGelisme.add(rec.id);
+        if (b.imlecli) return;
+        const son = o.son.get(k);
+        if (!yazi.metin) {
+          // Satırın yazısı silindi: gelişme de (kullanıcı: satır silinince gelişme silinsin).
+          e.islemler.push({ tur: "gelismeSil", id: rec.id });
+          e.silinen.set(k, rec);
+          e.son.delete(k);
+          return;
+        }
+        const kayit = gDeger(rec);
+        // Başka başlığın altına taşınan satır gelişmeyi o başlığa taşır (takipteki gelişme başlığa çekilmez).
+        const yeniPb = rec.planBaslikId && ctx && ctx !== rec.planBaslikId ? ctx : rec.planBaslikId;
+        if (son === undefined) {
+          if (deger !== kayit) e.yazilar.set(i, gelismeDugumu(rec, k));
+          e.son.set(k, kayit);
+        } else if (deger !== son) {
+          e.islemler.push({ tur: "gelismeGuncelle", id: rec.id, pbId: yeniPb, ...(yazi.yer && { yer: yazi.yer }), metin: yazi.metin });
+          e.son.set(k, deger);
+        } else if (kayit !== son) {
+          e.yazilar.set(i, gelismeDugumu(rec, k));
+          e.son.set(k, kayit);
+        } else if (yeniPb !== rec.planBaslikId) e.islemler.push({ tur: "gelismeGuncelle", id: rec.id, pbId: yeniPb, ...(rec.yer && { yer: rec.yer }), metin: rec.metin });
+        return;
+      }
+      if (!ctx || !yazi.metin || b.imlecli) return;
+      // Geri al ile dönen satır: yazıdan silinen gelişme aynı kimlikle geri gelir.
+      if (ham?.tur === "g" && !gelismeler.has(ham.id)) {
+        const eski = o.silinen.get(bagYaz(ham));
+        if (eski && "id" in eski) {
+          e.islemler.push({ tur: "gelismeEkle", id: eski.id, pbId: ctx, ...(yazi.yer && { yer: yazi.yer }), metin: yazi.metin, eski });
+          e.silinen.delete(bagYaz(ham));
+          e.son.set(bagYaz(ham), deger);
+          bagliGelisme.add(eski.id);
+          return bagla(i, ham, b.bag);
+        }
+      }
+      const uyan = [...gelismeler.values()].find((g) => !bagliGelisme.has(g.id) && g.planBaslikId === ctx && arSade(g.metin) === arSade(yazi.metin));
+      if (uyan) {
+        bagliGelisme.add(uyan.id);
+        const k = `g:${uyan.id}`;
+        e.son.set(k, gDeger(uyan));
+        return bagla(i, { tur: "g", id: uyan.id }, b.bag);
+      }
+      if (b.kaynak || o.ilkMetinler.has(metin)) return;
+      const id = o.kimlik("g");
+      e.islemler.push({ tur: "gelismeEkle", id, pbId: ctx, ...(yazi.yer && { yer: yazi.yer }), metin: yazi.metin });
+      bagliGelisme.add(id);
+      e.son.set(`g:${id}`, deger);
+      return bagla(i, { tur: "g", id }, b.bag);
+    }
+
+    if (tur === "muhabir") {
+      const kisiler = [...new Set(t.kisiIdleri ?? [])];
+      const yer = t.yer;
+      if (bag?.tur === "m") {
+        const k = bagYaz(bag);
+        const pbM = pbler.get(bag.pbId)!.muhabirler;
+        if (b.imlecli) return muhabirBagla(bag.pbId, bag.kisiler);
+        const deger = mDeger(kisiler, yer);
+        const son = o.son.get(k);
+        const hedef = ctx ?? bag.pbId;
+        if (!kisiler.length) {
+          for (const x of bag.kisiler) muhabirCikar(bag.pbId, x);
+          e.silinen.set(k, { pbId: bag.pbId, kisiler: bag.kisiler });
+          e.son.delete(k);
+          return bagla(i, null, b.bag);
+        }
+        if (son === undefined || deger === son) {
+          // Yazı aynı: kişileri başka yerde çıkarıldıysa satır da gider; yeri değiştiyse satır yeniden yazılır.
+          const kalan = bag.kisiler.filter((x) => pbM.has(x));
+          if (!kalan.length) {
+            e.silinecek.push(i);
+            e.son.delete(k);
+            return;
+          }
+          muhabirBagla(bag.pbId, kalan);
+          const kayitYeri = pbM.get(kalan[0]);
+          if (kalan.length === 1 && bag.kisiler.length === 1 && arSade(kayitYeri ?? "") !== arSade(yer ?? "") && kayitYeri) {
+            e.yazilar.set(i, muhabirSatiri(d, kalan[0], kayitYeri, k));
+            e.son.set(k, mDeger(kalan, kayitYeri));
+          } else e.son.set(k, son ?? deger);
+          return;
+        }
+        // Yazı değişti: çıkan kişiler başlıktan çıkar, girenler eklenir; başka başlığa taşındıysa oraya.
+        for (const x of bag.kisiler) if (!kisiler.includes(x) || hedef !== bag.pbId) muhabirCikar(bag.pbId, x);
+        for (const x of kisiler) {
+          const m = pbler.get(hedef)!.muhabirler;
+          if (!m.has(x)) muhabirEkle(hedef, x, yer);
+          else if (yer && arSade(m.get(x) ?? "") !== arSade(yer)) {
+            e.islemler.push({ tur: "muhabirYer", pbId: hedef, kisiId: x, yer });
+            m.set(x, yer);
+          }
+        }
+        const yeni: Bag = { tur: "m", pbId: hedef, kisiler };
+        e.son.delete(k);
+        e.son.set(bagYaz(yeni), deger);
+        muhabirBagla(hedef, kisiler);
+        return bagla(i, yeni, b.bag);
+      }
+      if (!ctx || !kisiler.length || b.imlecli) return;
+      const m = pbler.get(ctx)!.muhabirler;
+      const eski = ham?.tur === "m" ? o.silinen.get(bagYaz(ham)) : undefined;
+      const tumuVar = kisiler.every((x) => m.has(x));
+      if (!tumuVar && (b.kaynak || o.ilkMetinler.has(metin)) && !eski) return;
+      for (const x of kisiler) if (!m.has(x)) muhabirEkle(ctx, x, yer);
+      if (eski) e.silinen.delete(bagYaz(ham!));
+      const yeni: Bag = { tur: "m", pbId: ctx, kisiler };
+      e.son.set(bagYaz(yeni), mDeger(kisiler, tumuVar ? (m.get(kisiler[0]) ?? yer) : yer));
+      muhabirBagla(ctx, kisiler);
+      return bagla(i, yeni, b.bag);
+    }
+  });
+
+  // Belgeden kalkan bağlı satırlar: kayıt başkası tarafından değiştirilmediyse silinir.
+  const belgedekiler = new Set<string>();
+  bloklar.forEach((b, i) => {
+    const yeni = e.baglar.has(i) ? e.baglar.get(i) : b.bag;
+    const x = bagOku(yeni);
+    if (x) belgedekiler.add(bagYaz(x));
+  });
+  for (const [k, deger] of o.son) {
+    if (belgedekiler.has(k) || !e.son.has(k)) continue;
+    const bag = bagOku(k);
+    e.son.delete(k);
+    if (bag?.tur === "g") {
+      const rec = gelismeler.get(bag.id);
+      if (rec && gDeger(rec) === deger) {
+        e.islemler.push({ tur: "gelismeSil", id: rec.id });
+        e.silinen.set(k, rec);
+      }
+    } else if (bag?.tur === "m" && pbler.has(bag.pbId)) {
+      for (const x of bag.kisiler) muhabirCikar(bag.pbId, x);
+      e.silinen.set(k, { pbId: bag.pbId, kisiler: bag.kisiler });
+    }
+  }
+
+  // Belgede olmayan kayıt (klasikte eklendi): başlığı belgedeyse bölümünün sonuna; gelişme muhabirlerden önce.
+  const bolumSonu = (bas: number) => {
+    let j = bas + 1;
+    while (j < bloklar.length && !(bloklar[j].tur === "heading")) j++;
+    return j;
+  };
+  const sonGelisme = (bas: number) => {
+    let son = bas + 1;
+    for (let j = bas + 1; j < bolumSonu(bas); j++) if (tanimlar[j]?.tur === "gelisme" || bagOku(bloklar[j].bag)?.tur === "g") son = j + 1;
+    return son;
+  };
+  for (const [pbId, bas] of bolumBasi) {
+    const yeniG = [...gelismeler.values()].filter((g) => g.planBaslikId === pbId && !bagliGelisme.has(g.id) && !g.haftalikKalemId);
+    const gYeri = sonGelisme(bas);
+    for (const g of yeniG) {
+      const k = `g:${g.id}`;
+      if (e.silinen.has(k)) continue;
+      e.eklenecek.push({ once: gYeri, dugum: gelismeDugumu(g, k) });
+      e.son.set(k, gDeger(g));
+    }
+    const bagli = bagliMuhabir.get(pbId) ?? new Set<string>();
+    const mYeri = bolumSonu(bas);
+    for (const [kisiId, yer] of pbler.get(pbId)?.muhabirler ?? []) {
+      if (bagli.has(kisiId) || e.islemler.some((x) => x.tur === "muhabirCikar" && x.pbId === pbId && x.kisiId === kisiId)) continue;
+      const bag: Bag = { tur: "m", pbId, kisiler: [kisiId] };
+      e.eklenecek.push({ once: mYeri, dugum: muhabirSatiri(d, kisiId, yer, bagYaz(bag)) });
+      e.son.set(bagYaz(bag), mDeger([kisiId], gorunenYer(d, kisiId, yer)));
+    }
+  }
+  return e;
+};

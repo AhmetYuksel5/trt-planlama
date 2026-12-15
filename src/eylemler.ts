@@ -178,6 +178,7 @@ import {
   ozelIcerikMi,
 } from "./veri";
 import { serbestBelgeBul, serbestBelgeKimligi, serbestVarlikKimligi } from "./serbestBelge";
+import type { Islem as SerbestIslem } from "./serbestBag";
 import {
   adimYapabilir,
   parcaYapabilir,
@@ -9842,6 +9843,65 @@ export const haftaDosyasiBagla = (ben: Kisi, haftaId: string, ad: string): strin
   d = haftayaDosya(d, haftaId, baslikId);
   kaydet(d);
   return baslikId;
+};
+
+/*
+ * Serbest belgenin satırlarından plana (kullanıcı: serbest yazım planın öbür öğeleriyle koordineli; 2. aşama):
+ * başlık, gelişme ve başlığın muhabirleri. İşlemleri serbestBag.ts çıkarır (kimlikler orada verilir ki satır
+ * aynı kayda bağlansın); burada her biri kendi yetkisiyle (başlık ve muhabir plan içeriği, gelişme operasyon)
+ * tek kayıtla uygulanır. Uygulanamayan işlem atlanır.
+ */
+export const serbestPlanEsitle = (ben: Kisi, planId: string, islemler: SerbestIslem[]) => {
+  let d = getir();
+  const plan = planBul(d, planId);
+  if (!plan || !islemler.length) return false;
+  const icerik = planIcerikDuzenler(ben, plan);
+  const operasyon = planOperasyonDuzenler(ben, plan);
+  const pbVar = (pbId?: string) => !pbId || !!planBul(d, planId)?.basliklar.some((b) => b.id === pbId);
+  const muhabirler = (pbId: string, f: (m: PlanMuhabiri[]) => PlanMuhabiri[]) => (d = planGuncelle(d, planId, (p) => pbGuncelle(p, pbId, f)));
+  const oneriler: (string | undefined)[] = [];
+  for (const x of islemler) {
+    if (x.tur === "baslik") {
+      if (!icerik) continue;
+      if (!d.basliklar.some((b) => b.id === x.baslikId)) d = { ...d, basliklar: [...d.basliklar, { id: x.baslikId, ad: x.ad.trim(), aktif: true }] };
+      else d = { ...d, basliklar: d.basliklar.map((b) => (b.id === x.baslikId && !b.aktif ? { ...b, aktif: true } : b)) };
+      d = planGuncelle(d, planId, (p) => (p.basliklar.some((b) => b.id === x.pbId || b.baslikId === x.baslikId) ? p : { ...p, basliklar: [...p.basliklar, { id: x.pbId, baslikId: x.baslikId, muhabirler: [] }] }));
+    } else if (x.tur === "gelismeEkle") {
+      if (!operasyon || !pbVar(x.pbId) || d.gelismeler.some((g) => g.id === x.id)) continue;
+      const g: Gelisme = {
+        ...(x.eski ?? { kaynakTuru: "diger", kaynakAdi: "", tarih: new Date(`${plan.tarih}T00:00`).toISOString() }),
+        id: x.id,
+        planId,
+        planBaslikId: x.pbId,
+        yer: x.yer,
+        metin: x.metin,
+        onceki: undefined,
+        devir: undefined,
+      };
+      d = { ...d, gelismeler: [...d.gelismeler, g] };
+    } else if (x.tur === "gelismeGuncelle") {
+      if (!operasyon || !pbVar(x.pbId)) continue;
+      d = { ...d, gelismeler: d.gelismeler.map((g) => (g.id === x.id && g.planId === planId ? { ...g, planBaslikId: x.pbId, yer: x.yer, metin: x.metin, onceki: undefined, devir: undefined } : g)) };
+    } else if (x.tur === "gelismeSil") {
+      const g = d.gelismeler.find((y) => y.id === x.id && y.planId === planId);
+      if (!operasyon || !g || !oneriBagiSilinir(ben, g.oneriId)) continue;
+      // Altındaki PKG silinmez, başlığın PKG'sine iner (gelismeSil ile aynı).
+      d = { ...d, paketler: d.paketler.map((p) => (p.gelismeId === g.id ? { ...p, gelismeId: undefined } : p)), gelismeler: d.gelismeler.filter((y) => y.id !== g.id) };
+      oneriler.push(g.oneriId);
+    } else if (x.tur === "muhabirEkle") {
+      if (!icerik || !pbVar(x.pbId)) continue;
+      muhabirler(x.pbId, (m) => (m.some((y) => y.kisiId === x.kisiId) ? m : [...m, { kisiId: x.kisiId, ...(x.yer && { yer: x.yer }) }]));
+      d = planGuncelle(d, planId, (p) => ({ ...p, basliklar: p.basliklar.map((b) => (b.id === x.pbId && b.muhabirTbc ? { ...b, muhabirTbc: undefined } : b)) }));
+    } else if (x.tur === "muhabirCikar") {
+      if (!icerik) continue;
+      muhabirler(x.pbId, (m) => m.filter((y) => y.kisiId !== x.kisiId));
+    } else if (x.tur === "muhabirYer") {
+      if (!icerik) continue;
+      muhabirler(x.pbId, (m) => m.map((y) => (y.kisiId === x.kisiId ? { ...y, yer: x.yer, onceki: undefined, devir: undefined } : y)));
+    }
+  }
+  kaydet(oneriler.length ? oneriBaglariniTazele(d, oneriler) : d);
+  return true;
 };
 
 /*

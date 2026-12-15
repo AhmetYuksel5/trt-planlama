@@ -36,6 +36,8 @@ export interface TanimaBlogu {
   /** Metnin tamamı altı çizili (kurumun başlık biçimi). */
   altiCizili?: boolean;
   tanim?: string | null;
+  /** Satırın bağlandığı kayıt (serbestBag.ts): bağlı satırın türü bağından. */
+  bag?: string | null;
 }
 
 /* Kişi, şehir ve başlık adları sadeleştirilmiş biçimleriyle; durum değişmedikçe bir kez kurulur. */
@@ -104,7 +106,13 @@ export const belgeTanimasi = (bloklar: TanimaBlogu[], d: Durum): SatirTanimi[] =
   const s = tanimaSozlugu(d);
   let alt: "gelisme" | "muhabir" | "pkg" = "gelisme";
   const kisi = (ad: string) => s.kisiler.get(arSade(ad));
-  return bloklar.map((b): SatirTanimi => {
+  return bloklar.map((b) => {
+    const x = satirTanimi(b);
+    // Bağlı satırın türü bağından (elle seçilmediyse): "عمان / kısa metin" gelişmesi PKG görünmesin.
+    const bagTuru = ({ b: "baslik", g: "gelisme", m: "muhabir" } as Record<string, SatirTuru>)[String(b.bag ?? "").split(":")[0]];
+    return bagTuru && !x.elle && x.tur !== bagTuru ? { ...x, tur: bagTuru } : x;
+  });
+  function satirTanimi(b: TanimaBlogu): SatirTanimi {
     const metin = b.metin;
     const yalin = metin.trim();
     const elle = b.tanim && (SATIR_TURLERI as string[]).includes(b.tanim) ? (b.tanim as SatirTuru) : undefined;
@@ -179,7 +187,7 @@ export const belgeTanimasi = (bloklar: TanimaBlogu[], d: Durum): SatirTanimi[] =
       return sonuc("pkg", parcalar.length >= 3 ? parcalar.length - 1 : undefined, yerOf(0));
     }
     return sonuc("gelisme", undefined, yerOf(0));
-  });
+  }
 };
 
 /**

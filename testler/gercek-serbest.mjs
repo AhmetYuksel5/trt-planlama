@@ -109,6 +109,33 @@ dogrula("A'da B'nin imleci metnin üstünde", (await a.locator(".collaboration-c
 dogrula("imlecin üstünde ad", ((await a.locator(".collaboration-carets__label").first().innerText().catch(() => "")) || "").length > 0);
 const varliklar = (await belgeler("serbestVarliklar")).filter((x) => x.planId === plan.id);
 dogrula("varlık kayıtları sekme başına", varliklar.length >= 2, String(varliklar.length));
+// Satırlar plana bağlı (serbestBag.ts): üç tarayıcı açıkken A'nın yazdığı başlık ve gelişme tek kez kayda geçer
+// (tek eşitleyici; herkes eşitleseydi aynı satırdan iki gelişme açılırdı).
+await a.locator("[data-sb-duzenleyici]").click();
+await a.keyboard.press("Control+End");
+await a.keyboard.press("Enter");
+await a.locator("[data-sb-bicim=tur]").selectOption("h3");
+await a.keyboard.type("ملف التزامن المشترك", { delay: 10 });
+await a.keyboard.press("Enter");
+await a.locator("[data-sb-bicim=tur]").selectOption("p");
+await a.keyboard.type("أنقرة / تطور كتب في متصفح واحد ويجب أن يسجل مرة واحدة فقط", { delay: 10 });
+await a.keyboard.press("Enter");
+let gs = [];
+for (let i = 0; i < 25; i++) {
+  await a.waitForTimeout(1000);
+  gs = (await belgeler("gelismeler")).filter((x) => x.planId === plan.id && x.metin?.startsWith("تطور كتب في متصفح واحد"));
+  if (gs.length) break;
+}
+await a.waitForTimeout(5000);
+gs = (await belgeler("gelismeler")).filter((x) => x.planId === plan.id && x.metin?.startsWith("تطور كتب في متصفح واحد"));
+dogrula("yazılan gelişme bir kez kayda geçti", gs.length === 1, String(gs.length));
+const pbler = (await belgeler("planBasliklari")).filter((x) => x.planId === plan.id);
+const havuz = await belgeler("basliklar");
+const ayniAd = havuz.filter((x) => x.ad === "ملف التزامن المشترك");
+dogrula("başlık havuza bir kez girdi", ayniAd.length === 1, String(ayniAd.length));
+dogrula("gelişme başlığının altında", !!gs[0] && pbler.some((x) => (x.pbId ?? x.id) === gs[0].planBaslikId && x.baslikId === ayniAd[0]?.id));
+const bBag = await b.locator(`[data-sb-duzenleyici] p[data-bag='g:${gs[0]?.id}']`).count();
+dogrula("öbür tarayıcıda satır aynı kayda bağlı", bBag === 1);
 dogrula("sayfa hatası yok", hatalar.length === 0, hatalar.join(" | "));
 console.log(`\n${gec} geçti, ${kal} kaldı`);
 await tarayici.close();

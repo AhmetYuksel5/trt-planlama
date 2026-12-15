@@ -16,6 +16,7 @@ import { Icerik, bildir } from "../../bilesenler/Parcalar";
 import { epostaHtml, wordIndir, zenginKopyala } from "../../bilesenler/indir";
 import { useDil, type Anahtar } from "../../dil";
 import { serbestDurumYaz, serbestVarlikSil, serbestVarlikYaz } from "../../eylemler";
+import { GERCEK } from "../../kip";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { CIP, bloklardanIcerik, dugumMetni, serbestBelgeBul, tazeVarliklar, yazanRengi, type BlokKaynagi, type PmDugum } from "../../serbestBelge";
 import { belgeTanimasi, tamamlamaOnerileri, SATIR_TURLERI, type Oneri, type SatirTanimi, type SatirTuru, type TanimaBlogu } from "../../serbestTanima";
@@ -62,6 +63,8 @@ const KaynakIzi = Extension.create({
         types: ["paragraph", "heading"],
         attributes: {
           tanim: { default: null, parseHTML: (el) => el.getAttribute("data-tanim"), renderHTML: (a) => (a.tanim ? { "data-tanim": a.tanim } : {}) },
+          // Satırın bağlandığı plan kaydı (serbestBag.ts): "b:", "g:", "m:" ile.
+          bag: { default: null, parseHTML: (el) => el.getAttribute("data-bag"), renderHTML: (a) => (a.bag ? { "data-bag": a.bag } : {}) },
         },
       },
       {
@@ -114,7 +117,7 @@ export const tanimaBlogu = (n: PmNode): TanimaBlogu => {
       if (!x.marks.some((m) => m.type.name === "underline")) hepsiAlti = false;
     }
   });
-  return { tur, seviye: tur === "heading" ? Number(n.attrs.level) : undefined, metin: tur === "diger" ? "" : blokMetni(n), altiCizili: metinVar && hepsiAlti, tanim: n.attrs.tanim ?? null };
+  return { tur, seviye: tur === "heading" ? Number(n.attrs.level) : undefined, metin: tur === "diger" ? "" : blokMetni(n), altiCizili: metinVar && hepsiAlti, tanim: n.attrs.tanim ?? null, bag: n.attrs.bag ?? null };
 };
 const tanimaHesapla = (doc: PmNode, etiket: (t: SatirTuru) => string, baslik: string) => {
   const bloklar: TanimaBlogu[] = [];
@@ -381,7 +384,13 @@ export function useSerbestBelge(o: {
       bekle = window.setTimeout(() => varlikYazRef.current(), 600);
     };
     awareness.on("update", f);
+    // Sayfa yenilenip kapanınca React temizliği çalışmayabiliyor: eski sekme "yazıyor" kalıp eşitleyiciliği tutmasın.
+    // Yalnız gerçek kipte (yalnız varlık belgesi silinir); demoda kayıt bütün yazıldığı için kapanışta başka
+    // sekmenin yazdığını ezerdi, orada eski sekme eşitleyici adaylığından 20 sn'de düşer.
+    const ayril = () => serbestVarlikSil(ben, belgeId, ydoc.clientID);
+    if (GERCEK) window.addEventListener("pagehide", ayril);
     return () => {
+      window.removeEventListener("pagehide", ayril);
       window.clearInterval(aralik);
       window.clearTimeout(bekle);
       awareness.off("update", f);
@@ -457,7 +466,7 @@ export function useSerbestBelge(o: {
     for (const [a, b] of silinecek.reverse()) tr.delete(a, b);
     editor.view.dispatch(tr);
   };
-  return { belge, editor, ydoc, json, yuklendi, yazanlar, cipEkle, ustBasliklar, dunden, temizle, tamamlamaTus };
+  return { belge, editor, ydoc, awareness, json, yuklendi, yazanlar, cipEkle, ustBasliklar, dunden, temizle, tamamlamaTus };
 }
 
 /*

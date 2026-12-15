@@ -1,5 +1,5 @@
 // Serbest belgede satır tanıma ve otomatik tamamlama (kullanıcı: serbest yazım planın öbür öğeleriyle koordineli;
-// altı çizili başlık başlık, "muhabir /" muhabir, "şehir /" paket; tamamlama). 1. aşama: kayda yazmaz.
+// altı çizili başlık başlık, "muhabir /" muhabir, "şehir /" paket; tamamlama). PKG kendiliğinden açılmaz.
 const { chromium } = require(process.env.PW || "playwright");
 let gec = 0, kal = 0;
 const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log("✗ " + m)));
@@ -117,7 +117,8 @@ const bekle = (p, ms) => p.waitForTimeout(ms);
   // Kayda yazmıyor (1. aşama)
   await bekle(p, 1200);
   d = await kayit(p);
-  ok(d.gelismeler.length === once.g && d.paketler.length === once.p && d.basliklar.length === once.b, "kayıt değişmedi (yalnız tanıma)");
+  // PKG satırı paket açmaz (3. aşamada tek tıkla onaylanacak); başlık ve gelişme 2. aşamadan beri kayda geçiyor (serbest-bag.cjs).
+  ok(d.paketler.length === once.p, "PKG satırı kendiliğinden paket açmadı");
 
   // Telefon: taşma yok, öneri ekranda
   for (const dil of ["tr", "ar"]) {
