@@ -1,6 +1,6 @@
-import { yaz } from "./dil";
+import { metin, yaz } from "./dil";
 import { BICIM_KODU, sehirAdi, sehirListesi } from "./etiketler";
-import { arSade, saatOku } from "./planAktar";
+import { arSade, bolumBul, saatOku } from "./planAktar";
 import type { Durum } from "./veri";
 
 /**
@@ -108,13 +108,45 @@ const PKG_BASLIGI = /^(live\s*\+\s*)?pkgs?$/i;
 const MUHABIR_BASLIKLARI = ["المراسل", "المراسلون", "المراسلين", "المراسلة", "المراسلات"].map(arSade);
 const kelime = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
+/*
+ * Bölümün türü (kullanıcı: başlıktan sonra ne geleceği belli, kuralı bağlamdan kur): kurumun bölüm adları
+ * ("Geçmiş plandan aktar"ın okuyucusu, planAktar.ts → bolumBul) ve Weekly'nin bölümleri. Adı bilinmeyen
+ * bölüm ve bölümsüz belge gündem sayılır (başlık akışı).
+ */
+type BolumTuru = "gundem" | "takip" | "paketler" | "disarida";
+const bolumTuru = (ad: string): BolumTuru => {
+  const a = arSade(ad);
+  if (a === arSade(metin("haftaninAnaDosyalari", "ar")) || a === arSade(metin("haftaninAnaDosyalari", "tr"))) return "disarida";
+  switch (bolumBul(ad)) {
+    case "takip":
+      return "takip";
+    case "hazir":
+    case "beklenen":
+      return "paketler";
+    case "ekip":
+    case "hareket":
+    case "canli":
+    case "kapak":
+      return "disarida";
+    default:
+      return "gundem";
+  }
+};
+
 /**
- * Belgenin üst düzey bloklarının tanımı, sırayla (başlığın altındaki "PKG" ya da "المراسلون" alt başlığı
- * sonraki satırların türünü belirler; yeni başlık sıfırlar). Elle seçilmiş tür (`tanim`) her şeyden önce.
+ * Belgenin üst düzey bloklarının tanımı, sırayla. Satıra tek başına değil akışın içinde bakılır (kullanıcı:
+ * bir başlığı tanıdıktan sonra ondan sonra geleceklerin türü belli): kurumun planında gündem başlığının
+ * altında önce gelişmeler, sonra (çoğu zaman "المراسلون" ile) muhabirler, sonra (çoğu zaman "PKG" ile)
+ * paketler gelir. Akış ileri gider; muhabir ya da PKG'den sonra uzun bir cümle yeni gelişmedir. Bölüm başlığı
+ * (h2) bölümün türünü, Weekly'nin gün başlığı (h4) yeni günü açar. Elle seçilmiş tür (`tanim`) her şeyden önce.
  */
 export const belgeTanimasi = (bloklar: TanimaBlogu[], d: Durum): SatirTanimi[] => {
   const s = tanimaSozlugu(d);
   let alt: "gelisme" | "muhabir" | "pkg" = "gelisme";
+  // Muhabir listesi "المراسلون" etiketiyle mi açıldı (açıkça liste: kayıtsız kısa ad da muhabir), yoksa tanınan
+  // muhabir satırından mı çıkarıldı (kayıtsız kısa satır PKG'nin Strap'i).
+  let muhabirEtiketli = false;
+  let bolum: BolumTuru = "gundem";
   const kisi = (ad: string) => s.kisiler.get(arSade(ad));
   return bloklar.map((b) => {
     const x = satirTanimi(b);
@@ -128,23 +160,38 @@ export const belgeTanimasi = (bloklar: TanimaBlogu[], d: Durum): SatirTanimi[] =
     const elle = b.tanim && (SATIR_TURLERI as string[]).includes(b.tanim) ? (b.tanim as SatirTuru) : undefined;
     if (b.tur === "diger") return { tur: null };
     if (b.tur === "heading" && b.seviye !== 3) {
-      // Bölüm ve gün başlığı satır değil, bölümün kendisi.
+      // Bölüm ve gün başlığı satır değil, bölümün kendisi: bölümün türünü verir, akışı sıfırlar.
       alt = "gelisme";
+      muhabirEtiketli = false;
+      if (b.seviye === 2) bolum = bolumTuru(b.metin);
+      else if (b.seviye === 4) bolum = "gundem";
       return elle ? { tur: elle, elle: true } : { tur: null };
+    }
+    // Bölümün adı paragraf olarak da yazılabiliyor (kurumun Word belgesinde kalın satır).
+    if (!elle && b.tur === "paragraph" && yalin && !yalin.includes("/") && bolumBul(yalin)) {
+      bolum = bolumTuru(yalin);
+      alt = "gelisme";
+      return { tur: null };
     }
     const baslikMi = b.tur === "heading" || (!!yalin && !!b.altiCizili && !yalin.includes("/"));
     if (!elle && baslikMi) {
+      // Başlık gündemin parçası: takip, canlı ya da paket bölümünden sonra yazılan başlık gündeme döndürür
+      // (kurumun planında o bölümlerin altında başlık olmuyor).
       alt = "gelisme";
+      muhabirEtiketli = false;
+      bolum = "gundem";
       return yalin ? { tur: "baslik", baslikId: s.basliklar.get(arSade(yalin)) } : { tur: null };
     }
     if (!yalin) return elle ? { tur: elle, elle: true } : { tur: null };
     const sade = arSade(yalin);
     if (!elle && PKG_BASLIGI.test(sade)) {
       alt = "pkg";
+      muhabirEtiketli = false;
       return { tur: null };
     }
     if (!elle && MUHABIR_BASLIKLARI.includes(sade)) {
       alt = "muhabir";
+      muhabirEtiketli = true;
       return { tur: null };
     }
 
@@ -184,19 +231,36 @@ export const belgeTanimasi = (bloklar: TanimaBlogu[], d: Durum): SatirTanimi[] =
 
     // Çizgisiz satır: muhabir listesinde tek ad, yoksa serbest not (etiketsiz).
     if (!cizgili) return alt === "muhabir" && tumuKisi(0) ? sonuc("muhabir", 0) : { tur: null };
-    if (/\bPKGS?\b/i.test(yalin)) return sonuc("pkg", parcalar.length >= 3 ? parcalar.length - 1 : undefined, yerOf(0));
-    // "ad /" ya da "YER / ad": muhabir (kullanıcı: muhabir slaş attıysam muhabir ekledim).
-    if (parcalar.length === 2 && tumuKisi(0)) return sonuc("muhabir", 0);
-    if (parcalar.length === 2 && tumuKisi(1)) return sonuc("muhabir", 1, yerOf(0));
-    if (alt === "muhabir" && parcalar.length === 2 && kelime(parcalar[1].metin) <= 4) return sonuc("muhabir", 1, yerOf(0));
-    if (alt === "pkg") return sonuc("pkg", parcalar.length >= 3 ? parcalar.length - 1 : undefined, yerOf(0));
-    // "YER / Strap / muhabir": son parça ad ise paket.
-    if (parcalar.length >= 3 && tumuKisi(parcalar.length - 1)) return sonuc("pkg", parcalar.length - 1, yerOf(0));
-    // Uzun cümle gelişme; şehirle başlayan kısa satır paket (kullanıcı: şehir slaş attıysam paket gelecek).
-    const govde = parcalar.slice(1).map((p) => p.metin).join(" / ");
-    if (s.sehirler.has(arSade(parcalar[0].metin)) && kelime(govde) >= 1 && kelime(govde) <= 7 && parcalar.length >= 2) {
+    const pkgSonuc = () => {
+      alt = "pkg";
       return sonuc("pkg", parcalar.length >= 3 ? parcalar.length - 1 : undefined, yerOf(0));
+    };
+    const govde = parcalar.slice(1).map((p) => p.metin).join(" / ");
+    const uzun = kelime(govde) >= 8;
+    // "إسطنبول /": çizgiden sonrası boş, yazılıyor; muhabir ("ad /") değilse henüz bir şey değil.
+    if (!govde.trim() && !tumuKisi(0)) return { tur: null };
+    // Bölüme göre: canlı, ekip, hareket ve Weekly'nin ana dosyaları satır değil; takip gelişmedir (PKG yazmadıkça);
+    // hazır ve beklenen paketler PKG.
+    if (bolum === "disarida") return { tur: null };
+    if (/\bPKGS?\b/i.test(yalin)) return pkgSonuc();
+    if (bolum === "takip") return sonuc("gelisme", undefined, yerOf(0));
+    if (bolum === "paketler") return pkgSonuc();
+    // "ad /" ya da "YER / ad": muhabir (kullanıcı: muhabir slaş attıysam muhabir ekledim).
+    if (parcalar.length === 2 && (tumuKisi(0) || tumuKisi(1)) && !uzun) {
+      alt = "muhabir";
+      return tumuKisi(0) ? sonuc("muhabir", 0) : sonuc("muhabir", 1, yerOf(0));
     }
+    // "YER / Strap / muhabir": son parça ad ise paket.
+    if (parcalar.length >= 3 && tumuKisi(parcalar.length - 1)) return pkgSonuc();
+    // Uzun cümle her yerde gelişme (muhabir ya da PKG'den sonra da: başlığın yeni gelişmesi).
+    if (uzun) {
+      alt = "gelisme";
+      return sonuc("gelisme", undefined, yerOf(0));
+    }
+    // Kısa satır akışa göre: gelişmeler arasında gelişme (kısa da olsa; şehirle başlaması PKG yapmaz), muhabir
+    // listesinde kısa ad muhabir, muhabirlerden ya da PKG'den sonra kısa satır PKG.
+    if (alt === "muhabir" && muhabirEtiketli && parcalar.length === 2 && kelime(parcalar[1].metin) <= 4 && !s.sehirler.has(arSade(parcalar[1].metin))) return sonuc("muhabir", 1, yerOf(0));
+    if (alt === "muhabir" || alt === "pkg") return pkgSonuc();
     return sonuc("gelisme", undefined, yerOf(0));
   }
 };

@@ -140,7 +140,7 @@ dogrula("öbür tarayıcıda satır aynı kayda bağlı", bBag === 1);
 await a.locator("[data-sb-duzenleyici]").click();
 await a.keyboard.press("Control+End");
 await a.keyboard.press("Enter");
-await a.keyboard.type("أنقرة / تقرير في الوضع الحقيقي", { delay: 10 });
+await a.keyboard.type("أنقرة / تقرير في الوضع الحقيقي PKG", { delay: 10 });
 await a.keyboard.press("Escape");
 await a.locator("[data-sb-duzenleyici] h3").first().click();
 const oneriSatir = a.locator("[data-sb-duzenleyici] p.sb-pkg-oneri", { hasText: "تقرير في الوضع الحقيقي" });

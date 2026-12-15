@@ -105,7 +105,7 @@ export const arSade = (s: string) =>
     .trim()
     .toLowerCase();
 
-type Bolum = "ekip" | "hareket" | "canli" | "hazir" | "beklenen" | "olaylar" | "takip" | "kapak";
+export type Bolum = "ekip" | "hareket" | "canli" | "hazir" | "beklenen" | "olaylar" | "takip" | "kapak";
 const BOLUMLER: [Bolum, Anahtar[]][] = [
   ["kapak", ["ciktiBaslik"]],
   ["ekip", ["calismaEkibi"]],
@@ -117,7 +117,7 @@ const BOLUMLER: [Bolum, Anahtar[]][] = [
   ["takip", ["takipler"]],
 ];
 
-const bolumBul = (satir: string): Bolum | null => {
+export const bolumBul = (satir: string): Bolum | null => {
   if (satir.includes("/")) return null;
   const s = arSade(satir);
   for (const [b, anahtarlar] of BOLUMLER)

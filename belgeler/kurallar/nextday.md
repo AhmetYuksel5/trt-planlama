@@ -172,18 +172,26 @@
     "PKG önerisi", tek tıkla (✓) kesinleşir; kendiliğinden açılmaz çünkü görevlendirme postası,
     bildirim, masraf başlatıyor; silinen PKG "Belgede olmayanlar"a düşer; 4) Weekly. Şu an 3. aşama.
     Kural saf `serbestTanima.ts → belgeTanimasi` ("Geçmiş plandan aktar"ın ölçüleri, `planAktar.ts →
-    arSade`): ara başlık (h3) ya da tamamı altı çizili çizgisiz satır başlık (havuzla eşleşir); "ad /"
-    ya da "YER / ad" muhabir; "YER / Strap / ad", PKG kelimesi, PKG alt başlığının altı ya da şehirle
-    başlayan kısa (en çok 7 kelime) satır PKG; öbür "YER / metin" gelişme; çizgisiz satır not
-    (etiketsiz); "المراسلون" altı muhabir. Düzenleyicide satırın başında tür etiketi (yalnız
-    düzenlenirken; `data-sb-tanim`), kayıtta olmayan ad noktalı altı çizgili (`.sb-bilinmeyen`).
+    arSade`, `bolumBul`); satıra tek başına değil akışın içinde bakılır (kullanıcı: bir başlığı tanıdıktan
+    sonra ondan sonra geleceklerin türü belli). Bölüm başlığı (h2, ya da bölüm adlı paragraf) bölümün türünü
+    verir: متابعات takip (gelişme; "PKG" yazmadıkça PKG değil), hazır ve beklenen paketler PKG, canlı, ekip,
+    hareket ve Weekly'nin ana dosyaları satır değil, öbürü ve bölümsüz belge gündem; Weekly'nin gün başlığı
+    (h4) gündemi açar. Ara başlık (h3) ya da tamamı altı çizili çizgisiz satır başlıktır (havuzla eşleşir) ve
+    gündeme döndürür. Gündemde başlığın altında akış ileri gider: gelişmeler, muhabirler ("المراسلون" ya da
+    tanınan "ad /", "YER / ad"), PKG'ler ("PKG" alt başlığı, "PKG" kelimesi, "YER / Strap / ad"). Muhabir
+    satırından önceki kısa "YER / metin" gelişmedir (şehirle başlaması PKG yapmaz); muhabirlerden ya da
+    PKG'den sonra kısa satır PKG, kayıtlı olmayan iki parçalı kısa ad yalnız "المراسلون" listesinde muhabir;
+    uzun cümle (Strap 8+ sözcük) her yerde gelişme, başlığın yeni gelişmesi. Çizgisiz satır not (etiketsiz),
+    "YER /" henüz yazılıyor (türsüz). Düzenleyicide satırın başında tür etiketi (yalnız düzenlenirken;
+    `data-sb-etiket`), başlıkta etiket yok (kullanıcı: başlık zaten başlık; önemli olan klasikte de başlık
+    olması, 2. aşama), kayıtta olmayan ad noktalı altı çizgili (`.sb-bilinmeyen`).
     Yanlışsa çubuktaki "Satır türü" (`data-sb-satir-turu`; "Otomatik · tanınan") düzeltir: düğümün
     `tanim` özniteliği, belgeyle eşitlenir. Otomatik tamamlama (`Tamamlama`, kendi küçük bileşeni,
     yeni bağımlılık yok): imlecin parçasında ("/"dan sonra ya da satır başı, en çok 3 kelime) ilk
     parçada şehir ve kişi, sonrakilerde kişi, ara başlıkta başlık havuzu; ok tuşları, Enter/Tab, Esc
     (kapatılan aynı parçada açılmaz), dokunarak; ilk parçada seçilenin arkasına " / ". Öneri satırı 44 px.
     Düzenleyicide `overflow-x: clip` (öbür yazanın imleç adı Arapçada sayfayı kaydırıyordu). Test
-    `testler/serbest-tanima.cjs`.
+    `testler/serbest-tanima.cjs`, akış `testler/serbest-akis.cjs`.
   - Satır kayda bağlı (2. aşama): düğümün `bag` özniteliği kaydı taşır ("b:<planBaşlığı>",
     "g:<gelişme>", "m:<planBaşlığı>:<kişiler>"). Kural saf `serbestBag.ts → esitle`, uygulayan
     `nextday/SerbestEsitleyici.ts`, kayda yazan tek eylem `eylemler.ts → serbestPlanEsitle` (her işlem

@@ -133,7 +133,8 @@ const tanimaHesapla = (doc: PmNode, etiket: (t: SatirTuru) => string, baslik: st
     if (!x.tur) return;
     const pos = konumlar[i];
     const n = doc.child(i);
-    deco.push(Decoration.node(pos, pos + n.nodeSize, { "data-sb-tanim": x.tur, "data-sb-etiket": etiket(x.tur), ...(x.elle && { "data-sb-elle": "" }) }));
+    // Başlığa etiket yok (kullanıcı: başlık zaten başlık); etiket yalnız sistemin karar verdiği satırda.
+    deco.push(Decoration.node(pos, pos + n.nodeSize, { "data-sb-tanim": x.tur, ...(x.tur !== "baslik" && { "data-sb-etiket": etiket(x.tur) }), ...(x.elle && { "data-sb-elle": "" }) }));
     for (const b of x.bilinmeyen ?? []) deco.push(Decoration.inline(pos + 1 + b.bas, pos + 1 + b.son, { class: "sb-bilinmeyen", title: baslik, "data-sb-bilinmeyen": "" }));
   });
   return { tanimlar, deco: DecorationSet.create(doc, deco) };
