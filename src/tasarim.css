@@ -6160,7 +6160,8 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .sb-kilitli { position: relative; padding: var(--ara-2) var(--ara-3); margin-block-end: var(--cikti-bos); border: 1px dashed #c8d0dc; border-radius: 6px; background: #f7f9fb; }
 .sb-kilit { display: inline-flex; vertical-align: middle; margin-inline-start: var(--ara-2); color: #8792a6; }
 /* Düzenleyici: kağıdın kendisi; satırlar çıktının satırı gibi (1,15, başlıklar arasında bir boş satır). */
-.sb-duzenleyici { min-block-size: 50vh; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: #111; }
+/* overflow-x clip: öbür yazanın imleç adı Arapçada satır başında kağıdın dışına taşıyordu (sayfa kaymasın). */
+.sb-duzenleyici { overflow-x: clip; min-block-size: 50vh; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: #111; }
 .sb-duzenleyici p { margin: 0; min-block-size: var(--cikti-bos); }
 .sb-duzenleyici h2, .sb-duzenleyici h3, .sb-duzenleyici h4 { margin: var(--cikti-bos) 0 0; }
 .sb-duzenleyici h2 { color: var(--cikti-yesil); }
@@ -6213,3 +6214,23 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 @media (max-width: 640px) {
   .gelisme-pkg, .gelisme-pkg-ekle { margin-inline-start: 8px; }
 }
+
+/* Serbest belgede satır tanıma: satırın başında sistemin ne anladığı (yalnız düzenlenirken; baskı temiz kopyadan). */
+.sb-duzenleyici[contenteditable="true"] [data-sb-tanim]::before {
+  content: attr(data-sb-etiket); display: inline-block; vertical-align: 0.15em; margin-inline-end: 6px; padding: 0 6px;
+  border-radius: 9px; font: 600 10.5px/1.6 var(--yazi, inherit); letter-spacing: .02em; color: #fff; background: #8a94a6;
+  user-select: none; pointer-events: none; white-space: nowrap;
+}
+.sb-duzenleyici[contenteditable="true"] [data-sb-tanim="baslik"]::before { background: #1d4ed8; }
+.sb-duzenleyici[contenteditable="true"] [data-sb-tanim="gelisme"]::before { background: #0f766e; }
+.sb-duzenleyici[contenteditable="true"] [data-sb-tanim="muhabir"]::before { background: #7c3aed; }
+.sb-duzenleyici[contenteditable="true"] [data-sb-tanim="pkg"]::before { background: #2f9e5b; }
+.sb-duzenleyici[contenteditable="true"] [data-sb-elle]::before { outline: 1px dashed currentColor; outline-offset: 1px; }
+.sb-duzenleyici[contenteditable="true"] .sb-bilinmeyen { text-decoration: underline dotted #c2410c 2px; text-underline-offset: 3px; }
+.sb-tamamlama {
+  position: fixed; z-index: 60; margin: 0; padding: 4px; list-style: none; max-block-size: 50vh; overflow-y: auto;
+  background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 8px; box-shadow: 0 6px 24px rgb(0 0 0 / .14);
+}
+.sb-tamamlama li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 44px; padding: 0 10px; border-radius: 6px; cursor: pointer; }
+.sb-tamamlama li.secili, .sb-tamamlama li:hover { background: var(--vurgu-fon, #eef4ff); }
+.sb-tamamlama small { color: var(--sonuk); flex: none; }

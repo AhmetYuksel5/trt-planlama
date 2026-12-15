@@ -37,6 +37,8 @@
   Next Day'inkiyle ortak (`serbest/Cekirdek.tsx`; nextday.md, Serbest belge): Word gibi düzenleme, biçim
   çubuğu (Weekly'de "Gün başlığı" da), aynı anda yazma ve öbür yazanların imleci, temiz kopya. Plan başı
   (adımlar, Sıradaki, ⋯) iki görünümde aynı.
+  - Satır tanıma ve otomatik tamamlama çekirdekte, Weekly'de de (nextday.md, Serbest belge › Satır
+    tanıma); gün başlığı (h4) ve bölüm başlığı (h2) satır değil, alt başlık bağlamını sıfırlar.
   - Başlıklar kurumun Weekly çıktısınınki (kullanıcı: alışılagelmiş metnimizle aynı): "الأجندة الأسبوعية
     aralık", muhabir hareketleri kilitli bölümde (saha görevlendirmelerinden, aynı yer ve süre tek satır;
     belgede düzenlenmez), "أهم ملفات الأسبوع" (ana dosyalar: başlık ve durum özeti), "الأجندة اليومية",

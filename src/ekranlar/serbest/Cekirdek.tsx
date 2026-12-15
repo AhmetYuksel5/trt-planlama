@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, useEditorState, type Editor, type NodeViewProps } from "@tiptap/react";
 import { Extension, Node, getSchema, mergeAttributes, type AnyExtension } from "@tiptap/core";
-import { Plugin, type Transaction } from "@tiptap/pm/state";
+import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import type { Node as PmNode } from "@tiptap/pm/model";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 import Collaboration from "@tiptap/extension-collaboration";
@@ -10,12 +12,13 @@ import { prosemirrorJSONToYXmlFragment, yXmlFragmentToProsemirrorJSON, ySyncPlug
 import * as Y from "yjs";
 import { Awareness } from "y-protocols/awareness";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Check, ClipboardCopy, Eraser, FileDown, Italic, List, ListOrdered, Printer, Redo2, Underline, Undo2 } from "lucide-react";
-import { bildir } from "../../bilesenler/Parcalar";
+import { Icerik, bildir } from "../../bilesenler/Parcalar";
 import { epostaHtml, wordIndir, zenginKopyala } from "../../bilesenler/indir";
 import { useDil, type Anahtar } from "../../dil";
 import { serbestDurumYaz, serbestVarlikSil, serbestVarlikYaz } from "../../eylemler";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { CIP, bloklardanIcerik, dugumMetni, serbestBelgeBul, tazeVarliklar, yazanRengi, type BlokKaynagi, type PmDugum } from "../../serbestBelge";
+import { belgeTanimasi, tamamlamaOnerileri, SATIR_TURLERI, type Oneri, type SatirTanimi, type SatirTuru, type TanimaBlogu } from "../../serbestTanima";
 import { getir, kisiBul, useVeri, type Kisi, type SerbestBlok } from "../../veri";
 import { onayla } from "../belge/Parcalar";
 
@@ -55,6 +58,13 @@ const KaynakIzi = Extension.create({
         },
       },
       {
+        // Satırın elle seçilen türü (serbestTanima.ts): tanıma yanlışsa yazan düzeltir, belgeyle eşitlenir.
+        types: ["paragraph", "heading"],
+        attributes: {
+          tanim: { default: null, parseHTML: (el) => el.getAttribute("data-tanim"), renderHTML: (a) => (a.tanim ? { "data-tanim": a.tanim } : {}) },
+        },
+      },
+      {
         types: ["heading"],
         attributes: {
           gun: { default: null, parseHTML: (el) => el.getAttribute("data-gun"), renderHTML: (a) => (a.gun ? { "data-gun": a.gun } : {}) },
@@ -81,6 +91,66 @@ const KaynakIzi = Extension.create({
     ];
   },
 });
+
+/*
+ * Satır tanıma (kullanıcı: serbest yazım planın öbür öğeleriyle koordineli; kurumun biçimini tanısın):
+ * her üst düzey satırın türü (serbestTanima.ts) satırın başında etiket, kayıtta bulunamayan ad noktalı
+ * altı çizgili. Kayda yazmıyor; durum (kişiler, şehirler, başlıklar) `getir()`'den, değişince
+ * `TANIMA_YENILE` ile yeniden hesaplanır. Etiket metni arayüz dilinde (ref'ten).
+ */
+export const TUR_ETIKETI: Record<SatirTuru, Anahtar> = { baslik: "sbTurBaslik", gelisme: "sbTurGelisme", muhabir: "sbTurMuhabir", pkg: "sbTurPkg", not: "sbTurNot" };
+export const TANIMA = new PluginKey<{ tanimlar: SatirTanimi[]; deco: DecorationSet }>("sbTanima");
+export const TANIMA_YENILE = "tanimaYenile";
+const YAPRAK = "\ufffc";
+/* Blok metni, yaprak düğüm bir karakter: metindeki konum düğümdeki konumla örtüşür (blok + 1 + konum). */
+const blokMetni = (n: PmNode) => n.textBetween(0, n.content.size, undefined, YAPRAK);
+export const tanimaBlogu = (n: PmNode): TanimaBlogu => {
+  const tur = n.type.name === "paragraph" ? "paragraph" : n.type.name === "heading" ? "heading" : "diger";
+  let metinVar = false;
+  let hepsiAlti = true;
+  n.descendants((x) => {
+    if (x.isText && x.text?.trim()) {
+      metinVar = true;
+      if (!x.marks.some((m) => m.type.name === "underline")) hepsiAlti = false;
+    }
+  });
+  return { tur, seviye: tur === "heading" ? Number(n.attrs.level) : undefined, metin: tur === "diger" ? "" : blokMetni(n), altiCizili: metinVar && hepsiAlti, tanim: n.attrs.tanim ?? null };
+};
+const tanimaHesapla = (doc: PmNode, etiket: (t: SatirTuru) => string, baslik: string) => {
+  const bloklar: TanimaBlogu[] = [];
+  const konumlar: number[] = [];
+  doc.forEach((n, pos) => {
+    bloklar.push(tanimaBlogu(n));
+    konumlar.push(pos);
+  });
+  const d = getir();
+  const tanimlar = d ? belgeTanimasi(bloklar, d) : bloklar.map(() => ({ tur: null }));
+  const deco: Decoration[] = [];
+  tanimlar.forEach((x, i) => {
+    if (!x.tur) return;
+    const pos = konumlar[i];
+    const n = doc.child(i);
+    deco.push(Decoration.node(pos, pos + n.nodeSize, { "data-sb-tanim": x.tur, "data-sb-etiket": etiket(x.tur), ...(x.elle && { "data-sb-elle": "" }) }));
+    for (const b of x.bilinmeyen ?? []) deco.push(Decoration.inline(pos + 1 + b.bas, pos + 1 + b.son, { class: "sb-bilinmeyen", title: baslik, "data-sb-bilinmeyen": "" }));
+  });
+  return { tanimlar, deco: DecorationSet.create(doc, deco) };
+};
+const Tanima = (yazi: { current: { etiket: (t: SatirTuru) => string; bilinmeyen: string } }) =>
+  Extension.create({
+    name: "tanima",
+    addProseMirrorPlugins() {
+      return [
+        new Plugin({
+          key: TANIMA,
+          state: {
+            init: (_, st: EditorState) => tanimaHesapla(st.doc, yazi.current.etiket, yazi.current.bilinmeyen),
+            apply: (tr, eski, _, yeni) => (tr.docChanged || tr.getMeta(TANIMA_YENILE) ? tanimaHesapla(yeni.doc, yazi.current.etiket, yazi.current.bilinmeyen) : eski),
+          },
+          props: { decorations: (st) => TANIMA.getState(st)?.deco },
+        }),
+      ];
+    },
+  });
 
 /* Çipin içini plana özgü sarmalayıcı çizer (bağlamdan); kabuk burada. */
 export interface CipCizimi {
@@ -251,14 +321,19 @@ export function useSerbestBelge(o: {
 
   const komutRef = useRef(o.komut);
   komutRef.current = o.komut;
+  // Tamamlama penceresi açıkken ok, Enter, Tab ve Esc onun (Tamamlama bileşeni doldurur).
+  const tamamlamaTus = useRef<((e: KeyboardEvent) => boolean) | null>(null);
+  const tanimaYazisi = useRef({ etiket: (x: SatirTuru) => t(TUR_ETIKETI[x]), bilinmeyen: t("sbKayittaYok") });
+  tanimaYazisi.current = { etiket: (x: SatirTuru) => t(TUR_ETIKETI[x]), bilinmeyen: t("sbKayittaYok") };
   const editor = useEditor(
     {
-      extensions: [...temelUzantilar(), Collaboration.configure({ document: ydoc, field: ALAN }), CollaborationCaret.configure({ provider: { awareness }, user: { name: ad(ben), color: yazanRengi(ben.id) } })],
+      extensions: [...temelUzantilar(), Tanima(tanimaYazisi), Collaboration.configure({ document: ydoc, field: ALAN }), CollaborationCaret.configure({ provider: { awareness }, user: { name: ad(ben), color: yazanRengi(ben.id) } })],
       editable: yazabilir,
       editorProps: {
         attributes: { class: "sb-duzenleyici", dir: ciktiYonu(), lang: ciktiDili(), "aria-label": t("sbMetin"), "data-sb-duzenleyici": "" },
         // Satır komutu ("/pkg" gibi) Enter'la: satır silinir, sarmalayıcı ilgili formu açar.
         handleKeyDown: (view, e) => {
+          if (tamamlamaTus.current?.(e)) return true;
           if (e.key !== "Enter" || e.shiftKey || !komutRef.current) return false;
           const $f = view.state.selection.$from;
           if (!$f.parent.isTextblock) return false;
@@ -284,6 +359,10 @@ export function useSerbestBelge(o: {
   useEffect(() => {
     editor?.setEditable(yazabilir);
   }, [editor, yazabilir]);
+  // Kişi, şehir ya da başlık eklenince (ya da dil değişince) tanıma yeniden.
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(TANIMA_YENILE, true).setMeta("addToHistory", false));
+  }, [editor, v.kisiler, v.basliklar, v.sehirler, t]);
 
   // Öbür yazanlar: kendi imlecimiz kayda (kısa beklemeyle ve 15 sn'de bir), onlarınki kayıttan awareness'e.
   const varlikYazRef = useRef(() => {});
@@ -378,7 +457,7 @@ export function useSerbestBelge(o: {
     for (const [a, b] of silinecek.reverse()) tr.delete(a, b);
     editor.view.dispatch(tr);
   };
-  return { belge, editor, ydoc, json, yuklendi, yazanlar, cipEkle, ustBasliklar, dunden, temizle };
+  return { belge, editor, ydoc, json, yuklendi, yazanlar, cipEkle, ustBasliklar, dunden, temizle, tamamlamaTus };
 }
 
 /*
@@ -402,6 +481,15 @@ export function BicimCubugu({ editor, gunBasligi }: { editor: Editor; gunBasligi
       sol: e.isActive({ textAlign: "left" }),
       geri: e.can().undo(),
       ileri: e.can().redo(),
+      // İmlecin üst düzey satırı: elle seçilen tür ve taninan tür.
+      ...(() => {
+        const $f = e.state.selection.$from;
+        if ($f.depth < 1) return { satir: -1, tanim: "", taninan: "" };
+        const n = $f.node(1);
+        if (n.type.name !== "paragraph" && n.type.name !== "heading") return { satir: -1, tanim: "", taninan: "" };
+        const i = $f.index(0);
+        return { satir: i, tanim: String(n.attrs.tanim ?? ""), taninan: TANIMA.getState(e.state)?.tanimlar[i]?.tur ?? "" };
+      })(),
     }),
   });
   const zincir = () => editor.chain().focus();
@@ -433,6 +521,32 @@ export function BicimCubugu({ editor, gunBasligi }: { editor: Editor; gunBasligi
         <option value="h3">{t("sbAraBaslik")}</option>
         <option value="h2">{t("sbBolumBasligi")}</option>
         {(gunBasligi || s.seviye === 4) && <option value="h4">{t("sbGunBasligi")}</option>}
+      </select>
+      <select
+        className="sb-tur"
+        value={s.tanim}
+        aria-label={t("sbSatirTuru")}
+        title={t("sbSatirTuru")}
+        disabled={s.satir < 0}
+        onChange={(e) => {
+          const x = e.target.value || null;
+          zincir()
+            .command(({ tr, state }) => {
+              const $f = state.selection.$from;
+              if ($f.depth < 1) return false;
+              tr.setNodeAttribute($f.before(1), "tanim", x).setMeta("kaynakKorunsun", true);
+              return true;
+            })
+            .run();
+        }}
+        data-sb-satir-turu
+      >
+        <option value="">{s.taninan && !s.tanim ? `${t("sbOtomatik")} · ${t(TUR_ETIKETI[s.taninan as SatirTuru])}` : t("sbOtomatik")}</option>
+        {SATIR_TURLERI.map((x) => (
+          <option key={x} value={x}>
+            {t(TUR_ETIKETI[x])}
+          </option>
+        ))}
       </select>
       <span className="sb-arac-grup">
         {d(s.kalin, <Bold size={16} />, "sbKalin", () => zincir().toggleBold().run(), "kalin")}
@@ -527,7 +641,110 @@ export function AracCubugu({
 }
 
 export function Duzenleyici({ b }: { b: ReturnType<typeof useSerbestBelge> }) {
-  return <EditorContent editor={b.editor} />;
+  return (
+    <>
+      <EditorContent editor={b.editor} />
+      {b.editor && <Tamamlama editor={b.editor} tus={b.tamamlamaTus} />}
+    </>
+  );
+}
+
+/*
+ * Otomatik tamamlama (kullanıcı: muhabir, şehir yazarken tamamlasın): imlecin parçasında ("/"dan sonra ya
+ * da satır başında) kişi ve şehir, ara başlıkta başlık havuzu. Seçilen ad parçanın yerine; satırın ilk
+ * parçasındaysa arkasına " / ". Ok tuşları, Enter/Tab seçer, Esc kapatır; dokunarak da seçilir.
+ */
+interface TamamlamaDurumu {
+  oneriler: Oneri[];
+  from: number;
+  to: number;
+  ilk: boolean;
+  secili: number;
+  x: number;
+  y: number;
+}
+const PARCA_KELIME = 3;
+function Tamamlama({ editor, tus }: { editor: Editor; tus: { current: ((e: KeyboardEvent) => boolean) | null } }) {
+  const { t } = useDil();
+  const [d, setD] = useState<TamamlamaDurumu | null>(null);
+  const kapali = useRef("");
+  useEffect(() => {
+    const hesapla = () => {
+      const { state, view } = editor;
+      const sel = state.selection;
+      const veri = getir();
+      if (!editor.isEditable || !view.hasFocus() || !sel.empty || sel.$from.depth !== 1 || !veri) return setD(null);
+      const $f = sel.$from;
+      const blok = $f.parent;
+      const baslik = blok.type.name === "heading" && blok.attrs.level === 3;
+      if (blok.type.name !== "paragraph" && !baslik) return setD(null);
+      const once = blok.textBetween(0, $f.parentOffset, undefined, YAPRAK);
+      const cizgi = once.lastIndexOf("/");
+      const ham = once.slice(cizgi + 1);
+      const yazilan = ham.trimStart();
+      const parca = baslik ? 0 : once.split("/").length - 1;
+      const from = $f.start() + cizgi + 1 + (ham.length - yazilan.length);
+      const anahtar = `${from}`;
+      if (kapali.current === anahtar || yazilan.split(/\s+/).filter(Boolean).length > PARCA_KELIME) return setD(null);
+      kapali.current = "";
+      const oneriler = tamamlamaOnerileri(veri, { baslik, parca, yazilan });
+      if (!oneriler.length) return setD(null);
+      const k = view.coordsAtPos($f.pos);
+      setD((eski) => ({ oneriler, from, to: $f.pos, ilk: !baslik && parca === 0, secili: eski && eski.from === from ? Math.min(eski.secili, oneriler.length - 1) : 0, x: k.left, y: k.bottom }));
+    };
+    const kapat = () => setD(null);
+    editor.on("selectionUpdate", hesapla);
+    editor.on("update", hesapla);
+    editor.on("blur", kapat);
+    window.addEventListener("scroll", kapat, true);
+    return () => {
+      editor.off("selectionUpdate", hesapla);
+      editor.off("update", hesapla);
+      editor.off("blur", kapat);
+      window.removeEventListener("scroll", kapat, true);
+    };
+  }, [editor]);
+  const sec = (o: Oneri) => {
+    if (!d) return;
+    editor
+      .chain()
+      .focus()
+      .insertContentAt({ from: d.from, to: d.to }, o.ad + (d.ilk ? " / " : ""))
+      .run();
+    setD(null);
+  };
+  tus.current = d
+    ? (e) => {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          const n = d.oneriler.length;
+          setD({ ...d, secili: (d.secili + (e.key === "ArrowDown" ? 1 : n - 1)) % n });
+          return true;
+        }
+        if (e.key === "Enter" || e.key === "Tab") {
+          sec(d.oneriler[d.secili]);
+          return true;
+        }
+        if (e.key === "Escape") {
+          kapali.current = `${d.from}`;
+          setD(null);
+          return true;
+        }
+        return false;
+      }
+    : null;
+  if (!d) return null;
+  const genislik = Math.min(300, window.innerWidth - 16);
+  const sol = Math.max(8, Math.min(d.x - genislik / 2, window.innerWidth - genislik - 8));
+  return (
+    <ul className="sb-tamamlama" role="listbox" aria-label={t("sbTamamlama")} style={{ top: d.y + 4, left: sol, width: genislik }} data-sb-tamamlama>
+      {d.oneriler.map((o, i) => (
+        <li key={o.tur + o.ad} role="option" aria-selected={i === d.secili} className={i === d.secili ? "secili" : ""} onMouseDown={(e) => e.preventDefault()} onClick={() => sec(o)} data-sb-oneri={o.tur}>
+          <Icerik>{o.ad}</Icerik>
+          <small>{t(o.tur === "kisi" ? "sbOneriKisi" : o.tur === "sehir" ? "sbOneriSehir" : "sbTurBaslik")}</small>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /*

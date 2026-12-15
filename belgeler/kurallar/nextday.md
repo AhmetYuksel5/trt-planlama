@@ -165,6 +165,25 @@
   - Çıktı temiz kopyadan (`.belge-temiz`, `SerbestIcerik`): yazdır, Word, e-posta için kopyala ve
     Planı gönder (kullanıcı: Planı gönder serbest belgeye bağlansın; `PlanGonderDugmesi onizleme`).
     Çip satırı çıktının satırı ("YER / Strap / muhabir PKG", hareket "YER / kişiler / tür / süre").
+  - Satır tanıma (kullanıcı: serbest yazım planın öbür öğeleri ve araçlarıyla koordineli olsun, ayrı
+    çalışıyor gibi durmasın; kurumun çıktı biçimini tanısın). Aşamalar: 1) tanıma ve tamamlama, kayda
+    yazmaz; 2) başlık, gelişme, muhabir iki yönlü kayda bağlı (satır silinince gelişme de silinir, geri
+    al döner); 3) PKG ve hareket satırı açık metin (yeşil zemin kalır, kilitli kutu değil), tanınan PKG
+    "PKG önerisi", tek tıkla (✓) kesinleşir; kendiliğinden açılmaz çünkü görevlendirme postası,
+    bildirim, masraf başlatıyor; silinen PKG "Belgede olmayanlar"a düşer; 4) Weekly. Şu an 1. aşama.
+    Kural saf `serbestTanima.ts → belgeTanimasi` ("Geçmiş plandan aktar"ın ölçüleri, `planAktar.ts →
+    arSade`): ara başlık (h3) ya da tamamı altı çizili çizgisiz satır başlık (havuzla eşleşir); "ad /"
+    ya da "YER / ad" muhabir; "YER / Strap / ad", PKG kelimesi, PKG alt başlığının altı ya da şehirle
+    başlayan kısa (en çok 7 kelime) satır PKG; öbür "YER / metin" gelişme; çizgisiz satır not
+    (etiketsiz); "المراسلون" altı muhabir. Düzenleyicide satırın başında tür etiketi (yalnız
+    düzenlenirken; `data-sb-tanim`), kayıtta olmayan ad noktalı altı çizgili (`.sb-bilinmeyen`).
+    Yanlışsa çubuktaki "Satır türü" (`data-sb-satir-turu`; "Otomatik · tanınan") düzeltir: düğümün
+    `tanim` özniteliği, belgeyle eşitlenir. Otomatik tamamlama (`Tamamlama`, kendi küçük bileşeni,
+    yeni bağımlılık yok): imlecin parçasında ("/"dan sonra ya da satır başı, en çok 3 kelime) ilk
+    parçada şehir ve kişi, sonrakilerde kişi, ara başlıkta başlık havuzu; ok tuşları, Enter/Tab, Esc
+    (kapatılan aynı parçada açılmaz), dokunarak; ilk parçada seçilenin arkasına " / ". Öneri satırı 44 px.
+    Düzenleyicide `overflow-x: clip` (öbür yazanın imleç adı Arapçada sayfayı kaydırıyordu). Test
+    `testler/serbest-tanima.cjs`.
   - Test `testler/serbest-belge.cjs` (demo), `testler/gercek-serbest.mjs` (aynı anda yazma, emülatör).
 
 ## Next Day plan ekranı
