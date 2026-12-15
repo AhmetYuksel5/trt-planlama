@@ -44,7 +44,9 @@
     belgede düzenlenmez), "أهم ملفات الأسبوع" (ana dosyalar: başlık ve durum özeti), "الأجندة اليومية",
     gün başlıkları (h4, `gun` tarihi taşır, `ciktiGunu`), dosyalar ara başlık. Ortalı bölüm başlığı kırmızı.
   - Çip Weekly kalemi (`planCip` `tur: "kalem"`): satırı "YER / strap ya da metin / muhabir" ve biçim kodları,
-    karar rozeti, karar veren için karar düğmeleri (`KararSecici`); basınca kalemin formu.
+    basınca kalemin formu. Karar rozeti ve düğmeleri yok (kullanıcı: serbest metin toplantı görünümü
+    gibi olmasın, kabul ve ret burada verilmez); kutu ve zemin yok, metnin satırı gibi; simge ve çıkar
+    düğmesi soluk, üstüne gelince ya da seçilince belirgin.
   - Yeni kalem: çubuktaki "PKG" ve kalem düğmesi ya da "/pkg", "/k" + Enter; günü imlecin üstündeki gün
     başlığı, dosyası o gündeki son ara başlık (`eylemler.ts → haftaDosyasiBagla`: havuzda yoksa açılır,
     haftanın dosyalarına eklenir).

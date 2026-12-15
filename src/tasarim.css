@@ -6234,3 +6234,13 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .sb-tamamlama li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 44px; padding: 0 10px; border-radius: 6px; cursor: pointer; }
 .sb-tamamlama li.secili, .sb-tamamlama li:hover { background: var(--vurgu-fon, #eef4ff); }
 .sb-tamamlama small { color: var(--sonuk); flex: none; }
+
+/* Weekly kalem çipi metnin satırı gibi (kullanıcı: serbest metin toplantı görünümü olmasın): kutu ve zemin
+   yok, simge ve çıkar düğmesi soluk; seçilince ya da üstüne gelince belirginleşir. */
+.sb-cip-kalem:not([data-kaynak]) { border-color: transparent; background: transparent; }
+.sb-cip-kalem { padding-inline-start: 0; }
+.sb-cip-kalem .sb-cip-ikon, .sb-cip-kalem .sb-cip-uc { opacity: .35; transition: opacity .15s; }
+.sb-cip-kalem:hover .sb-cip-ikon, .sb-cip-kalem:hover .sb-cip-uc, .sb-cip-kalem.ProseMirror-selectednode .sb-cip-uc, .sb-cip-kalem:focus-within .sb-cip-uc { opacity: 1; }
+@media (max-width: 760px) {
+  .sb-cip.sb-cip-kalem { display: flex; }
+}

@@ -1,5 +1,5 @@
 // Weekly'nin serbest belgesi (kullanıcı: Next Day'deki serbest sistemin aynısı Weekly'de de; başlıklar kurumun alışılagelmiş
-// metniyle). Klasik/Serbest seçimi, kurumun Weekly başlığı, kilitli hareketler, gün başlıkları ve kalem çipleri; çipten karar;
+// metniyle). Klasik/Serbest seçimi, kurumun Weekly başlığı, kilitli hareketler, gün başlıkları ve kalem çipleri (kararsız);
 // "/pkg" ile yeni kalem imlecin gününe ve dosyasına girer; sonradan eklenen kalem kendiliğinden gününe; Planı gönder belgeyi
 // gönderir; telefonda taşma yok.
 const { chromium, devices } = require(process.env.PW || "playwright");
@@ -34,13 +34,13 @@ const kayit = (p) => p.evaluate((K) => JSON.parse(localStorage.getItem(K)), K);
   ok(await p.locator("[data-sb-cip=kalem]").count() === belgelik.length, `kalemler çip (${belgelik.length})`);
   ok(d.serbestBelgeler.some((x) => x.planId === HF && x.yjs), "belge kaydedildi");
 
-  // Çipten karar.
-  const k1 = belgelik.find((k) => k.karar === "bekliyor");
-  if (k1) {
-    await p.locator(`[data-sb-kayit="${k1.id}"] [data-tablo-karar=kabul]`).click();
-    await p.waitForTimeout(400);
-    d = await kayit(p);
-    ok(d.haftalik.find((h) => h.id === HF).kalemler.find((k) => k.id === k1.id).karar === "kabul", "çipten kabul kararı");
+  // Çipte karar yok (kullanıcı: serbest metin toplantı görünümü değil; kabul ve ret toplantıda).
+  ok((await p.locator("[data-sb-cip=kalem] [data-tablo-karar]").count()) === 0, "çipte karar düğmesi yok");
+  ok((await p.locator("[data-sb-cip=kalem] .rozet").count()) === 0, "çipte karar rozeti yok");
+  {
+    const c = p.locator("[data-sb-cip=kalem]").first();
+    const st = await c.evaluate((el) => { const s = getComputedStyle(el); return el.hasAttribute("data-kaynak") ? "kaynakli" : s.backgroundColor + "|" + s.borderTopColor; });
+    ok(st === "kaynakli" || st === "rgba(0, 0, 0, 0)|rgba(0, 0, 0, 0)", "kalem çipi kutusuz: " + st);
   }
 
   // "/pkg": imlecin günü ve dosyası. İkinci günün ilk dosya başlığına tıkla, sonuna yeni satır.

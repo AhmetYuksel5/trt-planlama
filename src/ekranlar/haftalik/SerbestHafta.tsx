@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { FilePlus2, Lock, Package } from "lucide-react";
-import { KararRozeti } from "../../bilesenler/Haftalik";
 import { Bos, Pencere } from "../../bilesenler/Parcalar";
 import { aralikYaz, metin, sureYaz, useDil, type Anahtar } from "../../dil";
 import { BICIM_KODU, hareketTuruBelge, kisiAr, sehirAr } from "../../etiketler";
@@ -9,10 +8,10 @@ import { haftaSonu } from "../../haftalik";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { belgeCipleri, gunDugumu, haftaBelgedeOlmayanlar, haftaIcerigi, haftaKalemEkleri, baslikDugumu, cipDugumu } from "../../serbestBelge";
 import { kisiBul, sahaGorevi, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
-import { haftalikDuzenler, kararVerebilir } from "../../yetki";
+import { haftalikDuzenler } from "../../yetki";
 import { AracCubugu, CipBag, Duzenleyici, KayitliIcerik, SerbestIcerik, ilkDurum, useSerbestBelge, type CipBaglami, type CipCizimi } from "../serbest/Cekirdek";
 import { CipUcu, Icerikli } from "../nextday/SerbestPlan";
-import { KalemFormu, KararSecici } from "./Kalem";
+import { KalemFormu } from "./Kalem";
 
 /**
  * Weekly'nin serbest belgesi (kullanıcı: Next Day'deki sistemin aynısı Weekly'de de). Çekirdek
@@ -28,7 +27,6 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
   const { t, dil } = useDil();
   const v = useVeri();
   const duzenler = haftalikDuzenler(ben, hafta);
-  const karar = kararVerebilir(ben, hafta);
   const [pencere, setPencere] = useState<HfPencere | null>(null);
   const acRef = useRef<(pkg: boolean) => void>(() => {});
   const b = useSerbestBelge({
@@ -109,13 +107,13 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
   const bas = hafta.baslangic;
   const baglam = useMemo<CipBaglami>(
     () => ({
-      ciz: (x) => <KalemCipi x={x} ben={ben} hafta={hafta} duzenler={duzenler} karar={karar} ac={setPencere} />,
+      ciz: (x) => <KalemCipi x={x} hafta={hafta} duzenler={duzenler} ac={setPencere} />,
       satir: (_, id) => {
         const k = hafta.kalemler.find((y) => y.id === id);
         return k ? <KalemOkunusu k={k} /> : null;
       },
     }),
-    [ben, hafta, duzenler, karar],
+    [hafta, duzenler],
   );
 
   return (
@@ -268,8 +266,11 @@ function KalemOkunusu({ k }: { k: HaftalikKalem }) {
   );
 }
 
-/* Kalem çipi: satırı (basınca kalemin formu), karar rozeti ve karar düğmeleri (toplantıda karar veren). */
-function KalemCipi({ x, ben, hafta, duzenler, karar, ac }: { x: CipCizimi; ben: Kisi; hafta: HaftalikPlan; duzenler: boolean; karar: boolean; ac: (p: HfPencere) => void }) {
+/*
+ * Kalem çipi: yalnız satırı (basınca kalemin formu). Karar rozeti ve düğmeleri yok (kullanıcı: serbest
+ * metin toplantı görünümü gibi olmasın, kabul ve ret burada verilmez; toplantı görünümünde).
+ */
+function KalemCipi({ x, hafta, duzenler, ac }: { x: CipCizimi; hafta: HaftalikPlan; duzenler: boolean; ac: (p: HfPencere) => void }) {
   const { t } = useDil();
   const k = hafta.kalemler.find((y) => y.id === x.id);
   return (
@@ -289,8 +290,6 @@ function KalemCipi({ x, ben, hafta, duzenler, karar, ac }: { x: CipCizimi; ben: 
         </span>
       )}
       <span className="sb-cip-uc">
-        {k && <KararRozeti kalem={k} />}
-        {k && karar && <KararSecici ben={ben} hafta={hafta} kalem={k} />}
         <CipUcu x={x} duzenler={duzenler} />
       </span>
     </>
