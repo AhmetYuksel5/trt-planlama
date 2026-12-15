@@ -67,11 +67,8 @@ const { chromium } = require(process.env.PW);
   await mu.locator("[data-parca-video]").fill("https://ornek.local/video1");
   await mu.locator("[data-parca-video-gonder]").click();
   ok(await bekle("egVideoKontrol"), "video kontrolü");
+  // Üretim teslimle biter (uretim-paket-sayfasi.md): video kontrolü geçince paket tamamlanır, yükleme ve yayın kararı aşama değil.
   await bolme("nd1").locator("[data-video-onayla]").click();
-  ok(await bekle("egYukleme"), "yükleme");
-  await bolme("nd1").locator("[data-sistem-yukle]").click();
-  ok(await bekle("egYayin"), "yayın kararı");
-  await bolme("nd1").locator("[data-durak-tamamla]").click();
   ok(await bekle("bitti"), "senaryo bitti");
   ok((await p.locator('[data-egitim-durum="simdi"]').count()) === 0, "bütün adımlar geçti");
 
