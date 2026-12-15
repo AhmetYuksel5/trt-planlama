@@ -1750,6 +1750,8 @@ const M = {
   sbMetin: m("Plan metni", "نص الخطة", "Plan text"),
   sbAraBaslik: m("Ara başlık", "عنوان فرعي", "Heading"),
   sbSatirTuru: m("Satır türü", "نوع السطر", "Line type"),
+  sbPkgOnayla: m("PKG önerisini aç (taslak paket)", "فتح اقتراح PKG (حزمة مسودة)", "Open PKG proposal (draft package)"),
+  sbPkgStrapYok: m("PKG satırında Strap yok", "لا يوجد عنوان في سطر PKG", "The PKG line has no strap"),
   sbOtomatik: m("Otomatik", "تلقائي", "Automatic"),
   sbTurBaslik: m("Başlık", "عنوان", "Heading"),
   sbTurGelisme: m("Gelişme", "تطور", "Development"),

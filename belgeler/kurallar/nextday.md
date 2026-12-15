@@ -137,8 +137,8 @@
     kişinin renginde (`yazanRengi`) çiziyor; çubukta yazanların rozeti. Demoda iki sekme aynı
     localStorage'ı eziyor (Chromium'da eşzamansız), aynı anda yazma gerçek kipte sınanır:
     `testler/gercek-serbest.mjs` (emülatör).
-  - Takip gereken iki şey çip düğümü (`planCip`, blok, bölünmez; kullanıcı: paket görevlendirmeleri,
-    muhabir hareketleri): PKG ve muhabir hareketi, gerçek kayda bağlı, içeriği kayıttan çiziliyor.
+  - Muhabir hareketi çip düğümü (`planCip`, blok, bölünmez): gerçek kayda bağlı, içeriği kayıttan çiziliyor.
+    PKG 3. aşamadan beri çip değil, açık metin satırı (aşağıda).
     Çubuktaki "PKG" ve ✈ ya da satıra "/pkg" ("/p") veya "/h" yazıp Enter plan ekranının formunu
     açar; çip imlecin bloğunun altına, imleç boş satırdaysa onun yerine. Paket imlecin üstündeki son
     başlığa bağlanır (kullanıcı: yeni paket hangi başlığın altındaysa klasikte de orada):
@@ -170,7 +170,7 @@
     yazmaz; 2) başlık, gelişme, muhabir iki yönlü kayda bağlı (satır silinince gelişme de silinir, geri
     al döner); 3) PKG ve hareket satırı açık metin (yeşil zemin kalır, kilitli kutu değil), tanınan PKG
     "PKG önerisi", tek tıkla (✓) kesinleşir; kendiliğinden açılmaz çünkü görevlendirme postası,
-    bildirim, masraf başlatıyor; silinen PKG "Belgede olmayanlar"a düşer; 4) Weekly. Şu an 2. aşama.
+    bildirim, masraf başlatıyor; silinen PKG "Belgede olmayanlar"a düşer; 4) Weekly. Şu an 3. aşama.
     Kural saf `serbestTanima.ts → belgeTanimasi` ("Geçmiş plandan aktar"ın ölçüleri, `planAktar.ts →
     arSade`): ara başlık (h3) ya da tamamı altı çizili çizgisiz satır başlık (havuzla eşleşir); "ad /"
     ya da "YER / ad" muhabir; "YER / Strap / ad", PKG kelimesi, PKG alt başlığının altı ya da şehirle
@@ -208,6 +208,25 @@
     başlığın gelişmesi sanılmasın). Sekme kapanırken varlık kaydı yalnız gerçek kipte silinir (demoda
     kayıt bütün yazıldığı için başka sekmenin yazdığını ezerdi). Test `testler/serbest-bag.cjs`,
     `testler/gercek-serbest.mjs` (üç tarayıcıda tek kayıt).
+  - PKG satırı açık metin (3. aşama; kullanıcı: yeşil zemin kalsın, dışarıya kapalı kutu olmasın): bağ
+    "p:<paket>", metin kurumun yazımı "YER / Strap / muhabir PKG" (`serbestBelge.ts → paketSatirMetni`,
+    `paketDugumu`; sondaki kod paketin biçimi, satırdan değişmez). İlk içerik, Weekly'den gelen, formdan ya da
+    "Belgeye ekle"den giren PKG bu satırla (çekirdekte `dugumEkle`); eski PKG çipi eşitleyicide satıra çevrilir.
+    Değerlendirmedeki paketin (`paketAcik`: taslak, değerlendiriliyor) yeri, strapı ve muhabiri satırdan kayda
+    (`serbestPlanEsitle` › `paketGuncelle`; yer şehirse şehir, değilse elle yer; tanınan ad muhabir, kayıtta
+    olmayan ad elle yazılan ad, boş atamayı kaldırır, TBC); başka başlığın altına taşınan satır paketi taşır.
+    Onaydan sonra satırda kayıt kazanır (görevlendirme ve üretim paketin kendi yerinden), satır
+    `data-sb-pkg-kilitli`. İptal edilen paketin satırı gider; silinen satır paketi silmez, "Belgede olmayanlar"a
+    düşer. İlk bağlamada satır kurumun yazımına gelir. Görünüm `nextday/SerbestPaket.ts`: yeşil zemin, sonda
+    aşama rozeti (`adimAdi` ya da `PAKET_DURUM_ADI`) ve paketi açma (↗); tanınan bağsız PKG satırı kesik
+    çizgili zeminle öneri, sonunda ✓ (`satirdanPaket`): TASLAK paket açılır (posta ve bildirim plan
+    onayından sonra), başlığı üstteki başlık, gelişmesi araya muhabir satırı girmeden üstteki gelişme
+    (başlık modülü gibi), yer şehirse şehir, muhabir tanınan ad. Planda aynı metinli gelişmesi olan satırda
+    ✓ yok (başlıksız takip "القاهرة / kısa metin" PKG sanılıp yanlışlıkla paket açılmasın). Süsleme durum kurulduktan sonra
+    (`props.decorations`, önbellekli): eklentilerin işlenme sırasına bağlı değil. Tanıma sondaki biçim kodunu
+    adın parçası saymaz; şehirle başlayan satır PKG için en az bir sözcük strap ister. Hareket çipi metne
+    çevrilmedi (tarih, tür ve ekip satırdan güvenle okunamıyor): kayıttan çizilir, kutusuz ve soluk
+    denetimli. Test `testler/serbest-pkg.cjs`, `testler/gercek-serbest.mjs` (✓ gerçek kayda bir kez).
   - Test `testler/serbest-belge.cjs` (demo), `testler/gercek-serbest.mjs` (aynı anda yazma, emülatör).
 
 ## Next Day plan ekranı

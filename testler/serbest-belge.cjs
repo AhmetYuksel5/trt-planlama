@@ -81,18 +81,24 @@ const bekle = (p, ms) => p.waitForTimeout(ms);
   const pbYeni = plan2.basliklar.find((x) => x.id === yp?.planBaslikId);
   ok(yp && yp.planId === yarin.id, "paket plana girdi");
   ok(pbYeni && d.basliklar.find((x) => x.id === pbYeni.baslikId)?.ad === "عنوان جديد", "paket belgedeki başlığına bağlandı (klasikte de orada)");
-  ok(await p.locator(`[data-sb-kayit="${yp?.id}"]`).count() === 1, "çip belgede");
+  // PKG açık metin satırı (3. aşama; kullanıcı: kilitli kutu olmasın): bağlı, yeşil zeminli.
+  const pkgSatir = p.locator(`[data-sb-duzenleyici] p[data-bag="p:${yp?.id}"]`);
+  ok(await pkgSatir.count() === 1 && (await pkgSatir.getAttribute("class"))?.includes("sb-pkg-satir"), "PKG satırı belgede");
   ok(await p.locator("[data-sb-duzenleyici] p", { hasText: "/pkg" }).count() === 0, "komut satırı silindi");
 
-  // Çipi çıkar: kayıt kalır, belgede olmayanlara düşer; geri eklenir.
-  await p.locator(`[data-sb-kayit="${yp.id}"] [data-sb-cikar]`).click();
-  await bekle(p, 400);
+  // Satırı sil: kayıt kalır, belgede olmayanlara düşer; geri eklenir.
+  await pkgSatir.click();
+  await p.keyboard.press("End");
+  await p.keyboard.press("Shift+Home");
+  await p.keyboard.press("Backspace");
+  await p.keyboard.press("Backspace");
+  await bekle(p, 600);
   d = await kayit(p);
-  ok(d.paketler.some((x) => x.id === yp.id && x.durum !== "iptal"), "çipi çıkarmak paketi silmedi");
-  ok(await p.locator(`[data-sb-disarda-pkg="${yp.id}"]`).count() === 1, "çıkarılan paket belgede olmayanlarda");
+  ok(d.paketler.some((x) => x.id === yp.id && x.durum !== "iptal"), "PKG satırını silmek paketi silmedi");
+  ok(await p.locator(`[data-sb-disarda-pkg="${yp.id}"]`).count() === 1, "silinen PKG belgede olmayanlarda");
   await p.locator(`[data-sb-disarda-pkg="${yp.id}"] [data-sb-yerlestir]`).click();
   await bekle(p, 400);
-  ok(await p.locator(`[data-sb-kayit="${yp.id}"]`).count() === 1, "geri eklendi");
+  ok(await p.locator(`[data-sb-duzenleyici] p[data-bag="p:${yp.id}"]`).count() === 1, "geri eklendi");
 
   // Weekly: aktarılmış kalem belgede yoksa başlığının altına kendiliğinden girer, Weekly işaretiyle.
   await bekle(p, 1000);

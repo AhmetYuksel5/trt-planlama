@@ -3,6 +3,7 @@ import { relativePositionToAbsolutePosition, ySyncPluginKey } from "@tiptap/y-ti
 import * as Y from "yjs";
 import { serbestPlanEsitle } from "../../eylemler";
 import { esitle, type BagBlogu } from "../../serbestBag";
+import { CIP } from "../../serbestBelge";
 import { getir, kimlik, kisiBul, planBul, useVeri, type Gelisme, type Kisi, type NextDayPlan } from "../../veri";
 import { planIcerikDuzenler } from "../../yetki";
 import { ALAN, TANIMA, tanimaBlogu, type useSerbestBelge } from "../serbest/Cekirdek";
@@ -81,6 +82,7 @@ export function usePlanEsitleyici(b: Belge, ben: Kisi, plan: NextDayPlan, yazabi
         bag: n.attrs.bag ?? null,
         kaynak: n.attrs.kaynak ?? null,
         imlecli: imlecler.some((x) => x > pos && x < pos + n.nodeSize),
+        ...(n.type.name === CIP && { cip: { tur: String(n.attrs.tur), id: String(n.attrs.kayitId ?? "") } }),
       });
     });
     const tanimlar = TANIMA.getState(editor.state)?.tanimlar ?? [];
@@ -89,7 +91,7 @@ export function usePlanEsitleyici(b: Belge, ben: Kisi, plan: NextDayPlan, yazabi
     son.current = e.son;
     silinen.current = e.silinen;
     if (e.islemler.length) serbestPlanEsitle(ben, plan.id, e.islemler);
-    if (!e.baglar.size && !e.yazilar.size && !e.silinecek.length && !e.eklenecek.length) return;
+    if (!e.baglar.size && !e.yazilar.size && !e.degistir.size && !e.silinecek.length && !e.eklenecek.length) return;
 
     const { schema } = editor.state;
     const tr = editor.state.tr;
@@ -99,6 +101,10 @@ export function usePlanEsitleyici(b: Belge, ben: Kisi, plan: NextDayPlan, yazabi
       const yeni = schema.nodeFromJSON(dugum);
       tr.replaceWith(tr.mapping.map(pos + 1), tr.mapping.map(pos + boy - 1), yeni.content);
       tr.setNodeAttribute(tr.mapping.map(pos), "bag", dugum.attrs?.bag ?? null);
+    }
+    for (const [i, dugum] of e.degistir) {
+      const { pos, boy } = konum[i];
+      tr.replaceWith(tr.mapping.map(pos), tr.mapping.map(pos + boy), schema.nodeFromJSON(dugum));
     }
     for (const i of [...e.silinecek].sort((a, c) => c - a)) {
       const { pos, boy } = konum[i];

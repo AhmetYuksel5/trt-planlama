@@ -10,16 +10,18 @@ import { ciktiTarihi, kisaGunAdi, metin, sureYaz, tarihYaz, useDil, type Anahtar
 import { TBC, bicimEki, ekipAdi, hareketTuruBelge, kisiAr, paketMuhabirAdi, paketYeri } from "../../etiketler";
 import { serbestBaslikBagla } from "../../eylemler";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
-import { belgeCipleri, belgedeOlmayanlar, ekipKayitlari, haftalikEkler, oncekiIcerik, yapidanIcerik, type CipTuru } from "../../serbestBelge";
+import { belgeCipleri, belgedeOlmayanlar, ekipKayitlari, haftalikEkler, oncekiIcerik, paketDugumu, yapidanIcerik, type CipTuru } from "../../serbestBelge";
 import { vardiyaYaz } from "../../tarih";
 import { ekipGorevAdi } from "../../yapi";
 import { getir, kisiBul, paketBul, useVeri, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket } from "../../veri";
 import { planIcerikDuzenler, planOperasyonDuzenler } from "../../yetki";
-import { AracCubugu, CipBag, Duzenleyici, SerbestIcerik, belgeninJsonu, ilkDurum, useSerbestBelge, type CipBaglami, type CipCizimi } from "../serbest/Cekirdek";
+import { AracCubugu, CipBag, Duzenleyici, SerbestIcerik, TANIMA, belgeninJsonu, ilkDurum, useSerbestBelge, type CipBaglami, type CipCizimi } from "../serbest/Cekirdek";
+import { bildir } from "../../bilesenler/Parcalar";
 import { ekipSirasi, gorevEkibi } from "./Bolumler";
 import { GorevlendirmeFormu, PaketFormu } from "./Formlar";
 import { useNdAdimlari, useSiradakiIs } from "./Plan";
 import { usePlanEsitleyici } from "./SerbestEsitleyici";
+import { PKG_YENILE, PaketSatiri as PaketSatiriUzantisi, satirdanPaket, type PaketYazilari } from "./SerbestPaket";
 
 /**
  * Next Day'in serbest belgesi (kullanıcı: plan Word dosyası gibi açılıp serbest yazılsın, sistemin zorunlu
@@ -54,7 +56,11 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
     const y = yapidanIcerik(d, plan);
     return { durum: ilkDurum(y.belge, { haftalik: y.haftalik }) };
   };
+  // PKG satırı (3. aşama): yeşil zemin, aşama rozeti; tanınan bağsız satırda ✓ taslak paket açar.
+  const paketYazisi = useRef<PaketYazilari>({ t, planId: plan.id, onayla: () => {} });
+  const [ekUzantilar] = useState(() => [PaketSatiriUzantisi(paketYazisi)]);
   const b = useSerbestBelge({
+    ekUzantilar,
     ben,
     belgeId: plan.id,
     yazabilir: icerik,
@@ -68,6 +74,29 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
     },
   });
   const { editor, ydoc, yuklendi } = b;
+  paketYazisi.current = {
+    t,
+    planId: plan.id,
+    onayla: (pos) => {
+      if (!editor) return;
+      const st = editor.state;
+      const i = st.doc.resolve(pos).index(0);
+      const id = satirdanPaket(ben, plan, st.doc, TANIMA.getState(st)?.tanimlar ?? [], i);
+      if (!id) return bildir(t("sbPkgStrapYok"));
+      // Basıldığı andan bu yana belge değişmiş olabilir: satır yeniden bulunur.
+      const yeni = editor.state;
+      let yer = -1;
+      yeni.doc.forEach((_, p, j) => {
+        if (j === i) yer = p;
+      });
+      if (yer >= 0) editor.view.dispatch(yeni.tr.setNodeAttribute(yer, "bag", `p:${id}`).setNodeAttribute(yer, "kaynak", null).setMeta("kaynakKorunsun", true).setMeta("addToHistory", false));
+      bildir(t("bPaketEklendi"));
+    },
+  };
+  // Paket başka yerde değişince (aşama, durum) rozet tazelensin.
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(PKG_YENILE, true).setMeta("addToHistory", false));
+  }, [editor, v.paketler]);
   // Satırlar plana bağlı (başlık, gelişme, muhabir): serbestBag.ts, tek eşitleyici.
   usePlanEsitleyici(b, ben, plan, icerik);
 
@@ -105,6 +134,12 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
   acRef.current = ac;
 
   const disarda = belgedeOlmayanlar(v, plan, belgeCipleri(b.json));
+  /* Yeni ya da belgede olmayan paket açık metin PKG satırı olarak (çip değil). */
+  const pkgSatiriEkle = (id: string) => {
+    const d = getir();
+    const p = d.paketler.find((x) => x.id === id);
+    if (p) b.dugumEkle(paketDugumu(d, p));
+  };
   const temiz = useRef<HTMLElement>(null);
   const baslik = `${t("nextday")} · ${tarihYaz(plan.tarih, dil, "kisa")} ${kisaGunAdi(plan.tarih, dil)}`;
   const baglam = useMemo<CipBaglami>(
@@ -181,7 +216,7 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
                     <Icerikli>
                       <PaketOkunusu p={p} />
                     </Icerikli>
-                    <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => b.cipEkle("pkg", p.id)} data-sb-yerlestir>
+                    <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => pkgSatiriEkle(p.id)} data-sb-yerlestir>
                       {t("sbBelgeyeEkle")}
                     </button>
                   </li>
@@ -208,7 +243,7 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
 
         {pencere?.tur === "pkg" && (
           <Pencere baslik={t(pencere.mevcut ? "duzenle" : "paketOnerisiEkle")} kapat={() => setPencere(null)}>
-            <PaketFormu plan={plan} planBaslikId={pencere.mevcut ? pencere.mevcut.planBaslikId : pencere.pbId} mevcut={pencere.mevcut} kapat={() => setPencere(null)} kaydedildi={(id) => b.cipEkle("pkg", id)} />
+            <PaketFormu plan={plan} planBaslikId={pencere.mevcut ? pencere.mevcut.planBaslikId : pencere.pbId} mevcut={pencere.mevcut} kapat={() => setPencere(null)} kaydedildi={(id) => pkgSatiriEkle(id)} />
           </Pencere>
         )}
         {pencere?.tur === "hareket" && (

@@ -9898,6 +9898,11 @@ export const serbestPlanEsitle = (ben: Kisi, planId: string, islemler: SerbestIs
     } else if (x.tur === "muhabirYer") {
       if (!icerik) continue;
       muhabirler(x.pbId, (m) => m.map((y) => (y.kisiId === x.kisiId ? { ...y, yer: x.yer, onceki: undefined, devir: undefined } : y)));
+    } else if (x.tur === "paketGuncelle") {
+      // Yalnız bu planın, değerlendirmedeki paketi (onaydan sonrası paketin kendi yerinden; serbestBag.ts → paketAcik).
+      const p = d.paketler.find((y) => y.id === x.id);
+      if (!icerik || !p || p.planId !== planId || (p.durum !== "taslak" && p.durum !== "degerlendiriliyor") || !pbVar(x.alanlar.planBaslikId)) continue;
+      d = paketGuncelle(d, p.id, (y) => ({ ...y, ...x.alanlar }));
     }
   }
   kaydet(oneriler.length ? oneriBaglariniTazele(d, oneriler) : d);

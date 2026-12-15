@@ -1,5 +1,5 @@
 import { yaz } from "./dil";
-import { sehirAdi, sehirListesi } from "./etiketler";
+import { BICIM_KODU, sehirAdi, sehirListesi } from "./etiketler";
 import { arSade, saatOku } from "./planAktar";
 import type { Durum } from "./veri";
 
@@ -94,6 +94,11 @@ const adParcalari = (metin: string, bas: number) => {
   return sonuc;
 };
 
+const KODLAR = [...new Set(Object.values(BICIM_KODU))].sort((a, b) => b.length - a.length);
+const kodsuz = (s: string) => {
+  const k = KODLAR.find((x) => s.trimEnd().toLowerCase().endsWith(` ${x.toLowerCase()}`));
+  return k ? s.trimEnd().slice(0, -k.length) : s;
+};
 const PKG_BASLIGI = /^(live\s*\+\s*)?pkgs?$/i;
 const MUHABIR_BASLIKLARI = ["المراسل", "المراسلون", "المراسلين", "المراسلة", "المراسلات"].map(arSade);
 const kelime = (s: string) => s.split(/\s+/).filter(Boolean).length;
@@ -109,7 +114,7 @@ export const belgeTanimasi = (bloklar: TanimaBlogu[], d: Durum): SatirTanimi[] =
   return bloklar.map((b) => {
     const x = satirTanimi(b);
     // Bağlı satırın türü bağından (elle seçilmediyse): "عمان / kısa metin" gelişmesi PKG görünmesin.
-    const bagTuru = ({ b: "baslik", g: "gelisme", m: "muhabir" } as Record<string, SatirTuru>)[String(b.bag ?? "").split(":")[0]];
+    const bagTuru = ({ b: "baslik", g: "gelisme", m: "muhabir", p: "pkg" } as Record<string, SatirTuru>)[String(b.bag ?? "").split(":")[0]];
     return bagTuru && !x.elle && x.tur !== bagTuru ? { ...x, tur: bagTuru } : x;
   });
   function satirTanimi(b: TanimaBlogu): SatirTanimi {
@@ -142,7 +147,8 @@ export const belgeTanimasi = (bloklar: TanimaBlogu[], d: Durum): SatirTanimi[] =
     const parcalar: { metin: string; bas: number }[] = [];
     {
       let bas = 0;
-      for (const p of metin.split("/")) {
+      // Sondaki biçim kodu ("… / ad PKG") adın parçası sanılmasın; sonda olduğu için konumlar kaymaz.
+      for (const p of kodsuz(metin).split("/")) {
         const bosluk = p.length - p.trimStart().length;
         parcalar.push({ metin: p.trim(), bas: bas + bosluk });
         bas += p.length + 1;
@@ -183,7 +189,7 @@ export const belgeTanimasi = (bloklar: TanimaBlogu[], d: Durum): SatirTanimi[] =
     if (parcalar.length >= 3 && tumuKisi(parcalar.length - 1)) return sonuc("pkg", parcalar.length - 1, yerOf(0));
     // Uzun cümle gelişme; şehirle başlayan kısa satır paket (kullanıcı: şehir slaş attıysam paket gelecek).
     const govde = parcalar.slice(1).map((p) => p.metin).join(" / ");
-    if (s.sehirler.has(arSade(parcalar[0].metin)) && kelime(govde) <= 7 && parcalar.length >= 2) {
+    if (s.sehirler.has(arSade(parcalar[0].metin)) && kelime(govde) >= 1 && kelime(govde) <= 7 && parcalar.length >= 2) {
       return sonuc("pkg", parcalar.length >= 3 ? parcalar.length - 1 : undefined, yerOf(0));
     }
     return sonuc("gelisme", undefined, yerOf(0));

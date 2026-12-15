@@ -1,6 +1,6 @@
 import { ciktiGunu, metin } from "./dil";
 import { dosyaDuzeni, gundemde, haftaGunleri } from "./haftalik";
-import { kisiAr, sehirAr } from "./etiketler";
+import { TBC, bicimEki, kisiAr, paketMuhabirAdi, paketYeri, sehirAr } from "./etiketler";
 import { ciktiDili } from "./ornekDili";
 import { baslikBul, kisiBul, type Durum, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type NextDayPlan, type Paket, type SerbestBelge, type SerbestBlok } from "./veri";
 
@@ -50,6 +50,18 @@ export const paragraf = (metin: string, kaynak?: BlokKaynagi): PmDugum => {
 };
 export const baslikDugumu = (ad: string, kaynak?: BlokKaynagi): PmDugum => ({ type: "heading", attrs: { level: 3, kaynak: kaynak ?? null }, content: [{ type: "text", text: ad }] });
 export const cipDugumu = (tur: CipTuru, kayitId: string, kaynak?: BlokKaynagi): PmDugum => ({ type: CIP, attrs: { tur, kayitId, kaynak: kaynak ?? null } });
+/*
+ * PKG satırı açık metin (3. aşama; kullanıcı: paketlerin yeri yeşil zeminli kalsın ama dışarıya kapalı kutu
+ * olmasın): "YER / Strap / muhabir PKG", çıktıdaki satır gibi; düğümün `bag`'i "p:<paket>" (serbestBag.ts).
+ */
+export const paketSatirMetni = (d: Durum, p: Paket) => {
+  const m = paketMuhabirAdi(p, (id) => kisiAr(kisiBul(d, id))) || (p.muhabirTbc ? TBC : "");
+  return `${paketYeri(p)} / ${p.baslik}${m ? ` / ${m}` : ""} ${bicimEki(p.bicim) || "PKG"}`;
+};
+export const paketDugumu = (d: Durum, p: Paket, kaynak?: BlokKaynagi): PmDugum => {
+  const n = paragraf(paketSatirMetni(d, p), kaynak);
+  return { ...n, attrs: { ...(n.attrs ?? {}), bag: `p:${p.id}` } };
+};
 export const belgeJson = (content: PmDugum[]): PmDugum => ({ type: "doc", content: content.length ? content : [{ type: "paragraph" }] });
 
 const gelismeSatiri = (g: { yer?: string; metin: string }) => (g.yer ? `${g.yer} / ${g.metin}` : g.metin);
@@ -77,6 +89,10 @@ export const oncekiIcerik = (d: Durum, plan: NextDayPlan, onceki: PmDugum): PmDu
       const surer = tur === "pkg" ? paketSurer(d, id) : hareketSurer(d, id, plan.tarih);
       return surer ? { ...n, attrs: { ...n.attrs, kaynak: "onceki" } } : null;
     }
+    // PKG satırı (bag "p:"): süren paket aynı kayda bağlı kalır, biten düşer; öbür günün gelişme ve muhabir
+    // bağı bugünün planında geçersiz, eşitleyici aynı metinli kayda yeniden bağlar.
+    const bag = String(n.attrs?.bag ?? "");
+    if (bag.startsWith("p:")) return paketSurer(d, bag.slice(2)) ? { ...n, attrs: { ...n.attrs, kaynak: "onceki" } } : null;
     return { ...n, attrs: { ...(n.attrs ?? {}), kaynak: "onceki" } };
   };
   return belgeJson((onceki.content ?? []).map(isaretle).filter((x): x is PmDugum => !!x));
@@ -109,7 +125,7 @@ export const yapidanIcerik = (d: Durum, plan: NextDayPlan): { belge: PmDugum; ha
         const yer = m.yer?.trim() || sehirAr(k?.sehir);
         n.push(bagli(paragraf(yer ? `${yer} / ${kisiAr(k)}` : kisiAr(k)), `m:${pb.id}:${m.kisiId}`));
       }
-    for (const p of paketler.filter((x) => x.planBaslikId === pb.id)) n.push(cipDugumu("pkg", p.id));
+    for (const p of paketler.filter((x) => x.planBaslikId === pb.id)) n.push(paketDugumu(d, p));
   }
   // Başlıksız takipler kendi bölüm başlığının altında: son başlığın gelişmesi sanılmasın.
   const takipler = d.gelismeler.filter((x) => x.planId === plan.id && !x.planBaslikId);
@@ -118,7 +134,7 @@ export const yapidanIcerik = (d: Durum, plan: NextDayPlan): { belge: PmDugum; ha
     n.push(paragraf(gelismeSatiri(g)));
     kalemi(g);
   }
-  for (const p of paketler.filter((x) => !plan.basliklar.some((pb) => pb.id === x.planBaslikId))) n.push(cipDugumu("pkg", p.id));
+  for (const p of paketler.filter((x) => !plan.basliklar.some((pb) => pb.id === x.planBaslikId))) n.push(paketDugumu(d, p));
   for (const id of plan.gorevlendirmeler) n.push(cipDugumu("hareket", id));
   // Paketi aktarılmış kalem de belgede (paketin çipiyle).
   const paketIdleri = new Set(paketler.map((p) => p.id));
@@ -154,7 +170,7 @@ export const haftalikEkler = (d: Durum, plan: NextDayPlan, alinan: ReadonlySet<s
       if (k.aktarim?.planId !== plan.id || alinan.has(k.id)) continue;
       const gelismeler = d.gelismeler.filter((g) => g.planId === plan.id && g.haftalikKalemId === k.id);
       const paket = k.aktarim.paketId ? d.paketler.find((p) => p.id === k.aktarim!.paketId && p.durum !== "iptal") : undefined;
-      const dugumler = [...gelismeler.map((g) => paragraf(gelismeSatiri(g), "haftalik")), ...(paket ? [cipDugumu("pkg", paket.id, "haftalik")] : [])];
+      const dugumler = [...gelismeler.map((g) => paragraf(gelismeSatiri(g), "haftalik")), ...(paket ? [paketDugumu(d, paket, "haftalik")] : [])];
       if (!dugumler.length) continue;
       const pbId = gelismeler[0]?.planBaslikId ?? paket?.planBaslikId;
       const pb = plan.basliklar.find((x) => x.id === pbId);
@@ -219,8 +235,13 @@ export const haftaBelgedeOlmayanlar = (h: HaftalikPlan, cipler: { tur: CipTuru; 
   h.kalemler.filter((k) => belgelikKalem(h, k) && !cipler.some((c) => c.tur === "kalem" && c.kayitId === k.id));
 
 /* Belgedeki çipler (JSON'dan): belgede olmayanları ve temiz kopyayı okumak için. */
+/* PKG satırı (bag "p:") da paketin belgedeki yeri sayılır. */
 export const belgeCipleri = (belge: PmDugum | undefined): { tur: CipTuru; kayitId: string }[] =>
-  (belge?.content ?? []).filter((n) => n.type === CIP).map((n) => ({ tur: n.attrs?.tur as CipTuru, kayitId: String(n.attrs?.kayitId ?? "") }));
+  (belge?.content ?? []).flatMap((n) => {
+    if (n.type === CIP) return [{ tur: n.attrs?.tur as CipTuru, kayitId: String(n.attrs?.kayitId ?? "") }];
+    const bag = String(n.attrs?.bag ?? "");
+    return bag.startsWith("p:") ? [{ tur: "pkg" as CipTuru, kayitId: bag.slice(2) }] : [];
+  });
 
 /* Hareketin ekibi: aynı ekipId'li kayıtlar (ekipsiz kayıtta yalnız kendisi). */
 export const ekipKayitlari = (d: Durum, hareketId: string): Gorevlendirme[] => {

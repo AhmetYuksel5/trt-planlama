@@ -136,6 +136,26 @@ dogrula("başlık havuza bir kez girdi", ayniAd.length === 1, String(ayniAd.leng
 dogrula("gelişme başlığının altında", !!gs[0] && pbler.some((x) => (x.pbId ?? x.id) === gs[0].planBaslikId && x.baslikId === ayniAd[0]?.id));
 const bBag = await b.locator(`[data-sb-duzenleyici] p[data-bag='g:${gs[0]?.id}']`).count();
 dogrula("öbür tarayıcıda satır aynı kayda bağlı", bBag === 1);
+// PKG önerisi (3. aşama): tanınan satırdaki ✓ taslak paketi gerçek kayda bir kez açar, satır ona bağlanır.
+await a.locator("[data-sb-duzenleyici]").click();
+await a.keyboard.press("Control+End");
+await a.keyboard.press("Enter");
+await a.keyboard.type("أنقرة / تقرير في الوضع الحقيقي", { delay: 10 });
+await a.keyboard.press("Escape");
+await a.locator("[data-sb-duzenleyici] h3").first().click();
+const oneriSatir = a.locator("[data-sb-duzenleyici] p.sb-pkg-oneri", { hasText: "تقرير في الوضع الحقيقي" });
+await oneriSatir.waitFor({ timeout: 15000 }).catch(() => {});
+dogrula("gerçek kipte PKG önerisi", (await oneriSatir.count()) === 1);
+await oneriSatir.locator("[data-sb-pkg-onayla]").click().catch(() => {});
+let pk = [];
+for (let i = 0; i < 20 && !pk.length; i++) {
+  await a.waitForTimeout(1000);
+  pk = (await belgeler("paketler")).filter((x) => x.planId === plan.id && x.baslik === "تقرير في الوضع الحقيقي");
+}
+await a.waitForTimeout(4000);
+pk = (await belgeler("paketler")).filter((x) => x.planId === plan.id && x.baslik === "تقرير في الوضع الحقيقي");
+dogrula("✓ taslak paketi bir kez açtı", pk.length === 1 && pk[0].durum === "taslak", String(pk.length));
+dogrula("öbür tarayıcıda satır pakete bağlı", (await b.locator(`[data-sb-duzenleyici] p[data-bag="p:${pk[0]?.id}"]`).count()) === 1);
 dogrula("sayfa hatası yok", hatalar.length === 0, hatalar.join(" | "));
 console.log(`\n${gec} geçti, ${kal} kaldı`);
 await tarayici.close();

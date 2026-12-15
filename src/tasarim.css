@@ -6244,3 +6244,22 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 @media (max-width: 760px) {
   .sb-cip.sb-cip-kalem { display: flex; }
 }
+
+/* Next Day serbest belgesinde PKG satırı açık metin (kullanıcı: yeşil zemin güzel ama dışarıya kapalı kutu olmasın). */
+.sb-duzenleyici p.sb-pkg-satir { background: #e9f7ef; border-inline-start: 3px solid #2f9e5b; padding-inline-start: 6px; border-radius: 3px; }
+.sb-duzenleyici p.sb-pkg-oneri { background: repeating-linear-gradient(135deg, #f3faf6 0 8px, #fff 8px 16px); border-inline-start: 3px dashed #2f9e5b; padding-inline-start: 6px; border-radius: 3px; }
+.sb-pkg-uc { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; vertical-align: middle; font-family: var(--yazi); user-select: none; }
+.sb-pkg-uc .rozet { font-size: 11px; }
+.sb-pkg-ac { display: inline-grid; place-items: center; min-inline-size: 28px; min-block-size: 28px; border-radius: 6px; color: var(--vurgu); text-decoration: none; }
+.sb-pkg-ac:hover { background: var(--yuzey-2); }
+.sb-pkg-onayla {
+  display: inline-grid; place-items: center; min-inline-size: 44px; min-block-size: 32px; margin-inline-start: 8px; vertical-align: middle;
+  border: 1px solid #2f9e5b; border-radius: 16px; background: #fff; color: #1f7a45; font: 700 15px/1 var(--yazi); cursor: pointer;
+}
+.sb-pkg-onayla:hover { background: #2f9e5b; color: #fff; }
+.sb-duzenleyici[contenteditable="false"] .sb-pkg-onayla { display: none; }
+@media (pointer: coarse) { .sb-pkg-onayla, .sb-pkg-ac { min-block-size: 44px; min-inline-size: 44px; } }
+/* Hareket çipi de kutusuz, metnin satırı gibi (Weekly kalemi gibi); simge ve denetimler soluk. */
+.sb-cip-hareket:not([data-kaynak]) { border-color: transparent; background: transparent; }
+.sb-cip-hareket .sb-cip-ikon, .sb-cip-hareket .sb-cip-uc { opacity: .4; }
+.sb-cip-hareket:hover .sb-cip-ikon, .sb-cip-hareket:hover .sb-cip-uc, .sb-cip-hareket.ProseMirror-selectednode .sb-cip-uc, .sb-cip-hareket:focus-within .sb-cip-uc { opacity: 1; }

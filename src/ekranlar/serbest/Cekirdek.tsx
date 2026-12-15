@@ -254,6 +254,8 @@ export function useSerbestBelge(o: {
   varlikYazar: boolean;
   ilkIcerik: () => { durum: string; kaynak?: string } | null;
   komut?: (satir: string) => boolean;
+  /** Sarmalayıcıya özgü düzenleyici eklentileri (Next Day: PKG satırının rozeti ve onayı). Bir kez okunur. */
+  ekUzantilar?: AnyExtension[];
 }) {
   const { t, ad } = useDil();
   const v = useVeri();
@@ -330,7 +332,7 @@ export function useSerbestBelge(o: {
   tanimaYazisi.current = { etiket: (x: SatirTuru) => t(TUR_ETIKETI[x]), bilinmeyen: t("sbKayittaYok") };
   const editor = useEditor(
     {
-      extensions: [...temelUzantilar(), Tanima(tanimaYazisi), Collaboration.configure({ document: ydoc, field: ALAN }), CollaborationCaret.configure({ provider: { awareness }, user: { name: ad(ben), color: yazanRengi(ben.id) } })],
+      extensions: [...temelUzantilar(), Tanima(tanimaYazisi), ...(o.ekUzantilar ?? []), Collaboration.configure({ document: ydoc, field: ALAN }), CollaborationCaret.configure({ provider: { awareness }, user: { name: ad(ben), color: yazanRengi(ben.id) } })],
       editable: yazabilir,
       editorProps: {
         attributes: { class: "sb-duzenleyici", dir: ciktiYonu(), lang: ciktiDili(), "aria-label": t("sbMetin"), "data-sb-duzenleyici": "" },
@@ -426,10 +428,11 @@ export function useSerbestBelge(o: {
   }, [yazanAnahtari, awareness]);
 
   /* Çip imlecin bloğunun altına; imleç boş satırdaysa o satırın yerine. Düzenleyiciye hiç girilmediyse sona. */
-  const cipEkle = (tur: string, kayitId: string) => {
+  const cipEkle = (tur: string, kayitId: string) => dugumEkle({ type: CIP, attrs: { tur, kayitId, kaynak: null } });
+  /* Herhangi bir blok (Next Day'in PKG satırı) çipin kuralıyla. */
+  const dugumEkle = (dugum: PmDugum) => {
     if (!editor) return;
     const { state } = editor;
-    const dugum = { type: CIP, attrs: { tur, kayitId, kaynak: null } };
     if (!odaklandi.current) return void editor.chain().insertContentAt(state.doc.content.size, dugum).run();
     const $f = state.selection.$from;
     if ($f.depth < 1) return void editor.chain().insertContentAt(state.selection.from, dugum).run();
@@ -466,7 +469,7 @@ export function useSerbestBelge(o: {
     for (const [a, b] of silinecek.reverse()) tr.delete(a, b);
     editor.view.dispatch(tr);
   };
-  return { belge, editor, ydoc, awareness, json, yuklendi, yazanlar, cipEkle, ustBasliklar, dunden, temizle, tamamlamaTus };
+  return { belge, editor, ydoc, awareness, json, yuklendi, yazanlar, cipEkle, dugumEkle, ustBasliklar, dunden, temizle, tamamlamaTus };
 }
 
 /*

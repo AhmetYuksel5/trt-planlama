@@ -1,8 +1,8 @@
-import { kisiAr, sehirAr } from "./etiketler";
+import { BICIM_KODU, TBC, kisiAr, paketMuhabirAdi, paketYeri, sehirAdi, sehirAr, sehirListesi } from "./etiketler";
 import { arSade } from "./planAktar";
-import { paragraf, type PmDugum } from "./serbestBelge";
+import { paketDugumu, paketSatirMetni, paragraf, type PmDugum } from "./serbestBelge";
 import type { SatirTanimi } from "./serbestTanima";
-import { baslikBul, kisiBul, type Durum, type Gelisme, type NextDayPlan } from "./veri";
+import { baslikBul, kisiBul, type Durum, type Gelisme, type NextDayPlan, type Paket } from "./veri";
 
 /**
  * Serbest belgenin satırları ile plan kaydı arasındaki bağ (2. aşama; kullanıcı: serbest yazım planın öbür
@@ -10,6 +10,7 @@ import { baslikBul, kisiBul, type Durum, type Gelisme, type NextDayPlan } from "
  *   "b:<planBaşlığı>"           başlık satırı
  *   "g:<gelişme>"               gelişme satırı ("YER / metin")
  *   "m:<planBaşlığı>:<kişi,…>"  muhabir satırı ("YER / ad")
+ *   "p:<paket>"                 PKG satırı ("YER / Strap / muhabir PKG"; 3. aşama)
  * Bu dosya saf: belgenin bloklarından ve kayıttan yapılacakları çıkarır (kayda işlemler, satırlara bağ,
  * kayıttan değişen satırın yeni yazısı, eklenecek ya da silinecek satırlar). Uygulayan
  * nextday/SerbestPlan.tsx (tek eşitleyici), kayda yazan eylemler.ts → serbestPlanEsitle.
@@ -24,16 +25,18 @@ import { baslikBul, kisiBul, type Durum, type Gelisme, type NextDayPlan } from "
  * gibi; bunlar bu aşamada bağlanmıyor).
  */
 
-export type Bag = { tur: "b"; pbId: string } | { tur: "g"; id: string } | { tur: "m"; pbId: string; kisiler: string[] };
+export type Bag = { tur: "b"; pbId: string } | { tur: "g"; id: string } | { tur: "m"; pbId: string; kisiler: string[] } | { tur: "p"; id: string };
+const BAG_TURU = { b: "baslik", g: "gelisme", m: "muhabir", p: "pkg" } as const;
 export const bagOku = (s: unknown): Bag | null => {
   if (typeof s !== "string") return null;
   const [tur, a, b] = s.split(":");
   if (tur === "b" && a) return { tur, pbId: a };
   if (tur === "g" && a) return { tur, id: a };
   if (tur === "m" && a && b) return { tur, pbId: a, kisiler: b.split(",").filter(Boolean) };
+  if (tur === "p" && a) return { tur, id: a };
   return null;
 };
-export const bagYaz = (b: Bag) => (b.tur === "b" ? `b:${b.pbId}` : b.tur === "g" ? `g:${b.id}` : `m:${b.pbId}:${[...b.kisiler].sort().join(",")}`);
+export const bagYaz = (b: Bag) => (b.tur === "b" ? `b:${b.pbId}` : b.tur === "g" ? `g:${b.id}` : b.tur === "p" ? `p:${b.id}` : `m:${b.pbId}:${[...b.kisiler].sort().join(",")}`);
 
 export interface BagBlogu {
   tur: "paragraph" | "heading" | "diger";
@@ -43,6 +46,8 @@ export interface BagBlogu {
   kaynak?: string | null;
   /** İçinde bir yazanın imleci var (bizimki ya da öbürünün). */
   imlecli?: boolean;
+  /** Çip düğümü (eski PKG çipi metin satırına çevrilir). */
+  cip?: { tur: string; id: string };
 }
 
 export type Islem =
@@ -52,7 +57,9 @@ export type Islem =
   | { tur: "gelismeSil"; id: string }
   | { tur: "muhabirEkle"; pbId: string; kisiId: string; yer?: string }
   | { tur: "muhabirCikar"; pbId: string; kisiId: string }
-  | { tur: "muhabirYer"; pbId: string; kisiId: string; yer?: string };
+  | { tur: "muhabirYer"; pbId: string; kisiId: string; yer?: string }
+  /** Değerlendirmedeki paketin satırdan gelen alanları (undefined alan temizlenir). */
+  | { tur: "paketGuncelle"; id: string; alanlar: Partial<Pick<Paket, "baslik" | "yer" | "sehir" | "muhabirId" | "muhabirAdi" | "muhabirTbc" | "planBaslikId" | "gelismeId">> };
 
 export interface Esitleme {
   islemler: Islem[];
@@ -60,6 +67,8 @@ export interface Esitleme {
   baglar: Map<number, string | null>;
   /** Kayıt başka yerde değişti: bloğun yeni içeriği. */
   yazilar: Map<number, PmDugum>;
+  /** Bloğun kendisi değişir (eski PKG çipi → PKG satırı). */
+  degistir: Map<number, PmDugum>;
   /** Kaydı başka yerde silinen satırlar. */
   silinecek: number[];
   /** Belgede olmayan kayıt: `once` sıradaki bloğun önüne (blok sayısı = sona). */
@@ -80,6 +89,34 @@ export const yerAyir = (s: string): { yer?: string; metin: string } => {
 const gDeger = (g: { yer?: string; metin: string }) => `${arSade(g.yer ?? "")}|${arSade(g.metin)}`;
 const mDeger = (kisiler: string[], yer?: string) => `${[...kisiler].sort().join(",")}|${arSade(yer ?? "")}`;
 const gelismeSatiri = (g: { yer?: string; metin: string }) => (g.yer ? `${g.yer} / ${g.metin}` : g.metin);
+
+/*
+ * PKG satırının okunuşu: sondaki biçim kodu ("PKG", "Feature"…) ayıklanır; "YER / Strap / muhabir".
+ * Biçim satırdan değişmez (formdan); yalnız yer, strap ve muhabir.
+ */
+const KODLAR = [...new Set(Object.values(BICIM_KODU))].sort((a, b) => b.length - a.length);
+export const paketYazisi = (s: string): { yer?: string; strap: string; muhabir: string } => {
+  let x = s.trim();
+  for (const k of KODLAR) {
+    if (x.toLowerCase() === k.toLowerCase()) return { strap: "", muhabir: "" };
+    if (x.toLowerCase().endsWith(` ${k.toLowerCase()}`)) {
+      x = x.slice(0, -k.length).trim();
+      break;
+    }
+  }
+  const p = x.split("/").map((y) => y.trim());
+  return p.length > 1 ? { yer: p[0] || undefined, strap: p[1], muhabir: p.slice(2).join(" / ") } : { strap: p[0], muhabir: "" };
+};
+const pYaziDegeri = (s: string) => {
+  const y = paketYazisi(s);
+  return `${arSade(y.yer ?? "")}|${arSade(y.strap)}|${arSade(y.muhabir)}`;
+};
+const paketMuhabiri = (d: Durum, p: Paket) => paketMuhabirAdi(p, (id) => kisiAr(kisiBul(d, id))) || (p.muhabirTbc ? TBC : "");
+const pKayitDegeri = (d: Durum, p: Paket) => `${arSade(paketYeri(p))}|${arSade(p.baslik)}|${arSade(paketMuhabiri(d, p))}`;
+/* Değerlendirmede: satırdan düzenlenir. Sonrası (onay, üretim) paketin kendi yerinden; satırda kayıt kazanır. */
+export const paketAcik = (p: Paket) => p.durum === "taslak" || p.durum === "degerlendiriliyor";
+/* Satırdaki yer bir şehirse şehri, değilse elle yer (formdaki "Diğer"). */
+export const sehirKodu = (d: Durum, ad: string) => sehirListesi(d).find((c) => [sehirAdi(c, "ar", d), sehirAdi(c, "tr", d), sehirAdi(c, "en", d)].some((x) => x && arSade(x) === arSade(ad)));
 
 /* Muhabir satırı kurumun yazımıyla: "YER / ad"; yer yoksa kişinin şehri. */
 const gorunenYer = (d: Durum, kisiId: string, yer?: string) => yer?.trim() || sehirAr(kisiBul(d, kisiId)?.sehir);
@@ -103,8 +140,9 @@ export const esitle = (o: {
   kimlik: (on: string) => string;
 }): Esitleme => {
   const { bloklar, tanimlar, d, plan } = o;
-  const e: Esitleme = { islemler: [], baglar: new Map(), yazilar: new Map(), silinecek: [], eklenecek: [], son: new Map(o.son), silinen: new Map(o.silinen) };
+  const e: Esitleme = { islemler: [], baglar: new Map(), yazilar: new Map(), degistir: new Map(), silinecek: [], eklenecek: [], son: new Map(o.son), silinen: new Map(o.silinen) };
   const gelismeler = new Map(d.gelismeler.filter((g) => g.planId === plan.id).map((g) => [g.id, g]));
+  const paketler = new Map(d.paketler.filter((p) => p.planId === plan.id).map((p) => [p.id, p]));
   // Plan başlıkları bu turda eklenenlerle; muhabir listeleri bu turun işlemleriyle güncel tutulur.
   const pbler = new Map(plan.basliklar.map((pb) => [pb.id, { baslikId: pb.baslikId, muhabirler: new Map(pb.muhabirler.map((m) => [m.kisiId, m.yer])) }]));
   const pbAdi = (pbId: string) => arSade(baslikBul(d, pbler.get(pbId)?.baslikId ?? "")?.ad ?? yeniBasliklar.get(pbId) ?? "");
@@ -114,7 +152,7 @@ export const esitle = (o: {
 
   // Bağın sahibi: aynı bağ iki satırda (kopyala-yapıştır, satır bölme) ise son eşitlenen değeri taşıyan, yoksa ilk dolu satır.
   const blokDegeri = (b: BagBlogu, bag: Bag | null, t: SatirTanimi) =>
-    bag?.tur === "g" ? gDeger(yerAyir(b.metin)) : bag?.tur === "m" ? mDeger(t.kisiIdleri ?? [], t.yer) : arSade(b.metin);
+    bag?.tur === "g" ? gDeger(yerAyir(b.metin)) : bag?.tur === "m" ? mDeger(t.kisiIdleri ?? [], t.yer) : bag?.tur === "p" ? pYaziDegeri(b.metin) : arSade(b.metin);
   const sahip = new Map<string, number>();
   bloklar.forEach((b, i) => {
     const bag = bagOku(b.bag);
@@ -126,7 +164,7 @@ export const esitle = (o: {
     if (!uyar(onceki) && (uyar(i) || (!bloklar[onceki].metin.trim() && b.metin.trim()))) sahip.set(k, i);
   });
   const gecerli = (bag: Bag | null): boolean =>
-    !!bag && (bag.tur === "g" ? gelismeler.has(bag.id) : pbler.has(bag.pbId));
+    !!bag && (bag.tur === "g" ? gelismeler.has(bag.id) : bag.tur === "p" ? !!paketler.get(bag.id) && paketler.get(bag.id)!.durum !== "iptal" : pbler.has(bag.pbId));
 
   const bagliGelisme = new Set<string>();
   const bagliMuhabir = new Map<string, Set<string>>();
@@ -165,11 +203,27 @@ export const esitle = (o: {
     const anahtar = ham ? bagYaz(ham) : "";
     const sahibi = !!ham && sahip.get(anahtar) === i;
     // Elle başka tür seçildiyse bağ düşer (kayıt aşağıda, bağı belgede kalmadığı için silinir).
-    const elleBaska = !!ham && t.elle && t.tur !== { b: "baslik", g: "gelisme", m: "muhabir" }[ham.tur];
+    const elleBaska = !!ham && t.elle && t.tur !== BAG_TURU[ham.tur];
     const bag = sahibi && !elleBaska && gecerli(ham) ? ham : null;
     // Yazıdan silinen kaydın bağı satırda kalır: geri al yazıyı döndürünce kayıt aynı kimlikle geri gelir.
     const geriGelebilir = !!ham && !elleBaska && o.silinen.has(anahtar);
+    // İptal edilen (plandan kaldırılan, reddedilen) paketin satırı gider; kayıt "Belgede olmayanlar"a da düşmez.
+    if (ham?.tur === "p" && sahibi && paketler.get(ham.id)?.durum === "iptal") {
+      e.silinecek.push(i);
+      e.son.delete(anahtar);
+      return;
+    }
     if (ham && !bag && !geriGelebilir) bagla(i, null, b.bag);
+    // Eski PKG çipi açık metin satırına (kullanıcı: kilitli kutu olmasın).
+    if (b.cip?.tur === "pkg") {
+      const p = paketler.get(b.cip.id);
+      if (p && p.durum !== "iptal") {
+        const n = paketDugumu(d, p, (b.kaynak as "onceki" | "haftalik" | null) ?? undefined);
+        e.degistir.set(i, n);
+        e.son.set(`p:${p.id}`, pKayitDegeri(d, p));
+      }
+      return;
+    }
     if (b.tur === "diger") return;
     if (b.tur === "heading" && b.seviye !== 3) {
       ctx = undefined;
@@ -177,7 +231,7 @@ export const esitle = (o: {
     }
     // Bağlı (ya da geri gelebilecek) satırın türü bağından: "عمان / kısa metin" gelişmesi PKG sanılmasın.
     const bagTuru = bag ?? (geriGelebilir ? ham : null);
-    const tur = bagTuru ? ({ b: "baslik", g: "gelisme", m: "muhabir" } as const)[bagTuru.tur] : t.tur;
+    const tur = bagTuru ? BAG_TURU[bagTuru.tur] : t.tur;
     const metin = b.metin.trim();
 
     if (tur === "baslik") {
@@ -268,6 +322,49 @@ export const esitle = (o: {
       bagliGelisme.add(id);
       e.son.set(`g:${id}`, deger);
       return bagla(i, { tur: "g", id }, b.bag);
+    }
+
+    if (tur === "pkg" && bag?.tur === "p") {
+      const k = bagYaz(bag);
+      const rec = paketler.get(bag.id)!;
+      if (b.imlecli) return;
+      const deger = pYaziDegeri(b.metin);
+      const kayit = pKayitDegeri(d, rec);
+      const son = o.son.get(k);
+      const yeniden = () => {
+        e.yazilar.set(i, paketDugumu(d, rec));
+        e.son.set(k, kayit);
+      };
+      // İlk bağlamada (✓, eski çip, eski belge) satır kurumun yazımına gelir: sonda biçim kodu ("PKG"), çıktı ondan.
+      if (son === undefined) return arSade(b.metin) !== arSade(paketSatirMetni(d, rec)) ? yeniden() : void e.son.set(k, kayit);
+      if (deger !== son) {
+        // İlerlemiş paket satırdan değişmez (görevlendirme, üretim başladı): kayıt kazanır.
+        if (!paketAcik(rec)) return yeniden();
+        const y = paketYazisi(b.metin);
+        if (!y.strap) return yeniden();
+        const alanlar: Extract<Islem, { tur: "paketGuncelle" }>["alanlar"] = {};
+        if (arSade(y.strap) !== arSade(rec.baslik)) alanlar.baslik = y.strap;
+        if (y.yer && arSade(y.yer) !== arSade(paketYeri(rec))) {
+          const c = sehirKodu(d, y.yer);
+          if (c) Object.assign(alanlar, { sehir: c, yer: undefined });
+          else alanlar.yer = y.yer;
+        }
+        if (arSade(y.muhabir) !== arSade(paketMuhabiri(d, rec))) {
+          // Tanınan ad muhabir olur; boş satır ataması kaldırır; TBC işareti; kayıtta olmayan ad elle yazılan ad
+          // (paketMuhabirElle gibi; satırda noktalı altı çizgili, yazan görür).
+          const bos = { muhabirId: undefined, muhabirAdi: undefined, muhabirTbc: undefined };
+          if (!y.muhabir) Object.assign(alanlar, bos);
+          else if (arSade(y.muhabir) === arSade(TBC)) Object.assign(alanlar, { ...bos, muhabirTbc: true });
+          else if (t.kisiIdleri?.length) Object.assign(alanlar, { ...bos, muhabirId: t.kisiIdleri[0] });
+          else Object.assign(alanlar, { ...bos, muhabirAdi: y.muhabir });
+        }
+        if (ctx && ctx !== rec.planBaslikId) Object.assign(alanlar, { planBaslikId: ctx, gelismeId: undefined });
+        if (Object.keys(alanlar).length) e.islemler.push({ tur: "paketGuncelle", id: rec.id, alanlar });
+        e.son.set(k, deger);
+        return;
+      }
+      if (kayit !== son) return yeniden();
+      return;
     }
 
     if (tur === "muhabir") {
