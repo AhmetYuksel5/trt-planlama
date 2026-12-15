@@ -82,6 +82,8 @@ export function WhatsAppAyari() {
             <small className="soluk">
               {t("waSonNabiz", { t: gecenSure(durum.nabiz.ts) })}
               {durum.nabiz.sonCanli && ` · ${t("waSonCanli", { t: gecenSure(durum.nabiz.sonCanli) })}`}
+              {/* Botun sürümü: Mac'teki ya da Windows'taki güncellemenin geçtiği buradan görülür. */}
+              {durum.nabiz.surum && ` · ${t("waSurum", { s: durum.nabiz.surum })}`}
             </small>
           )}
         </div>

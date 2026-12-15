@@ -343,6 +343,7 @@ const M = {
   waBagli: m("Bağlı", "متصل", "Connected"),
   waSonNabiz: m("son haber {t}", "آخر إشارة {t}", "last heartbeat {t}"),
   waSonCanli: m("son mesaj {t}", "آخر رسالة {t}", "last message {t}"),
+  waSurum: m("sürüm {s}", "الإصدار {s}", "version {s}"),
   waBotHesabi: m("Bot hesabı", "حساب الروبوت", "Bot account"),
   waBotTanimli: m("Tanımlı", "معرّف", "Set"),
   waBotOlustur: m("Bot hesabı oluştur", "إنشاء حساب الروبوت", "Create bot account"),
