@@ -250,160 +250,35 @@ const latin = (s: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 const parcalar = (s: string) => latin(s).split(/[^a-z]+/).filter((p) => p.length >= 2);
-/*
- * Arapça yazılmış ad (kullanıcı: rotada eşleştirme bir yerden sonra tutmuyordu): eskiden yalnız Latin harfler
- * okunuyordu, Arapça yazılan ad ne kendiliğinden eşleşiyor ne de elle eşleştirmesi hatırlanıyordu. Hareke ve
- * tatvil düşer, elif/ye/te merbuta biçimleri tekleşir, baştaki "ال" sayılmaz ("الخطيب" ile "خطيب" aynı).
- */
+/* Arapça yazımın sade biçimi (rotada ad Arapça yazılmışsa): hareke ve tatvil düşer, elif/ye/te merbuta biçimleri tek. */
 const arapcaSade = (s: string) =>
   s
     .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ى/g, "ي")
-    .replace(/ة/g, "ه")
-    .replace(/ؤ/g, "و")
-    .replace(/ئ/g, "ي");
-const arapcaParcalar = (s: string) =>
-  arapcaSade(s)
-    .split(/[^\u0621-\u064A]+/)
-    .map((x) => (x.length > 3 ? x.replace(/^ال/, "") : x))
-    .filter((x) => x.length >= 2);
+    .replace(/ة/g, "ه");
+const arapcaParcalar = (s: string) => arapcaSade(s).split(/[^\u0621-\u064A]+/).filter(Boolean);
 
 /*
- * Ad parçalarının karşılaştırılması (kullanıcı: rota ekibi yanlış kişilerle çekiyordu). Eskiden yalnız ünsüz
- * iskeletine bakılıyordu (ünlüler atılıyordu): Mahmoud ile Mohamed ("mhmd"), Hassan ile Hussein ("hsn"), Omar ile
- * Amer, Samir ile Samar aynı sayılıyor, rotada kayıtlı olmayan biri sessizce başka birine yazılıyordu. Şimdi:
- * - Latin adla Latin ad: yazım ailesi (`latinBicim`) aynı olmalı. Ünlüler sınıfına iner (o/ou/oo → u, e/ee/ei → i),
- *   çift harf teke, sondaki okunmayan e düşer; Muhammad ve Ahmad ailelerinin a/e farkı tek biçim. Khaled/Khalid,
- *   Yasmin/Yasmine, Hasan/Hassan tutar; Mahmoud/Mohamed, Hassan/Hussein, Samir/Samar tutmaz.
- * - Kayıtta yalnız Arapça ad varsa (geçmiş plan yüklemesi, hesapsız kişi): ünsüz iskeleti aynı olmalı ve Arapçadaki
- *   uzun ünlü (و، ي) Latin yazımda aynı yerde bulunmalı (و için u/o/w, ي için i/e/y): محمود Mohamed'le, حسين
- *   Hassan'la tutmaz. Aynı sesin harfleri birleşir (ج/c/g/غ, ح/خ/h, س/ص/ث/ش/sh, ق/ك/k…).
+ * Adın karşılaştırma biçimi: Latin harfliyse büyük-küçük harf, Türkçe harf ve aksan, noktalama ve boşluk farkı
+ * düşer ("İMAD  ELTAVAŞİ" = "Imad Eltavasi"); Latin harf yoksa Arapça sade parçalar. Öğrenilen eşleşmenin
+ * anahtarı da bu.
  */
-const AR_ISKELET: Record<string, string> = {
-  ب: "b", ت: "t", ث: "s", ج: "j", ح: "h", خ: "h", د: "d", ذ: "z", ر: "r", ز: "z", س: "s", ش: "s", ص: "s", ض: "d",
-  ط: "t", ظ: "z", غ: "j", ف: "f", ق: "k", ك: "k", ل: "l", م: "m", ن: "n", ه: "h", پ: "b", چ: "j", گ: "j", ڤ: "f",
-};
-export const latinBicim = (p: string): string => {
-  const s = latin(p);
-  if (/^m[ou]h?amm?[ae]d$/.test(s)) return "muhammad";
-  if (/^ahm[ae]d$/.test(s)) return "ahmad";
-  return s
-    .replace(/([^aeiou])e$/, "$1")
-    .replace(/ou|oo/g, "u")
-    .replace(/ee|ei|ey/g, "i")
-    .replace(/o/g, "u")
-    .replace(/e/g, "i")
-    .replace(/(?<=.)y/g, "i")
-    .replace(/(.)\1+/g, "$1");
-};
-/* Ünsüz iskeleti ve ünsüzlerin arasındaki ünlüler (bölümler): bölüm j, j. ünsüzden önceki harfler. */
-interface AdYapisi {
-  iskelet: string;
-  bolumler: string[];
-}
-const latinYapisi = (p: string): AdYapisi => {
-  const s = latin(p)
-    .replace(/sh|ch/g, "s")
-    .replace(/kh/g, "h")
-    .replace(/gh|dj|dsch/g, "j")
-    .replace(/ph/g, "f")
-    .replace(/th/g, "s")
-    .replace(/q/g, "k")
-    .replace(/[cg]/g, "j")
-    .replace(/x/g, "ks")
-    .replace(/p/g, "b")
-    .replace(/v/g, "f");
-  const isk: string[] = [];
-  const bolumler = [""];
-  for (const h of s) {
-    if (/[bdfhjklmnrstz]/.test(h)) {
-      // Çift ünsüz (aralarında ünlü yoksa) tek: "Hassan", "Mohammed".
-      if (isk.length && isk[isk.length - 1] === h && !bolumler[bolumler.length - 1]) continue;
-      isk.push(h);
-      bolumler.push("");
-    } else if (/[a-z]/.test(h)) bolumler[bolumler.length - 1] += h;
-  }
-  return { iskelet: isk.join(""), bolumler };
-};
-const arapcaYapisi = (s: string): AdYapisi => {
-  const isk: string[] = [];
-  const bolumler = [""];
-  [...s].forEach((h, i) => {
-    const c = AR_ISKELET[h];
-    if (c) {
-      if (isk.length && isk[isk.length - 1] === c && !bolumler[bolumler.length - 1]) return;
-      isk.push(c);
-      bolumler.push("");
-    } else if (i > 0 && h === "و") bolumler[bolumler.length - 1] += "u";
-    else if (i > 0 && h === "ي") bolumler[bolumler.length - 1] += "i";
-  });
-  return { iskelet: isk.join(""), bolumler };
-};
-/* Latin parça Arapça adın (ya da bileşiğinin) yapısına uyuyor mu: iskelet aynı, Arapçanın uzun ünlüleri yerinde. */
-const arapcaTutar = (l: AdYapisi, a: AdYapisi) =>
-  // Tek ünsüzlü ad (علي) yalnız uzun ünlüsü de tutuyorsa.
-  (l.iskelet.length >= 2 || (l.iskelet.length === 1 && a.bolumler.some(Boolean))) &&
-  l.iskelet === a.iskelet &&
-  a.bolumler.every((b, j) => (!b.includes("u") || /[uow]/.test(l.bolumler[j] ?? "")) && (!b.includes("i") || /[iey]/.test(l.bolumler[j] ?? "")));
-/* Arapça adın parçaları ve bileşik okunuşları: "عبد الرحمن" postada "Abdurrahman", "Abdulrahman" diye geçer. */
-const arapcaYapilari = (ad: string): AdYapisi[] => {
-  const p = ad.split(/[\s\u200c-]+/).filter(Boolean);
-  const sonuc = p.map(arapcaYapisi);
-  for (let i = 0; i + 1 < p.length; i++) {
-    const ikinci = p[i + 1].replace(/^ال/, "");
-    sonuc.push(arapcaYapisi(p[i] + p[i + 1]), arapcaYapisi(p[i] + ikinci), arapcaYapisi(p[i] + "ل" + ikinci));
-    if (p[i + 1].startsWith("ال")) sonuc.push(arapcaYapisi(ikinci));
-  }
-  return sonuc.filter((x) => x.iskelet.length >= 2 || (x.iskelet.length === 1 && x.bolumler.some(Boolean)));
-};
-
-interface KisiAdlari {
-  /** Latin parçalar (Türkçe, İngilizce ad ve e-postaların yerel kısmı). */
-  latin: Set<string>;
-  /** Latin parçaların yazım aileleri. */
-  bicim: Set<string>;
-  /** Yalnız Arapça adı olan kişide adın yapıları (Latin adı olanda boş: Latin adı karşılaştırılır). */
-  arapca: AdYapisi[];
-  /** Arapça adın sade parçaları (rotada Arapça yazılan adla karşılaştırma). */
-  arParca: Set<string>;
-  /** Adın kaç parçası var (tutması gereken sayı ondan). */
-  uzunluk: number;
-}
-const kisiAdlari = (k: Kisi): KisiAdlari => {
-  const latinAdlar = typeof k.ad === "string" ? (/[\u0600-\u06ff]/.test(k.ad) ? [] : [k.ad]) : [k.ad.tr, k.ad.en];
-  const arapca = typeof k.ad === "string" ? (/[\u0600-\u06ff]/.test(k.ad) ? k.ad : "") : k.ad.ar || "";
-  const adParca = latinAdlar.filter((x): x is string => !!x).flatMap(parcalar);
-  const postaParca = [k.eposta, k.kurumEposta]
-    .filter((x): x is string => !!x && !/@giris\./.test(x))
-    .flatMap((e) => parcalar(e.split("@")[0]));
-  const arParca = arapca ? arapca.split(/\s+/).filter(Boolean) : [];
-  const latinSet = new Set([...adParca, ...postaParca]);
-  return {
-    latin: latinSet,
-    bicim: new Set([...latinSet].map(latinBicim)),
-    arapca: arapca && !adParca.length ? arapcaYapilari(arapca) : [],
-    arParca: new Set(arapca ? arapcaParcalar(arapca) : []),
-    uzunluk: Math.max(new Set(adParca).size, arParca.length, 1),
-  };
-};
-/** Öğrenilen eşleşmenin anahtarı: büyük-küçük harf, aksan ve noktalama yazımı değiştirmesin. */
 export const staffingAdAnahtari = (ad: string) => parcalar(ad).join(" ") || arapcaParcalar(ad).join(" ");
-
-const tutar = (parca: string, a: KisiAdlari) => {
-  if (a.latin.has(parca) || a.bicim.has(latinBicim(parca))) return true;
-  if (!a.arapca.length) return false;
-  const l = latinYapisi(parca);
-  return a.arapca.some((x) => arapcaTutar(l, x));
+/* Parçaların sırası sayılmaz ("Eltavasi Imad" da aynı kişi), parçaların kendisi birebir. */
+const ayniAd = (x: string, y: string) => {
+  const a = staffingAdAnahtari(x).split(" ").filter(Boolean).sort().join(" ");
+  return !!a && a === staffingAdAnahtari(y).split(" ").filter(Boolean).sort().join(" ");
 };
+const kisiAdlari = (k: Kisi): string[] =>
+  typeof k.ad === "string" ? [k.ad] : [k.ad.tr, k.ad.en, k.ad.ar].filter((x): x is string => !!x);
 
 /**
- * Postadaki adı kayıtlı kişiyle eşleştirir (Latin yazım; kişinin Latin adı,
- * e-postası ya da Arapça adının iskeleti). En az iki parça tutmalı (tek
- * parçalı adda o parça) ve en iyisi tek olmalı; değilse eşleşmez, önizlemede
- * elle seçilir. Yanlış kişi sessizce ekibe girmesin. Eşit adaylardan yalnız
- * biri planın ekibindeyse, o da yoksa yalnız biri görevin kuralına uyuyorsa
- * (`uygun`) o seçilir. Daha önce elle seçilmiş kişi (`ogrenilen`) her şeyden önce.
+ * Rotadaki (ya da staffing postasındaki) adı kayıtlı kişiyle eşleştirir (kullanıcı: rota karmaşık değil, herkesin
+ * Türkçe tam adı belli; onu alıp sistemdeki Arapça adını yazacaksın). Tam ad birebir aynı olmalı (yukarıdaki
+ * biçimde); benzetme yok, tahminle yanlış kişi ekibe girmesin. Tutmayan ad önizlemede "bulunamadı", elle seçilir
+ * ve öğrenilir (`ogrenilen`, her şeyden önce). Aynı tam adlı iki kişiden yalnız biri planın ekibindeyse, o da yoksa
+ * yalnız biri görevin kuralına uyuyorsa (`uygun`) o seçilir.
  */
 export const staffingKisisi = (
   ad: string,
@@ -414,27 +289,13 @@ export const staffingKisisi = (
 ): { kisiId?: string; adaylar: string[]; ogrenildi?: boolean } => {
   const bilinen = ogrenilen[staffingAdAnahtari(ad)];
   if (bilinen && kisiler.some((k) => k.id === bilinen && !k.pasif)) return { kisiId: bilinen, adaylar: [bilinen], ogrenildi: true };
-  // Latin harf yoksa Arapça yazım: kayıttaki Arapça adla parça parça.
-  const arapcaYazim = !parcalar(ad).length;
-  const p = [...new Set(arapcaYazim ? arapcaParcalar(ad) : parcalar(ad))];
-  if (!p.length) return { adaylar: [] };
-  const puanlar = kisiler
-    .filter((k) => !k.pasif)
-    .map((k) => {
-      const a = kisiAdlari(k);
-      return { k, sayi: p.filter((x) => (arapcaYazim ? a.arParca.has(x) : tutar(x, a))).length, kalan: a.uzunluk };
-    })
-    .filter((x) => x.sayi >= Math.min(2, p.length) && x.sayi >= Math.min(2, x.kalan))
-    .sort((a, b) => b.sayi - a.sayi || a.kalan - b.kalan);
-  const adaylar = puanlar.map((x) => x.k.id);
-  if (!puanlar.length) return { adaylar };
-  const ilk = puanlar[0];
-  const esit = puanlar.filter((x) => x.sayi === ilk.sayi && x.kalan === ilk.kalan);
-  if (esit.length === 1) return { kisiId: ilk.k.id, adaylar };
-  const ekipte = esit.filter((x) => oncelikli.has(x.k.id));
-  if (ekipte.length === 1) return { kisiId: ekipte[0].k.id, adaylar };
-  const gorevde = esit.filter((x) => uygun(x.k));
-  return gorevde.length === 1 ? { kisiId: gorevde[0].k.id, adaylar } : { adaylar };
+  const tutan = kisiler.filter((k) => !k.pasif && kisiAdlari(k).some((x) => ayniAd(ad, x)));
+  const adaylar = tutan.map((k) => k.id);
+  if (tutan.length === 1) return { kisiId: tutan[0].id, adaylar };
+  const ekipte = tutan.filter((k) => oncelikli.has(k.id));
+  if (ekipte.length === 1) return { kisiId: ekipte[0].id, adaylar };
+  const gorevde = tutan.filter(uygun);
+  return gorevde.length === 1 ? { kisiId: gorevde[0].id, adaylar } : { adaylar };
 };
 
 export interface StaffingOnerisi extends StaffingKaydi {

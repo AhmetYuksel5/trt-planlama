@@ -52,8 +52,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     ok(!gorevler.some((g) => !["sunucu", "yapimciSef", "bultenYapimcisi", "tercuman", "muhabirMasasi"].includes(g)), `${dil}: eşlemesi olmayan grup (Output Producer, SCRIPT EDITOR) girmiyor`);
     const satirlar = await p.locator("[data-staffing-satir]").count();
     ok(satirlar === 6, `${dil}: program satırı ve izinli (OFF) girmiyor, 6 satır (${satirlar})`);
-    ok((await p.locator('[data-staffing-satir][data-eslesti="0"]').count()) === 1, `${dil}: kayıtta olmayan ad eşleşmiyor`);
-    ok((await p.locator('[data-staffing-satir][data-eslesti="0"] input[type=checkbox]').isDisabled()), `${dil}: eşleşmeyen satır işaretlenemiyor`);
+    // Tam ad birebir (kullanıcı: Türkçe tam ad belli, benzetme yok): kayıtta olmayan ad ve kartı yalnız Arapça adlı kişi eşleşmiyor.
+    ok((await p.locator('[data-staffing-satir][data-eslesti="0"]').count()) === 2, `${dil}: kayıtta olmayan ad ve yalnız Arapça adlı kayıt eşleşmiyor`);
+    ok((await p.locator('[data-staffing-satir][data-eslesti="0"] input[type=checkbox]').first().isDisabled()), `${dil}: eşleşmeyen satır işaretlenemiyor`);
     const tasma = await p.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll("dialog[open]")].map((d) => d.scrollWidth - d.clientWidth + document.documentElement.clientWidth)) - document.documentElement.clientWidth);
     ok(tasma <= 0, `${dil}: ${gen} pikselde taşma yok (${tasma})`);
     // Görevin seçeneklerinde yalnız o görevin kuralına uyanlar: sunucu satırında sunucular.
@@ -61,14 +62,17 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const kisiler0 = (await veri()).kisiler;
     ok(sunucuSecenek.length > 0 && sunucuSecenek.every((id) => kisiler0.find((k) => k.id === id)?.gorev === "sunucu"), `${dil}: sunucu satırında yalnız sunucular (${sunucuSecenek.length})`);
     // Kayıtta olmayan ad elle seçiliyor: öğrenilecek.
-    const bos = p.locator('[data-staffing-satir][data-eslesti="0"] select');
+    const satirAdi = (a) => p.locator("[data-staffing-satir]").filter({ has: p.locator(".staffing-posta bdi", { hasText: a }) }).locator("select");
+    const bos = satirAdi("Kerem");
     const elle = await bos.locator("option").nth(1).getAttribute("value");
     await bos.selectOption(elle);
+    // Yalnız Arapça adlı kişi bir kez elle seçilir; kartına Türkçe tam adı yazılır, sonra birebir eşleşir.
+    await satirAdi("Mustafa").selectOption("nd1");
     await p.locator("[data-staffing-yaz]").click();
     await p.waitForTimeout(500);
     const ogrenilen = (await veri()).staffingEslesmeleri ?? {};
     ok(ogrenilen["kerem tunali"] === elle, `${dil}: elle seçilen kişi öğrenildi`);
-    ok(Object.keys(ogrenilen).length === 1, `${dil}: sistemin kendi bulduğu öğrenilmiyor`);
+    ok(ogrenilen["mustafa karam"] === "nd1" && Object.keys(ogrenilen).length === 2, `${dil}: yalnız elle seçilenler öğrenildi, sistemin bulduğu öğrenilmiyor`);
     const plan = (await veri()).planlar.find((x) => x.id === "nd-yarin");
     ok(plan.ekip.some((e) => e.kisiId === elle && e.gorev === "bultenYapimcisi"), `${dil}: elle seçilen ekipte`);
     const uye = (id) => plan.ekip.find((e) => e.kisiId === id);
@@ -87,7 +91,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     ok(plan.ekip.filter((e) => e.gorev === "sunucu").length === 1, `${dil}: postadaki görevin eski ekibi değişti`);
     ok(plan.staffingPosta?.startsWith("pm-staffing-"), `${dil}: posta işaretlendi`);
     ok((await p.locator("[data-staffing-seridi]").count()) === 0, `${dil}: yazınca şerit kalkıyor`);
-    // Kayıtta yalnız Arapça adı olan kişi (geçmiş plan yüklemesi) postanın Latin adıyla da eşleşiyor.
+    // Kayıtta yalnız Arapça adı olan kişi (geçmiş plan yüklemesi) artık tahminle eşleşmiyor (benzetme yanlış kişi getiriyordu).
     await p.evaluate(() => {
       const v = JSON.parse(localStorage.getItem("trt-planlama-v25"));
       for (const [id, ad] of [["ou6", "رشا حمدان"], ["pr6", "يوسف الخطيب"]]) v.kisiler.find((k) => k.id === id).ad = ad;
@@ -100,9 +104,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await p.waitForTimeout(800);
     await p.locator("[data-staffing-ac]").click();
     await p.waitForTimeout(400);
-    ok((await p.locator('[data-staffing-satir][data-eslesti="0"]').count()) === 0, `${dil}: Arapça adlı kayıt Latin adla eşleşiyor, öğrenilen ad da`);
+    ok((await p.locator('[data-staffing-satir][data-eslesti="0"]').count()) === 2, `${dil}: yalnız Arapça adlı kayıtlar tahminle eşleşmiyor`);
+    ok((await satirAdi("Mustafa").inputValue()) === "nd1", `${dil}: kartına Türkçe adı yazılan kişi birebir eşleşiyor`);
     const ogr = p.locator('[data-staffing-satir][data-ogrenildi="1"]');
-    ok((await ogr.count()) === 1 && (await ogr.locator("select").inputValue()) === elle, `${dil}: öğrenilen ad bir dahaki postada seçili geliyor`);
+    ok((await ogr.count()) >= 1 && (await satirAdi("Kerem").inputValue()) === elle, `${dil}: öğrenilen ad bir dahaki postada seçili geliyor`);
     await p.close();
   }
   ok(!hatalar.length, "sayfa hatası yok " + hatalar.join(" | "));

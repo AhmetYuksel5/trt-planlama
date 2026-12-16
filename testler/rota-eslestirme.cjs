@@ -70,7 +70,7 @@ const SAHTE = () => {
   const pl = d.planlar.find((x) => x.id === "nd-yarin");
   ok(pl.ekip.some((e) => e.kisiId === "kurgu-diger" && e.gorev === "tercuman") && pl.ekip.some((e) => e.kisiId === epId), "elle seçilenler ekibe yazıldı");
   ok(d.staffingEslesmeleri?.["kurgu tercuman"] === "kurgu-diger", "Latin adın elle eşleştirmesi öğrenildi");
-  ok(d.staffingEslesmeleri?.["كرغوسال اول"] === epId, "Arapça adın elle eşleştirmesi öğrenildi: " + JSON.stringify(Object.keys(d.staffingEslesmeleri ?? {})));
+  ok(d.staffingEslesmeleri?.["كرغوسال الاول"] === epId, "Arapça adın elle eşleştirmesi öğrenildi: " + JSON.stringify(Object.keys(d.staffingEslesmeleri ?? {})));
 
   // Bir sonraki açılışta öğrenilen kişi kendiliğinden gelir.
   await p.goto(B + "surum.json");
