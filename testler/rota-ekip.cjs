@@ -1,18 +1,19 @@
-// Rotadan ekip kendiliğinden (kullanıcı: "Ekibe yaz"a basılmadan), günde iki vakitte (08:00, 16:00; kullanıcı:
-// her açılışta çekip duruyordu): vakitten sonra ilk açılışta kesin eşleşen kişiler yazılır; eşleşmeyen ad bildirimde
-// sayılır. Aynı vakitte rota değişse de yeniden yazılmaz (şerit çıkar), yeni vakitte yazılır. Demoda kapı yok:
-// sahte okuma (`window.__rotaGetir`) ve sahte vakit (`window.__rotaVakti`).
+// Rotadan ekip yalnız basınca (kullanıcı: otomatik çekme olmasın, ne zaman basarsam o zaman gelsin): plan açılınca
+// rota okunmaz, ekibe bir şey yazılmaz; "Rotadan çek" tabloyu o an okur, önizleme açılır, "Ekibe yaz"la yazılır.
+// Tam ad birebir eşleşir: kayıtta olmayan benzer ad ("Mahmoud Kurgusal" ↔ kayıttaki "Mohamed Kurgusal") eşleşmez.
+// Demoda kapı yok: sahte okuma (`window.__rotaGetir`), okuma sayısı sayılır.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
 let gec = 0, kal = 0;
 const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log("✗ " + m)));
 const SAHTE = () => {
-  try { window.__rotaVakti = localStorage.getItem("test-vakit") || "2026-01-01T08"; } catch { /* about:blank */ }
+  window.__rotaOkuma = 0;
   window.__rotaGetir = async (tarih, tur) => {
+    if (tur === "sunucu") return null;
+    window.__rotaOkuma++;
     const r = JSON.parse(localStorage.getItem("test-rota") || "null");
-    if (!r || tur === "sunucu") return null;
-    // "Mahmoud Kurgusal" kayıtta yok; kayıttaki "Mohamed Kurgusal"a yazılmamalı (ünsüz iskeleti aynı, ad farklı).
+    if (!r) return null;
     return { sekme: "2026: TEST", satirlar: [["EP TEAM", "", ""], ["EP", "0700-1600", r.a], ["EP", "1345-2245", r.b], ["EP", "0900-1800", "Zeynep Qwerty"], ["EP", "1000-1900", "Mahmoud Kurgusal"]] };
   };
 };
@@ -24,10 +25,11 @@ const SAHTE = () => {
   p.on("pageerror", (e) => hatalar.push(String(e)));
   const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(1600); };
   const durum = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
-  await p.goto(B);
+  await p.goto(B + "surum.json");
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
   await git("#/");
-  // Yürütücü yapımcı olabilecek iki kayıtlı kişi: demo postasının eşleştirdiği yapımcı şefler.
+  // Yürütücü yapımcı olabilecek iki kayıtlı kişi ve benzer adlı bir kurgu kişi.
+  await p.goto(B + "surum.json");
   const adlar = await p.evaluate((k) => {
     const d = JSON.parse(localStorage.getItem(k));
     const l = d.kisiler.filter((x) => !x.pasif && x.birim !== "muhabir" && /yapimci|ep|newsdesk/i.test(x.gorev + " " + x.birim)).slice(0, 2);
@@ -37,55 +39,45 @@ const SAHTE = () => {
     localStorage.setItem(k, JSON.stringify(d));
     return l.map((x) => [x.id, ad(x)]);
   }, K);
+  const ekipOnce = (await durum()).planlar.find((x) => x.id === "nd-yarin").ekip.map((e) => e.kisiId).join();
   await git("#/nextday/nd-yarin");
+
+  // 1. Açılışta okunmaz, yazılmaz.
+  ok((await p.evaluate(() => window.__rotaOkuma)) === 0, "plan açılınca rota okunmadı");
   let d = await durum();
-  const plan = d.planlar.find((x) => x.id === "nd-yarin");
-  const ekip = plan.ekip.map((e) => e.kisiId);
-  ok(!!plan.staffingPosta && plan.staffingPosta.startsWith("rota"), "rota kaydı plana kendiliğinden yazıldı: " + plan.staffingPosta);
-  ok(adlar.every(([id]) => ekip.includes(id)), "rotadaki kişiler ekipte");
-  ok(!ekip.includes("kurgu-benzer"), "rotadaki Mahmoud Kurgusal, kayıttaki Mohamed Kurgusal'a yazılmadı");
-  ok((await p.locator(".bildiri, [data-bildiri]").innerText().catch(() => "")).includes("eşleşmedi"), "bildirimde eşleşmeyen ad sayısı");
-  ok((await p.locator("[data-staffing-seridi]").count()) === 0, "yazıldıktan sonra şerit yok");
+  let plan = d.planlar.find((x) => x.id === "nd-yarin");
+  ok(plan.ekip.map((e) => e.kisiId).join() === ekipOnce && !plan.staffingPosta?.startsWith("rota"), "ekibe kendiliğinden bir şey yazılmadı");
+  ok((await p.locator("[data-rota-cek]").count()) === 1, "Rotadan çek düğmesi var");
 
-  // Planlamacı birini çıkarırsa yeniden açılışta ezilmez
-  await p.evaluate(([k, id]) => { const d = JSON.parse(localStorage.getItem(k)); const pl = d.planlar.find((x) => x.id === "nd-yarin"); pl.ekip = pl.ekip.filter((e) => e.kisiId !== id); localStorage.setItem(k, JSON.stringify(d)); }, [K, adlar[0][0]]);
-  await git("#/nextday/nd-yarin");
+  // 2. Basınca okunur, önizleme açılır; tam ad birebir eşleşir.
+  await p.click("[data-rota-cek]");
+  await p.waitForTimeout(600);
+  ok((await p.evaluate(() => window.__rotaOkuma)) === 1, "basınca bir kez okundu");
+  const satirlar = p.locator("[data-staffing-satir]");
+  ok((await satirlar.count()) === 4, "önizlemede rotanın dört satırı");
+  const satir = (a) => satirlar.filter({ has: p.locator(".staffing-posta bdi", { hasText: a }) });
+  ok((await satir(adlar[0][1]).locator("select").inputValue()) === adlar[0][0] && (await satir(adlar[1][1]).locator("select").inputValue()) === adlar[1][0], "kayıttaki tam adlar eşleşti");
+  ok((await satir("Mahmoud Kurgusal").getAttribute("data-eslesti")) === "0", "benzer ama farklı ad (Mahmoud/Mohamed) eşleşmedi");
+  await p.click("[data-staffing-yaz]");
+  await p.waitForTimeout(600);
   d = await durum();
-  ok(!d.planlar.find((x) => x.id === "nd-yarin").ekip.some((e) => e.kisiId === adlar[0][0]), "elle çıkarılan kişi geri yazılmadı");
+  plan = d.planlar.find((x) => x.id === "nd-yarin");
+  ok(adlar.every(([id]) => plan.ekip.some((e) => e.kisiId === id && e.gorev === "yapimciSef")) && !plan.ekip.some((e) => e.kisiId === "kurgu-benzer"), "Ekibe yaz: eşleşenler yazıldı, benzer adlı kişi yazılmadı");
+  ok(plan.staffingPosta?.startsWith("rota"), "plan rotanın o anki halini tutuyor");
 
-  ok(d.planlar.find((x) => x.id === "nd-yarin").rotaVakti === "2026-01-01T08", "plan işlediği vakti tutuyor");
+  // 3. Rota değişir; yeniden basınca taze hali gelir.
+  await p.evaluate(() => { const r = JSON.parse(localStorage.getItem("test-rota")); localStorage.setItem("test-rota", JSON.stringify({ a: r.a, b: "Yeni Kurgu Kisi" })); });
+  await p.click("[data-rota-cek]");
+  await p.waitForTimeout(600);
+  ok((await p.evaluate(() => window.__rotaOkuma)) === 2 && (await satir("Yeni Kurgu Kisi").count()) === 1, "yeniden basınca rotanın yeni hali okundu");
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(300);
 
-  // Aynı vakitte rota değişince yazılmaz, şerit çıkar (elle "Ekibe yaz")
-  const eski = d.planlar.find((x) => x.id === "nd-yarin").staffingPosta;
-  await p.evaluate(() => { const r = JSON.parse(localStorage.getItem("test-rota")); localStorage.setItem("test-rota", JSON.stringify({ a: r.b, b: r.a })); });
-  await git("#/nextday/nd-yarin");
-  d = await durum();
-  let pl2 = d.planlar.find((x) => x.id === "nd-yarin");
-  ok(pl2.staffingPosta === eski && !pl2.ekip.some((e) => e.kisiId === adlar[0][0]), "aynı vakitte rota değişse de yazılmadı");
-  ok((await p.locator('[data-staffing-seridi][data-staffing-kaynak="rota"]').count()) === 1, "değişen rota için şerit var");
-
-  // 16:00 vakti: değişen rota yazılır
-  await p.evaluate(() => localStorage.setItem("test-vakit", "2026-01-01T16"));
-  await git("#/nextday/nd-yarin");
-  d = await durum();
-  pl2 = d.planlar.find((x) => x.id === "nd-yarin");
-  ok(pl2.staffingPosta !== eski && pl2.ekip.some((e) => e.kisiId === adlar[0][0]) && pl2.rotaVakti === "2026-01-01T16", "16:00 vaktinde değişen rota yazıldı");
-
-  // Ertesi sabah rota aynıysa ekibe dokunulmaz, yalnız vakit işlenir
-  await p.evaluate(([k, id]) => { const d = JSON.parse(localStorage.getItem(k)); const pl = d.planlar.find((x) => x.id === "nd-yarin"); pl.ekip = pl.ekip.filter((e) => e.kisiId !== id); localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem("test-vakit", "2026-01-02T08"); }, [K, adlar[0][0]]);
-  await git("#/nextday/nd-yarin");
-  d = await durum();
-  pl2 = d.planlar.find((x) => x.id === "nd-yarin");
-  ok(pl2.rotaVakti === "2026-01-02T08" && !pl2.ekip.some((e) => e.kisiId === adlar[0][0]), "rota aynıysa yeni vakitte düzeltme ezilmedi");
-
-  // Sayfa açıkken vakit gelince taze rota yazılır (kullanıcı: yanlış bilgilerle çekiyordu; açık sayfada 16:00 yazımı
-  // sabah okunmuş rotayla yapılıyordu).
-  await p.evaluate(() => { const r = JSON.parse(localStorage.getItem("test-rota")); localStorage.setItem("test-rota", JSON.stringify({ a: r.b, b: r.a })); });
-  await p.evaluate(() => (window.__rotaVakti = "2026-01-02T16"));
-  await p.waitForTimeout(63000);
-  d = await durum();
-  pl2 = d.planlar.find((x) => x.id === "nd-yarin");
-  ok(pl2.rotaVakti === "2026-01-02T16" && pl2.ekip.some((e) => e.kisiId === adlar[0][0]), "sayfa açıkken 16:00 gelince taze rota yazıldı");
+  // 4. Rotada gün yoksa uyarı, önizleme yok.
+  await p.evaluate(() => localStorage.removeItem("test-rota"));
+  await p.click("[data-rota-cek]");
+  await p.waitForTimeout(600);
+  ok((await p.locator("[data-staffing-satir]").count()) === 0 && (await p.locator(".bildiri, [data-bildiri]").innerText().catch(() => "")).includes("bulunamadı"), "günü olmayan rotada uyarı");
 
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   console.log(`\n${gec} geçti, ${kal} kaldı`);

@@ -1,14 +1,13 @@
 // Rotada elle eşleştirme (kullanıcı: farklı adlara farklı kişiler çıktı, eşleştirdim ama bir yerden sonra eşleştirmemeye
 // başladı). İki sebep sınanır: (1) Arapça yazılan rota adı hiç okunmuyordu, ne kendiliğinden eşleşiyor ne de elle
 // eşleştirmesi hatırlanıyordu; (2) göreve uymayan birim/ünvanla kayıtlı kişi seçim listesinde hiç çıkmıyordu, şimdi
-// "Diğer personel…" ile. Demoda kapı yok: sahte rota (`window.__rotaGetir`) ve sahte vakit (`window.__rotaVakti`).
+// "Diğer personel…" ile. Demoda kapı yok: sahte rota (`window.__rotaGetir`) ; rota yalnız "Rotadan çek"le okunur.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
 let gec = 0, kal = 0;
 const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log("✗ " + m)));
 const SAHTE = () => {
-  window.__rotaVakti = "2026-01-01T08";
   window.__rotaGetir = async (tarih, tur) =>
     tur === "sunucu"
       ? null
@@ -40,14 +39,11 @@ const SAHTE = () => {
     const ep = d.kisiler.find((x) => !x.pasif && x.birim !== "muhabir" && /yapimci|ep|newsdesk/i.test(x.gorev + " " + x.birim));
     d.kisiler.push({ ...ep, id: "kurgu-ar", ad: "كرغوسال الأول", eposta: undefined, kurumEposta: undefined });
     d.kisiler.push({ ...ep, id: "kurgu-diger", ad: { tr: "Başka Birimli", en: "Baska Birimli", ar: "باسكا" }, eposta: undefined, kurumEposta: undefined });
-    // Kendiliğinden yazılmasın, şerit çıksın: plan bu vakti işlemiş.
-    const pl = d.planlar.find((x) => x.id === "nd-yarin");
-    pl.rotaVakti = "2026-01-01T08";
     localStorage.setItem(k, JSON.stringify(d));
     return ep.id;
   }, K);
   await git("#/nextday/nd-yarin");
-  await p.locator("[data-staffing-ac]").click();
+  await p.locator("[data-rota-cek]").click();
   await p.waitForTimeout(400);
   const satirlar = p.locator("[data-staffing-satir]");
   const arSatir = satirlar.filter({ has: p.locator(".staffing-posta bdi", { hasText: "كرغوسال" }) });
@@ -76,7 +72,7 @@ const SAHTE = () => {
   await p.goto(B + "surum.json");
   await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); d.planlar.find((x) => x.id === "nd-yarin").staffingPosta = undefined; localStorage.setItem(k, JSON.stringify(d)); }, K);
   await git("#/nextday/nd-yarin");
-  await p.locator("[data-staffing-ac]").click();
+  await p.locator("[data-rota-cek]").click();
   await p.waitForTimeout(400);
   const s2 = p.locator("[data-staffing-satir]").filter({ has: p.locator(".staffing-posta bdi", { hasText: "كرغوسال" }) });
   ok((await s2.getAttribute("data-ogrenildi")) === "1" && (await s2.locator("select").inputValue()) === epId, "Arapça ad yeniden geldiğinde öğrenilen kişi seçili");

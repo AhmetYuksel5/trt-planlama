@@ -1,12 +1,12 @@
 import { useAsistanPenceresi } from "../../asistan/pencere";
-import { Users } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Loader2, RefreshCw, Users } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { useDil } from "../../dil";
-import { ekipPostadanYaz, rotaVaktiIsle } from "../../eylemler";
+import { ekipPostadanYaz } from "../../eylemler";
 import { kartLatinAdi } from "../../postaKisileri";
 import { arapcaAdlariTamamla } from "../../arapcaAd";
-import { kayitlardanOneriler, kayitlariBirlestir, rotaKayitlari, rotaKimligi, rotaVakti, staffingCoz, staffingPostasi, sunucuKayitlari, type StaffingOnerisi } from "../../staffing";
+import { kayitlardanOneriler, kayitlariBirlestir, rotaKayitlari, rotaKimligi, staffingCoz, staffingPostasi, sunucuKayitlari, type StaffingOnerisi } from "../../staffing";
 import { vardiyaYaz } from "../../tarih";
 import { useVeri, type Kisi, type NextDayPlan } from "../../veri";
 import { ekipAdayi, ekipGorevAdi, ekipGorevListesi } from "../../yapi";
@@ -20,119 +20,97 @@ function useStaffingPostasi(ben: Kisi, plan: NextDayPlan) {
   useSessizPosta(ben, planIcerikDuzenler(ben, plan));
 }
 
-/*
- * Rota tablosu (kullanıcı: staffing'i Google tablosundan çeksin): kapı tablo
- * ayarlıysa planın gününün satırlarını döndürür (kapıda 6 saat önbellek, tablo
- * gün başına bir kez okunur). Ayarlı değilse ya da gün tabloda yoksa null:
- * şerit postaya döner.
- */
 type RotaSatirlari = [string, string, string][];
 
 /*
- * Rota ve sunucular tablosunun günü. Yazım vakti (08:00, 16:00) gelince yeniden okunur; yazım sırası gelmişse
- * kapının önbelleği atlanır (kullanıcı: rota yanlış bilgilerle çekiliyordu): plan sayfası açık dururken 16:00
- * yazımı sabah okunmuş, kapıda 6 saat bekleyen rotayla yapılıyordu, gün içindeki düzeltme ekibe yansımıyordu.
- * `vakit`: okumanın vakti; kendiliğinden yazım yalnız o vaktin okumasıyla.
+ * Rota tablosu yalnız basınca okunur (kullanıcı: otomatik çekme olmasın, ne zaman basarsam o zaman gelsin; daha
+ * sağlıklı). Eskiden plan açılınca okunuyor, 08:00 ve 16:00'da ekibe onaysız yazılıyordu. "Rotadan çek" tabloyu
+ * o an okur (kapının önbelleği atlanır, `yenile`), sunucular tablosu da; önizleme açılır, kişi "Ekibe yaz"la
+ * yazar. Demoda kapı yok: test sahte okumayla (`window.__rotaGetir`).
  */
-function useRota(ben: Kisi, plan: NextDayPlan, vakit: string) {
-  const duzenler = planIcerikDuzenler(ben, plan);
-  const [rota, setRota] = useState<{ rota: RotaSatirlari | null; sunucu: RotaSatirlari | null; vakit?: string }>({ rota: null, sunucu: null });
-  const islenen = useRef(plan.rotaVakti);
-  islenen.current = plan.rotaVakti;
-  useEffect(() => {
-    setRota({ rota: null, sunucu: null });
-  }, [plan.tarih]);
-  useEffect(() => {
-    // Demoda kapı yok; test sahte okumayla (rotaAktar.ts'teki gibi window.__rotaGetir).
-    const sahte = window.__rotaGetir;
-    if ((!GERCEK && !sahte) || !duzenler || izlemede()) return;
-    let iptal = false;
-    const yenile = islenen.current !== vakit;
-    const al = (tur: "rota" | "sunucu") =>
-      (sahte
-        ? sahte(plan.tarih, tur).then((r) => r?.satirlar ?? null)
-        : rotaGetir(plan.tarih, yenile, tur).then((r) => (r.tamam && r.veri.satirlar?.length ? r.veri.satirlar : null))
-      )
-        .then((x) => (x?.length ? x : null))
-        .catch(() => null);
-    void Promise.all([al("rota"), al("sunucu")]).then(([r, s]) => !iptal && setRota({ rota: r, sunucu: s, vakit }));
-    return () => {
-      iptal = true;
-    };
-  }, [plan.tarih, duzenler, vakit]);
-  return rota;
-}
+const rotaOku = async (tarih: string): Promise<{ rota: RotaSatirlari | null; sunucu: RotaSatirlari | null }> => {
+  const sahte = window.__rotaGetir;
+  const al = (tur: "rota" | "sunucu") =>
+    (sahte ? sahte(tarih, tur).then((r) => r?.satirlar ?? null) : rotaGetir(tarih, true, tur).then((r) => (r.tamam && r.veri.satirlar?.length ? r.veri.satirlar : null)))
+      .then((x) => (x?.length ? x : null))
+      .catch(() => null);
+  const [rota, sunucu] = await Promise.all([al("rota"), al("sunucu")]);
+  return { rota, sunucu };
+};
 
 /*
- * Günlük staffing postası (staffing.ts) bu planın gününe aitse ekibin
- * üstünde şerit; önizlemede görev görev kim, hangi saatle. Yazılan ya da
- * yoksayılan posta için şerit kalkar; düzeltilmiş posta gelince yeniden çıkar.
- * Rota tablosu kendiliğinden yazılır (kullanıcı: "Ekibe yaz"a basılmadan),
- * ama günde iki vakitte, 08:00 ve 16:00 (staffing.ts → rotaVakti; her açılışta
- * yazmak ekibi gün boyu değiştiriyordu): vakitten sonra planı düzenleyebilen
- * ilk açtığında ya da plan açıkken vakit gelince kesin eşleşen kişiler. Rota
- * son yazımdan beri aynıysa (staffingPosta) dokunulmaz, vakit işlenir. Eşleşmeyen ad varsa
- * bildirimden önizleme açılır. Posta (rota yoksa) eskisi gibi onayla: yanlış
- * eşleşen ad sessizce plana girerdi.
+ * Ekibin üstünde: günlük staffing postası (staffing.ts) bu planın gününe aitse şerit ve önizleme (yazılan ya da
+ * yoksayılan posta için şerit kalkar, düzeltilmiş posta gelince yeniden çıkar); yanında "Rotadan çek". Rota
+ * çekilince önizleme rotadan (sunucular kendi tablosundan); yazınca plan rotanın o anki halini tutar.
  */
 export function StaffingSeridi({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) {
   const { t } = useDil();
   const v = useVeri();
   const [acik, setAcik] = useState(false);
+  const [cekilen, setCekilen] = useState<{ rota: RotaSatirlari | null; sunucu: RotaSatirlari | null } | null>(null);
+  const [cekiliyor, setCekiliyor] = useState(false);
   // Asistan "staffing'i ekibe yaz" deyince önizleme açılır; yazmayı kişi pencerede onaylar.
   useAsistanPenceresi("staffing", plan.id, () => setAcik(true));
   useStaffingPostasi(ben, plan);
-  // Plan açık dururken vakit gelince de yazılsın: dakikada bir bakılır. Test vakti window.__rotaVakti'yle verir.
-  const vakitBul = () => window.__rotaVakti ?? rotaVakti(new Date());
-  const [vakit, setVakit] = useState(vakitBul);
-  useEffect(() => {
-    const z = setInterval(() => setVakit(vakitBul()), 60_000);
-    return () => clearInterval(z);
-  }, []);
-  const { rota, sunucu, vakit: okunanVakit } = useRota(ben, plan, vakit);
+  useEffect(() => setCekilen(null), [plan.tarih]);
+  const duzenler = planIcerikDuzenler(ben, plan);
+  const rotaVar = (GERCEK || !!window.__rotaGetir) && duzenler && !izlemede();
   const posta = staffingPostasi(v.postaMesajlari, plan.tarih);
+  const rota = cekilen?.rota ?? null;
+  const sunucu = cekilen?.sunucu ?? null;
   const kisiler = v.kisiler;
-  // Rota tablosu varsa o (önceden belli, tam liste); yoksa günün staffing postası.
-  // Sunucular kendi tablosundan; yalnız o varsa da şerit tablodan sayılır.
-  const tablodan = !!rota || (!!sunucu && !posta);
+  // Rota çekildiyse o (tam liste); yoksa günün staffing postası.
+  const tablodan = !!cekilen;
   const kaynak =
-    rota || sunucu || posta
-      ? { id: rota || sunucu ? rotaKimligi(plan.tarih, [...(rota ?? (posta ? [["posta", posta.id, ""] as [string, string, string]] : [])), ...(sunucu ?? [])]) : posta!.id, rota: tablodan }
+    tablodan || posta
+      ? { id: tablodan ? rotaKimligi(plan.tarih, [...(rota ?? []), ...(sunucu ?? [])]) : posta!.id, rota: tablodan }
       : null;
   const oneriler = useMemo(() => {
     const uygun = (k: Kisi, g: Parameters<typeof ekipAdayi>[1]) => ekipAdayi(k, g);
-    const ana = rota ? rotaKayitlari(rota) : posta ? staffingCoz(posta.tamMetin || posta.metin) : [];
+    const ana = tablodan ? (rota ? rotaKayitlari(rota) : []) : posta ? staffingCoz(posta.tamMetin || posta.metin) : [];
     return kayitlardanOneriler(kayitlariBirlestir(ana, sunucu ? sunucuKayitlari(sunucu) : null), kisiler, plan.ekip, v.staffingEslesmeleri, uygun);
-  }, [rota, sunucu, posta, kisiler, plan.ekip, v.staffingEslesmeleri]);
-  const kendiliginden = !!kaynak?.rota && okunanVakit === vakit && plan.rotaVakti !== vakit && planIcerikDuzenler(ben, plan) && !izlemede() && oneriler.length > 0;
-  useEffect(() => {
-    if (!kendiliginden || !kaynak) return;
-    if (plan.staffingPosta === kaynak.id) {
-      rotaVaktiIsle(ben, plan.id, vakit);
-      return;
-    }
-    const eslesen = oneriler.filter((o) => o.kisiId);
-    const yazilacak = eslesen.map((o) => ({ kisiId: o.kisiId!, gorev: o.gorev, vardiya: o.vardiya }));
-    const adlar = eslesen.map((o) => ({ ad: o.ad, kisiId: o.kisiId! }));
-    if (!ekipPostadanYaz(ben, plan.id, kaynak.id, yazilacak, [], adlar, vakit)) return;
-    const eksik = oneriler.length - eslesen.length;
-    bildir(t(eksik ? "stOtomatikEksik" : "stOtomatik", { n: yazilacak.length, m: eksik }), { ad: t("stAc"), f: () => setAcik(true) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kendiliginden, kaynak?.id, vakit]);
-  if (!kaynak || !planIcerikDuzenler(ben, plan) || (plan.staffingPosta === kaynak.id && !acik) || !oneriler.length) return null;
+  }, [tablodan, rota, sunucu, posta, kisiler, plan.ekip, v.staffingEslesmeleri]);
+  const cek = async () => {
+    setCekiliyor(true);
+    const r = await rotaOku(plan.tarih);
+    setCekiliyor(false);
+    if (!r.rota && !r.sunucu) return bildir(t("stRotaYok"));
+    setCekilen(r);
+    setAcik(true);
+  };
+  if (!duzenler) return null;
+  const postaSeridi = !tablodan && !!posta && plan.staffingPosta !== posta.id && oneriler.length > 0;
+  if (!postaSeridi && !rotaVar && !acik) return null;
   return (
     <>
-      {plan.staffingPosta !== kaynak.id && (
-        <div className="onceki-seridi" data-staffing-seridi data-staffing-kaynak={kaynak.rota ? "rota" : "posta"}>
-          <span className="onceki-sayi">
-            <Users size={16} /> {t(kaynak.rota ? "stSeritRota" : "stSerit", { n: oneriler.length })}
-          </span>
+      <div className="onceki-seridi" data-staffing-seridi={postaSeridi ? "" : undefined} data-staffing-kaynak={postaSeridi ? "posta" : "rota"}>
+        <span className="onceki-sayi">
+          <Users size={16} /> {postaSeridi ? t("stSerit", { n: oneriler.length }) : t("stRotaBaslik")}
+        </span>
+        {postaSeridi && (
           <button className="dugme" onClick={() => setAcik(true)} data-staffing-ac>
             {t("stAc")}
           </button>
-        </div>
+        )}
+        {rotaVar && (
+          <button className={postaSeridi ? "dugme dugme-ikincil" : "dugme"} onClick={() => void cek()} disabled={cekiliyor} aria-busy={cekiliyor || undefined} data-rota-cek>
+            {cekiliyor ? <Loader2 size={16} className="donen" /> : <RefreshCw size={16} />} {t("stRotaCek")}
+          </button>
+        )}
+      </div>
+      {acik && kaynak && oneriler.length > 0 && (
+        <StaffingPenceresi
+          ben={ben}
+          plan={plan}
+          mesajId={kaynak.id}
+          rota={kaynak.rota}
+          oneriler={oneriler}
+          kapat={() => {
+            setAcik(false);
+            setCekilen(null);
+          }}
+        />
       )}
-      {acik && <StaffingPenceresi ben={ben} plan={plan} mesajId={kaynak.id} rota={kaynak.rota} oneriler={oneriler} kapat={() => setAcik(false)} />}
     </>
   );
 }
