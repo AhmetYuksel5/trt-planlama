@@ -305,10 +305,20 @@ export function useSerbestBelge(o: {
     const f = (_: Uint8Array, kaynak: unknown) => {
       if (kaynak !== UZAK) planlaRef.current();
     };
+    // Sayfa kapanırken ya da arka plana geçerken bekleyen yazı hemen (yalnız bileşen kapanınca yazılıyordu:
+    // yazıp 0,7 sn dolmadan sayfayı kapatanın son yazdığı kayboluyordu).
+    const bosalt = () => {
+      if (zaman.current !== undefined) yazRef.current();
+    };
+    const gizlenince = () => document.visibilityState === "hidden" && bosalt();
     ydoc.on("update", f);
+    window.addEventListener("pagehide", bosalt);
+    document.addEventListener("visibilitychange", gizlenince);
     return () => {
       ydoc.off("update", f);
-      if (zaman.current !== undefined) yazRef.current();
+      window.removeEventListener("pagehide", bosalt);
+      document.removeEventListener("visibilitychange", gizlenince);
+      bosalt();
     };
   }, [ydoc]);
 

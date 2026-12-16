@@ -1,7 +1,8 @@
 import { ciktiGunu, metin } from "./dil";
 import { dosyaDuzeni, gelismeKalemi, gundemde, haftaGunleri, kalemPaketli } from "./haftalik";
-import { BICIM_KODU, TBC, bicimEki, kisiAr, paketMuhabirAdi, paketYeri, sehirAr } from "./etiketler";
+import { BICIM_KODU, TBC, kisiAr, paketMuhabirAdi, paketYeri, sehirAr } from "./etiketler";
 import { ciktiDili } from "./ornekDili";
+import { muhabirSatiri } from "./serbestBag";
 import { baslikBul, kisiBul, type Durum, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type NextDayPlan, type Paket, type SerbestBelge, type SerbestBlok } from "./veri";
 
 /**
@@ -33,7 +34,7 @@ export interface PmDugum {
 export type BlokKaynagi = "onceki" | "haftalik";
 
 export const CIP = "planCip";
-export type CipTuru = "pkg" | "hareket" | "kalem";
+export type CipTuru = "pkg" | "hareket" | "kalem" | "canli";
 
 /*
  * "YER / metin" satırında yer kalın (gelişmenin kuralı, BicimliMetin): serbest belgede kalınlık
@@ -52,11 +53,13 @@ export const baslikDugumu = (ad: string, kaynak?: BlokKaynagi): PmDugum => ({ ty
 export const cipDugumu = (tur: CipTuru, kayitId: string, kaynak?: BlokKaynagi): PmDugum => ({ type: CIP, attrs: { tur, kayitId, kaynak: kaynak ?? null } });
 /*
  * PKG satırı açık metin (3. aşama; kullanıcı: paketlerin yeri yeşil zeminli kalsın ama dışarıya kapalı kutu
- * olmasın): "YER / Strap / muhabir PKG", çıktıdaki satır gibi; düğümün `bag`'i "p:<paket>" (serbestBag.ts).
+ * olmasın): "YER / Strap / muhabir", klasik belgenin ve çıktının satırı; düğümün `bag`'i "p:<paket>"
+ * (serbestBag.ts). Sonda biçim kodu yok (kullanıcı: serbest klasikle birebir aynı; "PKG" fazlalıktı):
+ * satırın PKG olduğu bağından ve rozetinden belli; elle yazılan satırdaki kod tanımada ayıklanır.
  */
 export const paketSatirMetni = (d: Durum, p: Paket) => {
   const m = paketMuhabirAdi(p, (id) => kisiAr(kisiBul(d, id))) || (p.muhabirTbc ? TBC : "");
-  return `${paketYeri(p)} / ${p.baslik}${m ? ` / ${m}` : ""} ${bicimEki(p.bicim) || "PKG"}`;
+  return `${paketYeri(p)} / ${p.baslik}${m ? ` / ${m}` : ""}`;
 };
 export const paketDugumu = (d: Durum, p: Paket, kaynak?: BlokKaynagi): PmDugum => {
   const n = paragraf(paketSatirMetni(d, p), kaynak);
@@ -65,78 +68,81 @@ export const paketDugumu = (d: Durum, p: Paket, kaynak?: BlokKaynagi): PmDugum =
 export const belgeJson = (content: PmDugum[]): PmDugum => ({ type: "doc", content: content.length ? content : [{ type: "paragraph" }] });
 
 const gelismeSatiri = (g: { yer?: string; metin: string }) => (g.yer ? `${g.yer} / ${g.metin}` : g.metin);
+/*
+ * Gelişmenin belgedeki görünüşü klasik belgeninkiyle aynı (NextDayBelge → gelismeSatiri): başlığın
+ * altında yeri boşsa öneren muhabirin şehri. Tohum da eşitleyici de bundan; yoksa eşitleyici yazıyı
+ * kayıttan farklı görüp her açılışta yeniden yazardı. Kullanıcı satırı düzenlerse yer kayda girer.
+ */
+export const gelismeGorunumu = (d: Durum, g: { yer?: string; metin: string; planBaslikId?: string; onerenId?: string }) => ({
+  yer: g.yer || (g.planBaslikId && g.onerenId ? sehirAr(kisiBul(d, g.onerenId)?.sehir) || undefined : undefined),
+  metin: g.metin,
+});
 export const dugumMetni = (n: PmDugum): string => (n.text ?? "") + (n.content ?? []).map(dugumMetni).join("");
 
-/* Biten paket ertesi günün belgesine taşınmaz (planda işi kalmadı, her gün birikirdi); bitmiş hareket de. */
-const paketSurer = (d: Durum, id: string) => {
-  const p = d.paketler.find((x) => x.id === id);
-  return !!p && p.durum !== "iptal" && p.durum !== "tamamlandi";
-};
-const hareketSurer = (d: Durum, id: string, tarih: string) => {
-  const g = d.gorevlendirmeler.find((x) => x.id === id);
-  return !!g && (g.bitis || g.baslangic) >= tarih;
-};
-
 /*
- * Önceki planın belgesi (JSON) bugünün başlangıcı olur: her blok "onceki" (soluk), süren paketin ve
- * hareketin çipi aynı kayda bağlı kalır (yeni görevlendirme açılmaz), biteni düşer.
- */
-export const oncekiIcerik = (d: Durum, plan: NextDayPlan, onceki: PmDugum): PmDugum => {
-  const isaretle = (n: PmDugum): PmDugum | null => {
-    if (n.type === CIP) {
-      const tur = n.attrs?.tur as CipTuru;
-      const id = String(n.attrs?.kayitId ?? "");
-      const surer = tur === "pkg" ? paketSurer(d, id) : hareketSurer(d, id, plan.tarih);
-      return surer ? { ...n, attrs: { ...n.attrs, kaynak: "onceki" } } : null;
-    }
-    // PKG satırı (bag "p:"): süren paket aynı kayda bağlı kalır, biten düşer; öbür günün gelişme ve muhabir
-    // bağı bugünün planında geçersiz, eşitleyici aynı metinli kayda yeniden bağlar.
-    const bag = String(n.attrs?.bag ?? "");
-    if (bag.startsWith("p:")) return paketSurer(d, bag.slice(2)) ? { ...n, attrs: { ...n.attrs, kaynak: "onceki" } } : null;
-    return { ...n, attrs: { ...(n.attrs ?? {}), kaynak: "onceki" } };
-  };
-  return belgeJson((onceki.content ?? []).map(isaretle).filter((x): x is PmDugum => !!x));
-};
-
-/*
- * İlk kez serbest belgeye geçen plan (önceki belge yok): planın kendi içeriği metne dökülür. Başlık
- * "Başlık" biçiminde, altında gelişmeler ("YER /" kalın), sonra başlığın paket çipleri; başlıksız
- * takipler, dosyasız paketler ve hareketler sonda. Döner: belge ve içine giren Weekly kalemleri
- * (sonradan ikinci kez eklenmesinler).
+ * Planın serbest belgesinin ilk içeriği planın kaydından, klasik belgeyle birebir aynı (kullanıcı: yeni
+ * açılan planda serbestte fazlalık var, birebir aynısı olacak). Önce dünün belgesi kopyalanıyordu: klasiğin
+ * düşürdüğü başlıklar, bağsız satırlar, dünün bölümleri yeni güne geçiyordu. Sıra çıktınınki: hareketler,
+ * canlılar (مباشر), hazır raporlar, haber gelişmeleri (başlık: gelişmeler ve altındaki PKG'ler, muhabirler,
+ * başlığın canlıları, PKG'ler), takipler; dosyasız paketler sonda. Dünden devreden kayıt soluk ("onceki"),
+ * klasikteki gibi. Hareket, canlı ve hazır rapor kayıttan okunan çip (değişince belgede de değişir).
+ * Döner: belge ve içine giren Weekly kalemleri (sonradan ikinci kez eklenmesinler).
  */
 export const yapidanIcerik = (d: Durum, plan: NextDayPlan): { belge: PmDugum; haftalik: string[] } => {
   const n: PmDugum[] = [];
   const haftalik = new Set<string>();
+  const dil = ciktiDili();
+  const bolum = (anahtar: Parameters<typeof metin>[0]): PmDugum => ({ type: "heading", attrs: { level: 2, kaynak: null }, content: [{ type: "text", text: metin(anahtar, dil) }] });
   const paketler = d.paketler.filter((p) => p.planId === plan.id && p.durum !== "iptal" && !plan.hazirPaketler.includes(p.id));
   const kalemi = (x: { haftalikKalemId?: string }) => x.haftalikKalemId && haftalik.add(x.haftalikKalemId);
-  // Satırlar plana bağlı kurulur (serbestBag.ts: "b:", "g:", "m:"); eşitleyici sonra aynı kayda yazar.
+  const eski = (x: { onceki?: true }): BlokKaynagi | undefined => (x.onceki ? "onceki" : undefined);
+  // Satırlar plana bağlı kurulur (serbestBag.ts: "b:", "g:", "m:", "p:"); eşitleyici sonra aynı kayda yazar.
   const bagli = (x: PmDugum, bag: string): PmDugum => ({ ...x, attrs: { ...(x.attrs ?? {}), bag } });
+  const gelismeDugumu = (g: Parameters<typeof gelismeGorunumu>[1] & { id: string; onceki?: true }, bag: boolean) => {
+    const x = paragraf(gelismeSatiri(gelismeGorunumu(d, g)), eski(g));
+    return bag ? bagli(x, `g:${g.id}`) : x;
+  };
+  const canlilar = (d.canliYayinlar ?? []).filter((c) => c.planId === plan.id).sort((a, b) => (a.tarih + a.saatGmt).localeCompare(b.tarih + b.saatGmt));
+
+  if (plan.gorevlendirmeler.length) {
+    n.push(bolum("muhabirHareketleri"));
+    for (const id of plan.gorevlendirmeler) n.push(cipDugumu("hareket", id, plan.oncekiHareketler?.includes(id) ? "onceki" : undefined));
+  }
+  // Genel "مباشر": özel yayının başlıklı canlısı yayının başlığında (klasik belgenin kuralı).
+  const genel = canlilar.filter((c) => !(c.ozelId && c.planBaslikId));
+  if (genel.length) {
+    n.push(bolum("ciktiCanli"));
+    for (const c of genel) n.push(cipDugumu("canli", c.id, eski(c)));
+  }
+  if (plan.hazirPaketler.length) {
+    n.push(bolum("ciktiHazir"));
+    for (const id of plan.hazirPaketler) n.push(cipDugumu("pkg", id));
+  }
+  if (plan.basliklar.length) n.push(bolum("ciktiOlaylar"));
   for (const pb of plan.basliklar) {
     const ad = baslikBul(d, pb.baslikId)?.ad ?? "";
     if (ad) n.push(bagli(baslikDugumu(ad), `b:${pb.id}`));
-    for (const g of d.gelismeler.filter((x) => x.planId === plan.id && x.planBaslikId === pb.id)) {
-      n.push(ad ? bagli(paragraf(gelismeSatiri(g)), `g:${g.id}`) : paragraf(gelismeSatiri(g)));
+    const gelismeler = d.gelismeler.filter((x) => x.planId === plan.id && x.planBaslikId === pb.id);
+    for (const g of gelismeler) {
+      n.push(gelismeDugumu(g, !!ad));
       kalemi(g);
+      // Gelişmeye bağlı PKG gelişmenin hemen altında (klasikteki gibi).
+      for (const p of paketler.filter((x) => x.planBaslikId === pb.id && x.gelismeId === g.id)) n.push(paketDugumu(d, p));
     }
     // Başlığın muhabirleri kurumun yazımıyla "YER / ad" (yer yoksa kişinin şehri).
-    if (ad)
-      for (const m of pb.muhabirler) {
-        const k = kisiBul(d, m.kisiId);
-        const yer = m.yer?.trim() || sehirAr(k?.sehir);
-        n.push(bagli(paragraf(yer ? `${yer} / ${kisiAr(k)}` : kisiAr(k)), `m:${pb.id}:${m.kisiId}`));
-      }
-    for (const p of paketler.filter((x) => x.planBaslikId === pb.id)) n.push(paketDugumu(d, p));
+    if (ad) for (const m of pb.muhabirler) n.push(muhabirSatiri(d, m.kisiId, m.yer, `m:${pb.id}:${m.kisiId}`, m.saat, eski(m) as "onceki" | undefined));
+    for (const c of canlilar.filter((x) => x.planBaslikId === pb.id)) n.push(cipDugumu("canli", c.id, eski(c)));
+    for (const p of paketler.filter((x) => x.planBaslikId === pb.id && !gelismeler.some((g) => g.id === x.gelismeId))) n.push(paketDugumu(d, p));
   }
   // Başlıksız takipler kendi bölüm başlığının altında: son başlığın gelişmesi sanılmasın.
   const takipler = d.gelismeler.filter((x) => x.planId === plan.id && !x.planBaslikId);
-  if (takipler.length) n.push({ type: "heading", attrs: { level: 2, kaynak: null }, content: [{ type: "text", text: metin("takipler", ciktiDili()) }] });
+  if (takipler.length) n.push(bolum("takipler"));
   for (const g of takipler) {
-    n.push(paragraf(gelismeSatiri(g)));
+    n.push(gelismeDugumu(g, false));
     kalemi(g);
   }
   for (const p of paketler.filter((x) => !plan.basliklar.some((pb) => pb.id === x.planBaslikId))) n.push(paketDugumu(d, p));
-  for (const id of plan.gorevlendirmeler) n.push(cipDugumu("hareket", id));
-  // Paketi aktarılmış kalem de belgede (paketin çipiyle).
+  // Paketi aktarılmış kalem de belgede (paketin satırıyla).
   const paketIdleri = new Set(paketler.map((p) => p.id));
   for (const h of d.haftalik) for (const k of h.kalemler) if (k.aktarim?.planId === plan.id && paketIdleri.has(k.aktarim.paketId ?? "")) haftalik.add(k.id);
   return { belge: belgeJson(n), haftalik: [...haftalik] };

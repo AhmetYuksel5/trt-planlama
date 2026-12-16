@@ -50,7 +50,8 @@ const ESIT = 2600;
   ok((await ed.locator("p.sb-pkg-satir").count()) >= pkgBasli.length && pkgBasli.length > 0, `PKG satırları (${pkgBasli.length})`);
   ok((await ed.locator(".sb-pkg-uc .rozet").count()) === (await ed.locator("p.sb-pkg-satir").count()), "her satırda aşama rozeti");
   ok((await ed.locator(`[data-sb-pkg-ac="${pkgBasli[0].id}"]`).getAttribute("href")) === `#/paketler/${pkgBasli[0].id}`, "paketi açma bağlantısı");
-  ok((await ed.locator("[data-sb-cip=pkg]").count()) === 0, "PKG çipi yok");
+  // Planın paketleri açık satır; çip yalnız hazır raporlarda (التقارير الجاهزة, klasikteki gibi).
+  ok((await ed.locator("[data-sb-cip=pkg]").count()) === (plan.hazirPaketler || []).length, "PKG çipi yalnız hazır raporlarda");
   // Kayıtlı takip gelişmesi (başlıksız, "القاهرة / kısa metin") PKG önerisi değil: ✓ yanlışlıkla paket açmasın.
   ok((await ed.locator("[data-sb-pkg-onayla]").count()) === 0, "kayıtlı gelişmelerde ✓ yok");
 
@@ -82,7 +83,9 @@ const ESIT = 2600;
   ok(yeni && yeni.sehir === "ankara" && yeni.muhabirId === muhabir.id && !yeni.yer, "yer şehir, muhabir tanınan ad");
   ok(pb && d.basliklar.find((x) => x.id === pb.baslikId)?.ad === "ملف الحزم التجريبي", "paket satırın başlığında");
   const satir = ed.locator(`p[data-bag="p:${yeni?.id}"]`);
-  ok((await satir.count()) === 1 && (await satir.innerText()).includes("PKG"), "satır pakete bağlandı, kurumun yazımıyla: " + (await satir.innerText()));
+  // Kurumun yazımı "YER / Strap / muhabir"; sonda "PKG" yok (klasik belgeyle birebir).
+  const yazi = (await satir.innerText()).split("\n")[0].trim();
+  ok((await satir.count()) === 1 && yazi.startsWith("أنقرة / تقرير اختبار قصير / ") && !/PKG$/.test(yazi), "satır pakete bağlandı, kurumun yazımıyla: " + yazi);
 
   // 4. Değerlendirmedeki paket satırdan düzenlenir.
   // Satırın ortası sondaki "paketi aç" bağlantısına denk gelebilir: yazının başına (sağ kenar, Arapça) tıklanır.

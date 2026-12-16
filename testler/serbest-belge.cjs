@@ -37,11 +37,18 @@ const bekle = (p, ms) => p.waitForTimeout(ms);
   ok(await p.locator("[data-sb-ekip]").count() === 1 && await p.locator("[data-sb-ekip] [contenteditable=true]").count() === 0, "ekip kilitli, düzenleyicinin dışında");
   ok(await p.locator("[data-sb-duzenleyici] h3").count() > 0, "başlıklar biçimli");
   ok(await p.locator("[data-sb-duzenleyici] strong").count() > 0, "yer kalın");
+  // Dünün belgesine yalnız ona ait serbest bir satır: yarının belgesine geçmemeli (kullanıcı: serbest klasikle birebir).
+  await p.locator("[data-sb-duzenleyici]").click();
+  await p.keyboard.press("Control+End");
+  await p.keyboard.press("Enter");
+  await p.keyboard.type("سطر من الأمس فقط");
+  await bekle(p, 1500);
 
   await git(p, "#/nextday/yarin");
   d = await kayit(p);
   let yb = d.serbestBelgeler.find((x) => x.planId === yarin.id);
-  ok(yb && yb.kaynak === ob.id, "yarının belgesi önceki planın belgesinden aktarıldı");
+  const ybMetin = await p.locator("[data-sb-duzenleyici]").innerText();
+  ok(yb && !yb.kaynak && !ybMetin.includes("سطر من الأمس فقط"), "yarının belgesi planın kaydından; dünün belgesi kopyalanmadı");
   ok(await p.locator("[data-sb-duzenleyici] [data-kaynak=onceki]").count() > 0, "aktarılan metin soluk");
   ok(await p.locator("[data-sb-temizle]").count() === 1, "dünden kalanları temizle düğmesi");
 

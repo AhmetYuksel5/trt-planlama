@@ -149,15 +149,21 @@
     olmayanlar"a düşer; başka görünümde eklenen PKG ve hareket de orada, "Belgeye ekle" imlecin yerine.
   - Ekip kilitli (kullanıcı: ekipler otomatik gelir, değişmez): staffing ya da rotadan plana yazılan
     ekip, düzenleyicinin dışında, kağıdın başında kesik çizgili kutuda.
-  - Önceki plan metne aktarılır (kullanıcı: istenen kullanılır, gerisi silinir): belge ilk açılınca
-    tarihten önceki en yakın belgenin içeriği, her blok `kaynak: "onceki"` (dünden rengi). Süren
-    paketin ve hareketin çipi aynı kayda bağlı kalır; biten (tamamlandı, iptal) paket ve bitmiş
-    hareket gelmez. Yazılan blok dünden olmaktan çıkar (yerel düzenleme; öbür yazandan gelen
-    değişiklik değil); çipte ✓ "bugün de geçerli"; "Dünden kalanları temizle" dokunulmayanları siler.
-    Önceki belge yoksa planın kendi içeriği: başlık ara başlık, gelişmeler "YER /" kalın, paket
-    çipleri; takipler, dosyasız paketler ve hareketler sonda. İlk durum sabit Yjs istemcisiyle (1)
-    yazılır: iki tarayıcı aynı anda kurarsa çift içerik olmaz. Birinci sürümün (metin parçası + çip)
-    kaydı bir kez Yjs'e çevrilir (`bloklardanIcerik`).
+  - İlk içerik planın kaydından, klasik belgeyle birebir (kullanıcı: yeni açılan planda serbestte fazlalık
+    var, birebir aynısı olacak; `serbestBelge.ts → yapidanIcerik`). Dünün serbest belgesi kopyalanmaz:
+    önce kopyalanıyordu, klasiğin düşürdüğü başlıklar, bağsız satırlar ve dünün bölümleri yeni güne
+    geçiyordu. Dünden taşınan, plan açılırken kayda taşınandır (`yarinPlaniniAc`). Sıra çıktınınki:
+    "تحركات وإجازات المراسلين" (hareket çipleri), "مباشر" (canlı çipleri, genel bölümün kuralıyla),
+    "التقارير الجاهزة" (hazır paket çipleri), "الأحداث الإخبارية"; başlık altında gelişmeler (gelişmeye
+    bağlı PKG hemen altında), muhabirler ("YER / ad 06G", saat klasikteki gibi), başlığın canlıları,
+    PKG'ler; "متابعات"; dosyasız paketler sonda. Gelişmenin yeri boşsa başlık altında öneren muhabirin
+    şehri (`gelismeGorunumu`, eşitleyici de bununla karşılaştırır). Dünden devreden kayıt soluk
+    (`onceki`), klasikteki gibi. Canlı çipi (`planCip` tur "canli") kayıttan "YER / etkinlik / saat".
+    Kurumun etiket satırları (المراسلون, LIVE, PKG PROPOSAL), klip kodu ve hazır raporun açıklaması
+    yalnız çıktıda. İlk durum sabit Yjs istemcisiyle (1) yazılır: iki tarayıcı aynı anda kurarsa çift
+    içerik olmaz. Birinci sürümün (metin parçası + çip) kaydı bir kez Yjs'e çevrilir
+    (`bloklardanIcerik`). Test `testler/serbest-esit.cjs` (serbestte klasikte olmayan satır yok,
+    klasikteki her "YER /" satırı serbestte).
   - Weekly'dekiler kendiliğinden gelir (kullanıcı: olmazsa olmaz): Weekly'den plana aktarılmış
     (`haftaliktanAktar`) ve belgede olmayan kalemin gelişmeleri ve paket çipi (`haftalikEkler`),
     aktarımın başlığının bölümünün sonuna (başlık belgede yoksa sona, başlığıyla), `kaynak: "haftalik"`
@@ -200,8 +206,12 @@
     küçüğü (herkes eşitleseydi aynı satırdan iki gelişme açılırdı); belge ya da kayıt 1,5 sn durunca.
     İçinde bir yazanın imleci olan satıra dokunulmaz (yarım başlık havuza girmesin; öbürlerinin imleci
     awareness'ten). Eşitleyicinin belgeye yaptığı geri al yığınına girmez. Kim kazanır: her bağın son
-    eşitlenen değeri tutulur; satır ayrıldıysa kayda yazılır, kayıt ayrıldıysa satır yeniden yazılır,
-    ilk okumada kayıt kazanır. Başlık satırı: plandaki aynı adlı başlığa, yoksa havuzdakine (yoksa yeni)
+    eşitlenen değeri tutulur; satır ayrıldıysa kayda yazılır, kayıt ayrıldıysa satır yeniden yazılır.
+    Son değerler belgeyle birlikte saklı (Yjs'te `esitlenen` haritası, geri al yığınında değil): yalnız
+    bellekteyken bağlı satıra yazıp imleç satırdayken çıkanın yazısı kayda geçmiyor, açılışta "ilk okumada
+    kayıt kazanır" onu eziyordu; şimdi açılışta da üç yönlü. Saklı değer yoksa (yeni belge) kayıt kazanır.
+    Belgenin bekleyen yazısı sayfa kapanırken ya da gizlenince hemen yazılır (0,7 sn dolmadan kapanınca
+    son yazılan kayboluyordu). Başlık satırı: plandaki aynı adlı başlığa, yoksa havuzdakine (yoksa yeni)
     bağlanır; altındaki satırlar onun. Bölüm (h2) ve gün (h4) başlığı bağlamı kapatır; başlığı
     olmayan satır bağlanmaz (takip, canlı bu aşamada yok). Gelişme "YER / metin" (yer ilk çizgiden,
     en çok 40 harf); başka başlığın altına taşınan satır gelişmeyi taşır, takipteki gelişme başlığa
@@ -217,8 +227,9 @@
     kayıt bütün yazıldığı için başka sekmenin yazdığını ezerdi). Test `testler/serbest-bag.cjs`,
     `testler/gercek-serbest.mjs` (üç tarayıcıda tek kayıt).
   - PKG satırı açık metin (3. aşama; kullanıcı: yeşil zemin kalsın, dışarıya kapalı kutu olmasın): bağ
-    "p:<paket>", metin kurumun yazımı "YER / Strap / muhabir PKG" (`serbestBelge.ts → paketSatirMetni`,
-    `paketDugumu`; sondaki kod paketin biçimi, satırdan değişmez). İlk içerik, Weekly'den gelen, formdan ya da
+    "p:<paket>", metin kurumun yazımı "YER / Strap / muhabir" (`serbestBelge.ts → paketSatirMetni`,
+    `paketDugumu`; klasik belge ve çıktı gibi, sonda biçim kodu yok: kullanıcı birebir istedi; biçim
+    formdan, satırdan değişmez; elle yazılan satırdaki "PKG" tanımada ayıklanır). İlk içerik, Weekly'den gelen, formdan ya da
     "Belgeye ekle"den giren PKG bu satırla (çekirdekte `dugumEkle`); eski PKG çipi eşitleyicide satıra çevrilir.
     Değerlendirmedeki paketin (`paketAcik`: taslak, değerlendiriliyor) yeri, strapı ve muhabiri satırdan kayda
     (`serbestPlanEsitle` › `paketGuncelle`; yer şehirse şehir, değilse elle yer; tanınan ad muhabir, kayıtta

@@ -20,6 +20,8 @@ import { ALAN, TANIMA, tanimaBlogu, type useSerbestBelge } from "../serbest/Ceki
  * Belgeye yaptığı değişiklik (bağ, kayıttan yazı, eklenen satır) geri al yığınına girmez.
  */
 const BEKLEME = 1500;
+/* Yjs'te eşitleyicinin son değerlerinin haritası (düzenleyicinin alanından ayrı). */
+const SON_ALANI = "esitlenen";
 const ADAY_OMRU = 20_000;
 
 type Belge = ReturnType<typeof useSerbestBelge>;
@@ -81,10 +83,23 @@ export function useSerbestEsitleyici(b: Belge, o: { anahtar: string; yazabilir: 
     ilkMetinler.current = null;
   }, [o.anahtar]);
 
+  /*
+   * Son eşitlenen değerler belgeyle birlikte saklanır (Yjs'te ayrı harita, geri al yığınında değil).
+   * Yalnız bellekte tutulurken: bağlı satıra yazıp imleç satırdayken sayfadan çıkan kişinin yazısı
+   * belgeye kaydoluyor ama kayda geçmiyordu (imleçli satıra dokunulmuyor); yeniden açılışta "ilk okumada
+   * kayıt kazanır" satırı eski metinle eziyordu. Saklanan değerle açılışta da üç yönlü karşılaştırılır:
+   * belge farklıysa yazı kayda, kayıt farklıysa satıra.
+   */
+  const sonYuklendi = useRef<string | null>(null);
   const calis = useRef(() => {});
   calis.current = () => {
     const { editor, ydoc } = b;
     if (!editor || editor.isDestroyed || !o.yazabilir || !b.yuklendi) return;
+    const sakli = ydoc.getMap<string>(SON_ALANI);
+    if (sonYuklendi.current !== o.anahtar) {
+      sonYuklendi.current = o.anahtar;
+      if (!son.current.size) son.current = new Map(sakli.entries());
+    }
     // Aday: belgeyi düzenleyebilen ve son 20 sn'de kendini yenilemiş yazan (15 sn'de bir yenileniyor; kapanan sekme çabuk düşsün).
     const simdi = Date.now();
     const adaylar = [ydoc.clientID, ...b.yazanlar.filter((x) => simdi - Date.parse(x.zaman) < ADAY_OMRU && o.aday(x.kisiId)).map((x) => x.istemci)];
@@ -114,6 +129,14 @@ export function useSerbestEsitleyici(b: Belge, o: { anahtar: string; yazabilir: 
     if (!e) return;
     son.current = e.son;
     silinen.current = e.silinen;
+    // Saklı son değerler yalnız farkla (her turda bütün harita yazılmasın).
+    const sil = [...sakli.keys()].filter((k) => !e.son.has(k));
+    const yaz = [...e.son].filter(([k, v]) => sakli.get(k) !== v);
+    if (sil.length || yaz.length)
+      ydoc.transact(() => {
+        for (const k of sil) sakli.delete(k);
+        for (const [k, v] of yaz) sakli.set(k, v);
+      }, SON_ALANI);
     if (!e.baglar.size && !e.yazilar.size && !e.degistir.size && !e.silinecek.length && !e.eklenecek.length) return;
 
     const { schema } = editor.state;

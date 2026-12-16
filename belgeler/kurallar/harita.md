@@ -33,7 +33,8 @@
   girmez (açılan panelin yeri görünsün). Levant'taki yere seçimle 34 birim
   genişliğe inilir; Gazze ile Han Yunus ancak orada ayrışıyor.
 - Adlar Arapça, önce sola sonra sağa denenir; ikisine de sığmazsa yazılmaz.
-- Her işaretin 44 piksellik görünmez dokunma alanı var.
+- Her işaretin 44 piksellik görünmez dokunma alanı var. Dokununca tarayıcının odak çerçevesi çizilmez
+  (telefonda işaretin kutusunu siyah bir yumurtaya çevirip adı örtüyordu); klavyede ince mavi halka.
 
 ## Üç katman (açılıp kapanır, seçim tarayıcıda `trt-planlama-harita`)
 

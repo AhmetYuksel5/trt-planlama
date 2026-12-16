@@ -1,21 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 
-import { Check, ExternalLink, Lock, Package, Plane, X } from "lucide-react";
+import { Check, ExternalLink, Lock, Package, Plane, Radio, X } from "lucide-react";
 import { GeriBag } from "../../bilesenler/GeriBag";
 import GeriAlDugmesi from "../../bilesenler/GeriAl";
 import { PlanBasiKalibi } from "../../bilesenler/PlanBasi";
 import { PlanGonderDugmesi } from "../../bilesenler/PlanGonder";
 import { Bos, PaketDurumRozeti, Pencere } from "../../bilesenler/Parcalar";
 import { ciktiTarihi, kisaGunAdi, metin, sureYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
-import { TBC, bicimEki, ekipAdi, hareketTuruBelge, kisiAr, paketMuhabirAdi, paketYeri } from "../../etiketler";
+import { TBC, ekipAdi, hareketTuruBelge, kisiAr, paketMuhabirAdi, paketYeri } from "../../etiketler";
 import { serbestBaslikBagla } from "../../eylemler";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
-import { belgeCipleri, belgedeOlmayanlar, ekipKayitlari, haftalikEkler, oncekiIcerik, paketDugumu, yapidanIcerik, type CipTuru } from "../../serbestBelge";
+import { belgeCipleri, belgedeOlmayanlar, ekipKayitlari, haftalikEkler, paketDugumu, yapidanIcerik, type CipTuru } from "../../serbestBelge";
 import { vardiyaYaz } from "../../tarih";
 import { ekipGorevAdi } from "../../yapi";
-import { getir, kisiBul, paketBul, useVeri, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket } from "../../veri";
+import { getir, kisiBul, paketBul, useVeri, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type CanliYayin } from "../../veri";
 import { planIcerikDuzenler, planOperasyonDuzenler } from "../../yetki";
-import { AracCubugu, CipBag, Duzenleyici, SerbestIcerik, TANIMA, belgeninJsonu, ilkDurum, useSerbestBelge, type CipBaglami, type CipCizimi } from "../serbest/Cekirdek";
+import { AracCubugu, CipBag, Duzenleyici, SerbestIcerik, TANIMA, ilkDurum, useSerbestBelge, type CipBaglami, type CipCizimi } from "../serbest/Cekirdek";
 import { bildir } from "../../bilesenler/Parcalar";
 import { ekipSirasi, gorevEkibi } from "./Bolumler";
 import { GorevlendirmeFormu, PaketFormu } from "./Formlar";
@@ -45,16 +45,13 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
   const adimlar = useNdAdimlari(plan);
   const acRef = useRef<(tur: SbPencere["tur"]) => void>(() => {});
 
-  /* İlk açılış: önceki planın belgesi (soluk) ya da planın kendi içeriği. */
+  /*
+   * İlk açılış: planın kendi kaydı, klasik belgeyle birebir (serbestBelge.ts → yapidanIcerik). Dünün
+   * belgesi kopyalanmaz (kullanıcı: yeni planda serbestte fazlalık vardı); dünden taşınan, plan açılırken
+   * kayda taşınandır (yarinPlaniniAc), klasikte ne varsa o.
+   */
   const ilkIcerik = () => {
-    const d = getir();
-    const onceki = (d.serbestBelgeler ?? [])
-      .map((b) => ({ b, p: d.planlar.find((x) => x.id === b.planId) }))
-      .filter((x) => x.p && x.p.tarih < plan.tarih && (x.b.yjs || x.b.bloklar?.length))
-      .sort((a, b) => b.p!.tarih.localeCompare(a.p!.tarih))[0];
-    const oncekiJson = onceki && belgeninJsonu(onceki.b);
-    if (onceki && oncekiJson) return { durum: ilkDurum(oncekiIcerik(d, plan, oncekiJson)), kaynak: onceki.b.id };
-    const y = yapidanIcerik(d, plan);
+    const y = yapidanIcerik(getir(), plan);
     return { durum: ilkDurum(y.belge, { haftalik: y.haftalik }) };
   };
   // PKG satırı (3. aşama): yeşil zemin, aşama rozeti; tanınan bağsız satırda ✓ taslak paket açar.
@@ -300,7 +297,7 @@ function EkipBolumu({ plan, temiz }: { plan: NextDayPlan; temiz?: boolean }) {
   );
 }
 
-/* PKG satırının okunuşu: "YER / Strap / muhabir" ve biçim; çıktıdaki satır gibi. */
+/* PKG satırının okunuşu: "YER / Strap / muhabir"; çıktıdaki satır gibi (biçim kodu yok). */
 function PaketOkunusu({ p }: { p: Paket }) {
   const v = useVeri();
   const muhabir = paketMuhabirAdi(p, (id) => kisiAr(kisiBul(v, id))) || (p.muhabirTbc ? TBC : "");
@@ -308,7 +305,7 @@ function PaketOkunusu({ p }: { p: Paket }) {
     <>
       <b>{paketYeri(p)} / </b>
       {p.baslik}
-      {muhabir && ` / ${muhabir}`} <b>{bicimEki(p.bicim) || "PKG"}</b>
+      {muhabir && ` / ${muhabir}`}
     </>
   );
 }
@@ -324,6 +321,15 @@ function HareketOkunusu({ g }: { g: Gorevlendirme }) {
     <>
       <b>{g.yer} / </b>
       {kisiler} / {hareketTuruBelge(g)} / {sureYaz(g.baslangic, g.bitis, ciktiDili())}
+    </>
+  );
+}
+/* Canlının satırı kurumun sırasıyla: "YER / etkinlik / saat" (klasik belge ve çıktı gibi). */
+function CanliOkunusu({ c }: { c: CanliYayin }) {
+  return (
+    <>
+      <b>{c.yer ? `${c.yer} / ` : ""}</b>
+      {c.konu} / <b>{c.saatGmt ? vardiyaYaz(c.saatGmt) : "TBC"}</b>
     </>
   );
 }
@@ -346,12 +352,13 @@ function NdCip({ x, duzenler, ac }: { x: CipCizimi; duzenler: boolean; ac: (p: S
   const tur = x.tur as CipTuru;
   const p = tur === "pkg" ? paketBul(v, x.id) : undefined;
   const g = tur === "hareket" ? v.gorevlendirmeler.find((y) => y.id === x.id) : undefined;
+  const c = tur === "canli" ? (v.canliYayinlar ?? []).find((y) => y.id === x.id) : undefined;
   const acikPaket = !!p && (p.durum === "taslak" || p.durum === "degerlendiriliyor");
-  const govde = p ? <PaketOkunusu p={p} /> : g ? <HareketOkunusu g={g} /> : null;
+  const govde = p ? <PaketOkunusu p={p} /> : g ? <HareketOkunusu g={g} /> : c ? <CanliOkunusu c={c} /> : null;
   return (
     <>
       <span className="sb-cip-ikon" aria-hidden="true">
-        {tur === "pkg" ? <Package size={16} /> : <Plane size={16} />}
+        {tur === "pkg" ? <Package size={16} /> : tur === "canli" ? <Radio size={16} /> : <Plane size={16} />}
       </span>
       {!govde ? (
         <span className="sb-cip-govde sonuk-yazi">{t("sbKayitYok")}</span>

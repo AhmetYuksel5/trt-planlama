@@ -6301,7 +6301,10 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .hr-firsat { fill: none; stroke: var(--hr-dikkat); animation: hr-akis 1.2s linear infinite; }
 @keyframes hr-akis { to { stroke-dashoffset: -18; } }
 .hr-dugum, .hr-kume, .hr-ulke-olay { cursor: pointer; }
-.hr-dugum:focus-visible, .hr-kume:focus-visible, .hr-ulke-olay:focus-visible { outline: none; }
+/* Dokununca tarayıcının odak çerçevesi işaretin kutusunu siyah bir yumurtaya çeviriyordu (telefonda): çerçeve yok; klavyede ince halka. */
+.hr-dugum, .hr-kume, .hr-ulke-olay { outline: none; -webkit-tap-highlight-color: transparent; }
+.hr-dugum:focus, .hr-kume:focus, .hr-ulke-olay:focus { outline: none; }
+.hr-dugum:focus-visible .hr-dokun, .hr-kume:focus-visible circle:first-child, .hr-ulke-olay:focus-visible .hr-dokun { stroke: var(--hr-mavi); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .hr-dokun { fill: transparent; }
 .hr-olay.agir { fill: var(--hr-agir); stroke: #fff; }
 .hr-olay.gelisen { fill: var(--hr-murekkep); stroke: #fff; }
@@ -6421,7 +6424,7 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .sh-harita.kucuk { position: relative; inset: auto; block-size: 100%; border-radius: 8px; overflow: hidden; background: var(--sh-zemin); }
 .sh-harita svg { display: block; inline-size: 100%; block-size: 100%; }
 .sh-ulkeler path { fill: var(--sh-kara); stroke: var(--sh-sinir); stroke-width: .8; vector-effect: non-scaling-stroke; }
-.sh-nokta { cursor: pointer; }
+.sh-nokta { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
 .sh-nokta circle { fill: var(--sh-zemin); stroke: #fff; }
 .sh-nokta text { fill: #fff; text-anchor: middle; font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 600; pointer-events: none; }
 .sh-nokta.bekliyor circle { stroke: var(--sh-dikkat); }

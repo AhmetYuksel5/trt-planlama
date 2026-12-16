@@ -1,6 +1,7 @@
 import { BICIM_KODU, TBC, kisiAr, paketMuhabirAdi, paketYeri, sehirAdi, sehirAr, sehirListesi } from "./etiketler";
 import { arSade } from "./planAktar";
-import { paketDugumu, paketSatirMetni, paragraf, type PmDugum } from "./serbestBelge";
+import { vardiyaYaz } from "./tarih";
+import { gelismeGorunumu, paketDugumu, paketSatirMetni, paragraf, type PmDugum } from "./serbestBelge";
 import type { SatirTanimi } from "./serbestTanima";
 import { baslikBul, kisiBul, type Durum, type Gelisme, type NextDayPlan, type Paket } from "./veri";
 
@@ -92,6 +93,7 @@ const gDeger = (g: { yer?: string; metin: string }) => `${arSade(g.yer ?? "")}|$
 const mDeger = (kisiler: string[], yer?: string) => `${[...kisiler].sort().join(",")}|${arSade(yer ?? "")}`;
 const gelismeSatiri = (g: { yer?: string; metin: string }) => (g.yer ? `${g.yer} / ${g.metin}` : g.metin);
 
+
 /*
  * PKG satırının okunuşu: sondaki biçim kodu ("PKG", "Feature"…) ayıklanır; "YER / Strap / muhabir".
  * Biçim satırdan değişmez (formdan); yalnız yer, strap ve muhabir.
@@ -137,10 +139,11 @@ export const sehirKodu = (d: Durum, ad: string) => sehirListesi(d).find((c) => [
 
 /* Muhabir satırı kurumun yazımıyla: "YER / ad"; yer yoksa kişinin şehri. */
 const gorunenYer = (d: Durum, kisiId: string, yer?: string) => yer?.trim() || sehirAr(kisiBul(d, kisiId)?.sehir);
-export const muhabirSatiri = (d: Durum, kisiId: string, yer?: string, bag?: string): PmDugum => {
+/* Saat (GMT, "06G") klasik belgedeki gibi adın arkasında; tanıma onu ayıklar (serbestTanima.ts → saatsiz). */
+export const muhabirSatiri = (d: Durum, kisiId: string, yer?: string, bag?: string, saat?: string, kaynak?: "onceki"): PmDugum => {
   const y = gorunenYer(d, kisiId, yer);
-  const ad = kisiAr(kisiBul(d, kisiId));
-  return bagli(paragraf(y ? `${y} / ${ad}` : ad), bag);
+  const ad = `${kisiAr(kisiBul(d, kisiId))}${saat ? ` ${vardiyaYaz(saat)}` : ""}`;
+  return bagli(paragraf(y ? `${y} / ${ad}` : ad, kaynak), bag);
 };
 export const gelismeDugumu = (g: { yer?: string; metin: string }, bag?: string, kaynak?: "onceki" | "haftalik"): PmDugum => bagli(paragraf(gelismeSatiri(g), kaynak), bag);
 const bagli = (n: PmDugum, bag?: string): PmDugum => (bag ? { ...n, attrs: { ...(n.attrs ?? {}), bag } } : n);
@@ -164,6 +167,7 @@ export const esitle = (o: {
   const pbler = new Map(plan.basliklar.map((pb) => [pb.id, { baslikId: pb.baslikId, muhabirler: new Map(pb.muhabirler.map((m) => [m.kisiId, m.yer])) }]));
   const pbAdi = (pbId: string) => arSade(baslikBul(d, pbler.get(pbId)?.baslikId ?? "")?.ad ?? yeniBasliklar.get(pbId) ?? "");
   const yeniBasliklar = new Map<string, string>();
+  const saati = (pbId: string, kisiId: string) => plan.basliklar.find((x) => x.id === pbId)?.muhabirler.find((m) => m.kisiId === kisiId)?.saat;
   const havuzda = new Map<string, string>();
   for (const b of d.basliklar) if (!havuzda.has(arSade(b.ad))) havuzda.set(arSade(b.ad), b.id);
 
@@ -299,17 +303,17 @@ export const esitle = (o: {
           e.son.delete(k);
           return;
         }
-        const kayit = gDeger(rec);
+        const kayit = gDeger(gelismeGorunumu(d, rec));
         // Başka başlığın altına taşınan satır gelişmeyi o başlığa taşır (takipteki gelişme başlığa çekilmez).
         const yeniPb = rec.planBaslikId && ctx && ctx !== rec.planBaslikId ? ctx : rec.planBaslikId;
         if (son === undefined) {
-          if (deger !== kayit) e.yazilar.set(i, gelismeDugumu(rec, k));
+          if (deger !== kayit) e.yazilar.set(i, gelismeDugumu(gelismeGorunumu(d, rec), k));
           e.son.set(k, kayit);
         } else if (deger !== son) {
           e.islemler.push({ tur: "gelismeGuncelle", id: rec.id, pbId: yeniPb, ...(yazi.yer && { yer: yazi.yer }), metin: yazi.metin });
           e.son.set(k, deger);
         } else if (kayit !== son) {
-          e.yazilar.set(i, gelismeDugumu(rec, k));
+          e.yazilar.set(i, gelismeDugumu(gelismeGorunumu(d, rec), k));
           e.son.set(k, kayit);
         } else if (yeniPb !== rec.planBaslikId) e.islemler.push({ tur: "gelismeGuncelle", id: rec.id, pbId: yeniPb, ...(rec.yer && { yer: rec.yer }), metin: rec.metin });
         return;
@@ -330,7 +334,7 @@ export const esitle = (o: {
       if (uyan) {
         bagliGelisme.add(uyan.id);
         const k = `g:${uyan.id}`;
-        e.son.set(k, gDeger(uyan));
+        e.son.set(k, gDeger(gelismeGorunumu(d, uyan)));
         return bagla(i, { tur: "g", id: uyan.id }, b.bag);
       }
       if (b.kaynak || o.ilkMetinler.has(metin)) return;
@@ -411,7 +415,7 @@ export const esitle = (o: {
           muhabirBagla(bag.pbId, kalan);
           const kayitYeri = pbM.get(kalan[0]);
           if (kalan.length === 1 && bag.kisiler.length === 1 && arSade(kayitYeri ?? "") !== arSade(yer ?? "") && kayitYeri) {
-            e.yazilar.set(i, muhabirSatiri(d, kalan[0], kayitYeri, k));
+            e.yazilar.set(i, muhabirSatiri(d, kalan[0], kayitYeri, k, saati(bag.pbId, kalan[0])));
             e.son.set(k, mDeger(kalan, kayitYeri));
           } else e.son.set(k, son ?? deger);
           return;
@@ -459,7 +463,7 @@ export const esitle = (o: {
     e.son.delete(k);
     if (bag?.tur === "g") {
       const rec = gelismeler.get(bag.id);
-      if (rec && gDeger(rec) === deger) {
+      if (rec && gDeger(gelismeGorunumu(d, rec)) === deger) {
         e.islemler.push({ tur: "gelismeSil", id: rec.id });
         e.silinen.set(k, rec);
       }
@@ -486,15 +490,15 @@ export const esitle = (o: {
     for (const g of yeniG) {
       const k = `g:${g.id}`;
       if (e.silinen.has(k)) continue;
-      e.eklenecek.push({ once: gYeri, dugum: gelismeDugumu(g, k) });
-      e.son.set(k, gDeger(g));
+      e.eklenecek.push({ once: gYeri, dugum: gelismeDugumu(gelismeGorunumu(d, g), k) });
+      e.son.set(k, gDeger(gelismeGorunumu(d, g)));
     }
     const bagli = bagliMuhabir.get(pbId) ?? new Set<string>();
     const mYeri = bolumSonu(bas);
     for (const [kisiId, yer] of pbler.get(pbId)?.muhabirler ?? []) {
       if (bagli.has(kisiId) || e.islemler.some((x) => x.tur === "muhabirCikar" && x.pbId === pbId && x.kisiId === kisiId)) continue;
       const bag: Bag = { tur: "m", pbId, kisiler: [kisiId] };
-      e.eklenecek.push({ once: mYeri, dugum: muhabirSatiri(d, kisiId, yer, bagYaz(bag)) });
+      e.eklenecek.push({ once: mYeri, dugum: muhabirSatiri(d, kisiId, yer, bagYaz(bag), saati(pbId, kisiId)) });
       e.son.set(bagYaz(bag), mDeger([kisiId], gorunenYer(d, kisiId, yer)));
     }
   }
