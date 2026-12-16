@@ -95,6 +95,7 @@ yayınlanıyor, bu yüzden belgeler/kurallar/.)
 | posta-cagri.md | Posta sohbeti, EWS, imza ayıklama, okunmamış, otomatik çağrı, hatırlatma, PKG geri bildirimi (takdir), planı gönder |
 | takvim-gorevler.md | planlama takvimi, takvim botu, toplantı takvimi, görevler ve iş taksimi |
 | ana-sayfa-panel.md | çalışma alanları, günün notu, yönetici paneli, yönetici kokpiti |
+| harita.md | Dünya masası: olay haritası (gündemden yer), muhabir ve plan katmanı, kapsam/fırsat, kümeleme, toplantı sahnesi, akan küre |
 
 **Paket, üretim, masalar**
 

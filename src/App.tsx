@@ -4,7 +4,7 @@ import { OneriRaporuSayfasi, RaporDriveYukleyici } from "./ekranlar/OneriRaporu"
 import { Building } from "lucide-react";
 import { SayfaBasi } from "./ekranlar/ana/Planlama";
 import { PAKET_SEKMELERI, type PaketSekmesi } from "./paketSekmeleri";
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { BolmeUyarisi, GomuluKabuk } from "./bilesenler/Gomulu";
 import Kabuk from "./bilesenler/Kabuk";
 import { MuhabirCerceve, MuhabirHaberlerim, MuhabirOnerilerim, MuhabirYapilacaklar } from "./ekranlar/ana/Muhabir";
@@ -27,6 +27,10 @@ import KodlaGiris from "./ekranlar/KodlaGiris";
 import NdToplanti from "./ekranlar/nextday/Toplanti";
 import Organizasyon from "./ekranlar/organizasyon/Organizasyon";
 import Gundem from "./ekranlar/Gundem";
+/* Dünya masası ayrı parça: harita çizimi (d3-geo) ve ülke verisi yalnız bu sayfada iner. */
+const Harita = lazy(() => import("./ekranlar/harita/Harita"));
+const Sahne = lazy(() => import("./ekranlar/harita/Sahne"));
+const Kumanda = lazy(() => import("./ekranlar/harita/Sahne").then((m) => ({ default: m.Kumanda })));
 import { IsAkisi, Paketler, SonucBekleyenler, Ucretler } from "./ekranlar/Listeler";
 import { StokSayfasi } from "./ekranlar/StokSayfasi";
 import { Muhasebe } from "./ekranlar/Muhasebe";
@@ -345,6 +349,9 @@ export default function App() {
         else if (plan && yol.alt === "cikti") icerik = <Cikti plan={plan} />;
         else if (plan && yol.alt === "takdir") icerik = <TakdirBildirimi ben={ben} plan={plan} />;
         else if (plan && yol.alt === "toplanti") icerik = <NdToplanti ben={ben} plan={plan} />;
+        // Toplantı sahnesi (harita, TV) ve telefondaki kumandası: harita.md.
+        else if (plan && (yol.alt === "sahne" || yol.alt === "kumanda"))
+          icerik = <Suspense fallback={null}>{yol.alt === "sahne" ? <Sahne ben={ben} plan={plan} /> : <Kumanda ben={ben} plan={plan} />}</Suspense>;
         else if (plan && yol.alt === "belge")
           icerik = <NextDayBelge ben={ben} plan={plan} />;
         else if (plan) icerik = <PlanEkrani ben={ben} plan={plan} />;
@@ -520,6 +527,13 @@ export default function App() {
         break;
       case "gundem":
         icerik = <Gundem ben={ben} sekme={yol.id} />;
+        break;
+      case "harita":
+        icerik = (
+          <Suspense fallback={null}>
+            <Harita ben={ben} />
+          </Suspense>
+        );
         break;
       case "organizasyon":
         icerik = <Organizasyon ben={ben} sekme={yol.id} />;

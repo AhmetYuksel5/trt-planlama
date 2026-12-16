@@ -455,6 +455,12 @@ export interface NextDayPlan {
   gonderildi?: PlanGonderimi;
   /** Nafizeler (نافذة): başlığın gelişmelerinin altında, "مباشر"da değil; o güne ait, ertesi güne taşınmaz. */
   nafizeler?: PlanNafize[];
+  /**
+   * Toplantı sahnesinde (harita, TV) şu an gösterilen madde: paket ya da canlı
+   * kimliği. Sunucu ekranı ve telefondaki kumanda yazar, sahne okur; başka
+   * cihazdaki ekranın aynı maddeyi göstermesi için kayıtta (eylemler.ts → sahneSec).
+   */
+  sahne?: { ogeId: string; kisiId: string; zaman: string };
   olusturan: string;
   olusturma: string;
 }

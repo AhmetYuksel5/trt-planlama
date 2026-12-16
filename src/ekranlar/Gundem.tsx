@@ -145,7 +145,7 @@ const sonTaramaOku = () => {
   }
 };
 
-function useGundemHaberleri() {
+export function useGundemHaberleri(etkin = true) {
   const v = useVeri();
   const [haberler, setHaberler] = useState<Haber[]>(() =>
     GERCEK ? sakliHaberler() : demoHaberleri(Date.now()),
@@ -211,7 +211,8 @@ function useGundemHaberleri() {
   };
 
   useEffect(() => {
-    if (!GERCEK || Date.now() - sonTaramaOku() > TAZELEME) void tara();
+    // Gündemi göremeyen (Dünya masasında olay katmanı kapalı) taramaz: kapı onu geri çevirir.
+    if (etkin && (!GERCEK || Date.now() - sonTaramaOku() > TAZELEME)) void tara();
     // Yalnız açılışta: sonrası düğmeyle.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1028,7 +1029,7 @@ function Firsatlar({ liste, ben }: { liste: Firsat[]; ben: Kisi }) {
  * başlıktan; İngilizce başlık Header'a yazılmıyor (içerik Arapça). Sepetten gelen
  * gelişme parçaların kendisi, Arapça değilse de: editör çevirip kısaltıyor.
  */
-function OneriyeCevir({
+export function OneriyeCevir({
   baslik,
   kaynaklar,
   gelisme,
@@ -1150,7 +1151,7 @@ function OneriyeCevir({
  */
 const anlamli = (s: string) => new Set(normal(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4));
 const bizdeOnbellek = new WeakMap<Durum, { tarih: string; ad: string; sozler: Set<string> }[]>();
-function bizdeki(v: Durum, o: Olay): { tarih: string; ad: string } | null {
+export function bizdeki(v: Durum, o: Olay): { tarih: string; ad: string } | null {
   let liste = bizdeOnbellek.get(v);
   if (!liste) {
     liste = acikGunPlanlari(v).flatMap((p) =>
@@ -1171,7 +1172,7 @@ function bizdeki(v: Durum, o: Olay): { tarih: string; ad: string } | null {
   return null;
 }
 
-const olayUlkeleri = (o: Olay): Ulke[] => o.konular.flatMap((k) => konuBul(k)?.ulkeler ?? []);
+export const olayUlkeleri = (o: Olay): Ulke[] => o.konular.flatMap((k) => konuBul(k)?.ulkeler ?? []);
 
 /*
  * Haberin tam metni sayfanın içinde: kapı siteyi okuyup paragraflara ayırıyor. Paragrafın
@@ -1300,7 +1301,7 @@ function OkumaIcerik({ o, ben, bant = false }: { o: Olay; ben: Kisi; bant?: bool
 }
 
 /* Okuma penceresi (brifing, etkinlik, telefonda akış): aynı okuyucu pencerede. */
-function OkumaPenceresi({ o, ben, kapat }: { o: Olay; ben: Kisi; kapat: () => void }) {
+export function OkumaPenceresi({ o, ben, kapat }: { o: Olay; ben: Kisi; kapat: () => void }) {
   return (
     <Pencere genis baslik={<Metin>{o.baslik}</Metin>} kapat={kapat}>
       <OkumaIcerik o={o} ben={ben} />

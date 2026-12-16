@@ -298,6 +298,8 @@
   ZarfDugmesi`, Weekly'yle ortak; `takdirPaketleri`, `takdirBildirildi`);
   ⋯'de "Kabul edilen paketler" planın bildirim sayfasını açar. Notlar
   çıktıya girmez. Şartlı kabul Next Day'de yok. Test `testler/nd-toplanti.cjs`.
+  Üstte "Sahne" ve "Kumanda": toplantı haritada (harita.md › Toplantı
+  sahnesi); seçilen paket sahneye yazılır (`sahneSec`).
 
 ### Başlığa gelişme muhabir önerisinden ve takibinden de eklenir
 

@@ -1,12 +1,12 @@
 import { useEkranKaydi } from "../../asistan/ekran";
-import { Ban, Check, ChevronDown, ChevronUp, CircleCheck, ExternalLink, MessageSquarePlus } from "lucide-react";
+import { Ban, Check, ChevronDown, ChevronUp, CircleCheck, ExternalLink, MessageSquarePlus, MonitorPlay, Smartphone } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
 import { GeriBag } from "../../bilesenler/GeriBag";
 import { Icerik, PaketDurumRozeti, Pencere, bildir } from "../../bilesenler/Parcalar";
 import { FormAlt } from "./Formlar";
 import { tarihYaz, useDil } from "../../dil";
-import { paketDurum, paketKararNotu, paketReddet } from "../../eylemler";
+import { paketDurum, paketKararNotu, paketReddet, sahneSec } from "../../eylemler";
 import { useSekmeAdi } from "../../sekmeAdi";
 import { kisiBul, paketBul, useVeri, type Kisi, type NextDayPlan, type Paket } from "../../veri";
 import { useAdimDurumu } from "../../yol";
@@ -62,6 +62,8 @@ export default function NdToplanti({ ben, plan }: { ben: Kisi; plan: NextDayPlan
   const sec = (id: string | undefined, pencereAc = false) => {
     if (!id) return;
     setSeciliId(id);
+    // Toplantı sahnesi (TV) ve kumanda sunucunun seçtiği maddeyi gösterir (harita.md).
+    if (yapabilir(ben, "planDuzenle") || yapabilir(ben, "paketDegerlendir")) sahneSec(ben, plan.id, id);
     if (pencereAc && dar) setPencere(true);
   };
   const kabul = (p: Paket) => confirm(t("paketKabulOnay")) && paketDurum(ben, p.id, "onaylandi");
@@ -132,6 +134,12 @@ export default function NdToplanti({ ben, plan }: { ben: Kisi; plan: NextDayPlan
             </button>
           ))}
         </div>
+        <a className="dugme dugme-ikincil" href={`#/nextday/${plan.id}/sahne`} target="_blank" rel="noopener" data-toplanti-sahne>
+          <MonitorPlay size={16} /> {t("shSahne")}
+        </a>
+        <a className="dugme dugme-ikincil" href={`#/nextday/${plan.id}/kumanda`} data-toplanti-kumanda>
+          <Smartphone size={16} /> {t("shKumanda")}
+        </a>
         {a.onaylar && (
           <button type="button" className="dugme" onClick={a.onayla} data-nd-toplanti-onayla>
             <Check size={16} /> {t("planiOnayla")}

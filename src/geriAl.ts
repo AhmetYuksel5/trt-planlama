@@ -45,10 +45,12 @@ const ayni = (x: unknown, y: unknown) => JSON.stringify(x ?? null) === JSON.stri
  * çağrı hatırlatması (`hatirlatmalar`). Geri alma bunlara dokunmaz.
  */
 const POSTA_IZI = new Set(["takdirBildirimi", "gonderildi", "hatirlatmalar"]);
+/* Toplantı sahnesinde gösterilen madde (NextDayPlan.sahne) de atlanır: içerik değil gösterim; seçim geri alma adımı açmasın, geri alma onu çevirmesin. */
+const IZ = new Set([...POSTA_IZI, "sahne"]);
 const nesneMi = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 /** Posta izleri atılmış kopya (karşılaştırma için), iç içe dizilerde de. */
 const izsiz = (x: unknown): unknown =>
-  Array.isArray(x) ? x.map(izsiz) : nesneMi(x) ? Object.fromEntries(Object.entries(x).filter(([k]) => !POSTA_IZI.has(k)).map(([k, v]) => [k, izsiz(v)])) : x;
+  Array.isArray(x) ? x.map(izsiz) : nesneMi(x) ? Object.fromEntries(Object.entries(x).filter(([k]) => !IZ.has(k)).map(([k, v]) => [k, izsiz(v)])) : x;
 /** Eski hale dönen öğe posta izlerini şimdiki halinden alır; iç içe dizilerde kimlikle eşlenir. */
 const izleriKoru = (eski: unknown, simdi: unknown): unknown => {
   if (Array.isArray(eski)) {
@@ -58,8 +60,8 @@ const izleriKoru = (eski: unknown, simdi: unknown): unknown => {
   }
   if (!nesneMi(eski) || !nesneMi(simdi)) return eski;
   const yeni: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(eski)) if (!POSTA_IZI.has(k)) yeni[k] = izleriKoru(v, simdi[k]);
-  for (const k of POSTA_IZI) if (simdi[k] !== undefined) yeni[k] = simdi[k];
+  for (const [k, v] of Object.entries(eski)) if (!IZ.has(k)) yeni[k] = izleriKoru(v, simdi[k]);
+  for (const k of IZ) if (simdi[k] !== undefined) yeni[k] = simdi[k];
   return yeni;
 };
 /** Öğede (ya da iç içe dizilerinde) gitmiş posta izi var mı. */

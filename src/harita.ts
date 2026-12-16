@@ -1,0 +1,548 @@
+import { icerir, konuBul, normal, type Olay } from "./gundem";
+import { metin } from "./dil";
+import { kisiBugunDurumu } from "./muhabirIletisim";
+import { muhabirDurumu } from "./muhabirDurumu";
+import { gunEkle } from "./tarih";
+import { SEHIRLER, type Durum, type Kisi, type OneriDurum, type Paket, type Sehir, type Ulke, type YerlesikSehir } from "./veri";
+
+/*
+ * Dünya masası (kullanıcı: muhabirler farklı yerlerde, bize akan haber akışı
+ * ve olaylar harita üzerinde; toplantı da ileride haritadan). Üç katman:
+ * gündem akışındaki olaylar, muhabirlerimiz, planımız. Hiçbiri saklanmaz:
+ * olay gündem takibinin okuduğu haberlerden (gundem.ts → olaylariKur), muhabir
+ * ve iş kayıttan. Konumlar sabit tablo; ücretli adres servisi yok.
+ */
+
+export type Konum = [lon: number, lat: number];
+
+/* Yerleşik şehirlerin konumu (boylam, enlem). */
+export const SEHIR_KONUM: Record<YerlesikSehir, Konum> = {
+  gazze: [34.47, 31.5], kudus: [35.22, 31.78], ramallah: [35.2, 31.9], beyrut: [35.5, 33.89], sam: [36.29, 33.51],
+  halep: [37.16, 36.2], kahire: [31.24, 30.04], bagdat: [44.36, 33.31], erbil: [44.01, 36.19], amman: [35.93, 31.95],
+  doha: [51.53, 25.29], riyad: [46.72, 24.71], sana: [44.21, 15.37], hartum: [32.56, 15.5], trablus: [13.19, 32.89],
+  tunus: [10.18, 36.8], rabat: [-6.84, 34.02], istanbul: [28.98, 41.01], ankara: [32.85, 39.93], tahran: [51.39, 35.69],
+  kiev: [30.52, 50.45], washington: [-77.04, 38.9], newyork: [-74.0, 40.71], bruksel: [4.35, 50.85], londra: [-0.13, 51.51],
+  elhalil: [35.1, 31.53], nablus: [35.26, 32.22], musul: [43.13, 36.34], portsudan: [37.22, 19.62], maskat: [58.41, 23.59],
+  kuveyt: [47.98, 29.38], cezayir: [3.06, 36.75], nuaksot: [-15.98, 18.08], mogadisu: [45.32, 2.05], encamena: [15.04, 12.13],
+  addisababa: [38.76, 9.03], islamabad: [73.05, 33.68], kabil: [69.21, 34.56], moskova: [37.62, 55.75], paris: [2.35, 48.86],
+  madrid: [-3.7, 40.42], amsterdam: [4.9, 52.37], saraybosna: [18.41, 43.86], saopaulo: [-46.63, -23.55], buenosaires: [-58.38, -34.6],
+};
+
+/*
+ * Ülkenin haritadaki kimliği (world-atlas, ISO 3166 sayısal) ve kabaca orta
+ * noktası: kayda eklenen şehrin konumu yoksa ve olay yalnız ülke düzeyinde
+ * bilinince oraya konur.
+ */
+export const ULKE_HARITA: Record<Ulke, { iso: string; orta: Konum }> = {
+  filistin: { iso: "275", orta: [34.9, 31.9] }, lubnan: { iso: "422", orta: [35.85, 33.9] }, suriye: { iso: "760", orta: [38.5, 35.0] },
+  misir: { iso: "818", orta: [30.0, 26.5] }, irak: { iso: "368", orta: [43.7, 33.0] }, urdun: { iso: "400", orta: [36.5, 31.2] },
+  katar: { iso: "634", orta: [51.2, 25.3] }, suudi: { iso: "682", orta: [45.0, 24.0] }, yemen: { iso: "887", orta: [47.5, 15.6] },
+  sudan: { iso: "729", orta: [30.0, 15.5] }, libya: { iso: "434", orta: [17.5, 27.0] }, tunus: { iso: "788", orta: [9.5, 34.0] },
+  fas: { iso: "504", orta: [-6.5, 31.8] }, turkiye: { iso: "792", orta: [35.0, 39.0] }, iran: { iso: "364", orta: [53.7, 32.4] },
+  ukrayna: { iso: "804", orta: [31.2, 49.0] }, abd: { iso: "840", orta: [-98.5, 39.5] }, belcika: { iso: "056", orta: [4.6, 50.6] },
+  ingiltere: { iso: "826", orta: [-1.8, 52.8] }, umman: { iso: "512", orta: [57.0, 21.0] }, kuveyt: { iso: "414", orta: [47.6, 29.3] },
+  cezayir: { iso: "012", orta: [2.6, 28.0] }, moritanya: { iso: "478", orta: [-10.9, 20.3] }, somali: { iso: "706", orta: [45.0, 5.5] },
+  cad: { iso: "148", orta: [18.7, 15.4] }, etiyopya: { iso: "231", orta: [39.6, 8.6] }, pakistan: { iso: "586", orta: [69.3, 30.4] },
+  afganistan: { iso: "004", orta: [66.0, 33.9] }, rusya: { iso: "643", orta: [44.0, 55.0] }, fransa: { iso: "250", orta: [2.4, 46.6] },
+  ispanya: { iso: "724", orta: [-3.7, 40.2] }, hollanda: { iso: "528", orta: [5.3, 52.1] }, bosna: { iso: "070", orta: [17.8, 44.2] },
+  brezilya: { iso: "076", orta: [-51.9, -10.8] }, arjantin: { iso: "032", orta: [-64.0, -34.0] }, bae: { iso: "784", orta: [54.3, 23.9] },
+  bahreyn: { iso: "048", orta: [50.55, 26.05] }, almanya: { iso: "276", orta: [10.4, 51.1] }, azerbaycan: { iso: "031", orta: [47.6, 40.3] },
+};
+
+/*
+ * Şehir listesinde olmayan, haberde sık geçen yerler (kasaba, kamp, liman).
+ * Arapça adlar eşleşmede normalleştirilir (gundem.ts → icerir). Başka anlamı
+ * olan adlar yazılmadı: "صور" (resimler) Lübnan'ın Sur'u değil, "الأبيض"
+ * (beyaz: "البيت الأبيض") El-Ubeyyid değil.
+ */
+const EK_YERLER: { id: string; ar: string; tr: string; en: string[]; konum: Konum; ulke: Ulke }[] = [
+  { id: "hanyunus", ar: "خان يونس", tr: "Han Yunus", en: ["khan younis", "khan yunis"], konum: [34.3, 31.35], ulke: "filistin" },
+  { id: "refah", ar: "رفح", tr: "Refah", en: ["rafah"], konum: [34.25, 31.28], ulke: "filistin" },
+  { id: "deyrelbelah", ar: "دير البلح", tr: "Deyr el-Belah", en: ["deir al-balah", "deir el-balah"], konum: [34.35, 31.42], ulke: "filistin" },
+  { id: "cabalya", ar: "جباليا", tr: "Cebaliye", en: ["jabalia", "jabaliya"], konum: [34.48, 31.53], ulke: "filistin" },
+  { id: "beytlahiya", ar: "بيت لاهيا", tr: "Beyt Lahiya", en: ["beit lahia", "beit lahiya"], konum: [34.5, 31.55], ulke: "filistin" },
+  { id: "nusayrat", ar: "النصيرات", tr: "Nusayrat", en: ["nuseirat"], konum: [34.39, 31.45], ulke: "filistin" },
+  { id: "cenin", ar: "جنين", tr: "Cenin", en: ["jenin"], konum: [35.3, 32.46], ulke: "filistin" },
+  { id: "tulkerim", ar: "طولكرم", tr: "Tulkerim", en: ["tulkarm", "tulkarem"], konum: [35.03, 32.31], ulke: "filistin" },
+  { id: "tubas", ar: "طوباس", tr: "Tubas", en: ["tubas"], konum: [35.37, 32.32], ulke: "filistin" },
+  { id: "beytlahim", ar: "بيت لحم", tr: "Beytüllahim", en: ["bethlehem"], konum: [35.2, 31.7], ulke: "filistin" },
+  { id: "sur", ar: "مدينة صور", tr: "Sur", en: ["tyre"], konum: [35.2, 33.27], ulke: "lubnan" },
+  { id: "nebatiye", ar: "النبطية", tr: "Nebatiye", en: ["nabatieh", "nabatiyeh"], konum: [35.48, 33.38], ulke: "lubnan" },
+  { id: "sayda", ar: "صيدا", tr: "Sayda", en: ["sidon"], konum: [35.37, 33.56], ulke: "lubnan" },
+  { id: "baalbek", ar: "بعلبك", tr: "Baalbek", en: ["baalbek"], konum: [36.21, 34.0], ulke: "lubnan" },
+  { id: "humus", ar: "حمص", tr: "Humus", en: ["homs"], konum: [36.72, 34.73], ulke: "suriye" },
+  { id: "hama", ar: "حماة", tr: "Hama", en: ["hama"], konum: [36.75, 35.13], ulke: "suriye" },
+  { id: "idlib", ar: "إدلب", tr: "İdlib", en: ["idlib"], konum: [36.63, 35.93], ulke: "suriye" },
+  { id: "lazkiye", ar: "اللاذقية", tr: "Lazkiye", en: ["latakia"], konum: [35.78, 35.52], ulke: "suriye" },
+  { id: "dera", ar: "درعا", tr: "Dera", en: ["daraa", "deraa"], konum: [36.1, 32.62], ulke: "suriye" },
+  { id: "deyrezzor", ar: "دير الزور", tr: "Deyr ez-Zor", en: ["deir ez-zor", "deir ezzor", "deir el-zour"], konum: [40.14, 35.33], ulke: "suriye" },
+  { id: "rakka", ar: "الرقة", tr: "Rakka", en: ["raqqa"], konum: [39.01, 35.95], ulke: "suriye" },
+  { id: "hasake", ar: "الحسكة", tr: "Haseke", en: ["hasakah", "hasaka"], konum: [40.75, 36.5], ulke: "suriye" },
+  { id: "kamisli", ar: "القامشلي", tr: "Kamışlı", en: ["qamishli"], konum: [41.23, 37.05], ulke: "suriye" },
+  { id: "basra", ar: "البصرة", tr: "Basra", en: ["basra"], konum: [47.78, 30.5], ulke: "irak" },
+  { id: "kerkuk", ar: "كركوك", tr: "Kerkük", en: ["kirkuk"], konum: [44.39, 35.47], ulke: "irak" },
+  { id: "suleymaniye", ar: "السليمانية", tr: "Süleymaniye", en: ["sulaymaniyah"], konum: [45.43, 35.56], ulke: "irak" },
+  { id: "felluce", ar: "الفلوجة", tr: "Felluce", en: ["fallujah"], konum: [43.78, 33.35], ulke: "irak" },
+  { id: "fasir", ar: "الفاشر", tr: "El-Faşir", en: ["el fasher", "al-fashir", "el-fasher", "fasher"], konum: [25.35, 13.63], ulke: "sudan" },
+  { id: "nyala", ar: "نيالا", tr: "Nyala", en: ["nyala"], konum: [24.88, 12.05], ulke: "sudan" },
+  { id: "vedmedeni", ar: "ود مدني", tr: "Vad Medeni", en: ["wad madani", "wad medani"], konum: [33.52, 14.4], ulke: "sudan" },
+  { id: "omdurman", ar: "أم درمان", tr: "Ummdurman", en: ["omdurman"], konum: [32.48, 15.65], ulke: "sudan" },
+  { id: "darfur", ar: "دارفور", tr: "Darfur", en: ["darfur"], konum: [24.5, 13.5], ulke: "sudan" },
+  { id: "hudeyde", ar: "الحديدة", tr: "Hudeyde", en: ["hodeidah", "hudaydah"], konum: [42.95, 14.8], ulke: "yemen" },
+  { id: "aden", ar: "عدن", tr: "Aden", en: ["aden"], konum: [45.03, 12.79], ulke: "yemen" },
+  { id: "taiz", ar: "تعز", tr: "Taiz", en: ["taiz"], konum: [44.02, 13.58], ulke: "yemen" },
+  { id: "marib", ar: "مأرب", tr: "Marib", en: ["marib"], konum: [45.32, 15.46], ulke: "yemen" },
+  { id: "bingazi", ar: "بنغازي", tr: "Bingazi", en: ["benghazi"], konum: [20.07, 32.12], ulke: "libya" },
+  { id: "misrata", ar: "مصراتة", tr: "Misrata", en: ["misrata", "misurata"], konum: [15.09, 32.38], ulke: "libya" },
+  { id: "sirt", ar: "سرت", tr: "Sirte", en: ["sirte"], konum: [16.59, 31.21], ulke: "libya" },
+  { id: "harkov", ar: "خاركيف", tr: "Harkov", en: ["kharkiv", "kharkov"], konum: [36.23, 49.99], ulke: "ukrayna" },
+  { id: "odesa", ar: "أوديسا", tr: "Odesa", en: ["odesa", "odessa"], konum: [30.73, 46.48], ulke: "ukrayna" },
+  { id: "zaporijya", ar: "زابوريجيا", tr: "Zaporijya", en: ["zaporizhzhia"], konum: [35.14, 47.84], ulke: "ukrayna" },
+  { id: "donetsk", ar: "دونيتسك", tr: "Donetsk", en: ["donetsk"], konum: [37.8, 48.0], ulke: "ukrayna" },
+  { id: "isfahan", ar: "أصفهان", tr: "İsfahan", en: ["isfahan"], konum: [51.67, 32.65], ulke: "iran" },
+  { id: "kandahar", ar: "قندهار", tr: "Kandahar", en: ["kandahar"], konum: [65.71, 31.63], ulke: "afganistan" },
+  { id: "kudus2", ar: "الأقصى", tr: "Kudüs", en: ["al-aqsa", "al aqsa"], konum: [35.23, 31.78], ulke: "filistin" },
+];
+
+/** Haritada bir yer: yerleşik şehir, kayda eklenen şehir ya da listedeki kasaba. */
+export interface Yer {
+  anahtar: string;
+  ad: { ar: string; tr: string; en: string };
+  konum: Konum;
+  ulke: Ulke;
+  /** Kayıttaki şehir (muhabirin ve işin yeri) ise kimliği. */
+  sehir?: Sehir;
+  /** Konum ülkenin ortasından (kayda eklenen şehrin konumu yok). */
+  yaklasik?: true;
+}
+
+export const sehirYeri = (d: Pick<Durum, "sehirler">, s: Sehir): Yer => {
+  if (s in SEHIR_KONUM) {
+    const y = s as YerlesikSehir;
+    return { anahtar: s, ad: { ar: metin(`s_${y}`, "ar"), tr: metin(`s_${y}`, "tr"), en: metin(`s_${y}`, "en") }, konum: SEHIR_KONUM[y], ulke: SEHIRLER[y], sehir: s };
+  }
+  const t = d.sehirler?.find((x) => x.id === s);
+  const ulke = t?.ulke ?? "turkiye";
+  const ar = t?.ad.ar ?? s;
+  return { anahtar: s, ad: { ar, tr: t?.ad.tr || ar, en: t?.ad.en || ar }, konum: ULKE_HARITA[ulke].orta, ulke, sehir: s, yaklasik: true };
+};
+
+/* Ad listesi: yerleşik şehirler (Arapça, İngilizce adları dil.ts'ten) ve kasabalar; uzun ad önce ("خان يونس" "يونس"ten önce). */
+interface YerAdi {
+  yer: Yer;
+  adlar: string[];
+  /** Kasaba şehirden belirli: "خان يونس جنوب غزة"de olay Han Yunus'ta. */
+  kasaba: boolean;
+}
+let adListesi: YerAdi[] | null = null;
+const yerAdlari = (): YerAdi[] => {
+  if (adListesi) return adListesi;
+  const l: YerAdi[] = [];
+  for (const s of Object.keys(SEHIR_KONUM) as YerlesikSehir[]) {
+    const y = sehirYeri({}, s);
+    l.push({ yer: y, adlar: [y.ad.ar, y.ad.en.toLowerCase()], kasaba: false });
+  }
+  for (const k of EK_YERLER)
+    l.push({ yer: { anahtar: k.id === "kudus2" ? "kudus" : k.id, ad: { ar: k.id === "kudus2" ? metin("s_kudus", "ar") : k.ar, tr: k.tr, en: k.en[0] }, konum: k.konum, ulke: k.ulke, ...(k.id === "kudus2" && { sehir: "kudus" }) }, adlar: [k.ar, ...k.en], kasaba: k.id !== "kudus2" });
+  return (adListesi = l);
+};
+
+export type OlayYeri = { tur: "yer"; yer: Yer } | { tur: "ulke"; ulke: Ulke } | null;
+
+/*
+ * Olayın yeri metinden: başlıklarda geçen yer adı, en çok başlıkta geçen;
+ * eşitse kasaba (daha belirli), sonra ilk geçen. Başlıkta yoksa özetlere
+ * bakılır. Hiç yoksa konunun ülkesi (ülke düzeyi). Kesin değil: yer metinden.
+ */
+export const olayYeri = (o: Olay, d: Pick<Durum, "sehirler"> = {}): OlayYeri => {
+  const basliklar = o.haberler.map((h) => normal(h.baslik));
+  const ozetler = o.haberler.map((h) => normal(h.ozet ?? ""));
+  const say = (metinler: string[]) => {
+    const sonuc: { y: YerAdi; n: number; i: number }[] = [];
+    yerAdlari().forEach((y, i) => {
+      const n = metinler.filter((m) => y.adlar.some((a) => a && icerir(m, a))).length;
+      if (n) sonuc.push({ y, n, i });
+    });
+    return sonuc.sort((a, b) => b.n - a.n || Number(b.y.kasaba) - Number(a.y.kasaba) || a.i - b.i);
+  };
+  const bulunan = say(basliklar)[0] ?? say(ozetler)[0];
+  // Kayda eklenen şehir de aranır (Arapça adıyla): muhabirin şehri haberde geçebilir.
+  if (!bulunan) {
+    const ek = (d.sehirler ?? []).find((s) => s.ad.ar && basliklar.some((m) => icerir(m, s.ad.ar)));
+    if (ek) return { tur: "yer", yer: sehirYeri(d, ek.id) };
+  }
+  if (bulunan) return { tur: "yer", yer: bulunan.y.yer };
+  const ulke = o.konular.flatMap((k) => konuBul(k)?.ulkeler ?? [])[0];
+  return ulke ? { tur: "ulke", ulke } : null;
+};
+
+/* --- Olayın derecesi ve türü --- */
+
+export type Derece = "agir" | "gelisen" | "izlenen";
+/* Ağırlık gundem.ts'ten (kaynak sayısı, ağır sözcükler, bölge, bağ); eşikler haritanın üç düzeyi. */
+export const olayDerecesi = (o: Pick<Olay, "agirlik">): Derece => (o.agirlik >= 11 ? "agir" : o.agirlik >= 6 ? "gelisen" : "izlenen");
+
+export type OlayTuru = "catisma" | "insani" | "afet" | "siyasi" | "diger";
+const TUR_SOZLERI: [OlayTuru, string[]][] = [
+  ["afet", ["earthquake", "flood", "storm", "wildfire", "زلزال", "فيضان", "فيضانات", "سيول", "عاصفة", "حرائق"]],
+  ["catisma", ["killed", "airstrike", "air strike", "shelling", "clash", "fighting", "offensive", "drone", "missile", "attack", "bombing", "غارة", "غارات", "قصف", "اشتباكات", "معارك", "هجوم", "قتلى", "صاروخ", "مسيرة", "مسيرات", "اقتحام"]],
+  ["insani", ["displaced", "refugee", "famine", "humanitarian", "aid", "cholera", "نازحين", "النزوح", "نزوح", "لاجئين", "مجاعة", "انساني", "مساعدات", "الكوليرا"]],
+  ["siyasi", ["talks", "summit", "election", "parliament", "minister", "ceasefire", "security council", "visit", "مفاوضات", "محادثات", "قمة", "انتخابات", "البرلمان", "وزير", "هدنة", "مجلس الامن", "زيارة", "اجتماع"]],
+];
+export const olayTuru = (o: Olay): OlayTuru => {
+  const m = normal(o.haberler.map((h) => `${h.baslik} ${h.ozet ?? ""}`).join(" "));
+  return TUR_SOZLERI.find(([, l]) => l.some((s) => icerir(m, s)))?.[0] ?? "diger";
+};
+
+/* --- Mesafe --- */
+
+export const km = (a: Konum, b: Konum) => {
+  const r = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * r;
+  const dLon = (b[0] - a[0]) * r;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(s)));
+};
+
+/* --- Muhabirler --- */
+
+export type MuhabirHali = "sirada" | "gorevde" | "bosta" | "izinde";
+export interface MuhabirNoktasi {
+  kisi: Kisi;
+  yer: Yer;
+  hal: MuhabirHali;
+}
+
+/*
+ * Muhabirin hali: izinde; sırası onda (paketinde iş onu bekliyor:
+ * muhabirDurumu.ts, Yapılacaklar'ın "sıra sende"si); görevde (onaylı ya da
+ * üretimde paketi var); boşta.
+ */
+export const haritaMuhabirleri = (d: Durum, b: string): MuhabirNoktasi[] =>
+  d.kisiler
+    .filter((k) => k.birim === "muhabir" && !k.pasif && !!k.sehir)
+    .map((k) => {
+      const paketler = d.paketler.filter((p) => p.muhabirId === k.id && (p.durum === "onaylandi" || p.durum === "uretimde"));
+      const hal: MuhabirHali =
+        kisiBugunDurumu(d, k, b) === "izinli" ? "izinde" : paketler.some((p) => muhabirDurumu(d, p)?.sende) ? "sirada" : paketler.length ? "gorevde" : "bosta";
+      return { kisi: k, yer: sehirYeri(d, k.sehir), hal };
+    });
+
+/* --- Planımız: şehre göre işler --- */
+
+export type Aralik = "bugun" | "yarin" | "hafta";
+export const ARALIKLAR: readonly Aralik[] = ["bugun", "yarin", "hafta"];
+const araliktaMi = (g: string | undefined, b: string, a: Aralik) => {
+  if (!g) return false;
+  if (a === "bugun") return g === b;
+  if (a === "yarin") return g === gunEkle(b, 1);
+  return g >= b && g <= gunEkle(b, 6);
+};
+
+export type IsTuru = "paket" | "canli" | "oneri" | "takip";
+export interface HaritaIsi {
+  tur: IsTuru;
+  id: string;
+  /** Arapça içerik. */
+  baslik: string;
+  yer: Yer;
+  muhabirId?: string;
+  href: string;
+  /** Pakette durum, canlıda saat (GMT), takipte tarih. */
+  paket?: Paket;
+  /** Önerinin durumu (yeni, değerlendiriliyor, düzeltme). */
+  oneriDurum?: OneriDurum;
+  saat?: string;
+}
+
+/** Paketin günü: planının günü, yoksa son tarih, yoksa teslim günü. */
+const paketGunu = (d: Durum, p: Paket) => d.planlar.find((x) => x.id === p.planId)?.tarih ?? p.sonTarih ?? p.teslim?.slice(0, 10);
+
+export const haritaIsleri = (d: Durum, b: string, a: Aralik): HaritaIsi[] => {
+  const l: HaritaIsi[] = [];
+  for (const p of d.paketler)
+    if (["onaylandi", "uretimde", "tamamlandi"].includes(p.durum) && p.sehir && araliktaMi(paketGunu(d, p), b, a))
+      l.push({ tur: "paket", id: p.id, baslik: p.baslik, yer: sehirYeri(d, p.sehir), muhabirId: p.muhabirId, href: `#/paketler/${p.id}`, paket: p });
+  for (const c of d.canliYayinlar ?? []) {
+    const m = c.muhabirId ? d.kisiler.find((k) => k.id === c.muhabirId) : undefined;
+    if (m?.sehir && araliktaMi(c.tarih, b, a)) l.push({ tur: "canli", id: c.id, baslik: c.konu, yer: sehirYeri(d, m.sehir), muhabirId: m.id, href: `#/nextday/${c.planId}`, saat: c.saatGmt });
+  }
+  // Karar bekleyen öneri: günü yok, her aralıkta; yeri muhabirinin şehri.
+  for (const o of d.oneriler)
+    if (["yeni", "degerlendiriliyor", "duzeltme"].includes(o.durum) && o.muhabirId) {
+      const m = d.kisiler.find((k) => k.id === o.muhabirId);
+      if (m?.sehir) l.push({ tur: "oneri", id: o.id, baslik: o.paketBasligi || o.haberBasligi, yer: sehirYeri(d, m.sehir), muhabirId: m.id, href: `#/oneriler/${o.id}`, oneriDurum: o.durum });
+    }
+  for (const t of d.takipler ?? [])
+    if (!t.kapandi && !t.gecti && t.sehir && (!t.tarih || araliktaMi(t.tarih, b, a) || (a !== "yarin" && t.tarih < b)))
+      l.push({ tur: "takip", id: t.id, baslik: t.konu, yer: sehirYeri(d, t.sehir), muhabirId: t.muhabirId, href: "#/takipler", saat: t.tarih });
+  return l;
+};
+
+/* --- Olaylar ve kapsamımız --- */
+
+export type Kapsam = "plan" | "takip" | "firsat" | "yok";
+export interface HaritaOlayi {
+  olay: Olay;
+  /** Ülke düzeyinde olayda yok: nokta konmaz, ülke boyanır. */
+  yer?: Yer;
+  ulke: Ulke;
+  derece: Derece;
+  tur: OlayTuru;
+  kapsam: Kapsam;
+  /** Plandaki başlık (gundem ekranındaki "planda var" kuralı). */
+  planda?: { tarih: string; ad: string };
+  /** En yakın müsait muhabir (izinde değil). */
+  yakin?: { kisi: Kisi; yer: Yer; km: number };
+}
+
+/*
+ * Fırsat sayılan uzaklık: muhabirin yolla aynı gün gidebileceği kadar. 1200 km
+ * (bir uçuş) denendi: bölgede her olaya bir muhabir yakın düşüyordu, 18 olayın
+ * 16'sı "fırsat" oluyordu. Yalnız ağır ve gelişen olay fırsat sayılır.
+ */
+export const FIRSAT_KM = 500;
+/* İşimizin olayı kapsadığı uzaklık (aynı şehir ve çevresi). */
+export const YAKIN_KM = 40;
+
+/*
+ * Olay haritaya pencere içindeyse (son haberi son `saat` saatte) ve yeri
+ * biliniyorsa (şehir ya da ülke) girer. Kapsam: planda (planın başlığıyla
+ * örtüşüyor ya da o şehirde aralıkta işimiz var) → takipte (o şehirde açık
+ * takip) → fırsat (yakında müsait muhabir var) → yok.
+ */
+export const haritaOlaylari = (
+  d: Durum,
+  olaylar: Olay[],
+  simdi: number,
+  saat: number,
+  muhabirler: MuhabirNoktasi[],
+  isler: HaritaIsi[],
+  planda: (o: Olay) => { tarih: string; ad: string } | null,
+): HaritaOlayi[] => {
+  const l: HaritaOlayi[] = [];
+  for (const o of olaylar) {
+    if (Date.parse(o.son) < simdi - saat * 3600_000 || Date.parse(o.son) > simdi + 3600_000) continue;
+    const y = olayYeri(o, d);
+    if (!y) continue;
+    const yer = y.tur === "yer" ? y.yer : undefined;
+    const ulke = y.tur === "yer" ? y.yer.ulke : y.ulke;
+    const p = planda(o);
+    const konum = yer?.konum ?? ULKE_HARITA[ulke].orta;
+    // Aynı yer ya da 40 km içi: Gazze'deki PKG Han Yunus'taki olayı da kapsar.
+    const yerdeki = (t: IsTuru[]) => !!yer && isler.some((i) => t.includes(i.tur) && (i.yer.anahtar === yer.anahtar || (!i.yer.yaklasik && km(i.yer.konum, konum) <= YAKIN_KM)));
+    const musait = muhabirler
+      .filter((m) => m.hal !== "izinde")
+      .map((m) => ({ kisi: m.kisi, yer: m.yer, km: Math.round(km(m.yer.konum, konum)) }))
+      .sort((a, b) => a.km - b.km)[0];
+    const kapsam: Kapsam = p || yerdeki(["paket", "canli"]) ? "plan" : yerdeki(["takip"]) ? "takip" : musait && musait.km <= FIRSAT_KM && olayDerecesi(o) !== "izlenen" ? "firsat" : "yok";
+    l.push({ olay: o, ...(yer && { yer }), ulke, derece: olayDerecesi(o), tur: olayTuru(o), kapsam, ...(p && { planda: p }), ...(musait && { yakin: musait }) });
+  }
+  const sira: Record<Derece, number> = { agir: 0, gelisen: 1, izlenen: 2 };
+  return l.sort((a, b) => sira[a.derece] - sira[b.derece] || b.olay.agirlik - a.olay.agirlik || b.olay.son.localeCompare(a.olay.son));
+};
+
+/** Olayın son 72 saati, 6 saatlik dilimlerde haber sayısı (eskiden yeniye). */
+export const olayGidisi = (o: Olay, simdi: number, dilim = 12): number[] => {
+  const s = Array<number>(dilim).fill(0);
+  for (const h of o.haberler) {
+    const geri = Math.floor((simdi - Date.parse(h.zaman)) / (6 * 3600_000));
+    if (geri >= 0 && geri < dilim) s[dilim - 1 - geri]++;
+  }
+  return s;
+};
+
+/* --- Düğümler: aynı yerdeki muhabir, iş ve olay tek düğüm --- */
+
+export interface Dugum {
+  yer: Yer;
+  muhabirler: MuhabirNoktasi[];
+  isler: HaritaIsi[];
+  olaylar: HaritaOlayi[];
+}
+
+export const dugumler = (muhabirler: MuhabirNoktasi[], isler: HaritaIsi[], olaylar: HaritaOlayi[]): Dugum[] => {
+  const m = new Map<string, Dugum>();
+  const al = (y: Yer) => {
+    let x = m.get(y.anahtar);
+    if (!x) m.set(y.anahtar, (x = { yer: y, muhabirler: [], isler: [], olaylar: [] }));
+    return x;
+  };
+  for (const x of muhabirler) al(x.yer).muhabirler.push(x);
+  for (const x of isler) al(x.yer).isler.push(x);
+  for (const x of olaylar) if (x.yer) al(x.yer).olaylar.push(x);
+  return [...m.values()];
+};
+
+/** Ülke düzeyindeki olaylar ülkeye göre (ülke boyanır, ortasında sayı). */
+export const ulkeOlaylari = (olaylar: HaritaOlayi[]): Map<Ulke, HaritaOlayi[]> => {
+  const m = new Map<Ulke, HaritaOlayi[]>();
+  for (const o of olaylar) if (!o.yer) m.set(o.ulke, [...(m.get(o.ulke) ?? []), o]);
+  return m;
+};
+
+/*
+ * Olayın yoğunlaştığı ülkeler: puan (ağır 3, gelişen 2, izlenen 1) 3'ü bulunca
+ * hafif, 6'yı bulunca koyu boyanır. Tek izlenen olay ülkeyi boyamaz: her
+ * haberin ülkesi boyanınca harita kırmızıya kesiyordu.
+ */
+export const sicakUlkeler = (olaylar: HaritaOlayi[]): Map<Ulke, 1 | 2> => {
+  const t = new Map<Ulke, number>();
+  for (const o of olaylar) t.set(o.ulke, (t.get(o.ulke) ?? 0) + (o.derece === "agir" ? 3 : o.derece === "gelisen" ? 2 : 1));
+  return new Map([...t].filter(([, n]) => n >= 3).map(([u, n]) => [u, n >= 6 ? 2 : 1]));
+};
+
+/* --- Toplantı sahnesi (harita.md › Toplantı sahnesi) --- */
+
+/* Canlı yayın karar konusu değil: "yok". */
+export type SahneKarari = "bekliyor" | "kabul" | "ret" | "yok";
+export interface SahneOgesi {
+  tur: "paket" | "canli";
+  id: string;
+  /** Arapça içerik. */
+  baslik: string;
+  yer?: Yer;
+  muhabirId?: string;
+  paket?: Paket;
+  /** Canlının saati (GMT). */
+  saat?: string;
+  karar: SahneKarari;
+}
+
+/*
+ * Sahnenin maddeleri belgenin sırasıyla: başlıkların sırasıyla PKG'ler, sonra
+ * başlığın canlıları; başlıksızlar sonda. Reddedilen PKG iptal olur, belgeden
+ * çıkar; sahnede yerinde "ret" kalır (özet onu da sayar). Stoktan gelen hazır
+ * paket karar konusu değil, sahnede yok.
+ */
+export const sahneOgeleri = (d: Durum, planId: string): SahneOgesi[] => {
+  const plan = d.planlar.find((p) => p.id === planId);
+  if (!plan) return [];
+  const sira = (pbId?: string) => {
+    const i = plan.basliklar.findIndex((b) => b.id === pbId);
+    return i < 0 ? plan.basliklar.length : i;
+  };
+  const muhabirYeri = (id?: string) => {
+    const m = id ? d.kisiler.find((k) => k.id === id) : undefined;
+    return m?.sehir ? sehirYeri(d, m.sehir) : undefined;
+  };
+  const l: (SahneOgesi & { s: number; k: number })[] = [];
+  d.paketler
+    .filter((p) => p.planId === planId && !plan.hazirPaketler.includes(p.id) && !(p.stok && p.durum === "tamamlandi"))
+    .forEach((p, i) =>
+      l.push({
+        tur: "paket",
+        id: p.id,
+        baslik: p.baslik,
+        yer: p.sehir ? sehirYeri(d, p.sehir) : muhabirYeri(p.muhabirId),
+        muhabirId: p.muhabirId,
+        paket: p,
+        karar: p.durum === "iptal" ? "ret" : p.durum === "taslak" || p.durum === "degerlendiriliyor" ? "bekliyor" : "kabul",
+        s: sira(p.planBaslikId),
+        k: i,
+      }),
+    );
+  (d.canliYayinlar ?? [])
+    .filter((c) => c.planId === planId)
+    .forEach((c, i) =>
+      l.push({ tur: "canli", id: c.id, baslik: c.konu, yer: muhabirYeri(c.muhabirId), muhabirId: c.muhabirId, saat: c.saatGmt, karar: "yok", s: sira(c.planBaslikId), k: 1000 + i }),
+    );
+  // Reddedilip başlığı da silinmiş eski iptaller sahneyi doldurmasın: yalnız bu toplantının (başlığı duran) iptali.
+  return l
+    .filter((x) => x.karar !== "ret" || x.s < plan.basliklar.length)
+    .sort((a, b) => a.s - b.s || a.k - b.k)
+    .map(({ s: _s, k: _k, ...x }) => x);
+};
+
+/** Sahnenin sayacı: kabul, ret, bekleyen (yalnız PKG; canlı karar konusu değil). */
+export const sahneSayaci = (l: SahneOgesi[]) => ({
+  kabul: l.filter((x) => x.karar === "kabul").length,
+  ret: l.filter((x) => x.karar === "ret").length,
+  bekliyor: l.filter((x) => x.karar === "bekliyor").length,
+});
+
+/** Özette aynı yerdeki maddeler tek işaret: en iyi karar (kabul, bekliyor, ret) ve sayı. */
+export const sahneYerleri = (l: SahneOgesi[]) => {
+  const m = new Map<string, { yer: Yer; ogeler: SahneOgesi[] }>();
+  for (const x of l) if (x.yer && x.tur === "paket") m.set(x.yer.anahtar, { yer: x.yer, ogeler: [...(m.get(x.yer.anahtar)?.ogeler ?? []), x] });
+  return [...m.values()].map((g) => ({ ...g, karar: (["kabul", "bekliyor", "ret"] as const).find((k) => g.ogeler.some((x) => x.karar === k)) ?? "ret" }));
+};
+
+/* --- Akan küre (harita.md › Akan küre): muhabirden İstanbul'a gelen video --- */
+
+export type AkisDurumu = "teslim" | "gecikmis" | "islemde" | "beklenen";
+export interface AkisOlayi {
+  paket: Paket;
+  yer: Yer;
+  /** Video geldiyse geliş anı; beklenende planlanan teslim (yoksa boş). */
+  zaman?: string;
+  durum: AkisDurumu;
+}
+
+/* Merkez: haber merkezi İstanbul'da; yaylar oraya iner. */
+export const MERKEZ: Konum = SEHIR_KONUM.istanbul;
+
+/** Video gelişi: posta ya da muhabirin teslimi (performans ölçüm noktası). */
+const gelis = (p: Paket) => p.videoZamani ?? p.muhabirTeslimi;
+
+/*
+ * Paketin akıştaki durumu: teslim (tamamlandı); gecikmiş (video planlanan
+ * teslimden sonra geldi ya da gelmedi ve teslim geçti); işlemde (video geldi,
+ * üretimde); beklenen (video yok, teslim önde ya da belli değil).
+ */
+export const akisDurumu = (p: Paket, simdi: number): AkisDurumu => {
+  const v = gelis(p);
+  const t = p.teslim ? Date.parse(p.teslim) : NaN;
+  if (p.durum === "tamamlandi") return "teslim";
+  if (v) return Number.isFinite(t) && Date.parse(v) > t + 15 * 60_000 ? "gecikmis" : "islemde";
+  return Number.isFinite(t) && simdi > t ? "gecikmis" : "beklenen";
+};
+
+/*
+ * Penceredeki akış: videosu pencerede gelen paketler, ve videosu henüz gelmemiş
+ * olup teslimi pencerede olanlar (beklenen, kesik yay). Şehri olmayan ve İstanbul'un
+ * kendisi (yay olmaz) dışarıda. Sıra: en yeni önce.
+ */
+export const akisOlaylari = (d: Durum, bas: number, son: number, simdi: number): AkisOlayi[] => {
+  const l: AkisOlayi[] = [];
+  for (const p of d.paketler) {
+    if (p.durum === "iptal" || p.durum === "taslak" || !p.sehir || p.sehir === "istanbul") continue;
+    const v = gelis(p);
+    const t = p.teslim;
+    const an = v ?? t;
+    if (!an) continue;
+    const z = Date.parse(an);
+    if (!(z >= bas && z < son)) continue;
+    l.push({ paket: p, yer: sehirYeri(d, p.sehir), zaman: an, durum: akisDurumu(p, simdi) });
+  }
+  return l.sort((a, b) => (b.zaman ?? "").localeCompare(a.zaman ?? ""));
+};
+
+/** Pencerenin dilimlere göre yoğunluğu (gün: 24 saat, hafta: 7 gün). */
+export const akisYogunlugu = (l: AkisOlayi[], bas: number, son: number, dilim: number): number[] => {
+  const s = Array<number>(dilim).fill(0);
+  const boy = (son - bas) / dilim;
+  for (const x of l) {
+    if (!x.zaman) continue;
+    const i = Math.floor((Date.parse(x.zaman) - bas) / boy);
+    if (i >= 0 && i < dilim) s[i]++;
+  }
+  return s;
+};
+
+/** Haftanın özeti (Weekly toplantısının açılışı): paket, şehir, muhabir, durumlar, en yoğun şehirler. */
+export const akisOzeti = (l: AkisOlayi[]) => {
+  const sehir = new Map<string, { yer: Yer; n: number }>();
+  for (const x of l) sehir.set(x.yer.anahtar, { yer: x.yer, n: (sehir.get(x.yer.anahtar)?.n ?? 0) + 1 });
+  const durum = (k: AkisDurumu) => l.filter((x) => x.durum === k).length;
+  return {
+    paket: l.length,
+    sehir: sehir.size,
+    muhabir: new Set(l.map((x) => x.paket.muhabirId).filter(Boolean)).size,
+    teslim: durum("teslim"),
+    gecikmis: durum("gecikmis"),
+    islemde: durum("islemde"),
+    beklenen: durum("beklenen"),
+    enYogun: [...sehir.values()].sort((a, b) => b.n - a.n).slice(0, 5),
+  };
+};

@@ -2,7 +2,7 @@ import { onayBekleyenler } from "./HesapOnayi";
 import { useYeniTasarim } from "../tasarimSecimi";
 import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { oneriArsivde } from "../oneriPlanlari";
-import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Film, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MessageCircle, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon } from "lucide-react";
+import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, Map as MapIcon, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Film, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MessageCircle, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDil, type Anahtar } from "../dil";
 import { MASA_YOLU, masaKararlari, type MasaBirimi } from "../programMasasi";
@@ -96,6 +96,8 @@ export const MENU: Grup[] = [
       { sayfa: "gorevler", ad: "mGorevler", kisa: "kaGorevler", ikon: ClipboardList, say: (d, ben) => kisininIsleri(d, ben.id).length },
       // Gündem takibi yalnız tam yöneticinin (yetki.ts → sayfaGorebilir).
       { sayfa: "gundem", ad: "mGundem", kisa: "kaGundem", ikon: Globe },
+      // Dünya masası: olaylar, muhabirler ve plan haritada (harita.ts).
+      { sayfa: "harita", ad: "mHarita", kisa: "kaHarita", ikon: MapIcon },
     ],
   },
   {
@@ -307,7 +309,7 @@ export const planlamaMenusu = (ben: Kisi): Grup[] => {
   const yonetici = ben.rol === "yonetici" || !!ben.hesapYoneticisi;
   const gruplar = [
     grup(undefined, [tablodan("ana"), yonetici && MENU[0].maddeler.find((m) => m.sayfa === "panel")]),
-    grup("mgYayinPlanlari", [tablodan("nextday"), tablodan("haftalik"), tablodan("aylik"), tablodan("ozel"), tablodan("takvim")]),
+    grup("mgYayinPlanlari", [tablodan("nextday"), tablodan("haftalik"), tablodan("aylik"), tablodan("ozel"), tablodan("takvim"), tablodan("harita")]),
     grup("mgGelenler", [tablodan("oneriler", { say: k((x) => x.oneri) }), tablodan("takipler"), tablodan("mesajlar"), tablodan("anmalar"), tablodan("posta", { say: k((x) => x.posta) }), tablodan("whatsapp")]),
     grup("mgPaketlerGrubu", [
       tablodan("paketler", { say: k((x) => x.onay + x.sartli + x.gorevTalebi) }),
@@ -351,7 +353,7 @@ export const yoneticiMenusu = (ben: Kisi): Grup[] => {
   });
   const gruplar = [
     grup(undefined, [tablodan("ana", { ad: "kpKanal", kisa: "kpKanal", ikon: Gauge })]),
-    grup("mgYayinPlanlari", [tablodan("nextday"), tablodan("haftalik"), tablodan("aylik"), tablodan("ozel"), tablodan("takvim")]),
+    grup("mgYayinPlanlari", [tablodan("nextday"), tablodan("haftalik"), tablodan("aylik"), tablodan("ozel"), tablodan("takvim"), tablodan("harita")]),
     grup("mgEkip", [tablodan("hareketler"), tablodan("muhabirler"), tablodan("personel"), tablodan("izinler")]),
     grup("mgYonetim", [tablodan("raporlar"), tablodan("uretim"), tablodan("videolar"), tablodan("gorevler"), tablodan("organizasyon"), tablodan("muhasebe"), tablodan("gundem")]),
   ];

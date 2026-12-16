@@ -2129,6 +2129,20 @@ export const paketKararNotu = (ben: Kisi, paketId: string, g: { kararNotu: strin
   return true;
 };
 
+/*
+ * Toplantı sahnesinde gösterilen madde (harita.md › Toplantı sahnesi). İçerik
+ * değil, gösterim: hareket kaydı yazılmaz (her ileri-geri bir hareket olurdu).
+ * Aynı madde yeniden yazılmaz.
+ */
+export const sahneSec = (ben: Kisi, planId: string, ogeId: string) => {
+  const d = getir();
+  const p = planBul(d, planId);
+  if (!p || !(yapabilir(ben, "planDuzenle") || yapabilir(ben, "paketDegerlendir"))) return false;
+  if (p.sahne?.ogeId === ogeId) return true;
+  kaydet(planGuncelle(d, planId, (x) => ({ ...x, sahne: { ogeId, kisiId: ben.id, zaman: simdi() } })));
+  return true;
+};
+
 /** Toplantının sonunda kalan kalemlerin hepsine kabul. */
 export const kalanlariKabulEt = (ben: Kisi, haftaId: string): number => {
   const d = getir();

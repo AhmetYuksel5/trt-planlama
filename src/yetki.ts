@@ -1041,6 +1041,8 @@ export const SAYFA_IZNI: Record<string, readonly BirimId[]> = {
   // Herkesin kendi ana sayfası: örneği seçilmemiş yeni birimdeki kişi (AnaSayfa → GenelAna) de girince kapıda kalmasın.
   ana: HERKES,
   nextday: MASA,
+  // Dünya masası (harita.ts): planı ve muhabirleri izleyen masalar; olay katmanı ayrıca gündem iznine bağlı.
+  harita: ["planlama", "newsdesk", "newsgathering", "yonetim"],
   haftalik: ["planlama", "newsdesk", "program", "ekonomi", "spor", "yonetim"],
   aylik: ["planlama", "program", "yonetim"],
   ozel: [
