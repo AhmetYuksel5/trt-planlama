@@ -977,6 +977,7 @@ const M = {
   stAc: m("Önizle", "معاينة", "Preview"),
   stUygula: m("Ekibe yaz · {n}", "إدخال في الفريق · {n}", "Write to team · {n}"),
   stYoksay: m("Yoksay", "تجاهل", "Ignore"),
+  stOncekiSecim: m("Önceki seçim · boşaltırsan unutulur", "اختيار سابق · أفرِغه ليُنسى", "Earlier choice · clear it to forget"),
   stDigerPersonel: m("Diğer personel…", "موظفون آخرون…", "Other staff…"),
   stKisiSec: m("Kişi seç", "اختر شخصا", "Choose person"),
   stRotaBaslik: m("Rota tablosu", "جدول المناوبات", "Rota sheet"),

@@ -18,6 +18,7 @@ const SAHTE = () => {
             ["EP", "0700-1600", "كرغوسال الأول"],
             ["Interpreter", "", ""],
             ["Interpreter", "0900-1800", "Kurgu Tercuman"],
+            ...(localStorage.getItem("test-ep-adi") ? [["EP", "1200-2100", localStorage.getItem("test-ep-adi")]] : []),
           ],
         };
 };
@@ -75,7 +76,37 @@ const SAHTE = () => {
   await p.locator("[data-rota-cek]").click();
   await p.waitForTimeout(400);
   const s2 = p.locator("[data-staffing-satir]").filter({ has: p.locator(".staffing-posta bdi", { hasText: "كرغوسال" }) });
-  ok((await s2.getAttribute("data-ogrenildi")) === "1" && (await s2.locator("select").inputValue()) === epId, "Arapça ad yeniden geldiğinde öğrenilen kişi seçili");
+  // Ad kayıttaki bir kişinin tam adıyla birebir tutuyorsa öğrenilen başka kişi değil o gelir (tam ad önce).
+  ok((await s2.locator("select").inputValue()) === "kurgu-ar", "Arapça ad yeniden geldiğinde tam adı tutan kişi önce");
+
+  // Tam adı tutan kişi, yanlış öğrenilmiş eşleşmeden önce gelir (kullanıcı: isimler direkt eşleşsin; pencerede satıra
+  // kayan seçimle "ad → başka kişi" öğrenilmişti, doğru adı eziyordu).
+  await p.goto(B + "surum.json");
+  const epAdi = await p.evaluate(([k, epId]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const ep = d.kisiler.find((x) => x.id === epId);
+    const ad = typeof ep.ad === "string" ? ep.ad : ep.ad.tr;
+    const anahtar = ad.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").toLowerCase().split(/[^a-z]+/).filter((x) => x.length >= 2).join(" ");
+    d.staffingEslesmeleri = { ...d.staffingEslesmeleri, [anahtar]: "kurgu-diger" };
+    d.planlar.find((x) => x.id === "nd-yarin").staffingPosta = undefined;
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem("test-ep-adi", ad.toLocaleUpperCase("tr"));
+    return ad;
+  }, [K, epId]);
+  await git("#/nextday/nd-yarin");
+  await p.locator("[data-rota-cek]").click();
+  await p.waitForTimeout(500);
+  const epSatir = p.locator("[data-staffing-satir]").filter({ has: p.locator(".staffing-posta bdi", { hasText: epAdi.toLocaleUpperCase("tr") }) });
+  ok((await epSatir.locator("select").inputValue()) === epId && (await epSatir.getAttribute("data-ogrenildi")) !== "1", "tam adı tutan kişi yanlış öğrenilmiş eşleşmeden önce geldi (büyük harfle yazılmış ad da)");
+
+  // Öğrenilmiş eşleşmeden gelen satırda "önceki seçim"; boşaltılınca unutulur.
+  const trS = p.locator("[data-staffing-satir]").filter({ has: p.locator(".staffing-posta bdi", { hasText: "Kurgu Tercuman" }) });
+  ok((await trS.locator("[data-staffing-onceki]").count()) === 1, "öğrenilmiş satırda önceki seçim notu");
+  await trS.locator("select").selectOption("");
+  await p.click("[data-staffing-yaz]");
+  await p.waitForTimeout(600);
+  d = await durum();
+  ok(!("kurgu tercuman" in (d.staffingEslesmeleri ?? {})), "seçimi boşaltılan öğrenilmiş eşleşme unutuldu");
 
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   console.log(`\n${gec} geçti, ${kal} kaldı`);

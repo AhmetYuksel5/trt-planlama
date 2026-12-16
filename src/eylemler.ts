@@ -3160,7 +3160,14 @@ export const ekipPostadanYaz = (ben: Kisi, planId: string, mesajId: string, uyel
   let degisti = false;
   for (const o of ogren) {
     const a = staffingAdAnahtari(o.ad);
-    if (a && eslesmeler[a] !== o.kisiId) {
+    if (!a) continue;
+    // Boş kişi: öğrenilmiş eşleşme unutulur (önizlemede seçimi boşaltılan).
+    if (!o.kisiId) {
+      if (a in eslesmeler) {
+        delete eslesmeler[a];
+        degisti = true;
+      }
+    } else if (eslesmeler[a] !== o.kisiId) {
       eslesmeler[a] = o.kisiId;
       degisti = true;
     }

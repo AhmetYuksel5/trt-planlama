@@ -277,7 +277,7 @@ const kisiAdlari = (k: Kisi): string[] =>
  * Rotadaki (ya da staffing postasındaki) adı kayıtlı kişiyle eşleştirir (kullanıcı: rota karmaşık değil, herkesin
  * Türkçe tam adı belli; onu alıp sistemdeki Arapça adını yazacaksın). Tam ad birebir aynı olmalı (yukarıdaki
  * biçimde); benzetme yok, tahminle yanlış kişi ekibe girmesin. Tutmayan ad önizlemede "bulunamadı", elle seçilir
- * ve öğrenilir (`ogrenilen`, her şeyden önce). Aynı tam adlı iki kişiden yalnız biri planın ekibindeyse, o da yoksa
+ * ve öğrenilir (`ogrenilen`; tam adı tutan kişi yoksa). Aynı tam adlı iki kişiden yalnız biri planın ekibindeyse, o da yoksa
  * yalnız biri görevin kuralına uyuyorsa (`uygun`) o seçilir.
  */
 export const staffingKisisi = (
@@ -287,11 +287,13 @@ export const staffingKisisi = (
   ogrenilen: Record<string, string> = {},
   uygun: (k: Kisi) => boolean = () => true,
 ): { kisiId?: string; adaylar: string[]; ogrenildi?: boolean } => {
-  const bilinen = ogrenilen[staffingAdAnahtari(ad)];
-  if (bilinen && kisiler.some((k) => k.id === bilinen && !k.pasif)) return { kisiId: bilinen, adaylar: [bilinen], ogrenildi: true };
   const tutan = kisiler.filter((k) => !k.pasif && kisiAdlari(k).some((x) => ayniAd(ad, x)));
   const adaylar = tutan.map((k) => k.id);
+  // Tam adı tutan tek kişi her şeyden önce (kullanıcı: isimler direkt eşleşsin): eskiden öğrenilen eşleşme önce
+  // geliyordu, pencerede satıra kayan seçimle yanlış öğrenilmiş eşleşme (ad → başka kişi) doğru adı eziyordu.
   if (tutan.length === 1) return { kisiId: tutan[0].id, adaylar };
+  const bilinen = ogrenilen[staffingAdAnahtari(ad)];
+  if (bilinen && kisiler.some((k) => k.id === bilinen && !k.pasif)) return { kisiId: bilinen, adaylar: [bilinen], ogrenildi: true };
   const ekipte = tutan.filter((k) => oncelikli.has(k.id));
   if (ekipte.length === 1) return { kisiId: ekipte[0].id, adaylar };
   const gorevde = tutan.filter(uygun);
