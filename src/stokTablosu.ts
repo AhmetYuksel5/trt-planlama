@@ -55,6 +55,8 @@ export interface TabloSatiri {
   /** YYYY-MM-DD; çıktıda 05.12.2026. */
   teslim?: string;
   masraf: string;
+  /** Saha görevi (mekan, km, tarihler, paketler); hücrede düzenlenmez, çıktıda başlığın altına eklenir. */
+  saha: string;
   durum: TabloDurumu;
   /** Kaldırılan ya da reddedilen: tabloda soluk ve çizili, çıktıya girmez. */
   dusuk: boolean;
@@ -148,12 +150,25 @@ const masrafMetni = (o?: Oneri, p?: Paket) => {
 
 const ulkeMetni = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, muhabirId?: string) => {
   if (k?.yer?.trim()) return k.yer.trim();
+  // Saha görevinde ülke sorulmuyor; yerini elle yazılan mekan tutar.
+  if (o?.saha?.mekan.trim()) return o.saha.mekan.trim();
   const kisi = kisiBul(d, muhabirId);
   const u = o?.ulke ?? (kisi ? sehirUlkesi(kisi.sehir, d) : undefined);
   if (!u) return "";
   const ulke = metin(ulkeAdi(u), ciktiDili());
   // Muhabir o ülkedeyse şehri de (kurumun tablosunda "العراق - بغداد").
   return kisi && sehirUlkesi(kisi.sehir, d) === u ? `${ulke} - ${sehirAr(kisi.sehir)}` : ulke;
+};
+
+/* Saha görevinin satırı, kurumun Arapçasıyla: ayrı alan, çünkü başlık hücresi elle düzeltilebiliyor ve
+ * görev bilgisi o düzeltmeye karışmamalı. */
+const sahaMetni = (o?: Oneri) => {
+  const s = o?.saha;
+  if (!s) return "";
+  const km = s.uzaklikKm != null ? ` (${s.uzaklikKm} ${ct("كم")})` : "";
+  const bas = `${ct("مهمة ميدانية")}: ${s.mekan.trim()}${km} · ${tabloTarihi(s.baslangic)} - ${tabloTarihi(s.bitis)}`;
+  const paketler = s.paketler.map((p, i) => `${i + 1}- ${p.sonra ? `${ct("يُحدَّد لاحقًا")}${p.aciklama?.trim() ? `: ${p.aciklama.trim()}` : ""}` : (p.strap ?? "").trim()}`);
+  return [bas, ...paketler].join("\n");
 };
 
 /* Önerilen yayın yeri: masanın Arapça adı (kolu, sorusu, önerisi), yoksa haber merkezi. */
@@ -210,6 +225,7 @@ const satirKur = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, 
     gorsel: (o?.gorselIsleme ?? "").trim(),
     teslim: (p && p.durum !== "iptal" ? p.sonTarih : undefined) ?? k?.teslimGunu ?? k?.tarih ?? o?.teslimTahmini ?? o?.hedefTarih,
     masraf: masrafMetni(o, p),
+    saha: sahaMetni(o),
     durum,
     dusuk: durum === "ret",
     renk: jihaRengi(d, o, k, p),
@@ -337,7 +353,7 @@ export const tabloBasligi = (hafta: string, son: string) => {
 
 /** Hücrenin çıktıdaki metni (sıra no dışarıdan). */
 export const hucreMetni = (s: TabloSatiri, c: TabloSutunu, n: number): string =>
-  c === "n" ? String(n) : c === "teslim" ? tabloTarihi(s.teslim) : s[c];
+  c === "n" ? String(n) : c === "teslim" ? tabloTarihi(s.teslim) : c === "strap" && s.saha ? `${s.strap}\n${s.saha}` : s[c];
 
 /* Kalemin tablodaki satırı (görevlendirme postası, takdir.ts): öneriden geldiyse önerisiyle. */
 export const kalemSatiri = (d: Durum, k: HaftalikKalem, haftaId?: string): TabloSatiri =>

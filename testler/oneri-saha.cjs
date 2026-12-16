@@ -114,6 +114,48 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     ok(!d.gorevlendirmeler.some((x) => x.oneriId === o.id), "plandan çıkınca talep geri çekildi");
   } else ok(false, "Plandan çıkar düğmesi bulunamadı");
 
+  // 5b. Masa formu (Programlar): aynı kutu en başta, ek masraf içinde; kayıtta saha.
+  await oturum("pr1");
+  await git("#/programlar/oneriler");
+  await p.locator("[data-gorevlendir='oneri']").first().click();
+  const f = p.locator("[data-masa-oneri-formu]");
+  const mf = await f.evaluate((x) => { const k = x.querySelector("[data-saha-kutusu]"); const st = x.querySelector("[data-oneri-strap]"); return !!k && !!st && !!(k.compareDocumentPosition(st) & Node.DOCUMENT_POSITION_FOLLOWING); });
+  ok(mf, "masa formunda saha kutusu başta");
+  await f.locator("[data-oneri-saha]").click();
+  ok((await f.locator("[data-saha-paket]").count()) === 4 && (await f.locator("[data-saha-kutusu] .masraf-kalemleri, [data-saha-kutusu] [data-masraf-ekle]").count()) > 0, "masa formunda dört paket ve masraf kutuda");
+  const muId = d.kisiler.find((k) => k.birim === "muhabir" && !k.pasif && !k.hesapsiz).id;
+  await f.locator("select").first().selectOption(muId);
+  await f.locator("[data-oneri-strap]").fill("حلقة ميدانية من الساحل");
+  await f.locator("[data-oneri-gelisme]").fill("حلقة خاصة مصورة في الساحل");
+  await f.locator("[data-oneri-isleme]").fill("مقابلات ميدانية");
+  if (await f.locator('[data-zaman-sec="zamansiz"]').count()) await f.locator('[data-zaman-sec="zamansiz"]').click();
+  ok(await p.locator("[data-masa-oneri-gonder]").isDisabled(), "masa: saha eksikken gönderilmez");
+  await f.locator("[data-saha-mekan]").fill("ميناء ساحلي");
+  await tarihSec("[data-masa-oneri-formu] [data-saha-baslangic]", yarin);
+  await tarihSec("[data-masa-oneri-formu] [data-saha-bitis]", sonra);
+  const ms = await f.locator("[data-saha-strap]").all();
+  for (let i = 0; i < 4; i++) await ms[i].fill("تقرير ساحلي " + (i + 1));
+  ok(!(await p.locator("[data-masa-oneri-gonder]").isDisabled()), "masa: saha tamamlanınca gönderilir");
+  await p.locator("[data-masa-oneri-gonder]").click();
+  await p.waitForTimeout(600);
+  d = await veri();
+  const mo = d.oneriler.find((x) => x.paketBasligi === "حلقة ميدانية من الساحل");
+  ok(mo?.sahaGerekli && mo.saha?.mekan === "ميناء ساحلي" && mo.saha.paketler.length === 4, "masa önerisinde saha kaydı");
+
+  // Rapor önerileri tablosu: başlığın altında saha satırı, ülke yerine mekan.
+  await oturum("pl1");
+  await git("#/stok/teklifler");
+  if (await p.locator("[data-stok-hafta-ac]").count()) { await p.locator("[data-stok-hafta-ac]").first().click(); await p.waitForTimeout(500); }
+  const satir = p.locator(`[data-tablo-satir="o-${mo?.id}"]`).first();
+  if (await satir.count()) {
+    const sh = (await satir.locator("[data-st-saha]").first().innerText().catch(() => "")) || "";
+    ok(sh.includes("ميناء ساحلي") && sh.includes("تقرير ساحلي 4"), "tabloda saha satırı: " + sh.replace(/\n/g, " / "));
+    const ulke = (await satir.locator('[data-tablo-hucre="ulke"]').innerText().catch(() => "")) || "";
+    ok(ulke.includes("ميناء ساحلي"), "ülke sütununda mekan: " + ulke);
+    const strap = await satir.locator('[data-tablo-hucre="strap"] .st-kes').first().innerText().catch(() => "");
+    ok(strap.trim() === "حلقة ميدانية من الساحل", "başlık metni sahadan ayrı: " + strap);
+  } else ok(false, "masa önerisi tabloda yok");
+
   // 6. Telefon: taşma yok.
   for (const dil of ["tr", "ar"]) {
     await p.setViewportSize({ width: 390, height: 844 });

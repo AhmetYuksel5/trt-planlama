@@ -138,7 +138,15 @@ kullanılabilir): öneri eskisi gibi tek kayıtla girer, saha paketleri öneride
 (`sahaGorevlendirmesi`: tür görevlendirme, yer mekan, tarih aralığı, durum "talep", `Gorevlendirme.oneriId`;
 öneri başına bir kez) açılır, Talepler'de onaylanır, onaylanınca günlerine düşen planların hareketlerine
 girer; plandan ya da gündemden çıkınca onaylanmamış talep geri çekilir. Görevlendirme postası (müzakere,
-düzeltmeler, iş listesi, masraflar ve yazışmalarla) sonra kurulacak. Test `testler/oneri-saha.cjs`. Kolun ekrandaki adı "Masa" (`dil.ts → tur`). "Yeni öneri"
+düzeltmeler, iş listesi, masraflar ve yazışmalarla) sonra kurulacak. Masa öneri formunda
+(`MasaOnerisi.tsx`, `masaOneriGonder`) aynı kutu en başta, masraf içinde. Rapor önerileri tablosunda
+(`stokTablosu.ts`) saha ayrı alan `TabloSatiri.saha` (başlık hücresi elle düzeltildiği için görev bilgisi
+onun metnine karışmaz): ekranda "عنوان التقرير" hücresinin ve kartın başlığının altında soluk satır
+(`data-st-saha`: "مهمة ميدانية: mekan (km) · tarihler" ve numaralı paketler), çıktıda (kopya, Word,
+görevlendirme postası) `hucreMetni` aynı hücrenin metnine ekler; "الدولة" sütununda ülke yerine mekan.
+Test `testler/oneri-saha.cjs`.
+
+Kolun ekrandaki adı "Masa" (`dil.ts → tur`). "Yeni öneri"
 sayfasının başlığı yok, doğrudan form. Formda Next Day / haftalık ayrımı
 yok: önerinin günü (`hedefTarih`) ve çok günlü etkinlikte isteğe bağlı
 bitişi (`Oneri.bitisTarih`). Öneri, Planlama'nın çalıştığı hangi planın

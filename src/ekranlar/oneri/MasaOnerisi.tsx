@@ -4,12 +4,14 @@ import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { useDil } from "../../dil";
 import { masaOneriGonder, type OneriMasrafGirdisi } from "../../eylemler";
 import { bugun, haftaBasi } from "../../tarih";
-import { oneriSinirIcinde, type IcerikTuru, type Kisi, type Oneri, type OneriBicimi } from "../../veri";
+import { oneriSinirIcinde, type IcerikTuru, type Kisi, type Oneri, type OneriBicimi, type SahaTalebi } from "../../veri";
 import { masaBirimi } from "../../yetki";
 import { BaglantiAlani, EkBilgiler, MasrafKalemleri, OneriZamani, ProgramAdaylari, ekOzeti, zamanBaslangic, zamanGecerli, zamanGirdisi, zamanModu } from "./OneriEkleri";
 import { birimAdi } from "../../yapi";
 import { MuhabirSecici, OneriBicimSecici } from "../nextday/Formlar";
 import { OneriMetinAlanlari } from "./OneriFormu";
+import { SahaKutusu } from "./SahaKutusu";
+import { sahaGecerli } from "../../saha";
 
 /*
  * Masanın önerisi (kullanıcı: Programlar'dan gelen öneri doğrudan görevlendirme
@@ -20,13 +22,16 @@ export function MasaOneriPenceresi({ ben, kapat }: { ben: Kisi; kapat: () => voi
   const { t } = useDil();
   // Masanın kendi türü: programda program adayları ve zaman sorusu, ekonomi ve sporda olaylı varsayılan.
   const masa = (masaBirimi(ben) ?? "program") as IcerikTuru;
+  const [saha, setSaha] = useState<{ acik: boolean; s?: SahaTalebi }>({ acik: false });
   const [f, setF] = useState({ muhabirId: "", paketBasligi: "", gelisme: "", islemeFikri: "", gorselIsleme: "", bicim: "pkg" as OneriBicimi, masraflar: [] as OneriMasrafGirdisi[], baglantilar: [] as string[], programAdaylari: [] as string[] });
   const [z, setZ] = useState(() => zamanBaslangic(bugun()));
   const mod = zamanModu(z, masa, false);
-  const hazir = !!f.paketBasligi.trim() && !!f.gelisme.trim() && zamanGecerli(z, mod) && oneriSinirIcinde(f);
+  // Saha görevi işaretliyse eksiksiz (muhabirin formundaki kural, saha.ts).
+  const sahaTamam = !saha.acik || (!!saha.s && sahaGecerli(saha.s));
+  const hazir = !!f.paketBasligi.trim() && !!f.gelisme.trim() && zamanGecerli(z, mod) && oneriSinirIcinde(f) && sahaTamam;
   const gonder = () => {
     if (!hazir || !confirm(t("eminMisin"))) return;
-    if (masaOneriGonder(ben, { ...f, ...zamanGirdisi(z, mod, haftaBasi), muhabirId: f.muhabirId || undefined })) {
+    if (masaOneriGonder(ben, { ...f, ...zamanGirdisi(z, mod, haftaBasi), muhabirId: f.muhabirId || undefined, ...(saha.acik && saha.s && { saha: saha.s }) })) {
       bildir(t("bOneriGitti"));
       kapat();
     }
@@ -42,6 +47,10 @@ export function MasaOneriPenceresi({ ben, kapat }: { ben: Kisi; kapat: () => voi
       }
     >
       <div className="form" data-masa-oneri-formu>
+        {/* Saha görevi formun başında, ek masraf onun içinde (muhabirin formundaki gibi: SahaKutusu). */}
+        <SahaKutusu acik={saha.acik} saha={saha.s} min={bugun()} degistir={(acik, s) => setSaha({ acik, s })}>
+          <MasrafKalemleri l={f.masraflar} degistir={(masraflar) => setF({ ...f, masraflar })} />
+        </SahaKutusu>
         <div className="satir">
           <label>
             {t("muhabir")} <span className="ipucu">{t("varsa")}</span>
@@ -56,7 +65,7 @@ export function MasaOneriPenceresi({ ben, kapat }: { ben: Kisi; kapat: () => voi
         <OneriZamani z={z} setZ={setZ} tur={masa} takip={false} />
         <OneriMetinAlanlari f={f} setF={(x) => setF({ ...f, ...x })} strapli islemeli />
         <EkBilgiler ozet={ekOzeti(t, f)} dolu={f.masraflar.length > 0 || f.baglantilar.length > 0}>
-          <MasrafKalemleri l={f.masraflar} degistir={(masraflar) => setF({ ...f, masraflar })} />
+          {!saha.acik && <MasrafKalemleri l={f.masraflar} degistir={(masraflar) => setF({ ...f, masraflar })} />}
           <BaglantiAlani l={f.baglantilar} degistir={(baglantilar) => setF({ ...f, baglantilar })} />
         </EkBilgiler>
       </div>

@@ -349,7 +349,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                           </td>
                         );
                       // Muhabirin adı her satırda (kullanıcı: aynı muhabirin ikinci teklifinde boş kalıyordu); grup ayracı çizgide.
-                      const deger = c === "n" ? String(i + 1) : c === "jiha" ? jihaEkrani(s, dil) : hucreMetni(s, c, i + 1);
+                      const deger = c === "n" ? String(i + 1) : c === "jiha" ? jihaEkrani(s, dil) : c === "strap" ? s.strap : hucreMetni(s, c, i + 1);
                       return (
                         <td
                           key={c}
@@ -364,6 +364,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                           ) : (
                             <Icerik blok>
                               <span className={acik ? undefined : "st-kes"}>{deger}</span>
+                              {c === "strap" && s.saha && <span className="st-saha soluk" data-st-saha>{s.saha}</span>}
                             </Icerik>
                           )}
                         </td>
@@ -497,6 +498,11 @@ function TabloKartlari({
                 <small>{i + 1}</small>
                 <Icerik blok>{s.strap || "—"}</Icerik>
               </button>
+              {s.saha && (
+                <Icerik blok>
+                  <span className="st-saha soluk" data-st-saha>{s.saha}</span>
+                </Icerik>
+              )}
               <Icerik blok>
                 {/* Muhabirin adı her kartta (kullanıcı; tablodaki gibi), grubun başında ayrıca değil. */}
                 <span className="soluk">{[s.muhabir || "—", s.ulke, jihaEkrani(s, dil)].filter(Boolean).join(" · ")}</span>

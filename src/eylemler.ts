@@ -623,6 +623,8 @@ export const oneriGonder = (ben: Kisi, g: OneriGirdisi): string | null => {
  */
 export interface MasaOneriGirdisi {
   muhabirId?: string;
+  /** Saha görevi (saha.ts): verilip eksikse öneri gönderilmez. */
+  saha?: SahaTalebi;
   paketBasligi: string;
   gelisme: string;
   islemeFikri?: string;
@@ -643,6 +645,9 @@ export interface MasaOneriGirdisi {
 export const masaOneriGonder = (ben: Kisi, g: MasaOneriGirdisi): string | null => {
   const masa = masaBirimi(ben);
   if (!masa || !masaOneriGonderebilir(ben) || !g.paketBasligi.trim() || !g.gelisme.trim() || !(g.hedefTarih || g.hafta) || !oneriSinirIcinde(g)) return null;
+  // Saha görevi muhabirin formundaki kuralla (en az dört paket); muhabiri yoksa görevlendirme talebi Planlama muhabiri atayınca.
+  const saha = g.saha ? sahaTemiz(g.saha) : null;
+  if (g.saha && !saha) return null;
   let d = getir();
   const muhabir = g.muhabirId ? kisiBul(d, g.muhabirId) : undefined;
   if (g.muhabirId && muhabir?.birim !== "muhabir") return null;
@@ -665,7 +670,8 @@ export const masaOneriGonder = (ben: Kisi, g: MasaOneriGirdisi): string | null =
     ...oneriEkleri(g, false, muhabir?.id ?? ben.id),
     tur: masa,
     bicim: g.bicim === TAKIP_BICIMI ? "pkg" : g.bicim,
-    sahaGerekli: false,
+    sahaGerekli: !!saha,
+    ...(saha && { saha }),
     zaman: simdi(),
     kanal: "sistem",
     // Zamana bağlı olmayan öneri günsüz, teslim gününün haftasında (Weekly › Stok ve programlar).
