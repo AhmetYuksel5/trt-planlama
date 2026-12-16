@@ -1,11 +1,11 @@
-import { Ban, CalendarClock, ChevronDown, ClipboardList, Mail, MailCheck, SlidersHorizontal, UserRoundPen } from "lucide-react";
+import { Ban, CalendarClock, ChevronDown, Mail, MailCheck, SlidersHorizontal, UserRoundPen } from "lucide-react";
 import { useState } from "react";
 import { surenPaketGunu } from "../bitmisPaket";
 import { saatYaz, tarihYaz, useDil } from "../dil";
 import { paketIptalEt } from "../eylemler";
 import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
 import { paketIptalEdilebilir, paketMuhabirAtayabilir, teslimGunuBelirleyebilir } from "../yetki";
-import { GorevlendirmePenceresi, useGorevPostasi } from "./GorevlendirmeKarti";
+import { useGorevPostasi } from "./GorevlendirmeKarti";
 import { IslemMenusu } from "./IslemMenusu";
 import { MuhabirAtaPenceresi } from "./NewsdeskIslemleri";
 import { Icerik, NotKutu, Pencere, bildir } from "./Parcalar";
@@ -16,9 +16,11 @@ import { TeslimGunuPenceresi } from "./TeslimGunu";
  * kaplıyordu; "Görevlendirme" Görev, postası Bildir olsun, basınca açılan şık
  * bir menüde; iptal de gelsin): muhabir ata/değiştir, Görev (görevlendirmede
  * ne söylendi), Bildir (görevlendirme postası), teslim günü ve paketi iptal.
- * Menüde yalnız kişinin yapabildikleri; hiçbiri yoksa düğme çizilmez.
+ * Menüde yalnız kişinin yapabildikleri; hiçbiri yoksa düğme çizilmez. Görev menüde değil, paket
+ * sayfasının künyesinin altında, Yapım dosyası'nın yanında (kullanıcı: aynı şey iki yerde olmasın; her
+ * pakette standart).
  */
-type Acik = "muhabir" | "gorev" | "teslim" | "iptal" | null;
+type Acik = "muhabir" | "teslim" | "iptal" | null;
 
 export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const { t } = useDil();
@@ -27,7 +29,6 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const posta = useGorevPostasi(ben, paket);
   const muhabirAta = paketMuhabirAtayabilir(ben, v, paket);
   const tbc = paket.muhabirTbc || (!paket.muhabirId && !paket.muhabirAdi);
-  const gorev = paket.durum !== "taslak" && paket.durum !== "degerlendiriliyor";
   // Stok, feature ve masa paketinin teslim günü (plansız görevde günü görev künyesinde, özel yayında yayının formunda).
   const teslimVar = !paket.planId && !paket.ozelId && !paket.gorev && (paket.durum === "onaylandi" || paket.durum === "uretimde");
   const teslim = teslimVar && teslimGunuBelirleyebilir(ben, paket);
@@ -35,7 +36,7 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const kapat = () => setAcik(null);
   return (
     <>
-      {(muhabirAta || gorev || posta.gorunur || teslim || iptal) && (
+      {(muhabirAta || posta.gorunur || teslim || iptal) && (
         <span className="paket-islemleri" data-paket-islemler>
           <IslemMenusu
             etiket={t("piIslemler")}
@@ -50,11 +51,6 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
             {muhabirAta && (
               <button type="button" role="menuitem" className="acilir-satir" onClick={() => setAcik("muhabir")} data-paket-muhabir-ata={paket.id}>
                 <UserRoundPen size={16} /> {t(tbc ? "nkMuhabirAta" : "nkMuhabirDegistir")}
-              </button>
-            )}
-            {gorev && (
-              <button type="button" role="menuitem" className="acilir-satir" onClick={() => setAcik("gorev")} data-gorevlendirme-ac>
-                <ClipboardList size={16} /> {t("piGorev")}
               </button>
             )}
             {posta.gorunur && (
@@ -87,7 +83,6 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
         </span>
       )}
       {acik === "muhabir" && <MuhabirAtaPenceresi ben={ben} paket={paket} kapat={kapat} />}
-      {acik === "gorev" && <GorevlendirmePenceresi paket={paket} kapat={kapat} />}
       {acik === "teslim" && <TeslimGunuPenceresi ben={ben} p={paket} gun={surenPaketGunu(v, paket)} kapat={kapat} />}
       {acik === "iptal" && <IptalPenceresi ben={ben} paket={paket} kapat={kapat} />}
       {posta.pencere}

@@ -1,4 +1,5 @@
-import { ChevronRight, FolderOpen } from "lucide-react";
+import { ChevronRight, ClipboardList, FolderOpen } from "lucide-react";
+import { useState } from "react";
 import { bitmisGorunum, bitmisTarihi } from "../bitmisPaket";
 import { BICIM_ADI, TUR_ADI, sehirAdi } from "../etiketler";
 import { saatYaz, tarihYaz, useDil } from "../dil";
@@ -16,6 +17,7 @@ import { bitmisMi } from "../bitmisPaket";
 import { geciktiMi } from "../akis";
 import { PaketMetniKarti } from "../bilesenler/PaketMetni";
 import { PaketIslemleri } from "../bilesenler/PaketIslemleri";
+import { GorevlendirmePenceresi } from "../bilesenler/GorevlendirmeKarti";
 import { YayinHazirligi } from "../bilesenler/YayinHazirligi";
 import { NewsdeskSatirlari } from "../bilesenler/NewsdeskIslemleri";
 import { SON_KUTU, listeKur, sureYazisi } from "../bilesenler/AsamaKutulari";
@@ -46,10 +48,8 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
     <article className="pk-oge" data-pk-oge={paket.id}>
       <div className="pk-ust">
         <GeriBag href="#/paketler" metin={t(muhabirEkraniMi(ben) ? "mPaketlerim" : "mPaketler")} />
+        {/* Yapım dosyası ve Görev yalnız künyenin altında (kullanıcı: aynı giriş iki yerde olmasın). */}
         <span className="pk-ust-sag">
-          <a className="pk-yapim-bag" href={`#/paketler/${paket.id}/yapim`} data-pk-yapim-ac>
-            {t("pkYapimDosyasi")}
-          </a>
           <PaketIslemleri ben={ben} paket={paket} />
         </span>
       </div>
@@ -78,9 +78,6 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
               {t("teslim")}: {tarihYaz(gun, dil, "kisa")}
             </span>
           )}
-          <a className="dugme" href={`#/paketler/${paket.id}/yapim`} data-pk-yapim-git>
-            <FolderOpen size={16} aria-hidden="true" /> {t("pkYapimDosyasi")}
-          </a>
         </div>
       )}
 
@@ -128,6 +125,7 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
                   )}
                 </Satir>
               )}
+              <GorevSatiri paket={paket} />
               <div className="pk-kunye-satir pk-kunye-yapim">
                 <dt>{t("pkYapimDosyasi")}</dt>
                 <dd>
@@ -145,6 +143,25 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
         </div>
       </div>
     </article>
+  );
+}
+
+/* Görevlendirmenin nasıl yapıldığı (kim, kime, ne zaman, ne istendi): eskiden İşlemler menüsündeydi. */
+function GorevSatiri({ paket }: { paket: Paket }) {
+  const { t } = useDil();
+  const [acik, setAcik] = useState(false);
+  if (paket.durum === "taslak" || paket.durum === "degerlendiriliyor") return null;
+  return (
+    <div className="pk-kunye-satir pk-kunye-yapim">
+      <dt>{t("piGorev")}</dt>
+      <dd>
+        <button type="button" className="baglanti-dugme" onClick={() => setAcik(true)} data-gorevlendirme-ac>
+          <ClipboardList size={15} aria-hidden="true" /> {t("pkGorevNasil")}
+          <ChevronRight size={15} className="yon" aria-hidden="true" />
+        </button>
+        {acik && <GorevlendirmePenceresi paket={paket} kapat={() => setAcik(false)} />}
+      </dd>
+    </div>
   );
 }
 

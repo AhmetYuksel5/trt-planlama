@@ -6,6 +6,7 @@ import type { Durum, Oneri } from "../veri";
 import { birimAdi } from "../yapi";
 import { kisitliKisi } from "../yetki";
 import { baslikaGit } from "./baslikaGit";
+import { paketiAc } from "../yol";
 import { KisiCipi } from "./KisiCipi";
 import { oneriPostaYaniti } from "../muhabirIletisim";
 
@@ -66,7 +67,7 @@ export function OneriYolu({ oneri: o, d, ince = false, kapat }: { oneri: Oneri; 
   const git = (a: YolAdimi): (() => void) | undefined => {
     if (a === "plan" && y.plan) return () => (kapat?.(), baslikaGit(y.plan!.id, y.planBaslikId));
     if (a === "plan" && y.hafta) return () => (kapat?.(), (location.hash = `#/haftalik/${y.hafta}`));
-    if ((a === "pkg" || a === "sonuc") && y.paket) return () => (kapat?.(), (location.hash = `#/paketler/${y.paket!.id}`));
+    if ((a === "pkg" || a === "sonuc") && y.paket) return () => (kapat?.(), paketiAc(y.paket!.id));
     return undefined;
   };
   return (

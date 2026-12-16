@@ -451,3 +451,11 @@ export function useAdimDurumu<T>(anahtar: string, varsayilan: T | (() => T)): [T
   );
   return [deger, yaz];
 }
+
+/*
+ * Pakete koddan gitme (tablo satırı, öneri yolu): planlamacıda bağlantıdaki gibi önce standart kart açılır
+ * (PaketKartiPenceresi olayı karşılayıp engeller), kart açmayan kişide doğrudan paketin sayfası.
+ */
+export const paketiAc = (id: string) => {
+  if (dispatchEvent(new CustomEvent("paket-karti", { detail: id, cancelable: true }))) location.hash = `#/paketler/${id}`;
+};

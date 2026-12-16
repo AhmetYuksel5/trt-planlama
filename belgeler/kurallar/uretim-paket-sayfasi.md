@@ -326,9 +326,27 @@
   düzeninde (`PaketMetniKarti sade`: parça etiketi, okuma süresi, parça kopyala, "Tümünü kopyala"), künye
   (aynı kişinin rolleri tek satır `birlesikKunye`, muhabir imzada; teslim, yayın, video, "Yapım dosyası ·
   n aşama · süre · iade" özeti `yapimOzeti`, süre/iade `bitmisGorunum`'e göre). Telefonda video, metin,
-  künye; masaüstünde (961+) başlık boydan, solda video ve künye, sağda metin. Düğme yok; yalnız sağ üstte
-  "Yapım dosyası" ve "İşlemler" menüsü; yayına hazırlık sürüyorsa onun satırı; teslimin Newsdesk reddi
+  künye; masaüstünde (961+) başlık boydan, solda video ve künye, sağda metin. Düğme yok; sağ üstte yalnız
+  "İşlemler" menüsü. Yapım dosyası ve Görev yalnız künyenin en altında (kullanıcı: aynı giriş iki yerde
+  olmasın, her pakette standart): "Görev" satırı (`GorevSatiri`, `data-gorevlendirme-ac`, "Görevlendirme
+  nasıl yapıldı" → `GorevlendirmePenceresi`; taslak ve değerlendirilen pakette yok), sonra "Yapım
+  dosyası" özeti (`data-pk-yapim-ozet`). Sağ üstteki ve süren pakette şeritteki Yapım dosyası bağlantıları
+  kalktı; yayına hazırlık sürüyorsa onun satırı; teslimin Newsdesk reddi
   ve stoka dönüş paketin sonucu olduğu için imzanın altında (`NewsdeskSatirlari`, muhabir de görür).
+- Pakete her yerden aynı giriş (kullanıcı: özel yayında, Next Day'de, listede, nerede tıklanırsa önce
+  Special Coverage'daki kart; bilgi ve işlev her yerde aynı, ikilik olmasın; `ekranlar/
+  PaketKartiPenceresi.tsx`, `App.tsx`'te bir kez): planlamacı ve yöneticide (`yetki.ts →
+  paketKartiylaAcar`) `#/paketler/<id>` bağlantısına tıklama belgede yakalanır, sayfa yerine pencerede
+  standart kart açılır (özel yayın içeriğinde `OzelIcerikKarti`, ötekinde `StokKarti` + kalem
+  `OzelMetniDugmesi`). Koddan gidenler (tablo satırı, öneri yolu) `yol.ts → paketiAc` ile aynı yoldan.
+  Kartın başlığı bağlantı değil; paketin sayfasına tek giriş kartın en altındaki "Paket sayfası" kutusu
+  (`StokSayfasi.tsx → PaketSayfasiKutusu`, `data-paket-sayfasi`, `data-dogrudan` yakalanmaz). Kartta
+  kalem yayına yansıyan metin (strap, şehir, slug); yayın günü düğmesi yalnız özel yayın içeriğinde,
+  Next Day/Weekly paketinin günü planın (kartta yazar, değiştirmesi planın ekranında). Muhabir ve sade
+  ekranlı (dil denetmeni) doğrudan sayfaya gider. Yakalanmayan: alt sayfalar (`/yapim`, aşama kutusu),
+  listenin sekmeleri (`#/paketler/<sekme>`, kayıtta olmayan kimlik), değiştirici tuş, zaten o paketin
+  sayfasındayken, `target`li ve kendi işini yapıp yönlendirmeyi kesen bağlantı; görev postasına gitme
+  (`gorevPostasinaGit`) sayfaya.
 - Süresi dolan video (`vitrin.ts → paketVideosu`: WeTransfer/Smash 7 gün; kullanıcı: işe yaramayan koca
   alan kalmasın): kutu çizilmez, künyede klip kodu ve "<servis> bağlantısının süresi doldu". Süresiz
   bağlantı (Drive, YouTube) sayfada hep oynar; vitrinin 30 günü yalnız Videolar'ın.
@@ -338,7 +356,7 @@
   gönderilen dosyalar, yazışma, ek masraf, hareket geçmişi. Metin yalnız ürün sayfasında.
 - Süren paketin ana ekranı da haber öğesi (kullanıcı: standart kart her yerde, süren pakette de):
   imzada aşama rozeti (`PaketDurumRozeti`), kod satırında teslim günü, başlığın altında durum şeridi
-  (`data-pk-suren`: aşama, gecikti, teslim, mavi "Yapım dosyası" düğmesi `data-pk-yapim-git`); künyede
+  (`data-pk-suren`: aşama, gecikti, teslim; Yapım dosyası künyenin altında); künyede
   yayın satırı yok. Üretimin işleri (aşama kutuları, parça, video, onay) Yapım dosyasında
   (`#/paketler/<id>/yapim`, geri bağ "Pakete" `data-pk-urune`); bildirimin aşama kutusu bağlantısı
   (`#/paketler/<id>/<kutu>`) ve eğitim sahnesi (`egitim.ts`) doğrudan oraya. "yapim" aşama kutusu
@@ -369,12 +387,12 @@
 ## Paket sayfasının başı
 
 - Paket sayfasının başı (kullanıcı: Arapça başlık sağa yaslansın, TRT-AR koduna gerek yok, muhabirin adı
-  kesilmesin; dört düğme basınca açılan tek menüde, "Görevlendirme" Görev, postası Bildir olsun; iptal de
-  gelsin): başlık `Icerik blok` (sağa yaslı), kod başlıkta yok, muhabirin adı tek satırda kesilmeden
-  (`.paket-basi`). Muhabir ata/değiştir, Görev (görevlendirme penceresi), Bildir (görevlendirme postası,
+  kesilmesin; dört düğme basınca açılan tek menüde, postası Bildir olsun; iptal de gelsin): başlık
+  `Icerik blok` (sağa yaslı), kod başlıkta yok, muhabirin adı tek satırda kesilmeden (`.paket-basi`).
+  Muhabir ata/değiştir, Bildir (görevlendirme postası,
   gitmişse "Bildirildi"), teslim günü ve "Paketi iptal et" tek "İşlemler" menüsünde (`bilesenler/
   PaketIslemleri.tsx`, `data-paket-islemler`; yalnız yapabildikleri, hiçbiri yoksa düğme yok); pencereleri
-  dışarı açık (`MuhabirAtaPenceresi`, `GorevlendirmePenceresi`, `TeslimGunuPenceresi`, posta
+  dışarı açık (`MuhabirAtaPenceresi`, `TeslimGunuPenceresi`, posta
   `GorevlendirmeKarti.tsx → useGorevPostasi`), teslim satırı yalnız durumu söyler (`TeslimSatiri dugmesiz`).
   İptal (kullanıcı: herhangi bir aşamada, sebep isteğe bağlı, genel işleyişe uysun, havada durmasın,
   arşive kalksın; `eylemler.ts → paketIptalEt`, yetki `yetki.ts → paketIptalEdilebilir`: karar veren

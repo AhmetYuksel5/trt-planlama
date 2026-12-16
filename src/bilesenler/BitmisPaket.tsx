@@ -156,8 +156,9 @@ function PaketIci({ ben, paket, sayfada = false }: { ben: Kisi; paket: Paket; sa
       ))}
       {/* Sayfada bütün künye de (öneren, görevlendiren, onaylayan): çizgi yalnız aşamaların yapanı. */}
       {sayfada && <KunyeListesi satirlar={kunye} />}
+      {/* Açıkça "Sayfayı aç": şerit zaten paketin bilgisi, standart kart araya girmez (PaketKartiPenceresi). */}
       {!sayfada && (
-        <a className="bp-sayfa" href={`#/paketler/${paket.id}`}>
+        <a className="bp-sayfa" href={`#/paketler/${paket.id}`} data-dogrudan>
           {t("bpSayfayiAc")} <ChevronRight size={14} className="yon" />
         </a>
       )}

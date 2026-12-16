@@ -731,6 +731,9 @@ const M = {
   pmKopyala: m("Metni kopyala", "نسخ النص", "Copy script"),
   // Paket sayfası, haber öğesi görünümü (kullanıcının seçtiği tasarım).
   pkYapimDosyasi: m("Yapım dosyası", "ملف الإنتاج", "Production file"),
+  pkSayfasi: m("Paket sayfası", "صفحة التقرير", "Package page"),
+  pkKart: m("Paket", "التقرير", "Package"),
+  pkGorevNasil: m("Görevlendirme nasıl yapıldı", "كيف تمّ التكليف", "How it was assigned"),
   pkPakete: m("Paket", "التقرير", "Package"),
   pkTurBicim: m("Tür · biçim", "النوع · الشكل", "Type · format"),
   pkYayin: m("Yayın", "البث", "Broadcast"),

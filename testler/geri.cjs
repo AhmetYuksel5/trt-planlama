@@ -22,7 +22,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 1. Ekonomi sayfasından pakete, "←" Ekonomi'ye döner (önce paket listesine gidiyordu)
   await git("#/ekonomi");
+  // Planlamacıda önce standart kart; sayfaya kartın "Paket sayfası" kutusundan.
   await p.locator('a[href="#/paketler/p-hidrojen"]').first().click();
+  await p.waitForTimeout(500);
+  ok((await p.locator('[data-paket-karti-pencere="p-hidrojen"]').count()) === 1, "Ekonomi'den pakete tıklayınca kart");
+  await p.locator("[data-paket-karti-pencere] [data-paket-sayfasi]").click();
   await p.waitForTimeout(600);
   ok((await hash()) === "#/paketler/p-hidrojen", "Ekonomi'den paket açıldı");
   ok((await p.locator('[data-geri-bag="geri"]').count()) === 1, "uygulamanın içinden gelince \"←\" Geri adıyla");
@@ -156,7 +160,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const paketAdresi = await icerikBag.getAttribute("href");
   await icerikBag.click();
   await p.waitForTimeout(800);
-  await p.locator("[data-pk-yapim-ac], [data-pk-yapim-git]").first().click();
+  await p.locator("[data-pk-yapim-ozet]").first().click();
   await p.waitForTimeout(800);
   ok((await p.evaluate(() => location.hash)) === paketAdresi + "/yapim", "yapım dosyası açıldı");
   await p.locator("[data-pk-urune]").click();

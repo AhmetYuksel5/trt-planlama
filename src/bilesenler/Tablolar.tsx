@@ -9,7 +9,7 @@ import { BICIM_ADI, KANAL_ADI, KAYNAK_ADI, ONERI_DURUM_ADI, ONERI_ETIKET_ADI, ON
 import { bugun, yerelGun } from "../tarih";
 import { oneriAraligi, oneriEtiketPlanlari, oneriEtiketleri, oneriYeri } from "../oneriPlanlari";
 import { haftaSonu } from "../haftalik";
-import { git } from "../yol";
+import { git, paketiAc } from "../yol";
 import { kisiBul, useVeri, type Durum, type KaynakTuru, type Oneri, type Paket } from "../veri";
 import { AsamaCubugu, Avatar, Bos, bildir, HaftalikRozeti, Icerik, KisiHucre, OncelikRozeti, PaketDurumRozeti, Rozet, TalimatRozeti, TurRozeti, oncelikliOnce } from "./Parcalar";
 
@@ -56,7 +56,7 @@ export function PaketTablosu({
             const muhabir = kisiBul(d, p.muhabirId);
             const plan = d.planlar.find((x) => x.id === p.planId);
             return (
-              <tr key={p.id} className="tiklanir" onClick={() => git(`paketler/${p.id}`)}>
+              <tr key={p.id} className="tiklanir" onClick={() => paketiAc(p.id)}>
                 {var_("kod") && (
                   <td className="sonuk dar" data-etiket={t("kod")}>
                     {p.kod}

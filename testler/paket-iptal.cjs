@@ -41,17 +41,21 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(!pk.kod || !bas.metin.includes(pk.kod), "paket kodu başlıkta yok");
   ok(!bas.adKesik, "muhabirin adı kesilmiyor");
 
-  // 2. Tek "İşlemler" menüsü: Muhabiri değiştir, Görev, Bildir, iptal.
+  // 2. Tek "İşlemler" menüsü: Muhabiri değiştir, Bildir, iptal; Görev künyenin altında (kullanıcı: iki yerde olmasın).
   ok((await p.locator(".paket-basi [data-gorev-postasi], .paket-basi [data-gorevlendirme-ac]").count()) === 0, "menü kapalıyken düğmeler başlıkta değil");
   await menu();
   const m = p.locator(".paket-islem-menusu");
   ok((await m.locator("[data-paket-muhabir-ata]").count()) === 1, "menüde muhabir değiştirme");
-  ok((await m.locator("[data-gorevlendirme-ac]").innerText()).includes("Görev"), "menüde Görev");
+  ok((await m.locator("[data-gorevlendirme-ac]").count()) === 0, "menüde Görev yok");
   ok((await m.locator("[data-gorev-postasi]").innerText()).includes("Bildir"), "menüde Bildir");
   ok((await m.locator("[data-paket-iptal-ac]").count()) === 1, "menüde paketi iptal et");
-  await m.locator("[data-gorevlendirme-ac]").click(); await p.waitForTimeout(400);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+  await git("#/paketler/" + pk.id);
+  ok((await p.locator("[data-kunye] [data-gorevlendirme-ac]").innerText()).length > 0, "Görev paketin künyesinde");
+  await p.locator("[data-kunye] [data-gorevlendirme-ac]").click(); await p.waitForTimeout(400);
   ok(await p.locator("dialog[open] [data-gorevlendirme]").isVisible(), "Görev penceresi açıldı");
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  await git("#/paketler/" + pk.id + "/yapim");
 
   // 3. Üretimdeki paketi sebeple iptal et.
   await menu();

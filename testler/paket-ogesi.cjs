@@ -39,7 +39,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const kunye = await p.locator("[data-pk-oge] [data-kunye] dd").allInnerTexts();
   const adlar = kunye.filter((x) => x && !/\d/.test(x) && !x.includes("·"));
   ok(new Set(adlar).size === adlar.length, "künyede aynı kişi bir kez: " + adlar.join(" | "));
-  ok((await p.locator("[data-pk-oge] button:visible").evaluateAll((l) => l.filter((e) => !e.closest("[data-paket-islemler]") && !e.closest("[data-pk-video]") && !e.matches("[data-pm-kopyala], [data-metin-kopyala]")).length)) === 0, "karar düğmesi yok");
+  ok((await p.locator("[data-pk-oge] button:visible").evaluateAll((l) => l.filter((e) => !e.closest("[data-paket-islemler]") && !e.closest("[data-pk-video]") && !e.matches("[data-pm-kopyala], [data-metin-kopyala], [data-gorevlendirme-ac]")).length)) === 0, "karar düğmesi yok");
+  // Yapım dosyası ve Görev yalnız künyenin altında (kullanıcı: aynı giriş iki yerde olmasın).
+  ok((await p.locator("[data-pk-yapim-ac], [data-pk-yapim-git]").count()) === 0 && (await p.locator("[data-kunye] [data-pk-yapim-ozet]").count()) === 1, "Yapım dosyası yalnız künyede");
+  ok((await p.locator("[data-kunye] [data-gorevlendirme-ac]").count()) === 1 && (await p.locator("[data-paket-islemler] [data-gorevlendirme-ac]").count()) === 0, "Görev künyede, İşlemler'de değil");
 
   // Oynat: Videolar'ın oynatıcısı yerinde (demoda WeTransfer kaynakta açılır).
   await p.click(`[data-pk-video="${id}"] [data-vt-oynat]`); await p.waitForTimeout(400);
@@ -61,7 +64,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator("[data-pk-video-doldu]").innerText()).includes("WeTransfer"), "künyede süresi doldu satırı");
 
   // Yapım dosyası: süreç orada, metin tekrar edilmez; geri bağlantı ürüne döner.
-  await p.click("[data-pk-yapim-ac]"); await p.waitForTimeout(600);
+  await p.click("[data-pk-yapim-ozet]"); await p.waitForTimeout(600);
   ok(p.url().endsWith(`/paketler/${id}/yapim`), "yapım dosyası adresi: " + p.url());
   ok((await p.locator(`[data-bitmis-ic="${id}"]`).count()) === 1 && (await p.locator("[data-paket-gecmis]").count()) === 1, "yapım aşamaları ve geçmiş yapım dosyasında");
   ok((await p.locator("[data-paket-metni]").count()) === 0, "metin yapım dosyasında tekrar edilmez");

@@ -6112,9 +6112,9 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .pk-kunye-satir dd [dir="ltr"] { font-family: var(--yazi-mono); font-size: var(--punto-mini); }
 .pk-kunye-yapim { align-items: center; }
 .pk-kunye-yapim dt { color: var(--murekkep); font-weight: 600; }
-.pk-kunye-yapim a { display: flex; align-items: center; gap: var(--ara-1); inline-size: 100%; min-block-size: var(--dokunma); margin-block: calc(-1 * var(--ara-2)); color: var(--sonuk); }
-.pk-kunye-yapim a .yon { margin-inline-start: auto; }
-.pk-kunye-yapim a:hover { color: var(--vurgu); }
+.pk-kunye-yapim a, .pk-kunye-yapim .baglanti-dugme { display: flex; align-items: center; gap: var(--ara-1); inline-size: 100%; min-block-size: var(--dokunma); margin-block: calc(-1 * var(--ara-2)); color: var(--sonuk); }
+.pk-kunye-yapim a .yon, .pk-kunye-yapim .baglanti-dugme .yon { margin-inline-start: auto; }
+.pk-kunye-yapim a:hover, .pk-kunye-yapim .baglanti-dugme:hover { color: var(--vurgu); }
 .pk-senaryo { list-style: none; margin: 0; padding: 0; }
 .pk-parca { padding-block: var(--ara-2) var(--ara-4); border-block-end: 1px solid var(--cizgi); }
 .pk-parca-bas { display: flex; align-items: center; justify-content: space-between; gap: var(--ara-2); min-block-size: var(--dokunma); }
@@ -6605,3 +6605,8 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .saha-goster-paketler { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 4px; }
 /* Kutudaki masraf kalemi düğmesi telefonda 44 px (mobil.md). */
 .saha-kutusu .baglanti-dugme { min-block-size: 44px; }
+/* Paketin sayfasına tek giriş: kartın en altında, tam genişlik kutu (StokKarti → PaketSayfasiKutusu). */
+.paket-sayfa-kutu { display: flex; align-items: center; gap: var(--ara-1); min-block-size: var(--dokunma); margin-block-start: var(--ara-2); padding-inline: var(--ara-2); border: 1px solid var(--cizgi); border-radius: var(--yaricap, 8px); color: var(--murekkep); text-decoration: none; }
+.paket-sayfa-kutu .yon { margin-inline-start: auto; }
+.paket-sayfa-kutu:hover { border-color: var(--vurgu); color: var(--vurgu); }
+.paket-karti-pencere .prg-icerik { margin: 0; }

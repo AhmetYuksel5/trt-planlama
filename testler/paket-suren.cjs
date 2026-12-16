@@ -21,7 +21,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok(await p.locator("[data-pk-suren]").count() === 1, "durum şeridi");
   ok(await p.locator("[data-asama-listesi]").count() === 0, "ana ekranda aşama kutuları yok");
   ok(await p.locator("[data-kunye]").count() === 1, "künye var");
-  await p.click("[data-pk-yapim-git]");
+  await p.click("[data-pk-yapim-ozet]");
   await p.waitForTimeout(800);
   ok(p.url().endsWith(`#/paketler/${pk.id}/yapim`), "Yapım dosyasına gidildi");
   ok(await p.locator("[data-asama-listesi]").count() === 1, "yapım dosyasında aşama kutuları");
@@ -34,7 +34,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
     await p.setViewportSize({ width: 390, height: 844 });
     await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
     await git(`#/paketler/${pk.id}`);
-    const r = await p.evaluate(() => ({ t: Math.max(document.documentElement.scrollWidth, innerWidth) - 390, h: document.querySelector("[data-pk-yapim-git]").getBoundingClientRect().height }));
+    const r = await p.evaluate(() => ({ t: Math.max(document.documentElement.scrollWidth, innerWidth) - 390, h: document.querySelector("[data-pk-yapim-ozet]").getBoundingClientRect().height }));
     ok(r.t <= 0, `${dil}: 390 px taşma ${r.t}`);
     ok(r.h >= 43.5, `${dil}: Yapım dosyası düğmesi 44 px (${r.h})`);
   }

@@ -1332,6 +1332,14 @@ export const sadeEkranMi = (k: Kisi): boolean => dilDenetmeniMi(k) || muhasebeci
 /* Canlı yayının yapıldığını Newsdesk işaretler (kullanıcı); muhasebe onu sayar. */
 export const canliSonucIsaretleyebilir = (k: Kisi | undefined): boolean => !!k && (!!k.hesapYoneticisi || izinBirimi(k.birim) === "newsdesk");
 
+/*
+ * Pakete tıklayınca önce standart kart (kullanıcı: Special Coverage'daki kart her yerde; düzenleme yayınla
+ * ilgili, ayrıntıya kartın kutusundan). Planlamacı ve yönetici için; muhabir ve sade ekranlı (dil
+ * denetmeni) doğrudan paketin sayfasına, onların derdi teslim ve metin.
+ */
+export const paketKartiylaAcar = (k: Kisi): boolean =>
+  !muhabirEkraniMi(k) && !sadeEkranMi(k) && (izinBirimi(k.birim) === "planlama" || k.rol === "yonetici" || !!k.hesapYoneticisi);
+
 export const dilDenetmeniMi = (k: Kisi): boolean => k.gorev === "dilDenetmeni" && k.rol !== "yonetici" && !k.hesapYoneticisi;
 
 /** Dil denetmeninin sırası: dil durağındaki, yapabileceği metinler (sayfası ve menü sayısı aynı kuraldan). */

@@ -375,7 +375,7 @@ export function StokKarti({ ben, p, ek, yayinsiz, sablonlar, satir }: { ben: Kis
           </small>
         </div>
         <div className="ozel-tablo-orta">
-          <a href={`#/paketler/${p.id}`} className="ozel-tablo-kutu ozel-tablo-paket">
+          <div className="ozel-tablo-kutu ozel-tablo-paket">
             <span className="ozel-tablo-tur">
               {satir && yeni && <span className="ilerleme-noktasi" role="status" title={t("ilYeni")} aria-label={t("ilYeni")} data-ilerleme-yeni />}
               <StokRozeti p={p} />
@@ -387,9 +387,10 @@ export function StokKarti({ ben, p, ek, yayinsiz, sablonlar, satir }: { ben: Kis
                 <Icerik blok>{p.aciklama}</Icerik>
               </small>
             )}
-          </a>
+          </div>
           {acik && <TeslimSatiri ben={ben} p={p} gun={gun} />}
           {alt}
+          <PaketSayfasiKutusu p={p} />
         </div>
       </div>
     );
@@ -406,9 +407,9 @@ export function StokKarti({ ben, p, ek, yayinsiz, sablonlar, satir }: { ben: Kis
         {yeni && <span className="ilerleme-noktasi" role="status" title={t("ilYeni")} aria-label={t("ilYeni")} data-ilerleme-yeni />}
         <StokRozeti p={p} />
       </div>
-      <a href={`#/paketler/${p.id}`} className="prg-icerik-baslik">
+      <div className="prg-icerik-baslik">
         <Icerik blok>{p.baslik}</Icerik>
-      </a>
+      </div>
       {p.ozelAd && !yayinsiz && (
         <span className="soluk">
           <Tv size={12} /> <Icerik>{p.ozelAd}</Icerik>
@@ -416,7 +417,23 @@ export function StokKarti({ ben, p, ek, yayinsiz, sablonlar, satir }: { ben: Kis
       )}
       {acik && <TeslimSatiri ben={ben} p={p} gun={gun} />}
       {alt}
+      <PaketSayfasiKutusu p={p} />
     </div>
+  );
+}
+
+/*
+ * Paketin sayfasına tek giriş (kullanıcı: kartın başlığı değil, yayın gününün altında ayrı kutu; sayfa
+ * paketin videolu, metinli, künyeli hali, yapım dosyası ve görev künyenin altında). `data-dogrudan`:
+ * her yerdeki paket bağlantısını karta çeviren yakalayıcı (PaketKartiPenceresi) bunu sayfaya bırakır.
+ */
+function PaketSayfasiKutusu({ p }: { p: Paket }) {
+  const { t } = useDil();
+  return (
+    <a className="paket-sayfa-kutu" href={`#/paketler/${p.id}`} data-dogrudan data-paket-sayfasi={p.id}>
+      <Clapperboard size={16} aria-hidden="true" /> {t("pkSayfasi")}
+      <ChevronRight size={16} className="yon" aria-hidden="true" />
+    </a>
   );
 }
 

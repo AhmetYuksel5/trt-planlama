@@ -51,6 +51,7 @@ import {
   YeniOneri,
 } from "./ekranlar/oneri/Oneriler";
 import PaketDetay from "./ekranlar/PaketDetay";
+import { PaketKartiPenceresi } from "./ekranlar/PaketKartiPenceresi";
 import {
   Gorevlendirmeler,
   KisiDetay,
@@ -567,6 +568,7 @@ export default function App() {
       ortamAcik={sayfa === "ortam" && yol.id !== "yeni"}
     >
       {icerik}
+      <PaketKartiPenceresi ben={ben} />
       {driveHafta && v.gorselAdresi && <RaporDriveYukleyici hafta={driveHafta} adres={v.gorselAdresi} bitti={() => setDriveHafta(null)} />}
     </Kabuk>
   );
