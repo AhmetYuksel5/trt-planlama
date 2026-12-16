@@ -153,9 +153,11 @@ function StaffingPenceresi({ ben, plan, mesajId, rota, oneriler, kapat }: { ben:
   };
   const yazilacak = oneriler.flatMap((o, i) => (secili[i] && kisi[i] ? [{ kisiId: kisi[i]!, gorev: o.gorev, vardiya: o.vardiya }] : []));
   // Elle seçilen ya da değiştirilen kişi öğrenilir; sistemin kendi bulduğu öğrenilmez (kural değişirse eskisi takılı kalmasın).
+  // İşaretli her satırın seçimi kaydedilir (kullanıcı: yaptığım seçenekleri kaydet, bir dahakine kayıtlı çıkart);
+  // sistemin bulup kişinin onayladığı da.
   const ogren = [
-    ...oneriler.flatMap((o, i) => (secili[i] && kisi[i] && kisi[i] !== o.kisiId ? [{ ad: o.ad, kisiId: kisi[i]! }] : [])),
-    // Öğrenilmiş eşleşmenin seçimi boşaltıldıysa unutulur (boş kişi: eylem anahtarı siler).
+    ...oneriler.flatMap((o, i) => (secili[i] && kisi[i] ? [{ ad: o.ad, kisiId: kisi[i]! }] : [])),
+    // Kayıtlı seçim boşaltıldıysa silinir (boş kişi: eylem anahtarı siler).
     ...oneriler.flatMap((o, i) => (o.ogrenildi && !kisi[i] ? [{ ad: o.ad, kisiId: "" }] : [])),
   ];
 

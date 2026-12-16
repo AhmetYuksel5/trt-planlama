@@ -66,8 +66,8 @@ const SAHTE = () => {
   let d = await durum();
   const pl = d.planlar.find((x) => x.id === "nd-yarin");
   ok(pl.ekip.some((e) => e.kisiId === "kurgu-diger" && e.gorev === "tercuman") && pl.ekip.some((e) => e.kisiId === epId), "elle seçilenler ekibe yazıldı");
-  ok(d.staffingEslesmeleri?.["kurgu tercuman"] === "kurgu-diger", "Latin adın elle eşleştirmesi öğrenildi");
-  ok(d.staffingEslesmeleri?.["كرغوسال الاول"] === epId, "Arapça adın elle eşleştirmesi öğrenildi: " + JSON.stringify(Object.keys(d.staffingEslesmeleri ?? {})));
+  ok(d.staffingEslesmeleri?.["s2:kurgu tercuman"] === "kurgu-diger", "Latin adın seçimi kaydedildi");
+  ok(d.staffingEslesmeleri?.["s2:كرغوسال الاول"] === epId, "Arapça adın seçimi kaydedildi: " + JSON.stringify(Object.keys(d.staffingEslesmeleri ?? {})));
 
   // Bir sonraki açılışta öğrenilen kişi kendiliğinden gelir.
   await p.goto(B + "surum.json");
@@ -76,11 +76,11 @@ const SAHTE = () => {
   await p.locator("[data-rota-cek]").click();
   await p.waitForTimeout(400);
   const s2 = p.locator("[data-staffing-satir]").filter({ has: p.locator(".staffing-posta bdi", { hasText: "كرغوسال" }) });
-  // Ad kayıttaki bir kişinin tam adıyla birebir tutuyorsa öğrenilen başka kişi değil o gelir (tam ad önce).
-  ok((await s2.locator("select").inputValue()) === "kurgu-ar", "Arapça ad yeniden geldiğinde tam adı tutan kişi önce");
+  // Kayıtlı seçim her şeyden önce (kullanıcı: yaptığım seçenekleri kaydet, bir dahakine kayıtlı çıkart): ad başka bir
+  // kişinin tam adıyla tutsa da.
+  ok((await s2.getAttribute("data-ogrenildi")) === "1" && (await s2.locator("select").inputValue()) === epId, "Arapça ad yeniden geldiğinde kayıtlı seçim geldi");
 
-  // Tam adı tutan kişi, yanlış öğrenilmiş eşleşmeden önce gelir (kullanıcı: isimler direkt eşleşsin; pencerede satıra
-  // kayan seçimle "ad → başka kişi" öğrenilmişti, doğru adı eziyordu).
+  // Öneksiz eski kayıt (bir kısmı pencerede kayan seçimle yanlış yazılmıştı) okunmaz: tam adı tutan kişi gelir.
   await p.goto(B + "surum.json");
   const epAdi = await p.evaluate(([k, epId]) => {
     const d = JSON.parse(localStorage.getItem(k));
@@ -97,7 +97,7 @@ const SAHTE = () => {
   await p.locator("[data-rota-cek]").click();
   await p.waitForTimeout(500);
   const epSatir = p.locator("[data-staffing-satir]").filter({ has: p.locator(".staffing-posta bdi", { hasText: epAdi.toLocaleUpperCase("tr") }) });
-  ok((await epSatir.locator("select").inputValue()) === epId && (await epSatir.getAttribute("data-ogrenildi")) !== "1", "tam adı tutan kişi yanlış öğrenilmiş eşleşmeden önce geldi (büyük harfle yazılmış ad da)");
+  ok((await epSatir.locator("select").inputValue()) === epId && (await epSatir.getAttribute("data-ogrenildi")) !== "1", "eski öneksiz kayıt okunmadı, tam adı tutan kişi geldi (büyük harfle yazılmış ad da)");
 
   // Öğrenilmiş eşleşmeden gelen satırda "önceki seçim"; boşaltılınca unutulur.
   const trS = p.locator("[data-staffing-satir]").filter({ has: p.locator(".staffing-posta bdi", { hasText: "Kurgu Tercuman" }) });
@@ -106,7 +106,8 @@ const SAHTE = () => {
   await p.click("[data-staffing-yaz]");
   await p.waitForTimeout(600);
   d = await durum();
-  ok(!("kurgu tercuman" in (d.staffingEslesmeleri ?? {})), "seçimi boşaltılan öğrenilmiş eşleşme unutuldu");
+  ok(!("s2:kurgu tercuman" in (d.staffingEslesmeleri ?? {})), "seçimi boşaltılan kayıtlı seçim silindi");
+  ok(Object.keys(d.staffingEslesmeleri ?? {}).every((k) => k.startsWith("s2:")), "eski öneksiz kayıtlar ilk yazımda silindi");
 
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   console.log(`\n${gec} geçti, ${kal} kaldı`);

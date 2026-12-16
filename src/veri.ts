@@ -2707,8 +2707,10 @@ export interface Durum {
   /** Metnin okuma süresinin hızı, sözcük/dakika (okumaSuresi.ts; iNews'teki "read rate"); yoksa 125 (kurumun iNews süreleri). Genel ayar belgesinde. */
   okumaHizi?: number;
   /**
-   * Staffing postasındaki adın elle seçilmiş kişisi (kullanıcı: tanınmayanı bir
-   * kez seçeyim, sonra hep o gelsin). Anahtar `staffing.ts → staffingAdAnahtari`.
+   * Rota/staffing önizlemesinde kaydedilen seçimler: ad → kişi (kullanıcı: yaptığım
+   * seçenekleri kaydet, bir dahakine kayıtlı çıkart); "Ekibe yaz"da işaretli her
+   * satır. Anahtar `staffing.ts → staffingSecimAnahtari` ("s2:" önekli; öneksiz eski
+   * kayıtlar okunmaz, ilk yazımda silinir).
    * Gerçek kipte genel ayar belgesinde: bütün planlamacılar aynı eşleşmeyi bulsun.
    */
   staffingEslesmeleri?: Record<string, string>;

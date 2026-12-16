@@ -3,7 +3,7 @@ import { parcaTuru } from "./paketMetni";
 import { kisiyeBildir, mesajBildir, oneriBildir, telefonTercihiniKapiyaYaz, type KisiOlayi } from "./bildirim";
 import { telefonTercihi, type BildirimKanali, type TercihOlayi } from "./bildirimTercihi";
 import { girisAdi, postaAdresi } from "./girisKodu";
-import { staffingAdAnahtari, staffingEkibi, staffingOrnegi, staffingPostasi } from "./staffing";
+import { SECIM_ONEKI, staffingEkibi, staffingOrnegi, staffingPostasi, staffingSecimAnahtari } from "./staffing";
 import { adiylaBaslik } from "./baslikSecimi";
 import { kayipBasliklar, kayipMuhabirleri, type KayipGrup } from "./kayipKayitlar";
 import { turet } from "./turet";
@@ -3156,10 +3156,11 @@ export const ekipPostadanYaz = (ben: Kisi, planId: string, mesajId: string, uyel
   let d = getir();
   const plan = planBul(d, planId);
   if (!plan || !planIcerikDuzenler(ben, plan)) return false;
-  const eslesmeler = { ...d.staffingEslesmeleri };
-  let degisti = false;
+  // Öneksiz eski kayıtlar (bir kısmı kayan seçimle yanlış yazılmıştı) silinir; yalnız kişinin seçimleri kalır.
+  const eslesmeler = Object.fromEntries(Object.entries(d.staffingEslesmeleri ?? {}).filter(([k]) => k.startsWith(SECIM_ONEKI)));
+  let degisti = Object.keys(eslesmeler).length !== Object.keys(d.staffingEslesmeleri ?? {}).length;
   for (const o of ogren) {
-    const a = staffingAdAnahtari(o.ad);
+    const a = staffingSecimAnahtari(o.ad);
     if (!a) continue;
     // Boş kişi: öğrenilmiş eşleşme unutulur (önizlemede seçimi boşaltılan).
     if (!o.kisiId) {

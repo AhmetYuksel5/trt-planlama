@@ -71,8 +71,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await p.locator("[data-staffing-yaz]").click();
     await p.waitForTimeout(500);
     const ogrenilen = (await veri()).staffingEslesmeleri ?? {};
-    ok(ogrenilen["kerem tunali"] === elle, `${dil}: elle seçilen kişi öğrenildi`);
-    ok(ogrenilen["mustafa karam"] === "nd1" && Object.keys(ogrenilen).length === 2, `${dil}: yalnız elle seçilenler öğrenildi, sistemin bulduğu öğrenilmiyor`);
+    ok(ogrenilen["s2:kerem tunali"] === elle, `${dil}: elle seçilen kişi kaydedildi`);
+    // İşaretli her satırın seçimi kaydedilir (kullanıcı: yaptığım seçenekleri kaydet), sistemin bulup onaylanan da.
+    ok(ogrenilen["s2:mustafa karam"] === "nd1" && ogrenilen["s2:yousef khatib"] === "pr6" && Object.keys(ogrenilen).every((k) => k.startsWith("s2:")), `${dil}: işaretli satırların seçimi kaydedildi`);
     const plan = (await veri()).planlar.find((x) => x.id === "nd-yarin");
     ok(plan.ekip.some((e) => e.kisiId === elle && e.gorev === "bultenYapimcisi"), `${dil}: elle seçilen ekipte`);
     const uye = (id) => plan.ekip.find((e) => e.kisiId === id);
@@ -104,7 +105,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await p.waitForTimeout(800);
     await p.locator("[data-staffing-ac]").click();
     await p.waitForTimeout(400);
-    ok((await p.locator('[data-staffing-satir][data-eslesti="0"]').count()) === 2, `${dil}: yalnız Arapça adlı kayıtlar tahminle eşleşmiyor`);
+    // Kartı sonradan yalnız Arapça adlı olsa da kayıtlı seçim gelir (bir dahakine kayıtlı çıkart).
+    ok((await p.locator('[data-staffing-satir][data-eslesti="0"]').count()) === 0 && (await satirAdi("Yousef").inputValue()) === "pr6", `${dil}: kayıtlı seçimler bir dahakine geldi`);
     ok((await satirAdi("Mustafa").inputValue()) === "nd1", `${dil}: kartına Türkçe adı yazılan kişi birebir eşleşiyor`);
     const ogr = p.locator('[data-staffing-satir][data-ogrenildi="1"]');
     ok((await ogr.count()) >= 1 && (await satirAdi("Kerem").inputValue()) === elle, `${dil}: öğrenilen ad bir dahaki postada seçili geliyor`);
