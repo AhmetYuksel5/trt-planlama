@@ -78,6 +78,10 @@ Bunlar düzeltilecek; yeni işte tekrarlanmaz.
   | Revizyon / yapılmadı / ret | `#B42318` | `#FEE4E2` |
   | Yayına hazır / bilgi | `#175CD3` | `#D1E9FF` |
 
+- **Koyu sahnede durum renklerinin açık tonu** (kullanıcı kararı, harita
+  taslakları: toplantı sahnesi ve sunum, lacivert zemin): tamam `#32D583`,
+  ret `#F97066`, dikkat `#FDB022`, beklemede `#98A2B3`. Anlamlar aynı; yukarıdaki
+  tonlar lacivert zeminde okunmadığı için yalnız koyu zeminde bunlar.
 - **Planlar renkle değil, adla ve simgeyle ayrılır.** Next Day, Weekly,
   Aylık, Özel yayın renkli kutu taşımaz; durum renkleriyle karışmasın diye.
 - **Son dakika:** koyu şerit (`#101828` zemin, kırmızı etiket); yalnız
