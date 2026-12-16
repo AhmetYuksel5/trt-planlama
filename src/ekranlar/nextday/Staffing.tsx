@@ -1,6 +1,6 @@
 import { useAsistanPenceresi } from "../../asistan/pencere";
 import { Users } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { useDil } from "../../dil";
 import { ekipPostadanYaz, rotaVaktiIsle } from "../../eylemler";
@@ -28,27 +28,38 @@ function useStaffingPostasi(ben: Kisi, plan: NextDayPlan) {
  */
 type RotaSatirlari = [string, string, string][];
 
-function useRota(ben: Kisi, plan: NextDayPlan) {
+/*
+ * Rota ve sunucular tablosunun günü. Yazım vakti (08:00, 16:00) gelince yeniden okunur; yazım sırası gelmişse
+ * kapının önbelleği atlanır (kullanıcı: rota yanlış bilgilerle çekiliyordu): plan sayfası açık dururken 16:00
+ * yazımı sabah okunmuş, kapıda 6 saat bekleyen rotayla yapılıyordu, gün içindeki düzeltme ekibe yansımıyordu.
+ * `vakit`: okumanın vakti; kendiliğinden yazım yalnız o vaktin okumasıyla.
+ */
+function useRota(ben: Kisi, plan: NextDayPlan, vakit: string) {
   const duzenler = planIcerikDuzenler(ben, plan);
-  const [rota, setRota] = useState<{ rota: RotaSatirlari | null; sunucu: RotaSatirlari | null }>({ rota: null, sunucu: null });
+  const [rota, setRota] = useState<{ rota: RotaSatirlari | null; sunucu: RotaSatirlari | null; vakit?: string }>({ rota: null, sunucu: null });
+  const islenen = useRef(plan.rotaVakti);
+  islenen.current = plan.rotaVakti;
   useEffect(() => {
     setRota({ rota: null, sunucu: null });
+  }, [plan.tarih]);
+  useEffect(() => {
     // Demoda kapı yok; test sahte okumayla (rotaAktar.ts'teki gibi window.__rotaGetir).
     const sahte = window.__rotaGetir;
     if ((!GERCEK && !sahte) || !duzenler || izlemede()) return;
     let iptal = false;
+    const yenile = islenen.current !== vakit;
     const al = (tur: "rota" | "sunucu") =>
       (sahte
         ? sahte(plan.tarih, tur).then((r) => r?.satirlar ?? null)
-        : rotaGetir(plan.tarih, false, tur).then((r) => (r.tamam && r.veri.satirlar?.length ? r.veri.satirlar : null))
+        : rotaGetir(plan.tarih, yenile, tur).then((r) => (r.tamam && r.veri.satirlar?.length ? r.veri.satirlar : null))
       )
         .then((x) => (x?.length ? x : null))
         .catch(() => null);
-    void Promise.all([al("rota"), al("sunucu")]).then(([r, s]) => !iptal && setRota({ rota: r, sunucu: s }));
+    void Promise.all([al("rota"), al("sunucu")]).then(([r, s]) => !iptal && setRota({ rota: r, sunucu: s, vakit }));
     return () => {
       iptal = true;
     };
-  }, [plan.tarih, duzenler]);
+  }, [plan.tarih, duzenler, vakit]);
   return rota;
 }
 
@@ -71,7 +82,14 @@ export function StaffingSeridi({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) 
   // Asistan "staffing'i ekibe yaz" deyince önizleme açılır; yazmayı kişi pencerede onaylar.
   useAsistanPenceresi("staffing", plan.id, () => setAcik(true));
   useStaffingPostasi(ben, plan);
-  const { rota, sunucu } = useRota(ben, plan);
+  // Plan açık dururken vakit gelince de yazılsın: dakikada bir bakılır. Test vakti window.__rotaVakti'yle verir.
+  const vakitBul = () => window.__rotaVakti ?? rotaVakti(new Date());
+  const [vakit, setVakit] = useState(vakitBul);
+  useEffect(() => {
+    const z = setInterval(() => setVakit(vakitBul()), 60_000);
+    return () => clearInterval(z);
+  }, []);
+  const { rota, sunucu, vakit: okunanVakit } = useRota(ben, plan, vakit);
   const posta = staffingPostasi(v.postaMesajlari, plan.tarih);
   const kisiler = v.kisiler;
   // Rota tablosu varsa o (önceden belli, tam liste); yoksa günün staffing postası.
@@ -86,14 +104,7 @@ export function StaffingSeridi({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) 
     const ana = rota ? rotaKayitlari(rota) : posta ? staffingCoz(posta.tamMetin || posta.metin) : [];
     return kayitlardanOneriler(kayitlariBirlestir(ana, sunucu ? sunucuKayitlari(sunucu) : null), kisiler, plan.ekip, v.staffingEslesmeleri, uygun);
   }, [rota, sunucu, posta, kisiler, plan.ekip, v.staffingEslesmeleri]);
-  // Plan açık dururken vakit gelince de yazılsın: dakikada bir bakılır. Test vakti window.__rotaVakti'yle verir.
-  const vakitBul = () => window.__rotaVakti ?? rotaVakti(new Date());
-  const [vakit, setVakit] = useState(vakitBul);
-  useEffect(() => {
-    const z = setInterval(() => setVakit(vakitBul()), 60_000);
-    return () => clearInterval(z);
-  }, []);
-  const kendiliginden = !!kaynak?.rota && plan.rotaVakti !== vakit && planIcerikDuzenler(ben, plan) && !izlemede() && oneriler.length > 0;
+  const kendiliginden = !!kaynak?.rota && okunanVakit === vakit && plan.rotaVakti !== vakit && planIcerikDuzenler(ben, plan) && !izlemede() && oneriler.length > 0;
   useEffect(() => {
     if (!kendiliginden || !kaynak) return;
     if (plan.staffingPosta === kaynak.id) {

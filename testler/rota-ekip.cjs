@@ -12,7 +12,8 @@ const SAHTE = () => {
   window.__rotaGetir = async (tarih, tur) => {
     const r = JSON.parse(localStorage.getItem("test-rota") || "null");
     if (!r || tur === "sunucu") return null;
-    return { sekme: "2026: TEST", satirlar: [["EP TEAM", "", ""], ["EP", "0700-1600", r.a], ["EP", "1345-2245", r.b], ["EP", "0900-1800", "Zeynep Qwerty"]] };
+    // "Mahmoud Kurgusal" kayıtta yok; kayıttaki "Mohamed Kurgusal"a yazılmamalı (ünsüz iskeleti aynı, ad farklı).
+    return { sekme: "2026: TEST", satirlar: [["EP TEAM", "", ""], ["EP", "0700-1600", r.a], ["EP", "1345-2245", r.b], ["EP", "0900-1800", "Zeynep Qwerty"], ["EP", "1000-1900", "Mahmoud Kurgusal"]] };
   };
 };
 (async () => {
@@ -32,6 +33,8 @@ const SAHTE = () => {
     const l = d.kisiler.filter((x) => !x.pasif && x.birim !== "muhabir" && /yapimci|ep|newsdesk/i.test(x.gorev + " " + x.birim)).slice(0, 2);
     const ad = (x) => (typeof x.ad === "string" ? x.ad : x.ad.tr || x.ad.en || x.ad.ar);
     localStorage.setItem("test-rota", JSON.stringify({ a: ad(l[0]), b: ad(l[1]) }));
+    d.kisiler.push({ ...l[0], id: "kurgu-benzer", ad: { tr: "Mohamed Kurgusal", en: "Mohamed Kurgusal", ar: "محمد كرغوسال" }, eposta: undefined, kurumEposta: undefined });
+    localStorage.setItem(k, JSON.stringify(d));
     return l.map((x) => [x.id, ad(x)]);
   }, K);
   await git("#/nextday/nd-yarin");
@@ -40,6 +43,7 @@ const SAHTE = () => {
   const ekip = plan.ekip.map((e) => e.kisiId);
   ok(!!plan.staffingPosta && plan.staffingPosta.startsWith("rota"), "rota kaydı plana kendiliğinden yazıldı: " + plan.staffingPosta);
   ok(adlar.every(([id]) => ekip.includes(id)), "rotadaki kişiler ekipte");
+  ok(!ekip.includes("kurgu-benzer"), "rotadaki Mahmoud Kurgusal, kayıttaki Mohamed Kurgusal'a yazılmadı");
   ok((await p.locator(".bildiri, [data-bildiri]").innerText().catch(() => "")).includes("eşleşmedi"), "bildirimde eşleşmeyen ad sayısı");
   ok((await p.locator("[data-staffing-seridi]").count()) === 0, "yazıldıktan sonra şerit yok");
 
@@ -73,6 +77,15 @@ const SAHTE = () => {
   d = await durum();
   pl2 = d.planlar.find((x) => x.id === "nd-yarin");
   ok(pl2.rotaVakti === "2026-01-02T08" && !pl2.ekip.some((e) => e.kisiId === adlar[0][0]), "rota aynıysa yeni vakitte düzeltme ezilmedi");
+
+  // Sayfa açıkken vakit gelince taze rota yazılır (kullanıcı: yanlış bilgilerle çekiyordu; açık sayfada 16:00 yazımı
+  // sabah okunmuş rotayla yapılıyordu).
+  await p.evaluate(() => { const r = JSON.parse(localStorage.getItem("test-rota")); localStorage.setItem("test-rota", JSON.stringify({ a: r.b, b: r.a })); });
+  await p.evaluate(() => (window.__rotaVakti = "2026-01-02T16"));
+  await p.waitForTimeout(63000);
+  d = await durum();
+  pl2 = d.planlar.find((x) => x.id === "nd-yarin");
+  ok(pl2.rotaVakti === "2026-01-02T16" && pl2.ekip.some((e) => e.kisiId === adlar[0][0]), "sayfa açıkken 16:00 gelince taze rota yazıldı");
 
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   console.log(`\n${gec} geçti, ${kal} kaldı`);
