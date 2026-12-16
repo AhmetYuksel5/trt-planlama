@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { relativePositionToAbsolutePosition, ySyncPluginKey } from "@tiptap/y-tiptap";
 import * as Y from "yjs";
+import type { Transaction } from "@tiptap/pm/state";
 import { serbestHaftaEsitle, serbestPlanEsitle } from "../../eylemler";
 import { haftaEsitle } from "../../serbestHaftaBag";
 import { esitle, type BagBlogu } from "../../serbestBag";
@@ -83,6 +84,16 @@ export function useSerbestEsitleyici(b: Belge, o: { anahtar: string; yazabilir: 
     silinen.current = new Map();
     ilkMetinler.current = null;
   }, [o.anahtar]);
+  /*
+   * Bu tarayıcıda yazılan satırlar hiçbir zaman "açılışta vardı" sayılmaz. Açılış satırları eşitleyicinin ilk
+   * turunda alınıyor; tur son tuştan sonra geldiği için (gerçek kipte belge sunucuya yazılıp geri gelene kadar da
+   * yüklenmemiş sayılıyor) sayfayı açar açmaz yazılan başlık ve gelişmeler "eski" sayılıp hiç kayda geçmiyordu
+   * (dayanıklılık denemesi, gerçek kipte Next Day).
+   */
+  const dokunulan = useRef(new Set<string>());
+  useEffect(() => {
+    dokunulan.current = new Set();
+  }, [o.anahtar]);
 
   /*
    * Son eşitlenen değerler belgeyle birlikte saklanır (Yjs'te ayrı harita, geri al yığınında değil).
@@ -125,7 +136,7 @@ export function useSerbestEsitleyici(b: Belge, o: { anahtar: string; yazabilir: 
       });
     });
     const tanimlar = TANIMA.getState(editor.state)?.tanimlar ?? [];
-    ilkMetinler.current ??= new Set(bloklar.map((x) => x.metin.trim()).filter(Boolean));
+    ilkMetinler.current ??= new Set(bloklar.map((x) => x.metin.trim()).filter((x) => x && !dokunulan.current.has(x)));
     const e = o.esitle({ bloklar, tanimlar, son: son.current, silinen: silinen.current, ilkMetinler: ilkMetinler.current });
     if (!e) return;
     son.current = e.son;
@@ -175,10 +186,28 @@ export function useSerbestEsitleyici(b: Belge, o: { anahtar: string; yazabilir: 
     const ed = b.editor;
     if (!ed) return;
     const f = planla.current;
-    ed.on("update", f);
+    // Yerel yazı (Yjs'ten gelmeyen, eşitleyicinin kendisi olmayan): dokunduğu satırların yazısı.
+    const g = ({ transaction: tr }: { transaction: Transaction }) => {
+      if (tr.docChanged && !tr.getMeta(ySyncPluginKey) && !tr.getMeta("kaynakKorunsun")) {
+        const bas = tr.before.content.findDiffStart(tr.doc.content);
+        if (bas != null) {
+          const son = Math.max(bas, tr.before.content.findDiffEnd(tr.doc.content)?.b ?? bas);
+          tr.doc.nodesBetween(Math.max(0, bas - 1), Math.min(tr.doc.content.size, son + 1), (n) => {
+            const t = n.textContent.trim();
+            if (n.isTextblock && t) {
+              dokunulan.current.add(t);
+              ilkMetinler.current?.delete(t);
+            }
+            return !n.isTextblock;
+          });
+        }
+      }
+      f();
+    };
+    ed.on("update", g);
     ed.on("selectionUpdate", f);
     return () => {
-      ed.off("update", f);
+      ed.off("update", g);
       ed.off("selectionUpdate", f);
       window.clearTimeout(zaman.current);
     };

@@ -28,6 +28,10 @@ const ESIT = 2600; // eşitleyicinin beklemesi (1,5 sn) ve kayıt
   // Belgeyi plandan kur (önceki belge olmasın).
   let d = await kayit(p);
   const plan = [...d.planlar].sort((a, x) => x.tarih.localeCompare(a.tarih))[0];
+  // Uygulamasız sayfada: açık uygulama kaydı bütün geri yazıp ilk açılışın varlık kaydını geri getiriyordu; o hayalet
+  // sekme (demoda kapanınca silinmiyor) kimliği küçükse lider sayılıyor, eşitleyici 20 sn susuyordu.
+  await p.goto("about:blank");
+  await p.goto(ADRES + "surum.json");
   await p.evaluate((K) => { const k = JSON.parse(localStorage.getItem(K)); k.serbestBelgeler = []; k.serbestVarliklar = []; localStorage.setItem(K, JSON.stringify(k)); }, K);
   await git("#/nextday/yarin");
   await bekle(p, ESIT);

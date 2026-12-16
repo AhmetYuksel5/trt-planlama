@@ -268,7 +268,7 @@ export const haftaEsitle = (o: {
   let dosya: string | undefined;
   /*
    * Satırın yerinden gelişme bağı (Next Day'in başlık modülü gibi; klasikte sürükleyip gelişmenin altına
-   * bırakmak): dosyada araya dosyanın muhabiri, TBC, LIVE, PKG grup etiketi ya da blok girmeden üstteki
+   * bırakmak): dosyada araya dosyanın muhabiri, TBC, LIVE, PKG etiketi ya da blok girmeden üstteki
    * gelişme kalemi.
    */
   let ustGelisme: string | undefined;
@@ -276,7 +276,7 @@ export const haftaEsitle = (o: {
   bloklar.forEach((b, i) => {
     const ham = hBagOku(b.bag);
     const ham0 = String(b.bag ?? "");
-    if (b.tur === "heading" || b.cip || /^(hm|ht|hl):/.test(ham0) || /^e:h[gd]:/.test(ham0)) ustGelisme = undefined;
+    if (b.tur === "heading" || b.cip || /^(hm|ht|hl):/.test(ham0) || /^e:h[gdp]:/.test(ham0)) ustGelisme = undefined;
     else if (ham?.tur === "kg" && kalemler.has(ham.id)) ustGelisme = gelismeKalemi(kalemler.get(ham.id)!) ? ham.id : ustGelisme;
     else if (!ham && !ham0 && tanimlar[i]?.tur === "gelisme") ustGelisme = undefined;
     // Türetilmiş satır (klasikteki alt başlık) kayda bir şey yazmaz; sonda kayıttan yazılır.

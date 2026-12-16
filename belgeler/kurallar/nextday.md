@@ -240,7 +240,9 @@
     başlığının bölümüne (gelişme muhabirlerden önce; muhabir son muhabir satırının ardına, yoksa LIVE ve
     başlığın PKG'lerinden önce) girer (Weekly'den gelen gelişme kendi yolundan).
     Kayıt açmaz: dünden ya da Weekly'den gelip dokunulmamış satır, belge açıldığında olup hiçbir kayda
-    uymayan satır (eski belge; önce aynı başlıkta aynı metinli gelişmeye eşlenir), PKG satırı. Bağlı
+    uymayan satır (açılış satırları eşitleyicinin ilk turunda alınır ama bu tarayıcıda klavyeyle yazılan ya da
+    yapıştırılan satır hiç sayılmaz: ilk tur son tuştan sonra geldiği için sayfayı açar açmaz yazılanlar
+    "açılışta vardı" sayılıp kayda geçmiyordu, gerçek kipte Next Day; dayanıklılık denemesi buldu) (eski belge; önce aynı başlıkta aynı metinli gelişmeye eşlenir), PKG satırı. Bağlı
     satırın etiketi bağından ("عمان / kısa metin" gelişmesi PKG görünmez). İlk içerik (`yapidanIcerik`)
     bağlı kurulur, muhabir satırlarıyla; başlıksız takipler "متابعات" bölüm başlığının altında (son
     başlığın gelişmesi sanılmasın). Sekme kapanırken varlık kaydı yalnız gerçek kipte silinir (demoda
@@ -268,6 +270,12 @@
     çevrilmedi (tarih, tür ve ekip satırdan güvenle okunamıyor): kayıttan çizilir, kutusuz ve soluk
     denetimli. Test `testler/serbest-pkg.cjs`, `testler/gercek-serbest.mjs` (✓ gerçek kayda bir kez).
   - Test `testler/serbest-belge.cjs` (demo), `testler/gercek-serbest.mjs` (aynı anda yazma, emülatör).
+  - Dayanıklılık denemesi `testler/serbest-dayaniklilik.mjs` (emülatör; kullanıcı: 3 planlamacı Weekly ile
+    Next Day arasında geçişli, absürt şeyler dahil, uyumu ölç): üç tarayıcı farklı huylarla rastgele senaryolar
+    (kes-yapıştır, geri al fırtınası, tümünü sil, ağ kesme, sayfa kapatma, etiket satırına yazma, ortak saldırı);
+    aralıklarla yakınsama, kararlılık, klasikle birebir, çift bağ, çift kayıt ölçülür. `SURE_DK`, `TOHUM`.
+    Demo kipinde kapanan sekmenin varlık kaydı silinmez: aynı tarayıcıda yeniden açılan belgede o hayalet sekme
+    kimliği küçükse 20 sn lider sayılır, eşitleme o sürede bekler (testler varlığı uygulamasız sayfada temizler).
 
 ## Next Day plan ekranı
 
