@@ -1,5 +1,5 @@
 // Weekly'nin serbest belgesi (kullanıcı: Next Day'deki serbest sistemin aynısı Weekly'de de; başlıklar kurumun alışılagelmiş
-// metniyle). Klasik/Serbest seçimi, kurumun Weekly başlığı, kilitli hareketler, gün başlıkları ve kalem çipleri (kararsız);
+// metniyle). Klasik/Serbest seçimi, kurumun Weekly başlığı, kilitli hareketler, gün başlıkları ve kalemlerin kayda bağlı açık metin satırları (kararsız);
 // "/pkg" ile yeni kalem imlecin gününe ve dosyasına girer; sonradan eklenen kalem kendiliğinden gününe; Planı gönder belgeyi
 // gönderir; telefonda taşma yok.
 const { chromium, devices } = require(process.env.PW || "playwright");
@@ -31,17 +31,16 @@ const kayit = (p) => p.evaluate((K) => JSON.parse(localStorage.getItem(K)), K);
   ok(await p.locator("[data-sb-hareketler]").count() === 1, "hareketler kilitli bölümde");
   ok(await p.locator("[data-sb-duzenleyici] h4[data-gun]").count() === 7, "yedi gün başlığı");
   const belgelik = hafta.kalemler.filter((k) => k.tarih && k.onInceleme?.durum !== "reddedildi");
-  ok(await p.locator("[data-sb-cip=kalem]").count() === belgelik.length, `kalemler çip (${belgelik.length})`);
+  // Her kalem klasikteki gibi metin satırı ("kg:" gelişme, "kp:" PKG yüzü); çip değil.
+  const satirsiz = [];
+  for (const k of belgelik) if ((await p.locator(`[data-sb-duzenleyici] [data-bag="kg:${k.id}"], [data-sb-duzenleyici] [data-bag="kp:${k.id}"]`).count()) === 0) satirsiz.push(k.id);
+  ok(satirsiz.length === 0, `her kalemin satırı var (${belgelik.length}): eksik ${satirsiz.join(",")}`);
+  ok(await p.locator("[data-sb-cip=kalem]").count() === 0, "kalem çipi yok");
   ok(d.serbestBelgeler.some((x) => x.planId === HF && x.yjs), "belge kaydedildi");
 
-  // Çipte karar yok (kullanıcı: serbest metin toplantı görünümü değil; kabul ve ret toplantıda).
-  ok((await p.locator("[data-sb-cip=kalem] [data-tablo-karar]").count()) === 0, "çipte karar düğmesi yok");
-  ok((await p.locator("[data-sb-cip=kalem] .rozet").count()) === 0, "çipte karar rozeti yok");
-  {
-    const c = p.locator("[data-sb-cip=kalem]").first();
-    const st = await c.evaluate((el) => { const s = getComputedStyle(el); return el.hasAttribute("data-kaynak") ? "kaynakli" : s.backgroundColor + "|" + s.borderTopColor; });
-    ok(st === "kaynakli" || st === "rgba(0, 0, 0, 0)|rgba(0, 0, 0, 0)", "kalem çipi kutusuz: " + st);
-  }
+  // Satırda karar yok (kullanıcı: serbest metin toplantı görünümü değil; kabul ve ret toplantıda).
+  ok((await p.locator("[data-sb-duzenleyici] [data-tablo-karar]").count()) === 0, "belgede karar düğmesi yok");
+  ok((await p.locator('[data-sb-duzenleyici] [data-bag^="kp:"] .rozet').count()) === 0, "PKG satırında karar rozeti yok");
 
   // "/pkg": imlecin günü ve dosyası. İkinci günün ilk dosya başlığına tıkla, sonuna yeni satır.
   const gun2 = await p.locator("[data-sb-duzenleyici] h4[data-gun]").nth(1).getAttribute("data-gun");
@@ -61,28 +60,32 @@ const kayit = (p) => p.evaluate((K) => JSON.parse(localStorage.getItem(K)), K);
   const yk = d.haftalik.find((h) => h.id === HF).kalemler.find((k) => k.paketBasligi === "تقرير أسبوعي من المستند");
   ok(yk && yk.tarih === gun2, `yeni kalem imlecin gününde: ${yk?.tarih} / ${gun2}`);
   ok(yk && d.basliklar.find((x) => x.id === yk.baslikId)?.ad === dosyaAdi, "yeni kalem imlecin dosyasında");
-  ok(await p.locator(`[data-sb-kayit="${yk?.id}"]`).count() === 1, "yeni kalem çip olarak belgede");
+  ok(await p.locator(`[data-bag="kp:${yk?.id}"]`).count() === 1, "yeni kalem PKG satırı olarak belgede");
 
   // Sonradan eklenen kalem (başka yerden) belgeye kendiliğinden, gününe.
   const gun5 = await p.locator("[data-sb-duzenleyici] h4[data-gun]").nth(4).getAttribute("data-gun");
+  // Uygulama açıkken kayda yazılmaz (eşitleyici bütün durumu geri yazar): sürüm dosyasının sayfasında.
   await p.waitForTimeout(1000);
+  await p.goto(B + "surum.json");
   await p.evaluate(([K, HF, g]) => {
     const k = JSON.parse(localStorage.getItem(K));
     k.haftalik.find((h) => h.id === HF).kalemler.push({ id: "k-sh-test", tarih: g, yer: "عمّان", metin: "بند أضيف من مكان آخر", tur: "haber", bicimler: [], muhabirler: [], karar: "bekliyor" });
     localStorage.setItem(K, JSON.stringify(k));
   }, [K, HF, gun5]);
   await git(`#/haftalik/${HF}`);
-  ok(await p.locator('[data-sb-kayit="k-sh-test"][data-kaynak=haftalik]').count() === 1, "sonradan eklenen kalem kendiliğinden geldi");
+  ok(await p.locator('[data-bag="kg:k-sh-test"][data-kaynak=haftalik]').count() === 1, "sonradan eklenen kalem kendiliğinden geldi");
   const yeri = await p.evaluate((g) => {
     const l = [...document.querySelectorAll("[data-sb-duzenleyici] > *")];
     const gi = l.findIndex((x) => x.tagName === "H4" && x.dataset.gun === g);
-    const ki = l.findIndex((x) => x.matches('[data-sb-kayit="k-sh-test"]') || x.querySelector('[data-sb-kayit="k-sh-test"]'));
+    const ki = l.findIndex((x) => x.matches('[data-bag="kg:k-sh-test"]'));
     const sonraki = l.findIndex((x, i) => i > gi && x.tagName === "H4");
-    return gi >= 0 && ki > gi && (sonraki < 0 || ki < sonraki);
+    // Dosyasız kalem klasikteki gibi günün "متابعات" başlığının altında.
+    const ust = l.slice(gi, ki).reverse().find((x) => x.tagName === "H3");
+    return gi >= 0 && ki > gi && (sonraki < 0 || ki < sonraki) && ust?.innerText.trim() === "متابعات";
   }, gun5);
   ok(yeri, "kendi gününün bölümünde");
   await git(`#/haftalik/${HF}`);
-  ok(await p.locator('[data-sb-kayit="k-sh-test"]').count() === 1, "ikinci kez eklenmedi");
+  ok(await p.locator('[data-bag="kg:k-sh-test"]').count() === 1, "ikinci kez eklenmedi");
 
   // Temiz kopya: kurumun başlığı, gün başlıkları, kalem satırı; denetim yok.
   const temiz = await p.evaluate(() => { const e = document.querySelector(".belge-temiz [data-sb-temiz]"); return { btn: e.querySelectorAll("button, [contenteditable]").length, h4: e.querySelectorAll("h4").length, metin: e.innerText }; });

@@ -45,12 +45,11 @@ import {
   paketMuhabirAdi,
   paketYeri,
   pkgGruplari,
-  pkgOnerisiMi,
   sehirAr,
   hareketTuruBelge,
 } from "../../etiketler";
 import { takdirBildirildi, baslikDuzenle, canliKaydet, canliSil, ekipCikar, ekipGuncelle, ekipKisiDegistir, gelismeKaydet, gelismeSil, gelismeTasi, gorevlendirmeMetni, hazirPaketCikar, hazirPaketTasi, oncekiOnayla, paketKaydet, paketSil, paketStogaAl, paketStogaAlinabilir, paketTasi, planBaslikCikar, planBaslikTasi, planGorevlendirmeCikar, planGorevlendirmeTasi, planMuhabir, planMuhabirGuncelle, planMuhabirTasi, planMuhabirTbc, planBaslikLive, paketMetniDuzenlenebilir, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, beklenenSiraKaydet, gelismeInhouse } from "../../eylemler";
-import { beklenenDuzeni } from "../../beklenenSira";
+import { planBeklenenleri } from "../../beklenenSira";
 import { vardiyaYaz } from "../../tarih";
 import {
   baslikBul,
@@ -416,26 +415,8 @@ export function NextDayBelgesi({
   // Stoka alınmış (yapılmış) paket hazırdan çıkarılsa da "beklenen" değil.
   const stokta = (p: Paket) => (!!p.stok && p.durum === "tamamlandi") || ozelHazir(p);
   // Karar bekleyen (PKG PROPOSAL) yalnız başlığının ya da gelişmesinin altında; kabul edilince beklenenlere girer (kullanıcı).
-  /*
-   * Sırası aşağıdaki başlıklarınki (kullanıcı): başlığın sırası, başlığın
-   * içinde gelişme altındakiler gelişme sırasıyla, sonra başlığın kendi
-   * PKG'leri; aynı yerdekiler kendi sıralarıyla. Başlıksız paket sonda.
-   */
-  const beklenenSirasi = (p: Paket): [number, number] => {
-    const bi = plan.basliklar.findIndex((pb) => pb.id === p.planBaslikId);
-    if (bi < 0) return [plan.basliklar.length, 0];
-    const gs = v.gelismeler.filter((g) => g.planBaslikId === p.planBaslikId);
-    const gi = p.gelismeId ? gs.findIndex((g) => g.id === p.gelismeId) : -1;
-    return [bi, gi < 0 ? gs.length : gi];
-  };
-  const beklenenler = beklenenDuzeni(
-    paketler
-      .filter((p) => !plan.hazirPaketler.includes(p.id) && !stokta(p) && !pkgOnerisiMi(p))
-      .map((p, i) => ({ p, i, k: beklenenSirasi(p) }))
-      .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.i - b.i)
-      .map((x) => x.p),
-    plan.beklenenSira,
-  );
+  // Sıra ve süzgeç serbest belgeyle ortak (beklenenSira.ts → planBeklenenleri).
+  const beklenenler = planBeklenenleri(v, plan);
   const beklenenIdleri = beklenenler.map((p) => p.id);
   const beklenenKomsu = (i: number, yon: -1 | 1) => () => {
     if (!ben) return;

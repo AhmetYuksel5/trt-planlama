@@ -1,7 +1,10 @@
-import { BICIM_KODU, TBC, kisiAr, paketMuhabirAdi, paketYeri, sehirAdi, sehirAr, sehirListesi } from "./etiketler";
+import { BICIM_KODU, TBC, kisiAr, paketMuhabirAdi, paketYeri, pkgGruplari, sehirAdi, sehirAr, sehirListesi } from "./etiketler";
+import { metin } from "./dil";
+import { ciktiDili } from "./ornekDili";
 import { arSade } from "./planAktar";
 import { vardiyaYaz } from "./tarih";
-import { gelismeGorunumu, paketDugumu, paketSatirMetni, paragraf, type PmDugum } from "./serbestBelge";
+import { cipDugumu, gelismeGorunumu, paketDugumu, paketSatirMetni, paragraf, type PmDugum } from "./serbestBelge";
+import { planBeklenenleri } from "./beklenenSira";
 import type { SatirTanimi } from "./serbestTanima";
 import { baslikBul, kisiBul, type Durum, type Gelisme, type NextDayPlan, type Paket } from "./veri";
 
@@ -148,6 +151,73 @@ export const muhabirSatiri = (d: Durum, kisiId: string, yer?: string, bag?: stri
 export const gelismeDugumu = (g: { yer?: string; metin: string }, bag?: string, kaynak?: "onceki" | "haftalik"): PmDugum => bagli(paragraf(gelismeSatiri(g), kaynak), bag);
 const bagli = (n: PmDugum, bag?: string): PmDugum => (bag ? { ...n, attrs: { ...(n.attrs ?? {}), bag } } : n);
 
+/*
+ * Türetilmiş satırlar ("e:"; kullanıcı: serbest belge klasikle birebir): kurumun alt başlık etiketleri
+ * (المراسلون / المراسل, LIVE, PKG / PKG PROPOSAL) ve PKG'nin slug'ı. Kayıttan yazılır, kayıt kazanır:
+ * yazı değişse de kayda bir şey yazmaz; grubu boşalan etiket gider, yeni grup etiketini alır. Her etiketin
+ * çapası grubunun belgedeki ilk satırı (slug'da paketin satırı, ardına).
+ */
+export interface Etiket {
+  bag: string;
+  metin: string;
+  kalin: boolean;
+  /** Çapa satırlarının anahtarı (bağ, çipte "c:<tür>:<kayıt>"). */
+  capa: (anahtar: string) => boolean;
+  sonra?: boolean;
+  /** Çapa bu plan başlığının bölümünde aranır (aynı canlı genel "مباشر"da da var). */
+  pbId?: string;
+  /** Çapa yalnız bu bağlı satırdan sonra aranır (aynı kişinin satırı hem kalemde hem dosyada). */
+  sonrasinda?: string;
+  /** Bölüm başlığı (h2) olarak. */
+  seviye?: number;
+}
+export const etiketBagi = {
+  muhabir: (pbId: string) => `e:m:${pbId}`,
+  canli: (pbId: string) => `e:l:${pbId}`,
+  pkg: (pbId: string, gelismeId: string | undefined, ad: string) => `e:pg:${pbId}:${gelismeId ?? "-"}:${ad === "PKG" ? "k" : "o"}`,
+  slug: (paketId: string) => `e:sl:${paketId}`,
+  beklenen: "e:bh",
+};
+/* Weekly'nin türetilmiş satırları (klasikteki alt başlıklar): masa, PKG / PKG PROPOSAL, kalemin ve dosyanın muhabir unvanı. */
+export const haftaEtiketBagi = {
+  masa: (kalemId: string) => `e:hs:${kalemId}`,
+  pkg: (kalemId: string) => `e:hp:${kalemId}`,
+  grup: (tarih: string, dosya: string, ad: string) => `e:hg:${tarih}~${dosya}:${ad === "PKG" ? "k" : "o"}`,
+  kalemMuhabir: (kalemId: string) => `e:hk:${kalemId}`,
+  dosyaMuhabir: (tarih: string, dosya: string) => `e:hd:${tarih}~${dosya}`,
+};
+export const etiketDugumu = (x: Pick<Etiket, "bag" | "metin" | "kalin" | "seviye">): PmDugum => ({
+  type: x.seviye ? "heading" : "paragraph",
+  attrs: { kaynak: null, bag: x.bag, ...(x.seviye && { level: x.seviye }) },
+  content: [{ type: "text", text: x.metin, ...(x.kalin && { marks: [{ type: "bold" }] }) }],
+});
+/* Planın belgede olacak türetilmiş satırları, klasikteki sırayla; `muhabirSayisi` bu turun işlemleriyle güncel sayı. */
+export const planEtiketleri = (d: Durum, plan: NextDayPlan, muhabirSayisi?: (pbId: string) => number): Etiket[] => {
+  const dil = ciktiDili();
+  const paketler = d.paketler.filter((p) => p.planId === plan.id && p.durum !== "iptal" && !plan.hazirPaketler.includes(p.id));
+  const canlilar = (d.canliYayinlar ?? []).filter((c) => c.planId === plan.id && !c.ozelId);
+  const l: Etiket[] = [];
+  // Beklenen paketlerin bölüm başlığı, bloğunun ("bkl" çipi) üstünde.
+  if (planBeklenenleri(d, plan).length) l.push({ bag: etiketBagi.beklenen, metin: metin("ciktiBeklenen", dil), kalin: false, seviye: 2, capa: (k) => k === `c:bkl:${plan.id}` });
+  const gruplar = (pbId: string, gelismeId: string | undefined, liste: Paket[]) => {
+    for (const [ad, grup] of pkgGruplari(liste)) {
+      const ids = new Set(grup.map((p) => `p:${p.id}`));
+      l.push({ bag: etiketBagi.pkg(pbId, gelismeId, ad), metin: ad, kalin: true, pbId, capa: (k) => ids.has(k) });
+      for (const p of grup) if (p.slug) l.push({ bag: etiketBagi.slug(p.id), metin: p.slug, kalin: false, pbId, capa: (k) => k === `p:${p.id}`, sonra: true });
+    }
+  };
+  for (const pb of plan.basliklar) {
+    const gelismeler = d.gelismeler.filter((g) => g.planId === plan.id && g.planBaslikId === pb.id);
+    for (const g of gelismeler) gruplar(pb.id, g.id, paketler.filter((p) => p.planBaslikId === pb.id && p.gelismeId === g.id));
+    const n = muhabirSayisi ? muhabirSayisi(pb.id) : pb.muhabirler.length;
+    if (n) l.push({ bag: etiketBagi.muhabir(pb.id), metin: metin(n > 1 ? "ciktiMuhabirler" : "ciktiMuhabir", dil), kalin: true, pbId: pb.id, capa: (k) => k.startsWith(`m:${pb.id}:`) });
+    const c = new Set(canlilar.filter((x) => x.planBaslikId === pb.id).map((x) => `c:canli:${x.id}`));
+    if (c.size) l.push({ bag: etiketBagi.canli(pb.id), metin: "LIVE", kalin: true, pbId: pb.id, capa: (k) => c.has(k) });
+    gruplar(pb.id, undefined, paketler.filter((p) => p.planBaslikId === pb.id && !gelismeler.some((g) => g.id === p.gelismeId)));
+  }
+  return l;
+};
+
 export const esitle = (o: {
   bloklar: BagBlogu[];
   tanimlar: SatirTanimi[];
@@ -219,6 +289,8 @@ export const esitle = (o: {
 
   let ctx: string | undefined;
   bloklar.forEach((b, i) => {
+    // Türetilmiş satır kayda bir şey yazmaz; aşağıda kayıttan yazılır.
+    if (typeof b.bag === "string" && b.bag.startsWith("e:")) return;
     const t = tanimlar[i] ?? { tur: null };
     const ham = bagOku(b.bag);
     const anahtar = ham ? bagYaz(ham) : "";
@@ -494,7 +566,18 @@ export const esitle = (o: {
       e.son.set(k, gDeger(gelismeGorunumu(d, g)));
     }
     const bagli = bagliMuhabir.get(pbId) ?? new Set<string>();
-    const mYeri = bolumSonu(bas);
+    // Klasikteki sıra: muhabirler gelişmelerden sonra, LIVE ve başlığın kendi PKG'lerinden önce.
+    const mYeri = (() => {
+      const son = bolumSonu(bas);
+      let sonM = -1;
+      for (let j = bas + 1; j < son; j++) if (String(bloklar[j].bag ?? "").startsWith(`m:${pbId}:`)) sonM = j;
+      if (sonM >= 0) return sonM + 1;
+      for (let j = bas + 1; j < son; j++) {
+        const k = String(bloklar[j].bag ?? "");
+        if (k === etiketBagi.canli(pbId) || k.startsWith(`e:pg:${pbId}:-:`) || bloklar[j].cip?.tur === "canli") return j;
+      }
+      return son;
+    })();
     for (const [kisiId, yer] of pbler.get(pbId)?.muhabirler ?? []) {
       if (bagli.has(kisiId) || e.islemler.some((x) => x.tur === "muhabirCikar" && x.pbId === pbId && x.kisiId === kisiId)) continue;
       const bag: Bag = { tur: "m", pbId, kisiler: [kisiId] };
@@ -502,5 +585,76 @@ export const esitle = (o: {
       e.son.set(bagYaz(bag), mDeger([kisiId], gorunenYer(d, kisiId, yer)));
     }
   }
+
+  // Beklenen paketlerin bloğu: kayıtta beklenen varsa belgede (eski belgeye de), yoksa çıkar. Yeri الأحداث الإخبارية'nın üstü.
+  const bklAnahtari = `c:bkl:${plan.id}`;
+  const bklYerleri = bloklar.flatMap((b, i) => (b.cip && `c:${b.cip.tur}:${b.cip.id}` === bklAnahtari ? [i] : []));
+  if (planBeklenenleri(d, plan).length) {
+    e.silinecek.push(...bklYerleri.slice(1));
+    if (!bklYerleri.length) {
+      const olaylar = arSade(metin("ciktiOlaylar", ciktiDili()));
+      let yer = bloklar.findIndex((b) => b.tur === "heading" && b.seviye === 2 && arSade(b.metin) === olaylar);
+      if (yer < 0) yer = bloklar.findIndex((b) => bagOku(b.bag)?.tur === "b");
+      e.eklenecek.push({ once: yer < 0 ? bloklar.length : yer, dugum: cipDugumu("bkl", plan.id) });
+    }
+  } else e.silinecek.push(...bklYerleri);
+
+  const bolumu: (string | undefined)[] = [];
+  let bu: string | undefined;
+  bloklar.forEach((b, i) => {
+    if (b.tur === "heading" && !String(b.bag ?? "").startsWith("e:")) {
+      const x = bagOku(e.baglar.has(i) ? e.baglar.get(i) : b.bag);
+      bu = x?.tur === "b" ? x.pbId : undefined;
+    }
+    bolumu.push(bu);
+  });
+  turetilmisleriEsitle(bloklar, e, planEtiketleri(d, plan, (pbId) => pbler.get(pbId)?.muhabirler.size ?? 0), bolumu);
   return e;
+};
+
+/*
+ * Türetilmiş satırları ("e:") kayıttan beklenenle uzlaştırır (Next Day ve Weekly eşitleyicisi): yerinde olan kalır
+ * (yazısı kayıttan), yerinde olmayan ya da artık olmayan gider, eksik çapasının yanına eklenir. `bolumu`: bloğun
+ * plan başlığı bölümü (Etiket.pbId ile çapa aranırken).
+ */
+export const turetilmisleriEsitle = (
+  bloklar: BagBlogu[],
+  e: Pick<Esitleme, "baglar" | "yazilar" | "silinecek" | "eklenecek">,
+  beklenen: Etiket[],
+  bolumu?: (string | undefined)[],
+) => {
+  const gidecek = new Set(e.silinecek);
+  const anahtarlar = bloklar.map((b, i) => (gidecek.has(i) ? null : b.cip ? `c:${b.cip.tur}:${b.cip.id}` : ((e.baglar.has(i) ? e.baglar.get(i) : b.bag) ?? "")));
+  const etiketMi = (k: string | null) => !!k?.startsWith("e:");
+  const ekler: { once: number; dugum: PmDugum; sonra: boolean }[] = [];
+  for (const x of beklenen) {
+    const sinir = x.sonrasinda ? anahtarlar.indexOf(x.sonrasinda) : -1;
+    const capalar = anahtarlar.flatMap((k, i) => (k && !etiketMi(k) && x.capa(k) && (!x.pbId || bolumu?.[i] === x.pbId) && (!x.sonrasinda || (sinir >= 0 && i > sinir)) ? [i] : []));
+    const mevcut = anahtarlar.flatMap((k, i) => (k === x.bag ? [i] : []));
+    if (!capalar.length) {
+      e.silinecek.push(...mevcut);
+      continue;
+    }
+    const c = x.sonra ? Math.max(...capalar) : Math.min(...capalar);
+    // Etiketle çapası arasında yalnız başka türetilmiş satır (ya da giden satır) olabilir.
+    const yerinde = (i: number) => {
+      const [a, b] = x.sonra ? [c + 1, i] : [i + 1, c];
+      if (x.sonra ? i <= c : i >= c) return false;
+      for (let j = a; j < b; j++) if (anahtarlar[j] !== null && !etiketMi(anahtarlar[j])) return false;
+      return true;
+    };
+    const dogru = mevcut.find(yerinde);
+    for (const i of mevcut) if (i !== dogru) e.silinecek.push(i);
+    if (dogru === undefined) ekler.push({ once: x.sonra ? c + 1 : c, dugum: etiketDugumu(x), sonra: !!x.sonra });
+    else if (bloklar[dogru].metin.trim() !== x.metin && !bloklar[dogru].imlecli) e.yazilar.set(dogru, etiketDugumu(x));
+  }
+  const beklenenBag = new Set(beklenen.map((x) => x.bag));
+  anahtarlar.forEach((k, i) => etiketMi(k) && !beklenenBag.has(k!) && e.silinecek.push(i));
+  // Aynı yere eklenenlerde önceki satırın slug'ı sonraki grubun etiketinden önce.
+  ekler.sort((a, b) => a.once - b.once || Number(b.sonra) - Number(a.sonra));
+  e.eklenecek.push(...ekler.map(({ once, dugum }) => ({ once, dugum })));
+  const tek = [...new Set(e.silinecek)];
+  e.silinecek.length = 0;
+  e.silinecek.push(...tek);
+  for (const i of e.silinecek) e.yazilar.delete(i);
 };

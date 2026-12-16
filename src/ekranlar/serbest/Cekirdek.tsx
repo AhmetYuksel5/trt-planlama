@@ -64,7 +64,8 @@ const KaynakIzi = Extension.create({
         attributes: {
           tanim: { default: null, parseHTML: (el) => el.getAttribute("data-tanim"), renderHTML: (a) => (a.tanim ? { "data-tanim": a.tanim } : {}) },
           // Satırın bağlandığı plan kaydı (serbestBag.ts): "b:", "g:", "m:" ile.
-          bag: { default: null, parseHTML: (el) => el.getAttribute("data-bag"), renderHTML: (a) => (a.bag ? { "data-bag": a.bag } : {}) },
+          // Satır sonunda Enter: yeni satır bağı taşımaz (yazılan yeni satır eski kayda bağlı sanılmasın).
+          bag: { default: null, keepOnSplit: false, parseHTML: (el) => el.getAttribute("data-bag"), renderHTML: (a) => (a.bag ? { "data-bag": a.bag } : {}) },
         },
       },
       {
@@ -440,8 +441,8 @@ export function useSerbestBelge(o: {
 
   /* Çip imlecin bloğunun altına; imleç boş satırdaysa o satırın yerine. Düzenleyiciye hiç girilmediyse sona. */
   const cipEkle = (tur: string, kayitId: string) => dugumEkle({ type: CIP, attrs: { tur, kayitId, kaynak: null } });
-  /* Herhangi bir blok (Next Day'in PKG satırı) çipin kuralıyla. */
-  const dugumEkle = (dugum: PmDugum) => {
+  /* Herhangi bir blok ya da bloklar (Next Day'in PKG satırı, Weekly kaleminin satırları) çipin kuralıyla. */
+  const dugumEkle = (dugum: PmDugum | PmDugum[]) => {
     if (!editor) return;
     const { state } = editor;
     if (!odaklandi.current) return void editor.chain().insertContentAt(state.doc.content.size, dugum).run();
@@ -806,8 +807,12 @@ function TemizDugum({ n }: { n: PmDugum }): ReactNode {
       return <li>{ic}</li>;
     case "hardBreak":
       return <br />;
-    case CIP:
-      return <p>{b?.satir(String(n.attrs?.tur), String(n.attrs?.kayitId))}</p>;
+    case CIP: {
+      // Birden çok satırlı bloklar (beklenen paketler, Weekly'nin canlı/nafize ve özel yayın blokları) kendi paragraflarıyla.
+      const tur = String(n.attrs?.tur);
+      const ic = b?.satir(tur, String(n.attrs?.kayitId));
+      return ["bkl", "hcn", "hoz"].includes(tur) ? <div>{ic}</div> : <p>{ic}</p>;
+    }
     case "text": {
       let x: ReactNode = n.text;
       for (const m of n.marks ?? []) {

@@ -1,9 +1,9 @@
 import { Ban, ClipboardCheck, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import { aralikYaz, gunAdi, saatYaz, tarihYaz, useDil } from "../dil";
-import { BICIM_KODU, KARAR_ADI, KARAR_TONU, TBC } from "../etiketler";
+import { KARAR_ADI, KARAR_TONU, TBC } from "../etiketler";
 import { onIncelemeGorusu, onIncelemeReddet } from "../eylemler";
-import { haftaSonu, kabulMu, kalemPaketli, kalemAdi, onIncelemeBekleyenler, teslimGunuSorulur } from "../haftalik";
+import { bicimSatiri, haftaSonu, kabulMu, kalemAdi, onIncelemeBekleyenler, teslimGunuSorulur } from "../haftalik";
 import { yerelGun } from "../tarih";
 import { masaEtiketi } from "../masaEtiketi";
 import { kisiBul, useVeri, type Durum, type HaftalikKalem, type Kisi } from "../veri";
@@ -54,7 +54,8 @@ export function KalemGunu({ kalem }: { kalem: HaftalikKalem }) {
   return <>{kalem.tarih ? `${gunAdi(kalem.tarih, dil)} ${tarihYaz(kalem.tarih, dil, "kisa")}` : t("stokVeProgramlar")}</>;
 }
 
-export const bicimSatiri = (k: HaftalikKalem) => kalanBicimler(k).map((b) => BICIM_KODU[b]).join(" + ");
+/* Biçim satırı saf modülde (haftalik.ts): Weekly'nin serbest belgesi de aynı satırı yazıyor. */
+export { bicimSatiri };
 
 /*
  * Paket önerisi olan kalem çıktıda Next Day'deki gibi "PKG" altında
@@ -78,11 +79,6 @@ export const kalemPkgEtiketi = (k: HaftalikKalem) => (k.karar === "kabul" ? "PKG
 /* Plan metninde her arayüz dilinde Arapça (çıktının dili). */
 export const kalemMasaEtiketi = (k: HaftalikKalem, d: Pick<Durum, "masaSorulari" | "oneriler">) => masaEtiketi(d, k.tur, k.oneriId);
 
-const kalanBicimler = (k: HaftalikKalem) => {
-  if (!kalemPaketli(k)) return k.bicimler;
-  const i = k.bicimler.findIndex((b) => b !== "canli");
-  return k.bicimler.filter((_, j) => j !== i);
-};
 
 export function KalemListesi({ kalemler }: { kalemler: HaftalikKalem[] }) {
   const { t } = useDil();

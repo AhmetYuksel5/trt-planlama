@@ -1,15 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { FilePlus2, Lock, Package } from "lucide-react";
-import { Bos, Pencere } from "../../bilesenler/Parcalar";
+import { Bos, Pencere, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, metin, sureYaz, useDil, type Anahtar } from "../../dil";
 import { BICIM_KODU, hareketTuruBelge, kisiAr, sehirAr } from "../../etiketler";
-import { haftaDosyasiBagla } from "../../eylemler";
-import { haftaSonu } from "../../haftalik";
+import { haftaDosyasiBagla, kalemKaydet } from "../../eylemler";
+import { kalemKilitli, haftaSonu } from "../../haftalik";
+import { arSade } from "../../planAktar";
+import { satirdanKalemGirdisi } from "../../serbestHaftaBag";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
-import { belgeCipleri, gunDugumu, haftaBelgedeOlmayanlar, haftaIcerigi, haftaKalemEkleri, baslikDugumu, cipDugumu } from "../../serbestBelge";
-import { kisiBul, sahaGorevi, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
+import { belgeCipleri, gunDugumu, haftaBelgedeOlmayanlar, haftaIcerigi, haftaKalemEkleri, baslikDugumu, haftaTakipBasligi, kalemDugumleri } from "../../serbestBelge";
+import { getir, haftaBul, kisiBul, sahaGorevi, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler } from "../../yetki";
-import { AracCubugu, CipBag, Duzenleyici, KayitliIcerik, SerbestIcerik, ilkDurum, useSerbestBelge, type CipBaglami, type CipCizimi } from "../serbest/Cekirdek";
+import { AracCubugu, CipBag, Duzenleyici, KayitliIcerik, SerbestIcerik, TANIMA, ilkDurum, useSerbestBelge, type CipBaglami, type CipCizimi } from "../serbest/Cekirdek";
+import { useHaftaEsitleyici } from "../nextday/SerbestEsitleyici";
+import { PKG_YENILE, PaketSatiri as PaketSatiriUzantisi, type PaketYazilari } from "../nextday/SerbestPaket";
+import { GunOzelIcerikleri } from "../belge/HaftalikBelge";
+import { GunCanliNafize } from "./CanliNafize";
 import { CipUcu, Icerikli } from "../nextday/SerbestPlan";
 import { KalemFormu } from "./Kalem";
 
@@ -29,7 +35,11 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
   const duzenler = haftalikDuzenler(ben, hafta);
   const [pencere, setPencere] = useState<HfPencere | null>(null);
   const acRef = useRef<(pkg: boolean) => void>(() => {});
+  // PKG satırı (kalemin PKG yüzü, "kp:"): yeşil zemin; tanınan bağsız satırda ✓ Weekly kalemi açar.
+  const paketYazisi = useRef<PaketYazilari>({ t, onayla: () => {}, bagli: () => null, kayitli: () => new Set() });
+  const [ekUzantilar] = useState(() => [PaketSatiriUzantisi(paketYazisi)]);
   const b = useSerbestBelge({
+    ekUzantilar,
     ben,
     belgeId: hafta.id,
     yazabilir: duzenler,
@@ -46,6 +56,57 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
     },
   });
   const { editor, ydoc, yuklendi } = b;
+  paketYazisi.current = {
+    t,
+    // Karar rozeti ve paket bağlantısı yok (kullanıcı: serbest metin toplantı görünümü olmasın): yalnız zemin ve kilit.
+    bagli: (bag) => {
+      if (!bag.startsWith("kp:")) return null;
+      const h = haftaBul(getir(), hafta.id);
+      const k = h?.kalemler.find((x) => x.id === bag.slice(3));
+      return h && k ? { id: k.id, kilitli: kalemKilitli(h, k) } : null;
+    },
+    // Haftada aynı metinli gelişme kalemi olan satır PKG önerisi değil.
+    kayitli: () => new Set((haftaBul(getir(), hafta.id)?.kalemler ?? []).map((k) => arSade(k.metin)).filter(Boolean)),
+    onayla: (pos) => {
+      if (!editor) return;
+      const st = editor.state;
+      const i = st.doc.resolve(pos).index(0);
+      const bloklar: Parameters<typeof satirdanKalemGirdisi>[1] = [];
+      st.doc.forEach((n) => bloklar.push({ tur: n.type.name, seviye: n.type.name === "heading" ? Number(n.attrs.level) : undefined, gun: n.attrs.gun ?? undefined, metin: n.textContent, bag: n.attrs.bag ?? null }));
+      const h = haftaBul(getir(), hafta.id);
+      const g = h && satirdanKalemGirdisi(h, bloklar, TANIMA.getState(st)?.tanimlar ?? [], i);
+      if (!g) return bildir(t("sbPkgStrapYok"));
+      const dosya = g.dosyaId ?? (g.dosyaAdi ? (haftaDosyasiBagla(ben, hafta.id, g.dosyaAdi) ?? undefined) : undefined);
+      const id = kalemKaydet(ben, hafta.id, {
+        tarih: g.tarih,
+        baslikId: dosya,
+        ...(g.yer && { yer: g.yer }),
+        metin: "",
+        tur: "haber",
+        bicimler: ["pkg"],
+        ...(g.strap ? { paketBasligi: g.strap } : { paketIstendi: true }),
+        muhabirler: g.muhabirler,
+        ...(g.tbc && { muhabirTbc: true }),
+        ...(g.gelismeKalemId && { gelismeKalemId: g.gelismeKalemId }),
+      });
+      if (!id) return bildir(t("sbPkgStrapYok"));
+      // Belgede zaten satırı var: sonradan eklenen kalem gibi ikinci kez girmesin.
+      ydoc.transact(() => ydoc.getMap<boolean>("kalemler").set(id, true));
+      const yeni = editor.state;
+      let yer = -1;
+      yeni.doc.forEach((_, p, j) => {
+        if (j === i) yer = p;
+      });
+      if (yer >= 0) editor.view.dispatch(yeni.tr.setNodeAttribute(yer, "bag", `kp:${id}`).setNodeAttribute(yer, "kaynak", null).setMeta("kaynakKorunsun", true).setMeta("addToHistory", false));
+      bildir(t("bKaydedildi"));
+    },
+  };
+  // Kalem başka yerde değişince (kilit) zemin tazelensin.
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(PKG_YENILE, true).setMeta("addToHistory", false));
+  }, [editor, hafta]);
+  // Satırlar haftanın kalemlerine ve dosyalarına bağlı (serbestHaftaBag.ts), tek eşitleyici.
+  useHaftaEsitleyici(b, ben, hafta, duzenler);
 
   /*
    * Sonradan eklenen kalem (öneriden "Gündeme ekle", Aylık, klasik görünüm) belgeye kendiliğinden girer:
@@ -56,8 +117,12 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
     if (!editor || !duzenler || !yuklendi) return;
     const alinan = ydoc.getMap<boolean>("kalemler");
     const belgede = new Set([...alinan.keys(), ...belgeCipleri(editor.getJSON() as never).map((x) => x.kayitId)]);
+    const takip = haftaTakipBasligi();
     for (const ek of haftaKalemEkleri(v, hafta, belgede)) {
       const doc = editor.state.doc;
+      // Dosyasız kalem klasikteki gibi günün "متابعات" ara başlığının altına; yeni dosya o başlıktan önce.
+      const hedef = (ek.dosyaAdi ?? takip).trim();
+      let takipYeri = -1;
       // Günün bölümü: gün başlığından bir sonraki gün ya da bölüm başlığına kadar.
       let gunYeri = -1;
       let gunSonu = doc.content.size;
@@ -77,13 +142,20 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
           return;
         }
         if (dosyaYeri >= 0 && dosyaSonu < 0) dosyaSonu = pos;
-        if (ek.dosyaAdi && dosyaYeri < 0 && n.textContent.trim() === ek.dosyaAdi.trim()) dosyaYeri = pos;
+        if (dosyaYeri < 0 && n.textContent.trim() === hedef) dosyaYeri = pos;
+        if (takipYeri < 0 && n.textContent.trim() === takip.trim()) takipYeri = pos;
       });
       if (dosyaYeri >= 0 && dosyaSonu < 0) dosyaSonu = gunSonu;
-      const cip = cipDugumu("kalem", ek.kalemId, "haftalik");
-      const dosyaBasligi = ek.dosyaAdi ? [{ ...baslikDugumu(ek.dosyaAdi, "haftalik") }] : [];
+      const k = hafta.kalemler.find((x) => x.id === ek.kalemId);
+      const satirlar = k ? kalemDugumleri(v, k, "haftalik") : [];
+      if (!satirlar.length) continue;
+      const dosyaBasligi = [baslikDugumu(hedef, "haftalik")];
       const [yer, dugumler] =
-        gunYeri < 0 ? [doc.content.size, [gunDugumu(ek.gun, "haftalik"), ...dosyaBasligi, cip]] : dosyaYeri >= 0 ? [dosyaSonu, [cip]] : [gunSonu, [...dosyaBasligi, cip]];
+        gunYeri < 0
+          ? [doc.content.size, [gunDugumu(ek.gun, "haftalik"), ...dosyaBasligi, ...satirlar]]
+          : dosyaYeri >= 0
+            ? [dosyaSonu, satirlar]
+            : [ek.dosyaAdi && takipYeri >= 0 ? takipYeri : gunSonu, [...dosyaBasligi, ...satirlar]];
       editor.chain().insertContentAt(yer, dugumler).setMeta("kaynakKorunsun", true).run();
       ydoc.transact(() => alinan.set(ek.kalemId, true));
     }
@@ -92,13 +164,17 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
   /* Yeni kalemin günü ve dosyası: imlecin üstündeki gün başlığı ve ara başlık. */
   const ac = (pkg: boolean) => {
     const ust = b.ustBasliklar();
-    const dosyaAdi = ust.gun ? ust.seviye[3] : undefined;
+    const ad = ust.gun ? ust.seviye[3] : undefined;
+    const dosyaAdi = ad && arSade(ad) !== arSade(haftaTakipBasligi()) ? ad : undefined;
     const dosya = dosyaAdi ? (haftaDosyasiBagla(ben, hafta.id, dosyaAdi) ?? undefined) : undefined;
     setPencere({ pkg, tarih: ust.gun, dosya });
   };
   acRef.current = ac;
+  /* Formdan ya da "Belgeye ekle"den gelen kalem imlecin yerine açık metin satırları olarak (çip değil). */
   const kalemEkle = (id: string) => {
-    b.cipEkle("kalem", id);
+    const k = haftaBul(getir(), hafta.id)?.kalemler.find((x) => x.id === id);
+    if (!k) return;
+    b.dugumEkle(kalemDugumleri(getir(), k));
     ydoc.transact(() => ydoc.getMap<boolean>("kalemler").set(id, true));
   };
 
@@ -107,8 +183,9 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
   const bas = hafta.baslangic;
   const baglam = useMemo<CipBaglami>(
     () => ({
-      ciz: (x) => <KalemCipi x={x} hafta={hafta} duzenler={duzenler} ac={setPencere} />,
-      satir: (_, id) => {
+      ciz: (x) => (x.tur === "hcn" || x.tur === "hoz" ? <HaftaBlogu tur={x.tur} id={x.id} hafta={hafta} duzenler={duzenler} /> : <KalemCipi x={x} hafta={hafta} duzenler={duzenler} ac={setPencere} />),
+      satir: (tur, id) => {
+        if (tur === "hcn" || tur === "hoz") return <HaftaBlogu tur={tur} id={id} hafta={hafta} />;
         const k = hafta.kalemler.find((y) => y.id === id);
         return k ? <KalemOkunusu k={k} /> : null;
       },
@@ -194,7 +271,8 @@ export function HaftaTemiz({ hafta, json, ref }: { hafta: HaftalikPlan; json?: P
   const baglam = useMemo<CipBaglami>(
     () => ({
       ciz: () => null,
-      satir: (_, id) => {
+      satir: (tur, id) => {
+        if (tur === "hcn" || tur === "hoz") return <HaftaBlogu tur={tur} id={id} hafta={hafta} />;
         const k = hafta.kalemler.find((y) => y.id === id);
         return k ? <KalemOkunusu k={k} /> : null;
       },
@@ -246,6 +324,16 @@ function HareketBolumu({ hafta, temiz }: { hafta: HaftalikPlan; temiz?: boolean 
       ))}
     </section>
   );
+}
+
+/*
+ * Klasik belgenin kayıttan çizilen blokları (birebir): günün ya da dosyanın canlı ve nafizeleri ("hcn",
+ * "tarih~dosya"), günün özel yayınları ("hoz", tarih). Düzenleme klasikteki gibi kendi penceresinde.
+ */
+function HaftaBlogu({ tur, id, hafta, duzenler = false }: { tur: string; id: string; hafta: HaftalikPlan; duzenler?: boolean }) {
+  if (tur === "hoz") return <GunOzelIcerikleri tarih={id} />;
+  const [tarih, dosya] = id.split("~");
+  return <GunCanliNafize h={hafta} tarih={tarih} duzen={duzenler} dosya={dosya || undefined} />;
 }
 
 /* Kalemin satırı: "YER / strap ya da metin / muhabir" ve biçimleri (PKG, LIVE…), kurumun Weekly satırı gibi. */

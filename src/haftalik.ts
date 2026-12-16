@@ -1,4 +1,4 @@
-import { satir } from "./etiketler";
+import { BICIM_KODU, satir } from "./etiketler";
 import { gunEkle } from "./tarih";
 import { MASA_KOLLARI, type Durum, type HaftaDurum, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "./veri";
 import { onIncelemeci } from "./yetki";
@@ -179,3 +179,14 @@ export const dosyaDuzeni = (ks: HaftalikKalem[]) => {
   });
   return { gruplar, bagsiz: paketler.filter((p) => !yerlesen.has(p.id)) };
 };
+
+/*
+ * Kalemin biçim satırı ("PKG + LIVE"): paketli kalemde paketin biçimi PKG satırında yazılı, burada tekrar
+ * edilmez (canlı dışındaki ilk biçim); öbürleri kalır. Klasik belge ve Weekly'nin serbest belgesi aynı satır.
+ */
+export const kalanBicimler = (k: HaftalikKalem) => {
+  if (!kalemPaketli(k)) return k.bicimler;
+  const i = k.bicimler.findIndex((b) => b !== "canli");
+  return k.bicimler.filter((_, j) => j !== i);
+};
+export const bicimSatiri = (k: HaftalikKalem) => kalanBicimler(k).map((b) => BICIM_KODU[b]).join(" + ");

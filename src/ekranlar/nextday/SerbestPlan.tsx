@@ -13,6 +13,7 @@ import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { belgeCipleri, belgedeOlmayanlar, ekipKayitlari, haftalikEkler, paketDugumu, yapidanIcerik, type CipTuru } from "../../serbestBelge";
 import { vardiyaYaz } from "../../tarih";
 import { ekipGorevAdi } from "../../yapi";
+import { planBeklenenleri } from "../../beklenenSira";
 import { getir, kisiBul, paketBul, useVeri, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type CanliYayin } from "../../veri";
 import { planIcerikDuzenler, planOperasyonDuzenler } from "../../yetki";
 import { AracCubugu, CipBag, Duzenleyici, SerbestIcerik, TANIMA, ilkDurum, useSerbestBelge, type CipBaglami, type CipCizimi } from "../serbest/Cekirdek";
@@ -145,7 +146,7 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
   const baglam = useMemo<CipBaglami>(
     () => ({
       ciz: (x) => <NdCip x={x} duzenler={icerik} ac={setPencere} />,
-      satir: (tur, id) => (tur === "pkg" ? <PaketSatiri id={id} /> : <HareketSatiri id={id} />),
+      satir: (tur, id) => (tur === "pkg" ? <PaketSatiri id={id} /> : tur === "bkl" ? <BeklenenSatirlari planId={id} /> : <HareketSatiri id={id} />),
     }),
     [icerik],
   );
@@ -337,6 +338,20 @@ function PaketSatiri({ id }: { id: string }) {
   const p = paketBul(useVeri(), id);
   return p ? <PaketOkunusu p={p} /> : null;
 }
+/* Beklenen paketler (التقارير المتوقعة): kayıttan, klasik belgenin sırasıyla; her paket bir satır. */
+function BeklenenSatirlari({ planId }: { planId: string }) {
+  const v = useVeri();
+  const plan = v.planlar.find((x) => x.id === planId);
+  return plan ? (
+    <>
+      {planBeklenenleri(v, plan).map((p) => (
+        <p key={p.id} data-sb-beklenen={p.id}>
+          <PaketOkunusu p={p} />
+        </p>
+      ))}
+    </>
+  ) : null;
+}
 function HareketSatiri({ id }: { id: string }) {
   const g = useVeri().gorevlendirmeler.find((x) => x.id === id);
   return g ? <HareketOkunusu g={g} /> : null;
@@ -350,6 +365,17 @@ function NdCip({ x, duzenler, ac }: { x: CipCizimi; duzenler: boolean; ac: (p: S
   const { t } = useDil();
   const v = useVeri();
   const tur = x.tur as CipTuru;
+  if (tur === "bkl")
+    return (
+      <>
+        <div className="sb-cip-govde sb-cip-blok" data-sb-beklenenler>
+          <BeklenenSatirlari planId={x.id} />
+        </div>
+        <span className="sb-cip-uc">
+          <CipUcu x={x} duzenler={duzenler} />
+        </span>
+      </>
+    );
   const p = tur === "pkg" ? paketBul(v, x.id) : undefined;
   const g = tur === "hareket" ? v.gorevlendirmeler.find((y) => y.id === x.id) : undefined;
   const c = tur === "canli" ? (v.canliYayinlar ?? []).find((y) => y.id === x.id) : undefined;

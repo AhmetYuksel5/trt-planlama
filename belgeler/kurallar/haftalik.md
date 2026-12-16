@@ -43,15 +43,34 @@
     aralık", muhabir hareketleri kilitli bölümde (saha görevlendirmelerinden, aynı yer ve süre tek satır;
     belgede düzenlenmez), "أهم ملفات الأسبوع" (ana dosyalar: başlık ve durum özeti), "الأجندة اليومية",
     gün başlıkları (h4, `gun` tarihi taşır, `ciktiGunu`), dosyalar ara başlık. Ortalı bölüm başlığı kırmızı.
-  - Çip Weekly kalemi (`planCip` `tur: "kalem"`): satırı "YER / strap ya da metin / muhabir" ve biçim kodları,
-    basınca kalemin formu. Karar rozeti ve düğmeleri yok (kullanıcı: serbest metin toplantı görünümü
-    gibi olmasın, kabul ve ret burada verilmez); kutu ve zemin yok, metnin satırı gibi; simge ve çıkar
-    düğmesi soluk, üstüne gelince ya da seçilince belirgin.
+  - Kalem açık metin satırları, klasik belgeyle birebir (4. aşama; kullanıcı: Next Day'deki gibi birebir
+    aynısı; `serbestBelge.ts → kalemDugumleri, dosyaDugumleri, haftaIcerigi`). Klasikteki sıra: günün
+    dosyaları (ara başlık "d:"; gelişmeler ve altlarına bağlı PKG'ler, dosyanın canlı ve nafizeleri,
+    dosyanın muhabirleri, TBC, LIVE, bağsız PKG'ler "PKG" / "PKG PROPOSAL" gruplarında), günün özel
+    yayınları, dosyasız kalemler yeşil "متابعات" altında, günün canlı ve nafizeleri. Satırın bağı
+    kalemin parçası (`serbestHaftaBag.ts`): "kg:" gelişme ("YER - OLAY / metin 12G"), "kp:" PKG ("YER /
+    Strap / muhabir"; muhabir yalnız tek muhabirde), "km:<kalem>:<kişi>" kalemin muhabiri (kişisiz:
+    TBC), "kb:" biçim kodları ("PKG + LIVE"), "kn:" not; dosyanın "hm:<gün>~<dosya>:<kişi>" muhabiri,
+    "ht:" TBC, "hl:" LIVE. Yazılan kayda geçer: gelişme metni ve yeri, strap, kalemin muhabiri ve yeri,
+    biçim kodları (paketin biçimi korunur), not; "ht:"/"hl:" kayıttan. Satırı silinen muhabir kalemden
+    çıkar, not silinir. Kayıttan çizilen bloklar: dosyanın ya da günün canlı ve nafizeleri (`planCip`
+    "hcn", "tarih~dosya"), günün özel yayınları ("hoz"). Klasikteki alt başlıklar türetilmiş satır ("e:";
+    `haftaEtiketleri`; nextday.md, Serbest belge › Türetilmiş satırlar): kalemin masası, dosyasız PKG'nin
+    PKG / PKG PROPOSAL'ı, bağsız PKG gruplarının etiketi, kalemin ve dosyanın muhabir unvanı (المراسل,
+    المراسلون; paketli kalemin kişileri dosyanın unvanının altında da). Tanınan bağsız PKG satırında ✓
+    Weekly kalemi açar (`satirdanKalemGirdisi`: günü üstteki gün başlığı, dosyası üstteki ara başlık,
+    yoksa açılır; "متابعات" dosya değil; gelişmesi araya muhabir girmeden üstteki gelişme kalemi) ve
+    satır ona bağlanır; PKG satırında zemin ve kilit, karar rozeti yok (kullanıcı: serbest metin toplantı
+    görünümü gibi olmasın, kabul ve ret burada verilmez). Eski "kalem" çipi eşitleyicide satırlara
+    döner. Tek eşitleyici `nextday/SerbestEsitleyici.ts → useHaftaEsitleyici`, kayda yazan
+    `serbestHaftaEsitle`. Test `testler/serbest-hafta-bag.cjs` (klasikle birebir, etiketler dahil;
+    satırdan kayda; ✓).
   - Yeni kalem: çubuktaki "PKG" ve kalem düğmesi ya da "/pkg", "/k" + Enter; günü imlecin üstündeki gün
     başlığı, dosyası o gündeki son ara başlık (`eylemler.ts → haftaDosyasiBagla`: havuzda yoksa açılır,
     haftanın dosyalarına eklenir).
-  - Başka yerden eklenen kalem (öneriden "Gündeme ekle", Aylık, klasik görünüm) kendiliğinden gününün
-    bölümüne, dosyasının altına (yoksa ara başlığıyla), Weekly işaretiyle (`serbestBelge.ts →
+  - Başka yerden eklenen kalem (öneriden "Gündeme ekle", Aylık, klasik görünüm) satırlarıyla kendiliğinden
+    gününün bölümüne, dosyasının altına (yoksa ara başlığıyla, "متابعات"tan önce; dosyasız kalem
+    "متابعات" altına), Weekly işaretiyle (`serbestBelge.ts →
     haftaKalemEkleri`); alınanlar Yjs'teki `kalemler` haritasında, ikinci kez eklenmez. Belgeden silinen
     "Belgede olmayanlar"da. Günsüz kalemler (Stok) belgede yok.
   - İlk açılış haftanın kendi içeriğinden (`haftaIcerigi`); önceki haftanın belgesi aktarılmaz (kalemler

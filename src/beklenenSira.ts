@@ -1,3 +1,5 @@
+import { pkgOnerisiMi } from "./etiketler";
+import { ozelIcerikMi, type Durum, type NextDayPlan, type Paket } from "./veri";
 /*
  * Next Day'in beklenen paketlerinin (التقارير المتوقعة) sırası. Varsayılan
  * aşağıdaki başlıkların sırası (NextDayBelge.tsx → beklenenSirasi); planlamacı
@@ -32,4 +34,30 @@ export const yerineTasi = (ids: string[], id: string, hedef: string): string[] =
   yeni.splice(i, 1);
   yeni.splice(j, 0, id);
   return yeni;
+};
+
+/*
+ * Planın beklenen paketleri, klasik belgedeki sırayla (NextDayBelge ve serbest belge aynısını okusun):
+ * kabul edilmiş, hazıra alınmamış, stoka geçmemiş paketler; başlıkların sırası, başlık içinde gelişme
+ * altındakiler gelişme sırasıyla, sonra başlığın kendi PKG'leri; başlıksız sonda; elle sıra varsa o.
+ */
+export const planBeklenenleri = (d: Durum, plan: NextDayPlan): Paket[] => {
+  const paketler = d.paketler.filter((p) => p.planId === plan.id && p.durum !== "iptal");
+  const ozelHazir = (p: Paket) => ozelIcerikMi(p) && p.durum === "tamamlandi" && !plan.hazirPaketler.includes(p.id);
+  const stokta = (p: Paket) => (!!p.stok && p.durum === "tamamlandi") || ozelHazir(p);
+  const sirasi = (p: Paket): [number, number] => {
+    const bi = plan.basliklar.findIndex((pb) => pb.id === p.planBaslikId);
+    if (bi < 0) return [plan.basliklar.length, 0];
+    const gs = d.gelismeler.filter((g) => g.planBaslikId === p.planBaslikId);
+    const gi = p.gelismeId ? gs.findIndex((g) => g.id === p.gelismeId) : -1;
+    return [bi, gi < 0 ? gs.length : gi];
+  };
+  return beklenenDuzeni(
+    paketler
+      .filter((p) => !plan.hazirPaketler.includes(p.id) && !stokta(p) && !pkgOnerisiMi(p))
+      .map((p, i) => ({ p, i, k: sirasi(p) }))
+      .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.i - b.i)
+      .map((x) => x.p),
+    plan.beklenenSira,
+  );
 };

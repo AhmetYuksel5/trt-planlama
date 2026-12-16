@@ -1,13 +1,14 @@
 import { useEffect, useRef } from "react";
 import { relativePositionToAbsolutePosition, ySyncPluginKey } from "@tiptap/y-tiptap";
 import * as Y from "yjs";
-import { serbestPlanEsitle } from "../../eylemler";
+import { serbestHaftaEsitle, serbestPlanEsitle } from "../../eylemler";
+import { haftaEsitle } from "../../serbestHaftaBag";
 import { esitle, type BagBlogu } from "../../serbestBag";
 import type { PmDugum } from "../../serbestBelge";
 import type { SatirTanimi } from "../../serbestTanima";
 import { CIP } from "../../serbestBelge";
-import { getir, kimlik, kisiBul, planBul, useVeri, type Kisi, type NextDayPlan } from "../../veri";
-import { planIcerikDuzenler } from "../../yetki";
+import { getir, haftaBul, kimlik, kisiBul, planBul, useVeri, type HaftalikPlan, type Kisi, type NextDayPlan } from "../../veri";
+import { haftalikDuzenler, planIcerikDuzenler } from "../../yetki";
 import { ALAN, TANIMA, tanimaBlogu, type useSerbestBelge } from "../serbest/Cekirdek";
 
 /**
@@ -209,5 +210,29 @@ export function usePlanEsitleyici(b: Belge, ben: Kisi, plan: NextDayPlan, yazabi
       return e as BelgeSonucu;
     },
     tetik: [v.gelismeler, planBul(v, plan.id)],
+  });
+}
+
+/* Weekly: satırlar haftanın kalemlerine ve dosyalarına (serbestHaftaBag.ts). */
+export function useHaftaEsitleyici(b: Belge, ben: Kisi, hafta: HaftalikPlan, yazabilir: boolean) {
+  const v = useVeri();
+  useSerbestEsitleyici(b, {
+    anahtar: hafta.id,
+    yazabilir,
+    aday: (kisiId) => {
+      const d = getir();
+      const h = haftaBul(d, hafta.id);
+      const k = kisiBul(d, kisiId);
+      return !!h && !!k && haftalikDuzenler(k, h);
+    },
+    esitle: (g) => {
+      const d = getir();
+      const h = haftaBul(d, hafta.id);
+      if (!h) return null;
+      const e = haftaEsitle({ ...g, d, hafta: h, kimlik });
+      if (e.islemler.length) serbestHaftaEsitle(ben, hafta.id, e.islemler);
+      return e as BelgeSonucu;
+    },
+    tetik: [haftaBul(v, hafta.id)],
   });
 }

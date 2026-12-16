@@ -151,7 +151,11 @@ export const belgeTanimasi = (bloklar: TanimaBlogu[], d: Durum): SatirTanimi[] =
   return bloklar.map((b) => {
     const x = satirTanimi(b);
     // Bağlı satırın türü bağından (elle seçilmediyse): "عمان / kısa metin" gelişmesi PKG görünmesin.
-    const bagTuru = ({ b: "baslik", g: "gelisme", m: "muhabir", p: "pkg", d: "baslik", kg: "gelisme", kp: "pkg", hm: "muhabir" } as Record<string, SatirTuru>)[String(b.bag ?? "").split(":")[0]];
+    const on = String(b.bag ?? "").split(":")[0];
+    // Weekly kaleminin biçim ("PKG + LIVE") ve not satırı, dosyanın TBC ve LIVE satırı türsüz: PKG sanılıp ✓ almasın.
+    // Next Day'in türetilmiş satırları ("e:": المراسلون, PKG, LIVE etiketi, slug) da türsüz.
+    if (["kb", "kn", "ht", "hl", "e"].includes(on) && !x.elle) return { ...x, tur: null };
+    const bagTuru = ({ b: "baslik", g: "gelisme", m: "muhabir", p: "pkg", d: "baslik", kg: "gelisme", kp: "pkg", hm: "muhabir", km: "muhabir" } as Record<string, SatirTuru>)[on];
     return bagTuru && !x.elle && x.tur !== bagTuru ? { ...x, tur: bagTuru } : x;
   });
   function satirTanimi(b: TanimaBlogu): SatirTanimi {

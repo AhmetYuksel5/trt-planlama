@@ -1,10 +1,13 @@
-import { TBC, kisiAr, sehirAr } from "./etiketler";
-import { gelismeKalemi, kalemKilitli, kalemPaketli } from "./haftalik";
+import { BICIM_KODU, TBC, kisiAr, muhabirUnvani, pkgGruplari, sehirAr } from "./etiketler";
+import { metin } from "./dil";
+import { masaEtiketi } from "./masaEtiketi";
+import { ciktiDili } from "./ornekDili";
+import { bicimSatiri, dosyaDuzeni, gelismeKalemi, kalemKilitli, kalemPaketli } from "./haftalik";
 import { arSade } from "./planAktar";
-import { kodlariAyikla, paketYazisi, yerAyir, type BagBlogu } from "./serbestBag";
-import { belgelikKalem, kalemDugumleri, kalemGelismeMetni, kalemPaketMetni, kalemPaketMuhabiri, kalemPaketYeri, paragraf, type PmDugum } from "./serbestBelge";
+import { haftaEtiketBagi, kodlariAyikla, paketYazisi, turetilmisleriEsitle, yerAyir, type BagBlogu, type Etiket } from "./serbestBag";
+import { belgelikKalem, haftaTakipBasligi, kalemDugumleri, kalemGelismeMetni, kalemMuhabirMetni, kalemPaketMetni, kalemPaketMuhabiri, kalemPaketYeri, paragraf, type PmDugum } from "./serbestBelge";
 import type { SatirTanimi } from "./serbestTanima";
-import { kisiBul, type Durum, type HaftalikKalem, type HaftalikPlan } from "./veri";
+import { kisiBul, type Bicim, type Durum, type HaftalikKalem, type HaftalikPlan } from "./veri";
 
 /**
  * Weekly serbest belgesinin satırları ile haftanın kaydı arasındaki bağ (4. aşama; Next Day'inki serbestBag.ts,
@@ -39,13 +42,30 @@ export interface HaftaEsitlemesi {
   silinen: Map<string, unknown>;
 }
 
-type HBag = { tur: "d"; id: string } | { tur: "kg"; id: string } | { tur: "kp"; id: string } | { tur: "hm"; tarih: string; dosya: string; kisiler: string[] };
+type HBag =
+  | { tur: "d"; id: string }
+  | { tur: "kg"; id: string }
+  | { tur: "kp"; id: string }
+  | { tur: "kb"; id: string }
+  | { tur: "kn"; id: string }
+  | { tur: "km"; id: string; kisi: string }
+  | { tur: "ht"; tarih: string; dosya: string }
+  | { tur: "hl"; tarih: string; dosya: string }
+  | { tur: "hm"; tarih: string; dosya: string; kisiler: string[] };
 export const hBagOku = (s: unknown): HBag | null => {
   if (typeof s !== "string") return null;
   const i = s.indexOf(":");
   const tur = s.slice(0, i);
   const geri = s.slice(i + 1);
-  if ((tur === "d" || tur === "kg" || tur === "kp") && geri) return { tur, id: geri };
+  if ((tur === "d" || tur === "kg" || tur === "kp" || tur === "kb" || tur === "kn") && geri) return { tur, id: geri };
+  if (tur === "km") {
+    const [id, kisi] = geri.split(":");
+    if (id) return { tur, id, kisi: kisi ?? "" };
+  }
+  if (tur === "ht" || tur === "hl") {
+    const [tarih, dosya] = geri.split("~");
+    if (tarih && dosya) return { tur, tarih, dosya };
+  }
   if (tur === "hm") {
     const [yer, kisiler] = geri.split(":");
     const [tarih, dosya] = (yer ?? "").split("~");
@@ -53,12 +73,20 @@ export const hBagOku = (s: unknown): HBag | null => {
   }
   return null;
 };
-export const hBagYaz = (b: HBag) => (b.tur === "hm" ? `hm:${b.tarih}~${b.dosya}:${[...b.kisiler].sort().join(",")}` : `${b.tur}:${b.id}`);
-const BAG_TURU = { d: "baslik", kg: "gelisme", kp: "pkg", hm: "muhabir" } as const;
+export const hBagYaz = (b: HBag): string => {
+  if (b.tur === "hm") return `hm:${b.tarih}~${b.dosya}:${[...b.kisiler].sort().join(",")}`;
+  if (b.tur === "km") return `km:${b.id}:${b.kisi}`;
+  if (b.tur === "ht" || b.tur === "hl") return `${b.tur}:${b.tarih}~${b.dosya}`;
+  return `${b.tur}:${b.id}`;
+};
+/* Kalemin biçim, not, dosyanın TBC ve LIVE satırları tanımanın türü değil ("diger"): kendi kuralları aşağıda. */
+const BAG_TURU = { d: "baslik", kg: "gelisme", kp: "pkg", hm: "muhabir", km: "muhabir", kb: "diger", kn: "diger", ht: "diger", hl: "diger" } as const;
 
 /* Gelişme satırının değeri: yer ve metin (paketsiz kalemin sondaki biçimi ayıklanır). */
+/* Sondaki saat ("12G") kalemin saati; metin değil (klasikte de metnin sonunda ayrı kalın). */
+const saatsiz = (s: string) => s.replace(/\s+\d{1,4}G$/, "").trim();
 const kgYazi = (s: string) => {
-  const y = yerAyir(kodlariAyikla(s) || s);
+  const y = yerAyir(saatsiz(kodlariAyikla(s) || s));
   return { yer: y.yer, metin: y.metin };
 };
 const kgDeger = (s: string) => {
@@ -70,7 +98,7 @@ const kpDeger = (s: string) => {
   const y = paketYazisi(s);
   return `${arSade(y.yer ?? "")}|${arSade(y.strap)}|${arSade(y.muhabir)}`;
 };
-const kpKayit = (d: Durum, k: HaftalikKalem) => `${arSade(kalemPaketYeri(d, k))}|${arSade(k.paketBasligi?.trim() || TBC)}|${arSade(kalemPaketMuhabiri(d, k))}`;
+const kpKayit = (d: Durum, k: HaftalikKalem) => kpDeger(kalemPaketMetni(d, k));
 const mDeger = (kisiler: string[], yer?: string) => `${[...kisiler].sort().join(",")}|${arSade(yer ?? "")}`;
 const gorunenYer = (d: Durum, kisiId: string, yer?: string) => yer?.trim() || sehirAr(kisiBul(d, kisiId)?.sehir);
 export const dosyaMuhabirSatiri = (d: Durum, tarih: string, dosya: string, kisiId: string, yer?: string): PmDugum => {
@@ -79,7 +107,14 @@ export const dosyaMuhabirSatiri = (d: Durum, tarih: string, dosya: string, kisiI
   const n = paragraf(y ? `${y} / ${ad}` : ad);
   return { ...n, attrs: { ...(n.attrs ?? {}), bag: `hm:${tarih}~${dosya}:${kisiId}` } };
 };
-const kalemSatiri = (d: Durum, k: HaftalikKalem, parca: "kg" | "kp") => kalemDugumleri(d, k).find((x) => String(x.attrs?.bag).startsWith(`${parca}:`));
+const kalemSatiri = (d: Durum, k: HaftalikKalem, bag: string) => kalemDugumleri(d, k).find((x) => String(x.attrs?.bag) === bag);
+/* "PKG + LIVE" → biçimler; tanınmayan kod varsa null (satır kayıttan yeniden yazılır). */
+const KOD_BICIM = new Map(Object.entries(BICIM_KODU).map(([b, k]) => [k.toLowerCase(), b as Bicim]));
+const kodlardanBicim = (s: string): Bicim[] | null => {
+  const l = s.split("+").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const b = l.map((x) => KOD_BICIM.get(x));
+  return b.every((x): x is Bicim => !!x) ? [...new Set(b)] : null;
+};
 
 export const haftaEsitle = (o: {
   bloklar: BagBlogu[];
@@ -117,9 +152,9 @@ export const haftaEsitle = (o: {
   const gecerli = (x: HBag | null): boolean => {
     if (!x) return false;
     if (x.tur === "d") return d.basliklar.some((b) => b.id === x.id);
-    if (x.tur === "hm") return true;
+    if (x.tur === "hm" || x.tur === "ht" || x.tur === "hl") return true;
     const k = kalemler.get(x.id);
-    return !!k && belgelikKalem(h, k) && (x.tur === "kp" ? kalemPaketli(k) : true);
+    return !!k && belgelikKalem(h, k) && (x.tur === "kp" ? kalemPaketli(k) : x.tur === "km" ? !x.kisi || k.muhabirler.includes(x.kisi) : true);
   };
   const bagla = (i: number, bag: HBag | null, eski: string | null | undefined) => {
     const yeni = bag ? hBagYaz(bag) : null;
@@ -149,10 +184,92 @@ export const haftaEsitle = (o: {
     dosyaM(tarih, dosya).delete(kisiId);
   };
 
+  /* Biçim, not, TBC, LIVE: biçim ve not satırdan kayda; TBC ve LIVE kayıttan (dosyanın penceresinden değişir). */
+  const digerSatir = (i: number, b: BagBlogu, bag: Extract<HBag, { tur: "kb" | "kn" | "ht" | "hl" }>) => {
+    const k = hBagYaz(bag);
+    if (b.imlecli) return;
+    if (bag.tur === "ht" || bag.tur === "hl") {
+      const bilgi = (h.dosyaBilgileri ?? []).find((x) => x.tarih === bag.tarih && x.baslikId === bag.dosya);
+      const var_ = bag.tur === "hl" ? !!bilgi?.live : !!bilgi?.muhabirTbc && !bilgi.muhabirler.length;
+      if (!var_) {
+        e.silinecek.push(i);
+        e.son.delete(k);
+        return;
+      }
+      const yazi = bag.tur === "hl" ? "LIVE" : TBC;
+      if (arSade(b.metin) !== arSade(yazi)) e.yazilar.set(i, { ...paragraf(yazi), attrs: { bag: k } });
+      e.son.set(k, arSade(yazi));
+      return;
+    }
+    const rec = kalemler.get(bag.id)!;
+    const kayit = arSade(bag.tur === "kb" ? bicimSatiri(rec) : (rec.not ?? "").trim());
+    const deger = arSade(b.metin);
+    const son = o.son.get(k);
+    const yeniden = () => {
+      const n = kalemSatiri(d, rec, k);
+      if (n) e.yazilar.set(i, n);
+      else e.silinecek.push(i);
+      e.son.set(k, kayit);
+    };
+    if (son === undefined) return deger !== kayit ? yeniden() : void e.son.set(k, kayit);
+    if (deger !== son) {
+      if (kilitli(rec)) return yeniden();
+      if (bag.tur === "kn") e.islemler.push({ tur: "kalemGuncelle", id: rec.id, alanlar: { not: b.metin.trim() || undefined } });
+      else {
+        const yeni = kodlardanBicim(b.metin);
+        if (!yeni) return yeniden();
+        // Paketli kalemde paketin biçimi PKG satırında (bicimSatiri onu yazmıyor): kalır.
+        const ilk = kalemPaketli(rec) ? rec.bicimler.find((x) => x !== "canli") : undefined;
+        e.islemler.push({ tur: "kalemGuncelle", id: rec.id, alanlar: { bicimler: [...new Set([...(ilk ? [ilk] : []), ...yeni])] } });
+      }
+      e.son.set(k, deger);
+      return;
+    }
+    if (kayit !== son) return yeniden();
+  };
+  /* Kalemin muhabir satırı ("km:<kalem>:<kişi>"): kişi ya da yer değişince kalemin muhabiri; kişisiz bağ TBC. */
+  const kalemMuhabiri = (i: number, b: BagBlogu, t: SatirTanimi, bag: Extract<HBag, { tur: "km" }>) => {
+    const k = hBagYaz(bag);
+    const rec = kalemler.get(bag.id)!;
+    if (b.imlecli) return;
+    const kisiler = [...new Set(t.kisiIdleri ?? [])];
+    const kayit = arSade(kalemMuhabirMetni(d, rec, bag.kisi));
+    const deger = arSade(b.metin);
+    const son = o.son.get(k);
+    const yeniden = () => {
+      e.yazilar.set(i, { ...paragraf(kalemMuhabirMetni(d, rec, bag.kisi)), attrs: { bag: k } });
+      e.son.set(k, kayit);
+    };
+    if (son === undefined) return deger !== kayit ? yeniden() : void e.son.set(k, kayit);
+    if (deger === son) return kayit !== son ? yeniden() : undefined;
+    if (kilitli(rec)) return yeniden();
+    if (!b.metin.trim()) {
+      // Satırın yazısı silindi: kişi kalemden çıkar (TBC satırında TBC kalkar).
+      e.islemler.push({ tur: "kalemGuncelle", id: rec.id, alanlar: bag.kisi ? { muhabirler: rec.muhabirler.filter((x) => x !== bag.kisi) } : { muhabirTbc: undefined } });
+      e.son.delete(k);
+      return bagla(i, null, b.bag);
+    }
+    const yeniKisi = kisiler[0];
+    if (!yeniKisi) return yeniden();
+    const muhabirler = [...new Set(rec.muhabirler.map((x) => (x === bag.kisi ? yeniKisi : x)).concat(bag.kisi ? [] : [yeniKisi]))];
+    const yerler = { ...(rec.muhabirYerleri ?? {}) };
+    delete yerler[bag.kisi];
+    const sehir = sehirAr(kisiBul(d, yeniKisi)?.sehir);
+    if (t.yer && arSade(t.yer) !== arSade(sehir)) yerler[yeniKisi] = t.yer;
+    else delete yerler[yeniKisi];
+    e.islemler.push({ tur: "kalemGuncelle", id: rec.id, alanlar: { muhabirler, muhabirYerleri: Object.keys(yerler).length ? yerler : undefined, muhabirTbc: undefined } });
+    const yeni: HBag = { tur: "km", id: rec.id, kisi: yeniKisi };
+    e.son.delete(k);
+    e.son.set(hBagYaz(yeni), deger);
+    return bagla(i, yeni, b.bag);
+  };
+
   let gun: string | undefined;
   let dosya: string | undefined;
   const bolumBasi = new Map<string, number>();
   bloklar.forEach((b, i) => {
+    // Türetilmiş satır (klasikteki alt başlık) kayda bir şey yazmaz; sonda kayıttan yazılır.
+    if (typeof b.bag === "string" && b.bag.startsWith("e:")) return;
     const t = tanimlar[i] ?? { tur: null };
     const ham = hBagOku(b.bag);
     const anahtar = ham ? hBagYaz(ham) : "";
@@ -175,13 +292,16 @@ export const haftaEsitle = (o: {
       return;
     }
     // Kalemi gündemden düşen (ret, ön incelemede red, başka haftaya) satır gider.
-    if (ham && sahibi && (ham.tur === "kg" || ham.tur === "kp") && kalemler.has(ham.id) && !gecerli(ham) && !geriGelebilir) {
+    if (ham && sahibi && (ham.tur === "kg" || ham.tur === "kp" || ham.tur === "km" || ham.tur === "kb" || ham.tur === "kn") && kalemler.has(ham.id) && !gecerli(ham) && !geriGelebilir) {
       e.silinecek.push(i);
       e.son.delete(anahtar);
       return;
     }
     if (ham && !bag && !geriGelebilir) bagla(i, null, b.bag);
     if (b.tur === "diger") return;
+    // Kalemin biçim satırı, notu; dosyanın TBC ve LIVE satırı (klasikteki gibi metin; kuralları burada).
+    if (bag && (bag.tur === "kb" || bag.tur === "kn" || bag.tur === "ht" || bag.tur === "hl")) return digerSatir(i, b, bag);
+    if (bag?.tur === "km") return kalemMuhabiri(i, b, t, bag);
     if (b.tur === "heading" && b.seviye !== 3) {
       gun = b.seviye === 4 && b.gun ? b.gun : undefined;
       dosya = undefined;
@@ -194,6 +314,8 @@ export const haftaEsitle = (o: {
     if (tur === "baslik") {
       dosya = undefined;
       if (!gun || !metin) return;
+      // Günün dosyasız kalemlerinin bölümü (klasikte yeşil "متابعات"): dosya açmaz.
+      if (arSade(metin) === arSade(haftaTakipBasligi())) return void (bag && bagla(i, null, b.bag));
       if (bag?.tur === "d" && baslikAdi(bag.id) === arSade(metin)) {
         dosya = bag.id;
         bolumBasi.set(`${gun}~${dosya}`, i);
@@ -228,7 +350,7 @@ export const haftaEsitle = (o: {
         const son = o.son.get(k);
         const kayit = kgKayit(rec);
         const yeniden = () => {
-          const n = kalemSatiri(d, rec, "kg");
+          const n = kalemSatiri(d, rec, k);
           if (n) e.yazilar.set(i, n);
           e.son.set(k, kayit);
         };
@@ -284,7 +406,7 @@ export const haftaEsitle = (o: {
       const kayit = kpKayit(d, rec);
       const deger = kpDeger(b.metin);
       const yeniden = () => {
-        const n = kalemSatiri(d, rec, "kp");
+        const n = kalemSatiri(d, rec, k);
         if (n) e.yazilar.set(i, n);
         e.son.set(k, kayit);
       };
@@ -393,6 +515,11 @@ export const haftaEsitle = (o: {
     } else if (bag?.tur === "hm") {
       for (const x of bag.kisiler) mCikar(bag.tarih, bag.dosya, x);
       e.silinen.set(k, bag);
+    } else if (bag?.tur === "km" || bag?.tur === "kn") {
+      // Muhabir satırı silindi: kişi kalemden çıkar; not satırı silindi: not boşalır.
+      const rec = kalemler.get(bag.id);
+      if (rec && belgelikKalem(h, rec) && !kilitli(rec))
+        e.islemler.push({ tur: "kalemGuncelle", id: rec.id, alanlar: bag.tur === "kn" ? { not: undefined } : bag.kisi ? { muhabirler: rec.muhabirler.filter((x) => x !== bag.kisi) } : { muhabirTbc: undefined } });
     }
   }
 
@@ -413,7 +540,75 @@ export const haftaEsitle = (o: {
       e.son.set(String(n.attrs?.bag), mDeger([kisiId], gorunenYer(d, kisiId, myer)));
     }
   }
+  // Klasikteki alt başlıklar (türetilmiş "e:" satırları) kayıttan; çapaları günün dosyasının bölümünde.
+  const bolumu: (string | undefined)[] = [];
+  let bGun: string | undefined;
+  let dosyasi = "";
+  bloklar.forEach((b, i) => {
+    if (b.tur === "heading" && !String(b.bag ?? "").startsWith("e:")) {
+      if (b.seviye === 4) [bGun, dosyasi] = [b.gun, ""];
+      else if (b.seviye === 3) {
+        const x = hBagOku(e.baglar.has(i) ? e.baglar.get(i) : b.bag);
+        dosyasi = x?.tur === "d" ? x.id : "";
+      } else bGun = undefined;
+    }
+    bolumu.push(bGun ? `${bGun}~${dosyasi}` : undefined);
+  });
+  turetilmisleriEsitle(bloklar, e, haftaEtiketleri(d, h), bolumu);
   return e;
+};
+
+/*
+ * Weekly belgesinin türetilmiş satırları, klasikteki gibi (belge/HaftalikBelge.tsx → Kalem, DosyaBolumu; Dosya.tsx →
+ * DosyaBilgisi): kalemin masası, dosyasız PKG'nin PKG / PKG PROPOSAL'ı, dosyanın bağsız PKG gruplarının etiketi,
+ * kalemin muhabir unvanı, dosyanın muhabir unvanı. `pbId` alanı burada "gün~dosya" bölümü.
+ */
+export const haftaEtiketleri = (d: Durum, h: HaftalikPlan): Etiket[] => {
+  const dil = ciktiDili();
+  const l: Etiket[] = [];
+  const ks = h.kalemler.filter((k) => belgelikKalem(h, k));
+  const unvan = (ids: string[]) => muhabirUnvani(ids.map((id) => kisiBul(d, id)));
+  for (const k of ks) {
+    const bolum = `${k.tarih}~${k.baslikId ?? ""}`;
+    const paketli = kalemPaketli(k);
+    const masa = masaEtiketi(d, k.tur, k.oneriId);
+    if (masa) {
+      const ilk = !k.baslikId || !paketli ? [`kg:${k.id}`, `kp:${k.id}`] : [`kp:${k.id}`];
+      l.push({ bag: haftaEtiketBagi.masa(k.id), metin: masa, kalin: true, pbId: bolum, capa: (x) => ilk.includes(x) });
+    }
+    if (!k.baslikId && paketli) l.push({ bag: haftaEtiketBagi.pkg(k.id), metin: k.karar === "kabul" ? "PKG" : "PKG PROPOSAL", kalin: true, pbId: bolum, capa: (x) => x === `kp:${k.id}` });
+    if (!paketli && !k.muhabirler.length && k.muhabirTbc)
+      l.push({ bag: haftaEtiketBagi.kalemMuhabir(k.id), metin: metin("ciktiMuhabir", dil), kalin: true, pbId: bolum, capa: (x) => x === `km:${k.id}:` });
+    else if (k.muhabirler.length > (paketli ? 1 : 0))
+      l.push({
+        bag: haftaEtiketBagi.kalemMuhabir(k.id),
+        metin: unvan(k.muhabirler),
+        kalin: true,
+        pbId: bolum,
+        capa: (x) => x.startsWith(`km:${k.id}:`) && x !== `km:${k.id}:`,
+        // Paketli kalemin kişileri dosyanın muhabirlerinde de: kalemin kendi satırları PKG satırının altında.
+        ...(paketli && { sonrasinda: `kp:${k.id}` }),
+      });
+  }
+  const dosyalar = new Map<string, HaftalikKalem[]>();
+  for (const k of ks) if (k.baslikId) dosyalar.set(`${k.tarih}~${k.baslikId}`, [...(dosyalar.get(`${k.tarih}~${k.baslikId}`) ?? []), k]);
+  for (const b of h.dosyaBilgileri ?? []) if (!dosyalar.has(`${b.tarih}~${b.baslikId}`)) dosyalar.set(`${b.tarih}~${b.baslikId}`, []);
+  for (const [bolum, dks] of dosyalar) {
+    const [tarih, dosya] = bolum.split("~");
+    for (const [ad, grup] of pkgGruplari(dosyaDuzeni(dks).bagsiz.map((k) => ({ k, durum: k.karar === "kabul" ? "onaylandi" : "taslak" })))) {
+      const ids = new Set(grup.map((x) => `kp:${x.k.id}`));
+      l.push({ bag: haftaEtiketBagi.grup(tarih, dosya, ad), metin: ad, kalin: true, pbId: bolum, capa: (x) => ids.has(x) });
+    }
+    const bilgi = (h.dosyaBilgileri ?? []).find((x) => x.tarih === tarih && x.baslikId === dosya);
+    const kendi = bilgi?.muhabirler.map((m) => m.kisiId) ?? [];
+    const paketliler = dks.filter((k) => k.karar !== "ret" && kalemPaketli(k));
+    const hepsi = [...new Set([...kendi, ...paketliler.flatMap((k) => k.muhabirler)])];
+    // Dosyanın satırları: kendi muhabirleri ("hm:") ve tek muhabirli PKG'lerin kişisi (çok muhabirlinin satırları kalemde de var).
+    const tekli = new Set(paketliler.filter((k) => k.muhabirler.length < 2).flatMap((k) => k.muhabirler.map((id) => `km:${k.id}:${id}`)));
+    if (hepsi.length) l.push({ bag: haftaEtiketBagi.dosyaMuhabir(tarih, dosya), metin: unvan(hepsi), kalin: true, pbId: bolum, capa: (x) => x.startsWith(`hm:${bolum}:`) || tekli.has(x) });
+    else if (bilgi?.muhabirTbc) l.push({ bag: haftaEtiketBagi.dosyaMuhabir(tarih, dosya), metin: metin("ciktiMuhabir", dil), kalin: true, pbId: bolum, capa: (x) => x === `ht:${bolum}` });
+  }
+  return l;
 };
 
 /*
@@ -455,6 +650,8 @@ export const satirdanKalemGirdisi = (
     }
   }
   if (!tarih) return null;
+  // "متابعات" ara başlığı dosya değil: altındaki satır dosyasız kalem.
+  if (dosyaAdi && arSade(dosyaAdi) === arSade(haftaTakipBasligi())) dosyaAdi = dosyaId = gelismeKalemId = undefined;
   const t = tanimlar[i];
   const tbc = arSade(y.muhabir) === arSade(TBC);
   return {

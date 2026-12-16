@@ -154,16 +154,35 @@
     önce kopyalanıyordu, klasiğin düşürdüğü başlıklar, bağsız satırlar ve dünün bölümleri yeni güne
     geçiyordu. Dünden taşınan, plan açılırken kayda taşınandır (`yarinPlaniniAc`). Sıra çıktınınki:
     "تحركات وإجازات المراسلين" (hareket çipleri), "مباشر" (canlı çipleri, genel bölümün kuralıyla),
-    "التقارير الجاهزة" (hazır paket çipleri), "الأحداث الإخبارية"; başlık altında gelişmeler (gelişmeye
-    bağlı PKG hemen altında), muhabirler ("YER / ad 06G", saat klasikteki gibi), başlığın canlıları,
-    PKG'ler; "متابعات"; dosyasız paketler sonda. Gelişmenin yeri boşsa başlık altında öneren muhabirin
-    şehri (`gelismeGorunumu`, eşitleyici de bununla karşılaştırır). Dünden devreden kayıt soluk
-    (`onceki`), klasikteki gibi. Canlı çipi (`planCip` tur "canli") kayıttan "YER / etkinlik / saat".
-    Kurumun etiket satırları (المراسلون, LIVE, PKG PROPOSAL), klip kodu ve hazır raporun açıklaması
-    yalnız çıktıda. İlk durum sabit Yjs istemcisiyle (1) yazılır: iki tarayıcı aynı anda kurarsa çift
-    içerik olmaz. Birinci sürümün (metin parçası + çip) kaydı bir kez Yjs'e çevrilir
-    (`bloklardanIcerik`). Test `testler/serbest-esit.cjs` (serbestte klasikte olmayan satır yok,
-    klasikteki her "YER /" satırı serbestte).
+    "التقارير الجاهزة" (hazır paket çipleri), "التقارير المتوقعة" (beklenen paketler), "الأحداث الإخبارية";
+    başlık altında gelişmeler (gelişmeye bağlı PKG'ler hemen altında, grup etiketiyle), "المراسلون /
+    المراسل" ve muhabirler ("YER / ad 06G", saat klasikteki gibi), "LIVE" ve başlığın canlıları, "PKG" ve
+    "PKG PROPOSAL" grupları (önce kabul edilenler), her PKG'nin altında slug'ı; "متابعات"; dosyasız
+    paketler sonda. Gelişmenin yeri boşsa başlık altında öneren muhabirin şehri (`gelismeGorunumu`,
+    eşitleyici de bununla karşılaştırır). Dünden devreden kayıt soluk (`onceki`), klasikteki gibi. Canlı
+    çipi (`planCip` tur "canli") kayıttan "YER / etkinlik / saat". İlk durum sabit Yjs istemcisiyle (1)
+    yazılır: iki tarayıcı aynı anda kurarsa çift içerik olmaz. Birinci sürümün (metin parçası + çip) kaydı
+    bir kez Yjs'e çevrilir (`bloklardanIcerik`). Test `testler/serbest-esit.cjs` (serbestte klasikte
+    olmayan satır yok; klasikteki her "YER /" satırı ve başlıkların bölümündeki her satır, etiketler ve
+    slug dahil, serbestte, aynı sırayla).
+  - Türetilmiş satırlar (kullanıcı kurumun güncel Next Day metnini yükledi: etiketler ve slug onunla
+    birebir olacak): kurumun alt başlıkları ve slug bağı "e:" olan satır (`serbestBag.ts → etiketBagi,
+    planEtiketleri`), kalın (slug değil). Kayıttan yazılır, kayıt kazanır, kayda bir şey yazmaz; tanımada
+    türsüz (PKG önerisi, ✓ ya da yeni gelişme olmaz). Eşitleyici (`turetilmisleriEsitle`, Weekly'de de)
+    her etiketi çapasının yanında tutar: çapa grubunun belgedeki ilk satırı (muhabir etiketinde ilk
+    "m:" satırı, PKG grubunda grubun ilk "p:" satırı, LIVE'da ilk canlı çipi; slug'da paketin satırı,
+    ardına), yalnız kendi başlığının bölümünde (aynı canlı genel "مباشر"da da var). Grubu boşalan etiket
+    gider, kabul edilen paket "PKG PROPOSAL"dan "PKG"ye geçer, muhabir sayısı değişince unvan
+    tekil/çoğul olur; silinen etiket geri gelir (klasikteki gibi kayıttan). Önceden açılmış belgelere de
+    eşitleyiciyle girer.
+  - Beklenen paketler (التقارير المتوقعة): kabul edilmiş, hazıra ve stoka geçmemiş paketler, klasik
+    belgenin sırasıyla (`beklenenSira.ts → planBeklenenleri`, klasik de bunu kullanır). Satırları başlık
+    altındakilerin kopyası olduğu için kayıttan çizilen tek blok (`planCip` tur "bkl", kayıt plan;
+    düzenleme başlığın altındaki satırda), bölüm başlığı türetilmiş h2 ("e:bh"). Beklenen varsa eşitleyici
+    bloğu "الأحداث الإخبارية"nın üstüne koyar (eski belgeye de), kalmayınca kaldırır. Temiz kopyada çok
+    satırlı bloklar (bkl, Weekly'nin hcn ve hoz'u) paragraf içinde değil.
+  - Satır sonunda Enter yeni satıra bağı taşımaz (`bag` `keepOnSplit: false`): taşıyordu, yeni yazılan
+    ara başlık ve satır üstteki kayda bağlı sanılıp kalemin metni oluyordu.
   - Weekly'dekiler kendiliğinden gelir (kullanıcı: olmazsa olmaz): Weekly'den plana aktarılmış
     (`haftaliktanAktar`) ve belgede olmayan kalemin gelişmeleri ve paket çipi (`haftalikEkler`),
     aktarımın başlığının bölümünün sonuna (başlık belgede yoksa sona, başlığıyla), `kaynak: "haftalik"`
@@ -218,7 +237,8 @@
     çekilmez. Muhabir satırı başlığın muhabirlerine yeriyle. Silinen satır gelişmeyi siler, muhabiri
     çıkarır (kullanıcı); yazısı silinen satır bağını tutar, geri al aynı kimlikle döndürür. Kaydı başka
     yerde silinen gelişmenin, çıkarılan muhabirin satırı gider; klasikte eklenen gelişme ve muhabir
-    başlığının bölümüne (gelişme muhabirlerden önce) girer (Weekly'den gelen gelişme kendi yolundan).
+    başlığının bölümüne (gelişme muhabirlerden önce; muhabir son muhabir satırının ardına, yoksa LIVE ve
+    başlığın PKG'lerinden önce) girer (Weekly'den gelen gelişme kendi yolundan).
     Kayıt açmaz: dünden ya da Weekly'den gelip dokunulmamış satır, belge açıldığında olup hiçbir kayda
     uymayan satır (eski belge; önce aynı başlıkta aynı metinli gelişmeye eşlenir), PKG satırı. Bağlı
     satırın etiketi bağından ("عمان / kısa metin" gelişmesi PKG görünmez). İlk içerik (`yapidanIcerik`)
