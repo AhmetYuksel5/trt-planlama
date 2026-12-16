@@ -266,12 +266,22 @@ export const haftaEsitle = (o: {
 
   let gun: string | undefined;
   let dosya: string | undefined;
+  /*
+   * Satırın yerinden gelişme bağı (Next Day'in başlık modülü gibi; klasikte sürükleyip gelişmenin altına
+   * bırakmak): dosyada araya dosyanın muhabiri, TBC, LIVE, PKG grup etiketi ya da blok girmeden üstteki
+   * gelişme kalemi.
+   */
+  let ustGelisme: string | undefined;
   const bolumBasi = new Map<string, number>();
   bloklar.forEach((b, i) => {
-    // Türetilmiş satır (klasikteki alt başlık) kayda bir şey yazmaz; sonda kayıttan yazılır.
-    if (typeof b.bag === "string" && b.bag.startsWith("e:")) return;
-    const t = tanimlar[i] ?? { tur: null };
     const ham = hBagOku(b.bag);
+    const ham0 = String(b.bag ?? "");
+    if (b.tur === "heading" || b.cip || /^(hm|ht|hl):/.test(ham0) || /^e:h[gd]:/.test(ham0)) ustGelisme = undefined;
+    else if (ham?.tur === "kg" && kalemler.has(ham.id)) ustGelisme = gelismeKalemi(kalemler.get(ham.id)!) ? ham.id : ustGelisme;
+    else if (!ham && !ham0 && tanimlar[i]?.tur === "gelisme") ustGelisme = undefined;
+    // Türetilmiş satır (klasikteki alt başlık) kayda bir şey yazmaz; sonda kayıttan yazılır.
+    if (ham0.startsWith("e:")) return;
+    const t = tanimlar[i] ?? { tur: null };
     const anahtar = ham ? hBagYaz(ham) : "";
     const sahibi = !!ham && sahip.get(anahtar) === i;
     const elleBaska = !!ham && t.elle && t.tur !== BAG_TURU[ham.tur];
@@ -402,6 +412,26 @@ export const haftaEsitle = (o: {
       const k = hBagYaz(bag);
       const rec = kalemler.get(bag.id)!;
       if (b.imlecli) return;
+      // Yazısı silinen (kesilen) PKG satırı bağını bırakır: kalem kalır, "Belgede olmayanlar"a düşer; yapıştırılan yere
+      // bağ çekirdekte taşınır (satır taşıma). Kayıttan yeniden doldurulsaydı taşınan satır çift olurdu.
+      if (!b.metin.trim()) {
+        // Konum belleği ("#g") kalır: yapıştırılınca taşındığı anlaşılsın.
+        e.son.delete(k);
+        return bagla(i, null, b.bag);
+      }
+      // Metinsiz PKG'nin gelişmesi ve dosyası satırın yerinden; son konum "<gün>~<dosya>~<gelişme>|<kayıttaki gelişme>".
+      if (gun && dosya && !rec.metin.trim() && !rec.baslik) {
+        const gk = `${k}#g`;
+        const konum = `${gun}~${dosya}~${ustGelisme && ustGelisme !== rec.id ? ustGelisme : ""}`;
+        const kayitG = `${rec.tarih}~${rec.baslikId ?? ""}~${rec.gelismeKalemId ?? ""}`;
+        const [sonKonum, sonKayit] = (o.son.get(gk) ?? "|").split("|");
+        if (!o.son.has(gk)) e.son.set(gk, `${konum}|${kayitG}`);
+        else if (konum !== sonKonum && konum !== kayitG && !kilitli(rec)) {
+          // Satır taşındı: kalem yeni yerine (gelişmenin altından çıktıysa bağ düşer).
+          e.islemler.push({ tur: "kalemGuncelle", id: rec.id, alanlar: { tarih: gun, baslikId: dosya, gelismeKalemId: konum.split("~")[2] || undefined } });
+          e.son.set(gk, `${konum}|${konum}`);
+        } else if (kayitG !== sonKayit || konum !== sonKonum) e.son.set(gk, `${konum}|${kayitG}`);
+      }
       const son = o.son.get(k);
       const kayit = kpKayit(d, rec);
       const deger = kpDeger(b.metin);
@@ -500,6 +530,11 @@ export const haftaEsitle = (o: {
     if (e.degistir.has(i)) for (const n of [e.degistir.get(i)!].flat()) if (n.attrs?.bag) belgedekiler.add(String(n.attrs.bag));
   });
   for (const [k, deger] of o.son) {
+    // Satırın konum değeri ("kp:<kalem>#g") kalemle yaşar: satır kesilip başka yere yapıştırılana kadar da.
+    if (k.includes("#")) {
+      if (!kalemler.has(k.slice(3).split("#")[0])) e.son.delete(k);
+      continue;
+    }
     if (belgedekiler.has(k) || !e.son.has(k)) continue;
     const bag = hBagOku(k);
     e.son.delete(k);
@@ -554,7 +589,13 @@ export const haftaEsitle = (o: {
     }
     bolumu.push(bGun ? `${bGun}~${dosyasi}` : undefined);
   });
-  turetilmisleriEsitle(bloklar, e, haftaEtiketleri(d, h), bolumu);
+  // Etiketler bu turun işlemleri uygulanmış kayıttan: yoksa gelişmeye yeni bağlanan PKG'nin üstüne bir tur eski
+  // grubunun etiketi girer, satırı gelişmeden ayırıp bağı geri koparırdı.
+  const guncel = (k: HaftalikKalem) => {
+    const l = e.islemler.flatMap((x) => (x.tur === "kalemGuncelle" && x.id === k.id ? [x.alanlar] : []));
+    return l.length ? Object.assign({ ...k }, ...l) : k;
+  };
+  turetilmisleriEsitle(bloklar, e, haftaEtiketleri(d, { ...h, kalemler: h.kalemler.map(guncel) }), bolumu);
   return e;
 };
 

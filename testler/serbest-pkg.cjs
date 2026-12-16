@@ -31,6 +31,10 @@ const ESIT = 2600;
 
   // 1. Eski belge (birinci sürüm, PKG çipli) açılınca çip açık metin satırına çevrilir.
   const eskiPkg = planPaketleri[0];
+  // Uygulamasız sayfada: açık uygulama demo kaydını bütün yazıp eski belgeyi eziyordu (o zaman yeni belge açılıyor,
+  // hazır paket çiplerini sayıyordu).
+  await p.goto("about:blank");
+  await p.goto(ADRES + "surum.json");
   await p.evaluate(([K, planId, pid]) => {
     const k = JSON.parse(localStorage.getItem(K));
     k.serbestBelgeler = [{ id: "sb-" + planId, planId, bloklar: [{ id: "x1", tur: "metin", metin: "# ملف قديم" }, { id: "x2", tur: "pkg", paketId: pid }] }];
@@ -39,6 +43,8 @@ const ESIT = 2600;
   }, [K, plan.id, eskiPkg.id]);
   await git("#/nextday/yarin");
   await bekle(p, ESIT);
+  // Çevirme eşitleyicinin ilk turunda; tur zamanı açılışın yüküne göre değişiyor, sabit bekleme yerine bekleyerek.
+  await ed.locator("[data-sb-cip=pkg]").first().waitFor({ state: "detached", timeout: ESIT * 3 }).catch(() => {});
   ok((await ed.locator("[data-sb-cip=pkg]").count()) === 0, "eski PKG çipi kalmadı");
   ok((await ed.locator(`p[data-bag="p:${eskiPkg.id}"].sb-pkg-satir`).count()) === 1, "çip bağlı PKG satırına çevrildi");
 

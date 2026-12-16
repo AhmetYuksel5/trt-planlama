@@ -421,6 +421,12 @@ export const esitle = (o: {
       const k = bagYaz(bag);
       const rec = paketler.get(bag.id)!;
       if (b.imlecli) return;
+      // Yazısı silinen (kesilen) PKG satırı bağını bırakır: paket kalır, "Belgede olmayanlar"a düşer; yapıştırılan
+      // yere bağ çekirdekte taşınır (Weekly'deki gibi).
+      if (!b.metin.trim()) {
+        e.son.delete(k);
+        return bagla(i, null, b.bag);
+      }
       const deger = pYaziDegeri(b.metin);
       const kayit = pKayitDegeri(d, rec);
       const son = o.son.get(k);
@@ -608,7 +614,12 @@ export const esitle = (o: {
     }
     bolumu.push(bu);
   });
-  turetilmisleriEsitle(bloklar, e, planEtiketleri(d, plan, (pbId) => pbler.get(pbId)?.muhabirler.size ?? 0), bolumu);
+  // Etiketler bu turun paket işlemleri uygulanmış kayıttan (bir tur eski grubun etiketi girmesin).
+  const guncel = (p: Paket) => {
+    const l = e.islemler.flatMap((x) => (x.tur === "paketGuncelle" && x.id === p.id ? [x.alanlar] : []));
+    return l.length ? Object.assign({ ...p }, ...l) : p;
+  };
+  turetilmisleriEsitle(bloklar, e, planEtiketleri({ ...d, paketler: d.paketler.map(guncel) }, plan, (pbId) => pbler.get(pbId)?.muhabirler.size ?? 0), bolumu);
   return e;
 };
 

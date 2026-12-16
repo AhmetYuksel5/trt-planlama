@@ -92,6 +92,33 @@ const KaynakIzi = Extension.create({
           return tr;
         },
       }),
+      /*
+       * Satır taşıma: bağlı satırın yazısı kesilip boş bir satıra yapıştırılınca bağ da gelir (kullanıcı: PKG'yi
+       * gelişmenin altına taşımak). Yoksa eski yerde boş bağlı satır, yenide bağsız aynı yazı kalıyordu ve
+       * eşitleyici eskisini kayıttan yeniden doldurup çift satır çıkarıyordu. Kopyalamada bağ gelmez: aynı
+       * bağlı dolu satır belgede duruyorsa yapıştırılan yeni satırdır.
+       */
+      new Plugin({
+        props: {
+          handlePaste(view, _olay, dilim) {
+            const ilk = dilim.content.firstChild;
+            if (dilim.content.childCount !== 1 || !ilk?.isTextblock || !ilk.attrs.bag) return false;
+            const bag = String(ilk.attrs.bag);
+            const { state } = view;
+            const $b = state.selection.$from;
+            if (!$b.parent.isTextblock || $b.parent.attrs.bag || $b.parent.textContent.trim()) return false;
+            let dolu = false;
+            state.doc.forEach((n) => {
+              if (n.attrs.bag === bag && n.textContent.trim()) dolu = true;
+            });
+            if (dolu) return false;
+            const tr = state.tr.replaceSelection(dilim);
+            tr.setNodeAttribute(tr.mapping.map($b.before(), -1), "bag", bag);
+            view.dispatch(tr.scrollIntoView().setMeta("uiEvent", "paste"));
+            return true;
+          },
+        },
+      }),
     ];
   },
 });

@@ -148,6 +148,19 @@
   (`haftaliktanAktar` → `kalemPaketiAc`) paket `Paket.gelismeId` ile o gelişmenin altına geçer
   (kimlik `turet(plan.id, gelismeKalemId)`, gelişme sonra aktarılsa da aynı; `eksikKalemPaketi` de
   yalnız gelişme planda varsa bağlar). Test `testler/hafta-gelisme-pkg.cjs`.
+- Serbest belgede bağ satırın yerinden (kullanıcı: Weekly'de PKG'yi gelişmeye bağla; klasikteki sürüklemenin
+  karşılığı): metinsiz PKG satırı ("kp:") aynı dosyada, araya dosyanın muhabiri, TBC, LIVE, PKG grup etiketi ya
+  da blok girmeden üstteki gelişme kaleminin altındaysa o gelişmeye bağlanır; başka güne ya da dosyaya
+  taşınınca kalem oraya geçer, gelişmenin dışına çıkınca bağ düşer (`serbestHaftaBag.ts`, `ustGelisme`).
+  Metinli (birleşik) kalemin yeri gelişme satırından. Üç yönlü: satırın son konumu ve o andaki kayıt
+  `esitlenen`'de "kp:<kalem>#g" (kalem yaşadıkça, satır kesilip yapıştırılana kadar da); yalnız satır
+  taşındıysa kayda yazılır, kayıt başka yerden değiştiyse (formda "Gelişmesiz") satırın yeri onu ezmez.
+  Türetilmiş etiketler bu turun işlemleri uygulanmış kayıttan hesaplanır (yoksa yeni bağlanan PKG'nin
+  üstüne bir tur eski grubunun etiketi girip bağı geri koparıyordu; Next Day'de paket işlemleriyle aynı).
+  Taşıma kes-yapıştır: kesilen satırın bağı yapıştırılan boş satıra gelir (çekirdek, `handlePaste`; Next
+  Day'de de); kopyalamada gelmez (aynı bağlı dolu satır belgede duruyorsa). Yazısı silinen PKG satırı
+  (Next Day "p:", Weekly "kp:") bağını bırakır, kayıttan yeniden doldurulmaz (doldurulsaydı taşınan satır
+  çift olurdu); kalem ya da paket kalır. Test `testler/serbest-hafta-gelisme.cjs`.
 
 ### Dosyanın
 
