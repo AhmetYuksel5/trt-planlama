@@ -6599,7 +6599,7 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .saha-paketi-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); }
 .saha-paketi-ust .secim { min-block-size: 44px; }
 .saha-paketi-ust .dugme-ikon { margin-inline-start: auto; min-block-size: 44px; min-inline-size: 44px; }
-.saha-paketi input, .saha-paketi textarea { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; }
+.saha-paketi input:not([type=checkbox]), .saha-paketi textarea { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; }
 .saha-goster { display: grid; gap: 6px; margin-block-start: var(--ara-2); padding: var(--ara-2) var(--ara-3); border-inline-start: 3px solid var(--uyari, #b45309); min-inline-size: 0; }
 .saha-goster-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); }
 .saha-goster-paketler { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 4px; }
@@ -6610,3 +6610,13 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .paket-sayfa-kutu .yon { margin-inline-start: auto; }
 .paket-sayfa-kutu:hover { border-color: var(--vurgu); color: var(--vurgu); }
 .paket-karti-pencere .prg-icerik { margin: 0; }
+/* Saha paketleri kapalı satır, basınca açılır (SahaKutusu). */
+.saha-paketi { border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--yuzey, #fff); }
+.saha-paketi-bas { display: flex; align-items: center; gap: var(--ara-2); inline-size: 100%; min-block-size: 44px; padding-inline: var(--ara-2); border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.saha-paketi-ozet { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sonuk); }
+.saha-paketi-ok { flex: none; transition: transform 0.15s; }
+.saha-paketi.acik .saha-paketi-ok { transform: rotate(180deg); }
+.saha-paketi-govde { display: grid; gap: var(--ara-2); padding: 0 var(--ara-2) var(--ara-2); min-inline-size: 0; }
+.saha-goster-gelisme { display: block; }
+/* Formun etiketi alt alta diziliyor; işaret kutusu yazısıyla aynı satırda kalsın. */
+.saha-paketi-ust .secim { display: inline-flex; flex-direction: row; align-items: center; gap: var(--ara-1); }

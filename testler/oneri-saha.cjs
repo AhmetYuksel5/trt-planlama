@@ -62,6 +62,18 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   };
   await tarihSec("[data-saha-baslangic]", yarin);
   await tarihSec("[data-saha-bitis]", sonra);
+  // Masraf paketlerden önce; paketler kapalı satır, basınca açılır, içi normal öneri paketinin alanları.
+  const sira = await p.evaluate(() => {
+    const k = document.querySelector("[data-saha-kutusu]");
+    const m = k.querySelector(".masraf-kalemleri, [data-masraf-ekle]");
+    const l = k.querySelector("[data-saha-paketleri]");
+    return !!m && !!l && !!(m.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  ok(sira, "masraf paketlerden önce");
+  ok((await p.locator("[data-saha-strap]").count()) === 0 && (await p.locator("[data-saha-paket-ac]").count()) === 4, "paketler kapalı satır");
+  for (let i = 0; i < 4; i++) await p.locator("[data-saha-paket-ac]").nth(i).click();
+  ok((await p.locator("[data-saha-paket]").first().locator("[data-saha-strap], [data-saha-gelisme], [data-saha-isleme], [data-saha-gorsel]").count()) === 4, "açılan pakette strap, gelişme, işleme, görsel");
+  await p.locator("[data-saha-gelisme]").first().fill("السكان على الحدود بين الحصار والتهريب وقصص الصمود اليومية");
   const straplar = await p.locator("[data-saha-strap]").all();
   await straplar[0].fill("حياة السكان على الحدود");
   await straplar[1].fill("الاقتصاد المحلي والتهريب");
@@ -81,6 +93,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(!!o, "öneri kaydedildi");
   ok(o?.sahaGerekli && o.saha?.mekan === "معبر حدودي جنوبي" && o.saha.uzaklikKm === 420, "saha: mekan ve uzaklık");
   ok(o?.saha?.baslangic === yarin && o.saha.bitis === sonra, `saha: tarih aralığı ${o?.saha?.baslangic}–${o?.saha?.bitis}`);
+  ok(o?.saha?.paketler[0].gelisme === "السكان على الحدود بين الحصار والتهريب وقصص الصمود اليومية", "paketin gelişmesi kayıtta (önerinin alanıyla aynı ad)");
   ok(o?.saha?.paketler.length === 4 && o.saha.paketler[3].sonra && o.saha.paketler[3].aciklama === "قصة إنسانية تحدد في الميدان", "saha: dört paket, sonuncusu belirlenecek ve açıklamalı");
 
   // 3. Ayrıntıda saha bloğu görünür.
@@ -133,6 +146,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await f.locator("[data-saha-mekan]").fill("ميناء ساحلي");
   await tarihSec("[data-masa-oneri-formu] [data-saha-baslangic]", yarin);
   await tarihSec("[data-masa-oneri-formu] [data-saha-bitis]", sonra);
+  for (let i = 0; i < 4; i++) await f.locator("[data-saha-paket-ac]").nth(i).click();
   const ms = await f.locator("[data-saha-strap]").all();
   for (let i = 0; i < 4; i++) await ms[i].fill("تقرير ساحلي " + (i + 1));
   ok(!(await p.locator("[data-masa-oneri-gonder]").isDisabled()), "masa: saha tamamlanınca gönderilir");

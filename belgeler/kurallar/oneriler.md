@@ -125,8 +125,14 @@ saha görevi ve ek masraf yapılmıyor, en az dört paket isteniyor): formun ba�
 girişinde kaynak seçiminin altında) `SahaKutusu` (`oneri/SahaKutusu.tsx`, `data-saha-kutusu`) "Bu haber
 saha görevi istiyor, görevlendirme gerekiyor"; işaretlenince sırayla en az dört paket uyarısı ve sayaç,
 mekan (elle; ülke sorulmuyor), mekanın muhabirin bulunduğu yere uzaklığı (km), görevin tarih aralığı,
-paket satırları (Strap ya da "Daha sonra belirlenecek" ve açıklaması; "+ Paket ekle", en çok 12), ek
-masraf kalemleri (saha görevinde Ek bilgiler'de değil burada). Kayıt `Oneri.saha` (`SahaTalebi`),
+ek masraf kalemleri (saha görevinde Ek bilgiler'de değil burada, paketlerden önce), paketler ("+ Paket
+ekle", en çok 12). Paketler kapalı satır (numara, strap özeti, doluysa onay işareti), basınca açılır
+(`data-saha-paket-ac`); açılınca normal öneri paketinin alanları aynı sınırlarla (kullanıcı: öbür paketler
+gibi olsun ki paket tek başına plana alınınca bilgiler kendiliğinden geçsin): strap, gelişme, işleme
+fikri, görsel işleme (`SahaPaketi.strap/gelisme/islemeFikri/gorselIsleme`, önerinin `paketBasligi/
+gelisme/islemeFikri/gorselIsleme` karşılığı, `ONERI_SINIRI`); ya da "Daha sonra belirlenecek" ve
+açıklaması. Dolu sayılmak için strap yeter, öbürleri isteğe bağlı; sınırı aşan paket eksik sayılır
+(`sahaPaketiSinirda`). Kayıt `Oneri.saha` (`SahaTalebi`),
 `sahaGerekli` de işaretli; kural saf `saha.ts` (`SAHA_EN_AZ_PAKET` 4, `sahaEksikleri`, `sahaTemiz`): mekan,
 geçerli tarih aralığı, en az dört dolu paket (açıklamasız "belirlenecek" sayılmaz); eksikse form
 göndermez (eksik satırında "Saha görevi: …", basınca kutuya gider) ve eylem (`oneriGonder`,

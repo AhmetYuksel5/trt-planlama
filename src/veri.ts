@@ -739,9 +739,17 @@ export const masaOnerisiGizli = (o: Pick<Oneri, "masa" | "durum">): boolean =>
  * açıklamasıyla). Ülke sorulmaz, mekan elle. Plana ya da gündeme alınınca paketler önerinin gelişmesine
  * bağlı PKG'ler, muhabire bu mekan ve tarihlerle görevlendirme talebi açılır (saha.ts, eylemler.ts).
  */
+/*
+ * Saha görevinin paketi, normal öneri paketinin alanlarıyla (kullanıcı: ayrıntıları öbür paketler gibi olsun ki
+ * paket tek başına plana alınınca bilgiler kendiliğinden geçsin): strap önerinin `paketBasligi`'nın, öbürleri
+ * önerinin aynı adlı alanlarının karşılığı; sınırları `ONERI_SINIRI`.
+ */
 export interface SahaPaketi {
-  /** Paketin Strap'i; "sonra" işaretliyse boş. */
+  /** Paketin Strap'i (önerinin `paketBasligi`); "sonra" işaretliyse boş. */
   strap?: string;
+  gelisme?: string;
+  islemeFikri?: string;
+  gorselIsleme?: string;
   /** Daha sonra belirlenecek: Strap yok, ne olacağı açıklamada. */
   sonra?: true;
   aciklama?: string;

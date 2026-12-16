@@ -1,4 +1,4 @@
-import type { Durum, Gorevlendirme, Oneri, SahaPaketi, SahaTalebi } from "./veri";
+import { ONERI_SINIRI, type Durum, type Gorevlendirme, type Oneri, type SahaPaketi, type SahaTalebi } from "./veri";
 
 /**
  * Saha görevi isteyen önerinin kuralları (saf; form, eylem ve görünüm aynısını okur). Kullanıcı: saha haberi
@@ -19,6 +19,12 @@ export const bosSaha = (baslangic = "", bitis = ""): SahaTalebi => ({
 
 /** Paket satırı dolu mu: Strap'i var ya da "daha sonra belirlenecek" ve açıklaması yazılmış. */
 export const sahaPaketiDolu = (p: SahaPaketi) => (p.sonra ? !!p.aciklama?.trim() : !!p.strap?.trim());
+/** Paketin metinleri önerinin sınırlarında mı (strap önerinin paket başlığı sınırıyla). */
+export const sahaPaketiSinirda = (p: SahaPaketi) =>
+  (p.strap ?? "").trim().length <= ONERI_SINIRI.paketBasligi &&
+  (p.gelisme ?? "").trim().length <= ONERI_SINIRI.gelisme &&
+  (p.islemeFikri ?? "").trim().length <= ONERI_SINIRI.islemeFikri &&
+  (p.gorselIsleme ?? "").trim().length <= ONERI_SINIRI.gorselIsleme;
 /** Boş satırlar sayılmaz; dolu satır sayısı. */
 export const sahaPaketSayisi = (s: SahaTalebi) => s.paketler.filter(sahaPaketiDolu).length;
 
@@ -33,7 +39,7 @@ export const sahaEksikleri = (s: SahaTalebi): SahaEksigi[] => {
   if (s.uzaklikKm !== undefined && !(Number.isFinite(s.uzaklikKm) && s.uzaklikKm >= 0)) l.push("uzaklik");
   if (!gun(s.baslangic) || !gun(s.bitis) || s.bitis < s.baslangic) l.push("tarih");
   // Yarım satır (açıklamasız "sonra") da eksik: dolu sayılmaz.
-  if (sahaPaketSayisi(s) < SAHA_EN_AZ_PAKET || s.paketler.some((p) => p.sonra && !p.aciklama?.trim())) l.push("paket");
+  if (sahaPaketSayisi(s) < SAHA_EN_AZ_PAKET || s.paketler.some((p) => (p.sonra && !p.aciklama?.trim()) || !sahaPaketiSinirda(p))) l.push("paket");
   return l;
 };
 export const sahaGecerli = (s: SahaTalebi) => sahaEksikleri(s).length === 0;
@@ -44,7 +50,12 @@ export const sahaTemiz = (s: SahaTalebi | undefined): SahaTalebi | null => {
   const paketler = s.paketler
     .filter(sahaPaketiDolu)
     .slice(0, SAHA_EN_COK_PAKET)
-    .map((p): SahaPaketi => (p.sonra ? { sonra: true, aciklama: p.aciklama!.trim() } : { strap: p.strap!.trim(), ...(p.aciklama?.trim() && { aciklama: p.aciklama.trim() }) }));
+    .map((p): SahaPaketi => {
+      if (p.sonra) return { sonra: true, aciklama: p.aciklama!.trim() };
+      const x: SahaPaketi = { strap: p.strap!.trim() };
+      for (const k of ["gelisme", "islemeFikri", "gorselIsleme", "aciklama"] as const) if (p[k]?.trim()) x[k] = p[k]!.trim();
+      return x;
+    });
   return {
     mekan: s.mekan.trim(),
     ...(s.uzaklikKm !== undefined && { uzaklikKm: Math.round(s.uzaklikKm) }),

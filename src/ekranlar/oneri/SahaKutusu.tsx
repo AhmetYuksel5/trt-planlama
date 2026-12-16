@@ -1,16 +1,19 @@
-import type { ReactNode } from "react";
-import { MapPin, Plus, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { CircleCheck, ChevronDown, MapPin, Plus, X } from "lucide-react";
+import { SayacliAlan } from "../../bilesenler/SayacliAlan";
 import { Icerik, NotKutu, Rozet } from "../../bilesenler/Parcalar";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { tarihYaz, useDil } from "../../dil";
-import { SAHA_EN_AZ_PAKET, SAHA_EN_COK_PAKET, bosSaha, bosSahaPaketi, sahaEksikleri, sahaPaketSayisi, type SahaEksigi } from "../../saha";
-import type { SahaPaketi, SahaTalebi } from "../../veri";
+import { SAHA_EN_AZ_PAKET, SAHA_EN_COK_PAKET, bosSaha, bosSahaPaketi, sahaEksikleri, sahaPaketSayisi, sahaPaketiDolu, sahaPaketiSinirda, type SahaEksigi } from "../../saha";
+import { ONERI_SINIRI, type SahaPaketi, type SahaTalebi } from "../../veri";
 
 /*
  * Saha görevi kutusu, öneri formunun başında (kullanıcı: ek bilgilerde değil, sayfanın en başında bir kutucuk;
  * "bu görev saha görevi istiyor, görevlendirmesi istiyor"). İşaretlenince sırayla: en az dört paket uyarısı, mekan
- * (elle; ülke sorulmuyor), mekanın muhabirin bulunduğu yere uzaklığı, görevin tarih aralığı, paketler (her biri
- * Strap ya da "daha sonra belirlenecek" ve açıklaması). Kural saha.ts'te; form ve eylem aynısını okur.
+ * (elle; ülke sorulmuyor), mekanın muhabirin bulunduğu yere uzaklığı, görevin tarih aralığı, ek masraf (kullanıcı:
+ * paketlerden önce), paketler. Paketler kapalı satır, basınca açılır (kullanıcı); açılınca normal öneri paketinin
+ * alanları (strap, gelişme, işleme fikri, görsel işleme, aynı sınırlarla) ya da "daha sonra belirlenecek" ve
+ * açıklaması. Kural saha.ts'te; form ve eylem aynısını okur.
  */
 export function SahaKutusu({
   acik,
@@ -32,6 +35,9 @@ export function SahaKutusu({
   const yaz = (p: Partial<SahaTalebi>) => degistir(true, { ...s, ...p });
   const paket = (i: number, p: Partial<SahaPaketi>) => yaz({ paketler: s.paketler.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   const sayi = sahaPaketSayisi(s);
+  // Açık paket satırları; yeni eklenen satır açık gelir.
+  const [acikPaket, setAcikPaket] = useState<Set<number>>(new Set());
+  const cevir = (i: number) => setAcikPaket((a) => (a.has(i) ? new Set([...a].filter((x) => x !== i)) : new Set([...a, i])));
   return (
     <section className={`saha-kutusu${acik ? " acik" : ""}`} data-saha-kutusu>
       <label className="secim saha-secimi">
@@ -70,35 +76,60 @@ export function SahaKutusu({
               <TarihGirdisi value={s.bitis} min={s.baslangic || min} onChange={(e) => yaz({ bitis: e.target.value })} data-saha-bitis />
             </label>
           </div>
+          {children}
           <ol className="saha-paketleri" data-saha-paketleri>
-            {s.paketler.map((p, i) => (
-              <li key={i} className="saha-paketi" data-saha-paket={i}>
-                <div className="saha-paketi-ust">
-                  <span className="alan-etiket">{t("sahaPaketNo", { n: i + 1 })}</span>
-                  <label className="secim">
-                    <input type="checkbox" checked={!!p.sonra} onChange={(e) => paket(i, e.target.checked ? { sonra: true, strap: "" } : { sonra: undefined })} data-saha-sonra />
-                    {t("sahaSonra")}
-                  </label>
-                  {s.paketler.length > SAHA_EN_AZ_PAKET && (
-                    <button type="button" className="dugme-ikon dugme dugme-sade" title={t("sahaPaketSil")} aria-label={t("sahaPaketSil")} onClick={() => yaz({ paketler: s.paketler.filter((_, j) => j !== i) })} data-saha-paket-sil>
-                      <X size={16} />
-                    </button>
+            {s.paketler.map((p, i) => {
+              const ac = acikPaket.has(i);
+              const ozet = p.sonra ? t("sahaSonra") : (p.strap ?? "").trim();
+              return (
+                <li key={i} className={`saha-paketi${ac ? " acik" : ""}`} data-saha-paket={i}>
+                  <button type="button" className="saha-paketi-bas" aria-expanded={ac} onClick={() => cevir(i)} data-saha-paket-ac>
+                    <span className="alan-etiket">{t("sahaPaketNo", { n: i + 1 })}</span>
+                    <span className="saha-paketi-ozet">{ozet && <Icerik>{ozet}</Icerik>}</span>
+                    {sahaPaketiDolu(p) && sahaPaketiSinirda(p) && <CircleCheck size={16} className="iyi-yazi" aria-hidden="true" data-saha-paket-dolu />}
+                    <ChevronDown size={16} className="saha-paketi-ok" aria-hidden="true" />
+                  </button>
+                  {ac && (
+                    <div className="saha-paketi-govde">
+                      <div className="saha-paketi-ust">
+                        <label className="secim">
+                          <input type="checkbox" checked={!!p.sonra} onChange={(e) => paket(i, e.target.checked ? { sonra: true, strap: "" } : { sonra: undefined })} data-saha-sonra />
+                          {t("sahaSonra")}
+                        </label>
+                        {s.paketler.length > SAHA_EN_AZ_PAKET && (
+                          <button
+                            type="button"
+                            className="dugme-ikon dugme dugme-sade"
+                            title={t("sahaPaketSil")}
+                            aria-label={t("sahaPaketSil")}
+                            onClick={() => (yaz({ paketler: s.paketler.filter((_, j) => j !== i) }), setAcikPaket(new Set()))}
+                            data-saha-paket-sil
+                          >
+                            <X size={16} />
+                          </button>
+                        )}
+                      </div>
+                      {p.sonra ? (
+                        <textarea dir="auto" rows={2} value={p.aciklama ?? ""} placeholder={t("sahaAciklama")} aria-label={t("sahaAciklama")} onChange={(e) => paket(i, { aciklama: e.target.value })} data-saha-aciklama />
+                      ) : (
+                        <>
+                          <SayacliAlan etiket="ofStrap" deger={p.strap ?? ""} degistir={(x) => paket(i, { strap: x })} sinir={ONERI_SINIRI.paketBasligi} satir={2} veri="saha-strap" />
+                          <SayacliAlan etiket="ofGelisme" deger={p.gelisme ?? ""} degistir={(x) => paket(i, { gelisme: x })} sinir={ONERI_SINIRI.gelisme} satir={3} veri="saha-gelisme" />
+                          <SayacliAlan etiket="ofIsleme" deger={p.islemeFikri ?? ""} degistir={(x) => paket(i, { islemeFikri: x })} sinir={ONERI_SINIRI.islemeFikri} satir={2} veri="saha-isleme" />
+                          <SayacliAlan etiket="ofGorsel" deger={p.gorselIsleme ?? ""} degistir={(x) => paket(i, { gorselIsleme: x })} sinir={ONERI_SINIRI.gorselIsleme} satir={2} veri="saha-gorsel" />
+                        </>
+                      )}
+                    </div>
                   )}
-                </div>
-                {p.sonra ? (
-                  <textarea dir="auto" rows={2} value={p.aciklama ?? ""} placeholder={t("sahaAciklama")} aria-label={t("sahaAciklama")} onChange={(e) => paket(i, { aciklama: e.target.value })} data-saha-aciklama />
-                ) : (
-                  <input dir="auto" value={p.strap ?? ""} aria-label={t("ofStrap")} placeholder={t("ofStrap")} onChange={(e) => paket(i, { strap: e.target.value })} data-saha-strap />
-                )}
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ol>
           {s.paketler.length < SAHA_EN_COK_PAKET && (
-            <button type="button" className="dugme dugme-ikincil" onClick={() => yaz({ paketler: [...s.paketler, bosSahaPaketi()] })} data-saha-paket-ekle>
+            <button type="button" className="dugme dugme-ikincil" onClick={() => (yaz({ paketler: [...s.paketler, bosSahaPaketi()] }), setAcikPaket(new Set([s.paketler.length])))} data-saha-paket-ekle>
               <Plus size={16} /> {t("sahaPaketEkle")}
             </button>
           )}
-          {children}
         </>
       )}
     </section>
@@ -137,7 +168,14 @@ export function SahaGoster({ saha }: { saha: SahaTalebi }) {
                 <Rozet>{t("sahaSonra")}</Rozet> <Icerik>{p.aciklama}</Icerik>
               </>
             ) : (
-              <Icerik>{p.strap}</Icerik>
+              <>
+                <Icerik>{p.strap}</Icerik>
+                {p.gelisme && (
+                  <small className="sonuk-yazi saha-goster-gelisme">
+                    <Icerik blok>{p.gelisme}</Icerik>
+                  </small>
+                )}
+              </>
             )}
           </li>
         ))}
