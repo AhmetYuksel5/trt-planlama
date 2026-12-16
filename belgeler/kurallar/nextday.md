@@ -264,7 +264,10 @@
     olmayan ad elle yazılan ad, boş atamayı kaldırır, TBC); başka başlığın altına taşınan satır paketi taşır.
     Onaydan sonra satırda kayıt kazanır (görevlendirme ve üretim paketin kendi yerinden), satır
     `data-sb-pkg-kilitli`. İptal edilen paketin satırı gider; silinen satır paketi silmez, "Belgede olmayanlar"a
-    düşer; klasikte silinen (kayıttan kalkan) ya da başka plana geçen paketin ve gelişmenin satırı da gider
+    düşer; kopyala-yapıştır çift kayıt açmaz (kullanıcı): yapıştırılan kopya, aslı belgede dolu duruyorsa bağ
+    taşımaz (çekirdek `transformPasted`; önce aynı kayda bağlı iki satır eşitleyiciyi şaşırtıp aslındaki yazıyı
+    geri alıyordu) ve planda (Weekly'de haftada) aynı metinli gelişme/kalem varken bağsız satır yeni kayıt açmaz,
+    düz metin kalır; kopya değiştirilince yeni kayıt olur, aslı silinince kopya onun yerine geçer; klasikte silinen (kayıttan kalkan) ya da başka plana geçen paketin ve gelişmenin satırı da gider
     (kullanıcı: serbestte eklediğim paketi klasikte sildim, serbestte yazılı kaldı; yalnız bağ düşüyordu), daha
     önce eşitlenmişse (yeni paketin kaydı öbür tarayıcıya satırından sonra gelebilir; o zaman satır bekler);
     Weekly'de silinen kalemin satırları da; yazısı silinen satır da bağını bırakır (kesilip başka yere yapıştırılınca bağ oraya gelir;

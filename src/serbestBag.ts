@@ -422,6 +422,11 @@ export const esitle = (o: {
         return bagla(i, { tur: "g", id: uyan.id }, b.bag);
       }
       if (b.kaynak || o.ilkMetinler.has(metin)) return;
+      // Aynı metinli gelişme zaten var (kopyala-yapıştır): ikinci kayıt açılmaz, satır düz metin kalır; kopya
+      // değiştirilince yeni gelişme olur, aslının satırı silinince kopya onun yerine geçer (kullanıcı: kopyala
+      // yapıştır çift kayıt açıyordu; dayanıklılık denemesi).
+      const ayni = arSade(yazi.metin);
+      if ([...gelismeler.values()].some((g) => arSade(g.metin) === ayni) || e.islemler.some((x) => x.tur === "gelismeEkle" && arSade(x.metin) === ayni)) return;
       const id = o.kimlik("g");
       e.islemler.push({ tur: "gelismeEkle", id, pbId: ctx, ...(yazi.yer && { yer: yazi.yer }), metin: yazi.metin });
       bagliGelisme.add(id);

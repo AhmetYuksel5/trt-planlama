@@ -16,7 +16,7 @@ const kalem = (d, id) => d.haftalik.find((h) => h.id === HF).kalemler.find((k) =
 
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
+  const p = await (await b.newContext({ viewport: { width: 1440, height: 1000 }, permissions: ["clipboard-read", "clipboard-write"] })).newPage();
   const hatalar = [];
   p.on("pageerror", (e) => hatalar.push(e.message));
   p.on("dialog", (d) => d.accept());
@@ -143,6 +143,31 @@ const kalem = (d, id) => d.haftalik.find((h) => h.id === HF).kalemler.find((k) =
   ok((await ed.locator(`p[data-bag="${kg}"]`).innerText()).includes("تجربة الربط"), "yeniden açılışta yazı duruyor");
   ok((await ed.locator("p", { hasText: "تقرير أسبوعي للربط" }).count()) === 1, "yeniden açılışta satır bir kez");
   ok((await ed.locator("p", { hasText: "تقرير أسبوعي للربط مختصر" }).count()) === 1, "yeniden açılışta strap duruyor");
+  // Kopyala-yapıştır çift kalem açmaz (kullanıcı): kopya düz metin kalır; değiştirilince yeni kalem olur.
+  const kSay = async () => (await kayit(p)).haftalik.find((h) => h.id === HF).kalemler.length;
+  const kgKopya = ed.locator("p[data-bag^='kg:']").first();
+  const kgMetni = (await kgKopya.innerText()).trim();
+  const kOnce = await kSay();
+  await kgKopya.click({ clickCount: 3 });
+  await p.keyboard.press("Control+c");
+  // Belgenin sonuna (uzun satırın ortasında End satırın görsel sonuna gider, Enter satırı bölerdi).
+  await p.keyboard.press("Control+End");
+  await p.keyboard.press("Enter");
+  await p.keyboard.press("Control+v");
+  await p.keyboard.press("Escape");
+  await ed.locator("h4").first().click();
+  await bekle(p, ESIT);
+  ok((await kSay()) === kOnce, `kopyala-yapıştır yeni kalem açmadı (${kOnce} → ${await kSay()})`);
+  ok((await ed.locator("p", { hasText: kgMetni }).count()) === 2, "kopya belgede duruyor");
+  const kgKopyasi = ed.locator("p:not([data-bag])", { hasText: kgMetni });
+  await kgKopyasi.click();
+  await p.keyboard.press("End");
+  await p.keyboard.type(" نسخة معدلة");
+  await p.keyboard.press("Escape");
+  await ed.locator("h4").first().click();
+  await bekle(p, ESIT);
+  ok((await kSay()) === kOnce + 1, "değiştirilen kopya yeni kalem oldu");
+
   ok(!hatalar.length, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

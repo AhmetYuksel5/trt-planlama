@@ -11,7 +11,7 @@ const ESIT = 2600; // eşitleyicinin beklemesi (1,5 sn) ve kayıt
 
 (async () => {
   const b = await chromium.launch();
-  const c = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const c = await b.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
   const p = await c.newPage();
   const hatalar = [];
   p.on("pageerror", (e) => hatalar.push(e.message));
@@ -137,6 +137,33 @@ const ESIT = 2600; // eşitleyicinin beklemesi (1,5 sn) ve kayıt
   await bekle(p, ESIT);
   ok((await kayit(p)).basliklar.length === havuzOnce, "imleç başlıktayken başlık açılmadı");
   await p.keyboard.press("Control+z");
+
+  // 8. Kopyala-yapıştır çift kayıt açmaz (kullanıcı): kopya düz metin kalır; değiştirilince yeni gelişme olur.
+  await bekle(p, ESIT);
+  const gKopya = ed.locator("p[data-bag^='g:']").first();
+  const gMetni = (await gKopya.innerText()).trim();
+  const gSay = async () => (await kayit(p)).gelismeler.filter((g) => g.planId === plan.id).length;
+  const once = await gSay();
+  await gKopya.click({ clickCount: 3 });
+  await p.keyboard.press("Control+c");
+  await ed.locator("p[data-bag^='g:']").last().click();
+  await p.keyboard.press("End");
+  await p.keyboard.press("Enter");
+  await p.keyboard.press("Control+v");
+  await p.keyboard.press("Escape");
+  await ed.locator("h3").first().click();
+  await bekle(p, ESIT + 500);
+  ok((await gSay()) === once, `kopyala-yapıştır yeni gelişme açmadı (${once} → ${await gSay()})`);
+  ok((await ed.locator("p", { hasText: gMetni }).count()) === 2, "kopya belgede duruyor");
+  ok((await ed.locator("p[data-bag^='g:']", { hasText: gMetni }).count()) === 1, "kopya bağsız, aslı bağlı");
+  const kopya = ed.locator("p:not([data-bag])", { hasText: gMetni });
+  await kopya.click();
+  await p.keyboard.press("End");
+  await p.keyboard.type(" نسخة معدلة");
+  await p.keyboard.press("Escape");
+  await ed.locator("h3").first().click();
+  await bekle(p, ESIT + 500);
+  ok((await gSay()) === once + 1, "değiştirilen kopya yeni gelişme oldu");
 
   ok(hatalar.length === 0, "sayfa hatası yok: " + hatalar.join(" | "));
   await b.close();

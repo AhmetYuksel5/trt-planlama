@@ -3,7 +3,7 @@ import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, useEd
 import { Extension, Node, getSchema, mergeAttributes, type AnyExtension } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import type { Node as PmNode } from "@tiptap/pm/model";
+import { Fragment, Slice, type Node as PmNode } from "@tiptap/pm/model";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 import Collaboration from "@tiptap/extension-collaboration";
@@ -100,6 +100,29 @@ const KaynakIzi = Extension.create({
        */
       new Plugin({
         props: {
+          /*
+           * Kopya bağ taşımaz: bütün satır (ya da birkaç satır) kopyalanınca yapıştırılan düğümler aslının bağıyla
+           * geliyordu; aynı kayda bağlı iki satır eşitleyiciyi şaşırtıp aslındaki yazıyı geri alıyordu (kullanıcı:
+           * kopyala yapıştır çift kayıt). Aslı belgede dolu duruyorsa kopyanın bağı silinir; kesmede aslı boşaldığı
+           * için bağ yapıştırılan yere gelir.
+           */
+          transformPasted(dilim, view) {
+            const dolu = new Set<string>();
+            view.state.doc.descendants((n) => {
+              if (n.isTextblock && n.attrs.bag && n.textContent.trim()) dolu.add(String(n.attrs.bag));
+              return !n.isTextblock;
+            });
+            if (!dolu.size) return dilim;
+            const temizle = (f: Fragment): Fragment => {
+              const l: PmNode[] = [];
+              f.forEach((n) => {
+                if (n.isTextblock && n.attrs.bag && dolu.has(String(n.attrs.bag))) l.push(n.type.create({ ...n.attrs, bag: null }, n.content, n.marks));
+                else l.push(n.isTextblock || n.isLeaf ? n : n.copy(temizle(n.content)));
+              });
+              return Fragment.fromArray(l);
+            };
+            return new Slice(temizle(dilim.content), dilim.openStart, dilim.openEnd);
+          },
           handlePaste(view, _olay, dilim) {
             const ilk = dilim.content.firstChild;
             if (dilim.content.childCount !== 1 || !ilk?.isTextblock || !ilk.attrs.bag) return false;

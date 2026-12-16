@@ -411,6 +411,10 @@ export const haftaEsitle = (o: {
         return bagla(i, { tur: "kg", id: uyan.id }, b.bag);
       }
       if (b.kaynak || o.ilkMetinler.has(metin)) return;
+      // Haftada aynı metinli kalem zaten var (kopyala-yapıştır): ikinci kalem açılmaz, satır düz metin kalır; kopya
+      // değiştirilince yeni kalem olur (Next Day'deki gibi: serbestBag.ts).
+      const ayni = arSade(yazi.metin);
+      if (h.kalemler.some((k) => arSade(k.metin || k.baslik || "") === ayni) || e.islemler.some((x) => x.tur === "kalemEkle" && arSade(x.metin) === ayni)) return;
       const id = o.kimlik("hk");
       e.islemler.push({ tur: "kalemEkle", id, tarih: gun, baslikId: dosya, ...(yazi.yer && { yer: yazi.yer }), metin: yazi.metin });
       bagliKalem.add(`kg:${id}`);
