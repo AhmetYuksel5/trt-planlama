@@ -95,7 +95,7 @@ haftasında (`hafta`). Program adayları (`Oneri.programAdaylari`,
 seçilir (kullanıcı: muhabir hangisine uyduğundan emin olamayabilir);
 stok tablosunun جهة العرض sütunu Planlama'nın seçtiği `programId` yoksa
 adayları " / " ile yazar. Ek bilgiler (`EkBilgiler`, `data-oneri-ek-
-bilgiler`; doluysa açık): saha ve ülke, kalemli masraf (`Oneri.masraflar`,
+bilgiler`; doluysa açık): kalemli masraf (saha görevinde saha kutusunda) (`Oneri.masraflar`,
 paketin `Masraf` tipi: çekim, ulaşım, konaklama, harcırah, diğer; tutar,
 para birimi), bağlantılar (`Oneri.baglantilar`, yalnız http(s), en çok
 `BAGLANTI_SINIRI` 5, yapıştırılan metinden ayıklanır `baglantiAyikla`,
@@ -117,9 +117,28 @@ birkaç gün, teslim günü; zamana bağlı değilde teslim günü ve haftası);
 günü değişse plandaki yeri öbür günde kalırdı. Eylem `eylemler.ts → oneriZamaniDuzenle` (yetki
 `oneriDuzenleyebilir`, hareket `oneriDuzenlendi`), içerikten önce yazılır. Test `testler/oneri-zamani.cjs`.
 
-Öneri formunda ülke sorulmaz, muhabirin şehrinden gelir; yalnız "Saha
-görevlendirmesi gerekiyor" işaretlenince (ve muhabiri olmayan kaynakta)
-sorulur. Kolun ekrandaki adı "Masa" (`dil.ts → tur`). "Yeni öneri"
+Öneri formunda ülke sorulmaz, muhabirin şehrinden gelir (muhabiri olmayan
+kaynakta sorulur).
+
+Saha görevi (kullanıcı: saha haberi gerektiren işte öneri sayfasının başında kutu; tek iki paket için
+saha görevi ve ek masraf yapılmıyor, en az dört paket isteniyor): formun başında (Planlama'nın elle
+girişinde kaynak seçiminin altında) `SahaKutusu` (`oneri/SahaKutusu.tsx`, `data-saha-kutusu`) "Bu haber
+saha görevi istiyor, görevlendirme gerekiyor"; işaretlenince sırayla en az dört paket uyarısı ve sayaç,
+mekan (elle; ülke sorulmuyor), mekanın muhabirin bulunduğu yere uzaklığı (km), görevin tarih aralığı,
+paket satırları (Strap ya da "Daha sonra belirlenecek" ve açıklaması; "+ Paket ekle", en çok 12), ek
+masraf kalemleri (saha görevinde Ek bilgiler'de değil burada). Kayıt `Oneri.saha` (`SahaTalebi`),
+`sahaGerekli` de işaretli; kural saf `saha.ts` (`SAHA_EN_AZ_PAKET` 4, `sahaEksikleri`, `sahaTemiz`): mekan,
+geçerli tarih aralığı, en az dört dolu paket (açıklamasız "belirlenecek" sayılmaz); eksikse form
+göndermez (eksik satırında "Saha görevi: …", basınca kutuya gider) ve eylem (`oneriGonder`,
+`oneriYenidenGonder`, `oneriDuzenle`) reddeder. Düzeltme ve düzenleme formunda (`Eposta.tsx` kısa form)
+aynı kutu; eski kayıtta yalnız işaret varsa dokunulmadıkça zorunlu değil. Ayrıntıda `SahaGoster`.
+Paketler plana ya da gündeme blok olarak girmez (kullanıcı: tek tek ele alınır, farklı yer ve zamanda
+kullanılabilir): öneri eskisi gibi tek kayıtla girer, saha paketleri öneride kalır. Öneri plana
+(`oneriPlanaEkle`) ya da Weekly gündemine (`oneriGundemeEkle`) girince muhabire görevlendirme talebi
+(`sahaGorevlendirmesi`: tür görevlendirme, yer mekan, tarih aralığı, durum "talep", `Gorevlendirme.oneriId`;
+öneri başına bir kez) açılır, Talepler'de onaylanır, onaylanınca günlerine düşen planların hareketlerine
+girer; plandan ya da gündemden çıkınca onaylanmamış talep geri çekilir. Görevlendirme postası (müzakere,
+düzeltmeler, iş listesi, masraflar ve yazışmalarla) sonra kurulacak. Test `testler/oneri-saha.cjs`. Kolun ekrandaki adı "Masa" (`dil.ts → tur`). "Yeni öneri"
 sayfasının başlığı yok, doğrudan form. Formda Next Day / haftalık ayrımı
 yok: önerinin günü (`hedefTarih`) ve çok günlü etkinlikte isteğe bağlı
 bitişi (`Oneri.bitisTarih`). Öneri, Planlama'nın çalıştığı hangi planın

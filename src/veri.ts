@@ -688,6 +688,8 @@ export interface Gorevlendirme {
   /** Gidilecek ülke ve şehir (kullanıcı: görevlendirmede ülke ve şehrin adı); `yer` ikisinden "şehir، ülke" yazılır. Eski kayıtta yalnız `yer`. */
   ulke?: Ulke;
   sehir?: Sehir;
+  /** Saha görevi isteyen öneriden doğan görevlendirme talebi (saha.ts): öneri başına bir kez. */
+  oneriId?: string;
 }
 
 /*
@@ -730,6 +732,28 @@ export type Kanal = (typeof KANALLAR)[number];
  */
 export const masaOnerisiGizli = (o: Pick<Oneri, "masa" | "durum">): boolean =>
   !!o.masa && ["yeni", "degerlendiriliyor", "reddedildi", "geriCekildi", "sonra"].includes(o.durum);
+
+/*
+ * Saha görevi isteyen öneri (kullanıcı: saha haberi gerektiren işte muhabir mekanı, mekanın kendi bulunduğu
+ * yere uzaklığını, tarih aralığını ve en az dört paket girsin; belli olmayan paket "daha sonra belirlenecek"
+ * açıklamasıyla). Ülke sorulmaz, mekan elle. Plana ya da gündeme alınınca paketler önerinin gelişmesine
+ * bağlı PKG'ler, muhabire bu mekan ve tarihlerle görevlendirme talebi açılır (saha.ts, eylemler.ts).
+ */
+export interface SahaPaketi {
+  /** Paketin Strap'i; "sonra" işaretliyse boş. */
+  strap?: string;
+  /** Daha sonra belirlenecek: Strap yok, ne olacağı açıklamada. */
+  sonra?: true;
+  aciklama?: string;
+}
+export interface SahaTalebi {
+  mekan: string;
+  /** Mekanın muhabirin bulunduğu yere uzaklığı (km). */
+  uzaklikKm?: number;
+  baslangic: string;
+  bitis: string;
+  paketler: SahaPaketi[];
+}
 
 export interface Oneri {
   id: string;
@@ -800,6 +824,8 @@ export interface Oneri {
   tur: IcerikTuru;
   bicim?: OneriBicimi;
   sahaGerekli: boolean;
+  /** Saha görevi isteyen önerinin mekanı, uzaklığı, tarihleri ve paketleri; varsa `sahaGerekli` de işaretli. */
+  saha?: SahaTalebi;
   zaman: string;
   kanal: Kanal;
   /** Önerinin günü (çok günlü etkinlikte ilk gün); eski haftalık öneride boş. */

@@ -6588,3 +6588,19 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
   .ak-sunum-yan { inset-inline: 1em; inline-size: auto; inset-block-start: auto; inset-block-end: 1em; max-block-size: 48%; overflow: auto; }
   .ak-buyuk b { font-size: 2.6em; }
 }
+
+/* Öneri formunun başında saha görevi kutusu (oneri/SahaKutusu.tsx): kapalıyken tek satır, açılınca çerçeveli. */
+.saha-kutusu { display: grid; gap: var(--ara-2); min-inline-size: 0; }
+.saha-kutusu.acik { padding: var(--ara-3); border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--yuzey-2); }
+.saha-secimi { min-block-size: 44px; font-weight: 600; }
+.saha-paketleri { display: grid; gap: var(--ara-2); margin: 0; padding: 0; list-style: none; }
+.saha-paketi { display: grid; gap: 6px; min-inline-size: 0; }
+.saha-paketi-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); }
+.saha-paketi-ust .secim { min-block-size: 44px; }
+.saha-paketi-ust .dugme-ikon { margin-inline-start: auto; min-block-size: 44px; min-inline-size: 44px; }
+.saha-paketi input, .saha-paketi textarea { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; }
+.saha-goster { display: grid; gap: 6px; margin-block-start: var(--ara-2); padding: var(--ara-2) var(--ara-3); border-inline-start: 3px solid var(--uyari, #b45309); min-inline-size: 0; }
+.saha-goster-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); }
+.saha-goster-paketler { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 4px; }
+/* Kutudaki masraf kalemi düğmesi telefonda 44 px (mobil.md). */
+.saha-kutusu .baglanti-dugme { min-block-size: 44px; }

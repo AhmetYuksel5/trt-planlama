@@ -25,6 +25,8 @@ import { BaglantiAlani, EkBilgiler, MasrafKalemleri, ProgramAdaylari, ekOzeti } 
 import { GorselEkleAlani } from "../../bilesenler/OneriGorselleri";
 import { DosyaIkonu, useEkIndir } from "../../bilesenler/PostaEki";
 import { BaglantiliMetin } from "../../bilesenler/BaglantiliMetin";
+import { sahaGecerli } from "../../saha";
+import { SahaKutusu } from "./SahaKutusu";
 
 /**
  * Öneri çağrısı ve gelen yanıtlar.
@@ -682,19 +684,31 @@ export function KisaOneriFormu({
     masraflar: ilk.masraflar ?? [],
     baglantilar: ilk.baglantilar ?? [],
     programAdaylari: ilk.programAdaylari ?? [],
+    // Saha bloğu (SahaKutusu): eski kayıtta yalnız işaret var; dokunulmadıkça `saha` verilmez, kayıttaki kalır.
+    saha: ilk.saha ?? undefined,
   });
   const takipte = f.bicim === TAKIP_BICIMI;
   const birinci = (f.paketBasligi ?? "").trim();
   const ayriHeader = !!ilk.haberBasligi && !!ilk.paketBasligi && ilk.haberBasligi !== ilk.paketBasligi;
   const sonHal = (): YanitOneriGirdisi => {
     const g = takipte ? { ...f, paketBasligi: undefined, islemeFikri: "", gorselIsleme: "", teslimTahmini: "", ekMasraf: "", programId: "", masraflar: [], programAdaylari: [] } : { ...f, programAdaylari: f.tur === "program" ? f.programAdaylari : [] };
-    return muhabirFormu ? { ...g, haberBasligi: takipte || !ayriHeader ? birinci : ilk.haberBasligi } : g;
+    // Saha işareti kalkınca blok da kalkar (null); işaretliyken dokunulmamışsa (undefined) kayıttaki kalır.
+    const sahali = { ...g, saha: takipte || !f.sahaGerekli ? null : f.saha };
+    return muhabirFormu ? { ...sahali, haberBasligi: takipte || !ayriHeader ? birinci : ilk.haberBasligi } : sahali;
   };
-  const gecerli = muhabirFormu
-    ? !!birinci && !!f.gelisme.trim() && oneriSinirIcinde(sonHal()) && oneriEnAzIcinde(sonHal(), takipte)
-    : !!f.haberBasligi.trim() && (!gelismeGerekli || !!f.gelisme.trim());
+  const sahaTamam = takipte || !f.sahaGerekli || !f.saha || sahaGecerli(f.saha);
+  const gecerli =
+    sahaTamam &&
+    (muhabirFormu
+      ? !!birinci && !!f.gelisme.trim() && oneriSinirIcinde(sonHal()) && oneriEnAzIcinde(sonHal(), takipte)
+      : !!f.haberBasligi.trim() && (!gelismeGerekli || !!f.gelisme.trim()));
   return (
     <div className="form form-kutu ara-ust-2">
+      {!takipte && (
+        <SahaKutusu acik={f.sahaGerekli} saha={f.saha ?? undefined} degistir={(acik, saha) => setF({ ...f, sahaGerekli: acik, saha })}>
+          <MasrafKalemleri l={f.masraflar ?? []} degistir={(masraflar) => setF({ ...f, masraflar })} />
+        </SahaKutusu>
+      )}
       {!muhabirFormu && (
         <label>
           {t("haberBasligi")}
@@ -724,12 +738,9 @@ export function KisaOneriFormu({
         </label>
       </div>
       {f.tur === "program" && !takipte && <ProgramAdaylari secili={f.programAdaylari ?? []} degistir={(programAdaylari) => setF({ ...f, programAdaylari })} />}
-      <EkBilgiler ozet={ekOzeti(t, f)} dolu={f.sahaGerekli || !!f.masraflar?.length || !!f.baglantilar?.length || !!f.gorseller?.length}>
-        <label className="secim">
-          <input type="checkbox" checked={f.sahaGerekli} onChange={(e) => setF({ ...f, sahaGerekli: e.target.checked })} />
-          {t("sahaGerekli")}
-        </label>
-        {!takipte && <MasrafKalemleri l={f.masraflar ?? []} degistir={(masraflar) => setF({ ...f, masraflar })} />}
+      <EkBilgiler ozet={ekOzeti(t, f)} dolu={!!f.masraflar?.length || !!f.baglantilar?.length || !!f.gorseller?.length}>
+        {/* Saha görevinde masraf saha kutusunda (yukarıda). */}
+        {!takipte && !f.sahaGerekli && <MasrafKalemleri l={f.masraflar ?? []} degistir={(masraflar) => setF({ ...f, masraflar })} />}
         <BaglantiAlani l={f.baglantilar ?? []} degistir={(baglantilar) => setF({ ...f, baglantilar })} />
         {/* Yalnız görseli kaydeden çağıranda (düzenle, yeniden gönder; yanıttan ayırma değil). Yükleme
             birkaç dosyada sırayla bitiyor: işlevsel güncelleme, aradaki yazışı ezmesin. */}

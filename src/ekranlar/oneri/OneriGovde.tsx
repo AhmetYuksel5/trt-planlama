@@ -376,7 +376,7 @@ export function OneriAyrinti({
             <KisaOneriFormu
               takip={!!o.muhabirId && !o.yon}
               muhabirId={o.muhabirId}
-              ilk={{ haberBasligi: o.haberBasligi, gelisme: o.gelisme, paketBasligi: o.paketBasligi, islemeFikri: o.islemeFikri, gorselIsleme: o.gorselIsleme, teslimTahmini: o.teslimTahmini ?? "", ekMasraf: o.ekMasraf ?? "", programId: o.programId ?? "", masraflar: o.masraflar ?? [], baglantilar: o.baglantilar ?? [], programAdaylari: o.programAdaylari ?? [], gorseller: o.gorseller ?? [], tur: o.tur, bicim: o.bicim, sahaGerekli: o.sahaGerekli }}
+              ilk={{ haberBasligi: o.haberBasligi, gelisme: o.gelisme, paketBasligi: o.paketBasligi, islemeFikri: o.islemeFikri, gorselIsleme: o.gorselIsleme, teslimTahmini: o.teslimTahmini ?? "", ekMasraf: o.ekMasraf ?? "", programId: o.programId ?? "", masraflar: o.masraflar ?? [], baglantilar: o.baglantilar ?? [], programAdaylari: o.programAdaylari ?? [], gorseller: o.gorseller ?? [], tur: o.tur, bicim: o.bicim, sahaGerekli: o.sahaGerekli, saha: o.saha }}
               kaydet={(g) => {
                 const ok = confirm(t("eminMisin")) && oneriYenidenGonder(ben, o.id, g);
                 if (ok) bildir(t("bYenidenGonderildi"));
@@ -1071,7 +1071,7 @@ function OneriDuzenleFormu({ ben, o, kapat }: { ben: Kisi; o: Oneri; kapat: () =
       <KisaOneriFormu
         takip={takip}
         muhabirId={o.muhabirId}
-        ilk={{ haberBasligi: o.haberBasligi, gelisme: o.gelisme, paketBasligi: o.paketBasligi, islemeFikri: o.islemeFikri, gorselIsleme: o.gorselIsleme, teslimTahmini: o.teslimTahmini ?? "", ekMasraf: o.ekMasraf ?? "", programId: o.programId ?? "", masraflar: o.masraflar ?? [], baglantilar: o.baglantilar ?? [], programAdaylari: o.programAdaylari ?? [], gorseller: o.gorseller ?? [], tur: o.tur, bicim: o.bicim, sahaGerekli: o.sahaGerekli }}
+        ilk={{ haberBasligi: o.haberBasligi, gelisme: o.gelisme, paketBasligi: o.paketBasligi, islemeFikri: o.islemeFikri, gorselIsleme: o.gorselIsleme, teslimTahmini: o.teslimTahmini ?? "", ekMasraf: o.ekMasraf ?? "", programId: o.programId ?? "", masraflar: o.masraflar ?? [], baglantilar: o.baglantilar ?? [], programAdaylari: o.programAdaylari ?? [], gorseller: o.gorseller ?? [], tur: o.tur, bicim: o.bicim, sahaGerekli: o.sahaGerekli, saha: o.saha }}
         kaydet={(g) => {
           // Önce zaman (içeriğin teslim alanı formda yok, kayıttakini geri yazıyor: zamanın teslimi kazansın).
           if (!zamaniYaz()) return false;

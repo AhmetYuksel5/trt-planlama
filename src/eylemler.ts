@@ -121,6 +121,7 @@ import {
   nafizeSunuculari,
   nafizeKonuklari,
   type Oneri,
+  type SahaTalebi,
   type OneriGorseli,
   GORSEL_SINIRI,
   type MasaSorusu,
@@ -286,6 +287,7 @@ import { programGunuMu } from "./programMasasi";
 import { ADIM_ROLU, hareketlerdenKunye, kunyeYaz } from "./kunye";
 import { baskasiUstlendi, parcaDevralabilir } from "./parcaUstlenme";
 import { URETIM_ASAMALARI, VARSAYILAN_URETIM_SABLONLARI, uretimAkisi, gecenAsamalar, gorevVerilmis, ilkDurak, yeniDurak, gfxAcik, gfxBekliyor, parcaDilSonrasi, parcaIlkAsama, type UretimParcalari, type UretimSablonu, type UretimYolHaritasi, type UretimYolu } from "./uretim";
+import { sahaGorevlendirmesi, sahaTemiz } from "./saha";
 
 /**
  * Eylemler: kaydı değiştiren her şey buradan geçiyor.
@@ -437,6 +439,8 @@ export interface OneriGirdisi {
   /** "Takip" türünde muhabirin takibine giden tür; boşsa "diğer". */
   takipTuru?: TakipTuru;
   sahaGerekli: boolean;
+  /** Saha görevi: mekan, uzaklık, tarihler, en az dört paket (saha.ts); verilip geçersizse öneri gönderilmez. */
+  saha?: SahaTalebi;
   kanal: Kanal;
   /** Biri dolu: önerinin günü (muhabirin formu, Next Day ekranı) ya da haftalık ekrandan girilende haftanın Cumartesi'si. */
   hedefTarih?: string;
@@ -537,6 +541,9 @@ export const oneriGonder = (ben: Kisi, g: OneriGirdisi): string | null => {
   if (!muhabirId && !sonra && (!kaynakTuru || kaynakTuru === "muhabir")) return null;
   // Takip muhabirin takiplerine giriyor; muhabiri olmayan kaynakta takip yok.
   if (takip && !muhabirId) return null;
+  // Saha görevi istenmişse eksiksiz (mekan, tarih, en az dört paket); takipte saha yok.
+  const saha = !takip && g.saha ? sahaTemiz(g.saha) : null;
+  if (!takip && g.saha && !saha) return null;
   const kanal: Kanal = muhabir ? "sistem" : g.kanal;
   let d = getir();
   if (!muhabir && muhabirId && kisiBul(d, muhabirId)?.birim !== "muhabir") return null;
@@ -586,7 +593,8 @@ export const oneriGonder = (ben: Kisi, g: OneriGirdisi): string | null => {
     ...oneriEkleri(g, takip, muhabirId ?? ben.id),
     tur: g.tur,
     bicim: g.bicim,
-    sahaGerekli: g.sahaGerekli,
+    sahaGerekli: g.sahaGerekli || !!saha,
+    ...(saha && { saha }),
     zaman: simdi(),
     kanal,
     hedefTarih: g.hafta ? undefined : g.hedefTarih,
@@ -758,6 +766,8 @@ export const oneriYenidenGonder = (ben: Kisi, id: string, g: YanitOneriGirdisi) 
   const o = oneriBul(d, id);
   const takipte = g.bicim === TAKIP_BICIMI;
   if (!o || !oneriYenidenGonderebilir(ben, o) || !g.haberBasligi.trim() || !g.gelisme.trim() || (!takipte && !g.paketBasligi?.trim()) || !oneriSinirIcinde(g) || !oneriEnAzIcinde(g, takipte)) return false;
+  const saha = sahaGuncelle(g, o);
+  if (!saha) return false;
   const onceki: Record<string, string> = { haberBasligi: o.haberBasligi, gelisme: o.gelisme };
   if (o.paketBasligi) onceki.paketBasligi = o.paketBasligi;
   if (o.islemeFikri) onceki.islemeFikri = o.islemeFikri;
@@ -775,7 +785,7 @@ export const oneriYenidenGonder = (ben: Kisi, id: string, g: YanitOneriGirdisi) 
     ...oneriEkGuncelle(g, takipte, o.muhabirId ?? ben.id),
     tur: g.tur,
     bicim: g.bicim,
-    sahaGerekli: g.sahaGerekli,
+    ...saha,
     durum: "yeni",
   };
   d = { ...d, oneriler: d.oneriler.map((x) => (x.id === id ? yeni : x)) };
@@ -914,6 +924,13 @@ export const oneriPlanaEkle = (
     };
     d = { ...d, paketler: [paket, ...d.paketler] };
   }
+  /*
+   * Saha görevi: öneri plana girince muhabire mekan ve tarihlerle görevlendirme talebi (Talepler'de onaylanır;
+   * öneri başına bir kez). Saha paketleri öneride kalır, plana blok olarak girmez (kullanıcı: paketler tek tek ele
+   * alınır, farklı yer ve zamanda kullanılabilir; "en az dört" saha görevinin şartı).
+   */
+  const sahaTalebi = sahaGorevlendirmesi(d, o, muhabirId, kimlik("gr"));
+  if (sahaTalebi) d = { ...d, gorevlendirmeler: [sahaTalebi, ...d.gorevlendirmeler] };
   if (canliAc) {
     const canli: CanliYayin = {
       id: kimlik("cy"),
@@ -1129,6 +1146,8 @@ const plandanCikarilmis = (
     const kalemId = yer.kalem.id;
     d = haftaGuncelle(d, yer.hafta.id, (x) => ({ ...x, kalemler: x.kalemler.filter((k) => k.id !== kalemId) }));
   }
+  // Saha görevinin onaylanmamış görevlendirme talebi de geri çekilir (onaylanmışı Talepler'den yönetilir).
+  d = { ...d, gorevlendirmeler: d.gorevlendirmeler.filter((g) => !(g.oneriId === o.id && g.durum === "talep")) };
   d = { ...d, oneriler: d.oneriler.map((x) => (x.id === o.id ? plandanDonmus(x) : x)) };
   const bag = yer.planda && yer.plan ? { planId: yer.plan.id, veri: { tarih: yer.plan.tarih } } : { haftaId: yer.hafta?.id, veri: { tarih: yer.hafta?.baslangic ?? "" } };
   return { d, bag };
@@ -2000,6 +2019,8 @@ export const oneriGundemeEkle = (
   };
   if (teslimGunuSorulur(kalem) && gecerliGun(g.teslimGunu)) kalem.teslimGunu = g.teslimGunu;
   d = haftaGuncelle(d, haftaId, (x) => ({ ...x, kalemler: [...x.kalemler, kalem] }));
+  const sahaTalebi = sahaGorevlendirmesi(d, o, o.muhabirId, kimlik("gr"));
+  if (sahaTalebi) d = { ...d, gorevlendirmeler: [sahaTalebi, ...d.gorevlendirmeler] };
   d = { ...d, oneriler: d.oneriler.map((x) => (x.id === o.id ? { ...x, durum: "degerlendiriliyor", baslikId: baslikId ?? x.baslikId } : x)) };
   kaydet(hareketYaz(d, { kisiId: ben.id, tip: "oneriDegerlendirmede", oneriId: o.id, haftaId }));
   return id;
@@ -5820,7 +5841,7 @@ export const oneriBirlestir = (ben: Kisi, asilId: string, kopyaId: string) => {
    * (`giren`) muhabirin metnini değiştirmez.
    */
   if (kopya.zaman > asil.zaman && !kopya.giren) {
-    const icerik = (["haberBasligi", "gelisme", "paketBasligi", "islemeFikri", "gorselIsleme", "teslimTahmini", "ekMasraf", "masraflar", "programId", "programAdaylari", "bicim", "tur", "sahaGerekli", "hedefTarih", "bitisTarih", "hafta", "haftaGunu", "ulke", "baslikId"] as const).reduce(
+    const icerik = (["haberBasligi", "gelisme", "paketBasligi", "islemeFikri", "gorselIsleme", "teslimTahmini", "ekMasraf", "masraflar", "programId", "programAdaylari", "bicim", "tur", "sahaGerekli", "saha", "hedefTarih", "bitisTarih", "hafta", "haftaGunu", "ulke", "baslikId"] as const).reduce(
       (o, a) => (kopya[a] !== undefined && kopya[a] !== "" ? { ...o, [a]: kopya[a] } : o),
       {} as Partial<Oneri>,
     );
@@ -6516,7 +6537,17 @@ export interface YanitOneriGirdisi {
   tur: IcerikTuru;
   bicim?: OneriBicimi;
   sahaGerekli: boolean;
+  /** Saha görevi (saha.ts): verilmezse dokunulmaz, null kaldırır; verilip eksikse kaydedilmez. */
+  saha?: SahaTalebi | null;
 }
+
+/* Düzeltme ve düzenlemede saha bloğu: verilmediyse önerininki kalır; takipte saha yok. */
+const sahaGuncelle = (g: YanitOneriGirdisi, o: Oneri): Pick<Oneri, "saha" | "sahaGerekli"> | null => {
+  if (g.saha === undefined) return { saha: o.saha, sahaGerekli: g.sahaGerekli || !!o.saha };
+  if (g.saha === null || g.bicim === TAKIP_BICIMI) return { saha: undefined, sahaGerekli: g.sahaGerekli };
+  const saha = sahaTemiz(g.saha);
+  return saha ? { saha, sahaGerekli: true } : null;
+};
 
 /** Bir yanıtta birden çok öneri varsa plancı her birini ayrı öneri olarak açıyor; yanıt değişmiyor. */
 export const yanittanOneri = (ben: Kisi, yanitId: string, g: YanitOneriGirdisi): string | null => {
@@ -6584,6 +6615,8 @@ export const oneriDuzenle = (ben: Kisi, oneriId: string, g: YanitOneriGirdisi) =
   let d = getir();
   const o = oneriBul(d, oneriId);
   if (!o || !oneriDuzenleyebilir(ben, o, d) || !g.haberBasligi.trim()) return false;
+  const saha = sahaGuncelle(g, o);
+  if (!saha) return false;
   let yeni: Oneri = {
     ...o,
     ilkHali: o.ilkHali ?? { haberBasligi: o.haberBasligi, gelisme: o.gelisme, ...(o.paketBasligi && { paketBasligi: o.paketBasligi }) },
@@ -6599,7 +6632,7 @@ export const oneriDuzenle = (ben: Kisi, oneriId: string, g: YanitOneriGirdisi) =
     ...oneriEkGuncelle(g, g.bicim === TAKIP_BICIMI, o.muhabirId ?? ben.id),
     tur: g.tur,
     bicim: g.bicim,
-    sahaGerekli: g.sahaGerekli,
+    ...saha,
   };
   /*
    * Günlük plana haber teklifi olarak gelmiş, plana ve haftalık gündeme

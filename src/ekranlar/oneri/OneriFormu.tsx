@@ -3,10 +3,12 @@ import { muhabirEkraniMi } from "../../yapi";
 import { useRef, useState, type ReactNode } from "react";
 import { Icerik, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { muhabirinBenzerOnerileri } from "../../oneriPlanlari";
-import type { Durum, Oneri, OneriGorseli } from "../../veri";
+import type { Durum, Oneri, OneriGorseli, SahaTalebi } from "../../veri";
+import { sahaGecerli } from "../../saha";
+import { SahaGoster, SahaKutusu } from "./SahaKutusu";
 import { GorselEkleAlani } from "../../bilesenler/OneriGorselleri";
 import { gunAdi, metin, tarihYaz, useDil } from "../../dil";
-import { gunEkle } from "../../tarih";
+import { bugun, gunEkle } from "../../tarih";
 import { tabloTarihi } from "../../stokTablosu";
 import { BaglantiAlani, EkBilgiler, MasrafKalemleri, OneriEkleriGoster, ProgramAdaylari, ekOzeti } from "./OneriEkleri";
 import { KANAL_ADI, KAYNAK_ADI, TAKIP_TUR_ADI, TUR_ADI, ulkeAdi } from "../../etiketler";
@@ -53,6 +55,8 @@ export interface OneriFormDurumu {
   /** Tür "Takip" seçilince muhabirin takibine giden tür. */
   takipTuru: TakipTuru;
   sahaGerekli: boolean;
+  /** Saha görevi kutusu (SahaKutusu): işaret `sahaGerekli`, alanlar burada; işaret kalkınca kayda gitmez. */
+  saha?: SahaTalebi;
   gorseller: OneriGorseli[];
 }
 
@@ -96,7 +100,9 @@ export const oneriFormuGecerli = (f: OneriFormDurumu, strapGerekli = false) => {
     !!(f.haberBasligi.trim() || f.paketBasligi.trim()) &&
     !!f.gelisme.trim() &&
     (!strapGerekli || takip || !!f.paketBasligi.trim()) &&
-    (!strapGerekli || (oneriSinirIcinde(f) && oneriEnAzIcinde(f, takip)))
+    (!strapGerekli || (oneriSinirIcinde(f) && oneriEnAzIcinde(f, takip))) &&
+    // Saha görevi istenince eksiksiz: mekan, tarih aralığı, en az dört paket (saha.ts).
+    (takip || !f.sahaGerekli || (!!f.saha && sahaGecerli(f.saha)))
   );
 };
 
@@ -123,6 +129,7 @@ export const oneriFormuGirdisi = (f: OneriFormDurumu): Omit<OneriGirdisi, "hedef
   bicim: f.bicim,
   ...(f.bicim === TAKIP_BICIMI && { takipTuru: f.takipTuru }),
   sahaGerekli: f.sahaGerekli,
+  ...(f.sahaGerekli && f.bicim !== TAKIP_BICIMI && f.saha && { saha: f.saha }),
   ...(f.gorseller?.length && { gorseller: f.gorseller }),
 });
 
@@ -237,6 +244,17 @@ export function OneriAlanlari({ ben, f, setF, hedef }: { ben: Kisi; f: OneriForm
           </div>
         </>
       )}
+      {!takip && (
+        <SahaKutusu
+          acik={f.sahaGerekli}
+          saha={f.saha}
+          min={bugun()}
+          // Ülke artık sorulmuyor (mekan elle): işaret kalkınca da öneri muhabirin ülkesinde.
+          degistir={(acik, saha) => setF({ ...f, sahaGerekli: acik, saha })}
+        >
+          <MasrafKalemleri l={f.masraflar} degistir={(masraflar) => setF({ ...sonF.current, masraflar })} />
+        </SahaKutusu>
+      )}
       <div className="satir oneri-meta-satir">
         <label>
           {t("tur")}
@@ -281,22 +299,9 @@ export function OneriAlanlari({ ben, f, setF, hedef }: { ben: Kisi; f: OneriForm
         strapli={!takip}
         uygula={(p) => setF({ ...f, ...p, paketBasligi: p.paketBasligi ?? f.paketBasligi, bicim: p.bicim ?? f.bicim })}
       />
-      <EkBilgiler ozet={ekOzeti(t, f)} dolu={f.sahaGerekli || f.masraflar.length > 0 || f.baglantilar.length > 0 || (f.gorseller?.length ?? 0) > 0}>
-      <label className="secim oneri-saha-secimi">
-        <input
-          type="checkbox"
-          checked={f.sahaGerekli}
-          onChange={(e) => {
-            // İşaret kalkınca seçilen ülke de kalksın: öneri yine muhabirin bulunduğu ülkenin.
-            const m = muhabir ? ben : kisiBul(v, f.muhabirId);
-            setF({ ...f, sahaGerekli: e.target.checked, ...(!e.target.checked && m && !baskaKaynak && { ulke: ulkesi(m.sehir) }) });
-          }}
-          data-oneri-saha
-        />
-        {t("sahaGerekli")}
-      </label>
-      {f.sahaGerekli && !baskaKaynak && ulkeSecici}
-      {!takip && <MasrafKalemleri l={f.masraflar} degistir={(masraflar) => setF({ ...sonF.current, masraflar })} />}
+      <EkBilgiler ozet={ekOzeti(t, f)} dolu={f.masraflar.length > 0 || f.baglantilar.length > 0 || (f.gorseller?.length ?? 0) > 0}>
+      {/* Saha görevinde masraf saha kutusunda (yukarıda). */}
+      {!takip && !f.sahaGerekli && <MasrafKalemleri l={f.masraflar} degistir={(masraflar) => setF({ ...sonF.current, masraflar })} />}
       <BaglantiAlani l={f.baglantilar} degistir={(baglantilar) => setF({ ...sonF.current, baglantilar })} />
       <GorselEkleAlani ben={ben} klasor={muhabir ? ben : kisiBul(v, f.muhabirId)} gorseller={f.gorseller ?? []} degistir={(gorseller) => setF({ ...sonF.current, gorseller })} />
       </EkBilgiler>
@@ -345,7 +350,7 @@ export function OneriMetinAlanlari({
 }
 
 /* Önerinin işleme fikri ve görsel işlemesi: ayrıntıda ve pencerede, yazılmışsa. */
-export function OneriIslemeMetinleri({ o }: { o: Pick<Oneri, "islemeFikri" | "gorselIsleme" | "teslimTahmini" | "ekMasraf" | "programId" | "programAdaylari" | "masraflar" | "baglantilar"> }) {
+export function OneriIslemeMetinleri({ o }: { o: Pick<Oneri, "islemeFikri" | "gorselIsleme" | "teslimTahmini" | "ekMasraf" | "programId" | "programAdaylari" | "masraflar" | "baglantilar" | "saha"> }) {
   const v = useVeri();
   const program = o.programId ? (v.programlar ?? []).find((p) => p.id === o.programId) : undefined;
   return (
@@ -381,6 +386,8 @@ export function OneriIslemeMetinleri({ o }: { o: Pick<Oneri, "islemeFikri" | "go
           )}
         </div>
       )}
+      {/* Saha görevi: mekan, uzaklık, tarihler, paketler (planlamacı değerlendirirken görsün). */}
+      {o.saha && <SahaGoster saha={o.saha} />}
       <OneriEkleriGoster o={o} />
     </>
   );

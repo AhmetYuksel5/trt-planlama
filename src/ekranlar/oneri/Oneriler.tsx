@@ -24,6 +24,8 @@ import { arsivdeYeni } from "../../paketSekmeleri";
 import { OneriAlanlari, oneriFormuBaslangic, oneriFormuGecerli, oneriFormuGirdisi } from "./OneriFormu";
 import { GorunumSecici, OneriKarti, useOneriGorunumu } from "./OneriKarti";
 import { OneriAyrinti, esBirlestirSor } from "./OneriGovde";
+import { bosSaha, sahaGecerli } from "../../saha";
+import { sahaEksikMetni } from "./SahaKutusu";
 
 /**
  * Öneriler: havuz, ayrıntı ve yeni öneri. Çağrı ve gelen e-posta yanıtları Eposta.tsx'te.
@@ -396,6 +398,8 @@ export function YeniOneri({ ben, haftalik = false, fikraId }: { ben: Kisi; hafta
     !takipFormu && muhabir ? { alan: "oneri-isleme", m: alanDurumu("ofIsleme", f.islemeFikri, ONERI_SINIRI.islemeFikri) } : null,
     !takipFormu && muhabir ? { alan: "oneri-gorsel", m: alanDurumu("ofGorsel", f.gorselIsleme, ONERI_SINIRI.gorselIsleme) } : null,
     !mod ? { alan: "zaman-sec", m: t("ozZamanSec") } : null,
+    // Saha görevi işaretliyse eksikleri (mekan, tarih aralığı, en az dört paket); basınca kutuya gidilir.
+    f.sahaGerekli && !takipFormu && !(f.saha && sahaGecerli(f.saha)) ? { alan: "saha-kutusu", m: t("sahaEksik", { alanlar: sahaEksikMetni(t, f.saha ?? bosSaha()) }) } : null,
   ].filter((x): x is { alan: string; m: string } => !!x?.m);
   const eksigeGit = () => {
     const a = eksikler[0] && document.querySelector<HTMLElement>(`[data-${eksikler[0].alan}]`);
