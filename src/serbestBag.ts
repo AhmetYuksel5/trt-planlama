@@ -1,4 +1,4 @@
-import { BICIM_KODU, TBC, kisiAr, paketMuhabirAdi, paketYeri, pkgGruplari, sehirAdi, sehirAr, sehirListesi } from "./etiketler";
+import { BICIM_KODU, TBC, kisiAr, muhabirYeri, paketMuhabirAdi, paketYeri, pkgGruplari, sehirAdi, sehirAr, sehirListesi } from "./etiketler";
 import { metin } from "./dil";
 import { ciktiDili } from "./ornekDili";
 import { arSade } from "./planAktar";
@@ -133,7 +133,9 @@ const pYaziDegeri = (s: string) => {
   const y = paketYazisi(s);
   return `${arSade(y.yer ?? "")}|${arSade(y.strap)}|${arSade(y.muhabir)}`;
 };
-const paketMuhabiri = (d: Durum, p: Paket) => paketMuhabirAdi(p, (id) => kisiAr(kisiBul(d, id))) || (p.muhabirTbc ? TBC : "");
+/* Satırdaki muhabir kısmı, klasikteki gibi: atanmamışsa "غير محدد", TBC işaretliyse TBC (paketSatirMetni ile aynı). */
+const paketMuhabiri = (d: Durum, p: Paket) => muhabirYeri([paketMuhabirAdi(p, (id) => kisiAr(kisiBul(d, id)))], p.muhabirTbc);
+const atanmadiMi = (s: string) => arSade(s) === arSade(metin("atanmadi", ciktiDili()));
 const pKayitDegeri = (d: Durum, p: Paket) => `${arSade(paketYeri(p))}|${arSade(p.baslik)}|${arSade(paketMuhabiri(d, p))}`;
 /* Değerlendirmede: satırdan düzenlenir. Sonrası (onay, üretim) paketin kendi yerinden; satırda kayıt kazanır. */
 export const paketAcik = (p: Paket) => p.durum === "taslak" || p.durum === "degerlendiriliyor";
@@ -462,7 +464,7 @@ export const esitle = (o: {
           // Tanınan ad muhabir olur; boş satır ataması kaldırır; TBC işareti; kayıtta olmayan ad elle yazılan ad
           // (paketMuhabirElle gibi; satırda noktalı altı çizgili, yazan görür).
           const bos = { muhabirId: undefined, muhabirAdi: undefined, muhabirTbc: undefined };
-          if (!y.muhabir) Object.assign(alanlar, bos);
+          if (!y.muhabir || atanmadiMi(y.muhabir)) Object.assign(alanlar, bos);
           else if (arSade(y.muhabir) === arSade(TBC)) Object.assign(alanlar, { ...bos, muhabirTbc: true });
           else if (t.kisiIdleri?.length) Object.assign(alanlar, { ...bos, muhabirId: t.kisiIdleri[0] });
           else Object.assign(alanlar, { ...bos, muhabirAdi: y.muhabir });

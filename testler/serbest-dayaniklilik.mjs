@@ -341,7 +341,8 @@ const metni = (p) =>
   p.evaluate((ED) => {
     const k = document.querySelector(ED)?.cloneNode(true);
     if (!k) return null;
-    k.querySelectorAll(".collaboration-carets__caret, .collaboration-carets__label").forEach((x) => x.remove());
+    // İmleçler ve PKG satırının sonundaki aşama rozeti, paketi açma bağlantısı metin değil.
+    k.querySelectorAll(".collaboration-carets__caret, .collaboration-carets__label, .sb-pkg-uc, .rozet, [data-sb-pkg-ac]").forEach((x) => x.remove());
     return [...k.children].map((x) => `${x.tagName}|${x.dataset.bag ?? ""}|${x.textContent.trim()}`).join("\n");
   }, ED);
 const sade = (s) => s.replace(/[ً-ْـ]/g, "").replace(/\s+/g, " ").trim();
@@ -350,8 +351,18 @@ const olc = async (n) => {
   const o = { n, t: sn() };
   for (const g of GORUNUMLER) {
     await Promise.all(ajanlar.map((a) => ac(a, g)));
-    await ajanlar[0].p.waitForTimeout(8000);
-    // Kararlılık: kimse yazmazken 10 sn içinde belge değişiyor mu.
+    // Yakınsama: kimse yazmıyor; üç tarayıcı en çok 30 sn içinde aynı belgeye varmalı (gecikme ayrışma sayılmaz).
+    let birlesme = -1;
+    for (let t = 0; t < 30; t++) {
+      const m = await Promise.all(ajanlar.map((a) => metni(a.p)));
+      if (m.every((x) => x === m[0])) {
+        birlesme = t;
+        break;
+      }
+      await ajanlar[0].p.waitForTimeout(1000);
+    }
+    await ajanlar[0].p.waitForTimeout(3000);
+    // Kararlılık: birleştikten sonra kimse yazmazken 10 sn içinde belge değişiyor mu.
     const ilk = await Promise.all(ajanlar.map((a) => metni(a.p)));
     await ajanlar[0].p.waitForTimeout(10000);
     const son = await Promise.all(ajanlar.map((a) => metni(a.p)));
@@ -367,7 +378,7 @@ const olc = async (n) => {
     if (!ayni) {
       const [x, y] = [son[0].split("\n"), son.find((z) => z !== son[0]).split("\n")];
       const fark = x.filter((s) => !y.includes(s)).slice(0, 3).concat(y.filter((s) => !x.includes(s)).slice(0, 3));
-      bulgu("yakınsamama", `${g}: üç tarayıcı farklı belge; örnek fark: ${fark.map((s) => s.slice(0, 70)).join(" ‖ ") || ayrilis(x.join("\n"), y.join("\n"))}`);
+      bulgu("yakınsamama", `${g}: 30 sn sonra da üç tarayıcı farklı belge; örnek fark: ${fark.map((s) => s.slice(0, 70)).join(" ‖ ") || ayrilis(x.join("\n"), y.join("\n"))}`);
     }
     // Çift bağ.
     const baglar = son[0].split("\n").map((s) => s.split("|")[1]).filter(Boolean);
@@ -389,7 +400,7 @@ const olc = async (n) => {
     const sb = await fetch(`${FS}/v1/projects/${PROJE}/databases/(default)/documents/serbestBelgeler?pageSize=50`, { headers: { authorization: "Bearer owner" } }).then((x) => x.json());
     const boyut = Math.max(0, ...(sb.documents ?? []).filter((x) => (x.fields?.j?.stringValue ?? "").includes(g === "nd" ? plan.id : hafta.id)).map((x) => (x.fields?.j?.stringValue ?? "").length));
     if (boyut > 700_000) bulgu("belge büyük", `${g}: ${boyut} bayt`);
-    o[g] = { boyut, satir: satirlar.length, bagli: bagliMetin.length, oynak, ayni, cift: cift.length, fazla: fazla.length, eksik: eksik.length, ciktiSatir: cikti.length };
+    o[g] = { birlesme_sn: birlesme, boyut, satir: satirlar.length, bagli: bagliMetin.length, oynak, ayni, cift: cift.length, fazla: fazla.length, eksik: eksik.length, ciktiSatir: cikti.length };
   }
   // Çift kayıt: aynı metinli iki gelişme ya da kalem.
   const gs = (await belgeler("gelismeler")).filter((x) => x.planId === plan.id);

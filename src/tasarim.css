@@ -6215,18 +6215,19 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
   .gelisme-pkg, .gelisme-pkg-ekle { margin-inline-start: 8px; }
 }
 
-/* Serbest belgede satır tanıma: satırın başında sistemin ne anladığı (yalnız düzenlenirken; baskı temiz kopyadan). */
-.sb-duzenleyici[contenteditable="true"] [data-sb-etiket]::before {
+/* Serbest belgede satır tanıma: satırın başında sistemin ne anladığı (yalnız düzenlenirken; baskı temiz kopyadan).
+   Varsayılan gizli, belgede basılı tutunca görünür (Cekirdek.tsx → Duzenleyici, .sb-etiket-goster). */
+.sb-etiket-goster .sb-duzenleyici[contenteditable="true"] [data-sb-etiket]::before {
   content: attr(data-sb-etiket); display: inline-block; vertical-align: 0.15em; margin-inline-end: 6px; padding: 0 6px;
   border-radius: 9px; font: 600 10.5px/1.6 var(--yazi, inherit); letter-spacing: .02em; color: #fff; background: #8a94a6;
   user-select: none; pointer-events: none; white-space: nowrap;
 }
-.sb-duzenleyici[contenteditable="true"] [data-sb-tanim="baslik"]::before { background: #1d4ed8; }
-.sb-duzenleyici[contenteditable="true"] [data-sb-tanim="gelisme"]::before { background: #0f766e; }
-.sb-duzenleyici[contenteditable="true"] [data-sb-tanim="muhabir"]::before { background: #7c3aed; }
-.sb-duzenleyici[contenteditable="true"] [data-sb-tanim="pkg"]::before { background: #2f9e5b; }
-.sb-duzenleyici[contenteditable="true"] [data-sb-elle]::before { outline: 1px dashed currentColor; outline-offset: 1px; }
-.sb-duzenleyici[contenteditable="true"] .sb-bilinmeyen { text-decoration: underline dotted #c2410c 2px; text-underline-offset: 3px; }
+.sb-etiket-goster .sb-duzenleyici[contenteditable="true"] [data-sb-tanim="baslik"]::before { background: #1d4ed8; }
+.sb-etiket-goster .sb-duzenleyici[contenteditable="true"] [data-sb-tanim="gelisme"]::before { background: #0f766e; }
+.sb-etiket-goster .sb-duzenleyici[contenteditable="true"] [data-sb-tanim="muhabir"]::before { background: #7c3aed; }
+.sb-etiket-goster .sb-duzenleyici[contenteditable="true"] [data-sb-tanim="pkg"]::before { background: #2f9e5b; }
+.sb-etiket-goster .sb-duzenleyici[contenteditable="true"] [data-sb-elle]::before { outline: 1px dashed currentColor; outline-offset: 1px; }
+.sb-etiket-goster .sb-duzenleyici[contenteditable="true"] .sb-bilinmeyen { text-decoration: underline dotted #c2410c 2px; text-underline-offset: 3px; }
 .sb-tamamlama {
   position: fixed; z-index: 60; margin: 0; padding: 4px; list-style: none; max-block-size: 50vh; overflow-y: auto;
   background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 8px; box-shadow: 0 6px 24px rgb(0 0 0 / .14);

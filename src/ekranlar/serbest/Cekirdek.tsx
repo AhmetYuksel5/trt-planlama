@@ -691,12 +691,67 @@ export function AracCubugu({
   );
 }
 
+/*
+ * Satır türü etiketleri (Gelişme, PKG, Muhabir…) ve kayıtta olmayan adın altı çizgisi varsayılan olarak gizli
+ * (kullanıcı: ekranda kalabalık yapmasın, ama denetleyebileyim): belgenin üzerinde BASILI_TUT kadar basılı tutunca
+ * görünür, bırakınca ETIKET_SURESI sonra kaybolur. Basarken kayan (seçen, kaydıran) parmak açmaz. PKG önerisinin ✓'si
+ * ve zemini etiket değil, iş: her zaman görünür (SerbestPaket.ts).
+ */
+const BASILI_TUT = 1500;
+const ETIKET_SURESI = 4000;
 export function Duzenleyici({ b }: { b: ReturnType<typeof useSerbestBelge> }) {
+  const [goster, setGoster] = useState(false);
+  const gosterRef = useRef(false);
+  gosterRef.current = goster;
+  const tut = useRef<number | undefined>(undefined);
+  const kapat = useRef<number | undefined>(undefined);
+  const nokta = useRef<{ x: number; y: number } | null>(null);
+  useEffect(
+    () => () => {
+      window.clearTimeout(tut.current);
+      window.clearTimeout(kapat.current);
+    },
+    [],
+  );
+  const bas = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    nokta.current = { x: e.clientX, y: e.clientY };
+    window.clearTimeout(tut.current);
+    tut.current = window.setTimeout(() => {
+      window.clearTimeout(kapat.current);
+      setGoster(true);
+    }, BASILI_TUT);
+  };
+  const birak = () => {
+    window.clearTimeout(tut.current);
+    nokta.current = null;
+    if (gosterRef.current) {
+      window.clearTimeout(kapat.current);
+      kapat.current = window.setTimeout(() => setGoster(false), ETIKET_SURESI);
+    }
+  };
+  const kay = (e: React.PointerEvent) => {
+    const n = nokta.current;
+    if (n && Math.hypot(e.clientX - n.x, e.clientY - n.y) > 10) {
+      window.clearTimeout(tut.current);
+      nokta.current = null;
+    }
+  };
   return (
-    <>
+    <div
+      className={goster ? "sb-etiket-goster" : undefined}
+      data-sb-etiketler={goster ? "" : undefined}
+      onPointerDown={bas}
+      onPointerUp={birak}
+      onPointerCancel={birak}
+      onPointerLeave={birak}
+      onPointerMove={kay}
+      // Telefonda uzun basma bağlam menüsünü açar; etiketler açıldıysa menü çıkmasın.
+      onContextMenu={(e) => gosterRef.current && e.preventDefault()}
+    >
       <EditorContent editor={b.editor} />
       {b.editor && <Tamamlama editor={b.editor} tus={b.tamamlamaTus} />}
-    </>
+    </div>
   );
 }
 

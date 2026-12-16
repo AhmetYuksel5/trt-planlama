@@ -63,8 +63,9 @@ export const cipDugumu = (tur: CipTuru, kayitId: string, kaynak?: BlokKaynagi): 
  * satırın PKG olduğu bağından ve rozetinden belli; elle yazılan satırdaki kod tanımada ayıklanır.
  */
 export const paketSatirMetni = (d: Durum, p: Paket) => {
-  const m = paketMuhabirAdi(p, (id) => kisiAr(kisiBul(d, id))) || (p.muhabirTbc ? TBC : "");
-  return `${paketYeri(p)} / ${p.baslik}${m ? ` / ${m}` : ""}`;
+  // Muhabirsiz paket klasikteki gibi "غير محدد" (muhabirYeri), TBC işaretlisi "TBC" (dayanıklılık denemesi: serbestte yoktu).
+  const m = muhabirYeri([paketMuhabirAdi(p, (id) => kisiAr(kisiBul(d, id)))], p.muhabirTbc);
+  return `${paketYeri(p)} / ${p.baslik} / ${m}`;
 };
 export const paketDugumu = (d: Durum, p: Paket, kaynak?: BlokKaynagi): PmDugum => {
   const n = paragraf(paketSatirMetni(d, p), kaynak);

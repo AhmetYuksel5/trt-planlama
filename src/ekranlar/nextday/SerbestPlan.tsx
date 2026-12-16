@@ -7,7 +7,7 @@ import { PlanBasiKalibi } from "../../bilesenler/PlanBasi";
 import { PlanGonderDugmesi } from "../../bilesenler/PlanGonder";
 import { Bos, PaketDurumRozeti, Pencere } from "../../bilesenler/Parcalar";
 import { ciktiTarihi, kisaGunAdi, metin, sureYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
-import { TBC, ekipAdi, hareketTuruBelge, kisiAr, paketMuhabirAdi, paketYeri } from "../../etiketler";
+import { ekipAdi, hareketTuruBelge, kisiAr, muhabirYeri, paketMuhabirAdi, paketYeri } from "../../etiketler";
 import { serbestBaslikBagla } from "../../eylemler";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { belgeCipleri, belgedeOlmayanlar, ekipKayitlari, haftalikEkler, paketDugumu, yapidanIcerik, type CipTuru } from "../../serbestBelge";
@@ -322,7 +322,7 @@ function EkipBolumu({ plan, temiz }: { plan: NextDayPlan; temiz?: boolean }) {
 /* PKG satırının okunuşu: "YER / Strap / muhabir"; çıktıdaki satır gibi (biçim kodu yok). */
 function PaketOkunusu({ p }: { p: Paket }) {
   const v = useVeri();
-  const muhabir = paketMuhabirAdi(p, (id) => kisiAr(kisiBul(v, id))) || (p.muhabirTbc ? TBC : "");
+  const muhabir = muhabirYeri([paketMuhabirAdi(p, (id) => kisiAr(kisiBul(v, id)))], p.muhabirTbc);
   return (
     <>
       <b>{paketYeri(p)} / </b>

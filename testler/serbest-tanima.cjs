@@ -44,9 +44,27 @@ const bekle = (p, ms) => p.waitForTimeout(ms);
   await p.keyboard.type("أنقرة / عنوان التقرير / اسم مجهول");
   await bekle(p, 300);
   ok(JSON.stringify(await sonSatirlar(5)) === JSON.stringify(["baslik", "gelisme", "muhabir", "pkg", "pkg"]), "başlık, gelişme, muhabir, PKG tanındı: " + (await sonSatirlar(5)).join(","));
-  const etiket = await ed.evaluate((el) => getComputedStyle([...el.children].filter((x) => x.textContent.trim()).at(-1), "::before").content);
-  ok(etiket.includes("PKG"), "satırın başında etiket: " + etiket);
   ok((await ed.locator(".sb-bilinmeyen").count()) === 1 && (await ed.locator(".sb-bilinmeyen").innerText()).includes("اسم مجهول"), "kayıtta olmayan ad işaretli");
+  // Etiketler varsayılan gizli (kullanıcı: kalabalık yapmasın); belgede 1,5 sn basılı tutunca görünür, bırakınca gider.
+  const etiketi = () => ed.evaluate((el) => getComputedStyle([...el.children].filter((x) => x.textContent.trim()).at(-1), "::before").content);
+  ok(!(await etiketi()).includes("PKG"), "etiket varsayılan gizli: " + (await etiketi()));
+  // Son satırın üstünde (imleç zaten orada; sonraki adımlar oradan yazar), görünür alanda.
+  const sonP = ed.locator("p").last();
+  await sonP.scrollIntoViewIfNeeded();
+  const kutu = await sonP.boundingBox();
+  await p.mouse.move(kutu.x + kutu.width / 2, kutu.y + kutu.height / 2);
+  await p.mouse.down();
+  await bekle(p, 800);
+  ok(!(await etiketi()).includes("PKG"), "kısa basışta açılmadı");
+  await bekle(p, 1000);
+  ok((await etiketi()).includes("PKG"), "basılı tutunca satırın başında etiket: " + (await etiketi()));
+  await p.mouse.up();
+  await bekle(p, 1000);
+  ok((await etiketi()).includes("PKG"), "bırakınca bir süre görünür");
+  await bekle(p, 4000);
+  ok(!(await etiketi()).includes("PKG"), "sonra yeniden gizlendi");
+  ok((await ed.locator("[data-sb-pkg-onayla]").count()) >= 1, "PKG önerisinin ✓'si etiketler gizliyken de görünür");
+  await p.keyboard.press("End");
 
   // Altı çizili satır başlık (kurumun biçimi)
   await p.keyboard.press("Enter");

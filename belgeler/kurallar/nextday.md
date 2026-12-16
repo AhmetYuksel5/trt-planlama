@@ -157,7 +157,8 @@
     "التقارير الجاهزة" (hazır paket çipleri), "التقارير المتوقعة" (beklenen paketler), "الأحداث الإخبارية";
     başlık altında gelişmeler (gelişmeye bağlı PKG'ler hemen altında, grup etiketiyle), "المراسلون /
     المراسل" ve muhabirler ("YER / ad 06G", saat klasikteki gibi), "LIVE" ve başlığın canlıları, "PKG" ve
-    "PKG PROPOSAL" grupları (önce kabul edilenler), her PKG'nin altında slug'ı; "متابعات"; dosyasız
+    "PKG PROPOSAL" grupları (önce kabul edilenler), her PKG'nin altında slug'ı; PKG satırında muhabir yoksa
+    klasikteki gibi "غير محدد", TBC işaretliyse "TBC" (`muhabirYeri`; satıra "غير محدد" yazmak atamayı kaldırır); "متابعات"; dosyasız
     paketler sonda. Gelişmenin yeri boşsa başlık altında öneren muhabirin şehri (`gelismeGorunumu`,
     eşitleyici de bununla karşılaştırır). Dünden devreden kayıt soluk (`onceki`), klasikteki gibi. Canlı
     çipi (`planCip` tur "canli") kayıttan "YER / etkinlik / saat". İlk durum sabit Yjs istemcisiyle (1)
@@ -195,7 +196,12 @@
     yazmaz; 2) başlık, gelişme, muhabir iki yönlü kayda bağlı (satır silinince gelişme de silinir, geri
     al döner); 3) PKG ve hareket satırı açık metin (yeşil zemin kalır, kilitli kutu değil), tanınan PKG
     "PKG önerisi", tek tıkla (✓) kesinleşir; kendiliğinden açılmaz çünkü görevlendirme postası,
-    bildirim, masraf başlatıyor; silinen PKG "Belgede olmayanlar"a düşer; 4) Weekly. Şu an 3. aşama.
+    bildirim, masraf başlatıyor; silinen PKG "Belgede olmayanlar"a düşer; 4) Weekly. Şu an 4.
+    Satır türü etiketleri (Gelişme, PKG, Muhabir…) ve kayıtta olmayan adın altı çizgisi varsayılan gizli
+    (kullanıcı: ekranda kalabalık yapmasın, ama denetleyebileyim): belgede 1,5 sn basılı tutunca görünür,
+    bırakınca 4 sn sonra gider (`Cekirdek.tsx → Duzenleyici`, `.sb-etiket-goster`); basarken kayan parmak
+    açmaz, açıkken telefonun bağlam menüsü çıkmaz. Alt tuşu kullanılmadı (Windows'ta tarayıcı menüsünü
+    açar). PKG önerisinin ✓'si ve yeşil zemin etiket değil, iş: hep görünür. aşama.
     Kural saf `serbestTanima.ts → belgeTanimasi` ("Geçmiş plandan aktar"ın ölçüleri, `planAktar.ts →
     arSade`, `bolumBul`); satıra tek başına değil akışın içinde bakılır (kullanıcı: bir başlığı tanıdıktan
     sonra ondan sonra geleceklerin türü belli). Bölüm başlığı (h2, ya da bölüm adlı paragraf) bölümün türünü
