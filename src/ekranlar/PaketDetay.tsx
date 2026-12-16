@@ -42,6 +42,7 @@ import { IsYazismasi } from "./oneri/Yazisma";
 import { PaketSeridi } from "../bilesenler/BitmisPaket";
 import { bitmisMi, surenPaketGunu } from "../bitmisPaket";
 import { PaketOgesi } from "./PaketOgesi";
+import { donenTikla } from "../yol";
 
 /**
  * Paket detayı: ortak kaydın kendisi (rapor bölüm 7).
@@ -74,7 +75,7 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
     <>
       {bitti ? (
         <header className="pk-yapim-bas" data-pk-yapim>
-          <a className="geri-bag" href={`#/paketler/${paket.id}`} data-pk-urune>
+          <a className="geri-bag" href={`#/paketler/${paket.id}`} onClick={donenTikla(`#/paketler/${paket.id}`)} data-pk-urune>
             <ArrowLeft size={14} className="yon" /> {t("pkPakete")}
           </a>
           <h1>{t("pkYapimDosyasi")}</h1>
@@ -88,7 +89,7 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
         </header>
       ) : (
         // Süren paketin yapım dosyası: geri bağ paketin kendisine (haber öğesi), liste oradan.
-        <a className="geri-bag" href={`#/paketler/${paket.id}`} data-pk-urune>
+        <a className="geri-bag" href={`#/paketler/${paket.id}`} onClick={donenTikla(`#/paketler/${paket.id}`)} data-pk-urune>
           <ArrowLeft size={14} className="yon" /> {t("pkPakete")}
         </a>
       )}

@@ -145,6 +145,27 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const yerSonra = await p.evaluate(() => window.scrollY);
   ok((await p.locator("main details[open]").count()) === acikOnce && yerOnce > 100 && Math.abs(yerSonra - yerOnce) <= 3, `kişiden dönünce açık satırlar (${acikOnce}) ve yer yerinde (${yerOnce} → ${yerSonra})`);
 
+  // Özel yayın → içerik → yapım dosyası: "← Paket" sonra "← Geri" özel yayına döner (kullanıcı: geri dönemiyordu;
+  // "← Paket" pakete yeni adımla gidip paketin "Geri"si yapım dosyasına dönüyordu, döngü).
+  await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "pl1"));
+  await p.goto("about:blank");
+  await p.goto(B + "#/ozel/oz-abd/icerik");
+  await p.waitForTimeout(1200);
+  const ozelAdres = await p.evaluate(() => location.hash);
+  const icerikBag = p.locator('main a[href^="#/paketler/"]').filter({ visible: true }).first();
+  const paketAdresi = await icerikBag.getAttribute("href");
+  await icerikBag.click();
+  await p.waitForTimeout(800);
+  await p.locator("[data-pk-yapim-ac], [data-pk-yapim-git]").first().click();
+  await p.waitForTimeout(800);
+  ok((await p.evaluate(() => location.hash)) === paketAdresi + "/yapim", "yapım dosyası açıldı");
+  await p.locator("[data-pk-urune]").click();
+  await p.waitForTimeout(800);
+  ok((await p.evaluate(() => location.hash)) === paketAdresi, "← Paket pakete döndü");
+  await p.locator("main .geri-bag").first().click();
+  await p.waitForTimeout(800);
+  ok((await p.evaluate(() => location.hash)) === ozelAdres, "paketin ← Geri'si özel yayına döndü: " + (await p.evaluate(() => location.hash)));
+
   ok(hatalar.length === 0, "sayfa hatası yok: " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

@@ -181,7 +181,10 @@
   listeye (`href`) gider, siteden dışarı atmaz. Önce sabit listeye gidiyordu
   (pakete Ekonomi'den gelinse de paket listesine). `yerineGit` derinliği
   artırmaz, `yerindeDegistir` damgayı korur. Belli bir sayfaya dönen adlı
-  düğmeler ("Plana dön", "Panele dön") sabit kalır.
+  düğmeler ("Plana dön", "Panele dön") sabit kalır. Her adım geldiği adresi de taşır (damgada `o`);
+  belli bir sayfaya dönen bağlantı (yapım dosyasının "← Paket"i) o sayfadan gelindiyse yeni adım eklemez,
+  geri gider (`yol.ts → donenTikla`). Kullanıcı: özel yayın → içerik → yapım dosyası yolunda geri
+  dönülemiyordu; "← Paket" pakete yeni adımla gidiyor, paketin "← Geri"si yine yapım dosyasına dönüyordu.
   - Açık pencere (kullanıcı: telefonda geri tuşu pencereyi kapatmıyor,
     sayfadan çıkıyordu): `Pencere` açılınca geçmişe aynı adresli adım ekler
     (`yol.ts → pencereAdimi`, damga kopyalanır); geri tuşu o adımı alınca

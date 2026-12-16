@@ -203,6 +203,8 @@ export const yerindeDegistir = (yol: string) => {
 interface Damga {
   pf: number;
   d: number;
+  /** Bu adıma gelinen adres (bir önceki adım): "← Paket" gibi bağlantı oraya yeni adımla değil geri giderek dönsün. */
+  o?: string;
 }
 const damga = (): Damga | null => {
   const s = history.state as Partial<Damga> | null;
@@ -211,6 +213,8 @@ const damga = (): Damga | null => {
 let sayac = Date.now();
 let derinlik = 0;
 let simdikiPf = 0;
+/* Ekrandaki adıma hangi adresten gelindi (damgadaki `o`). */
+let simdikiO: string | undefined;
 /* Ekrandaki adımın adresi: geçiş sırasında (adres değişmiş, ekran henüz değil) gelen kaydırma yazılmasın. */
 let simdikiHash = "";
 let yerineGeciyor = false;
@@ -224,10 +228,11 @@ const kaydirma = new Map<number, number>();
 const acikSatirlar = new Map<number, number[]>();
 const satirlar = () => Array.from(document.querySelectorAll<HTMLDetailsElement>("main details"));
 
-const damgala = (d: number) => {
-  const yeni = { pf: ++sayac, d };
+const damgala = (d: number, o?: string) => {
+  const yeni = { pf: ++sayac, d, ...(o !== undefined && { o }) };
   history.replaceState({ ...(history.state as object | null), ...yeni }, "");
   derinlik = d;
+  simdikiO = o;
   simdikiPf = yeni.pf;
   simdikiHash = location.hash;
 };
@@ -251,6 +256,7 @@ if (!GOMULU) {
   if (ilk) {
     derinlik = ilk.d;
     simdikiPf = ilk.pf;
+    simdikiO = ilk.o;
     simdikiHash = location.hash;
   } else damgala(0);
   // Kaydırmayı biz geri getiriyoruz; tarayıcının kendi düzeltmesi geri tuşunda eski sayfada kaydırıp yanlış yeri yazdırıyordu.
@@ -277,15 +283,18 @@ if (!GOMULU) {
     // Ekran henüz çıkılan sayfa (React yeni sayfayı sonra çiziyor): açık satırları onun adımına yaz.
     if (simdikiPf) acikSatirlar.set(simdikiPf, satirlar().flatMap((d, i) => (d.open ? [i] : [])));
     const s = damga();
+    const onceki = simdikiHash;
     if (s) {
       derinlik = s.d;
       simdikiPf = s.pf;
+      simdikiO = s.o;
       simdikiHash = location.hash;
       const y = kaydirma.get(s.pf);
       if (y !== undefined) kaydirYerine(y, acikSatirlar.get(s.pf));
       return;
     }
-    damgala(yerineGeciyor ? derinlik : derinlik + 1);
+    // Yerine geçişte gelinen adres değişmez (adım aynı adım sayılır).
+    damgala(yerineGeciyor ? derinlik : derinlik + 1, yerineGeciyor ? simdikiO : onceki);
     yerineGeciyor = false;
     window.scrollTo(0, 0);
   });
@@ -304,6 +313,19 @@ export const geriTikla = (e: { button: number; metaKey: boolean; ctrlKey: boolea
   e.preventDefault();
   if (GOMULU) bolmeGeri();
   else history.back();
+};
+
+/*
+ * Belli bir sayfaya dönen bağlantı ("← Paket"): o sayfadan gelindiyse yeni adım eklemek yerine geri gider.
+ * Kullanıcı: özel yayından içeriğe, oradan yapım dosyasına girince geri dönemiyordu; "← Paket" pakete yeni adımla
+ * gidiyor, paketin "← Geri"si de bir adım geri, yani yine yapım dosyasına dönüyordu (döngü). Başka yerden
+ * gelindiyse bağlantı her zamanki gibi gider.
+ */
+export const oradanGelindiMi = (href: string) => !GOMULU && derinlik > 0 && !!simdikiO && simdikiO === href;
+export const donenTikla = (href: string) => (e: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; preventDefault: () => void }) => {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !oradanGelindiMi(href)) return;
+  e.preventDefault();
+  history.back();
 };
 
 /* --- Açık pencere ve geri tuşu --- */
