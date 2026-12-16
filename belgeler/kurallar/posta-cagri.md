@@ -267,8 +267,7 @@
   kullanıcı: MXF'te önce deneyip uyarı veriyordu; WeTransfer de bunları önizlemiyor, `previewable: false`):
   "Önizle" yok, "Ham video (MXF) · tarayıcıda önizlenemez" notu ve "İndir" (tek dosyanın geçici adresi
   yeni sekmede; pencere basışta açılır, telefon tarayıcısı sonradan açılanı engelliyor). Oynatma hatası
-  veren dosyada da uyarı ve "İndir". Ham videoyu oynatmak sunucuda dönüştürme ister (ücretli; kullanıcı
-  istemedi). Yerine MXF film şeridi (kullanıcı: "paralı bir şey istemiyorum, sadece önizleme"; `src/mxfSerit.ts`,
+  veren dosyada da uyarı ve "İndir". MXF film şeridi (kullanıcı: "paralı bir şey istemiyorum, sadece önizleme"; `src/mxfSerit.ts`,
   `TransferKarti.tsx → MxfSeridi`): "Önizle"ye basınca dosyanın başındaki bilgi kısmı (ilk görüntü verisi
   anahtarına dek, ~30 KB) ve videonun 6 noktasından (%4…%95) 4'er MB kapıdan alınır (`POST /aktarim
   {adres, dosya, bas, uzunluk}`, `aktarim.ts → aktarimParcasi`, Range; WeTransfer'in indirme sunucusu köken
@@ -277,6 +276,20 @@
   çıkarır (yalnız ilk görüntü kanalı, `-skip_frame nokey`; kare PNG: wasm'ın MJPEG kodlayıcısı gerçek XDCAM
   karesinde çöküyordu). Kareler süreden (bilgi kısmındaki Duration) zamanla etiketli, basınca büyür. Gerçek
   XDCAM HD422 (50 Mbit/s, 1,2 GB) dosyada ~25 MB veriyle 6 kare. Test sentetik MXF'le, çekirdek yerelden.
+  MXF'in oynayan önizlemesi (kullanıcı: muhabire "MXF göndermeyin" demeden MXF'i önizlemede görebilmek; yayın
+  dosyasına dokunulmaz; sunucu ve ücret yok; `src/mxfVekil.ts`, `TransferKarti.tsx → MxfOynatici`): şeridin
+  üstünde "Videoyu oynat · <boyut> indirilir" (`data-mxf-oynat`; MediaSource yoksa, iPhone, yok). Basınca dosya
+  kapıdan 4 MB'lık parçalarla, aynı anda 4 istek iner (izleyende dosyanın tamamı iner: 50 Mbit/s'te dakikası
+  ~400 MB; basmadan bir şey inmez). GOP başından (`gopKesimi`: tam kareyle başlayan resim öğesi, önündeki
+  sistem öğesinden) kesilen parçalar (ilk 12 MB, sonra 48 MB) bilgi kısmıyla birleşip ffmpeg.wasm'da küçük
+  videoya çevrilir: MPEG-2 dörtte bir boyda çözülür (`-lowres 2`, 1920x1080 → 480x270; başka sıkıştırmada
+  küçültmeyle), ilk iki ses kanalı birlikte (`amerge`; XDCAM'de muhabir sesi ve ortam sesi), H.264+AAC parçalı
+  MP4; tarayıcı H.264'ü MediaSource'ta açmıyorsa VP8+Vorbis WebM (Opus ses birleştirilince wasm'da sekmeyi
+  çöktürüyordu). Parçalar MediaSource'a "segments" kipinde öncekinin sonuna iki kare (`BINDIRME` 0,08 sn)
+  bindirilerek eklenir: açık GOP'ta kesimde bir iki kare düşüyor, boşlukta oynatma takılıyordu. İlk parça
+  hazır olunca oynar, arkası oynarken gelir, altında yüzde. Ölçüm (sentetik XDCAM, 1080, 4 ses): 30 sn'lik
+  206 MB ~8 sn'de çevrildi (~4 kat hız), darboğaz indirme. Sayfadan çıkınca indirme durur. Test
+  `testler/transfer-wetransfer.cjs` (iki sesli, iki parçalı sentetik MXF; sınırda takılmadan oynama).
   Posta güvenliğinin sardığı bağlantılar (kullanıcı: WeTransfer bağlantısının yanında uzun trendmicro.com
   adresi ve "<…>" parçaları, Arapça satırda karışıyordu): Trend Micro "clicktime" ve Microsoft Safe Links,
   asıl adres `url=`'de. Gösterimde açılır (`BaglantiliMetin.tsx → sarmalayicilariAc`, bağlantı ayrıştırıcısının

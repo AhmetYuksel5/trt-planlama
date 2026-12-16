@@ -597,8 +597,8 @@
   - Oynatıcı (`Oynatici`): YouTube gömülü (`youtube-nocookie`), Drive çerçevesi (kutusu 16:9 artı
     72 px: Drive kendi üst çubuğunu ve denetimlerini ekliyor, 16:9'da denetimler kesiliyordu; `.drive`), Dropbox videosu
     doğrudan; WeTransfer kapıdan (`WeTransferOynatici`: yüklenirken soluk levha ve "Hazırlanıyor",
-    oynayan ilk dosya kendiliğinden, birden çok dosyada üstte çipler, ham MXF'te film şeridi ve
-    "İndir" boyutuyla; silinmişte "Kaynakta aç"); demoda ve dış muhabirde ve tanınmayan bağlantıda
+    oynayan ilk dosya kendiliğinden, birden çok dosyada üstte çipler, ham MXF'te film şeridi,
+    "Videoyu oynat" (tarayıcıda çevrilen önizleme, posta-cagri.md) ve "İndir" boyutuyla; silinmişte "Kaynakta aç"); demoda ve dış muhabirde ve tanınmayan bağlantıda
     "Kaynakta aç". Liste açılınca video ya da çerçeve yüklenmez.
   - Mobil veri notu (kullanıcı: kota; önce uyarı ya da düğme yok, oynatma başladıktan sonra altında
     sönük tek satır): `vitrin.ts → veriNotu`. Tarayıcı mobil verideyse (yalnız Android Chrome söylüyor)

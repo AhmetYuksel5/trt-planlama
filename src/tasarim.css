@@ -6620,3 +6620,8 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .saha-goster-gelisme { display: block; }
 /* Formun etiketi alt alta diziliyor; işaret kutusu yazısıyla aynı satırda kalsın. */
 .saha-paketi-ust .secim { display: inline-flex; flex-direction: row; align-items: center; gap: var(--ara-1); }
+/* MXF'in oynayan önizlemesi (TransferKarti → MxfOynatici). */
+.mxf-oynat { min-block-size: 44px; justify-self: start; }
+.mxf-oynatici { display: grid; gap: var(--ara-1); min-inline-size: 0; }
+.mxf-oynatici video { inline-size: 100%; max-block-size: 60vh; background: #000; border-radius: var(--yaricap); }
+.mxf-oynatici video.gizli { display: none; }

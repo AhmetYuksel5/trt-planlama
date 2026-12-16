@@ -43,7 +43,7 @@ export interface SeritKaresi {
 type Ffmpeg = import("@ffmpeg/ffmpeg").FFmpeg;
 let yukleniyor: Promise<Ffmpeg> | null = null;
 /* Tek çözücü: ikinci önizleme yeniden yüklemesin. Test çekirdeği yerelden verir (__ffmpegCekirdek). */
-const cozucu = () =>
+export const cozucu = () =>
   (yukleniyor ??= (async () => {
     const [{ FFmpeg }, { toBlobURL }] = await Promise.all([import("@ffmpeg/ffmpeg"), import("@ffmpeg/util")]);
     const ff = new FFmpeg();

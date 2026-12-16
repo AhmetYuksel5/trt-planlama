@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Cloud, Download, ExternalLink, File, Folder, Loader2, Play, X } from "lucide-react";
 import { tarihYaz, useDil } from "../dil";
 import { aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
 import { mxfSeridi, type SeritAsamasi, type SeritKaresi } from "../mxfSerit";
+import { BINDIRME, mxfOynatilir, mxfVekili } from "../mxfVekil";
 import { useBen } from "../oturum";
 import { SERVIS_ADI, medyaTuru, metindekiTransferler, suresiDolmusOlabilir, type KaynakliTransfer, type Transfer } from "../transfer";
 import { kisitliKisi } from "../yetki";
@@ -94,6 +95,96 @@ export const aktarimDosyasiOynar = (d: AktarimDosyasi) => ["video", "ses", "gors
 const sureYazi = (sn: number) => `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, "0")}`;
 
 export function MxfSeridi({ url, d }: { url: string; d: AktarimDosyasi }) {
+  const [oynat, setOynat] = useState(false);
+  if (oynat) return <MxfOynatici url={url} d={d} />;
+  return <MxfKareleri url={url} d={d} oynat={mxfOynatilir() && !!d.boyut ? () => setOynat(true) : undefined} />;
+}
+
+/*
+ * MXF'in oynayan önizlemesi (mxfVekil.ts): basınca dosya parça parça iner, tarayıcıda küçük videoya çevrilir,
+ * ilk parça hazır olunca oynamaya başlar, arkası oynarken gelir. Kapanınca (sayfadan çıkınca) indirme durur.
+ */
+function MxfOynatici({ url, d }: { url: string; d: AktarimDosyasi }) {
+  const { t } = useDil();
+  const video = useRef<HTMLVideoElement>(null);
+  const [yuzde, setYuzde] = useState(0);
+  const [durum, setDurum] = useState<"hazirlaniyor" | "oynuyor" | "hata">("hazirlaniyor");
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    const dur = new AbortController();
+    const ms = new MediaSource();
+    const adres = URL.createObjectURL(ms);
+    v.src = adres;
+    let sb: SourceBuffer | null = null;
+    let sonUc = 0;
+    let tur = "";
+    const acildi = new Promise<void>((r) => ms.addEventListener("sourceopen", () => r(), { once: true }));
+    const bekle = () => new Promise<void>((r, j) => {
+      const b = sb!;
+      const tamam = () => (b.removeEventListener("error", hata), r());
+      const hata = () => (b.removeEventListener("updateend", tamam), j(new Error("ekleme")));
+      b.addEventListener("updateend", tamam, { once: true });
+      b.addEventListener("error", hata, { once: true });
+    });
+    void mxfVekili(url, d.id, d.boyut ?? 0, {
+      sinyal: dur.signal,
+      ilerleme: (inen) => !dur.signal.aborted && setYuzde(Math.min(100, Math.floor((inen / (d.boyut || 1)) * 100))),
+      bicim: (m) => void (tur = m),
+      parca: async (veri) => {
+        if (dur.signal.aborted) return;
+        await acildi;
+        // Tür ilk parçadan önce belli olur (sesli mi, H.264 mü); MediaSource açılınca bir kez.
+        if (!sb) {
+          sb = ms.addSourceBuffer(tur);
+          sb.mode = "segments";
+        }
+        // Öncekinin sonuna iki kare bindirerek: kesimde düşen kare yüzünden boşluk kalıp oynatma takılmasın.
+        sb.timestampOffset = Math.max(0, sonUc - BINDIRME);
+        const b = bekle();
+        sb.appendBuffer(veri.slice().buffer);
+        await b;
+        sonUc = sb.buffered.length ? sb.buffered.end(sb.buffered.length - 1) : sonUc;
+        if (v.paused && v.currentTime === 0) {
+          setDurum("oynuyor");
+          void v.play().catch(() => {});
+        }
+      },
+    })
+      .then(() => {
+        if (!dur.signal.aborted && ms.readyState === "open" && sb && !sb.updating) ms.endOfStream();
+      })
+      .catch(() => !dur.signal.aborted && setDurum("hata"));
+    return () => {
+      dur.abort();
+      v.removeAttribute("src");
+      v.load();
+      URL.revokeObjectURL(adres);
+    };
+  }, [url, d.id, d.boyut]);
+  return (
+    <div className="mxf-oynatici" data-mxf-oynatici={durum}>
+      <video ref={video} controls playsInline className={durum === "oynuyor" ? undefined : "gizli"} data-mxf-video />
+      {durum === "hazirlaniyor" && (
+        <p className="transfer-durum" data-mxf-yuzde={yuzde}>
+          <Loader2 size={14} className="donen" /> {t("tfMxfHazirlaniyor", { n: yuzde })}
+        </p>
+      )}
+      {durum === "oynuyor" && yuzde < 100 && (
+        <small className="sonuk-yazi" data-mxf-yuzde={yuzde}>
+          {t("tfMxfHazirlaniyor", { n: yuzde })}
+        </small>
+      )}
+      {durum === "hata" && (
+        <p className="transfer-durum" data-transfer-durum="mxf-video">
+          {t("tfMxfHata")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function MxfKareleri({ url, d, oynat }: { url: string; d: AktarimDosyasi; oynat?: () => void }) {
   const { t } = useDil();
   const [asama, setAsama] = useState<SeritAsamasi | null>({ tur: "cozucu" });
   const [kareler, setKareler] = useState<SeritKaresi[] | "hata" | null>(null);
@@ -107,20 +198,33 @@ export function MxfSeridi({ url, d }: { url: string; d: AktarimDosyasi }) {
       iptal = true;
     };
   }, [url, d.id, d.boyut]);
+  // Oynatma düğmesi şeridin üstünde, kareler beklenmeden (kullanıcı: MXF'i önizlemede görebilmek).
+  const dugme = oynat && (
+    <button type="button" className="dugme dugme-kucuk mxf-oynat" onClick={oynat} data-mxf-oynat>
+      <Play size={14} /> {t("tfMxfOynat")} <small>· {t("tfMxfInecek", { b: boyutYaz(d.boyut) })}</small>
+    </button>
+  );
   if (asama)
     return (
-      <p className="transfer-durum" data-mxf-serit-durum={asama.tur}>
-        <Loader2 size={14} className="donen" /> {asama.tur === "cozucu" ? t("tfSeritCozucu") : t("tfSeritKare", { n: asama.n, m: asama.m })}
-      </p>
+      <>
+        {dugme}
+        <p className="transfer-durum" data-mxf-serit-durum={asama.tur}>
+          <Loader2 size={14} className="donen" /> {asama.tur === "cozucu" ? t("tfSeritCozucu") : t("tfSeritKare", { n: asama.n, m: asama.m })}
+        </p>
+      </>
     );
   if (kareler === "hata" || !kareler)
     return (
-      <p className="transfer-durum" data-transfer-durum="serit">
-        {t("tfSeritHata")}
-      </p>
+      <>
+        {dugme}
+        <p className="transfer-durum" data-transfer-durum="serit">
+          {t("tfSeritHata")}
+        </p>
+      </>
     );
   return (
     <div className="mxf-serit" data-mxf-serit>
+      {dugme}
       {buyuk && <img className="mxf-buyuk" src={buyuk} alt="" onClick={() => setBuyuk(null)} />}
       <div className="mxf-kareler">
         {kareler.map((k) => (

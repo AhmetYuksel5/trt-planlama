@@ -14,10 +14,13 @@ const WT_YOK = "https://we.tl/t-KurguSilinmis";
 const VIDEO = fs.readFileSync(path.join(__dirname, "ornek.webm"));
 // Ham video önizlemesi için sentetik MXF (XDCAM'e benzer: MPEG-2 4:2:2, GOP 12); kurumun dosyası değil.
 const os = require("os");
-const MXF_YOL = path.join(os.tmpdir(), "kurgu-serit.mxf");
-try {
-  require("child_process").execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=25", "-t", "5", "-c:v", "mpeg2video", "-pix_fmt", "yuv422p", "-b:v", "15M", "-g", "12", "-f", "mxf", MXF_YOL]);
-} catch {}
+const MXF_YOL = path.join(os.tmpdir(), "kurgu-serit-sesli.mxf");
+// İki tek kanallı ses (XDCAM'deki muhabir sesi ve ortam sesi gibi); 8 sn, 50 Mbit/s: oynayan önizleme birden çok parçaya bölünsün.
+if (!fs.existsSync(MXF_YOL)) {
+  try {
+    require("child_process").execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=25", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000", "-f", "lavfi", "-i", "sine=frequency=660:sample_rate=48000", "-t", "8", "-map", "0", "-map", "1", "-map", "2", "-c:v", "mpeg2video", "-pix_fmt", "yuv422p", "-b:v", "50M", "-maxrate", "50M", "-bufsize", "17825792", "-g", "12", "-c:a", "pcm_s24le", "-ac", "1", "-f", "mxf", MXF_YOL]);
+  } catch {}
+}
 const MXF = fs.existsSync(MXF_YOL) ? fs.readFileSync(MXF_YOL) : null;
 const CEKIRDEK = path.resolve(__dirname, "../node_modules/@ffmpeg/core/dist/esm");
 (async () => {
@@ -91,6 +94,18 @@ const CEKIRDEK = path.resolve(__dirname, "../node_modules/@ffmpeg/core/dist/esm"
     ok(kare === 6 && (await mxf.locator("[data-mxf-kare] small").count()) === 6, "MXF film şeridi: 6 kare, zaman etiketli (" + kare + ")");
     await mxf.locator("[data-mxf-kare]").nth(2).click();
     ok((await mxf.locator(".mxf-buyuk").count()) === 1, "kareye basınca büyüyor");
+    // Oynayan önizleme (kullanıcı: MXF'i önizlemede görebilmek): parça parça iner, tarayıcıda çevrilir, oynar.
+    ok((await mxf.locator("[data-mxf-oynat]").innerText()).includes("MB"), "Videoyu oynat düğmesi, inecek boyutla");
+    await mxf.locator("[data-mxf-oynat]").click();
+    await mxf.locator('[data-mxf-oynatici="oynuyor"], [data-mxf-oynatici="hata"]').first().waitFor({ timeout: 120000 });
+    ok((await mxf.locator('[data-mxf-oynatici="oynuyor"]').count()) === 1, "ilk parça hazır olunca video oynamaya başladı");
+    await p.waitForFunction(() => { const v = document.querySelector("[data-mxf-video]"); return v && v.buffered.length && v.buffered.end(v.buffered.length - 1) > 7; }, null, { timeout: 120000 }).catch(() => {});
+    const v = await mxf.locator("[data-mxf-video]").evaluate((x) => ({ araliklar: x.buffered.length, son: x.buffered.length ? x.buffered.end(x.buffered.length - 1) : 0, en: x.videoWidth, boy: x.videoHeight }));
+    ok(v.araliklar === 1 && v.son > 7, `bütün video tek parça, boşluksuz (${v.araliklar} aralık, ${v.son.toFixed(2)} sn)`);
+    ok(v.en > 0 && v.en <= 480, "küçültülmüş görüntü " + v.en + "x" + v.boy);
+    await mxf.locator("[data-mxf-video]").evaluate((x) => { x.muted = true; x.currentTime = 1.0; return x.play(); });
+    await p.waitForTimeout(1500);
+    ok((await mxf.locator("[data-mxf-video]").evaluate((x) => x.currentTime)) > 2.2, "parça sınırında (~1,9 sn) takılmadan oynuyor");
   } else ok(true, "ffmpeg yok: film şeridi denenmedi");
   ok((await k1.locator('[data-transfer-dosya="f-video"]').innerText()).includes("1.5 GB"), "dosya boyutu");
   ok((await k1.locator('[data-transfer-dosya="f-pdf"] [data-transfer-dosya-onizle]').count()) === 0, "belgede önizleme düğmesi yok");
