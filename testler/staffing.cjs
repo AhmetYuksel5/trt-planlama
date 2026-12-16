@@ -57,7 +57,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const tasma = await p.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll("dialog[open]")].map((d) => d.scrollWidth - d.clientWidth + document.documentElement.clientWidth)) - document.documentElement.clientWidth);
     ok(tasma <= 0, `${dil}: ${gen} pikselde taşma yok (${tasma})`);
     // Görevin seçeneklerinde yalnız o görevin kuralına uyanlar: sunucu satırında sunucular.
-    const sunucuSecenek = await p.locator('[data-staffing-gorev="sunucu"] select option').evaluateAll((l) => l.map((x) => x.value).filter(Boolean));
+    const sunucuSecenek = await p.locator('[data-staffing-gorev="sunucu"] select option').evaluateAll((l) => l.map((x) => x.value).filter((x) => x && x !== "__tumu"));
     const kisiler0 = (await veri()).kisiler;
     ok(sunucuSecenek.length > 0 && sunucuSecenek.every((id) => kisiler0.find((k) => k.id === id)?.gorev === "sunucu"), `${dil}: sunucu satırında yalnız sunucular (${sunucuSecenek.length})`);
     // Kayıtta olmayan ad elle seçiliyor: öğrenilecek.

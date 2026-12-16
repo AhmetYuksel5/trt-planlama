@@ -978,6 +978,7 @@ const M = {
   stAc: m("Önizle", "معاينة", "Preview"),
   stUygula: m("Ekibe yaz · {n}", "إدخال في الفريق · {n}", "Write to team · {n}"),
   stYoksay: m("Yoksay", "تجاهل", "Ignore"),
+  stDigerPersonel: m("Diğer personel…", "موظفون آخرون…", "Other staff…"),
   stKisiSec: m("Kişi seç", "اختر شخصا", "Choose person"),
   stOtomatik: m("Rotadan ekibe {n} kişi yazıldı", "أُدخل {n} أشخاص من جدول المناوبات في الفريق", "{n} people written to the team from the rota"),
   stOtomatikEksik: m("Rotadan ekibe {n} kişi yazıldı · {m} ad eşleşmedi", "أُدخل {n} أشخاص من جدول المناوبات · {m} أسماء بلا تطابق", "{n} people written from the rota · {m} names unmatched"),

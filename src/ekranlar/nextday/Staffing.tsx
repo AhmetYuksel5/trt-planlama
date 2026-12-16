@@ -147,15 +147,24 @@ function StaffingPenceresi({ ben, plan, mesajId, rota, oneriler, kapat }: { ben:
     () => v.kisiler.filter((k) => !k.pasif && k.birim !== "muhabir").sort((a, b) => ad(a).localeCompare(ad(b))),
     [v.kisiler, ad],
   );
+  // "Diğer personel…" seçilen satırlar: bütün etkin personel (muhabir dahil).
+  const [tumu, setTumu] = useState<Set<number>>(new Set());
+  const herkes = useMemo(() => v.kisiler.filter((k) => !k.pasif).sort((a, b) => ad(a).localeCompare(ad(b))), [v.kisiler, ad]);
   const gorevler = ekipGorevListesi();
   /*
    * Yalnız görevin Plan ekibi kuralına uyanlar (kullanıcı: sunucu satırında
    * bütün personel değil sunucular). Postanın adayları önde; seçili kişi
    * kurala uymasa da listede kalır, seçim kaybolmasın.
    */
-  const gorevSecenekleri = (o: StaffingOnerisi, seciliId?: string) => {
-    const uyan = secenekler.filter((k) => ekipAdayi(k, o.gorev) || k.id === seciliId || k.id === o.kisiId);
-    return [...uyan.filter((k) => o.adaylar.includes(k.id)), ...uyan.filter((k) => !o.adaylar.includes(k.id))];
+  /*
+   * Kişi Kişiler'de göreve uymayan birim ya da ünvanla kayıtlıysa listede hiç çıkmıyordu (kullanıcı: eşleştirme bir
+   * yerden sonra tutmuyordu): listenin sonunda "Diğer personel…", seçilince o satırda herkes, göreve uyanlar önde.
+   */
+  const gorevSecenekleri = (o: StaffingOnerisi, seciliId: string | undefined, hepsi: boolean) => {
+    const uyar = (k: Kisi) => ekipAdayi(k, o.gorev) || k.id === seciliId || k.id === o.kisiId;
+    const uyan = secenekler.filter(uyar);
+    const sirali = [...uyan.filter((k) => o.adaylar.includes(k.id)), ...uyan.filter((k) => !o.adaylar.includes(k.id))];
+    return hepsi ? [...sirali, ...herkes.filter((k) => !sirali.includes(k))] : sirali;
   };
   const yazilacak = oneriler.flatMap((o, i) => (secili[i] && kisi[i] ? [{ kisiId: kisi[i]!, gorev: o.gorev, vardiya: o.vardiya }] : []));
   // Elle seçilen ya da değiştirilen kişi öğrenilir; sistemin kendi bulduğu öğrenilmez (kural değişirse eskisi takılı kalmasın).
@@ -213,17 +222,22 @@ function StaffingPenceresi({ ben, plan, mesajId, rota, oneriler, kapat }: { ben:
                     value={kisi[i] ?? ""}
                     aria-label={t("stKisiSec")}
                     onChange={(e) => {
+                      if (e.target.value === "__tumu") {
+                        setTumu((x) => new Set([...x, i]));
+                        return;
+                      }
                       const id = e.target.value || undefined;
                       setKisi((s) => s.map((x, j) => (j === i ? id : x)));
                       setSecili((s) => s.map((x, j) => (j === i ? !!id : x)));
                     }}
                   >
                     <option value="">{o.kisiId ? t("stKisiSec") : t("stBulunamadi")}</option>
-                    {gorevSecenekleri(o, kisi[i]).map((k) => (
+                    {gorevSecenekleri(o, kisi[i], tumu.has(i)).map((k) => (
                       <option key={k.id} value={k.id}>
                         {ad(k)}
                       </option>
                     ))}
+                    {!tumu.has(i) && <option value="__tumu">{t("stDigerPersonel")}</option>}
                   </select>
                   {/* Kartın adı rotadaki tam ad olur; ekip satırında Arapça kısa ad kalır (kullanıcı). */}
                   {secili[i] && kisi[i] && (() => {

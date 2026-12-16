@@ -250,6 +250,24 @@ const latin = (s: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 const parcalar = (s: string) => latin(s).split(/[^a-z]+/).filter((p) => p.length >= 2);
+/*
+ * Arapça yazılmış ad (kullanıcı: rotada eşleştirme bir yerden sonra tutmuyordu): eskiden yalnız Latin harfler
+ * okunuyordu, Arapça yazılan ad ne kendiliğinden eşleşiyor ne de elle eşleştirmesi hatırlanıyordu. Hareke ve
+ * tatvil düşer, elif/ye/te merbuta biçimleri tekleşir, baştaki "ال" sayılmaz ("الخطيب" ile "خطيب" aynı).
+ */
+const arapcaSade = (s: string) =>
+  s
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/ؤ/g, "و")
+    .replace(/ئ/g, "ي");
+const arapcaParcalar = (s: string) =>
+  arapcaSade(s)
+    .split(/[^\u0621-\u064A]+/)
+    .map((x) => (x.length > 3 ? x.replace(/^ال/, "") : x))
+    .filter((x) => x.length >= 2);
 
 /*
  * Ad parçalarının karşılaştırılması (kullanıcı: rota ekibi yanlış kişilerle çekiyordu). Eskiden yalnız ünsüz
@@ -347,6 +365,8 @@ interface KisiAdlari {
   bicim: Set<string>;
   /** Yalnız Arapça adı olan kişide adın yapıları (Latin adı olanda boş: Latin adı karşılaştırılır). */
   arapca: AdYapisi[];
+  /** Arapça adın sade parçaları (rotada Arapça yazılan adla karşılaştırma). */
+  arParca: Set<string>;
   /** Adın kaç parçası var (tutması gereken sayı ondan). */
   uzunluk: number;
 }
@@ -363,11 +383,12 @@ const kisiAdlari = (k: Kisi): KisiAdlari => {
     latin: latinSet,
     bicim: new Set([...latinSet].map(latinBicim)),
     arapca: arapca && !adParca.length ? arapcaYapilari(arapca) : [],
+    arParca: new Set(arapca ? arapcaParcalar(arapca) : []),
     uzunluk: Math.max(new Set(adParca).size, arParca.length, 1),
   };
 };
 /** Öğrenilen eşleşmenin anahtarı: büyük-küçük harf, aksan ve noktalama yazımı değiştirmesin. */
-export const staffingAdAnahtari = (ad: string) => parcalar(ad).join(" ");
+export const staffingAdAnahtari = (ad: string) => parcalar(ad).join(" ") || arapcaParcalar(ad).join(" ");
 
 const tutar = (parca: string, a: KisiAdlari) => {
   if (a.latin.has(parca) || a.bicim.has(latinBicim(parca))) return true;
@@ -393,13 +414,15 @@ export const staffingKisisi = (
 ): { kisiId?: string; adaylar: string[]; ogrenildi?: boolean } => {
   const bilinen = ogrenilen[staffingAdAnahtari(ad)];
   if (bilinen && kisiler.some((k) => k.id === bilinen && !k.pasif)) return { kisiId: bilinen, adaylar: [bilinen], ogrenildi: true };
-  const p = [...new Set(parcalar(ad))];
+  // Latin harf yoksa Arapça yazım: kayıttaki Arapça adla parça parça.
+  const arapcaYazim = !parcalar(ad).length;
+  const p = [...new Set(arapcaYazim ? arapcaParcalar(ad) : parcalar(ad))];
   if (!p.length) return { adaylar: [] };
   const puanlar = kisiler
     .filter((k) => !k.pasif)
     .map((k) => {
       const a = kisiAdlari(k);
-      return { k, sayi: p.filter((x) => tutar(x, a)).length, kalan: a.uzunluk };
+      return { k, sayi: p.filter((x) => (arapcaYazim ? a.arParca.has(x) : tutar(x, a))).length, kalan: a.uzunluk };
     })
     .filter((x) => x.sayi >= Math.min(2, p.length) && x.sayi >= Math.min(2, x.kalan))
     .sort((a, b) => b.sayi - a.sayi || a.kalan - b.kalan);
