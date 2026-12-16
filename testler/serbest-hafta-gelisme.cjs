@@ -47,6 +47,11 @@ const bekle = (p, ms) => p.waitForTimeout(ms);
 
   await disaridan("h.kalemler.push({ id: 'k-gp', tarih: '2026-12-25', baslikId: 'b-lubnan', yer: 'بيروت', metin: '', tur: 'haber', bicimler: ['pkg'], paketBasligi: 'تقرير ربط بالتطور', muhabirler: [], karar: 'bekliyor' })");
   const kp = 'p[data-bag="kp:k-gp"]';
+  // Kendiliğinden ekleme yalnız eşitleyicinin liderinde ve 4 sn gecikmeyle (demoda yeniden açılan sayfada kapanan
+  // sekmenin varlık kaydı 20 sn lider sayılabilir): gelene kadar beklenir.
+  await ed.locator(kp).first().waitFor({ timeout: 30000 }).catch(() => {});
+  // Eşitleyici satırı bir kez görsün (konumu belleğe alınsın; taşıma ona göre anlaşılır).
+  await bekle(p, ESIT);
   ok((await ed.locator(kp).count()) === 1, "bağsız PKG satırı belgede");
   ok((await kalem("k-gp")).gelismeKalemId === undefined, "başta gelişmesiz");
 
@@ -60,10 +65,10 @@ const bekle = (p, ms) => p.waitForTimeout(ms);
   const ust = await ed.evaluate((el) => { const l = [...el.children]; const i = l.findIndex((x) => x.dataset.bag === "kp:k-gp"); return l[i - 1]?.dataset.bag; });
   ok(ust === "kg:hg12", "PKG gelişmenin hemen altında, araya etiket girmedi: " + ust);
 
-  // 2. Yeniden açılışta bağ duruyor (eşitleyici geri koparmıyor).
-  await p.goto("about:blank");
-  await p.goto(B + `#/haftalik/${HF}`);
-  await bekle(p, ESIT * 2);
+  // 2. Yeniden açılışta bağ duruyor (eşitleyici geri koparmıyor). Varlık kaydı uygulamasız sayfada temizlenir (demoda
+  // kapanan sekmenin kaydı kalır, 20 sn lider sayılırdı).
+  await disaridan("");
+  await bekle(p, ESIT);
   ok((await kalem("k-gp")).gelismeKalemId === "hg12", "yeniden açılışta bağ duruyor");
 
   // 3. Başka günün başka gelişmesinin altına: gün, dosya ve gelişme birlikte.

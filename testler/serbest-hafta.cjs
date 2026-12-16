@@ -73,6 +73,9 @@ const kayit = (p) => p.evaluate((K) => JSON.parse(localStorage.getItem(K)), K);
     localStorage.setItem(K, JSON.stringify(k));
   }, [K, HF, gun5]);
   await git(`#/haftalik/${HF}`);
+  // Kendiliğinden ekleme yalnız eşitleyicinin liderinde ve 4 sn gecikmeyle (demoda yeniden açılan sayfada kapanan
+  // sekmenin varlık kaydı 20 sn lider sayılabilir): gelene kadar beklenir.
+  await p.locator('[data-bag="kg:k-sh-test"]').first().waitFor({ timeout: 30000 }).catch(() => {});
   ok(await p.locator('[data-bag="kg:k-sh-test"][data-kaynak=haftalik]').count() === 1, "sonradan eklenen kalem kendiliğinden geldi");
   const yeri = await p.evaluate((g) => {
     const l = [...document.querySelectorAll("[data-sb-duzenleyici] > *")];

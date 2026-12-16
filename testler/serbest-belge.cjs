@@ -118,6 +118,9 @@ const bekle = (p, ms) => p.waitForTimeout(ms);
   }, [K, yarin.id, pb.id]);
   await git(p, "#/nextday/yarin");
   const hp = p.locator("[data-sb-duzenleyici] [data-kaynak=haftalik]", { hasText: "بند من الأسبوعية" });
+  // Kendiliğinden ekleme yalnız eşitleyicinin liderinde ve 4 sn gecikmeyle (demoda yeniden açılan sayfada kapanan
+  // sekmenin varlık kaydı 20 sn lider sayılabilir): gelene kadar beklenir.
+  await hp.first().waitFor({ timeout: 30000 }).catch(() => {});
   ok(await hp.count() === 1, "Weekly kalemi kendiliğinden geldi");
   const sira = await p.evaluate((ad) => {
     const l = [...document.querySelectorAll("[data-sb-duzenleyici] > *")];

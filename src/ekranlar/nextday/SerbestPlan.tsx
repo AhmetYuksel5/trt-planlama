@@ -14,7 +14,7 @@ import { belgeCipleri, belgedeOlmayanlar, ekipKayitlari, haftalikEkler, paketDug
 import { vardiyaYaz } from "../../tarih";
 import { ekipGorevAdi } from "../../yapi";
 import { planBeklenenleri } from "../../beklenenSira";
-import { getir, kisiBul, paketBul, useVeri, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type CanliYayin } from "../../veri";
+import { getir, kisiBul, paketBul, planBul, useVeri, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type CanliYayin } from "../../veri";
 import { planIcerikDuzenler, planOperasyonDuzenler } from "../../yetki";
 import { AracCubugu, CipBag, Duzenleyici, SerbestIcerik, TANIMA, ilkDurum, useSerbestBelge, type CipBaglami, type CipCizimi } from "../serbest/Cekirdek";
 import { bildir } from "../../bilesenler/Parcalar";
@@ -24,6 +24,9 @@ import { useNdAdimlari, useSiradakiIs } from "./Plan";
 import { usePlanEsitleyici } from "./SerbestEsitleyici";
 import { PKG_YENILE, PaketSatiri as PaketSatiriUzantisi, planPaketBagi, satirdanPaket, type PaketYazilari } from "./SerbestPaket";
 import { arSade } from "../../planAktar";
+
+/* Sonradan eklenen kaydın satırları belgeye bu kadar bekledikten sonra (kaydı açanın belgesi gelsin). */
+const GEC_EKLEME = 4000;
 
 /**
  * Next Day'in serbest belgesi (kullanıcı: plan Word dosyası gibi açılıp serbest yazılsın, sistemin zorunlu
@@ -99,32 +102,50 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
     if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(PKG_YENILE, true).setMeta("addToHistory", false));
   }, [editor, v.paketler]);
   // Satırlar plana bağlı (başlık, gelişme, muhabir): serbestBag.ts, tek eşitleyici.
-  usePlanEsitleyici(b, ben, plan, icerik);
+  const lider = usePlanEsitleyici(b, ben, plan, icerik);
+  const liderRef = useRef(lider);
+  liderRef.current = lider;
+  const eksikSure = useRef(new Map<string, number>());
+  const planId = plan.id;
 
   /*
    * Weekly'den gelenler (kullanıcı: kendiliğinden gelsin, olmazsa olmaz): plana aktarılmış ve belgede olmayan
    * kalem, aktarımın başlığının bölümünün sonuna (başlık belgede yoksa sona, başlığıyla), Weekly işaretiyle.
-   * Alınanlar Yjs'te (`haftalik` haritası): iki tarayıcı aynı kalemi iki kez eklemesin.
+   * Alınanlar Yjs'te (`haftalik` haritası): iki tarayıcı aynı kalemi iki kez eklemesin. Yalnız eşitleyicinin lideri
+   * ekler (herkes eklerse aynı anda açık tarayıcıların her biri bir kez ekliyordu).
    */
   useEffect(() => {
     if (!editor || !icerik || !yuklendi) return;
-    const alinan = ydoc.getMap<boolean>("haftalik");
-    for (const ek of haftalikEkler(v, plan, new Set(alinan.keys()))) {
-      const doc = editor.state.doc;
-      let yer = doc.content.size;
-      let bulundu = -1;
-      if (ek.baslikAdi)
-        doc.forEach((n, pos) => {
-          if (n.type.name !== "heading") return;
-          if (bulundu >= 0) {
-            if (yer === doc.content.size && pos > bulundu) yer = pos;
-          } else if (n.textContent.trim() === ek.baslikAdi!.trim()) bulundu = pos;
-        });
-      const dugumler = ek.baslikAdi && bulundu < 0 ? [{ type: "heading", attrs: { level: 3, kaynak: "haftalik" }, content: [{ type: "text", text: ek.baslikAdi }] }, ...ek.dugumler] : ek.dugumler;
-      editor.chain().insertContentAt(yer, dugumler).setMeta("kaynakKorunsun", true).run();
-      ydoc.transact(() => alinan.set(ek.kalemId, true));
-    }
-  }, [editor, icerik, yuklendi, v, plan, ydoc]);
+    // Saniyede bir; kalem ancak GEC_EKLEME boyunca eksik kaldıysa ve yalnız liderde (Weekly'deki gibi: SerbestHafta).
+    const ekle = () => {
+      if (editor.isDestroyed || !liderRef.current()) return;
+      const v = getir();
+      const plan = planBul(v, planId);
+      if (!plan) return;
+      const alinan = ydoc.getMap<boolean>("haftalik");
+      const simdi = Date.now();
+      const eksik = haftalikEkler(v, plan, new Set(alinan.keys()));
+      for (const id of [...eksikSure.current.keys()]) if (!eksik.some((x) => x.kalemId === id)) eksikSure.current.delete(id);
+      for (const x of eksik) if (!eksikSure.current.has(x.kalemId)) eksikSure.current.set(x.kalemId, simdi);
+      for (const ek of eksik.filter((x) => simdi - eksikSure.current.get(x.kalemId)! >= GEC_EKLEME)) {
+        const doc = editor.state.doc;
+        let yer = doc.content.size;
+        let bulundu = -1;
+        if (ek.baslikAdi)
+          doc.forEach((n, pos) => {
+            if (n.type.name !== "heading") return;
+            if (bulundu >= 0) {
+              if (yer === doc.content.size && pos > bulundu) yer = pos;
+            } else if (n.textContent.trim() === ek.baslikAdi!.trim()) bulundu = pos;
+          });
+        const dugumler = ek.baslikAdi && bulundu < 0 ? [{ type: "heading", attrs: { level: 3, kaynak: "haftalik" }, content: [{ type: "text", text: ek.baslikAdi }] }, ...ek.dugumler] : ek.dugumler;
+        editor.chain().insertContentAt(yer, dugumler).setMeta("kaynakKorunsun", true).run();
+        ydoc.transact(() => alinan.set(ek.kalemId, true));
+      }
+    };
+    const z = window.setInterval(ekle, 1000);
+    return () => window.clearInterval(z);
+  }, [editor, icerik, yuklendi, planId, ydoc]);
 
   const ac = (tur: SbPencere["tur"]) => {
     if (tur === "hareket") return setPencere({ tur });

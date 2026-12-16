@@ -19,6 +19,9 @@ import { GunCanliNafize } from "./CanliNafize";
 import { CipUcu, Icerikli } from "../nextday/SerbestPlan";
 import { KalemFormu } from "./Kalem";
 
+/* Sonradan eklenen kaydın satırları belgeye bu kadar bekledikten sonra (kaydı açanın belgesi gelsin). */
+const GEC_EKLEME = 4000;
+
 /**
  * Weekly'nin serbest belgesi (kullanıcı: Next Day'deki sistemin aynısı Weekly'de de). Çekirdek
  * serbest/Cekirdek.tsx; burada Weekly'ye özgü olan: çip kalem (Weekly kalemi, kararıyla), kurumun Weekly
@@ -106,7 +109,11 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
     if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(PKG_YENILE, true).setMeta("addToHistory", false));
   }, [editor, hafta]);
   // Satırlar haftanın kalemlerine ve dosyalarına bağlı (serbestHaftaBag.ts), tek eşitleyici.
-  useHaftaEsitleyici(b, ben, hafta, duzenler);
+  const haftaId = hafta.id;
+  const lider = useHaftaEsitleyici(b, ben, hafta, duzenler);
+  const liderRef = useRef(lider);
+  liderRef.current = lider;
+  const eksikSure = useRef(new Map<string, number>());
 
   /*
    * Sonradan eklenen kalem (öneriden "Gündeme ekle", Aylık, klasik görünüm) belgeye kendiliğinden girer:
@@ -114,52 +121,72 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
    * Yjs'te (`kalemler`): iki tarayıcı aynı kalemi iki kez eklemesin; belgeden silinen geri gelmez.
    */
   useEffect(() => {
+    // Yalnız eşitleyicinin lideri ekler: herkes eklerse açık tarayıcıların her biri aynı kalemi ve dosya başlığını
+    // bir kez ekliyordu, belge çoğalıp tarayıcılar arasında ayrışıyordu (dayanıklılık denemesi).
     if (!editor || !duzenler || !yuklendi) return;
-    const alinan = ydoc.getMap<boolean>("kalemler");
-    const belgede = new Set([...alinan.keys(), ...belgeCipleri(editor.getJSON() as never).map((x) => x.kayitId)]);
-    const takip = haftaTakipBasligi();
-    for (const ek of haftaKalemEkleri(v, hafta, belgede)) {
-      const doc = editor.state.doc;
-      // Dosyasız kalem klasikteki gibi günün "متابعات" ara başlığının altına; yeni dosya o başlıktan önce.
-      const hedef = (ek.dosyaAdi ?? takip).trim();
-      let takipYeri = -1;
-      // Günün bölümü: gün başlığından bir sonraki gün ya da bölüm başlığına kadar.
-      let gunYeri = -1;
-      let gunSonu = doc.content.size;
-      let dosyaYeri = -1;
-      let dosyaSonu = -1;
-      doc.forEach((n, pos) => {
-        if (n.type.name !== "heading") return;
-        const sev = Number(n.attrs.level);
-        if (gunYeri < 0) {
-          if (sev === 4 && n.attrs.gun === ek.gun) gunYeri = pos;
-          return;
-        }
-        if (gunSonu !== doc.content.size) return;
-        if (sev <= 2 || sev === 4) {
-          gunSonu = pos;
+    /*
+     * Saniyede bir bakılır; kalem ancak GEC_EKLEME boyunca eksik kaldıysa eklenir: açan tarayıcı satırlarını kendisi
+     * ekliyor, kaydı onun belgesinden önce gelirse lider bir daha eklemesin. Kayıt değişince yeniden başlayan
+     * sayaç dolmuyordu (belge açıkken kayıt birkaç saniyede bir değişiyor). Lider değilken de bakılır: öbür sekme
+     * kapanınca liderlik buraya geçer.
+     */
+    const ekle = () => {
+      if (editor.isDestroyed || !liderRef.current()) return;
+      const v = getir();
+      const hafta = haftaBul(v, haftaId);
+      if (!hafta) return;
+      const alinan = ydoc.getMap<boolean>("kalemler");
+      const belgede = new Set([...alinan.keys(), ...belgeCipleri(editor.getJSON() as never).map((x) => x.kayitId)]);
+      const takip = haftaTakipBasligi();
+      const simdi = Date.now();
+      const eksik = haftaKalemEkleri(v, hafta, belgede);
+      for (const id of [...eksikSure.current.keys()]) if (!eksik.some((x) => x.kalemId === id)) eksikSure.current.delete(id);
+      for (const x of eksik) if (!eksikSure.current.has(x.kalemId)) eksikSure.current.set(x.kalemId, simdi);
+      for (const ek of eksik.filter((x) => simdi - eksikSure.current.get(x.kalemId)! >= GEC_EKLEME)) {
+        const doc = editor.state.doc;
+        // Dosyasız kalem klasikteki gibi günün "متابعات" ara başlığının altına; yeni dosya o başlıktan önce.
+        const hedef = (ek.dosyaAdi ?? takip).trim();
+        let takipYeri = -1;
+        // Günün bölümü: gün başlığından bir sonraki gün ya da bölüm başlığına kadar.
+        let gunYeri = -1;
+        let gunSonu = doc.content.size;
+        let dosyaYeri = -1;
+        let dosyaSonu = -1;
+        doc.forEach((n, pos) => {
+          if (n.type.name !== "heading") return;
+          const sev = Number(n.attrs.level);
+          if (gunYeri < 0) {
+            if (sev === 4 && n.attrs.gun === ek.gun) gunYeri = pos;
+            return;
+          }
+          if (gunSonu !== doc.content.size) return;
+          if (sev <= 2 || sev === 4) {
+            gunSonu = pos;
+            if (dosyaYeri >= 0 && dosyaSonu < 0) dosyaSonu = pos;
+            return;
+          }
           if (dosyaYeri >= 0 && dosyaSonu < 0) dosyaSonu = pos;
-          return;
-        }
-        if (dosyaYeri >= 0 && dosyaSonu < 0) dosyaSonu = pos;
-        if (dosyaYeri < 0 && n.textContent.trim() === hedef) dosyaYeri = pos;
-        if (takipYeri < 0 && n.textContent.trim() === takip.trim()) takipYeri = pos;
-      });
-      if (dosyaYeri >= 0 && dosyaSonu < 0) dosyaSonu = gunSonu;
-      const k = hafta.kalemler.find((x) => x.id === ek.kalemId);
-      const satirlar = k ? kalemDugumleri(v, k, "haftalik") : [];
-      if (!satirlar.length) continue;
-      const dosyaBasligi = [baslikDugumu(hedef, "haftalik")];
-      const [yer, dugumler] =
-        gunYeri < 0
-          ? [doc.content.size, [gunDugumu(ek.gun, "haftalik"), ...dosyaBasligi, ...satirlar]]
-          : dosyaYeri >= 0
-            ? [dosyaSonu, satirlar]
-            : [ek.dosyaAdi && takipYeri >= 0 ? takipYeri : gunSonu, [...dosyaBasligi, ...satirlar]];
-      editor.chain().insertContentAt(yer, dugumler).setMeta("kaynakKorunsun", true).run();
-      ydoc.transact(() => alinan.set(ek.kalemId, true));
-    }
-  }, [editor, duzenler, yuklendi, v, hafta, ydoc]);
+          if (dosyaYeri < 0 && n.textContent.trim() === hedef) dosyaYeri = pos;
+          if (takipYeri < 0 && n.textContent.trim() === takip.trim()) takipYeri = pos;
+        });
+        if (dosyaYeri >= 0 && dosyaSonu < 0) dosyaSonu = gunSonu;
+        const k = hafta.kalemler.find((x) => x.id === ek.kalemId);
+        const satirlar = k ? kalemDugumleri(v, k, "haftalik") : [];
+        if (!satirlar.length) continue;
+        const dosyaBasligi = [baslikDugumu(hedef, "haftalik")];
+        const [yer, dugumler] =
+          gunYeri < 0
+            ? [doc.content.size, [gunDugumu(ek.gun, "haftalik"), ...dosyaBasligi, ...satirlar]]
+            : dosyaYeri >= 0
+              ? [dosyaSonu, satirlar]
+              : [ek.dosyaAdi && takipYeri >= 0 ? takipYeri : gunSonu, [...dosyaBasligi, ...satirlar]];
+        editor.chain().insertContentAt(yer, dugumler).setMeta("kaynakKorunsun", true).run();
+        ydoc.transact(() => alinan.set(ek.kalemId, true));
+      }
+    };
+    const z = window.setInterval(ekle, 1000);
+    return () => window.clearInterval(z);
+  }, [editor, duzenler, yuklendi, haftaId, ydoc]);
 
   /* Yeni kalemin günü ve dosyası: imlecin üstündeki gün başlığı ve ara başlık. */
   const ac = (pkg: boolean) => {

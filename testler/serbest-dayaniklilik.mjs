@@ -23,6 +23,8 @@ const PROJE = "demo-trt";
 const KURUCU = "adminplannersflow@gmail.com";
 const SIFRE = "Deneme-12345";
 const AYAR = { apiKey: "deneme", authDomain: "", projectId: PROJE, appId: "", emulator: { auth: AUTH, firestoreHost: "127.0.0.1", firestorePort: 8080 } };
+// GORUNUM=hf ya da nd: yalnız o görünümde çalışılır (hedefli koşu).
+const GORUNUMLER = process.env.GORUNUM ? [process.env.GORUNUM] : ["nd", "hf"];
 const SURE = Number(process.env.SURE_DK ?? 20) * 60_000;
 const OLCUM_ARASI = Number(process.env.OLCUM_SN ?? 180) * 1000;
 const DIZIN = process.env.RAPOR_DIZIN ?? `${tmpdir()}/serbest-dayaniklilik`;
@@ -61,6 +63,16 @@ const belgeler = async (kol) => {
 };
 
 // --- Tarayıcılar ---
+// Sayfa hatası, konsol hatası (kayıt yazılamadı: depo/firebase.ts → yazilamadi) ve kayıt hatası olayı.
+const izle = (p, ad) => {
+  p.on("pageerror", (e) => { hatalar.push(`${ad}: ${e.message}`); bulgu("sayfa hatası", `${ad}: ${e.message}`); });
+  p.on("console", (m) => {
+    if (m.type() !== "error") return;
+    const t = m.text() + " " + m.args().length;
+    if (/Failed to load resource/.test(t)) return;
+    bulgu("konsol hatası", `${ad}: ${t.slice(0, 300)}`);
+  });
+};
 const tarayici = await chromium.launch();
 const hatalar = [];
 const AD = ["A", "B", "C"];
@@ -78,7 +90,7 @@ for (const [i, ad] of AD.entries()) {
   }, JSON.stringify(AYAR));
   const p = await c.newPage();
   p.on("dialog", (d) => d.accept().catch(() => {}));
-  p.on("pageerror", (e) => { hatalar.push(`${ad}: ${e.message}`); bulgu("sayfa hatası", `${ad}: ${e.message}`); });
+  izle(p, ad);
   ajanlar.push({ ad, c, p, r: rastgele(TOHUM * 31 + i), gorunum: "nd", sayac: 0, islem: 0, hata: 0 });
 }
 const gir = async (p) => {
@@ -263,7 +275,7 @@ const S = {
     await a.p.close({ runBeforeUnload: true });
     a.p = await a.c.newPage();
     a.p.on("dialog", (d) => d.accept().catch(() => {}));
-    a.p.on("pageerror", (e) => { hatalar.push(`${a.ad}: ${e.message}`); bulgu("sayfa hatası", `${a.ad}: ${e.message}`); });
+    izle(a.p, a.ad);
     await ac(a, g);
   },
   async agKes(a) {
@@ -315,6 +327,14 @@ const senaryoSec = (a) => {
 };
 
 // --- Ölçüm ---
+/* İki belge metninin ilk ayrıldığı yer, iki yanıyla (satır kümesi aynı olsa da sıra ya da sayı farkı görünsün). */
+const ayrilis = (x, y) => {
+  const [a, b] = [x.split("\n"), y.split("\n")];
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const k = (l) => l.slice(Math.max(0, i - 1), i + 3).map((s) => s.slice(0, 60)).join(" / ");
+  return `satır ${i} (${a.length}↔${b.length}): [${k(a)}] ≠ [${k(b)}]`;
+};
 let dur = false;
 const bosta = new Set();
 const metni = (p) =>
@@ -328,7 +348,7 @@ const sade = (s) => s.replace(/[ً-ْـ]/g, "").replace(/\s+/g, " ").trim();
 const olcumler = [];
 const olc = async (n) => {
   const o = { n, t: sn() };
-  for (const g of ["nd", "hf"]) {
+  for (const g of GORUNUMLER) {
     await Promise.all(ajanlar.map((a) => ac(a, g)));
     await ajanlar[0].p.waitForTimeout(8000);
     // Kararlılık: kimse yazmazken 10 sn içinde belge değişiyor mu.
@@ -336,13 +356,18 @@ const olc = async (n) => {
     await ajanlar[0].p.waitForTimeout(10000);
     const son = await Promise.all(ajanlar.map((a) => metni(a.p)));
     const oynak = son.filter((x, i) => x !== ilk[i]).length;
-    if (oynak) bulgu("kararsızlık", `${g}: kimse yazmazken ${oynak} tarayıcıda belge değişti`);
+    if (oynak) {
+      const i = son.findIndex((x, j) => x !== ilk[j]);
+      const [x, y] = [ilk[i].split("\n"), son[i].split("\n")];
+      const fark = x.filter((s) => !y.includes(s)).slice(0, 4).map((s) => "- " + s.slice(0, 70)).concat(y.filter((s) => !x.includes(s)).slice(0, 4).map((s) => "+ " + s.slice(0, 70)));
+      bulgu("kararsızlık", `${g}: kimse yazmazken ${oynak} tarayıcıda belge değişti; ${AD[i]}: ${fark.join(" ‖ ") || ayrilis(ilk[i], son[i])}`);
+    }
     // Yakınsama.
     const ayni = son.every((x) => x === son[0]);
     if (!ayni) {
       const [x, y] = [son[0].split("\n"), son.find((z) => z !== son[0]).split("\n")];
       const fark = x.filter((s) => !y.includes(s)).slice(0, 3).concat(y.filter((s) => !x.includes(s)).slice(0, 3));
-      bulgu("yakınsamama", `${g}: üç tarayıcı farklı belge; örnek fark: ${fark.join(" ‖ ")}`);
+      bulgu("yakınsamama", `${g}: üç tarayıcı farklı belge; örnek fark: ${fark.map((s) => s.slice(0, 70)).join(" ‖ ") || ayrilis(x.join("\n"), y.join("\n"))}`);
     }
     // Çift bağ.
     const baglar = son[0].split("\n").map((s) => s.split("|")[1]).filter(Boolean);
@@ -360,7 +385,11 @@ const olc = async (n) => {
     const eksik = cikti.filter((x) => x.includes(" / ") && /[؀-ۿ]/.test(x) && !sSade.has(x) && !/مهمة|إجازة/.test(x));
     if (fazla.length) bulgu("birebir: serbestte var, klasikte yok", `${g}: ${fazla.slice(0, 4).map(([b, m]) => `${b}=${m.slice(0, 50)}`).join(" ‖ ")} (${fazla.length})`);
     if (eksik.length) bulgu("birebir: klasikte var, serbestte yok", `${g}: ${eksik.slice(0, 4).map((m) => m.slice(0, 60)).join(" ‖ ")} (${eksik.length})`);
-    o[g] = { satir: satirlar.length, bagli: bagliMetin.length, oynak, ayni, cift: cift.length, fazla: fazla.length, eksik: eksik.length, ciktiSatir: cikti.length };
+    // Sunucudaki belgenin boyutu (Firestore belgesi en çok 1 MiB).
+    const sb = await fetch(`${FS}/v1/projects/${PROJE}/databases/(default)/documents/serbestBelgeler?pageSize=50`, { headers: { authorization: "Bearer owner" } }).then((x) => x.json());
+    const boyut = Math.max(0, ...(sb.documents ?? []).filter((x) => (x.fields?.j?.stringValue ?? "").includes(g === "nd" ? plan.id : hafta.id)).map((x) => (x.fields?.j?.stringValue ?? "").length));
+    if (boyut > 700_000) bulgu("belge büyük", `${g}: ${boyut} bayt`);
+    o[g] = { boyut, satir: satirlar.length, bagli: bagliMetin.length, oynak, ayni, cift: cift.length, fazla: fazla.length, eksik: eksik.length, ciktiSatir: cikti.length };
   }
   // Çift kayıt: aynı metinli iki gelişme ya da kalem.
   const gs = (await belgeler("gelismeler")).filter((x) => x.planId === plan.id);
@@ -377,7 +406,7 @@ const olc = async (n) => {
 };
 
 // --- Hazırlık: iki görünümde de başlık ve gelişmeler (boş plan ve hafta) ---
-for (const g of ["nd", "hf"]) {
+for (const g of GORUNUMLER) {
   const a = ajanlar[0];
   await ac(a, g);
   for (let i = 0; i < 3; i++) await S.yeniDosya(a);
@@ -389,7 +418,7 @@ for (const g of ["nd", "hf"]) {
 
 // --- Çalışma ---
 const ajanDongusu = async (a) => {
-  await ac(a, sec(a, ["nd", "hf"]));
+  await ac(a, sec(a, GORUNUMLER));
   while (Date.now() - basla < SURE) {
     if (dur) {
       bosta.add(a.ad);
@@ -398,7 +427,7 @@ const ajanDongusu = async (a) => {
       await ac(a, a.gorunum);
     }
     try {
-      if (a.r() < 0.15) await ac(a, a.gorunum === "nd" ? "hf" : "nd");
+      if (GORUNUMLER.length > 1 && a.r() < 0.15) await ac(a, a.gorunum === "nd" ? "hf" : "nd");
       const s = senaryoSec(a);
       yaz(a.ad, `${a.gorunum}:${s}`);
       await S[s](a);
@@ -419,7 +448,7 @@ const hucum = async () => {
   while (Date.now() - basla < SURE) {
     await new Promise((r) => setTimeout(r, 70_000));
     if (dur || Date.now() - basla > SURE) continue;
-    const g = sec(ajanlar[0], ["nd", "hf"]);
+    const g = sec(ajanlar[0], GORUNUMLER);
     yaz("*", `ortak saldırı ${g}`);
     dur = true;
     while (bosta.size < 3) await new Promise((r) => setTimeout(r, 300));

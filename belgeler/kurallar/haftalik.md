@@ -71,7 +71,11 @@
   - Başka yerden eklenen kalem (öneriden "Gündeme ekle", Aylık, klasik görünüm) satırlarıyla kendiliğinden
     gününün bölümüne, dosyasının altına (yoksa ara başlığıyla, "متابعات"tan önce; dosyasız kalem
     "متابعات" altına), Weekly işaretiyle (`serbestBelge.ts →
-    haftaKalemEkleri`); alınanlar Yjs'teki `kalemler` haritasında, ikinci kez eklenmez. Belgeden silinen
+    haftaKalemEkleri`); alınanlar Yjs'teki `kalemler` haritasında, ikinci kez eklenmez. Yalnız eşitleyicinin
+    lideri ekler ve kalem ancak 4 sn eksik kaldıysa (`GEC_EKLEME`; saniyede bir bakılır, liderlik sonradan geçerse
+    de): herkes eklerken açık tarayıcıların her biri aynı kalemi ve dosya başlığını bir kez ekliyor, belge çoğalıp
+    tarayıcılar arasında ayrışıyordu (dayanıklılık denemesi); açan tarayıcının satırları kaydından sonra gelirse
+    lider ikinci kez eklemesin diye bekleme. Next Day'in Weekly'den gelenleri de aynı kuralla. Belgeden silinen
     "Belgede olmayanlar"da. Günsüz kalemler (Stok) belgede yok.
   - İlk açılış haftanın kendi içeriğinden (`haftaIcerigi`); önceki haftanın belgesi aktarılmaz (kalemler
     haftanın, günler değişiyor).

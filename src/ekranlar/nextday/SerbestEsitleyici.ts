@@ -102,6 +102,18 @@ export function useSerbestEsitleyici(b: Belge, o: { anahtar: string; yazabilir: 
    * kayıt kazanır" satırı eski metinle eziyordu. Saklanan değerle açılışta da üç yönlü karşılaştırılır:
    * belge farklıysa yazı kayda, kayıt farklıysa satıra.
    */
+  /*
+   * Lider: belgeyi düzenleyebilen ve son 20 sn'de kendini yenilemiş yazanlardan (15 sn'de bir yenileniyor; kapanan
+   * sekme çabuk düşsün) istemci kimliği en küçüğü. Kayda yazan eşitleme de belgeye kendiliğinden satır ekleyen
+   * (sonradan eklenen kalem, Weekly'den gelen) de yalnız onda: herkes eklerse aynı satır ve başlık her tarayıcıdan
+   * bir kez girip çoğalıyordu (dayanıklılık denemesi, Weekly'de ayrışma).
+   */
+  const lider = () => {
+    const { ydoc } = b;
+    const simdi = Date.now();
+    const adaylar = [ydoc.clientID, ...b.yazanlar.filter((x) => simdi - Date.parse(x.zaman) < ADAY_OMRU && o.aday(x.kisiId)).map((x) => x.istemci)];
+    return Math.min(...adaylar) === ydoc.clientID;
+  };
   const sonYuklendi = useRef<string | null>(null);
   const calis = useRef(() => {});
   calis.current = () => {
@@ -112,10 +124,7 @@ export function useSerbestEsitleyici(b: Belge, o: { anahtar: string; yazabilir: 
       sonYuklendi.current = o.anahtar;
       if (!son.current.size) son.current = new Map(sakli.entries());
     }
-    // Aday: belgeyi düzenleyebilen ve son 20 sn'de kendini yenilemiş yazan (15 sn'de bir yenileniyor; kapanan sekme çabuk düşsün).
-    const simdi = Date.now();
-    const adaylar = [ydoc.clientID, ...b.yazanlar.filter((x) => simdi - Date.parse(x.zaman) < ADAY_OMRU && o.aday(x.kisiId)).map((x) => x.istemci)];
-    if (Math.min(...adaylar) !== ydoc.clientID) return;
+    if (!lider()) return;
 
     const doc = editor.state.doc;
     const imlecler = imlecYerleri(b);
@@ -217,12 +226,13 @@ export function useSerbestEsitleyici(b: Belge, o: { anahtar: string; yazabilir: 
     // Tetikler kaydın parçaları (dizi her çizimde yeni ama öğeleri değişmedikçe aynı).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...o.tetik, b.yuklendi]);
+  return lider;
 }
 
 /* Next Day: satırlar plana (serbestBag.ts). */
 export function usePlanEsitleyici(b: Belge, ben: Kisi, plan: NextDayPlan, yazabilir: boolean) {
   const v = useVeri();
-  useSerbestEsitleyici(b, {
+  return useSerbestEsitleyici(b, {
     anahtar: plan.id,
     yazabilir,
     aday: (kisiId) => {
@@ -245,7 +255,7 @@ export function usePlanEsitleyici(b: Belge, ben: Kisi, plan: NextDayPlan, yazabi
 /* Weekly: satırlar haftanın kalemlerine ve dosyalarına (serbestHaftaBag.ts). */
 export function useHaftaEsitleyici(b: Belge, ben: Kisi, hafta: HaftalikPlan, yazabilir: boolean) {
   const v = useVeri();
-  useSerbestEsitleyici(b, {
+  return useSerbestEsitleyici(b, {
     anahtar: hafta.id,
     yazabilir,
     aday: (kisiId) => {
@@ -260,6 +270,20 @@ export function useHaftaEsitleyici(b: Belge, ben: Kisi, hafta: HaftalikPlan, yaz
       if (!h) return null;
       const e = haftaEsitle({ ...g, d, hafta: h, kimlik });
       if (e.islemler.length) serbestHaftaEsitle(ben, hafta.id, e.islemler);
+      /*
+       * Belgede satırı olan kalem "alınmış" sayılır (Yjs'teki `kalemler`): yazılan satırdan doğan ya da satıra bağlanan
+       * kalem listede değildi; satırı silinince sonradan eklenmiş sanılıp başlığıyla belgeye geri giriyordu
+       * (dayanıklılık denemesi; "belgeden silinen geri gelmez").
+       */
+      const alinan = b.ydoc.getMap<boolean>("kalemler");
+      const yeni = new Set<string>();
+      for (const x of e.islemler) if (x.tur === "kalemEkle") yeni.add(x.id);
+      for (const bag of [...g.bloklar.map((x) => x.bag), ...e.baglar.values()]) {
+        const m = /^k[gpbn]:(.+)$/.exec(bag ?? "");
+        if (m) yeni.add(m[1]);
+      }
+      const eksik = [...yeni].filter((id) => !alinan.has(id));
+      if (eksik.length) b.ydoc.transact(() => eksik.forEach((id) => alinan.set(id, true)));
       return e as BelgeSonucu;
     },
     tetik: [haftaBul(v, hafta.id)],
