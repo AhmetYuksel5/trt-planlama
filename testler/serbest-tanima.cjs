@@ -102,7 +102,9 @@ const bekle = (p, ms) => p.waitForTimeout(ms);
   await liste.locator("[data-sb-oneri=kisi]", { hasText: ad }).first().click();
   await bekle(p, 200);
   const satir = ed.locator("p").filter({ hasText: /\S/ }).last();
-  ok((await satir.innerText()).trim() === ad + " /", "seçilen ad yazıldı, arkasına ' / ': " + (await satir.innerText()));
+  // Satırın metni (imlecin satırındaki "… kaydet" düğmesi metin değil).
+  const satirMetni = await satir.evaluate((x) => { const k = x.cloneNode(true); k.querySelectorAll("[data-sb-kaydet]").forEach((y) => y.remove()); return k.textContent.trim(); });
+  ok(satirMetni === ad + " /", "seçilen ad yazıldı, arkasına ' / ': " + satirMetni);
   ok((await satir.getAttribute("data-sb-tanim")) === "muhabir", "tamamlanan satır muhabir");
   ok((await liste.count()) === 0, "seçince liste kapandı");
 

@@ -6636,3 +6636,13 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .mxf-cerceve-cubuk { position: absolute; inset-block-start: 0; inset-inline-start: 0; block-size: 3px; background: var(--vurgu); transition: inline-size 0.4s; pointer-events: none; }
 .mxf-cerceve-indir { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; display: grid; place-items: center; inline-size: 44px; block-size: 44px; border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.5); color: #fff; cursor: pointer; opacity: 0.75; }
 .mxf-cerceve-indir:hover, .mxf-cerceve-indir:focus-visible { opacity: 1; }
+/* Satırı kayda elle dönüştürme düğmesi (serbest/KayitDugmesi.ts): yalnız imlecin satırında, metnin sonunda. */
+.sb-kayit-dugme {
+  display: inline-flex; align-items: center; min-block-size: 32px; margin-inline-start: 8px; padding: 0 12px; vertical-align: middle;
+  border: 1px solid var(--vurgu); border-radius: 16px; background: var(--yuzey, #fff); color: var(--vurgu); font: 600 13px/1 var(--yazi); cursor: pointer; white-space: nowrap;
+}
+.sb-kayit-dugme:hover { background: var(--vurgu); color: #fff; }
+.sb-duzenleyici[contenteditable="false"] .sb-kayit-dugme { display: none; }
+@media (pointer: coarse) { .sb-kayit-dugme { min-block-size: 44px; } }
+/* Kaydı başka yerde silinen bağlı satır: belgeye dokunulmaz, üstü çizili ve soluk (KayitDugmesi.ts → yetimler). */
+.sb-duzenleyici .sb-kayitsiz { text-decoration: line-through; opacity: 0.55; }

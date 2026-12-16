@@ -89,35 +89,8 @@ const sade = (s) => s.replace(/[ً-ْـ]/g, "").replace(/\s+/g, " ").trim();
   const sonra = await p.locator(`[data-sb-duzenleyici] p[data-bag="${bag}"]`).innerText();
   const kayit = await p.evaluate(([K, id]) => JSON.parse(localStorage.getItem(K)).gelismeler.find((g) => g.id === id)?.metin, [K, bag.slice(2)]);
   ok(sonra.includes("اختبار الحفظ"), "yeniden açılışta yazı belgede duruyor");
-  ok((kayit || "").includes("اختبار الحفظ"), "yazı kayda geçti (gelişme güncellendi)");
-  // Var olan belgede: paket kabul edilince etiketi "PKG" olur ve التقارير المتوقعة bölümü kendiliğinden gelir;
-  // muhabir çıkınca etiket tekile döner (eşitleyici türetilmiş satırları kayıttan yazar).
-  const pkgSatir = p.locator("[data-sb-duzenleyici] p[data-bag^='p:']").first();
-  const pid = (await pkgSatir.getAttribute("data-bag")).slice(2);
-  await p.goto("about:blank");
-  await p.goto(B + "surum.json");
-  const pb = await p.evaluate(([K, pid]) => {
-    const k = JSON.parse(localStorage.getItem(K));
-    k.paketler.find((x) => x.id === pid).durum = "onaylandi";
-    const pb = k.planlar.find((x) => x.id === "nd-yarin").basliklar.find((x) => x.muhabirler.length === 2);
-    if (pb) pb.muhabirler.pop();
-    k.serbestVarliklar = [];
-    localStorage.setItem(K, JSON.stringify(k));
-    return pb?.id;
-  }, [K, pid]);
-  await p.goto(B + "#/nextday/nd-yarin");
-  await bekle(p, 5000);
-  const ed = p.locator("[data-sb-duzenleyici]");
-  ok((await ed.locator("[data-sb-beklenenler] [data-sb-beklenen='" + pid + "']").count()) === 1, "kabul edilen paket التقارير المتوقعة bloğunda");
-  ok((await ed.locator("h2[data-bag='e:bh']").count()) === 1, "التقارير المتوقعة başlığı bir kez");
-  const grup = await ed.evaluate((el, pid) => {
-    const l = [...el.children];
-    const i = l.findIndex((x) => x.dataset.bag === "p:" + pid);
-    return l[i - 1]?.textContent.trim();
-  }, pid);
-  ok(grup === "PKG", "kabul edilen paketin etiketi PKG: " + grup);
-  if (pb) ok((await ed.locator(`p[data-bag='e:m:${pb}']`).innerText()).trim() === "المراسل", "tek muhabir kalınca etiket المراسل");
-  ok((await ed.locator("p[data-bag^='e:']").evaluateAll((l) => l.map((x) => x.dataset.bag))).every((x, i, a) => a.indexOf(x) === i), "etiket satırı çiftlenmedi");
+  // Bağlı satırdaki yazı kayda kendiliğinden geçmez, türetilmiş etiketler de kayıttan yeniden yazılmaz (kullanıcı:
+  // bağları elle yapalım; serbest-kayit.cjs).
   ok(!hatalar.length, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

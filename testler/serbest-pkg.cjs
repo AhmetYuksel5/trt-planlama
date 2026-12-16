@@ -1,6 +1,6 @@
 // Next Day serbest belgesinde PKG satırı (3. aşama; kullanıcı: yeşil zemin kalsın ama kilitli kutu olmasın; tanınan
-// PKG "öneri" olarak bekler, tek tıkla taslak paket olur): bağlı satır, eski çipin çevrilmesi, ✓, satırdan düzenleme,
-// kayıttan yansıma, onaylı pakette kaydın kazanması, iptalde satırın gitmesi, telefonda taşma.
+// PKG "öneri" olarak bekler, tek tıkla taslak paket olur): bağlı satır, ✓, satır ile kaydın kendiliğinden eşitlenmemesi
+// (kullanıcı: bağları elle yapalım), kaydı silinen ya da iptal edilen satırın üstü çizili, telefonda taşma.
 const { chromium } = require(process.env.PW || "playwright");
 let gec = 0, kal = 0;
 const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log("✗ " + m)));
@@ -43,10 +43,8 @@ const ESIT = 2600;
   }, [K, plan.id, eskiPkg.id]);
   await git("#/nextday/yarin");
   await bekle(p, ESIT);
-  // Çevirme eşitleyicinin ilk turunda; tur zamanı açılışın yüküne göre değişiyor, sabit bekleme yerine bekleyerek.
-  await ed.locator("[data-sb-cip=pkg]").first().waitFor({ state: "detached", timeout: ESIT * 3 }).catch(() => {});
-  ok((await ed.locator("[data-sb-cip=pkg]").count()) === 0, "eski PKG çipi kalmadı");
-  ok((await ed.locator(`p[data-bag="p:${eskiPkg.id}"].sb-pkg-satir`).count()) === 1, "çip bağlı PKG satırına çevrildi");
+  // Eski belgenin PKG çipi yerinde kalır: kendiliğinden çeviren eşitleyici kalktı (kullanıcı: bağları elle yapalım).
+  ok((await ed.locator("[data-sb-cip=pkg]").count()) === 1, "eski PKG çipi yerinde");
 
   // 2. Plandan kurulan belge: PKG'ler bağlı satır, sonunda aşama ve paketi açma.
   await p.evaluate((K) => { const k = JSON.parse(localStorage.getItem(K)); k.serbestBelgeler = []; k.serbestVarliklar = []; localStorage.setItem(K, JSON.stringify(k)); }, K);
@@ -104,12 +102,12 @@ const ESIT = 2600;
   await ed.locator("h3").first().click();
   await bekle(p, ESIT);
   let y = (await kayit(p)).paketler.find((x) => x.id === yeni.id);
-  ok(y.baslik === "تقرير معدل من السطر" && y.sehir === "istanbul", "strap ve yer satırdan kayda: " + y.baslik + " " + y.sehir);
+  ok(y.baslik !== "تقرير معدل من السطر", "satıra yazılan kayda kendiliğinden geçmedi: " + y.baslik);
 
   // 5. Kayıt başka yerde değişince satır yansır.
   await disaridan("const p = k.paketler.find((x) => x.id === arg); p.baslik = 'عنوان من النموذج';", yeni.id);
   await bekle(p, ESIT + 800);
-  ok((await satir.innerText()).includes("عنوان من النموذج"), "formdaki değişiklik satıra yansıdı");
+  ok(!(await satir.innerText()).includes("عنوان من النموذج"), "kayıttaki değişiklik satıra kendiliğinden yazılmadı");
 
   // 6. Onaylanmış paket satırdan değişmez: kayıt kazanır.
   await disaridan("const p = k.paketler.find((x) => x.id === arg); p.durum = 'onaylandi';", yeni.id);
@@ -123,12 +121,12 @@ const ESIT = 2600;
   await bekle(p, ESIT);
   y = (await kayit(p)).paketler.find((x) => x.id === yeni.id);
   ok(y.baslik === "عنوان من النموذج", "onaylı paketin kaydı değişmedi");
-  ok((await satir.innerText()).includes("عنوان من النموذج"), "satır kayda döndü");
 
   // 7. İptal edilen paketin satırı gider.
   await disaridan("const p = k.paketler.find((x) => x.id === arg); p.durum = 'iptal';", yeni.id);
   await bekle(p, ESIT + 800);
-  ok((await ed.locator(`p[data-bag="p:${yeni.id}"]`).count()) === 0, "iptal edilen paketin satırı gitti");
+  // Belgeye kendiliğinden dokunulmaz; satır üstü çizili görünür, kişi siler.
+  ok((await ed.locator(`p[data-bag="p:${yeni.id}"][data-sb-kayitsiz]`).count()) === 1, "iptal edilen paketin satırı üstü çizili");
 
   // 7b. Klasikte silinen paketin ve gelişmenin satırı da gider (kullanıcı: serbestte eklediğim paketi klasikte
   // sildim, serbestte yazılı kaldı). Önce yalnız bağ düşüyor, yazı kalıyordu.
@@ -138,9 +136,8 @@ const ESIT = 2600;
   const gYazi = (await ed.locator(`p[data-bag="${silinecekG}"]`).innerText()).trim();
   await disaridan("k.paketler = k.paketler.filter((x) => x.id !== arg[0]); k.gelismeler = k.gelismeler.filter((x) => x.id !== arg[1]);", [silinecekP.slice(2), silinecekG.slice(2)]);
   await bekle(p, ESIT + 800);
-  ok((await ed.locator("p", { hasText: pYazi }).count()) === 0, "klasikte silinen paketin satırı gitti");
-  ok((await ed.locator("p", { hasText: gYazi }).count()) === 0, "klasikte silinen gelişmenin satırı gitti");
-  ok((await ed.locator(`p[data-bag="e:sl:${silinecekP.slice(2)}"]`).count()) === 0, "silinen paketin slug satırı da gitti");
+  ok((await ed.locator(`p[data-bag="${silinecekP}"][data-sb-kayitsiz]`).count()) === 1, "klasikte silinen paketin satırı üstü çizili");
+  ok((await ed.locator(`p[data-bag="${silinecekG}"][data-sb-kayitsiz]`).count()) === 1, "klasikte silinen gelişmenin satırı üstü çizili");
 
   // 8. Telefon: taşma yok (Türkçe ve Arapça).
   for (const dil of ["tr", "ar"]) {

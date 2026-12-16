@@ -21,7 +21,9 @@ import { bildir } from "../../bilesenler/Parcalar";
 import { ekipSirasi, gorevEkibi } from "./Bolumler";
 import { GorevlendirmeFormu, PaketFormu } from "./Formlar";
 import { useNdAdimlari, useSiradakiIs } from "./Plan";
-import { usePlanEsitleyici } from "./SerbestEsitleyici";
+import { useLider } from "./SerbestEsitleyici";
+import { planKayitDugmesi, planYetimi, satirdanKayit } from "./SerbestKayit";
+import { KAYIT_YENILE, KayitDugmesi, type KayitYazilari } from "../serbest/KayitDugmesi";
 import { PKG_YENILE, PaketSatiri as PaketSatiriUzantisi, planPaketBagi, satirdanPaket, type PaketYazilari } from "./SerbestPaket";
 import { arSade } from "../../planAktar";
 
@@ -60,7 +62,9 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
   };
   // PKG satırı (3. aşama): yeşil zemin, aşama rozeti; tanınan bağsız satırda ✓ taslak paket açar.
   const paketYazisi = useRef<PaketYazilari>({ t, onayla: () => {}, bagli: () => null, kayitli: () => new Set() });
-  const [ekUzantilar] = useState(() => [PaketSatiriUzantisi(paketYazisi)]);
+  // Satırı kayda elle dönüştürme (kullanıcı: bağları elle yapalım, düğmeyle kayda dönüştürsün).
+  const kayitYazisi = useRef<KayitYazilari>({ t, dugme: () => null, kaydet: () => {} });
+  const [ekUzantilar] = useState(() => [PaketSatiriUzantisi(paketYazisi), KayitDugmesi(kayitYazisi)]);
   const b = useSerbestBelge({
     ekUzantilar,
     ben,
@@ -97,12 +101,37 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
       bildir(t("bPaketEklendi"));
     },
   };
-  // Paket başka yerde değişince (aşama, durum) rozet tazelensin.
+  kayitYazisi.current = {
+    t,
+    dugme: icerik ? planKayitDugmesi(plan.id) : () => null,
+    yetim: planYetimi(plan.id),
+    kaydet: (pos) => {
+      if (!editor) return;
+      const i = editor.state.doc.resolve(pos).index(0);
+      const r = satirdanKayit(ben, plan, editor.state, i);
+      if ("hata" in r) return bildir(t(r.hata));
+      // Bağ basıldığı satıra (ve kaydedilen üst başlığa); belge arada değişmişse sıra yeniden bulunur.
+      if (r.baglar.length) {
+        const tr = editor.state.tr;
+        editor.state.doc.forEach((_, p, j) => {
+          const x = r.baglar.find((y) => y.i === j);
+          if (x) tr.setNodeAttribute(p, "bag", x.bag).setNodeAttribute(p, "kaynak", null);
+        });
+        editor.view.dispatch(tr.setMeta("kaynakKorunsun", true).setMeta("addToHistory", false).setMeta(KAYIT_YENILE, true));
+      } else editor.view.dispatch(editor.state.tr.setMeta(KAYIT_YENILE, true).setMeta("addToHistory", false));
+      bildir(t("sbKayitTamam"));
+    },
+  };
+  // Paket ya da gelişme başka yerde değişince rozet ve "Kaydı güncelle" düğmesi tazelensin.
   useEffect(() => {
-    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(PKG_YENILE, true).setMeta("addToHistory", false));
-  }, [editor, v.paketler]);
-  // Satırlar plana bağlı (başlık, gelişme, muhabir): serbestBag.ts, tek eşitleyici.
-  const lider = usePlanEsitleyici(b, ben, plan, icerik);
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(PKG_YENILE, true).setMeta(KAYIT_YENILE, true).setMeta("addToHistory", false));
+  }, [editor, v.paketler, v.gelismeler, planBul(v, plan.id)]);
+  // Weekly'den gelen satırları ekleyen tek tarayıcı.
+  const lider = useLider(b, (kisiId) => {
+    const d = getir();
+    const p = planBul(d, plan.id);
+    return !!p && planIcerikDuzenler(kisiBul(d, kisiId), p);
+  });
   const liderRef = useRef(lider);
   liderRef.current = lider;
   const eksikSure = useRef(new Map<string, number>());

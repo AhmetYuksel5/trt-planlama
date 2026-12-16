@@ -12,7 +12,9 @@ import { belgeCipleri, gunDugumu, haftaBelgedeOlmayanlar, haftaIcerigi, haftaKal
 import { getir, haftaBul, kisiBul, sahaGorevi, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler } from "../../yetki";
 import { AracCubugu, CipBag, Duzenleyici, KayitliIcerik, SerbestIcerik, TANIMA, ilkDurum, useSerbestBelge, type CipBaglami, type CipCizimi } from "../serbest/Cekirdek";
-import { useHaftaEsitleyici } from "../nextday/SerbestEsitleyici";
+import { useLider } from "../nextday/SerbestEsitleyici";
+import { haftaKayitDugmesi, haftaSatirdanKayit, haftaYetimi } from "./SerbestHaftaKayit";
+import { KAYIT_YENILE, KayitDugmesi, type KayitYazilari } from "../serbest/KayitDugmesi";
 import { PKG_YENILE, PaketSatiri as PaketSatiriUzantisi, type PaketYazilari } from "../nextday/SerbestPaket";
 import { GunOzelIcerikleri } from "../belge/HaftalikBelge";
 import { GunCanliNafize } from "./CanliNafize";
@@ -40,7 +42,9 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
   const acRef = useRef<(pkg: boolean) => void>(() => {});
   // PKG satırı (kalemin PKG yüzü, "kp:"): yeşil zemin; tanınan bağsız satırda ✓ Weekly kalemi açar.
   const paketYazisi = useRef<PaketYazilari>({ t, onayla: () => {}, bagli: () => null, kayitli: () => new Set() });
-  const [ekUzantilar] = useState(() => [PaketSatiriUzantisi(paketYazisi)]);
+  // Satırı kayda elle dönüştürme (kullanıcı: bağları elle yapalım, düğmeyle kayda dönüştürsün).
+  const kayitYazisi = useRef<KayitYazilari>({ t, dugme: () => null, kaydet: () => {} });
+  const [ekUzantilar] = useState(() => [PaketSatiriUzantisi(paketYazisi), KayitDugmesi(kayitYazisi)]);
   const b = useSerbestBelge({
     ekUzantilar,
     ben,
@@ -104,13 +108,38 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
       bildir(t("bKaydedildi"));
     },
   };
-  // Kalem başka yerde değişince (kilit) zemin tazelensin.
+  kayitYazisi.current = {
+    t,
+    dugme: duzenler ? haftaKayitDugmesi(hafta.id) : () => null,
+    yetim: haftaYetimi(hafta.id),
+    kaydet: (pos) => {
+      if (!editor) return;
+      const i = editor.state.doc.resolve(pos).index(0);
+      const r = haftaSatirdanKayit(ben, hafta, editor.state, i);
+      if ("hata" in r) return bildir(t(r.hata));
+      // Belgede satırı olan kalem "alınmış": sonradan eklenen kalem gibi ikinci kez girmesin.
+      if (r.kalem) ydoc.transact(() => ydoc.getMap<boolean>("kalemler").set(r.kalem!, true));
+      const tr = editor.state.tr;
+      editor.state.doc.forEach((_, p, j) => {
+        const x = r.baglar.find((y) => y.i === j);
+        if (x) tr.setNodeAttribute(p, "bag", x.bag).setNodeAttribute(p, "kaynak", null);
+      });
+      editor.view.dispatch(tr.setMeta("kaynakKorunsun", true).setMeta("addToHistory", false).setMeta(KAYIT_YENILE, true));
+      bildir(t("sbKayitTamam"));
+    },
+  };
+  // Kalem başka yerde değişince kilit zemini ve "Kaydı güncelle" düğmesi tazelensin.
   useEffect(() => {
-    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(PKG_YENILE, true).setMeta("addToHistory", false));
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(PKG_YENILE, true).setMeta(KAYIT_YENILE, true).setMeta("addToHistory", false));
   }, [editor, hafta]);
-  // Satırlar haftanın kalemlerine ve dosyalarına bağlı (serbestHaftaBag.ts), tek eşitleyici.
+  // Sonradan eklenen kalemleri belgeye ekleyen tek tarayıcı.
   const haftaId = hafta.id;
-  const lider = useHaftaEsitleyici(b, ben, hafta, duzenler);
+  const lider = useLider(b, (kisiId) => {
+    const d = getir();
+    const h = haftaBul(d, haftaId);
+    const k = kisiBul(d, kisiId);
+    return !!h && !!k && haftalikDuzenler(k, h);
+  });
   const liderRef = useRef(lider);
   liderRef.current = lider;
   const eksikSure = useRef(new Map<string, number>());

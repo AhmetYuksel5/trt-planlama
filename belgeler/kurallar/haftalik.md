@@ -51,9 +51,13 @@
     kalemin parçası (`serbestHaftaBag.ts`): "kg:" gelişme ("YER - OLAY / metin 12G"), "kp:" PKG ("YER /
     Strap / muhabir"; muhabir yalnız tek muhabirde), "km:<kalem>:<kişi>" kalemin muhabiri (kişisiz:
     TBC), "kb:" biçim kodları ("PKG + LIVE"), "kn:" not; dosyanın "hm:<gün>~<dosya>:<kişi>" muhabiri,
-    "ht:" TBC, "hl:" LIVE. Yazılan kayda geçer: gelişme metni ve yeri, strap, kalemin muhabiri ve yeri,
-    biçim kodları (paketin biçimi korunur), not; "ht:"/"hl:" kayıttan. Satırı silinen muhabir kalemden
-    çıkar, not silinir. Kayıttan çizilen bloklar: dosyanın ya da günün canlı ve nafizeleri (`planCip`
+    "ht:" TBC, "hl:" LIVE. Bağlar elle (kullanıcı: bağları elle yapalım, düğmeyle kayda dönüştürsün; nextday.md,
+    Serbest belge › Satır kayda elle): ilk içerik kayıttan bağlı kurulur; sonra imlecin satırındaki düğme
+    (`haftalik/SerbestHaftaKayit.ts`): gün başlığının altında ara başlık "Dosya olarak kaydet"
+    (`haftaDosyasiBagla`), gelişme "Kalem olarak kaydet" (günü ve üstündeki dosyası; dosya kayıtsızsa o da;
+    "متابعات" altında dosyasız), muhabir satırı "Muhabiri kaydet" (dosyanın o günkü muhabiri); kayıtlı
+    kalem satırı kalemden ayrılınca "Kaydı güncelle". Kayda yazan `serbestHaftaEsitle`. Basmadan kayda bir
+    şey yazılmaz, kayıttan satıra yazılmaz; kalemi silinen satır üstü çizili. Kayıttan çizilen bloklar: dosyanın ya da günün canlı ve nafizeleri (`planCip`
     "hcn", "tarih~dosya"), günün özel yayınları ("hoz"). Klasikteki alt başlıklar türetilmiş satır ("e:";
     `haftaEtiketleri`; nextday.md, Serbest belge › Türetilmiş satırlar): kalemin masası, dosyasız PKG'nin
     PKG / PKG PROPOSAL'ı, bağsız PKG gruplarının etiketi, kalemin ve dosyanın muhabir unvanı (المراسل,
@@ -61,18 +65,18 @@
     Weekly kalemi açar (`satirdanKalemGirdisi`: günü üstteki gün başlığı, dosyası üstteki ara başlık,
     yoksa açılır; "متابعات" dosya değil; gelişmesi araya muhabir girmeden üstteki gelişme kalemi) ve
     satır ona bağlanır; PKG satırında zemin ve kilit, karar rozeti yok (kullanıcı: serbest metin toplantı
-    görünümü gibi olmasın, kabul ve ret burada verilmez). Eski "kalem" çipi eşitleyicide satırlara
-    döner. Tek eşitleyici `nextday/SerbestEsitleyici.ts → useHaftaEsitleyici`, kayda yazan
-    `serbestHaftaEsitle`. Test `testler/serbest-hafta-bag.cjs` (klasikle birebir, etiketler dahil;
-    satırdan kayda; ✓).
+    görünümü gibi olmasın, kabul ve ret burada verilmez). Eski "kalem" çipi yerinde kalır. Sonradan
+    eklenen kalemi belgeye yalnız lider ekler (`SerbestEsitleyici.ts → useLider`). Test
+    `testler/serbest-hafta-bag.cjs` (klasikle birebir, etiketler dahil; satıra yazılan kendiliğinden
+    geçmez; ✓), `testler/serbest-hafta-kayit.cjs` (düğmeyle dosya, kalem, muhabir, Kaydı güncelle).
   - Yeni kalem: çubuktaki "PKG" ve kalem düğmesi ya da "/pkg", "/k" + Enter; günü imlecin üstündeki gün
     başlığı, dosyası o gündeki son ara başlık (`eylemler.ts → haftaDosyasiBagla`: havuzda yoksa açılır,
     haftanın dosyalarına eklenir).
   - Başka yerden eklenen kalem (öneriden "Gündeme ekle", Aylık, klasik görünüm) satırlarıyla kendiliğinden
     gününün bölümüne, dosyasının altına (yoksa ara başlığıyla, "متابعات"tan önce; dosyasız kalem
     "متابعات" altına), Weekly işaretiyle (`serbestBelge.ts →
-    haftaKalemEkleri`); alınanlar Yjs'teki `kalemler` haritasında, ikinci kez eklenmez. Yalnız eşitleyicinin
-    lideri ekler ve kalem ancak 4 sn eksik kaldıysa (`GEC_EKLEME`; saniyede bir bakılır, liderlik sonradan geçerse
+    haftaKalemEkleri`); alınanlar Yjs'teki `kalemler` haritasında, ikinci kez eklenmez. Yalnız belgenin
+    lideri (`useLider`) ekler ve kalem ancak 4 sn eksik kaldıysa (`GEC_EKLEME`; saniyede bir bakılır, liderlik sonradan geçerse
     de): herkes eklerken açık tarayıcıların her biri aynı kalemi ve dosya başlığını bir kez ekliyor, belge çoğalıp
     tarayıcılar arasında ayrışıyordu (dayanıklılık denemesi); açan tarayıcının satırları kaydından sonra gelirse
     lider ikinci kez eklemesin diye bekleme. Next Day'in Weekly'den gelenleri de aynı kuralla. Belgeden silinen
@@ -152,19 +156,11 @@
   (`haftaliktanAktar` → `kalemPaketiAc`) paket `Paket.gelismeId` ile o gelişmenin altına geçer
   (kimlik `turet(plan.id, gelismeKalemId)`, gelişme sonra aktarılsa da aynı; `eksikKalemPaketi` de
   yalnız gelişme planda varsa bağlar). Test `testler/hafta-gelisme-pkg.cjs`.
-- Serbest belgede bağ satırın yerinden (kullanıcı: Weekly'de PKG'yi gelişmeye bağla; klasikteki sürüklemenin
-  karşılığı): metinsiz PKG satırı ("kp:") aynı dosyada, araya dosyanın muhabiri, TBC, LIVE, PKG grup etiketi ya
-  da blok girmeden üstteki gelişme kaleminin altındaysa o gelişmeye bağlanır; başka güne ya da dosyaya
-  taşınınca kalem oraya geçer, gelişmenin dışına çıkınca bağ düşer (`serbestHaftaBag.ts`, `ustGelisme`).
-  Metinli (birleşik) kalemin yeri gelişme satırından. Üç yönlü: satırın son konumu ve o andaki kayıt
-  `esitlenen`'de "kp:<kalem>#g" (kalem yaşadıkça, satır kesilip yapıştırılana kadar da); yalnız satır
-  taşındıysa kayda yazılır, kayıt başka yerden değiştiyse (formda "Gelişmesiz") satırın yeri onu ezmez.
-  Türetilmiş etiketler bu turun işlemleri uygulanmış kayıttan hesaplanır (yoksa yeni bağlanan PKG'nin
-  üstüne bir tur eski grubunun etiketi girip bağı geri koparıyordu; Next Day'de paket işlemleriyle aynı).
-  Taşıma kes-yapıştır: kesilen satırın bağı yapıştırılan boş satıra gelir (çekirdek, `handlePaste`; Next
-  Day'de de); kopyalamada gelmez (aynı bağlı dolu satır belgede duruyorsa). Yazısı silinen PKG satırı
-  (Next Day "p:", Weekly "kp:") bağını bırakır, kayıttan yeniden doldurulmaz (doldurulsaydı taşınan satır
-  çift olurdu); kalem ya da paket kalır. Test `testler/serbest-hafta-gelisme.cjs`.
+- Serbest belgede PKG'nin gelişmeye bağı satırın yerinden kendiliğinden kurulmaz (kullanıcı: bağları elle yapalım;
+  eskiden satır bir gelişmenin altına taşınınca kalem o gelişmeye bağlanıyordu): ✓ ile açılan PKG kalemi
+  açıldığı anda araya muhabir girmeden üstteki gelişme kalemine bağlanır (`satirdanKalemGirdisi`); sonra bağ
+  klasik görünümden (sürükleme) ya da kalem formundan değişir. Kesip yapıştırınca satırın bağı yeni yere gelir
+  (çekirdek `handlePaste`), kopyalamada gelmez.
 
 ### Dosyanın
 

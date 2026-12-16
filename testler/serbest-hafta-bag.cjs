@@ -1,7 +1,7 @@
 // Weekly serbest belgesi klasikle birebir ve satırlar kayda bağlı (4. aşama; kullanıcı: Next Day'deki gibi birebir aynısı).
 // Belge haftanın kaydından kurulur: her satır klasik çıktıda var (fazlalık yok), çıktıdaki her "YER / …" satırı belgede
-// (eksik yok). Bağlı satırda yazılan kayda geçer: gelişme metni ("kg:"), PKG strap'i ("kp:"), not ("kn:"), biçim kodları
-// ("kb:"). Tanınan bağsız PKG satırında ✓ Weekly kalemi açar ve satır ona bağlanır.
+// (eksik yok). Bağlı satırda yazılan kayda kendiliğinden geçmez (kullanıcı: bağları elle yapalım). Tanınan bağsız PKG
+// satırında ✓ Weekly kalemi açar ve satır ona bağlanır; kopyala-yapıştır kalem açmaz.
 const { chromium } = require(process.env.PW || "playwright");
 let gec = 0, kal = 0;
 const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log("✗ " + m)));
@@ -88,9 +88,10 @@ const kalem = (d, id) => d.haftalik.find((h) => h.id === HF).kalemler.find((k) =
   await ed.locator("h4").first().click();
   await bekle(p, ESIT);
   let d = await kayit(p);
-  ok((kalem(d, kg.slice(3))?.metin || "").includes("تجربة الربط"), "gelişme satırında yazılan kalemin metnine geçti");
-  ok((kalem(d, kn.slice(3))?.not || "").includes("ملاحظة"), "not satırında yazılan kalemin notuna geçti");
-  ok((kalem(d, kb.slice(3))?.bicimler || []).includes("walktalk"), "biçim satırına eklenen kod kalemin biçimlerine geçti: " + JSON.stringify(kalem(d, kb.slice(3))?.bicimler));
+  // Bağlı satıra yazılan kayda kendiliğinden geçmez (kullanıcı: bağları elle yapalım; "Kaydı güncelle" serbest-hafta-kayit.cjs).
+  ok(!(kalem(d, kg.slice(3))?.metin || "").includes("تجربة الربط"), "gelişme satırında yazılan kalem metnine kendiliğinden geçmedi");
+  ok(!(kalem(d, kn.slice(3))?.not || "").includes("ملاحظة"), "not satırında yazılan nota kendiliğinden geçmedi");
+  ok(!(kalem(d, kb.slice(3))?.bicimler || []).includes("walktalk"), "biçim satırına eklenen kod kendiliğinden geçmedi");
   ok(await ed.locator(`p[data-bag="${kg}"]`).count() === 1, "düzenlenen satır bağını korudu");
 
   // Tanınan bağsız PKG satırı: ✓ Weekly kalemi açar.
@@ -121,20 +122,6 @@ const kalem = (d, id) => d.haftalik.find((h) => h.id === HF).kalemler.find((k) =
   if (muhabir) ok(yeni && yeni.muhabirler.includes(muhabir.id), "kalemin muhabiri satırdan");
   ok(yeni && (await ed.locator(`p[data-bag="kp:${yeni.id}"]`).count()) === 1, "satır yeni kaleme bağlandı");
   ok((await ed.locator("p", { hasText: "تقرير أسبوعي للربط" }).count()) === 1, "satır ikinci kez eklenmedi");
-  ok(yeni && (await ed.evaluate((el, id) => { const l = [...el.children]; const i = l.findIndex((x) => x.dataset.bag === "kp:" + id); return l[i - 1]?.textContent.trim(); }, yeni.id)) === "PKG PROPOSAL", "yeni PKG'nin üstünde PKG PROPOSAL etiketi");
-  // PKG satırı ("kp:"): strap'e yazılan kayda.
-  if (yeni) {
-    const s = ed.locator(`p[data-bag="kp:${yeni.id}"]`);
-    await s.click();
-    await p.keyboard.press("End");
-    for (let i = 0; i < muhabir.ad.ar.trim().length + 3; i++) await p.keyboard.press("Backspace");
-    await p.keyboard.type(" مختصر / " + muhabir.ad.ar.trim());
-    await p.keyboard.press("Escape");
-    await ed.locator("h4").first().click();
-    await bekle(p, ESIT);
-    d = await kayit(p);
-    ok(kalem(d, yeni.id)?.paketBasligi === "تقرير أسبوعي للربط مختصر", "PKG satırında yazılan strap'e geçti: " + kalem(d, yeni.id)?.paketBasligi);
-  }
 
   // Yeniden açılışta yazılanlar duruyor, fazladan satır yok.
   await p.goto("about:blank");
@@ -142,7 +129,6 @@ const kalem = (d, id) => d.haftalik.find((h) => h.id === HF).kalemler.find((k) =
   await bekle(p, ESIT);
   ok((await ed.locator(`p[data-bag="${kg}"]`).innerText()).includes("تجربة الربط"), "yeniden açılışta yazı duruyor");
   ok((await ed.locator("p", { hasText: "تقرير أسبوعي للربط" }).count()) === 1, "yeniden açılışta satır bir kez");
-  ok((await ed.locator("p", { hasText: "تقرير أسبوعي للربط مختصر" }).count()) === 1, "yeniden açılışta strap duruyor");
   // Kopyala-yapıştır çift kalem açmaz (kullanıcı): kopya düz metin kalır; değiştirilince yeni kalem olur.
   const kSay = async () => (await kayit(p)).haftalik.find((h) => h.id === HF).kalemler.length;
   const kgKopya = ed.locator("p[data-bag^='kg:']").first();
@@ -166,7 +152,7 @@ const kalem = (d, id) => d.haftalik.find((h) => h.id === HF).kalemler.find((k) =
   await p.keyboard.press("Escape");
   await ed.locator("h4").first().click();
   await bekle(p, ESIT);
-  ok((await kSay()) === kOnce + 1, "değiştirilen kopya yeni kalem oldu");
+  ok((await kSay()) === kOnce, "değiştirilen kopya da kendiliğinden kalem olmadı");
 
   ok(!hatalar.length, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();

@@ -109,8 +109,8 @@ dogrula("A'da B'nin imleci metnin üstünde", (await a.locator(".collaboration-c
 dogrula("imlecin üstünde ad", ((await a.locator(".collaboration-carets__label").first().innerText().catch(() => "")) || "").length > 0);
 const varliklar = (await belgeler("serbestVarliklar")).filter((x) => x.planId === plan.id);
 dogrula("varlık kayıtları sekme başına", varliklar.length >= 2, String(varliklar.length));
-// Satırlar plana bağlı (serbestBag.ts): üç tarayıcı açıkken A'nın yazdığı başlık ve gelişme tek kez kayda geçer
-// (tek eşitleyici; herkes eşitleseydi aynı satırdan iki gelişme açılırdı).
+// Satır kayda düğmeyle (kullanıcı: bağları elle yapalım): üç tarayıcı açıkken A'nın yazıp kaydettiği gelişme, üstündeki
+// başlıkla birlikte tek kez kayda geçer; öbür tarayıcıda satır aynı kayda bağlı görünür.
 await a.locator("[data-sb-duzenleyici]").click();
 await a.keyboard.press("Control+End");
 await a.keyboard.press("Enter");
@@ -119,7 +119,9 @@ await a.keyboard.type("ملف التزامن المشترك", { delay: 10 });
 await a.keyboard.press("Enter");
 await a.locator("[data-sb-bicim=tur]").selectOption("p");
 await a.keyboard.type("أنقرة / تطور كتب في متصفح واحد ويجب أن يسجل مرة واحدة فقط", { delay: 10 });
-await a.keyboard.press("Enter");
+await a.waitForTimeout(3000);
+dogrula("basmadan kayıt açılmadı", !(await belgeler("gelismeler")).some((x) => x.planId === plan.id && x.metin?.startsWith("تطور كتب في متصفح واحد")));
+await a.locator("[data-sb-kaydet=gelisme]").click();
 let gs = [];
 for (let i = 0; i < 25; i++) {
   await a.waitForTimeout(1000);

@@ -159,8 +159,7 @@
     المراسل" ve muhabirler ("YER / ad 06G", saat klasikteki gibi), "LIVE" ve başlığın canlıları, "PKG" ve
     "PKG PROPOSAL" grupları (önce kabul edilenler), her PKG'nin altında slug'ı; PKG satırında muhabir yoksa
     klasikteki gibi "غير محدد", TBC işaretliyse "TBC" (`muhabirYeri`; satıra "غير محدد" yazmak atamayı kaldırır); "متابعات"; dosyasız
-    paketler sonda. Gelişmenin yeri boşsa başlık altında öneren muhabirin şehri (`gelismeGorunumu`,
-    eşitleyici de bununla karşılaştırır). Dünden devreden kayıt soluk (`onceki`), klasikteki gibi. Canlı
+    paketler sonda. Gelişmenin yeri boşsa başlık altında öneren muhabirin şehri (`gelismeGorunumu`). Dünden devreden kayıt soluk (`onceki`), klasikteki gibi. Canlı
     çipi (`planCip` tur "canli") kayıttan "YER / etkinlik / saat". İlk durum sabit Yjs istemcisiyle (1)
     yazılır: iki tarayıcı aynı anda kurarsa çift içerik olmaz. Birinci sürümün (metin parçası + çip) kaydı
     bir kez Yjs'e çevrilir (`bloklardanIcerik`). Test `testler/serbest-esit.cjs` (serbestte klasikte
@@ -169,18 +168,13 @@
   - Türetilmiş satırlar (kullanıcı kurumun güncel Next Day metnini yükledi: etiketler ve slug onunla
     birebir olacak): kurumun alt başlıkları ve slug bağı "e:" olan satır (`serbestBag.ts → etiketBagi,
     planEtiketleri`), kalın (slug değil). Kayıttan yazılır, kayıt kazanır, kayda bir şey yazmaz; tanımada
-    türsüz (PKG önerisi, ✓ ya da yeni gelişme olmaz). Eşitleyici (`turetilmisleriEsitle`, Weekly'de de)
-    her etiketi çapasının yanında tutar: çapa grubunun belgedeki ilk satırı (muhabir etiketinde ilk
-    "m:" satırı, PKG grubunda grubun ilk "p:" satırı, LIVE'da ilk canlı çipi; slug'da paketin satırı,
-    ardına), yalnız kendi başlığının bölümünde (aynı canlı genel "مباشر"da da var). Grubu boşalan etiket
-    gider, kabul edilen paket "PKG PROPOSAL"dan "PKG"ye geçer, muhabir sayısı değişince unvan
-    tekil/çoğul olur; silinen etiket geri gelir (klasikteki gibi kayıttan). Önceden açılmış belgelere de
-    eşitleyiciyle girer.
+    türsüz (PKG önerisi, ✓ ya da yeni gelişme olmaz). İlk içerikte kayıttan yazılır; sonra kendiliğinden
+    güncellenmez (elle model: "Satır kayda elle" aşağıda).
   - Beklenen paketler (التقارير المتوقعة): kabul edilmiş, hazıra ve stoka geçmemiş paketler, klasik
     belgenin sırasıyla (`beklenenSira.ts → planBeklenenleri`, klasik de bunu kullanır). Satırları başlık
     altındakilerin kopyası olduğu için kayıttan çizilen tek blok (`planCip` tur "bkl", kayıt plan;
-    düzenleme başlığın altındaki satırda), bölüm başlığı türetilmiş h2 ("e:bh"). Beklenen varsa eşitleyici
-    bloğu "الأحداث الإخبارية"nın üstüne koyar (eski belgeye de), kalmayınca kaldırır. Temiz kopyada çok
+    düzenleme başlığın altındaki satırda), bölüm başlığı türetilmiş h2 ("e:bh"), ilk içerikte "الأحداث الإخبارية"nın
+    üstünde; bloğun içeriği kayıttan çizildiği için güncel. Temiz kopyada çok
     satırlı bloklar (bkl, Weekly'nin hcn ve hoz'u) paragraf içinde değil.
   - Satır sonunda Enter yeni satıra bağı taşımaz (`bag` `keepOnSplit: false`): taşıyordu, yeni yazılan
     ara başlık ve satır üstteki kayda bağlı sanılıp kalemin metni oluyordu.
@@ -223,55 +217,36 @@
     (kapatılan aynı parçada açılmaz), dokunarak; ilk parçada seçilenin arkasına " / ". Öneri satırı 44 px.
     Düzenleyicide `overflow-x: clip` (öbür yazanın imleç adı Arapçada sayfayı kaydırıyordu). Test
     `testler/serbest-tanima.cjs`, akış `testler/serbest-akis.cjs`.
-  - Satır kayda bağlı (2. aşama): düğümün `bag` özniteliği kaydı taşır ("b:<planBaşlığı>",
-    "g:<gelişme>", "m:<planBaşlığı>:<kişiler>"). Kural saf `serbestBag.ts → esitle`, uygulayan
-    `nextday/SerbestEsitleyici.ts`, kayda yazan tek eylem `eylemler.ts → serbestPlanEsitle` (her işlem
-    kendi yetkisiyle: başlık ve muhabir plan içeriği, gelişme operasyon). Tek eşitleyici: belgeyi açık
-    tutan, planı düzenleyebilen ve son 20 sn'de varlığını yenilemiş yazanlardan istemci kimliği en
-    küçüğü (herkes eşitleseydi aynı satırdan iki gelişme açılırdı); belge ya da kayıt 1,5 sn durunca.
-    İçinde bir yazanın imleci olan satıra dokunulmaz (yarım başlık havuza girmesin; öbürlerinin imleci
-    awareness'ten). Eşitleyicinin belgeye yaptığı geri al yığınına girmez. Kim kazanır: her bağın son
-    eşitlenen değeri tutulur; satır ayrıldıysa kayda yazılır, kayıt ayrıldıysa satır yeniden yazılır.
-    Son değerler belgeyle birlikte saklı (Yjs'te `esitlenen` haritası, geri al yığınında değil): yalnız
-    bellekteyken bağlı satıra yazıp imleç satırdayken çıkanın yazısı kayda geçmiyor, açılışta "ilk okumada
-    kayıt kazanır" onu eziyordu; şimdi açılışta da üç yönlü. Saklı değer yoksa (yeni belge) kayıt kazanır.
-    Belgenin bekleyen yazısı sayfa kapanırken ya da gizlenince hemen yazılır (0,7 sn dolmadan kapanınca
-    son yazılan kayboluyordu). Başlık satırı: plandaki aynı adlı başlığa, yoksa havuzdakine (yoksa yeni)
-    bağlanır; altındaki satırlar onun. Bölüm (h2) ve gün (h4) başlığı bağlamı kapatır; başlığı
-    olmayan satır bağlanmaz (takip, canlı bu aşamada yok). Gelişme "YER / metin" (yer ilk çizgiden,
-    en çok 40 harf); başka başlığın altına taşınan satır gelişmeyi taşır, takipteki gelişme başlığa
-    çekilmez. Muhabir satırı başlığın muhabirlerine yeriyle. Silinen satır gelişmeyi siler, muhabiri
-    çıkarır (kullanıcı); yazısı silinen satır bağını tutar, geri al aynı kimlikle döndürür. Kaydı başka
-    yerde silinen gelişmenin, çıkarılan muhabirin satırı gider; klasikte eklenen gelişme ve muhabir
-    başlığının bölümüne (gelişme muhabirlerden önce; muhabir son muhabir satırının ardına, yoksa LIVE ve
-    başlığın PKG'lerinden önce) girer (Weekly'den gelen gelişme kendi yolundan).
-    Kayıt açmaz: dünden ya da Weekly'den gelip dokunulmamış satır, belge açıldığında olup hiçbir kayda
-    uymayan satır (açılış satırları eşitleyicinin ilk turunda alınır ama bu tarayıcıda klavyeyle yazılan ya da
-    yapıştırılan satır hiç sayılmaz: ilk tur son tuştan sonra geldiği için sayfayı açar açmaz yazılanlar
-    "açılışta vardı" sayılıp kayda geçmiyordu, gerçek kipte Next Day; dayanıklılık denemesi buldu) (eski belge; önce aynı başlıkta aynı metinli gelişmeye eşlenir), PKG satırı. Bağlı
-    satırın etiketi bağından ("عمان / kısa metin" gelişmesi PKG görünmez). İlk içerik (`yapidanIcerik`)
-    bağlı kurulur, muhabir satırlarıyla; başlıksız takipler "متابعات" bölüm başlığının altında (son
-    başlığın gelişmesi sanılmasın). Sekme kapanırken varlık kaydı yalnız gerçek kipte silinir (demoda
-    kayıt bütün yazıldığı için başka sekmenin yazdığını ezerdi). Test `testler/serbest-bag.cjs`,
-    `testler/gercek-serbest.mjs` (üç tarayıcıda tek kayıt).
+  - Satır kayda elle (kullanıcı: serbest düzen çok yere bağlanmaya çalışıyor, stabil değil; bağları elle yapalım,
+    düğmeyle kayda dönüştürsün). Eskiden tek eşitleyici satırları kendiliğinden bağlıyor, kayda yazıyor, kayıttan
+    geri yazıyor, silinen kaydın satırını siliyor, türetilmiş etiketleri tutuyordu (dayanıklılık denemesinde
+    ayrışma ve gecikme); kalktı. Düğümün `bag` özniteliği kaydı taşır ("b:<planBaşlığı>", "g:<gelişme>",
+    "m:<planBaşlığı>:<kişiler>", "p:<paket>"); ilk içerik (`yapidanIcerik`) kayıttan bağlı kurulur. Sonra:
+    imlecin satırında tek düğme (`serbest/KayitDugmesi.ts`, `data-sb-kaydet`; ekranda kalabalık olmasın diye
+    yalnız orada): tanınan kayıtsız başlıkta "Başlık olarak kaydet" (`serbestBaslikBagla`: plandaki aynı adlı,
+    yoksa havuzdaki, yoksa yeni), gelişmede "Gelişme olarak kaydet" (üstündeki başlığa; başlık kayıtsızsa o da
+    kaydedilir; bölüm başlığının altında başlıksız takip), muhabir satırında "Muhabiri kaydet" (tanınan kişiler
+    üstündeki başlığa, yeriyle; başlık yoksa "Önce üstüne bir başlık yaz"). Kayıtlı gelişme satırı kaydından
+    ayrılınca "Kaydı güncelle". Kural `nextday/SerbestKayit.ts`, kayda yazan `eylemler.ts →
+    serbestPlanEsitle` (her işlem kendi yetkisiyle; yazılmadıysa "Bu kaydı yazma yetkin yok"). Basmadan kayda
+    bir şey yazılmaz; kayıttaki değişiklik satıra yazılmaz; satırı silmek kaydı silmez. Kaydı başka yerde
+    silinen ya da iptal edilen bağlı satır (kullanıcı: klasikte sildiğim paket serbestte yazılı kalıyordu)
+    üstü çizili ve soluk (`sb-kayitsiz`, "Kaydı silinmiş"); belgeye dokunulmaz, kişi siler. Türetilmiş
+    etiketler ve التقارير المتوقعة başlığı ilk içerikte yazılır, sonra kendiliğinden güncellenmez (beklenenler
+    bloğu kayıttan çizildiği için içeriği güncel). Belgeye kendiliğinden satır ekleyen tek iş Weekly'den
+    gelenler; onu yalnız "lider" ekler (`SerbestEsitleyici.ts → useLider`: belgeyi düzenleyebilen ve son 20
+    sn'de varlığını yenilemiş yazanlardan istemci kimliği en küçüğü). Test `testler/serbest-kayit.cjs`,
+    `testler/gercek-serbest.mjs` (üç tarayıcıda düğmeyle tek kayıt).
   - PKG satırı açık metin (3. aşama; kullanıcı: yeşil zemin kalsın, dışarıya kapalı kutu olmasın): bağ
     "p:<paket>", metin kurumun yazımı "YER / Strap / muhabir" (`serbestBelge.ts → paketSatirMetni`,
     `paketDugumu`; klasik belge ve çıktı gibi, sonda biçim kodu yok: kullanıcı birebir istedi; biçim
     formdan, satırdan değişmez; elle yazılan satırdaki "PKG" tanımada ayıklanır). İlk içerik, Weekly'den gelen, formdan ya da
-    "Belgeye ekle"den giren PKG bu satırla (çekirdekte `dugumEkle`); eski PKG çipi eşitleyicide satıra çevrilir.
-    Değerlendirmedeki paketin (`paketAcik`: taslak, değerlendiriliyor) yeri, strapı ve muhabiri satırdan kayda
-    (`serbestPlanEsitle` › `paketGuncelle`; yer şehirse şehir, değilse elle yer; tanınan ad muhabir, kayıtta
-    olmayan ad elle yazılan ad, boş atamayı kaldırır, TBC); başka başlığın altına taşınan satır paketi taşır.
-    Onaydan sonra satırda kayıt kazanır (görevlendirme ve üretim paketin kendi yerinden), satır
-    `data-sb-pkg-kilitli`. İptal edilen paketin satırı gider; silinen satır paketi silmez, "Belgede olmayanlar"a
-    düşer; kopyala-yapıştır çift kayıt açmaz (kullanıcı): yapıştırılan kopya, aslı belgede dolu duruyorsa bağ
-    taşımaz (çekirdek `transformPasted`; önce aynı kayda bağlı iki satır eşitleyiciyi şaşırtıp aslındaki yazıyı
-    geri alıyordu) ve planda (Weekly'de haftada) aynı metinli gelişme/kalem varken bağsız satır yeni kayıt açmaz,
-    düz metin kalır; kopya değiştirilince yeni kayıt olur, aslı silinince kopya onun yerine geçer; klasikte silinen (kayıttan kalkan) ya da başka plana geçen paketin ve gelişmenin satırı da gider
-    (kullanıcı: serbestte eklediğim paketi klasikte sildim, serbestte yazılı kaldı; yalnız bağ düşüyordu), daha
-    önce eşitlenmişse (yeni paketin kaydı öbür tarayıcıya satırından sonra gelebilir; o zaman satır bekler);
-    Weekly'de silinen kalemin satırları da; yazısı silinen satır da bağını bırakır (kesilip başka yere yapıştırılınca bağ oraya gelir;
-    haftalik.md › PKG gelişmeye bağlanır). İlk bağlamada satır kurumun yazımına gelir. Görünüm `nextday/SerbestPaket.ts`: yeşil zemin, sonda
+    "Belgeye ekle"den giren PKG bu satırla (çekirdekte `dugumEkle`); eski belgenin PKG çipi yerinde kalır.
+    Satır ile paket kendiliğinden eşitlenmez (elle model): satıra yazılan pakete, paketteki değişiklik satıra
+    geçmez; onaydan sonra satır `data-sb-pkg-kilitli`. İptal edilen ya da silinen paketin satırı üstü çizili
+    (belgeye dokunulmaz); silinen satır paketi silmez, "Belgede olmayanlar"a düşer. Kopyala-yapıştır bağ
+    taşımaz (yapıştırılan kopya, aslı belgede dolu duruyorsa; çekirdek `transformPasted`), kesip yapıştırınca
+    bağ yeni yere gelir (`handlePaste`). Görünüm `nextday/SerbestPaket.ts`: yeşil zemin, sonda
     aşama rozeti (`adimAdi` ya da `PAKET_DURUM_ADI`) ve paketi açma (↗); tanınan bağsız PKG satırı kesik
     çizgili zeminle öneri, sonunda ✓ (`satirdanPaket`): TASLAK paket açılır (posta ve bildirim plan
     onayından sonra), başlığı üstteki başlık, gelişmesi araya muhabir satırı girmeden üstteki gelişme
@@ -286,8 +261,10 @@
     Next Day arasında geçişli, absürt şeyler dahil, uyumu ölç): üç tarayıcı farklı huylarla rastgele senaryolar
     (kes-yapıştır, geri al fırtınası, tümünü sil, ağ kesme, sayfa kapatma, etiket satırına yazma, ortak saldırı);
     aralıklarla yakınsama, kararlılık, klasikle birebir, çift bağ, çift kayıt ölçülür. `SURE_DK`, `TOHUM`.
-    Demo kipinde kapanan sekmenin varlık kaydı silinmez: aynı tarayıcıda yeniden açılan belgede o hayalet sekme
-    kimliği küçükse 20 sn lider sayılır, eşitleme o sürede bekler (testler varlığı uygulamasız sayfada temizler).
+    Elle modelden beri "klasikle birebir" ölçüsü serbestte yazılan satırlar için beklenmez (satır basmadan kayda
+    geçmiyor); yakınsama, kararlılık, çift bağ ve çift kayıt geçerli. Demo kipinde kapanan sekmenin varlık kaydı
+    silinmez: aynı tarayıcıda yeniden açılan belgede o hayalet sekme kimliği küçükse 20 sn lider sayılır, Weekly'den
+    gelen satırların eklenmesi o sürede bekler (testler varlığı uygulamasız sayfada temizler).
 
 ## Next Day plan ekranı
 
