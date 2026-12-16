@@ -302,6 +302,16 @@ export const haftaEsitle = (o: {
       return;
     }
     // Kalemi gündemden düşen (ret, ön incelemede red, başka haftaya) satır gider.
+    // Kalemi başka yerde silinen (klasikte "Sil") satır da gider; yalnız bağ düşüyordu, yazı kalıyordu (kullanıcı).
+    // Daha önce eşitlenmiş olmalı (yeni kalemin kaydı öbür tarayıcıya satırından sonra gelebilir).
+    const kalemi = ham && (ham.tur === "kg" || ham.tur === "kp" || ham.tur === "km" || ham.tur === "kb" || ham.tur === "kn") ? ham.id : undefined;
+    if (kalemi && sahibi && !geriGelebilir && !kalemler.has(kalemi)) {
+      if (o.son.has(`kg:${kalemi}`) || o.son.has(`kp:${kalemi}`) || o.son.has(anahtar)) {
+        e.silinecek.push(i);
+        e.son.delete(anahtar);
+      }
+      return;
+    }
     if (ham && sahibi && (ham.tur === "kg" || ham.tur === "kp" || ham.tur === "km" || ham.tur === "kb" || ham.tur === "kn") && kalemler.has(ham.id) && !gecerli(ham) && !geriGelebilir) {
       e.silinecek.push(i);
       e.son.delete(anahtar);

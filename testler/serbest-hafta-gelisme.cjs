@@ -90,6 +90,13 @@ const bekle = (p, ms) => p.waitForTimeout(ms);
   await bekle(p, ESIT);
   ok((await kalem("k-gp")).gelismeKalemId === undefined, "başka yerden kaldırılan bağ geri gelmedi");
 
+  // 5b. Klasikte silinen kalemin bütün satırları gider (kullanıcı: klasikte sildiğim serbestte yazılı kalıyordu).
+  ok((await ed.locator('p[data-bag^="k"][data-bag*=":hg9"]').count()) > 0, "silinecek kalemin satırları belgede");
+  await disaridan("h.kalemler = h.kalemler.filter((x) => x.id !== 'hg9')");
+  await bekle(p, ESIT);
+  ok((await ed.locator('p[data-bag^="k"][data-bag*=":hg9"]').count()) === 0, "klasikte silinen kalemin satırları gitti");
+  ok((await ed.locator("p", { hasText: "جلسة مجلس الأمن حول الشرق الأوسط" }).count()) === 0, "silinen kalemin yazısı belgede kalmadı");
+
   // 6. Klasik görünüm: gelişmeye bağlı PKG gelişmesinin altında.
   await disaridan("h.kalemler.find((x) => x.id === 'k-gp').gelismeKalemId = 'hg11'");
   await p.evaluate(() => localStorage.setItem("trt-planlama-hf-gorunum", "klasik"));

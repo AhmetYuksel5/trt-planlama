@@ -306,6 +306,16 @@ export const esitle = (o: {
       e.son.delete(anahtar);
       return;
     }
+    // Kaydı başka yerde silinen (klasikte "Sil") ya da başka plana geçen gelişmenin, paketin satırı gider; yalnız bağ
+    // düşüyordu, yazı belgede kalıyordu (kullanıcı). Daha önce eşitlenmiş olmalı: yeni açılan paketin kaydı öbür
+    // tarayıcıya satırından sonra gelebilir, o zaman satır da bağı da beklesin.
+    if (ham && sahibi && !elleBaska && !geriGelebilir && (ham.tur === "g" || ham.tur === "p") && !gecerli(ham)) {
+      if (o.son.has(anahtar)) {
+        e.silinecek.push(i);
+        e.son.delete(anahtar);
+      }
+      return;
+    }
     if (ham && !bag && !geriGelebilir) bagla(i, null, b.bag);
     // Eski PKG çipi açık metin satırına (kullanıcı: kilitli kutu olmasın).
     if (b.cip?.tur === "pkg") {

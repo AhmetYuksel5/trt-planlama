@@ -258,7 +258,10 @@
     olmayan ad elle yazılan ad, boş atamayı kaldırır, TBC); başka başlığın altına taşınan satır paketi taşır.
     Onaydan sonra satırda kayıt kazanır (görevlendirme ve üretim paketin kendi yerinden), satır
     `data-sb-pkg-kilitli`. İptal edilen paketin satırı gider; silinen satır paketi silmez, "Belgede olmayanlar"a
-    düşer; yazısı silinen satır da bağını bırakır (kesilip başka yere yapıştırılınca bağ oraya gelir;
+    düşer; klasikte silinen (kayıttan kalkan) ya da başka plana geçen paketin ve gelişmenin satırı da gider
+    (kullanıcı: serbestte eklediğim paketi klasikte sildim, serbestte yazılı kaldı; yalnız bağ düşüyordu), daha
+    önce eşitlenmişse (yeni paketin kaydı öbür tarayıcıya satırından sonra gelebilir; o zaman satır bekler);
+    Weekly'de silinen kalemin satırları da; yazısı silinen satır da bağını bırakır (kesilip başka yere yapıştırılınca bağ oraya gelir;
     haftalik.md › PKG gelişmeye bağlanır). İlk bağlamada satır kurumun yazımına gelir. Görünüm `nextday/SerbestPaket.ts`: yeşil zemin, sonda
     aşama rozeti (`adimAdi` ya da `PAKET_DURUM_ADI`) ve paketi açma (↗); tanınan bağsız PKG satırı kesik
     çizgili zeminle öneri, sonunda ✓ (`satirdanPaket`): TASLAK paket açılır (posta ve bildirim plan

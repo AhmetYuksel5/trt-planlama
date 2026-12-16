@@ -130,6 +130,18 @@ const ESIT = 2600;
   await bekle(p, ESIT + 800);
   ok((await ed.locator(`p[data-bag="p:${yeni.id}"]`).count()) === 0, "iptal edilen paketin satırı gitti");
 
+  // 7b. Klasikte silinen paketin ve gelişmenin satırı da gider (kullanıcı: serbestte eklediğim paketi klasikte
+  // sildim, serbestte yazılı kaldı). Önce yalnız bağ düşüyor, yazı kalıyordu.
+  const silinecekP = await ed.locator("p[data-bag^='p:']").first().getAttribute("data-bag");
+  const silinecekG = await ed.locator("p[data-bag^='g:']").first().getAttribute("data-bag");
+  const pYazi = (await ed.locator(`p[data-bag="${silinecekP}"]`).innerText()).trim();
+  const gYazi = (await ed.locator(`p[data-bag="${silinecekG}"]`).innerText()).trim();
+  await disaridan("k.paketler = k.paketler.filter((x) => x.id !== arg[0]); k.gelismeler = k.gelismeler.filter((x) => x.id !== arg[1]);", [silinecekP.slice(2), silinecekG.slice(2)]);
+  await bekle(p, ESIT + 800);
+  ok((await ed.locator("p", { hasText: pYazi }).count()) === 0, "klasikte silinen paketin satırı gitti");
+  ok((await ed.locator("p", { hasText: gYazi }).count()) === 0, "klasikte silinen gelişmenin satırı gitti");
+  ok((await ed.locator(`p[data-bag="e:sl:${silinecekP.slice(2)}"]`).count()) === 0, "silinen paketin slug satırı da gitti");
+
   // 8. Telefon: taşma yok (Türkçe ve Arapça).
   for (const dil of ["tr", "ar"]) {
     await p.setViewportSize({ width: 390, height: 844 });
