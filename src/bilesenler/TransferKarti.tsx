@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Cloud, Download, ExternalLink, File, Folder, Loader2, Play, X } from "lucide-react";
 import { tarihYaz, useDil } from "../dil";
 import { aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
 import { mxfSeridi, type SeritAsamasi, type SeritKaresi } from "../mxfSerit";
-import { BINDIRME, mxfOynatilir, mxfVekili } from "../mxfVekil";
+import { BINDIRME, mxfKendiliginden, mxfOynatilir, mxfVekili } from "../mxfVekil";
 import { useBen } from "../oturum";
 import { SERVIS_ADI, medyaTuru, metindekiTransferler, suresiDolmusOlabilir, type KaynakliTransfer, type Transfer } from "../transfer";
 import { kisitliKisi } from "../yetki";
@@ -95,7 +95,8 @@ export const aktarimDosyasiOynar = (d: AktarimDosyasi) => ["video", "ses", "gors
 const sureYazi = (sn: number) => `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, "0")}`;
 
 export function MxfSeridi({ url, d }: { url: string; d: AktarimDosyasi }) {
-  const [oynat, setOynat] = useState(false);
+  // Wi-Fi ya da bilgisayarda kendiliğinden (kullanıcı: ayrı ayrı şeylere basmak zorunda kalmayalım); mobil veride düğmeyle.
+  const [oynat, setOynat] = useState(() => mxfOynatilir() && !!d.boyut && mxfKendiliginden());
   if (oynat) return <MxfOynatici url={url} d={d} />;
   return <MxfKareleri url={url} d={d} oynat={mxfOynatilir() && !!d.boyut ? () => setOynat(true) : undefined} />;
 }
@@ -104,14 +105,13 @@ export function MxfSeridi({ url, d }: { url: string; d: AktarimDosyasi }) {
  * MXF'in oynayan önizlemesi (mxfVekil.ts): basınca dosya parça parça iner, tarayıcıda küçük videoya çevrilir,
  * ilk parça hazır olunca oynamaya başlar, arkası oynarken gelir. Kapanınca (sayfadan çıkınca) indirme durur.
  */
-function MxfOynatici({ url, d }: { url: string; d: AktarimDosyasi }) {
-  const { t } = useDil();
+export function useMxfVideo(url: string, d: AktarimDosyasi, basla = true) {
   const video = useRef<HTMLVideoElement>(null);
   const [yuzde, setYuzde] = useState(0);
   const [durum, setDurum] = useState<"hazirlaniyor" | "oynuyor" | "hata">("hazirlaniyor");
   useEffect(() => {
     const v = video.current;
-    if (!v) return;
+    if (!v || !basla) return;
     const dur = new AbortController();
     const ms = new MediaSource();
     const adres = URL.createObjectURL(ms);
@@ -161,7 +161,58 @@ function MxfOynatici({ url, d }: { url: string; d: AktarimDosyasi }) {
       v.load();
       URL.revokeObjectURL(adres);
     };
-  }, [url, d.id, d.boyut]);
+  }, [url, d.id, d.boyut, basla]);
+  return { video, durum, yuzde };
+}
+
+/*
+ * Video çerçevesinde MXF (kullanıcı: öbür videolar gibi düzgün görünsün): çerçeveyi dolduran oynatıcı; hazırlanırken
+ * kapak ve "Hazırlanıyor %n" (öbür videolardaki gibi), oynarken üstte ince indirme çubuğu; "İndir" köşede küçük.
+ * Wi-Fi ya da bilgisayarda kendiliğinden; mobil veride kapakta "Videoyu oynat · <boyut> indirilir".
+ */
+export function MxfCerceve({ url, d, kapak, indir, oynadi }: { url: string; d: AktarimDosyasi; kapak: ReactNode; indir: () => void; oynadi?: () => void }) {
+  const { t } = useDil();
+  const olur = mxfOynatilir() && !!d.boyut;
+  const [basla, setBasla] = useState(() => olur && mxfKendiliginden());
+  const { video, durum, yuzde } = useMxfVideo(url, d, basla);
+  useEffect(() => {
+    if (durum === "oynuyor") oynadi?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [durum]);
+  const oynuyor = basla && durum === "oynuyor";
+  return (
+    <div className="mxf-cerceve" data-mxf-oynatici={basla ? durum : "bekliyor"}>
+      <video ref={video} controls playsInline className={oynuyor ? undefined : "gizli"} data-mxf-video />
+      {!oynuyor && <div className="mxf-cerceve-kapak">{kapak}</div>}
+      {!basla &&
+        (olur ? (
+          <button type="button" className="vt-hazirlaniyor mxf-cerceve-dugme" onClick={() => setBasla(true)} data-mxf-oynat>
+            <Play size={16} /> {t("tfMxfOynat")} <small>· {t("tfMxfInecek", { b: boyutYaz(d.boyut) })}</small>
+          </button>
+        ) : (
+          <span className="vt-hazirlaniyor">{t("tfHamVideo", { u: "MXF" })}</span>
+        ))}
+      {basla && durum === "hazirlaniyor" && (
+        <span className="vt-hazirlaniyor" data-mxf-yuzde={yuzde}>
+          <Loader2 size={16} className="donen" /> {t("tfMxfHazirlaniyor", { n: yuzde })}
+        </span>
+      )}
+      {basla && durum === "hata" && (
+        <span className="vt-hazirlaniyor" data-transfer-durum="mxf-video">
+          {t("tfMxfHata")}
+        </span>
+      )}
+      {oynuyor && yuzde < 100 && <span className="mxf-cerceve-cubuk" style={{ inlineSize: `${yuzde}%` }} title={t("tfMxfHazirlaniyor", { n: yuzde })} data-mxf-yuzde={yuzde} />}
+      <button type="button" className="mxf-cerceve-indir" title={`${t("tfIndir")} · ${boyutYaz(d.boyut)}`} aria-label={`${t("tfIndir")} · ${boyutYaz(d.boyut)}`} onClick={indir} data-vt-indir>
+        <Download size={16} />
+      </button>
+    </div>
+  );
+}
+
+function MxfOynatici({ url, d }: { url: string; d: AktarimDosyasi }) {
+  const { t } = useDil();
+  const { video, durum, yuzde } = useMxfVideo(url, d);
   return (
     <div className="mxf-oynatici" data-mxf-oynatici={durum}>
       <video ref={video} controls playsInline className={durum === "oynuyor" ? undefined : "gizli"} data-mxf-video />

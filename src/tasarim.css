@@ -6625,3 +6625,14 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .mxf-oynatici { display: grid; gap: var(--ara-1); min-inline-size: 0; }
 .mxf-oynatici video { inline-size: 100%; max-block-size: 60vh; background: #000; border-radius: var(--yaricap); }
 .mxf-oynatici video.gizli { display: none; }
+/* MXF video çerçevesinde (TransferKarti → MxfCerceve): öbür videolar gibi çerçeveyi doldurur. */
+.mxf-cerceve { position: relative; block-size: 100%; background: #000; color: #fff; overflow: hidden; }
+.mxf-cerceve > video { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; background: #000; }
+.mxf-cerceve > video.gizli { display: none; }
+.mxf-cerceve-kapak { position: absolute; inset: 0; opacity: 0.55; }
+.mxf-cerceve-kapak > * { block-size: 100%; }
+.mxf-cerceve-dugme { border: 0; color: #fff; cursor: pointer; min-block-size: 44px; font: inherit; font-size: var(--punto-kucuk); font-weight: 600; }
+.mxf-cerceve-dugme small { font-weight: 400; opacity: 0.8; }
+.mxf-cerceve-cubuk { position: absolute; inset-block-start: 0; inset-inline-start: 0; block-size: 3px; background: var(--vurgu); transition: inline-size 0.4s; pointer-events: none; }
+.mxf-cerceve-indir { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; display: grid; place-items: center; inline-size: 44px; block-size: 44px; border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.5); color: #fff; cursor: pointer; opacity: 0.75; }
+.mxf-cerceve-indir:hover, .mxf-cerceve-indir:focus-visible { opacity: 1; }

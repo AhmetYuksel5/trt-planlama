@@ -88,6 +88,8 @@ const CEKIRDEK = path.resolve(__dirname, "../node_modules/@ffmpeg/core/dist/esm"
   await sekme.close().catch(() => {});
   // Film şeridi (kullanıcı: ücretsiz, yalnız önizleme): bilgi kısmı ve birkaç parça, kareler tarayıcıda.
   if (MXF) {
+    // Mobil veride (kullanıcı: yüksek harcamada kendiliğinden değil): şerit ve düğme.
+    await p.evaluate(() => Object.defineProperty(navigator, "connection", { value: { type: "cellular" }, configurable: true }));
     await mxf.locator("[data-transfer-dosya-serit]").click();
     await mxf.locator("[data-mxf-serit], [data-transfer-durum=serit]").first().waitFor({ timeout: 120000 });
     const kare = await mxf.locator("[data-mxf-kare]").count();
@@ -106,6 +108,12 @@ const CEKIRDEK = path.resolve(__dirname, "../node_modules/@ffmpeg/core/dist/esm"
     await mxf.locator("[data-mxf-video]").evaluate((x) => { x.muted = true; x.currentTime = 1.0; return x.play(); });
     await p.waitForTimeout(1500);
     ok((await mxf.locator("[data-mxf-video]").evaluate((x) => x.currentTime)) > 2.2, "parça sınırında (~1,9 sn) takılmadan oynuyor");
+    // Wi-Fi/bilgisayarda kendiliğinden: şerit yok, doğrudan video.
+    await mxf.locator("[data-transfer-dosya-serit]").click();
+    await p.evaluate(() => delete navigator.connection);
+    await mxf.locator("[data-transfer-dosya-serit]").click();
+    await p.waitForTimeout(300);
+    ok((await mxf.locator("[data-mxf-oynatici]").count()) === 1 && (await mxf.locator("[data-mxf-oynat], [data-mxf-kare]").count()) === 0, "Wi-Fi/bilgisayarda basmadan video hazırlanıyor");
   } else ok(true, "ffmpeg yok: film şeridi denenmedi");
   ok((await k1.locator('[data-transfer-dosya="f-video"]').innerText()).includes("1.5 GB"), "dosya boyutu");
   ok((await k1.locator('[data-transfer-dosya="f-pdf"] [data-transfer-dosya-onizle]').count()) === 0, "belgede önizleme düğmesi yok");

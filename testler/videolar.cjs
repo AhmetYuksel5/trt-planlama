@@ -105,9 +105,18 @@ const gir = async (p, kim, yol) => {
   ok((await p.locator('[data-vt-panel] video[data-vt-video="f-video"]').count()) === 1, "WeTransfer'in oynayan dosyası kendiliğinden açılır");
   ok((await p.locator('[data-vt-panel] [data-vt-dosya]').count()) === 2, "birden çok dosyada çipler");
   ok((await p.locator("[data-vt-veri-notu]").count()) === 0, "Wi-Fi/masaüstünde veri notu yok");
+  // MXF çerçevede (kullanıcı: öbür videolar gibi, kendiliğinden): bilgisayarda hazırlanmaya başlar, İndir köşede.
   await p.click('[data-vt-panel] [data-vt-dosya="f-mov"]');
   await p.waitForTimeout(300);
-  ok((await p.locator('[data-vt-panel] [data-vt-durum="ham"] [data-vt-indir]').count()) === 1, "ham dosyada İndir");
+  ok((await p.locator('[data-vt-panel] [data-mxf-oynatici] [data-vt-indir]').count()) === 1 && (await p.locator('[data-vt-panel] [data-mxf-oynatici="bekliyor"]').count()) === 0, "MXF çerçevede kendiliğinden, İndir köşede");
+  // Mobil veride düğmeyle, boyutu yazılı.
+  await p.evaluate(() => Object.defineProperty(navigator, "connection", { value: { type: "cellular" }, configurable: true }));
+  await p.click('[data-vt-panel] [data-vt-dosya="f-video"]');
+  await p.waitForTimeout(300);
+  await p.click('[data-vt-panel] [data-vt-dosya="f-mov"]');
+  await p.waitForTimeout(300);
+  ok((await p.locator('[data-vt-panel] [data-mxf-oynatici="bekliyor"] [data-mxf-oynat]').innerText().catch(() => "")).includes("GB"), "mobil veride MXF düğmeyle, boyutu yazılı");
+  await p.evaluate(() => delete navigator.connection);
 
   await p.click('[data-vt-suzgec="tamamlandi"]');
   await p.waitForTimeout(200);

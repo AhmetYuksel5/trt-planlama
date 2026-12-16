@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
 import { asamaListesi } from "../akis";
 import { Avatar, Bos, Icerik } from "../bilesenler/Parcalar";
-import { KARELI, MxfSeridi, aktarimDosyasiOynar, boyutYaz } from "../bilesenler/TransferKarti";
+import { KARELI, MxfCerceve, aktarimDosyasiOynar, boyutYaz } from "../bilesenler/TransferKarti";
 import { gecenSure, useDil, type Anahtar } from "../dil";
 import { sehirAr } from "../etiketler";
 import { paketKimde } from "../newsdesk";
@@ -528,10 +528,12 @@ function WeTransferOynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: nu
       </div>
     ) : null;
   let govde: ReactNode = null;
-  if (secili && !aktarimDosyasiOynar(secili))
+  if (secili && KARELI.test(secili.ad) && !!secili.boyut)
+    govde = <MxfCerceve key={secili.id} url={url} d={secili} kapak={<Kapak o={o} />} indir={() => void indir(secili)} oynadi={() => oynadi(secili.boyut)} />;
+  else if (secili && !aktarimDosyasiOynar(secili))
     govde = (
       <div className="vt-durum koyu" data-vt-durum="ham">
-        {KARELI.test(secili.ad) && !!secili.boyut ? <MxfSeridi url={url} d={secili} /> : <p>{t("tfHamVideo", { u: secili.ad.split(".").pop()!.toUpperCase() })}</p>}
+        <p>{t("tfHamVideo", { u: secili.ad.split(".").pop()!.toUpperCase() })}</p>
         <button type="button" className="dugme dugme-ikincil" onClick={() => void indir(secili)} data-vt-indir>
           <Download size={16} /> {t("tfIndir")} {secili.boyut !== undefined && <small>· {boyutYaz(secili.boyut)}</small>}
         </button>

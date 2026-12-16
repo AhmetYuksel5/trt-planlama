@@ -278,9 +278,15 @@
   XDCAM HD422 (50 Mbit/s, 1,2 GB) dosyada ~25 MB veriyle 6 kare. Test sentetik MXF'le, çekirdek yerelden.
   MXF'in oynayan önizlemesi (kullanıcı: muhabire "MXF göndermeyin" demeden MXF'i önizlemede görebilmek; yayın
   dosyasına dokunulmaz; sunucu ve ücret yok; `src/mxfVekil.ts`, `TransferKarti.tsx → MxfOynatici`): şeridin
-  üstünde "Videoyu oynat · <boyut> indirilir" (`data-mxf-oynat`; MediaSource yoksa, iPhone, yok). Basınca dosya
+  Kendiliğinden başlar (kullanıcı: ayrı şeylere basmak zorunda kalmayalım, Wi-Fi'de kendisi yapsın, yüksek
+  harcamada değil; `mxfVekil.ts → mxfKendiligindenKural`): Wi-Fi/kablo ya da bağlantı türünü söylemeyen
+  tarayıcıda bilgisayar evet; mobil veri, veri tasarrufu ya da türü bilinmeyen telefon hayır, o zaman şerit ve
+  "Videoyu oynat · <boyut> indirilir" (`data-mxf-oynat`). MediaSource yoksa (iPhone) yalnız şerit. Dosya
   kapıdan 4 MB'lık parçalarla, aynı anda 4 istek iner (izleyende dosyanın tamamı iner: 50 Mbit/s'te dakikası
-  ~400 MB; basmadan bir şey inmez). GOP başından (`gopKesimi`: tam kareyle başlayan resim öğesi, önündeki
+  ~400 MB). Video çerçevesinde (Videolar, paket sayfası; `TransferKarti.tsx → MxfCerceve`; kullanıcı: öbür
+  videolar gibi düzgün görünsün) çerçeveyi doldurur: hazırlanırken kapak ve "Video hazırlanıyor %n", oynarken
+  üstte ince indirme çubuğu, "İndir" köşede yuvarlak simge (boyutu ipucunda); posta ve öneri kartında
+  (`MxfOynatici`) kartın içinde. GOP başından (`gopKesimi`: tam kareyle başlayan resim öğesi, önündeki
   sistem öğesinden) kesilen parçalar (ilk 12 MB, sonra 48 MB) bilgi kısmıyla birleşip ffmpeg.wasm'da küçük
   videoya çevrilir: MPEG-2 dörtte bir boyda çözülür (`-lowres 2`, 1920x1080 → 480x270; başka sıkıştırmada
   küçültmeyle), ilk iki ses kanalı birlikte (`amerge`; XDCAM'de muhabir sesi ve ortam sesi), H.264+AAC parçalı

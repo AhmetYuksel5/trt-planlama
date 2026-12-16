@@ -51,6 +51,19 @@ export const sesSayisi = (log: string) => (log.match(/Stream #0:\d+[^\n]*: Audio
 export const mxfOynatilir = () => typeof window !== "undefined" && typeof MediaSource !== "undefined";
 
 /*
+ * Kendiliğinden hazırlanır mı (kullanıcı: Wi-Fi'de kendisi yapsın, yüksek harcama varsa değil): Wi-Fi ya da
+ * kablo evet; mobil veri ya da veri tasarrufu hayır; bağlantı türünü söylemeyen tarayıcıda (masaüstü Chrome,
+ * Safari, Firefox) bilgisayarda evet, telefonda hayır (düğmeyle, boyutu yazılı).
+ */
+export const mxfKendiligindenKural = (b: { type?: string; saveData?: boolean } | undefined, telefon: boolean): boolean => {
+  if (b?.saveData || b?.type === "cellular") return false;
+  if (b?.type === "wifi" || b?.type === "ethernet") return true;
+  return !telefon;
+};
+export const mxfKendiliginden = () =>
+  mxfKendiligindenKural((navigator as Navigator & { connection?: { type?: string; saveData?: boolean } }).connection, matchMedia("(max-width: 760px), (pointer: coarse)").matches);
+
+/*
  * Çıkış biçimi: H.264 + AAC (Chrome, Edge, Safari, Firefox). Tarayıcı H.264'ü MediaSource'ta açmıyorsa VP8 +
  * Vorbis WebM (ffmpeg.wasm'da Opus, ses birleştirilince sekmeyi çöktürüyordu).
  */
@@ -98,7 +111,10 @@ export async function mxfVekili(adres: string, dosya: string, boyut: number, o: 
   const doldur = () => {
     while (kuyruk.length < ESZAMANLI && sonraki < boyut) {
       const uz = Math.min(VEKIL_INDIRME, boyut - sonraki);
-      kuyruk.push(parcaGetir(adres, dosya, sonraki, uz));
+      const pr = parcaGetir(adres, dosya, sonraki, uz);
+      // Önden istenen parça, iş durduktan (hata ya da sayfadan çıkış) sonra düşerse yakalanmamış hata olmasın.
+      pr.catch(() => {});
+      kuyruk.push(pr);
       sonraki += uz;
     }
   };
