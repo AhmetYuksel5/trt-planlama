@@ -1,6 +1,7 @@
 import { bugun, gunEkle, yerelGun } from "./tarih";
 import { SURE_GUN, suresiDolmusOlabilir, transferCoz, type Transfer } from "./transfer";
 import type { Durum, Kisi, Paket } from "./veri";
+import { muhabirEkraniMi } from "./yapi";
 import { paketGorebilir } from "./yetki";
 
 /*
@@ -85,6 +86,9 @@ export const vitrinVideolari = (d: Durum, ben: Kisi, simdi = Date.now()): Vitrin
   const l: VitrinOgesi[] = [];
   for (const p of d.paketler) {
     if (p.durum === "iptal" || !paketGorebilir(ben, p, d)) continue;
+    // Muhabir ekranında (iç muhabir de) yalnız kendi paketinin videosu: iç muhabir bütün paketleri görebiliyor
+    // ama sayfa onun "Videolarım"ı (kullanıcı: muhabir kendi videosunu görsün).
+    if (muhabirEkraniMi(ben) && p.muhabirId !== ben.id && d.oneriler.find((o) => o.id === p.oneriId)?.muhabirId !== ben.id) continue;
     const o = paketVideosu(d, p, simdi)?.oge;
     if (!o || simdi - Date.parse(o.zaman) > VITRIN_GUN * 86_400_000) continue;
     l.push(o);

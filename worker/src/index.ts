@@ -3,7 +3,7 @@ import { ayarBirlestir, bosAyar, gorunur, OZELLIKLER, ozellikSaglayicisi, type A
 import { googleAnahtarlari, oturumuDogrula, type AnahtarBul, type Kimlik } from "./dogrula.ts";
 import { istekKur, sonucCoz } from "./ozellikler.ts";
 import { makaleCoz, yonlendirmeCoz, type Makale } from "./makale.ts";
-import { aktarimBaglantisi, aktarimBilgisi, aktarimParcasi, parcaGecerli } from "./aktarim.ts";
+import { aktarimBaglantisi, aktarimBilgisi, aktarimParcasi, paketteAktarimVar, parcaGecerli } from "./aktarim.ts";
 import { akisAdresiGecerli, akisCoz, telegramCoz, telegramKanali, type AkisOgesi } from "./rss.ts";
 import { asistanCagir, cagir, modelleriGetir } from "./saglayici.ts";
 import { ARAC_TURU_CARPANI, ARACLAR, asistanIstegiCoz, derinMi, sistemYonergesi } from "./asistan.ts";
@@ -23,7 +23,7 @@ import { bosPostaAyar, bosPostaKimlik, postaAyarBirlestir, postaGorunur, postaKi
  *   POST /dene       (tam yönetici) {saglayici} kısa deneme çağrısı
  *   POST /rss        (tam yönetici ve paylaştığı birim/kişi)
  *   POST /makale     (aynı kişiler) {adres} → {makale: {adres, site, baslik, paragraflar}}; okuma penceresi {adresler} → {akislar: [{adres, ogeler|hata}]}; gündem takibinin akışları
- *   POST /aktarim    (kısıtlı kişi hariç) {adres} → {dosyalar, sonGun}; {adres, dosya} → {baglanti}; {adres, dosya, bas, uzunluk} → ikili parça (en çok 4 MB); WeTransfer önizlemesi (aktarim.ts)
+ *   POST /aktarim    (kısıtlı kişi yalnız kendi paketinin videosu için, {paket}) {adres} → {dosyalar, sonGun}; {adres, dosya} → {baglanti}; {adres, dosya, bas, uzunluk} → ikili parça (en çok 4 MB); WeTransfer önizlemesi (aktarim.ts)
  * Kişinin kim olduğu Firebase oturum belgesinden, yetkisi kişi kaydından
  * (Firestore, kişinin kendi oturumuyla okunuyor; tam yöneticilik alanını
  * kurallar koruyor).
@@ -287,6 +287,35 @@ const kisiGetir = async (belge: string, kimlik: Kimlik, env: Env, d: Bagimlilik)
 };
 
 /*
+ * Muhabirin WeTransfer önizlemesi: adres, kendi oturumuyla okunabilen paketin video bağlantısı olmalı
+ * (aktarim.ts → paketteAktarimVar). Sonuç 10 dakika önbellekte: ham videonun önizlemesi aynı adres için
+ * onlarca parça istiyor, her biri Firestore okuması olmasın. Önbellekte olmayan denetim kişi başına günde
+ * AKTARIM_SINIRI kez: muhabir kapıyı rastgele paket kimlikleriyle yoklayıp okuma kotasını tüketemesin.
+ */
+const AKTARIM_SINIRI = 300;
+const kendiPaketininAktarimi = async (belge: string, kisi: Kisi, paket: unknown, adres: unknown, env: Env, d: Bagimlilik): Promise<boolean> => {
+  if (typeof paket !== "string" || !paket || paket.length > 200 || typeof adres !== "string") return false;
+  const iAnahtar = `aktarim-izin:${kisi.kimlik.uid}:${paket}:${adres}`;
+  if ((await d.onbellek?.get(iAnahtar).catch(() => null)) === "1") return true;
+  const sAnahtar = kullanimAnahtari(gun(d.simdi()), kisi.kimlik.uid, "aktarim");
+  const sayi = await sayiOku(env, sAnahtar);
+  if (sayi >= AKTARIM_SINIRI) return false;
+  await env.YZ.put(sAnahtar, String(sayi + 1), { expirationTtl: IKI_GUN });
+  const kok = d.firestoreKoku ?? "https://firestore.googleapis.com";
+  const r = await d
+    .fetch(`${kok}/v1/projects/${env.FIREBASE_PROJE}/databases/(default)/documents/paketler/${encodeURIComponent(paket.replace(/\//g, "%2F"))}`, {
+      headers: { authorization: `Bearer ${belge}` },
+    })
+    .catch(() => null);
+  if (!r?.ok) return false;
+  const f = ((await r.json().catch(() => ({}))) as { fields?: Record<string, { stringValue?: string; booleanValue?: boolean }> }).fields ?? {};
+  if (f.silindi?.booleanValue) return false;
+  const var_ = paketteAktarimVar(f.j?.stringValue ?? "", adres);
+  if (var_) await d.onbellek?.put(iAnahtar, "1", 600).catch(() => {});
+  return var_;
+};
+
+/*
  * Tam yönetici gündemi birime ya da kişiye paylaşabiliyor (genel ayar belgesi, gundemPaylasim).
  * Belgeyi kişinin kendi oturumuyla okuyoruz; paylaşımı kural yalnız tam yöneticiye yazdırıyor.
  */
@@ -479,8 +508,8 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
    * indirme adresi geçici, her seferinde yeniden alınır. Video kapıdan geçmez.
    */
   if (req.method === "POST" && yol === "/aktarim") {
-    if (kisi.kisitli) return yanit({ hata: "yetki" }, 403);
-    const g = (await req.json().catch(() => null)) as { adres?: unknown; dosya?: unknown; bas?: unknown; uzunluk?: unknown } | null;
+    const g = (await req.json().catch(() => null)) as { adres?: unknown; dosya?: unknown; bas?: unknown; uzunluk?: unknown; paket?: unknown } | null;
+    if (kisi.kisitli && !(await kendiPaketininAktarimi(belge, kisi, g?.paket, g?.adres, env, d))) return yanit({ hata: "yetki" }, 403);
     try {
       // Ham videonun önizleme parçası (aktarim.ts → aktarimParcasi): ikili yanıt, saklanmaz.
       if (g?.dosya !== undefined && g.bas !== undefined) {

@@ -567,8 +567,18 @@
   başlık, kısa açıklama ve yapanla; ekstra bir şey değil, elimizdekinin başka gösterimi; süresi biten
   kendiliğinden kalksın). Kural `src/vitrin.ts` (saf, saklanmaz), ekran `ekranlar/Videolar.tsx`.
   Kaynak paketin video bağlantısı (`Paket.video`); iptal paket ve görülemeyen paket (`paketGorebilir`) yok.
-  İzin `SAYFA_IZNI.videolar` (üretimi izleyen birimler; muhabir ve dış muhabir değil). Menü: Planlama
+  İzin `SAYFA_IZNI.videolar` (üretimi izleyen birimler ve muhabir). Menü: Planlama
   (Paketler grubu), Newsdesk (Masam), yönetici (Yönetim).
+- Muhabirde "Videolarım" (kullanıcı: muhabir kendi videosunun önizlemesini görsün): muhabir ekranında
+  (dış ve iç muhabir, `muhabirEkraniMi`) menüde Yayınlananlar grubunda, sayfa başlığı da; liste yalnız
+  kendi paketleri (`vitrinVideolari`: paketin ya da önerisinin muhabiri; iç muhabir bütün paketleri
+  görebildiği için ayrıca süzülür). Gerçek kipte Firestore başkasının paketini dış muhabire zaten vermiyor.
+  WeTransfer önizlemesi muhabirde de: kapı (`POST /aktarim`) kısıtlı kişide istekte paketin kimliğini
+  ister (`aktarimKapi.ts → aktarimPaketi`; oynatıcı adresin paketini bildirir, MXF şeridi aynı adresle),
+  paket belgesini muhabirin kendi oturumuyla okur ve adres o paketin ana ya da ek video bağlantısı mı
+  bakar (`worker/src/aktarim.ts → paketteAktarimVar`; kapı herhangi bir WeTransfer bağlantısını kurum
+  adına çözen açık aracıya dönmesin). İzin 10 dk önbellekte; önbelleksiz denetim kişi başına günde 300
+  (`AKTARIM_SINIRI`). Test `videolar.cjs`, `worker/test/worker.test.ts`.
 - Geliş anı `Paket.videoZamani` (adimIlerle'nin video yazışı ve postadan gelen video; postadan geldiyse
   postanın saati: geçmiş tarama günler önceki postayı işleyebiliyor); eski kayıtta teslim anı
   (`muhabirTeslimi`), son "video geldi" hareketi, en son paketin son değişikliği. Sıra yenisi önce.

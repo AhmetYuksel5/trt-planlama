@@ -39,6 +39,25 @@ export const weTransferAdresi = (x: unknown): URL | null => {
   }
 };
 
+/*
+ * Muhabir (kısıtlı kişi) kapıyı yalnız kendi paketinin videosu için kullanır (kullanıcı: muhabir kendi
+ * videosunun önizlemesini görsün). Kapı açık kalsa herhangi bir WeTransfer bağlantısı kurum adına
+ * çözdürülebilirdi. Paket belgesini kapı muhabirin kendi oturumuyla okuyor (Firestore kuralı başkasının
+ * paketini vermiyor); burada yalnız adresin o paketin ana ya da ek video bağlantısı olduğuna bakılır.
+ */
+export const paketteAktarimVar = (j: string, adres: unknown): boolean => {
+  const aranan = weTransferAdresi(adres)?.toString();
+  if (!aranan) return false;
+  let p: { video?: unknown; ekVideolar?: unknown };
+  try {
+    p = JSON.parse(j) as typeof p;
+  } catch {
+    return false;
+  }
+  const ek = Array.isArray(p.ekVideolar) ? p.ekVideolar.map((x) => (x && typeof x === "object" ? (x as { url?: unknown }).url : undefined)) : [];
+  return [p.video, ...ek].some((x) => typeof x === "string" && weTransferAdresi(x.trim())?.toString() === aranan);
+};
+
 /* "/downloads/<aktarım>/<kod>" ya da alıcılı "/downloads/<aktarım>/<alıcı>/<kod>". */
 export const weTransferParcala = (u: URL): { aktarim: string; kod: string; alici?: string } | null => {
   const p = u.pathname.split("/").filter(Boolean);

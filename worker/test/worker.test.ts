@@ -35,6 +35,14 @@ const KISILER: Record<string, { birim: string; yonetici?: boolean; pasif?: boole
   mb: { birim: "muhabir" },
 };
 
+const WT = "https://wetransfer.com/downloads/abcd1234/kod777";
+const WT_EK = "https://wetransfer.com/downloads/efgh5678/kod888";
+const PAKETLER: Record<string, { m: string[]; j: Record<string, unknown> }> = {
+  p1: { m: ["mb"], j: { id: "p1", muhabirId: "mb", video: ` ${WT} `, ekVideolar: [{ url: WT_EK, zaman: "2026-10-14T08:00:00Z" }] } },
+  p2: { m: ["baska"], j: { id: "p2", muhabirId: "baska", video: WT } },
+};
+let paketOkumasi = 0;
+
 const kur = () => {
   const depo = new Map<string, string>();
   const env: Env = {
@@ -49,6 +57,13 @@ const kur = () => {
     const url = req.url;
     if (url.endsWith("/documents/ayar/genel"))
       return Response.json({ fields: { gundemPaylasim: { mapValue: { fields: { birimler: { arrayValue: { values: GENEL_BIRIMLER.map((b) => ({ stringValue: b })) } }, kisiler: { arrayValue: {} } } } } } });
+    // Paket belgesi muhabirin kendi oturumuyla: kuralın vermediği (başkasının) paket 403.
+    if (url.includes("/documents/paketler/")) {
+      const p = PAKETLER[decodeURIComponent(url.split("/").pop()!)];
+      const uid = JSON.parse(Buffer.from((req.headers.get("authorization") ?? "").split(".")[1] ?? "", "base64url").toString() || "{}").sub;
+      paketOkumasi++;
+      return p && p.m.includes(uid) ? Response.json({ fields: { j: { stringValue: JSON.stringify(p.j) } } }) : Response.json({ error: { message: "Missing or insufficient permissions." } }, { status: 403 });
+    }
     if (url.startsWith("https://firestore.googleapis.com/")) {
       if (FIRESTORE_DURUM !== 200) return Response.json({ error: { message: "Quota exceeded." } }, { status: FIRESTORE_DURUM });
       const uid = decodeURIComponent(url.split("/").pop()!);
@@ -56,6 +71,7 @@ const kur = () => {
       if (!k) return new Response("{}", { status: 404 });
       return Response.json({ fields: { pasif: { booleanValue: !!k.pasif }, hesapYoneticisi: { booleanValue: !!k.yonetici }, j: { stringValue: JSON.stringify({ id: uid, birim: k.birim }) } } });
     }
+    if (url.endsWith("/prepare-download")) return Response.json({ state: "downloadable", files: [{ id: "f1abc", name: "a.mp4", size: 5 }] });
     const govde = req.method === "POST" ? await req.json() : null;
     istekler.push({ url, govde, basliklar: Object.fromEntries(req.headers) });
     if (saglayiciYaniti.govde) return Response.json(saglayiciYaniti.govde, { status: saglayiciYaniti.durum });
@@ -588,4 +604,25 @@ test("asistan: kısıtlı kişiye kapalı; araç turu da günlük sınıra tabi"
   for (let i = 0; i < 13; i++) durumlar.push((await t.cagir("/asistan", "pl", arac)).status);
   assert.deepEqual(durumlar.slice(0, 12), Array(12).fill(200));
   assert.equal(durumlar[12], 429);
+});
+
+test("aktarım: muhabir yalnız kendi paketinin videosunu önizler; paket okuması önbellekte ve sınırlı", async () => {
+  const t = kur();
+  const durum = async (uid: string, g: unknown) => (await t.cagir("/aktarim", uid, g)).status;
+  assert.equal(await durum("pl", { adres: WT }), 200, "personel paketsiz");
+  assert.equal(await durum("mb", { adres: WT }), 403, "muhabir paket kimliği olmadan");
+  assert.equal(await durum("mb", { adres: "https://wetransfer.com/downloads/zzzz9999/kod", paket: "p1" }), 403, "paketinde olmayan adres");
+  assert.equal(await durum("mb", { adres: WT, paket: "p2" }), 403, "başkasının paketi (kural vermiyor)");
+  assert.equal(await durum("mb", { adres: WT, paket: "yok" }), 403);
+  assert.equal(await durum("mb", { adres: WT, paket: "p1" }), 200, "kendi paketinin ana videosu");
+  assert.equal(await durum("mb", { adres: WT_EK, paket: "p1" }), 200, "ek video");
+  const once = paketOkumasi;
+  assert.notEqual(await durum("mb", { adres: WT, paket: "p1", dosya: "f1abc" }), 403, "tek dosyanın adresi de geçer");
+  assert.equal(await durum("mb", { adres: WT, paket: "p1" }), 200);
+  assert.equal(paketOkumasi, once, "izin önbellekte: aynı adres yeniden okunmaz");
+  // Günlük sınır: önbellekte olmayan denetim sayılır, sınırda personel etkilenmez.
+  t.env.YZ.put(`kullanim:2026-10-14:aktarim:mb`, "300");
+  t.onbellekDeposu.clear();
+  assert.equal(await durum("mb", { adres: WT, paket: "p1" }), 403, "günlük sınır doldu");
+  assert.equal(await durum("pl", { adres: WT }), 200);
 });

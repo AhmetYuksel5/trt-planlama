@@ -1091,8 +1091,9 @@ export const SAYFA_IZNI: Record<string, readonly BirimId[]> = {
   uretim: ["newsdesk", "output", "scriptEditor", "media", "planlama", "program", "ekonomi", "spor", "yonetim"],
   metinkontrol: ["output", "scriptEditor", "newsdesk", "planlama", "yonetim"],
   video: ["newsdesk", "media", "planlama", "yonetim"],
-  // Gelen paket videolarının vitrini (vitrin.ts): paketin üretimini izleyen birimler; muhabir ve dış muhabir değil.
-  videolar: ["newsdesk", "output", "scriptEditor", "media", "planlama", "program", "ekonomi", "spor", "yonetim"],
+  // Gelen paket videolarının vitrini (vitrin.ts): paketin üretimini izleyen birimler; muhabir yalnız kendi
+  // paketlerinin videosunu görür (kullanıcı: muhabir kendi videosunun önizlemesini görsün; vitrinVideolari süzer).
+  videolar: ["muhabir", "newsdesk", "output", "scriptEditor", "media", "planlama", "program", "ekonomi", "spor", "yonetim"],
   ucretler: ["yonetim"],
   // Newsdesk'in masa kalıbındaki sayfası ("#/newsdesk/<bölüm>"; ekranlar/ana/Newsdesk.tsx).
   newsdesk: ["newsdesk", "planlama", "yonetim"],
@@ -1153,8 +1154,8 @@ export const sayfaGorebilir = (k: Kisi | undefined, sayfa: string): boolean =>
     : sayfa === "yapilacaklar"
     ? // Muhabir ekranının sayfası: iç muhabir de (yapi.ts → muhabirEkraniMi).
       muhabirEkraniMi(k)
-    : (sayfa === "oneriler" || sayfa === "takipler") && muhabirEkraniMi(k)
-    ? // İç muhabirin Önerilerim ve Takiplerim'i (kendi kayıtları; MuhabirOnerilerim süzer).
+    : (sayfa === "oneriler" || sayfa === "takipler" || sayfa === "videolar") && muhabirEkraniMi(k)
+    ? // İç muhabirin Önerilerim, Takiplerim ve Videolarım'ı (kendi kayıtları; MuhabirOnerilerim ve vitrin.ts süzer).
       true
     : sayfa === "panel"
     ? !!kapsam(k)

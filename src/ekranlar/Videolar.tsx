@@ -1,6 +1,6 @@
 import { Clock, Download, ExternalLink, Film, Link2, Loader2, Package, Play, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
+import { aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, aktarimPaketi, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
 import { asamaListesi } from "../akis";
 import { Avatar, Bos, Icerik } from "../bilesenler/Parcalar";
 import { KARELI, MxfCerceve, aktarimDosyasiOynar, boyutYaz } from "../bilesenler/TransferKarti";
@@ -11,7 +11,7 @@ import { SERVIS_ADI } from "../transfer";
 import { kisiBul, useVeri, type Kisi } from "../veri";
 import { VITRIN_GRUPLARI, kisaKod, levhaTonu, veriNotu, vitrinVideolari, type VeriNotu, type VitrinGrubu, type VitrinOgesi } from "../vitrin";
 import { useBen } from "../oturum";
-import { kisitliKisi } from "../yetki";
+import { muhabirEkraniMi } from "../yapi";
 import { pencereAdimi, useAdimDurumu } from "../yol";
 import { useMedya } from "./takvim/ortak";
 import { SayfaBasi } from "./ana/Planlama";
@@ -130,7 +130,7 @@ export default function Videolar({ ben }: { ben: Kisi }) {
 
   return (
     <div className="vt-sayfa">
-      <SayfaBasi ikon={<Film size={26} />} baslik={t("mVideolar")} alt={hepsi.length ? t("vtOzet", { n: hepsi.length }) : undefined} />
+      <SayfaBasi ikon={<Film size={26} />} baslik={t(muhabirEkraniMi(ben) ? "mVideolarim" : "mVideolar")} alt={hepsi.length ? t("vtOzet", { n: hepsi.length }) : undefined} />
       {hepsi.length === 0 ? (
         <Bos metin={t("vtYok")} ikon={<Film size={28} />} />
       ) : (
@@ -461,7 +461,7 @@ function KaynaktaAc({ o, metin }: { o: VitrinOgesi; metin?: Anahtar }) {
 /*
  * WeTransfer: dosya listesi ve tek dosyanın geçici adresi kapıdan (aktarimKapi.ts), video tarayıcıda
  * doğrudan WeTransfer'den oynar. Oynayan ilk dosya kendiliğinden açılır; birden çok dosyada çipler.
- * Ham MXF'te film şeridi, öbür ham biçimde "İndir". Demoda ve dış muhabirde kapı yok: kaynakta aç.
+ * Ham MXF'te film şeridi, öbür ham biçimde "İndir". Demoda kapı yok: kaynakta aç.
  */
 function WeTransferOynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: number) => void }) {
   const { t } = useDil();
@@ -470,8 +470,9 @@ function WeTransferOynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: nu
   const [bilgi, setBilgi] = useState<AktarimBilgisi | "yukleniyor" | "yok" | "hata">("yukleniyor");
   const [secili, setSecili] = useState<AktarimDosyasi | null>(null);
   const [baglanti, setBaglanti] = useState<string | "hata" | "oynatma" | null>(null);
-  // Dış muhabir gönderen taraf: önizleme yok (TransferKarti'yle aynı kural).
-  const kapiVar = aktarimOnizlenebilir() && !!ben && !kisitliKisi(ben);
+  // Muhabir de kendi paketinin videosunu önizler: kapı adresi bu paketin belgesinde arıyor (aktarimKapi.ts).
+  const kapiVar = aktarimOnizlenebilir() && !!ben;
+  aktarimPaketi(url, o.paket.id);
   const sec = async (d: AktarimDosyasi) => {
     setSecili(d);
     setBaglanti(null);

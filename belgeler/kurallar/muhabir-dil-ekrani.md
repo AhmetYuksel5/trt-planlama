@@ -14,7 +14,7 @@
   gönderdiği fikralar ("Bugünün fikirleri", gundem.md → Fikra; yoksa görünmez). Menü gruplu
   (`AnaMenu.tsx → muhabirMenusu`, `birimMenusu` tür "muhabir"): Ana sayfa ve
   Öneri gönder; İşlerim (Yapılacaklar, Önerilerim, Takiplerim,
-  Görevlendirmelerim); Yayınlananlar (Haberlerim); Ayarlar altta. Birim kutusu
+  Görevlendirmelerim); Yayınlananlar (Haberlerim, Videolarım: uretim-paket-sayfasi.md); Ayarlar altta. Birim kutusu
   yok; adı ve ünvanı sayfanın üstünde ince satırda (`Kabuk → .muhabir-adi`).
   Üst çubukta sekme, "+" ve kısayol yok; zil kalır, yeni bildirimde ses
   (`bilesenler/Ses.ts`, Ayarlar'da açılıp kapanır, tarayıcıda

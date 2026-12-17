@@ -144,7 +144,7 @@ export const MENU: Grup[] = [
       { sayfa: "basliklar", ad: "mBasliklar", kisa: "kaBasliklar", ikon: Newspaper },
       { sayfa: "paketler", ad: "mPaketler", adMuhabir: "mPaketlerim", kisa: "kaPaketler", kisaMuhabir: "kaPaketlerim", ikon: Package },
       // Gelen paket videoları video sitesi gibi (vitrin.ts); süresi biten kendiliğinden kalkar.
-      { sayfa: "videolar", ad: "mVideolar", kisa: "kaVideolar", ikon: Film },
+      { sayfa: "videolar", ad: "mVideolar", adMuhabir: "mVideolarim", kisa: "kaVideolar", kisaMuhabir: "kaVideolarim", ikon: Film },
       { sayfa: "feature", ad: "mFeature", kisa: "kaFeature", ikon: TrendingUp },
       { sayfa: "ekonomi", ad: "mEkonomi", kisa: "kaEkonomi", ikon: Landmark },
       { sayfa: "programlar", ad: "mProgramlar", kisa: "kaProgramlar", ikon: Clapperboard },
@@ -195,7 +195,7 @@ export const MENU: Grup[] = [
  * Önerilerim'in kendisi, ayrı madde değil; takvim muhabirde yok.
  */
 const ONERI_GONDER: Madde = { sayfa: "oneriler/yeni", ad: "mOneriGonder", kisa: "kaOneriGonder", ikon: Send };
-export const MUHABIR_MENUSU = ["oneriler/yeni", "yapilacaklar", "oneriler", "takipler", "paketler", "saha"];
+export const MUHABIR_MENUSU = ["oneriler/yeni", "yapilacaklar", "oneriler", "takipler", "paketler", "videolar", "saha"];
 export const MUHABIR_ALT = ["ayarlar"];
 export const muhabirMaddeleri = (ben: Kisi, sayfalar: string[]) =>
   sayfalar
@@ -215,7 +215,7 @@ export const muhabirMenusu = (ben: Kisi): Grup[] => {
   return [
     { ad: undefined, maddeler: [ana && { ...ana, say: undefined }, bul("oneriler/yeni")] },
     { ad: "mgIslerim" as Anahtar, maddeler: [bul("yapilacaklar"), bul("oneriler"), bul("takipler"), bul("mesajlar"), bul("anmalar"), bul("saha")] },
-    { ad: "mgHaberlerimGrubu" as Anahtar, maddeler: [bul("paketler")] },
+    { ad: "mgHaberlerimGrubu" as Anahtar, maddeler: [bul("paketler"), bul("videolar")] },
   ]
     .map((g) => ({ ...g, maddeler: g.maddeler.filter((m): m is Madde => !!m) }))
     .filter((g) => g.maddeler.length > 0);

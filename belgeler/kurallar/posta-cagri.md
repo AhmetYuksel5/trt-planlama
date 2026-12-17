@@ -256,8 +256,8 @@
   klasör görünümü; Dropbox'ta `raw=1` doğrudan dosya, görsel küçük resim,
   video/ses "Önizle"de tarayıcının oynatıcısında. Çerçeve ve video yalnız
   basınca yüklenir. WeTransfer (kullanıcı: WeTransfer'le gelen videoların da önizlemesi olsun):
-  açık önizleme yolu ve köken izni yok; kapı (`worker/src/aktarim.ts`, `POST /aktarim`, kısıtlı kişi
-  hariç) WeTransfer'in kendi indirme sayfasının iki isteğini yapar: `prepare-download` (dosyalar: ad,
+  açık önizleme yolu ve köken izni yok; kapı (`worker/src/aktarim.ts`, `POST /aktarim`; kısıtlı kişi
+  yalnız kendi paketinin videosu için, uretim-paket-sayfasi.md "Videolarım") WeTransfer'in kendi indirme sayfasının iki isteğini yapar: `prepare-download` (dosyalar: ad,
   boyut; 10 dk önbellek) ve tek dosya için `download` (geçici doğrudan adres, önbelleksiz). we.tl
   çözülür; yalnız wetransfer.com/we.tl'ye gidilir. Video kapıdan geçmez, kayda girmez: tarayıcı
   WeTransfer'den oynatır. Kartta "Önizle" (`TransferKarti.tsx → WeTransferDosyalari`, `aktarimKapi.ts`;

@@ -3,7 +3,8 @@
 // "Yakında silinecek" önde; küçük resimsiz videoya künye levhası. Basınca pencere açılmaz: masaüstünde yandaki
 // panelde, telefonda satırın yerinde oynar, ayrıntı okunurken yapışık kalır, öğeden çıkınca mini şerit (aynı
 // oynatıcı), geri tuşu önce oynatıcıyı kapatır. WeTransfer sahte kapıyla; mobil veri notu yalnız oynatma
-// başladıktan sonra ve mobil veride. Menü: Planlama'da var, muhabirde yok. 390 pikselde taşma yok (tr, ar).
+// başladıktan sonra ve mobil veride. Menü: Planlama'da var; muhabirde "Videolarım", yalnız kendi paketlerinin
+// videosu, WeTransfer isteğinde paketin kimliği (kapı adresi o pakette arıyor). 390 pikselde taşma yok (tr, ar).
 const { chromium } = require(process.env.PW);
 const fs = require("fs");
 const path = require("path");
@@ -27,7 +28,9 @@ const sayfaAc = async (b, { genislik, yukseklik, mobilVeri }) => {
     r.request().url().startsWith("https://download.wetransfer.com/kurgu/saha.webm") ? r.fulfill({ status: 200, contentType: "video/webm", body: VIDEO }) : r.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" }),
   );
   await p.addInitScript((mobil) => {
-    window.__aktarimGetir = async (adres, dosya) => {
+    window.__aktarimPaketleri = [];
+    window.__aktarimGetir = async (adres, dosya, paket) => {
+      window.__aktarimPaketleri.push(paket);
       if (dosya === "f-video") return { baglanti: "https://download.wetransfer.com/kurgu/saha.webm?token=x" };
       if (dosya) return { hata: "yok" };
       return { dosyalar: [{ id: "f-video", ad: "saha.webm", boyut: 1_800_000_000 }, { id: "f-mov", ad: "ham.mxf", boyut: 2_000_000_000, onizlenir: false }] };
@@ -65,6 +68,9 @@ const gir = async (p, kim, yol) => {
     // Eski kayıt: videoZamani yok, teslim anından sayılır (9 gün: süresi dolmuş).
     pk("vt-teslim", { video: "https://we.tl/t-teslim", muhabirTeslimi: once(9) }),
   );
+  // Başka muhabirin paketi: muhabirin Videolarım'ında görünmez.
+  const baska = d.kisiler.find((k) => k.birim === "muhabir" && k.id !== kalip.muhabirId);
+  d.paketler.push(pk("vt-baska", { muhabirId: baska.id, oneriId: undefined, video: "https://youtu.be/bbbbbbbbbbb", videoZamani: once(0.3) }));
   // Telefonda kaydırma için aynı gruba birkaç dolgu satırı.
   for (let i = 0; i < 6; i++) d.paketler.push(pk("vt-dolgu" + i, { video: "https://drive.google.com/file/d/1Dolgu" + i + "XXXXXXXX/view", videoZamani: once(0.2 + i / 100) }));
   await p.evaluate((x) => { localStorage.setItem("trt-planlama-v25", JSON.stringify(x)); localStorage.setItem("trt-planlama-v25-iz", String(Date.now())); }, d);
@@ -126,12 +132,22 @@ const gir = async (p, kim, yol) => {
   await p.waitForTimeout(200);
   ok((await p.locator("[data-vitrin-paket]").count()) === 1, "yerle arama");
 
-  // Menü: Planlama'da var, muhabirde yok; muhabir adresle de açamaz.
+  // Menü: Planlama'da Videolar; muhabirde Videolarım, yalnız kendi paketleri.
   ok((await p.locator('a[href="#/videolar"]').count()) >= 1, "Planlama menüsünde Videolar");
+  ok(kartlar.includes("vt-baska"), "Planlama başka muhabirin videosunu da görür");
   await gir(p, kalip.muhabirId, "#/");
-  ok((await p.locator('a[href="#/videolar"]').count()) === 0, "muhabir menüsünde yok");
+  const menu = p.locator('a[href="#/videolar"]');
+  ok((await menu.count()) >= 1 && /Videolarım/.test(await menu.first().innerText()), "muhabir menüsünde Videolarım");
   await gir(p, kalip.muhabirId, "#/videolar");
-  ok((await p.locator("[data-vitrin]").count()) === 0, "muhabir sayfayı açamaz");
+  const muhKartlar = await p.locator("[data-vitrin-paket]").evaluateAll((l) => l.map((x) => x.getAttribute("data-vitrin-paket")));
+  ok(muhKartlar.includes("vt-we") && muhKartlar.includes("vt-yt") && !muhKartlar.includes("vt-baska"), "muhabir yalnız kendi videolarını görür: " + muhKartlar.join());
+  await p.click('[data-vitrin-paket="vt-we"]');
+  await p.waitForTimeout(1500);
+  ok((await p.locator('[data-vt-panel] video[data-vt-video="f-video"]').count()) === 1, "muhabirde WeTransfer önizlemesi oynar");
+  const paketler = await p.evaluate(() => window.__aktarimPaketleri);
+  ok(paketler.length >= 2 && paketler.every((x) => x === "vt-we"), "kapı isteğinde paketin kimliği: " + paketler.join());
+  await gir(p, baska.id, "#/videolar");
+  ok((await p.locator('[data-vitrin-paket="vt-baska"]').count()) === 1 && (await p.locator('[data-vitrin-paket="vt-we"]').count()) === 0, "öbür muhabir yalnız kendininkini görür");
   const hatalar = [...p.hatalar];
 
   // --- Telefon, mobil veride ---

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PARCA_SINIRI, aktarimBaglantisi, aktarimBilgisi, aktarimParcasi, dosyalariOku, indirmeAdresiGecerli, parcaGecerli, weTransferAdresi, weTransferParcala } from "../src/aktarim.ts";
+import { PARCA_SINIRI, aktarimBaglantisi, paketteAktarimVar, aktarimBilgisi, aktarimParcasi, dosyalariOku, indirmeAdresiGecerli, parcaGecerli, weTransferAdresi, weTransferParcala } from "../src/aktarim.ts";
 
 /* WeTransfer önizlemesi (worker/src/aktarim.ts). Ağ yok: WeTransfer sahte fetch'le; kimlikler uydurma. */
 
@@ -96,4 +96,14 @@ test("ham video önizlemesi: parça sınırı, yalnız WeTransfer'in indirme sun
   const f2 = (async () => new Response(new Uint8Array(5000), { status: 200 })) as typeof fetch;
   assert.equal((await ((await aktarimParcasi("https://download.wetransfer.com/a", 0, 64, f2)) as Response).arrayBuffer()).byteLength, 64);
   assert.deepEqual(await aktarimParcasi("https://ornek.example/a", 0, 64, f2), { hata: "servis", ayrinti: "adres" });
+});
+
+test("paketteAktarimVar: yalnız paketin ana ya da ek WeTransfer bağlantısı", () => {
+  const j = JSON.stringify({ video: ` https://wetransfer.com/downloads/${A}/kod777 `, ekVideolar: [{ url: "https://we.tl/t-AbCdEf1234" }, { url: 5 }, null] });
+  assert.equal(paketteAktarimVar(j, `https://wetransfer.com/downloads/${A}/kod777`), true);
+  assert.equal(paketteAktarimVar(j, "https://we.tl/t-AbCdEf1234"), true);
+  assert.equal(paketteAktarimVar(j, `https://wetransfer.com/downloads/${A}/kod77`), false, "önek eşleşmez");
+  assert.equal(paketteAktarimVar(j, "https://ornek.example/x"), false);
+  assert.equal(paketteAktarimVar("bozuk", "https://we.tl/t-AbCdEf1234"), false);
+  assert.equal(paketteAktarimVar(JSON.stringify({ video: "https://we.tl/t-baska" }), "https://we.tl/t-AbCdEf1234"), false);
 });
