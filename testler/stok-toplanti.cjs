@@ -124,6 +124,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(k3?.karar === "kabul" && !!p3 && k3.aktarim?.paketId === p3.id && d.oneriler.find((o) => o.id === "o-sk-3").durum === "planaEklendi", "kabul: paket hemen doğdu, öneri plana eklendi");
   r3 = await satirSec("o-o-sk-3");
   ok((await r3.locator("[data-tablo-karar]").count()) === 0, "paketi doğmuş satırda karar düğmesi yok (kilitli)");
+  // Sonradan kabul edilen işin görevlendirme postası da kesinleşmiş haftanın "Görevlendirme" penceresinde (kullanıcı sordu).
+  await p.locator("[data-stok-gorevlendirme]").click(); await p.waitForTimeout(400);
+  ok((await p.locator(`[data-takdir-paket="${k3.id}"]`).count()) === 1, "sonradan kabul edilen iş görevlendirme listesinde");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(200);
   const r4 = await satirSec("o-o-sk-4");
   await r4.locator('[data-tablo-karar="ret"]').click(); await p.waitForTimeout(400);
   ok((await p.locator("[data-ret-formu]").count()) === 1, "ret sebep formu açıldı");

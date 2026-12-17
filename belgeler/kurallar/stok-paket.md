@@ -143,7 +143,8 @@
   günsüz kabul paketler, Next Day'in PKG geri bildirimiyle aynı liste ve gönderim)
   kendiliğinden açılır, sonra düğmeyle. Kesinleşmiş haftada da karar düğmeleri çalışır (kullanıcı
   sordu): karar kesinleşmedeki gibi hemen işlenir (`sonradanKarar`: kabulde paket doğar, retle öneri
-  sebebiyle reddedilir, kalem çıkar), paketi doğmuş satır kilitli. Kesinleşmeden sonra açılan kalem
+  sebebiyle reddedilir, kalem çıkar), paketi doğmuş satır kilitli. Sonradan kabul edilen işin görev postası da
+  kesinleşmiş haftanın "Görevlendirme" düğmesinin penceresinde (muhabiri atanmışsa; TBC'de muhabir atanınca). Kesinleşmeden sonra açılan kalem
   `HaftalikKalem.sonradan` taşır: satır "Sonradan eklenenler"de kalır, çıktıya girmez. Test `testler/stok-toplanti.cjs`.
 
 ### Üretim
