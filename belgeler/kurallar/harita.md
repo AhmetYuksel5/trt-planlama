@@ -173,9 +173,17 @@
 - Gelişme kartı: "YER / metin", başlığın adı, sahadaki muhabirler, saat;
   aynı yerdeki gündem olayları (en çok iki). Haritada gelişme noktaları yalnız
   kendi dosyası gösterilirken (açık mavi).
-- Görsel (`maddeGorseli`): önerinin görseli (muhabirin eklediği; demoda
-  data adresi), yoksa dosyanın aynı yerdeki olayının haber fotoğrafı
-  (başlık kartında dosyanın ilk resimli olayı).
+- Görsel (`maddeGorselleri`, `SahneFotografi`): her madde için sıra muhabirin
+  görseli, haber fotoğrafı (dosyanın aynı yerdeki olayı), Wikimedia Commons
+  arşivi (`sahneYeri.ts → arsivGorselleri`: mekân, şehirdeki faaliyet, şehrin
+  görünümü; çatışma, afet ve insani olayda faaliyet aranmaz, eski fotoğraf o
+  olay sanılır; harita, bayrak, logo elenir). Görsel kartın dışında, noktanın
+  hemen üstünde; etiketi (Muhabirin görseli / Haber fotoğrafı / Arşiv) ve
+  arşivde yıl, sahibi, lisans. "Başka görsel" ile değişir (seçim tarayıcıda
+  `trt-planlama-sahne-gorsel`), gizlenir.
+- Gündem haberleri plan metnine karışmaz (kullanıcı): kartta yalnız planın
+  metni; haberler ayrı renkli "Gündemden · son 72 saat" panelinde, kaynak ve
+  GMT saatiyle.
 - Gündemi göremeyen kişide (izin kuralı) sahne başlık, gelişme ve öneri
   görselleriyle çalışır; olay katmanı yok.
 - Gösterilen madde kayıtta (`NextDayPlan.sahne`, `eylemler.ts → sahneSec`):
@@ -189,8 +197,25 @@
   `paketReddet`), yalnız toplantıdaki planda ve `paketDegerlendir`le;
   kararla sonraki maddeye geçer. Sahnede klavye 1 kabul, 4 ret (toplantı
   ekranıyla aynı).
-- Sahne: harita maddenin yerine uçar (uzak maddeler arasında yolun ortasında
-  uzaklaşır); Levant'ta 46 birim genişliğe iner. Kart sağda (telefonda altta):
+- Harita (`SokakHaritasi.tsx`, MapLibre, ayrı parça): dünyadan sokağa tek
+  harita, zıplamadan (kullanıcı: "Berlin'e, oradan olayın yerine insin, oradan
+  fotoğraf gelsin"). Uzakta bizim ülke çizimimiz, şehre inince OpenFreeMap
+  sokakları (ücretsiz, anahtarsız) koyu lacivertte belirir; servisin sınırı ve
+  ülke adı çizilmez, yalnız Arapça adı olan semt yazılır; kaynak satırı
+  "OpenFreeMap © OpenMapTiles · OpenStreetMap". Uçuş süresi uzaklığa göre
+  (`cizim.ts → ucusSuresi`); kart kamera varınca gelir (süre sayılır,
+  `moveend` beklenmez: arka sekmede kareler durur). Değişiklik yalnız
+  sahnede; Dünya masası ve akan küre eski çizimde.
+- Odak (`sahneYeri.ts → odakBul`): metinde mekân (مطار، ميدان، بوابة…) varsa
+  oraya, yoksa şehrin merkezine; tahmini nokta gösterilmez. Kayıtta olmayan
+  yer OpenStreetMap ad aramasından (Nominatim; kural: saniyede en çok bir
+  istek, sıraya girer; sonuç `trt-planlama-sahne-yer`'de saklanır). Dışarı
+  yalnız yerin adı ve konu sözcüğü gider, planın metni asla (test bakar).
+  Listede olmayan yazılı yer bulunamazsa ülke düzeyinde kalınır, dosyanın
+  şehrine inilmez. Şerit ve satırlar gelişmenin yazılan yerini gösterir
+  (`maddeYeri`), kartla aynı.
+- Yedekler: sokak servisi cevap vermez ya da karolar gelmezse ülke haritasıyla
+  sürer (bölgeye kadar iner); WebGL yoksa eski SVG çizim (`cokus`). Kart sağda (telefonda altta):
   PKG PROPOSAL / PKG / LIVE, "YER / başlık", muhabir (Arapça adı), durum,
   teslim saati (GMT). Üstte karar sayacı ve GMT–İstanbul saati, altta
   madde şeridi (karar noktalı) ve Özet.
@@ -200,7 +225,8 @@
   ad yazılmaz. Noktalar ekranın sol yarısına sığdırılır.
 - Renkler koyu zeminde durum renklerinin açık tonu (kimlik.md): tamam
   #32D583, ret #F97066, bekliyor #FDB022.
-- Testler `testler/nd-sahne.cjs`, `testler/sahne-toplanti.cjs`.
+- Testler `testler/nd-sahne.cjs`, `testler/sahne-toplanti.cjs`,
+  `testler/sahne-harita.cjs` (dış servisler taklit; ağsız, WebGL'siz yedek).
 
 ## Akan küre (taslak C)
 

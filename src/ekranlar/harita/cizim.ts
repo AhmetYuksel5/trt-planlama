@@ -69,3 +69,45 @@ export const ulkeYollari = (): Promise<UlkeYolu[]> =>
       yuklenen = null;
       throw e;
     }));
+
+/** Ülkeler coğrafi koordinatta (sahnenin sokak haritası): aynı dosya, kimlik özellikte. */
+export const ulkeGeojson = (): Promise<FeatureCollection<Geometry, { iso: string }>> =>
+  fetch(dunyaAdresi)
+    .then((r) => r.json() as Promise<Topology<{ countries: GeometryCollection }>>)
+    .then((t) => {
+      const fc = feature(t, t.objects.countries) as FeatureCollection<Geometry>;
+      return { type: "FeatureCollection", features: fc.features.filter((f) => f.id !== "010").map((f) => ({ ...f, properties: { iso: String(f.id ?? "") } })) };
+    });
+
+/*
+ * İki kutu arasında kamera yolu (van Wijk ve Nuij, "Smooth and efficient zooming and panning"): uzaklaşma,
+ * kayma ve yakınlaşma tek eğride, ekrandaki hız sabit. Eski geçiş yakın ölçekte kayıp ortada az uzaklaşıyordu;
+ * uzak maddede harita zıplıyor gibi görünüyordu (kullanıcı).
+ */
+export const ucusYolu = (a: Kutu, b: Kutu): ((t: number) => Kutu) => {
+  const [ax, ay, w0, w1] = [a[0] + a[2] / 2, a[1] + a[3] / 2, a[2], b[2]];
+  const dx = b[0] + b[2] / 2 - ax;
+  const dy = b[1] + b[3] / 2 - ay;
+  const u1 = Math.hypot(dx, dy);
+  const R = 1.42;
+  const kutu = (oran: number, w: number): Kutu => {
+    const h = (w * b[3]) / b[2];
+    return [ax + dx * oran - w / 2, ay + dy * oran - h / 2, w, h];
+  };
+  if (u1 < 1e-6) return (t) => kutu(t, w0 * (w1 / w0) ** t);
+  const r = (i: 0 | 1) => {
+    const w = i ? w1 : w0;
+    const c = (w1 * w1 - w0 * w0 + (i ? -1 : 1) * R ** 4 * u1 * u1) / (2 * w * R * R * u1);
+    return Math.log(Math.sqrt(c * c + 1) - c);
+  };
+  const r0 = r(0);
+  const S = (r(1) - r0) / R;
+  return (t) => {
+    if (t >= 1) return b;
+    const s = t * S;
+    return kutu((w0 * (Math.cosh(r0) * Math.tanh(R * s + r0) - Math.sinh(r0))) / (R * R * u1), (w0 * Math.cosh(r0)) / Math.cosh(R * s + r0));
+  };
+};
+
+/** Uçuşun süresi uzaklığa göre: aynı şehirde kısa, kıtalar arasında izlenebilir (ms). */
+export const ucusSuresi = (kmUzaklik: number, yakinlasma: number) => Math.round(Math.min(4200, 700 + 620 * Math.log10(1 + kmUzaklik) + 130 * Math.abs(yakinlasma)));

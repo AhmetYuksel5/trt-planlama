@@ -12,6 +12,8 @@ const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
 async function ac(b, kisi, adres, { gen = 1600, dil = "tr", hazirla } = {}) {
   const p = await b.newPage({ viewport: { width: gen, height: gen < 500 ? 844 : 900 } });
+  // Dış servisler (sokak, yer, arşiv) kapalı: sonuç ağa bağlı kalmasın.
+  await p.route(/openfreemap|nominatim|wikimedia/, (r) => r.abort());
   p.hatalar = [];
   p.on("pageerror", (e) => p.hatalar.push(e.message));
   await p.goto(B + "surum.json");
@@ -27,7 +29,8 @@ async function ac(b, kisi, adres, { gen = 1600, dil = "tr", hazirla } = {}) {
   await p.waitForTimeout(2200);
   return p;
 }
-const git = async (p, i) => { await p.locator(`[data-sahne-madde="${i}"]`).click(); await p.waitForTimeout(700); };
+// Kart kamera varınca gelir: tıklamadan sonra kartı bekle.
+const git = async (p, i) => { await p.locator(`[data-sahne-madde="${i}"]`).click(); await p.waitForTimeout(150); await p.waitForSelector("[data-sahne-kart]", { timeout: 8000 }).catch(() => {}); };
 
 (async () => {
   const b = await chromium.launch();
@@ -86,12 +89,12 @@ const git = async (p, i) => { await p.locator(`[data-sahne-madde="${i}"]`).click
   ok((await p.locator(".sh-dosya-adi").count()) === 1, "gelişmede başlığın adı");
   ok((await p.locator("[data-sahne-nokta='gelisme']").count()) > 0, "haritada gelişmenin noktası");
   const gid = await p.evaluate(() => localStorage.getItem("sahne-test-gelisme"));
-  // Görselli gelişmeyi bul: kartın kimliği "g:<id>".
+  // Görselli gelişmeyi bul: kartın kimliği "g:<id>"; görsel kartın dışında, noktanın üstünde.
   let gorsel = false;
   for (let i = 0; i < turler.length && !gorsel; i++) {
     if (turler[i] !== "gelisme") continue;
     await git(p, i);
-    if ((await p.locator("[data-sahne-kart]").getAttribute("data-sahne-kart")) === `g:${gid}`) gorsel = (await p.locator("[data-sahne-kart] img[data-hr-gorsel]").count()) === 1;
+    if ((await p.locator("[data-sahne-kart]").getAttribute("data-sahne-kart")) === `g:${gid}`) gorsel = (await p.locator("[data-sahne-foto='oneri'] img[data-hr-gorsel]").count()) === 1;
   }
   ok(gorsel, "gelişmede önerinin görseli");
 

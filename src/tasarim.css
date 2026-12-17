@@ -6501,7 +6501,10 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .sh-saat b { color: #fff; font-weight: 500; margin-inline: .3em .8em; }
 .sh-dugme { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 8px; border: 1px solid var(--sh-cizgi); background: transparent; color: #fff; cursor: pointer; }
 .sh-bos { position: absolute; inset: 40% 0 auto; text-align: center; color: var(--sh-silik); }
-.sh-kart { position: absolute; inset-inline-end: 3em; inset-block-start: 6.5em; inline-size: min(36em, 44vw); max-block-size: calc(100% - 13em); overflow: auto; padding: 1.6em 1.8em; background: var(--sh-kart); border: 1px solid var(--sh-cizgi); border-radius: 8px; animation: sh-gel .45s ease-out; }
+.sh-yan, .sh-sahne > .sh-kart { position: absolute; inset-inline-end: 3em; inset-block-start: 6.5em; inline-size: min(36em, 44vw); max-block-size: calc(100% - 13em); overflow: auto; }
+.sh-yan { display: flex; flex-direction: column; gap: 1em; scrollbar-width: thin; }
+.sh-yan > * { flex: none; }
+.sh-kart { padding: 1.6em 1.8em; background: var(--sh-kart); border: 1px solid var(--sh-cizgi); border-radius: 8px; animation: sh-gel .45s ease-out; }
 @keyframes sh-gel { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .sh-kod { display: flex; justify-content: space-between; margin: 0 0 .8em; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .8em; color: var(--sh-silik); }
 .sh-kod bdi { border: 1px solid var(--sh-cizgi); padding: .15em .5em; border-radius: 4px; color: #fff; }
@@ -6534,10 +6537,38 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .sh-serit button.tur-baslik { color: #fff; font-weight: 600; border-inline-start: 1px solid var(--sh-cizgi); }
 .sh-serit button.tur-gelisme { opacity: .8; }
 .sh-kart.tur-baslik .sh-kod bdi { border-color: #84adff; color: #84adff; }
-.sh-gorsel { display: block; inline-size: 100%; max-block-size: 15em; object-fit: cover; border-radius: 8px; margin: 0 0 1em; background: var(--sh-kara); }
+/* Sokak haritası: işaretler haritanın üstünde, ekran pikselinde. */
+.sh-gl, .sh-isaretler { position: absolute !important; inset: 0; }
+.sh-isaretler { overflow: hidden; }
+.sh-nokta text.sh-ad.orta { text-anchor: middle; }
+/* Şeridin yüksekliği adla değişiyor, altta şeridin arkasında kalıyordu: masaüstünde üst çubuğun altında. */
+.sh-kaynak { position: absolute; inset-block-start: 6.2em; left: 2.4em; margin: 0; direction: ltr; font-size: 11px; color: var(--sh-silik); opacity: .8; }
+/* Görsel noktanın üstünde, noktadan büyüyerek gelir; ucu noktayı gösterir. */
+.sh-foto { position: absolute; display: flex; flex-direction: column; margin: 0; border-radius: 8px; border: 1px solid var(--sh-cizgi); background: var(--sh-kart); opacity: 0; transform: scale(.04); transform-origin: 50% calc(100% + 2em); }
+.sh-foto.geldi { opacity: 1; transform: none; transition: transform .7s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+.sh-foto::after { content: ""; position: absolute; inset-block-start: 100%; left: calc(50% - .7em); border: .7em solid transparent; border-block-start-color: var(--sh-cizgi); border-block-end: 0; }
+.sh-foto img { flex: 1; min-block-size: 0; inline-size: 100%; object-fit: cover; border-radius: 7px 7px 0 0; }
+.sh-foto figcaption { display: flex; gap: .8em; align-items: baseline; padding: .45em .8em; font-size: .75em; color: var(--sh-silik); white-space: nowrap; overflow: hidden; }
+.sh-foto figcaption b { color: #fff; font-weight: 600; }
+.sh-foto.arsiv figcaption b { color: var(--sh-zemin); background: var(--sh-silik); border-radius: 4px; padding: 0 .5em; }
+.sh-foto figcaption a, .sh-foto figcaption span { color: inherit; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+.sh-foto-dugmeler { position: absolute; inset-block-start: .5em; inset-inline-end: .5em; display: flex; gap: .4em; opacity: 0; transition: opacity .2s; }
+.sh-foto:hover .sh-foto-dugmeler, .sh-foto:focus-within .sh-foto-dugmeler { opacity: 1; }
+@media (hover: none) { .sh-foto-dugmeler { opacity: 1; } }
+.sh-foto-dugmeler .sh-dugme { background: var(--sh-kart); }
+.sh-foto-ac { position: absolute; inline-size: 44px !important; block-size: 44px !important; background: var(--sh-kart); }
+@media (prefers-reduced-motion: reduce) { .sh-foto.geldi { transition: none; } }
+/* Dışarıdan gelen haber: plan kartından ayrı panel, ayrı renk (turkuaz; durum renklerinden hiçbiri değil). */
+.sh-gundem { --sh-kara: #12444c; --sh-cizgi: #1f5b64; --sh-zemin: #06262c; padding: 1.1em 1.4em; background: rgba(6, 38, 44, .94); border: 1px solid var(--sh-cizgi); border-inline-start: 4px solid #5fd0c5; border-radius: 8px; animation: sh-gel .45s ease-out .15s backwards; }
+.sh-gundem h2 { display: flex; align-items: center; gap: .5em; margin: 0; font-size: .85em; font-weight: 600; color: #5fd0c5; }
+.sh-gundem h3 { margin: 1.1em 0 .5em; font-size: .75em; color: var(--sh-silik); }
+.sh-gundem .sh-son-olaylar li { align-items: flex-start; }
+.sh-gundem .sh-son-olaylar li svg { align-self: flex-start; margin-block-start: .4em; }
+.sh-gundem .sh-son-olaylar li > div { flex: 1; min-inline-size: 0; }
+.sh-haber-foto { display: block; inline-size: 100%; block-size: 11em; object-fit: cover; border-radius: 6px; margin-block-start: .8em; }
+.sh-haber-alt { margin: .1em 0 0; font-size: .82em; color: var(--sh-silik); }
 .sh-dosya-adi { margin: 0 0 .4em; color: var(--sh-silik); font-size: .85em; }
 .sh-dosya { margin-block-start: 1.1em; padding-block-start: 1em; border-block-start: 1px solid var(--sh-cizgi); }
-.sh-dosya h3 { margin: 1.1em 0 .5em; font-size: .75em; text-transform: uppercase; letter-spacing: .06em; color: var(--sh-silik); }
 .sh-dosya-sayi { margin: 0; font-family: "IBM Plex Mono", ui-monospace, monospace; color: var(--sh-silik); }
 .sh-dosya-muhabir { display: flex; gap: .8em; flex-wrap: wrap; margin: .6em 0 0; }
 .sh-dosya-muhabir span { color: var(--sh-silik); }
@@ -6553,8 +6584,6 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .sh-son-olaylar li .sh-mono { color: var(--sh-silik); white-space: nowrap; font-size: .85em; }
 .sh-son-olaylar li svg { flex: none; align-self: center; }
 .sh-son-olaylar li > :nth-child(3) { flex: 1; min-inline-size: 0; }
-.sh-yerde { margin-block-start: 1.2em; }
-.sh-yerde-tur { color: var(--sh-silik); font-size: .8em; white-space: nowrap; }
 .sh-nabiz-cubuk { display: flex; align-items: flex-end; gap: 3px; block-size: 2.6em; }
 .sh-nabiz-cubuk i { flex: 1; background: var(--sh-cizgi); border-radius: 2px 2px 0 0; }
 .sh-nabiz-cubuk i.son { background: #fff; }
@@ -6590,7 +6619,8 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .sh-kumanda .sh-ozet-grup li { border-color: var(--cizgi); }
 .sh-kumanda .sh-ozet-grup.kabul h3 { color: #067647; } .sh-kumanda .sh-ozet-grup.ret h3 { color: #b42318; } .sh-kumanda .sh-ozet-grup.bekliyor h3 { color: #b54708; }
 @media (max-width: 900px) {
-  .sh-kart { inset-inline: 1em; inline-size: auto; inset-block-start: auto; inset-block-end: 5.5em; max-block-size: 45vh; }
+  .sh-yan, .sh-sahne > .sh-kart { inset-inline: 1em; inline-size: auto; inset-block-start: auto; inset-block-end: 5.5em; max-block-size: 45vh; }
+  .sh-kaynak { inset-block-start: auto; inset-block-end: calc(45vh + 6em); }
   .sh-ust { flex-wrap: wrap; gap: .6em 1em; padding: 1em; }
   .sh-sayac { margin-inline-start: 0; }
 }

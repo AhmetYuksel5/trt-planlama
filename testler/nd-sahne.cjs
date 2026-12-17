@@ -7,10 +7,16 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
 const bekle = (p, ms) => p.waitForTimeout(ms);
+// Kart kamera varınca gelir (harita.md › Toplantı sahnesi).
+const kart = (p) => p.waitForSelector("[data-sahne-kart]", { timeout: 8000 }).catch(() => {});
+// Kamera oynadıysa işaretlerin ekrandaki yeri değişir.
+const isaretYeri = (p) => p.evaluate(() => [...document.querySelectorAll(".sh-isaretler g[data-lo]")].map((g) => g.getAttribute("transform")).join("|"));
 
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  // Dış servisler (sokak, yer, arşiv) kapalı: sonuç ağa bağlı kalmasın; harita ülke çizimiyle sürer.
+  await ctx.route(/openfreemap|nominatim|wikimedia/, (r) => r.abort());
   const p = await ctx.newPage();
   const hatalar = [];
   p.on("pageerror", (e) => hatalar.push(e.message));
@@ -33,9 +39,10 @@ const bekle = (p, ms) => p.waitForTimeout(ms);
   await p.waitForSelector("[data-sahne-harita='1']", { timeout: 15000 }).catch(() => {});
   await bekle(p, 1500);
   ok(await p.locator("[data-sahne]").count() === 1, "sahne açılır");
-  ok(await p.locator(".sh-ulkeler path").count() > 150, "harita çizildi");
+  ok(await p.locator("[data-sahne-harita='1'] canvas").count() === 1, "harita çizildi");
   const madde = await p.locator("[data-sahne-madde]").count();
   ok(madde >= 3, `şeritte maddeler (${madde})`);
+  await kart(p);
   ok(await p.locator("[data-sahne-kart]").count() === 1, "başlık kartı");
   const ilkKart = await p.locator("[data-sahne-kart]").getAttribute("data-sahne-kart");
   await p.keyboard.press("ArrowRight");
@@ -43,11 +50,12 @@ const bekle = (p, ms) => p.waitForTimeout(ms);
   const ikinci = await p.locator("[data-sahne-kart]").getAttribute("data-sahne-kart");
   ok(ikinci !== ilkKart && (await p.locator("[data-sahne]").getAttribute("data-sahne-sira")) === "1", "→ sonraki maddeye geçer");
   ok((await oku()).planlar.find((x) => x.id === "nd-yarin").sahne?.ogeId === ikinci, "gösterilen madde kayıtta");
-  const vb1 = await p.locator(".sh-harita svg").getAttribute("viewBox");
+  await kart(p);
+  const vb1 = await isaretYeri(p);
   await p.keyboard.press("ArrowRight");
   await bekle(p, 300);
-  const vb2 = await p.locator(".sh-harita svg").getAttribute("viewBox");
-  await bekle(p, 1500);
+  await kart(p);
+  const vb2 = await isaretYeri(p);
   ok(vb1 !== vb2, "harita maddeye uçar");
 
   // 2. Kumanda (aynı tarayıcının ikinci sekmesi; demoda kayıt sekmeler arasında eşitlenir)
@@ -86,7 +94,7 @@ const bekle = (p, ms) => p.waitForTimeout(ms);
 
   // 3. Özet
   await p.locator("[data-sahne-ozet]").click();
-  await bekle(p, 1600);
+  await p.waitForSelector("[data-sahne-ozeti]", { timeout: 8000 }).catch(() => {});
   ok(await p.locator("[data-sahne-ozeti]").count() === 1, "özet sahnede");
   ok(/\d+/.test(await p.locator(".sh-ozet-cumle").innerText()), "özet sonucu sayıyla söyler");
   ok(await k.locator("[data-sahne-ozeti]").count() === 1, "kumanda da özette");
