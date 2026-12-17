@@ -134,6 +134,10 @@
   Kesinleştir Weekly'nin gözden geçirme penceresi `stok` kipinde (`GozdenGecirme stok`;
   günsüz kalemler, açık öneri reddi sorulmaz) → `stokKesinlestir` (`hfKesinlestir`;
   karar bekleyen günsüz kalem, günsüz kabul haber ve eksik planlamacı işi engeller;
+  kararı bekleyenler pencerenin başında "Karar bekliyor" grubunda, kararı orada verilir (kullanıcı:
+  kesinleştir deyince tepki vermiyordu: pencere yalnız kararı verilmişleri listeliyor, eylem sessizce
+  reddediyordu); engel varken düğme sebebini söyler, başka sebeple olmazsa "Plan kesinleşmedi" der
+  (test `testler/stok-kesinlestir-bekleyen.cjs`);
   kabul/şartlı paket doğar `haftaliktanPaket`, ret çıkar, öneri kararını alır).
   Kesinleşince "Görevlendirme ve postalar" (`HaftalikTakdirPenceresi stok`: yalnız
   günsüz kabul paketler, Next Day'in PKG geri bildirimiyle aynı liste ve gönderim)

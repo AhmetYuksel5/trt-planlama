@@ -2921,6 +2921,7 @@ const M = {
   stKesinlesti: m("Stok ve program teklifleri kesinleşti", "اعتُمدت مقترحات التقارير", "Report proposals finalised"),
   stToplantiyaGotur: m("Toplantıya götür", "عرض في الاجتماع", "Take to meeting"),
   stKararBekliyor: m("{n} teklif karar bekliyor", "{n} مقترحات بانتظار القرار", "{n} proposals awaiting a decision"),
+  kesinlesmedi: m("Plan kesinleşmedi; kararı eksik kalem olabilir.", "لم تُعتمد الخطة؛ قد يكون هناك بند بلا قرار.", "The plan was not finalised; an item may still need a decision."),
   stGorevlendirme: m("Görevlendirme ve postalar", "التكليف والرسائل", "Assignments and emails"),
   skStoktaGun: m("{n} gündür stokta", "في المخزون منذ {n} يوم", "{n} days in stock"),
   skOzelHazir: m("Hazır", "جاهز", "Ready"),

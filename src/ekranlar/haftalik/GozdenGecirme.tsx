@@ -5,7 +5,7 @@ import { Icerik, Pencere, Rozet, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, useDil } from "../../dil";
 import { KARAR_ADI } from "../../etiketler";
 import { haftalikKesinlestir, kalemKarar, stokKesinlestir } from "../../eylemler";
-import { gundemde, gunsuzHaberler, haftaSonu, kalemAdi, kesinlesmeOzeti, planlamaciEksikleri } from "../../haftalik";
+import { gundemde, gunsuzHaberler, haftaSonu, kalemAdi, kesinlesmeOzeti, planlamaciEksikleri, stokKararBekleyenler } from "../../haftalik";
 import { kisiBul, useVeri, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { kararVerebilir, toplantiNotuGorur } from "../../yetki";
 import { KararNotlari } from "./Kalem";
@@ -34,7 +34,10 @@ export function GozdenGecirme({ ben, hafta, kapat, stok, bitti }: { ben: Kisi; h
   const gunsuz = new Set(stok ? gunsuzHaberler(h).map((k) => k.id) : []);
   // Planlamacının program/ekonomi/spor işinde görev kesinleşmede gidiyor: muhabir ve teslim günü olmalı.
   const eksik = new Map(planlamaciEksikleri(v, h).filter((k) => !k.tarih === !!stok).map((k) => [k.id, !k.muhabirler.length ? "hfMuhabirYok" : "hfTeslimYok"] as const));
-  const engel = gunsuz.size + eksik.size;
+  // Stok'ta kararı bekleyen günsüz kalem kesinleşmeyi durdurur (stokKesinlestir). Pencere yalnız kararı verilmişleri
+  // listeliyordu; düğme sessizce reddediyordu (kullanıcı: "kesinleştir deyince tepki vermiyor"): bekleyenler başta, karar burada verilir.
+  const bekleyen = stok ? stokKararBekleyenler(h) : [];
+  const engel = gunsuz.size + eksik.size + bekleyen.length;
   const gruplar = SIRA.map((k) => [k, gundem.filter((x) => x.karar === k)] as const).filter(([, l]) => l.length);
   const aralik = aralikYaz(h.baslangic, haftaSonu(h.baslangic), dil);
 
@@ -51,9 +54,15 @@ export function GozdenGecirme({ ben, hafta, kapat, stok, bitti }: { ben: Kisi; h
     ].join("\n");
 
   const kesinlestir = () => {
+    if (bekleyen.length) {
+      document.querySelector("[data-gozden-grup='bekliyor']")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      return bildir(t("stKararBekliyor", { n: bekleyen.length }));
+    }
     if (gunsuz.size) return bildir(t("hfGunsuzHaber", { n: gunsuz.size }));
     if (eksik.size) return bildir(t("hfPlanlamaciEksik", { n: eksik.size }));
     if (stok ? stokKesinlestir(ben, h.id) : haftalikKesinlestir(ben, h.id, acikReddet)) (bildir(t(stok ? "stKesinlesti" : "bHaftalikKesinlesti")), kapat(), bitti?.());
+    // Başka bir sebeple olmadıysa da sessiz kalmasın.
+    else bildir(t("kesinlesmedi"));
   };
 
   return (
@@ -72,7 +81,7 @@ export function GozdenGecirme({ ben, hafta, kapat, stok, bitti }: { ben: Kisi; h
             className="dugme"
             onClick={kesinlestir}
             aria-disabled={engel > 0}
-            title={gunsuz.size ? t("hfGunsuzHaber", { n: gunsuz.size }) : eksik.size ? t("hfPlanlamaciEksik", { n: eksik.size }) : undefined}
+            title={bekleyen.length ? t("stKararBekliyor", { n: bekleyen.length }) : gunsuz.size ? t("hfGunsuzHaber", { n: gunsuz.size }) : eksik.size ? t("hfPlanlamaciEksik", { n: eksik.size }) : undefined}
             data-gozden-kesinlestir
           >
             <Check size={16} /> {t("kesinlestir")}
@@ -80,6 +89,11 @@ export function GozdenGecirme({ ben, hafta, kapat, stok, bitti }: { ben: Kisi; h
         </div>
       }
     >
+      {bekleyen.length > 0 && (
+        <p className="uyari-yazi" data-gozden-bekleyen>
+          {t("stKararBekliyor", { n: bekleyen.length })}
+        </p>
+      )}
       {gunsuz.size > 0 && (
         <p className="uyari-yazi" data-gozden-gunsuz>
           {t("hfGunsuzHaber", { n: gunsuz.size })}
@@ -91,6 +105,18 @@ export function GozdenGecirme({ ben, hafta, kapat, stok, bitti }: { ben: Kisi; h
         </p>
       )}
       <p data-gozden-ozet>{t("kesinlesmeOzetSatiri", { n: oz.nextDay, p: oz.paket, s: oz.sartli, r: oz.ret })}</p>
+      {bekleyen.length > 0 && (
+        <section className="gozden-grup" data-gozden-grup="bekliyor">
+          <h3>
+            {t(KARAR_ADI.bekliyor)} · {bekleyen.length}
+          </h3>
+          <ul className="liste">
+            {bekleyen.map((x) => (
+              <GozdenSatiri key={x.id} ben={ben} hafta={h} kalem={x} gunsuz={false} />
+            ))}
+          </ul>
+        </section>
+      )}
       {gruplar.map(([k, l]) => (
         <section key={k} className="gozden-grup" data-gozden-grup={k}>
           <h3>
@@ -127,6 +153,11 @@ function GozdenSatiri({ ben, hafta, kalem, gunsuz, eksik }: { ben: Kisi; hafta: 
       </div>
       {kararVerebilir(ben, hafta) ? (
         <select className="girdi" value={kalem.karar} aria-label={t("krKarar")} onChange={(e) => kalemKarar(ben, hafta.id, kalem.id, e.target.value as Karar, kalem.kosul, kalem.kosulSon)} data-gozden-karar>
+          {kalem.karar === "bekliyor" && (
+            <option value="bekliyor" disabled>
+              {t(KARAR_ADI.bekliyor)}
+            </option>
+          )}
           {secenekler.map((k) => (
             <option key={k} value={k}>
               {t(KARAR_ADI[k])}
