@@ -69,7 +69,7 @@
   yalnız https, 10 dakika Cloudflare önbelleği, Cache API; KV değil:
   ücretsiz planda KV'ye günde 1000 yazma, her tarama 60'ı aşkın akış
   yazıyordu; önbelleğe yazılamasa da haber döner): tarayıcı haber
-  sitelerini doğrudan okuyamıyor. Demoda kapıya gidilmez, kurgusal örnek akış
+  sitelerini doğrudan okuyamıyor. Haberin fotoğrafı da okunur (`gorsel`, harita.md › Haberin görseli). Demoda kapıya gidilmez, kurgusal örnek akış
   (`demoHaberleri`).
 
 ### Kaynaklar kayıtta

@@ -36,11 +36,12 @@
 - Her işaretin 44 piksellik görünmez dokunma alanı var. Dokununca tarayıcının odak çerçevesi çizilmez
   (telefonda işaretin kutusunu siyah bir yumurtaya çevirip adı örtüyordu); klavyede ince mavi halka.
 
-## Üç katman (açılıp kapanır, seçim tarayıcıda `trt-planlama-harita`)
+## Katmanlar (açılıp kapanır, seçim tarayıcıda `trt-planlama-harita`)
 
 1. **Olaylar** (yalnız gündemi görebilene: `gundemGorebilir`; görmeyenin
    haber taraması da yapılmaz, `useGundemHaberleri(etkin)`).
-   - Kaynak gündem takibinin olayları (`olaylariKur`); pencere son 24 ya da 72 saat.
+   - Kaynak gündem takibinin olayları (`olaylariKur`) ve olay arşivi (aşağıda,
+     Zaman); pencere 24 saat, 3, 7 ya da 30 gün.
    - Yer metinden (`olayYeri`): başlıklarda geçen yer adı (yerleşik şehirler ve
      `EK_YERLER` kasabaları, Arapça ve İngilizce, `icerir` sözcük sınırıyla);
      en çok başlıkta geçen, eşitse kasaba (daha belirli), sonra ilk geçen.
@@ -50,7 +51,13 @@
    - Derece `olayDerecesi` (gündemin ağırlığı: ≥11 ağır, ≥6 gelişen, gerisi
      izlenen); renk ağır kırmızı, gelişen mürekkep, izlenen içi boş. Büyüklük
      kaynak sayısı. Son bir saatteki olay nabız atar.
-   - Tür `olayTuru` sözcüklerle: afet, çatışma, insani, siyasi, diğer.
+   - Tür `olayTuru` (`metinTuru`) sözcüklerle, sırayla: afet, gösteri, çatışma,
+     insani, toplantı, faaliyet, diğer (kullanıcı: çatışma, toplantı, gösteri,
+     faaliyet haritada ayrı biçimde). Gösteri çatışmadan önce (gösteride ölü
+     olsa da olay gösteri); "مسيرة" insansız hava aracı da demek, yalnız
+     "مسيرة احتجاجية" gösteri. Eski "siyasi" toplantı ile faaliyete ayrıldı.
+     Her türün simgesi (`TUR_SIMGE`) işaretin içinde, listede, süzgeçte ve
+     lejantta; renk türü değil derecesini söyler.
    - Ülke boyama `sicakUlkeler`: puan (ağır 3, gelişen 2, izlenen 1) ≥3 hafif,
      ≥6 koyu; tek izlenen olay boyamaz.
    - Son dakika şeridi: son bir saatte gelen ağır ya da gelişen en yeni olay.
@@ -65,6 +72,50 @@
      yeri muhabirinin şehri.
    - Açık takip: günü aralıkta, günsüz ya da geçmişte kalmış (Yarın hariç).
    - Kayda eklenen şehrin konumu yok: ülkesinin ortasına, panelde "yaklaşık".
+
+## Zaman (olaylar zamana bağlı kalır)
+
+- Kullanıcı: olaylar haritada zamana bağlı kalsın, güncellensin. Gündem
+  haberleri tarayıcıda bir hafta (`haberleriSakla`); olay arşivi otuz gün
+  (`olayArsivi.ts`, kural `harita.ts → olayArsivle`). Her açılışta bu haftanın
+  olayları arşive katılır: kimliği ya da bir haberi ortak olan eski kayıt
+  yenisiyle değişir (güncellenir), gerisi yaşlanır; en çok 600, haber başına 8.
+  Kişinin tarayıcısında, kayıt değil; sunucu fazında aynı kural ortak tutulur.
+  Demoda arşiv yazılmaz, kurgusal eski olaylar (2–26 gün) konur.
+- Yaşlanma `olayYasi`: bir günden, üç günden, bir haftadan eski olay solar
+  (saydamlık .8, .6, .42). Listede bugünkü olay saatle, eskisi günle.
+
+## Yaklaşan (takvim ve ajanda)
+
+- Dördüncü katman "Yaklaşan": önümüzdeki 7 gün (`yaklasanOlaylar`). Takvimde
+  kişinin görebildiği faaliyetler (tekrarlar açılmış; özel gün, yıl dönümü,
+  görevlendirme ve özel yayın hariç) ve gündemi görenin ajandası.
+- Yer kaydın şehrinden ya da yerinden, yoksa başlığından (`metinYeri`, olay
+  yeriyle aynı ad listesi); faaliyette yer bulunmazsa ülkesi (yalnız ülke
+  kartında). Tür faaliyetin türünden (zirve, toplantı, ziyaret toplantı; gerisi
+  faaliyet), ajandada başlığın sözcüklerinden.
+- Haritada: yalnız yaklaşanı olan yerde kesik mavi halka ve simge; olayı ya da
+  işi olan yerde dışta kesik halka. Listede "Yaklaşan" sekmesi (gündemi
+  görmeyen planlamacıda da); satıra basınca yerin paneli, kaynak çipi takvime
+  ya da ajandaya götürür.
+
+## Ülke kartı
+
+- Kayıttaki ülkenin yoluna basınca (`ISO_ULKE`) ya da üst çubuktaki ülke
+  seçicisiyle (haritada bir şeyi olan ülkeler, olay sayısına göre) ülke kartı
+  açılır; harita ülkenin en büyük parçasının kutusuna yakınlaşır
+  (`cizim.ts → ulkeKutusu`), ülke vurgulanır.
+- Kart (`ulkeOzeti`): türlere göre sayılar, muhabirlerimiz (hal), işlerimiz,
+  yaklaşanlar, olaylar (şehirdekiler ve ülke düzeyindekiler), son 30 günde
+  tamamlanan paketlerimiz (en çok beş).
+
+## Haberin görseli
+
+- Kapı akıştan haberin fotoğrafını da okur (`worker/src/rss.ts → gorselAdresi`:
+  media:content, media:thumbnail, resim türündeki enclosure, özetteki ilk
+  resim; Telegram'da mesajın fotoğrafı). Yalnız https, 600 karakter.
+- Olay panelinde ilk görsel (`HaberGorseli`): tembel yükleme, yönlendiren adres
+  gönderilmez, yüklenemezse yer kaplamaz. Toplantı sahnesi de kullanır.
 
 ## Kapsam (olay × plan × muhabir)
 
@@ -88,7 +139,9 @@
   "Yükseliyor"); kaynak haberler; kapsam ve en yakın muhabir (mesafe).
   Eylemler gündemdekiyle aynı: Muhabire at (fikra), Öneriye çevir, Oku.
 - Şehir paneli: muhabirler (kişi kartı, hal), işler (bağlantı), olaylar.
-- Telefonda lejant bir düğmenin arkasında.
+- Telefonda lejant bir düğmenin arkasında. Lejantta türlerin simgeleri,
+  yaklaşan ve soluk eski olay.
+- Testler `testler/harita.cjs`, `testler/harita-zaman.cjs`.
 
 ## Toplantı sahnesi (taslak B)
 

@@ -1057,6 +1057,8 @@ export interface Haber {
   ozet?: string;
   kaynakId: string;
   kaynak: string;
+  /** Haberin fotoğrafı (kapı akıştan okur, yalnız https): Dünya masası ve toplantı sahnesi. */
+  gorsel?: string;
 }
 
 export interface Olay {

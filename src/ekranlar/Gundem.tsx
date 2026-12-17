@@ -197,6 +197,7 @@ export function useGundemHaberleri(etkin = true) {
             kaynakId: k.id,
             // Konu aramasında haberin asıl yayıncısı: "kaç farklı kaynak" Google sayılmasın.
             kaynak: o.kaynak ?? k.ad,
+            ...(o.gorsel && /^https:\/\//.test(o.gorsel) && { gorsel: o.gorsel }),
           });
     }
     setHatalar(h);

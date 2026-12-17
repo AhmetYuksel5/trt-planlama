@@ -107,7 +107,8 @@ test("tarayıcıdaki ayrıştırıcı: gruplar, vardiya, izin ve eşleme", () =>
     ["Deployment", "", "Oya Er"],
   ];
   const k = rotaKayitlari(satirlar);
-  assert.equal(k.length, 6);
+  // Vardiyasız, A'sı dolu satır grup başlığı (gün hücresindeki not başlığı bozmasın): "Deployment" kayıt değil.
+  assert.equal(k.length, 5);
   assert.deepEqual(k[0], { bolum: "newsroom", grup: "EP TEAM", unvan: "EP", ad: "Deniz Kaya", saat: "07:00", bitis: "18:00", calisiyor: true });
   assert.equal(k[1].calisiyor, false);
   const kisiler = [

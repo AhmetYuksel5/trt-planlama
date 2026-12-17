@@ -15,6 +15,12 @@ export interface AkisOgesi {
    * her haber başka siteden; gündem takibi farklı kaynak sayısıyla ağırlık veriyor.
    */
   kaynak?: string;
+  /**
+   * Haberin fotoğrafı (yalnız https adres): Dünya masasında olayın ve toplantı sahnesinde gelişmenin
+   * görseli (kullanıcı: gelişmede anlatılan harita ve görselle desteklensin). Sırayla media:content,
+   * media:thumbnail, resim türündeki enclosure, özetteki ilk <img>.
+   */
+  gorsel?: string;
 }
 
 // Yön işaretleri (&rlm; …) görünmez: Telegram mesajlarında başlığa yazı olarak giriyordu.
@@ -60,6 +66,26 @@ const tarih = (s: string) => {
   return Number.isFinite(t) ? new Date(t).toISOString() : undefined;
 };
 
+/* Haberin fotoğrafı: öznitelikten adres, yalnız https (karışık içerik ve "javascript:" sızmasın). */
+const gorselAdresi = (b: string): string | undefined => {
+  const oz = (etiketAdi: string, kosul?: RegExp) => {
+    for (const m of b.matchAll(new RegExp(`<${etiketAdi}\\b([^>]*)>`, "gi"))) {
+      if (kosul && !kosul.test(m[1])) continue;
+      const u = m[1].match(/\burl=["']([^"']+)["']/i)?.[1];
+      if (u) return u;
+    }
+    return undefined;
+  };
+  const ham =
+    oz("media:content", /medium=["']image["']|type=["']image\//i) ??
+    oz("media:content", /\.(jpe?g|png|webp)(\?|["'])/i) ??
+    oz("media:thumbnail") ??
+    oz("enclosure", /type=["']image\//i) ??
+    varliklar(b).match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
+  const u = ham ? varliklar(ham).trim() : "";
+  return /^https:\/\/[^\s"'<>]+$/i.test(u) && u.length <= 600 ? u : undefined;
+};
+
 /* Yalnız http(s) bağlantı: akış "javascript:" gibi bir adres koysa ekrana tıklanır bağlantı olarak gitmesin. */
 const guvenliBaglanti = (s: string) => (/^https?:\/\//i.test(s) ? s : "");
 
@@ -78,7 +104,8 @@ export const akisCoz = (xml: string, enCok = 40): AkisOgesi[] => {
     if (!baslik || !baglanti) continue;
     const zaman = tarih(etiket(b, "pubDate") || etiket(b, "published") || etiket(b, "updated") || etiket(b, "dc:date"));
     const ozet = (etiket(b, "description") || etiket(b, "summary") || etiket(b, "content")).slice(0, 400);
-    ogeler.push({ baslik: baslik.slice(0, 300), baglanti, ...(zaman ? { zaman } : {}), ...(ozet ? { ozet } : {}), ...(kaynak ? { kaynak } : {}) });
+    const gorsel = gorselAdresi(b);
+    ogeler.push({ baslik: baslik.slice(0, 300), baglanti, ...(zaman ? { zaman } : {}), ...(ozet ? { ozet } : {}), ...(kaynak ? { kaynak } : {}), ...(gorsel ? { gorsel } : {}) });
   }
   return ogeler;
 };
@@ -137,12 +164,15 @@ export const telegramCoz = (html: string, kanal: string, enCok = 40): AkisOgesi[
     const baslik = ilkCumle(satirlar[0]);
     const kalan = [satirlar[0].slice(baslik.replace(/…$/, "").length), ...satirlar.slice(1)].join(" ").trim();
     const z = zaman ? Date.parse(zaman) : NaN;
+    // Mesajın fotoğrafı: Telegram web görünümünde arka plan adresi.
+    const foto = p.match(/tgme_widget_message_photo_wrap[^>]*background-image:url\('(https:\/\/[^')]+)'\)/)?.[1];
     ogeler.push({
       baslik: baslik.slice(0, 300),
       baglanti: `https://t.me/${post}`,
       ...(Number.isFinite(z) ? { zaman: new Date(z).toISOString() } : {}),
       ...(kalan ? { ozet: kalan.slice(0, 400) } : {}),
       kaynak: ad.slice(0, 100),
+      ...(foto && foto.length <= 600 ? { gorsel: foto } : {}),
     });
   }
   // Sayfa eskiden yeniye diziyor; en yenileri kalsın.

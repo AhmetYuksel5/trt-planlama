@@ -6323,6 +6323,33 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .hr-olay.agir { fill: var(--hr-agir); stroke: #fff; }
 .hr-olay.gelisen { fill: var(--hr-murekkep); stroke: #fff; }
 .hr-olay.izlenen { fill: #fff; stroke: var(--hr-ikincil); }
+/* Türün simgesi işaretin içinde: dolu işarette beyaz, içi boş (izlenen) işarette mürekkep; tıklamayı işaret alır. */
+.hr-isaret-simge { pointer-events: none; color: #fff; fill: none; }
+.hr-isaret-simge.izlenen { color: var(--hr-ikincil); }
+.hr-isaret-simge.yaklasan { color: var(--hr-mavi); }
+/* Yaşlanan olay solar (harita.md › Zaman): bir günden, üç günden, bir haftadan eski. */
+.hr-olay-g.yas-1 { opacity: .8; }
+.hr-olay-g.yas-2 { opacity: .6; }
+.hr-olay-g.yas-3 { opacity: .42; }
+.hr-yaklasan circle { fill: #fff; stroke: var(--hr-mavi); }
+.hr-yaklasan-halka { fill: none; stroke: var(--hr-mavi); pointer-events: none; }
+.hr-ulkeler path.secilebilir { cursor: pointer; }
+.hr-ulkeler path.secilebilir:hover { fill: #d5dbe5; }
+.hr-ulkeler path.secili-ulke, .hr-ulkeler path.secili-ulke:hover { fill: #cfd9ee; stroke: var(--hr-mavi); stroke-width: 1.2; }
+.hr-tur-simge { flex: none; vertical-align: -2px; }
+.hr-tur-cipler { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 8px; }
+.hr-tur-cip { display: inline-flex; align-items: center; gap: 5px; min-block-size: 30px; padding: 0 10px; border-radius: 999px; background: var(--yuzey-2); font-size: 12px; color: var(--murekkep); }
+.hr-tur-cip em { font-style: normal; font-weight: 600; font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.hr-ulke-sec select { min-block-size: var(--dokunma, 44px); max-inline-size: 13em; padding: 0 10px; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--yuzey); color: var(--murekkep); font: inherit; font-size: var(--punto-kucuk); }
+.hr-yaklasan-satir { cursor: pointer; }
+.hr-yaklasan-satir:not([role]) { cursor: default; }
+.hr-kaynak-cip { display: inline-flex; align-items: center; min-block-size: 24px; padding: 0 8px; border-radius: 999px; background: var(--hr-bilgi-sis); color: var(--hr-bilgi); font-size: 11px; font-weight: 600; text-decoration: none; }
+@media (pointer: coarse) { .hr-kaynak-cip { min-block-size: 44px; } }
+.hr-gorsel { display: block; inline-size: calc(100% - 32px); margin: 0 16px 12px; max-block-size: 220px; object-fit: cover; border-radius: 8px; background: var(--yuzey-2); }
+.hr-sekme button em { font-style: normal; opacity: .7; margin-inline-start: 3px; font-size: 11px; }
+.hr-lejant .hr-l-yaklasan { background: #fff; border: 1.5px dashed var(--hr-mavi); inline-size: 11px; block-size: 11px; }
+.hr-lejant .hr-l-eski { background: var(--hr-murekkep); opacity: .42; }
+.hr-lejant .hr-tur-simge { color: var(--murekkep); }
 .hr-nabiz { transform-box: fill-box; transform-origin: center; animation: hr-nabiz 2.2s ease-out infinite; }
 .hr-nabiz.agir { fill: var(--hr-agir); } .hr-nabiz.gelisen, .hr-nabiz.izlenen { fill: var(--hr-murekkep); }
 @keyframes hr-nabiz { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(2.6); opacity: 0; } }

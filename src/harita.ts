@@ -3,7 +3,9 @@ import { metin } from "./dil";
 import { kisiBugunDurumu } from "./muhabirIletisim";
 import { muhabirDurumu } from "./muhabirDurumu";
 import { gunEkle } from "./tarih";
-import { SEHIRLER, type Durum, type Kisi, type OneriDurum, type Paket, type Sehir, type Ulke, type YerlesikSehir } from "./veri";
+import { yaklasanlar } from "./takvim";
+import { aralikta as ajandaAraliginda } from "./ajanda";
+import { SEHIRLER, type AjandaKaydi, type Durum, type Faaliyet, type FaaliyetTuru, type Kisi, type OneriDurum, type Paket, type Sehir, type Ulke, type YerlesikSehir } from "./veri";
 
 /*
  * Dünya masası (kullanıcı: muhabirler farklı yerlerde, bize akan haber akışı
@@ -48,6 +50,9 @@ export const ULKE_HARITA: Record<Ulke, { iso: string; orta: Konum }> = {
   brezilya: { iso: "076", orta: [-51.9, -10.8] }, arjantin: { iso: "032", orta: [-64.0, -34.0] }, bae: { iso: "784", orta: [54.3, 23.9] },
   bahreyn: { iso: "048", orta: [50.55, 26.05] }, almanya: { iso: "276", orta: [10.4, 51.1] }, azerbaycan: { iso: "031", orta: [47.6, 40.3] },
 };
+
+/** Haritadaki ülke yolundan (ISO sayısal) kayıttaki ülkeye: ülkeye basınca ülke kartı açılır. */
+export const ISO_ULKE: ReadonlyMap<string, Ulke> = new Map((Object.keys(ULKE_HARITA) as Ulke[]).map((u) => [ULKE_HARITA[u].iso, u]));
 
 /*
  * Şehir listesinde olmayan, haberde sık geçen yerler (kasaba, kamp, liman).
@@ -176,23 +181,48 @@ export const olayYeri = (o: Olay, d: Pick<Durum, "sehirler"> = {}): OlayYeri => 
   return ulke ? { tur: "ulke", ulke } : null;
 };
 
+/*
+ * Serbest metindeki yer (takvimdeki faaliyetin şehri, ajandanın yeri, gelişmenin "YER /" başı): olayYeri'nin
+ * aynı ad listesi, en uzun ad önce ("خان يونس" "يونس"ten önce). Kayda eklenen şehir de aranır.
+ */
+export const metinYeri = (m: string | undefined, d: Pick<Durum, "sehirler"> = {}): Yer | undefined => {
+  if (!m?.trim()) return undefined;
+  const n = normal(m);
+  const l = yerAdlari()
+    .flatMap((y) => y.adlar.filter((a) => a && icerir(n, a)).map((a) => ({ y, a })))
+    .sort((a, b) => b.a.length - a.a.length || Number(b.y.kasaba) - Number(a.y.kasaba));
+  if (l[0]) return l[0].y.yer;
+  const ek = (d.sehirler ?? []).find((s) => s.ad.ar && icerir(n, s.ad.ar));
+  return ek ? sehirYeri(d, ek.id) : undefined;
+};
+
 /* --- Olayın derecesi ve türü --- */
 
 export type Derece = "agir" | "gelisen" | "izlenen";
 /* Ağırlık gundem.ts'ten (kaynak sayısı, ağır sözcükler, bölge, bağ); eşikler haritanın üç düzeyi. */
 export const olayDerecesi = (o: Pick<Olay, "agirlik">): Derece => (o.agirlik >= 11 ? "agir" : o.agirlik >= 6 ? "gelisen" : "izlenen");
 
-export type OlayTuru = "catisma" | "insani" | "afet" | "siyasi" | "diger";
+/*
+ * Olayın türü haberin sözcüklerinden (kullanıcı: çatışmalar, toplantılar, gösteriler, faaliyetler haritada
+ * ayrı biçimde görünsün). Sıra önemli: önce afet ve gösteri (gösteride ölü olsa da olay gösteridir), sonra
+ * çatışma, insani, toplantı, faaliyet. "مسيرة" hem insansız hava aracı hem yürüyüş: yalnız
+ * "مسيرة احتجاجية" gösteri sayılır; tek başına çatışmada kalır. Eski "siyasi" toplantı ile faaliyete ayrıldı.
+ */
+export type OlayTuru = "catisma" | "toplanti" | "gosteri" | "faaliyet" | "insani" | "afet" | "diger";
+export const OLAY_TURLERI: readonly OlayTuru[] = ["catisma", "toplanti", "gosteri", "faaliyet", "insani", "afet", "diger"];
 const TUR_SOZLERI: [OlayTuru, string[]][] = [
-  ["afet", ["earthquake", "flood", "storm", "wildfire", "زلزال", "فيضان", "فيضانات", "سيول", "عاصفة", "حرائق"]],
-  ["catisma", ["killed", "airstrike", "air strike", "shelling", "clash", "fighting", "offensive", "drone", "missile", "attack", "bombing", "غارة", "غارات", "قصف", "اشتباكات", "معارك", "هجوم", "قتلى", "صاروخ", "مسيرة", "مسيرات", "اقتحام"]],
-  ["insani", ["displaced", "refugee", "famine", "humanitarian", "aid", "cholera", "نازحين", "النزوح", "نزوح", "لاجئين", "مجاعة", "انساني", "مساعدات", "الكوليرا"]],
-  ["siyasi", ["talks", "summit", "election", "parliament", "minister", "ceasefire", "security council", "visit", "مفاوضات", "محادثات", "قمة", "انتخابات", "البرلمان", "وزير", "هدنة", "مجلس الامن", "زيارة", "اجتماع"]],
+  ["afet", ["earthquake", "flood", "floods", "storm", "wildfire", "زلزال", "فيضان", "فيضانات", "سيول", "عاصفة", "حرائق"]],
+  ["gosteri", ["protest", "protests", "protesters", "demonstration", "demonstrators", "rally", "sit-in", "strike", "march against", "مظاهرة", "مظاهرات", "متظاهرين", "المتظاهرين", "احتجاج", "احتجاجات", "محتجين", "وقفة احتجاجية", "مسيرة احتجاجية", "اعتصام", "إضراب"]],
+  ["catisma", ["killed", "airstrike", "air strike", "shelling", "clash", "clashes", "fighting", "offensive", "drone", "missile", "attack", "bombing", "غارة", "غارات", "قصف", "اشتباكات", "معارك", "هجوم", "قتلى", "صاروخ", "مسيرة", "مسيرات", "اقتحام"]],
+  ["insani", ["displaced", "refugee", "refugees", "famine", "humanitarian", "aid", "cholera", "نازحين", "النزوح", "نزوح", "لاجئين", "مجاعة", "انساني", "مساعدات", "الكوليرا"]],
+  ["toplanti", ["talks", "summit", "meeting", "meets", "met with", "visit", "visits", "negotiations", "security council", "ceasefire", "مفاوضات", "محادثات", "مباحثات", "قمة", "اجتماع", "يلتقي", "التقى", "لقاء", "زيارة", "يزور", "مجلس الامن", "هدنة"]],
+  ["faaliyet", ["election", "elections", "parliament", "vote", "conference", "forum", "festival", "exhibition", "ceremony", "انتخابات", "البرلمان", "تصويت", "مؤتمر", "منتدى", "مهرجان", "معرض", "حفل", "افتتاح"]],
 ];
-export const olayTuru = (o: Olay): OlayTuru => {
-  const m = normal(o.haberler.map((h) => `${h.baslik} ${h.ozet ?? ""}`).join(" "));
-  return TUR_SOZLERI.find(([, l]) => l.some((s) => icerir(m, s)))?.[0] ?? "diger";
+export const metinTuru = (m: string): OlayTuru => {
+  const n = normal(m);
+  return TUR_SOZLERI.find(([, l]) => l.some((s) => icerir(n, s)))?.[0] ?? "diger";
 };
+export const olayTuru = (o: Olay): OlayTuru => metinTuru(o.haberler.map((h) => `${h.baslik} ${h.ozet ?? ""}`).join(" "));
 
 /* --- Mesafe --- */
 
@@ -359,18 +389,20 @@ export interface Dugum {
   muhabirler: MuhabirNoktasi[];
   isler: HaritaIsi[];
   olaylar: HaritaOlayi[];
+  yaklasanlar: YaklasanOlay[];
 }
 
-export const dugumler = (muhabirler: MuhabirNoktasi[], isler: HaritaIsi[], olaylar: HaritaOlayi[]): Dugum[] => {
+export const dugumler = (muhabirler: MuhabirNoktasi[], isler: HaritaIsi[], olaylar: HaritaOlayi[], yaklasan: YaklasanOlay[] = []): Dugum[] => {
   const m = new Map<string, Dugum>();
   const al = (y: Yer) => {
     let x = m.get(y.anahtar);
-    if (!x) m.set(y.anahtar, (x = { yer: y, muhabirler: [], isler: [], olaylar: [] }));
+    if (!x) m.set(y.anahtar, (x = { yer: y, muhabirler: [], isler: [], olaylar: [], yaklasanlar: [] }));
     return x;
   };
   for (const x of muhabirler) al(x.yer).muhabirler.push(x);
   for (const x of isler) al(x.yer).isler.push(x);
   for (const x of olaylar) if (x.yer) al(x.yer).olaylar.push(x);
+  for (const x of yaklasan) if (x.yer) al(x.yer).yaklasanlar.push(x);
   return [...m.values()];
 };
 
@@ -390,6 +422,110 @@ export const sicakUlkeler = (olaylar: HaritaOlayi[]): Map<Ulke, 1 | 2> => {
   const t = new Map<Ulke, number>();
   for (const o of olaylar) t.set(o.ulke, (t.get(o.ulke) ?? 0) + (o.derece === "agir" ? 3 : o.derece === "gelisen" ? 2 : 1));
   return new Map([...t].filter(([, n]) => n >= 3).map(([u, n]) => [u, n >= 6 ? 2 : 1]));
+};
+
+/* --- Olay arşivi: olaylar zamana bağlı kalır (harita.md › Zaman) --- */
+
+/*
+ * Kullanıcı: olaylar haritada zamana bağlı kalsın, güncellensin. Gündem haberleri tarayıcıda bir hafta
+ * tutuluyor (gundem.ts → haberleriSakla); olay arşivi otuz gün. Her açılışta bu haftanın olayları arşive
+ * katılır: aynı olay (kimliği ya da bir haberi ortak) yenisiyle değişir, eskisi yaşlanır. Kişinin
+ * tarayıcısında, kayıt değil; sunucu fazında gündemi okuyan hizmet aynı kuralla ortak tutacak.
+ */
+export const ARSIV_GUN = 30;
+const ARSIV_EN_COK = 600;
+const kirp = (o: Olay): Olay => ({ ...o, haberler: o.haberler.slice(0, 8).map((h) => ({ ...h, ...(h.ozet && { ozet: h.ozet.slice(0, 240) }) })) });
+export const olayArsivle = (arsiv: Olay[], yeni: Olay[], simdi: number): Olay[] => {
+  const linkler = new Set(yeni.flatMap((o) => o.haberler.map((h) => h.baglanti)));
+  const kimlik = new Set(yeni.map((o) => o.id));
+  const eski = arsiv.filter((o) => !kimlik.has(o.id) && !o.haberler.some((h) => linkler.has(h.baglanti)));
+  return [...yeni.map(kirp), ...eski]
+    .filter((o) => {
+      const t = Date.parse(o.son);
+      return Number.isFinite(t) && t >= simdi - ARSIV_GUN * 86_400_000;
+    })
+    .sort((a, b) => b.son.localeCompare(a.son))
+    .slice(0, ARSIV_EN_COK);
+};
+
+/** Olayın yaşı: haritada yaşlandıkça solar (0 taze, 1 bir günden, 2 üç günden, 3 bir haftadan eski). */
+export const olayYasi = (o: Pick<Olay, "son">, simdi: number): 0 | 1 | 2 | 3 => {
+  const s = (simdi - Date.parse(o.son)) / 3_600_000;
+  return s < 24 ? 0 : s < 72 ? 1 : s < 168 ? 2 : 3;
+};
+
+/* --- Yaklaşan: takvimdeki faaliyetler ve ajandadaki olaylar yerinde (harita.md › Yaklaşan) --- */
+
+export interface YaklasanOlay {
+  id: string;
+  /** İçerik (çoğu Arapça). */
+  baslik: string;
+  bas: string;
+  bit: string;
+  saat?: string;
+  yer?: Yer;
+  ulke?: Ulke;
+  tur: OlayTuru;
+  kaynak: "takvim" | "ajanda";
+  href: string;
+}
+
+const FAALIYET_OLAY: Partial<Record<FaaliyetTuru, OlayTuru>> = { zirve: "toplanti", toplanti: "toplanti", ziyaret: "toplanti", konferans: "faaliyet" };
+
+/*
+ * Önümüzdeki günlerin faaliyetleri (takvim, kişinin görebildikleri) ve ajanda kayıtları. Yer önce kaydın
+ * şehri ya da yeri, sonra başlığı; bulunamazsa ülkesi (ülke kartında, haritada nokta yok); ikisi de yoksa
+ * haritaya girmez. Tür takvimde faaliyetin türünden, ajandada başlığın sözcüklerinden ("diğer" faaliyet sayılır).
+ */
+export const yaklasanOlaylar = (d: Pick<Durum, "sehirler">, faaliyetler: Faaliyet[], ajanda: AjandaKaydi[], b: string, gun = 7): YaklasanOlay[] => {
+  const l: YaklasanOlay[] = [];
+  for (const o of yaklasanlar(faaliyetler, gun, b)) {
+    const f = o.f;
+    if (f.tur === "ozelGun" || f.tur === "yildonumu" || f.tur === "gorevlendirme" || f.tur === "ozelYayin") continue;
+    const yer = metinYeri(f.sehir, d) ?? metinYeri(f.baslik, d);
+    const ulke = f.ulke ?? yer?.ulke;
+    if (!yer && !ulke) continue;
+    const tur = FAALIYET_OLAY[f.tur] ?? (metinTuru(f.baslik) === "toplanti" ? "toplanti" : "faaliyet");
+    l.push({ id: `tk-${o.anahtar}`, baslik: f.baslik, bas: o.bas, bit: o.bit, ...(f.saat && { saat: f.saat }), ...(yer && { yer }), ...(ulke && { ulke }), tur, kaynak: "takvim", href: "#/takvim" });
+  }
+  const son = gunEkle(b, gun);
+  for (const k of ajanda) {
+    if (!ajandaAraliginda(k, b, son)) continue;
+    const yer = metinYeri(k.yer, d) ?? metinYeri(k.baslik, d);
+    if (!yer) continue;
+    const t = metinTuru(`${k.baslik} ${k.ozet ?? ""}`);
+    l.push({ id: `aj-${k.id}`, baslik: k.baslik, bas: k.tarih, bit: k.bitis && k.bitis > k.tarih ? k.bitis : k.tarih, ...(k.saat && { saat: k.saat }), yer, ulke: yer.ulke, tur: t === "diger" ? "faaliyet" : t, kaynak: "ajanda", href: "#/gundem/ajanda" });
+  }
+  return l.sort((a, b) => a.bas.localeCompare(b.bas) || (a.saat ?? "").localeCompare(b.saat ?? ""));
+};
+
+/* --- Ülke kartı: bir ülkede ne var (harita.md › Ülke kartı) --- */
+
+export interface UlkeOzeti {
+  olaylar: HaritaOlayi[];
+  turler: [OlayTuru, number][];
+  yaklasan: YaklasanOlay[];
+  muhabirler: MuhabirNoktasi[];
+  isler: HaritaIsi[];
+  /** Son 30 günde tamamlanan paketlerimiz (en yeni önce, en çok beş). */
+  sonPaketler: Paket[];
+}
+
+export const ulkeOzeti = (d: Durum, u: Ulke, olaylar: HaritaOlayi[], yaklasan: YaklasanOlay[], muhabirler: MuhabirNoktasi[], isler: HaritaIsi[], b: string): UlkeOzeti => {
+  const ol = olaylar.filter((o) => o.ulke === u);
+  const sinir = gunEkle(b, -30);
+  const gun = (p: Paket) => p.teslim?.slice(0, 10) ?? paketGunu(d, p) ?? "";
+  return {
+    olaylar: ol,
+    turler: OLAY_TURLERI.map((t) => [t, ol.filter((o) => o.tur === t).length] as [OlayTuru, number]).filter(([, n]) => n > 0),
+    yaklasan: yaklasan.filter((y) => y.ulke === u),
+    muhabirler: muhabirler.filter((m) => m.yer.ulke === u),
+    isler: isler.filter((i) => i.yer.ulke === u),
+    sonPaketler: d.paketler
+      .filter((p) => p.durum === "tamamlandi" && p.sehir && sehirYeri(d, p.sehir).ulke === u && gun(p) >= sinir)
+      .sort((a, b) => gun(b).localeCompare(gun(a)))
+      .slice(0, 5),
+  };
 };
 
 /* --- Toplantı sahnesi (harita.md › Toplantı sahnesi) --- */

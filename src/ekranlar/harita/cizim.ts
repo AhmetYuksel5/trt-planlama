@@ -44,6 +44,13 @@ export interface UlkeYolu {
 
 let yuklenen: Promise<UlkeYolu[]> | null = null;
 
+/*
+ * Ülkenin kutusu (ülke kartı açılınca harita ülkeye yakınlaşır). Uzak adası olan ülkede (Fransa, ABD)
+ * kutu dünyayı kaplamasın diye çok parçalı ülkede en büyük parçanın kutusu.
+ */
+const ULKE_KUTU = new Map<string, Kutu>();
+export const ulkeKutusu = (iso: string): Kutu | undefined => ULKE_KUTU.get(iso);
+
 /** Ülke yolları bir kez hesaplanır; Antarktika yok (haber haritasında boş yer kaplıyor). */
 export const ulkeYollari = (): Promise<UlkeYolu[]> =>
   (yuklenen ??= fetch(dunyaAdresi)
