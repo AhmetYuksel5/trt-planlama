@@ -2,7 +2,9 @@
 // güncellenemiyordu; revize edebilelim, muhabire dönüp güncelleme isteyebilelim). Planlama Stok tablosunda paket
 // satırının strap/işleme/görsel hücresini düzeltir, "Güncelleme iste" ile not gönderir; muhabirin Yapılacaklar'ında
 // istek görünür, öneri sayfasında yalnız o paketi düzenleyip gönderir; istek kalkar, Stok'ta "güncellendi".
-// Muhabir isteksiz paketi düzenleyemez. Telefonda (390 px) taşma yok, düğmeler 44 px.
+// Muhabir isteksiz paketi düzenleyemez. Planlama pakete not iletir (iş istemez), paketi reddeder (yerinde soluk,
+// çıktıya ve görev postasına girmez, geri alınır). Paket satırlarında "Saha görevi" etiketi. Telefonda (390 px)
+// taşma yok, düğmeler 44 px.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -77,13 +79,17 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // 2. Güncelleme iste (seçili paket satırında).
   await paket2.locator('[data-tablo-hucre="isleme"]').click();
   await p.waitForTimeout(200);
-  ok((await p.locator(`[data-tablo-satir="o-${id}~1"] [data-st-saha-iste]`).count()) === 1, "seçili önerinin paket satırlarında 'Güncelleme iste'");
-  await paket2.locator("[data-st-saha-iste]").click();
+  ok((await p.locator(`[data-tablo-satir="o-${id}~1"] [data-st-saha-islem]`).count()) === 1, "seçili önerinin paket satırlarında 'İşlemler'");
+  ok((await p.locator(`[data-tablo-satir^="o-${id}~"] [data-tablo-hucre="strap"] [data-saha-etiket]`).count()) === 4, "dört paket satırında saha görevi etiketi");
+  ok((await p.locator(`[data-tablo-satir="o-${id}"] [data-tablo-hucre="strap"] [data-saha-etiket]`).count()) === 0, "önerinin kendi satırında paket etiketi yok");
+  await paket2.locator("[data-st-saha-islem]").click();
   await p.waitForTimeout(200);
-  ok((await p.locator("[data-saha-istek-penceresi]").count()) === 1, "istek penceresi açıldı");
-  ok(await p.locator("[data-saha-istek-penceresi] [data-saha-iste-gonder]").isDisabled(), "notsuz gönderilmez");
-  await p.fill("[data-saha-istek-penceresi] [data-saha-istek-metin]", "أضف مقابلة مع مدير المدرسة");
-  await p.click("[data-saha-istek-penceresi] [data-saha-iste-gonder]");
+  const pen = p.locator("[data-saha-paket-penceresi]");
+  ok((await pen.count()) === 1, "işlem penceresi açıldı");
+  ok((await pen.locator("[data-saha-islem-sec]").count()) === 3, "üç işlem: güncelleme iste, not, reddet");
+  ok(await pen.locator("[data-saha-islem-gonder]").isDisabled(), "notsuz istek gönderilmez");
+  await pen.locator("[data-saha-islem-metin]").fill("أضف مقابلة مع مدير المدرسة");
+  await pen.locator("[data-saha-islem-gonder]").click();
   await p.waitForTimeout(400);
   d = await veri();
   o = d.oneriler.find((x) => x.id === id);
@@ -92,19 +98,50 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(o.durum === "yeni", "önerinin durumu değişmedi");
   ok(d.hareketler.some((h) => h.tip === "sahaGuncellemeIstendi" && h.oneriId === id), "hareket: güncelleme istendi");
   ok((await paket2.locator("[data-saha-istek-rozet]").count()) === 1, "Stok'ta 'güncelleme bekleniyor'");
-  ok((await paket2.locator("[data-st-saha-iste]").count()) === 0, "istek açıkken yeniden iste düğmesi yok");
+  // Not ilet: iş istemez, muhabirin ziline düşer.
+  await paket2.locator("[data-st-saha-islem]").click();
+  await pen.locator('[data-saha-islem-sec="not"]').click();
+  await pen.locator("[data-saha-islem-metin]").fill("التصوير صباحاً أفضل");
+  await pen.locator("[data-saha-islem-gonder]").click();
+  await p.waitForTimeout(300);
+  d = await veri();
+  o = d.oneriler.find((x) => x.id === id);
+  ok(o.saha.paketler[1].notlar?.length === 1 && o.saha.paketler[1].notlar[0].metin === "التصوير صباحاً أفضل" && !!o.saha.paketler[1].istek, "not pakete yazıldı, istek yerinde");
+  ok(d.hareketler.some((h) => h.tip === "sahaPaketNotu" && h.oneriId === id), "hareket: not");
+  // Reddet: paket 3 yerinde soluk, çıktıda yok.
+  await p.locator(`[data-tablo-satir="o-${id}~3"] [data-st-saha-islem]`).click();
+  await pen.locator('[data-saha-islem-sec="ret"]').click();
+  ok(!(await pen.locator("[data-saha-islem-gonder]").isDisabled()), "ret gerekçesiz de olur");
+  await pen.locator("[data-saha-islem-metin]").fill("مكرر مع تقرير سابق");
+  await pen.locator("[data-saha-islem-gonder]").click();
+  await p.waitForTimeout(300);
+  d = await veri();
+  o = d.oneriler.find((x) => x.id === id);
+  ok(o.saha.paketler[2].ret?.gerekce === "مكرر مع تقرير سابق" && o.saha.paketler.length === 4 && o.durum === "yeni", "paket reddedildi, öneri ve öbür paketler yerinde");
+  ok(d.hareketler.some((h) => h.tip === "sahaPaketiReddedildi" && h.oneriId === id), "hareket: ret");
+  const paket3 = p.locator(`[data-tablo-satir="o-${id}~3"]`);
+  ok((await paket3.count()) === 1 && (await paket3.evaluate((x) => x.classList.contains("st-saha-ret"))) && (await paket3.locator("[data-saha-ret-rozet]").count()) === 1, "reddedilen satır yerinde, soluk, 'Reddedildi'");
+  ok(!(await paket3.locator('[data-tablo-hucre="strap"]').evaluate((x) => x.classList.contains("duzenlenir"))), "reddedilen paket düzenlenmez");
+  await p.evaluate(() => { window.__kopya = null; navigator.clipboard.write = async (l) => { window.__kopya = await (await l[0].getType("text/plain")).text(); }; navigator.clipboard.writeText = async (x) => { window.__kopya = x; }; });
+  await p.click('[data-tablo-arac="kopya"]');
+  await p.waitForTimeout(300);
+  const kopya = await p.evaluate(() => window.__kopya || "");
+  ok(kopya.includes("المدرسة الوحيدة في البلدة") && !kopya.includes("سوق البلدة"), "kopyada reddedilen paket yok");
 
   // 3. Muhabir: zil, Yapılacaklar'da istek, öneri sayfasında yalnız istenen paket düzenlenir.
   await oturum("mu1");
   await git("#/yapilacaklar");
   const istek = p.locator(`[data-saha-istegi="${id}:2"]`);
   ok((await istek.count()) === 1, "muhabirin Yapılacaklar'ında istek");
+  ok((await istek.locator("[data-saha-etiket]").count()) === 1, "muhabirin listesinde saha görevi etiketi");
   ok(((await istek.innerText()) || "").includes("أضف مقابلة مع مدير المدرسة"), "istek notu satırda");
   await istek.locator("a").click();
   await p.waitForTimeout(700);
   ok(p.url().includes("#/oneriler/" + id), "satır önerinin sayfasına gider");
   ok((await p.locator("[data-saha-duzenle]").count()) === 1 && (await p.locator('[data-saha-duzenle="2"]').count()) === 1, "muhabir yalnız istenen paketi düzenler");
-  ok((await p.locator("[data-saha-iste]").count()) === 0, "muhabirde 'Güncelleme iste' yok");
+  ok((await p.locator("[data-saha-islem]").count()) === 0, "muhabirde 'İşlemler' yok");
+  ok(((await p.locator('[data-saha-sira="2"] [data-saha-notlar]').innerText()) || "").includes("التصوير صباحاً"), "muhabir notu görür");
+  ok(((await p.locator('[data-saha-sira="3"] [data-saha-ret-gerekce]').innerText()) || "").includes("مكرر"), "muhabir reddi ve gerekçesini görür");
   ok(((await p.locator('[data-saha-sira="2"] [data-saha-istek-not]').innerText()) || "").includes("مدير المدرسة"), "öneri sayfasında istek notu");
   await p.click('[data-saha-duzenle="2"]');
   await p.fill('[data-saha-duzen="2"] [data-saha-gelisme]', "مقابلة مع مدير المدرسة الوحيدة في البلدة");
@@ -123,13 +160,19 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/stok/teklifler");
   ok((await p.locator(`[data-tablo-satir="o-${id}~2"] [data-saha-guncellendi]`).count()) === 1, "Stok'ta 'güncellendi'");
   await git("#/oneriler/" + id);
-  ok((await p.locator("[data-saha-duzenle]").count()) === 4 && (await p.locator("[data-saha-iste]").count()) === 4, "Planlama her paketi düzenler ve ister");
-  await p.click('[data-saha-iste="3"]');
-  await p.fill("[data-saha-istek-formu] [data-saha-istek-metin]", "حدد موعد التصوير");
-  await p.click("[data-saha-istek-formu] [data-saha-iste-gonder]");
+  ok((await p.locator("[data-saha-duzenle]").count()) === 3 && (await p.locator("[data-saha-islem]").count()) === 4, "Planlama reddedilen dışında her paketi düzenler, hepsinde İşlemler");
+  // Reddi geri al (öneri sayfasından), sonra istek ve isteği geri alma.
+  await p.click('[data-saha-islem="3"]');
+  await p.click("[data-saha-paket-penceresi] [data-saha-ret-geri]");
+  await p.waitForTimeout(300);
+  ok(!(await veri()).oneriler.find((x) => x.id === id).saha.paketler[2].ret, "ret geri alındı");
+  await p.click('[data-saha-islem="3"]');
+  await p.fill("[data-saha-paket-penceresi] [data-saha-islem-metin]", "حدد موعد التصوير");
+  await p.click("[data-saha-paket-penceresi] [data-saha-islem-gonder]");
   await p.waitForTimeout(300);
   ok((await veri()).oneriler.find((x) => x.id === id).saha.paketler[2].istek?.not === "حدد موعد التصوير", "öneri sayfasından istek");
-  await p.click('[data-saha-istek-geri="3"]');
+  await p.click('[data-saha-islem="3"]');
+  await p.click("[data-saha-paket-penceresi] [data-saha-istek-geri]");
   await p.waitForTimeout(300);
   ok(!(await veri()).oneriler.find((x) => x.id === id).saha.paketler[2].istek, "istek geri alındı");
 
@@ -147,8 +190,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     if (await kart.count()) {
       await kart.click();
       await p.waitForTimeout(200);
-      const dg = p.locator(`[data-tablo-satir="o-${id}~1"] [data-st-saha-iste]`);
-      ok((await dg.count()) === 1 && (await dg.boundingBox()).height >= 43.5, `${dil}: telefonda kartta 'Güncelleme iste' 44 px`);
+      const dg = p.locator(`[data-tablo-satir="o-${id}~1"] [data-st-saha-islem]`);
+      ok((await dg.count()) === 1 && (await dg.boundingBox()).height >= 43.5, `${dil}: telefonda kartta 'İşlemler' 44 px`);
+      ok((await p.locator(`[data-tablo-satir="o-${id}~1"] [data-saha-etiket]`).count()) === 1, `${dil}: telefon kartında saha etiketi`);
     } else ok(false, `${dil}: telefonda paket kartı yok`);
     const t2 = await p.evaluate(() => Math.max(document.documentElement.scrollWidth, innerWidth) - 390);
     ok(t2 <= 0, `${dil}: Stok'ta taşma yok (${t2})`);

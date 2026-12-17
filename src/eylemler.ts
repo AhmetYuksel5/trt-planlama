@@ -290,6 +290,7 @@ import { ADIM_ROLU, hareketlerdenKunye, kunyeYaz } from "./kunye";
 import { baskasiUstlendi, parcaDevralabilir } from "./parcaUstlenme";
 import { URETIM_ASAMALARI, VARSAYILAN_URETIM_SABLONLARI, uretimAkisi, gecenAsamalar, gorevVerilmis, ilkDurak, yeniDurak, gfxAcik, gfxBekliyor, parcaDilSonrasi, parcaIlkAsama, type UretimParcalari, type UretimSablonu, type UretimYolHaritasi, type UretimYolu } from "./uretim";
 import { gunlukTutar, sahaGorevlendirmesi, sahaPaketiYaz, sahaTemiz, type SahaPaketMetni } from "./saha";
+import type { SahaPaketi } from "./veri";
 
 /**
  * Eylemler: kaydı değiştiren her şey buradan geçiyor.
@@ -6734,13 +6735,60 @@ export const sahaGuncellemeIste = (ben: Kisi, oneriId: string, siralar: number[]
   const o = oneriBul(d, oneriId);
   const metin = not.trim();
   if (!o?.saha || !o.muhabirId || !metin || !siralar.length || !sahaGuncellemeIsteyebilir(ben, o, d)) return false;
-  if (siralar.some((i) => !o.saha!.paketler[i])) return false;
+  if (siralar.some((i) => !o.saha!.paketler[i] || o.saha!.paketler[i].ret)) return false;
   const istek = { not: metin.slice(0, 1000), kisiId: ben.id, zaman: simdi() };
   const saha = { ...o.saha, paketler: o.saha.paketler.map((x, i) => (siralar.includes(i) ? { ...x, istek } : x)) };
   const yaz = { ...d, oneriler: d.oneriler.map((x) => (x.id === oneriId ? { ...x, saha } : x)) };
   const numaralar = [...siralar].sort((a, b) => a - b).map((i) => i + 1).join(", ");
   kaydet(hareketYaz(yaz, { kisiId: ben.id, tip: "sahaGuncellemeIstendi", oneriId, veri: { sira: numaralar, not: istek.not } }));
   kisiyeBildir({ kime: o.muhabirId, olay: "sahaGuncelle", paketId: oneriId, metin: `${(o.paketBasligi || o.haberBasligi).trim()} · ${numaralar}`, anahtar: `${oneriId}:${istek.zaman}` });
+  return true;
+};
+
+/* Saha paketinde tek değişiklik: dizide yalnız o paket yenilenir (eylem temeli getir()'den). */
+const sahaPaketiniDegistir = (d: Durum, o: Oneri, sira: number, f: (p: SahaPaketi) => SahaPaketi): Durum => ({
+  ...d,
+  oneriler: d.oneriler.map((x) => (x.id === o.id ? { ...x, saha: { ...o.saha!, paketler: o.saha!.paketler.map((p, i) => (i === sira ? f(p) : p)) } } : x)),
+});
+const sahaPaketAdi = (p: SahaPaketi) => (p.strap ?? p.aciklama ?? "").slice(0, 120);
+
+/*
+ * Planlama'nın saha paketine notu (kullanıcı: planlamacı ekstra not iletebilsin): muhabirden iş istemez;
+ * zilde ve telefonda haber, öneri sayfasında paketin altında.
+ */
+export const sahaPaketNotuEkle = (ben: Kisi, oneriId: string, sira: number, metin: string) => {
+  const d = getir();
+  const o = oneriBul(d, oneriId);
+  const yazi = metin.trim();
+  if (!o?.saha?.paketler[sira] || !o.muhabirId || !yazi || !sahaGuncellemeIsteyebilir(ben, o, d)) return false;
+  const not = { metin: yazi.slice(0, 1000), kisiId: ben.id, zaman: simdi() };
+  const p = o.saha.paketler[sira];
+  kaydet(hareketYaz(sahaPaketiniDegistir(d, o, sira, (x) => ({ ...x, notlar: [...(x.notlar ?? []), not] })), { kisiId: ben.id, tip: "sahaPaketNotu", oneriId, veri: { sira: String(sira + 1), not: not.metin, strap: sahaPaketAdi(p) } }));
+  kisiyeBildir({ kime: o.muhabirId, olay: "sahaNot", paketId: oneriId, metin: `${sahaPaketAdi(p)} · ${not.metin}`, anahtar: `${oneriId}:not:${not.zaman}` });
+  return true;
+};
+
+/*
+ * Saha paketinin reddi (kullanıcı: bazı paketler reddedilebilsin): öneri ve öbür paketler yerinde kalır,
+ * açık güncelleme isteği kapanır. Gerekçe isteğe bağlı. Geri alınabilir.
+ */
+export const sahaPaketiReddet = (ben: Kisi, oneriId: string, sira: number, gerekce: string) => {
+  const d = getir();
+  const o = oneriBul(d, oneriId);
+  const p = o?.saha?.paketler[sira];
+  if (!o || !p || p.ret || !sahaGuncellemeIsteyebilir(ben, o, d)) return false;
+  const ret = { ...(gerekce.trim() && { gerekce: gerekce.trim().slice(0, 1000) }), kisiId: ben.id, zaman: simdi() };
+  kaydet(hareketYaz(sahaPaketiniDegistir(d, o, sira, ({ istek: _i, ...x }) => ({ ...x, ret })), { kisiId: ben.id, tip: "sahaPaketiReddedildi", oneriId, veri: { sira: String(sira + 1), strap: sahaPaketAdi(p), ...(ret.gerekce && { not: ret.gerekce }) } }));
+  kisiyeBildir({ kime: o.muhabirId!, olay: "sahaRet", paketId: oneriId, metin: sahaPaketAdi(p), anahtar: `${oneriId}:ret:${sira}:${ret.zaman}` });
+  return true;
+};
+
+export const sahaPaketiRetGeriAl = (ben: Kisi, oneriId: string, sira: number) => {
+  const d = getir();
+  const o = oneriBul(d, oneriId);
+  const p = o?.saha?.paketler[sira];
+  if (!o || !p?.ret || !sahaGuncellemeIsteyebilir(ben, o, d)) return false;
+  kaydet(hareketYaz(sahaPaketiniDegistir(d, o, sira, ({ ret: _r, ...x }) => x), { kisiId: ben.id, tip: "sahaPaketiRetGeriAlindi", oneriId, veri: { sira: String(sira + 1), strap: sahaPaketAdi(p) } }));
   return true;
 };
 

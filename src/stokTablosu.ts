@@ -72,6 +72,8 @@ export interface TabloSatiri {
   /** Saha görevinin paket satırı: önerinin satırının (ana) altında, sıra numarasıyla; karar ve düzenleme anada. */
   /** sira ekrandaki numara (boş paket atlanır), indeks önerinin `saha.paketler` dizisindeki yeri (düzeltme ona yazılır). */
   sahaAlt?: { ana: string; sira: number; indeks: number };
+  /** Reddedilen saha paketi: tabloda soluk, yerinde; çıktıya girmez (ciktiSatirlari). */
+  sahaRet?: boolean;
 }
 
 /*
@@ -203,7 +205,8 @@ const sahaMetni = (o?: Oneri) => {
   if (!s) return "";
   const km = s.uzaklikKm != null ? ` (${s.uzaklikKm} ${ct("كم")})` : "";
   const bas = `${ct("مهمة ميدانية")}: ${s.mekan.trim()}${km} · ${tabloTarihi(s.baslangic)} - ${tabloTarihi(s.bitis)}`;
-  const paketler = s.paketler.map((p, i) => `${i + 1}- ${p.sonra ? `${ct("يُحدَّد لاحقًا")}${p.aciklama?.trim() ? `: ${p.aciklama.trim()}` : ""}` : (p.strap ?? "").trim()}`);
+  // Reddedilen paket görev postasına ve çıktıya girmez (kullanıcı: bazı paketler reddedilebilsin).
+  const paketler = s.paketler.filter((p) => !p.ret).map((p, i) => `${i + 1}- ${p.sonra ? `${ct("يُحدَّد لاحقًا")}${p.aciklama?.trim() ? `: ${p.aciklama.trim()}` : ""}` : (p.strap ?? "").trim()}`);
   return [bas, ...paketler].join("\n");
 };
 
@@ -230,6 +233,7 @@ const sahaAltSatirlari = (ana: TabloSatiri): TabloSatiri[] =>
     saha: "",
     sahaAdet: undefined,
     sahaAlt: { ana: ana.id, sira: i + 1, indeks },
+    ...(p.ret && { sahaRet: true }),
     devir: undefined,
   }));
 
@@ -392,8 +396,11 @@ export const sonradanMi = (s: TabloSatiri, plan?: Pick<HaftalikPlan, "id" | "dur
   !!plan && stokPlanDurumu(plan) === "kesinlesti" && (s.haftaId !== plan.id || !!s.kalem?.sonradan);
 
 /** Çıktıya giren satırlar: kaldırılan, reddedilen ve kesinleşmeden sonra gelen girmez. */
-export const ciktiSatirlari = (satirlar: TabloSatiri[], plan?: Pick<HaftalikPlan, "id" | "durum" | "stokDurum">) =>
-  satirlar.filter((s) => !s.dusuk && !sonradanMi(s, plan));
+export const ciktiSatirlari = (satirlar: TabloSatiri[], plan?: Pick<HaftalikPlan, "id" | "durum" | "stokDurum">) => {
+  // Reddedilen saha paketi de girmez; önerinin ortak masraf hücresi kalan paketlerle yayılır.
+  const l = satirlar.filter((s) => !s.dusuk && !s.sahaRet && !sonradanMi(s, plan));
+  return l.map((s) => (s.sahaAdet ? { ...s, sahaAdet: l.filter((x) => x.sahaAlt?.ana === s.id).length } : s));
+};
 
 /* Kurumun tablosunun sütunları, sağdan sola sırasıyla; başlıklar kurumun Arapçası, gösterilirken çıktının dilinde (cikti.ts → ct). */
 export const TABLO_SUTUNLARI = [

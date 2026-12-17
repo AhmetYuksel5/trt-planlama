@@ -760,6 +760,16 @@ export interface SahaPaketi {
   istek?: { not: string; kisiId: string; zaman: string };
   /** Muhabirin isteğe son yanıtı (Stok'ta "güncellendi" işareti). */
   guncelleme?: { kisiId: string; zaman: string };
+  /*
+   * Planlama'nın bu pakete notu (kullanıcı: planlamacı ekstra not iletebilsin): muhabirden iş istemez,
+   * bilgi verir; eskisi silinmez.
+   */
+  notlar?: { metin: string; kisiId: string; zaman: string }[];
+  /*
+   * Paketin reddi (kullanıcı: bazı paketler reddedilebilsin): öneri ve öbür paketler yerinde kalır;
+   * reddedilen tabloda soluk durur, çıktıya ve görev postasına girmez. Geri alınabilir.
+   */
+  ret?: { gerekce?: string; kisiId: string; zaman: string };
 }
 export interface SahaTalebi {
   mekan: string;
@@ -2493,6 +2503,9 @@ export const HAREKET_TIPLERI = [
   "sahaGuncellemeIstendi",
   "sahaPaketiGuncellendi",
   "sahaPaketiDuzenlendi",
+  "sahaPaketNotu",
+  "sahaPaketiReddedildi",
+  "sahaPaketiRetGeriAlindi",
   "oneriYenidenGonderildi",
   "talimatVerildi",
   "paketOncelikli",

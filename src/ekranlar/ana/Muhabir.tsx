@@ -11,6 +11,7 @@ import { SADE_ASAMA_ADI, adimAdi, adimTuru, geciktiMi, paketYolu, sadeAkis, sade
 import { AsamaCubugu } from "../../bilesenler/Parcalar";
 import { birimAdi } from "../../yapi";
 import { sahaIstekleri } from "../../saha";
+import { SahaEtiketi } from "../oneri/SahaKutusu";
 import { YAPILACAK_GRUPLARI, bugunkuYapilacakSayisi, muhabirYapilacaklari, type Yapilacak, type YapilacakGrubu } from "../../yapilacaklar";
 import { paketGunu } from "../../bitmisPaket";
 import { ayAdi, aralikYaz } from "../../dil";
@@ -496,6 +497,7 @@ function SahaIstekKutusu({ ben }: { ben: Kisi }) {
                 <a href={`#/oneriler/${oneri.id}`}>
                   <Icerik blok>{paket.sonra ? paket.aciklama : paket.strap}</Icerik>
                 </a>
+                <SahaEtiketi />
                 <small>
                   {[t("sahaPaketNo", { n: sira + 1 }), oneri.saha?.mekan, paket.istek && tarihYaz(paket.istek.zaman.slice(0, 10), dil, "kisa")].filter(Boolean).join(" · ")}
                 </small>

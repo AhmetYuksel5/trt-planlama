@@ -255,6 +255,8 @@ export const KISI_OLAYLARI = {
   videoGeldi: { tr: "Görev verdiğin paketin videosu geldi", ar: "وصل فيديو التقرير الذي كلّفت به", en: "Video arrived for a package you assigned" },
   // Muhabire: saha görevinin paketinden güncelleme istendi (paketId önerinin kimliği, öneri sayfası açılır).
   sahaGuncelle: { tr: "Saha paketin için güncelleme istendi", ar: "طُلب تحديث تقرير المهمة الميدانية", en: "An update was requested for your field package" },
+  sahaNot: { tr: "Saha paketine Planlama'dan not", ar: "ملاحظة من التخطيط على تقرير المهمة الميدانية", en: "A note from Planning on your field package" },
+  sahaRet: { tr: "Saha paketin reddedildi", ar: "رُفض تقرير المهمة الميدانية", en: "Your field package was rejected" },
 } as const;
 /*
  * Kişiden kişiye mesaj (src/dogrudanMesaj.ts; kullanıcı: mesaj gelince telefon da çalsın).
@@ -276,6 +278,6 @@ export const kisiOlayYuku = (a: Abonelik, olay: KisiOlayi, metin: string, paketI
   baslik: KISI_OLAYLARI[olay][a.dil] ?? KISI_OLAYLARI[olay].tr,
   metin: metin.slice(0, 180),
   // Fikra paket değil: muhabirin ana sayfasında (Yapılacaklar'ın başı); paketId fikranın kimliği.
-  yol: olay === "fikra" ? "#/" : olay === "sahaGuncelle" ? `#/oneriler/${encodeURIComponent(paketId)}` : `#/paketler/${encodeURIComponent(paketId)}`,
+  yol: olay === "fikra" ? "#/" : olay === "sahaGuncelle" || olay === "sahaNot" || olay === "sahaRet" ? `#/oneriler/${encodeURIComponent(paketId)}` : `#/paketler/${encodeURIComponent(paketId)}`,
   etiket: `paket-${paketId}-${olay}`,
 });

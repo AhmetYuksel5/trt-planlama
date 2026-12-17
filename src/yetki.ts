@@ -805,6 +805,9 @@ const MUHABIR_ONERI_BILDIRIMI: readonly HareketTipi[] = [
   // Saha paketinden güncelleme istendi ya da Planlama paketi düzeltti (kullanıcı: muhabire dönüp güncelleme istensin).
   "sahaGuncellemeIstendi",
   "sahaPaketiDuzenlendi",
+  "sahaPaketNotu",
+  "sahaPaketiReddedildi",
+  "sahaPaketiRetGeriAlindi",
   "oneriMuhabireGonderildi",
   "oneriMuhabirAtandi",
   "oneriGeriCekildi",
@@ -918,6 +921,8 @@ export const sahaPaketiDuzenleyebilir = (ben: Kisi | undefined, o: Oneri, sira: 
   !!ben &&
   !sahaKapali(o) &&
   !!o.saha?.paketler[sira] &&
+  // Reddedilen paket düzenlenmez: önce ret geri alınır.
+  !o.saha.paketler[sira].ret &&
   (oneriDuzenleyebilir(ben, o, d) || (o.muhabirId === ben.id && !masaOnerisiGizli(o) && !!o.saha.paketler[sira].istek));
 
 /** Muhabirsiz girilmiş olay önerisi (kaynak ve talimat da yok); ret ve geri çekilmişte değil. */

@@ -163,7 +163,8 @@ saymaz. Görevlendirme postası (`kalemSatiri`) saha metnini numaralı paketleri
 Test `testler/oneri-saha.cjs`.
 
 Saha paketlerinin tek tek revizyonu (kullanıcı: saha görevinde gönderilen paketler tek tek düzeltilip
-güncellenemiyordu; revize edilsin, muhabire dönüp güncelleme istensin). Önerinin durumu ve plandaki ya da
+güncellenemiyordu; revize edilsin, muhabire dönüp güncelleme istensin; planlamacı ekstra not iletsin, bazılarını
+reddetsin; bu paketlerin saha görevi etiketi olsun). Önerinin durumu ve plandaki ya da
 Stok'taki yeri değişmez; yalnız `Oneri.saha.paketler[i]` değişir (kural kısıtlı kişiye durumu aynı kalan
 öneriyi yazdırıyor, kural değişmedi).
 - Planlama (önerinin düzenleme yetkisi, `sahaPaketiDuzenleyebilir`): Stok tablosunda paket satırının strap,
@@ -172,9 +173,10 @@ Stok'taki yeri değişmez; yalnız `Oneri.saha.paketler[i]` değişir (kural kı
   pakette "Düzenle". "Daha sonra belirlenecek" pakete strap yazılınca belirlenmiş olur (`saha.ts →
   sahaPaketiYaz`; boş strap ve sınırı aşan kabul edilmez). Eylem `eylemler.ts → sahaPaketiKaydet`, hareket
   `sahaPaketiDuzenlendi` (muhabirin zilinde).
-- "Güncelleme iste" (`sahaGuncellemeIsteyebilir`: muhabiri olan, reddedilmemiş, masanın gizli önerisi
-  olmayan): Stok'ta seçili önerinin paket satırında (telefonda paket kartında) küçük pencere
-  (`SahaIstekPenceresi`), öneri sayfasında paketin altında; not zorunlu. `SahaPaketi.istek` {not, kişi, an},
+- İşlemler tek pencerede (`SahaPaketPenceresi`; satır kalabalık olmasın): Stok'ta seçili önerinin paket
+  satırında (telefonda paket kartında) "İşlemler", öneri sayfasında her pakette "Düzenle" ve "İşlemler".
+  Yetki `sahaGuncellemeIsteyebilir` (muhabiri olan, reddedilmemiş, masanın gizli önerisi olmayan öneri).
+- "Güncelleme iste": not zorunlu. `SahaPaketi.istek` {not, kişi, an},
   hareket `sahaGuncellemeIstendi` (zil), telefon bildirimi `sahaGuncelle` (öneri sayfasını açar). Planlama
   isteği geri alabilir (`sahaGuncellemeIstegiGeriAl`). Stok'ta paket satırının durum hücresinde "Güncelleme
   bekleniyor", yanıttan sonra "Güncellendi · gün" (`SahaIstekRozeti`).
@@ -182,7 +184,15 @@ Stok'taki yeri değişmez; yalnız `Oneri.saha.paketler[i]` değişir (kural kı
   menüye ve kutucuğa eklenir), satır önerinin sayfasına gider; orada yalnız istenen pakette istek notu ve
   "Güncelle" (dört alan), "Gönder"le `istek` kalkar, `guncelleme` {kişi, an} yazılır, hareket
   `sahaPaketiGuncellendi`. İstek yokken muhabir paketi düzenleyemez.
-- Önerinin düzenleme formu (`sahaTemiz`) istek ve yanıt alanlarını korur. Test `testler/saha-revize.cjs`.
+- "Not ilet": `SahaPaketi.notlar` (eklenir, silinmez), muhabirden iş istemez; hareket `sahaPaketNotu`, telefon
+  `sahaNot`; öneri sayfasında paketin altında herkese.
+- "Reddet": gerekçe isteğe bağlı, `SahaPaketi.ret`; açık istek kapanır, paket düzenlenmez (önce ret geri alınır),
+  öneri ve öbür paketler yerinde. Stok'ta satır yerinde soluk ve üstü çizili, "Reddedildi" (`TabloSatiri.sahaRet`);
+  kopya, Excel, baskı (`ciktiSatirlari`; ortak masraf hücresi kalan paketlerle yayılır) ve görev postası
+  (`sahaMetni`) almaz. Hareket `sahaPaketiReddedildi`, telefon `sahaRet`; "Reddi geri al" (`sahaPaketiRetGeriAlindi`).
+- Etiket: saha paketinin Stok satırında ve telefon kartında strap'in önünde, muhabirin istek listesinde
+  "Saha görevi" (`SahaEtiketi`; ekranda, çıktıda yok). Önerinin kendi satırında yok (onun saha başı var).
+- Önerinin düzenleme formu (`sahaTemiz`) istek, yanıt, not ve ret alanlarını korur. Test `testler/saha-revize.cjs`.
 
 Kolun ekrandaki adı "Masa" (`dil.ts → tur`). "Yeni öneri"
 sayfasının başlığı yok, doğrudan form. Formda Next Day / haftalık ayrımı

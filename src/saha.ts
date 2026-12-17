@@ -59,7 +59,7 @@ export const sahaTemiz = (s: SahaTalebi | undefined): SahaTalebi | null => {
     .slice(0, SAHA_EN_COK_PAKET)
     .map((p): SahaPaketi => {
       // Güncelleme isteği ve yanıtı formdan geçerken düşmesin (önerinin düzenleme formu da bu yoldan kaydediyor).
-      const iz = { ...(p.istek && { istek: p.istek }), ...(p.guncelleme && { guncelleme: p.guncelleme }) };
+      const iz = { ...(p.istek && { istek: p.istek }), ...(p.guncelleme && { guncelleme: p.guncelleme }), ...(p.notlar?.length && { notlar: p.notlar }), ...(p.ret && { ret: p.ret }) };
       if (p.sonra) return { sonra: true, aciklama: p.aciklama!.trim(), ...iz };
       const x: SahaPaketi = { strap: p.strap!.trim(), ...iz };
       for (const k of ["gelisme", "islemeFikri", "gorselIsleme", "aciklama"] as const) if (p[k]?.trim()) x[k] = p[k]!.trim();
@@ -124,5 +124,5 @@ export const sahaIstekleri = (d: Pick<Durum, "oneriler">, muhabirId: string): { 
   d.oneriler.flatMap((o) =>
     o.muhabirId !== muhabirId || o.durum === "reddedildi" || o.durum === "geriCekildi" || masaOnerisiGizli(o)
       ? []
-      : (o.saha?.paketler ?? []).flatMap((paket, sira) => (paket.istek ? [{ oneri: o, sira, paket }] : [])),
+      : (o.saha?.paketler ?? []).flatMap((paket, sira) => (paket.istek && !paket.ret ? [{ oneri: o, sira, paket }] : [])),
   );

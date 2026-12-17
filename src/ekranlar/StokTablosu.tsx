@@ -1,6 +1,6 @@
 import { ciktiYani, ciktiYonu } from "../ornekDili";
 import { ct } from "../cikti";
-import { Check, Circle, ClipboardCopy, Download, MessageSquareReply, MoreHorizontal, Printer, X } from "lucide-react";
+import { Check, Circle, ClipboardCopy, Download, MoreHorizontal, Printer, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Icerik, Rozet, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
@@ -39,7 +39,7 @@ import { bugun } from "../tarih";
 import { getir, useVeri, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../veri";
 import { XLSX_TURU, xlsxYaz } from "../xlsx";
 import { kararVerebilir, sahaGuncellemeIsteyebilir, sahaPaketiDuzenleyebilir, uretimYoluBelirleyebilir, yapabilir } from "../yetki";
-import { SahaIstekPenceresi, SahaIstekRozeti } from "./oneri/SahaKutusu";
+import { SahaEtiketi, SahaIstekRozeti, SahaPaketPenceresi } from "./oneri/SahaKutusu";
 import { KalemPostaDugmesi } from "./haftalik/Takdir";
 import { useTelefon } from "./takvim/ortak";
 import { OneriAyrinti } from "./oneri/OneriGovde";
@@ -292,16 +292,16 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
     if (!p) return undefined;
     return c === "strap" ? (p.strap ?? "") : c === "isleme" ? (p.islemeFikri || p.gelisme || "") : c === "gorsel" ? (p.gorselIsleme ?? "") : undefined;
   };
-  // Seçili saha paketinde "Güncelleme iste" (istek açıksa rozet yeter; geri alma öneri sayfasında).
+  // Seçili saha paketinde "İşlemler": güncelleme iste, not ilet, reddet (ret ve istek geri alma da orada).
   const sahaIstegi = (s: TabloSatiri) =>
-    s.sahaAlt && s.oneri && !s.oneri.saha?.paketler[s.sahaAlt.indeks]?.istek && sahaGuncellemeIsteyebilir(ben, s.oneri, v) ? (
+    s.sahaAlt && s.oneri && sahaGuncellemeIsteyebilir(ben, s.oneri, v) ? (
       <button
         type="button"
         className="dugme dugme-ikincil dugme-kucuk"
         onClick={(e) => (e.stopPropagation(), setPencere({ tur: "sahaIstek", oneriId: s.oneri!.id, indeks: s.sahaAlt!.indeks }))}
-        data-st-saha-iste={s.sahaAlt.sira}
+        data-st-saha-islem={s.sahaAlt.sira}
       >
-        <MessageSquareReply size={14} /> {t("sahaGuncellemeIste")}
+        <MoreHorizontal size={14} /> {t("sahaIslemler")}
       </button>
     ) : null;
   const duzenlenir = (s: TabloSatiri, c: TabloSutunu) => {
@@ -378,7 +378,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                   <tr
                     key={s.id}
                     data-renk={s.renk}
-                    className={`st-renk-${s.renk}${grupBasiMi(satirlar, i) ? " st-grup-bas" : ""}${acik ? " secili" : ""}${s.dusuk ? " dusuk" : ""}${s.sahaAlt ? " st-saha-alt" : ""}`}
+                    className={`st-renk-${s.renk}${grupBasiMi(satirlar, i) ? " st-grup-bas" : ""}${acik ? " secili" : ""}${s.dusuk ? " dusuk" : ""}${s.sahaAlt ? " st-saha-alt" : ""}${s.sahaRet ? " st-saha-ret" : ""}`}
                     onClick={() => setSecili(anaId)}
                     data-tablo-satir={s.id}
                     data-durum={s.durum}
@@ -412,6 +412,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                             <MasrafHucresi s={s} baslik={`${sutunAdi("masraf")} · ${s.strap}`} />
                           ) : (
                             <Icerik blok>
+                              {c === "strap" && s.sahaAlt && <SahaEtiketi />}
                               <span className={acik ? undefined : "st-kes"}>{deger}</span>
                               {c === "strap" && s.saha && <span className="st-saha soluk" data-st-saha>{s.saha}</span>}
                             </Icerik>
@@ -461,7 +462,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
         </details>
       )}
       {pencere?.tur === "ayrinti" && pencere.s.oneri && <OneriAyrinti ben={ben} oneri={pencere.s.oneri} kapat={() => setPencere(null)} />}
-      {pencere?.tur === "sahaIstek" && <SahaIstekPenceresi oneriId={pencere.oneriId} sira={pencere.indeks} kapat={() => setPencere(null)} />}
+      {pencere?.tur === "sahaIstek" && <SahaPaketPenceresi oneriId={pencere.oneriId} sira={pencere.indeks} kapat={() => setPencere(null)} />}
     </div>
   );
 }
@@ -557,11 +558,14 @@ function TabloKartlari({
         // Saha paketi: önerinin kartının altında küçük kart (strap; açınca işleme ve görsel), masraf ve karar önerinin kartında.
         if (s.sahaAlt)
           return (
-            <div key={s.id} className={`st-renk-${s.renk} st-saha-alt`} data-renk={s.renk}>
+            <div key={s.id} className={`st-renk-${s.renk} st-saha-alt${s.sahaRet ? " st-saha-ret" : ""}`} data-renk={s.renk}>
               <article className={`st-kart${acik ? " acik" : ""}${s.dusuk ? " dusuk" : ""}`} data-tablo-satir={s.id} data-st-saha-paket={s.sahaAlt.sira}>
                 <button type="button" className="st-kart-bas" onClick={() => setSecili(acik ? null : s.id)} aria-expanded={acik}>
                   <small>{i + 1}</small>
-                  <Icerik blok>{s.strap || "—"}</Icerik>
+                  <Icerik blok>
+                    <SahaEtiketi />
+                    {s.strap || "—"}
+                  </Icerik>
                 </button>
                 <SahaIstekRozeti p={s.oneri?.saha?.paketler[s.sahaAlt.indeks]} />
                 {acik && sahaIstegi(s)}

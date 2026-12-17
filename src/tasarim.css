@@ -6781,6 +6781,17 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .saha-istek-formu textarea { inline-size: 100%; min-inline-size: 0; }
 .saha-istek-kim { font-weight: 600; }
 .st-durum .saha-rozet { display: inline-block; margin-block-end: 4px; }
+/* Saha paketinin etiketi (Stok satırı ve kartı, muhabirin listesi): küçük, metnin önünde, satırı büyütmeden. */
+.saha-etiket { display: inline-flex; align-items: center; gap: 3px; margin-inline-end: 6px; padding: 0 6px; border-radius: 999px; font-size: 0.72rem; line-height: 1.6; white-space: nowrap; vertical-align: 1px; color: var(--uyari, #b45309); background: color-mix(in srgb, var(--uyari, #b45309) 12%, transparent); }
+/* Reddedilen saha paketi yerinde, soluk ve üstü çizili; çıktıya girmez. */
+.st-saha-ret td:not(.st-durum), .st-saha-ret .st-kart-bas { opacity: 0.55; }
+.st-saha-ret [data-tablo-hucre="strap"] .st-kes, .st-saha-ret [data-tablo-hucre="strap"] > .icerik > span:last-child, .st-saha-ret .st-kart-bas .icerik { text-decoration: line-through; }
+.saha-goster-paketler > li.saha-ret > .saha-goster-satir .saha-goster-metin > .icerik { text-decoration: line-through; opacity: 0.6; }
+.saha-notlar { margin: 0; padding-inline-start: 1em; display: grid; gap: 2px; font-size: 0.9em; }
+.saha-islem-sekmeleri { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 760px) {
+  .saha-islem-sekmeleri .dugme, [data-saha-paket-penceresi] .dugme { min-block-size: 44px; }
+}
 @media (max-width: 760px) {
   .saha-goster-dugmeler .dugme { min-block-size: 44px; }
 }
