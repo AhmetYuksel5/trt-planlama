@@ -216,7 +216,8 @@
   AnaPano.tsx`, kurallar `anaPano.ts`): 961 pikselden genişte `PlanlamaAna` panoyu
   çizer, dar ekranda kutular ve sağ panel (mobil denetimde onaylı) kalır. Üstte
   bugünün zaman çizgisi (`bilesenler/GunCizgisi.tsx`, Newsdesk'le ortak; GMT, başlıkta yazılı; 04–21, en geç olay geceyse 24'e dek;
-  olaylar etiketleri çakışmasın diye sıralara dağılır, sağ uçtakinin etiketi sola açılır, toplantılar, yarının çağrısının
+  olaylar etiketleri çakışmasın diye sıralara dağılır (en çok 16; 6 iken yoğun saatte sığmayanlar son sırada üst
+  üste biniyor, pakete basılamıyordu; ray sıra sayısıyla uzar; `newsdesk.cjs` saati 10:30 GMT'ye sabitler), sağ uçtakinin etiketi sola açılır, toplantılar, yarının çağrısının
   son saati, canlılar kayıttaki GMT saatiyle, "şimdi" çizgisi; kullanıcı: 16 GMT girilen canlı
   İstanbul'a çevrilip dilimsiz "19:00" görünüyordu; `anaPano.ts → gunOlaylari`; test
   `testler/zaman-cizgisi.cjs`; `gunOlaylari`, `siradakiOlay`: "Sıradaki: X · 2 sa

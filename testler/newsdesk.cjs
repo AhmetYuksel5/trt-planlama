@@ -10,6 +10,9 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1400, height: 1000 } });
+  // Saat yoğun aralıkta sabit (10:30 GMT): olaylar çizgide yığılır; eskiden etiketler son sırada üst üste
+  // biniyor, pakete basılamıyordu (GunCizgisi.tsx → EN_COK_SIRA). Saate göre geçip kalmasın.
+  await p.clock.install({ time: new Date(`${new Date().toISOString().slice(0, 10)}T10:30:00Z`) });
   p.on("pageerror", (e) => console.log("HATA", String(e)));
   p.on("dialog", (x) => x.accept());
   const gir = async (kim, yol) => {

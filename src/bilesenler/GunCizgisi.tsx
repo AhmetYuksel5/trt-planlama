@@ -40,7 +40,11 @@ const konumlayici = (bit: number) => (saat: string) => {
  */
 const ETIKET = 15;
 const SAG = 82;
-const EN_COK_SIRA = 6;
+/*
+ * Sıra sınırı yüksek: 6 iken yoğun saatte (sabah teslimleri, canlılar, toplantı aynı aralıkta) sığmayan
+ * etiketler son sıraya üst üste biniyor, pakete basılamıyordu. Ray sıra sayısıyla uzar.
+ */
+const EN_COK_SIRA = 16;
 const siralar = (konumlar: number[]) => {
   const sira: [number, number][][] = [];
   return konumlar.map((x) => {
