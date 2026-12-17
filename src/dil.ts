@@ -1050,6 +1050,7 @@ const M = {
   kartGorunumu: m("Kartlar", "بطاقات", "Cards"),
   listeGorunumu: m("Liste", "قائمة", "List"),
   oneriyiAc: m("Öneriyi aç", "فتح المقترح", "Open proposal"),
+  oneriCipi: m("Öneri", "مقترح", "Proposal"),
   belgedeDuzenle: m("Belgede düzenle", "التحرير على المستند", "Edit on the document"),
   altinaEkle: m("Altına ekle", "إضافة تحته", "Add below"),
   takipEkle: m("Takip ekle", "إضافة متابعة", "Add follow-up"),

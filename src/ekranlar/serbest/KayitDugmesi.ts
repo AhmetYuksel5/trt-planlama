@@ -59,9 +59,14 @@ const oneriSimgeleri = (st: EditorState, y: KayitYazilari): Decoration[] => {
         () => {
           const b = document.createElement("button");
           b.type = "button";
-          b.className = "sb-oneri-simge";
+          b.className = "oneri-cipi sb-oneri-simge";
+          b.dir = document.documentElement.dir || "ltr";
           b.contentEditable = "false";
           b.innerHTML = LAMBA;
+          // Diğer görünümlerdeki çiple aynı: yazılı, simge tek başına gözden kaçıyordu.
+          const yazi = document.createElement("span");
+          yazi.textContent = y.t("oneriCipi");
+          b.append(yazi);
           b.title = y.t("oneriyiAc");
           b.setAttribute("aria-label", y.t("oneriyiAc"));
           b.setAttribute("data-plan-oneri", id);

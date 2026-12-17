@@ -6656,6 +6656,10 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 /* Kaydı başka yerde silinen bağlı satır: belgeye dokunulmaz, üstü çizili ve soluk (KayitDugmesi.ts → yetimler). */
 .sb-duzenleyici .sb-kayitsiz { text-decoration: line-through; opacity: 0.55; }
 /* Serbest belgede öneriden gelen kayda bağlı satırın 💡'si (KayitDugmesi.ts → oneriSimgeleri): küçük, soluk. */
-.sb-oneri-simge { display: inline-grid; place-items: center; min-inline-size: 28px; min-block-size: 28px; margin-inline-start: 6px; vertical-align: middle; border: 0; border-radius: 6px; background: none; color: var(--sonuk); cursor: pointer; opacity: 0.7; }
-.sb-oneri-simge:hover { opacity: 1; color: var(--vurgu); background: var(--yuzey-2); }
-@media (pointer: coarse) { .sb-oneri-simge { min-inline-size: 44px; min-block-size: 44px; } }
+/* Plandaki kaydın önerisi: yazılı çip, her görünümde aynı (OneriyiAc, serbestte oneriSimgeleri). */
+.oneri-cipi { display: inline-flex; align-items: center; gap: 4px; min-block-size: 28px; max-inline-size: 18em; padding: 0 10px; border: 0; border-radius: var(--yaricap-hap); background: var(--uyari-sis); color: var(--uyari); font: inherit; font-family: var(--yazi); font-size: var(--punto-mini); font-weight: 600; line-height: 1.2; cursor: pointer; vertical-align: middle; white-space: nowrap; }
+.oneri-cipi > span { overflow: hidden; text-overflow: ellipsis; }
+.oneri-cipi svg { flex: none; }
+.oneri-cipi:hover { filter: brightness(.96); }
+.sb-oneri-simge { margin-inline-start: 6px; }
+@media (pointer: coarse) { .oneri-cipi { min-block-size: 44px; } }

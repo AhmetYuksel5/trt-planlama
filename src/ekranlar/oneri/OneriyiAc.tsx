@@ -2,9 +2,10 @@ import { Lightbulb } from "lucide-react";
 import { useState } from "react";
 import { useDil } from "../../dil";
 import { useBen } from "../../oturum";
-import { useVeri } from "../../veri";
+import { kisiBul, useVeri } from "../../veri";
 import { kisitliKisi } from "../../yetki";
 import { OneriAyrinti } from "./OneriGovde";
+import { useArayuz } from "../belge/Parcalar";
 
 /*
  * Plandaki kayıttan (gelişme, PKG, canlı) önerisine (yeni mimari, 2. aşama):
@@ -21,17 +22,30 @@ export function useOneriSimgesi(): boolean {
 }
 
 export function OneriyiAc({ oneriId }: { oneriId?: string }) {
-  const { t } = useDil();
+  const { t, ad } = useDil();
   const ben = useBen();
   const v = useVeri();
   const acilir = useOneriSimgesi();
+  // Arapça içerik satırında da çip arayüz dilinin yönünde okunsun ("Öneri · ad").
+  const arayuz = useArayuz();
   const [acik, setAcik] = useState(false);
   const o = acilir && oneriId ? v.oneriler.find((x) => x.id === oneriId) : undefined;
   if (!o || !ben) return null;
+  const muhabir = kisiBul(v, o.muhabirId);
   return (
     <>
-      <button type="button" className="dugme dugme-sade dugme-ikon" onClick={() => setAcik(true)} title={t("oneriyiAc")} aria-label={t("oneriyiAc")} data-plan-oneri={o.id}>
-        <Lightbulb size={15} />
+      {/* Yalnız simge soluk ve küçüktü, Weekly'de gözden kaçıyordu (kullanıcı): yazılı çip, muhabirin adıyla. */}
+      <button type="button" className="oneri-cipi" lang={arayuz.lang} dir={arayuz.dir} onClick={() => setAcik(true)} title={t("oneriyiAc")} data-plan-oneri={o.id}>
+        <Lightbulb size={14} aria-hidden />
+        <span>
+          {t("oneriCipi")}
+          {muhabir && (
+            <>
+              {" · "}
+              <bdi>{ad(muhabir)}</bdi>
+            </>
+          )}
+        </span>
       </button>
       {acik && <OneriAyrinti key={o.id} ben={ben} oneri={o} kapat={() => setAcik(false)} />}
     </>
