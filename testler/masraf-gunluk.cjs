@@ -83,7 +83,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     o.sahaGerekli = true;
     o.saha = { mekan: "مخيم", baslangic: f(1), bitis: f(4), paketler: [1, 2, 3, 4].map((i) => ({ strap: "قصة " + i })) };
     o.masraflar = [
-      { id: "g1", tur: "konaklama", tutar: 400, gunluk: 100, gun: 4, para: "USD", kisiId: "pl1", zaman: "2026-12-17T08:00:00Z" },
+      { id: "g1", tur: "konaklama", tutar: 400, gunluk: 100, gun: 4, para: "USD", aciklama: "فندق قرب الحدود", kisiId: "pl1", zaman: "2026-12-17T08:00:00Z" },
       { id: "g2", tur: "ulasim", tutar: 50, para: "USD", kisiId: "pl1", zaman: "2026-12-17T08:00:00Z" },
     ];
     localStorage.setItem(K, JSON.stringify(d));
@@ -92,8 +92,28 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/stok/teklifler");
   const hucre = p.locator(`[data-tablo-satir="o-${id}"] [data-tablo-hucre="masraf"]`).first();
   if (await hucre.count()) {
+    // Karma tasarım (stok-paket.md › Ek masraf): hücrede küçük defter, ayrıntı basınca açılan kartta.
     const x = (await hucre.innerText()).replace(/\s+/g, " ");
-    ok(/USD 100 × 4 .+ = USD 400/.test(x) && /USD 450/.test(x), "Stok'ta günlük kalem ve toplam: " + x);
+    // Tek para biriminde satırda yalnız sayı, birim toplamda bir kez (dar sütun); gün tutarın yanında.
+    ok(/400 ×4/.test(x) && /\b50\b/.test(x) && /USD ?450/.test(x) && !/USD ?400/.test(x) && !/فندق/.test(x), "hücrede defter: kalem, gün, toplam; açıklama yok: " + x);
+    await hucre.locator("[data-ms-ac]").click();
+    const kart = p.locator("[data-ms-kart]");
+    const k = (await kart.innerText().catch(() => "")).replace(/\s+/g, " ");
+    ok(/100 × 4/.test(k) && /فندق قرب الحدود/.test(k) && /USD ?450/.test(k), "döküm kartında hesap, açıklama, toplam: " + k);
+    const kk = await kart.boundingBox();
+    ok(kk && kk.x >= 0 && kk.x + kk.width <= 1300 && kk.y >= 0, "kart ekranın içinde");
+    await p.keyboard.press("Escape");
+    ok((await kart.count()) === 0, "Esc ile kapanır");
+    ok(/USD ?450/.test(await p.locator("[data-ms-hafta]").innerText()), "haftanın ek masrafı tablonun altında");
+    // Telefon: kartta tek katlanır satır.
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.waitForTimeout(500);
+    const tel = p.locator(`[data-tablo-satir="o-${id}"] [data-ms-tel]`);
+    ok((await tel.count()) === 1 && /USD ?450/.test(await tel.locator("summary").innerText()), "telefonda katlanır satırda toplam");
+    ok((await tel.locator("summary").boundingBox()).height >= 44, "katlanır satır 44 px");
+    await tel.locator("summary").click();
+    ok(/100 × 4/.test(await tel.innerText()), "açılınca döküm");
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "390 px taşma yok");
   } else ok(false, "öneri Stok tablosunda yok");
 
   ok(!hatalar.length, "sayfa hatası yok " + hatalar.join(" | "));

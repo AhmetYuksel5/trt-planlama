@@ -231,7 +231,18 @@
 ### Rapor önerileri tablosu
 
 - Saha görevli öneri kolu ne olursa olsun burada; paketleri önerinin altında art arda satırlar, ek masraf ortak hücre (oneriler.md › Saha görevi).
-- Ek masraf hücresi kalem kalem (kullanıcı; `stokTablosu.ts → masrafMetni`): her satırda tür (çıktının dilinde), açıklaması, para ve tutar (bölünmez boşlukla); birden çok kalemde altta para birimine göre "المجموع". Elle yazılmış ek masraf (`Oneri.ekMasraf`) olduğu gibi. Günlük kalem hesabıyla: "إقامة: USD 100 × 4 أيام = USD 400" (uretim-paket-sayfasi.md › Günlük masraf).
+- Ek masraf hücresi ekranda "küçük defter" (kullanıcının seçtiği karma tasarım; `ekranlar/MasrafDefteri.tsx`):
+  her kalem tür (çıktının dilinde, tek satırda kısalır) ve tutar, günlükte tutarın yanında "×gün"; birden çok
+  kalemde altta "المجموع" para birimine göre. Sütun dar (13 birim, genel düzen değişmez): tek para biriminde
+  satırlarda yalnız sayı, birim toplamda sayının üstünde. Açıklama ve günlük hesap hücreye girmez, hücreye
+  basınca açılan döküm kartında (ekrana sabit; tablonun kaydırma kutusu kesmez, hücreyle kayar; Esc, × ya da
+  dışarı tıklayınca kapanır). Telefonda kartta tek katlanır satır (44 px): ad ve toplam, açılınca döküm.
+- Tablonun altında haftanın ek masrafı (`stokTablosu.ts → haftaMasrafi`): para birimine göre toplam ve kaç iş;
+  sonradan eklenenler dahil, reddedilen ve kaldırılan sayılmaz, saha görevinin ortak masrafı bir kez.
+- Kopya, Excel ve çıktıda masraf metin olarak (`masrafMetni`): her satırda tür, açıklaması, para ve tutar
+  (bölünmez boşlukla); birden çok kalemde altta "المجموع"; günlük kalem hesabıyla: "إقامة: USD 100 × 4 أيام =
+  USD 400" (uretim-paket-sayfasi.md › Günlük masraf). Elle yazılmış ek masraf (`Oneri.ekMasraf`) her yerde
+  olduğu gibi, düz metin.
 
 - Rapor önerileri tablosu (kullanıcı: stok haberlerin sistemi kurumun Google/Excel
   tablosu gibi, aynı biçimde çıktı, planlamacıya karmaşıklaştırmayan düğmeler, haftalık

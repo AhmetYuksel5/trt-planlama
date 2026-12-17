@@ -3801,6 +3801,43 @@ input.saat-girdisi:not(.vardiya-girdi) { max-inline-size: 7rem; }
 /* Ek masraf kalem kalem: her kalem kendi satırında, kesilmeden (kalemler kısa). */
 .st-izgara td.st-masraf .st-kes { display: block; white-space: pre-line; -webkit-line-clamp: unset; overflow: visible; font-size: var(--punto-kucuk); line-height: 1.5; }
 .st-kart-masraf { display: block; white-space: pre-line; }
+/* Ek masraf "küçük defter" (MasrafDefteri.tsx): kalem başına tür ve tutar, tutarlar alt alta hizalı, altta toplam. */
+.md-ac { all: unset; box-sizing: border-box; overflow: hidden; display: block; inline-size: 100%; min-block-size: 44px; cursor: pointer; border-radius: 4px; }
+.md-ac:hover { outline: 1px dashed var(--cizgi); outline-offset: 2px; }
+.md-ac:focus-visible, .md-ac[aria-expanded="true"] { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+.md-defter { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.md-kalem { display: grid; padding-block-end: 4px; border-block-end: 1px dotted var(--cizgi); }
+.md-kalem:last-child { border-block-end: 0; padding-block-end: 0; }
+.md-tur { font-size: var(--punto-kucuk); color: var(--sonuk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-gun { margin-inline-start: 2px; }
+.md-tutar { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; font-size: var(--punto-kucuk); }
+.md-tutar small { font-weight: 400; color: var(--sonuk); font-size: .78em; margin-inline-end: 3px; }
+.md-toplam { display: grid; margin-block-start: 3px; padding-block-start: 4px; border-block-start: 1.5px solid var(--sonuk); }
+.md-toplam .md-tur { font-weight: 700; color: inherit; }
+.md-toplam .md-tutar { font-weight: 800; }
+/* Toplamda birim sayının üstünde: dar sütunda "USD 1340" tek satıra sığmıyordu. */
+.md-toplam .md-tutar small { display: block; margin: 0; font-weight: 400; }
+/* Döküm kartı ekrana sabit (tablonun kaydırma kutusu kesmesin), hücrenin altında ya da üstünde. */
+.md-kart { position: fixed; z-index: 60; max-block-size: 60vh; overflow: auto; padding: 6px 12px 10px; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--yuzey); box-shadow: var(--golge-acilir); }
+.md-kart-bas { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; font-size: var(--punto-kucuk); }
+.md-kart-bas > :first-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-kapat { display: grid; place-items: center; flex: none; inline-size: 44px; block-size: 44px; margin-inline-end: -10px; border: 0; border-radius: 6px; background: none; color: var(--sonuk); cursor: pointer; }
+.md-kapat:hover { background: var(--vurgu-sis); }
+.md-dokum { list-style: none; margin: 0; padding: 0; display: grid; }
+.md-dokum li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 7px 0; border-block-end: 1px solid var(--cizgi); }
+.md-dokum-tutar { display: grid; justify-items: end; }
+.md-hesap { color: var(--sonuk); font-size: .85em; }
+.md-aciklama { grid-column: 1 / -1; color: var(--sonuk); font-size: var(--punto-kucuk); }
+.md-dokum li.md-dokum-toplam { border-block-end: 0; border-block-start: 1.5px solid var(--sonuk); font-weight: 800; }
+/* Telefonda kartın tek katlanır satırı (44 px). */
+.md-tel { margin-block-start: 8px; border: 1px solid var(--cizgi); border-radius: 8px; }
+.md-tel summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-block-size: 44px; padding: 0 12px; cursor: pointer; font-size: var(--punto-kucuk); }
+.md-tel summary::-webkit-details-marker { display: none; }
+.md-tel-toplam, .md-hafta-tutar { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: flex-end; }
+.md-tel .md-dokum { padding: 0 12px 6px; }
+/* Haftanın toplamı: tablonun altında, masraf sütununun tarafında (tablo her dilde sağdan sola, sütun solda). */
+.md-hafta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: left; gap: 4px 16px; margin-block-start: 6px; padding: 8px 12px; border: 1px solid var(--cizgi); border-radius: 6px; background: var(--vurgu-sis); font-weight: 700; }
+.md-hafta .md-tutar { font-weight: 800; }
 .st-saha { display: block; white-space: pre-line; font-size: 0.85em; margin-block-start: 4px; }
 /* Saha görevinin paket satırları önerinin altında art arda; ek masraf hücresi hepsine ortak (rowspan). */
 .st-izgara tr.st-saha-alt > td { border-block-start-style: dashed; }

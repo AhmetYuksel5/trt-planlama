@@ -21,6 +21,8 @@ import {
   TABLO_RENKLERI,
   TON_RENGI,
   hucreMetni,
+  haftaMasrafi,
+  masrafKalemleri,
   masrafYayilimi,
   tabloBasligi,
   tabloSatirlari,
@@ -40,6 +42,7 @@ import { kararVerebilir, uretimYoluBelirleyebilir, yapabilir } from "../yetki";
 import { KalemPostaDugmesi } from "./haftalik/Takdir";
 import { useTelefon } from "./takvim/ortak";
 import { OneriAyrinti } from "./oneri/OneriGovde";
+import { HaftaMasrafi, MasrafHucresi, MasrafKatlanir } from "./MasrafDefteri";
 
 /*
  * Rapor önerileri tablosu (kullanıcı: stok haberlerin sistemi kurumun Excel
@@ -379,6 +382,8 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                         >
                           {c === "n" || c === "teslim" ? (
                             <bdi dir="ltr">{deger}</bdi>
+                          ) : c === "masraf" && masrafKalemleri(s).length ? (
+                            <MasrafHucresi s={s} baslik={`${sutunAdi("masraf")} · ${s.strap}`} />
                           ) : (
                             <Icerik blok>
                               <span className={acik ? undefined : "st-kes"}>{deger}</span>
@@ -416,6 +421,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
           {ciz(sonradan, false)}
         </details>
       )}
+      <HaftaMasrafi {...haftaMasrafi([...aktif, ...sonradan])} />
       {kaldirilan.length > 0 && (
         <details className="st-kaldirilan" data-st-kaldirilanlar>
           <summary>{t("stKaldirilanlar", { n: kaldirilan.length })}</summary>
@@ -557,13 +563,14 @@ function TabloKartlari({
                 <SatirDurumu s={s} />
                 <span>
                   {s.teslim && <bdi dir="ltr">{tabloTarihi(s.teslim)}</bdi>}
-                  {s.masraf && (
+                  {s.masraf && !masrafKalemleri(s).length && (
                     <bdi dir="auto" className="st-kart-masraf" data-st-masraf>
                       {s.masraf}
                     </bdi>
                   )}
                 </span>
               </div>
+              <MasrafKatlanir s={s} ad={sutunAdi("masraf")} />
               {!acik && karar?.(s)}
               {acik && (
                 <>

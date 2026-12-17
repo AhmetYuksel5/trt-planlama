@@ -10,7 +10,7 @@ import { muhabirOnerisi, stokPlanDurumu } from "./haftalik";
 import { MASA_KOLLARI } from "./veri";
 import { sahaPaketiDolu } from "./saha";
 import { bugun, gunEkle, haftaBasi, planlananHafta, yerelGun } from "./tarih";
-import { kisiBul, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Oneri, type Paket } from "./veri";
+import { kisiBul, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Masraf, type Oneri, type Paket } from "./veri";
 
 /*
  * Rapor önerileri tablosu (kullanıcı: stok haberlerin sistemi kurumun Google
@@ -147,10 +147,30 @@ export const satirAdimlari = (d: Pick<Durum, "hareketler">, s: Pick<TabloSatiri,
  * Ek masraf kalem kalem (kullanıcı: ek masraflar hücresine kalem kalem yazsın): her satırda tür (çıktının
  * dilinde), açıklaması, para ve tutar; birden çok kalemde altta para birimine göre toplam.
  */
+/** Satırın masraf kalemleri: paketin (onaylanınca geçen), yoksa önerinin; serbest metin yazılmışsa kalem yok. */
+export const masrafKalemleri = (s: { oneri?: Oneri; paket?: Paket }): Masraf[] =>
+  s.oneri?.ekMasraf ? [] : s.paket?.masraflar?.length ? s.paket.masraflar : (s.oneri?.masraflar ?? []);
+
+/** Para birimine göre toplam (USD ile TRY toplanmaz), ilk geçen sırayla. */
+export const paraToplami = (m: Masraf[]): [string, number][] => {
+  const t = new Map<string, number>();
+  for (const x of m) t.set(x.para, (t.get(x.para) ?? 0) + x.tutar);
+  return [...t];
+};
+
+/*
+ * Haftanın ek masrafı (tablonun altındaki toplam): kalemli satırlar; reddedilen ya da kaldırılan sayılmaz,
+ * saha görevinin ortak masrafı bir kez (paket satırları önerininkini paylaşır).
+ */
+export const haftaMasrafi = (l: TabloSatiri[]) => {
+  const ic = l.filter((s) => !s.sahaAlt && !s.dusuk && masrafKalemleri(s).length);
+  return { adet: ic.length, toplam: paraToplami(ic.flatMap(masrafKalemleri)) };
+};
+
 const masrafMetni = (o?: Oneri, p?: Paket) => {
   if (o?.ekMasraf) return o.ekMasraf;
   // Paketin (onaylanınca geçen) kalemleri, yoksa önerinin kalemli masrafı.
-  const m = p?.masraflar?.length ? p.masraflar : (o?.masraflar ?? []);
+  const m = masrafKalemleri({ oneri: o, paket: p });
   if (!m.length) return "";
   // Para ile tutar bölünmesin (dar sütunda "USD" ile "300" ayrı satıra düşüyordu): bölünmez boşluk.
   const tutar = (para: string, n: number) => `${para}\u00a0${n}`;
@@ -160,9 +180,7 @@ const masrafMetni = (o?: Oneri, p?: Paket) => {
       `${metin(`ms_${x.tur}`, ciktiDili())}${x.aciklama?.trim() ? ` (${x.aciklama.trim()})` : ""}: ${x.gunluk && x.gun ? `${tutar(x.para, x.gunluk)} ×\u00a0${x.gun}\u00a0${ct("أيام")} = ` : ""}${tutar(x.para, x.tutar)}`,
   );
   if (m.length < 2) return satirlar.join("\n");
-  const toplam = new Map<string, number>();
-  for (const x of m) toplam.set(x.para, (toplam.get(x.para) ?? 0) + x.tutar);
-  return [...satirlar, `${ct("المجموع")}: ${[...toplam].map(([para, n]) => tutar(para, n)).join(" · ")}`].join("\n");
+  return [...satirlar, `${ct("المجموع")}: ${paraToplami(m).map(([para, n]) => tutar(para, n)).join(" · ")}`].join("\n");
 };
 
 const ulkeMetni = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, muhabirId?: string) => {

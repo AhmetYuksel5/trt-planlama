@@ -87,7 +87,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(basliklar.length === 10 && basliklar[1].includes("اسم المراسل") && basliklar[8].includes("تكاليف إضافية"), "kurumun dokuz sütunu ve durum");
   const tarih = gun(5).split("-").reverse().join(".");
   ok((await satir.locator('[data-tablo-hucre="teslim"]').innerText()).trim() === tarih, "teslim kurumun biçiminde: " + tarih);
-  ok((await satir.locator('[data-tablo-hucre="masraf"]').innerText()).includes("USD 200"), "masraf sütunda");
+  ok(/USD\s*200/.test(await satir.locator('[data-tablo-hucre="masraf"]').innerText()), "masraf sütunda");
   ok((await satir.getAttribute("data-durum")) === "yeni", "durum Yeni");
   // Aynı muhabirin satırları bir arada, ad her satırda (kullanıcı); renk yayın yerinden
   const s2 = p.locator('[data-tablo-satir="o-o-tb-2"]');

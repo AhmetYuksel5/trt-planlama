@@ -760,6 +760,8 @@ const M = {
   ms_diger: m("Diğer", "أخرى", "Other"),
   msEkle: m("Masraf ekle", "إضافة مصروف", "Add expense"),
   msGunluk: m("Günlük", "يومي", "Daily"),
+  msDokum: m("Ek masrafın dökümü", "تفصيل التكاليف الإضافية", "Extra cost breakdown"),
+  msHaftaToplam: m("Haftanın ek masrafı · {n} iş", "التكاليف الإضافية للأسبوع · الأعمال: {n}", "Week's extra costs · {n} items"),
   msGunlukTutar: m("Günlük tutar", "المبلغ اليومي", "Daily amount"),
   msGun: m("Gün", "أيام", "Days"),
   msGunlukHesap: m("{g} {p} × {n} gün = {t} {p}", "{g} {p} × {n} أيام = {t} {p}", "{g} {p} × {n} days = {t} {p}"),
