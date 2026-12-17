@@ -19,6 +19,10 @@ export interface KayitYazilari {
   kaydet: (pos: number) => void;
   /** Bağlı satırın kaydı başka yerde silinmiş ya da iptal edilmiş mi (satır üstü çizili; belgeye dokunulmaz). */
   yetim?: (bag: string) => boolean;
+  /** Bağlı satırın kaydı öneriden geldiyse önerinin kimliği (satır sonunda 💡). */
+  oneri?: (bag: string) => string | undefined;
+  /** 💡'ye basıldı: önerinin penceresi. */
+  oneriAc?: (oneriId: string) => void;
 }
 
 const ANAHTAR = new PluginKey("sbKayit");
@@ -37,8 +41,43 @@ const yetimler = (st: EditorState, y: KayitYazilari): Decoration[] => {
   return l;
 };
 
+/*
+ * Öneriden gelen kayda bağlı satırın sonunda öneri simgesi (kullanıcı: plandaki gelişme ya da paketin hangi öneriden
+ * geldiğini görmek istiyorum): klasik görünümdeki 💡'nin aynısı, basınca önerinin penceresi. Lucide Lightbulb.
+ */
+const LAMBA =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>';
+const oneriSimgeleri = (st: EditorState, y: KayitYazilari): Decoration[] => {
+  if (!y.oneri || !y.oneriAc) return [];
+  const l: Decoration[] = [];
+  st.doc.forEach((n, pos) => {
+    const id = n.attrs.bag ? y.oneri!(String(n.attrs.bag)) : undefined;
+    if (!id) return;
+    l.push(
+      Decoration.widget(
+        pos + n.nodeSize - 1,
+        () => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "sb-oneri-simge";
+          b.contentEditable = "false";
+          b.innerHTML = LAMBA;
+          b.title = y.t("oneriyiAc");
+          b.setAttribute("aria-label", y.t("oneriyiAc"));
+          b.setAttribute("data-plan-oneri", id);
+          b.addEventListener("mousedown", (e) => e.preventDefault());
+          b.addEventListener("click", () => y.oneriAc!(id));
+          return b;
+        },
+        { side: 2, key: `oneri-${id}`, ignoreSelection: true },
+      ),
+    );
+  });
+  return l;
+};
+
 const susle = (st: EditorState, y: KayitYazilari): DecorationSet => {
-  const yetim = yetimler(st, y);
+  const yetim = [...yetimler(st, y), ...oneriSimgeleri(st, y)];
   const bos = yetim.length ? DecorationSet.create(st.doc, yetim) : DecorationSet.empty;
   // Düğme yalnız imlecin satırında (kullanıcı: ekranda kalabalık yapmasın).
   const $h = st.selection.$head;

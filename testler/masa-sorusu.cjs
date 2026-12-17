@@ -54,6 +54,8 @@ const gunEkle = (n) => { const d = new Date(); d.setDate(d.getDate() + n); retur
 
   // 2. Planlama'nın öneriler sayfasında "Masalardaki öneriler"
   await gir("pl1", "#/oneriler");
+  // Öneriler sayfasında liste küçük çipin altında, basınca açılıyor.
+  if (await p.locator("[data-masalardaki-ac]").count()) await p.locator("[data-masalardaki-ac]").click();
   ok((await p.locator(`[data-masalardaki-oneriler] [data-masa-oneri="${oneriId}"]`).count()) === 1, "Planlama masalardaki öneriyi listede görüyor");
 
   // 3. Ekonomi: ana sayfasında ve Ekonomi sayfasında görür, önerinin sayfasına girer, düzenler, notuyla alır

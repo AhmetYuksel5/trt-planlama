@@ -60,6 +60,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   });
   const git = async (yol) => { await m.goto("about:blank"); await m.goto(B + yol); await m.waitForTimeout(1000); };
   await git("#/oneriler");
+  if (await m.locator("[data-masalardaki-ac]").count()) await m.locator("[data-masalardaki-ac]").click();
   ok((await m.locator(`[data-masalardaki-oneriler] [data-masa-oneri="${soru}"]`).count()) === 1, "uygun bulunan öneri görev bekliyor");
   await m.evaluate((id) => {
     const k = "trt-planlama-v25";
@@ -69,6 +70,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
     localStorage.setItem(k + "-iz", String(Date.now()));
   }, soru);
   await git("#/oneriler");
+  if (await m.locator("[data-masalardaki-ac]").count()) await m.locator("[data-masalardaki-ac]").click();
   ok((await m.locator(`[data-masalardaki-oneriler] [data-masa-oneri="${soru}"]`).count()) === 0, "reddedilince birim görüşü listesinden çıkıyor");
 
   // Telefon: tek ekran, sayılar masaüstüyle aynı.

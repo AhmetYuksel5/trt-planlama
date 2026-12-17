@@ -2,7 +2,6 @@ import { Lightbulb } from "lucide-react";
 import { useState } from "react";
 import { useDil } from "../../dil";
 import { useBen } from "../../oturum";
-import { useYeniTasarim } from "../../tasarimSecimi";
 import { useVeri } from "../../veri";
 import { kisitliKisi } from "../../yetki";
 import { OneriAyrinti } from "./OneriGovde";
@@ -12,12 +11,13 @@ import { OneriAyrinti } from "./OneriGovde";
  * satırda öneri simgesi, basınca önerinin penceresi plan ekranının üstünde.
  * Önce önerinin hangi satıra dönüştüğü yalnız öneriden okunuyordu; planın
  * içinden muhabirin önerisine, yazışmasına ulaşmak için Öneriler'e gidip
- * aramak gerekiyordu. Yalnız yeni tasarımda, kısıtlı olmayan kişide.
+ * aramak gerekiyordu. Her plan görünümünde aynı simge (kullanıcı: plandaki gelişme ya da
+ * paketin hangi öneriden geldiğini görmek istiyorum; Weekly'de bulamadım): Next Day ve
+ * Weekly klasik, serbest belge, toplantı. Kısıtlı olmayan kişide; eskiden yalnız yeni tasarımda.
  */
 export function useOneriSimgesi(): boolean {
   const ben = useBen();
-  const yeni = useYeniTasarim();
-  return yeni && !!ben && !kisitliKisi(ben);
+  return !!ben && !kisitliKisi(ben);
 }
 
 export function OneriyiAc({ oneriId }: { oneriId?: string }) {

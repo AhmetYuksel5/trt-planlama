@@ -13,7 +13,9 @@ import { getir, haftaBul, kisiBul, sahaGorevi, useVeri, type Bicim, type Haftali
 import { haftalikDuzenler } from "../../yetki";
 import { AracCubugu, CipBag, Duzenleyici, KayitliIcerik, SerbestIcerik, TANIMA, ilkDurum, useSerbestBelge, type CipBaglami, type CipCizimi } from "../serbest/Cekirdek";
 import { useLider } from "../nextday/SerbestEsitleyici";
-import { haftaKayitDugmesi, haftaSatirdanKayit, haftaYetimi } from "./SerbestHaftaKayit";
+import { haftaKayitDugmesi, haftaOnerisi, haftaSatirdanKayit, haftaYetimi } from "./SerbestHaftaKayit";
+import { OneriAyrinti } from "../oneri/OneriGovde";
+import { useOneriSimgesi } from "../oneri/OneriyiAc";
 import { KAYIT_YENILE, KayitDugmesi, type KayitYazilari } from "../serbest/KayitDugmesi";
 import { PKG_YENILE, PaketSatiri as PaketSatiriUzantisi, type PaketYazilari } from "../nextday/SerbestPaket";
 import { GunOzelIcerikleri } from "../belge/HaftalikBelge";
@@ -43,6 +45,10 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
   // PKG satırı (kalemin PKG yüzü, "kp:"): yeşil zemin; tanınan bağsız satırda ✓ Weekly kalemi açar.
   const paketYazisi = useRef<PaketYazilari>({ t, onayla: () => {}, bagli: () => null, kayitli: () => new Set() });
   // Satırı kayda elle dönüştürme (kullanıcı: bağları elle yapalım, düğmeyle kayda dönüştürsün).
+  // Öneriden gelen kayda bağlı satırın 💡'si: önerinin penceresi plan ekranının üstünde.
+  const oneriSimgesi = useOneriSimgesi();
+  const [oneriAcik, setOneriAcik] = useState<string | null>(null);
+  const acikOneri = oneriAcik ? v.oneriler.find((o) => o.id === oneriAcik) : undefined;
   const kayitYazisi = useRef<KayitYazilari>({ t, dugme: () => null, kaydet: () => {} });
   const [ekUzantilar] = useState(() => [PaketSatiriUzantisi(paketYazisi), KayitDugmesi(kayitYazisi)]);
   const b = useSerbestBelge({
@@ -112,6 +118,7 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
     t,
     dugme: duzenler ? haftaKayitDugmesi(hafta.id) : () => null,
     yetim: haftaYetimi(hafta.id),
+    ...(oneriSimgesi && { oneri: haftaOnerisi(hafta.id), oneriAc: setOneriAcik }),
     kaydet: (pos) => {
       if (!editor) return;
       const i = editor.state.doc.resolve(pos).index(0);
@@ -252,6 +259,7 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
   return (
     <CipBag.Provider value={baglam}>
       <div className="serbest-plan" data-serbest-plan data-serbest-hafta>
+        {acikOneri && <OneriAyrinti key={acikOneri.id} ben={ben} oneri={acikOneri} kapat={() => setOneriAcik(null)} />}
         <div className="yazdirma-gizle">
           <AracCubugu
             b={b}

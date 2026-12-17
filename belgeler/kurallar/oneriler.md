@@ -285,7 +285,7 @@ Kendiliğinden birleştirilmez (istisna: aynı önerinin sistem ve çağrı post
 kopyası, posta-cagri.md "Aynı öneri iki yoldan"). Muhabir adına giriş formunda durum satırı
 (`OneriFormu.tsx → EsUyarisi`); elle girilen eşi plana eklerken asıl öneri
 onay sorusunda (`PlanaEkle`). Ayrıntıda "Aynı haber olabilir" ve "Bu öneriye
-kat" (`Oneriler.tsx → EsOneriler`), öneriler sayfasında "N eş öneri" şeridi
+kat" (`Oneriler.tsx → EsOneriler`), öneriler sayfasında "N eş öneri" çipi
 (`EsCiftleri`, `esCiftleri`); eylem `eylemler.ts → oneriBirlestir` (yetki
 `oneriBirlestirebilir`: ikisini de düzenleyen ya da tam yönetici): kopyanın
 gelişme, canlı, paket, haftalık kalem, yazışma, hareket ve takip satırları
@@ -755,6 +755,10 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
   listesi masa sayfasının Öneriler bölümünde (aşağıda; eski `MasaOnerileri`
   kartı Paketler'de kaldı); Planlama'nınki
   "Birim görüşündeki öneriler" (`MasalardakiOneriler`) öneriler sayfasında.
+  Orada liste açık durunca sayfa kalabalıklaşıyordu (kullanıcı): sayfanın
+  üstünde eş öneriyle aynı sırada küçük çip ("Birim görüşünde N", `katli`,
+  `.ust-cipler`), basınca liste altında açılır; yönetici panelinin "birim"
+  sekmesinde kart olarak kalır.
 
 ### Alınan öneride Planlama Muhabiri görevlendir
 
@@ -851,3 +855,15 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
   ekranında değişmez. Test `testler/oneri-haftalikta.cjs`.
 - Öneri kartında durum rozeti kartın altında, kendi satırında, arayüz dili ne olursa olsun sağda (kullanıcı:
   başlık Arapça; üstte rozet başlığı daraltıyordu; `OneriKarti.tsx → .ok-durum`). Liste görünümünde yerinde.
+
+## Plandaki kaydın önerisi (💡)
+
+Kullanıcı: plandaki gelişme ya da paketin hangi öneriden geldiğini her
+görünümde görmek istiyor. Öneriden gelen gelişme, PKG, canlı ve Weekly kalemi
+her görünümde aynı 💡 simgesiyle (`OneriyiAc`, `data-plan-oneri`): Next Day
+klasik, serbest ve belge; Weekly klasik (eski "Öneri · kaynak" yazı bağı yerine),
+serbest, belge ve toplantı. Basınca önerinin penceresi (`OneriAyrinti`) planın
+üstünde açılır, sayfa değişmez. Serbest belgede simge bağlı satırın sonunda
+(`serbest/KayitDugmesi.ts → oneriSimgeleri`; kayıttan öneriyi `planOnerisi`,
+`haftaOnerisi` okur). Eski ve yeni tasarımda aynı; kısıtlı kişi görmez
+(`useOneriSimgesi`). Temiz kopya ve baskıda yok. Test `testler/oneri-simgesi.cjs`.

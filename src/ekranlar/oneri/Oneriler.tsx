@@ -4,7 +4,7 @@ import { ONERI_ETIKETLERI, esCiftleri, takibinOnerisi, oneriEtiketleri, oneriPla
 import { GUN_GRUPLARI, ONERI_SEKMELERI, oneriGunGrubu, oneriSekmesi, type GunGrubu, type OneriSekmesi } from "../../oneriSekmeleri";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { MuhabireOneriPenceresi } from "./Yazisma";
-import { Eye, Inbox, Lightbulb, Megaphone, Plus, Search, Send, SlidersHorizontal, X } from "lucide-react";
+import { Copy, Eye, Inbox, Lightbulb, Megaphone, Plus, Search, Send, SlidersHorizontal, X } from "lucide-react";
 import { useTelefon } from "../takvim/ortak";
 import { useState } from "react";
 import { Bos, Icerik, Kart, NotKutu, Pencere, bildir } from "../../bilesenler/Parcalar";
@@ -199,8 +199,10 @@ export function OnerilerListe({ ben, arsiv = false }: { ben: Kisi; arsiv?: boole
         }
       />
       {muhabireOner && <MuhabireOneriPenceresi ben={ben} kapat={() => setMuhabireOner(false)} />}
-      <EsCiftleri ben={ben} />
-      <MasalardakiOneriler ben={ben} />
+      <div className="ust-cipler">
+        <EsCiftleri ben={ben} />
+        <MasalardakiOneriler ben={ben} katli />
+      </div>
       <Kart>
         <div className="sekmeler ara-alt-2" role="tablist" data-oneri-sekmeleri>
           {ONERI_SEKMELERI.map((s) => {
@@ -304,11 +306,9 @@ function EsCiftleri({ ben }: { ben: Kisi }) {
   if (!ciftler.length) return null;
   return (
     <>
-      <p className="uyari-satiri ara-alt-2">
-        <button type="button" className="dugme-metin" onClick={() => setAcik(true)} data-es-ciftleri>
-          {t("esCiftSayisi").replace("{n}", String(ciftler.length))}
-        </button>
-      </p>
+      <button type="button" className="ust-cip uyari" onClick={() => setAcik(true)} data-es-ciftleri>
+        <Copy size={15} /> {t("esCiftSayisi").replace("{n}", String(ciftler.length))}
+      </button>
       {acik && (
         <Pencere genis baslik={t("esCiftSayisi").replace("{n}", String(ciftler.length))} kapat={() => setAcik(false)}>
           <ul className="liste" data-es-cift-listesi>

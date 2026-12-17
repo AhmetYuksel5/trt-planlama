@@ -1331,6 +1331,15 @@ a.cip { color: var(--murekkep); padding: 3px var(--ara-2); }
 .uyari-satiri { margin: 0; padding: var(--ara-2) var(--ara-3); border-radius: var(--yaricap); background: var(--uyari-sis); color: var(--uyari); overflow-wrap: anywhere; }
 .uyari-satiri a { color: inherit; font-weight: 600; }
 .uyari-satiri .dugme-metin { border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
+/* Öneriler sayfasının üstündeki küçük çipler (eş öneri, birim görüşü): liste açık durunca sayfa kalabalıklaşıyordu. */
+.ust-cipler { display: flex; flex-wrap: wrap; gap: var(--ara-2); margin-block-end: var(--ara-2); }
+.ust-cipler:empty { display: none; }
+.ust-cip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 var(--ara-3); border-radius: var(--yaricap-hap); border: 1px solid var(--cizgi); background: var(--yuzey); color: var(--murekkep); font: inherit; font-size: var(--punto-kucuk); font-weight: 600; cursor: pointer; }
+.ust-cip em { font-style: normal; color: var(--sonuk); }
+.ust-cip.uyari { background: var(--uyari-sis); color: var(--uyari); border-color: transparent; }
+.ust-cip[aria-expanded="true"] .ust-cip-ok { transform: rotate(180deg); }
+.ust-cip-govde { flex-basis: 100%; min-width: 0; padding: var(--ara-2) var(--ara-3); border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--yuzey); }
+@media (pointer: coarse) { .ust-cip { min-height: 44px; } }
 .not-kutu.iyi { background: var(--iyi-sis); color: var(--iyi); }
 .not-kutu b { color: inherit; }
 .taslak-etiketi { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--yaricap-hap); border: 1px dashed var(--aylik); color: var(--aylik); background: var(--aylik-sis); font-size: var(--punto-mini); font-weight: 600; }
@@ -6646,3 +6655,7 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 @media (pointer: coarse) { .sb-kayit-dugme { min-block-size: 44px; } }
 /* Kaydı başka yerde silinen bağlı satır: belgeye dokunulmaz, üstü çizili ve soluk (KayitDugmesi.ts → yetimler). */
 .sb-duzenleyici .sb-kayitsiz { text-decoration: line-through; opacity: 0.55; }
+/* Serbest belgede öneriden gelen kayda bağlı satırın 💡'si (KayitDugmesi.ts → oneriSimgeleri): küçük, soluk. */
+.sb-oneri-simge { display: inline-grid; place-items: center; min-inline-size: 28px; min-block-size: 28px; margin-inline-start: 6px; vertical-align: middle; border: 0; border-radius: 6px; background: none; color: var(--sonuk); cursor: pointer; opacity: 0.7; }
+.sb-oneri-simge:hover { opacity: 1; color: var(--vurgu); background: var(--yuzey-2); }
+@media (pointer: coarse) { .sb-oneri-simge { min-inline-size: 44px; min-block-size: 44px; } }

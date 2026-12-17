@@ -1938,6 +1938,7 @@ const M = {
   msGorevlendirildi: m("Görevlendirildi", "تم التكليف", "Assigned"),
   msMasaOnerileri: m("Görüşünüze sunulan öneriler", "مقترحات معروضة على القسم", "Proposals for your review"),
   msMasalardakiler: m("Birim görüşündeki öneriler", "مقترحات قيد رأي الأقسام", "Proposals under desk review"),
+  msMasalardakiKisa: m("Birim görüşünde", "قيد رأي الأقسام", "Desk review"),
   msGorevBekliyor: m("Görevlendirme bekliyor", "بانتظار التكليف", "Awaiting assignment"),
   msIletildi: m("Birimin görüşüne sunuldu", "عُرض على القسم", "Submitted to the desk"),
   msYanitlandi: m("Görüş Planlama'ya iletildi", "أُرسل الرأي إلى التخطيط", "Review sent to Planning"),

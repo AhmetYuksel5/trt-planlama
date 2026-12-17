@@ -64,6 +64,15 @@ export const planYetimi = (planId: string) => (bag: string) => {
   return false;
 };
 
+/* Bağlı satırın kaydı öneriden geldiyse önerinin kimliği (gelişme, PKG). */
+export const planOnerisi = (planId: string) => (bag: string) => {
+  const b = bagOku(bag);
+  const d = getir();
+  if (b?.tur === "g") return d.gelismeler.find((g) => g.id === b.id && g.planId === planId)?.oneriId;
+  if (b?.tur === "p") return d.paketler.find((x) => x.id === b.id)?.oneriId;
+  return undefined;
+};
+
 export const satirdanKayit = (ben: Kisi, plan: NextDayPlan, st: EditorState, i: number): Sonuc => {
   const doc = st.doc;
   const n = doc.child(i);

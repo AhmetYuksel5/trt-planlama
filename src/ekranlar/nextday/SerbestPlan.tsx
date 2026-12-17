@@ -22,7 +22,9 @@ import { ekipSirasi, gorevEkibi } from "./Bolumler";
 import { GorevlendirmeFormu, PaketFormu } from "./Formlar";
 import { useNdAdimlari, useSiradakiIs } from "./Plan";
 import { useLider } from "./SerbestEsitleyici";
-import { planKayitDugmesi, planYetimi, satirdanKayit } from "./SerbestKayit";
+import { planKayitDugmesi, planOnerisi, planYetimi, satirdanKayit } from "./SerbestKayit";
+import { OneriAyrinti } from "../oneri/OneriGovde";
+import { useOneriSimgesi } from "../oneri/OneriyiAc";
 import { KAYIT_YENILE, KayitDugmesi, type KayitYazilari } from "../serbest/KayitDugmesi";
 import { PKG_YENILE, PaketSatiri as PaketSatiriUzantisi, planPaketBagi, satirdanPaket, type PaketYazilari } from "./SerbestPaket";
 import { arSade } from "../../planAktar";
@@ -63,6 +65,10 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
   // PKG satırı (3. aşama): yeşil zemin, aşama rozeti; tanınan bağsız satırda ✓ taslak paket açar.
   const paketYazisi = useRef<PaketYazilari>({ t, onayla: () => {}, bagli: () => null, kayitli: () => new Set() });
   // Satırı kayda elle dönüştürme (kullanıcı: bağları elle yapalım, düğmeyle kayda dönüştürsün).
+  // Öneriden gelen kayda bağlı satırın 💡'si: önerinin penceresi plan ekranının üstünde.
+  const oneriSimgesi = useOneriSimgesi();
+  const [oneriAcik, setOneriAcik] = useState<string | null>(null);
+  const acikOneri = oneriAcik ? v.oneriler.find((o) => o.id === oneriAcik) : undefined;
   const kayitYazisi = useRef<KayitYazilari>({ t, dugme: () => null, kaydet: () => {} });
   const [ekUzantilar] = useState(() => [PaketSatiriUzantisi(paketYazisi), KayitDugmesi(kayitYazisi)]);
   const b = useSerbestBelge({
@@ -105,6 +111,7 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
     t,
     dugme: icerik ? planKayitDugmesi(plan.id) : () => null,
     yetim: planYetimi(plan.id),
+    ...(oneriSimgesi && { oneri: planOnerisi(plan.id), oneriAc: setOneriAcik }),
     kaydet: (pos) => {
       if (!editor) return;
       const i = editor.state.doc.resolve(pos).index(0);
@@ -219,6 +226,7 @@ export default function SerbestPlan({ ben, plan, secim }: { ben: Kisi; plan: Nex
   return (
     <CipBag.Provider value={baglam}>
       <div className="serbest-plan" data-serbest-plan>
+        {acikOneri && <OneriAyrinti key={acikOneri.id} ben={ben} oneri={acikOneri} kapat={() => setOneriAcik(null)} />}
         <div className="yazdirma-gizle">
           <PlanBasiKalibi
             geri={<GeriBag ikon href="#/nextday" metin={t("nextdayPlanlari")} />}

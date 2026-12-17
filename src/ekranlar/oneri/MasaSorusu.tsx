@@ -1,5 +1,5 @@
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
-import { Check, ClipboardList, Radio, Send, Share2, X } from "lucide-react";
+import { Check, ChevronDown, ClipboardList, Radio, Send, Share2, X } from "lucide-react";
 import { useState } from "react";
 import { MasrafOnayKutusu } from "./OneriEkleri";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
@@ -324,21 +324,36 @@ export function MasaTakibi({ ben }: { ben: Kisi }) {
   );
 }
 
-/** Planlama'nın listesi: masalarda yanıt bekleyen ve alınıp görevlendirme bekleyen öneriler. */
-export function MasalardakiOneriler({ ben }: { ben: Kisi }) {
+/** Planlama'nın listesi: masalarda yanıt bekleyen ve alınıp görevlendirme bekleyen öneriler.
+ * `katli`: Öneriler sayfasının üstünde liste açık dururken sayfa kalabalıklaşıyordu (kullanıcı); orada küçük bir
+ * çip, basınca liste altında açılıyor. Çipin kardeşi olarak satır boyu yer kaplasın diye `ust-cipler` içinde durur. */
+export function MasalardakiOneriler({ ben, katli = false }: { ben: Kisi; katli?: boolean }) {
   const { t } = useDil();
   const v = useVeri();
+  const [acik, setAcik] = useState(false);
   if (!yapabilir(ben, "oneriDegerlendir") && !ben.hesapYoneticisi) return null;
   const liste = SORU_MASALARI.flatMap((b) => masaninSorulari(v, b)).sort((a, b) => a.zaman.localeCompare(b.zaman));
   if (!liste.length) return null;
+  const ul = (
+    <ul className="liste" data-masalardaki-oneriler>
+      {liste.map((s) => (
+        <OzetSatiri key={s.id} s={s} birimli />
+      ))}
+    </ul>
+  );
+  if (!katli)
+    return (
+      <Kart baslik={t("msMasalardakiler")} ikon={<Share2 size={18} />} ek={String(liste.length)}>
+        {ul}
+      </Kart>
+    );
   return (
-    <Kart baslik={t("msMasalardakiler")} ikon={<Share2 size={18} />} ek={String(liste.length)}>
-      <ul className="liste" data-masalardaki-oneriler>
-        {liste.map((s) => (
-          <OzetSatiri key={s.id} s={s} birimli />
-        ))}
-      </ul>
-    </Kart>
+    <>
+      <button type="button" className="ust-cip" aria-expanded={acik} onClick={() => setAcik(!acik)} data-masalardaki-ac>
+        <Share2 size={15} /> {t("msMasalardakiKisa")} <em>{liste.length}</em> <ChevronDown size={15} className="ust-cip-ok" />
+      </button>
+      {acik && <div className="ust-cip-govde">{ul}</div>}
+    </>
   );
 }
 

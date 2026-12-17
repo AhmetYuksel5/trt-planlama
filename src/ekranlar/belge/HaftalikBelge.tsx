@@ -1,3 +1,4 @@
+import { OneriyiAc } from "../oneri/OneriyiAc";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { BOS, OzelBelgesi, OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
 import { ozelGunPlani, ozelGunProgrami, ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
@@ -136,7 +137,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
       ozellik={haftaSuruklenir("kalem", k.id, !!duzen && !!ben)}
       serit={
         !asil ? (
-          duzen && ben && <SatirSeridi duzenle={() => duzen.ac({ tur: "kalem", mevcut: k })} ek={<>{pkgDugme}<YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} /></>} />
+          duzen && ben && <SatirSeridi duzenle={() => duzen.ac({ tur: "kalem", mevcut: k })} ek={<>{pkgDugme}<OneriyiAc oneriId={k.oneriId} /><YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} /></>} />
         ) : !duzen && d?.ben && notYazar ? (
           <SatirSeridi ek={<IkonDugme ikon={<MessageSquarePlus size={15} />} etiket={t("kararNotuEkTalep")} onClick={() => setNotAcik(true)} />} />
         ) : (
@@ -151,6 +152,8 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
             ek={
               <>
                 {pkgDugme}
+                {/* Öneriden gelen kalem: Next Day'in belge görünümündeki gibi 💡. */}
+                <OneriyiAc oneriId={k.oneriId} />
                 <YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} />
                 <KararRozeti kalem={k} />
                 {duzen.karar &&

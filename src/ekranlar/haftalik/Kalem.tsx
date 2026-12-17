@@ -1,3 +1,4 @@
+import { OneriyiAc } from "../oneri/OneriyiAc";
 import { ciktiDili } from "../../ornekDili";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Pencil, Send, Trash2, X } from "lucide-react";
@@ -5,7 +6,6 @@ import { AnmaGirdisi } from "../../bilesenler/Anma";
 import { useState } from "react";
 import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, gelismeKalemi, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
 import { Icerik, Pencere, Rozet, TbcKutusu, TurRozeti, bildir, icerikAlani } from "../../bilesenler/Parcalar";
-import { useKaynakMetni } from "../../bilesenler/Tablolar";
 import { gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { BICIM_ADI, TBC, TUR_ADI, kisiAr, muhabirUnvani, muhabirYeri, satir, sehirAdi, sehirAr } from "../../etiketler";
 import { kalemKarar, kalemKararNotu, kalemKaydet, kalemSil, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
@@ -371,7 +371,6 @@ const KARAR_DUGMELERI: { karar: Karar; ad: Anahtar; ikon: typeof Check; sinif: s
 export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = false }: { ben: Kisi; hafta: HaftalikPlan; kalem: HaftalikKalem; dosyaGoster?: boolean; kisayol?: boolean }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
-  const kaynakMetni = useKaynakMetni();
   const yeni = useYeniTasarim();
   const [duzenle, setDuzenle] = useState(false);
   const [notFormu, setNotFormu] = useState(false);
@@ -466,11 +465,8 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
             {bicimSatiri(kalem) && <bdi dir="ltr">{bicimSatiri(kalem)}</bdi>}
             <KararRozeti kalem={kalem} />
             <KalemTeslimGunu kalem={kalem} />
-            {oneri && (
-              <a href={`#/oneriler/${oneri.id}`}>
-                {t("oneri")} · {kaynakMetni(oneri, v)}
-              </a>
-            )}
+            {/* Öneriden gelen kalem: Next Day'deki gibi simge, pencere plan ekranının üstünde (sayfa değişmez). */}
+            {oneri && <OneriyiAc oneriId={oneri.id} />}
           </small>
           {kalem.not && (
             <p className="kalem-notu" dir="auto">

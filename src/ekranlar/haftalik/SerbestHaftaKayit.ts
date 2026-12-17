@@ -61,6 +61,13 @@ export const haftaYetimi = (haftaId: string) => (bag: string) => {
   return (b.tur === "kg" || b.tur === "kp" || b.tur === "kb" || b.tur === "kn") && !h.kalemler.some((k) => k.id === b.id);
 };
 
+/* Bağlı satırın kalemi öneriden geldiyse önerinin kimliği (gelişme, PKG, biçim, not yüzü). */
+export const haftaOnerisi = (haftaId: string) => (bag: string) => {
+  const b = hBagOku(bag);
+  if (!b || !(b.tur === "kg" || b.tur === "kp" || b.tur === "kb" || b.tur === "kn")) return undefined;
+  return kalemBul(haftaId, b.id)?.oneriId;
+};
+
 export const haftaSatirdanKayit = (ben: Kisi, hafta: HaftalikPlan, st: EditorState, i: number): Sonuc => {
   const doc = st.doc;
   const n = doc.child(i);
