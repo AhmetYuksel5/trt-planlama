@@ -7,7 +7,7 @@ import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_S
 import { aylar, kalemSatiri, postaTablosu } from "./stokTablosu";
 import { paketinMasasi } from "./yetki";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Oneri, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
-import { gundemde, kalemKesin } from "./haftalik";
+import { gundemde, kalemKesin, kalemTeslimGunu } from "./haftalik";
 
 /*
  * Takdir bildirimi (kullanıcı: plan onaylanınca kabul edilen paketin
@@ -183,7 +183,7 @@ const kalemAlanlari = (d: Durum, k: HaftalikKalem, gonderen?: Kisi): Record<stri
   return {
     muhabir: kisiAr(m),
     gun: k.tarih ? ciktiTarihi(k.tarih, ciktiDili()) : "",
-    teslim: teslimYaz(k.teslimGunu ?? oneriBul(d, k.oneriId)?.teslimTahmini, k.tarih),
+    teslim: teslimYaz(kalemTeslimGunu(d, k), k.tarih),
     sehir: yer,
     strap: kalemStrapi(d, k).trim(),
     baslik: baslikBul(d, k.baslikId)?.ad ?? "",

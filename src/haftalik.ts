@@ -62,7 +62,7 @@ export const planlamaciMasaIsi = (d: Pick<Durum, "oneriler">, k: HaftalikKalem) 
  * muhabiri seçilmemiş (TBC) ya da günsüz olup teslim günü verilmemiş iş haftayı kesinleştirmez.
  */
 export const planlamaciEksikleri = (d: Pick<Durum, "oneriler">, h: Pick<HaftalikPlan, "kalemler">) =>
-  h.kalemler.filter((k) => gundemde(k) && kabulMu(k) && planlamaciMasaIsi(d, k) && (!k.muhabirler.length || (!k.tarih && !k.teslimGunu)));
+  h.kalemler.filter((k) => gundemde(k) && kabulMu(k) && planlamaciMasaIsi(d, k) && (!k.muhabirler.length || (!k.tarih && !kalemTeslimGunu(d, k))));
 export const gunsuzHaberler = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter((k) => k.tur === "haber" && !k.tarih && gundemde(k) && kabulMu(k));
 /* Kesinleşince plana ya da pakete dönüşen karar: kabul ve şartlıya ek paketsiz takip ve "Next Day'de karar ver". */
 export const isDogurur = (k: HaftalikKalem) => kabulMu(k) || k.karar === "bilgi" || k.karar === "nextday";
@@ -83,6 +83,18 @@ export const kalemIcerigiVar = (k: Pick<HaftalikKalem, "metin" | "bicimler" | "p
   !!k.metin.trim() || (!!k.paketBasligi?.trim() && k.bicimler.some((b) => b !== "canli"));
 
 export const teslimGunuSorulur = (k: Pick<HaftalikKalem, "tarih" | "bicimler">) => !k.tarih && k.bicimler.some((b) => b !== "canli");
+
+/*
+ * Kalemin teslim günü tek kuraldan (kullanıcı: toplantıda teslim günü belirlendiği hâlde kesinleştirirken
+ * "teslim günü belirlenmedi" çıkıyordu): kalemin kendi günü, yoksa önerinin teslim tahmini, o da yoksa
+ * önerinin günü. Stok tablosu teslim sütununda önerininkini gösteriyordu, kesinleşme yalnız kalemin
+ * kendi gününe bakıyordu; doğan paket de bu günle doğar.
+ */
+export const kalemTeslimGunu = (d: Pick<Durum, "oneriler">, k: Pick<HaftalikKalem, "teslimGunu" | "oneriId">): string | undefined => {
+  if (k.teslimGunu) return k.teslimGunu;
+  const o = k.oneriId ? d.oneriler.find((x) => x.id === k.oneriId) : undefined;
+  return o?.teslimTahmini || o?.hedefTarih || undefined;
+};
 
 /*
  * Kararı gereken kalem: paket önerisi (Strap'li, Live dışı biçimli), görevlendirme postası gitmiş ya da

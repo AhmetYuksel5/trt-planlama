@@ -3,7 +3,7 @@ import { useState } from "react";
 import { aralikYaz, gunAdi, saatYaz, tarihYaz, useDil } from "../dil";
 import { KARAR_ADI, KARAR_TONU, TBC } from "../etiketler";
 import { onIncelemeGorusu, onIncelemeReddet } from "../eylemler";
-import { bicimSatiri, haftaSonu, kabulMu, kalemAdi, onIncelemeBekleyenler, teslimGunuSorulur } from "../haftalik";
+import { bicimSatiri, haftaSonu, kabulMu, kalemAdi, onIncelemeBekleyenler, teslimGunuSorulur, kalemTeslimGunu } from "../haftalik";
 import { yerelGun } from "../tarih";
 import { masaEtiketi } from "../masaEtiketi";
 import { kisiBul, useVeri, type Durum, type HaftalikKalem, type Kisi } from "../veri";
@@ -34,7 +34,7 @@ export function KalemTeslimGunu({ kalem, kucuk = false }: { kalem: HaftalikKalem
   const { t, dil } = useDil();
   const v = useVeri();
   if (!teslimGunuSorulur(kalem) || kalem.karar === "bilgi" || kalem.karar === "ret") return null;
-  const gun = (kalem.aktarim?.paketId && v.paketler.find((p) => p.id === kalem.aktarim!.paketId)?.sonTarih) || kalem.teslimGunu;
+  const gun = (kalem.aktarim?.paketId && v.paketler.find((p) => p.id === kalem.aktarim!.paketId)?.sonTarih) || kalemTeslimGunu(v, kalem);
   if (!gun && !kabulMu(kalem)) return null;
   const icerik = gun ? (
     <span className="sonuk-yazi" data-kalem-teslim={gun}>

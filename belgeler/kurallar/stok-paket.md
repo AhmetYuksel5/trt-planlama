@@ -156,6 +156,12 @@
 
 ### Teslim günü
 
+- Kalemin teslim günü tek kuraldan (`haftalik.ts → kalemTeslimGunu`; kullanıcı: toplantı sonrası teslim tarihi
+  belirlenmesine rağmen kesinleştirirken "Teslim günü belirlenmedi" çıkıyordu): kalemin kendi günü, yoksa
+  önerinin teslim tahmini, o da yoksa önerinin günü. Stok tablosunun teslim sütunu önerininkini gösterirken
+  kesinleşme yalnız kalemin gününe bakıyordu; uyarı (`KalemTeslimGunu`), planlamacı işinin eksiği
+  (`planlamaciEksikleri`) ve doğan paketin `sonTarih`'i (`haftaliktanPaket`) aynı kuralla. Test
+  `testler/stok-teslim-oneriden.cjs`.
 - Teslim günü (kullanıcı: stok ve feature zamana bağlı olmayabilir ama teslim
   süresi mutlaka belirlenir, takip ona göre; önce günsüz paket "Zamana bağlı
   değil" grubundaydı): paketin `sonTarih`'i (plansız görevde görevin günü, özel

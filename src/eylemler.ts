@@ -11,7 +11,7 @@ import { adimAdi, adimTuru, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, 
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
-import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, topluKabulAdaylari, kalemPaketli, gelismeKalemi } from "./haftalik";
+import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
 import { izlemede } from "./izleme";
@@ -2612,7 +2612,7 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
     // Teslim günü: "Stok ve programlar" kaleminde toplantının verdiği gün, günü olan kalemde (feature, ekonomi…) o gün;
     // ikisi de yoksa önerinin teslim tahmini.
     ...oneriTeslimi(d, k.oneriId),
-    ...((k.teslimGunu ?? k.tarih) && { sonTarih: k.teslimGunu ?? k.tarih }),
+    ...((k.teslimGunu ?? k.tarih ?? kalemTeslimGunu(d, k)) && { sonTarih: k.teslimGunu ?? k.tarih ?? kalemTeslimGunu(d, k) }),
     sahaGerekli: false,
     // Masa kolları (ekonomi, program, spor) kendi birimine gidiyor; feature bitince stokta bekliyor. Günsüz haber buraya gelmez (gunsuzHaberler).
     stok: !MASA_KOLLARI.includes(k.tur) && k.tur !== "haber" ? true : undefined,

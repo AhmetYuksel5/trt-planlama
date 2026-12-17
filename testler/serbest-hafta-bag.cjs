@@ -39,7 +39,7 @@ const kalem = (d, id) => d.haftalik.find((h) => h.id === HF).kalemler.find((k) =
     for (const n of el.children) {
       if (n.matches(".sb-cip, [data-sb-cip]") || n.querySelector(".sb-cip-govde")) continue;
       const k = n.cloneNode(true);
-      k.querySelectorAll(".sb-pkg-uc, .rozet, [data-sb-pkg-ac], .sb-cip-uc").forEach((x) => x.remove());
+      k.querySelectorAll(".sb-pkg-uc, .rozet, [data-sb-pkg-ac], .sb-cip-uc, [data-plan-oneri], [data-sb-kaydet]").forEach((x) => x.remove());
       const t = k.textContent.trim();
       if (t) l.push(t);
     }
@@ -132,7 +132,8 @@ const kalem = (d, id) => d.haftalik.find((h) => h.id === HF).kalemler.find((k) =
   // Kopyala-yapıştır çift kalem açmaz (kullanıcı): kopya düz metin kalır; değiştirilince yeni kalem olur.
   const kSay = async () => (await kayit(p)).haftalik.find((h) => h.id === HF).kalemler.length;
   const kgKopya = ed.locator("p[data-bag^='kg:']").first();
-  const kgMetni = (await kgKopya.innerText()).trim();
+  // Satırın sonundaki öneri çipi (bezeme) yazıya dahil değil: kopyada çip yok.
+  const kgMetni = (await kgKopya.evaluate((x) => { const k = x.cloneNode(true); k.querySelectorAll("[data-plan-oneri], [data-sb-kaydet]").forEach((y) => y.remove()); return k.innerText ?? k.textContent; })).trim();
   const kOnce = await kSay();
   await kgKopya.click({ clickCount: 3 });
   await p.keyboard.press("Control+c");
