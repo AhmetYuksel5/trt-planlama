@@ -163,7 +163,14 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const satir = p.locator(`[data-tablo-satir="o-${mo?.id}"]`).first();
   if (await satir.count()) {
     const sh = (await satir.locator("[data-st-saha]").first().innerText().catch(() => "")) || "";
-    ok(sh.includes("ميناء ساحلي") && sh.includes("تقرير ساحلي 4"), "tabloda saha satırı: " + sh.replace(/\n/g, " / "));
+    ok(sh.includes("ميناء ساحلي") && !sh.includes("تقرير ساحلي"), "tabloda saha başı (mekan, tarih): " + sh.replace(/\n/g, " / "));
+    // Paketler önerinin satırının altında art arda; ek masraf hücresi hepsine ortak (kullanıcı).
+    const altlar = await p.$$eval(`[data-tablo-satir^="o-${mo?.id}~"]`, (a) => a.map((x) => x.querySelector('[data-tablo-hucre="strap"]')?.innerText.trim()));
+    ok(altlar.length === 4 && altlar.every((x, i) => x === "تقرير ساحلي " + (i + 1)), "dört paket art arda satır: " + altlar.join(" | "));
+    const sira = await p.$$eval("[data-tablo-satir]", (a, id) => { const i = a.findIndex((x) => x.dataset.tabloSatir === "o-" + id); return a.slice(i + 1, i + 5).every((x) => x.dataset.tabloSatir.startsWith("o-" + id + "~")); }, mo?.id);
+    ok(sira, "paket satırları önerinin hemen altında");
+    ok((await satir.locator("[data-st-ortak-masraf='5']").count()) === 1, "ek masraf hücresi beş satıra ortak");
+    ok((await p.locator(`[data-tablo-satir^="o-${mo?.id}~"] [data-tablo-hucre="masraf"]`).count()) === 0, "paket satırında ayrı masraf hücresi yok");
     const ulke = (await satir.locator('[data-tablo-hucre="ulke"]').innerText().catch(() => "")) || "";
     ok(ulke.includes("ميناء ساحلي"), "ülke sütununda mekan: " + ulke);
     const strap = await satir.locator('[data-tablo-hucre="strap"] .st-kes').first().innerText().catch(() => "");

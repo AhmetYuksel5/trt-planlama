@@ -8,6 +8,7 @@ import { devredenTeklif, oneriHaftada } from "./oneriPlanlari";
 import { stokKolu, stokTeklifiMi } from "./stokSayfasi";
 import { muhabirOnerisi, stokPlanDurumu } from "./haftalik";
 import { MASA_KOLLARI } from "./veri";
+import { sahaPaketiDolu } from "./saha";
 import { bugun, gunEkle, haftaBasi, planlananHafta, yerelGun } from "./tarih";
 import { kisiBul, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Oneri, type Paket } from "./veri";
 
@@ -66,6 +67,10 @@ export interface TabloSatiri {
   devir?: string;
   /** Yayın yeri programdan ya da masadan değil kolun kendisinden: ekranda arayüz dilinde (Türkçede "Feature"), çıktıda Arapça. */
   jihaTur?: IcerikTuru;
+  /** Saha görevinin önerisinde altındaki paket satırlarının sayısı (ek masraf hücresi hepsine ortak). */
+  sahaAdet?: number;
+  /** Saha görevinin paket satırı: önerinin satırının (ana) altında, sıra numarasıyla; karar ve düzenleme anada. */
+  sahaAlt?: { ana: string; sira: number };
 }
 
 /*
@@ -171,6 +176,29 @@ const sahaMetni = (o?: Oneri) => {
   return [bas, ...paketler].join("\n");
 };
 
+/* Tabloda saha görevinin yalnız başı (paketler ayrı satır): "مهمة ميدانية: mekan (km) · tarihler". */
+const sahaBasi = (o?: Oneri) => sahaMetni(o).split("\n")[0];
+
+/*
+ * Saha görevinin paketleri ayrı satırlar (kullanıcı: dört paket varsa dördü art arda görünsün; ek masraf
+ * hepsine ortak): önerinin satırının hemen altında, her biri kendi strap'i, işleme fikri ve görsel
+ * işlemesiyle. Muhabir, yer ve yayın yeri önerininki; teslim saha başındaki tarih aralığında. Karar,
+ * durum ve hücre düzeltmesi önerinin satırında (paket öneride kalıyor, oneriler.md › Saha görevi).
+ */
+const sahaAltSatirlari = (ana: TabloSatiri): TabloSatiri[] =>
+  (ana.oneri?.saha?.paketler ?? []).filter(sahaPaketiDolu).map((p, i) => ({
+    ...ana,
+    id: `${ana.id}~${i + 1}`,
+    strap: p.sonra ? `${ct("يُحدَّد لاحقًا")}${p.aciklama?.trim() ? `: ${p.aciklama.trim()}` : ""}` : (p.strap ?? "").trim(),
+    isleme: (p.islemeFikri || p.gelisme || "").trim(),
+    gorsel: (p.gorselIsleme ?? "").trim(),
+    teslim: undefined,
+    saha: "",
+    sahaAdet: undefined,
+    sahaAlt: { ana: ana.id, sira: i + 1 },
+    devir: undefined,
+  }));
+
 /* Önerilen yayın yeri: masanın Arapça adı (kolu, sorusu, önerisi), yoksa haber merkezi. */
 /* Kesin program: önerinin seçilen programı, yoksa paketin konduğu program bölümü (Programlar; kullanıcı: program seçildiyse adı yazılsın). */
 const kesinProgram = (o: Oneri | undefined, p: Paket | undefined) => o?.programId ?? p?.programBolumu?.programId;
@@ -274,7 +302,8 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
     if (!tablodaMi(o, true)) continue;
     const bag = kalemi.get(o.id);
     // Kalemin kolu önerininkinin yerine geçer: Weekly'de kolu değişen teklif stoka girer ya da çıkar.
-    if (!hepsi && !stokKolu(bag?.k.tur ?? o.tur)) continue;
+    // Saha görevli öneri kolu ne olursa olsun Stok'ta (kullanıcı: görevlendirme olarak gönderilen öneri doğrudan Stok'a düşsün).
+    if (!hepsi && !stokKolu(bag?.k.tur ?? o.tur) && !o.saha) continue;
     // Kalemi olmayan masa ya da talimat önerisi (muhabir dışından) stokta değil. Planlamacının günsüz işi
     // (haftalik.ts → planlamaciMasaIsi) tabloda (kullanıcı): kararı ve kesinleşmesi Stok'ta.
     if (!hepsi && !bag && MASA_KOLLARI.includes(o.tur) && !muhabirOnerisi(o)) continue;
@@ -302,13 +331,18 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
       const s = satirKur(d, undefined, k, h.id);
       if (s.teslim ? icinde(s.teslim) : h.baslangic === hafta) satirlar.push(s);
     }
-  return satirlar.sort(
-    (a, b) =>
-      Number(!a.muhabir) - Number(!b.muhabir) ||
-      a.muhabir.localeCompare(b.muhabir, "ar") ||
-      (a.teslim ?? "9").localeCompare(b.teslim ?? "9") ||
-      a.strap.localeCompare(b.strap, "ar"),
-  );
+  return satirlar
+    .sort(
+      (a, b) =>
+        Number(!a.muhabir) - Number(!b.muhabir) ||
+        a.muhabir.localeCompare(b.muhabir, "ar") ||
+        (a.teslim ?? "9").localeCompare(b.teslim ?? "9") ||
+        a.strap.localeCompare(b.strap, "ar"),
+    )
+    .flatMap((x) => {
+      const alt = sahaAltSatirlari(x);
+      return alt.length ? [{ ...x, saha: sahaBasi(x.oneri), sahaAdet: alt.length }, ...alt] : [x];
+    });
 };
 
 /** Grubun ilk satırı mı: ayraç çizgisi ve telefonda grubun başlığı orada (ad tabloda her satırda). */
@@ -353,7 +387,19 @@ export const tabloBasligi = (hafta: string, son: string) => {
 
 /** Hücrenin çıktıdaki metni (sıra no dışarıdan). */
 export const hucreMetni = (s: TabloSatiri, c: TabloSutunu, n: number): string =>
-  c === "n" ? String(n) : c === "teslim" ? tabloTarihi(s.teslim) : c === "strap" && s.saha ? `${s.strap}\n${s.saha}` : s[c];
+  c === "n"
+    ? String(n)
+    : c === "teslim"
+      ? tabloTarihi(s.teslim)
+      : c === "strap" && s.saha
+        ? `${s.strap}\n${s.saha}`
+        : // Saha paketinin ek masrafı önerininkiyle ortak: birleşik hücre (kopya, baskı) ya da yalnız ilk satırda (Excel, metin).
+          c === "masraf" && s.sahaAlt
+          ? ""
+          : s[c];
+
+/** Ek masraf hücresinin kaç satır kapladığı: saha önerisinde kendisi ve paketleri; paket satırında hücre yok (0). */
+export const masrafYayilimi = (s: TabloSatiri) => (s.sahaAlt ? 0 : 1 + (s.sahaAdet ?? 0));
 
 /* Kalemin tablodaki satırı (görevlendirme postası, takdir.ts): öneriden geldiyse önerisiyle. */
 export const kalemSatiri = (d: Durum, k: HaftalikKalem, haftaId?: string): TabloSatiri =>

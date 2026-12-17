@@ -3799,6 +3799,11 @@ input.saat-girdisi:not(.vardiya-girdi) { max-inline-size: 7rem; }
 .st-izgara tr.dusuk > td:not(.st-durum) { text-decoration: line-through; }
 .st-kes { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .st-saha { display: block; white-space: pre-line; font-size: 0.85em; margin-block-start: 4px; }
+/* Saha görevinin paket satırları önerinin altında art arda; ek masraf hücresi hepsine ortak (rowspan). */
+.st-izgara tr.st-saha-alt > td { border-block-start-style: dashed; }
+.st-izgara tr.st-saha-alt > td.st-strap { padding-inline-start: 18px; }
+.st-izgara td.st-ortak { vertical-align: middle; }
+.st-kartlar .st-saha-alt { margin-inline-start: 16px; }
 .st-izgara td.duzenlenir { cursor: text; }
 .st-izgara td.duzenlenir:hover { outline: 1px dashed var(--cizgi-girdi, #b9c0cc); outline-offset: -3px; }
 .st-izgara td.duzenlenir:focus-visible { outline: 2px solid var(--vurgu); outline-offset: -2px; }

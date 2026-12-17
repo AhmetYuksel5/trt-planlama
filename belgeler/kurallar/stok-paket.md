@@ -219,6 +219,8 @@
 
 ### Rapor önerileri tablosu
 
+- Saha görevli öneri kolu ne olursa olsun burada; paketleri önerinin altında art arda satırlar, ek masraf ortak hücre (oneriler.md › Saha görevi).
+
 - Rapor önerileri tablosu (kullanıcı: stok haberlerin sistemi kurumun Google/Excel
   tablosu gibi, aynı biçimde çıktı, planlamacıya karmaşıklaştırmayan düğmeler, haftalık
   öneriler tabloya doğrudan düşsün; üç tasarımcı ajanla; kurallar `stokTablosu.ts`, ekran

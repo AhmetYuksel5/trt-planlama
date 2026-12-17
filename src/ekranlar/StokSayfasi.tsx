@@ -456,7 +456,7 @@ function Teklifler({ ben }: { ben: Kisi; sira: StokSirasi; siraSecimi: ReactNode
     if (haftalikOlustur(ben, hafta)) bildir(t("bKaydedildi"));
   };
   return (
-    <Kart baslik={t("skTeklifler")} ikon={<Lightbulb size={18} />} ek={String(tabloSatirlari(v, hafta).length)}>
+    <Kart baslik={t("skTeklifler")} ikon={<Lightbulb size={18} />} ek={String(tabloSatirlari(v, hafta).filter((s) => !s.sahaAlt).length)}>
       <div className="stok-hafta" data-stok-hafta={hafta}>
         <span className="prg-hafta">
           <button

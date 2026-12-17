@@ -36,7 +36,8 @@ export const teklifHaftasi = (d: Pick<Durum, "haftalik">, b: string): string => 
  * değişir; paket doğduktan sonra kolu değişmiyor.
  */
 export const stokKolu = (tur: IcerikTuru) => tur !== "haber";
-export const stokTeklifiMi = (o: Oneri) => stokKolu(o.tur);
+/* Saha görevli öneri kolu ne olursa olsun Stok'un teklifi (kullanıcı: görevlendirme olarak gönderilen öneri doğrudan Stok'a düşsün). */
+export const stokTeklifiMi = (o: Oneri) => stokKolu(o.tur) || !!o.saha;
 /* Stok sayfasında görünen paket: haber kolunun eski stok paketleri (günsüz haber, Next Day'de hazıra alınan, plansız görev) burada değil. */
 export const stokSayfasinda = (p: Paket) => stokKolu(p.tur) || !!p.ozelId;
 

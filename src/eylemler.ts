@@ -2681,8 +2681,8 @@ export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = tru
     ...d,
     oneriler: d.oneriler.map((o) => {
       const k = kalemi.get(o.id);
-      // Günsüz kalemin ve stok teklifinin (haber dışı kol, stokSayfasi.ts → stokKolu) kararı Stok sayfasında (stokKesinlestir); Weekly dokunmaz.
-      if (k ? !k.tarih : o.tur !== "haber" && !o.hedefTarih) return o;
+      // Günsüz kalemin ve stok teklifinin (haber dışı kol ya da saha görevi, stokSayfasi.ts → stokTeklifiMi) kararı Stok sayfasında (stokKesinlestir); Weekly dokunmaz.
+      if (k ? !k.tarih : (o.tur !== "haber" || !!o.saha) && !o.hedefTarih) return o;
       // Günüyle gelen öneri gündemdeyse haftanın kararını alır; gündemde değilse açık kalır, Next Day'e gidebilir.
       if (o.hafta !== h.baslangic && !k) return o;
       // Toplantının ret notu muhabirin önerisine gerekçe olarak düşüyor.

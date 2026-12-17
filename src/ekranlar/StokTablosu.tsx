@@ -21,6 +21,7 @@ import {
   TABLO_RENKLERI,
   TON_RENGI,
   hucreMetni,
+  masrafYayilimi,
   tabloBasligi,
   tabloSatirlari,
   sonradanMi,
@@ -140,7 +141,16 @@ const tabloHtml = (baslik: string, satirlar: TabloSatiri[]) => {
   const bas = `<tr><td colspan="${TABLO_SUTUNLARI.length}" style="background:#e8742a;color:#ffffff;font-weight:bold;font-size:14pt;text-align:center;padding:6px;font-family:Arial,sans-serif;">${kacis(baslik)}</td></tr>`;
   const ust = `<tr>${TABLO_SUTUNLARI.map(([, ad]) => `<th style="${hucre}background:#fbe3d3;font-weight:bold;text-align:center;">${ct(ad)}</th>`).join("")}</tr>`;
   const govde = satirlar
-    .map((s, i) => `<tr>${TABLO_SUTUNLARI.map(([c]) => `<td style="${hucre}background:${TON_RENGI[s.renk]};${c === "n" || c === "teslim" ? "text-align:center;" : ""}">${kacis(hucreMetni(s, c, i + 1))}</td>`).join("")}</tr>`)
+    // Saha görevinin ek masrafı önerinin ve paketlerinin ortak hücresi (rowspan).
+    .map(
+      (s, i) =>
+        `<tr>${TABLO_SUTUNLARI.map(([c]) => {
+          const yay = c === "masraf" ? masrafYayilimi(s) : 1;
+          if (!yay) return "";
+          const ham = c === "masraf" && yay > 1 ? s.masraf : hucreMetni(s, c, i + 1);
+          return `<td${yay > 1 ? ` rowspan="${yay}"` : ""} style="${hucre}background:${TON_RENGI[s.renk]};${c === "n" || c === "teslim" ? "text-align:center;" : ""}${yay > 1 ? "vertical-align:middle;" : ""}">${kacis(ham)}</td>`;
+        }).join("")}</tr>`,
+    )
     .join("");
   return `<table dir="${ciktiYonu()}" style="border-collapse:collapse;direction:${ciktiYonu()};">${TABLO_SUTUNLARI.map(([c]) => `<col style="width:${GENISLIK[c] * 7}px">`).join("")}<thead>${bas}${ust}</thead><tbody>${govde}</tbody></table>`;
 };
@@ -273,6 +283,8 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
   );
 
   const duzenlenir = (s: TabloSatiri, c: TabloSutunu) => {
+    // Saha paketinin satırı öneride kalan paketin görünümü: düzeltme önerinin satırında ve penceresinde.
+    if (s.sahaAlt) return false;
     const a = ALAN[c];
     // Program yoksa seçecek bir şey yok: yayın yeri masanın adı kalır.
     if (c === "jiha" && !(v.programlar ?? []).some((p) => !p.pasif)) return false;
@@ -330,17 +342,22 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
             </thead>
             <tbody>
               {satirlar.map((s, i) => {
-                const acik = secili === s.id;
+                // Saha paketinin satırı önerisiyle birlikte seçilir; karar ve düğmeler önerinin satırında.
+                const anaId = s.sahaAlt?.ana ?? s.id;
+                const acik = secili === anaId;
                 return (
                   <tr
                     key={s.id}
                     data-renk={s.renk}
-                    className={`st-renk-${s.renk}${grupBasiMi(satirlar, i) ? " st-grup-bas" : ""}${acik ? " secili" : ""}${s.dusuk ? " dusuk" : ""}`}
-                    onClick={() => setSecili(s.id)}
+                    className={`st-renk-${s.renk}${grupBasiMi(satirlar, i) ? " st-grup-bas" : ""}${acik ? " secili" : ""}${s.dusuk ? " dusuk" : ""}${s.sahaAlt ? " st-saha-alt" : ""}`}
+                    onClick={() => setSecili(anaId)}
                     data-tablo-satir={s.id}
                     data-durum={s.durum}
+                    {...(s.sahaAlt && { "data-st-saha-paket": s.sahaAlt.sira })}
                   >
                     {TABLO_SUTUNLARI.map(([c]) => {
+                      const yay = c === "masraf" ? masrafYayilimi(s) : 1;
+                      if (!yay) return null;
                       const ed = duzenlenir(s, c);
                       if (duzen?.id === s.id && duzen.c === c)
                         return (
@@ -349,11 +366,12 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                           </td>
                         );
                       // Muhabirin adı her satırda (kullanıcı: aynı muhabirin ikinci teklifinde boş kalıyordu); grup ayracı çizgide.
-                      const deger = c === "n" ? String(i + 1) : c === "jiha" ? jihaEkrani(s, dil) : c === "strap" ? s.strap : hucreMetni(s, c, i + 1);
+                      const deger = c === "n" ? String(i + 1) : c === "jiha" ? jihaEkrani(s, dil) : c === "strap" ? s.strap : c === "masraf" ? s.masraf : hucreMetni(s, c, i + 1);
                       return (
                         <td
                           key={c}
-                          className={`st-${c}${ed ? " duzenlenir" : ""}`}
+                          {...(yay > 1 && { rowSpan: yay, "data-st-ortak-masraf": yay })}
+                          className={`st-${c}${ed ? " duzenlenir" : ""}${yay > 1 ? " st-ortak" : ""}`}
                           tabIndex={ed ? 0 : undefined}
                           onDoubleClick={ed ? () => setDuzen({ id: s.id, c }) : undefined}
                           onKeyDown={ed ? (e) => e.key === "Enter" && (e.preventDefault(), setDuzen({ id: s.id, c })) : undefined}
@@ -371,8 +389,12 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                       );
                     })}
                     <td className="st-durum">
-                      <SatirDurumu s={s} />
-                      {acik ? dugmeler(s) : toplanti && toplantiKarari(s)}
+                      {!s.sahaAlt && (
+                        <>
+                          <SatirDurumu s={s} />
+                          {acik ? dugmeler(s) : toplanti && toplantiKarari(s)}
+                        </>
+                      )}
                     </td>
                   </tr>
                 );
@@ -491,6 +513,30 @@ function TabloKartlari({
     <div className="st-kartlar">
       {satirlar.map((s, i) => {
         const acik = secili === s.id;
+        // Saha paketi: önerinin kartının altında küçük kart (strap; açınca işleme ve görsel), masraf ve karar önerinin kartında.
+        if (s.sahaAlt)
+          return (
+            <div key={s.id} className={`st-renk-${s.renk} st-saha-alt`} data-renk={s.renk}>
+              <article className={`st-kart${acik ? " acik" : ""}${s.dusuk ? " dusuk" : ""}`} data-tablo-satir={s.id} data-st-saha-paket={s.sahaAlt.sira}>
+                <button type="button" className="st-kart-bas" onClick={() => setSecili(acik ? null : s.id)} aria-expanded={acik}>
+                  <small>{i + 1}</small>
+                  <Icerik blok>{s.strap || "—"}</Icerik>
+                </button>
+                {acik &&
+                  (["isleme", "gorsel"] as const).map(
+                    (c) =>
+                      s[c] && (
+                        <div key={c} className="st-kart-metin">
+                          <Icerik blok>
+                            <b>{sutunAdi(c)}</b>
+                            {s[c]}
+                          </Icerik>
+                        </div>
+                      ),
+                  )}
+              </article>
+            </div>
+          );
         return (
           <div key={s.id} className={`st-renk-${s.renk}${grupBasiMi(satirlar, i) && i > 0 ? " st-grup-bas" : ""}`} data-renk={s.renk}>
             <article className={`st-kart${acik ? " acik" : ""}${s.dusuk ? " dusuk" : ""}`} data-tablo-satir={s.id} data-durum={s.durum}>

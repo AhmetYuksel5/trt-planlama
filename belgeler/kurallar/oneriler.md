@@ -145,11 +145,20 @@ kullanılabilir): öneri eskisi gibi tek kayıtla girer, saha paketleri öneride
 öneri başına bir kez) açılır, Talepler'de onaylanır, onaylanınca günlerine düşen planların hareketlerine
 girer; plandan ya da gündemden çıkınca onaylanmamış talep geri çekilir. Görevlendirme postası (müzakere,
 düzeltmeler, iş listesi, masraflar ve yazışmalarla) sonra kurulacak. Masa öneri formunda
-(`MasaOnerisi.tsx`, `masaOneriGonder`) aynı kutu en başta, masraf içinde. Rapor önerileri tablosunda
-(`stokTablosu.ts`) saha ayrı alan `TabloSatiri.saha` (başlık hücresi elle düzeltildiği için görev bilgisi
-onun metnine karışmaz): ekranda "عنوان التقرير" hücresinin ve kartın başlığının altında soluk satır
-(`data-st-saha`: "مهمة ميدانية: mekan (km) · tarihler" ve numaralı paketler), çıktıda (kopya, Word,
-görevlendirme postası) `hucreMetni` aynı hücrenin metnine ekler; "الدولة" sütununda ülke yerine mekan.
+(`MasaOnerisi.tsx`, `masaOneriGonder`) aynı kutu en başta, masraf içinde.
+Saha görevli öneri masası (kolu) ne olursa olsun Stok'a düşer, oradan takip edilir (kullanıcı;
+`stokSayfasi.ts → stokTeklifiMi`, `stokTablosu.ts → tabloSatirlari`; kararı Weekly kesinleşmesi
+değil Stok verir, `haftalikKesinlestir`). Rapor önerileri tablosunda (`stokTablosu.ts`) önerinin
+satırında "عنوان التقرير" hücresinin altında soluk saha başı (`TabloSatiri.saha`, `data-st-saha`:
+"مهمة ميدانية: mekan (km) · tarihler"; başlık hücresi elle düzeltildiği için ayrı alan), "الدولة"
+sütununda ülke yerine mekan. Paketler hemen altında art arda kendi satırları (kullanıcı: dört paket
+varsa dördü art arda; `sahaAltSatirlari`, `TabloSatiri.sahaAlt`, `data-st-saha-paket`): strap,
+işleme fikri (yoksa gelişme), görsel işleme; muhabir, yer ve yayın yeri önerininki; sıra numarası
+alır. Ek masraf hücresi önerinin ve paketlerinin ortak hücresi (rowspan, `masrafYayilimi`,
+`data-st-ortak-masraf`); kopya ve baskıda da birleşik, Excel ve düz metinde yalnız ilk satırda. Karar,
+durum, düğmeler ve hücre düzeltmesi önerinin satırında; paket satırına basınca öneri seçilir.
+Telefonda paketler önerinin kartının altında küçük kartlar. Stok'un teklif sayısı paket satırlarını
+saymaz. Görevlendirme postası (`kalemSatiri`) saha metnini numaralı paketleriyle tek hücrede tutar.
 Test `testler/oneri-saha.cjs`.
 
 Kolun ekrandaki adı "Masa" (`dil.ts → tur`). "Yeni öneri"
