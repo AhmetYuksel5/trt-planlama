@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Icerik, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { muhabirinBenzerOnerileri } from "../../oneriPlanlari";
 import type { Durum, Oneri, OneriGorseli, SahaTalebi } from "../../veri";
-import { sahaGecerli } from "../../saha";
+import { sahaGecerli, sahaGunSayisi } from "../../saha";
 import { SahaGoster, SahaKutusu } from "./SahaKutusu";
 import { GorselEkleAlani } from "../../bilesenler/OneriGorselleri";
 import { gunAdi, metin, tarihYaz, useDil } from "../../dil";
@@ -252,7 +252,7 @@ export function OneriAlanlari({ ben, f, setF, hedef }: { ben: Kisi; f: OneriForm
           // Ülke artık sorulmuyor (mekan elle): işaret kalkınca da öneri muhabirin ülkesinde.
           degistir={(acik, saha) => setF({ ...f, sahaGerekli: acik, saha })}
         >
-          <MasrafKalemleri l={f.masraflar} degistir={(masraflar) => setF({ ...sonF.current, masraflar })} />
+          <MasrafKalemleri l={f.masraflar} gun={sahaGunSayisi(f.saha)} degistir={(masraflar) => setF({ ...sonF.current, masraflar })} />
         </SahaKutusu>
       )}
       <div className="satir oneri-meta-satir">

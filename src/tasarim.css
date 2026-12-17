@@ -6742,3 +6742,7 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .oneri-cipi.kisa { inline-size: 28px; padding: 0; justify-content: center; flex: none; }
 @media (pointer: coarse) { .oneri-cipi.kisa { inline-size: 44px; } }
 @media (pointer: coarse) { .oneri-cipi { min-block-size: 44px; } }
+
+/* Günlük masraf (kullanıcı: günlük konaklama, kameraman): gün alanı dar, hesap satırı altta. */
+.masraf-satiri .masraf-gun { inline-size: 5em; flex: none; }
+.masraf-hesap { margin: 4px 0 0; font-size: var(--punto-kucuk); font-family: "IBM Plex Mono", ui-monospace, monospace; }

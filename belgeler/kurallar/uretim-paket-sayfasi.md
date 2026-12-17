@@ -607,3 +607,16 @@
     Wi-Fi'da ve YouTube'da yok.
   - İzlenenler kişinin tarayıcısında (`trt-planlama-izlenen-<kişi>`, en çok 500): kayda yazılmaz.
   Test `testler/videolar.cjs`.
+
+### Günlük masraf
+
+- Kullanıcı: saha görevinde konaklama, kameraman gibi kalemler günlük giriliyor; toplam hesaplansın.
+  Masraf kaleminde "Günlük" (`Masraf.gunluk`, `Masraf.gun`): günlük tutar × gün; `tutar` çarpım olarak
+  saklanır (toplamlar, onay ve Muhasebe onu sayar; eski kalem değişmez). Eylem hesabı yeniden yapar
+  (`eylemler.ts → gunlukUygula`; formdakine güvenilmez), gün 1–366.
+- Öneri, masa ve düzenleme formunun masraf kaleminde (`OneriEkleri.tsx → MasrafKalemleri`) "Günlük"
+  düğmesi; gün sayısı saha görevinin gün sayısıyla başlar (`saha.ts → sahaGunSayisi`, iki uç dahil),
+  elle değişir; altta "100 USD × 4 gün = 400 USD". Paketin masraf formunda (`PaketMetni.tsx →
+  MasrafFormu`) aynı düğme, gün elle (varsayılan 1).
+- Gösterim: masraf listesi (`MasrafListesi`), Stok tablosunun ek masraf hücresi, öneri raporu.
+- Test `testler/masraf-gunluk.cjs`.

@@ -6,6 +6,13 @@ import { ONERI_SINIRI, type Durum, type Gorevlendirme, type Oneri, type SahaPake
  * dört paket girer; tamamlayamadığı paketi "daha sonra belirlenecek" diye açıklamasıyla bırakır.
  */
 export const SAHA_EN_AZ_PAKET = 4;
+
+/** Saha görevinin gün sayısı (iki uç dahil): günlük masrafın varsayılan gün sayısı. Tarih yoksa yok. */
+export const sahaGunSayisi = (s?: Pick<SahaTalebi, "baslangic" | "bitis"> | null): number | undefined =>
+  s?.baslangic && s.bitis && s.bitis >= s.baslangic ? Math.round((Date.parse(s.bitis) - Date.parse(s.baslangic)) / 86_400_000) + 1 : undefined;
+
+/* Günlük kalemin tutarı: günlük × gün, kuruşa yuvarlı. */
+export const gunlukTutar = (gunluk: number, gun: number) => Math.round(gunluk * gun * 100) / 100;
 /** Bir görevde en çok bu kadar paket (form sınırsız büyümesin). */
 export const SAHA_EN_COK_PAKET = 12;
 

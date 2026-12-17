@@ -154,7 +154,11 @@ const masrafMetni = (o?: Oneri, p?: Paket) => {
   if (!m.length) return "";
   // Para ile tutar bölünmesin (dar sütunda "USD" ile "300" ayrı satıra düşüyordu): bölünmez boşluk.
   const tutar = (para: string, n: number) => `${para}\u00a0${n}`;
-  const satirlar = m.map((x) => `${metin(`ms_${x.tur}`, ciktiDili())}${x.aciklama?.trim() ? ` (${x.aciklama.trim()})` : ""}: ${tutar(x.para, x.tutar)}`);
+  // Günlük kalem hesabıyla: "إقامة: USD 100 × 4 أيام = USD 400".
+  const satirlar = m.map(
+    (x) =>
+      `${metin(`ms_${x.tur}`, ciktiDili())}${x.aciklama?.trim() ? ` (${x.aciklama.trim()})` : ""}: ${x.gunluk && x.gun ? `${tutar(x.para, x.gunluk)} ×\u00a0${x.gun}\u00a0${ct("أيام")} = ` : ""}${tutar(x.para, x.tutar)}`,
+  );
   if (m.length < 2) return satirlar.join("\n");
   const toplam = new Map<string, number>();
   for (const x of m) toplam.set(x.para, (toplam.get(x.para) ?? 0) + x.tutar);

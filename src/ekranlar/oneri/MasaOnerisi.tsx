@@ -11,7 +11,7 @@ import { birimAdi } from "../../yapi";
 import { MuhabirSecici, OneriBicimSecici } from "../nextday/Formlar";
 import { OneriMetinAlanlari } from "./OneriFormu";
 import { SahaKutusu } from "./SahaKutusu";
-import { sahaGecerli } from "../../saha";
+import { sahaGecerli, sahaGunSayisi } from "../../saha";
 
 /*
  * Masanın önerisi (kullanıcı: Programlar'dan gelen öneri doğrudan görevlendirme
@@ -49,7 +49,7 @@ export function MasaOneriPenceresi({ ben, kapat }: { ben: Kisi; kapat: () => voi
       <div className="form" data-masa-oneri-formu>
         {/* Saha görevi formun başında, ek masraf onun içinde (muhabirin formundaki gibi: SahaKutusu). */}
         <SahaKutusu acik={saha.acik} saha={saha.s} min={bugun()} degistir={(acik, s) => setSaha({ acik, s })}>
-          <MasrafKalemleri l={f.masraflar} degistir={(masraflar) => setF({ ...f, masraflar })} />
+          <MasrafKalemleri l={f.masraflar} gun={sahaGunSayisi(saha.s)} degistir={(masraflar) => setF({ ...f, masraflar })} />
         </SahaKutusu>
         <div className="satir">
           <label>

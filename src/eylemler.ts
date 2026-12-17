@@ -287,7 +287,7 @@ import { programGunuMu } from "./programMasasi";
 import { ADIM_ROLU, hareketlerdenKunye, kunyeYaz } from "./kunye";
 import { baskasiUstlendi, parcaDevralabilir } from "./parcaUstlenme";
 import { URETIM_ASAMALARI, VARSAYILAN_URETIM_SABLONLARI, uretimAkisi, gecenAsamalar, gorevVerilmis, ilkDurak, yeniDurak, gfxAcik, gfxBekliyor, parcaDilSonrasi, parcaIlkAsama, type UretimParcalari, type UretimSablonu, type UretimYolHaritasi, type UretimYolu } from "./uretim";
-import { sahaGorevlendirmesi, sahaTemiz } from "./saha";
+import { gunlukTutar, sahaGorevlendirmesi, sahaTemiz } from "./saha";
 
 /**
  * Eylemler: kaydı değiştiren her şey buradan geçiyor.
@@ -453,11 +453,16 @@ export interface OneriGirdisi {
 
 
 /* Formdaki masraf kalemi: kimlik ve kişi kayıtta, eylemde veriliyor. */
-export type OneriMasrafGirdisi = Pick<Masraf, "tur" | "tutar" | "para" | "aciklama"> & Partial<Pick<Masraf, "id" | "kisiId" | "zaman">>;
+export type OneriMasrafGirdisi = Pick<Masraf, "tur" | "tutar" | "para" | "aciklama"> & Partial<Pick<Masraf, "id" | "kisiId" | "zaman" | "gunluk" | "gun">>;
 
 /* Paketin masraf eylemiyle aynı kural: tutar artı, para birimi dolu, "diğer"de açıklama; en çok on kalem. */
+/* Günlük kalemde tutar günlük × gün (formdaki hesaba güvenilmez, burada yeniden). Gün 1–366. */
+const gunlukSurer = (m: Pick<Masraf, "gunluk" | "gun">) => !!m.gunluk && m.gunluk > 0 && Number.isInteger(m.gun) && m.gun! >= 1 && m.gun! <= 366;
+const gunlukUygula = <T extends Pick<Masraf, "tutar" | "gunluk" | "gun">>(m: T): T =>
+  gunlukSurer(m) ? { ...m, tutar: gunlukTutar(m.gunluk!, m.gun!) } : { ...m, gunluk: undefined, gun: undefined };
 const temizMasraflar = (l: OneriMasrafGirdisi[] | undefined, kisiId: string): Masraf[] =>
   (l ?? [])
+    .map(gunlukUygula)
     .filter((m) => MASRAF_TURLERI.includes(m.tur) && Number.isFinite(m.tutar) && m.tutar > 0 && !!m.para?.trim() && (m.tur !== "diger" || !!m.aciklama?.trim()))
     .slice(0, 10)
     .map((m) => ({
@@ -466,6 +471,7 @@ const temizMasraflar = (l: OneriMasrafGirdisi[] | undefined, kisiId: string): Ma
       tutar: Math.round(m.tutar * 100) / 100,
       para: m.para.trim(),
       ...(m.aciklama?.trim() && { aciklama: m.aciklama.trim() }),
+      ...(m.gunluk && { gunluk: Math.round(m.gunluk * 100) / 100, gun: m.gun }),
       kisiId: m.kisiId || kisiId,
       zaman: m.zaman || simdi(),
     }));
@@ -4210,11 +4216,12 @@ const isaretUygula = (d: Durum, ben: Kisi, p: Paket, kabul: boolean): Durum => {
 
 /* --- Ek masraflar: muhabir girer, onay "Yapıldı"nın onayıyla (isaretUygula) ya da üretimden biten pakette ayrıca --- */
 
-export const masrafEkle = (ben: Kisi, id: string, g: { tur: Masraf["tur"]; tutar: number; para: string; aciklama?: string }) => {
+export const masrafEkle = (ben: Kisi, id: string, girdi: { tur: Masraf["tur"]; tutar: number; para: string; aciklama?: string; gunluk?: number; gun?: number }) => {
+  const g = gunlukUygula(girdi);
   const d = getir();
   const p = paketBul(d, id);
   if (!p || !masrafGirebilir(ben, p) || !(g.tutar > 0) || !g.para.trim() || (g.tur === "diger" && !g.aciklama?.trim())) return false;
-  const m: Masraf = { id: kimlik("ms"), tur: g.tur, tutar: Math.round(g.tutar * 100) / 100, para: g.para.trim(), ...(g.aciklama?.trim() && { aciklama: g.aciklama.trim() }), kisiId: ben.id, zaman: simdi() };
+  const m: Masraf = { id: kimlik("ms"), tur: g.tur, tutar: Math.round(g.tutar * 100) / 100, para: g.para.trim(), ...(g.aciklama?.trim() && { aciklama: g.aciklama.trim() }), ...(g.gunluk && { gunluk: g.gunluk, gun: g.gun }), kisiId: ben.id, zaman: simdi() };
   kaydet(paketGuncelle(d, id, (x) => ({ ...x, masraflar: [...(x.masraflar ?? []), m], guncelleme: simdi() })));
   return true;
 };

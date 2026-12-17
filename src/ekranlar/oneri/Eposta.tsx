@@ -25,7 +25,7 @@ import { BaglantiAlani, EkBilgiler, MasrafKalemleri, ProgramAdaylari, ekOzeti } 
 import { GorselEkleAlani } from "../../bilesenler/OneriGorselleri";
 import { DosyaIkonu, useEkIndir } from "../../bilesenler/PostaEki";
 import { BaglantiliMetin } from "../../bilesenler/BaglantiliMetin";
-import { sahaGecerli } from "../../saha";
+import { sahaGecerli, sahaGunSayisi } from "../../saha";
 import { SahaKutusu } from "./SahaKutusu";
 
 /**
@@ -706,7 +706,7 @@ export function KisaOneriFormu({
     <div className="form form-kutu ara-ust-2">
       {!takipte && (
         <SahaKutusu acik={f.sahaGerekli} saha={f.saha ?? undefined} degistir={(acik, saha) => setF({ ...f, sahaGerekli: acik, saha })}>
-          <MasrafKalemleri l={f.masraflar ?? []} degistir={(masraflar) => setF({ ...f, masraflar })} />
+          <MasrafKalemleri l={f.masraflar ?? []} gun={sahaGunSayisi(f.saha)} degistir={(masraflar) => setF({ ...f, masraflar })} />
         </SahaKutusu>
       )}
       {!muhabirFormu && (

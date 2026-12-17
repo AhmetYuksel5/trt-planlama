@@ -1302,6 +1302,12 @@ export interface Masraf {
   /** Para biriminin adı (Muhasebe'nin tanımlarından ya da varsayılanlardan). */
   para: string;
   aciklama?: string;
+  /**
+   * Günlük kalem (kullanıcı: saha görevinde konaklama, kameraman gibi kalemler günlük giriliyor): günlük
+   * tutar ve gün sayısı; `tutar` ikisinin çarpımı olarak saklanır, toplamlar ve Muhasebe onu sayar.
+   */
+  gunluk?: number;
+  gun?: number;
   kisiId: string;
   zaman: string;
 }

@@ -560,7 +560,7 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
             {(o.ekMasraf || o.masraflar?.length) && (
               <>
                 <dt>{t("msMasraf")}</dt>
-                <dd dir="auto">{[o.ekMasraf, ...(o.masraflar ?? []).map((x) => `${x.aciklama ?? ""} ${x.tutar} ${x.para}`.trim())].filter(Boolean).join(" · ")}</dd>
+                <dd dir="auto">{[o.ekMasraf, ...(o.masraflar ?? []).map((x) => `${x.aciklama ?? ""} ${x.gunluk && x.gun ? `${x.gunluk} × ${x.gun} = ` : ""}${x.tutar} ${x.para}`.trim())].filter(Boolean).join(" · ")}</dd>
               </>
             )}
             {o.gerekce && (

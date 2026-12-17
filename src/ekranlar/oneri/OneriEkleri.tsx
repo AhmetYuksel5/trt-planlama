@@ -10,6 +10,7 @@ import { masrafToplami, masrafYaz, paraBirimleri } from "../../paketMetni";
 import { bugun, gunEkle } from "../../tarih";
 import { BAGLANTI_SINIRI, MASRAF_TURLERI, baglantiAyikla, useVeri, type IcerikTuru, type Masraf, type MasrafTuru, type Oneri } from "../../veri";
 import type { OneriMasrafGirdisi } from "../../eylemler";
+import { gunlukTutar } from "../../saha";
 
 /*
  * Öneri formunun ek parçaları (kullanıcı: tarih, bitiş ve teslim üç alan
@@ -162,11 +163,25 @@ export function ProgramAdaylari({ secili, degistir }: { secili: string[]; degist
 
 /* --- Masraf kalemleri: paketin masrafıyla aynı yapı --- */
 
-export function MasrafKalemleri({ l, degistir }: { l: OneriMasrafGirdisi[]; degistir: (l: OneriMasrafGirdisi[]) => void }) {
+/*
+ * `gun`: saha görevinin gün sayısı; günlük kalemin gün sayısı ondan başlar, elle değişir (kullanıcı: konaklama,
+ * kameraman gibi kalemler günlük; toplam günlük × gün).
+ */
+export function MasrafKalemleri({ l, degistir, gun }: { l: OneriMasrafGirdisi[]; degistir: (l: OneriMasrafGirdisi[]) => void; gun?: number }) {
   const { t } = useDil();
   const v = useVeri();
   const paralar = paraBirimleri(v);
-  const yaz = (i: number, p: Partial<OneriMasrafGirdisi>) => degistir(l.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  // Günlük kalemde tutar her değişiklikte günlük × gün.
+  const yaz = (i: number, p: Partial<OneriMasrafGirdisi>) =>
+    degistir(
+      l.map((x, j) => {
+        if (j !== i) return x;
+        const y = { ...x, ...p };
+        return y.gunluk !== undefined ? { ...y, tutar: gunlukTutar(y.gunluk || 0, y.gun || 0) } : y;
+      }),
+    );
+  const gunlukCevir = (i: number, m: OneriMasrafGirdisi) =>
+    m.gunluk !== undefined ? yaz(i, { gunluk: undefined, gun: undefined }) : yaz(i, { gunluk: m.tutar || 0, gun: m.gun ?? gun ?? 1 });
   return (
     <div className="masraf-kalemleri" data-oneri-masraflar>
       <div className="alan-etiket">{t("msMasraf")}</div>
@@ -180,15 +195,43 @@ export function MasrafKalemleri({ l, degistir }: { l: OneriMasrafGirdisi[]; degi
             ))}
           </div>
           <div className="masraf-satiri">
-            <input
-              inputMode="decimal"
-              dir="ltr"
-              aria-label={t("mhTutar")}
-              placeholder={t("mhTutar")}
-              value={Number.isNaN(m.tutar) || !m.tutar ? "" : String(m.tutar)}
-              onChange={(e) => yaz(i, { tutar: Number(e.target.value.replace(",", ".")) })}
-              data-oneri-masraf-tutar
-            />
+            <button type="button" className={`dugme dugme-ikincil dugme-kucuk${m.gunluk !== undefined ? " secili" : ""}`} aria-pressed={m.gunluk !== undefined} onClick={() => gunlukCevir(i, m)} data-oneri-masraf-gunluk>
+              {t("msGunluk")}
+            </button>
+            {m.gunluk !== undefined ? (
+              <>
+                <input
+                  inputMode="decimal"
+                  dir="ltr"
+                  aria-label={t("msGunlukTutar")}
+                  placeholder={t("msGunlukTutar")}
+                  value={!m.gunluk ? "" : String(m.gunluk)}
+                  onChange={(e) => yaz(i, { gunluk: Number(e.target.value.replace(",", ".")) || 0 })}
+                  data-oneri-masraf-gunluk-tutar
+                />
+                <span aria-hidden>×</span>
+                <input
+                  inputMode="numeric"
+                  dir="ltr"
+                  className="masraf-gun"
+                  aria-label={t("msGun")}
+                  placeholder={t("msGun")}
+                  value={m.gun ? String(m.gun) : ""}
+                  onChange={(e) => yaz(i, { gun: Math.max(0, Math.min(366, Math.floor(Number(e.target.value) || 0))) })}
+                  data-oneri-masraf-gun
+                />
+              </>
+            ) : (
+              <input
+                inputMode="decimal"
+                dir="ltr"
+                aria-label={t("mhTutar")}
+                placeholder={t("mhTutar")}
+                value={Number.isNaN(m.tutar) || !m.tutar ? "" : String(m.tutar)}
+                onChange={(e) => yaz(i, { tutar: Number(e.target.value.replace(",", ".")) })}
+                data-oneri-masraf-tutar
+              />
+            )}
             <select aria-label={t("mhPara")} value={m.para} onChange={(e) => yaz(i, { para: e.target.value })} data-oneri-masraf-para>
               {paralar.map((p) => (
                 <option key={p}>{p}</option>
@@ -198,6 +241,11 @@ export function MasrafKalemleri({ l, degistir }: { l: OneriMasrafGirdisi[]; degi
               <X size={16} />
             </button>
           </div>
+          {m.gunluk !== undefined && m.gunluk > 0 && (m.gun ?? 0) > 0 && (
+            <p className="masraf-hesap soluk" dir="ltr" data-oneri-masraf-hesap>
+              {t("msGunlukHesap", { g: m.gunluk, n: m.gun!, t: m.tutar, p: m.para })}
+            </p>
+          )}
           {(m.tur === "diger" || m.aciklama) && (
             <input dir="auto" placeholder={t("aciklama")} aria-label={t("aciklama")} value={m.aciklama ?? ""} onChange={(e) => yaz(i, { aciklama: e.target.value })} data-oneri-masraf-aciklama />
           )}

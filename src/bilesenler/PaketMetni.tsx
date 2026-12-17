@@ -3,6 +3,7 @@ import { Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { metin as dilMetni, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { masrafEkle, masrafOnayla, masrafSil } from "../eylemler";
+import { gunlukTutar } from "../saha";
 import { masrafToplami, masrafYaz, paketSenaryosu, paraBirimleri, type SenaryoTuru } from "../paketMetni";
 import { MASRAF_TURLERI, kisiBul, useVeri, type Kisi, type Masraf, type MasrafTuru, type Paket } from "../veri";
 import { masrafGirebilir, masrafOnaylayabilir } from "../yetki";
@@ -131,7 +132,7 @@ export function MasrafListesi({ masraflar, sil }: { masraflar: Masraf[]; sil?: (
         <li key={m.id} data-masraf={m.tur}>
           <b>{t(`ms_${m.tur}` as Anahtar)}</b>
           <span className="ms-tutar" dir="ltr">
-            {m.tutar} {m.para}
+            {m.gunluk && m.gun ? t("msGunlukHesap", { g: m.gunluk, n: m.gun, t: m.tutar, p: m.para }) : `${m.tutar} ${m.para}`}
           </span>
           {m.aciklama && (
             <span className="sonuk-yazi" dir="auto">
@@ -208,10 +209,14 @@ function MasrafFormu({ ben, paket, kapat }: { ben: Kisi; paket: Paket; kapat: ()
   const [tutar, setTutar] = useState("");
   const [para, setPara] = useState(son ?? paralar[0]);
   const [aciklama, setAciklama] = useState("");
+  // Günlük kalem: tutar alanı günlük tutar, gün sayısıyla çarpılır (kullanıcı: konaklama, kameraman günlük).
+  const [gunluk, setGunluk] = useState(false);
+  const [gun, setGun] = useState("1");
   const sayi = Number(tutar.replace(",", "."));
-  const gecerli = sayi > 0 && (tur !== "diger" || aciklama.trim());
+  const gunSayi = Math.floor(Number(gun) || 0);
+  const gecerli = sayi > 0 && (!gunluk || (gunSayi >= 1 && gunSayi <= 366)) && (tur !== "diger" || aciklama.trim());
   const ekle = () => {
-    if (masrafEkle(ben, paket.id, { tur, tutar: sayi, para, aciklama })) {
+    if (masrafEkle(ben, paket.id, { tur, tutar: sayi, para, aciklama, ...(gunluk && { gunluk: sayi, gun: gunSayi }) })) {
       bildir(t("bMasrafEklendi"));
       kapat();
     }
@@ -225,11 +230,20 @@ function MasrafFormu({ ben, paket, kapat }: { ben: Kisi; paket: Paket; kapat: ()
           </button>
         ))}
       </div>
+      <button type="button" className={`dugme dugme-ikincil dugme-kucuk${gunluk ? " secili" : ""}`} aria-pressed={gunluk} onClick={() => setGunluk(!gunluk)} data-masraf-gunluk>
+        {t("msGunluk")}
+      </button>
       <div className="satir">
         <label>
-          {t("mhTutar")}
+          {t(gunluk ? "msGunlukTutar" : "mhTutar")}
           <input inputMode="decimal" value={tutar} onChange={(e) => setTutar(e.target.value)} dir="ltr" data-masraf-tutar />
         </label>
+        {gunluk && (
+          <label>
+            {t("msGun")}
+            <input inputMode="numeric" value={gun} onChange={(e) => setGun(e.target.value)} dir="ltr" data-masraf-gun />
+          </label>
+        )}
         <label>
           {t("mhPara")}
           <select value={para} onChange={(e) => setPara(e.target.value)} data-masraf-para>
@@ -239,6 +253,11 @@ function MasrafFormu({ ben, paket, kapat }: { ben: Kisi; paket: Paket; kapat: ()
           </select>
         </label>
       </div>
+      {gunluk && sayi > 0 && gunSayi >= 1 && (
+        <p className="masraf-hesap soluk" dir="ltr" data-masraf-hesap>
+          {t("msGunlukHesap", { g: sayi, n: gunSayi, t: gunlukTutar(sayi, gunSayi), p: para })}
+        </p>
+      )}
       <label>
         {t("aciklama")}
         <input value={aciklama} onChange={(e) => setAciklama(e.target.value)} dir="auto" data-masraf-aciklama />
