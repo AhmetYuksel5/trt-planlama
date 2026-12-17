@@ -137,6 +137,9 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   oneriSonrakiGuneAlindi: "hrOneriSonrakiGuneAlindi",
   oneriDuzenlendi: "hrOneriDuzenlendi",
   oneriDuzeltmeIstendi: "hrOneriDuzeltmeIstendi",
+  sahaGuncellemeIstendi: "hrSahaGuncellemeIstendi",
+  sahaPaketiGuncellendi: "hrSahaPaketiGuncellendi",
+  sahaPaketiDuzenlendi: "hrSahaPaketiDuzenlendi",
   oneriYenidenGonderildi: "hrOneriYenidenGonderildi",
   profilGuncellendi: "hrProfil",
   talimatVerildi: "hrTalimat",
@@ -241,6 +244,8 @@ export function useHareketMetni() {
       // Başlık adları (birleştirme, öneri silme) içerik: Arapça, olduğu gibi.
       baslik: h.veri?.baslik ?? "",
       not: h.veri?.not ?? "",
+      // Saha paketinin sırası (1'den), birden çoksa virgüllü.
+      sira: h.veri?.sira ?? "",
       anilan: (h.veri?.kime ?? "")
         .split(",")
         .filter(Boolean)

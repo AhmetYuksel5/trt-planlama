@@ -1,6 +1,6 @@
 import { ciktiYani, ciktiYonu } from "../ornekDili";
 import { ct } from "../cikti";
-import { Check, Circle, ClipboardCopy, Download, MoreHorizontal, Printer, X } from "lucide-react";
+import { Check, Circle, ClipboardCopy, Download, MessageSquareReply, MoreHorizontal, Printer, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Icerik, Rozet, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
@@ -9,7 +9,7 @@ import { zenginKopyala } from "../bilesenler/indir";
 import { metin, useDil, type Anahtar, type Dil } from "../dil";
 import { BICIM_ADI, TUR_ADI } from "../etiketler";
 import { kac as kacis } from "../eposta";
-import { oneriGundemeEkle, tabloHucresiDuzenlenir, tabloHucresiKaydet, type TabloAlani } from "../eylemler";
+import { oneriGundemeEkle, sahaPaketiKaydet, tabloHucresiDuzenlenir, tabloHucresiKaydet, type TabloAlani } from "../eylemler";
 import { haftaSonu, kalemKilitli, stokPlanDurumu } from "../haftalik";
 import { KararSecici } from "./haftalik/Kalem";
 import { oneriSekmesi } from "../oneriSekmeleri";
@@ -38,7 +38,8 @@ import {
 import { bugun } from "../tarih";
 import { getir, useVeri, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../veri";
 import { XLSX_TURU, xlsxYaz } from "../xlsx";
-import { kararVerebilir, uretimYoluBelirleyebilir, yapabilir } from "../yetki";
+import { kararVerebilir, sahaGuncellemeIsteyebilir, sahaPaketiDuzenleyebilir, uretimYoluBelirleyebilir, yapabilir } from "../yetki";
+import { SahaIstekPenceresi, SahaIstekRozeti } from "./oneri/SahaKutusu";
 import { KalemPostaDugmesi } from "./haftalik/Takdir";
 import { useTelefon } from "./takvim/ortak";
 import { OneriAyrinti } from "./oneri/OneriGovde";
@@ -181,7 +182,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
   const baslik = tabloBasligi(hafta, haftaSonu(hafta));
   const [secili, setSecili] = useState<string | null>(null);
   const [duzen, setDuzen] = useState<{ id: string; c: TabloSutunu } | null>(null);
-  const [pencere, setPencere] = useState<{ tur: "ayrinti"; s: TabloSatiri } | null>(null);
+  const [pencere, setPencere] = useState<{ tur: "ayrinti"; s: TabloSatiri } | { tur: "sahaIstek"; oneriId: string; indeks: number } | null>(null);
   const [baski, setBaski] = useState(false);
 
   const cikti = () => ciktiSatirlari(satirlar, plan);
@@ -285,9 +286,28 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
     </span>
   );
 
+  // Saha paketinin hücresi düzeltilirken ilk metin paketin kendisinden ("daha sonra belirlenecek" etiketi değil).
+  const sahaHucreIlki = (s: TabloSatiri, c: TabloSutunu) => {
+    const p = s.sahaAlt && s.oneri?.saha?.paketler[s.sahaAlt.indeks];
+    if (!p) return undefined;
+    return c === "strap" ? (p.strap ?? "") : c === "isleme" ? (p.islemeFikri || p.gelisme || "") : c === "gorsel" ? (p.gorselIsleme ?? "") : undefined;
+  };
+  // Seçili saha paketinde "Güncelleme iste" (istek açıksa rozet yeter; geri alma öneri sayfasında).
+  const sahaIstegi = (s: TabloSatiri) =>
+    s.sahaAlt && s.oneri && !s.oneri.saha?.paketler[s.sahaAlt.indeks]?.istek && sahaGuncellemeIsteyebilir(ben, s.oneri, v) ? (
+      <button
+        type="button"
+        className="dugme dugme-ikincil dugme-kucuk"
+        onClick={(e) => (e.stopPropagation(), setPencere({ tur: "sahaIstek", oneriId: s.oneri!.id, indeks: s.sahaAlt!.indeks }))}
+        data-st-saha-iste={s.sahaAlt.sira}
+      >
+        <MessageSquareReply size={14} /> {t("sahaGuncellemeIste")}
+      </button>
+    ) : null;
   const duzenlenir = (s: TabloSatiri, c: TabloSutunu) => {
-    // Saha paketinin satırı öneride kalan paketin görünümü: düzeltme önerinin satırında ve penceresinde.
-    if (s.sahaAlt) return false;
+    // Saha paketinin satırı öneride kalan paket: strap, işleme ve görsel pakete yazılır (kullanıcı: saha paketleri
+    // tek tek revize edilsin); öbür hücreler önerinin.
+    if (s.sahaAlt) return (c === "strap" || c === "isleme" || c === "gorsel") && !s.dusuk && !!s.oneri && sahaPaketiDuzenleyebilir(ben, s.oneri, s.sahaAlt.indeks, v);
     const a = ALAN[c];
     // Program yoksa seçecek bir şey yok: yayın yeri masanın adı kalır.
     if (c === "jiha" && !(v.programlar ?? []).some((p) => !p.pasif)) return false;
@@ -297,6 +317,12 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
   };
   const kaydetHucre = (s: TabloSatiri, c: TabloSutunu, deger: string) => {
     setDuzen(null);
+    if (s.sahaAlt && s.oneri) {
+      if (deger.trim() === (sahaHucreIlki(s, c) ?? "").trim()) return;
+      const alan = c === "strap" ? "strap" : c === "isleme" ? "islemeFikri" : "gorselIsleme";
+      if (!sahaPaketiKaydet(ben, s.oneri.id, s.sahaAlt.indeks, { [alan]: deger })) bildir(t("sahaKaydedilemedi"));
+      return;
+    }
     const a = ALAN[c]!;
     const eski = c === "teslim" ? (s.teslim ?? "") : c === "jiha" ? (s.oneri?.programId ?? "") : c === "masraf" ? (s.oneri?.ekMasraf ?? "") : s[c as "strap" | "isleme" | "gorsel"];
     if (deger.trim() === eski.trim()) return;
@@ -323,7 +349,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
         !bosYaz ? null : (
         <p className="soluk st-bos">{t("kayitYok")}</p>
       )) : telefon ? (
-        <TabloKartlari satirlar={satirlar} secili={secili} setSecili={setSecili} dugmeler={dugmeler} karar={toplanti ? toplantiKarari : undefined} />
+        <TabloKartlari satirlar={satirlar} secili={secili} setSecili={setSecili} dugmeler={dugmeler} sahaIstegi={sahaIstegi} karar={toplanti ? toplantiKarari : undefined} />
       ) : (
         <div className="st-kaydirma">
           <table className="st-izgara">
@@ -365,7 +391,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                       if (duzen?.id === s.id && duzen.c === c)
                         return (
                           <td key={c} className="st-duzen">
-                            <HucreDuzeni c={c} ilk={c === "teslim" ? (s.teslim ?? "") : c === "jiha" ? (s.oneri?.programId ?? "") : c === "masraf" ? (s.oneri?.ekMasraf ?? s.masraf) : s[c as "strap"]} bitir={(x) => (x === null ? setDuzen(null) : kaydetHucre(s, c, x))} />
+                            <HucreDuzeni c={c} ilk={s.sahaAlt ? (sahaHucreIlki(s, c) ?? "") : c === "teslim" ? (s.teslim ?? "") : c === "jiha" ? (s.oneri?.programId ?? "") : c === "masraf" ? (s.oneri?.ekMasraf ?? s.masraf) : s[c as "strap"]} bitir={(x) => (x === null ? setDuzen(null) : kaydetHucre(s, c, x))} />
                           </td>
                         );
                       // Muhabirin adı her satırda (kullanıcı: aynı muhabirin ikinci teklifinde boş kalıyordu); grup ayracı çizgide.
@@ -394,6 +420,12 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                       );
                     })}
                     <td className="st-durum">
+                      {s.sahaAlt && s.oneri && (
+                        <>
+                          <SahaIstekRozeti p={s.oneri.saha?.paketler[s.sahaAlt.indeks]} />
+                          {acik && sahaIstegi(s)}
+                        </>
+                      )}
                       {!s.sahaAlt && (
                         <>
                           <SatirDurumu s={s} />
@@ -429,6 +461,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
         </details>
       )}
       {pencere?.tur === "ayrinti" && pencere.s.oneri && <OneriAyrinti ben={ben} oneri={pencere.s.oneri} kapat={() => setPencere(null)} />}
+      {pencere?.tur === "sahaIstek" && <SahaIstekPenceresi oneriId={pencere.oneriId} sira={pencere.indeks} kapat={() => setPencere(null)} />}
     </div>
   );
 }
@@ -506,12 +539,14 @@ function TabloKartlari({
   secili,
   setSecili,
   dugmeler,
+  sahaIstegi,
   karar,
 }: {
   satirlar: TabloSatiri[];
   secili: string | null;
   setSecili: (id: string | null) => void;
   dugmeler: (s: TabloSatiri) => React.ReactNode;
+  sahaIstegi: (s: TabloSatiri) => React.ReactNode;
   karar?: (s: TabloSatiri) => React.ReactNode;
 }) {
   const { dil } = useDil();
@@ -528,6 +563,8 @@ function TabloKartlari({
                   <small>{i + 1}</small>
                   <Icerik blok>{s.strap || "—"}</Icerik>
                 </button>
+                <SahaIstekRozeti p={s.oneri?.saha?.paketler[s.sahaAlt.indeks]} />
+                {acik && sahaIstegi(s)}
                 {acik &&
                   (["isleme", "gorsel"] as const).map(
                     (c) =>

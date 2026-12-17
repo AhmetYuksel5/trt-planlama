@@ -6771,6 +6771,19 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .saha-paketi.acik .saha-paketi-ok { transform: rotate(180deg); }
 .saha-paketi-govde { display: grid; gap: var(--ara-2); padding: 0 var(--ara-2) var(--ara-2); min-inline-size: 0; }
 .saha-goster-gelisme { display: block; }
+/* Saha paketinin tek tek revizyonu: satırda metin ve düğmeler, altında istek notu, düzenleyici ya da istek formu. */
+.saha-goster-satir { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ara-2); min-inline-size: 0; }
+.saha-goster-metin { flex: 1 1 14em; min-inline-size: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--ara-2); }
+.saha-goster-metin > .icerik:first-child { flex-basis: 100%; }
+.saha-goster-dugmeler { display: flex; flex-wrap: wrap; gap: 6px; }
+.saha-goster-paketler > li { display: grid; gap: 6px; padding-block: 4px; }
+.saha-istek-formu { display: grid; gap: var(--ara-2); }
+.saha-istek-formu textarea { inline-size: 100%; min-inline-size: 0; }
+.saha-istek-kim { font-weight: 600; }
+.st-durum .saha-rozet { display: inline-block; margin-block-end: 4px; }
+@media (max-width: 760px) {
+  .saha-goster-dugmeler .dugme { min-block-size: 44px; }
+}
 /* Formun etiketi alt alta diziliyor; işaret kutusu yazısıyla aynı satırda kalsın. */
 .saha-paketi-ust .secim { display: inline-flex; flex-direction: row; align-items: center; gap: var(--ara-1); }
 /* MXF'in oynayan önizlemesi (TransferKarti → MxfOynatici). */

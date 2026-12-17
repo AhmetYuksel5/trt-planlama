@@ -2,6 +2,7 @@ import { surenPaketGunu } from "./bitmisPaket";
 import { muhabirDurumu, type MuhabirDurumu } from "./muhabirDurumu";
 import { adimYapabilir, paketGorebilir, paketTamamlayabilir } from "./yetki";
 import { bugun, gunEkle } from "./tarih";
+import { sahaIstekleri } from "./saha";
 import type { Durum, Kisi, Paket } from "./veri";
 
 /*
@@ -41,6 +42,6 @@ export const muhabirYapilacaklari = (d: Durum, ben: Kisi, b: string = bugun()): 
     })
     .sort((x, y) => (x.gun ?? "9").localeCompare(y.gun ?? "9") || Number(y.sirasi) - Number(x.sirasi));
 
-/* Menü ve kutucuk sayısı: bugüne dek (geciken dahil) yapılacak, sırası muhabirde olan işler. */
+/* Menü ve kutucuk sayısı: bugüne dek (geciken dahil) yapılacak, sırası muhabirde olan işler; güncelleme istenen saha paketleri de (sıra onda). */
 export const bugunkuYapilacakSayisi = (d: Durum, ben: Kisi, b: string = bugun()) =>
-  muhabirYapilacaklari(d, ben, b).filter((y) => y.sirasi && (y.grup === "geciken" || y.grup === "bugun")).length;
+  muhabirYapilacaklari(d, ben, b).filter((y) => y.sirasi && (y.grup === "geciken" || y.grup === "bugun")).length + sahaIstekleri(d, ben.id).length;

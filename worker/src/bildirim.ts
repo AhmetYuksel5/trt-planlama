@@ -253,6 +253,8 @@ export const KISI_OLAYLARI = {
   sonucGir: { tr: "Haberinin sonucunu gir: yapıldı mı?", ar: "سجّل نتيجة تقريرك: هل أُنجز؟", en: "Log your story's outcome: was it done?" },
   // Planlamacıya: görev verdiği paketin videosu geldi (src/postaVideo.ts); tercihle açılır.
   videoGeldi: { tr: "Görev verdiğin paketin videosu geldi", ar: "وصل فيديو التقرير الذي كلّفت به", en: "Video arrived for a package you assigned" },
+  // Muhabire: saha görevinin paketinden güncelleme istendi (paketId önerinin kimliği, öneri sayfası açılır).
+  sahaGuncelle: { tr: "Saha paketin için güncelleme istendi", ar: "طُلب تحديث تقرير المهمة الميدانية", en: "An update was requested for your field package" },
 } as const;
 /*
  * Kişiden kişiye mesaj (src/dogrudanMesaj.ts; kullanıcı: mesaj gelince telefon da çalsın).
@@ -274,6 +276,6 @@ export const kisiOlayYuku = (a: Abonelik, olay: KisiOlayi, metin: string, paketI
   baslik: KISI_OLAYLARI[olay][a.dil] ?? KISI_OLAYLARI[olay].tr,
   metin: metin.slice(0, 180),
   // Fikra paket değil: muhabirin ana sayfasında (Yapılacaklar'ın başı); paketId fikranın kimliği.
-  yol: olay === "fikra" ? "#/" : `#/paketler/${encodeURIComponent(paketId)}`,
+  yol: olay === "fikra" ? "#/" : olay === "sahaGuncelle" ? `#/oneriler/${encodeURIComponent(paketId)}` : `#/paketler/${encodeURIComponent(paketId)}`,
   etiket: `paket-${paketId}-${olay}`,
 });

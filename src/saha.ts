@@ -1,4 +1,4 @@
-import { ONERI_SINIRI, type Durum, type Gorevlendirme, type Oneri, type SahaPaketi, type SahaTalebi } from "./veri";
+import { ONERI_SINIRI, masaOnerisiGizli, type Durum, type Gorevlendirme, type Oneri, type SahaPaketi, type SahaTalebi } from "./veri";
 
 /**
  * Saha görevi isteyen önerinin kuralları (saf; form, eylem ve görünüm aynısını okur). Kullanıcı: saha haberi
@@ -58,8 +58,10 @@ export const sahaTemiz = (s: SahaTalebi | undefined): SahaTalebi | null => {
     .filter(sahaPaketiDolu)
     .slice(0, SAHA_EN_COK_PAKET)
     .map((p): SahaPaketi => {
-      if (p.sonra) return { sonra: true, aciklama: p.aciklama!.trim() };
-      const x: SahaPaketi = { strap: p.strap!.trim() };
+      // Güncelleme isteği ve yanıtı formdan geçerken düşmesin (önerinin düzenleme formu da bu yoldan kaydediyor).
+      const iz = { ...(p.istek && { istek: p.istek }), ...(p.guncelleme && { guncelleme: p.guncelleme }) };
+      if (p.sonra) return { sonra: true, aciklama: p.aciklama!.trim(), ...iz };
+      const x: SahaPaketi = { strap: p.strap!.trim(), ...iz };
       for (const k of ["gelisme", "islemeFikri", "gorselIsleme", "aciklama"] as const) if (p[k]?.trim()) x[k] = p[k]!.trim();
       return x;
     });
@@ -92,3 +94,35 @@ export const sahaGorevlendirmesi = (d: Durum, o: Oneri, muhabirId: string | unde
     oneriId: o.id,
   };
 };
+
+/** Paketin tek başına düzeltilen metinleri (Stok hücresi, öneri sayfasındaki paket düzenleyicisi). */
+export type SahaPaketMetni = Partial<Pick<SahaPaketi, "strap" | "gelisme" | "islemeFikri" | "gorselIsleme">>;
+
+/*
+ * Tek paketin düzeltilmiş hali (kullanıcı: saha paketleri tek tek revize edilsin). Strap yazılırsa
+ * "daha sonra belirlenecek" kalkar; boş strap "sonra" değilse kabul edilmez, sınırı aşan da. İstek ve
+ * yanıt alanlarına dokunulmaz (eylem kendisi yazar). Geçersizse null.
+ */
+export const sahaPaketiYaz = (p: SahaPaketi, m: SahaPaketMetni): SahaPaketi | null => {
+  const x: SahaPaketi = { ...p };
+  for (const k of ["strap", "gelisme", "islemeFikri", "gorselIsleme"] as const) {
+    if (m[k] === undefined) continue;
+    const v = m[k]!.trim();
+    if (v) x[k] = v;
+    else delete x[k];
+  }
+  if (m.strap?.trim() && x.sonra) {
+    delete x.sonra;
+    delete x.aciklama;
+  }
+  if (!x.sonra && !x.strap) return null;
+  return sahaPaketiSinirda(x) ? x : null;
+};
+
+/** Muhabirden güncelleme istenmiş saha paketleri (muhabirin Yapılacaklar'ı): öneri ve paketin sırası. */
+export const sahaIstekleri = (d: Pick<Durum, "oneriler">, muhabirId: string): { oneri: Oneri; sira: number; paket: SahaPaketi }[] =>
+  d.oneriler.flatMap((o) =>
+    o.muhabirId !== muhabirId || o.durum === "reddedildi" || o.durum === "geriCekildi" || masaOnerisiGizli(o)
+      ? []
+      : (o.saha?.paketler ?? []).flatMap((paket, sira) => (paket.istek ? [{ oneri: o, sira, paket }] : [])),
+  );

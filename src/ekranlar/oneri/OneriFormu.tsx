@@ -350,7 +350,7 @@ export function OneriMetinAlanlari({
 }
 
 /* Önerinin işleme fikri ve görsel işlemesi: ayrıntıda ve pencerede, yazılmışsa. */
-export function OneriIslemeMetinleri({ o }: { o: Pick<Oneri, "islemeFikri" | "gorselIsleme" | "teslimTahmini" | "ekMasraf" | "programId" | "programAdaylari" | "masraflar" | "baglantilar" | "saha"> }) {
+export function OneriIslemeMetinleri({ o }: { o: Pick<Oneri, "id" | "islemeFikri" | "gorselIsleme" | "teslimTahmini" | "ekMasraf" | "programId" | "programAdaylari" | "masraflar" | "baglantilar" | "saha"> }) {
   const v = useVeri();
   const program = o.programId ? (v.programlar ?? []).find((p) => p.id === o.programId) : undefined;
   return (
@@ -387,7 +387,7 @@ export function OneriIslemeMetinleri({ o }: { o: Pick<Oneri, "islemeFikri" | "go
         </div>
       )}
       {/* Saha görevi: mekan, uzaklık, tarihler, paketler (planlamacı değerlendirirken görsün). */}
-      {o.saha && <SahaGoster saha={o.saha} />}
+      {o.saha && <SahaGoster saha={o.saha} oneriId={o.id} />}
       <OneriEkleriGoster o={o} />
     </>
   );

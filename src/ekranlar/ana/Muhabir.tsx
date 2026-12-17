@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { SADE_ASAMA_ADI, adimAdi, adimTuru, geciktiMi, paketYolu, sadeAkis, sadeSira, type UretimAdimi } from "../../akis";
 import { AsamaCubugu } from "../../bilesenler/Parcalar";
 import { birimAdi } from "../../yapi";
+import { sahaIstekleri } from "../../saha";
 import { YAPILACAK_GRUPLARI, bugunkuYapilacakSayisi, muhabirYapilacaklari, type Yapilacak, type YapilacakGrubu } from "../../yapilacaklar";
 import { paketGunu } from "../../bitmisPaket";
 import { ayAdi, aralikYaz } from "../../dil";
@@ -440,6 +441,7 @@ export function MuhabirYapilacaklar({ ben }: { ben: Kisi }) {
   if (!isler.length)
     return (
       <>
+        <SahaIstekKutusu ben={ben} />
         <FikraKutusu ben={ben} />
         <Kart>
           <Bos kucuk metin={t("ykYok")} />
@@ -448,6 +450,7 @@ export function MuhabirYapilacaklar({ ben }: { ben: Kisi }) {
     );
   return (
     <>
+    <SahaIstekKutusu ben={ben} />
     <FikraKutusu ben={ben} />
     <Kart className="muhabir-gruplari" data-yapilacaklar>
       {YAPILACAK_GRUPLARI.map((g) => {
@@ -468,6 +471,45 @@ export function MuhabirYapilacaklar({ ben }: { ben: Kisi }) {
       })}
     </Kart>
     </>
+  );
+}
+
+/*
+ * Planlama'nın güncelleme istediği saha paketleri (kullanıcı: muhabire dönüp güncelleme istensin), Yapılacaklar'ın
+ * başında; sıra muhabirde. Satır önerinin sayfasına gider, paket orada istek notuyla düzenlenip gönderilir.
+ */
+function SahaIstekKutusu({ ben }: { ben: Kisi }) {
+  const { t, dil } = useDil();
+  const v = useVeri();
+  const l = sahaIstekleri(v, ben.id);
+  if (!l.length) return null;
+  return (
+    <Kart className="muhabir-gruplari" data-saha-istekleri>
+      <section>
+        <h2 className="grup-basligi">
+          {t("ykSahaIstekleri")} <span className="sayi-rozet">{l.length}</span>
+        </h2>
+        <ul className="liste">
+          {l.map(({ oneri, sira, paket }) => (
+            <li key={`${oneri.id}-${sira}`} data-saha-istegi={`${oneri.id}:${sira + 1}`}>
+              <div className="ad">
+                <a href={`#/oneriler/${oneri.id}`}>
+                  <Icerik blok>{paket.sonra ? paket.aciklama : paket.strap}</Icerik>
+                </a>
+                <small>
+                  {[t("sahaPaketNo", { n: sira + 1 }), oneri.saha?.mekan, paket.istek && tarihYaz(paket.istek.zaman.slice(0, 10), dil, "kisa")].filter(Boolean).join(" · ")}
+                </small>
+                {paket.istek && (
+                  <small className="soluk" dir="auto">
+                    {paket.istek.not}
+                  </small>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </Kart>
   );
 }
 

@@ -753,6 +753,13 @@ export interface SahaPaketi {
   /** Daha sonra belirlenecek: Strap yok, ne olacağı açıklamada. */
   sonra?: true;
   aciklama?: string;
+  /*
+   * Planlama'nın muhabirden bu paket için güncelleme isteği (kullanıcı: saha paketleri tek tek revize
+   * edilsin, muhabire dönüp güncelleme istensin); muhabir paketi gönderince kalkar.
+   */
+  istek?: { not: string; kisiId: string; zaman: string };
+  /** Muhabirin isteğe son yanıtı (Stok'ta "güncellendi" işareti). */
+  guncelleme?: { kisiId: string; zaman: string };
 }
 export interface SahaTalebi {
   mekan: string;
@@ -2483,6 +2490,9 @@ export const HAREKET_TIPLERI = [
   "oneriSonrakiGuneAlindi",
   "oneriDuzenlendi",
   "oneriDuzeltmeIstendi",
+  "sahaGuncellemeIstendi",
+  "sahaPaketiGuncellendi",
+  "sahaPaketiDuzenlendi",
   "oneriYenidenGonderildi",
   "talimatVerildi",
   "paketOncelikli",

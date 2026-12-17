@@ -230,7 +230,7 @@
 
 ### Rapor önerileri tablosu
 
-- Saha görevli öneri kolu ne olursa olsun burada; paketleri önerinin altında art arda satırlar, ek masraf ortak hücre (oneriler.md › Saha görevi).
+- Saha görevli öneri kolu ne olursa olsun burada; paketleri önerinin altında art arda satırlar, ek masraf ortak hücre (oneriler.md › Saha görevi). Paket satırının strap, işleme, görsel hücresi pakete yazılır; "Güncelleme iste" ve isteğin durumu paket satırında (oneriler.md › Saha paketlerinin tek tek revizyonu).
 - Ek masraf hücresi ekranda "küçük defter" (kullanıcının seçtiği karma tasarım; `ekranlar/MasrafDefteri.tsx`):
   her kalem tür (çıktının dilinde, tek satırda kısalır) ve tutar, günlükte tutarın yanında "×gün"; birden çok
   kalemde altta "المجموع" para birimine göre. Sütun dar (13 birim, genel düzen değişmez): tek para biriminde

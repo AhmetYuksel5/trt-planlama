@@ -802,6 +802,9 @@ const MUHABIR_ONERI_BILDIRIMI: readonly HareketTipi[] = [
   "oneriSonra",
   "oneriDuzeltmeIstendi",
   "oneriDuzenlendi",
+  // Saha paketinden güncelleme istendi ya da Planlama paketi düzeltti (kullanıcı: muhabire dönüp güncelleme istensin).
+  "sahaGuncellemeIstendi",
+  "sahaPaketiDuzenlendi",
   "oneriMuhabireGonderildi",
   "oneriMuhabirAtandi",
   "oneriGeriCekildi",
@@ -901,6 +904,21 @@ export const geriBildirimSablonuDuzenler = (ben: Kisi | undefined): boolean =>
 /** Planlama öneriyi her aşamada düzeltebiliyor (plana eklendikten sonra da); muhabire gönderilmiş teklif muhabirin. */
 export const oneriDuzenleyebilir = (ben: Kisi | undefined, o: Oneri, d: Durum | null = anlik()): boolean =>
   !!ben && o.durum !== "teklif" && (yapabilir(ben, "oneriDegerlendir") || (!!d && masaOneriyiDuzenler(ben, o, d)));
+
+/*
+ * Saha paketlerinin tek tek düzeltilmesi ve muhabirden güncelleme istenmesi (kullanıcı: plana ya da Stok'a
+ * girdikten sonra da revize edilsin). Planlama önerinin düzenleme yetkisiyle; muhabir yalnız kendi önerisinde
+ * ve yalnız güncelleme istenmiş pakette (önerinin durumu değişmez, kural da öyle istiyor).
+ */
+const sahaKapali = (o: Oneri) => !o.saha || o.durum === "reddedildi" || o.durum === "geriCekildi";
+// Masanın kararı bekleyen önerisi muhabire görünmüyor (masaOnerisiGizli): ondan güncelleme istenmez.
+export const sahaGuncellemeIsteyebilir = (ben: Kisi | undefined, o: Oneri, d: Durum | null = anlik()): boolean =>
+  !sahaKapali(o) && !!o.muhabirId && !masaOnerisiGizli(o) && oneriDuzenleyebilir(ben, o, d);
+export const sahaPaketiDuzenleyebilir = (ben: Kisi | undefined, o: Oneri, sira: number, d: Durum | null = anlik()): boolean =>
+  !!ben &&
+  !sahaKapali(o) &&
+  !!o.saha?.paketler[sira] &&
+  (oneriDuzenleyebilir(ben, o, d) || (o.muhabirId === ben.id && !masaOnerisiGizli(o) && !!o.saha.paketler[sira].istek));
 
 /** Muhabirsiz girilmiş olay önerisi (kaynak ve talimat da yok); ret ve geri çekilmişte değil. */
 export const oneriMuhabirAtanabilir = (ben: Kisi | undefined, o: Oneri): boolean =>

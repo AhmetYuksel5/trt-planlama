@@ -49,6 +49,8 @@
     sayfasına gider). Takip burada değil, Takiplerim'de. Önerilerim'de
     işin düğmesi yok (Yapıldı/Yapılmadı, metin/video): onaylı paket satırında
     yalnız Yapılacaklar'a bağlantı (`data-oneri-ise`); iş tek sayfada.
+  - Yapılacaklar'ın başında güncelleme istenen saha paketleri (oneriler.md › Saha paketlerinin tek tek
+    revizyonu); sayı menüdeki Yapılacaklar sayısına eklenir.
   - Haberlerim (`#/paketler`, `MuhabirHaberlerim`): tamamlanan paketlerin
     yalnız başlıkları, önerinin (yoksa paketin) sayfasına gider; paketsiz
     plana giren haber tamamlanmış sayılır ama burada yok. Aylık, haftalık

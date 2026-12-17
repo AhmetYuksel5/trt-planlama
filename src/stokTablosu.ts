@@ -70,7 +70,8 @@ export interface TabloSatiri {
   /** Saha görevinin önerisinde altındaki paket satırlarının sayısı (ek masraf hücresi hepsine ortak). */
   sahaAdet?: number;
   /** Saha görevinin paket satırı: önerinin satırının (ana) altında, sıra numarasıyla; karar ve düzenleme anada. */
-  sahaAlt?: { ana: string; sira: number };
+  /** sira ekrandaki numara (boş paket atlanır), indeks önerinin `saha.paketler` dizisindeki yeri (düzeltme ona yazılır). */
+  sahaAlt?: { ana: string; sira: number; indeks: number };
 }
 
 /*
@@ -216,7 +217,10 @@ const sahaBasi = (o?: Oneri) => sahaMetni(o).split("\n")[0];
  * durum ve hücre düzeltmesi önerinin satırında (paket öneride kalıyor, oneriler.md › Saha görevi).
  */
 const sahaAltSatirlari = (ana: TabloSatiri): TabloSatiri[] =>
-  (ana.oneri?.saha?.paketler ?? []).filter(sahaPaketiDolu).map((p, i) => ({
+  (ana.oneri?.saha?.paketler ?? [])
+    .map((p, indeks) => ({ p, indeks }))
+    .filter(({ p }) => sahaPaketiDolu(p))
+    .map(({ p, indeks }, i) => ({
     ...ana,
     id: `${ana.id}~${i + 1}`,
     strap: p.sonra ? `${ct("يُحدَّد لاحقًا")}${p.aciklama?.trim() ? `: ${p.aciklama.trim()}` : ""}` : (p.strap ?? "").trim(),
@@ -225,7 +229,7 @@ const sahaAltSatirlari = (ana: TabloSatiri): TabloSatiri[] =>
     teslim: undefined,
     saha: "",
     sahaAdet: undefined,
-    sahaAlt: { ana: ana.id, sira: i + 1 },
+    sahaAlt: { ana: ana.id, sira: i + 1, indeks },
     devir: undefined,
   }));
 

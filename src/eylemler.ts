@@ -241,6 +241,8 @@ import {
   isAlabilir,
   isVerilebilecekBirimler,
   oneriDuzenleyebilir,
+  sahaGuncellemeIsteyebilir,
+  sahaPaketiDuzenleyebilir,
   yzGorusuGorur,
   kararNotuYazabilir,
   toplantiNotuGorur,
@@ -287,7 +289,7 @@ import { programGunuMu } from "./programMasasi";
 import { ADIM_ROLU, hareketlerdenKunye, kunyeYaz } from "./kunye";
 import { baskasiUstlendi, parcaDevralabilir } from "./parcaUstlenme";
 import { URETIM_ASAMALARI, VARSAYILAN_URETIM_SABLONLARI, uretimAkisi, gecenAsamalar, gorevVerilmis, ilkDurak, yeniDurak, gfxAcik, gfxBekliyor, parcaDilSonrasi, parcaIlkAsama, type UretimParcalari, type UretimSablonu, type UretimYolHaritasi, type UretimYolu } from "./uretim";
-import { gunlukTutar, sahaGorevlendirmesi, sahaTemiz } from "./saha";
+import { gunlukTutar, sahaGorevlendirmesi, sahaPaketiYaz, sahaTemiz, type SahaPaketMetni } from "./saha";
 
 /**
  * Eylemler: kaydı değiştiren her şey buradan geçiyor.
@@ -6696,6 +6698,59 @@ export const oneriDuzenle = (ben: Kisi, oneriId: string, g: YanitOneriGirdisi) =
     }),
   };
   kaydet(hareketYaz(d, { kisiId: ben.id, tip: "oneriDuzenlendi", oneriId, veri: { onceki: o.haberBasligi } }));
+  return true;
+};
+
+/*
+ * Saha paketinin tek başına düzeltilmesi (kullanıcı: saha görevinin paketleri tek tek revize edilsin;
+ * Stok'un paket satırı, öneri sayfası). Planlama düzeltince muhabire haber gider; muhabir güncelleme
+ * isteğine yanıt verince istek kalkar, yanıtın anı kalır ve Planlama'ya haber gider. Önerinin durumu
+ * değişmez: plandaki ya da Stok'taki yeri olduğu gibi kalır.
+ */
+export const sahaPaketiKaydet = (ben: Kisi, oneriId: string, sira: number, m: SahaPaketMetni) => {
+  const d = getir();
+  const o = oneriBul(d, oneriId);
+  if (!o?.saha || !sahaPaketiDuzenleyebilir(ben, o, sira, d)) return false;
+  const eski = o.saha.paketler[sira];
+  const yazilan = sahaPaketiYaz(eski, m);
+  if (!yazilan) return false;
+  // Planlama'nın düzeltmesi muhabirin açık isteğini kapatmaz; yanıt muhabirden gelir.
+  const yanit = o.muhabirId === ben.id && !!eski.istek;
+  const { istek: _istek, ...istegsiz } = yazilan;
+  const yeni = yanit ? { ...istegsiz, guncelleme: { kisiId: ben.id, zaman: simdi() } } : yazilan;
+  if (!yanit && JSON.stringify(yeni) === JSON.stringify(eski)) return true;
+  const saha = { ...o.saha, paketler: o.saha.paketler.map((x, i) => (i === sira ? yeni : x)) };
+  const yaz = { ...d, oneriler: d.oneriler.map((x) => (x.id === oneriId ? { ...x, saha } : x)) };
+  kaydet(hareketYaz(yaz, { kisiId: ben.id, tip: yanit ? "sahaPaketiGuncellendi" : "sahaPaketiDuzenlendi", oneriId, veri: { sira: String(sira + 1), strap: (yeni.strap ?? yeni.aciklama ?? "").slice(0, 120) } }));
+  return true;
+};
+
+/*
+ * Muhabirden saha paketinin güncellenmesini isteme (kullanıcı: muhabire tekrar dönüp güncelleme
+ * istenebilsin). Not zorunlu: muhabir neyin değişeceğini bilsin. Yeniden istemek notu yeniler.
+ */
+export const sahaGuncellemeIste = (ben: Kisi, oneriId: string, siralar: number[], not: string) => {
+  const d = getir();
+  const o = oneriBul(d, oneriId);
+  const metin = not.trim();
+  if (!o?.saha || !o.muhabirId || !metin || !siralar.length || !sahaGuncellemeIsteyebilir(ben, o, d)) return false;
+  if (siralar.some((i) => !o.saha!.paketler[i])) return false;
+  const istek = { not: metin.slice(0, 1000), kisiId: ben.id, zaman: simdi() };
+  const saha = { ...o.saha, paketler: o.saha.paketler.map((x, i) => (siralar.includes(i) ? { ...x, istek } : x)) };
+  const yaz = { ...d, oneriler: d.oneriler.map((x) => (x.id === oneriId ? { ...x, saha } : x)) };
+  const numaralar = [...siralar].sort((a, b) => a - b).map((i) => i + 1).join(", ");
+  kaydet(hareketYaz(yaz, { kisiId: ben.id, tip: "sahaGuncellemeIstendi", oneriId, veri: { sira: numaralar, not: istek.not } }));
+  kisiyeBildir({ kime: o.muhabirId, olay: "sahaGuncelle", paketId: oneriId, metin: `${(o.paketBasligi || o.haberBasligi).trim()} · ${numaralar}`, anahtar: `${oneriId}:${istek.zaman}` });
+  return true;
+};
+
+/** Planlama isteği geri alır (yanlış paket, muhabir telefonla iletti…). */
+export const sahaGuncellemeIstegiGeriAl = (ben: Kisi, oneriId: string, sira: number) => {
+  const d = getir();
+  const o = oneriBul(d, oneriId);
+  if (!o?.saha?.paketler[sira]?.istek || !sahaGuncellemeIsteyebilir(ben, o, d)) return false;
+  const saha = { ...o.saha, paketler: o.saha.paketler.map((x, i) => (i === sira ? (({ istek: _i, ...y }) => y)(x) : x)) };
+  kaydet({ ...d, oneriler: d.oneriler.map((x) => (x.id === oneriId ? { ...x, saha } : x)) });
   return true;
 };
 
