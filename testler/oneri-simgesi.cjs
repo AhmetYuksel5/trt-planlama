@@ -63,6 +63,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator("[data-sb-duzenleyici] [data-plan-oneri]").count()) > 0, `Weekly serbest: bağlı satırlarda 💡 (${await p.locator("[data-sb-duzenleyici] [data-plan-oneri]").count()})`);
   await dene("Weekly serbest");
 
+  // Modern tasarımda da; satırın işlem düğmeleri sütundan taşmıyor (kullanıcı: düğmeler soldan taşıyordu).
+  await git("#/haftalik/hf-gelecek", { "trt-planlama-hf-gorunum": "klasik", "trt-planlama-tasarim": "modern" });
+  ok((await p.locator(".mh-satir [data-plan-oneri]").count()) > 0, `Weekly modern: satırda öneri çipi (${await p.locator(".mh-satir [data-plan-oneri]").count()})`);
+  const tasan = await p.$$eval(".mh-satir-islem", (a) => a.filter((x) => x.scrollWidth > x.clientWidth + 1).length);
+  ok(tasan === 0, `Weekly modern: işlem düğmeleri sütuna sığıyor (taşan ${tasan})`);
+  await dene("Weekly modern");
+
   // Eski tasarımda da (eskiden yalnız yeni tasarımda).
   await git("#/nextday/nd-yarin", { "trt-planlama-nd-gorunum": "klasik", "trt-planlama-tasarim": "eski" });
   const eski = await p.evaluate(() => document.documentElement.dataset.tasarim ?? "");

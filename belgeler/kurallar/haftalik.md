@@ -544,3 +544,7 @@
 - Plan ekranının günlük gündemi (klasik görünüm) sağa yaslı (kullanıcı: içerik Arapça; `.gun-blogu` CSS'te
   `direction: rtl`, ekranda `dir` yazılmaz): kartlar, karar ve ekleme düğmeleri sağdan sola; gün başlığındaki
   Türkçe tarih kendi yönünde (`unicode-bidi: plaintext`).
+
+- Modern Weekly'de satırın işlem sütunu 208 piksel (`.mh-satir`): en kalabalık satırın beş düğmesi 170
+  pikselde sütundan taşıp yanına biniyordu (kullanıcı); yine sığmazsa alta iner. Öneriden gelen gelişme ve
+  PKG satırında öneri çipi (`OneriyiAc`, oneriler.md). Test `testler/oneri-simgesi.cjs`.

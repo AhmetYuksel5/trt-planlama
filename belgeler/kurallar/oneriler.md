@@ -862,7 +862,7 @@ Kullanıcı: plandaki gelişme ya da paketin hangi öneriden geldiğini her
 görünümde görmek istiyor. Öneriden gelen gelişme, PKG, canlı ve Weekly kalemi
 her görünümde aynı çiple: amber "💡 Öneri · muhabir" (`OneriyiAc`, `.oneri-cipi`,
 `data-plan-oneri`; yalnız simge soluk ve küçüktü, Weekly'de gözden kaçtı): Next Day
-klasik, serbest ve belge; Weekly klasik (eski "Öneri · kaynak" yazı bağı yerine),
+klasik, serbest ve belge; Weekly klasik (eski "Öneri · kaynak" yazı bağı yerine) ve Modern,
 serbest, belge ve toplantı. Basınca önerinin penceresi (`OneriAyrinti`) planın
 üstünde açılır, sayfa değişmez. Serbest belgede simge bağlı satırın sonunda
 (`serbest/KayitDugmesi.ts → oneriSimgeleri`; kayıttan öneriyi `planOnerisi`,

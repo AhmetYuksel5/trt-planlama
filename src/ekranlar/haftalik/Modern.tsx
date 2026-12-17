@@ -25,6 +25,7 @@ import { paketMuhabirAdi, paketYeri, pkgGruplari } from "../../etiketler";
 import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "./haftaSurukle";
 import { BolumAcik } from "../nextday/Bolumler";
 import { useTelefon } from "../takvim/ortak";
+import { OneriyiAc } from "../oneri/OneriyiAc";
 import { haftaninOnerisi, oneriYeri } from "../../oneriPlanlari";
 
 /*
@@ -329,6 +330,12 @@ function MhDosya({
                 </span>
               )}
               <KararNotlari kalem={k} />
+              {/* Öneriden gelen PKG: diğer görünümlerdeki çip (kullanıcı: Modern'de de görünsün). */}
+              {k.oneriId && (
+                <span className="mh-oneri">
+                  <OneriyiAc oneriId={k.oneriId} />
+                </span>
+              )}
             </>,
             kalemIslem(k, i === 0 && duzenler ? arti(t("pkgEkle"), () => setForm({ tur: "pkg" }), "data-mh-arti-pkg") : undefined),
             { "data-kalem": k.id, ...(gelismeId && { "data-hf-gelisme-pkg": gelismeId }) },
@@ -370,6 +377,11 @@ function MhDosya({
                 <span className="mh-karar">{karar ? <KararSecici ben={ben} hafta={hafta} kalem={k} adli={telefon} /> : null}</span>
               )}
               <KararNotlari kalem={k} />
+              {k.oneriId && (
+                <span className="mh-oneri">
+                  <OneriyiAc oneriId={k.oneriId} />
+                </span>
+              )}
             </>,
             kalemIslem(
               k,

@@ -5660,8 +5660,11 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .mh-dosya-adi b { font-size: 15px; line-height: 1.5; }
 .mh-dosya-adi small { color: var(--sonuk); font-size: var(--punto-mini); }
 .mh-satirlar { grid-column: 2; grid-row: 1; min-width: 0; }
-.mh-satir { display: grid; grid-template-columns: 170px minmax(0, 1fr); border-bottom: 1px solid var(--cizgi); }
-.mh-satir-islem { grid-column: 1; grid-row: 1; display: flex; gap: 4px; align-items: flex-start; padding: var(--ara-2); border-right: 1px solid var(--cizgi); }
+/* İşlem sütunu en kalabalık satırın beş düğmesine (gelişme ekle, PKG ekle, düzenle, karar notu, sil) göre:
+   170 pikselde düğmeler sütundan taşıp yanına biniyordu (kullanıcı). Yine sığmazsa alta iner, taşmaz. */
+.mh-satir { display: grid; grid-template-columns: 208px minmax(0, 1fr); border-bottom: 1px solid var(--cizgi); }
+.mh-satir-islem { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-start; align-content: flex-start; padding: var(--ara-2); border-right: 1px solid var(--cizgi); min-width: 0; }
+.mh-oneri { display: block; margin-top: 4px; }
 .mh-satir-icerik { grid-column: 2; grid-row: 1; padding: var(--ara-2) var(--ara-3); direction: rtl; text-align: right; font-size: var(--punto); line-height: var(--satir-arapca); min-width: 0; }
 .mh-etiket { float: right; margin-inline-start: var(--ara-2); margin-top: 4px; font: 700 10.5px/1 Inter, sans-serif; letter-spacing: .02em; padding: 3px 6px; border-radius: 4px; direction: ltr; }
 .e-gel { background: var(--vurgu-sis, #e7eefc); color: var(--vurgu); }
