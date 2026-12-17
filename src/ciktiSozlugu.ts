@@ -30,6 +30,7 @@ export const CIKTI_SOZLUGU: readonly (readonly [string, string, string])[] = [
   ["الأخبار", "Haber", "News"],
   ["مهمة ميدانية", "Saha görevi", "Field assignment"],
   ["يُحدَّد لاحقًا", "Daha sonra belirlenecek", "To be decided later"],
+  ["المجموع", "Toplam", "Total"],
   ["كم", "km", "km"],
   ["لاتوجد", "Yok", "None"],
   ["تذكير", "Hatırlatma", "Reminder"],

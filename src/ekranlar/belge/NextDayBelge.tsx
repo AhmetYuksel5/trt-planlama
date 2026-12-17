@@ -484,7 +484,7 @@ export function NextDayBelgesi({
                                       }
                                       ek={
                                         <>
-                                          <OneriyiAc oneriId={p.oneriId} />
+                                          <OneriyiAc oneriId={p.oneriId} kisa />
                                           <PaketOneriBagi ben={ben} paket={p} />
                                           <PaketKararDugmeleri ben={ben} paket={p} />
                                           <PaketBaglantisi id={p.id} />
@@ -674,7 +674,7 @@ export function NextDayBelgesi({
             }
             ek={
               <>
-                <OneriyiAc oneriId={g.oneriId} />
+                <OneriyiAc oneriId={g.oneriId} kisa />
                 {ic && planBaslikId && (
                   <IkonDugme
                     ikon={<Package size={15} />}
@@ -1123,7 +1123,7 @@ export function NextDayBelgesi({
                                     duzenle={() =>
                                       ac({ tur: "canli", mevcut: x })
                                     }
-                                    ek={<><OneriyiAc oneriId={x.oneriId} /><CanliSonucDugmeleri ben={ben} canli={x} /></>}
+                                    ek={<><OneriyiAc oneriId={x.oneriId} kisa /><CanliSonucDugmeleri ben={ben} canli={x} /></>}
                                     onceki={x.onceki ? () => ben && oncekiOnayla(ben, plan.id, { canli: x.id }) : undefined}
                                     cikar={
                                       !x.oneriId ||
@@ -1397,7 +1397,7 @@ export function NextDayBelgesi({
                       onceki={x.onceki}
                       serit={
                         <SatirSeridi
-                          duzenle={() => ac({ tur: "canli", mevcut: x })} ek={<><OneriyiAc oneriId={x.oneriId} /><CanliSonucDugmeleri ben={ben} canli={x} /></>}
+                          duzenle={() => ac({ tur: "canli", mevcut: x })} ek={<><OneriyiAc oneriId={x.oneriId} kisa /><CanliSonucDugmeleri ben={ben} canli={x} /></>}
                           onceki={
                             x.onceki
                               ? () =>
@@ -1662,7 +1662,7 @@ export function NextDayBelgesi({
                   onceki={x.onceki}
                   serit={
                     <SatirSeridi
-                      duzenle={() => ac({ tur: "canli", mevcut: x })} ek={<><OneriyiAc oneriId={x.oneriId} /><CanliSonucDugmeleri ben={ben} canli={x} /></>}
+                      duzenle={() => ac({ tur: "canli", mevcut: x })} ek={<><OneriyiAc oneriId={x.oneriId} kisa /><CanliSonucDugmeleri ben={ben} canli={x} /></>}
                       onceki={
                         x.onceki
                           ? () =>
@@ -2006,7 +2006,7 @@ export function NextDayBelgesi({
                             onceki={x.onceki}
                             serit={
                               <SatirSeridi
-                                duzenle={() => ac({ tur: "canli", mevcut: x })} ek={<><OneriyiAc oneriId={x.oneriId} /><CanliSonucDugmeleri ben={ben} canli={x} /></>} onceki={x.onceki ? () => ben && oncekiOnayla(ben, plan.id, { canli: x.id }) : undefined}
+                                duzenle={() => ac({ tur: "canli", mevcut: x })} ek={<><OneriyiAc oneriId={x.oneriId} kisa /><CanliSonucDugmeleri ben={ben} canli={x} /></>} onceki={x.onceki ? () => ben && oncekiOnayla(ben, plan.id, { canli: x.id }) : undefined}
                                 cikar={
                                   !x.oneriId ||
                                   (ben && yapabilir(ben, "oneriDegerlendir"))

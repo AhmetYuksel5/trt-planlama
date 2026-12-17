@@ -43,7 +43,8 @@ export const oneriGunde = (o: Oneri, tarih: string) => !!o.hedefTarih && o.hedef
 export const gelismeOneriAdaylari = (d: Pick<Durum, "oneriler" | "haftalik" | "paketler">, plan: Pick<NextDayPlan, "tarih">): { buGun: Oneri[]; digerleri: Oneri[] } => {
   const gundemde = new Set(d.haftalik.flatMap((h) => h.kalemler.map((k) => k.oneriId)));
   const adaylar = d.oneriler
-    .filter((o) => !!o.muhabirId && !o.talimatVeren && ["yeni", "degerlendiriliyor", "sonra", "takip"].includes(o.durum) && !(o.hafta && !o.hedefTarih) && !gundemde.has(o.id) && !oneriArsivde(o, bugun()))
+    // Saha görevli öneri Stok'tan takip edilir (kullanıcı): Next Day'in adaylarında yok.
+    .filter((o) => !!o.muhabirId && !o.talimatVeren && !o.saha && ["yeni", "degerlendiriliyor", "sonra", "takip"].includes(o.durum) && !(o.hafta && !o.hedefTarih) && !gundemde.has(o.id) && !oneriArsivde(o, bugun()))
     .sort((a, b) => b.zaman.localeCompare(a.zaman));
   return { buGun: adaylar.filter((o) => oneriBuGunun(o, plan.tarih)), digerleri: adaylar.filter((o) => !oneriBuGunun(o, plan.tarih)) };
 };

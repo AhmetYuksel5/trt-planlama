@@ -495,7 +495,7 @@ export function CanliListesi({ plan, canlilar, duzenler, planBaslikId }: { plan:
                 )}
                 {(duzenler || (oneriSimgesi && c.oneriId)) && (
                   <div className="islemler">
-                    <OneriyiAc oneriId={c.oneriId} />
+                    <OneriyiAc oneriId={c.oneriId} kisa />
                     {duzenler && c.onceki && <OncekiDugmesi planId={plan.id} hedef={{ canli: c.id }} />}
                     {duzenler && <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => setForm(c.id)} />}
                     {/* Özel yayının nafizesi yalnız özel yayından silinir (tek kayıt). */}
@@ -751,7 +751,7 @@ export function GelismeListesi({
               </div>
               {(duzenler || paketEkle || (oneriSimgesi && g.oneriId)) && (
                 <div className="islemler">
-                  <OneriyiAc oneriId={g.oneriId} />
+                  <OneriyiAc oneriId={g.oneriId} kisa />
                   {paketEkle && <IkonDugme ikon={<Package size={15} />} etiket={t("gelismeyePkgEkle")} onClick={() => paketEkle(g)} />}
                   {duzenler && (
                     <>

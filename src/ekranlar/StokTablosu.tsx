@@ -558,10 +558,9 @@ function TabloKartlari({
                 <span>
                   {s.teslim && <bdi dir="ltr">{tabloTarihi(s.teslim)}</bdi>}
                   {s.masraf && (
-                    <>
-                      {" · "}
-                      <bdi dir="auto">{s.masraf}</bdi>
-                    </>
+                    <bdi dir="auto" className="st-kart-masraf" data-st-masraf>
+                      {s.masraf}
+                    </bdi>
                   )}
                 </span>
               </div>

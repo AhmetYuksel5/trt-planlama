@@ -220,6 +220,7 @@
 ### Rapor önerileri tablosu
 
 - Saha görevli öneri kolu ne olursa olsun burada; paketleri önerinin altında art arda satırlar, ek masraf ortak hücre (oneriler.md › Saha görevi).
+- Ek masraf hücresi kalem kalem (kullanıcı; `stokTablosu.ts → masrafMetni`): her satırda tür (çıktının dilinde), açıklaması, para ve tutar (bölünmez boşlukla); birden çok kalemde altta para birimine göre "المجموع". Elle yazılmış ek masraf (`Oneri.ekMasraf`) olduğu gibi.
 
 - Rapor önerileri tablosu (kullanıcı: stok haberlerin sistemi kurumun Google/Excel
   tablosu gibi, aynı biçimde çıktı, planlamacıya karmaşıklaştırmayan düğmeler, haftalık

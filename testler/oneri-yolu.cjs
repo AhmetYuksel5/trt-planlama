@@ -57,7 +57,8 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator(".hedef-vurgu").count()) === 1, "aynı planda başlık vurgulanıyor");
   ok((await p.locator(".baslik-karti [data-kisi-cipi]").count()) > 0, "başlık ve PKG satırında kişi çipi");
   await gir("pl2", "#/nextday/" + bek.planId, false);
-  ok((await p.locator("[data-plan-oneri], .baslik-karti [data-kisi-cipi]").count()) === 0, "anahtar kapalıyken plan satırı eskisi gibi");
+  // Öneri işareti eski tasarımda da var (kullanıcı: plandaki kaydın önerisi her görünümde); kişi çipi yok.
+  ok((await p.locator(".baslik-karti [data-kisi-cipi]").count()) === 0 && (await p.locator("[data-plan-oneri]").count()) > 0, "anahtar kapalıyken kişi çipi yok, öneri işareti var");
 
   // Weekly kaleminde kişi çipi.
   const h = d.haftalik.find((x) => x.kalemler.some((k) => k.muhabirler.length));

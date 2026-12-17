@@ -143,14 +143,22 @@ export const satirAdimlari = (d: Pick<Durum, "hareketler">, s: Pick<TabloSatiri,
   ];
 };
 
+/*
+ * Ek masraf kalem kalem (kullanıcı: ek masraflar hücresine kalem kalem yazsın): her satırda tür (çıktının
+ * dilinde), açıklaması, para ve tutar; birden çok kalemde altta para birimine göre toplam.
+ */
 const masrafMetni = (o?: Oneri, p?: Paket) => {
   if (o?.ekMasraf) return o.ekMasraf;
   // Paketin (onaylanınca geçen) kalemleri, yoksa önerinin kalemli masrafı.
   const m = p?.masraflar?.length ? p.masraflar : (o?.masraflar ?? []);
   if (!m.length) return "";
+  // Para ile tutar bölünmesin (dar sütunda "USD" ile "300" ayrı satıra düşüyordu): bölünmez boşluk.
+  const tutar = (para: string, n: number) => `${para}\u00a0${n}`;
+  const satirlar = m.map((x) => `${metin(`ms_${x.tur}`, ciktiDili())}${x.aciklama?.trim() ? ` (${x.aciklama.trim()})` : ""}: ${tutar(x.para, x.tutar)}`);
+  if (m.length < 2) return satirlar.join("\n");
   const toplam = new Map<string, number>();
   for (const x of m) toplam.set(x.para, (toplam.get(x.para) ?? 0) + x.tutar);
-  return [...toplam].map(([para, n]) => `${para} ${n}`).join(" · ");
+  return [...satirlar, `${ct("المجموع")}: ${[...toplam].map(([para, n]) => tutar(para, n)).join(" · ")}`].join("\n");
 };
 
 const ulkeMetni = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, muhabirId?: string) => {

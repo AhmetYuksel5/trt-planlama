@@ -21,7 +21,11 @@ export function useOneriSimgesi(): boolean {
   return !!ben && !kisitliKisi(ben);
 }
 
-export function OneriyiAc({ oneriId }: { oneriId?: string }) {
+/*
+ * `kisa`: dar yerlerde (satırın araç şeridi, klasik Next Day'in işlem sırası) yazısız amber yuvarlak; yazılı
+ * çip şeridi genişletip alttaki satırın üstüne biniyordu (sürükle-bırakta hedefi örtüyordu). Adı ipucunda.
+ */
+export function OneriyiAc({ oneriId, kisa = false }: { oneriId?: string; kisa?: boolean }) {
   const { t, ad } = useDil();
   const ben = useBen();
   const v = useVeri();
@@ -35,17 +39,28 @@ export function OneriyiAc({ oneriId }: { oneriId?: string }) {
   return (
     <>
       {/* Yalnız simge soluk ve küçüktü, Weekly'de gözden kaçıyordu (kullanıcı): yazılı çip, muhabirin adıyla. */}
-      <button type="button" className="oneri-cipi" lang={arayuz.lang} dir={arayuz.dir} onClick={() => setAcik(true)} title={t("oneriyiAc")} data-plan-oneri={o.id}>
+      <button
+        type="button"
+        className={`oneri-cipi${kisa ? " kisa" : ""}`}
+        lang={arayuz.lang}
+        dir={arayuz.dir}
+        onClick={() => setAcik(true)}
+        title={muhabir ? `${t("oneriyiAc")} · ${ad(muhabir)}` : t("oneriyiAc")}
+        {...(kisa && { "aria-label": muhabir ? `${t("oneriCipi")} · ${ad(muhabir)}` : t("oneriCipi") })}
+        data-plan-oneri={o.id}
+      >
         <Lightbulb size={14} aria-hidden />
-        <span>
-          {t("oneriCipi")}
-          {muhabir && (
-            <>
-              {" · "}
-              <bdi>{ad(muhabir)}</bdi>
-            </>
-          )}
-        </span>
+        {!kisa && (
+          <span>
+            {t("oneriCipi")}
+            {muhabir && (
+              <>
+                {" · "}
+                <bdi>{ad(muhabir)}</bdi>
+              </>
+            )}
+          </span>
+        )}
       </button>
       {acik && <OneriAyrinti key={o.id} ben={ben} oneri={o} kapat={() => setAcik(false)} />}
     </>

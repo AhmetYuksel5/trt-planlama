@@ -43,7 +43,7 @@ const sade = (s) => s.replace(/[ً-ْـ]/g, "").replace(/\s+/g, " ").trim();
       if (n.closest(".sb-cip-govde") && n.matches("p")) continue;
       // Satırın kendi yazısı (rozet, bağlantı ve etiket dışında)
       const k = n.cloneNode(true);
-      k.querySelectorAll(".sb-pkg-uc, .rozet, [data-sb-pkg-ac], .sb-cip-uc").forEach((x) => x.remove());
+      k.querySelectorAll(".sb-pkg-uc, .rozet, [data-sb-pkg-ac], .sb-cip-uc, [data-plan-oneri], [data-sb-kaydet]").forEach((x) => x.remove());
       const t = k.textContent.trim();
       if (t) l.push(t);
     }

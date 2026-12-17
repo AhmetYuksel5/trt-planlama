@@ -499,7 +499,7 @@ export function PaketSatiri({ plan, planBaslikId, p, icerik, acik, ac }: { plan:
                     </small>
                   </div>
                   <div className="islemler">
-                    <OneriyiAc oneriId={p.oneriId} />
+                    <OneriyiAc oneriId={p.oneriId} kisa />
                     <PaketOneriBagi ben={ben} paket={p} />
                     {icerik && ["taslak", "degerlendiriliyor"].includes(p.durum) && (
                       <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => ac(true)} />

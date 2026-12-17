@@ -146,7 +146,8 @@ kullanılabilir): öneri eskisi gibi tek kayıtla girer, saha paketleri öneride
 girer; plandan ya da gündemden çıkınca onaylanmamış talep geri çekilir. Görevlendirme postası (müzakere,
 düzeltmeler, iş listesi, masraflar ve yazışmalarla) sonra kurulacak. Masa öneri formunda
 (`MasaOnerisi.tsx`, `masaOneriGonder`) aynı kutu en başta, masraf içinde.
-Saha görevli öneri masası (kolu) ne olursa olsun Stok'a düşer, oradan takip edilir (kullanıcı;
+Saha görevli öneri masası (kolu) ne olursa olsun Stok'a düşer, oradan takip edilir; Next Day'in öneri
+adaylarında yok (`gelismeOneriAdaylari`, test `nd-saha-aday.cjs`) (kullanıcı;
 `stokSayfasi.ts → stokTeklifiMi`, `stokTablosu.ts → tabloSatirlari`; kararı Weekly kesinleşmesi
 değil Stok verir, `haftalikKesinlestir`). Rapor önerileri tablosunda (`stokTablosu.ts`) önerinin
 satırında "عنوان التقرير" hücresinin altında soluk saha başı (`TabloSatiri.saha`, `data-st-saha`:
@@ -870,7 +871,9 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
 Kullanıcı: plandaki gelişme ya da paketin hangi öneriden geldiğini her
 görünümde görmek istiyor. Öneriden gelen gelişme, PKG, canlı ve Weekly kalemi
 her görünümde aynı çiple: amber "💡 Öneri · muhabir" (`OneriyiAc`, `.oneri-cipi`,
-`data-plan-oneri`; yalnız simge soluk ve küçüktü, Weekly'de gözden kaçtı): Next Day
+`data-plan-oneri`; yalnız simge soluk ve küçüktü, Weekly'de gözden kaçtı). Dar yerlerde (satırın araç şeridi, belge görünümü, klasik Next Day'in işlem sırası)
+yazısız amber yuvarlak (`kisa`, adı ipucunda): yazılı çip şeridi genişletip alttaki satırı örtüyordu,
+sürükle-bırakta hedef kapanıyordu: Next Day
 klasik, serbest ve belge; Weekly klasik (eski "Öneri · kaynak" yazı bağı yerine) ve Modern,
 serbest, belge ve toplantı. Basınca önerinin penceresi (`OneriAyrinti`) planın
 üstünde açılır, sayfa değişmez. Serbest belgede simge bağlı satırın sonunda

@@ -3798,6 +3798,9 @@ input.saat-girdisi:not(.vardiya-girdi) { max-inline-size: 7rem; }
 .st-izgara tr.dusuk > td { color: var(--sonuk); }
 .st-izgara tr.dusuk > td:not(.st-durum) { text-decoration: line-through; }
 .st-kes { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* Ek masraf kalem kalem: her kalem kendi satırında, kesilmeden (kalemler kısa). */
+.st-izgara td.st-masraf .st-kes { display: block; white-space: pre-line; -webkit-line-clamp: unset; overflow: visible; font-size: var(--punto-kucuk); line-height: 1.5; }
+.st-kart-masraf { display: block; white-space: pre-line; }
 .st-saha { display: block; white-space: pre-line; font-size: 0.85em; margin-block-start: 4px; }
 /* Saha görevinin paket satırları önerinin altında art arda; ek masraf hücresi hepsine ortak (rowspan). */
 .st-izgara tr.st-saha-alt > td { border-block-start-style: dashed; }
@@ -6736,4 +6739,6 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .oneri-cipi svg { flex: none; }
 .oneri-cipi:hover { filter: brightness(.96); }
 .sb-oneri-simge { margin-inline-start: 6px; }
+.oneri-cipi.kisa { inline-size: 28px; padding: 0; justify-content: center; flex: none; }
+@media (pointer: coarse) { .oneri-cipi.kisa { inline-size: 44px; } }
 @media (pointer: coarse) { .oneri-cipi { min-block-size: 44px; } }
