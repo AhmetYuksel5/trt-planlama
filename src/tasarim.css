@@ -6500,6 +6500,7 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .sh-kart.bekliyor .sh-kod bdi { border-color: var(--sh-dikkat); color: var(--sh-dikkat); }
 .sh-baslik { font-size: 2em; line-height: 1.5; font-weight: 600; }
 .sh-baslik b { font-family: "Noto Kufi Arabic", "Noto Sans Arabic", system-ui, sans-serif; }
+.sh-kart dl:empty { display: none; }
 .sh-kart dl { display: grid; grid-template-columns: auto 1fr; gap: .7em 1.4em; margin: 1.4em 0 0; padding-block-start: 1em; border-block-start: 1px solid var(--sh-cizgi); }
 .sh-kart dt { color: var(--sh-silik); }
 .sh-kart dd { margin: 0; text-align: end; }
@@ -6521,6 +6522,44 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .sh-serit button.bekliyor .sh-mono::after { content: " ●"; color: var(--sh-dikkat); }
 .sh-serit button.ret { opacity: .5; }
 .sh-serit button.ret .sh-mono::after { content: " ●"; color: var(--sh-ret); }
+/* Bütün toplantı sahnede (harita.md › Toplantı sahnesi): başlık (dosya) ve gelişme maddeleri, görsel, olaylar. */
+.sh-serit button.tur-baslik { color: #fff; font-weight: 600; border-inline-start: 1px solid var(--sh-cizgi); }
+.sh-serit button.tur-gelisme { opacity: .8; }
+.sh-kart.tur-baslik .sh-kod bdi { border-color: #84adff; color: #84adff; }
+.sh-gorsel { display: block; inline-size: 100%; max-block-size: 15em; object-fit: cover; border-radius: 8px; margin: 0 0 1em; background: var(--sh-kara); }
+.sh-dosya-adi { margin: 0 0 .4em; color: var(--sh-silik); font-size: .85em; }
+.sh-dosya { margin-block-start: 1.1em; padding-block-start: 1em; border-block-start: 1px solid var(--sh-cizgi); }
+.sh-dosya h3 { margin: 1.1em 0 .5em; font-size: .75em; text-transform: uppercase; letter-spacing: .06em; color: var(--sh-silik); }
+.sh-dosya-sayi { margin: 0; font-family: "IBM Plex Mono", ui-monospace, monospace; color: var(--sh-silik); }
+.sh-dosya-muhabir { display: flex; gap: .8em; flex-wrap: wrap; margin: .6em 0 0; }
+.sh-dosya-muhabir span { color: var(--sh-silik); }
+.sh-turler { display: flex; flex-wrap: wrap; gap: .5em; margin-block-start: .9em; }
+.sh-turler span { display: inline-flex; align-items: center; gap: .35em; padding: .25em .7em; border-radius: 999px; background: var(--sh-kara); font-size: .85em; }
+.sh-turler em { font-style: normal; font-weight: 600; font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.sh-zaman { position: relative; block-size: 1.6em; margin: .4em 9px; border-block-end: 1px dashed var(--sh-cizgi); }
+.sh-zaman-nokta { position: absolute; inset-block-start: 0; display: grid; place-items: center; inline-size: 18px; block-size: 18px; border-radius: 50%; background: var(--sh-zemin); border: 1.5px solid var(--sh-silik); color: #fff; }
+.sh-zaman-nokta.agir { background: #d92d20; border-color: #d92d20; }
+.sh-zaman-nokta.gelisen { background: #fff; border-color: #fff; color: var(--sh-zemin); }
+.sh-son-olaylar { list-style: none; margin: .5em 0 0; padding: 0; font-size: .9em; }
+.sh-son-olaylar li { display: flex; align-items: baseline; gap: .6em; padding: .35em 0; border-block-end: 1px solid var(--sh-cizgi); }
+.sh-son-olaylar li .sh-mono { color: var(--sh-silik); white-space: nowrap; font-size: .85em; }
+.sh-son-olaylar li svg { flex: none; align-self: center; }
+.sh-son-olaylar li > :nth-child(3) { flex: 1; min-inline-size: 0; }
+.sh-yerde { margin-block-start: 1.2em; }
+.sh-yerde-tur { color: var(--sh-silik); font-size: .8em; white-space: nowrap; }
+.sh-nabiz-cubuk { display: flex; align-items: flex-end; gap: 3px; block-size: 2.6em; }
+.sh-nabiz-cubuk i { flex: 1; background: var(--sh-cizgi); border-radius: 2px 2px 0 0; }
+.sh-nabiz-cubuk i.son { background: #fff; }
+.sh-nabiz-yorum { margin: .4em 0 0; font-size: .85em; color: var(--sh-dikkat); }
+.sh-olay circle { fill: var(--sh-zemin); stroke: var(--sh-silik); }
+.sh-olay.agir circle { fill: #d92d20; stroke: #d92d20; }
+.sh-olay.gelisen circle { fill: #fff; stroke: #fff; }
+.sh-olay-simge { color: #fff; fill: none; pointer-events: none; }
+.sh-olay.gelisen .sh-olay-simge { color: var(--sh-zemin); }
+.sh-nokta.gelisme circle { fill: #84adff; stroke: #84adff; }
+.sh-nokta.gelisme.simdi circle:not(.sh-nabiz) { fill: #84adff; stroke: #fff; }
+.sh-dosya-yeri circle { fill: none; stroke: #84adff; }
+.sh-dosya-yeri text.sh-ad { text-anchor: end; fill: #fff; font-family: "Noto Kufi Arabic", "Noto Sans Arabic", system-ui, sans-serif; font-weight: 700; paint-order: stroke; stroke: var(--sh-zemin); stroke-linejoin: round; }
 /* Kumanda (telefon) */
 .sh-kumanda { display: flex; flex-direction: column; gap: 12px; max-inline-size: 560px; margin-inline: auto; }
 .sh-k-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

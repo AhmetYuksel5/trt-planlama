@@ -150,11 +150,34 @@
   koyu lacivert; "Tam ekran" düğmesi tarayıcının tam ekranı. `#/nextday/:id/kumanda`
   telefon için: büyük ileri/geri, Kabul/Reddet, küçük harita, sıradaki madde.
   Toplantı ekranının üstünde "Sahne" (yeni sekmede) ve "Kumanda".
-- Maddeler (`harita.ts → sahneOgeleri`) belgenin sırasıyla: başlıkların sırasıyla
-  PKG'ler, sonra başlığın canlıları; başlıksızlar sonda. Hazır (stoktan)
+- Maddeler (`harita.ts → sahneOgeleri`) belgenin sırasıyla ve bütün toplantı
+  (kullanıcı: yalnız paket önerileri değil, haber toplantısının bütün sunumu
+  buradan; başlıkların mekânları var, gelişmeler haritada, harita ve görselle
+  desteklensin): her başlık için önce başlık (dosya) kartı (`pb:`), sonra
+  gelişmeleri (`g:`), PKG'leri (paketin kimliği; toplantı ekranında seçilen
+  paket sahneye yazılır), canlıları; başlıksızlar sonda. Hazır (stoktan)
   paket karar konusu değil, sahnede yok. Reddedilen PKG iptal olur, belgeden
-  çıkar; sahnede yerinde "ret" kalır (başlığı duruyorsa). Canlıda karar yok
-  ("yok"): durum yerine LIVE ve saat.
+  çıkar; sahnede yerinde "ret" kalır (başlığı duruyorsa). Başlık, gelişme ve
+  canlıda karar yok ("yok").
+- Yer: gelişmede "YER /" başından (`metinYeri`), bulunamazsa dosyanın yeri;
+  dosyanın yeri ilk yerli gelişmesi ya da paketi, yoksa başlığın ülkesinin
+  ortası (`ulkeYeri`, yaklaşık).
+- Başlık kartı (`Sahne.tsx → DosyaGovdesi`): gelişme, PKG, LIVE sayıları;
+  sahadaki muhabirler; gündemi görebilen kişide dosyanın son 72 saatteki
+  olayları (`planBaslikOlaylari`: gündemin "planda var" ölçüsü, iki ortak
+  sözcük, ama yalnız bu plana; sözcükle düşmeyen olay ülkesi başlığın ülkesi
+  olan başlığa): türlere göre sayılar, zaman şeridi (72 saat önce → şimdi,
+  türün simgesiyle), son üç olay, haber yoğunluğu (12 dilim, "Yükseliyor").
+  Haritada dosyanın bütün noktalarına yakınlaşılır; dosyanın yeri kesik
+  halkayla, olaylar türünün simgesiyle (renk derece).
+- Gelişme kartı: "YER / metin", başlığın adı, sahadaki muhabirler, saat;
+  aynı yerdeki gündem olayları (en çok iki). Haritada gelişme noktaları yalnız
+  kendi dosyası gösterilirken (açık mavi).
+- Görsel (`maddeGorseli`): önerinin görseli (muhabirin eklediği; demoda
+  data adresi), yoksa dosyanın aynı yerdeki olayının haber fotoğrafı
+  (başlık kartında dosyanın ilk resimli olayı).
+- Gündemi göremeyen kişide (izin kuralı) sahne başlık, gelişme ve öneri
+  görselleriyle çalışır; olay katmanı yok.
 - Gösterilen madde kayıtta (`NextDayPlan.sahne`, `eylemler.ts → sahneSec`):
   sunucunun toplantı ekranında seçtiği paket, sahnede ← → ya da kumandada
   ileri/geri; TV, telefon ve sunucu ekranı başka cihazlarda da aynı maddeyi
@@ -177,7 +200,7 @@
   ad yazılmaz. Noktalar ekranın sol yarısına sığdırılır.
 - Renkler koyu zeminde durum renklerinin açık tonu (kimlik.md): tamam
   #32D583, ret #F97066, bekliyor #FDB022.
-- Test `testler/nd-sahne.cjs`.
+- Testler `testler/nd-sahne.cjs`, `testler/sahne-toplanti.cjs`.
 
 ## Akan küre (taslak C)
 

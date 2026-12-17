@@ -5,7 +5,7 @@ import { muhabirDurumu } from "./muhabirDurumu";
 import { gunEkle } from "./tarih";
 import { yaklasanlar } from "./takvim";
 import { aralikta as ajandaAraliginda } from "./ajanda";
-import { SEHIRLER, type AjandaKaydi, type Durum, type Faaliyet, type FaaliyetTuru, type Kisi, type OneriDurum, type Paket, type Sehir, type Ulke, type YerlesikSehir } from "./veri";
+import { SEHIRLER, type AjandaKaydi, type Gelisme, type NextDayPlan, type Durum, type Faaliyet, type FaaliyetTuru, type Kisi, type OneriDurum, type Paket, type Sehir, type Ulke, type YerlesikSehir } from "./veri";
 
 /*
  * Dünya masası (kullanıcı: muhabirler farklı yerlerde, bize akan haber akışı
@@ -530,65 +530,160 @@ export const ulkeOzeti = (d: Durum, u: Ulke, olaylar: HaritaOlayi[], yaklasan: Y
 
 /* --- Toplantı sahnesi (harita.md › Toplantı sahnesi) --- */
 
-/* Canlı yayın karar konusu değil: "yok". */
+/* Canlı yayın, başlık ve gelişme karar konusu değil: "yok". */
 export type SahneKarari = "bekliyor" | "kabul" | "ret" | "yok";
 export interface SahneOgesi {
-  tur: "paket" | "canli";
+  tur: "baslik" | "gelisme" | "paket" | "canli";
   id: string;
-  /** Arapça içerik. */
+  /** Arapça içerik: başlıkta dosyanın adı, gelişmede metni. */
   baslik: string;
   yer?: Yer;
   muhabirId?: string;
   paket?: Paket;
-  /** Canlının saati (GMT). */
+  gelisme?: Gelisme;
+  /** Maddenin dosyası (planın başlığı); başlıksız maddede yok. */
+  planBaslikId?: string;
+  /** Başlık maddesinde dosyanın muhabirleri. */
+  muhabirler?: string[];
+  /** Canlının ya da gelişmenin saati (GMT). */
   saat?: string;
+  /** Öneriden geldiyse önerinin kimliği (sahnede önerinin görseli). */
+  oneriId?: string;
   karar: SahneKarari;
 }
 
 /*
- * Sahnenin maddeleri belgenin sırasıyla: başlıkların sırasıyla PKG'ler, sonra
- * başlığın canlıları; başlıksızlar sonda. Reddedilen PKG iptal olur, belgeden
- * çıkar; sahnede yerinde "ret" kalır (özet onu da sayar). Stoktan gelen hazır
- * paket karar konusu değil, sahnede yok.
+ * Sahnenin maddeleri belgenin sırasıyla (kullanıcı: yalnız paket önerileri değil, haber toplantısının bütün
+ * sunumu buradan; başlıkların mekânları var, gelişmeler haritada): her başlık için önce başlık (dosya) kartı,
+ * sonra gelişmeleri, sonra PKG'leri ve canlıları; başlıksızlar sonda. Gelişmenin yeri "YER /" başından
+ * (metinYeri), bulunamazsa dosyanın yeri; dosyanın yeri ilk yerli gelişmesi ya da paketi, o da yoksa
+ * başlığın ülkesinin ortası. Reddedilen PKG iptal olur, belgeden çıkar; sahnede yerinde "ret" kalır
+ * (başlığı duruyorsa). Stoktan gelen hazır paket karar konusu değil, sahnede yok. PKG'nin kimliği paketin
+ * kendisi (toplantı ekranında seçilen paket sahneye yazılır); başlık "pb:", gelişme "g:" önekli.
  */
 export const sahneOgeleri = (d: Durum, planId: string): SahneOgesi[] => {
   const plan = d.planlar.find((p) => p.id === planId);
   if (!plan) return [];
-  const sira = (pbId?: string) => {
-    const i = plan.basliklar.findIndex((b) => b.id === pbId);
-    return i < 0 ? plan.basliklar.length : i;
-  };
   const muhabirYeri = (id?: string) => {
     const m = id ? d.kisiler.find((k) => k.id === id) : undefined;
     return m?.sehir ? sehirYeri(d, m.sehir) : undefined;
   };
-  const l: (SahneOgesi & { s: number; k: number })[] = [];
-  d.paketler
-    .filter((p) => p.planId === planId && !plan.hazirPaketler.includes(p.id) && !(p.stok && p.durum === "tamamlandi"))
-    .forEach((p, i) =>
-      l.push({
-        tur: "paket",
-        id: p.id,
-        baslik: p.baslik,
-        yer: p.sehir ? sehirYeri(d, p.sehir) : muhabirYeri(p.muhabirId),
-        muhabirId: p.muhabirId,
-        paket: p,
-        karar: p.durum === "iptal" ? "ret" : p.durum === "taslak" || p.durum === "degerlendiriliyor" ? "bekliyor" : "kabul",
-        s: sira(p.planBaslikId),
-        k: i,
-      }),
-    );
-  (d.canliYayinlar ?? [])
-    .filter((c) => c.planId === planId)
-    .forEach((c, i) =>
-      l.push({ tur: "canli", id: c.id, baslik: c.konu, yer: muhabirYeri(c.muhabirId), muhabirId: c.muhabirId, saat: c.saatGmt, karar: "yok", s: sira(c.planBaslikId), k: 1000 + i }),
-    );
-  // Reddedilip başlığı da silinmiş eski iptaller sahneyi doldurmasın: yalnız bu toplantının (başlığı duran) iptali.
-  return l
-    .filter((x) => x.karar !== "ret" || x.s < plan.basliklar.length)
-    .sort((a, b) => a.s - b.s || a.k - b.k)
-    .map(({ s: _s, k: _k, ...x }) => x);
+  const paketler = d.paketler.filter((p) => p.planId === planId && !plan.hazirPaketler.includes(p.id) && !(p.stok && p.durum === "tamamlandi"));
+  const canlilar = (d.canliYayinlar ?? []).filter((c) => c.planId === planId);
+  const gelismeler = d.gelismeler.filter((g) => g.planId === planId);
+  const paketOgesi = (p: Paket): SahneOgesi => ({
+    tur: "paket",
+    id: p.id,
+    baslik: p.baslik,
+    yer: p.sehir ? sehirYeri(d, p.sehir) : muhabirYeri(p.muhabirId),
+    muhabirId: p.muhabirId,
+    paket: p,
+    ...(p.planBaslikId && { planBaslikId: p.planBaslikId }),
+    ...(p.oneriId && { oneriId: p.oneriId }),
+    karar: p.durum === "iptal" ? "ret" : p.durum === "taslak" || p.durum === "degerlendiriliyor" ? "bekliyor" : "kabul",
+  });
+  const canliOgesi = (c: (typeof canlilar)[number]): SahneOgesi => ({
+    tur: "canli",
+    id: c.id,
+    baslik: c.konu,
+    yer: muhabirYeri(c.muhabirId),
+    muhabirId: c.muhabirId,
+    ...(c.planBaslikId && { planBaslikId: c.planBaslikId }),
+    ...(c.saatGmt && { saat: c.saatGmt }),
+    ...(c.oneriId && { oneriId: c.oneriId }),
+    karar: "yok",
+  });
+  const gelismeOgesi = (g: Gelisme, dosyaYeri?: Yer): SahneOgesi => {
+    const yer = metinYeri(g.yer, d) ?? dosyaYeri;
+    return {
+      tur: "gelisme",
+      id: `g:${g.id}`,
+      baslik: g.metin,
+      ...(yer && { yer }),
+      gelisme: g,
+      ...(g.planBaslikId && { planBaslikId: g.planBaslikId }),
+      ...(g.saat && { saat: g.saat }),
+      ...(g.oneriId && { oneriId: g.oneriId }),
+      karar: "yok",
+    };
+  };
+  const l: SahneOgesi[] = [];
+  const pbIdleri = new Set(plan.basliklar.map((b) => b.id));
+  for (const pb of plan.basliklar) {
+    const b = d.basliklar.find((x) => x.id === pb.baslikId);
+    const gl = gelismeler.filter((g) => g.planBaslikId === pb.id);
+    const pk = paketler.filter((p) => p.planBaslikId === pb.id);
+    const cl = canlilar.filter((c) => c.planBaslikId === pb.id);
+    const dosyaYeri =
+      gl.map((g) => metinYeri(g.yer, d)).find(Boolean) ??
+      pk.map((p) => paketOgesi(p).yer).find(Boolean) ??
+      (b?.ulke ? ulkeYeri(b.ulke) : undefined);
+    l.push({
+      tur: "baslik",
+      id: `pb:${pb.id}`,
+      baslik: b?.ad ?? "",
+      ...(dosyaYeri && { yer: dosyaYeri }),
+      planBaslikId: pb.id,
+      muhabirler: pb.muhabirler.map((m) => m.kisiId),
+      karar: "yok",
+    });
+    l.push(...gl.map((g) => gelismeOgesi(g, dosyaYeri)), ...pk.map(paketOgesi), ...cl.map(canliOgesi));
+  }
+  // Başlıksızlar sonda. Reddedilip başlığı da silinmiş eski iptaller sahneyi doldurmasın.
+  l.push(
+    ...gelismeler.filter((g) => !g.planBaslikId || !pbIdleri.has(g.planBaslikId)).map((g) => gelismeOgesi(g)),
+    ...paketler.filter((p) => (!p.planBaslikId || !pbIdleri.has(p.planBaslikId)) && p.durum !== "iptal").map(paketOgesi),
+    ...canlilar.filter((c) => !c.planBaslikId || !pbIdleri.has(c.planBaslikId)).map(canliOgesi),
+  );
+  return l;
 };
+
+/*
+ * Bir planın başlıklarına düşen gündem olayları (sahnenin başlık kartı): gündemin "planda var" kuralıyla
+ * aynı ölçü (Gundem.tsx → bizdeki: olay başlığıyla dosyanın adı ve gelişmeleri arasında dört harfli en az
+ * iki ortak sözcük), ama yalnız bu plana; bizdeki ilk uyan açık planı veriyordu, yarının planı
+ * toplantısında olaylar bugünün planına düşüyordu. Olay en çok ortak sözcüklü başlığa gider. Sözcükle
+ * düşmeyen olay, ülkesi başlığın ülkesi olan ilk başlığa ("السودان" başlığına Sudan'daki olaylar).
+ */
+const anlamliSozler = (m: string) => new Set(normal(m).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4));
+export const planBaslikOlaylari = (d: Pick<Durum, "basliklar" | "gelismeler" | "sehirler">, plan: Pick<NextDayPlan, "id" | "basliklar">, olaylar: Olay[]): Map<string, Olay[]> => {
+  const sozler = plan.basliklar.map((pb) => {
+    const b = d.basliklar.find((x) => x.id === pb.baslikId);
+    return {
+      id: pb.id,
+      ulke: b?.ulke,
+      s: anlamliSozler([b?.ad ?? "", ...d.gelismeler.filter((g) => g.planId === plan.id && g.planBaslikId === pb.id).map((g) => g.metin)].join(" ")),
+    };
+  });
+  const m = new Map<string, Olay[]>();
+  for (const o of olaylar) {
+    const ow = anlamliSozler(o.baslik);
+    let en: { id: string; n: number } | undefined;
+    if (ow.size >= 2)
+      for (const x of sozler) {
+        let n = 0;
+        for (const w of ow) if (x.s.has(w)) n++;
+        if (n >= 2 && (!en || n > en.n)) en = { id: x.id, n };
+      }
+    if (!en) {
+      const y = olayYeri(o, d);
+      const u = y?.tur === "yer" ? y.yer.ulke : y?.ulke;
+      const x = u && sozler.find((z) => z.ulke === u);
+      if (x) en = { id: x.id, n: 0 };
+    }
+    if (en) m.set(en.id, [...(m.get(en.id) ?? []), o]);
+  }
+  return m;
+};
+
+/** Ülkenin ortası bir yer olarak (dosyanın yeri bilinmeyince başlığın ülkesi; konum yaklaşık). */
+export const ulkeYeri = (u: Ulke): Yer => ({
+  anahtar: `ulke-${u}`,
+  ad: { ar: metin(`u_${u}`, "ar"), tr: metin(`u_${u}`, "tr"), en: metin(`u_${u}`, "en") },
+  konum: ULKE_HARITA[u].orta,
+  ulke: u,
+  yaklasik: true,
+});
 
 /** Sahnenin sayacı: kabul, ret, bekleyen (yalnız PKG; canlı karar konusu değil). */
 export const sahneSayaci = (l: SahneOgesi[]) => ({

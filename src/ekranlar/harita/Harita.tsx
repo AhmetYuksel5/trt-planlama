@@ -1520,7 +1520,8 @@ function OlayPaneli({
  */
 export function HaberGorseli({ adres, sinif = "hr-gorsel" }: { adres: string; sinif?: string }) {
   const [hata, setHata] = useState(false);
-  if (hata || !/^https:\/\//.test(adres)) return null;
+  // Demoda önerinin görseli küçültülmüş data adresi (gorsel.ts); dışarıdan gelen yalnız https.
+  if (hata || !/^(https:\/\/|data:image\/(png|jpeg|webp);base64,)/.test(adres)) return null;
   return <img className={sinif} src={adres} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setHata(true)} data-hr-gorsel />;
 }
 
