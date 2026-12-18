@@ -243,8 +243,12 @@ export interface BaglanabilirKayit {
   metin: string;
   benzer: boolean;
 }
+/*
+ * Planlama'nın muhabire teklifi (yon "muhabire") de bağlanır (kullanıcı: planlamacı
+ * plandaki bir gelişme için muhabire paket önerir, öneriyi o gelişmeye bağlar).
+ */
 const baglanabilirOneri = (d: Pick<Durum, "planlar" | "gelismeler" | "paketler" | "canliYayinlar">, o: Oneri) =>
-  !!o.muhabirId && !o.talimatVeren && !["teklif", "reddedildi", "geriCekildi"].includes(o.durum) && !oneriPlanKaydi(d, o);
+  !!o.muhabirId && !o.talimatVeren && !["reddedildi", "geriCekildi"].includes(o.durum) && !oneriPlanKaydi(d, o);
 /*
  * Paket bağlamada plandaki öneri de aday, yeter ki iptal edilmemiş paketi
  * olmasın: öneri plana gelişmeyle girip PKG'si planda muhabir adına ayrıca
@@ -252,7 +256,7 @@ const baglanabilirOneri = (d: Pick<Durum, "planlar" | "gelismeler" | "paketler" 
  * ayrı satırda görüyordu, bağlayacak yol yoktu.
  */
 const paketBaglanabilirOneri = (d: Pick<Durum, "planlar" | "gelismeler" | "paketler" | "canliYayinlar">, o: Oneri) =>
-  !!o.muhabirId && !o.talimatVeren && !["teklif", "reddedildi", "geriCekildi"].includes(o.durum) && !d.paketler.some((x) => x.oneriId === o.id && x.durum !== "iptal");
+  !!o.muhabirId && !o.talimatVeren && !["reddedildi", "geriCekildi"].includes(o.durum) && !d.paketler.some((x) => x.oneriId === o.id && x.durum !== "iptal");
 const yakinPlanlar = (d: Durum, b = bugun()) => new Map(d.planlar.filter((p) => p.tarih >= gunEkle(b, -BAGLAMA_GUNU)).map((p) => [p.id, p]));
 const gelismeninMuhabirleri = (g: Gelisme, p: NextDayPlan) => [
   ...(g.muhabirler ?? []).map((m) => (typeof m === "string" ? m : m.kisiId)),
@@ -266,13 +270,22 @@ export const baglanabilirKayitlar = (d: Durum, o: Oneri): BaglanabilirKayit[] =>
   if (!pkt && !glm) return [];
   const planlar = yakinPlanlar(d);
   const benzer = (m: string) => oneriBasliklari(o).some((b) => esBasliklar(b, m));
+  /*
+   * Gelişme muhabirinki olmalı; Planlama'nın teklifinde muhabirsiz gelişme de aday
+   * (ajanstan, resmî kaynaktan gelen gelişmeye muhabire paket önerilir). Başka
+   * muhabirin gelişmesi değil: o onun işi.
+   */
+  const gelismeAday = (g: Gelisme, p: NextDayPlan) => {
+    const m = gelismeninMuhabirleri(g, p);
+    return m.includes(o.muhabirId!) || (o.yon === "muhabire" && !m.length);
+  };
   const l: BaglanabilirKayit[] = [
     ...(pkt ? d.paketler : [])
       .filter((x) => !x.oneriId && x.planId && planlar.has(x.planId) && x.durum !== "iptal" && x.muhabirId === o.muhabirId)
       .map((x) => ({ tur: "paket" as const, id: x.id, plan: planlar.get(x.planId!)!, metin: x.baslik, benzer: benzer(x.baslik) })),
     ...(glm ? d.gelismeler : [])
       // Önceki günden taşınmış dokunulmamış kopya (bağı kaynakta) ve başlığı plandan kalkmış gelişme aday değil.
-      .filter((g) => !g.oneriId && !g.devir && planlar.has(g.planId) && (!g.planBaslikId || planlar.get(g.planId)!.basliklar.some((b) => b.id === g.planBaslikId)) && gelismeninMuhabirleri(g, planlar.get(g.planId)!).includes(o.muhabirId!))
+      .filter((g) => !g.oneriId && !g.devir && planlar.has(g.planId) && (!g.planBaslikId || planlar.get(g.planId)!.basliklar.some((b) => b.id === g.planBaslikId)) && gelismeAday(g, planlar.get(g.planId)!))
       .map((g) => ({ tur: "gelisme" as const, id: g.id, plan: planlar.get(g.planId)!, metin: g.metin, benzer: benzer(g.metin) })),
   ];
   return l.sort((a, b) => Number(b.benzer) - Number(a.benzer) || b.plan.tarih.localeCompare(a.plan.tarih));

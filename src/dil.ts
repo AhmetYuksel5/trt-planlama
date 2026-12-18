@@ -911,6 +911,8 @@ const M = {
   kaynakAdi: m("Kaynak adı", "اسم المصدر", "Source name"),
   onerenMuhabir: m("Öneren muhabir", "المراسل صاحب المقترح", "Proposing reporter"),
   kyMuhabir: m("Muhabir", "مراسل", "Reporter"),
+  kyPlanlama: m("Planlama önerisi", "اقتراح التخطيط", "Planning pitch"),
+  kyMuhabirden: m("Muhabirden aldım", "من المراسل", "From the reporter"),
   kyAjans: m("Ajans", "وكالة", "Wire"),
   kyResmi: m("Resmî kaynak", "مصدر رسمي", "Official"),
   kyMedya: m("Medya", "وسائل إعلام", "Media"),

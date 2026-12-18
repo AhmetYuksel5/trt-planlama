@@ -46,6 +46,25 @@
 - muhabir: uygulamadan, e-posta yanıtından ya da Planlama'nın onun adına
   girdiği telefon/mesaj/yüz yüze
 
+### Planlama önerisi
+
+- Planlama'nın elle girdiği öneri varsayılan olarak Planlama'nın (kullanıcı:
+  muhabir adına girmek mantıksızdı, muhabir zaten kendi önerisini girebiliyor).
+  Formun kaynak sekmeleri "Planlama önerisi" (varsayılan) / "Muhabirden aldım" /
+  "Başka kaynak" (`OneriFormu.tsx → KaynakSecimi`, `data-oneri-kaynak`).
+  Planlama önerisinde muhabir yalnız işi yapacak kişi: `oneriGonder → planlama`
+  kaydı "muhabire teklif" yoluyla aynı (`yon: "muhabire"`, durum `teklif`, kanal
+  sistem, çağrıya bağlanmaz, hareket `oneriMuhabireGonderildi` muhabire). Muhabirin
+  öneri sayısına, performansına girmez; künyede öneren planlamacı; muhabir
+  sayfasında "Planlama önerisi". Fikir gerçekten muhabirden geldiyse (telefon,
+  mesaj) "Muhabirden aldım": eskisi gibi muhabirin önerisi, kanal sorulur.
+  Takip muhabirin kendi gelişmesi, teklif olmaz.
+- Teklif de plandaki kayda bağlanır (`oneriPlanlari.ts → baglanabilirKayitlar`;
+  kullanıcı: plandaki bir gelişme için muhabire paket önerilip öneri o gelişmeye
+  bağlanıyor). Teklifte muhabirsiz gelişme de aday (ajans, resmî kaynak); başka
+  muhabirin gelişmesi değil. Bağlayınca öneri "plana eklendi", paketi
+  `oneriyePaketEkle` ile o gelişmenin altına açılır. Test `testler/planlama-onerisi.cjs`.
+
 ### yönetici talimatı
 
 - yönetici talimatı

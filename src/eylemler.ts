@@ -422,6 +422,8 @@ export interface OneriGirdisi {
   muhabirId?: string;
   /** Planlama'nın olay önerisi: muhabir sonra atanacak, kaynak da yok (oneriMuhabirAta). */
   muhabirSonra?: boolean;
+  /** Planlama'nın kendi önerisi: muhabir yalnız yapacak kişi, öneri ona teklif (muhabire öneri gibi). */
+  planlama?: boolean;
   kaynakTuru?: KaynakTuru;
   kaynakAdi?: string;
   ulke: Ulke;
@@ -550,10 +552,17 @@ export const oneriGonder = (ben: Kisi, g: OneriGirdisi): string | null => {
   if (!muhabirId && !sonra && (!kaynakTuru || kaynakTuru === "muhabir")) return null;
   // Takip muhabirin takiplerine giriyor; muhabiri olmayan kaynakta takip yok.
   if (takip && !muhabirId) return null;
+  /*
+   * Planlama'nın kendi önerisi (kullanıcı: muhabir adına girmek mantıksızdı):
+   * "muhabire teklif" yoluyla aynı kayıt; muhabirin önerisi sayılmaz, künyede
+   * öneren planlamacı, muhabir "Tamam, yaparım" der, karar Planlama'da.
+   * Takip muhabirin kendi gelişmesi, teklif olmaz.
+   */
+  const planlama = !muhabir && !!muhabirId && !takip && !!g.planlama;
   // Saha görevi istenmişse eksiksiz (mekan, tarih, en az dört paket); takipte saha yok.
   const saha = !takip && g.saha ? sahaTemiz(g.saha) : null;
   if (!takip && g.saha && !saha) return null;
-  const kanal: Kanal = muhabir ? "sistem" : g.kanal;
+  const kanal: Kanal = muhabir || planlama ? "sistem" : g.kanal;
   let d = getir();
   if (!muhabir && muhabirId && kisiBul(d, muhabirId)?.birim !== "muhabir") return null;
   // Çağrı muhabirlere gidiyor; ajanstan ya da bakanlıktan gelen öneri ona verilmiş yanıt değil.
@@ -561,7 +570,7 @@ export const oneriGonder = (ben: Kisi, g: OneriGirdisi): string | null => {
   const bitis = !g.hafta && g.hedefTarih && g.bitisTarih && g.bitisTarih > g.hedefTarih ? g.bitisTarih : undefined;
   const son = bitis ?? g.hedefTarih ?? "";
   // Takip bir çağrıya verilen yanıt değil, muhabirin bölgesindeki süren gelişme.
-  const cagri = !muhabirId || takip
+  const cagri = !muhabirId || takip || planlama
     ? undefined
     : g.hafta
       ? d.cagrilar.find((c) => cagriTuru(c) === "haftalik" && c.tarih === g.hafta)
@@ -611,13 +620,15 @@ export const oneriGonder = (ben: Kisi, g: OneriGirdisi): string | null => {
     hafta: g.hafta,
     ...(g.hafta && g.haftaGunu && g.haftaGunu >= g.hafta && g.haftaGunu <= gunEkle(g.hafta, 6) && { haftaGunu: g.haftaGunu }),
     // Yalnız gelişme bildiren gönderi doğrudan Takip aşamasında; paket önerilmiyor.
-    durum: takip ? "takip" : "yeni",
+    durum: takip ? "takip" : planlama ? "teklif" : "yeni",
+    ...(planlama && { yon: "muhabire" as const }),
     ...(takip && { paketBasligi: undefined, takipTuru: g.takipTuru ?? "diger" }),
     cagriId: cagri?.id,
   };
   d = { ...d, oneriler: [oneri, ...d.oneriler.filter((o) => o.id !== id)] };
   // Elle girilende hareketi yapan giren kişi; geçmişte "gönderdi" değil "girdi" okunsun.
   const veri: Record<string, string> = takip ? (muhabir ? { sahip: "planlama" } : { kime: muhabirId! }) : { sahip: "planlama", ...(muhabir ? {} : { elle: "1" }) };
+  if (planlama) return kaydet(hareketYaz(d, { kisiId: ben.id, tip: "oneriMuhabireGonderildi", oneriId: id, veri: { kime: muhabirId!, muhabir: muhabirId! } })) ? id : null;
   const yazildi = kaydet(hareketYaz(d, { kisiId: ben.id, tip: takip ? "takipEklendi" : "oneriGeldi", oneriId: id, veri }));
   // Yeni öneri öbür cihazlara bildirim olarak (bildirim.ts; genel anahtar kapalıysa kapı göndermez). Takip değil.
   if (yazildi && !takip) oneriBildir({ id, baslik: oneri.paketBasligi || oneri.haberBasligi, kaynak: (muhabirId && kisiAr(kisiBul(d, muhabirId))) || oneri.kaynakAdi || "" });
@@ -6084,7 +6095,7 @@ export const oneriBirlestir = (ben: Kisi, asilId: string, kopyaId: string) => {
 export const oneriPlandakineBagla = (ben: Kisi, oneriId: string, kayit: { tur: "paket" | "gelisme"; id: string }) => {
   const d = getir();
   const o = oneriBul(d, oneriId);
-  if (!o || !(oneriDuzenleyebilir(ben, o) || ben.hesapYoneticisi)) return false;
+  if (!o || !(oneriDuzenleyebilir(ben, o) || teklifKarariVerebilir(ben, o) || ben.hesapYoneticisi)) return false;
   if (!baglanabilirKayitlar(d, o).some((x) => x.tur === kayit.tur && x.id === kayit.id)) return false;
   let y: Durum =
     kayit.tur === "paket"

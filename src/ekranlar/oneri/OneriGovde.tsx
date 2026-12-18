@@ -818,7 +818,7 @@ function EsOneriler({ ben, oneri: o }: { ben: Kisi; oneri: Oneri }) {
 function PlandakineBagla({ ben, oneri: o }: { ben: Kisi; oneri: Oneri }) {
   const { t, dil } = useDil();
   const v = useVeri();
-  if (muhabirEkraniMi(ben) || !(oneriDuzenleyebilir(ben, o) || ben.hesapYoneticisi)) return null;
+  if (muhabirEkraniMi(ben) || !(oneriDuzenleyebilir(ben, o) || teklifKarariVerebilir(ben, o) || ben.hesapYoneticisi)) return null;
   const adaylar = baglanabilirKayitlar(v, o);
   if (!adaylar.length) return null;
   return (

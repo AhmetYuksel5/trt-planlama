@@ -26,7 +26,13 @@ import { SayacliAlan } from "../../bilesenler/SayacliAlan";
  * giriyor. Muhabir kaynak seçmiyor: kendi adına gönderiyor.
  */
 
-export type KaynakSecimi = "muhabir" | "baska";
+/*
+ * Planlama'nın girdiği öneri varsayılan olarak Planlama'nın (kullanıcı: muhabir
+ * adına girmek mantıksızdı, muhabir zaten kendi önerisini girebiliyor): muhabir
+ * yalnız işi yapacak kişi, öneri ona teklif olarak gider. Fikir gerçekten
+ * muhabirden geldiyse (telefon, mesaj) "Muhabirden" seçilir, öneri onun sayılır.
+ */
+export type KaynakSecimi = "planlama" | "muhabir" | "baska";
 
 export interface OneriFormDurumu {
   kaynak: KaynakSecimi;
@@ -63,7 +69,7 @@ export interface OneriFormDurumu {
 export const oneriFormuBaslangic = (ben: Kisi, kanal: Kanal): OneriFormDurumu => {
   const muhabir = muhabirEkraniMi(ben);
   return {
-    kaynak: "muhabir",
+    kaynak: muhabir ? "muhabir" : "planlama",
     muhabirId: muhabir ? ben.id : "",
     muhabirSonra: false,
     kaynakTuru: "ajans",
@@ -108,8 +114,9 @@ export const oneriFormuGecerli = (f: OneriFormDurumu, strapGerekli = false) => {
 
 /** Formdan eyleme: seçilmeyen kaynağın alanları gitmiyor, yoksa muhabir adına girilen öneri ajans gibi de görünürdü. */
 export const oneriFormuGirdisi = (f: OneriFormDurumu): Omit<OneriGirdisi, "hedefTarih" | "hafta"> => ({
-  muhabirId: f.kaynak === "muhabir" && !f.muhabirSonra ? f.muhabirId : undefined,
-  ...(f.kaynak === "muhabir" && f.muhabirSonra && { muhabirSonra: true }),
+  muhabirId: f.kaynak !== "baska" && !f.muhabirSonra ? f.muhabirId : undefined,
+  ...(f.kaynak !== "baska" && f.muhabirSonra && { muhabirSonra: true }),
+  ...(f.kaynak === "planlama" && { planlama: true }),
   kaynakTuru: f.kaynak === "baska" ? f.kaynakTuru : undefined,
   kaynakAdi: f.kaynak === "baska" ? f.kaynakAdi.trim() : undefined,
   kanal: f.kanal,
@@ -186,8 +193,11 @@ export function OneriAlanlari({ ben, f, setF, hedef }: { ben: Kisi; f: OneriForm
           <div>
             <div className="alan-etiket">{t("kaynak")}</div>
             <div className="sekmeler ara-ust" role="tablist" aria-label={t("kaynak")}>
-              <button type="button" role="tab" aria-selected={f.kaynak === "muhabir"} className={f.kaynak === "muhabir" ? "acik" : ""} onClick={() => setF({ ...f, kaynak: "muhabir" })}>
-                {t("kyMuhabir")}
+              <button type="button" role="tab" aria-selected={f.kaynak === "planlama"} className={f.kaynak === "planlama" ? "acik" : ""} onClick={() => setF({ ...f, kaynak: "planlama", ...(f.bicim === TAKIP_BICIMI && { bicim: "pkg" }) })} data-oneri-kaynak="planlama">
+                {t("kyPlanlama")}
+              </button>
+              <button type="button" role="tab" aria-selected={f.kaynak === "muhabir"} className={f.kaynak === "muhabir" ? "acik" : ""} onClick={() => setF({ ...f, kaynak: "muhabir" })} data-oneri-kaynak="muhabir">
+                {t("kyMuhabirden")}
               </button>
               <button type="button" role="tab" aria-selected={f.kaynak === "baska"} className={f.kaynak === "baska" ? "acik" : ""} onClick={() => setF({ ...f, kaynak: "baska", ...(f.bicim === TAKIP_BICIMI && { bicim: "pkg" }) })}>
                 {t("baskaKaynak")}
@@ -195,7 +205,7 @@ export function OneriAlanlari({ ben, f, setF, hedef }: { ben: Kisi; f: OneriForm
             </div>
           </div>
           <div className="satir">
-            {f.kaynak === "muhabir" ? (
+            {f.kaynak !== "baska" ? (
               <label>
                 {t("muhabir")}
                 <span className="tbc-satiri">
@@ -239,7 +249,8 @@ export function OneriAlanlari({ ben, f, setF, hedef }: { ben: Kisi; f: OneriForm
                 </label>
               </>
             )}
-            {kanalSecici}
+            {/* Kanal fikrin nasıl geldiği; Planlama'nın kendi önerisinde sorulmaz. */}
+            {f.kaynak !== "planlama" && kanalSecici}
             {baskaKaynak && ulkeSecici}
           </div>
         </>
@@ -291,11 +302,11 @@ export function OneriAlanlari({ ben, f, setF, hedef }: { ben: Kisi; f: OneriForm
           <input {...icerikAlani} value={f.haberBasligi} onChange={(e) => setF({ ...f, haberBasligi: e.target.value })} placeholder={metin("haberBasligiIpucu", ciktiDili())} data-oneri-header />
         </label>
       )}
-      {!muhabir && f.kaynak === "muhabir" && <EsUyarisi v={v} muhabirId={f.muhabirId} header={f.haberBasligi} />}
+      {!muhabir && f.kaynak !== "baska" && <EsUyarisi v={v} muhabirId={f.muhabirId} header={f.haberBasligi} />}
       <OneriMetinAlanlari f={f} setF={(p) => setF({ ...f, ...p })} strapli={muhabir || !takip} islemeli={!takip} strapIstege={!muhabir} kendi={muhabir} />
       <YzBicimle
         deger={f}
-        muhabirId={muhabir ? ben.id : f.kaynak === "muhabir" ? f.muhabirId : undefined}
+        muhabirId={muhabir ? ben.id : f.kaynak !== "baska" ? f.muhabirId : undefined}
         strapli={!takip}
         uygula={(p) => setF({ ...f, ...p, paketBasligi: p.paketBasligi ?? f.paketBasligi, bicim: p.bicim ?? f.bicim })}
       />
