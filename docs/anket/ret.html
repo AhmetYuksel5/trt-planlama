@@ -58,6 +58,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .giris .gruplar{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
 .giris .grup{background:var(--bg);border:1px solid var(--cizgi);border-radius:10px;padding:10px 12px;font-size:14px}
 .giris .grup b{display:block;margin-bottom:2px}
+.giris .grup-giris{margin:12px 0 0;font-weight:600}
 [dir=rtl] body,[dir=rtl] input,[dir=rtl] textarea{font-family:"Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
 </style>
 </head>
@@ -76,6 +77,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <section class="giris" aria-labelledby="giris-baslik">
     <h2 id="giris-baslik" data-t="girisBaslik"></h2>
     <p data-t="giris1"></p>
+    <p class="grup-giris" data-t="girisGrup"></p>
     <div class="gruplar">
       <div class="grup"><b data-t="kalite"></b><span data-t="kaliteAcik"></span></div>
       <div class="grup"><b data-t="kosul"></b><span data-t="kosulAcik"></span></div>
@@ -110,13 +112,14 @@ const M = {
   gerekceSayisi: ["gerekçe ve “Diğer”", "سببًا و«أخرى»", "reasons and “Other”"],
   girisBaslik: ["Bu anket ne için?", "ما الغرض من هذا الاستطلاع؟", "What is this survey for?"],
   giris1: ["Muhabirlerden gelen önerileri reddederken kullanacağımız gerekçeleri belirliyoruz. Bu liste reddi tek bir kalıba bağlamıyor; her rette ayrıca not yazılabilecek. Amaç, ortak ve genel geçer kriterlerimizi netleştirmek; bunlar ileride editoryal ölçütlerimizin de temelini oluşturacak. Kalmasını ve çıkmasını istediğiniz gerekçeleri işaretleyin, eksik gördüğünüzü nota yazın.", "نحدد الأسباب التي سنعتمدها عند رفض المقترحات الواردة من المراسلين. لا تحصر هذه القائمة الرفض في قالب واحد، إذ يمكن إضافة ملاحظة مع كل رفض. الهدف توضيح معاييرنا العامة المشتركة، التي ستكون لاحقًا أساس معاييرنا التحريرية. حدّد الأسباب التي تريد إبقاءها أو حذفها، واكتب في الملاحظة ما تراه ناقصًا.", "We are defining the reasons we will use when rejecting pitches from reporters. The list does not reduce a rejection to a template; a note can be added to every rejection. The aim is to set out our shared, general criteria, which will later underpin our editorial standards. Mark the reasons to keep or remove, and note anything missing."],
-  kalite: ["Editoryal değerlendirme", "التقييم التحريري", "Editorial judgement"],
-  kaliteAcik: ["Haber değeri, açı, kaynak ya da görüntü gibi önerinin kendisinden kaynaklanan nedenler.", "أسباب نابعة من المقترح نفسه، مثل القيمة الإخبارية أو الزاوية أو المصادر أو الصورة.", "Reasons that come from the pitch itself, such as news value, angle, sourcing or pictures."],
-  kosul: ["Dış koşullar", "ظروف خارجية", "External circumstances"],
-  kosulAcik: ["Maliyet, güvenlik, yayın politikası gibi öneriden bağımsız nedenler; muhabirin değerlendirmesine yazılmaz.", "أسباب مستقلة عن المقترح، مثل التكلفة أو الأمن أو السياسة التحريرية، ولا تُحتسب في تقييم المراسل.", "Reasons independent of the pitch, such as cost, safety or editorial policy; not counted in the reporter’s assessment."],
+  girisGrup: ["Gerekçeler, kaynağına göre iki gruba ayrılır:", "تنقسم الأسباب بحسب مصدرها إلى مجموعتين:", "The reasons fall into two groups by source:"],
+  kalite: ["1. Editoryal kaynaklı gerekçeler", "1. أسباب تحريرية", "1. Editorial reasons"],
+  kaliteAcik: ["Önerinin kendisinden doğar: haber değeri, açı, ölçek, kaynak, görüntü. Muhabirin öneri değerlendirmesine yansır.", "تنبع من المقترح نفسه: القيمة الإخبارية، الزاوية، الحجم، المصادر، الصورة. تُحتسب في تقييم مقترحات المراسل.", "Arise from the pitch itself: news value, angle, scale, sourcing, pictures. Counted in the reporter's pitch assessment."],
+  kosul: ["2. Koşul kaynaklı gerekçeler", "2. أسباب ظرفية", "2. Circumstantial reasons"],
+  kosulAcik: ["Öneriden bağımsızdır: zamanlama, görevlendirme, maliyet, erişim, yayın politikası, hukuk. Muhabirin öneri değerlendirmesine yansımaz.", "مستقلة عن المقترح: التوقيت، الإسناد، التكلفة، الوصول، السياسة التحريرية، الجانب القانوني. لا تُحتسب في تقييم مقترحات المراسل.", "Independent of the pitch: timing, assignment, cost, access, editorial policy, law. Not counted in the reporter's pitch assessment."],
   adiniz: ["Adınız soyadınız", "الاسم الكامل", "Your full name"],
-  kaliteBaslik: ["Editoryal değerlendirme · önerinin kendisiyle ilgili", "التقييم التحريري · يتعلق بالمقترح نفسه", "Editorial judgement · about the pitch itself"],
-  kosulBaslik: ["Dış koşullar · öneriden bağımsız", "ظروف خارجية · مستقلة عن المقترح", "External circumstances · independent of the pitch"],
+  kaliteBaslik: ["1. Editoryal kaynaklı gerekçeler", "1. أسباب تحريرية", "1. Editorial reasons"],
+  kosulBaslik: ["2. Koşul kaynaklı gerekçeler", "2. أسباب ظرفية", "2. Circumstantial reasons"],
   diger: ["Diğer", "أخرى", "Other"],
   not: ["Not ya da yeni gerekçe önerisi", "ملاحظة أو اقتراح سبب جديد", "Note or a new reason"],
   kaydet: ["Oyumu kaydet", "احفظ تصويتي", "Save my vote"],
