@@ -568,6 +568,13 @@
   `takdir.ts → takdirAdresleri`). Postanın programı `postaProgrami`: paketin program bölümü, Planlama'nın
   seçtiği program, yoksa muhabirin tek adayı (birden çok aday varsa program belli değil). Test
   `testler/takdir-kol.cjs`, `testler/gorev-postasi.cjs`.
+- Masa tek yoldan (kullanıcı: Stok'ta haberi programa çevirince postanın metni yeniydi, CC'si muhabirin ilk
+  masasında kalıyordu; masa nereden değişirse değişsin hepsi aynı yola çıksın): öneri düzenlenince
+  (`oneriDuzenle`) ya da kalem kaydedilince (`kalemKaydet`) `eylemler.ts → masaYay` öneriyi, bütün Weekly/Stok
+  kalemlerini ve üretime girmemiş paketi (taslak, değerlendirmede, görevsiz onaylı) aynı masaya çevirir;
+  üretimdeki paketin masası değişmez (akışı masaya bağlı). Kalemin postası masayı önerinin son halinden
+  okur (`stokGorevEpostasi`, `kalemTakdirEpostasi`; eskiden ayrışmış kayıtta öneri kazanır): metin, CC ve BCC
+  aynı masadan. Test `testler/masa-tek-yol.mjs`.
 - Görevlendirme postalarının (PKG geri bildirimi, stok, özel yayın, Programlar) Kime'si muhabirin iki
   adresi de (kullanıcı: iki adresi olan muhabire ikisine de; `muhabirIletisim.ts → muhabirAdresleri`,
   kurumsal ve kişisel, aynısı bir kez); listede ve zarfın ipucunda ikisi de yazar.

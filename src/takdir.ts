@@ -199,11 +199,13 @@ export const kalemTakdirEpostasi = (d: Durum, k: HaftalikKalem, gonderen?: Kisi,
   if (!k.tarih) return stokGorevEpostasi(d, k, d.haftalik.find((h) => h.kalemler.some((x) => x.id === k.id))?.id, gonderen, s);
   s ??= takdirSablonu(d);
   const a = kalemAlanlari(d, k, gonderen);
+  // Masa önerinin son halinden (stokGorevEpostasi'ndaki kural).
+  const tur = oneriBul(d, k.oneriId)?.tur ?? k.tur;
   return {
     kime: muhabirAdresleri(kisiBul(d, k.muhabirler[0])),
-    ...takdirAdresleri(d, s, k.tur, postaProgrami(oneriBul(d, k.oneriId))),
-    konu: takdirDoldur(takdirKolMetni(s, k.tur).konu, a).replace(/\s*\n\s*/g, " "),
-    metin: takdirDoldur(takdirKolMetni(s, k.tur).govde, a),
+    ...takdirAdresleri(d, s, tur, postaProgrami(oneriBul(d, k.oneriId))),
+    konu: takdirDoldur(takdirKolMetni(s, tur).konu, a).replace(/\s*\n\s*/g, " "),
+    metin: takdirDoldur(takdirKolMetni(s, tur).govde, a),
   };
 };
 
@@ -381,26 +383,29 @@ export const stokGorevEpostasi = (d: Durum, k: HaftalikKalem, haftaId?: string, 
   const pid = postaProgrami(o, satir.paket);
   const program = pid ? (d.programlar ?? []).find((p) => p.id === pid) : undefined;
   const tablo = postaTablosu(satir);
+  // Masa önerinin son halinden (kullanıcı: Stok'ta masa değişince CC eski masada kalıyordu); kalem ve öneri artık
+  // birlikte değişiyor (eylemler.ts → masaYay), önceden ayrışmış kayıtta öneri kazanır.
+  const tur = o?.tur ?? k.tur;
   const a: Record<string, string> = {
     hitap: m?.kadin ? ct("الزميلة العزيزة") : ct("الزميل العزيز"),
     ad: kisiAr(m).split(/\s+/)[0] ?? "",
     muhabir: kisiAr(m),
     // Konuda yalnız ülke ("العراق - بغداد" değil).
     ulke: satir.ulke.split(" - ")[0].trim(),
-    jiha: jihaLam(satir.jiha, k.tur, program?.ad),
+    jiha: jihaLam(satir.jiha, tur, program?.ad),
     strap: satir.strap,
     teslim: uzunTarih(satir.teslim),
     // Tablonun yeri metinde kalır; postaGovdesi açar.
     tablo: TABLO_YERI,
     gonderen: kisiAr(gonderen),
   };
-  const metin = takdirKolMetni(s, k.tur, pid);
+  const metin = takdirKolMetni(s, tur, pid);
   return {
     kime: muhabirAdresleri(m),
-    ...takdirAdresleri(d, s, k.tur, pid),
+    ...takdirAdresleri(d, s, tur, pid),
     konu: takdirDoldur(metin.konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(metin.govde, a),
     tablo,
-    vurgular: [{ metin: a.jiha, stil: JIHA_STILI(k.tur, satir.renk, !!program) }],
+    vurgular: [{ metin: a.jiha, stil: JIHA_STILI(tur, satir.renk, !!program) }],
   };
 };

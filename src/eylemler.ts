@@ -1807,6 +1807,26 @@ export const haftaDosyaKat = (ben: Kisi, haftaId: string, tarih: string, kaynak:
   });
 
 /** Kalemi ekler ya da düzeltir; karar, ön inceleme ve öneri bağı düzeltmede korunuyor. */
+/*
+ * Masa tek yoldan (kullanıcı: masayı nereden değiştirirsem değiştireyim hepsi aynı yola çıksın; Stok'ta
+ * haberi programa çevirince görevlendirme postasının CC'si muhabirin ilk masasında kalıyordu). Öneri,
+ * Weekly/Stok kalemleri ve paketi aynı masayı taşır. Paket yalnız üretime girmeden (taslak, değerlendirmede,
+ * görevsiz onaylı) değişir: üretimdeki paketin akışı masaya bağlı (oneriDuzenle'deki kural).
+ */
+export const masaYay = (d: Durum, oneriId: string | undefined, yeni: IcerikTuru, kalemHaric?: string): Durum => {
+  if (!oneriId) return d;
+  const o = oneriBul(d, oneriId);
+  const paketDegisir = (p: Paket) => p.oneriId === oneriId && p.tur !== yeni && p.tur !== "ozel" && (p.durum === "taslak" || p.durum === "degerlendiriliyor" || (p.durum === "onaylandi" && !p.gorev));
+  return {
+    ...d,
+    oneriler: o && o.tur !== yeni ? d.oneriler.map((x) => (x.id === oneriId ? { ...x, tur: yeni } : x)) : d.oneriler,
+    haftalik: d.haftalik.some((h) => h.kalemler.some((k) => k.oneriId === oneriId && k.id !== kalemHaric && k.tur !== yeni))
+      ? d.haftalik.map((h) => (h.kalemler.some((k) => k.oneriId === oneriId && k.id !== kalemHaric && k.tur !== yeni) ? { ...h, kalemler: h.kalemler.map((k) => (k.oneriId === oneriId && k.id !== kalemHaric && k.tur !== yeni ? { ...k, tur: yeni } : k)) } : h))
+      : d.haftalik,
+    paketler: d.paketler.some(paketDegisir) ? d.paketler.map((p) => (paketDegisir(p) ? { ...p, tur: yeni, guncelleme: simdi() } : p)) : d.paketler,
+  };
+};
+
 export const kalemKaydet = (ben: Kisi, haftaId: string, g: KalemGirdisi, sonra?: string): string | null => {
   let d = getir();
   const h = haftaBul(d, haftaId);
@@ -1868,7 +1888,9 @@ export const kalemKaydet = (ben: Kisi, haftaId: string, g: KalemGirdisi, sonra?:
     const id = g.id;
     const eski = h.kalemler.find((k) => k.id === id);
     if (!eski || kalemKilitli(h, eski)) return null;
-    kaydet(kesinse(anma(kalemGuncelle(d, haftaId, id, (k) => ({ ...k, ...alanlar })), notlar(eski)), id));
+    let yd = kalemGuncelle(d, haftaId, id, (k) => ({ ...k, ...alanlar }));
+    if (eski.tur !== g.tur) yd = masaYay(yd, eski.oneriId, g.tur, id);
+    kaydet(kesinse(anma(yd, notlar(eski)), id));
     return id;
   }
   const id = kimlik("hk");
@@ -6892,6 +6914,8 @@ export const oneriDuzenle = (ben: Kisi, oneriId: string, g: YanitOneriGirdisi) =
       return c.oneriId === oneriId && c.konu === eski && eski !== yeniKonu ? { ...c, konu: yeniKonu } : c;
     }),
   };
+  // Masa değiştiyse Weekly/Stok kalemleri ve üretime girmemiş paket de (görevlendirme postası son masadan).
+  if (yeni.tur !== o.tur) d = masaYay(d, oneriId, yeni.tur);
   // Teklif düzeltilince muhabir haberdar: yapacağı iş değişti.
   kaydet(hareketYaz(d, { kisiId: ben.id, tip: "oneriDuzenlendi", oneriId, veri: { onceki: o.haberBasligi, ...(o.durum === "teklif" && o.muhabirId && { kime: o.muhabirId }) } }));
   return true;
