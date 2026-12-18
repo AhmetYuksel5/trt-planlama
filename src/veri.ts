@@ -875,6 +875,8 @@ export interface Oneri {
    */
   paketBekleniyor?: true;
   gerekce?: string;
+  /** Retin hazır nedeni (RET_NEDENLERI); gerekçe metni ayrıca, "diğer"de zorunlu. Eski retlerde yok. */
+  retNedeni?: RetNedeni;
   /** Başka muhabire verilen paketten doğan teklifse o paket; teklif akışına giriyor. */
   kaynakPaketId?: string;
   /**
@@ -1655,6 +1657,12 @@ export type HaftaDurum = (typeof HAFTA_DURUMLARI)[number];
  */
 export const KARARLAR = ["bekliyor", "kabul", "sartli", "bilgi", "ret", "nextday"] as const;
 export type Karar = (typeof KARARLAR)[number];
+/*
+ * Retin hazır nedenleri (kullanıcı: retler sınıflandırılsın, raporda görseli olsun). Haber merkezinde
+ * önerinin geri çevrilme sebepleri; "diger"de gerekçe metni zorunlu. Sıra formdaki sıra.
+ */
+export const RET_NEDENLERI = ["haberDegeri", "tekrar", "zamanlama", "dogrulama", "gorsel", "erisim", "masraf", "kapasite", "ajans", "kapsam", "diger"] as const;
+export type RetNedeni = (typeof RET_NEDENLERI)[number];
 
 /** Haftanın ana dosyası (أهم ملفات الأسبوع): başlık ve bir paragraf durum özeti. */
 export interface AnaKonu {
@@ -1717,6 +1725,8 @@ export interface HaftalikKalem {
    * pakete geçiyor, muhabir görüyor. Ret notu öneriye gerekçe olarak gidiyor.
    */
   kararNotu?: string;
+  /** Toplantıdaki retin hazır nedeni; kesinleşince öneriye geçer. */
+  retNedeni?: RetNedeni;
   ekTalep?: string;
   /*
    * Şartlı kabulün koşulu ("teyit gelirse", "konuk bulunursa"): toplantıda

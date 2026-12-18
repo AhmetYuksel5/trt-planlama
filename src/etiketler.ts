@@ -25,6 +25,7 @@ import type {
   IcerikTuru,
   Kanal,
   Karar,
+  RetNedeni,
   KaynakTuru,
   KisiDurum,
   OneriDurum,
@@ -169,6 +170,20 @@ export const HAFTA_DURUM_TONU: Record<HaftaDurum, string> = {
   hazirlik: "",
   toplantida: "uyari",
   kesinlesti: "iyi",
+};
+
+export const RET_NEDENI_ADI: Record<RetNedeni, Anahtar> = {
+  haberDegeri: "rnHaberDegeri",
+  tekrar: "rnTekrar",
+  zamanlama: "rnZamanlama",
+  dogrulama: "rnDogrulama",
+  gorsel: "rnGorsel",
+  erisim: "rnErisim",
+  masraf: "rnMasraf",
+  kapasite: "rnKapasite",
+  ajans: "rnAjans",
+  kapsam: "rnKapsam",
+  diger: "rnDiger",
 };
 
 export const KARAR_ADI: Record<Karar, Anahtar> = {

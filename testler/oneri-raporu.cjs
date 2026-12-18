@@ -27,10 +27,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.waitForTimeout(800);
   ok(/#\/oneri-raporu\//.test(p.url()), "karta basınca rapor açılır");
   ok((await p.locator("[data-oneri-raporu]").count()) === 1, "rapor çizildi");
-  ok((await p.locator("[data-or-ozet] .or-kutu").count()) === 6, "özette altı sayı");
+  // Özet: manşet ve dört sayılık şerit; karar bekleyen yok (kullanıcı: toplantının işi).
+  ok((await p.locator("[data-or-ozet] .or-serit-sayi").count()) === 4, "özette dört sayı");
+  ok((await p.locator("[data-or-manset]").count()) === 1, "manşet cümlesi");
   ok((await p.locator("[data-or-muhabirler] tbody tr").count()) >= 1, "muhabir tablosu dolu");
   const n = await p.locator("[data-or-tam]").count();
-  ok((await p.locator("[data-or-liste] tbody tr:not(.or-gun-satiri)").count()) === n, "Ek A ile Ek D aynı sayıda öneri: " + n);
+  // Ekler kapalı; sayım DOM'da.
+  ok((await p.locator("[data-or-liste] tbody tr:not(.or-gun-satiri)").count()) === n, "Ek A ile Ek C aynı sayıda öneri: " + n);
   ok(!(await p.content()).includes("karar süresi") , "karar süresi yok");
   // Önceki hafta seçimi
   const sec = p.locator(".sayfa-basi select");

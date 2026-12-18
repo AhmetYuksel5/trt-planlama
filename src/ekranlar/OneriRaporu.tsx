@@ -1,15 +1,14 @@
 import { CloudUpload, FileText, Printer } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Bos, Icerik, Kart, bildir } from "../bilesenler/Parcalar";
 import { aralikYaz, gunAdi, kisaGunAdi, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
-import { BICIM_ADI, KANAL_ADI, KAYNAK_ADI, TUR_ADI, ulkeAdi } from "../etiketler";
+import { BICIM_ADI, KANAL_ADI, KAYNAK_ADI, RET_NEDENI_ADI, TUR_ADI, ulkeAdi } from "../etiketler";
 import { raporuDriveaYukle } from "../gorsel";
 import { GERCEK } from "../kip";
 import { istanbulGunu, kaynakGrubu, oneriRaporu, raporHaftalari, sonRaporHaftasi, sonucu, type Dikkat, type KaynakGrubu, type OneriRaporu, type Sonuc } from "../oneriRaporu";
 import { gunEkle } from "../tarih";
-import { kisiBul, useVeri, type Durum, type Kisi, type Oneri } from "../veri";
+import { kisiBul, useVeri, type Durum, type Kisi, type Oneri, type RetNedeni } from "../veri";
 import { SayfaBasi } from "./ana/Planlama";
-import { HuniSecimi, OneriHunisi, type HuniTasarimi } from "../bilesenler/OneriHunisi";
 
 /*
  * Haftalık öneri raporu (oneriRaporu.ts; kullanıcı: yönetici panelinde, üstte,
@@ -27,25 +26,78 @@ const kaynakAdi = (k: KaynakGrubu): Anahtar => (k === "talimat" ? "orTalimat" : 
 const yuzde = (x: number | null) => (x === null ? "–" : `%${Math.round(x * 100)}`);
 const ondalik = (x: number) => (Math.round(x * 10) / 10).toLocaleString("tr-TR");
 
-function Degisim({ bu, once, puan = false }: { bu: number; once: number; puan?: boolean }) {
-  if (puan) {
-    const f = Math.round((bu - once) * 100);
-    return <i className={f > 0 ? "or-art" : f < 0 ? "or-dus" : ""}>{f > 0 ? "▲" : f < 0 ? "▼" : "="} {Math.abs(f)}</i>;
-  }
-  if (!once) return null;
-  const f = Math.round(((bu - once) / once) * 100);
-  return <i className={f > 0 ? "or-art" : f < 0 ? "or-dus" : ""}>{f > 0 ? "▲" : f < 0 ? "▼" : "="} %{Math.abs(f)}</i>;
+/* Geçen haftaya göre: açık yazı (tanıma), kısaltma ve oku yok. */
+function FarkYazisi({ bu, once }: { bu: number; once: number }) {
+  const { t } = useDil();
+  if (!once && bu) return <span className="or-art">{t("orYeni")}</span>;
+  const f = bu - once;
+  return <span className={f > 0 ? "or-art" : f < 0 ? "or-dus" : "or-soluk"}>{f > 0 ? `+${f}` : f < 0 ? `−${-f}` : "="}</span>;
 }
 
-function Kutu({ ad, deger, ek }: { ad: string; deger: ReactNode; ek?: ReactNode }) {
+/* Özet şeridinin bir sayısı: ad, büyük sayı, altında geçen hafta ya da pay. */
+function SeritSayi({ ad, deger, metin, toplam, once, oran, alt }: { ad: string; deger?: number; metin?: string; toplam?: number; once?: number; oran?: number | null; alt?: string }) {
+  const { t } = useDil();
   return (
-    <div className="or-kutu">
-      <span>{ad}</span>
-      <b>{deger}</b>
-      {ek && <small>{ek}</small>}
+    <div className="or-serit-sayi">
+      <span className="or-serit-ad">{ad}</span>
+      <b className="or-serit-deger">
+        {metin ?? deger}
+        {toplam !== undefined && <small> / {toplam}</small>}
+      </b>
+      {(once !== undefined || oran !== undefined || alt) && (
+        <span className="or-serit-alt">
+          {oran !== undefined && oran !== null && <>{t("orGelenin", { oran: yuzde(oran) })} · </>}
+          {once !== undefined && deger !== undefined && (
+            <>
+              {t("orGecenHafta", { n: once })} <FarkYazisi bu={deger} once={once} />
+            </>
+          )}
+          {alt}
+        </span>
+      )}
     </div>
   );
 }
+
+/*
+ * Önerinin yolu (iki ajanın araştırması: analitik ürünler ve veri görselleştirme kaynakları konik huniyi
+ * değil soldan hizalı basamak çubukları kullanıyor): her aşamanın arkasında ilk aşama kadar soluk iz,
+ * elenen kısım taralı, aralarda geçiş oranı, son aşama en güçlü renkte. Üstte büyük "son / ilk".
+ */
+function AdimCubuklari({ asamalar }: { asamalar: { ad: string; n: number }[] }) {
+  const { t } = useDil();
+  const ilk = asamalar[0]?.n ?? 0;
+  const son = asamalar[asamalar.length - 1]?.n ?? 0;
+  const g = (n: number) => (ilk ? (n / ilk) * 100 : 0);
+  return (
+    <div className="or-adim">
+      <div className="or-adim-bas">
+        <b>
+          {son} <small>/ {ilk}</small>
+        </b>
+        <span>{t("orAdimAlt", { oran: yuzde(ilk ? son / ilk : null), ad: asamalar[asamalar.length - 1]?.ad ?? "" })}</span>
+      </div>
+      {asamalar.map((a, i) => (
+        <Fragment key={a.ad}>
+          {i > 0 && (
+            <div className="or-adim-gecis">
+              <span>{t("orGecti", { oran: yuzde(asamalar[i - 1].n ? a.n / asamalar[i - 1].n : null) })}</span>
+            </div>
+          )}
+          <div className={`or-adim-sat${i === asamalar.length - 1 ? " son" : ""}`} data-or-adim={i}>
+            <span className="or-adim-ad">{a.ad}</span>
+            <span className="or-adim-iz">
+              <span className="or-adim-elenen" style={{ width: `${g(i ? asamalar[i - 1].n : a.n)}%` }} />
+              <span className="or-adim-dolu" style={{ width: `${g(a.n)}%` }} />
+            </span>
+            <b className="or-adim-sayi">{a.n}</b>
+          </div>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
 
 /* Drive kopyası: çizilmiş raporun her öğesine hesaplanmış biçimi yazar; kendi başına açılan HTML. */
 const BICIMLER = ["color", "background-color", "font-weight", "font-size", "font-style", "text-align", "direction", "padding", "margin", "border-top", "border-bottom", "border-left", "border-right", "border-radius", "width", "height", "display", "vertical-align", "white-space"] as const;
@@ -84,6 +136,12 @@ export function OneriRaporuSayfasi({ ben, hafta: istenen }: { ben: Kisi; hafta?:
   const aralik = aralikYaz(gunEkle(hafta, -7), hafta, dil);
   const baslik = `${t("orBaslik")} · ${aralik}`;
   const driveVar = GERCEK && !!ben.hesapYoneticisi && !!v.gorselAdresi;
+  // Ekler ve açılır satırlar ekranda kapalı; PDF'te (yazdırma) hepsi açık çıksın.
+  useEffect(() => {
+    const ac = () => document.querySelectorAll("[data-oneri-raporu] details").forEach((x) => x.setAttribute("open", ""));
+    addEventListener("beforeprint", ac);
+    return () => removeEventListener("beforeprint", ac);
+  }, []);
 
   const driveaKaydet = async () => {
     const kok = document.querySelector<HTMLElement>("[data-oneri-raporu]");
@@ -125,46 +183,46 @@ export function OneriRaporuSayfasi({ ben, hafta: istenen }: { ben: Kisi; hafta?:
   );
 }
 
-/*
- * Muhabirlerin öneri performansı telefonda kişi başına kart oluyordu (kullanıcı: hepsi ayrı ayrı açık
- * duruyor; solda isimler, üstte veriler olan tablo istiyor, onaylarsa kart kalkacak). Deneme süresince
- * iki görünüm her ekranda seçilebilir; tabloda isim sütunu yapışık, veriler yana kayar.
- */
-type MuhabirGorunum = "tablo" | "kart";
-function MuhabirTablosuSecimi({ deger, degistir }: { deger: MuhabirGorunum; degistir: (g: MuhabirGorunum) => void }) {
-  const { t } = useDil();
-  return (
-    <div className="sekmeler ara-ust yazdirma-gizle" role="tablist" aria-label={t("orMuhabirler")}>
-      {(["tablo", "kart"] as const).map((g) => (
-        <button key={g} type="button" role="tab" aria-selected={deger === g} className={deger === g ? "acik" : ""} onClick={() => degistir(g)} data-or-gorunum-sec={g}>
-          {t(g === "tablo" ? "orTabloGorunum" : "orKartGorunum")}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Durum; baslik: string; kisiAdi: (id: string) => string }) {
   const { t, dil } = useDil();
-  const [muhabirGorunum, setMuhabirGorunum] = useState<MuhabirGorunum>("tablo");
-  const matris = muhabirGorunum === "tablo";
-  // Önerinin yolu: üç huni tasarımından biri seçilecek (kullanıcı); o güne kadar eski çubuklar da seçilebilir.
-  const [huniTasarimi, setHuniTasarimi] = useState<HuniTasarimi | "cubuk">("huni");
+  const [acikMuhabir, setAcikMuhabir] = useState<string | null>(null);
   const zaman = (z: string) => `${tarihYaz(istanbulGunu(z), dil, "kisa")} ${saatYaz(z, dil)}`;
   const enCokGun = Math.max(1, ...r.gunler.map((g) => g.sayi));
-  const huni: [Anahtar, number][] = [
-    ["orGelen", r.bu.gelen],
-    ["orDegerlendirilen", r.bu.degerlendirilen],
-    ["orPlanaGiren", r.bu.kabul],
-    ["orPaketeDonen", r.bu.pakete],
-    ["orTamamlanan", r.bu.tamamlanan],
+  // Önerinin yolu yalnız üç aşama (kullanıcı: değerlendirilen ve tamamlananın orada önemi yok).
+  const huni = [
+    { ad: t("orGelen"), n: r.bu.gelen },
+    { ad: t("orPlanaGiren"), n: r.bu.kabul },
+    { ad: t("orPaketeDonen"), n: r.bu.pakete },
   ];
+  // Karar bekleyen türleri raporda yok (kullanıcı: toplantının işi, sayısının anlamı yok).
+  const dikkat = r.dikkat.filter((x) => x.tur !== "hedefGecti" && x.tur !== "duzeltmeBekliyor");
+  // Ret nedenleri, çoktan aza; nedeni seçilmemiş (eski retler) en sonda.
+  const retNedenleri = (() => {
+    const m = new Map<RetNedeni | "", number>();
+    for (const o of r.ret) m.set(o.retNedeni ?? "", (m.get(o.retNedeni ?? "") ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => Number(!a[0]) - Number(!b[0]) || b[1] - a[1]);
+  })();
+  const gonderenler = r.muhabirler.filter((m) => m.gonderdi > 0).sort((a, b) => b.gonderdi - a.gonderdi);
+  const gondermeyenler = r.muhabirler.filter((m) => m.gonderdi === 0);
+  const enCokGonderen = Math.max(1, ...gonderenler.map((m) => m.gonderdi));
+  // Pareto: önerilerin yarısına ulaşan ilk muhabirler koyu, kesik çizgiden sonrası soluk.
+  const yariSinir = (() => {
+    let top = 0;
+    for (const [i, m] of gonderenler.entries()) {
+      top += m.gonderdi;
+      if (top * 2 >= r.muhabirOnerisi.gelen) return i + 1;
+    }
+    return gonderenler.length;
+  })();
+  const oneCikanlar = r.oneCikanlar.filter((x) => x.tur !== "enCokTamamlanan");
   const dikkatMetni = (x: Dikkat): string => {
-    const adlar = (x.kisiler ?? []).slice(0, 6).map(kisiAdi).join(", ") + ((x.kisiler?.length ?? 0) > 6 ? "…" : "");
-    if (x.tur === "sessiz") return t("orDkSessiz", { n: x.sayi, adlar });
-    if (x.tur === "dusus") return t("orDkDusus", { n: x.sayi, adlar });
-    if (x.tur === "duzeltme") return t("orDkDuzeltme", { n: x.sayi, adlar });
-    if (x.tur === "tekKol") return t("orDkTekKol", { n: x.sayi, adlar });
+    // Adlar açılırda (kademeli açılım): cümle yalnız sayı; metnin sonundaki ":" düşer.
+    const adlar = "";
+    const kisa = (m: string) => m.replace(/\s*[:：]\s*$/, "");
+    if (x.tur === "sessiz") return kisa(t("orDkSessiz", { n: x.sayi, adlar }));
+    if (x.tur === "dusus") return kisa(t("orDkDusus", { n: x.sayi, adlar }));
+    if (x.tur === "duzeltme") return kisa(t("orDkDuzeltme", { n: x.sayi, adlar }));
+    if (x.tur === "tekKol") return kisa(t("orDkTekKol", { n: x.sayi, adlar }));
     if (x.tur === "hedefGecti") return t("orDkHedef", { n: x.sayi });
     if (x.tur === "duzeltmeBekliyor") return t("orDkDuzeltmeBekliyor", { n: x.sayi });
     return t("orDkKolRet", { kol: t(TUR_ADI[x.kol!]), oran: yuzde(x.oran ?? 0), n: x.sayi });
@@ -193,49 +251,50 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
     <div className="oneri-raporu" data-oneri-raporu>
       <h1 className="or-belge-baslik">{baslik}</h1>
 
+      {/* Özet (tasarım ilkeleri: baş ve son, yakınlık, sade): tek cümlelik manşet, dört sayı tek şeritte. Karar bekleyen
+          raporda yok (kullanıcı: toplantının işi, sayısının anlamı yok); reddedilen ret nedenleri görselinde. */}
       <h2 className="or-bolum">{t("orOzet")}</h2>
-      <div className="or-kutular" data-or-ozet>
-        <Kutu ad={t("orGelen")} deger={r.bu.gelen} ek={<><Degisim bu={r.bu.gelen} once={r.onceki.gelen} /> {t("orOncekiOrt", { once: r.onceki.gelen, ort: ondalik(r.ort4.gelen) })}</>} />
-        <Kutu ad={t("orPlanaGiren")} deger={r.bu.kabul} ek={<Degisim bu={r.bu.kabul} once={r.onceki.kabul} />} />
-        <Kutu ad={t("orRet")} deger={r.bu.ret} ek={<Degisim bu={r.bu.ret} once={r.onceki.ret} />} />
-        <Kutu ad={t("orBekliyor")} deger={r.bekleyen.length} />
-        <Kutu ad={t("orTamamlanan")} deger={r.bu.tamamlanan} ek={<Degisim bu={r.bu.tamamlanan} once={r.onceki.tamamlanan} />} />
-        <Kutu ad={t("orGonderenMuhabir")} deger={`${r.gonderenSayisi} / ${r.muhabirSayisi}`} ek={<Degisim bu={r.gonderenSayisi} once={r.gonderenOnceki} />} />
+      <p className="or-manset" data-or-manset>
+        {t("orManset", { gelen: r.bu.gelen, kabul: r.bu.kabul, pakete: r.bu.pakete })}
+      </p>
+      <div className="or-serit" data-or-ozet>
+        <SeritSayi ad={t("orGelen")} deger={r.bu.gelen} once={r.onceki.gelen} />
+        <SeritSayi ad={t("orPlanaGiren")} deger={r.bu.kabul} once={r.onceki.kabul} oran={r.bu.gelen ? r.bu.kabul / r.bu.gelen : null} />
+        <SeritSayi ad={t("orPaketeDonen")} deger={r.bu.pakete} once={r.onceki.pakete} oran={r.bu.gelen ? r.bu.pakete / r.bu.gelen : null} />
+        <SeritSayi ad={t("orGonderenMuhabir")} deger={r.gonderenSayisi} toplam={r.muhabirSayisi} once={r.gonderenOnceki} />
       </div>
 
-      <h2 className="or-bolum">{t("orDikkat")}</h2>
-      <div className="kart">
-        {r.dikkat.length === 0 ? (
-          <Bos kucuk metin={t("orDikkatYok")} />
-        ) : (
-          <ul className="or-liste" data-or-dikkat>
-            {r.dikkat.map((x, i) => (
-              <li key={i}>
-                <span className={`or-isik or-isik-${dikkatIsik(x)}`} aria-hidden="true" />
-                {dikkatMetni(x)}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {/* Dikkat: sayı ve tek cümle; adlar istenince açılır (kademeli açılım). Karar bekleyen türleri yok. */}
+      {dikkat.length > 0 && (
+        <>
+          <h2 className="or-bolum">{t("orDikkat")}</h2>
+          <div className="or-dikkatler" data-or-dikkat>
+            {dikkat.map((x, i) =>
+              x.kisiler?.length ? (
+                <details className="or-dikkat" key={i}>
+                  <summary>
+                    <span className={`or-isik or-isik-${dikkatIsik(x)}`} aria-hidden="true" />
+                    <span className="or-dikkat-metin">{dikkatMetni(x)}</span>
+                    <span className="or-ac">{t("orListeyiAc")}</span>
+                  </summary>
+                  <p className="or-adlar">{x.kisiler.map(kisiAdi).join(" · ")}</p>
+                </details>
+              ) : (
+                <div className="or-dikkat" key={i}>
+                  <span className={`or-isik or-isik-${dikkatIsik(x)}`} aria-hidden="true" />
+                  <span className="or-dikkat-metin">{dikkatMetni(x)}</span>
+                </div>
+              ),
+            )}
+          </div>
+        </>
+      )}
 
       <h2 className="or-bolum">{t("orSurec")}</h2>
       <div className="or-iki">
-        <div className="kart">
+        <div className="kart" data-or-huni>
           <h3>{t("orYol")}</h3>
-          <HuniSecimi deger={huniTasarimi} degistir={setHuniTasarimi} />
-          {huniTasarimi !== "cubuk" && <OneriHunisi tasarim={huniTasarimi} asamalar={huni.map(([k, n]) => ({ ad: t(k), n }))} />}
-          {huniTasarimi === "cubuk" && huni.map(([k, n]) => (
-            <div className="or-huni" key={k}>
-              <span>{t(k)}</span>
-              <span className="or-cubuk-kap">
-                <span className="or-cubuk" style={{ width: `${r.bu.gelen ? Math.max(2, (n / r.bu.gelen) * 100) : 0}%` }} />
-              </span>
-              <b>
-                {n} {r.bu.gelen ? <small>{yuzde(n / r.bu.gelen)}</small> : null}
-              </b>
-            </div>
-          ))}
+          <AdimCubuklari asamalar={huni} />
         </div>
         <div className="kart">
           <h3>{t("orGuneGore")}</h3>
@@ -250,14 +309,34 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
           </div>
         </div>
       </div>
+      {/* Ret nedenleri: hazır gerekçelerle sınıflanan retler; hiçbirinde neden yoksa (eski retler) kart çizilmez. */}
+      {r.ret.some((o) => o.retNedeni) && (
+      <div className="kart" data-or-ret-nedenleri>
+        <h3>{t("orRetNedenleri", { n: r.ret.length })}</h3>
+        {r.ret.length === 0 ? (
+          <Bos kucuk metin={t("orRetYok")} />
+        ) : (
+          <div className="or-yatay">
+            {retNedenleri.map(([neden, n]) => (
+              <div className={`or-yatay-sat${neden ? "" : " soluk"}`} key={neden || "yok"} data-or-ret-neden={neden || "yok"}>
+                <span>{neden ? t(RET_NEDENI_ADI[neden]) : t("rnBelirsiz")}</span>
+                <span className="or-yatay-iz">
+                  <span style={{ width: `${(n / retNedenleri[0][1]) * 100}%` }} />
+                </span>
+                <b>{n}</b>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      )}
       <div className="or-iki">
-        <div className={`kart tablo-sar${matris ? " or-matris-sar" : ""}`}>
+        <div className="kart tablo-sar or-matris-sar">
           <h3>{t("orKolaGore")}</h3>
-          <MuhabirTablosuSecimi deger={muhabirGorunum} degistir={setMuhabirGorunum} />
-          <table className={matris ? "tablo or-matris" : "tablo kartli"} data-or-masalar>
+          <table className="tablo or-matris" data-or-masalar>
             <thead>
               <tr>
-                <th>{t("tur")}</th>
+                <th>{t("orMasa")}</th>
                 <th>{t("orGelen")}</th>
                 <th>{t("orPay")}</th>
                 <th>{t("orPlanaGiren")}</th>
@@ -267,57 +346,51 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
             <tbody>
               {r.kollar.map((k) => (
                 <tr key={k.kol}>
-                  <td className="birincil" data-etiket={t("tur")}>{t(TUR_ADI[k.kol])}</td>
-                  <td data-etiket={t("orGelen")}>{k.sayi}</td>
-                  <td data-etiket={t("orPay")}>
-                    {yuzde(r.bu.gelen ? k.sayi / r.bu.gelen : 0)} <small className="or-soluk">({yuzde(k.pay4)})</small>
-                  </td>
-                  <td data-etiket={t("orPlanaGiren")}>{k.kabul}</td>
-                  <td data-etiket={t("orRet")}>{k.ret}</td>
+                  <td>{t(TUR_ADI[k.kol])}</td>
+                  <td>{k.sayi}</td>
+                  <td>{yuzde(r.bu.gelen ? k.sayi / r.bu.gelen : 0)}</td>
+                  <td>{k.kabul}</td>
+                  <td>{k.ret}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div className={`kart tablo-sar${matris ? " or-matris-sar" : ""}`}>
+        <div className="kart tablo-sar or-matris-sar">
           <h3>{t("orKaynakKanal")}</h3>
-          {/* Tabloda kaynak ve kanal ayrı başlıklı iki tablo: sütunları farklı (kaynakta plana giren, kanalda pay). */}
-          <table className={matris ? "tablo or-matris" : "tablo kartli"} data-or-kaynaklar>
-            {matris && (
-              <thead>
-                <tr>
-                  <th>{t("kaynak")}</th>
-                  <th>{t("orGelen")}</th>
-                  <th>{t("orPlanaGiren")}</th>
-                </tr>
-              </thead>
-            )}
+          {/* Kaynak ve kanal ayrı başlıklı iki tablo (ortak alan): sütunları farklı. */}
+          <table className="tablo or-matris" data-or-kaynaklar>
+            <thead>
+              <tr>
+                <th>{t("kaynak")}</th>
+                <th>{t("orGelen")}</th>
+                <th>{t("orPlanaGiren")}</th>
+              </tr>
+            </thead>
             <tbody>
               {r.kaynaklar.map((k) => (
                 <tr key={k.kaynak}>
-                  <td className="birincil" data-etiket={t("kaynak")}>{t(kaynakAdi(k.kaynak))}</td>
-                  <td data-etiket={t("orGelen")}>{k.sayi}</td>
-                  <td data-etiket={t("orPlanaGiren")}>{k.kabul}</td>
+                  <td>{t(kaynakAdi(k.kaynak))}</td>
+                  <td>{k.sayi}</td>
+                  <td>{k.kabul}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <table className={matris ? "tablo or-matris ara-ust" : "tablo kartli"} data-or-kanallar>
-            {matris && (
-              <thead>
-                <tr>
-                  <th>{t("orKanal")}</th>
-                  <th>{t("orGelen")}</th>
-                  <th>{t("orPay")}</th>
-                </tr>
-              </thead>
-            )}
+          <table className="tablo or-matris ara-ust" data-or-kanallar>
+            <thead>
+              <tr>
+                <th>{t("orKanal")}</th>
+                <th>{t("orGelen")}</th>
+                <th>{t("orPay")}</th>
+              </tr>
+            </thead>
             <tbody>
               {r.kanallar.map((k) => (
                 <tr key={k.kanal}>
-                  <td className="birincil" data-etiket={t("kanal")}>{t(KANAL_ADI[k.kanal])}</td>
-                  <td data-etiket={t("orGelen")}>{k.sayi}</td>
-                  <td data-etiket={t("orPay")}>{yuzde(r.bu.gelen ? k.sayi / r.bu.gelen : 0)}</td>
+                  <td>{t(KANAL_ADI[k.kanal])}</td>
+                  <td>{k.sayi}</td>
+                  <td>{yuzde(r.bu.gelen ? k.sayi / r.bu.gelen : 0)}</td>
                 </tr>
               ))}
             </tbody>
@@ -326,70 +399,101 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
       </div>
 
       <h2 className="or-bolum">{t("orMuhabirler")}</h2>
-      <div className="or-kutular">
-        <Kutu ad={t("orGonderenMuhabir")} deger={`${r.gonderenSayisi} / ${r.muhabirSayisi}`} />
-        <Kutu ad={t("orMuhabirBasina")} deger={ondalik(r.gonderenSayisi ? r.muhabirOnerisi.gelen / r.gonderenSayisi : 0)} />
-        <Kutu
-          ad={t("orMuhabirKabul")}
-          deger={yuzde(r.muhabirOnerisi.kabul + r.muhabirOnerisi.ret ? r.muhabirOnerisi.kabul / (r.muhabirOnerisi.kabul + r.muhabirOnerisi.ret) : null)}
-        />
-        <Kutu ad={t("orDuzeltmeyeGiden")} deger={r.duzeltmeyeGiden} ek={t("orYenidenGelen", { n: r.duzeltmedenDonen })} />
-        <Kutu ad={t("orEpostaPayi")} deger={yuzde(r.epostaPayi)} />
+      <div className="or-serit kucuk">
+        <SeritSayi ad={t("orMuhabirBasina")} metin={ondalik(r.gonderenSayisi ? r.muhabirOnerisi.gelen / r.gonderenSayisi : 0)} />
+        <SeritSayi ad={t("orMuhabirKabul")} metin={yuzde(r.muhabirOnerisi.kabul + r.muhabirOnerisi.ret ? r.muhabirOnerisi.kabul / (r.muhabirOnerisi.kabul + r.muhabirOnerisi.ret) : null)} />
+        <SeritSayi ad={t("orDuzeltmeyeGiden")} metin={String(r.duzeltmeyeGiden)} alt={t("orYenidenGelen", { n: r.duzeltmedenDonen })} />
+        <SeritSayi ad={t("orEpostaPayi")} metin={yuzde(r.epostaPayi)} />
       </div>
-      <MuhabirTablosuSecimi deger={muhabirGorunum} degistir={setMuhabirGorunum} />
-      <div className={`kart tablo-sar${matris ? " or-matris-sar" : ""}`}>
-        <table className={matris ? "tablo or-matris" : "tablo kartli"} data-or-muhabirler data-or-gorunum={matris ? "tablo" : "kart"}>
+      {gonderenler.length > 0 && r.muhabirOnerisi.gelen > 0 && (
+        <div className="kart" data-or-pareto>
+          <h3>{t("orKimden")}</h3>
+          <div className="or-yatay">
+            {gonderenler.map((m, i) => (
+              <Fragment key={m.kisi.id}>
+                {i === yariSinir && <div className="or-yari">{t("orYarisi")}</div>}
+                <div className={`or-yatay-sat${i >= yariSinir ? " soluk" : ""}`}>
+                  <span>{kisiAdi(m.kisi.id)}</span>
+                  <span className="or-yatay-iz">
+                    <span style={{ width: `${(m.gonderdi / gonderenler[0].gonderdi) * 100}%` }} />
+                  </span>
+                  <b>{m.gonderdi}</b>
+                </div>
+              </Fragment>
+            ))}
+          </div>
+        </div>
+      )}
+      {/* Beş sütun (bilişsel yük); ayrıntı satıra basınca açılır; göndermeyenler tek satırda (kademeli açılım). */}
+      <div className="kart tablo-sar or-matris-sar">
+        <table className="tablo or-matris or-muhabir-tablosu" data-or-muhabirler>
           <thead>
             <tr>
               <th>{t("muhabir")}</th>
               <th>{t("orGonderdi")}</th>
-              <th>{t("orOncekiHafta")}</th>
-              <th>{t("or4Hafta")}</th>
               <th>{t("orPlanaGiren")}</th>
               <th>{t("orPaketeDonen")}</th>
-              <th>{t("orTamamlanan")}</th>
-              <th>{t("orRet")}</th>
-              <th>{t("orErtelendi")}</th>
-              <th>{t("orDuzeltme")}</th>
-              <th>{t("orKabulOrani")}</th>
-              <th>{t("orKollar")}</th>
-              <th>{t("kanal")}</th>
-              <th>{t("orAktifGun")}</th>
+              <th>{t("orGecenHaftayaGore")}</th>
             </tr>
           </thead>
           <tbody>
-            {r.muhabirler.map((m) => (
-              <tr key={m.kisi.id} className={m.gonderdi ? "" : "or-soluk"}>
-                <td className="birincil" data-etiket={t("muhabir")}>
-                  {kisiAdi(m.kisi.id)}
-                  {m.sessizHafta > 1 && <small> · {t("orSessizHafta", { n: m.sessizHafta })}</small>}
-                </td>
-                <td data-etiket={t("orGonderdi")}>
-                  <b>{m.gonderdi}</b>
-                </td>
-                <td data-etiket={t("orOncekiHafta")}>{m.onceki}</td>
-                <td data-etiket={t("or4Hafta")}>
-                  {ondalik(m.ort4)} <i className={m.gonderdi > m.ort4 ? "or-art" : m.gonderdi < m.ort4 ? "or-dus" : ""}>{m.gonderdi > m.ort4 ? "▲" : m.gonderdi < m.ort4 ? "▼" : "="}</i>
-                </td>
-                <td data-etiket={t("orPlanaGiren")}>{m.kabul}</td>
-                <td data-etiket={t("orPaketeDonen")}>{m.pakete}</td>
-                <td data-etiket={t("orTamamlanan")}>{m.tamamlanan}</td>
-                <td data-etiket={t("orRet")}>{m.ret}</td>
-                <td data-etiket={t("orErtelendi")}>{m.ertelendi}</td>
-                <td data-etiket={t("orDuzeltme")}>{m.duzeltme}</td>
-                <td data-etiket={t("orKabulOrani")}>{yuzde(m.kabulOrani)}</td>
-                <td data-etiket={t("orKollar")}>{m.kollar.map(([k, n]) => `${t(TUR_ADI[k])} ${n}`).join(" · ")}</td>
-                <td data-etiket={t("kanal")}>{m.kanallar.map((k) => t(KANAL_ADI[k])).join(", ")}</td>
-                <td data-etiket={t("orAktifGun")}>{m.gonderdi ? `${m.aktifGun}/7` : ""}</td>
-              </tr>
+            {gonderenler.map((m) => (
+              <Fragment key={m.kisi.id}>
+                <tr className="or-acilir" onClick={() => setAcikMuhabir(acikMuhabir === m.kisi.id ? null : m.kisi.id)} aria-expanded={acikMuhabir === m.kisi.id} data-or-muhabir={m.kisi.id}>
+                  <td>{kisiAdi(m.kisi.id)}</td>
+                  <td>
+                    <b>{m.gonderdi}</b> <span className="or-mini" style={{ inlineSize: `${(m.gonderdi / enCokGonderen) * 3}em` }} aria-hidden="true" />
+                  </td>
+                  <td>{m.kabul}</td>
+                  <td>{m.pakete}</td>
+                  <td>
+                    <FarkYazisi bu={m.gonderdi} once={m.onceki} />
+                  </td>
+                </tr>
+                {acikMuhabir === m.kisi.id && (
+                  <tr className="or-ayrinti-satiri" data-or-muhabir-ayrinti>
+                    <td colSpan={5}>
+                      <dl>
+                        <dt>{t("orRet")}</dt>
+                        <dd>{m.ret}</dd>
+                        <dt>{t("orErtelendi")}</dt>
+                        <dd>{m.ertelendi}</dd>
+                        <dt>{t("orDuzeltme")}</dt>
+                        <dd>{m.duzeltme}</dd>
+                        <dt>{t("orKabulOrani")}</dt>
+                        <dd>{yuzde(m.kabulOrani)}</dd>
+                        <dt>{t("orDortHaftaOrt")}</dt>
+                        <dd>{ondalik(m.ort4)}</dd>
+                        <dt>{t("orKollar")}</dt>
+                        <dd>{m.kollar.map(([k, n]) => `${t(TUR_ADI[k])} ${n}`).join(" · ")}</dd>
+                        <dt>{t("kanal")}</dt>
+                        <dd>{m.kanallar.map((k) => t(KANAL_ADI[k])).join(", ")}</dd>
+                        <dt>{t("orAktifGun")}</dt>
+                        <dd>{m.aktifGun}/7</dd>
+                      </dl>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
+            {gondermeyenler.length > 0 && (
+              <tr className="or-ozet-satiri">
+                <td colSpan={5}>
+                  <details data-or-gondermeyenler>
+                    <summary>{t("orGondermeyenSatiri", { n: gondermeyenler.length })}</summary>
+                    <p className="or-adlar">
+                      {gondermeyenler.map((m) => kisiAdi(m.kisi.id) + (m.sessizHafta > 1 ? ` (${t("orSessizHafta", { n: m.sessizHafta })})` : "")).join(" · ")}
+                    </p>
+                  </details>
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
-      {/* Tablo görünümünde öne çıkanlar ve muhabirlerin önerileri tek tablo (kullanıcı: ayrı ayrı değil, temiz tablo). */}
-      {matris && r.oneCikanlar.length > 0 && (
+      {oneCikanlar.length > 0 && (
         <div className="kart tablo-sar or-matris-sar">
-          <h3 className="or-art">{t("orOneCikanlar")}</h3>
+          <h3>{t("orOneCikanlar")}</h3>
           <table className="tablo or-matris" data-or-one-cikanlar>
             <thead>
               <tr>
@@ -399,9 +503,9 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
               </tr>
             </thead>
             <tbody>
-              {r.oneCikanlar.map((x) => (
+              {oneCikanlar.map((x) => (
                 <tr key={x.tur}>
-                  <td>{t(x.tur === "enCok" ? "orOcEnCokAd" : x.tur === "enYuksekKabul" ? "orOcKabulAd" : x.tur === "enCokTamamlanan" ? "orOcTamamAd" : "orOcArtisAd")}</td>
+                  <td>{t(x.tur === "enCok" ? "orOcEnCokAd" : x.tur === "enYuksekKabul" ? "orOcKabulAd" : "orOcArtisAd")}</td>
                   <td>{kisiAdi(x.kisi)}</td>
                   <td>
                     <b>{x.tur === "enYuksekKabul" ? yuzde(x.deger) : x.tur === "enCokArtis" ? `${ondalik(x.onceki ?? 0)} → ${x.deger}` : x.deger}</b>
@@ -412,7 +516,7 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
           </table>
         </div>
       )}
-      {matris && r.muhabirler.some((m) => m.gonderdi > 0) && (
+      {gonderenler.length > 0 && (
         <div className="kart tablo-sar or-matris-sar">
           <h3>{t("orMuhabirOnerileri")}</h3>
           <table className="tablo or-matris or-oneri-tablosu" data-or-muhabir-onerileri>
@@ -426,197 +530,121 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
               </tr>
             </thead>
             <tbody>
-              {r.muhabirler
-                .filter((m) => m.gonderdi > 0)
-                .flatMap((m) =>
-                  m.oneriler.map((o, k) => (
-                    <tr key={o.id} className={k === 0 ? "or-kisi-bas" : ""}>
-                      <td>{k === 0 ? kisiAdi(m.kisi.id) : ""}</td>
-                      <td>{gunAdi(istanbulGunu(o.zaman), dil)}</td>
-                      <td className="or-metin">
-                        <Icerik>{o.paketBasligi || o.haberBasligi}</Icerik>
-                      </td>
-                      <td>
-                        {t(TUR_ADI[o.tur])}
-                        {o.bicim ? ` / ${t(BICIM_ADI(o.bicim))}` : ""}
-                      </td>
-                      <td>{sonucRozet(o)}</td>
-                    </tr>
-                  )),
-                )}
+              {gonderenler.flatMap((m) =>
+                m.oneriler.map((o, k) => (
+                  <tr key={o.id} className={k === 0 ? "or-kisi-bas" : ""}>
+                    <td>{k === 0 ? kisiAdi(m.kisi.id) : ""}</td>
+                    <td>{gunAdi(istanbulGunu(o.zaman), dil)}</td>
+                    <td className="or-metin">
+                      <Icerik>{o.paketBasligi || o.haberBasligi}</Icerik>
+                    </td>
+                    <td>
+                      {t(TUR_ADI[o.tur])}
+                      {o.bicim ? ` / ${t(BICIM_ADI(o.bicim))}` : ""}
+                    </td>
+                    <td>{sonucRozet(o)}</td>
+                  </tr>
+                )),
+              )}
             </tbody>
           </table>
         </div>
       )}
-      {!matris && (
-        <>
-      {r.oneCikanlar.length > 0 && (
-        <div className="kart">
-          <h3 className="or-art">{t("orOneCikanlar")}</h3>
-          <ul className="or-liste">
-            {r.oneCikanlar.map((x) => (
-              <li key={x.tur}>
-                {x.tur === "enCok"
-                  ? t("orOcEnCok", { ad: kisiAdi(x.kisi), n: x.deger })
-                  : x.tur === "enYuksekKabul"
-                    ? t("orOcKabul", { ad: kisiAdi(x.kisi), oran: yuzde(x.deger) })
-                    : x.tur === "enCokTamamlanan"
-                      ? t("orOcTamam", { ad: kisiAdi(x.kisi), n: x.deger })
-                      : t("orOcArtis", { ad: kisiAdi(x.kisi), once: ondalik(x.onceki ?? 0), n: x.deger })}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <div className="or-muhabir-kartlari">
-        {r.muhabirler
-          .filter((m) => m.gonderdi > 0)
-          .map((m) => (
-            <details className="kart or-muhabir-karti" key={m.kisi.id} data-or-muhabir-karti>
-              <summary>
-                <b>{kisiAdi(m.kisi.id)}</b> · {t("orOneriSayisi", { n: m.gonderdi })} · {t("orKabulOrani")} {yuzde(m.kabulOrani)}
-              </summary>
-              <table className="tablo kartli">
-                <tbody>
-                  {m.oneriler.map((o) => (
+
+      {/* Son: üç-dört numaralı sonuç (doruk ve son); ekler ayrı ve kapalı. */}
+      <h2 className="or-bolum">{t("orSonucBaslik")}</h2>
+      <ol className="or-sonuc" data-or-sonuc>
+        {gozlemler.map((g, i) => (
+          <li key={i}>{g}</li>
+        ))}
+      </ol>
+
+      <details className="or-ek-kutu" data-or-ek="a">
+        <summary className="or-bolum or-ek">{t("orEkA", { n: r.oneriler.length })}</summary>
+        <div className="kart tablo-sar">
+          {r.oneriler.length === 0 ? (
+            <Bos kucuk metin={t("kayitYok")} />
+          ) : (
+            <table className="tablo kartli" data-or-liste>
+              <thead>
+                <tr>
+                  <th>{t("orGelis")}</th>
+                  <th>{t("kaynak")}</th>
+                  <th>{t("tur")}</th>
+                  <th>{t("ulke")}</th>
+                  <th className="icerik-sutun">{t("paketBasligi")}</th>
+                  <th>{t("durum")}</th>
+                </tr>
+              </thead>
+              {gunlere(r.oneriler).map(([gun, l]) => (
+                <tbody key={gun}>
+                  <tr className="or-gun-satiri">
+                    <td colSpan={6}>
+                      <b>
+                        {gunAdi(gun, dil)} {tarihYaz(gun, dil, "kisa")}
+                      </b>
+                    </td>
+                  </tr>
+                  {l.map((o) => (
                     <tr key={o.id}>
-                      <td data-etiket={t("gun")}>{gunAdi(istanbulGunu(o.zaman), dil)}</td>
-                      <td className="icerik-sutun birincil" data-etiket={t("paketBasligi")}>
-                        <Icerik blok>{o.paketBasligi || o.haberBasligi}</Icerik>
+                      <td data-etiket={t("orGelis")}>{saatYaz(o.zaman, dil)}</td>
+                      <td data-etiket={t("kaynak")}>
+                        {kaynakYazisi(o)} <small className="or-soluk">· {t(KANAL_ADI[o.kanal])}</small>
                       </td>
                       <td data-etiket={t("tur")}>
                         {t(TUR_ADI[o.tur])}
                         {o.bicim ? ` / ${t(BICIM_ADI(o.bicim))}` : ""}
                       </td>
+                      <td data-etiket={t("ulke")}>{t(ulkeAdi(o.ulke))}</td>
+                      <td className="icerik-sutun birincil" data-etiket={t("paketBasligi")}>
+                        <Icerik blok>{o.paketBasligi || o.haberBasligi}</Icerik>
+                      </td>
                       <td data-etiket={t("durum")}>{sonucRozet(o)}</td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </details>
-          ))}
-      </div>
+              ))}
+            </table>
+          )}
+        </div>
+      </details>
 
-        </>
-      )}
-      <h2 className="or-bolum">{t("orGozlemler")}</h2>
-      <div className="kart">
-        <ul className="or-liste">
-          {gozlemler.map((g, i) => (
-            <li key={i}>{g}</li>
-          ))}
-        </ul>
-      </div>
-
-      <h2 className="or-bolum or-ek">{t("orEkA", { n: r.oneriler.length })}</h2>
-      <div className="kart tablo-sar">
-        {r.oneriler.length === 0 ? (
-          <Bos kucuk metin={t("kayitYok")} />
-        ) : (
-          <table className="tablo kartli" data-or-liste>
-            <thead>
-              <tr>
-                <th>{t("orGelis")}</th>
-                <th>{t("kaynak")}</th>
-                <th>{t("tur")}</th>
-                <th>{t("ulke")}</th>
-                <th className="icerik-sutun">{t("paketBasligi")}</th>
-                <th>{t("durum")}</th>
-              </tr>
-            </thead>
-            {gunlere(r.oneriler).map(([gun, l]) => (
-              <tbody key={gun}>
-                <tr className="or-gun-satiri">
-                  <td colSpan={6}>
-                    <b>
-                      {gunAdi(gun, dil)} {tarihYaz(gun, dil, "kisa")}
-                    </b>
-                  </td>
+      <details className="or-ek-kutu" data-or-ek="b">
+        <summary className="or-bolum or-ek">{t("orEkB", { n: r.ret.length })}</summary>
+        <div className="kart tablo-sar">
+          {r.ret.length === 0 ? (
+            <Bos kucuk metin={t("kayitYok")} />
+          ) : (
+            <table className="tablo kartli" data-or-retler>
+              <thead>
+                <tr>
+                  <th>{t("kaynak")}</th>
+                  <th className="icerik-sutun">{t("paketBasligi")}</th>
+                  <th>{t("retNedeni")}</th>
+                  <th>{t("orGerekce")}</th>
                 </tr>
-                {l.map((o) => (
+              </thead>
+              <tbody>
+                {r.ret.map((o) => (
                   <tr key={o.id}>
-                    <td data-etiket={t("orGelis")}>{saatYaz(o.zaman, dil)}</td>
-                    <td data-etiket={t("kaynak")}>
-                      {kaynakYazisi(o)} <small className="or-soluk">· {t(KANAL_ADI[o.kanal])}</small>
-                    </td>
-                    <td data-etiket={t("tur")}>
-                      {t(TUR_ADI[o.tur])}
-                      {o.bicim ? ` / ${t(BICIM_ADI(o.bicim))}` : ""}
-                    </td>
-                    <td data-etiket={t("ulke")}>{t(ulkeAdi(o.ulke))}</td>
+                    <td data-etiket={t("kaynak")}>{kaynakYazisi(o)}</td>
                     <td className="icerik-sutun birincil" data-etiket={t("paketBasligi")}>
                       <Icerik blok>{o.paketBasligi || o.haberBasligi}</Icerik>
                     </td>
-                    <td data-etiket={t("durum")}>{sonucRozet(o)}</td>
+                    <td data-etiket={t("retNedeni")}>{o.retNedeni ? t(RET_NEDENI_ADI[o.retNedeni]) : t("rnBelirsiz")}</td>
+                    <td data-etiket={t("orGerekce")} dir="auto">
+                      {o.gerekce ?? ""}
+                    </td>
                   </tr>
                 ))}
               </tbody>
-            ))}
-          </table>
-        )}
-      </div>
+            </table>
+          )}
+        </div>
+      </details>
 
-      <h2 className="or-bolum or-ek">{t("orEkB", { n: r.ret.length })}</h2>
-      <div className="kart tablo-sar">
-        {r.ret.length === 0 ? (
-          <Bos kucuk metin={t("kayitYok")} />
-        ) : (
-          <table className="tablo kartli">
-            <thead>
-              <tr>
-                <th>{t("kaynak")}</th>
-                <th className="icerik-sutun">{t("paketBasligi")}</th>
-                <th>{t("orGerekce")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.ret.map((o) => (
-                <tr key={o.id}>
-                  <td data-etiket={t("kaynak")}>{kaynakYazisi(o)}</td>
-                  <td className="icerik-sutun birincil" data-etiket={t("paketBasligi")}>
-                    <Icerik blok>{o.paketBasligi || o.haberBasligi}</Icerik>
-                  </td>
-                  <td data-etiket={t("orGerekce")} dir="auto">
-                    {o.gerekce ?? ""}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      <h2 className="or-bolum or-ek">{t("orEkC", { n: r.bekleyen.length })}</h2>
-      <div className="kart tablo-sar">
-        {r.bekleyen.length === 0 ? (
-          <Bos kucuk metin={t("kayitYok")} />
-        ) : (
-          <table className="tablo kartli">
-            <thead>
-              <tr>
-                <th>{t("orGelis")}</th>
-                <th>{t("kaynak")}</th>
-                <th className="icerik-sutun">{t("paketBasligi")}</th>
-                <th>{t("durum")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.bekleyen.map((o) => (
-                <tr key={o.id}>
-                  <td data-etiket={t("orGelis")}>{zaman(o.zaman)}</td>
-                  <td data-etiket={t("kaynak")}>{kaynakYazisi(o)}</td>
-                  <td className="icerik-sutun birincil" data-etiket={t("paketBasligi")}>
-                    <Icerik blok>{o.paketBasligi || o.haberBasligi}</Icerik>
-                  </td>
-                  <td data-etiket={t("durum")}>{sonucRozet(o)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      <h2 className="or-bolum or-ek">{t("orEkD", { n: r.oneriler.length })}</h2>
+      <details className="or-ek-kutu" data-or-ek="d">
+      <summary className="or-bolum or-ek">{t("orEkD", { n: r.oneriler.length })}</summary>
       {r.oneriler.map((o, i) => (
         <div className="kart or-tam" key={o.id} data-or-tam>
           <div className="or-tam-ust">
@@ -689,6 +717,7 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
           </dl>
         </div>
       ))}
+      </details>
     </div>
   );
 }

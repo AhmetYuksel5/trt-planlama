@@ -1,6 +1,7 @@
-// Haftalık öneri raporu (kullanıcı: muhabirler, masalar, kaynak/kanal, öne çıkanlar ayrı ayrı kart değil temiz tablo;
-// solda isimler, üstte veriler; önce bakıp onaylayacak): varsayılan tablo, "Kart" eski görünüm. Önerinin yolu üç huni
-// tasarımı ve eski çubuklar. 390 pikselde sayfa taşmaz (tablo kendi kutusunda kayar), Türkçe ve Arapça.
+// Haftalık öneri raporunun yeni düzeni (kullanıcı: tasarım ilkeleri sunumundaki önerilerin hepsi; huni yalnız
+// gelen, plana giren, pakete dönen; karar bekleyen raporda yok; tablolar temiz, solda isimler):
+// manşet ve dört sayılık şerit, açılır dikkat satırı, basamak çubuklu yol, Pareto, beş sütunlu muhabir tablosu
+// (satıra basınca ayrıntı, göndermeyenler tek satırda), numaralı sonuç, kapalı ekler. 390 pikselde taşma yok.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 let gec = 0, kal = 0;
@@ -8,33 +9,37 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
 (async () => {
   const b = await chromium.launch();
   const hata = [];
-  for (const dil of ["tr", "ar"]) {
-    const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+  for (const [w, dil] of [[1280, "tr"], [390, "tr"], [390, "ar"]]) {
+    const p = await b.newPage({ viewport: { width: w, height: 900 } });
     p.on("pageerror", (e) => hata.push(e.message));
     await p.goto(B); await p.waitForTimeout(600); await p.goto(B + "surum.json");
     await p.evaluate((dil) => { localStorage.setItem("trt-planlama-oturum", "pl1"); localStorage.setItem("trt-planlama-dil", dil); }, dil);
     await p.goto(B + "#/oneri-raporu"); await p.waitForTimeout(1500);
-    for (const s of ["data-or-muhabirler", "data-or-masalar", "data-or-kaynaklar", "data-or-kanallar", "data-or-one-cikanlar", "data-or-muhabir-onerileri"])
-      ok((await p.locator(`table[${s}].or-matris`).count()) === 1, `${dil}: ${s} tablo`);
-    ok((await p.locator("[data-or-muhabir-karti]").count()) === 0, `${dil}: tabloda kişi kartları yok`);
+    const e = `${dil}/${w}`;
+    ok((await p.locator("[data-or-ozet] .or-serit-sayi").count()) === 4, `${e}: özet dört sayı`);
+    ok(!(await p.locator("[data-or-ozet]").innerText()).match(/Karar bekleyen|بانتظار القرار/), `${e}: özette karar bekleyen yok`);
+    ok((await p.locator("[data-or-adim]").count()) === 3, `${e}: yol üç aşama`);
+    ok((await p.locator("[data-or-adim='2'].son").count()) === 1, `${e}: son aşama vurgulu`);
+    for (const s of ["data-or-muhabirler", "data-or-masalar", "data-or-kaynaklar", "data-or-kanallar", "data-or-muhabir-onerileri"])
+      ok((await p.locator(`table[${s}].or-matris`).count()) === 1, `${e}: ${s} tablo`);
+    ok((await p.locator("[data-or-muhabirler] thead th").count()) === 5, `${e}: muhabir tablosu beş sütun`);
+    ok((await p.locator("[data-or-pareto]").count()) === 1, `${e}: kimden geldiği`);
+    ok((await p.locator("[data-or-sonuc] li").count()) >= 2, `${e}: numaralı sonuç`);
+    ok((await p.locator("[data-or-ek]:not([open])").count()) === 3, `${e}: ekler kapalı`);
+    ok((await p.locator("[data-or-muhabir-karti]").count()) === 0, `${e}: eski kişi kartları yok`);
+    // Satıra basınca ayrıntı.
+    await p.locator("[data-or-muhabir]").first().click();
+    await p.waitForTimeout(200);
+    ok((await p.locator("[data-or-muhabir-ayrinti]").count()) === 1, `${e}: satır ayrıntısı açılır`);
+    // Göndermeyenler tek satırda, istenince adlar.
+    const g = p.locator("[data-or-gondermeyenler]");
+    ok((await g.count()) === 1 && !(await g.getAttribute("open")), `${e}: göndermeyenler kapalı tek satır`);
     const tasma = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    ok(tasma <= 0, `${dil}: 390 px taşma yok (${tasma})`);
-    // İsim sütunu yapışık: tablo kayınca yerinde kalır.
-    const yapisik = await p.locator("[data-or-muhabirler] td:first-child").first().evaluate((x) => getComputedStyle(x).position);
-    ok(yapisik === "sticky", `${dil}: isim sütunu yapışık`);
-    for (const x of ["huni", "suzgec", "katman"]) {
-      await p.click(`[data-huni-sec="${x}"]`);
-      await p.waitForTimeout(200);
-      ok((await p.locator(`[data-huni="${x}"]`).count()) === 1, `${dil}: ${x} tasarımı`);
-      ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${dil}: ${x} taşmıyor`);
+    ok(tasma <= 0, `${e}: taşma yok (${tasma})`);
+    if (w < 800) {
+      const kucuk = await p.evaluate(() => [...document.querySelectorAll(".or-dikkat summary, .or-ek-kutu > summary")].filter((x) => x.getBoundingClientRect().height < 43.5).length);
+      ok(kucuk === 0, `${e}: açılırlar 44 px`);
     }
-    await p.click('[data-huni-sec="cubuk"]');
-    ok((await p.locator(".or-huni").count()) === 5, `${dil}: eski çubuklar`);
-    // Kart: eski görünüm geri gelir.
-    await p.locator('[data-or-gorunum-sec="kart"]').first().click();
-    await p.waitForTimeout(300);
-    ok((await p.locator("table[data-or-muhabirler].kartli").count()) === 1, `${dil}: Kart seçilince eski görünüm`);
-    ok((await p.locator("[data-or-muhabir-karti]").count()) > 0, `${dil}: kartta kişi kartları`);
     await p.close();
   }
   ok(hata.length === 0, "sayfa hatası yok: " + hata.join(" | "));

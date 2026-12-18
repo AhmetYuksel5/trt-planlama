@@ -134,14 +134,22 @@
     ya da tam yönetici; muhabir değil. Test `testler/oneri-raporu.cjs`.
   - Ekranda "kol" yazılmaz, "masa" (kullanıcı: kolu nereden çıkardın; kod adları `kol`
     kaldı, metin `orKolaGore` "Masaya göre", `orKollar` "Masalar").
-  - Tablo görünümü (kullanıcı: telefonda her muhabir ayrı kart açık duruyordu; solda
-    isimler, üstte veriler; önce bakıp onaylayacak, sonra kart kalkacak): muhabirler,
-    masalar, kaynak ve kanal (iki ayrı başlıklı tablo), öne çıkanlar (Ölçüt | Muhabir |
-    Değer) ve muhabirlerin önerileri tek tablo (`.tablo.or-matris`: isim sütunu yapışık,
-    tablo kendi kutusunda kayar). Deneme süresince "Tablo / Kart" seçimi her ekranda
-    (`MuhabirTablosuSecimi`, varsayılan tablo). Test `testler/oneri-raporu-tablo.cjs`.
-  - Önerinin yolu huni (kullanıcı: satış hunisi gibi süzülsün, en altta en temizleri
-    kalsın; bunu söyleyen cümle yazılmadan): üç tasarım seçilecek, `bilesenler/OneriHunisi.tsx`
-    — "Huni" (yamuk dilimler, renk aşağı koyulaşır), "Süzgeç" (öneriler nokta, elenenler
-    kenara düşüp söner; hareket azaltmada durağan), "Katman" (üstte dokulu, aşağı
-    pürüzsüz, sonda halka; yanda elenen sayısı). Seçilene kadar eski "Çubuk" da var.
+  - Düzen tasarım ilkeleri sunumundan (kullanıcı: hepsini uygula): özet bir manşet cümlesi ve
+    dört sayılık şerit (gelen, plana giren, pakete dönen, gönderen muhabir; geçen hafta açık
+    yazıyla). Karar bekleyen raporda yok, ne özette ne dikkatte ne ekte (kullanıcı: toplantının
+    işi, sayısının anlamı yok). Dikkat satırları sayı ve tek cümle, adlar "Listeyi aç"ta.
+  - Önerinin yolu yalnız gelen → plana giren → pakete dönen (kullanıcı: değerlendirilen ve
+    tamamlananın orada önemi yok). Biçim iki ajan araştırmasıyla: konik huni değil, soldan
+    hizalı basamak çubuk (`AdimCubuklari`): ilk aşama kadar soluk iz, elenen taralı, aralarda
+    geçiş oranı, son aşama koyu; üstte "son / ilk".
+  - Tablolar telefonda da tablo (`.tablo.or-matris`, isim sütunu yapışık): masaya göre, kaynak ve
+    kanal (iki ayrı tablo), muhabirler, öne çıkanlar (Ölçüt | Muhabir | Değer), muhabirlerin
+    önerileri. Muhabir tablosu beş sütun (gönderdi, plana giren, pakete dönen, geçen haftaya
+    göre); ayrıntı satıra basınca, göndermeyenler tek açılır satır. "Önerilerin kimden geldiği"
+    sıralı çubuk, önerilerin yarısında kesik çizgi. Rapor numaralı "Sonuç"la biter; ekler
+    (A bütün öneriler, B retler, C gönderildiği gibi) kapalı, yazdırmada açılır.
+  - Ekranda "kol" yazılmaz, "masa" (kullanıcı: kolu nereden çıkardın).
+  - Ret nedeni (`Oneri.retNedeni`, `HaftalikKalem.retNedeni`, `veri.ts → RET_NEDENLERI`):
+    kayıt ve eylem hazır (`oneriDurum`, `kalemKarar`, kesinleşmede öneriye geçer); listeyi
+    kullanıcı onaylayacak, o zamana kadar ret formlarında seçici yok. Raporda "Ret nedenlerine
+    göre" kartı nedeni seçilmiş ret olunca çizilir. Test `testler/oneri-raporu-tablo.cjs`.
