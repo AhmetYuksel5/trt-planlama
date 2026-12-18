@@ -1,3 +1,4 @@
+import { oylariOku, oyYaz } from "./anket.ts";
 import { aboneCikar, aboneEkle, aboneleriOku, telefonAcik, tercihAyikla, tercihYaz, ayarOku as bildirimAyarOku, ayarYaz as bildirimAyarYaz, denemeYuku, gonder as bildirimGonder, kisiOlayiMi, kisiOlayYuku, mesajYuku, pushAdresiUygun, type KisiAdi, vapidAl, yeniOneriYuku } from "./bildirim.ts";
 import { ayarBirlestir, bosAyar, gorunur, OZELLIKLER, ozellikSaglayicisi, type Ayar, type Ozellik } from "./ayar.ts";
 import { googleAnahtarlari, oturumuDogrula, type AnahtarBul, type Kimlik } from "./dogrula.ts";
@@ -32,6 +33,7 @@ import { bosPostaAyar, bosPostaKimlik, postaAyarBirlestir, postaGorunur, postaKi
 interface KV {
   get(k: string): Promise<string | null>;
   put(k: string, v: string, o?: { expirationTtl?: number }): Promise<void>;
+  list?(o: { prefix: string; cursor?: string }): Promise<{ keys: { name: string }[]; list_complete: boolean; cursor?: string }>;
 }
 
 export interface Env {
@@ -357,6 +359,18 @@ export const isle = async (req: Request, env: Env, d: Bagimlilik): Promise<Respo
 };
 
 const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown, s?: number) => Response, cors: Record<string, string> = {}): Promise<Response> => {
+  // Girişsiz anket (anket.ts): oturum sorulmadan, yalnız izinli kökenden.
+  const anketYolu = new URL(req.url).pathname.replace(/\/+$/, "");
+  if (anketYolu === "/anket/ret") {
+    if (!cors["access-control-allow-origin"]) return yanit({ hata: "koken" }, 403);
+    if (req.method === "GET") return yanit(await oylariOku(env.YZ, new URL(req.url).searchParams.get("ben") ?? undefined));
+    if (req.method === "POST") {
+      const g = await req.json().catch(() => null);
+      const r = await oyYaz(env.YZ, g, d.simdi());
+      return "hata" in r ? yanit(r, 400) : yanit(r);
+    }
+    return yanit({ hata: "yontem" }, 405);
+  }
 
   const belge = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   const kimlik = belge ? await oturumuDogrula(belge, env.FIREBASE_PROJE, d.anahtarBul, d.simdi()).catch(() => null) : null;

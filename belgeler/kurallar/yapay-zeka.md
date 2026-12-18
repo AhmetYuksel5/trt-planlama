@@ -265,3 +265,12 @@
   harfli ad (kapıda `ozellikler.ts`: 80 harfe dek, başka metin geçmez). Rotadan ekip ve Rotadan personel'den sonra
   çağrılır (`arapcaAd.ts`); özellik kapalıysa ad değişmez. Demoda sabit
   ek. Kapı testi `worker/test/arapcaAd.test.ts`, akış `testler/staffing.cjs`.
+
+## Girişsiz anket
+
+- Girişsiz anket (kullanıcı: claude.ai'deki ret gerekçeleri anketi giriş istiyor, insanları yorar):
+  sayfa `public/anket/ret.html` (plannersflow.net/anket/ret.html; uygulamayı yüklemez), oylar kapıda
+  `worker/src/anket.ts` (`GET/POST /anket/ret`, oturumsuz, yalnız `KOKENLER`'den). Kişi adını yazar; kimlik
+  tarayıcıda (`ret-anketi-kimlik`), kendi oyunu görür ve değiştirir; başkasının kimliği dışarı verilmez.
+  KV'de kişi başına anahtar (`anket:ret:v:<kimlik>`), en çok 500 kişi; gerekçe kimlikleri `RET_ANKETI`
+  ile sayfadaki liste aynı sırada. Test `worker/test/anket.test.ts`.
