@@ -11,7 +11,7 @@ import { adimAdi, adimTuru, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, 
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
-import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemOneriId } from "./haftalik";
+import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemOneriId, kalemPaketBekler } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
 import { izlemede } from "./izleme";
@@ -2370,6 +2370,7 @@ export const haftalikAktarimlariniTamamla = (): boolean => {
   }
   d = basliksizKalemPaketleriniBagla(d);
   d = kalemPaketleriniOneriyeBagla(d);
+  d = paketBekleyenOnerileriIsaretle(d);
   if (d === once) return false;
   kaydet(d);
   return true;
@@ -2537,6 +2538,15 @@ const kalemPaketleriniOneriyeBagla = (d: Durum): Durum => {
     if (k && !k.oneriId && p.oneriId && p.durum !== "iptal") d = oneriyePaketYaz(d, k, p.id);
   }
   return d;
+};
+
+/* Onarım: işaretten önce kesinleşmiş haftanın paketli kabul edilen önerisi (paketi henüz doğmamış) işaretlenir. */
+const paketBekleyenOnerileriIsaretle = (d: Durum): Durum => {
+  const bekleyen = new Set<string>();
+  for (const h of d.haftalik.filter((x) => x.durum === "kesinlesti"))
+    for (const k of h.kalemler) if (k.oneriId && k.tarih && kalemPaketBekler(h, k)) bekleyen.add(k.oneriId);
+  if (!d.oneriler.some((o) => bekleyen.has(o.id) && o.durum === "planaEklendi" && !o.paketBekleniyor)) return d;
+  return { ...d, oneriler: d.oneriler.map((o) => (bekleyen.has(o.id) && o.durum === "planaEklendi" && !o.paketBekleniyor ? { ...o, paketBekleniyor: true } : o)) };
 };
 
 const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem, plan: NextDayPlan): Durum => {
@@ -2731,7 +2741,8 @@ export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = tru
       // Günüyle gelen öneri gündemdeyse haftanın kararını alır; gündemde değilse açık kalır, Next Day'e gidebilir.
       if (o.hafta !== h.baslangic && !k) return o;
       // Toplantının ret notu muhabirin önerisine gerekçe olarak düşüyor.
-      if (k) return k.karar === "ret" ? { ...o, durum: "reddedildi", gerekce: k.kararNotu || k.onInceleme?.gerekce || o.gerekce } : { ...o, durum: "planaEklendi" };
+      // Paketli kalemin paketi o günün planı açılınca doğuyor: o güne dek muhabirin ekranı "paketsiz" demesin.
+      if (k) return k.karar === "ret" ? { ...o, durum: "reddedildi", gerekce: k.kararNotu || k.onInceleme?.gerekce || o.gerekce } : { ...o, durum: "planaEklendi", ...(kalemPaketBekler(h, k) && { paketBekleniyor: true as const }) };
       // Düzeltmesi beklenen öneri de kapanıyor: hafta kesinleşti, yeniden gönderilecek gündem kalmadı.
       return acikReddet && (o.durum === "yeni" || o.durum === "degerlendiriliyor" || o.durum === "duzeltme") ? { ...o, durum: "reddedildi" } : o;
     }),

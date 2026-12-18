@@ -166,6 +166,12 @@
   bağlanmıyordu). Paket açan her yol (`kalemPaketiAc`, `eksikKalemPaketi`, `haftaliktanPaket`) paketin `oneriId`'sini,
   masrafını, teslim tahminini oradan alır; önerinin `paketId`'si boşsa yazılır (`oneriyePaketYaz`). Eski kayıt açılışta
   onarılır (`haftalikAktarimlariniTamamla → kalemPaketleriniOneriyeBagla`). Test `testler/hafta-pkg-oneri.cjs`.
+  Kesinleşmede paketli kabul edilen (kalemi ya da ona bağlı PKG kalemi paketli, `kalemPaketBekler`) önerinin paketi o
+  günün Next Day planı açılınca doğuyor; o güne dek öneride `paketBekleniyor` (kullanıcı: haber 20'sinde, plan yalnız
+  yarına açık; muhabirin ekranı "Gelişme olarak · paketsiz" diyordu). Muhabirin ekranının iki "paketsiz" kuralı
+  (`Tablolar.tsx → OneriDurumRozeti`, `OneriKarti.tsx`) hiç paketi olmayan işaretli öneride susar. Eski kesinleşmeler
+  açılışta işaretlenir (`paketBekleyenOnerileriIsaretle`). Demoda muhabir Weekly'yi okuyabildiği için rozet gizli
+  kalıyordu; test muhabiri izleme kipinde, Weekly'siz kayıtla açar (gerçek kipteki görüşü).
 - Serbest belgede PKG'nin gelişmeye bağı satırın yerinden kendiliğinden kurulmaz (kullanıcı: bağları elle yapalım;
   eskiden satır bir gelişmenin altına taşınınca kalem o gelişmeye bağlanıyordu): ✓ ile açılan PKG kalemi
   açıldığı anda araya muhabir girmeden üstteki gelişme kalemine bağlanır (`satirdanKalemGirdisi`); sonra bağ

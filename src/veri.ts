@@ -869,6 +869,11 @@ export interface Oneri {
    */
   planTarihi?: string;
   paketId?: string;
+  /*
+   * Weekly'de paketli kabul edildi, paket o günün Next Day planı açılınca doğacak (kullanıcı: haftalıkta paketli
+   * kaydedilen haber muhabirin sayfasında "paketsiz" görünüyordu). Muhabir Weekly'yi okuyamıyor; işaret öneride.
+   */
+  paketBekleniyor?: true;
   gerekce?: string;
   /** Başka muhabire verilen paketten doğan teklifse o paket; teklif akışına giriyor. */
   kaynakPaketId?: string;

@@ -210,3 +210,7 @@ export const bicimSatiri = (k: HaftalikKalem) => kalanBicimler(k).map((b) => BIC
  */
 export const kalemOneriId = (d: Pick<Durum, "haftalik">, k: Pick<HaftalikKalem, "oneriId" | "gelismeKalemId">): string | undefined =>
   k.oneriId ?? (k.gelismeKalemId ? d.haftalik.flatMap((h) => h.kalemler).find((x) => x.id === k.gelismeKalemId)?.oneriId : undefined);
+
+/* Kalemden paket doğacak mı: kendisi paketli ya da ona bağlı, reddedilmemiş PKG kalemi var (önerinin paketBekleniyor işareti). */
+export const kalemPaketBekler = (h: Pick<HaftalikPlan, "kalemler">, k: HaftalikKalem) =>
+  k.karar !== "ret" && (kalemPaketli(k) || h.kalemler.some((x) => x.gelismeKalemId === k.id && x.karar !== "ret" && kalemPaketli(x)));

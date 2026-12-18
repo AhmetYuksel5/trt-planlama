@@ -180,6 +180,8 @@ export function OneriDurumRozeti({ oneri, planaGizle = false }: { oneri: Oneri; 
     !oneri.hafta &&
     oneri.bicim !== "canli" &&
     !pk.some((p) => p.durum !== "iptal") &&
+    // Weekly'de paketli kabul edildi, paketi planı açılınca doğacak (Oneri.paketBekleniyor).
+    !(oneri.paketBekleniyor && !pk.length) &&
     !v.canliYayinlar.some((c) => c.oneriId === oneri.id);
   /*
    * Haftalık gündeme eklenen öneri kayıtta "değerlendiriliyor" (sekmeler, karar bekleyen ona bağlı) ama plana

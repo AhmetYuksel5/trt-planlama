@@ -166,6 +166,7 @@ export function PlanaEklendiNotu({ oneri: o, d, bagli = false, kapat }: { oneri:
     yer.planda &&
     o.bicim !== "canli" &&
     !d.paketler.some((p) => p.oneriId === o.id && p.durum !== "iptal") &&
+    !(o.paketBekleniyor && !d.paketler.some((p) => p.oneriId === o.id)) &&
     !d.canliYayinlar.some((c) => c.oneriId === o.id);
   /*
    * Kartta kısa çip (kullanıcı: yeşil, kalın "Plana eklendi · … · başlık" satırı
