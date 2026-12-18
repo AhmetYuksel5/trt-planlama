@@ -41,7 +41,7 @@ import {
   ULKELER,
   gelismeMuhabirleri,
 } from "../../veri";
-import { disMuhabirMi, icMuhabirMi } from "../../yapi";
+import { birimAdiDilde, disMuhabirMi, icMuhabirMi } from "../../yapi";
 import { hareketDuzenleyebilir, yapabilir } from "../../yetki";
 
 /*
@@ -134,13 +134,70 @@ export function OneriBicimSecici({ deger, degistir, takipli = true }: { deger: O
  * (kullanıcı: özel yayına içerik eklerken Output'un prodüksiyonları da muhabir listesinde olsun).
  */
 /* `elle`: verilirse sonda "Elle yaz" seçeneği, değeri bu (listede olmayan muhabir). */
-export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = false, elle }: { deger: string; degistir: (id: string) => void; bosEtiket?: string; ic?: boolean; output?: boolean; elle?: string }) {
-  const { t, ad } = useDil();
+/*
+ * `diger`: sonda "Diğer personel…" (kullanıcı: paket görevini haber merkezindeki herhangi birine de
+ * verebileyim). Seçilince aynı kutu birimlere göre gruplu bütün personele döner; ayrı ikinci kutu
+ * yerine aynı kutu, satır düzeni ve telefon genişliği bozulmasın. Muhabir olmayan biri seçiliyse
+ * kutu o listede açılır ki seçili ad görünsün. Plan ve paket işlerinde (`ic`) varsayılan açık.
+ */
+const DIGER_PERSONEL = "__diger_personel";
+const MUHABIRLERE_DON = "__muhabirlere_don";
+export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = false, elle, diger = ic }: { deger: string; degistir: (id: string) => void; bosEtiket?: string; ic?: boolean; output?: boolean; elle?: string; diger?: boolean }) {
+  const { t, ad, dil } = useDil();
   const v = useVeri();
   const sirali = (l: Kisi[]) => [...l].sort((a, b) => ad(a).localeCompare(ad(b)));
   const dis = sirali(muhabirler(v));
   const icler = ic ? sirali(v.kisiler.filter((k) => !k.pasif && icMuhabirMi(k))) : [];
   const outputlar = output ? sirali(v.kisiler.filter((k) => !k.pasif && k.birim === "output" && !icler.includes(k))) : [];
+  const listede = new Set([...dis, ...icler, ...outputlar].map((k) => k.id));
+  const digerler = diger ? sirali(v.kisiler.filter((k) => !k.pasif && k.birim !== "muhabir" && !listede.has(k.id))) : [];
+  const [digerAcik, setDigerAcik] = useState(false);
+  const kutu = useRef<HTMLSelectElement>(null);
+  const digerde = digerler.length > 0 && (digerAcik || digerler.some((k) => k.id === deger));
+  // Kutu personel listesine dönünce liste kendiliğinden açılsın; ikinci kez tıklatmasın.
+  useEffect(() => {
+    if (!digerAcik) return;
+    try {
+      kutu.current?.focus();
+      kutu.current?.showPicker?.();
+    } catch {
+      /* showPicker kullanıcı hareketi ister; olmazsa kutu odakta kalır */
+    }
+  }, [digerAcik]);
+  if (digerde) {
+    const gruplar = new Map<string, Kisi[]>();
+    for (const k of digerler) gruplar.set(k.birim, [...(gruplar.get(k.birim) ?? []), k]);
+    const adli = [...gruplar].map(([b, l]) => [birimAdiDilde(b, dil), l] as const).sort((a, b) => a[0].localeCompare(b[0]));
+    return (
+      <select
+        ref={kutu}
+        value={digerler.some((k) => k.id === deger) ? deger : ""}
+        onChange={(e) => {
+          if (e.target.value === MUHABIRLERE_DON) {
+            setDigerAcik(false);
+            if (digerler.some((k) => k.id === deger)) degistir("");
+            return;
+          }
+          degistir(e.target.value);
+        }}
+        data-diger-personel-kutusu
+      >
+        <option value="">{t("digerPersonelSec")}</option>
+        <option value={MUHABIRLERE_DON} data-muhabirlere-don>
+          {t("muhabirlereDon")}
+        </option>
+        {adli.map(([b, l]) => (
+          <optgroup key={b} label={b}>
+            {l.map((k) => (
+              <option key={k.id} value={k.id}>
+                {ad(k)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    );
+  }
   const secenek = (k: Kisi) => (
     <option key={k.id} value={k.id}>
       {ad(k)} · {sehirAdi(k.sehir)}
@@ -152,7 +209,14 @@ export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = 
     </option>
   );
   return (
-    <select value={deger} onChange={(e) => degistir(e.target.value)}>
+    <select
+      ref={kutu}
+      value={deger}
+      onChange={(e) => {
+        if (e.target.value === DIGER_PERSONEL) setDigerAcik(true);
+        else degistir(e.target.value);
+      }}
+    >
       <option value="">{bosEtiket ?? t("seciniz")}</option>
       {icler.length || outputlar.length ? (
         <>
@@ -166,6 +230,11 @@ export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = 
       {elle && (
         <option value={elle} data-muhabir-elle-secenek>
           {t("nkMuhabirElle")}
+        </option>
+      )}
+      {digerler.length > 0 && (
+        <option value={DIGER_PERSONEL} data-diger-personel>
+          {t("digerPersonel")}
         </option>
       )}
     </select>

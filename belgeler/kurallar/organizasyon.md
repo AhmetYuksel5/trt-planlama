@@ -132,6 +132,11 @@
   (`UnvanTanimi.muhabir`, `icMuhabirMi`). Plan ve paket muhabir seçicisinde
   (`MuhabirSecici`) dış muhabirlerden ayrı grupta; öneri, e-posta çağrısı
   ve yazışma seçicilerinde yok (`ic={false}`).
+- Diğer personel: plan ve paket muhabir seçicisinin (`MuhabirSecici`, `diger` varsayılan `ic`)
+  en altında "Diğer personel…" (kullanıcı: paket görevini haber merkezindeki herhangi birine de
+  verebileyim). Seçilince aynı kutu birimlere göre gruplu bütün etkin personele döner (dış
+  muhabir ve listedekiler tekrar etmez), başta "Muhabirlere dön". Muhabir olmayan biri seçiliyse
+  kutu o listede açılır. Test `testler/diger-personel.cjs`.
 - İç muhabirin ekranı dış muhabirinki gibi (kullanıcı; `yapi.ts → muhabirEkraniMi`): açılışta muhabir
   ekranı (kutucuklar, Yapılacaklar), muhabirin menüsü, alt çubuğu, Önerilerim, Takiplerim, Haberlerim,
   kısayolları; sayfa izni Yapılacaklar, Önerilerim, Takiplerim. Yalnız ekran: kısıtlı okuma ve
