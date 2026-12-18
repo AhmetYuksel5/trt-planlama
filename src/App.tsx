@@ -1,3 +1,4 @@
+import { SonGuncellemeler } from "./bilesenler/SonGuncellemeler";
 import { muhabirEkraniMi } from "./yapi";
 import { Karakutu } from "./ekranlar/Karakutu";
 import { OneriRaporuSayfasi, RaporDriveYukleyici } from "./ekranlar/OneriRaporu";
@@ -567,6 +568,7 @@ export default function App() {
       sayfa={sayfa}
       ortamAcik={sayfa === "ortam" && yol.id !== "yeni"}
     >
+      <SonGuncellemeler ben={ben} />
       {icerik}
       <PaketKartiPenceresi ben={ben} />
       {driveHafta && v.gorselAdresi && <RaporDriveYukleyici hafta={driveHafta} adres={v.gorselAdresi} bitti={() => setDriveHafta(null)} />}

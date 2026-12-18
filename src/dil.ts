@@ -1326,6 +1326,8 @@ const M = {
   orKaynakKanal: m("Kaynak ve kanal", "المصدر والقناة", "Source and channel"),
   orTalimat: m("Talimat", "توجيه", "Instruction"),
   orMuhabirler: m("Muhabirlerin öneri performansı", "أداء المراسلين في الاقتراح", "Reporters' proposal performance"),
+  sgBaslik: m("Son güncellemeler", "آخر التحديثات", "Latest updates"),
+  sgTamam: m("Tamam, gördüm", "حسنًا", "Got it"),
   orManset: m("Bu hafta {gelen} öneri geldi; {kabul} öneri plana girdi, {pakete} öneri pakete döndü.", "وصل هذا الأسبوع {gelen} مقترحًا؛ دخل الخطة {kabul} وتحوّل {pakete} إلى تقارير.", "This week {gelen} proposals came in; {kabul} entered the plan and {pakete} became packages."),
   orGecenHafta: m("Geçen hafta {n}", "الأسبوع الماضي {n}", "Last week {n}"),
   orYeni: m("yeni", "جديد", "new"),

@@ -86,6 +86,17 @@
   yenilenir. Firestore okuması değil, kota yemez; bölmede ve geliştirmede çalışmaz.
   Test `testler/surum.cjs`.
 
+## Son güncellemeler
+
+- Son güncellemeler (kullanıcı: güncelleme gelince her sabah tek satırlık, 6-7 kelimelik
+  maddeler; yalnız önemli ve orta önemli işler, minör yok): liste elle, `src/guncellemeler.ts`
+  (`GUNCELLEMELER`, yeni satır en üste, tarih gönderildiği gün, `kime` herkes/planlama/muhabir).
+  Günün ilk açılışında kişinin görmediği önceki günlerin satırları (o gün yapılan ertesi sabah;
+  hiç görmemişe yalnız son gün; en çok yedi) köşede kart olarak (`bilesenler/SonGuncellemeler.tsx`,
+  sayfa akışına girmez, telefonda alt çubuğun üstünde); kapatınca o gün çıkmaz (tarayıcıda
+  `trt-planlama-guncelleme-gorulen`). Otomatik test tarayıcısında (`navigator.webdriver`) çizilmez,
+  kendi testi `trt-planlama-guncelleme-testi` ile açar. Test `testler/son-guncellemeler.cjs`.
+
 ## Hata sınırı
 
 - Hata sınırı (`bilesenler/HataSiniri.tsx`, `main.tsx`): çizimde fırlatılan

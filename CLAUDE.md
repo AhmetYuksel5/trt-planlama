@@ -137,4 +137,7 @@ her işte geçerli kural girer. Yerini yenisine bırakan kararı sil, tarihçe t
   adı yazılmaz.
 - Yorumlar Türkçe ve "neden" anlatır, "ne" değil.
 - Commit iletisi maddeli: kısa başlık, sonra her madde ne değişti ve neden.
+- Kullanıcının fark edeceği önemli ya da orta önemli bir iş gönderilirken
+  `src/guncellemeler.ts`'e 6-7 kelimelik tek satır eklenir (üç dilde, `kime` ile);
+  hata düzeltmesi, rötuş, test, belge eklenmez (arayuz-genel.md › Son güncellemeler).
 - Bir şey yapmadan önce ne yapacağını söyle.

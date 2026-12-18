@@ -7043,3 +7043,14 @@ button.ap-cip { min-block-size: 36px; cursor: pointer; }
 @media (min-width: 761px) and (max-width: 1099px) {
   .ap-ayrinti.tam-ekran { position: fixed; inset-block: 0; inset-inline-end: 0; inline-size: min(520px, 100%); z-index: 60; max-block-size: none; border-radius: 0; box-shadow: var(--golge-acilir); }
 }
+
+/*
+ * Son güncellemeler (bilesenler/SonGuncellemeler.tsx): sabahları alt köşede duran kart; sayfa akışına
+ * girmez (tam ekran pano itilip taşıyordu). Telefonda alt çubuğun üstünde, iki kenara yaslı.
+ */
+.son-guncellemeler { position: fixed; z-index: 45; inset-inline-start: 20px; bottom: 20px; width: min(380px, calc(100vw - 40px)); max-height: 60vh; overflow: auto; padding: var(--ara-2) var(--ara-3) var(--ara-3); border: 1px solid color-mix(in srgb, var(--vurgu) 28%, var(--cizgi)); border-radius: var(--yaricap-kart); background: var(--yuzey); box-shadow: var(--golge-acilir); }
+@media (max-width: 760px) { .son-guncellemeler { inset-inline: var(--ara-3); width: auto; bottom: calc(var(--alt-cubuk) + env(safe-area-inset-bottom) + var(--ara-2)); } }
+.sg-bas { display: flex; align-items: center; gap: var(--ara-2); color: var(--vurgu); }
+.sg-bas b { flex: 1; color: var(--lacivert); }
+.son-guncellemeler ul { margin: var(--ara-1) 0 0; padding-inline-start: var(--ara-4); display: grid; gap: 4px; }
+.son-guncellemeler li { line-height: 1.45; }

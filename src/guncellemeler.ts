@@ -1,0 +1,64 @@
+import type { Metin } from "./dil";
+
+/*
+ * Son güncellemeler (kullanıcı: güncelleme gelince her sabah "son güncellemeler" diye tek satırlık,
+ * 6-7 kelimelik maddeler görünsün; yalnız önemliler ve orta önemdekiler, minör düzeltmeler yok).
+ * Liste elle tutulur: kullanıcının fark edeceği her iş gönderilirken buraya bir satır eklenir
+ * (CLAUDE.md › Her işte geçerli). Hata düzeltmesi, test, belge, görünüm rötuşu girmez.
+ * `kime`: "herkes" ya da yalnız muhabirler ("muhabir") ya da muhabir dışındakiler ("planlama").
+ * Yeni satır en üste; tarih işin gönderildiği gün (İstanbul).
+ */
+export interface Guncelleme {
+  tarih: string;
+  kime: "herkes" | "planlama" | "muhabir";
+  metin: Metin;
+}
+
+const g = (tarih: string, kime: Guncelleme["kime"], tr: string, ar: string, en: string): Guncelleme => ({ tarih, kime, metin: { tr, ar, en } });
+
+export const GUNCELLEMELER: Guncelleme[] = [
+  g("2026-12-18", "herkes", "Sabahları son güncellemeler köşede kısaca görünüyor", "تظهر آخر التحديثات صباحًا باختصار في الزاوية", "Latest updates now appear briefly each morning"),
+  g("2026-12-18", "planlama", "Haftalık öneri raporu sadeleşti, tablolar telefonda düzgün", "تقرير المقترحات الأسبوعي أبسط، والجداول واضحة على الهاتف", "Weekly proposal report simplified, tables fit phones"),
+  g("2026-12-18", "planlama", "Planlamacının girdiği öneri artık Planlama önerisi sayılıyor", "المقترح الذي يدخله المخطط يُحسب الآن مقترحًا من التخطيط", "Proposals entered by planners now count as Planning's"),
+  g("2026-12-18", "planlama", "Plan kartlarında Paylaş: WhatsApp, posta, PDF, metin", "مشاركة بطاقات الخطة: واتساب، بريد، PDF، نص", "Share plan cards via WhatsApp, email, PDF, text"),
+  g("2026-12-18", "planlama", "Next Day ve Weekly'ye AP tasarım görünümü eklendi", "إضافة عرض بتصميم AP إلى Next Day والخطة الأسبوعية", "AP-style view added to Next Day and Weekly"),
+  g("2026-12-18", "herkes", "Gelişmedeki paket görevleri artık muhabire görev düşüyor", "مهام التقارير داخل التطورات تصل الآن إلى المراسل", "Packages inside developments now reach the reporter as tasks"),
+  g("2026-12-17", "muhabir", "Videolarım: kendi paketlerinizin videolarını izleyebilirsiniz", "فيديوهاتي: يمكنكم مشاهدة فيديوهات تقاريركم", "My videos: watch your own packages' videos"),
+  g("2026-12-17", "herkes", "Saha paketleri tek tek düzeltilip güncelleme istenebiliyor", "يمكن تصحيح تقارير المهمة الميدانية وطلب تحديثها واحدًا واحدًا", "Field packages can be edited and updated one by one"),
+  g("2026-12-17", "planlama", "Dünya masası: olay türleri, yaklaşanlar ve ülke kartı", "طاولة العالم: أنواع الأحداث والقادمة وبطاقة الدولة", "World desk: event types, upcoming and country card"),
+  g("2026-12-17", "planlama", "Toplantı sahnesi bütün gündemi harita üstünde sunuyor", "مشهد الاجتماع يعرض الأجندة كاملة على الخريطة", "Meeting scene presents the whole agenda on the map"),
+  g("2026-12-16", "planlama", "Serbest belgede satır tek tuşla kayda dönüşüyor", "في المستند الحر يتحول السطر إلى سجل بزر واحد", "Free document lines become records with one click"),
+  g("2026-12-16", "planlama", "Rota yalnız basınca çekiliyor, eşleştirmeler hatırlanıyor", "يُسحب الجدول عند الطلب فقط، وتُحفظ المطابقات", "Rota pulled on demand, matches are remembered"),
+  g("2026-12-16", "herkes", "MXF videoları artık tarayıcıda önizlenebiliyor", "يمكن الآن معاينة فيديوهات MXF في المتصفح", "MXF videos now preview in the browser"),
+];
+
+const ANAHTAR = "trt-planlama-guncelleme-gorulen";
+const EN_COK = 7;
+
+const okunan = (): string => {
+  try {
+    return localStorage.getItem(ANAHTAR) ?? "";
+  } catch {
+    return "";
+  }
+};
+
+/*
+ * Bugün gösterilecekler: dünden ve öncesinden, kişinin görmediği, ona uyan satırlar (o gün yapılanlar
+ * ertesi sabah çıkar). Hiç görmemiş kişiye yalnız son günün satırları; en çok yedi satır.
+ */
+export const gosterilecekGuncellemeler = (bugun: string, muhabir: boolean, son = okunan()): Guncelleme[] => {
+  const uyan = GUNCELLEMELER.filter((x) => x.tarih < bugun && (x.kime === "herkes" || (x.kime === "muhabir") === muhabir));
+  if (son >= bugun || !uyan.length) return [];
+  const sinir = son || uyan.reduce((a, x) => (x.tarih > a ? x.tarih : a), "");
+  return uyan.filter((x) => (son ? x.tarih > son : x.tarih === sinir)).slice(0, EN_COK);
+};
+
+/** Kişi kutuyu kapattı: bugüne kadarkiler görüldü. */
+export const guncellemeleriGordum = (bugun: string) => {
+  try {
+    localStorage.setItem(ANAHTAR, bugun);
+  } catch {
+    /* tarayıcı saklamıyor: kutu bu oturumda kapalı kalır */
+  }
+};
