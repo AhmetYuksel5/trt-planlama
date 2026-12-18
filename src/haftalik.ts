@@ -202,3 +202,11 @@ export const kalanBicimler = (k: HaftalikKalem) => {
   return k.bicimler.filter((_, j) => j !== i);
 };
 export const bicimSatiri = (k: HaftalikKalem) => kalanBicimler(k).map((b) => BICIM_KODU[b]).join(" + ");
+
+/*
+ * Kalemin önerisi: kendisinin, yoksa bağlandığı gelişme kaleminin (kullanıcı: Weekly'de "Bu gelişmeye PKG ekle"yle
+ * açılan PKG kaleminde öneri yazmıyordu; paket öneriye bağlanmadı, muhabirin ekranında haber "paketsiz" göründü).
+ * Paket açan her yol ve açılıştaki onarım buradan okur.
+ */
+export const kalemOneriId = (d: Pick<Durum, "haftalik">, k: Pick<HaftalikKalem, "oneriId" | "gelismeKalemId">): string | undefined =>
+  k.oneriId ?? (k.gelismeKalemId ? d.haftalik.flatMap((h) => h.kalemler).find((x) => x.id === k.gelismeKalemId)?.oneriId : undefined);

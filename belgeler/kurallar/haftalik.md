@@ -161,6 +161,11 @@
   (`haftaliktanAktar` → `kalemPaketiAc`) paket `Paket.gelismeId` ile o gelişmenin altına geçer
   (kimlik `turet(plan.id, gelismeKalemId)`, gelişme sonra aktarılsa da aynı; `eksikKalemPaketi` de
   yalnız gelişme planda varsa bağlar). Test `testler/hafta-gelisme-pkg.cjs`.
+  Bağlı PKG kaleminde öneri yazmaz; önerisi gelişme kaleminin (`haftalik.ts → kalemOneriId`; kullanıcı: haftalıkta
+  paketli kaydedilip görevlendirilen haber muhabirin sayfasında "paketsiz" göründü, çünkü paket öneriye
+  bağlanmıyordu). Paket açan her yol (`kalemPaketiAc`, `eksikKalemPaketi`, `haftaliktanPaket`) paketin `oneriId`'sini,
+  masrafını, teslim tahminini oradan alır; önerinin `paketId`'si boşsa yazılır (`oneriyePaketYaz`). Eski kayıt açılışta
+  onarılır (`haftalikAktarimlariniTamamla → kalemPaketleriniOneriyeBagla`). Test `testler/hafta-pkg-oneri.cjs`.
 - Serbest belgede PKG'nin gelişmeye bağı satırın yerinden kendiliğinden kurulmaz (kullanıcı: bağları elle yapalım;
   eskiden satır bir gelişmenin altına taşınınca kalem o gelişmeye bağlanıyordu): ✓ ile açılan PKG kalemi
   açıldığı anda araya muhabir girmeden üstteki gelişme kalemine bağlanır (`satirdanKalemGirdisi`); sonra bağ

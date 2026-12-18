@@ -11,7 +11,7 @@ import { adimAdi, adimTuru, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, 
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
-import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi } from "./haftalik";
+import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemOneriId } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
 import { izlemede } from "./izleme";
@@ -2369,6 +2369,7 @@ export const haftalikAktarimlariniTamamla = (): boolean => {
     d = haftaninCanliNafizeleriniAktar(d, SISTEM, h.id);
   }
   d = basliksizKalemPaketleriniBagla(d);
+  d = kalemPaketleriniOneriyeBagla(d);
   if (d === once) return false;
   kaydet(d);
   return true;
@@ -2431,10 +2432,11 @@ const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKal
     bicim,
     ...kalemPaketDurumu(k),
     sahaGerekli: false,
-    oneriId: k.oneriId,
+    // PKG kaleminin önerisi bağlandığı gelişme kaleminde (kalemOneriId).
+    oneriId: kalemOneriId(d, k),
     haftalikKalemId: k.id,
-    ...oneriMasrafi(d, k.oneriId),
-    ...oneriTeslimi(d, k.oneriId),
+    ...oneriMasrafi(d, kalemOneriId(d, k)),
+    ...oneriTeslimi(d, kalemOneriId(d, k)),
     ...(k.takdirBildirimi ? { takdirBildirimi: k.takdirBildirimi } : {}),
     notlar: [],
     olusturma: simdi(),
@@ -2501,7 +2503,40 @@ const eksikKalemPaketi = (d: Durum, haftaId: string, k: HaftalikKalem): Durum =>
   [d, paketId] = kalemPaketiAc(d, SISTEM, haftaId, k, plan, kalemPlanBasligi(d, plan, k), gid && d.gelismeler.some((g) => g.id === gid) ? gid : undefined);
   if (!paketId) return d;
   d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { planId: plan.id, paketId } }));
-  return k.oneriId ? { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, paketId } : o)) } : d;
+  return oneriyePaketYaz(d, k, paketId);
+};
+
+/*
+ * Önerinin paketi: kalem öneriden geldiyse yazılır. Gelişmeye bağlı PKG kaleminde öneri gelişme kaleminin;
+ * önerinin paketi o zaman boşsa yazılır (gelişmenin kendi paketi varsa ezilmez).
+ */
+const oneriyePaketYaz = (d: Durum, k: HaftalikKalem, paketId: string | undefined): Durum => {
+  const oid = kalemOneriId(d, k);
+  if (!oid || !paketId) return d;
+  return { ...d, oneriler: d.oneriler.map((o) => (o.id === oid && (k.oneriId || !o.paketId || !d.paketler.some((p) => p.id === o.paketId && p.durum !== "iptal")) ? { ...o, paketId } : o)) };
+};
+
+/*
+ * Onarım: gelişmeye bağlı PKG kaleminden öneriye bağlanmadan açılmış paket (kalemOneriId'den önce). Muhabir Weekly'yi
+ * okuyamıyor; bağ paketin kendisinde olmalı, yoksa haberi "paketsiz" görünüyor. İptal paketlere dokunulmaz.
+ */
+const kalemPaketleriniOneriyeBagla = (d: Durum): Durum => {
+  const kalemler = new Map(d.haftalik.flatMap((h) => h.kalemler).map((k) => [k.id, k] as const));
+  let degisti = false;
+  const paketler = d.paketler.map((p) => {
+    const k = !p.oneriId && p.haftalikKalemId ? kalemler.get(p.haftalikKalemId) : undefined;
+    const oid = k && kalemOneriId(d, k);
+    if (!oid || p.durum === "iptal" || !d.oneriler.some((o) => o.id === oid)) return p;
+    degisti = true;
+    return { ...p, oneriId: oid, guncelleme: simdi() };
+  });
+  if (!degisti) return d;
+  d = { ...d, paketler };
+  for (const p of paketler) {
+    const k = p.haftalikKalemId ? kalemler.get(p.haftalikKalemId) : undefined;
+    if (k && !k.oneriId && p.oneriId && p.durum !== "iptal") d = oneriyePaketYaz(d, k, p.id);
+  }
+  return d;
 };
 
 const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem, plan: NextDayPlan): Durum => {
@@ -2589,6 +2624,7 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
   [d, paketId] = kalemPaketiAc(d, kisiId, haftaId, k, plan, pbId, gelismeId);
   d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { planId: plan.id, paketId } }));
   if (k.oneriId) d = { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, planId: plan.id, planTarihi: plan.tarih, paketId: paketId ?? o.paketId } : o)) };
+  else d = oneriyePaketYaz(d, k, paketId);
   return hareketYaz(d, { kisiId, tip: "haftaliktanAktarildi", haftaId, planId: plan.id, paketId, veri: { tarih: plan.tarih, kalem: k.id } }, `h-${turet(plan.id, k.id)}`);
 };
 
@@ -2614,14 +2650,14 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
     ...kalemPaketDurumu(k),
     // Teslim günü: "Stok ve programlar" kaleminde toplantının verdiği gün, günü olan kalemde (feature, ekonomi…) o gün;
     // ikisi de yoksa önerinin teslim tahmini.
-    ...oneriTeslimi(d, k.oneriId),
+    ...oneriTeslimi(d, kalemOneriId(d, k)),
     ...((k.teslimGunu ?? k.tarih ?? kalemTeslimGunu(d, k)) && { sonTarih: k.teslimGunu ?? k.tarih ?? kalemTeslimGunu(d, k) }),
     sahaGerekli: false,
     // Masa kolları (ekonomi, program, spor) kendi birimine gidiyor; feature bitince stokta bekliyor. Günsüz haber buraya gelmez (gunsuzHaberler).
     stok: !MASA_KOLLARI.includes(k.tur) && k.tur !== "haber" ? true : undefined,
-    oneriId: k.oneriId,
+    oneriId: kalemOneriId(d, k),
     haftalikKalemId: k.id,
-    ...oneriMasrafi(d, k.oneriId),
+    ...oneriMasrafi(d, kalemOneriId(d, k)),
     ...(k.takdirBildirimi ? { takdirBildirimi: k.takdirBildirimi } : {}),
     notlar: [],
     olusturma: simdi(),
@@ -2638,7 +2674,7 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
       : { ...paket, planlamaciGorevi: true };
   d = { ...d, paketler: [kalemGoreviVar(k) ? kunyeYaz(son, "gorevlendiren", ben.id, z) : son, ...d.paketler] };
   d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { paketId } }));
-  if (k.oneriId) d = { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, paketId } : o)) };
+  d = oneriyePaketYaz(d, k, paketId);
   // Günü olmayan "Next Day'de karar ver": paket Paketler › Karar bekleyen'de; muhabire henüz bir şey gitmez.
   if (ndKarari(k)) return d;
   // Şartlıda kararı Planlama veriyor (Paketler'deki "Şartlı kabul bekleyenler"); muhabire bir şey gitmez (yetki.ts → sartGorur).
