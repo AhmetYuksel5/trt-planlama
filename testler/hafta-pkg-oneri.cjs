@@ -83,7 +83,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(o.paketId === pk?.id, "önerinin paketi yazıldı");
   ok(o.durum === "planaEklendi", "öneri plana eklendi: " + o.durum);
   const o2 = d.oneriler.find((x) => x.id === "o-hpo2");
-  ok(!!ids.bos && o2.durum === "planaEklendi" && o2.paketBekleniyor === true, "planı açılmamış güne giden öneri: plana eklendi, paket bekleniyor");
+  // Paketi kesinleşmede (plansız) doğdu: "paket bekleniyor" işareti konmaz.
+  ok(!!ids.bos && o2.durum === "planaEklendi" && !o2.paketBekleniyor, "planı açılmamış güne giden öneri: plana eklendi, paketi doğduğu için bekleme işareti yok");
   // Kullanıcı: paketle görevlendirilen muhabire görev düşmüyordu (paket o günün planı açılınca doğuyordu).
   const erken = d.paketler.find((x) => x.haftalikKalemId === "kp-o2");
   ok(!!erken && !erken.planId && erken.sonTarih === ids.bos && erken.muhabirId === "mu1" && erken.durum === "onaylandi", "planı açılmamış günün paketi şimdiden: plansız, teslim günü haberin günü, muhabire");
@@ -144,7 +145,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(d.hareketler.some((h) => h.tip === "paketOnaylandi" && h.paketId === pk2?.id && h.veri?.kime === "mu1"), "muhabire görev bildirimi");
   // Önerinin iki bağlı PKG'si var (kp-o, kp-o3): paket bağı bunlardan biri.
   ok(d.paketler.some((x) => x.id === d.oneriler.find((y) => y.id === "o-hpo").paketId && x.oneriId === "o-hpo"), "açılışta önerinin paketi yazıldı");
-  ok(d.oneriler.find((x) => x.id === "o-hpo2").paketBekleniyor === true, "açılışta paketi bekleyen öneri işaretlendi");
+  // Eski kesinleşmenin paketi açılışta doğdu: öneri işaretlenmez, paketi yazılır.
+  ok(!d.oneriler.find((x) => x.id === "o-hpo2").paketBekleniyor, "paketi açılışta doğan öneri 'paket bekleniyor' işaretlenmedi");
   const onarilan = d.paketler.find((x) => x.haftalikKalemId === "kp-o2");
   ok(!!onarilan && !onarilan.planId && onarilan.muhabirId === "mu1", "eski kesinleşmenin paketi açılışta açıldı (muhabire görev)");
 

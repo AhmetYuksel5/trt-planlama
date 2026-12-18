@@ -168,7 +168,7 @@
       verilen güne göre). 3 işin altında oran yok, pay/payda (`ORAN_ESIGI`). Son 12 ay yığılmış çubuk
       (PKG, LIVE, nafize; kütüphane yok, CSS), öneriden yayına akışı. Sıralama ve puan yok.
     - Dosyaları: peşinde olduğu başlıklar (son 90 gün, `Oneri.baslikId` ve paketin plan başlığı),
-      haberi nereden buluyor (kendi, takip, talimat, bizim önerimiz), yapabildiği (Kisi.bicimler) ile
+      haberi nereden buluyor (kendi, takip, talimat, Planlama önerisi), yapabildiği (Kisi.bicimler) ile
       yaptığı (beyan edip hiç yapmadığı da), son ret/düzeltme notları metinle; muhabir takipleri, ona
       önerilenler, öneri geçmişi.
     Test `testler/muhabir-sayfasi.cjs`.

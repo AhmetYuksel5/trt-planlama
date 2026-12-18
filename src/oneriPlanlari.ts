@@ -431,7 +431,8 @@ export const oneriPlansizKabul = (d: Pick<Durum, "haftalik" | "paketler">, o: On
 
 /* Plandan çıkan öneri yeniden öneri olur: plan bağı silinir, durum "değerlendiriliyor". */
 export const plandanDonmus = (o: Oneri): Oneri => {
-  const { planId: _p, planTarihi: _t, paketId: _k, ...x } = o;
+  // Weekly'nin "paket bekleniyor" işareti de: plandan dönen öneri artık paket beklemiyor.
+  const { planId: _p, planTarihi: _t, paketId: _k, paketBekleniyor: _pb, ...x } = o;
   return { ...x, durum: "degerlendiriliyor" };
 };
 

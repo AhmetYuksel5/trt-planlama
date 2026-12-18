@@ -576,6 +576,12 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
   başka seçeneği gösterip kayıt görünmeyen başlığa gitmesin; haftalık
   gündem formunda da aynısı. Öneri penceresi ve ayrıntı sayfası öneriye
   göre yeniden kurulur (`key`), form bir öneriden ötekine iz taşımaz.
+- Plana eklenen önerinin paketi (yeni PKG ya da bekleyen görev paketi) ve
+  sonradan "PKG ekle"yle açılanı önerinin gelişmesinin altına bağlanır
+  (`gelismeId`), Weekly aktarımı ve Next Day formu gibi: bağsız paket
+  başlığın PKG bölümüne düşüyor, gelişme başka başlığa taşınınca onunla
+  gitmiyordu. Eski paketler için toplu onarım yok: planlamacı paketi
+  gelişmenin altından bilerek çıkarabiliyor.
 
 ### Next Day'in ve haftalığın gelen önerilerinde plana ya da…
 

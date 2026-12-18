@@ -4041,7 +4041,7 @@ const M = {
   msKendi: m("kendi bulduğu", "من عنده", "own"),
   msTakip: m("takip", "متابعة", "follow-up"),
   msTalimat: m("talimat", "توجيه", "instructed"),
-  msBizden: m("bizim önerimiz", "اقتراحنا", "our pitch"),
+  msBizden: m("Planlama önerisi", "اقتراح التخطيط", "planning pitch"),
   msBicimler: m("Yapabildiği · yaptığı · son 90 gün", "ما يجيده · ما أنجزه · آخر 90 يوماً", "Can do · did · last 90 days"),
   msHic: m("hiç", "لا شيء", "none"),
   msBeyanDisi: m("beyan dışı", "خارج المعلن", "not declared"),

@@ -179,7 +179,18 @@
   yarına açık; muhabirin ekranı "Gelişme olarak · paketsiz" diyordu). Muhabirin ekranının iki "paketsiz" kuralı
   (`Tablolar.tsx → OneriDurumRozeti`, `OneriKarti.tsx`) hiç paketi olmayan işaretli öneride susar. Eski kesinleşmeler
   açılışta işaretlenir (`paketBekleyenOnerileriIsaretle`). Demoda muhabir Weekly'yi okuyabildiği için rozet gizli
-  kalıyordu; test muhabiri izleme kipinde, Weekly'siz kayıtla açar (gerçek kipteki görüşü).
+  kalıyordu; test muhabiri izleme kipinde, Weekly'siz kayıtla açar (gerçek kipteki görüşü). İşaret yalnız paketi
+  henüz doğmamış öneride: paket doğunca (`oneriyePaketYaz`) kalkar, paketi olan öneriye kesinleşme de onarım da
+  koymaz; plandan dönen öneriden (`plandanDonmus`) ve kopyadan (`oneriKopyala`) düşer.
+- Next Day'e gitmeyen kalemin (stok, masa kolları) paketi `haftaliktanPaket`'te kalemden türetilmiş kimlikle
+  (`ph-` + `turet(haftaId, kalemId)`): iki tarayıcı aynı anda kesinleştirince ya da sonradan karar iki kez
+  verilince aynı belge yazılır, ikinci paket doğmaz; açık paket varsa yeniden açılmaz, iptal edilmişse yenisi
+  kendi kimliğiyle. Next Day yolu da böyle (`kalemPaketiAc`).
+- O günün planı Newsdesk'e devredilmişse (bugün ya da ileri) kesinleşen ya da sonradan kabul edilen haber kalemi
+  yine o plana aktarılır (`haftaAktarimaAcik`; önce ne plana geçiyor ne paket açıyordu, muhabire hiçbir şey
+  düşmüyordu); paketi devir kuralıyla üretime girer (`devirdekiPaket`, `plandakiKarar` da onu kullanıyor),
+  Newsdesk'e `planDevralindi`. Geçmiş günün devredilmiş planına ve kayıp başlık onarımına dokunulmaz
+  (`planAktarimaAcik`). Test `testler/hafta-tutarlilik.cjs`.
 - Serbest belgede PKG'nin gelişmeye bağı satırın yerinden kendiliğinden kurulmaz (kullanıcı: bağları elle yapalım;
   eskiden satır bir gelişmenin altına taşınınca kalem o gelişmeye bağlanıyordu): ✓ ile açılan PKG kalemi
   açıldığı anda araya muhabir girmeden üstteki gelişme kalemine bağlanır (`satirdanKalemGirdisi`); sonra bağ

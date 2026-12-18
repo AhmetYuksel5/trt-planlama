@@ -33,6 +33,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const d = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
   ok(d.oneriler.find((x) => x.id === a.id).durum === "planaEklendi" && !d.paketler.some((x) => x.oneriId === a.id), "öneri paketsiz plana girdi");
   ok(d.paketler.some((x) => x.oneriId === c.id && x.durum !== "iptal"), "öbürü paketle girdi");
+  {
+    const pk = d.paketler.find((x) => x.oneriId === c.id && x.durum !== "iptal");
+    const g = d.gelismeler.find((x) => x.oneriId === c.id && x.planId === pk?.planId);
+    ok(!!g && pk.gelismeId === g.id && pk.planBaslikId === g.planBaslikId, "paket önerinin gelişmesinin altında");
+  }
 
   await git("#/oneriler/" + a.id);
   ok((await p.locator("[data-paketsiz]").count()) > 0, "öneri sayfasında 'gelişme olarak · paketsiz'");

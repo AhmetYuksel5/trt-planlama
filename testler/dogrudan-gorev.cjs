@@ -58,6 +58,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   d = await veri();
   const pk2 = d.paketler.find((x) => x.id === pk.id);
   ok(pk2.planId === yarin.id && pk2.planBaslikId && pk2.durum === "onaylandi" && !pk2.stok, "aynı paket planın başlığına onaylı girdi, stoktan çıktı");
+  ok(d.gelismeler.some((g) => g.id === pk2.gelismeId && g.oneriId === pk2.oneriId), "görev paketi önerinin gelişmesinin altında");
   ok(d.paketler.filter((x) => x.oneriId === o.id).length === 1, "yeni paket açılmadı");
   ok(d.gelismeler.some((g) => g.oneriId === o.id && g.planId === yarin.id), "gelişmesi planda");
   ok((await p.locator("[data-oneri-plana-ekle]").count()) === 0, "plana girdikten sonra 'Plana ekle' yok");
