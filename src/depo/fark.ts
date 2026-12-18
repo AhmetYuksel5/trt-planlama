@@ -372,22 +372,26 @@ export const anahtarKimligi = (id: string) => id.replace(/%2F/g, "/");
  * Eski ve yeni `Durum` arasındaki yazılacak belgeler. Sıralar yeni
  * durumunkiyle döner; bir sonraki farkın temeli o.
  */
-export function farkCikar(eski: Durum, yeni: Durum, siralar: Siralar): { islemler: Islem[]; siralar: Siralar } {
+export function farkCikar(eski: Durum, yeni: Durum, siralar: Siralar, bagliErisim = false): { islemler: Islem[]; siralar: Siralar } {
   const islemler: Islem[] = [];
   const yeniSiralar: Siralar = { ...siralar };
+  const bagli = bagliErisim ? bagliDegisenler(eski, yeni) : undefined;
 
   for (const alan of [...DIZI_ALANLARI, PLAN_BASLIKLARI] as (keyof Durum)[]) {
     const a = (eski[alan] ?? []) as Oge[];
     const b = (yeni[alan] ?? []) as Oge[];
     const eskiSira = siralar[alan] ?? new Map<string, number>();
-    if (a === b && eskiSira.size === b.length) continue;
+    const bagliAlan = !!bagli && (BAGLI_ALANLAR as readonly string[]).includes(alan);
+    if (a === b && eskiSira.size === b.length && !bagliAlan) continue;
     const eskiOge = new Map(a.map((o) => [o.id, o]));
     const idler = b.map((o) => o.id);
     const sira = sirala(eskiSira, idler);
     yeniSiralar[alan] = sira;
     for (const o of b) {
       const s = sira.get(o.id) as number;
-      if (eskiOge.get(o.id) === o && eskiSira.get(o.id) === s) continue;
+      if (eskiOge.get(o.id) === o && eskiSira.get(o.id) === s) {
+        if (!bagliAlan || !bagliMi(alan, o, bagli!) || esit(erisimListesi(alan, o, eski), erisimListesi(alan, o, yeni))) continue;
+      }
       islemler.push({ tur: "yaz", koleksiyon: alan, id: belgeKimligi(o.id), veri: { ...ogeBelgesi(alan, o, s, yeni) } });
     }
     const kalan = new Set(idler);
@@ -414,6 +418,39 @@ export function farkCikar(eski: Durum, yeni: Durum, siralar: Siralar): { islemle
 
   return { islemler, siralar: yeniSiralar };
 }
+
+/*
+ * Paketin muhabiri değişince ona bağlı hareket ve mesajın erişim listesi de değişiyor, ama bu belgeler
+ * değişmediği için yazılmıyordu: yeni muhabir paketinin geçmişini, mesajlarını görmüyor, eskisi görmeye
+ * devam ediyordu; tam yönetici uygulamayı açana dek (erisimiTazele). Önerinin muhabiri ya da masada
+ * gizliliği değişince paketlerinin listesi de öyle. Değişen paket ve öneriye bağlı, kendisi değişmemiş
+ * belge listesi farklıysa aynı yazışta yeniden yazılıyor. Kısıtlı tarayıcı yapmıyor: listesinden çıkan
+ * belgeyi kural ona yazdırmaz, toplu yazışın tamamı reddedilirdi.
+ */
+const BAGLI_ALANLAR = ["paketler", "hareketler", "mesajlar", "mesajTepkileri"] as const;
+type Bagli = { oneriler: Set<string>; paketler: Set<string> };
+
+const bagliDegisenler = (eski: Durum, yeni: Durum): Bagli | undefined => {
+  const degisen = (alan: "oneriler" | "paketler") => {
+    const e = new Map(((eski[alan] ?? []) as Oge[]).map((o) => [o.id, o]));
+    const l = new Set<string>();
+    for (const o of (yeni[alan] ?? []) as Oge[]) {
+      const x = e.get(o.id);
+      if (x && x !== o && !esit(erisimListesi(alan, x, eski), erisimListesi(alan, o, yeni))) l.add(o.id);
+    }
+    return l;
+  };
+  const oneriler = degisen("oneriler");
+  const paketler = degisen("paketler");
+  // Önerinin muhabiri paketin listesine de giriyor: listesi değişen öneri paketinin bağlılarını da etkiler.
+  if (oneriler.size) for (const p of (yeni.paketler ?? []) as { id: string; oneriId?: string }[]) if (p.oneriId && oneriler.has(p.oneriId)) paketler.add(p.id);
+  return oneriler.size || paketler.size ? { oneriler, paketler } : undefined;
+};
+
+const bagliMi = (alan: string, o: Oge, b: Bagli) => {
+  const x = o as { oneriId?: string; paketId?: string };
+  return (!!x.oneriId && b.oneriler.has(x.oneriId)) || (alan !== "paketler" && !!x.paketId && b.paketler.has(x.paketId));
+};
 
 /*
  * Plan ve haftalık belgesi üç yönlü birleşir (kullanıcı: Weekly'den Next

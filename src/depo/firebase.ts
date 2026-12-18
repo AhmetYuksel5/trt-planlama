@@ -762,7 +762,8 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
     const E = depoSon?.kaynak === eski ? depoSon.hal : depoHali(eski, depoSon?.hal);
     const Y = depoHali(yeni, E);
     depoSon = { kaynak: yeni, hal: Y };
-    const sonuc = farkCikar(E, Y, siralar);
+    // Değişen paketin ve önerinin bağlı belgelerinin erişim listesi de aynı yazışta (fark.ts → bagliDegisenler).
+    const sonuc = farkCikar(E, Y, siralar, !kisitli);
     siralar = sonuc.siralar;
     const kutu = karakutuSatirlari(eski, yeni, auth?.currentUser?.uid ?? "");
     d = yeni;

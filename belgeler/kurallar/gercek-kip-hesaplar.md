@@ -520,6 +520,13 @@
   - Tam yönetici açılışta erişim listelerini ve kişilerin `kisitli`
     işaretini kayıtla eşitler (`erisimiTazele`): listeden önce yazılmış
     belgeler ve öneriye sonradan bağlanan kayıt muhabire böyle görünür.
+  - Paketin ya da önerinin muhabiri (önerinin masada gizliliği) değişince
+    bağlı, kendisi değişmemiş belgeler (önerinin paketi, paketin ve önerinin
+    hareketi, mesajı, tepkisi) listesi farklıysa aynı yazışta yeniden yazılır
+    (`fark.ts → bagliDegisenler`); tam yöneticinin açılışını beklemez. Yalnız
+    personel tarayıcısında: listesinden çıkan belgeyi kural muhabire
+    yazdırmaz, toplu yazışın tamamı reddedilirdi. Saf test
+    `testler/erisim-bagli.mjs` (`node testler/erisim-bagli.mjs`).
 
 ### Gerçek kipte prototip etiketi, örnek veri ve Örnek veriye…
 
