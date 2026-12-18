@@ -274,5 +274,5 @@
   tarayıcıda (`ret-anketi-kimlik`), kendi oyunu görür ve değiştirir; başkasının kimliği dışarı verilmez.
   KV'de kişi başına anahtar (`anket:ret:v:<kimlik>`), en çok 500 kişi; gerekçe kimlikleri `RET_ANKETI`
   ile sayfadaki liste aynı sırada. Sayfa üç dilli (TR, AR, EN; seçim tarayıcıda, ilk açılışta tarayıcının
-  dili; Arapçada sağdan sola). Başta amaç ve adımlar anlatılır; Türkçe ve İngilizcede gerekçenin yanında Arapçası
+  dili; Arapçada sağdan sola). Başta tek kısa paragrafla amaç (kullanıcı: uzun ve yersizdi; ajan, editör anılmaz); Türkçe ve İngilizcede gerekçenin yanında Arapçası
   da, Arapçada yalnız Arapça ve açıklaması (kullanıcı). Test `worker/test/anket.test.ts`.

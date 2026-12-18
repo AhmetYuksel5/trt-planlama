@@ -76,17 +76,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <section class="giris" aria-labelledby="giris-baslik">
     <h2 id="giris-baslik" data-t="girisBaslik"></h2>
     <p data-t="giris1"></p>
-    <p data-t="giris2"></p>
     <div class="gruplar">
       <div class="grup"><b data-t="kalite"></b><span data-t="kaliteAcik"></span></div>
       <div class="grup"><b data-t="kosul"></b><span data-t="kosulAcik"></span></div>
     </div>
-    <ol>
-      <li data-t="adim1"></li>
-      <li data-t="adim2"></li>
-      <li data-t="adim3"></li>
-      <li data-t="adim4"></li>
-    </ol>
   </section>
   <label class="ad" for="ad"><span data-t="adiniz"></span>
     <input id="ad" autocomplete="name" maxlength="60">
@@ -116,16 +109,11 @@ const M = {
   kisi: ["kişi oy verdi", "شخصًا صوّتوا", "people voted"],
   gerekceSayisi: ["gerekçe ve “Diğer”", "سببًا و«أخرى»", "reasons and “Other”"],
   girisBaslik: ["Bu anket ne için?", "ما الغرض من هذا الاستطلاع؟", "What is this survey for?"],
-  giris1: ["Planlama bir öneriyi reddettiğinde bundan sonra serbest yazı yerine bu listeden bir gerekçe seçecek. Seçilen gerekçe muhabire iletilecek ve haftalık öneri raporunda retler bu gerekçelere göre sınıflanacak. Böylece muhabirler neden geri çevrildiklerini açıkça görecek, yönetim de retlerin nerede yoğunlaştığını izleyebilecek.", "عندما يرفض قسم التخطيط مقترحًا، سيختار من الآن فصاعدًا سببًا من هذه القائمة بدل الكتابة الحرة. يُرسَل السبب المختار إلى المراسل، وتُصنَّف حالات الرفض في تقرير المقترحات الأسبوعي حسب هذه الأسباب. هكذا يعرف المراسل بوضوح سبب الرفض، وتتابع الإدارة أين تتركز حالات الرفض.", "From now on, when Planning rejects a pitch it will pick a reason from this list instead of writing freely. The reason goes to the reporter, and the weekly proposal report will group rejections by these reasons, so reporters see clearly why a pitch was turned down and management can see where rejections cluster."],
-  giris2: ["Liste iki kıdemli şef editörün önerisinden derlendi; tekrarlar ayıklandı. Sizin görüşünüzle son halini alacak. Anket yaklaşık iki dakika sürer, giriş gerekmez.", "جُمعت القائمة من اقتراحات رئيسَي تحرير متمرسين بعد حذف التكرار، وستأخذ شكلها النهائي برأيكم. يستغرق الاستطلاع نحو دقيقتين ولا يحتاج إلى تسجيل دخول.", "The list was compiled from two senior editors' proposals with duplicates removed; your views will shape the final version. It takes about two minutes and needs no sign-in."],
+  giris1: ["Haber önerileri reddedilirken bundan sonra serbest yazı yerine bu listeden bir gerekçe seçilecek. Böylece muhabir önerisinin neden geri çevrildiğini açıkça görecek, retler de düzenli izlenebilecek. Kalmasını ve çıkmasını istediğiniz gerekçeleri işaretleyin; eksik gördüğünüzü nota yazın.", "عند رفض مقترحات الأخبار سيُختار من الآن سبب من هذه القائمة بدل الكتابة الحرة، ليعرف المراسل بوضوح سبب رفض مقترحه وتُتابَع حالات الرفض بانتظام. حدّد الأسباب التي تريد إبقاءها أو حذفها، واكتب في الملاحظة ما تراه ناقصًا.", "From now on, a reason from this list will be chosen when a story pitch is rejected, instead of free text. Reporters will see clearly why their pitch was turned down, and rejections can be tracked consistently. Mark the reasons to keep or remove, and note anything missing."],
   kalite: ["Önerinin kalitesi", "جودة المقترح", "Pitch quality"],
   kaliteAcik: ["Muhabirin düzeltebileceği nedenler; raporda muhabirin hanesine yazılır.", "أسباب يستطيع المراسل تحسينها، وتُحتسب في سجله في التقرير.", "Reasons the reporter can improve; counted against the reporter in the report."],
   kosul: ["Koşullar", "الظروف", "Circumstances"],
   kosulAcik: ["Muhabirin hatası olmayan nedenler (maliyet, güvenlik, yayın politikası…); muhabirin hanesine yazılmaz.", "أسباب لا يتحمل المراسل مسؤوليتها (التكلفة، الأمن، السياسة التحريرية…)، ولا تُحتسب عليه.", "Reasons that are not the reporter's fault (cost, safety, editorial policy…); not counted against the reporter."],
-  adim1: ["Adınızı soyadınızı yazın; oyunuzun yanında görünecek.", "اكتب اسمك الكامل؛ سيظهر بجانب تصويتك.", "Write your full name; it appears next to your vote."],
-  adim2: ["Her gerekçe için “Kalsın” ya da “Çıksın” seçin.", "اختر «يبقى» أو «يُحذف» لكل سبب.", "Choose “Keep” or “Remove” for each reason."],
-  adim3: ["Eksik gördüğünüz, birleştirilmesini ya da adının değişmesini istediğiniz gerekçeyi nota yazın.", "اكتب في الملاحظة أي سبب ناقص أو تريد دمجه أو تغيير اسمه.", "Use the note for any missing reason, or one to merge or rename."],
-  adim4: ["“Oyumu kaydet”e basın. Aynı cihazdan tekrar girip oyunuzu değiştirebilirsiniz.", "اضغط «احفظ تصويتي». يمكنك العودة من الجهاز نفسه وتغيير تصويتك.", "Press “Save my vote”. You can come back on the same device and change it."],
   adiniz: ["Adınız soyadınız", "الاسم الكامل", "Your full name"],
   kaliteBaslik: ["Önerinin kalitesi · muhabir düzeltebilir", "جودة المقترح · يمكن للمراسل تحسينها", "Pitch quality · the reporter can improve"],
   kosulBaslik: ["Koşullar · muhabirin hatası değil", "الظروف · ليست خطأ المراسل", "Circumstances · not the reporter's fault"],
