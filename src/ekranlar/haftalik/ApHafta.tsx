@@ -1,0 +1,65 @@
+import { useState } from "react";
+import { Pencere } from "../../bilesenler/Parcalar";
+import { useDil } from "../../dil";
+import { BICIM_ADI } from "../../etiketler";
+import { gundemde } from "../../haftalik";
+import { bugun } from "../../tarih";
+import { baslikBul, useVeri, type Bicim, type HaftalikPlan, type Kisi } from "../../veri";
+import { haftalikDuzenler } from "../../yetki";
+import { ApPlan, type ApKart, type ApOge, type ApTur } from "../ap/ApPlan";
+import { KalemFormu } from "./Kalem";
+
+/*
+ * Weekly'nin "AP" görünümü (kullanıcı: AP'nin planlama sayfasının aynısı, renkler bizim; ap/ApPlan.tsx). Gündemdeki
+ * her kalem kendi gününün bandında bir kart: başlık dosyanın adı (yoksa kalemin başlığı ya da Strap'i), açıklama
+ * kalemin metni, türler kalemin biçimlerinden (PKG, canlı, ULAY+SOT; öbürleri adıyla "biçim"). Geçmiş günler
+ * "Geçmiş" sekmesinde, günsüz kalemler en sonda. "Düzenle" kalem formunu pencerede açar.
+ */
+const turu = (b: Bicim): ApTur => (b === "pkg" || b === "longPkg" ? "pkg" : b === "canli" ? "canli" : b === "ulaySot" || b === "ulay" || b === "sot" ? "ulaySot" : "bicim");
+
+export default function ApHafta({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const duzenler = haftalikDuzenler(ben, hafta);
+  const [form, setForm] = useState<string | null>(null);
+  const b = bugun();
+  const adres = `${location.origin}${location.pathname}#/haftalik/${hafta.id}`;
+  const kartlar: ApKart[] = hafta.kalemler
+    .filter(gundemde)
+    .map((k, sira) => ({ k, sira }))
+    .sort((x, y) => (x.k.tarih ?? "9").localeCompare(y.k.tarih ?? "9") || x.sira - y.sira)
+    .map(({ k }) => {
+      const dosya = baslikBul(v, k.baslikId)?.ad;
+      const baslik = dosya || k.baslik || k.paketBasligi || k.metin;
+      const ogeler: ApOge[] = [
+        ...(k.metin.trim() ? [{ tur: "gelisme" as const, baslik: k.yer ? `${k.yer} / ${k.metin}` : k.metin, saat: k.saat }] : []),
+        ...k.bicimler.map((x): ApOge => ({ tur: turu(x), ...(turu(x) === "bicim" && { ad: t(BICIM_ADI(x as never)) }), baslik: turu(x) === "pkg" ? k.paketBasligi || k.metin : k.paketBasligi || baslik, saat: k.saat })),
+      ];
+      const canli = k.bicimler.includes("canli");
+      const pkg = k.bicimler.some((x) => turu(x) === "pkg") || !!k.paketIstendi;
+      return {
+        id: k.id,
+        gun: k.tarih,
+        saat: k.saat,
+        baslik,
+        aciklama: baslik === k.metin ? undefined : k.metin,
+        yer: k.yer,
+        oncelik: canli ? 1 : pkg ? 2 : 3,
+        ogeler,
+        gecmis: !!k.tarih && k.tarih < b,
+        adres,
+        ...(duzenler && { duzenle: () => setForm(k.id) }),
+      };
+    });
+  const kalem = hafta.kalemler.find((x) => x.id === form);
+  return (
+    <div className="ap-sayfa ap-haftalik-sayfa" data-ap-haftalik>
+      <ApPlan kartlar={kartlar} bolum="haftalik" sekmeli />
+      {kalem && (
+        <Pencere baslik={t("duzenle")} kapat={() => setForm(null)}>
+          <KalemFormu ben={ben} hafta={hafta} mevcut={kalem} kapat={() => setForm(null)} />
+        </Pencere>
+      )}
+    </div>
+  );
+}

@@ -31,6 +31,11 @@
 
 ## Serbest belge
 
+- Üçüncü görünüm "AP tasarım" (`data-hf-gorunum="ap"`, `haftalik/ApHafta.tsx`; ortak gövde ve düzen nextday.md ›
+  AP tasarım görünümü): gündemdeki her kalem kendi gününün bandında bir kart (başlık dosyanın adı, yoksa
+  kalemin başlığı ya da Strap'i; açıklama metni; türler biçimlerinden: PKG, canlı, ULAY+SOT, öbürleri adıyla).
+  "Güncel" ve "Geçmiş" sekmeleri (günü geçen geçmişte), günsüz kalemler "Günü belirsiz" bandında; plan başı
+  (adımlar, ⋯) aynı. "Düzenle" kalem formunu pencerede açar.
 - Weekly'nin iki görünümü (kullanıcı: Next Day'deki serbest sistemin aynısı Weekly'de de; bir seçenek
   olarak): plan başlığının araçlarında "Klasik / Serbest" (`data-hf-gorunum`, seçim tarayıcıda
   `trt-planlama-hf-gorunum`). Serbest gövde `haftalik/SerbestHafta.tsx` (Plan.tsx'te `lazy`), çekirdek

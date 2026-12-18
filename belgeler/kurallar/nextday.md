@@ -111,6 +111,27 @@
   "Öneriler ve takvim" çekmecesinde (kipsiz, öneri belgeye sürüklenir).
   Çıktı, baskı ve Word tek sütunda kalır.
 
+## AP tasarım görünümü
+
+- Beşinci görünüm "AP tasarım" (kullanıcı: AP Newsroom'un planlama sayfası çok sade ve şık; Next Day ve haftalıkta
+  aynısı olsun, renkler bizim). Seçim öbür görünümlerin seçicisinde (`NdGorunum "ap"`, klasikte ⋯ menüsünde),
+  tarayıcıda. Ortak gövde `ekranlar/ap/ApPlan.tsx`, Next Day ucu `nextday/ApNextDay.tsx`, Weekly ucu
+  `haftalik/ApHafta.tsx` (haftalik.md). Yalnız düzen alındı; AP'nin markası ve logosu yok.
+  - Düzen AP'ninki: açık tonlu başlık bandı (bölümün sis rengi), beyaz araç satırı (Filtreler, "Planlarda ara",
+    "n kayıt", sıralama: plandaki sıra / saate göre), gri gün bandı ("Cumartesi, 19 Ara"), ince çizgili sade
+    kartlar: öncelik noktası (1 dolu, 2 yarım, 3 boş), kalın başlık, gün ve GMT saat, üç satır açıklama, gri yer,
+    sağda renkli tür çipleri. Seçilen kart bölüm renginde çerçeve; masaüstünde (1100+) yanda yapışık ayrıntı:
+    öncelik, başlık, saat, açıklama, "Düzenle" ve "Paylaş" (başlık, açıklama, yer ve adres panoya), "Biçimler"
+    sekmeleri türün simgesi ve sayısıyla, altında maddeler. Telefonda araçlar tek satır, kartta çipler metnin
+    altında, ayrıntı tam ekran (Kapat, Esc ve geri tuşu: `pencereAdimi`).
+  - Next Day'de her başlık bir kart: açıklama ilk gelişme, yer ilk gelişmenin ya da muhabirin yeri, saat en erken
+    gelişme/canlı/nafize saati; türler gelişme, PKG, canlı, nafize, ULAY+SOT. Başlığa bağlı olmayan takipler
+    (متابعات) ve genel canlılar kendi kartında. Öncelik: öncelikli paket ya da canlı/LIVE 1, PKG 2, öbürü 3.
+    "Düzenle" klasiğin başlık kartını pencerede açar: görünüm yalnız gösterir, özellik eksilmez.
+  - Tür renkleri bölüm ve masa renklerinden: gelişme petrol (`--masa-planlama`), PKG Next Day mavisi, canlı özel
+    yayın kırmızısı, nafize saha moru, ULAY+SOT aylık turuncusu, öbür biçimler haftalık yeşili. CSS
+    `tasarim.css`'in sonunda `.ap-*`. Test `testler/ap-tasarim.cjs`.
+
 ## Serbest belge
 
 - Dördüncü görünüm "Serbest" (kullanıcı: planı şablon zorluyor; Word dosyası gibi açılıp serbest

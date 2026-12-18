@@ -78,6 +78,7 @@ import PlanaEkle from "../oneri/PlanaEkle";
 import { plandakiFaaliyetler } from "../../takvim";
 import { TakvimdenListe } from "../takvim/Planlarda";
 import BaslikKarti from "./BaslikKarti";
+import ApNextDay from "./ApNextDay";
 import {
   NdPencereIcerik,
   NextDayBelgesi,
@@ -122,8 +123,9 @@ const GORUNUM_ANAHTARI = "trt-planlama-nd-gorunum";
 /* Serbest belgenin düzenleyicisi (TipTap, Yjs) büyük: yalnız o görünüm açılınca yüklenir. */
 const SerbestPlan = lazy(() => import("./SerbestPlan"));
 /* "serbest" (kullanıcı: bir seçenek olarak): plan Word gibi yazılır, PKG ve hareket çip (SerbestPlan.tsx). */
-type NdGorunum = "klasik" | "yeni" | "sutunlu" | "serbest";
-const GORUNUMLER: NdGorunum[] = ["klasik", "yeni", "sutunlu", "serbest"];
+/* "ap" (kullanıcı: AP'nin planlama sayfasının aynısı, renkler bizim): sade liste ve yan ayrıntı (ApNextDay.tsx). */
+type NdGorunum = "klasik" | "yeni" | "sutunlu" | "serbest" | "ap";
+const GORUNUMLER: NdGorunum[] = ["klasik", "yeni", "sutunlu", "serbest", "ap"];
 const kayitliGorunum = (): NdGorunum => {
   try {
     const g = localStorage.getItem(GORUNUM_ANAHTARI) as NdGorunum | null;
@@ -159,6 +161,7 @@ export default function PlanEkrani({
         <SerbestPlan ben={ben} plan={plan} secim={secim} />
       </Suspense>
     );
+  if (gorunum === "ap") return <ApNextDay ben={ben} plan={plan} secim={secim} />;
   return (
     <YeniPlan
       key={gorunum}
@@ -194,7 +197,7 @@ function NdGorunumSecimi({
           data-nd-gorunum={g}
         >
           {t(
-            g === "klasik" ? "ndKlasik" : g === "yeni" ? "ndYeni" : g === "sutunlu" ? "ndSutunlu" : "ndSerbest",
+            g === "klasik" ? "ndKlasik" : g === "yeni" ? "ndYeni" : g === "sutunlu" ? "ndSutunlu" : g === "serbest" ? "ndSerbest" : "ndAp",
           )}
         </button>
       ))}

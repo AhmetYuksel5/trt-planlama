@@ -60,6 +60,7 @@ import { haftalikTakdirKalemleri, kalemBildirimi } from "../../takdir";
 import { ToplantiNotlari } from "./Toplanti";
 import { DosyaAraclari, DosyaBilgisi, HizliKalem, useDosyaPenceresi } from "./Dosya";
 import { GunCanliNafize, GunEkleDugmeleri, gunCanlilari, gunNafizeleri } from "./CanliNafize";
+import ApHafta from "./ApHafta";
 
 /* Bekleyen listesinde kalemin adı: paket önerisinde Strap, yoksa kalemin adı. */
 const kalemPkgAdi = (k: HaftalikKalem) => k.paketBasligi?.trim() || kalemAdi(k);
@@ -80,12 +81,14 @@ const kalemPkgAdi = (k: HaftalikKalem) => k.paketBasligi?.trim() || kalemAdi(k);
  * düzenleyici büyük, yalnız o görünüm açılınca yüklenir.
  */
 const HF_GORUNUM = "trt-planlama-hf-gorunum";
-type HfGorunum = "klasik" | "serbest";
+/* "ap" (kullanıcı: AP'nin planlama sayfasının aynısı, renkler bizim): gün bantlı sade liste (ApHafta.tsx). */
+type HfGorunum = "klasik" | "serbest" | "ap";
 const SerbestHafta = lazy(() => import("./SerbestHafta"));
 const HaftaTemizKopya = lazy(() => import("./SerbestHafta").then((m) => ({ default: m.HaftaTemiz })));
 const kayitliHfGorunum = (): HfGorunum => {
   try {
-    return localStorage.getItem(HF_GORUNUM) === "serbest" ? "serbest" : "klasik";
+    const g = localStorage.getItem(HF_GORUNUM);
+    return g === "serbest" || g === "ap" ? g : "klasik";
   } catch {
     return "klasik";
   }
@@ -263,9 +266,9 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
               </button>
             )}
             <div className="nd-gorunum yazdirma-gizle" role="group" aria-label={t("ndGorunum")}>
-              {(["klasik", "serbest"] as const).map((g) => (
+              {(["klasik", "serbest", "ap"] as const).map((g) => (
                 <button key={g} type="button" aria-pressed={gorunum === g} className={gorunum === g ? "secili" : ""} onClick={() => setGorunum(g)} data-hf-gorunum={g}>
-                  {t(g === "klasik" ? "ndKlasik" : "ndSerbest")}
+                  {t(g === "klasik" ? "ndKlasik" : g === "serbest" ? "ndSerbest" : "ndAp")}
                 </button>
               ))}
             </div>
@@ -289,6 +292,8 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
         <Suspense fallback={<div className="sb-yukleniyor" aria-busy="true" />}>
           <SerbestHafta ben={ben} hafta={hafta} />
         </Suspense>
+      ) : gorunum === "ap" ? (
+        <ApHafta ben={ben} hafta={hafta} />
       ) : modern ? (
         <ModernHaftalik ben={ben} hafta={hafta} />
       ) : (
