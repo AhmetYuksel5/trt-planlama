@@ -904,9 +904,14 @@ export const geriBildirimSablonuDuzenler = (ben: Kisi | undefined): boolean =>
   !!ben &&
   (!!ben.hesapYoneticisi ||
     (ben.birim === "planlama" && ben.rol === "yonetici"));
-/** Planlama öneriyi her aşamada düzeltebiliyor (plana eklendikten sonra da); muhabire gönderilmiş teklif muhabirin. */
+/*
+ * Planlama öneriyi her aşamada düzeltebiliyor (plana eklendikten sonra da). Muhabire
+ * teklifi de (kullanıcı: Planlama önerisi teklif olarak gidiyor, planlamacı kendi
+ * teklifini düzeltebilsin): kararı verebilen (teklifKarariVerebilir), muhabir değil.
+ */
 export const oneriDuzenleyebilir = (ben: Kisi | undefined, o: Oneri, d: Durum | null = anlik()): boolean =>
-  !!ben && o.durum !== "teklif" && (yapabilir(ben, "oneriDegerlendir") || (!!d && masaOneriyiDuzenler(ben, o, d)));
+  !!ben &&
+  (o.durum === "teklif" ? teklifKarariVerebilir(ben, o) : yapabilir(ben, "oneriDegerlendir") || (!!d && masaOneriyiDuzenler(ben, o, d)));
 
 /*
  * Saha paketlerinin tek tek düzeltilmesi ve muhabirden güncelleme istenmesi (kullanıcı: plana ya da Stok'a

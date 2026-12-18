@@ -59,6 +59,9 @@
   sayfasında "Planlama önerisi". Fikir gerçekten muhabirden geldiyse (telefon,
   mesaj) "Muhabirden aldım": eskisi gibi muhabirin önerisi, kanal sorulur.
   Takip muhabirin kendi gelişmesi, teklif olmaz.
+- Teklifi Planlama düzeltir (kullanıcı: planlamacı kendi teklifini düzeltebilsin):
+  `yetki.ts → oneriDuzenleyebilir` teklifte `teklifKarariVerebilir` (Planlama ya da
+  gönderen; muhabir değil). Düzeltme hareketi `oneriDuzenlendi` muhabire (`kime`).
 - Teklif de plandaki kayda bağlanır (`oneriPlanlari.ts → baglanabilirKayitlar`;
   kullanıcı: plandaki bir gelişme için muhabire paket önerilip öneri o gelişmeye
   bağlanıyor). Teklifte muhabirsiz gelişme de aday (ajans, resmî kaynak); başka

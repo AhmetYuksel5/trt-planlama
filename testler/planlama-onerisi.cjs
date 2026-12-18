@@ -50,6 +50,24 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok(o && o.kanal === "sistem" && !o.cagriId, "kanal ve çağrı yok");
   ok(d1.hareketler.some((h) => h.tip === "oneriMuhabireGonderildi" && h.oneriId === o.id && h.veri?.kime === muhabir.id), "muhabire haber");
 
+  // Planlamacı kendi teklifini düzeltir; muhabire haber. Muhabir teklifi düzeltemez.
+  await git("#/oneriler/" + o.id);
+  const kalem = p.locator("[data-oneri-duzenle]");
+  ok((await kalem.count()) > 0, "planlamacıda düzenle kalemi");
+  const yeniGelisme = "تقرير ميداني عن فتح الممر وعودة العائلات إلى القرى";
+  if (await kalem.count()) {
+    await kalem.first().click(); await p.waitForTimeout(200);
+    await p.locator("[data-oneri-duzenle-formu] [data-oneri-gelisme]").fill(yeniGelisme);
+    await p.locator("[data-oneri-duzenle-formu] [data-kisa-kaydet]").click(); await p.waitForTimeout(500);
+  }
+  const dd = await durum();
+  ok(dd.oneriler.find((x) => x.id === o.id)?.gelisme === yeniGelisme, "teklif düzeltildi");
+  ok(dd.hareketler.some((h) => h.tip === "oneriDuzenlendi" && h.oneriId === o.id && h.veri?.kime === muhabir.id), "düzeltme muhabire haber");
+  await p.evaluate((k) => localStorage.setItem("trt-planlama-oturum", k), muhabir.id);
+  await git("#/oneriler/" + o.id);
+  ok((await p.locator("[data-oneri-duzenle]").count()) === 0, "muhabirde düzenle yok");
+  await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "pl1"));
+
   // Plandaki muhabirsiz gelişmeye bağla.
   await git("#/oneriler/" + o.id);
   const aday = p.locator(`[data-plandakine-bagla] [data-bagla-aday="${gid}"] button`);

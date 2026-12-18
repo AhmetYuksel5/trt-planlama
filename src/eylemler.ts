@@ -6878,7 +6878,8 @@ export const oneriDuzenle = (ben: Kisi, oneriId: string, g: YanitOneriGirdisi) =
       return c.oneriId === oneriId && c.konu === eski && eski !== yeniKonu ? { ...c, konu: yeniKonu } : c;
     }),
   };
-  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "oneriDuzenlendi", oneriId, veri: { onceki: o.haberBasligi } }));
+  // Teklif düzeltilince muhabir haberdar: yapacağı iş değişti.
+  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "oneriDuzenlendi", oneriId, veri: { onceki: o.haberBasligi, ...(o.durum === "teklif" && o.muhabirId && { kime: o.muhabirId }) } }));
   return true;
 };
 
