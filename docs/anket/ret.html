@@ -163,6 +163,8 @@ const DILLER = ["tr", "ar", "en"];
 const $ = (i) => document.getElementById(i);
 let dil = "tr";
 try { dil = localStorage.getItem("ret-anketi-dil") || ""; } catch {}
+// Bağlantıdaki ?dil= kayıtlı seçimden önce gelir: Arapça gruba giden bağlantı telefonun diline bakmadan Arapça açılsın.
+{ const u = new URLSearchParams(location.search).get("dil"); if (DILLER.includes(u)) dil = u; }
 if (!DILLER.includes(dil)) dil = /^ar/i.test(navigator.language) ? "ar" : /^tr/i.test(navigator.language) ? "tr" : "en";
 const t = (k, a = {}) => (M[k]?.[DILLER.indexOf(dil)] ?? k).replace(/\{(\w+)\}/g, (_, x) => String(a[x] ?? ""));
 let kimlik = "";
