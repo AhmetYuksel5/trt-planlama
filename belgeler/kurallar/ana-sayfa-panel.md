@@ -126,9 +126,22 @@
     Betik `belgeler/gorsel-apps-script.md`.
   - İçerik sırası kullanıcının seçtiği şablon: özet (önceki hafta ve 4 haftalık
     ortalamayla), dikkat gerektirenler, süreç ve eğilim (önerinin yolu, güne,
-    kola, kaynağa ve kanala göre), muhabirlerin öneri performansı (göstergeler,
+    masaya, kaynağa ve kanala göre), muhabirlerin öneri performansı (göstergeler,
     ayrıntılı tablo, öne çıkanlar, muhabir kartları), gözlemler; ekler: bütün
     öneriler gün gün, retler ve gerekçeleri, karar bekleyenler, en sonda bütün
     öneriler gönderildiği gibi. Karar süresi yok (kullanıcı: gereksiz).
   - Sayfa izni `yetki.ts → sayfaGorebilir("oneri-raporu")`: kapsamı olan yönetici
     ya da tam yönetici; muhabir değil. Test `testler/oneri-raporu.cjs`.
+  - Ekranda "kol" yazılmaz, "masa" (kullanıcı: kolu nereden çıkardın; kod adları `kol`
+    kaldı, metin `orKolaGore` "Masaya göre", `orKollar` "Masalar").
+  - Tablo görünümü (kullanıcı: telefonda her muhabir ayrı kart açık duruyordu; solda
+    isimler, üstte veriler; önce bakıp onaylayacak, sonra kart kalkacak): muhabirler,
+    masalar, kaynak ve kanal (iki ayrı başlıklı tablo), öne çıkanlar (Ölçüt | Muhabir |
+    Değer) ve muhabirlerin önerileri tek tablo (`.tablo.or-matris`: isim sütunu yapışık,
+    tablo kendi kutusunda kayar). Deneme süresince "Tablo / Kart" seçimi her ekranda
+    (`MuhabirTablosuSecimi`, varsayılan tablo). Test `testler/oneri-raporu-tablo.cjs`.
+  - Önerinin yolu huni (kullanıcı: satış hunisi gibi süzülsün, en altta en temizleri
+    kalsın; bunu söyleyen cümle yazılmadan): üç tasarım seçilecek, `bilesenler/OneriHunisi.tsx`
+    — "Huni" (yamuk dilimler, renk aşağı koyulaşır), "Süzgeç" (öneriler nokta, elenenler
+    kenara düşüp söner; hareket azaltmada durağan), "Katman" (üstte dokulu, aşağı
+    pürüzsüz, sonda halka; yanda elenen sayısı). Seçilene kadar eski "Çubuk" da var.

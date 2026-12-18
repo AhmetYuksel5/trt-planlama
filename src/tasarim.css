@@ -5447,6 +5447,21 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .oneri-raporu { display: grid; gap: var(--ara-3); }
 .or-belge-baslik { display: none; }
 .or-bolum { font-size: var(--punto-buyuk); color: var(--lacivert); margin-block: var(--ara-4) 0; }
+/* Muhabir tablosu (telefonda da tablo): isim sütunu yapışık, veriler yana kayar; sayfa taşmaz, kutu kayar. */
+.or-matris-sar { margin-inline: 0; padding: 0; }
+.tablo.or-matris { min-inline-size: max-content; font-size: var(--punto-kucuk); }
+.tablo.or-matris th, .tablo.or-matris td { padding: 8px 10px; white-space: nowrap; text-align: center; }
+.tablo.or-matris th { white-space: normal; min-inline-size: 5em; max-inline-size: 7em; vertical-align: bottom; line-height: 1.25; }
+.tablo.or-matris th:first-child, .tablo.or-matris td:first-child {
+  position: sticky; inset-inline-start: 0; z-index: 1; background: var(--yuzey); text-align: start;
+  max-inline-size: 9.5em; white-space: normal; box-shadow: inset -1px 0 0 var(--cizgi);
+}
+.tablo.or-matris td:first-child small { display: block; color: var(--sonuk); }
+.tablo.or-matris th:first-child { background: var(--yuzey-2); }
+/* Muhabirlerin önerileri: başlık sütunu sarılır, kişi değişince ince ayraç. */
+.tablo.or-oneri-tablosu td.or-metin { white-space: normal; min-inline-size: 14em; text-align: start; }
+.tablo.or-oneri-tablosu tr.or-kisi-bas td { border-block-start: 2px solid var(--cizgi); }
+.tablo.or-matris tr.or-soluk td:first-child { background: var(--yuzey); }
 .or-ek { border-block-start: 3px double var(--cizgi); padding-block-start: var(--ara-3); }
 .oneri-raporu h3 { font-size: var(--punto-kucuk); margin-block: 0 var(--ara-2); color: var(--sonuk); }
 .or-kutular { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--ara-2); }
@@ -5468,6 +5483,60 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 .or-isik-uyari { background: var(--uyari); }
 .or-isik-sari { background: var(--st-sari); }
 .or-iki { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--ara-3); }
+/*
+ * Önerinin yolu, huni tasarımları (bilesenler/OneriHunisi.tsx). Renk aşağı doğru sisten koyu vurguya;
+ * son aşama parlak. Satır: ad | şekil | sayı.
+ */
+.hn-secim { margin-block: var(--ara-2); }
+.hn { display: grid; gap: 4px; margin-block-start: var(--ara-2); }
+.hn-satir { --oran: calc(var(--i) / max(var(--adim), 1)); display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 4.8em; gap: var(--ara-2); align-items: center; }
+.hn-ad { font-size: var(--punto-kucuk); color: var(--sonuk); line-height: 1.25; }
+.hn-sayi { font-size: var(--punto); text-align: end; white-space: nowrap; color: var(--murekkep); }
+.hn-sayi small { display: block; font-weight: 500; color: var(--sonuk); font-size: var(--punto-kucuk); }
+/* 1. Huni: yamuk dilimler. */
+.hn-dilim {
+  display: block; block-size: 44px;
+  background: color-mix(in srgb, var(--vurgu) calc(28% + var(--oran) * 62%), var(--yuzey-2));
+  clip-path: polygon(calc(50% - var(--ust) / 2) 0, calc(50% + var(--ust) / 2) 0, calc(50% + var(--alt) / 2) 100%, calc(50% - var(--alt) / 2) 100%);
+  transition: clip-path 0.6s ease;
+}
+.hn-dilim.son { background: linear-gradient(180deg, var(--vurgu), color-mix(in srgb, var(--vurgu) 70%, #fff)); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--vurgu) 45%, transparent)); }
+.hn-huni .hn-satir:last-child .hn-sayi { color: var(--vurgu); }
+/* 2. Süzgeç: bant, noktalar, düşenler. */
+.hn-bant { display: block; inline-size: 100%; block-size: 56px; overflow: visible; }
+.hn-govde { fill: color-mix(in srgb, var(--vurgu) calc(8% + var(--oran) * 14%), var(--yuzey)); stroke: color-mix(in srgb, var(--vurgu) 30%, var(--cizgi)); stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+.hn-nokta { fill: color-mix(in srgb, var(--vurgu) calc(45% + var(--oran) * 55%), var(--sonuk)); animation: hn-sal 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.hn-bant.son .hn-nokta { fill: var(--vurgu); filter: drop-shadow(0 0 2px color-mix(in srgb, var(--vurgu) 70%, transparent)); }
+.hn-dusen { fill: var(--sonuk); opacity: 0.35; animation: hn-dus 4.2s ease-in infinite; transform-box: fill-box; }
+.hn-dusen.sol { --yon: -1; }
+.hn-dusen.sag { --yon: 1; }
+@keyframes hn-sal { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+@keyframes hn-dus { 0% { transform: translate(0, 0); opacity: 0.4; } 100% { transform: translate(calc(var(--yon) * 8px), 22px); opacity: 0; } }
+.hn-suzgec .hn-satir:last-child .hn-sayi { color: var(--vurgu); }
+/* 3. Katman: daralan, aşağı doğru pürüzsüzleşen katmanlar. */
+.hn-katman { gap: 6px; }
+.hn-kat-satir { --oran: calc(var(--i) / max(var(--adim), 1)); display: grid; grid-template-columns: 3em minmax(0, 1fr) 3em; align-items: center; }
+.hn-elenen { font-size: var(--punto-kucuk); color: var(--sonuk); opacity: 0.7; text-align: end; padding-inline-end: 6px; }
+.hn-kat {
+  justify-self: center; display: flex; align-items: center; justify-content: space-between; gap: var(--ara-2);
+  min-block-size: 48px; padding: 6px 14px; border-radius: 10px; box-sizing: border-box; min-inline-size: 0;
+  color: var(--murekkep);
+  background:
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--sonuk) calc((1 - var(--oran)) * 14%), transparent) 0 3px, transparent 3px 7px),
+    color-mix(in srgb, var(--vurgu) calc(10% + var(--oran) * 30%), var(--yuzey));
+  border: 1px solid color-mix(in srgb, var(--vurgu) calc(15% + var(--oran) * 40%), var(--cizgi));
+  transition: inline-size 0.6s ease;
+}
+.hn-kat .hn-ad { color: inherit; font-weight: 600; line-height: 1.2; min-inline-size: 0; }
+.hn-kat .hn-sayi small { display: inline; margin-inline-start: 4px; }
+.hn-kat.son { background: linear-gradient(180deg, color-mix(in srgb, var(--vurgu) 92%, #fff), var(--vurgu)); color: var(--vurgu-yazi); border-color: transparent; box-shadow: 0 0 0 3px var(--yuzey), 0 0 0 5px color-mix(in srgb, var(--vurgu) 55%, transparent), 0 6px 18px color-mix(in srgb, var(--vurgu) 30%, transparent); }
+.hn-kat.son .hn-sayi, .hn-kat.son .hn-sayi small { color: inherit; }
+@media (max-width: 760px) {
+  .hn-satir { grid-template-columns: 6.5em minmax(0, 1fr) 4em; }
+  .hn-kat-satir { grid-template-columns: 2.4em minmax(0, 1fr) 0.4em; }
+  .hn-kat { padding-inline: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .hn-nokta, .hn-dusen { animation: none; } .hn-dilim, .hn-kat { transition: none; } }
 .or-huni { display: grid; grid-template-columns: 9em 1fr 5em; gap: var(--ara-2); align-items: center; margin-block: var(--ara-1); font-size: var(--punto-kucuk); }
 .or-cubuk-kap { background: var(--yuzey-2); border-radius: var(--yaricap); height: 18px; overflow: hidden; }
 .or-cubuk { display: block; height: 18px; background: var(--vurgu); border-radius: var(--yaricap); }

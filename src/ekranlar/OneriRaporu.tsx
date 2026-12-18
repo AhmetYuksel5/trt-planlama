@@ -9,6 +9,7 @@ import { istanbulGunu, kaynakGrubu, oneriRaporu, raporHaftalari, sonRaporHaftasi
 import { gunEkle } from "../tarih";
 import { kisiBul, useVeri, type Durum, type Kisi, type Oneri } from "../veri";
 import { SayfaBasi } from "./ana/Planlama";
+import { HuniSecimi, OneriHunisi, type HuniTasarimi } from "../bilesenler/OneriHunisi";
 
 /*
  * Haftalık öneri raporu (oneriRaporu.ts; kullanıcı: yönetici panelinde, üstte,
@@ -124,8 +125,31 @@ export function OneriRaporuSayfasi({ ben, hafta: istenen }: { ben: Kisi; hafta?:
   );
 }
 
+/*
+ * Muhabirlerin öneri performansı telefonda kişi başına kart oluyordu (kullanıcı: hepsi ayrı ayrı açık
+ * duruyor; solda isimler, üstte veriler olan tablo istiyor, onaylarsa kart kalkacak). Deneme süresince
+ * iki görünüm her ekranda seçilebilir; tabloda isim sütunu yapışık, veriler yana kayar.
+ */
+type MuhabirGorunum = "tablo" | "kart";
+function MuhabirTablosuSecimi({ deger, degistir }: { deger: MuhabirGorunum; degistir: (g: MuhabirGorunum) => void }) {
+  const { t } = useDil();
+  return (
+    <div className="sekmeler ara-ust yazdirma-gizle" role="tablist" aria-label={t("orMuhabirler")}>
+      {(["tablo", "kart"] as const).map((g) => (
+        <button key={g} type="button" role="tab" aria-selected={deger === g} className={deger === g ? "acik" : ""} onClick={() => degistir(g)} data-or-gorunum-sec={g}>
+          {t(g === "tablo" ? "orTabloGorunum" : "orKartGorunum")}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Durum; baslik: string; kisiAdi: (id: string) => string }) {
   const { t, dil } = useDil();
+  const [muhabirGorunum, setMuhabirGorunum] = useState<MuhabirGorunum>("tablo");
+  const matris = muhabirGorunum === "tablo";
+  // Önerinin yolu: üç huni tasarımından biri seçilecek (kullanıcı); o güne kadar eski çubuklar da seçilebilir.
+  const [huniTasarimi, setHuniTasarimi] = useState<HuniTasarimi | "cubuk">("huni");
   const zaman = (z: string) => `${tarihYaz(istanbulGunu(z), dil, "kisa")} ${saatYaz(z, dil)}`;
   const enCokGun = Math.max(1, ...r.gunler.map((g) => g.sayi));
   const huni: [Anahtar, number][] = [
@@ -199,7 +223,9 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
       <div className="or-iki">
         <div className="kart">
           <h3>{t("orYol")}</h3>
-          {huni.map(([k, n]) => (
+          <HuniSecimi deger={huniTasarimi} degistir={setHuniTasarimi} />
+          {huniTasarimi !== "cubuk" && <OneriHunisi tasarim={huniTasarimi} asamalar={huni.map(([k, n]) => ({ ad: t(k), n }))} />}
+          {huniTasarimi === "cubuk" && huni.map(([k, n]) => (
             <div className="or-huni" key={k}>
               <span>{t(k)}</span>
               <span className="or-cubuk-kap">
@@ -225,9 +251,10 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
         </div>
       </div>
       <div className="or-iki">
-        <div className="kart tablo-sar">
+        <div className={`kart tablo-sar${matris ? " or-matris-sar" : ""}`}>
           <h3>{t("orKolaGore")}</h3>
-          <table className="tablo kartli">
+          <MuhabirTablosuSecimi deger={muhabirGorunum} degistir={setMuhabirGorunum} />
+          <table className={matris ? "tablo or-matris" : "tablo kartli"} data-or-masalar>
             <thead>
               <tr>
                 <th>{t("tur")}</th>
@@ -252,9 +279,19 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
             </tbody>
           </table>
         </div>
-        <div className="kart tablo-sar">
+        <div className={`kart tablo-sar${matris ? " or-matris-sar" : ""}`}>
           <h3>{t("orKaynakKanal")}</h3>
-          <table className="tablo kartli">
+          {/* Tabloda kaynak ve kanal ayrı başlıklı iki tablo: sütunları farklı (kaynakta plana giren, kanalda pay). */}
+          <table className={matris ? "tablo or-matris" : "tablo kartli"} data-or-kaynaklar>
+            {matris && (
+              <thead>
+                <tr>
+                  <th>{t("kaynak")}</th>
+                  <th>{t("orGelen")}</th>
+                  <th>{t("orPlanaGiren")}</th>
+                </tr>
+              </thead>
+            )}
             <tbody>
               {r.kaynaklar.map((k) => (
                 <tr key={k.kaynak}>
@@ -263,6 +300,19 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
                   <td data-etiket={t("orPlanaGiren")}>{k.kabul}</td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+          <table className={matris ? "tablo or-matris ara-ust" : "tablo kartli"} data-or-kanallar>
+            {matris && (
+              <thead>
+                <tr>
+                  <th>{t("orKanal")}</th>
+                  <th>{t("orGelen")}</th>
+                  <th>{t("orPay")}</th>
+                </tr>
+              </thead>
+            )}
+            <tbody>
               {r.kanallar.map((k) => (
                 <tr key={k.kanal}>
                   <td className="birincil" data-etiket={t("kanal")}>{t(KANAL_ADI[k.kanal])}</td>
@@ -286,8 +336,9 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
         <Kutu ad={t("orDuzeltmeyeGiden")} deger={r.duzeltmeyeGiden} ek={t("orYenidenGelen", { n: r.duzeltmedenDonen })} />
         <Kutu ad={t("orEpostaPayi")} deger={yuzde(r.epostaPayi)} />
       </div>
-      <div className="kart tablo-sar">
-        <table className="tablo kartli" data-or-muhabirler>
+      <MuhabirTablosuSecimi deger={muhabirGorunum} degistir={setMuhabirGorunum} />
+      <div className={`kart tablo-sar${matris ? " or-matris-sar" : ""}`}>
+        <table className={matris ? "tablo or-matris" : "tablo kartli"} data-or-muhabirler data-or-gorunum={matris ? "tablo" : "kart"}>
           <thead>
             <tr>
               <th>{t("muhabir")}</th>
@@ -335,6 +386,70 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
           </tbody>
         </table>
       </div>
+      {/* Tablo görünümünde öne çıkanlar ve muhabirlerin önerileri tek tablo (kullanıcı: ayrı ayrı değil, temiz tablo). */}
+      {matris && r.oneCikanlar.length > 0 && (
+        <div className="kart tablo-sar or-matris-sar">
+          <h3 className="or-art">{t("orOneCikanlar")}</h3>
+          <table className="tablo or-matris" data-or-one-cikanlar>
+            <thead>
+              <tr>
+                <th>{t("orOlcut")}</th>
+                <th>{t("muhabir")}</th>
+                <th>{t("orDeger")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.oneCikanlar.map((x) => (
+                <tr key={x.tur}>
+                  <td>{t(x.tur === "enCok" ? "orOcEnCokAd" : x.tur === "enYuksekKabul" ? "orOcKabulAd" : x.tur === "enCokTamamlanan" ? "orOcTamamAd" : "orOcArtisAd")}</td>
+                  <td>{kisiAdi(x.kisi)}</td>
+                  <td>
+                    <b>{x.tur === "enYuksekKabul" ? yuzde(x.deger) : x.tur === "enCokArtis" ? `${ondalik(x.onceki ?? 0)} → ${x.deger}` : x.deger}</b>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {matris && r.muhabirler.some((m) => m.gonderdi > 0) && (
+        <div className="kart tablo-sar or-matris-sar">
+          <h3>{t("orMuhabirOnerileri")}</h3>
+          <table className="tablo or-matris or-oneri-tablosu" data-or-muhabir-onerileri>
+            <thead>
+              <tr>
+                <th>{t("muhabir")}</th>
+                <th>{t("gun")}</th>
+                <th>{t("paketBasligi")}</th>
+                <th>{t("tur")}</th>
+                <th>{t("durum")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.muhabirler
+                .filter((m) => m.gonderdi > 0)
+                .flatMap((m) =>
+                  m.oneriler.map((o, k) => (
+                    <tr key={o.id} className={k === 0 ? "or-kisi-bas" : ""}>
+                      <td>{k === 0 ? kisiAdi(m.kisi.id) : ""}</td>
+                      <td>{gunAdi(istanbulGunu(o.zaman), dil)}</td>
+                      <td className="or-metin">
+                        <Icerik>{o.paketBasligi || o.haberBasligi}</Icerik>
+                      </td>
+                      <td>
+                        {t(TUR_ADI[o.tur])}
+                        {o.bicim ? ` / ${t(BICIM_ADI(o.bicim))}` : ""}
+                      </td>
+                      <td>{sonucRozet(o)}</td>
+                    </tr>
+                  )),
+                )}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {!matris && (
+        <>
       {r.oneCikanlar.length > 0 && (
         <div className="kart">
           <h3 className="or-art">{t("orOneCikanlar")}</h3>
@@ -382,6 +497,8 @@ function OneriRaporuGovdesi({ r, v, baslik, kisiAdi }: { r: OneriRaporu; v: Duru
           ))}
       </div>
 
+        </>
+      )}
       <h2 className="or-bolum">{t("orGozlemler")}</h2>
       <div className="kart">
         <ul className="or-liste">
