@@ -166,8 +166,16 @@
   bağlanmıyordu). Paket açan her yol (`kalemPaketiAc`, `eksikKalemPaketi`, `haftaliktanPaket`) paketin `oneriId`'sini,
   masrafını, teslim tahminini oradan alır; önerinin `paketId`'si boşsa yazılır (`oneriyePaketYaz`). Eski kayıt açılışta
   onarılır (`haftalikAktarimlariniTamamla → kalemPaketleriniOneriyeBagla`). Test `testler/hafta-pkg-oneri.cjs`.
+  Bağlı PKG kaleminin muhabiri yoksa gelişme kaleminin muhabiri (`kalemPaketMuhabiri`; kullanıcı: gelişmenin içinde
+  görevlendirilen paket muhabire iş olarak düşmüyordu, dosyada birden çok muhabir varken TBC açılıyordu); öncesinden
+  muhabirsiz kalmış paket açılışta ona verilir, onaylıysa görev bildirimi (`gelismePaketMuhabirleriniYaz`).
+  Planı henüz açılmamış güne giden paketli kalemin paketi kesinleşmede planı olmadan açılır (kullanıcı: paketle
+  görevlendirilen muhabire görev düşmüyordu; paket o günün planı açılınca doğuyordu, plan yalnız yarına açılıyor):
+  `erkenKalemPaketi` → `kalemPaketiAc(plan yok)`: `sonTarih` kalemin günü, muhabire "paketOnaylandi", kalemde
+  `aktarim.paketId`. Plan açılınca aktarım (`haftaliktanAktar`) aynı paketi plana bağlar (planId, başlık, gelişme;
+  ikinci paket açılmaz). Bu kuraldan önce kesinleşmiş haftalar açılışta (`haftalikAktarimlariniTamamla`) aynı yoldan.
   Kesinleşmede paketli kabul edilen (kalemi ya da ona bağlı PKG kalemi paketli, `kalemPaketBekler`) önerinin paketi o
-  günün Next Day planı açılınca doğuyor; o güne dek öneride `paketBekleniyor` (kullanıcı: haber 20'sinde, plan yalnız
+  günün Next Day planı açılınca doğuyordu; işaret olarak öneride `paketBekleniyor` (kullanıcı: haber 20'sinde, plan yalnız
   yarına açık; muhabirin ekranı "Gelişme olarak · paketsiz" diyordu). Muhabirin ekranının iki "paketsiz" kuralı
   (`Tablolar.tsx → OneriDurumRozeti`, `OneriKarti.tsx`) hiç paketi olmayan işaretli öneride susar. Eski kesinleşmeler
   açılışta işaretlenir (`paketBekleyenOnerileriIsaretle`). Demoda muhabir Weekly'yi okuyabildiği için rozet gizli
@@ -327,7 +335,9 @@
 - Tek PKG düğmesi ("Yalnız gelişme / Paket iste" yerine; `HaftalikKalem.paketIstendi`). "PKG ekle" ve günsüz
   kalem hep paket. Paket olarak gönderilen öneri "Gündeme ekle"yle paket isteği gelir. İki durum (kullanıcı):
   öneriden gelen ya da Strap'i ve muhabiri yazılmış PKG görevlendirmedir, Weekly'de karar bekler; öneriden
-  gelmeyen, Strap'i ya da muhabiri olmayan (TBC dahil) PKG "PKG … TBC" notudur (`haftalik.ts → pkgNotu`):
+  gelmeyen, Strap'i ya da muhabiri olmayan (TBC dahil) PKG "PKG … TBC" notudur (`haftalik.ts → pkgNotu`; bir
+  gelişmeye bağlı Strap'li PKG not değildir, muhabiri ve önerisi gelişmenin, kararı toplantı verir: kullanıcı,
+  gelişmenin içinde görevlendirilen paket kendiliğinden "Next Day'de karar" olup muhabire görev olarak düşmüyordu):
   paket istenecek ama plan olgunlaşmamış. Not Weekly'de karar beklemez (`kararGerekir`), kesinleşirken
   "Next Day'de karar ver" olur (`haftalikKesinlestir`) ve o günün planında PKG PROPOSAL olarak planlamacının
   önüne düşer: Strap ve muhabir orada eklenir, görev orada verilir ya da silinir. Strap'siz paketin Strap'i

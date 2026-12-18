@@ -2364,12 +2364,15 @@ export const haftalikAktarimlariniTamamla = (): boolean => {
     for (const k of h.kalemler.filter((x) => nextDayeGider(x) && !x.aktarim?.planId)) {
       const plan = d.planlar.find((p) => p.tarih === k.tarih);
       if (plan && planAktarimaAcik(plan)) d = haftaliktanAktar(d, SISTEM, h.id, k, plan);
+      // Planı henüz açılmamış gün: paket şimdiden (muhabire görev düşsün); bu kuraldan önce kesinleşmiş haftalar da.
+      else if (!plan) d = erkenKalemPaketi(d, SISTEM, h.id, k);
     }
     for (const k of h.kalemler.filter((x) => nextDayeGider(x) && x.aktarim?.planId && !x.aktarim.paketId)) d = eksikKalemPaketi(d, h.id, k);
     d = haftaninCanliNafizeleriniAktar(d, SISTEM, h.id);
   }
   d = basliksizKalemPaketleriniBagla(d);
   d = kalemPaketleriniOneriyeBagla(d);
+  d = gelismePaketMuhabirleriniYaz(d);
   d = paketBekleyenOnerileriIsaretle(d);
   if (d === once) return false;
   kaydet(d);
@@ -2392,6 +2395,10 @@ export const haftalikAktarimlariniTamamla = (): boolean => {
 const kalemPaketMuhabiri = (d: Durum, haftaId: string, k: HaftalikKalem): { muhabirId?: string; tbc: boolean } | null => {
   if (k.muhabirler[0]) return { muhabirId: k.muhabirler[0], tbc: false };
   const h = haftaBul(d, haftaId);
+  // Gelişmeye bağlı PKG'nin muhabiri yoksa gelişmeninki (kullanıcı: gelişmenin içinde görevlendirilen paket muhabire
+  // iş olarak düşmüyordu; dosyada birden çok muhabir varken paket TBC açılıyordu).
+  const gelisme = k.gelismeKalemId ? h?.kalemler.find((x) => x.id === k.gelismeKalemId) : undefined;
+  if (gelisme?.muhabirler[0]) return { muhabirId: gelisme.muhabirler[0], tbc: false };
   const dosya = h && k.baslikId ? haftaDosyasi(h, k.tarih ?? "", k.baslikId) : undefined;
   if (dosya?.muhabirler.length === 1) return { muhabirId: dosya.muhabirler[0].kisiId, tbc: false };
   return k.muhabirTbc || dosya?.muhabirTbc || dosya?.muhabirler.length || kalemStrapPaketi(d, k) ? { tbc: true } : null;
@@ -2402,10 +2409,21 @@ const kalemPaketAcar = (d: Durum, haftaId: string, k: HaftalikKalem) => {
   return !!kalemPaketMuhabiri(d, haftaId, k) && !!bicim && paketDogurur(k) && (!!kalemStrapPaketi(d, k) || !!k.takdirBildirimi);
 };
 
-const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem, plan: NextDayPlan, pbId: string | undefined, gelismeId?: string): [Durum, string | undefined] => {
+/*
+ * Plan yoksa (kullanıcı: Weekly'de paketle görevlendirilen muhabire görev düşmüyordu; paket o günün Next Day planı
+ * açılınca doğuyordu, plan yalnız yarına açılıyor) paket planı olmadan, teslim günü kalemin günü olarak açılır:
+ * muhabire o an görev ve bildirim. Plan açılınca aynı paket plana bağlanır (ikinci paket açılmaz).
+ */
+const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem, plan: NextDayPlan | undefined, pbId: string | undefined, gelismeId?: string): [Durum, string | undefined] => {
+  const erken = d.paketler.find((x) => x.haftalikKalemId === k.id && !x.planId && x.durum !== "iptal");
+  if (erken) {
+    if (!plan) return [d, erken.id];
+    return [{ ...d, paketler: d.paketler.map((x) => (x.id === erken.id ? { ...x, planId: plan.id, planBaslikId: pbId, ...(gelismeId && pbId && { gelismeId }), guncelleme: simdi() } : x)) }, erken.id];
+  }
   const kim = kalemPaketMuhabiri(d, haftaId, k);
   if (!kim || !kalemPaketAcar(d, haftaId, k)) return [d, undefined];
-  const paketId = `p-${turet(plan.id, k.id)}`;
+  const kok = plan?.id ?? haftaId;
+  const paketId = `p-${turet(kok, k.id)}`;
   /*
    * Kimlik kalemden: aynı kalem yeniden aktarılırsa (kalemin "aktarıldı" izi başka bir tarayıcının eski
    * yazışıyla düşmüştü) var olan paket ezilmez. Ezilince "yapılmadı" diye kapanmış paket yeniden "onaylandı"
@@ -2419,9 +2437,7 @@ const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKal
   const paket: Paket = {
     id: paketId,
     kod,
-    planId: plan.id,
-    planBaslikId: pbId,
-    ...(gelismeId && pbId && { gelismeId }),
+    ...(plan ? { planId: plan.id, planBaslikId: pbId, ...(gelismeId && pbId && { gelismeId }) } : k.tarih ? { sonTarih: k.tarih } : {}),
     baslik: kalemPaketBasligi(d, k),
     sehir: kisiBul(d, muhabirId)?.sehir ?? "istanbul",
     ...kalemPaketYeri(k, kisiBul(d, muhabirId)?.sehir ?? "istanbul"),
@@ -2450,8 +2466,8 @@ const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKal
   if (muhabirId && !ndKarari(k))
     d = sartliMi(k)
       ? // Şartlı kabul muhabire gitmez (kullanıcı: haber merkezinin iç işi; yetki.ts → sartGorur).
-        hareketYaz(d, { kisiId, tip: "paketSartliKabul", paketId, haftaId, planId: plan.id, veri: { not: k.kosul ?? "" } }, `po-${turet(plan.id, k.id)}`)
-      : hareketYaz(d, { kisiId, tip: "paketOnaylandi", paketId, haftaId, planId: plan.id, veri: { kime: muhabirId } }, `po-${turet(plan.id, k.id)}`);
+        hareketYaz(d, { kisiId, tip: "paketSartliKabul", paketId, haftaId, ...(plan && { planId: plan.id }), veri: { not: k.kosul ?? "" } }, `po-${turet(kok, k.id)}`)
+      : hareketYaz(d, { kisiId, tip: "paketOnaylandi", paketId, haftaId, ...(plan && { planId: plan.id }), veri: { kime: muhabirId } }, `po-${turet(kok, k.id)}`);
   return [d, paketId];
 };
 
@@ -2521,6 +2537,24 @@ const oneriyePaketYaz = (d: Durum, k: HaftalikKalem, paketId: string | undefined
  * Onarım: gelişmeye bağlı PKG kaleminden öneriye bağlanmadan açılmış paket (kalemOneriId'den önce). Muhabir Weekly'yi
  * okuyamıyor; bağ paketin kendisinde olmalı, yoksa haberi "paketsiz" görünüyor. İptal paketlere dokunulmaz.
  */
+/*
+ * Onarım: gelişmeye bağlı PKG kaleminden muhabirsiz (TBC) açılmış paket, gelişmenin muhabiri biliniyorsa ona
+ * verilir; onaylıysa muhabire görev bildirimi (kalemPaketMuhabiri'nin gelişme kuralından önce).
+ */
+const gelismePaketMuhabirleriniYaz = (d: Durum): Durum => {
+  for (const h of d.haftalik)
+    for (const k of h.kalemler) {
+      if (!k.gelismeKalemId || k.muhabirler[0]) continue;
+      const m = h.kalemler.find((x) => x.id === k.gelismeKalemId)?.muhabirler[0];
+      if (!m) continue;
+      const p = d.paketler.find((x) => x.haftalikKalemId === k.id && !x.muhabirId && x.durum !== "iptal" && x.durum !== "tamamlandi");
+      if (!p) continue;
+      d = { ...d, paketler: d.paketler.map((x) => (x.id === p.id ? { ...x, muhabirId: m, muhabirTbc: undefined, sehir: kisiBul(d, m)?.sehir ?? x.sehir, guncelleme: simdi() } : x)) };
+      if (p.durum === "onaylandi" && !sartliMi(k) && !ndKarari(k)) d = hareketYaz(d, { kisiId: SISTEM, tip: "paketOnaylandi", paketId: p.id, haftaId: h.id, ...(p.planId && { planId: p.planId }), veri: { kime: m } }, `pm-${p.id}`);
+    }
+  return d;
+};
+
 const kalemPaketleriniOneriyeBagla = (d: Durum): Durum => {
   const kalemler = new Map(d.haftalik.flatMap((h) => h.kalemler).map((k) => [k.id, k] as const));
   let degisti = false;
@@ -2538,6 +2572,19 @@ const kalemPaketleriniOneriyeBagla = (d: Durum): Durum => {
     if (k && !k.oneriId && p.oneriId && p.durum !== "iptal") d = oneriyePaketYaz(d, k, p.id);
   }
   return d;
+};
+
+/*
+ * Günü gelmemiş (planı açılmamış) Next Day kaleminin paketi planı olmadan (kalemPaketiAc): muhabire görev şimdi.
+ * Kalemin izi yalnız paket; planId plan açılınca aktarımla yazılır, aktarım bu paketi plana bağlar.
+ */
+const erkenKalemPaketi = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem): Durum => {
+  if (k.aktarim?.paketId || !k.tarih || k.tarih <= bugun() || d.planlar.some((p) => p.tarih === k.tarih)) return d;
+  let paketId: string | undefined;
+  [d, paketId] = kalemPaketiAc(d, kisiId, haftaId, k, undefined, undefined);
+  if (!paketId) return d;
+  d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { ...x.aktarim, paketId } }));
+  return oneriyePaketYaz(d, k, paketId);
 };
 
 /* Onarım: işaretten önce kesinleşmiş haftanın paketli kabul edilen önerisi (paketi henüz doğmamış) işaretlenir. */
@@ -2727,6 +2774,7 @@ export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = tru
       const plan = d.planlar.find((p) => p.tarih === k.tarih);
       // Plan henüz yoksa sistem açınca çekiyor (yarinPlaniniAc). Onaylı plana da giriyor (önce kayboluyordu); devredilmiş gün geçmişte kaldı.
       if (plan && planAktarimaAcik(plan)) d = haftaliktanAktar(d, ben.id, haftaId, k, plan);
+      else if (!plan) d = erkenKalemPaketi(d, ben.id, haftaId, k);
     } else if (paketDogurur(k)) {
       d = haftaliktanPaket(d, ben, haftaId, k);
     }

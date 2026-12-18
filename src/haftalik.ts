@@ -111,8 +111,11 @@ const paketIstenen = (k: HaftalikKalem) => (!!k.paketBasligi?.trim() || !!k.pake
  * ver" olur (eylemler.ts → haftalikKesinlestir), o günün planında PKG PROPOSAL olarak planlamacının önüne düşer:
  * Strap ve muhabir orada eklenir, görev orada verilir ya da silinir. Muhabiri TBC işaretlemek de aynısı.
  */
+// Gelişmeye bağlı Strap'li PKG TBC değil (kullanıcı: gelişmenin içinde görevlendirilen paket muhabire düşmüyordu): muhabiri
+// ve önerisi gelişme kaleminde (kalemPaketMuhabiri, kalemOneriId); kendi muhabiri yok diye kararı kendiliğinden Next Day'e
+// gidiyor, paket "değerlendiriliyor" açılıp görev olmuyordu. Kararı toplantı verir.
 export const pkgNotu = (k: HaftalikKalem) =>
-  !!k.tarih && !k.oneriId && !k.takdirBildirimi && paketIstenen(k) && (!k.paketBasligi?.trim() || !k.muhabirler.length);
+  !!k.tarih && !k.oneriId && !k.takdirBildirimi && paketIstenen(k) && (!k.paketBasligi?.trim() || (!k.muhabirler.length && !k.gelismeKalemId));
 /*
  * Karar gerektirmeyen kalemin kendiliğinden kararı: paketsiz gelişme kabul, "PKG … TBC" notu Next Day'e. Kesinleştirmede
  * verilir; kesinleşmiş haftaya sonradan eklenen ya da düzeltilen kalemde de (kullanıcı: Weekly'de TBC bırakılan paket
