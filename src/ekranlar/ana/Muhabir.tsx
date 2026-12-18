@@ -243,7 +243,34 @@ function OneriSatiri({ o, not }: { o: Oneri; not?: string }) {
         </small>
       </div>
       <OneriDurumRozeti oneri={o} />
+      <SahaOzeti o={o} />
     </li>
+  );
+}
+
+/*
+ * Saha görevinin paketlerinden muhabire dönenler (kullanıcı: reddedilen paketi Önerilerim'de de görsün; önce yalnız
+ * bildirimde ve önerinin sayfasındaydı): reddedilen ve güncelleme bekleyen paket sayısı. Ayrıntı önerinin sayfasında.
+ */
+function SahaOzeti({ o }: { o: Oneri | undefined }) {
+  const { t } = useDil();
+  const l = o?.saha?.paketler ?? [];
+  const ret = l.filter((p) => p.ret).length;
+  const istek = l.filter((p) => p.istek && !p.ret).length;
+  if (!ret && !istek) return null;
+  return (
+    <>
+      {ret > 0 && (
+        <span className="saha-rozet" data-saha-ozet-ret={ret}>
+          <Rozet ton="kotu">{t("sahaRetSayisi", { n: ret })}</Rozet>
+        </span>
+      )}
+      {istek > 0 && (
+        <span className="saha-rozet" data-saha-ozet-istek={istek}>
+          <Rozet ton="uyari">{t("sahaIstekSayisi", { n: istek })}</Rozet>
+        </span>
+      )}
+    </>
   );
 }
 
@@ -271,6 +298,7 @@ function PaketSatiri({ paketId }: { paketId: string }) {
       </div>
       {p.oncelikli && <OncelikRozeti />}
       {geciktiMi(p) && <Rozet ton="kotu">{t("gecikti")}</Rozet>}
+      <SahaOzeti o={p.oneriId ? v.oneriler.find((x) => x.id === p.oneriId) : undefined} />
       {/* İşin düğmeleri yalnız Yapılacaklar'da: aynı paket iki sayfada iki ayrı düğmeyle duruyor, muhabir hangisinde işaretleyeceğini bilemiyordu. */}
       <a className="dugme dugme-kucuk" href="#/yapilacaklar" data-oneri-ise={p.id}>
         {t("mYapilacaklar")} <ArrowRight size={14} className="yon" />

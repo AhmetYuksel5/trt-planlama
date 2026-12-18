@@ -190,6 +190,9 @@ Stok'taki yeri değişmez; yalnız `Oneri.saha.paketler[i]` değişir (kural kı
   öneri ve öbür paketler yerinde. Stok'ta satır yerinde soluk ve üstü çizili, "Reddedildi" (`TabloSatiri.sahaRet`);
   kopya, Excel, baskı (`ciktiSatirlari`; ortak masraf hücresi kalan paketlerle yayılır) ve görev postası
   (`sahaMetni`) almaz. Hareket `sahaPaketiReddedildi`, telefon `sahaRet`; "Reddi geri al" (`sahaPaketiRetGeriAlindi`).
+- Muhabirin Önerilerim'inde önerinin (plana girdiyse paketin) satırında "n paket reddedildi" ve "n paket
+  güncelleme bekliyor" (kullanıcı: reddedilen paketi yalnız bildirimde ve önerinin sayfasında görüyordu;
+  `Muhabir.tsx → SahaOzeti`); ayrıntı önerinin sayfasında.
 - Etiket: saha paketinin Stok satırında ve telefon kartında strap'in önünde, muhabirin istek listesinde
   "Saha görevi" (`SahaEtiketi`; ekranda, çıktıda yok). Önerinin kendi satırında yok (onun saha başı var).
 - Önerinin düzenleme formu (`sahaTemiz`) istek, yanıt, not ve ret alanlarını korur. Test `testler/saha-revize.cjs`.

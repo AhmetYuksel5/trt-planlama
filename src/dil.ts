@@ -1172,6 +1172,8 @@ const M = {
   sahaRetGeriAl: m("Reddi geri al", "التراجع عن الرفض", "Undo rejection"),
   sahaIslemler: m("İşlemler", "إجراءات", "Actions"),
   sahaPaketEtiketi: m("Saha görevi", "مهمة ميدانية", "Field assignment"),
+  sahaRetSayisi: m("{n} paket reddedildi", "رُفض {n} من التقارير", "{n} package(s) rejected"),
+  sahaIstekSayisi: m("{n} paket güncelleme bekliyor", "{n} من التقارير بانتظار التحديث", "{n} package(s) awaiting update"),
   ykSahaIstekleri: m("Güncelleme istenen saha paketleri", "تقارير ميدانية مطلوب تحديثها", "Field packages to update"),
   sahaAciklama: m("Açıklama", "الوصف", "Description"),
   sahaPaketEkle: m("Paket ekle", "إضافة تقرير", "Add package"),

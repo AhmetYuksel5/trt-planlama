@@ -130,6 +130,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 3. Muhabir: zil, Yapılacaklar'da istek, öneri sayfasında yalnız istenen paket düzenlenir.
   await oturum("mu1");
+  // Önerilerim'de öneri satırında saha özeti: bir paket reddedildi, bir paket güncelleme bekliyor.
+  await git("#/oneriler");
+  const satirO = p.locator(`[data-oneri="${id}"], [data-paket] a[href="#/oneriler/${id}"]`).first();
+  const ozet = p.locator(`li:has(a[href="#/oneriler/${id}"])`).first();
+  ok((await satirO.count()) === 1 && (await ozet.locator('[data-saha-ozet-ret="1"]').count()) === 1, "Önerilerim'de '1 paket reddedildi'");
+  ok((await ozet.locator('[data-saha-ozet-istek="1"]').count()) === 1, "Önerilerim'de '1 paket güncelleme bekliyor'");
   await git("#/yapilacaklar");
   const istek = p.locator(`[data-saha-istegi="${id}:2"]`);
   ok((await istek.count()) === 1, "muhabirin Yapılacaklar'ında istek");
