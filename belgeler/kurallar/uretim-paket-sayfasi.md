@@ -596,12 +596,12 @@
     arama (başlık, açıklama, muhabir, yer).
   - Kapak (`Kapak`) Reuters düzeninde, Planners Flow renkleriyle (kullanıcı: ajansların küçük resmi
     gibi, üstünde yapımın temel bilgileri; AP, AFP, Reuters taslaklarından Reuters'ı seçti): sol üstte
-    biçim (`BICIM_KODU`, petrol), sağ üstte süre (`Paket.sure`, logo yeşili); altta beyaz bant, sağda yeşil
-    çizgi: yer (`Paket.yer`, yoksa şehrin Arapça adı), başlık, muhabir · geliş GMT · kod · servis ·
-    aşama ya da "n gün kaldı" (2 ve altı sarı). Zemin sitenin açık renklerinde (kullanıcı: siyah kapak
-    güzel durmuyor): küçük resim yoksa açık yeşil-petrol, ince çizgili. Oynat düğmesi petrol daire,
-    bandın üstündeki alanın ortasında (kullanıcı: aşağıda kalıp banda biniyordu). Listedeki karoda yalnız
-    biçim, süre ve yer.
+    biçim (`BICIM_KODU`, yarı saydam beyaz), sağ üstte süre (`Paket.sure`, logo yeşili); altta koyu petrol
+    bant, sağda yeşil çizgi: yer (açık yeşil; `Paket.yer`, yoksa şehrin Arapça adı), başlık, muhabir ·
+    geliş GMT · kod · servis · aşama ya da "n gün kaldı" (2 ve altı sarı). Zemin markanın koyu petrolü
+    (kullanıcı: siyah güzel durmuyor, açık renk de fazla açık, koyu bir ağırlığı olsun): küçük resim yoksa
+    petrolden mürekkebe geçiş, ince çizgili. Oynat düğmesi logo yeşili daire, bandın üstündeki alanın
+    ortasında (kullanıcı: aşağıda kalıp banda biniyordu). Listedeki karoda yalnız biçim, süre ve yer.
   - Basınca pencere açılmaz. Masaüstünde (1100 px ve üstü) liste ve yanında yapışık panel
     (`data-vt-panel`): seçili yoksa ilk videonun kapağı, basınca orada oynar. Telefonda satır yerinde
     oynatıcıya döner (`IzlemeAlani satirIci`, `data-vt-izleme`): oynatıcı öğe boyunca üst çubuğun altında

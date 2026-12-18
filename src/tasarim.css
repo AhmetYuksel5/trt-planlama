@@ -6111,36 +6111,36 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .vt-asama.tamam { background: color-mix(in srgb, var(--iyi) 12%, transparent); color: var(--iyi); }
 
 /*
- * Kapak: Reuters düzeni, Planners Flow'un açık renkleri (logo yeşili #389480, koyusu #237a68, petrol #0e4250,
+ * Kapak: Reuters düzeni, Planners Flow'un koyu petrolü (kullanıcı: açık renk fazla açık, siyah da güzel değil) (logo yeşili #389480, koyusu #237a68, petrol #0e4250,
  * mürekkep #0f1d2b). Izgara: üst satır oynat düğmesinin alanı, alt satır bilgi bandı; düğme banda binmez.
  */
-.vt-kapak { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; aspect-ratio: 16 / 9; border-radius: var(--yaricap); overflow: hidden; color: #0f1d2b; isolation: isolate; background: radial-gradient(120% 90% at 85% 0%, #e6f3ef 0%, transparent 60%), linear-gradient(160deg, #f2f8f6 0%, #d9ebe5 100%); box-shadow: inset 0 0 0 1px rgb(14 66 80 / 0.10); }
-.vt-kapak.levha::before { content: ""; position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(135deg, rgb(14 66 80 / 0.045) 0 1px, transparent 1px 12px); }
+.vt-kapak { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; aspect-ratio: 16 / 9; border-radius: var(--yaricap); overflow: hidden; color: #fff; isolation: isolate; background: radial-gradient(110% 90% at 85% 0%, rgb(56 148 128 / 0.35) 0%, transparent 55%), linear-gradient(160deg, #13566a 0%, #0e4250 45%, #0f1d2b 100%); }
+.vt-kapak.levha::before { content: ""; position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 12px); }
 .vt-kapak img { position: absolute; inset: 0; z-index: -1; display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .vt-bicim, .vt-sure { position: absolute; inset-block-start: 8px; z-index: 1; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.05em; line-height: 1.6; direction: ltr; color: #fff; }
-.vt-bicim { inset-inline-start: 8px; background: #0e4250; text-transform: uppercase; }
+.vt-bicim { inset-inline-start: 8px; background: rgb(255 255 255 / 0.16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); backdrop-filter: blur(4px); text-transform: uppercase; }
 .vt-sure { inset-inline-end: 8px; background: #389480; font-variant-numeric: tabular-nums; }
 /* Bant içeriği Arapça: sağa dayalı, yeşil çizgi sağda; Türkçe künye satırı da sağa yaslı. */
-.vt-bant { grid-row: 2; grid-column: 1; position: relative; z-index: 1; display: grid; gap: 1px; padding: 8px 16px 9px 12px; background: rgb(255 255 255 / 0.94); border-block-start: 1px solid rgb(14 66 80 / 0.10); box-shadow: inset -4px 0 0 #389480; text-align: right; }
+.vt-bant { grid-row: 2; grid-column: 1; position: relative; z-index: 1; display: grid; gap: 1px; padding: 8px 16px 9px 12px; background: rgb(9 38 48 / 0.88); border-block-start: 1px solid rgb(255 255 255 / 0.08); box-shadow: inset -4px 0 0 #389480; text-align: right; }
 .vt-bant > .icerik { display: block; }
-.vt-kapak .icerik.vt-bant-yer { font-size: 12.5px; font-weight: 800; color: #237a68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vt-kapak .icerik.vt-bant-baslik { font-size: 16px; font-weight: 700; line-height: 1.45; color: #0f1d2b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vt-bant-kunye { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; font-size: 11px; font-weight: 600; color: #51616f; }
-.vt-bant-kunye b { color: #0f1d2b; }
-.vt-bant-kunye .uyari { display: inline-flex; align-items: center; gap: 3px; color: #b9650b; }
+.vt-kapak .icerik.vt-bant-yer { font-size: 12.5px; font-weight: 800; color: #7fd1bd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vt-kapak .icerik.vt-bant-baslik { font-size: 16px; font-weight: 700; line-height: 1.45; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vt-bant-kunye { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; font-size: 11px; font-weight: 600; color: rgb(255 255 255 / 0.72); }
+.vt-bant-kunye b { color: #fff; }
+.vt-bant-kunye .uyari { display: inline-flex; align-items: center; gap: 3px; color: #fbbf24; }
 .vt-kapak.kucuk .vt-bicim, .vt-kapak.kucuk .vt-sure { inset-block-start: 4px; padding: 0 5px; font-size: 9px; }
 .vt-kapak.kucuk .vt-bicim { inset-inline-start: 4px; }
 .vt-kapak.kucuk .vt-sure { inset-inline-end: 4px; }
 .vt-kapak.kucuk .vt-bant { padding: 1px 7px 2px 5px; box-shadow: inset -3px 0 0 #389480; }
 .vt-kapak.kucuk .icerik.vt-bant-yer { font-size: 11px; }
 /* Oynat: petrol daire, beyaz üçgen; ızgaranın üst satırının ortasında. */
-.vt-oynat, .vt-oynat-kucuk { grid-row: 1; grid-column: 1; place-self: center; z-index: 1; display: grid; place-items: center; border-radius: 50%; background: #0e4250; color: #fff; box-shadow: 0 0 0 4px rgb(255 255 255 / 0.55), 0 6px 18px rgb(14 66 80 / 0.30); transition: transform 0.15s, background 0.15s; }
+.vt-oynat, .vt-oynat-kucuk { grid-row: 1; grid-column: 1; place-self: center; z-index: 1; display: grid; place-items: center; border-radius: 50%; background: #389480; color: #fff; box-shadow: 0 0 0 5px rgb(56 148 128 / 0.25), 0 8px 22px rgb(0 0 0 / 0.35); transition: transform 0.15s, background 0.15s; }
 .vt-oynat { inline-size: 56px; block-size: 56px; }
 /* Üçgen sağı gösterir, yönden bağımsız: boşluk fiziksel solda ki görsel ortada dursun. */
 .vt-oynat svg { inline-size: 24px; block-size: 24px; margin-left: 3px; fill: currentColor; }
-.vt-oynat-kucuk { inline-size: 26px; block-size: 26px; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.6); }
+.vt-oynat-kucuk { inline-size: 26px; block-size: 26px; box-shadow: 0 0 0 3px rgb(56 148 128 / 0.3); }
 .vt-oynat-kucuk svg { inline-size: 12px; block-size: 12px; margin-left: 2px; fill: currentColor; }
-.vt-satir:hover .vt-oynat-kucuk, .vt-kapak-dugme:hover .vt-oynat { background: #389480; }
+.vt-satir:hover .vt-oynat-kucuk, .vt-kapak-dugme:hover .vt-oynat { background: #2fa88d; }
 .vt-kapak-dugme { display: block; inline-size: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .vt-kapak-dugme:hover .vt-oynat { transform: scale(1.06); }
 .vt-kapak-dugme .vt-kapak, .vt-oynatici .vt-kapak { border-radius: 0; block-size: 100%; }
