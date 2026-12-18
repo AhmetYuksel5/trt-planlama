@@ -10,7 +10,7 @@ export interface AnketKV {
   list?(o: { prefix: string; cursor?: string }): Promise<{ keys: { name: string }[]; list_complete: boolean; cursor?: string }>;
 }
 
-export const RET_ANKETI = ["haberDegeri", "izleyici", "tekrar", "dogrulama", "gorsel", "olcek", "guncellik", "verildi", "ajans", "masraf", "erisim", "politika", "hukuk", "diger"] as const;
+export const RET_ANKETI = ["haberDegeri", "yeniGelisme", "guncellik", "izleyici", "yerel", "tekrar", "belirsiz", "denge", "duzenleyen", "gorsel", "olcek", "zamanlama", "oncelik", "benzer", "verildi", "icerden", "masraf", "politika", "diger"] as const;
 const ONEK = "anket:ret:v:";
 const EN_COK_KISI = 500;
 

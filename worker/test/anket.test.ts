@@ -44,7 +44,7 @@ test("eksik ya da bozuk oy reddedilir", async () => {
   for (const g of [
     { id: "kisa", ad: "Ad Soyad", secim: tam("kal") },
     { id: "abcdefgh12345", ad: "A", secim: tam("kal") },
-    { id: "abcdefgh12345", ad: "Ad Soyad", secim: { ...tam("kal"), hukuk: "belki" } },
+    { id: "abcdefgh12345", ad: "Ad Soyad", secim: { ...tam("kal"), politika: "belki" } },
     { id: "abcdefgh12345", ad: "Ad Soyad", secim: { haberDegeri: "kal" } },
   ]) assert.equal((await iste("POST", "/anket/ret", g)).status, 400, JSON.stringify(g));
   assert.equal(depo.size, 0);
