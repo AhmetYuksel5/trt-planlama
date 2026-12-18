@@ -39,7 +39,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(Number(await p.locator("[data-ap-adet]").getAttribute("data-ap-adet")) === kartlar.length, "sayı kart sayısı");
   // Masaüstünde ilk kart ayrıntıda, seçili.
   ok((await p.locator(`[data-ap-ayrinti="${kartlar[0]}"]`).count()) === 1, "masaüstünde ilk kartın ayrıntısı yanda");
-  ok((await p.locator("[data-ap-kapat]").count()) === 0, "seçim yokken Kapat yok (panel hep açık)");
+  // Masaüstünde de Kapat (AP'deki gibi): liste tam genişlik, karta basınca ayrıntı geri gelir.
+  const genislikOnce = (await p.locator(".ap-liste-kutu").boundingBox()).width;
+  await p.click("[data-ap-kapat]");
+  await p.waitForTimeout(200);
+  ok((await p.locator("[data-ap-ayrinti]").count()) === 0, "masaüstünde Kapat ayrıntıyı kapatır");
+  ok((await p.locator(".ap-liste-kutu").boundingBox()).width > genislikOnce + 200, "Kapat'tan sonra liste tam genişlik");
+  await p.click(`[data-ap-kart="${kartlar[0]}"]`);
+  await p.waitForTimeout(200);
+  ok((await p.locator(`[data-ap-ayrinti="${kartlar[0]}"]`).count()) === 1, "karta basınca ayrıntı geri gelir");
   // PKG'li bir başlık: çip ve ayrıntıdaki PKG sekmesi paket sayısıyla.
   const pkgli = plan.basliklar.find((pb) => d.paketler.some((x) => x.planId === plan.id && x.planBaslikId === pb.id && x.durum !== "iptal"));
   if (pkgli) {
@@ -117,6 +125,18 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     ok((await t.locator("[data-ap-ayrinti]").count()) === 0 && t.url().includes("#/nextday/nd-yarin"), `${dil}: geri tuşu ayrıntıyı kapatır, sayfada kalır`);
     await t.goto(B + "#/haftalik/" + hid);
     await t.waitForTimeout(900);
+    // Gün şeridi (AP: All upcoming / Today) ve Weekly'nin başlık bandı.
+    ok((await t.locator("[data-ap-hafta-bas]").count()) === 1, `${dil}: Weekly başlık bandı`);
+    const gunSec = t.locator("[data-ap-gun-sec]");
+    ok((await gunSec.count()) === 1, `${dil}: telefonda gün şeridi`);
+    const secenek = await gunSec.locator("option").evaluateAll((l) => l.map((x) => x.value).filter(Boolean));
+    if (secenek.length) {
+      await gunSec.selectOption(secenek[0]);
+      await t.waitForTimeout(200);
+      const bantlar = await t.locator("[data-ap-gun]").evaluateAll((l) => l.map((x) => x.dataset.apGun));
+      ok(bantlar.length === 1 && bantlar[0] === secenek[0], `${dil}: gün seçilince yalnız o gün (${bantlar.join(",")})`);
+      await gunSec.selectOption("");
+    }
     const t2 = await t.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok((await t.locator("[data-ap-haftalik]").count()) === 1 && t2 <= 0, `${dil}: Weekly 390 px taşma yok (${t2})`);
     await t.close();

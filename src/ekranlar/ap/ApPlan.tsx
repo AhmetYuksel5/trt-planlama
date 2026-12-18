@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { AlignRight, ArrowDownWideNarrow, Film, Mic, PanelTop, Pencil, Radio, Search, Share2, SlidersHorizontal, Video, X, type LucideIcon } from "lucide-react";
-import { Icerik, bildir } from "../../bilesenler/Parcalar";
+import { AlignRight, ArrowDownWideNarrow, CalendarDays, Film, Mic, PanelTop, Pencil, Radio, Search, SlidersHorizontal, Video, X, type LucideIcon } from "lucide-react";
+import { Icerik } from "../../bilesenler/Parcalar";
+import { PaylasMenusu, type Paylasilan } from "../../bilesenler/Paylas";
+import { bugun } from "../../tarih";
 import { gunAdi, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { pencereAdimi } from "../../yol";
 import { useMedya } from "../takvim/ortak";
@@ -49,8 +51,8 @@ export interface ApKart {
 type Siralama = "sira" | "saat";
 type Sekme = "guncel" | "gecmis";
 
-export function ApPlan({ kartlar, bolum, sekmeli, bos }: { kartlar: ApKart[]; bolum: "nextday" | "haftalik"; sekmeli?: boolean; bos?: ReactNode }) {
-  const { t } = useDil();
+export function ApPlan({ kartlar, bolum, sekmeli, bos, baslik }: { kartlar: ApKart[]; bolum: "nextday" | "haftalik"; sekmeli?: boolean; bos?: ReactNode; /** Planın paylaşımdaki başlığı. */ baslik?: string }) {
+  const { t, dil } = useDil();
   const genis = useMedya("(min-width: 1100px)");
   const [ara, setAra] = useState("");
   const [suzgecAcik, setSuzgecAcik] = useState(false);
@@ -58,18 +60,27 @@ export function ApPlan({ kartlar, bolum, sekmeli, bos }: { kartlar: ApKart[]; bo
   const [siralama, setSiralama] = useState<Siralama>("sira");
   const [sekme, setSekme] = useState<Sekme>("guncel");
   const [secili, setSecili] = useState<string | null>(null);
+  // Masaüstünde ilk kart kendiliğinden ayrıntıda; Kapat'a basınca liste tam genişlik kalır (AP'deki gibi).
+  const [kapali, setKapali] = useState(false);
+  // Telefonda gün şeridi (AP: "All upcoming ▾ / Today"): boşsa bütün günler.
+  const [gun, setGun] = useState("");
 
   const gorunen = useMemo(() => {
     const q = ara.trim().toLocaleLowerCase();
     const l = kartlar.filter(
       (k) =>
         (!sekmeli || (sekme === "gecmis") === !!k.gecmis) &&
+        (genis || !gun || k.gun === gun) &&
         (!turler.length || k.ogeler.some((o) => turler.includes(o.tur))) &&
         (!q || [k.baslik, k.aciklama, k.yer, ...k.ogeler.map((o) => `${o.baslik} ${o.aciklama ?? ""}`)].some((x) => x?.toLocaleLowerCase().includes(q))),
     );
     if (siralama === "saat") return [...l].sort((a, b) => (a.gun ?? "9").localeCompare(b.gun ?? "9") || (a.saat ?? "99").localeCompare(b.saat ?? "99"));
     return l;
-  }, [kartlar, ara, turler, siralama, sekme, sekmeli]);
+  }, [kartlar, ara, turler, siralama, sekme, sekmeli, gun, genis]);
+  const gunler = useMemo(
+    () => [...new Set(kartlar.filter((k) => !sekmeli || (sekme === "gecmis") === !!k.gecmis).map((k) => k.gun).filter((x): x is string => !!x))].sort(),
+    [kartlar, sekme, sekmeli],
+  );
 
   // Gün bantları: kartların sırası korunur, aynı gün tek bant.
   const gruplar = useMemo(() => {
@@ -78,7 +89,16 @@ export function ApPlan({ kartlar, bolum, sekmeli, bos }: { kartlar: ApKart[]; bo
     return [...m.entries()];
   }, [gorunen]);
 
-  const sec = gorunen.find((k) => k.id === secili) ?? (genis ? gorunen[0] : undefined);
+  const sec = gorunen.find((k) => k.id === secili) ?? (genis && !kapali ? gorunen[0] : undefined);
+  const kapat = () => {
+    setSecili(null);
+    setKapali(true);
+  };
+  // Planın tamamı (görünen kartlar, süzgeç ve arama uygulanmış) tek metin.
+  const planPaylasimi: Paylasilan = {
+    baslik: baslik ?? "",
+    satirlar: gorunen.flatMap((k) => ["", `• ${k.baslik}`, [k.gun && tarihYaz(k.gun, dil, "uzun"), k.saat && `${k.saat} GMT`].filter(Boolean).join(" ") || undefined, k.aciklama, k.yer]),
+  };
   // Telefonda ayrıntı tam ekran: Esc, Kapat ve telefonun geri tuşu listeye döndürür (Pencere'nin kalıbı, pencereAdimi).
   useEffect(() => {
     if (!secili) return;
@@ -113,7 +133,26 @@ export function ApPlan({ kartlar, bolum, sekmeli, bos }: { kartlar: ApKart[]; bo
             <option value="saat">{t("apSiraSaat")}</option>
           </select>
         </label>
+        {gorunen.length > 0 && <PaylasMenusu icerik={planPaylasimi} dugmeSinifi="ap-arac-dugme" dosyaAdi={`plan-${bolum}`} />}
       </div>
+      {!genis && gunler.length > 0 && (
+        <div className="ap-gun-serit" data-ap-gun-serit>
+          <label>
+            <CalendarDays size={16} aria-hidden="true" />
+            <select value={gun} onChange={(e) => setGun(e.target.value)} aria-label={t("apTumGunler")} data-ap-gun-sec>
+              <option value="">{t("apTumGunler")}</option>
+              {gunler.map((g) => (
+                <option key={g} value={g}>
+                  {gunAdi(g, dil)}, {tarihYaz(g, dil, "kisa")}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" aria-pressed={gun === bugun()} disabled={!gunler.includes(bugun())} onClick={() => setGun(gun === bugun() ? "" : bugun())} data-ap-bugun>
+            {t("apBugun")}
+          </button>
+        </div>
+      )}
       {suzgecAcik && (
         <div className="ap-suzgecler" role="group" aria-label={t("apFiltreler")}>
           {AP_TURLERI.filter((x) => kartlar.some((k) => k.ogeler.some((o) => o.tur === x))).map((x) => (
@@ -136,7 +175,7 @@ export function ApPlan({ kartlar, bolum, sekmeli, bos }: { kartlar: ApKart[]; bo
           {sekmeli && (
             <div className="ap-sekmeler" role="tablist">
               {(["guncel", "gecmis"] as const).map((s) => (
-                <button key={s} type="button" role="tab" aria-selected={sekme === s} className={sekme === s ? "secili" : ""} onClick={() => setSekme(s)} data-ap-sekme={s}>
+                <button key={s} type="button" role="tab" aria-selected={sekme === s} className={sekme === s ? "secili" : ""} onClick={() => { setSekme(s); setGun(""); }} data-ap-sekme={s}>
                   {t(s === "guncel" ? "apGuncel" : "apGecmis")}
                 </button>
               ))}
@@ -159,7 +198,7 @@ export function ApPlan({ kartlar, bolum, sekmeli, bos }: { kartlar: ApKart[]; bo
             ))
           )}
         </section>
-        {sec && (genis || secili) && <ApAyrinti k={sec} kapat={() => setSecili(null)} tamEkran={!genis} kapatilir={!genis || !!secili} />}
+        {sec && (genis || secili) && <ApAyrinti k={sec} kapat={kapat} tamEkran={!genis} />}
       </div>
     </div>
   );
@@ -240,19 +279,22 @@ function ApKartGorunumu({ k, secili, sec }: { k: ApKart; secili: boolean; sec: (
   );
 }
 
-function ApAyrinti({ k, kapat, tamEkran, kapatilir }: { k: ApKart; kapat: () => void; tamEkran: boolean; kapatilir: boolean }) {
-  const { t } = useDil();
+function ApAyrinti({ k, kapat, tamEkran }: { k: ApKart; kapat: () => void; tamEkran: boolean }) {
+  const { t, dil } = useDil();
   const turler = AP_TURLERI.filter((x) => k.ogeler.some((o) => o.tur === x));
   const [tur, setTur] = useState<ApTur | null>(null);
   const etkin = tur && turler.includes(tur) ? tur : turler[0];
-  const paylas = async () => {
-    const metin = [k.baslik, k.aciklama, k.yer, k.adres].filter(Boolean).join("\n");
-    try {
-      await navigator.clipboard.writeText(metin);
-      bildir(t("apKopyalandi"));
-    } catch {
-      bildir(t("apKopyalanamadi"));
-    }
+  // Kartın bütün maddeleri (gelişme, PKG, canlı…) türüyle; sonda planın adresi.
+  const paylasilan: Paylasilan = {
+    baslik: k.baslik,
+    satirlar: [
+      [k.gun && tarihYaz(k.gun, dil, "uzun"), k.saat && `${k.saat} GMT`].filter(Boolean).join(" ") || undefined,
+      k.aciklama,
+      k.yer,
+      "",
+      ...k.ogeler.map((o) => `${o.ad ?? t(TUR_ADI[o.tur])}: ${o.baslik}${o.saat ? ` (${o.saat} GMT)` : ""}${o.aciklama ? ` · ${o.aciklama}` : ""}`),
+      ...(k.adres ? ["", k.adres] : []),
+    ],
   };
   return (
     <aside className={`ap-ayrinti${tamEkran ? " tam-ekran" : ""}`} data-ap-ayrinti={k.id} aria-label={k.baslik}>
@@ -261,11 +303,9 @@ function ApAyrinti({ k, kapat, tamEkran, kapatilir }: { k: ApKart; kapat: () => 
           <span className="ap-ayrinti-oncelik">
             <Oncelik n={k.oncelik} /> {t("apOncelik", { n: k.oncelik })}
           </span>
-          {kapatilir && (
-            <button type="button" className="ap-kapat" onClick={kapat} data-ap-kapat>
-              <X size={16} aria-hidden="true" /> {t("kapat")}
-            </button>
-          )}
+          <button type="button" className="ap-kapat" onClick={kapat} data-ap-kapat>
+            <X size={16} aria-hidden="true" /> {t("kapat")}
+          </button>
         </div>
         <h2 className="ap-ayrinti-baslik">
           <Icerik>{k.baslik}</Icerik>
@@ -282,9 +322,9 @@ function ApAyrinti({ k, kapat, tamEkran, kapatilir }: { k: ApKart; kapat: () => 
               <Pencil size={16} aria-hidden="true" /> {t("duzenle")}
             </button>
           )}
-          <button type="button" className="ap-ikincil" onClick={paylas} data-ap-paylas>
-            <Share2 size={16} aria-hidden="true" /> {t("apPaylas")}
-          </button>
+          <span data-ap-paylas>
+            <PaylasMenusu icerik={paylasilan} dugmeSinifi="ap-ikincil" yazili dosyaAdi="baslik" />
+          </span>
         </div>
       </div>
       {turler.length > 0 && (

@@ -17,7 +17,7 @@ export const whatsappNumarasi = (telefon: string) => {
   return n.length >= 8 ? n : "";
 };
 
-const telefondaMi = () =>
+export const telefondaMi = () =>
   typeof window !== "undefined" && (window.matchMedia?.("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
 
 /* metin: toplu iletişimde hazır metin sohbet kutusuna yazılı gelir; kişi kendisi gönderir. */

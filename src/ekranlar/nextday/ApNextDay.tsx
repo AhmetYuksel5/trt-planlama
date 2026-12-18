@@ -102,7 +102,7 @@ export default function ApNextDay({ ben, plan, secim }: { ben: Kisi; plan: NextD
           </span>
         </div>
       </header>
-      <ApPlan kartlar={kartlar} bolum="nextday" />
+      <ApPlan kartlar={kartlar} bolum="nextday" baslik={`${t("nextday")} · ${tarihYaz(plan.tarih, dil, "tam")}`} />
       {pb && (
         <Pencere baslik={t("baslikIslemleri")} alt={<Icerik>{baslikBul(v, pb.baslikId)?.ad ?? ""}</Icerik>} kapat={() => setPanel(null)}>
           <BaslikKarti plan={plan} pb={pb} sira={i} toplam={plan.basliklar.length} icerik={icerik} operasyon={operasyon} acik />

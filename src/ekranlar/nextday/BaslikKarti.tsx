@@ -10,6 +10,7 @@ import { ArrowDown, ArrowUp, Combine, Search, Lightbulb, Pencil, Plus, Radio, Tr
 import { useState } from "react";
 import { Avatar, HaftalikRozeti, Icerik, OncelikRozeti, PaketDurumRozeti, Pencere, Rozet, LiveKutusu, TbcKutusu, bildir, icerikAlani, oncelikliOnce } from "../../bilesenler/Parcalar";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
+import { PaylasMenusu } from "../../bilesenler/Paylas";
 import { saatYaz, useDil } from "../../dil";
 import { gelismeKaydet, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, paketMetniDuzenlenebilir, paketSil, paketStogaAl, paketStogaAlinabilir, planMuhabirTbc, planBaslikLive, planBaslikCikar, planBaslikTasi, planBaslikYerine, planMuhabir, planMuhabirGuncelle } from "../../eylemler";
 import { TBC, bicimEki, paketNotEki, kisiAr, muhabirYeri, paketMuhabirAdi, paketYeri, satir, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
@@ -184,6 +185,19 @@ export default function BaslikKarti({
                 <Trash2 size={16} /> {t("plandanCikar")}
               </button>
             </IslemMenusu>
+            {/* Başlığın gelişmeleri, paketleri ve canlıları tek metin: WhatsApp, posta, PDF, pano. */}
+            <PaylasMenusu
+              dugmeSinifi="dugme dugme-sade dugme-ikon"
+              dosyaAdi="baslik"
+              icerik={{
+                baslik: baslik?.ad ?? "",
+                satirlar: [
+                  ...gelismeler.map((g) => [g.yer, g.metin].filter(Boolean).join(" / ")),
+                  ...paketler.filter((p) => p.durum !== "iptal").map((p) => `PKG: ${p.baslik}`),
+                  ...canlilar.map((c) => `LIVE: ${[c.konu, c.yer, c.saatGmt && `${c.saatGmt} GMT`].filter(Boolean).join(" · ")}`),
+                ],
+              }}
+            />
             <span className="telefonda-gizli baslik-sira-dugmeleri">
             <IkonDugme ikon={<ArrowUp size={15} />} etiket={t("yukariTasi")} onClick={() => ben && sira > 0 && planBaslikTasi(ben, plan.id, pb.id, -1)} />
             <IkonDugme ikon={<ArrowDown size={15} />} etiket={t("asagiTasi")} onClick={() => ben && sira < toplam - 1 && planBaslikTasi(ben, plan.id, pb.id, 1)} />

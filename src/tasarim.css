@@ -6863,9 +6863,19 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .ap-sira { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px; min-block-size: 40px; padding: 0 10px; border-radius: 6px; background: var(--zemin); color: var(--murekkep); }
 .ap-sira select { border: 0; background: transparent; font: inherit; color: inherit; min-block-size: 38px; }
 .ap-suzgecler { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Telefonda gün şeridi (AP'nin "All upcoming / Today" bandı), bölümün renginde. */
+.ap-gun-serit { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--ap-ton); color: var(--vurgu-yazi); }
+.ap-gun-serit label { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 8px; }
+.ap-gun-serit select { flex: 1; min-inline-size: 0; min-block-size: 44px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; }
+.ap-gun-serit select option { color: var(--murekkep); background: var(--yuzey); }
+.ap-gun-serit button { min-block-size: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--yuzey); color: var(--ap-ton); font-weight: 700; cursor: pointer; }
+.ap-gun-serit button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--murekkep); }
+.ap-gun-serit button:disabled { opacity: 0.55; cursor: default; }
+[data-paylas], [data-ap-paylas] { display: inline-flex; }
 
 .ap-govde { display: grid; gap: 16px; align-items: start; min-inline-size: 0; }
-@media (min-width: 1100px) { .ap-govde { grid-template-columns: minmax(0, 1fr) minmax(360px, 520px); } }
+/* Kapat'tan sonra ayrıntı yok: liste tam genişlik. */
+@media (min-width: 1100px) { .ap-govde:has(> .ap-ayrinti) { grid-template-columns: minmax(0, 1fr) minmax(360px, 520px); } }
 .ap-liste-kutu { background: var(--yuzey); border-radius: 8px; box-shadow: var(--golge-kart); overflow: hidden; min-inline-size: 0; }
 .ap-sekmeler { display: flex; gap: 4px; padding: 0 12px; border-block-end: 1px solid var(--cizgi); }
 .ap-sekmeler button { min-block-size: 48px; padding: 0 18px; border: 0; border-block-end: 3px solid transparent; background: none; color: var(--sonuk); font-weight: 500; cursor: pointer; }

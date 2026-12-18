@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Pencere } from "../../bilesenler/Parcalar";
-import { useDil } from "../../dil";
+import { aralikYaz, useDil } from "../../dil";
 import { BICIM_ADI } from "../../etiketler";
 import { gundemde } from "../../haftalik";
-import { bugun } from "../../tarih";
+import { bugun, gunEkle } from "../../tarih";
 import { baslikBul, useVeri, type Bicim, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler } from "../../yetki";
 import { ApPlan, type ApKart, type ApOge, type ApTur } from "../ap/ApPlan";
@@ -18,7 +18,7 @@ import { KalemFormu } from "./Kalem";
 const turu = (b: Bicim): ApTur => (b === "pkg" || b === "longPkg" ? "pkg" : b === "canli" ? "canli" : b === "ulaySot" || b === "ulay" || b === "sot" ? "ulaySot" : "bicim");
 
 export default function ApHafta({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
-  const { t } = useDil();
+  const { t, dil } = useDil();
   const v = useVeri();
   const duzenler = haftalikDuzenler(ben, hafta);
   const [form, setForm] = useState<string | null>(null);
@@ -54,7 +54,13 @@ export default function ApHafta({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan
   const kalem = hafta.kalemler.find((x) => x.id === form);
   return (
     <div className="ap-sayfa ap-haftalik-sayfa" data-ap-haftalik>
-      <ApPlan kartlar={kartlar} bolum="haftalik" sekmeli />
+      {/* AP'nin açık tonlu başlık bandı (kullanıcı: Weekly'de yoktu, sayfa AP'ye benzemiyordu). */}
+      <header className="ap-bas" data-ap-hafta-bas>
+        <h1 className="ap-bas-ad">
+          {t("haftalik")} · {aralikYaz(hafta.baslangic, gunEkle(hafta.baslangic, 6), dil)}
+        </h1>
+      </header>
+      <ApPlan kartlar={kartlar} bolum="haftalik" sekmeli baslik={`${t("haftalik")} · ${aralikYaz(hafta.baslangic, gunEkle(hafta.baslangic, 6), dil)}`} />
       {kalem && (
         <Pencere baslik={t("duzenle")} kapat={() => setForm(null)}>
           <KalemFormu ben={ben} hafta={hafta} mevcut={kalem} kapat={() => setForm(null)} />

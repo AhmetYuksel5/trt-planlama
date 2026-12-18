@@ -131,6 +131,22 @@
   - Tür renkleri bölüm ve masa renklerinden: gelişme petrol (`--masa-planlama`), PKG Next Day mavisi, canlı özel
     yayın kırmızısı, nafize saha moru, ULAY+SOT aylık turuncusu, öbür biçimler haftalık yeşili. CSS
     `tasarim.css`'in sonunda `.ap-*`. Test `testler/ap-tasarim.cjs`.
+  - Masaüstünde de "Kapat" (AP'deki gibi): ayrıntı kapanır, liste tam genişlik (`.ap-govde:has(> .ap-ayrinti)`),
+    karta basınca geri gelir. Telefonda gün şeridi (AP'nin "All upcoming / Today" bandı, `data-ap-gun-serit`):
+    "Tüm günler" ya da tek gün, "Bugün"; sekme değişince tüm günlere döner. Weekly'de de Next Day'deki açık tonlu
+    başlık bandı (`data-ap-hafta-bas`). AP'nin "Follow this plan"ı alınmadı: bizde başlık izleme yok (bizim
+    "Takip" muhabir takibi), sahibi ve muhabiri zaten bildirim alıyor.
+
+## Paylaş
+
+- Paylaş (kullanıcı: AP'deki Paylaş etkin olsun, öbür plan yerlerinde de; WhatsApp, posta, PDF, metin):
+  ortak `bilesenler/Paylas.tsx → PaylasMenusu`. Yollar: WhatsApp (`wa.me/?text=`, kişi sohbeti kendi seçer),
+  E-posta (bilgisayarda Outlook taslağı `.eml`, `eposta.ts → emlUret`; telefonda mailto), PDF (yeni pencerede
+  yazdırılacak belge, "PDF olarak kaydet"; Arapçada sağdan sola, kitaplık yok), Metni kopyala, telefonda
+  sistemin paylaşma penceresi (`navigator.share`). Kayıt değişmez; adres ya da numara sorulmaz.
+  Yerleri: AP ayrıntısı (kartın maddeleri türüyle) ve AP araç satırı (görünen kartların tamamı, planın
+  başlığıyla), Next Day başlık kartı (gelişme, PKG, LIVE), Weekly kalem kartı (herkese; düzenle/sil yetkiliye).
+  Test `testler/paylas.cjs`.
 
 ## Serbest belge
 

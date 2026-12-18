@@ -21,6 +21,7 @@ import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { oneriMasaKolu } from "../../masaEtiketi";
 import { YzKisalt, YzKisaltSerit } from "../../bilesenler/YzKisalt";
 import { KisiCipi } from "../../bilesenler/KisiCipi";
+import { PaylasMenusu } from "../../bilesenler/Paylas";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { bugun } from "../../tarih";
 import { useYeniTasarim } from "../../tasarimSecimi";
@@ -481,18 +482,34 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
             </small>
           )}
         </div>
-        {duzenler && (
-          <div className="islemler">
-            <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => setDuzenle(true)} />
-            <YzKisaltSerit metin={kalem.metin} kaydet={(m) => kalemKaydet(ben, hafta.id, kalemGirdisi(kalem, { metin: m }))} />
-            <IkonDugme
-              ikon={<Trash2 size={15} />}
-              etiket={t("sil")}
-              ton="kotu-yazi"
-              onClick={() => confirm(t("silinsinMi")) && kalemSil(ben, hafta.id, kalem.id)}
-            />
-          </div>
-        )}
+        <div className="islemler">
+          {duzenler && (
+            <>
+              <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => setDuzenle(true)} />
+              <YzKisaltSerit metin={kalem.metin} kaydet={(m) => kalemKaydet(ben, hafta.id, kalemGirdisi(kalem, { metin: m }))} />
+              <IkonDugme
+                ikon={<Trash2 size={15} />}
+                etiket={t("sil")}
+                ton="kotu-yazi"
+                onClick={() => confirm(t("silinsinMi")) && kalemSil(ben, hafta.id, kalem.id)}
+              />
+            </>
+          )}
+          {/* Paylaş herkese (okuyan da paylaşır); düzenle ve sil yetkiliye. */}
+          <PaylasMenusu
+            dugmeSinifi="dugme dugme-sade dugme-ikon"
+            dosyaAdi="kalem"
+            icerik={{
+              baslik: dosya?.ad || kalem.baslik || kalem.paketBasligi || kalem.metin,
+              satirlar: [
+                [kalem.tarih && tarihYaz(kalem.tarih, dil, "uzun"), kalem.saat && `${kalem.saat} GMT`].filter(Boolean).join(" ") || undefined,
+                kalem.yer ? `${kalem.yer} / ${kalem.metin}` : kalem.metin,
+                kalem.paketBasligi && `PKG: ${kalem.paketBasligi}`,
+                kalem.bicimler.length ? kalem.bicimler.map((b) => t(BICIM_ADI(b))).join(" · ") : undefined,
+              ],
+            }}
+          />
+        </div>
       </div>
       <Gorusler kalem={kalem} d={v} />
       {(karar || notYazar || (duzenler && onIncelemeyeGidebilir(kalem))) && (
