@@ -594,9 +594,12 @@
   - Gruplar (`vitrin.ts → VITRIN_GRUPLARI`): "Yakında silinecek" (2 gün ve altı, `SILINIYOR_GUN`) önde,
     sonra Bugün, Dün, Önceki günler. Süzgeç çipleri Tümü, İzlenmedi, Siliniyor, Üretimde, Tamamlandı ve
     arama (başlık, açıklama, muhabir, yer).
-  - Küçük resimsiz kapak künye levhası (`Kapak`): yer büyük (`Paket.yer`, yoksa şehrin Arapça adı), kod
-    (`kisaKod`) ve geliş saati GMT küçük, yerden sabit dört tondan biri (`levhaTonu`). Drive/YouTube
-    küçük resmi gelmezse de levha.
+  - Kapak (`Kapak`) Reuters düzeninde, Planners Flow renkleriyle (kullanıcı: ajansların küçük resmi
+    gibi, üstünde yapımın temel bilgileri; AP, AFP, Reuters taslaklarından Reuters'ı seçti): sol üstte
+    biçim (`BICIM_KODU`), sağ üstte süre (`Paket.sure`, logo yeşili); altta mürekkep bant, başında yeşil
+    çizgi: yer (`Paket.yer`, yoksa şehrin Arapça adı), başlık, muhabir · geliş GMT · kod · servis ·
+    aşama ya da "n gün kaldı" (2 ve altı sarı). Küçük resim yoksa (Drive/YouTube resmi gelmezse de)
+    mürekkep zemin, yer filigran. Listedeki karoda yalnız biçim, süre ve yer.
   - Basınca pencere açılmaz. Masaüstünde (1100 px ve üstü) liste ve yanında yapışık panel
     (`data-vt-panel`): seçili yoksa ilk videonun kapağı, basınca orada oynar. Telefonda satır yerinde
     oynatıcıya döner (`IzlemeAlani satirIci`, `data-vt-izleme`): oynatıcı öğe boyunca üst çubuğun altında

@@ -5,11 +5,11 @@ import { asamaListesi } from "../akis";
 import { Avatar, Bos, Icerik } from "../bilesenler/Parcalar";
 import { KARELI, MxfCerceve, aktarimDosyasiOynar, boyutYaz } from "../bilesenler/TransferKarti";
 import { gecenSure, useDil, type Anahtar } from "../dil";
-import { sehirAr } from "../etiketler";
+import { BICIM_KODU, sehirAr } from "../etiketler";
 import { paketKimde } from "../newsdesk";
 import { SERVIS_ADI } from "../transfer";
 import { kisiBul, useVeri, type Kisi } from "../veri";
-import { VITRIN_GRUPLARI, kisaKod, levhaTonu, veriNotu, vitrinVideolari, type VeriNotu, type VitrinGrubu, type VitrinOgesi } from "../vitrin";
+import { VITRIN_GRUPLARI, veriNotu, vitrinVideolari, type VeriNotu, type VitrinGrubu, type VitrinOgesi } from "../vitrin";
 import { useBen } from "../oturum";
 import { muhabirEkraniMi } from "../yapi";
 import { pencereAdimi, useAdimDurumu } from "../yol";
@@ -188,28 +188,59 @@ const gmt = (iso: string) => {
   return `${iki(d.getUTCDate())}.${iki(d.getUTCMonth() + 1)} · ${iki(d.getUTCHours())}:${iki(d.getUTCMinutes())} GMT`;
 };
 
+/*
+ * Kapak Reuters düzeninde, Planners Flow renkleriyle (kullanıcı: ajansların küçük resmi gibi, üstünde yapımın
+ * temel bilgileri olsun; AP ve AFP taslaklarından Reuters'ı seçti). Sol üstte biçim, sağ üstte süre (logo
+ * yeşili); altta mürekkep bant, başında yeşil çizgi: yer, başlık, muhabir · geliş (GMT) · kod · servis ·
+ * aşama ya da "n gün kaldı". Küçük resim yoksa mürekkep zemin, yer filigran. Listedeki karoda yalnız
+ * biçim, süre ve yer: başlık ve künye zaten yanında.
+ */
 function Kapak({ o, kucuk = false, children }: { o: VitrinOgesi; kucuk?: boolean; children?: ReactNode }) {
-  const { t } = useDil();
+  const { t, ad } = useDil();
+  const v = useVeri();
   const [resimYok, setResimYok] = useState(false);
   const resim = kucukResim(o);
+  const resimVar = !!resim && !resimYok;
   const yer = yerAdi(o);
+  const muhabir = kisiBul(v, o.paket.muhabirId);
+  const tamam = o.paket.durum === "tamamlandi";
+  const asama = tamam ? t("vtTamamlandi") : paketKimde(v, o.paket).asama || t("vtUretimde");
   return (
-    <span className={`vt-kapak${kucuk ? " kucuk" : ""}${resim && !resimYok ? "" : ` levha ton-${levhaTonu(yer || o.paket.id)}`}`} data-vt-kapak={resim && !resimYok ? "resim" : "levha"}>
-      {resim && !resimYok ? (
+    <span className={`vt-kapak${kucuk ? " kucuk" : ""}${resimVar ? "" : " levha"}`} data-vt-kapak={resimVar ? "resim" : "levha"}>
+      {resimVar ? (
         <img src={resim} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setResimYok(true)} />
       ) : (
-        <span className="vt-levha" aria-hidden="true">
-          {!kucuk && <span className="vt-levha-kod">PKG · {kisaKod(o.paket.kod)}</span>}
-          <Icerik className="vt-levha-yer">{yer}</Icerik>
-          {!kucuk && <span className="vt-levha-an">{gmt(o.zaman)}</span>}
-        </span>
+        <Icerik className="vt-filigran" aria-hidden="true">
+          {yer}
+        </Icerik>
       )}
-      <span className="vt-servis">{servisAdi(o, t)}</span>
-      {o.kalan !== undefined && !kucuk && (
-        <span className={`vt-kalan${o.kalan <= 2 ? " uyari" : ""}`} data-vitrin-kalan={o.kalan}>
-          <Clock size={12} /> {t("vtKalan", { n: o.kalan })}
-        </span>
-      )}
+      <span className="vt-bicim">{BICIM_KODU[o.paket.bicim ?? "pkg"] ?? "PKG"}</span>
+      {o.paket.sure?.trim() && <span className="vt-sure">{o.paket.sure.trim()}</span>}
+      <span className="vt-bant">
+        <Icerik className="vt-bant-yer">{yer}</Icerik>
+        {!kucuk && (
+          <>
+            <Icerik className="vt-bant-baslik">{o.paket.baslik}</Icerik>
+            <span className="vt-bant-kunye">
+              {muhabir && (
+                <b>
+                  <bdi>{ad(muhabir)}</bdi>
+                </b>
+              )}
+              <span>{gmt(o.zaman)}</span>
+              {o.paket.kod && <span>{o.paket.kod}</span>}
+              <span>{servisAdi(o, t)}</span>
+              {o.kalan !== undefined && o.kalan <= 2 ? (
+                <span className="uyari" data-vitrin-kalan={o.kalan}>
+                  <Clock size={11} /> {t("vtKalan", { n: o.kalan })}
+                </span>
+              ) : (
+                <span>{asama}</span>
+              )}
+            </span>
+          </>
+        )}
+      </span>
       {children}
     </span>
   );

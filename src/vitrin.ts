@@ -103,18 +103,6 @@ const kalanGunu = (t: Transfer | null, zaman: string, simdi: number): number | u
   return Math.max(0, Math.ceil((Date.parse(zaman) + gun * 86_400_000 - simdi) / 86_400_000));
 };
 
-/*
- * Küçük resimsiz videonun kapağı "künye levhası" (kullanıcı: boş lacivert kutu amatör duruyordu):
- * paketin yeri büyük, kodu ve geliş saati küçük. Ton yerden: aynı yer hep aynı renk, liste alaca olmaz.
- */
-export const LEVHA_TONU_SAYISI = 4;
-export const levhaTonu = (anahtar: string): number => {
-  let h = 0;
-  for (const c of anahtar) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return h % LEVHA_TONU_SAYISI;
-};
-/* "TRT-AR-2026-0412" → "0412": levhada yalnız sayı okunuyor. */
-export const kisaKod = (kod: string) => kod.split("-").pop() || kod;
 
 /*
  * Mobil veri notu (kullanıcı: bağırmadan, video başladıktan sonra altında kibarca). Tarayıcı bağlantı
