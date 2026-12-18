@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -48,113 +48,212 @@ h2{font-size:15px;color:var(--soluk);margin:26px 0 10px}
 .verenler{color:var(--soluk);font-size:14px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--ana) 50%,transparent);outline-offset:2px}
 @media(max-width:600px){.sat{grid-template-columns:1fr}.sec button{flex:1}.sat .ar{display:block;margin:0}}
+.dil{display:flex;gap:6px;justify-content:flex-end;margin-bottom:14px}
+.dil button{min-height:40px;min-width:48px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer}
+.dil button[aria-pressed=true]{background:#fff;color:var(--ana)}
+.giris{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;padding:16px 18px;margin-bottom:22px}
+.giris h2{margin:0 0 6px;color:var(--ink);font-size:17px}
+.giris p{margin:0 0 8px}
+.giris ol{margin:6px 0 0;padding-inline-start:22px;display:grid;gap:4px}
+.giris .gruplar{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
+.giris .grup{background:var(--bg);border:1px solid var(--cizgi);border-radius:10px;padding:10px 12px;font-size:14px}
+.giris .grup b{display:block;margin-bottom:2px}
+[dir=rtl] body,[dir=rtl] input,[dir=rtl] textarea{font-family:"Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
 </style>
 </head>
 <body>
 <header class="ust"><div class="ic">
-  <h1>Ret gerekçeleri anketi</h1>
-  <p>Öneri reddedilirken seçilecek hazır gerekçeler. Adınızı yazın, her gerekçe için kalsın ya da çıksın deyin; eksik gördüğünüzü nota yazın.</p>
-  <div class="sayilar"><div><b id="kisi">–</b>kişi oy verdi</div><div><b>13</b>gerekçe ve “Diğer”</div></div>
+  <div class="dil" role="group" aria-label="Dil · اللغة · Language">
+    <button type="button" data-dil="tr" lang="tr">TR</button>
+    <button type="button" data-dil="ar" lang="ar">العربية</button>
+    <button type="button" data-dil="en" lang="en">EN</button>
+  </div>
+  <h1 data-t="baslik"></h1>
+  <p data-t="ozet"></p>
+  <div class="sayilar"><div><b id="kisi">–</b><span data-t="kisi"></span></div><div><b>13</b><span data-t="gerekceSayisi"></span></div></div>
 </div></header>
 <main><div class="ic">
-  <label class="ad" for="ad">Adınız soyadınız
-    <input id="ad" autocomplete="name" maxlength="60" placeholder="Örneğin: Ad Soyad">
+  <section class="giris" aria-labelledby="giris-baslik">
+    <h2 id="giris-baslik" data-t="girisBaslik"></h2>
+    <p data-t="giris1"></p>
+    <p data-t="giris2"></p>
+    <div class="gruplar">
+      <div class="grup"><b data-t="kalite"></b><span data-t="kaliteAcik"></span></div>
+      <div class="grup"><b data-t="kosul"></b><span data-t="kosulAcik"></span></div>
+    </div>
+    <ol>
+      <li data-t="adim1"></li>
+      <li data-t="adim2"></li>
+      <li data-t="adim3"></li>
+      <li data-t="adim4"></li>
+    </ol>
+  </section>
+  <label class="ad" for="ad"><span data-t="adiniz"></span>
+    <input id="ad" autocomplete="name" maxlength="60">
   </label>
-  <h2>Önerinin kalitesi · muhabir düzeltebilir</h2>
+  <h2 data-t="kaliteBaslik"></h2>
   <div class="liste" id="g-kalite"></div>
-  <h2>Koşullar · muhabirin hatası değil</h2>
+  <h2 data-t="kosulBaslik"></h2>
   <div class="liste" id="g-kosul"></div>
-  <h2>Diğer</h2>
+  <h2 data-t="diger"></h2>
   <div class="liste" id="g-diger"></div>
-  <label class="ad" for="not" style="max-width:none;margin-top:16px">Not ya da yeni gerekçe önerisi
+  <label class="ad" for="not" style="max-width:none;margin-top:16px"><span data-t="not"></span>
     <textarea id="not" maxlength="1000"></textarea>
   </label>
-  <div class="alt"><button class="kaydet" id="kaydet" type="button" disabled>Oyumu kaydet</button><span class="durum" id="durum">Yükleniyor…</span></div>
-  <h2>Oy verenler</h2>
-  <p class="verenler" id="verenler">Henüz kimse oy vermedi.</p>
-  <h2>Gelen notlar</h2>
+  <div class="alt"><button class="kaydet" id="kaydet" type="button" disabled data-t="kaydet"></button><span class="durum" id="durum"></span></div>
+  <h2 data-t="verenlerBaslik"></h2>
+  <p class="verenler" id="verenler"></p>
+  <h2 data-t="notlarBaslik"></h2>
   <ul class="notlar" id="notlar"></ul>
 </div></main>
 <script>
 {
 const ADRES = "https://yz.plannersflow.net/anket/ret";
+// Metinler üç dilde; Arapçada sayfa sağdan sola.
+const M = {
+  baslik: ["Ret gerekçeleri anketi", "استطلاع أسباب رفض المقترحات", "Rejection reasons survey"],
+  ozet: ["Haber önerilerini reddederken kullanılacak hazır gerekçe listesini birlikte belirliyoruz.", "نحدد معًا قائمة الأسباب الجاهزة التي ستُستخدم عند رفض مقترحات الأخبار.", "Together we are deciding the ready-made list of reasons used when rejecting story pitches."],
+  kisi: ["kişi oy verdi", "شخصًا صوّتوا", "people voted"],
+  gerekceSayisi: ["gerekçe ve “Diğer”", "سببًا و«أخرى»", "reasons and “Other”"],
+  girisBaslik: ["Bu anket ne için?", "ما الغرض من هذا الاستطلاع؟", "What is this survey for?"],
+  giris1: ["Planlama bir öneriyi reddettiğinde bundan sonra serbest yazı yerine bu listeden bir gerekçe seçecek. Seçilen gerekçe muhabire iletilecek ve haftalık öneri raporunda retler bu gerekçelere göre sınıflanacak. Böylece muhabirler neden geri çevrildiklerini açıkça görecek, yönetim de retlerin nerede yoğunlaştığını izleyebilecek.", "عندما يرفض قسم التخطيط مقترحًا، سيختار من الآن فصاعدًا سببًا من هذه القائمة بدل الكتابة الحرة. يُرسَل السبب المختار إلى المراسل، وتُصنَّف حالات الرفض في تقرير المقترحات الأسبوعي حسب هذه الأسباب. هكذا يعرف المراسل بوضوح سبب الرفض، وتتابع الإدارة أين تتركز حالات الرفض.", "From now on, when Planning rejects a pitch it will pick a reason from this list instead of writing freely. The reason goes to the reporter, and the weekly proposal report will group rejections by these reasons, so reporters see clearly why a pitch was turned down and management can see where rejections cluster."],
+  giris2: ["Liste iki kıdemli şef editörün önerisinden derlendi; tekrarlar ayıklandı. Sizin görüşünüzle son halini alacak. Anket yaklaşık iki dakika sürer, giriş gerekmez.", "جُمعت القائمة من اقتراحات رئيسَي تحرير متمرسين بعد حذف التكرار، وستأخذ شكلها النهائي برأيكم. يستغرق الاستطلاع نحو دقيقتين ولا يحتاج إلى تسجيل دخول.", "The list was compiled from two senior editors' proposals with duplicates removed; your views will shape the final version. It takes about two minutes and needs no sign-in."],
+  kalite: ["Önerinin kalitesi", "جودة المقترح", "Pitch quality"],
+  kaliteAcik: ["Muhabirin düzeltebileceği nedenler; raporda muhabirin hanesine yazılır.", "أسباب يستطيع المراسل تحسينها، وتُحتسب في سجله في التقرير.", "Reasons the reporter can improve; counted against the reporter in the report."],
+  kosul: ["Koşullar", "الظروف", "Circumstances"],
+  kosulAcik: ["Muhabirin hatası olmayan nedenler (maliyet, güvenlik, yayın politikası…); muhabirin hanesine yazılmaz.", "أسباب لا يتحمل المراسل مسؤوليتها (التكلفة، الأمن، السياسة التحريرية…)، ولا تُحتسب عليه.", "Reasons that are not the reporter's fault (cost, safety, editorial policy…); not counted against the reporter."],
+  adim1: ["Adınızı soyadınızı yazın; oyunuzun yanında görünecek.", "اكتب اسمك الكامل؛ سيظهر بجانب تصويتك.", "Write your full name; it appears next to your vote."],
+  adim2: ["Her gerekçe için “Kalsın” ya da “Çıksın” seçin.", "اختر «يبقى» أو «يُحذف» لكل سبب.", "Choose “Keep” or “Remove” for each reason."],
+  adim3: ["Eksik gördüğünüz, birleştirilmesini ya da adının değişmesini istediğiniz gerekçeyi nota yazın.", "اكتب في الملاحظة أي سبب ناقص أو تريد دمجه أو تغيير اسمه.", "Use the note for any missing reason, or one to merge or rename."],
+  adim4: ["“Oyumu kaydet”e basın. Aynı cihazdan tekrar girip oyunuzu değiştirebilirsiniz.", "اضغط «احفظ تصويتي». يمكنك العودة من الجهاز نفسه وتغيير تصويتك.", "Press “Save my vote”. You can come back on the same device and change it."],
+  adiniz: ["Adınız soyadınız", "الاسم الكامل", "Your full name"],
+  kaliteBaslik: ["Önerinin kalitesi · muhabir düzeltebilir", "جودة المقترح · يمكن للمراسل تحسينها", "Pitch quality · the reporter can improve"],
+  kosulBaslik: ["Koşullar · muhabirin hatası değil", "الظروف · ليست خطأ المراسل", "Circumstances · not the reporter's fault"],
+  diger: ["Diğer", "أخرى", "Other"],
+  not: ["Not ya da yeni gerekçe önerisi", "ملاحظة أو اقتراح سبب جديد", "Note or a new reason"],
+  kaydet: ["Oyumu kaydet", "احفظ تصويتي", "Save my vote"],
+  verenlerBaslik: ["Oy verenler", "المصوّتون", "Voters"],
+  notlarBaslik: ["Gelen notlar", "الملاحظات", "Notes"],
+  kal: ["Kalsın", "يبقى", "Keep"],
+  cik: ["Çıksın", "يُحذف", "Remove"],
+  sayim: ["{k} kalsın · {c} çıksın", "{k} يبقى · {c} يُحذف", "{k} keep · {c} remove"],
+  oyYok: ["Henüz oy yok", "لا أصوات بعد", "No votes yet"],
+  kimseYok: ["Henüz kimse oy vermedi.", "لم يصوّت أحد بعد.", "Nobody has voted yet."],
+  notYok: ["Henüz not yok.", "لا ملاحظات بعد.", "No notes yet."],
+  siz: ["siz", "أنت", "you"],
+  yukleniyor: ["Yükleniyor…", "جارٍ التحميل…", "Loading…"],
+  adYaz: ["Adınızı yazın", "اكتب اسمك", "Write your name"],
+  eksik: ["{n} gerekçe seçilmedi", "{n} أسباب بلا اختيار", "{n} reasons not chosen"],
+  kaydedilmedi: ["Kaydedilmedi", "لم يُحفظ بعد", "Not saved"],
+  kayitli: ["Oyunuz kayıtlı; değiştirip yeniden kaydedebilirsiniz", "تصويتك محفوظ؛ يمكنك تعديله وحفظه من جديد", "Your vote is saved; you can change and save again"],
+  kaydediliyor: ["Kaydediliyor…", "جارٍ الحفظ…", "Saving…"],
+  kaydedildi: ["Oyunuz kaydedildi, teşekkürler", "حُفظ تصويتك، شكرًا لك", "Your vote is saved, thank you"],
+  kaydedilemedi: ["Kaydedilemedi; bağlantınızı kontrol edip yeniden deneyin.", "تعذّر الحفظ؛ تحقق من الاتصال وحاول مجددًا.", "Could not save; check your connection and try again."],
+  ulasilamadi: ["Anket sunucusuna ulaşılamadı; biraz sonra yeniden deneyin.", "تعذّر الوصول إلى خادم الاستطلاع؛ حاول بعد قليل.", "Could not reach the survey server; try again shortly."],
+};
+// [kimlik, grup, [ad tr, ar, en], [tanım tr, ar, en]]; sıra kapıdaki RET_ANKETI ile aynı.
 const NEDENLER = [
-  ["haberDegeri","kalite","Haber değeri zayıf","ضعف القيمة الإخبارية","Yeni gelişme ya da kanca yok; konu var, haber yok."],
-  ["izleyici","kalite","İzleyicimizin gündeminde değil","خارج أولويات جمهورنا","Haber değeri var ama Arap izleyiciyle bağı ve kanalın önceliği yok."],
-  ["tekrar","kalite","Daha önce işlendi","سبق تناوله","Yakın zamanda aynı açıyla yayınlandı, yeni bir şey eklemiyor."],
-  ["dogrulama","kalite","Kaynak doğrulanamadı","مصادر غير موثقة","Tek ve teyitsiz kaynağa ya da yalnız sosyal medyaya dayanıyor."],
-  ["gorsel","kalite","Görüntü / TV unsuru yok","يفتقر إلى مقومات تلفزيونية","Konu sağlam ama çekilecek yer, kişi ya da görüntü olmadığı için paket olmuyor."],
-  ["olcek","kalite","Paket gerektirecek ölçekte değil","لا يرقى إلى حجم تقرير مستقل","Olay haber ama ayrı paketi kaldırmıyor; kısa haber ya da görüntü yeter."],
-  ["guncellik","kosul","Güncelliğini yitirdi","تجاوزته الأحداث","Gelişmeler önerinin önüne geçti, haberin anı kaçtı."],
-  ["verildi","kosul","Başka muhabire ya da öneriye verildi","مُسند إلى مراسل أو مقترح آخر","Aynı haberi başka biri zaten yapıyor."],
-  ["ajans","kosul","Ajans görüntüsü yeterli","تكفي مواد الوكالات","Haber yayına girecek ama sahadan paket fark yaratmıyor."],
-  ["masraf","kosul","Maliyet karşılamıyor","الكلفة لا تبرر الإنتاج","Yol, ekip ya da uydu masrafı haberin değeriyle orantısız."],
-  ["erisim","kosul","Erişim ya da güvenlik engeli","تعذر الوصول أو خطر أمني","İzin yok, bölge kapalı ya da ekip için risk var."],
-  ["politika","kosul","Yayın politikamıza uygun değil","لا يتوافق مع سياستنا التحريرية","Kurumun yayın çizgisi ve ilkeleriyle bağdaşmıyor."],
-  ["hukuk","kosul","Hukuki risk","مخاطر قانونية","Hakaret, mahremiyet ya da mahkeme kararı engelliyor."],
-  ["diger","diger","Diğer (açıklama zorunlu)","أخرى (مع ملاحظة)","Listeye uymayan ret; açıklama yazılmadan kaydedilmez."],
+  ["haberDegeri","kalite",["Haber değeri zayıf","ضعف القيمة الإخبارية","Weak news value"],["Yeni gelişme ya da kanca yok; konu var, haber yok.","لا تطور جديد ولا مدخل؛ موضوع بلا خبر.","No new development or hook; a topic, not a story."]],
+  ["izleyici","kalite",["İzleyicimizin gündeminde değil","خارج أولويات جمهورنا","Off our audience's agenda"],["Haber değeri var ama Arap izleyiciyle bağı ve kanalın önceliği yok.","له قيمة إخبارية لكن لا صلة له بالجمهور العربي ولا بأولويات القناة.","Newsworthy, but no link to the Arab audience or the channel's priorities."]],
+  ["tekrar","kalite",["Daha önce işlendi","سبق تناوله","Already covered"],["Yakın zamanda aynı açıyla yayınlandı, yeni bir şey eklemiyor.","بُثّ مؤخرًا بالزاوية نفسها ولا يضيف جديدًا.","Recently aired with the same angle; adds nothing new."]],
+  ["dogrulama","kalite",["Kaynak doğrulanamadı","مصادر غير موثقة","Sourcing not verified"],["Tek ve teyitsiz kaynağa ya da yalnız sosyal medyaya dayanıyor.","يعتمد على مصدر واحد غير مؤكد أو على وسائل التواصل فقط.","Rests on one unconfirmed source or on social media alone."]],
+  ["gorsel","kalite",["Görüntü / TV unsuru yok","يفتقر إلى مقومات تلفزيونية","Not workable for TV"],["Konu sağlam ama çekilecek yer, kişi ya da görüntü olmadığı için paket olmuyor.","الموضوع متين لكن لا مكان ولا أشخاص ولا صور للتصوير، فلا يصبح تقريرًا.","Solid topic, but no location, people or pictures to make a package."]],
+  ["olcek","kalite",["Paket gerektirecek ölçekte değil","لا يرقى إلى حجم تقرير مستقل","Not big enough for a package"],["Olay haber ama ayrı paketi kaldırmıyor; kısa haber ya da görüntü yeter.","الحدث خبر لكنه لا يحتمل تقريرًا مستقلًا؛ يكفي خبر قصير أو صور.","Newsworthy but not package-sized; a short item or footage is enough."]],
+  ["guncellik","kosul",["Güncelliğini yitirdi","تجاوزته الأحداث","Overtaken by events"],["Gelişmeler önerinin önüne geçti, haberin anı kaçtı.","تجاوزت التطورات المقترح وفات وقت الخبر.","Events moved on; the moment for the story has passed."]],
+  ["verildi","kosul",["Başka muhabire ya da öneriye verildi","مُسند إلى مراسل أو مقترح آخر","Already assigned elsewhere"],["Aynı haberi başka biri zaten yapıyor.","شخص آخر يعمل على الخبر نفسه.","Someone else is already doing the same story."]],
+  ["ajans","kosul",["Ajans görüntüsü yeterli","تكفي مواد الوكالات","Agency material suffices"],["Haber yayına girecek ama sahadan paket fark yaratmıyor.","سيُبث الخبر لكن التقرير الميداني لا يضيف فرقًا.","The story will air, but a field package adds little."]],
+  ["masraf","kosul",["Maliyet karşılamıyor","الكلفة لا تبرر الإنتاج","Cost not justified"],["Yol, ekip ya da uydu masrafı haberin değeriyle orantısız.","تكلفة السفر أو الفريق أو البث لا تتناسب مع قيمة الخبر.","Travel, crew or satellite cost is out of proportion to the story."]],
+  ["erisim","kosul",["Erişim ya da güvenlik engeli","تعذر الوصول أو خطر أمني","Access or safety barrier"],["İzin yok, bölge kapalı ya da ekip için risk var.","لا تصريح أو المنطقة مغلقة أو هناك خطر على الفريق.","No permit, a closed area, or a risk to the crew."]],
+  ["politika","kosul",["Yayın politikamıza uygun değil","لا يتوافق مع سياستنا التحريرية","Against our editorial policy"],["Kurumun yayın çizgisi ve ilkeleriyle bağdaşmıyor.","لا ينسجم مع الخط التحريري للمؤسسة ومبادئها.","Does not fit the broadcaster's editorial line and principles."]],
+  ["hukuk","kosul",["Hukuki risk","مخاطر قانونية","Legal risk"],["Hakaret, mahremiyet ya da mahkeme kararı engelliyor.","التشهير أو الخصوصية أو قرار قضائي يمنع ذلك.","Defamation, privacy or a court order blocks it."]],
+  ["diger","diger",["Diğer (açıklama zorunlu)","أخرى (مع ملاحظة)","Other (note required)"],["Listeye uymayan ret; açıklama yazılmadan kaydedilmez.","رفض لا يندرج في القائمة؛ لا يُحفظ دون ملاحظة.","A rejection that fits nothing above; cannot be saved without a note."]],
 ];
+const DILLER = ["tr", "ar", "en"];
 const $ = (i) => document.getElementById(i);
-// Kişinin kimliği bu tarayıcıda: aynı kişi oyunu görür ve değiştirir; giriş yok.
+let dil = "tr";
+try { dil = localStorage.getItem("ret-anketi-dil") || ""; } catch {}
+if (!DILLER.includes(dil)) dil = /^ar/i.test(navigator.language) ? "ar" : /^tr/i.test(navigator.language) ? "tr" : "en";
+const t = (k, a = {}) => (M[k]?.[DILLER.indexOf(dil)] ?? k).replace(/\{(\w+)\}/g, (_, x) => String(a[x] ?? ""));
 let kimlik = "";
 try { kimlik = localStorage.getItem("ret-anketi-kimlik") || ""; } catch {}
 if (!/^[a-z0-9]{12,40}$/.test(kimlik)) {
   kimlik = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
   try { localStorage.setItem("ret-anketi-kimlik", kimlik); } catch {}
 }
-let secim = {}, oylar = [], degisti = false, yuklendi = false;
+let secim = {}, oylar = [], degisti = false, yuklendi = false, durum = "yukleniyor";
 
-for (const g of ["kalite", "kosul", "diger"]) {
-  const kap = $("g-" + g);
-  for (const [id, grup, tr, ar, tanim] of NEDENLER) {
-    if (grup !== g) continue;
-    const s = document.createElement("div"); s.className = "sat"; s.dataset.id = id;
-    const sol = document.createElement("div");
-    const b = document.createElement("b"); b.textContent = tr;
-    const a = document.createElement("span"); a.className = "ar"; a.dir = "rtl"; a.lang = "ar"; a.textContent = ar;
-    const p = document.createElement("p"); p.textContent = tanim;
-    sol.append(b, a, p);
-    const sec = document.createElement("div"); sec.className = "sec"; sec.setAttribute("role", "group"); sec.setAttribute("aria-label", tr);
-    for (const [v, ad] of [["kal", "Kalsın"], ["cik", "Çıksın"]]) {
-      const btn = document.createElement("button"); btn.type = "button"; btn.className = v; btn.dataset.v = v; btn.textContent = ad; btn.setAttribute("aria-pressed", "false");
-      btn.addEventListener("click", () => { secim[id] = v; degisti = true; ciz(); });
-      sec.append(btn);
+function satirlariKur() {
+  const i = DILLER.indexOf(dil);
+  for (const g of ["kalite", "kosul", "diger"]) {
+    const kap = $("g-" + g); kap.textContent = "";
+    for (const [id, grup, ad, tanim] of NEDENLER) {
+      if (grup !== g) continue;
+      const s = document.createElement("div"); s.className = "sat"; s.dataset.id = id;
+      const sol = document.createElement("div");
+      const b = document.createElement("b"); b.textContent = ad[i];
+      sol.append(b);
+      // Arapça dışındaki dillerde Arapça adı da yanında (kurumun yazışma dili).
+      if (dil !== "ar") { const a = document.createElement("span"); a.className = "ar"; a.dir = "rtl"; a.lang = "ar"; a.textContent = ad[1]; sol.append(a); }
+      const p = document.createElement("p"); p.textContent = tanim[i]; sol.append(p);
+      const sec = document.createElement("div"); sec.className = "sec"; sec.setAttribute("role", "group"); sec.setAttribute("aria-label", ad[i]);
+      for (const v of ["kal", "cik"]) {
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = v; btn.dataset.v = v; btn.textContent = t(v); btn.setAttribute("aria-pressed", "false");
+        btn.addEventListener("click", () => { secim[id] = v; degisti = true; ciz(); });
+        sec.append(btn);
+      }
+      const sonuc = document.createElement("div"); sonuc.className = "sonuc";
+      sonuc.innerHTML = '<span class="cubuk"><i class="k"></i><i class="c"></i></span><span class="say"></span>';
+      s.append(sol, sec, sonuc);
+      kap.append(s);
     }
-    const sonuc = document.createElement("div"); sonuc.className = "sonuc";
-    sonuc.innerHTML = '<span class="cubuk"><i class="k"></i><i class="c"></i></span><span class="say"></span>';
-    s.append(sol, sec, sonuc);
-    kap.append(s);
   }
 }
+function diliUygula() {
+  document.documentElement.lang = dil;
+  document.documentElement.dir = dil === "ar" ? "rtl" : "ltr";
+  document.title = t("baslik");
+  for (const e of document.querySelectorAll("[data-t]")) e.textContent = t(e.dataset.t);
+  $("ad").placeholder = dil === "ar" ? "مثلًا: الاسم الكامل" : dil === "en" ? "e.g. First Last" : "Örneğin: Ad Soyad";
+  for (const b of document.querySelectorAll("[data-dil]")) b.setAttribute("aria-pressed", String(b.dataset.dil === dil));
+  satirlariKur();
+  ciz();
+}
+for (const b of document.querySelectorAll("[data-dil]")) b.addEventListener("click", () => { dil = b.dataset.dil; try { localStorage.setItem("ret-anketi-dil", dil); } catch {} diliUygula(); });
 
 function ciz() {
   for (const [id] of NEDENLER) {
     const s = document.querySelector(`.sat[data-id="${id}"]`);
+    if (!s) continue;
     for (const b of s.querySelectorAll("button")) b.setAttribute("aria-pressed", String(secim[id] === b.dataset.v));
     let k = 0, c = 0;
     for (const o of oylar) { if (o.secim?.[id] === "kal") k++; else if (o.secim?.[id] === "cik") c++; }
-    const t = k + c;
-    s.querySelector(".k").style.width = t ? (k / t) * 100 + "%" : "0";
-    s.querySelector(".c").style.width = t ? (c / t) * 100 + "%" : "0";
-    s.querySelector(".say").textContent = t ? `${k} kalsın · ${c} çıksın` : "Henüz oy yok";
+    const top = k + c;
+    s.querySelector(".k").style.width = top ? (k / top) * 100 + "%" : "0";
+    s.querySelector(".c").style.width = top ? (c / top) * 100 + "%" : "0";
+    s.querySelector(".say").textContent = top ? t("sayim", { k, c }) : t("oyYok");
   }
   $("kisi").textContent = String(oylar.length);
-  $("verenler").textContent = oylar.length ? oylar.map((o) => (o.benim ? o.ad + " (siz)" : o.ad)).join(", ") : "Henüz kimse oy vermedi.";
+  $("verenler").textContent = oylar.length ? oylar.map((o) => (o.benim ? `${o.ad} (${t("siz")})` : o.ad)).join(dil === "ar" ? "، " : ", ") : t("kimseYok");
   const ul = $("notlar"); ul.textContent = "";
   const notlu = oylar.filter((o) => o.not);
-  if (!notlu.length) { const li = document.createElement("li"); li.textContent = "Henüz not yok."; ul.append(li); }
+  if (!notlu.length) { const li = document.createElement("li"); li.textContent = t("notYok"); ul.append(li); }
+  const yerel = dil === "ar" ? "ar" : dil === "en" ? "en-GB" : "tr-TR";
   for (const o of notlu) {
     const li = document.createElement("li"); const sm = document.createElement("small");
-    sm.textContent = o.ad + " · " + new Date(o.zaman).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-    li.append(sm, document.createTextNode(o.not)); ul.append(li);
+    sm.textContent = o.ad + " · " + new Date(o.zaman).toLocaleString(yerel, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    const m = document.createElement("span"); m.dir = "auto"; m.textContent = o.not;
+    li.append(sm, m); ul.append(li);
   }
   const eksik = NEDENLER.filter(([id]) => !secim[id]).length;
   const ad = $("ad").value.trim();
   $("kaydet").disabled = !yuklendi || eksik > 0 || ad.length < 2 || !degisti;
-  if (yuklendi) $("durum").textContent = ad.length < 2 ? "Adınızı yazın" : eksik ? `${eksik} gerekçe seçilmedi` : degisti ? "Kaydedilmedi" : oylar.some((o) => o.benim) ? "Oyunuz kayıtlı; değiştirip yeniden kaydedebilirsiniz" : "";
+  let d = durum;
+  if (yuklendi && durum !== "kaydedildi" && durum !== "kaydedilemedi" && durum !== "kaydediliyor")
+    d = ad.length < 2 ? "adYaz" : eksik ? "eksik" : degisti ? "kaydedilmedi" : oylar.some((o) => o.benim) ? "kayitli" : "";
+  $("durum").textContent = d ? t(d, { n: eksik }) : "";
 }
-$("ad").addEventListener("input", () => { degisti = true; ciz(); });
-$("not").addEventListener("input", () => { degisti = true; ciz(); });
+$("ad").addEventListener("input", () => { degisti = true; durum = ""; ciz(); });
+$("not").addEventListener("input", () => { degisti = true; durum = ""; ciz(); });
 
 async function oku(ilk) {
   try {
@@ -165,27 +264,27 @@ async function oku(ilk) {
     const ben = oylar.find((o) => o.benim);
     if (ilk && ben) { secim = { ...ben.secim }; $("ad").value = ben.ad; $("not").value = ben.not || ""; }
     yuklendi = true;
+    if (ilk) durum = "";
   } catch {
-    $("durum").textContent = "Anket sunucusuna ulaşılamadı; biraz sonra yeniden deneyin.";
-    return;
+    if (ilk) durum = "ulasilamadi";
   }
   ciz();
 }
 $("kaydet").addEventListener("click", async () => {
-  $("kaydet").disabled = true; $("durum").textContent = "Kaydediliyor…";
+  $("kaydet").disabled = true; durum = "kaydediliyor"; ciz();
   try {
     const r = await fetch(ADRES, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: kimlik, ad: $("ad").value.trim(), secim, not: $("not").value.trim() }) });
     if (!r.ok) throw new Error(String(r.status));
-    degisti = false;
+    degisti = false; durum = "kaydedildi";
     await oku(false);
-    $("durum").textContent = "Oyunuz kaydedildi, teşekkürler";
   } catch {
-    $("durum").textContent = "Kaydedilemedi; bağlantınızı kontrol edip yeniden deneyin.";
+    durum = "kaydedilemedi"; ciz();
     $("kaydet").disabled = false;
   }
 });
+diliUygula();
 oku(true);
-// Başkalarının oyları için ara ara tazele (kişi yazarken seçimleri bozulmaz).
+// Başkalarının oyları için ara ara tazele; kişi yazarken seçimleri bozulmaz.
 setInterval(() => { if (!degisti && !document.hidden) oku(false); }, 30000);
 }
 </script>
