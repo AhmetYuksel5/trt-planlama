@@ -191,9 +191,10 @@ const gmt = (iso: string) => {
 /*
  * Kapak Reuters düzeninde, Planners Flow renkleriyle (kullanıcı: ajansların küçük resmi gibi, üstünde yapımın
  * temel bilgileri olsun; AP ve AFP taslaklarından Reuters'ı seçti). Sol üstte biçim, sağ üstte süre (logo
- * yeşili); altta mürekkep bant, başında yeşil çizgi: yer, başlık, muhabir · geliş (GMT) · kod · servis ·
- * aşama ya da "n gün kaldı". Küçük resim yoksa mürekkep zemin, yer filigran. Listedeki karoda yalnız
- * biçim, süre ve yer: başlık ve künye zaten yanında.
+ * yeşili); altta bant, başında yeşil çizgi: yer, başlık, muhabir · geliş (GMT) · kod · servis ·
+ * aşama ya da "n gün kaldı". Zemin ve bant sitenin açık renklerinde (kullanıcı: siyah kapak güzel durmuyor);
+ * küçük resim yoksa açık yeşil-petrol zemin. Oynat düğmesi bandın üstündeki alanın ortasında (ızgaranın
+ * ilk satırı): bandın üstüne binmesin. Listedeki karoda yalnız biçim, süre ve yer: başlık ve künye yanında.
  */
 function Kapak({ o, kucuk = false, children }: { o: VitrinOgesi; kucuk?: boolean; children?: ReactNode }) {
   const { t, ad } = useDil();
@@ -207,13 +208,7 @@ function Kapak({ o, kucuk = false, children }: { o: VitrinOgesi; kucuk?: boolean
   const asama = tamam ? t("vtTamamlandi") : paketKimde(v, o.paket).asama || t("vtUretimde");
   return (
     <span className={`vt-kapak${kucuk ? " kucuk" : ""}${resimVar ? "" : " levha"}`} data-vt-kapak={resimVar ? "resim" : "levha"}>
-      {resimVar ? (
-        <img src={resim} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setResimYok(true)} />
-      ) : (
-        <Icerik className="vt-filigran" aria-hidden="true">
-          {yer}
-        </Icerik>
-      )}
+      {resimVar && <img src={resim} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setResimYok(true)} />}
       <span className="vt-bicim">{BICIM_KODU[o.paket.bicim ?? "pkg"] ?? "PKG"}</span>
       {o.paket.sure?.trim() && <span className="vt-sure">{o.paket.sure.trim()}</span>}
       <span className="vt-bant">
