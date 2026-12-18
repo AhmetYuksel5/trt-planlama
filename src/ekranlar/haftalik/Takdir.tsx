@@ -2,14 +2,14 @@ import { Mail, MailCheck } from "lucide-react";
 import { useState } from "react";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { saatYaz, useDil } from "../../dil";
-import { haftalikTakdirBildirildi } from "../../eylemler";
+import { haftalikTakdirBildirildi, kalemProgramiSec, oneriProgramiSec } from "../../eylemler";
 import { kalemAdi } from "../../haftalik";
 import { GERCEK } from "../../kip";
 import { useBen } from "../../oturum";
 import { postaGonder } from "../../posta-kapi";
 import { muhabirAdresleri } from "../../muhabirIletisim";
-import { haftalikTakdirKalemleri, kalemBildirimi, kalemTakdirEpostasi, postaGovdesi, takdirAdresi, type TakdirEpostasi } from "../../takdir";
-import { getir, kisiBul, useVeri, type Durum, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
+import { haftalikTakdirKalemleri, kalemBildirimi, kalemTakdirEpostasi, postaGovdesi, postaProgrami, takdirAdresi, type TakdirEpostasi } from "../../takdir";
+import { getir, kisiBul, oneriBul, useVeri, type Durum, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { yapabilir } from "../../yetki";
 import { TakdirListesi, type TakdirSatiri } from "../nextday/Takdir";
 
@@ -20,6 +20,14 @@ import { TakdirListesi, type TakdirSatiri } from "../nextday/Takdir";
  * paket henüz doğmamış olabildiği için iz kalemde (eylemler.ts →
  * haftalikTakdirBildirildi). Sıra planınki: gün sırası; günsüzler kendi sekmesinde.
  */
+// Masa program ama program belli değilse postada program sorulur (CC adresleri program başına).
+// Önerisi olmayan (Weekly'de doğrudan girilmiş) kalemde seçim kalemin kendisine yazılır.
+const programSecimi = (d: Durum, haftaId: string, k: HaftalikKalem): Pick<TakdirSatiri, "programSec"> => {
+  const o = oneriBul(d, k.oneriId);
+  if ((o?.tur ?? k.tur) !== "program" || postaProgrami(o) || k.programId || !(d.programlar ?? []).length) return {};
+  return { programSec: (ben, id) => (o ? oneriProgramiSec(ben, o.id, id) : kalemProgramiSec(ben, haftaId, k.id, id)) };
+};
+
 // `stok`: Stok sayfasından (kesinleştirmenin ardından) yalnız "Stok ve programlar" listesi.
 export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok }: { ben: Kisi; hafta: HaftalikPlan; kapat: () => void; stok?: boolean }) {
   const { t } = useDil();
@@ -36,6 +44,7 @@ export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok }: { ben: Kisi
     gitti: kalemBildirimi(v, k),
     eposta: (d, gonderen) => kalemTakdirEpostasi(d, d.haftalik.find((h) => h.id === hafta.id)?.kalemler.find((x) => x.id === k.id) ?? k, gonderen),
     isaretle: (b, e) => haftalikTakdirBildirildi(b, hafta.id, k.id, e),
+    ...programSecimi(v, hafta.id, k),
   }));
   return (
     <Pencere baslik={t("kabulEdilenPaketler")} kapat={kapat} genis>

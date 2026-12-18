@@ -4,7 +4,8 @@ import { kapiHatasi } from "../../yz";
 import { useEffect, useState } from "react";
 import { Icerik, Kart, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
-import { gunAdi, metin, saatYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
+import { gunAdi, metin, saatYaz, tarihYaz, useDil } from "../../dil";
+import { HATALAR, otoHataMetni } from "../../otoCagriHata";
 import { ndYerTutuculari } from "../../cagriSablonu";
 import { VARSAYILAN_ZAMAN, elleCagriGonder, elleCagriKalemi, otoBcc, otoCagriGetir, otoCagriYaz, otoPaketiBirak, type OtoGorunum, type OtoSablon, type OtoZaman } from "../../otoCagri";
 import { bugun } from "../../tarih";
@@ -23,17 +24,7 @@ import { yapabilir } from "../../yetki";
  * hesabı habersiz kullanılmasın.
  */
 
-const HATALAR: Record<string, Anahtar> = {
-  liste: "otoHataListe",
-  eksikKimlik: "otoHataKimlik",
-  grup: "otoHataKimlik",
-  postaKapali: "otoHataPosta",
-  bcc: "otoHataBcc",
-  gonderen: "otoHataGonderen",
-  izinsiz: "otoHataIzinsiz",
-};
-
-export const otoHataMetni = (t: (a: Anahtar) => string, hata?: string) => (hata && HATALAR[hata] ? t(HATALAR[hata]) : (hata ?? ""));
+export { otoHataMetni } from "../../otoCagriHata";
 
 /* Haftalık çağrının günü için: hafta Cumartesi başlar; gün adı örnek tarihten (18 Ekim 2026 Pazar). */
 const HAFTA = [6, 0, 1, 2, 3, 4, 5];

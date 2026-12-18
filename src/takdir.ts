@@ -150,12 +150,14 @@ export const postaGovdesi = (e: Pick<TakdirEpostasi, "metin" | "tablo" | "vurgul
 
 export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildirimSablonu = takdirSablonu(d)): TakdirEpostasi => {
   const a = alanlar(d, p, gonderen);
+  // CC ve metin aynı programdan (önce yalnız CC öneriye bakıyordu, metin yalnız paketin program bölümüne).
+  const pid = postaProgrami(oneriBul(d, p.oneriId), p);
   return {
     kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
     // Programlar'a konmuş pakette programın şablonu (kullanıcı: iki programın şablonları ayrı).
-    ...takdirAdresleri(d, s, p.tur, postaProgrami(oneriBul(d, p.oneriId), p)),
-    konu: takdirDoldur(takdirKolMetni(s, p.tur, p.programBolumu?.programId).konu, a).replace(/\s*\n\s*/g, " "),
-    metin: takdirDoldur(takdirKolMetni(s, p.tur, p.programBolumu?.programId).govde, a),
+    ...takdirAdresleri(d, s, p.tur, pid),
+    konu: takdirDoldur(takdirKolMetni(s, p.tur, pid).konu, a).replace(/\s*\n\s*/g, " "),
+    metin: takdirDoldur(takdirKolMetni(s, p.tur, pid).govde, a),
   };
 };
 
@@ -203,7 +205,7 @@ export const kalemTakdirEpostasi = (d: Durum, k: HaftalikKalem, gonderen?: Kisi,
   const tur = oneriBul(d, k.oneriId)?.tur ?? k.tur;
   return {
     kime: muhabirAdresleri(kisiBul(d, k.muhabirler[0])),
-    ...takdirAdresleri(d, s, tur, postaProgrami(oneriBul(d, k.oneriId))),
+    ...takdirAdresleri(d, s, tur, postaProgrami(oneriBul(d, k.oneriId)) ?? k.programId),
     konu: takdirDoldur(takdirKolMetni(s, tur).konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(takdirKolMetni(s, tur).govde, a),
   };
@@ -380,7 +382,8 @@ export const stokGorevEpostasi = (d: Durum, k: HaftalikKalem, haftaId?: string, 
   const satir = kalemSatiri(d, k, haftaId);
   const m = kisiBul(d, k.muhabirler[0]);
   const o = oneriBul(d, k.oneriId);
-  const pid = postaProgrami(o, satir.paket);
+  // Önerisiz kalemde program kalemde (postada seçilir).
+  const pid = postaProgrami(o, satir.paket) ?? k.programId;
   const program = pid ? (d.programlar ?? []).find((p) => p.id === pid) : undefined;
   const tablo = postaTablosu(satir);
   // Masa önerinin son halinden (kullanıcı: Stok'ta masa değişince CC eski masada kalıyordu); kalem ve öneri artık

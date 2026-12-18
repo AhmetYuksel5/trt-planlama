@@ -72,6 +72,21 @@ const d0 = { ...temel, oneriler: [o, ...temel.oneriler], haftalik: [h, ...temel.
   dogrula("geri habere: CC haberin", e.cc.includes("haber@kurgu.example") && !e.cc.includes("program@kurgu.example"), JSON.stringify(e.cc));
 }
 
+// 5. Programın adresleri programın kendi sekmesinde (kullanıcı: CC güncellenmemiş): program seçilince CC'de.
+{
+  const pr = (temel.programlar ?? [])[0];
+  if (!pr) dogrula("örnekte program var", false);
+  else {
+    const s2 = { ...sablon, kollar: { haber: sablon.kollar.haber }, programlar: { [pr.id]: { cc: "tek-program@kurgu.example", bcc: "" } } };
+    const taban = { ...d0, geriBildirimSablonlari: [s2], oneriler: d0.oneriler.map((x) => (x.id === o.id ? { ...x, tur: "program" } : x)) };
+    const once = stokGorevEpostasi(taban, k, h.id);
+    dogrula("program seçilmeden programın CC'si yok", !once.cc.includes("tek-program@kurgu.example"));
+    const secili = { ...taban, oneriler: taban.oneriler.map((x) => (x.id === o.id ? { ...x, programId: pr.id } : x)) };
+    const sonra = stokGorevEpostasi(secili, k, h.id);
+    dogrula("program seçilince CC'de", sonra.cc.includes("tek-program@kurgu.example"), JSON.stringify(sonra.cc));
+  }
+}
+
 await sunucu.close();
 console.log(`${gec} geçti, ${kal} kaldı`);
 process.exit(kal ? 1 : 0);

@@ -4,13 +4,13 @@ import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { useState } from "react";
 import { Bos, Icerik, Kart, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { ciktiTarihi, saatYaz, tarihYaz, useDil } from "../../dil";
-import { takdirBildirildi } from "../../eylemler";
+import { oneriProgramiSec, takdirBildirildi } from "../../eylemler";
 import { GERCEK } from "../../kip";
 import { postaGonder } from "../../posta-kapi";
 import { muhabirAdresleri } from "../../muhabirIletisim";
 import { useGrupAdresi } from "../posta/grupAdresi";
-import { postaGovdesi, takdirAdresi, takdirEpostasi, takdirPaketleri, type GorevPostasiTuru, type TakdirEpostasi } from "../../takdir";
-import { getir, kisiBul, paketBul, useVeri, type Durum, type Kisi, type NextDayPlan } from "../../veri";
+import { postaGovdesi, postaProgrami, takdirAdresi, takdirEpostasi, takdirPaketleri, type GorevPostasiTuru, type TakdirEpostasi } from "../../takdir";
+import { getir, kisiBul, oneriBul, paketBul, useVeri, type Durum, type Kisi, type NextDayPlan } from "../../veri";
 import { geriBildirimSablonuDuzenler, yapabilir } from "../../yetki";
 import { TakdirFormu } from "../GeriBildirimSablonlari";
 import { SayfaBasi } from "../ana/Planlama";
@@ -33,6 +33,10 @@ export default function TakdirBildirimi({ ben, plan }: { ben: Kisi; plan: NextDa
     gitti: p.takdirBildirimi,
     eposta: (d, k) => takdirEpostasi(d, paketBul(d, p.id) ?? p, k),
     isaretle: (k, e) => takdirBildirildi(k, p.id, e),
+    // Program paketi, program belli değil: postada program sorulur (CC adresleri program başına).
+    ...(p.tur === "program" && p.oneriId && !postaProgrami(oneriBul(v, p.oneriId), p) && (v.programlar ?? []).length
+      ? { programSec: (b: Kisi, id: string) => oneriProgramiSec(b, p.oneriId!, id) }
+      : {}),
   }));
   return (
     <>
@@ -56,6 +60,8 @@ export interface TakdirSatiri {
   /** Gönderim anında en taze kayıttan kuruluyor. */
   eposta: (d: Durum, gonderen: Kisi) => TakdirEpostasi;
   isaretle: (ben: Kisi, e?: TakdirEpostasi) => boolean;
+  /** Masa program, program belli değil: postanın CC'si ve metni için program sorulur (seçim öneriye yazılır). */
+  programSec?: (ben: Kisi, programId: string) => boolean;
 }
 
 /*
@@ -159,6 +165,19 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir" }:
                 </small>
                 {e && duzenlenir ? (
                   <div className="takdir-onizleme takdir-duzen" data-takdir-onizleme>
+                    {p.programSec && (
+                      <label className="takdir-program" data-takdir-program>
+                        {t("tkProgramSec")}
+                        <select value="" onChange={(x) => x.target.value && p.programSec!(ben, x.target.value)}>
+                          <option value="">{t("seciniz")}</option>
+                          {(v.programlar ?? []).map((pr) => (
+                            <option key={pr.id} value={pr.id}>
+                              {pr.ad}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     <PostaKopyalari e={e} grup={grup} />
                     <input
                       {...icerikAlani}

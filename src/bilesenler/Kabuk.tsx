@@ -1,6 +1,6 @@
 import { GeriKaydirma } from "./GeriKaydirma";
 import { Eye, FlaskConical } from "lucide-react";
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useDil } from "../dil";
 import { gorevAdi, muhabirEkraniMi } from "../yapi";
 import { izlemeBitir } from "../izleme";
@@ -9,7 +9,8 @@ import { useGercekBen } from "../oturum";
 import { git } from "../yol";
 import type { Kisi } from "../veri";
 import AltCubuk from "./AltCubuk";
-import Asistan from "./Asistan";
+// Asistan sayfa çizildikten sonra iner (açılış hızı): araçları ve Plan gönder penceresi ağır.
+const Asistan = lazy(() => import("./Asistan"));
 import MobilMenu from "./MobilMenu";
 import { Bildiri } from "./Parcalar";
 import AnaMenu from "./AnaMenu";
@@ -126,7 +127,9 @@ export default function Kabuk({ ben, sayfa, ortamAcik = false, children }: { ben
       </div>
       <AltCubuk ben={ben} acik={menuSayfasi} menuAcik={menuAcik} onMenu={() => setMenuAcik((a) => !a)} />
       {menuAcik && <MobilMenu ben={ben} acik={menuSayfasi} onKapat={kapat} />}
-      <Asistan ben={ben} />
+      <Suspense fallback={null}>
+        <Asistan ben={ben} />
+      </Suspense>
       <Bildiri />
     </div>
   );

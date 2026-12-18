@@ -7054,3 +7054,10 @@ button.ap-cip { min-block-size: 36px; cursor: pointer; }
 .sg-bas b { flex: 1; color: var(--lacivert); }
 .son-guncellemeler ul { margin: var(--ara-1) 0 0; padding-inline-start: var(--ara-4); display: grid; gap: 4px; }
 .son-guncellemeler li { line-height: 1.45; }
+
+/* Tembel ekran inerken içeriğin yeri (App.tsx): sayfa zıplamasın. */
+.ekran-iniyor { min-block-size: 60vh; }
+
+/* Görevlendirme postasında program seçimi (program belli değilse; CC ondan). */
+.takdir-program { display: grid; gap: 4px; font-size: var(--punto-kucuk); font-weight: 600; color: var(--uyari); }
+.takdir-program select { min-block-size: 44px; font-size: 16px; }

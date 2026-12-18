@@ -1,4 +1,12 @@
-import { MASA_ADI, MASA_IKONU, MasaSayfasi } from "../program/ProgramMasasi";
+import { Suspense, lazy } from "react";
+import { MASA_ADI, MASA_IKONU } from "../program/masaAdlari";
+// Masa sayfası ana sayfayla birlikte yüklenmesin (açılış hızı); kutusu açılınca iner.
+const MasaSayfasiAgir = lazy(() => import("../program/ProgramMasasi").then((m) => ({ default: m.MasaSayfasi })));
+const MasaSayfasi = (p: Parameters<typeof MasaSayfasiAgir>[0]) => (
+  <Suspense fallback={null}>
+    <MasaSayfasiAgir {...p} />
+  </Suspense>
+);
 import type { MasaBirimi } from "../../programMasasi";
 import { OzelTalepAlani } from "../OzelYayin";
 import {

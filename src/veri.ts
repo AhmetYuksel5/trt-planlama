@@ -1727,6 +1727,8 @@ export interface HaftalikKalem {
   kararNotu?: string;
   /** Toplantıdaki retin hazır nedeni; kesinleşince öneriye geçer. */
   retNedeni?: RetNedeni;
+  /** Önerisiz kalemde görevlendirme postasının programı (öneri varsa program öneride: oneriProgramiSec). */
+  programId?: string;
   ekTalep?: string;
   /*
    * Şartlı kabulün koşulu ("teyit gelirse", "konuk bulunursa"): toplantıda

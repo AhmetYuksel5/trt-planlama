@@ -574,7 +574,10 @@
   kalemlerini ve üretime girmemiş paketi (taslak, değerlendirmede, görevsiz onaylı) aynı masaya çevirir;
   üretimdeki paketin masası değişmez (akışı masaya bağlı). Kalemin postası masayı önerinin son halinden
   okur (`stokGorevEpostasi`, `kalemTakdirEpostasi`; eskiden ayrışmış kayıtta öneri kazanır): metin, CC ve BCC
-  aynı masadan. Test `testler/masa-tek-yol.mjs`.
+  aynı masadan. Program masasında program belli değilse (Ayarlar'da adresler program başına girilir) "Kabul
+  edilen paketler" penceresinde önizlemenin üstünde program sorulur (`TakdirSatiri.programSec`,
+  `eylemler.ts → oneriProgramiSec`, öneriye yazılır, bir daha sorulmaz); CC, konu ve metin o programdan
+  (kullanıcı: görevlendirme programa olduğu halde CC'de programın adresi yoktu). Test `testler/masa-tek-yol.mjs`.
 - Görevlendirme postalarının (PKG geri bildirimi, stok, özel yayın, Programlar) Kime'si muhabirin iki
   adresi de (kullanıcı: iki adresi olan muhabire ikisine de; `muhabirIletisim.ts → muhabirAdresleri`,
   kurumsal ve kişisel, aynısı bir kez); listede ve zarfın ipucunda ikisi de yazar.

@@ -17,6 +17,8 @@ export interface Guncelleme {
 const g = (tarih: string, kime: Guncelleme["kime"], tr: string, ar: string, en: string): Guncelleme => ({ tarih, kime, metin: { tr, ar, en } });
 
 export const GUNCELLEMELER: Guncelleme[] = [
+  g("2026-12-18", "herkes", "Uygulama daha hızlı açılıyor, sayfalar ihtiyaçta yükleniyor", "التطبيق يفتح أسرع، والصفحات تُحمَّل عند الحاجة", "The app opens faster; pages load on demand"),
+  g("2026-12-18", "planlama", "Görev postasında masa değişince CC de değişiyor", "عند تغيير القسم في بريد التكليف تتغير النسخة أيضًا", "Changing desk in assignment mail updates its CC"),
   g("2026-12-18", "herkes", "Sabahları son güncellemeler köşede kısaca görünüyor", "تظهر آخر التحديثات صباحًا باختصار في الزاوية", "Latest updates now appear briefly each morning"),
   g("2026-12-18", "planlama", "Haftalık öneri raporu sadeleşti, tablolar telefonda düzgün", "تقرير المقترحات الأسبوعي أبسط، والجداول واضحة على الهاتف", "Weekly proposal report simplified, tables fit phones"),
   g("2026-12-18", "planlama", "Planlamacının girdiği öneri artık Planlama önerisi sayılıyor", "المقترح الذي يدخله المخطط يُحسب الآن مقترحًا من التخطيط", "Proposals entered by planners now count as Planning's"),

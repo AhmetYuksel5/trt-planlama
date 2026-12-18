@@ -4580,6 +4580,29 @@ export const programKaldir = (ben: Kisi, id: string) => {
 };
 
 /* İçeriği programın bir bölümüne aktarır ya da (programId boş) bölümden çıkarır. Bölüm programın yayın günlerinden biri olmalı. */
+/*
+ * Görevlendirme postasında programı seçmek (kullanıcı: masa "Program" yapılmış, metin programın ama CC'de
+ * programın adresi yok; adresler program başına, program belli değildi). Seçim öneriye yazılır, bir dahakine
+ * sorulmaz; postanın CC'si, konusu ve metni o programdan (takdir.ts → postaProgrami). Yetki öneriyi düzenleyen.
+ */
+export const oneriProgramiSec = (ben: Kisi, oneriId: string, programId: string) => {
+  const d = getir();
+  const o = oneriBul(d, oneriId);
+  if (!o || !oneriDuzenleyebilir(ben, o, d) || !(d.programlar ?? []).some((p) => p.id === programId)) return false;
+  if (o.programId === programId) return true;
+  kaydet(hareketYaz({ ...d, oneriler: d.oneriler.map((x) => (x.id === oneriId ? { ...x, programId } : x)) }, { kisiId: ben.id, tip: "oneriDuzenlendi", oneriId, veri: { onceki: o.haberBasligi } }));
+  return true;
+};
+
+/* Önerisiz Weekly/Stok kaleminde postanın programı (oneriProgramiSec'in kalem karşılığı). */
+export const kalemProgramiSec = (ben: Kisi, haftaId: string, kalemId: string, programId: string) => {
+  const d = getir();
+  const h = haftaBul(d, haftaId);
+  if (!h || !haftalikDuzenler(ben, h) || !h.kalemler.some((k) => k.id === kalemId) || !(d.programlar ?? []).some((p) => p.id === programId)) return false;
+  kaydet(kalemGuncelle(d, haftaId, kalemId, (k) => ({ ...k, programId })));
+  return true;
+};
+
 export const icerikProgramaAktar = (ben: Kisi, paketId: string, programId: string | null, tarih?: string) => {
   const d = getir();
   const p = paketBul(d, paketId);

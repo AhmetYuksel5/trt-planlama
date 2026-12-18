@@ -97,6 +97,16 @@
   `trt-planlama-guncelleme-gorulen`). Otomatik test tarayıcısında (`navigator.webdriver`) çizilmez,
   kendi testi `trt-planlama-guncelleme-testi` ile açar. Test `testler/son-guncellemeler.cjs`.
 
+## Açılış hızı
+
+- Açılış hızı (kullanıcı: sayfa geç yükleniyor): ekranlar ilk açıldıklarında iner (`App.tsx` başında `lazy`;
+  kabuk, ana sayfa ve muhabirin ekranı hemen). İçerik `Suspense` içinde, inerken yeri `.ekran-iniyor`
+  (yazı yok). Asistan (`Kabuk.tsx`), paket kartı penceresi ve masa sayfası (`ana/Birimler.tsx`) sonradan
+  iner; masa adları `program/masaAdlari.tsx`, otomatik çağrı hata metni `otoCagriHata.ts` ayrı dosyada ki
+  açılış onlar için ağır ekranları çekmesin. Google yazı tipleri sayfayı bekletmez (`index.html`, preload +
+  onload; `display=swap`). Yeni ekran App'e tembel (`lazy`) eklenir; açılıştaki dosyadan (kabuk, ana sayfa)
+  ağır ekran doğrudan içe aktarılmaz. `assets/` bir yıl önbellekte, Firebase br ile sıkıştırıyor.
+
 ## Hata sınırı
 
 - Hata sınırı (`bilesenler/HataSiniri.tsx`, `main.tsx`): çizimde fırlatılan

@@ -1,7 +1,5 @@
 import { SonGuncellemeler } from "./bilesenler/SonGuncellemeler";
 import { muhabirEkraniMi } from "./yapi";
-import { Karakutu } from "./ekranlar/Karakutu";
-import { OneriRaporuSayfasi, RaporDriveYukleyici } from "./ekranlar/OneriRaporu";
 import { Building } from "lucide-react";
 import { SayfaBasi } from "./ekranlar/ana/Planlama";
 import { PAKET_SEKMELERI, type PaketSekmesi } from "./paketSekmeleri";
@@ -11,66 +9,77 @@ import Kabuk from "./bilesenler/Kabuk";
 import { MuhabirCerceve, MuhabirHaberlerim, MuhabirOnerilerim, MuhabirYapilacaklar } from "./ekranlar/ana/Muhabir";
 import AnaSayfa from "./ekranlar/AnaSayfa";
 import { DilIsiSayfasi } from "./bilesenler/DilGecmisi";
-import DilDenetimi from "./ekranlar/ana/DilDenetimi";
-import YoneticiPaneli from "./ekranlar/YoneticiPaneli";
 import { Ayarlar, Yetkisiz } from "./ekranlar/Ayarlar";
-import Raporlar from "./ekranlar/Raporlar";
-import Basliklar, { BaslikSayfasi } from "./ekranlar/Basliklar";
 import Giris from "./ekranlar/Giris";
 import GercekGiris from "./ekranlar/GercekGiris";
-import Tanitim from "./ekranlar/Tanitim";
-import Takipler from "./ekranlar/Takipler";
-import Gorevler from "./ekranlar/Gorevler";
-import Hareketler from "./ekranlar/Hareketler";
-import Videolar from "./ekranlar/Videolar";
-import KayitSayfasi from "./ekranlar/KayitSayfasi";
-import KodlaGiris from "./ekranlar/KodlaGiris";
-import NdToplanti from "./ekranlar/nextday/Toplanti";
-import Organizasyon from "./ekranlar/organizasyon/Organizasyon";
-import Gundem from "./ekranlar/Gundem";
 /* Dünya masası ayrı parça: harita çizimi (d3-geo) ve ülke verisi yalnız bu sayfada iner. */
+/*
+ * Açılışı hızlandırmak için (kullanıcı: sayfa geç yükleniyor) ekranlar ilk açıldıklarında iner: açılışta yalnız
+ * kabuk, ana sayfa ve muhabirin ekranı gelir; ana dosya 3,2 MB'tı. Kabuk içeriği Suspense'le bekler.
+ */
+const Raporlar = lazy(() => import("./ekranlar/Raporlar"));
+const Takipler = lazy(() => import("./ekranlar/Takipler"));
+const Gorevler = lazy(() => import("./ekranlar/Gorevler"));
+const Hareketler = lazy(() => import("./ekranlar/Hareketler"));
+const Videolar = lazy(() => import("./ekranlar/Videolar"));
+const KayitSayfasi = lazy(() => import("./ekranlar/KayitSayfasi"));
+const KodlaGiris = lazy(() => import("./ekranlar/KodlaGiris"));
+const NdToplanti = lazy(() => import("./ekranlar/nextday/Toplanti"));
+const Organizasyon = lazy(() => import("./ekranlar/organizasyon/Organizasyon"));
+const Gundem = lazy(() => import("./ekranlar/Gundem"));
+const Cikti = lazy(() => import("./ekranlar/nextday/Cikti"));
+const TakdirBildirimi = lazy(() => import("./ekranlar/nextday/Takdir"));
+const NextDayBelge = lazy(() => import("./ekranlar/belge/NextDayBelge"));
+const HaftalikBelge = lazy(() => import("./ekranlar/belge/HaftalikBelge"));
+const NextDayListe = lazy(() => import("./ekranlar/nextday/Liste"));
+const PlanEkrani = lazy(() => import("./ekranlar/nextday/Plan"));
+const WhatsAppSayfasi = lazy(() => import("./ekranlar/WhatsAppSayfasi"));
+const PaketDetay = lazy(() => import("./ekranlar/PaketDetay"));
+const OzelCikti = lazy(() => import("./ekranlar/OzelCikti"));
+const HaftalikCagri = lazy(() => import("./ekranlar/haftalik/Cagri"));
+const HaftalikCikti = lazy(() => import("./ekranlar/haftalik/Cikti"));
+const HaftalikListe = lazy(() => import("./ekranlar/haftalik/Liste"));
+const HaftalikPlanEkrani = lazy(() => import("./ekranlar/haftalik/Plan"));
+const HaftalikToplanti = lazy(() => import("./ekranlar/haftalik/Toplanti"));
+const ProjePlani = lazy(() => import("./ekranlar/ProjePlani"));
+const Egitim = lazy(() => import("./ekranlar/Egitim"));
+const OrtamSayfasi = lazy(() => import("./ekranlar/ortam/Ortam"));
+const YeniOrtam = lazy(() => import("./ekranlar/ortam/YeniOrtam"));
+const Takvim = lazy(() => import("./ekranlar/takvim/Takvim"));
+const YoneticiPaneli = lazy(() => import("./ekranlar/YoneticiPaneli"));
+const DilDenetimi = lazy(() => import("./ekranlar/ana/DilDenetimi"));
+const Tanitim = lazy(() => import("./ekranlar/Tanitim"));
+const StokSayfasi = lazy(() => import("./ekranlar/StokSayfasi").then((m) => ({ default: m.StokSayfasi })));
+const Muhasebe = lazy(() => import("./ekranlar/Muhasebe").then((m) => ({ default: m.Muhasebe })));
+const Cagri = lazy(() => import("./ekranlar/oneri/Eposta").then((m) => ({ default: m.Cagri })));
+const Yanitlar = lazy(() => import("./ekranlar/oneri/Eposta").then((m) => ({ default: m.Yanitlar })));
+const Posta = lazy(() => import("./ekranlar/posta/Posta").then((m) => ({ default: m.Posta })));
+const Mesajlar = lazy(() => import("./ekranlar/Mesajlar").then((m) => ({ default: m.Mesajlar })));
+const Anmalar = lazy(() => import("./ekranlar/Anmalar").then((m) => ({ default: m.Anmalar })));
+const Aylik = lazy(() => import("./ekranlar/aylik/Aylik").then((m) => ({ default: m.Aylik })));
+const OzelListe = lazy(() => import("./ekranlar/OzelYayin").then((m) => ({ default: m.OzelListe })));
+const OzelSayfa = lazy(() => import("./ekranlar/OzelYayin").then((m) => ({ default: m.OzelSayfa })));
+const OneriRaporuSayfasi = lazy(() => import("./ekranlar/OneriRaporu").then((m) => ({ default: m.OneriRaporuSayfasi })));
+const RaporDriveYukleyici = lazy(() => import("./ekranlar/OneriRaporu").then((m) => ({ default: m.RaporDriveYukleyici })));
+const Karakutu = lazy(() => import("./ekranlar/Karakutu").then((m) => ({ default: m.Karakutu })));
+const Basliklar = lazy(() => import("./ekranlar/Basliklar"));
+const BaslikSayfasi = lazy(() => import("./ekranlar/Basliklar").then((m) => ({ default: m.BaslikSayfasi })));
+const MasaSayfasi = lazy(() => import("./ekranlar/program/ProgramMasasi").then((m) => ({ default: m.MasaSayfasi })));
+const PaketKartiPenceresi = lazy(() => import("./ekranlar/PaketKartiPenceresi").then((m) => ({ default: m.PaketKartiPenceresi })));
 const Harita = lazy(() => import("./ekranlar/harita/Harita"));
 const Sahne = lazy(() => import("./ekranlar/harita/Sahne"));
 const Kumanda = lazy(() => import("./ekranlar/harita/Sahne").then((m) => ({ default: m.Kumanda })));
 import { IsAkisi, Paketler, SonucBekleyenler, Ucretler } from "./ekranlar/Listeler";
-import { StokSayfasi } from "./ekranlar/StokSayfasi";
-import { Muhasebe } from "./ekranlar/Muhasebe";
-import Cikti from "./ekranlar/nextday/Cikti";
-import TakdirBildirimi from "./ekranlar/nextday/Takdir";
-import NextDayBelge from "./ekranlar/belge/NextDayBelge";
-import HaftalikBelge from "./ekranlar/belge/HaftalikBelge";
-import NextDayListe from "./ekranlar/nextday/Liste";
-import PlanEkrani from "./ekranlar/nextday/Plan";
-import { Cagri, Yanitlar } from "./ekranlar/oneri/Eposta";
-import { Posta } from "./ekranlar/posta/Posta";
-import WhatsAppSayfasi from "./ekranlar/WhatsAppSayfasi";
-import { Mesajlar } from "./ekranlar/Mesajlar";
-import { Anmalar } from "./ekranlar/Anmalar";
 import {
   OneriDetay,
   OnerilerListe,
   YeniOneri,
 } from "./ekranlar/oneri/Oneriler";
-import PaketDetay from "./ekranlar/PaketDetay";
-import { PaketKartiPenceresi } from "./ekranlar/PaketKartiPenceresi";
 import {
   Gorevlendirmeler,
   KisiDetay,
   PersonelListe,
 } from "./ekranlar/Personel";
-import { Aylik } from "./ekranlar/aylik/Aylik";
-import { OzelListe, OzelSayfa } from "./ekranlar/OzelYayin";
-import OzelCikti from "./ekranlar/OzelCikti";
-import HaftalikCagri from "./ekranlar/haftalik/Cagri";
-import HaftalikCikti from "./ekranlar/haftalik/Cikti";
-import HaftalikListe from "./ekranlar/haftalik/Liste";
-import HaftalikPlanEkrani from "./ekranlar/haftalik/Plan";
-import HaftalikToplanti from "./ekranlar/haftalik/Toplanti";
-import ProjePlani from "./ekranlar/ProjePlani";
-import Egitim from "./ekranlar/Egitim";
-import OrtamSayfasi from "./ekranlar/ortam/Ortam";
-import YeniOrtam from "./ekranlar/ortam/YeniOrtam";
-import Takvim from "./ekranlar/takvim/Takvim";
 import { Bos, bildir } from "./bilesenler/Parcalar";
 import { useDil } from "./dil";
 import { gercekKipKurulu } from "./firebase-ayar";
@@ -86,7 +95,7 @@ import {
   yarinPlani,
 } from "./veri";
 // veri.ts eylemler.ts'ten önce yüklenmeli: açılışta örnek veriyi kurarken eposta.ts'e dayanıyor (döngü).
-import { MASA_ADI, MASA_IKONU, MasaSayfasi } from "./ekranlar/program/ProgramMasasi";
+import { MASA_ADI, MASA_IKONU } from "./ekranlar/program/masaAdlari";
 import { NewsdeskSayfasi } from "./ekranlar/ana/Newsdesk";
 import { NEWSDESK_BOLUMLERI, type NewsdeskBolumu } from "./newsdesk";
 import { MASA_YOLU, PROGRAM_BOLUMLERI, type MasaBirimi, type ProgramBolumu } from "./programMasasi";
@@ -95,7 +104,7 @@ import { demoStaffingPostasi, demoTakvimAdaylari, dilDenetmenleriniTasi, eskiOne
 import { izlemede } from "./izleme";
 import { cihazAlgila, kanalAlgila } from "./kullanim";
 import { otoCagriEsitle, otoHataYeni } from "./otoCagri";
-import { otoHataMetni } from "./ekranlar/posta/OtoCagri";
+import { otoHataMetni } from "./otoCagriHata";
 import {
   kisitliKisi,
   oneriGorebilir,
@@ -560,8 +569,10 @@ export default function App() {
       );
   }
 
+  // Ekran inerken kabuk yerinde kalır; içeriğin yeri kısa süre boş (yükleme yazısı yok, çoğu zaman göz kırpımı).
+  const bekle = <Suspense fallback={<div className="ekran-iniyor" aria-busy="true" />}>{icerik}</Suspense>;
   return GOMULU ? (
-    <GomuluKabuk>{icerik}</GomuluKabuk>
+    <GomuluKabuk>{bekle}</GomuluKabuk>
   ) : (
     <Kabuk
       ben={ben}
@@ -569,9 +580,15 @@ export default function App() {
       ortamAcik={sayfa === "ortam" && yol.id !== "yeni"}
     >
       <SonGuncellemeler ben={ben} />
-      {icerik}
-      <PaketKartiPenceresi ben={ben} />
-      {driveHafta && v.gorselAdresi && <RaporDriveYukleyici hafta={driveHafta} adres={v.gorselAdresi} bitti={() => setDriveHafta(null)} />}
+      {bekle}
+      <Suspense fallback={null}>
+        <PaketKartiPenceresi ben={ben} />
+      </Suspense>
+      {driveHafta && v.gorselAdresi && (
+        <Suspense fallback={null}>
+          <RaporDriveYukleyici hafta={driveHafta} adres={v.gorselAdresi} bitti={() => setDriveHafta(null)} />
+        </Suspense>
+      )}
     </Kabuk>
   );
 }

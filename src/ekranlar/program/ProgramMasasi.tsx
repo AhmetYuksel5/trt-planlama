@@ -1,5 +1,5 @@
 import { ct } from "../../cikti";
-import { Archive, CalendarRange, Landmark, Trophy, ChevronLeft, ChevronRight, Clapperboard, FileText, Lightbulb, Pencil, Plus, Search, Trash2, Tv, X } from "lucide-react";
+import { Archive, CalendarRange, ChevronLeft, ChevronRight, Clapperboard, FileText, Lightbulb, Pencil, Plus, Search, Trash2, Tv, X } from "lucide-react";
 import { MesajRozeti } from "../../bilesenler/MesajRozeti";
 import { OneriDurumRozeti } from "../../bilesenler/Tablolar";
 import { oneriArsivde } from "../../oneriPlanlari";
@@ -69,8 +69,7 @@ const BOLUM_IKONU: Record<ProgramBolumu, ReactNode> = {
 };
 export const ALAN_ADI: Record<IcerikAlani, Anahtar> = { planlamada: "pmAlanPlanlamada", gorevli: "pmAlanGorevli", uretimde: "pmAlanUretimde", hazir: "pmAlanHazir", arsiv: "pmAlanArsiv" };
 
-export const MASA_ADI: Record<MasaBirimi, Anahtar> = { program: "biProgram", ekonomi: "biEkonomi", spor: "biSpor" };
-export const MASA_IKONU: Record<MasaBirimi, ReactNode> = { program: <Clapperboard size={26} />, ekonomi: <Landmark size={26} />, spor: <Trophy size={26} /> };
+export { MASA_ADI, MASA_IKONU } from "./masaAdlari";
 
 /*
  * Masanın sayfası: kutucuklar bağlantı (menü ve telefondaki alt çubuk adresten
