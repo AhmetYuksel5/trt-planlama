@@ -1399,6 +1399,11 @@ export interface Paket {
   id: string;
   kod: string;
   planId?: string;
+  /*
+   * Planın günü, paketin üstünde kopya (kullanıcı: muhabire görev ve gün doğru gitsin). Kısıtlı muhabir planı
+   * okuyamıyor; günü buradan biliyor. Yazışta kendiliğinden (kaydet → planGunuIsle), elle yazılmaz.
+   */
+  planGunu?: string;
   planBaslikId?: string;
   /*
    * Başlığın içindeki daha özel konunun paketi (kullanıcı: başlık genel
@@ -2996,6 +3001,32 @@ export const getir = () => {
 export const yazisDinleyicileri = new Set<(eski: Durum, yeni: Durum) => void>();
 
 /* Yazıldıysa true: yazılmayan iş (izleme, eşitlenmemiş kayıt) ekranda "kaydedildi" deyip metni silmesin. */
+/*
+ * Paketin plan günü kopyası (Paket.planGunu) her yazışta kendiliğinden: paket otuzdan çok yerde plana bağlanıyor ya da
+ * taşınıyor, her birine elle yazmak tutarsızlık doğururdu. Yalnız bu yazışta değişen paketler ve günü değişen planların
+ * paketleri (bütün kaydı bir kerede yazmasın); eski süren paketler açılış onarımında (eylemler.ts → paketPlanGunleriniYaz).
+ */
+export const planGunuIsle = (eski: Durum, yeni: Durum): Durum => {
+  if (yeni.paketler === eski.paketler && yeni.planlar === eski.planlar) return yeni;
+  const gun = new Map(yeni.planlar.map((p) => [p.id, p.tarih]));
+  const eskiPaket = new Map(eski.paketler.map((p) => [p.id, p]));
+  const eskiGun = new Map(eski.planlar.map((p) => [p.id, p.tarih]));
+  let degisti = false;
+  const paketler = yeni.paketler.map((p) => {
+    // Planı bu kayıtta olmayan paket (kısıtlı muhabirin kaydı planları içermiyor): kopyaya dokunulmaz, silinmez.
+    if (p.planId && !gun.has(p.planId)) return p;
+    const istenen = p.planId ? gun.get(p.planId) : undefined;
+    if (p.planGunu === istenen) return p;
+    const dokunuldu = eskiPaket.get(p.id) !== p || (!!p.planId && eskiGun.get(p.planId) !== istenen);
+    if (!dokunuldu) return p;
+    degisti = true;
+    if (istenen) return { ...p, planGunu: istenen };
+    const { planGunu: _g, ...x } = p;
+    return x;
+  });
+  return degisti ? { ...yeni, paketler } : yeni;
+};
+
 export const kaydet = (yeni: Durum): boolean => {
   // İzlemede yönetici başkasının gözüyle bakıyor: hiçbir şey yazılmıyor, sistemin yazışları da.
   if (izlemede()) {
@@ -3010,6 +3041,7 @@ export const kaydet = (yeni: Durum): boolean => {
   const eski = simdi();
   // Aşamanın süresi ve iadesi yazışta kendiliğinden (asamaIzi.ts): adımı değiştiren eylemler ona dokunmuyor.
   yeni = asamaIziIsle(eski, yeni);
+  yeni = planGunuIsle(eski, yeni);
   durum = yeni;
   for (const f of yazisDinleyicileri) f(eski, yeni);
   if (!GERCEK) yaz(yeni);

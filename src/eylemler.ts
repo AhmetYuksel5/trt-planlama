@@ -2396,6 +2396,7 @@ export const haftalikAktarimlariniTamamla = (): boolean => {
   d = basliksizKalemPaketleriniBagla(d);
   d = kalemPaketleriniOneriyeBagla(d);
   d = gelismePaketMuhabirleriniYaz(d);
+  d = paketPlanGunleriniYaz(d);
   d = paketBekleyenOnerileriIsaretle(d);
   if (d === once) return false;
   kaydet(d);
@@ -2576,6 +2577,14 @@ const gelismePaketMuhabirleriniYaz = (d: Durum): Durum => {
       if (p.durum === "onaylandi" && !sartliMi(k) && !ndKarari(k)) d = hareketYaz(d, { kisiId: SISTEM, tip: "paketOnaylandi", paketId: p.id, haftaId: h.id, ...(p.planId && { planId: p.planId }), veri: { kime: m } }, `pm-${p.id}`);
     }
   return d;
+};
+
+/* Onarım: planGunu kopyasından önce açılmış süren paketler (yazış kuralı yalnız değişen paketi işliyor). */
+const paketPlanGunleriniYaz = (d: Durum): Durum => {
+  const gun = new Map(d.planlar.map((p) => [p.id, p.tarih]));
+  const eksik = (p: Paket) => (p.durum === "onaylandi" || p.durum === "uretimde") && !!p.planId && !!gun.get(p.planId) && p.planGunu !== gun.get(p.planId);
+  if (!d.paketler.some(eksik)) return d;
+  return { ...d, paketler: d.paketler.map((p) => (eksik(p) ? { ...p, planGunu: gun.get(p.planId!) } : p)) };
 };
 
 const kalemPaketleriniOneriyeBagla = (d: Durum): Durum => {

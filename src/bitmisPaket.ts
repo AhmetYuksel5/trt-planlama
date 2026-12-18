@@ -58,8 +58,9 @@ export const paketSeritTuru = (p: Paket): SeritTuru => (bitmisMi(p) ? bitmisSonu
  * teslim günü olmayan paket "geciken" görünüyordu.
  */
 export const surenPaketGunu = (d: Pick<Durum, "planlar">, p: Paket): string | undefined =>
-  p.sonTarih?.slice(0, 10) ?? d.planlar.find((x) => x.id === p.planId)?.tarih ?? (p.teslim ? yerelGun(p.teslim) : undefined);
+  p.sonTarih?.slice(0, 10) ?? d.planlar.find((x) => x.id === p.planId)?.tarih ?? p.planGunu ?? (p.teslim ? yerelGun(p.teslim) : undefined);
 
 /** Şeritte görünen gün: biten pakette bittiği gün, sürende teslim günü, yoksa planın günü. */
 export const paketGunu = (d: Pick<Durum, "planlar">, p: Paket): string =>
-  bitmisMi(p) ? bitmisTarihi(p) : (p.sonTarih ?? d.planlar.find((x) => x.id === p.planId)?.tarih ?? p.guncelleme).slice(0, 10);
+  // Kısıtlı muhabir planı okuyamıyor: plan bulunamazsa paketin plan günü kopyası (Paket.planGunu).
+  bitmisMi(p) ? bitmisTarihi(p) : (p.sonTarih ?? d.planlar.find((x) => x.id === p.planId)?.tarih ?? p.planGunu ?? p.guncelleme).slice(0, 10);

@@ -43,6 +43,13 @@
   - `storage` olayı öbür kopyaları yeniden çizer; dil ve oturum da öyle.
   - Eylem kaydı yazarken temeli `getir()`'den alır; ekrandaki `useVeri`
     kopyası bayat olabilir, onunla yazma.
+  - Yazışta kendiliğinden işlenen türetilmiş alanlar (`veri.ts → kaydet`): aşama izi (`asamaIziIsle`) ve
+    paketin plan günü kopyası (`planGunuIsle → Paket.planGunu`; kullanıcı: muhabire görev ve gün doğru gitsin,
+    kısıtlı muhabir planı okuyamadığı için plana doğrudan giren paket gerçek kipte "Teslim günü belirlenmedi"ye
+    düşüyordu). Yalnız o yazışta değişen paketler ve günü değişen planların paketleri işlenir (bütün kayıt bir
+    kerede yazılmasın); planı kayıtta olmayan pakette (muhabirin kaydı) kopyaya dokunulmaz. Eski süren paketler
+    açılışta (`eylemler.ts → paketPlanGunleriniYaz`). Gün kuralları (`bitmisPaket.ts → surenPaketGunu`,
+    `paketGunu`) plan bulunamazsa kopyaya düşer. Test `testler/paket-plan-gunu.cjs`.
 
 ## Kaydın yedeği
 
