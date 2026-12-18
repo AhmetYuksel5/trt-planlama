@@ -823,6 +823,27 @@ export const oneriYenidenGonder = (ben: Kisi, id: string, g: YanitOneriGirdisi) 
 export const planMetni = (o: Oneri) => o.gelisme.trim() || o.haberBasligi;
 
 /*
+ * Onaylı ya da devredilmiş plana sonradan eklenen paket (kullanıcı: muhabire görev olarak düşmüyordu): plan onayının
+ * toplu kararı o an çalışmış, sonradan gelen "taslak/değerlendiriliyor" paketi biri tek tek kabul etmedikçe muhabire
+ * gitmiyordu. Onaylı planda paket onaylı açılır ve muhabire görev bildirimi gider (planDurum'un onay kalıbı);
+ * devredilmiş planda üretime de alınır (devir kalıbı). Şartlı paket ve Weekly'nin "Next Day'de karar"ı bekler.
+ */
+const plandakiKarar = (d: Durum, ben: Kisi, paketId: string | undefined): Durum => {
+  const p = paketBul(d, paketId);
+  const plan = planBul(d, p?.planId);
+  if (!p || !plan || p.kosul || (plan.durum !== "onayli" && plan.durum !== "devralindi") || (p.durum !== "taslak" && p.durum !== "degerlendiriliyor")) return d;
+  d = paketGuncelle(d, p.id, (x) => kunyeYaz({ ...x, durum: "onaylandi" }, "gorevlendiren", ben.id, simdi()));
+  d = hareketYaz(d, { kisiId: ben.id, tip: "paketOnaylandi", paketId: p.id, planId: plan.id, veri: p.muhabirId ? { kime: p.muhabirId } : {} });
+  if (plan.durum !== "devralindi") return d;
+  const q = paketBul(d, p.id)!;
+  const adim = ilkAdim(q);
+  const akis = akisDamgasi(q);
+  d = paketGuncelle(d, p.id, (x) => ({ ...x, durum: "uretimde", adim, akis }));
+  const sahip = paketSahibi({ ...q, durum: "uretimde", adim, akis });
+  return hareketYaz(d, { kisiId: ben.id, tip: "planDevralindi", paketId: p.id, planId: plan.id, veri: { adim, sahip: sahip ?? "" } });
+};
+
+/*
  * Plana ya da gündeme yalnız karar bekleyen öneri girer. Yetki yalnız düğmede
  * soruluyordu: reddedilen, geri çekilen, düzeltmede bekleyen ya da arşive
  * düşmüş öneri eylemle plana girebiliyordu. Muhabire giden teklif girer
@@ -971,7 +992,7 @@ export const oneriPlanaEkle = (
       x.id === o.id ? { ...x, durum: "planaEklendi", baslikId, planId: plan.id, planTarihi: plan.tarih, paketId } : x,
     ),
   };
-  kaydet(
+  kaydet(plandakiKarar(
     hareketYaz(d, {
       kisiId: ben.id,
       tip: "oneriPlanaEklendi",
@@ -982,7 +1003,9 @@ export const oneriPlanaEkle = (
       // Paketsiz giren muhabir haberi: muhabire "takip olarak plana eklendi" (paket beklenmiyor) bildirimi.
       veri: { ...(o.talimatVeren ? { tarih: plan.tarih, kime: o.talimatVeren } : { tarih: plan.tarih }), ...(oneriPaketsizGirer(o, { paketli: paketli || !!gorevli, canli: canliAc, muhabirId }) && { takip: "1" }) },
     }),
-  );
+    ben,
+    paketli && !gorevli ? paketId : undefined,
+  ));
   return true;
 };
 
@@ -1031,7 +1054,7 @@ export const oneriyePaketEkle = (ben: Kisi, oneriId: string, strap: string): boo
     guncelleme: simdi(),
   };
   d = { ...d, paketler: [paket, ...d.paketler], oneriler: d.oneriler.map((x) => (x.id === o.id ? { ...x, paketId } : x)) };
-  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "paketOlusturuldu", paketId, planId: plan.id, oneriId: o.id }));
+  kaydet(plandakiKarar(hareketYaz(d, { kisiId: ben.id, tip: "paketOlusturuldu", paketId, planId: plan.id, oneriId: o.id }), ben, paketId));
   return true;
 };
 
@@ -4184,7 +4207,8 @@ export const paketKaydet = (ben: Kisi, g: PaketGirdisi, sonra?: string): string 
   const id = kimlik("p");
   const paket: Paket = { ...alanlar, muhabirTbc: g.muhabirTbc || undefined, id, kod, durum: "taslak", notlar: formNotuyla([], id, formNotu, ben), olusturma: simdi(), guncelleme: simdi() };
   d = { ...d, paketler: arkasina([paket, ...d.paketler], kimlikOf, id, sonra) };
-  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "paketOlusturuldu", paketId: id, planId: plan.id }));
+  d = hareketYaz(d, { kisiId: ben.id, tip: "paketOlusturuldu", paketId: id, planId: plan.id });
+  kaydet(plandakiKarar(d, ben, id));
   return id;
 };
 

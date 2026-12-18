@@ -534,6 +534,13 @@
 
 ### Gelişmeye bağlı PKG
 
+- Gelişmenin altına eklenen yeni PKG'nin muhabiri formda gelişmenin muhabiriyle, yoksa başlığın tek muhabiriyle
+  dolu gelir (`Formlar.tsx → PaketFormu ilkMuhabir`; kullanıcı: gelişmenin içinde görevlendirilen paket muhabire
+  düşmüyordu, form boş açılıyor, seçilmezse paket TBC kalıyordu). Weekly'de karşılığı `kalemPaketMuhabiri`.
+- Onaylı ya da devredilmiş plana sonradan eklenen paket (elle, öneriden plana ekle, öneriye paket ekle) beklemez
+  (`eylemler.ts → plandakiKarar`; kullanıcı: plan onayının toplu kararı geçmişti, paket "taslak"ta kalıp muhabire
+  gitmiyordu): onaylı planda onaylı açılır ve muhabire görev bildirimi; devredilmiş planda üretime de alınır. Şartlı
+  paket ve Weekly'nin "Next Day'de karar"ı bekler. Test `testler/nd-onayli-paket.cjs`.
 - Gelişmeye bağlı PKG (kullanıcı: başlık bazen genel, altında daha özel
   konular var; PKG başlığın en altında değil o gelişmenin altında görünsün;
   `Paket.gelismeId`): gelişmenin satırında "Bu gelişmeye PKG ekle" (plan

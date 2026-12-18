@@ -566,13 +566,25 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
   const { t } = useDil();
   const v = useVeri();
   const ben = useBen();
+  /*
+   * Yeni PKG'nin muhabiri gelişmenin muhabiri, yoksa başlığın tek muhabiri (kullanıcı: gelişmenin içinde görevlendirilen
+   * paket muhabire düşmüyordu; form muhabiri boş açılıyor, seçilmezse paket TBC kalıyordu). Weekly'deki kalemPaketMuhabiri'nin karşılığı.
+   */
+  const ilkMuhabir = (() => {
+    if (mevcut) return "";
+    const g = gelismeId ? v.gelismeler.find((x) => x.id === gelismeId) : undefined;
+    const gm = g ? gelismeMuhabirleri(g)[0]?.kisiId : undefined;
+    if (gm) return gm;
+    const pb = plan.basliklar.find((b) => b.id === planBaslikId);
+    return pb?.muhabirler.length === 1 ? pb.muhabirler[0].kisiId : "";
+  })();
   const [f, setF] = useState({
     baslik: mevcut?.baslik ?? "",
-    sehir: (mevcut?.sehir ?? "istanbul") as Sehir,
+    sehir: (mevcut?.sehir ?? (ilkMuhabir && v.kisiler.find((k) => k.id === ilkMuhabir)?.sehir) ?? "istanbul") as Sehir,
     // "Diğer": listede olmayan yer elle; şehir alanı muhabirinki kalıyor (ülke ve süzgeçler ondan).
     diger: !!mevcut?.yer,
     yer: mevcut?.yer ?? "",
-    muhabirId: mevcut?.muhabirId ?? "",
+    muhabirId: mevcut?.muhabirId ?? ilkMuhabir,
     aciklama: mevcut?.aciklama ?? "",
     tur: (mevcut?.tur ?? "haber") as IcerikTuru,
     bicim: (mevcut?.bicim ?? "pkg") as Bicim,
