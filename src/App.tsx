@@ -87,6 +87,8 @@ import { useDil } from "./dil";
 import { gercekKipKurulu } from "./firebase-ayar";
 import { GERCEK, firebaseYukle, useGercekDurum, baglantiCanliMi, useSunucuyaEsit } from "./kip";
 import { sistemIsiyle } from "./karakutu";
+import { aktarimBilgisiGetir, aktarimOnizlenebilir } from "./aktarimKapi";
+import { videosuzDosyalar } from "./transfer";
 import { demoOlcumDeposu, isSayildi, isiKatmaniAcik, olcumBaslat, olcumKapali } from "./olcum";
 import { useBen } from "./oturum";
 import {
@@ -105,7 +107,7 @@ import { NewsdeskSayfasi } from "./ekranlar/ana/Newsdesk";
 import { NEWSDESK_BOLUMLERI, type NewsdeskBolumu } from "./newsdesk";
 import { MASA_YOLU, PROGRAM_BOLUMLERI, type MasaBirimi, type ProgramBolumu } from "./programMasasi";
 import { rotaAktarabilir, rotaDoneminiAktar } from "./rotaAktar";
-import { demoStaffingPostasi, demoTakvimAdaylari, dilDenetmenleriniTasi, eskiOnerileriCevir, eskiTakipleriSil, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, muhabirUnvanlariniEsitle, ozelNafizeleriCevir, ozelCanlilariniBagla, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, onerileriPlanlaEsitle, planCiftleriniTopla, yarinPlaniniAc, yonetimiAgacaTasi, kullanimYaz, oneriRaporuHazirla, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle } from "./eylemler";
+import { demoStaffingPostasi, demoTakvimAdaylari, dilDenetmenleriniTasi, eskiOnerileriCevir, eskiTakipleriSil, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, muhabirUnvanlariniEsitle, ozelNafizeleriCevir, ozelCanlilariniBagla, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, onerileriPlanlaEsitle, planCiftleriniTopla, yarinPlaniniAc, yonetimiAgacaTasi, kullanimYaz, aktarimDogrulayiciKur, oneriRaporuHazirla, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle } from "./eylemler";
 import { izlemede } from "./izleme";
 import { cihazAlgila, kanalAlgila } from "./kullanim";
 import { otoCagriEsitle, otoHataYeni } from "./otoCagri";
@@ -277,6 +279,14 @@ export default function App() {
     const f = () => setIsiAcik(isiKatmaniAcik());
     addEventListener("trt-isi-katmani", f);
     return () => removeEventListener("trt-isi-katmani", f);
+  }, []);
+  // Postadan gelen WeTransfer bağlantısı yazılmadan önce içinde video var mı (eylemler.ts → aktarimDogrulayiciKur).
+  useEffect(() => {
+    if (!aktarimOnizlenebilir()) return;
+    aktarimDogrulayiciKur(async (url) => {
+      const r = await aktarimBilgisiGetir(url);
+      return r.tamam ? !videosuzDosyalar(r.veri.dosyalar.map((x) => x.ad)) : null;
+    });
   }, []);
   const benBirim = ben?.birim;
   useEffect(() => {

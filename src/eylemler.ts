@@ -25,6 +25,7 @@ import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
 import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
 import { anaVideoSec, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
+import { transferCoz } from "./transfer";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
 import { KISAYOL_EN_COK, kisayolGorebilir } from "./kisayol";
@@ -6626,12 +6627,45 @@ export const gecmisPostaVideolari = (ben: Kisi): GecmisVideoSonucu[] | null => {
  * parçaları henüz dönmediyse yalnız bağlantı yazılır ve görevi gönderene haber gider; durak
  * gelince alan dolu açılır. Hareket muhabirin adıyla: işi o yaptı, tarayıcı yalnız aracı.
  */
+/*
+ * Aktarımın içinde video var mı (kullanıcı: WeTransfer'le gelen JPEG'ler Videolar'a düşüyordu): WeTransfer
+ * bağlantısının dosyaları kapıdan (App kurar; aktarimKapi.ts). true/false bilindiğinde, null bilinemediğinde
+ * (kapı yok, bağlantı süresi dolmuş, kota): bilinmeyince eskisi gibi yazılır, video kaçmasın.
+ */
+let aktarimVideoDogrula: ((url: string) => Promise<boolean | null>) | null = null;
+export const aktarimDogrulayiciKur = (f: typeof aktarimVideoDogrula) => void (aktarimVideoDogrula = f);
 export const postaVideosunuIsle = (ben: Kisi | undefined, gelen: GelenEposta, gecmis = false): "ilerledi" | "yazildi" | "belirsiz" | null => {
   if (!ben || !postaGorebilir(ben)) return null;
   const e = postaVideoEslesmesi(getir(), gelen);
   if (!e) return null;
   if ("belirsiz" in e) return "belirsiz";
+  // WeTransfer'in içi bağlantıdan görünmüyor: önce kapıya sorulur, video yoksa yazılmaz (posta Posta'da kalır).
+  const dogrula = aktarimVideoDogrula;
+  if (!gecmis && dogrula && transferCoz(e.video)?.servis === "wetransfer") {
+    void dogrula(e.video)
+      .catch(() => null)
+      .then((var_) => {
+        if (var_ === false) return;
+        // Beklerken başka sekme yazmış ya da paket değişmiş olabilir: kural yeniden.
+        const y = postaVideoEslesmesi(getir(), gelen);
+        if (y && !("belirsiz" in y) && y.paketId === e.paketId) eslesmeyiYaz(ben, gelen, y, gecmis);
+      });
+    return null;
+  }
   return eslesmeyiYaz(ben, gelen, e, gecmis);
+};
+
+/*
+ * Video sanılan aktarım (içinde yalnız fotoğraf, belge): ana videodan çıkar, ek bağlantılarda kalır (kayıp olmasın,
+ * paketin sayfasında görünür), ana video olarak bir daha yazılmaz. Videolar sayfası WeTransfer'in içine bakınca
+ * çağırıyor; videoYanlisPaket'in kaldırma yolu (aşama video durağına döner, teslim sayılmaz).
+ */
+export const videosuzBaglantiyiAyir = (ben: Kisi, paketId: string): boolean => {
+  const p = paketBul(getir(), paketId);
+  const url = p?.video?.trim();
+  if (!p || !url || !videoYanlisPaket(ben, paketId)) return false;
+  const y = paketGuncelle(getir(), paketId, (x) => ((x.ekVideolar ?? []).some((e) => e.url === url) ? x : { ...x, ekVideolar: [...(x.ekVideolar ?? []), { url, zaman: p.videoZamani ?? simdi(), ...(p.muhabirId && { kisiId: p.muhabirId }) }] }));
+  return kaydet(y);
 };
 
 /* Eşleşen postanın videosu pakete (otomatik ya da tarama penceresinde seçilen paket). */

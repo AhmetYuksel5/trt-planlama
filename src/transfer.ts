@@ -55,6 +55,13 @@ const UZANTI_MEDYA: [RegExp, TransferMedya][] = [
   [/\.(pdf|docx?|xlsx?|pptx?|txt|rtf)$/i, "belge"],
 ];
 export const medyaTuru = (ad: string): TransferMedya => UZANTI_MEDYA.find(([r]) => r.test(ad))?.[1] ?? "diger";
+/*
+ * Aktarımın içinde video yok (kullanıcı: WeTransfer'le gelen JPEG'ler Videolar'a düşüyordu): bütün dosyalar
+ * görsel, belge ya da ses. Bilinmeyen uzantı (zip, ham dosya) video sayılır: video kaçmasın.
+ */
+export const videosuzDosyalar = (adlar: string[]) => adlar.length > 0 && adlar.every((a) => ["gorsel", "belge", "ses"].includes(medyaTuru(a)));
+/* Metinde geçen dosya adları (WeTransfer'in kendi postası ve muhabirin yazdığı ad): "IMG_2041.jpg" gibi. */
+export const metindekiDosyaAdlari = (metin: string) => [...metin.matchAll(/[\w\u0600-\u06FF()-]+\.(jpe?g|png|gif|webp|heic|bmp|mp4|mov|m4v|webm|mkv|avi|mxf|mp3|wav|m4a|pdf|docx?|pptx?|xlsx?)\b/gi)].map((m) => m[0]);
 
 const DRIVE_KIMLIK = /^[\w-]{10,}$/;
 

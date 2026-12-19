@@ -2,7 +2,7 @@ import { baglantiAyikla, kisiBul, planBul, type Durum, type Paket } from "./veri
 import { postaKonuCekirdegi, yeniMetin, type GelenEposta } from "./eposta";
 import { muhabirAdresleri } from "./muhabirIletisim";
 import { gorevPostasi } from "./takdir";
-import { transferCoz } from "./transfer";
+import { metindekiDosyaAdlari, transferCoz, videosuzDosyalar } from "./transfer";
 
 /*
  * Görevlendirme postasının yanıtındaki video bağlantısı (kullanıcı: muhabirler
@@ -29,15 +29,28 @@ import { transferCoz } from "./transfer";
 const VIDEO_SITESI = /(^|\.)(vimeo\.com|dailymotion\.com|db\.tt|mega\.nz|icloud\.com|box\.com|filemail\.com|swisstransfer\.com|transfernow\.net|mediafire\.com|frame\.io|f\.io)$/i;
 const VIDEO_UZANTISI = /\.(mp4|mov|mxf|m4v|avi|mkv|webm)$/i;
 
-const videoMu = (u: string): boolean => {
+/*
+ * `fotografli`: postada yalnız fotoğraf ve belge dosya adları geçiyor, video adı yok (kullanıcı: WeTransfer'le
+ * gönderilen JPEG'ler Videolar'a düşüyordu). O zaman adında dosya türü görünmeyen aktarım bağlantısı (WeTransfer,
+ * Drive, Smash, OneDrive) video sayılmaz; uzantısı görünen (Dropbox, doğrudan dosya) kendi uzantısıyla.
+ */
+const videoMu = (u: string, fotografli = false): boolean => {
   const url = new URL(u);
   const t = transferCoz(u);
-  if (t) return url.hostname !== "docs.google.com" && (!t.medya || t.medya === "video" || t.medya === "diger");
+  if (t) return url.hostname !== "docs.google.com" && (t.medya === "video" || t.medya === "diger" || (!t.medya && !fotografli));
   return VIDEO_SITESI.test(url.hostname) || VIDEO_UZANTISI.test(url.pathname);
+};
+export const fotografliPosta = (metin: string) => {
+  const adlar = metindekiDosyaAdlari(metin);
+  return videosuzDosyalar(adlar);
 };
 
 /** Postanın yeni yazılan kısmındaki (alıntı ve imza hariç) video bağlantıları, sırasıyla. */
-export const videoBaglantilari = (metin: string): string[] => baglantiAyikla(yeniMetin(metin) || metin).filter(videoMu);
+export const videoBaglantilari = (metin: string): string[] => {
+  const yeni = yeniMetin(metin) || metin;
+  const f = fotografliPosta(yeni);
+  return baglantiAyikla(yeni).filter((u) => videoMu(u, f));
+};
 
 /*
  * Birden çok bağlantı (kullanıcı: muhabir paketle birlikte rushes da gönderiyor; ana videoyu söyleyen bir ifade

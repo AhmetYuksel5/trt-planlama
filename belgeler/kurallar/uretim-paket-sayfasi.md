@@ -607,6 +607,14 @@
     ve açıklama (ikişer satır; `.icerik.vt-…`, `.icerik.blok` daha güçlü olduğu için iki sınıflı seçici),
     altta iki kenara dayalı Türkçe künye (muhabir ve zaman / "n gün kaldı" ve paketin aşaması,
     `newsdesk.ts → paketKimde`). İzlenmemişte mavi nokta.
+  - Video olmayan aktarım girmez (kullanıcı: WeTransfer'le gelen JPEG'ler Videolar'a düşmüştü). WeTransfer, Drive,
+    Smash, OneDrive adresinde dosya türü görünmüyor: (1) postada yalnız fotoğraf/belge dosya adları geçiyorsa (video
+    adı yoksa) bu bağlantılar video sayılmaz (`postaVideo.ts → fotografliPosta`, `transfer.ts → videosuzDosyalar`);
+    (2) postadan gelen WeTransfer yazılmadan kapıdan dosyaları okunur, hiç video yoksa yazılmaz, bilinemezse (kapı,
+    süre) eskisi gibi yazılır (`eylemler.ts → aktarimDogrulayiciKur`, App kurar); (3) Videolar sayfası WeTransfer
+    kartlarının dosyalarına arka planda bakar (sonuç tarayıcıda `trt-planlama-videosuz`), videosuzu listeden düşürür;
+    yetkilide bağlantı ana videodan ek bağlantılara geçer (`videosuzBaglantiyiAyir`, videoYanlisPaket'in yolu).
+    Test `testler/video-jpeg.cjs`, `video-yanlis.mjs`.
   - Gruplar (`vitrin.ts → VITRIN_GRUPLARI`; kullanıcı: en güncel en üstte, silinmeye yakın olanlar en altta):
     Bugün, Dün, Önceki günler, en sonda "Yakında silinecek" (2 gün ve altı, `SILINIYOR_GUN`). Süzgeç çipleri Tümü, İzlenmedi, Siliniyor, Üretimde, Tamamlandı ve
     arama (başlık, açıklama, muhabir, yer).

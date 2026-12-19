@@ -17,6 +17,8 @@ globalThis.history = taklit();
 globalThis.matchMedia = () => ({ matches: false, addEventListener: bos, removeEventListener: bos });
 globalThis.location = { hash: "", search: "", href: "http://localhost/", origin: "http://localhost", pathname: "/" };
 const sunucu = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
+// Örnek veri sonradan yüklenen parçada (main.tsx gibi takılır; yoksa kayıt istenince hata).
+(await sunucu.ssrLoadModule("/src/veri.ts")).ornekVeriyiTak(await sunucu.ssrLoadModule("/src/ornekParcasi.ts"));
 const { masaYay } = await sunucu.ssrLoadModule("/src/eylemler.ts");
 const { stokGorevEpostasi } = await sunucu.ssrLoadModule("/src/takdir.ts");
 const { ORNEK: ornekDurum } = await sunucu.ssrLoadModule("/src/ornek.ts");

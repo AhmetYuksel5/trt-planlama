@@ -27,10 +27,6 @@ export interface VitrinOgesi {
   grup: VitrinGrubu;
 }
 
-/*
- * Gruplar (kullanıcının seçtiği karışık tasarım): silinmek üzere olan en önde, çünkü kaybolacak olan
- * en yeniden acil; sonra geldiği güne göre.
- */
 /* Ekrandaki sıra (kullanıcı: en güncel en üstte, silinmeye yakın olanlar en altta; önce silinecekler öndeydi). */
 export const VITRIN_GRUPLARI = ["bugun", "dun", "once", "siliniyor"] as const;
 export type VitrinGrubu = (typeof VITRIN_GRUPLARI)[number];

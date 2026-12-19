@@ -7,7 +7,9 @@ import { KARELI, MxfCerceve, aktarimDosyasiOynar, boyutYaz } from "../bilesenler
 import { gecenSure, useDil, type Anahtar } from "../dil";
 import { BICIM_KODU, sehirAr } from "../etiketler";
 import { paketKimde } from "../newsdesk";
-import { SERVIS_ADI } from "../transfer";
+import { SERVIS_ADI, videosuzDosyalar } from "../transfer";
+import { videosuzBaglantiyiAyir } from "../eylemler";
+import { yapabilir } from "../yetki";
 import { kisiBul, useVeri, type Kisi } from "../veri";
 import { VITRIN_GRUPLARI, veriNotu, vitrinVideolari, type VeriNotu, type VitrinGrubu, type VitrinOgesi } from "../vitrin";
 import { useBen } from "../oturum";
@@ -57,11 +59,59 @@ function useIzlenen(kisiId: string): [Set<string>, (id: string) => void] {
   return [new Set(l), isaretle];
 }
 
+/*
+ * İçinde video olmayan aktarım (kullanıcı: WeTransfer'le gelen JPEG'ler Videolar'a düşmüştü): WeTransfer kartlarının
+ * dosya listesi arka planda kapıdan (birer birer), sonuç tarayıcıda; videosuz olan listeden düşer. Yetkili kişide
+ * bağlantı paketin ana videosundan ek bağlantılara geçer (eylemler.ts → videosuzBaglantiyiAyir); muhabirde yalnız gizlenir.
+ */
+const VIDEOSUZ = "trt-planlama-videosuz";
+function useVideosuzlar(ben: Kisi, ogeler: VitrinOgesi[]): Set<string> {
+  const [bilinen, setBilinen] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(VIDEOSUZ) ?? "{}") as Record<string, boolean>;
+    } catch {
+      return {};
+    }
+  });
+  const sorulacak = aktarimOnizlenebilir() ? ogeler.filter((o) => o.transfer?.servis === "wetransfer" && !(o.transfer.url in bilinen)).map((o) => [o.transfer!.url, o.paket.id] as const) : [];
+  const anahtar = sorulacak.map((x) => x[0]).join(" ");
+  useEffect(() => {
+    if (!sorulacak.length) return;
+    let iptal = false;
+    void (async () => {
+      for (const [url, paketId] of sorulacak) {
+        if (iptal) return;
+        aktarimPaketi(url, paketId);
+        const r = await aktarimBilgisiGetir(url).catch(() => null);
+        if (iptal || !r?.tamam) continue;
+        const yok = videosuzDosyalar(r.veri.dosyalar.map((d) => d.ad));
+        setBilinen((x) => {
+          const y = { ...x, [url]: yok };
+          try {
+            localStorage.setItem(VIDEOSUZ, JSON.stringify(y));
+          } catch {
+            /* özel pencere: bu oturumda yeter */
+          }
+          return y;
+        });
+        if (yok && yapabilir(ben, "paketGorevVer")) videosuzBaglantiyiAyir(ben, paketId);
+      }
+    })();
+    return () => {
+      iptal = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anahtar]);
+  return new Set(Object.entries(bilinen).filter(([, yok]) => yok).map(([u]) => u));
+}
+
 export default function Videolar({ ben }: { ben: Kisi }) {
   const { t, ad } = useDil();
   const v = useVeri();
   const genis = useMedya("(min-width: 1100px)");
-  const hepsi = vitrinVideolari(v, ben);
+  const tumu = vitrinVideolari(v, ben);
+  const videosuz = useVideosuzlar(ben, tumu);
+  const hepsi = tumu.filter((o) => !o.transfer || !videosuz.has(o.transfer.url));
   const [izlenen, izlendi] = useIzlenen(ben.id);
   const [suzgec, setSuzgec] = useAdimDurumu<Suzgec>("videolar:suzgec", "tumu");
   const [aranan, setAranan] = useState("");
