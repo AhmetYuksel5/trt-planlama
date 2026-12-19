@@ -9390,6 +9390,12 @@ export const ozelYayinlananlariIsaretle = (): number => {
  */
 export const yetimOzelKayitlariniTemizle = (): number => {
   let d = getir();
+  /*
+   * Özel yayın listesi boşken hiçbir şey yetim sayılmaz (kullanıcı: özel yayın içerikleri silindi): yükleme hatasıyla
+   * liste boş göründüğünde bütün içerikleri, canlı yayınları ve başlıkları silmişti. Bütün yayınlar gerçekten
+   * silindiyse izleri kalır; o seyrek durumda kayıt temizliği elle yapılır.
+   */
+  if (!d.ozel.length) return 0;
   const var_ = new Set(d.ozel.map((o) => o.id));
   const yetim = (id?: string) => !!id && !var_.has(id);
   const idler = new Set<string>([

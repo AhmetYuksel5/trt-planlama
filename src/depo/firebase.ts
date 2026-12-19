@@ -42,6 +42,7 @@ import {
   where,
   writeBatch,
   type DocumentData,
+  type DocumentReference,
   type Firestore,
   type QuerySnapshot,
   type Unsubscribe,
@@ -362,6 +363,10 @@ export const postaDinle = (): Promise<void> => {
  * İlk ekranın ihtiyacı (menü, yetki ve ana sayfalar): kişiler, genel ayar, kurum yapısı, şehirler, kişinin kendi
  * ayarları ve plan, öneri, paket kayıtları. Bunlar gelince ekran açılır, öbür koleksiyonlar arkadan.
  */
+/* Tek seferlik kurtarmanın kapsamı ve hatalı sürümün yayın penceresi (UTC). */
+const KURTARILACAK = new Set<string>(["paketler", "canliYayinlar", "gorevlendirmeler", PLAN_BASLIKLARI]);
+const HATA_BAS = Date.parse("2026-12-19T07:37:00Z");
+const HATA_SON = Date.parse("2026-12-19T08:17:00Z");
 const ONCELIKLI = new Set<string>(["kisiler", GENEL.koleksiyon, "yapilar", "sehirler", "basliklar", PLAN_BASLIKLARI, "planlar", "gelismeler", "oneriler", "paketler", "haftalik", ...HARITA_ALANLARI]);
 
 const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() => void) => {
@@ -405,6 +410,44 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
       esitlikAniYaz();
       sunucuyaEsitlendi();
     }
+  };
+  /*
+   * Tek seferlik kurtarma (kullanıcı: özel yayın içerikleri geri gelmedi): 40dbf70'in açılış onarımı
+   * (yetimOzelKayitlariniTemizle) 07:37–08:17 UTC arasında özel yayın listesini boş görüp ona bağlı paketleri,
+   * canlı yayınları, görevlendirmeleri ve plan başlıklarını sildi; Firestore'un eski sürümü bir saatten eskiye
+   * inmiyor. O saatten beri açılmamış cihazın önbelleğinde eski hal duruyor: silme haberi gelince, o pencerede
+   * silinmiş ve özel yayına bağlı belge önbellekteki haliyle, kayıt eşitlenince geri yazılır. Başka silmeye dokunmaz.
+   */
+  const hataliSilmeleriKurtar = (alan: string, snap: QuerySnapshot<DocumentData>, onceki: Map<string, DocumentData>) => {
+    const geri: { ref: DocumentReference; v: DocumentData }[] = [];
+    for (const c of snap.docChanges()) {
+      const v = c.doc.data() as { silindi?: boolean; z?: Timestamp | null };
+      const eski = onceki.get(c.doc.id);
+      if (!eski || !v.silindi || !v.z) continue;
+      const an = v.z.toMillis();
+      if (an < HATA_BAS || an > HATA_SON) continue;
+      let bagli = false;
+      try {
+        bagli = alan === PLAN_BASLIKLARI ? c.doc.id.includes("-oz-") : !!(JSON.parse(String(eski.j)) as { ozelId?: string }).ozelId;
+      } catch {
+        bagli = false;
+      }
+      if (!bagli) continue;
+      onceki.delete(c.doc.id);
+      geri.push({ ref: c.doc.ref, v: eski });
+    }
+    if (!geri.length) return;
+    sunucuyaEsitOlunca(() => {
+      const b = writeBatch(db);
+      for (const x of geri) {
+        const { z: _z, silindi: _s, ...alanlar } = x.v;
+        b.set(x.ref, { ...alanlar, z: serverTimestamp() });
+      }
+      void b.commit().then(
+        () => console.info(`kurtarma: ${alan} ${geri.length}`),
+        (e) => console.error("kurtarma", e),
+      );
+    });
   };
   let bagli = false;
   let ertelenen: (() => void) | null = null;
@@ -624,14 +667,27 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
         // Önbellek boşsa (silinmiş, başka tarayıcı profili) baştan tam okunur.
         if (snap.empty) return tamDinle();
         let enSon = 0;
+        const onceki = !kisitli && KURTARILACAK.has(alan) ? new Map<string, DocumentData>() : null;
         for (const b of snap.docs) {
           const v = b.data() as OgeBelgesi & { silindi?: boolean; z?: Timestamp | null };
           if (v.z) enSon = Math.max(enSon, v.z.toMillis());
+          if (onceki && !v.silindi && v.j) onceki.set(b.id, v);
           belgeIsle(alan, anahtarKimligi(b.id), v);
         }
         // Zamansız belge (fark okumadan önce yazılmış) zaten önbellekte; sorgu yalnız zamanlıları getiriyor.
         const esik = Timestamp.fromMillis(Math.max(0, enSon - FARK_PAYI));
-        iptal.push(onSnapshot(query(collection(db, alan), where("z", ">", esik)), { includeMetadataChanges: true }, isle(alan, true), hata));
+        const isleyici = isle(alan, true);
+        iptal.push(
+          onSnapshot(
+            query(collection(db, alan), where("z", ">", esik)),
+            { includeMetadataChanges: true },
+            (fs) => {
+              if (onceki) hataliSilmeleriKurtar(alan, fs, onceki);
+              isleyici(fs);
+            },
+            hata,
+          ),
+        );
       })
       .catch(tamDinle);
   };
