@@ -170,7 +170,8 @@ function SablonPenceresi({ ben, sablon, kapat }: { ben: Kisi; sablon: GeriBildir
  * "تكليف تقرير" postası. Konu, metin, CC ve BCC buradan; Kime muhabirin
  * adresi, planning grubu kapıda her zaman CC'de.
  */
-export const SABLON_BASLIGI = { takdir: "tkAyarBaslik", ozel: "ozgSablonBaslik", program: "pgSablonBaslik", stok: "sgSablonBaslik" } as const;
+export { SABLON_BASLIGI } from "./sablonBasligi";
+import { SABLON_BASLIGI } from "./sablonBasligi";
 
 /* Görevlendirme postalarının şablonları (PKG geri bildirimi, özel yayın, Programlar): aynı form; şablon, alanlar ve kayıt eylemi değişiyor. */
 const SABLON_TURU = {

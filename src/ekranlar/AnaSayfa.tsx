@@ -1,5 +1,7 @@
 import type { Kisi } from "../veri";
-import YoneticiPaneli from "./YoneticiPaneli";
+import { lazy } from "react";
+// Yönetici paneli yalnız yöneticinin ana sayfası: öbürlerinin açılışına inmesin (App içeriği Suspense içinde).
+const YoneticiPaneli = lazy(() => import("./YoneticiPaneli"));
 import { masaBirimi, yonetimdeMi } from "../yetki";
 import { GenelAna, MasaAna, MediaAna, NewsGatheringAna, NewsdeskAna, OutputAna } from "./ana/Birimler";
 import MuhabirAna from "./ana/Muhabir";

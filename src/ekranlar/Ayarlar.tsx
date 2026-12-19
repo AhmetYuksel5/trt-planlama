@@ -1,6 +1,6 @@
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
-import { Activity, Database, Timer, Palette, Lock, RotateCcw, Settings, ShieldCheck, Sparkles, Workflow } from "lucide-react";
+import { Activity, Database, Timer, Palette, RotateCcw, Settings, ShieldCheck, Sparkles, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
 import DilSecici from "../bilesenler/DilSecici";
 import { KatlanirKartlar, Kart, bildir } from "../bilesenler/Parcalar";
@@ -210,19 +210,7 @@ function IsAkisiAyari() {
   );
 }
 
-export function Yetkisiz() {
-  const { t } = useDil();
-  return (
-    <div className="bos">
-      <Lock size={32} />
-      <h2>{t("yetkisizBaslik")}</h2>
-      <p>{t("yetkisizAciklama")}</p>
-      <a className="dugme dugme-ikincil" href="#/">
-        {t("anaSayfayaDon")}
-      </a>
-    </div>
-  );
-}
+export { Yetkisiz } from "../bilesenler/Yetkisiz";
 
 /*
  * Tema rengi (tema.ts): yalnız renkli kabuğu olan kişide (muhabir, masalar, Planlama'nın yeni menüsü);

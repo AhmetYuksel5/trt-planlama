@@ -9,7 +9,9 @@ import Kabuk from "./bilesenler/Kabuk";
 import { MuhabirCerceve, MuhabirHaberlerim, MuhabirOnerilerim, MuhabirYapilacaklar } from "./ekranlar/ana/Muhabir";
 import AnaSayfa from "./ekranlar/AnaSayfa";
 import { DilIsiSayfasi } from "./bilesenler/DilGecmisi";
-import { Ayarlar, Yetkisiz } from "./ekranlar/Ayarlar";
+import { Yetkisiz } from "./bilesenler/Yetkisiz";
+// Ayarlar ve öneri ekranları ilk açıldıklarında iner (açılış hızı).
+const Ayarlar = lazy(() => import("./ekranlar/Ayarlar").then((m) => ({ default: m.Ayarlar })));
 import Giris from "./ekranlar/Giris";
 import GercekGiris from "./ekranlar/GercekGiris";
 /* Dünya masası ayrı parça: harita çizimi (d3-geo) ve ülke verisi yalnız bu sayfada iner. */
@@ -70,11 +72,9 @@ const Harita = lazy(() => import("./ekranlar/harita/Harita"));
 const Sahne = lazy(() => import("./ekranlar/harita/Sahne"));
 const Kumanda = lazy(() => import("./ekranlar/harita/Sahne").then((m) => ({ default: m.Kumanda })));
 import { IsAkisi, Paketler, SonucBekleyenler, Ucretler } from "./ekranlar/Listeler";
-import {
-  OneriDetay,
-  OnerilerListe,
-  YeniOneri,
-} from "./ekranlar/oneri/Oneriler";
+const OneriDetay = lazy(() => import("./ekranlar/oneri/Oneriler").then((m) => ({ default: m.OneriDetay })));
+const OnerilerListe = lazy(() => import("./ekranlar/oneri/Oneriler").then((m) => ({ default: m.OnerilerListe })));
+const YeniOneri = lazy(() => import("./ekranlar/oneri/Oneriler").then((m) => ({ default: m.YeniOneri })));
 // Kişiler ekranı ilk açıldığında iner (Kullanıcılar ve toplu iletişim penceresiyle birlikte ağır).
 const Gorevlendirmeler = lazy(() => import("./ekranlar/Personel").then((m) => ({ default: m.Gorevlendirmeler })));
 const KisiDetay = lazy(() => import("./ekranlar/Personel").then((m) => ({ default: m.KisiDetay })));

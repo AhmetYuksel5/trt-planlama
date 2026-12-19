@@ -22,7 +22,7 @@ import { ayEkle, bugun, gunEkle } from "../../tarih";
 import { BIRIMLER, BOLGELER, FAALIYET_DURUMLARI, FAALIYET_TURLERI, ONCELIKLER, POTANSIYELLER, ULKELER, faaliyetBul, getir, muhabirler, useVeri, type Durum, type Kisi } from "../../veri";
 import { faaliyetGorebilir, yapabilir } from "../../yetki";
 import { yerindeDegistir, type Yol, useAdimDurumu } from "../../yol";
-import { Yetkisiz } from "../Ayarlar";
+import { Yetkisiz } from "../../bilesenler/Yetkisiz";
 import { SayfaBasi } from "../ana/Planlama";
 import { FaaliyetAyrintisi, type AcikFaaliyet } from "./Ayrinti";
 import { FaaliyetFormu } from "./Form";

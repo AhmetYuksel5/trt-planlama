@@ -112,10 +112,12 @@
   pakete geri çekilir); eski demo kaydının ajandası `veri.ts → demoAjandasi`.
   Açılışta yüklenen dosyalar (App, ana sayfa, kabuk, Newsdesk ve muhabir ekranı, ortak bileşenler) ağır
   ekrandan küçük parça istiyorsa o parça ayrı küçük dosyada (`OneriRaporuKarti.tsx`, `program/masaAdlari.tsx →
-  ALAN_ADI`, `OzelCikti.tsx → ozelWordAdi`) ya da pencere tembel iner (`bilesenler/IsPostasi.tsx`, hesap onayının
-  pozisyon penceresi, Birimler'in özel yayın talepleri, öneri penceresinin haftalığa ekleme formu; Kişiler
-  ekranları App'te `lazy`). Zincir denetimi: main.tsx'ten yalnız doğrudan içe aktarmalar izlenince NextDayBelge,
-  HaftalikBelge, ÖzelYayın, Stok, program masası, Aylık, Posta, Kullanıcılar, Organizasyon, Personel ve öneri
+  ALAN_ADI`, `OzelCikti.tsx → ozelWordAdi`, `bilesenler/Yetkisiz.tsx`, `ekranlar/sablonBasligi.ts`) ya da
+  pencere tembel iner (`bilesenler/IsPostasi.tsx`, hesap onayının pozisyon penceresi, Birimler'in özel yayın
+  talepleri, öneri penceresinin haftalığa ekleme formu, takvimin faaliyet ayrıntısı, görev postasının şablon
+  formu; Kişiler, Ayarlar ve öneri ekranları App'te, yönetici paneli AnaSayfa'da `lazy`). Zincir denetimi:
+  main.tsx'ten yalnız doğrudan içe aktarmalar izlenince NextDayBelge, HaftalikBelge, ÖzelYayın, Stok, program
+  masası, Aylık, Posta, Kullanıcılar, Organizasyon, Personel, Ayarlar, geri bildirim şablonları ve öneri
   raporu açılışta olmamalı. Tembel inen ekranı bekleyen test sabit süre yerine öğesini bekler.
 
 ## Hata sınırı

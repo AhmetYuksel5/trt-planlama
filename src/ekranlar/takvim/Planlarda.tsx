@@ -1,10 +1,17 @@
 import { Bell, CalendarCheck } from "lucide-react";
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { Bos, Kart, Rozet, Tumu } from "../../bilesenler/Parcalar";
 import { useDil } from "../../dil";
 import { bekleyenHatirlatmalar, gorunenFaaliyetler, olusumBaglantilari, plandakiFaaliyetler, type Olusum } from "../../takvim";
 import { useVeri, type Kisi } from "../../veri";
-import { FaaliyetAyrintisi, type AktarimTuru } from "./Ayrinti";
+import type { AktarimTuru } from "./Ayrinti";
+// Faaliyetin ayrıntı penceresi açılınca iner: plan ana sayfası takvimin ağır penceresini açılışa çekmesin.
+const FaaliyetAyrintisiAgir = lazy(() => import("./Ayrinti").then((m) => ({ default: m.FaaliyetAyrintisi })));
+const FaaliyetAyrintisi = (p: Parameters<typeof FaaliyetAyrintisiAgir>[0]) => (
+  <Suspense fallback={null}>
+    <FaaliyetAyrintisiAgir {...p} />
+  </Suspense>
+);
 import { FaaliyetSatiri, HatirlatmaListesi, YaklasanListe } from "./ortak";
 
 /*

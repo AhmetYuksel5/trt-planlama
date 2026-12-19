@@ -18,7 +18,7 @@ import { isEkleyebilir, kapsam, paketKapsamda, talimatVerebilir } from "../yetki
 import { GorevVerFormu, VerdigimGorevler } from "./GorevVer";
 import { MasaAna, MediaAna, NewsGatheringAna, NewsdeskAna, OutputAna } from "./ana/Birimler";
 import PlanlamaAna, { BugununTakvimi, SayfaBasi } from "./ana/Planlama";
-import { Yetkisiz } from "./Ayarlar";
+import { Yetkisiz } from "../bilesenler/Yetkisiz";
 import { FormAlt } from "./nextday/Formlar";
 import PanelPlanlari from "./PanelPlanlari";
 import { CalismaAlani, type Alan } from "./ana/Calisma";

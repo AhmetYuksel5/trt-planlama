@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { saatYaz, tarihYaz, useDil } from "../dil";
 import { gorevPostasiGitti, gorevPostasiGonderebilir, paketDurum } from "../eylemler";
 import { gorevBilgisi } from "../gorevBilgisi";
@@ -7,7 +7,14 @@ import { gorevPostasi, gorevPostasiTuru } from "../takdir";
 import { getir, kisiBul, paketBul, useVeri, type Kisi, type Paket } from "../veri";
 import { geriBildirimSablonuDuzenler, sartGorur } from "../yetki";
 import { useBen } from "../oturum";
-import { SABLON_BASLIGI, TakdirFormu } from "../ekranlar/GeriBildirimSablonlari";
+import { SABLON_BASLIGI } from "../ekranlar/sablonBasligi";
+// Şablon düzenleme formu posta penceresinde açılınca iner (açılış hızı).
+const TakdirFormuAgir = lazy(() => import("../ekranlar/GeriBildirimSablonlari").then((m) => ({ default: m.TakdirFormu })));
+const TakdirFormu = (p: Parameters<typeof TakdirFormuAgir>[0]) => (
+  <Suspense fallback={null}>
+    <TakdirFormuAgir {...p} />
+  </Suspense>
+);
 import type { PostaSablonu } from "../ekranlar/posta/Posta";
 import { IsPostasiPenceresi } from "./IsPostasi";
 import { Icerik, Pencere, bildir } from "./Parcalar";
