@@ -389,6 +389,10 @@
   açılmamış cihazda pencerede silinmiş, özel yayına bağlı belge önbellekteki haliyle eşitlenince geri yazılır.
   Muhabir (kısıtlı) paketi geri yazamadığı için her cihaz kopyayı ayrıca `kurtarma` kasasına bırakır (kural:
   yalnız ekleme, okuma yok); `kurtarma.yml` `kasa` sayar, `kasa-evet` hâlâ silinmiş olanları en dolu kopyadan yazar.
+  Sunucudaki izlerden: `izden` (eski düzen paket önerisi, 15 paket) ve `postadan` (yeni düzen içerik: planlamanın
+  görevlendirme postası, muhabir adı ve paketin doğduğu an ile eşleşir; 22 içerik) yazıldı, kod `TRT-AR-2026-Knn`.
+  Kalan 14 (zirve paketleri, postası olmayan) başlıksız; yalnız kasadan gelebilir. Plan metni depoya ve
+  günlüğe girmez: eşleme önizlemesi `oku`/`postadan` kipinde verilen açık anahtarla şifreli.
   Ders: sistemin silen açılış işi, dayandığı liste boşken çalışmaz (`yetimOzelKayitlariniTemizle` boş listede 0);
   sistem işleri ancak bütün koleksiyonların ilk görüntüsü kurulmuşken (`ilkKurulan`) güvenli.
   Açılış adımları `performance.mark("pf:…")` (firebase, oturum, kendi, ilk:<koleksiyon>, kayit-hazir).
