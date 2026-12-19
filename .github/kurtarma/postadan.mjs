@@ -47,7 +47,8 @@ const coz = (p) => {
   const t = (p.tamMetin ?? "").replace(/\r/g, "");
   const kes = t.search(/نرجو منك البقاء على تواصل|نرجو منك التنسيق|مع التحية|بالتوفيق/);
   const govde = (kes > 0 ? t.slice(0, kes) : t).trim();
-  const baslik = satir(govde, "عنوان التقرير") ?? satir(govde, "العنوان المقترح") ?? p.konu.split("|").pop().trim();
+  // Programın postasında konunun son parçası paketin kendi başlığı; gövdedeki "önerilen başlık" ondan farklı olabilir.
+  const baslik = p.konu.split("|").pop().trim() || satir(govde, "عنوان التقرير");
   const ayr = satir(govde, "التفاصيل");
   // Ayrıntı satırı yoksa selam ve başlık dışındaki gövde.
   const aciklama = (ayr ? [ayr, satir(govde, "ملاحظة") && `ملاحظة: ${govde.slice(govde.indexOf("ملاحظة:") + 7).trim()}`].filter(Boolean).join("\n") : govde.split("\n").filter((x) => !/^مرحب|^(عنوان التقرير|العنوان المقترح|المكان|موعد التسليم)\s*:/.test(x.trim())).join("\n")).replace(/\n{3,}/g, "\n\n").trim();
@@ -91,6 +92,8 @@ for (const d of silinen) {
   const red = son("paketNewsdeskReddetti");
   const teslimGunu = [...hs].reverse().find((h) => h.tip === "paketTeslimGunu" && h.veri?.yayin === "1" && h.veri?.tarih);
   const video = hs.find((h) => h.tip === "videoGeldi");
+  // Teslim günü sonradan değiştiyse (yayın günü değil) son değer.
+  const sonTeslim = [...hs].reverse().find((h) => h.tip === "paketTeslimGunu" && h.veri?.yayin !== "1" && h.veri?.tarih)?.veri.tarih;
   const veren = gorevH?.kisiId ?? hs[0]?.kisiId;
   const gorevZamani = gorevH?.zaman ?? posta.zaman;
   const durum = kapandi ? "tamamlandi" : "onaylandi";
@@ -107,7 +110,7 @@ for (const d of silinen) {
     ozelId: o.id,
     ozelAd: o.ad,
     ...(teslimGunu ? { yayinGunu: teslimGunu.veri.tarih } : {}),
-    ...(c.teslim ? { sonTarih: c.teslim } : teslimGunu ? { sonTarih: teslimGunu.veri.tarih } : {}),
+    ...((sonTeslim ?? c.teslim ?? gorevH?.veri?.tarih ?? teslimGunu?.veri.tarih) ? { sonTarih: sonTeslim ?? c.teslim ?? gorevH?.veri?.tarih ?? teslimGunu?.veri.tarih } : {}),
     ...(veren ? { gorev: { veren, zaman: gorevZamani } } : {}),
     gorevZamani,
     ...(video ? { muhabirTeslimi: video.zaman } : {}),
