@@ -40,12 +40,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const hedefY = Math.min(600, yukseklik);
   await p.evaluate((y) => window.scrollTo(0, y), hedefY);
   await p.waitForTimeout(300);
-  // Paket şeridi kapalı gelir; sayfa bağlantısı şerit açılınca.
+  // Paket şeridinin kendisi paket sayfasına bağlantı.
   const serit = p.locator("[data-paket-serit]").nth(3);
-  await serit.scrollIntoViewIfNeeded();
-  await serit.locator(".bp-bas").click();
-  await p.waitForTimeout(200);
-  const link = serit.locator(".bp-sayfa");
+  const link = serit.locator(".bp-bas");
   await link.scrollIntoViewIfNeeded();
   await p.waitForTimeout(200);
   const once = await p.evaluate(() => window.scrollY);
@@ -88,9 +85,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   for (const x of await p.locator("[data-paket-sonucu]").evaluateAll((l) => l.map((e) => e.getAttribute("data-paket-sonucu")).filter((x) => x !== "hepsi"))) {
     await p.locator(`[data-paket-sonucu="${x}"]`).click();
     await p.waitForTimeout(200);
-    // Biten paketlerin sekmesinde şerit: sayfaya bağlantı şerit açılınca.
-    const serit = p.locator(".bp-bas").first();
-    if (await serit.count()) { await serit.click(); await p.waitForTimeout(150); }
+    // Biten paketlerin sekmesinde şeridin kendisi sayfaya bağlantı.
     if (await gorunurPaket().count()) { sonucu = x; break; }
   }
   ok(!!sonucu, "paketi olan süzgeç seçildi: " + sonucu);

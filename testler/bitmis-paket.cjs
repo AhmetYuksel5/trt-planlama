@@ -46,8 +46,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator('[data-paket-listesi="gun"] [data-serit-tur="aktif"]').count()) > 0, "aktif paketler güne göre gruplu şeritte");
   ok((await p.locator("main table").count()) === 0, "Paketler'de tablo yok");
   const aktif = p.locator('[data-serit-tur="aktif"]').filter({ has: p.locator(".bp-bar") }).first();
-  await aktif.locator(".bp-bas").click(); await p.waitForTimeout(200);
-  ok((await aktif.locator('[data-bp-durum="simdi"]').count()) === 1, "süren pakette şimdiki aşama belli");
+  // Şeride basınca paketin sayfası açılır (kullanıcı: aşağı açılan aşamalar tekrardı); tür etiketi simge yerine.
+  const aktifId = await aktif.getAttribute("data-paket-serit");
+  ok(/^(PKG|W&T|LIVE|SOT|GFX|ULAY|VOX|FEATURE|RUSHES|LONG|INTERVIEW|MY|VIDEOWALL|OVERLAY|STANDUP|IN-)/i.test((await aktif.locator("[data-bp-bicim]").innerText()).trim()), "şeritte paketin türü yazıyor");
+  ok(await p.evaluate(() => getComputedStyle(document.querySelector(".bp-bar")).direction) === "rtl", "aşama çizgisi Türkçede de sağdan başlıyor");
+  await aktif.locator(".bp-bas").click(); await p.waitForTimeout(500);
+  ok((await p.evaluate(() => location.hash)).startsWith(`#/paketler/${aktifId}`), "şeride basınca paket sayfası açıldı");
+  await gir("pl1", "#/paketler");
   await p.locator("[data-paket-sira]").selectOption("muhabir"); await p.waitForTimeout(200);
   ok((await p.locator('[data-paket-listesi="muhabir"] [data-paket-grup]').count()) > 1, "muhabire göre gruplu");
   await p.locator("[data-paket-sira]").selectOption("baslik"); await p.waitForTimeout(200);
@@ -62,16 +67,16 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await serit.count()) === 1, "Yapılan sekmesinde şerit");
   const h = await serit.locator(".bp-bas").boundingBox();
   ok(h && h.height <= 60, `şerit ince (${h && Math.round(h.height)} px)`);
-  ok((await serit.locator("[data-bitmis-ic]").count()) === 0, "şerit kapalı geliyor");
+  ok((await serit.locator("[data-bitmis-ic]").count()) === 0, "şeritte aşamalar açılmıyor");
   ok((await serit.innerText()).includes("الشريط المنتهي"), "şeritte başlık");
-  await serit.locator(".bp-bas").click(); await p.waitForTimeout(200);
-  ok((await serit.locator("[data-bitmis-ic] [data-bp-asama]").count()) >= 1, "açılınca aşamalar");
-  ok((await serit.locator(".bp-sayfa").count()) === 1, "açılınca sayfaya bağlantı");
+  await serit.locator(".bp-bas").click(); await p.waitForTimeout(500);
+  ok((await p.evaluate(() => location.hash)).startsWith(`#/paketler/${pk.id}`) && (await p.locator("[data-paket-karti-pencere]").count()) === 0, "basınca kart penceresi değil paket sayfası");
 
   // 3. Muhabirin Haberlerim'i: kendi paketi şerit
   await gir("mu2", "#/paketler");
   ok((await p.locator(`[data-haberlerim] [data-bitmis-serit="${pk.id}"]`).count()) === 1, "Haberlerim'de şerit");
-  await p.locator(`[data-bitmis-serit="${pk.id}"] .bp-bas`).click(); await p.waitForTimeout(200);
+  await p.locator(`[data-bitmis-serit="${pk.id}"] .bp-bas`).click(); await p.waitForTimeout(500);
+  ok((await p.evaluate(() => location.hash)).startsWith(`#/paketler/${pk.id}`), "muhabirde de şerit paket sayfasını açıyor");
   ok((await p.locator("[data-bp-sure]").count()) === 0 && (await p.locator("[data-bp-not]").count()) === 0, "muhabir süre ve ekip notu görmüyor");
 
   // 4. 390 pikselde taşma yok (tr, ar)
@@ -80,8 +85,6 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
     for (const [kim, yol] of [["pl1", `#/paketler/${pk.id}`], ["mu2", "#/paketler"]]) {
       await gir(kim, yol);
-      await p.evaluate(() => document.querySelectorAll(".bp-bas").forEach((x) => x.click()));
-      await p.waitForTimeout(200);
       const t = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       ok(t <= 0, `${dil} ${kim} 390 px taşma yok (${t})`);
     }

@@ -293,25 +293,28 @@
 ## Biten paket şeridi
 
 - Biten paket şeridi (kullanıcı: aşama bittikten sonra kutular yerine ince,
-  düzenli şerit; başlık, muhabir, tarih; basınca yapım aşamaları, birim ne
-  kadar görmeliyse o kadar; `bilesenler/BitmisPaket.tsx`, kurallar
+  düzenli şerit; başlık, muhabir, tarih; `bilesenler/BitmisPaket.tsx`, kurallar
   `bitmisPaket.ts`): tamamlanan ya da "yapılmadı"yla kapanan paket
-  (`bitmisMi`). Kapalı satırda sonucun noktası (yeşil yayın, gri stok, kırmızı
-  yapılmadı), başlık, muhabir, tarih; açılınca aşama kutularının listesi
-  (`listeKur`) zaman çizgisi olarak: yapan künyeden (`TUR_ROLLERI`), saat,
-  süre ve ↶ iade (`asamaIzi`), son metin, video, klip kodu, ekip notları,
-  "Sayfayı aç". Görünürlük `bitmisGorunum`: süre Planlama, kademe ve tam
+  (`bitmisMi`). Şeride basınca paketin sayfası açılır (kullanıcı: aşağı açılan
+  aşamalar tekrardı, sayfada aşamalara giden yol var; `data-dogrudan`, planlamacıda
+  da kart penceresi araya girmez); şerit aşağı açılmaz. Yapım dosyasında aşama
+  kutularının listesi (`listeKur`) zaman çizgisi olarak, birim ne kadar görmeliyse o kadar: yapan künyeden (`TUR_ROLLERI`), saat,
+  süre ve ↶ iade (`asamaIzi`), son metin, video, klip kodu, ekip notları.
+  Görünürlük `bitmisGorunum`: süre Planlama, kademe ve tam
   yöneticide hepsi, masada yalnız kendi aşaması; ekip notu `asamaNotuGorur`;
   muhabir süre ve not görmez; muhasebeci yalnız yapanlar. Paket sayfasında
   yalnız Yapım dosyasında (`#/paketler/<id>/yapim`) aynı içerik ve tam künye; muhabirin
   Haberlerim'inde şerit listesi. Paketler sayfasının her sekmesi de şerit
   (kullanıcı: paketler dağınık durmasın, yalnız başlık, gün, muhabir;
   öneriden ayırt edilsin, muhabire ve güne göre sıralansın; `PaketSeridi`,
-  `PaketListesi`): her paket ayrı kutu, kenarı ve paket simgesi durumunun
-  renginde (`paketSeritTuru`: süren mavi, yayın yeşil, stok gri, yapılmadı
-  ve iptal kırmızı), altında ince aşama çizgisi; gün `paketGunu` (biten
-  pakette bittiği gün, sürende teslim günü, yoksa planın günü). Açılınca
-  süren pakette şimdiki aşama ve kimde, sıradakiler sönük. "Sırala"
+  `PaketListesi`; Paketler'in her sekmesi ve muhabirin Haberlerim'i aynı bileşen): her paket
+  ayrı kutu, kenarı ve tür etiketi durumunun renginde (`paketSeritTuru`: süren mavi, yayın
+  yeşil, stok gri, yapılmadı ve iptal kırmızı). Baştaki etiket paketin türü (`BICIM_KODU`:
+  PKG, W&T…; kullanıcı: paket simgesi kargo kutusu gibi duruyordu): 60 px sabit genişlik,
+  kelime ortadan bölünmez, uzun tek kelime küçülür, çok kelimeli ad alt alta; `lang="en"`
+  (Türkçede büyük harf "İ" olmasın). Altında ince aşama çizgisi, dilden bağımsız sağdan
+  başlar (kullanıcı: Türkçede soldan başlayınca Arapça içerikle ters duruyordu); gün
+  `paketGunu` (biten pakette bittiği gün, sürende teslim günü, yoksa planın günü). "Sırala"
   (`data-paket-sira`, `useAdimDurumu`): güne (gruplu; her sekmede yeniden
   eskiye, aşağı doğru; kullanıcı, önce Aktif'te yakından uzağaydı), muhabire, aşamaya (gruplu),
   başlığa, son değişene. Tablo kalktı. Test `testler/bitmis-paket.cjs`.

@@ -4370,23 +4370,26 @@ dialog.pencere[data-yeni-acildi] > .pencere-govde { pointer-events: none; }
 .bp-serit.stok { --bp-renk: var(--sonuk); }
 .bp-serit.yapilmadi, .bp-serit.iptal { --bp-renk: var(--kotu); }
 .bp-serit.iptal .bp-baslik { color: var(--sonuk); text-decoration: line-through; }
-.bp-bas { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 16px; column-gap: var(--ara-3); row-gap: 6px; align-items: center; inline-size: 100%; min-block-size: 48px; padding: var(--ara-2) var(--ara-3); cursor: pointer; }
-.bp-bas:hover, .bp-serit.acik > .bp-bas { background: var(--yuzey-2); }
+.bp-bas { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 60px minmax(0, 1fr) auto 16px; column-gap: var(--ara-3); row-gap: 6px; align-items: center; inline-size: 100%; min-block-size: 48px; padding: var(--ara-2) var(--ara-3); cursor: pointer; }
+.bp-bas:hover { background: var(--yuzey-2); }
 .bp-bas:focus-visible { outline: 2px solid var(--vurgu); outline-offset: -2px; }
-.bp-ikon { inline-size: 28px; block-size: 28px; border-radius: 6px; display: grid; place-items: center; color: var(--bp-renk); background: color-mix(in srgb, var(--bp-renk) 12%, transparent); }
+/* Tür etiketi sabit genişlikte; uzun ad ("Ulay + SOT", "VideoWall") taşmadan alt alta kırılır. */
+.bp-ikon { inline-size: 60px; min-block-size: 28px; box-sizing: border-box; padding: 4px 3px; border-radius: 6px; display: grid; place-items: center; text-align: center; font-size: 11px; font-weight: 800; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; word-break: keep-all; overflow-wrap: normal; direction: ltr; color: var(--bp-renk); background: color-mix(in srgb, var(--bp-renk) 12%, transparent); }
 .bp-baslik { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: end; font-weight: 600; }
 .bp-alt { display: flex; gap: var(--ara-3); align-items: baseline; white-space: nowrap; }
 .bp-kim { color: var(--sonuk); font-size: var(--punto-kucuk); }
 .bp-tarih { color: var(--sonuk); font-size: var(--punto-kucuk); font-variant-numeric: tabular-nums; }
 .bp-ok { color: var(--sonuk); transition: transform .15s; }
-.bp-serit.acik .bp-ok { transform: rotate(90deg); }
 [dir="rtl"] .bp-serit.acik .bp-ok { transform: scaleX(-1) rotate(90deg); }
-.bp-bar { grid-column: 2 / -1; display: flex; gap: 3px; }
+/* Aşamalar dilden bağımsız sağdan başlar (içerik Arapça). */
+.bp-ikon.uzun { font-size: 9.5px; letter-spacing: 0; }
+.bp-ikon.cok-uzun { font-size: 8.5px; letter-spacing: 0; }
+.bp-bar { grid-column: 2 / -1; display: flex; gap: 3px; direction: rtl; }
 .bp-bar i { flex: 1; block-size: 3px; border-radius: 2px; background: var(--yuzey-3, var(--cizgi)); }
 .bp-bar i.gecti { background: var(--iyi); }
 .bp-bar i.simdi { background: var(--vurgu); }
 @media (max-width: 560px) {
-  .bp-bas { grid-template-columns: 28px minmax(0, 1fr) 16px; grid-template-areas: "n b o" ". m o" ". c c"; }
+  .bp-bas { grid-template-columns: 60px minmax(0, 1fr) 16px; grid-template-areas: "n b o" ". m o" ". c c"; }
   .bp-ikon { grid-area: n; } .bp-baslik { grid-area: b; } .bp-ok { grid-area: o; }
   .bp-alt { grid-area: m; justify-content: space-between; }
   .bp-bar { grid-area: c; }

@@ -1,6 +1,7 @@
 import { MetinKutusu } from "./MetinKutusu";
-import { ChevronRight, Lock, Package, Undo2 } from "lucide-react";
+import { ChevronRight, Lock, Undo2 } from "lucide-react";
 import { useState } from "react";
+import { BICIM_KODU } from "../etiketler";
 import { bitmisGorunum, paketGunu, paketSeritTuru, type SeritTuru } from "../bitmisPaket";
 import { durakBul, gorunenSahip } from "../akis";
 import { saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
@@ -15,27 +16,24 @@ import { Icerik } from "./Parcalar";
 
 /*
  * Paketin şeridi (kullanıcı: paketler dağınık durmasın, yalnız başlık, tarih ve
- * muhabir; yapım bilgileri gerektiğinde açılsın; paket öneriden ayırt edilsin).
- * Kapalıyken tek satır: paket simgesi (sonuca ya da sürene göre renkli),
- * başlık, muhabir, tarih ve altında ince aşama çizgisi; öneri kartında avatar
- * ve karar düğmeleri var, burada yok. Açılınca aşamalar zaman çizgisi
- * (aşama kutularıyla aynı liste; geçen aşamada yapan künyeden, süre ve iade
- * asamaIzi'nden; şimdiki aşamada kimde; sıradakiler sönük), son metin, video,
- * klip kodu, ekip notları. Paket sayfasında başlık sayfanın kendisinde olduğu
- * için yalnız içi (`sayfada`).
+ * muhabir; paket öneriden ayırt edilsin). Tek satır: paketin türü (PKG, W&T…; kullanıcı:
+ * paket simgesi kargo kutusu gibi duruyordu), başlık, muhabir, tarih ve altında ince aşama
+ * çizgisi. Basınca paketin sayfası açılır (kullanıcı: aşağı açılan aşamalar tekrardı, sayfada
+ * aşamalara giden yol zaten var; `data-dogrudan`: planlamacıda da kart penceresi araya girmez). Aşama çizgisi dilden bağımsız sağdan başlar: içerik Arapça,
+ * Türkçede soldan başlayınca ters okunuyordu. Paket sayfasında yalnız içi (`sayfada`).
  */
 export function PaketSeridi({ ben, paket, sayfada = false }: { ben: Kisi; paket: Paket; sayfada?: boolean }) {
   const { ad, dil, t } = useDil();
   const v = useVeri();
-  const [acik, setAcik] = useState(false);
   if (sayfada) return <PaketIci ben={ben} paket={paket} sayfada />;
   const tur = paketSeritTuru(paket);
+  const bicim = BICIM_KODU[paket.bicim ?? "pkg"] ?? "PKG";
   const cizgi = paket.durum === "iptal" ? [] : listeKur(paket).filter((a) => !SON_KUTU.has(a.id) && a.id !== "gfx");
   return (
-    <div className={`bp-serit ${tur}${acik ? " acik" : ""}`} data-bitmis-serit={paket.id} data-paket-serit={paket.id} data-serit-tur={tur}>
-      <button type="button" className="bp-bas" aria-expanded={acik} onClick={() => setAcik(!acik)}>
-        <span className={`bp-ikon ${tur}`} title={t(SERIT_ADI[tur])} aria-label={t(SERIT_ADI[tur])}>
-          <Package size={16} />
+    <div className={`bp-serit ${tur}`} data-bitmis-serit={paket.id} data-paket-serit={paket.id} data-serit-tur={tur}>
+      <a className="bp-bas" href={`#/paketler/${paket.id}`} data-dogrudan>
+        <span className={`bp-ikon ${tur}${uzunluk(bicim)}`} title={t(SERIT_ADI[tur])} lang="en" data-bp-bicim>
+          {bicim}
         </span>
         <span className="bp-baslik">
           <Icerik>{paket.baslik}</Icerik>
@@ -52,11 +50,16 @@ export function PaketSeridi({ ben, paket, sayfada = false }: { ben: Kisi; paket:
             ))}
           </span>
         )}
-      </button>
-      {acik && <PaketIci ben={ben} paket={paket} />}
+      </a>
     </div>
   );
 }
+
+/* Tür etiketi sabit genişlikte: uzun tek kelime ("VideoWall") küçülür, kelime ortadan bölünmez; çok kelimeli ad alt alta. */
+const uzunluk = (ad: string) => {
+  const enUzun = Math.max(...ad.split(/\s+/).map((x) => x.length));
+  return enUzun > 7 ? " cok-uzun" : enUzun > 5 ? " uzun" : "";
+};
 
 const SERIT_ADI: Record<SeritTuru, Anahtar> = { yayin: "sdYayinlandi", stok: "sdStokta", yapilmadi: "psYapilmayan", aktif: "aktif", iptal: "pdIptal" };
 
