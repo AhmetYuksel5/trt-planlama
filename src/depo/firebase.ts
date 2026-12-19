@@ -437,6 +437,12 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
       geri.push({ ref: c.doc.ref, v: eski });
     }
     if (!geri.length) return;
+    // Kasaya: muhabir paketi geri yazamaz (kural); kopya kurtarma koleksiyonuna, geri yazma hizmet hesabıyla.
+    for (const x of geri) {
+      const { z: _z, silindi: _s, ...alanlar } = x.v;
+      void setDoc(doc(collection(db, "kurtarma")), { alan, b: x.ref.id, j: JSON.stringify(alanlar), u: uid, z: serverTimestamp() }).catch((e) => console.error("kurtarma kasası", e));
+    }
+    if (kisitli) return;
     sunucuyaEsitOlunca(() => {
       const b = writeBatch(db);
       for (const x of geri) {
@@ -639,15 +645,24 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
           if (durdu) return;
           if (snap.empty) return suzTamDinle();
           let enSon = 0;
+          const onceki = KURTARILACAK.has(alan) ? new Map<string, DocumentData>() : null;
           for (const b of snap.docs) {
             const v = b.data() as OgeBelgesi & { silindi?: boolean; z?: Timestamp | null };
             if (v.z) enSon = Math.max(enSon, v.z.toMillis());
+            if (onceki && !v.silindi && v.j) onceki.set(b.id, v);
             belgeIsle(alan, anahtarKimligi(b.id), v);
           }
           const esik = Timestamp.fromMillis(Math.max(0, enSon - FARK_PAYI));
+          const isleyici = isle(alan, true, true);
           iptal.push(
-            onSnapshot(query(collection(db, alan), kosul(), where("z", ">", esik)), { includeMetadataChanges: true }, isle(alan, true, true), (e) =>
-              hataKodu(e) === "failed-precondition" ? suzTamDinle() : void hata(e),
+            onSnapshot(
+              query(collection(db, alan), kosul(), where("z", ">", esik)),
+              { includeMetadataChanges: true },
+              (fs) => {
+                if (onceki) hataliSilmeleriKurtar(alan, fs, onceki);
+                isleyici(fs);
+              },
+              (e) => (hataKodu(e) === "failed-precondition" ? suzTamDinle() : void hata(e)),
             ),
           );
         })
@@ -667,7 +682,7 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
         // Önbellek boşsa (silinmiş, başka tarayıcı profili) baştan tam okunur.
         if (snap.empty) return tamDinle();
         let enSon = 0;
-        const onceki = !kisitli && KURTARILACAK.has(alan) ? new Map<string, DocumentData>() : null;
+        const onceki = KURTARILACAK.has(alan) ? new Map<string, DocumentData>() : null;
         for (const b of snap.docs) {
           const v = b.data() as OgeBelgesi & { silindi?: boolean; z?: Timestamp | null };
           if (v.z) enSon = Math.max(enSon, v.z.toMillis());

@@ -387,6 +387,8 @@
   PITR kapalı) 25 canlı yayını geri yazdı; paketler o saatten önce silinmişti. Uygulamada tek seferlik cihaz
   önbelleği kurtarması (`depo/firebase.ts → hataliSilmeleriKurtar`, `KURTARILACAK`, `HATA_BAS/SON`): o saatten beri
   açılmamış cihazda pencerede silinmiş, özel yayına bağlı belge önbellekteki haliyle eşitlenince geri yazılır.
+  Muhabir (kısıtlı) paketi geri yazamadığı için her cihaz kopyayı ayrıca `kurtarma` kasasına bırakır (kural:
+  yalnız ekleme, okuma yok); `kurtarma.yml` `kasa` sayar, `kasa-evet` hâlâ silinmiş olanları en dolu kopyadan yazar.
   Ders: sistemin silen açılış işi, dayandığı liste boşken çalışmaz (`yetimOzelKayitlariniTemizle` boş listede 0);
   sistem işleri ancak bütün koleksiyonların ilk görüntüsü kurulmuşken (`ilkKurulan`) güvenli.
   Açılış adımları `performance.mark("pf:…")` (firebase, oturum, kendi, ilk:<koleksiyon>, kayit-hazir).

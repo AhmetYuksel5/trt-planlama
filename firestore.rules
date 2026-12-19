@@ -326,6 +326,17 @@ service cloud.firestore {
     // Karakutu (src/karakutu.ts): muhabir önerilerinin silinmez kaydı. Yalnız ekleme; değiştirme ve silme
     // kimseye yok, tam yöneticiye de (kullanıcı: "uçağın karakutusu gibi"). Yazan kendi uid'siyle, sunucu
     // zamanıyla yazar; okuyan yalnız tam yönetici.
+    // Kurtarma kasası (19.12.2026 hatası): cihaz, hatalı sürümün sildiği özel yayın kayıtlarının önbellekteki
+    // kopyasını bırakır; yalnız ekleme, okuma kimseye yok (geri yazma sunucu tarafında hizmet hesabıyla).
+    match /kurtarma/{belge} {
+      allow create: if etkin()
+        && request.resource.data.keys().hasOnly(["alan", "b", "j", "u", "z"])
+        && request.resource.data.u == request.auth.uid
+        && request.resource.data.z == request.time
+        && request.resource.data.alan in ["paketler", "canliYayinlar", "gorevlendirmeler", "planBasliklari"]
+        && request.resource.data.b is string && request.resource.data.j is string
+        && request.resource.data.j.size() < 900000;
+    }
     match /karakutu/{belge} {
       allow read: if hesapYoneticisi();
       allow create: if etkin()
