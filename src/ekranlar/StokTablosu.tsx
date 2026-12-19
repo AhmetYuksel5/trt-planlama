@@ -1,6 +1,6 @@
 import { ciktiYani, ciktiYonu } from "../ornekDili";
 import { ct } from "../cikti";
-import { Check, Circle, ClipboardCopy, Download, MoreHorizontal, Printer, X } from "lucide-react";
+import { Check, Circle, ClipboardCopy, Download, MoreHorizontal, Printer, X, Mail } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Icerik, Rozet, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
@@ -91,13 +91,13 @@ function SatirDurumu({ s }: { s: TabloSatiri }) {
 
 function Adimlar({ adimlar }: { adimlar: SatirAdimi[] }) {
   const { t } = useDil();
-  const sirada = adimlar.findIndex((a) => !a.tamam);
+  const sirada = adimlar.findIndex((a) => !a.tamam && !a.yan);
   return (
     <ol className="st-adimlar" data-st-adimlar>
       {adimlar.map((a, i) => (
-        <li key={a.ad} className={a.tamam ? "tamam" : i === sirada ? "sirada" : undefined} data-st-adim={a.ad} data-tamam={a.tamam || undefined}>
-          {a.tamam ? <Check size={12} aria-hidden /> : <Circle size={12} aria-hidden />}
-          <span>{t(ADIM_ADI[a.ad])}</span>
+        <li key={a.ad} className={[a.tamam ? "tamam" : i === sirada ? "sirada" : "", a.yan ? "yan" : ""].filter(Boolean).join(" ") || undefined} data-st-adim={a.ad} data-tamam={a.tamam || undefined}>
+          {a.tamam ? <Check size={12} aria-hidden /> : a.yan ? <Mail size={12} aria-hidden /> : <Circle size={12} aria-hidden />}
+          <span>{t(a.yan && !a.tamam ? "staPostaYok" : ADIM_ADI[a.ad])}</span>
           {a.tamam && a.tarih && <bdi dir="ltr">{tabloTarihi(a.tarih).slice(0, 5)}</bdi>}
         </li>
       ))}

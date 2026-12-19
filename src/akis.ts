@@ -222,8 +222,19 @@ export const SADE_ASAMA_ADI: Anahtar[] = ["sadePlanda", "sadeMuhabirde", "sadeTa
 // "Newsdesk sistemde" anahtarı kalktı (yetki.ts → yalnizPlanlama): üretime girmemiş onaylı paket muhabirin işaretiyle kapanır.
 export const sadeAkis = (p: Paket) => !masaPaketi(p) && !p.adim && p.durum !== "uretimde" && p.durum !== "iptal";
 export const sadeSira = (p: Paket) => (p.durum === "tamamlandi" ? 2 : p.durum === "onaylandi" ? 1 : 0);
-/** Ekrandaki "şimdi kimde": sade akışta onaylı paket muhabirde (iş akışının sahibi `paketSahibi` değişmiyor). */
-export const gorunenSahip = (p: Paket): BirimId | null => (!eskiOzelPaket(p) && sadeAkis(p) ? (["planlama", "muhabir", null] as const)[sadeSira(p)] : paketSahibi(p));
+/*
+ * Ekrandaki "şimdi kimde": sade akışta onaylı paket muhabirde; yolu seçilmiş ama üretime girmemiş onaylı paket de
+ * muhabiri belliyse muhabirde (kullanıcı: kabul görevlendirmedir, içerik planda takılı görünüyordu). İş akışının
+ * sahibi `paketSahibi` değişmiyor (Planlama'nın "Üretime al"ı ona bakıyor).
+ */
+export const gorunenSahip = (p: Paket): BirimId | null =>
+  eskiOzelPaket(p)
+    ? paketSahibi(p)
+    : sadeAkis(p)
+      ? (["planlama", "muhabir", null] as const)[sadeSira(p)]
+      : p.durum === "onaylandi" && !masaPaketi(p) && p.muhabirId
+        ? "muhabir"
+        : paketSahibi(p);
 
 /*
  * Masa paketinin (ekonomi, program, spor) yolu: Planlama'dan sonra iş doğrudan
@@ -262,8 +273,11 @@ export const paketYolu = (p: Paket): GorunenAsama[] => {
       ? adimlar.length
       : p.durum === "uretimde" && p.adim
         ? bas.length + Math.max(0, yol.indexOf(p.adim))
-        : p.durum === "onaylandi" && masa
-          ? 1
+        : p.durum === "onaylandi"
+          ? // Kabul görevlendirmedir (kullanıcı): onaylı paket Planlama'da beklemiyor; masa paketi masada, öbürü yolun ilk durağında.
+            masa
+            ? 1
+            : bas.length
           : 0;
   const gec = geciktiMi(p);
   return adimlar.map((a, i) => ({ ...a, durum: i < simdi ? "gecti" : i === simdi ? (gec ? "gecikti" : "simdi") : "" }));

@@ -177,6 +177,11 @@
   AsamaKutulari.tsx`): paket sayfasının "Aşamalar"ı dikey liste
   (`asamaListesi`: balonlu, masa ve üretimdeki pakette `paketYolu`, balonsuz
   onaylıda sade akışın üç adımı; `GorunenAsama.id`, `masa`), tek kutu açık.
+  Kabul görevlendirmedir (kullanıcı: kabul edilmiş stok içerik planlamada görünüyordu): onaylı paket
+  hiçbir yolda Planlama kutusunda durmaz (`paketYolu`: masa paketi masada, öbürü yolun ilk durağında);
+  "şimdi kimde" muhabiri belli onaylı pakette muhabir (`gorunenSahip`; iş akışının sahibi `paketSahibi`
+  aynı, "Üretime al" ona bakıyor). Görevlendirme kesinleşme anında bir kez; toplantıdaki kabul/ret
+  taslak, gidip gelme muhabire bildirim göndermez.
   Masaüstünde (961+) liste solda, içerik sağda; telefonda içerik açık kutunun
   içinde, açık kutuya basınca kapanır. Şimdiki kutuda kimde satırı, teslim ve
   sayfanın işlem kartı (`EylemKarti`, çerçevesiz); geçmiş kutuda adımı yapanlar

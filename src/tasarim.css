@@ -3883,6 +3883,8 @@ input.saat-girdisi:not(.vardiya-girdi) { max-inline-size: 7rem; }
 .st-adimlar li.tamam span { color: var(--murekkep); }
 .st-adimlar li.sirada { color: var(--vurgu); font-weight: 700; }
 .st-adimlar bdi { color: var(--sonuk); font-weight: 400; }
+/* Görev postası yan bilgi: sönük, merdivenin basamağı gibi durmaz. */
+.st-adimlar li.yan, .st-adimlar li.yan.tamam, .st-adimlar li.yan.tamam span { color: var(--silik); font-weight: 400; font-size: var(--punto-mini); }
 .st-kart .st-adimlar { flex-direction: row; flex-wrap: wrap; gap: 2px var(--ara-2); }
 .st-kart-metin { border-block-start: 1px dashed var(--cizgi); padding-block-start: var(--ara-1); }
 .st-kart-metin b { display: block; color: var(--sonuk); font-size: var(--punto-kucuk); }

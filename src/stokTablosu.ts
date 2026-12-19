@@ -122,6 +122,8 @@ const durumBul = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, 
  * Kabul → Görev postası → Üretimde → Hazır → Yayında; feature, ekonomi ve program aynı merdiven.
  * Tarih kayıttan: paketin doğuşu, postanın izi, üretime alınma hareketi (yoksa görevin zamanı), yayın.
  * Karar bekleyen, şartlı ya da Next Day'e bırakılan satırda yok (durum etiketi kalır).
+ * Görev postası merdivenin basamağı değil, yan bilgi (`yan`; kullanıcı: kabul görevlendirmedir, posta
+ * gitmeyince içerik planda takılı gibi görünüyordu): sıradaki adım sayılmaz.
  */
 export type AdimAdi = "kabul" | "posta" | "uretim" | "hazir" | "yayin";
 export interface SatirAdimi {
@@ -129,6 +131,8 @@ export interface SatirAdimi {
   tamam: boolean;
   /** YYYY-MM-DD */
   tarih?: string;
+  /** Yan bilgi: merdivenin basamağı değil, sıradaki adım sayılmaz. */
+  yan?: boolean;
 }
 export const satirAdimlari = (d: Pick<Durum, "hareketler">, s: Pick<TabloSatiri, "paket" | "kalem">): SatirAdimi[] | null => {
   const p = s.paket;
@@ -139,7 +143,7 @@ export const satirAdimlari = (d: Pick<Durum, "hareketler">, s: Pick<TabloSatiri,
   const gun = (z?: string) => (z ? (z.length > 10 ? yerelGun(z) : z) : undefined);
   return [
     { ad: "kabul", tamam: true, tarih: gun(p.olusturma) },
-    { ad: "posta", tamam: !!posta, tarih: gun(posta?.zaman) },
+    { ad: "posta", tamam: !!posta, tarih: gun(posta?.zaman), yan: true },
     { ad: "uretim", tamam: calisiyor, tarih: calisiyor ? gun(uretimeAlindi) : undefined },
     { ad: "hazir", tamam: p.durum === "tamamlandi" },
     { ad: "yayin", tamam: !!p.yayinlandi, tarih: gun(p.yayinlandi?.tarih) },

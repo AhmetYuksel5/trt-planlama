@@ -78,9 +78,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator("[data-stok-gorevlendirme]").count()) === 1, "kesinleşmiş haftada Görevlendirme düğmesi");
 
   // Satırın kontrol listesi (kullanıcı: bu hafta ne yapıldı; feature, ekonomi, program aynı merdiven):
-  // Kabul ✓, sırada Görev postası; posta gidince Planlama "Üretime al"la aşamaları seçip üretime alır.
+  // Kabul ✓; Görev postası yan bilgi (kullanıcı: kabul görevlendirmedir, posta sıradaki adım gibi durmasın), sırada Üretimde.
   const satir1 = p.locator('[data-tablo-satir="o-o-sk-1"]');
-  ok((await satir1.locator('[data-st-adim="kabul"][data-tamam]').count()) === 1 && (await satir1.locator('[data-st-adim="posta"][data-tamam]').count()) === 0, "kontrol listesi: Kabul işaretli, posta bekliyor");
+  ok((await satir1.locator('[data-st-adim="kabul"][data-tamam]').count()) === 1 && (await satir1.locator('[data-st-adim="posta"][data-tamam]').count()) === 0, "kontrol listesi: Kabul işaretli, posta gitmedi");
+  ok((await satir1.locator('[data-st-adim="posta"].yan:not(.sirada)').count()) === 1 && (await satir1.locator('[data-st-adim="uretim"].sirada').count()) === 1, "posta yan bilgi, sırada Üretimde");
   const pk1 = d.paketler.find((x) => x.oneriId === "o-sk-1");
   await p.evaluate(({ k, id }) => {
     const d = JSON.parse(localStorage.getItem(k));
@@ -89,6 +90,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }, { k: K, id: pk1.id });
   await git("#/stok/teklifler");
   ok((await satir1.locator('[data-st-adim="posta"][data-tamam]').count()) === 1 && (await satir1.locator('[data-st-adim="uretim"].sirada').count()) === 1, "posta gidince işaretli, sırada Üretimde");
+  // Paket sayfası: kabul edilen içerik planlama aşamasında görünmez (kullanıcı: kabul görevlendirmedir).
+  await git("#/paketler/" + pk1.id + "/yapim");
+  ok((await p.locator('[data-asama-kutu="planlama"][data-asama-durum="simdi"], [data-asama-kutu="sade-planda"][data-asama-durum="simdi"]').count()) === 0 && (await p.locator('[data-asama-durum="simdi"]').count()) === 1, "paket sayfasında kabul edilen içerik planlamada değil");
+  await git("#/stok/teklifler");
   await satir1.locator("td").nth(2).click(); await p.waitForTimeout(300);
   ok((await satir1.locator("[data-uretime-al]").count()) === 1, "Planlama'ya satırda Üretime al");
   await satir1.locator("[data-uretime-al]").click(); await p.waitForTimeout(400);

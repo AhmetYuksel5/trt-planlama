@@ -1209,6 +1209,7 @@ const M = {
   sttAlinacak: m("Üretime alınacak", "بانتظار الإنتاج", "To production"),
   staKabul: m("Kabul", "قبول", "Accepted"),
   staPosta: m("Görev postası", "بريد التكليف", "Assignment email"),
+  staPostaYok: m("Posta gitmedi", "لم يُرسل البريد", "No email sent"),
   staUretim: m("Üretimde", "قيد الإنتاج", "In production"),
   staHazir: m("Hazır", "جاهز", "Ready"),
   staYayin: m("Yayında", "بُثّ", "Aired"),
