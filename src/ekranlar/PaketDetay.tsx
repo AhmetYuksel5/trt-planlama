@@ -24,7 +24,7 @@ import { sartliBekleyen } from "../haftalik";
 
 import { bugun, girdidenIso, yerelGirdi, yerelGun } from "../tarih";
 import { eskiOzelPaket, kisiBul, oneriBul, planBul, useVeri, type Kisi, type Paket } from "../veri";
-import { adimYapabilir, paketIsaretOnaylayabilir, paketIsaretleyebilir, paketTamamlayabilir, tamamlamaGeriAlabilir, uretimYoluBelirleyebilir, uretimiKapatabilir, yapabilir, newsdeskReddedebilir, paketStogaDonebilir, sartGorur } from "../yetki";
+import { adimYapabilir, paketIsaretOnaylayabilir, paketIsaretleyebilir, paketTamamlayabilir, tamamlamaGeriAlabilir, uretimYoluBelirleyebilir, uretimiKapatabilir, yapabilir, newsdeskReddedebilir, paketReddedilebilir, paketStogaDonebilir, sartGorur } from "../yetki";
 import { UretimBalonuDugmesi, UretimiKapatDugmesi } from "../bilesenler/UretimBalonu";
 import { gfxBekliyor } from "../uretim";
 import { TamamlamaGeriAlDugmesi, tamamlandiBildir } from "../bilesenler/TamamlamaGeriAl";
@@ -283,9 +283,11 @@ function EylemIcerigi({ ben, paket }: { ben: Kisi; paket: Paket }) {
           <button className="dugme dugme-iyi" onClick={() => confirm(t("paketKabulOnay")) && (paket.kosul ? sartliKabulEt(ben, paket, t) : paketDurum(ben, paket.id, "onaylandi"))} data-paket-kabul>
             <CircleCheck size={15} /> {t("kabulEt")}
           </button>
-          <button className="dugme dugme-kotu" onClick={() => confirm(t("paketRetOnay")) && paketReddet(ben, paket.id)} data-paket-reddet>
-            <Ban size={15} /> {t("reddet")}
-          </button>
+          {paketReddedilebilir(ben, paket) && (
+            <button className="dugme dugme-kotu" onClick={() => confirm(t("paketRetOnay")) && paketReddet(ben, paket.id)} data-paket-reddet>
+              <Ban size={15} /> {t("reddet")}
+            </button>
+          )}
         </div>
       </Kart>
     );

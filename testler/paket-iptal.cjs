@@ -90,13 +90,21 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     return x.id;
   }, K);
   await git("#/paketler/" + tid + "/yapim");
+  // Değerlendirmede tek seçenek: Reddet görünür, iptal menüde yok (kullanıcı: iki "reddet" kafa karıştırıyordu).
+  ok((await p.locator("[data-paket-reddet]").count()) === 1, "değerlendirmedeki pakette Reddet var");
+  if (await p.locator("[data-paket-islemler] .acilir-kap > button").count()) { await menu(); await p.waitForTimeout(200); }
+  ok((await p.locator("[data-paket-iptal-ac]").count()) === 0, "değerlendirmedeki pakette iptal yok");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+  // Kabulden sonra iptal yine menüde.
+  await p.evaluate(([k, id]) => { const d = JSON.parse(localStorage.getItem(k)); d.paketler.find((y) => y.id === id).durum = "onaylandi"; localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now())); }, [K, tid]);
+  await git("#/paketler/" + tid + "/yapim");
   await menu();
   await p.click("[data-paket-iptal-ac]"); await p.waitForTimeout(300);
   await p.click("[data-paket-iptal-et]"); await p.waitForTimeout(500);
   d = await veri();
   const t2 = d.paketler.find((y) => y.id === tid);
   const h2 = [...d.hareketler].reverse().find((y) => y.tip === "paketIptal" && y.paketId === tid);
-  ok(t2.durum === "iptal" && !t2.iptal.sebep && h2 && !h2.veri?.kime, "taslak paket sebepsiz iptal, bildirimsiz");
+  ok(t2.durum === "iptal" && !t2.iptal.sebep && h2 && !h2.veri?.kime, "kabul edilmiş paket sebepsiz iptal, bildirimsiz");
 
   // 6. Muhabir iptal göremez.
   const sid = await p.evaluate((k) => {

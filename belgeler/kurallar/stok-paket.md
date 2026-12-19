@@ -380,6 +380,11 @@ sekme: Günlük ve Stok ve programlar (günsüz kalemler; `data-takdir-sekme`). 
   eklendi kalır (gelişmesi planda); rozetinin yanında "PKG reddedildi"
   (`Tablolar.tsx → OneriDurumRozeti`; yoksa ret hiçbir yerde görünmüyordu). Plan
   onaylanınca kararsız paketler kabul sayılır (`planDurum`).
+- Değerlendirmedeki (taslak/değerlendiriliyor) pakette Reddet görünürken
+  İşlemler'deki "Paketi iptal et" gizli (`yetki.ts → paketReddedilebilir`,
+  `paketIptalEdilebilir` içinde; iki "reddet" kafa karıştırıyordu). İptal
+  kabulden sonrası için; Reddet düğmesi yetkisi olmayan iptal yetkilisi için
+  iptal kalır.
 
 ### Onaylı paketin sonucu muhabirden
 

@@ -706,12 +706,20 @@ export const paketinMasasi = (p: Paket): BirimId | undefined => p.masaTakibi ?? 
  * masanın takibindeki pakette masa. Biten paket ve özel yayın içeriği değil:
  * özel yayın kendi listesinden geri alınır (ozelIcerikGeriAl).
  */
+/*
+ * Değerlendirmedeki pakette Kabul et / Reddet kararı (kullanıcı: iki "reddet"
+ * kafa karıştırıyordu). Reddet görünürken iptal gizlenir; iptal kabulden sonrası için.
+ */
+export const paketReddedilebilir = (k: Kisi | undefined, p: Paket): boolean =>
+  !!k && !p.ozelId && ["taslak", "degerlendiriliyor"].includes(p.durum) && yapabilir(k, "paketDegerlendir");
+
 export const paketIptalEdilebilir = (k: Kisi | undefined, d: Pick<Durum, "planlar">, p: Paket): boolean =>
   !!k &&
   !k.pasif &&
   !kisitliKisi(k) &&
   !["tamamlandi", "iptal"].includes(p.durum) &&
   !p.ozelId &&
+  !paketReddedilebilir(k, p) &&
   (paketKararVerebilir(k, d, p) || !!k.hesapYoneticisi || (!!p.masaTakibi && masaUyesi(k, p.masaTakibi)));
 
 
