@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       uygula:
-        description: "evet: yaz; boş: yalnız say; tani, tani2, tani3: salt okuma tanısı; kasa: kasayı say, kasa-evet: kasadan yaz; izden: izlerden kurmayı say, izden-evet: yaz"
+        description: "evet: yaz; boş: yalnız say; tani, tani2, tani3: salt okuma tanısı; kasa: kasayı say, kasa-evet: kasadan yaz; izden: izlerden kurmayı say, izden-evet: yaz; postadan: görev postasından kurmayı say, postadan-evet: yaz"
         required: false
         default: ""
       acik:
@@ -44,6 +44,7 @@ jobs:
             tani|tani2|tani3) node ".github/kurtarma/$UYGULA.mjs" ;;
             kasa|kasa-evet) node .github/kurtarma/kasa.mjs ;;
             oku) node .github/kurtarma/oku.mjs ;;
+            postadan|postadan-evet) node .github/kurtarma/postadan.mjs ;;
             izden|izden-evet) node .github/kurtarma/izden.mjs ;;
             *) node .github/kurtarma/geri-yaz.mjs ;;
           esac
