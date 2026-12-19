@@ -1,4 +1,5 @@
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
+import { olcumAyarla, olcumKapali } from "../olcum";
 import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { Activity, Database, Timer, Palette, RotateCcw, Settings, ShieldCheck, Sparkles, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -54,6 +55,7 @@ export function Ayarlar({ ben }: { ben: Kisi }) {
         <TasarimAyari />
         <TemaAyari ben={ben} />
         <SesAyari />
+        <OlcumAyari />
         {(GERCEK || !muhabirEkraniMi(ben)) && <BildirimAyari ben={ben} />}
         {ben.hesapYoneticisi && <IsAkisiAyari />}
         {ben.hesapYoneticisi && <GunNotuAyari ben={ben} />}
@@ -169,6 +171,28 @@ function SesAyari() {
           data-ses-ayari
         />{" "}
         {t("sesUyariAcik")}
+      </label>
+    </Kart>
+  );
+}
+
+/* Kullanım ölçümü (olcum.ts; kullanıcı: kişiler kapatabilsin): bu cihazda, varsayılan açık. */
+function OlcumAyari() {
+  const { t } = useDil();
+  const [acik, setAcik] = useState(() => !olcumKapali());
+  return (
+    <Kart baslik={t("olcumAyar")}>
+      <label className="satir-kutu">
+        <input
+          type="checkbox"
+          checked={acik}
+          onChange={(e) => {
+            olcumAyarla(e.target.checked);
+            setAcik(e.target.checked);
+          }}
+          data-olcum-ayari
+        />{" "}
+        {t("olcumAyarAciklama")}
       </label>
     </Kart>
   );

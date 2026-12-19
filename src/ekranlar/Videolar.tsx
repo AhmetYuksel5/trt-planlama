@@ -19,7 +19,7 @@ import { SayfaBasi } from "./ana/Planlama";
 /*
  * Videolar (kullanıcı: gelen paketlerin videoları video sitesi gibi; elimizdekinin başka gösterimi).
  * Kural vitrin.ts'de. Tasarım üç taslağın karışımı (kullanıcı seçti): sık satırlı inceleme listesi,
- * küçük resimsiz videoya künye levhası, "Yakında silinecek" grubu önde. Karta basınca pencere ya da
+ * küçük resimsiz videoya künye levhası, "Yakında silinecek" grubu en altta (en güncel üstte). Karta basınca pencere ya da
  * sayfa açılmaz (kullanıcı): video olduğu yerde oynar. Telefonda satırın yerinde açılır, ayrıntı
  * okunurken üstte yapışık kalır, öğeden çıkınca alt çubuğun üstünde mini şeride iner (aynı öğe,
  * yalnız biçimi değişir: oynatma kesilmez); geri tuşu önce oynatıcıyı kapatır. Masaüstünde liste ve
@@ -78,7 +78,7 @@ export default function Videolar({ ben }: { ben: Kisi }) {
   const aranmis = q
     ? hepsi.filter((o) => `${o.paket.baslik} ${o.paket.aciklama ?? ""} ${ad(kisiBul(v, o.paket.muhabirId))} ${o.paket.yer ?? ""} ${sehirAr(o.paket.sehir)}`.toLocaleLowerCase().includes(q))
     : hepsi;
-  // Ekrandaki sıra gruplarla (silinecekler önde): panelin ilk videosu da listenin ilki olsun.
+  // Ekrandaki sıra gruplarla (en güncel üstte, silinecekler altta): panelin ilk videosu da listenin ilki olsun.
   const liste = VITRIN_GRUPLARI.flatMap((g) => aranmis.filter((o) => o.grup === g && uyar(o, suzgec)));
   const sec = (id: string) => {
     setSecili(id);

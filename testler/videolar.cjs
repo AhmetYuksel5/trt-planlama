@@ -1,6 +1,6 @@
 // Videolar sayfası (vitrin.ts, ekranlar/Videolar.tsx; kullanıcının seçtiği karışık tasarım): paketlerin video
 // bağlantıları sık satırlı listede; süresi biten (WeTransfer 7 gün, süresizde 30 gün) ve iptal paket kalkar;
-// "Yakında silinecek" önde; küçük resimsiz videoya künye levhası. Basınca pencere açılmaz: masaüstünde yandaki
+// "Yakında silinecek" en altta; küçük resimsiz videoya künye levhası. Basınca pencere açılmaz: masaüstünde yandaki
 // panelde, telefonda satırın yerinde oynar, ayrıntı okunurken yapışık kalır, öğeden çıkınca mini şerit (aynı
 // oynatıcı), geri tuşu önce oynatıcıyı kapatır. WeTransfer sahte kapıyla; mobil veri notu yalnız oynatma
 // başladıktan sonra ve mobil veride. Menü: Planlama'da var; muhabirde "Videolarım", yalnız kendi paketlerinin
@@ -79,13 +79,13 @@ const gir = async (p, kim, yol) => {
   // --- Masaüstü ---
   await gir(p, "pl1", "#/videolar");
   const kartlar = await p.locator("[data-vitrin-paket]").evaluateAll((l) => l.map((x) => x.getAttribute("data-vitrin-paket")));
-  ok(kartlar[0] === "vt-we", "Yakında silinecek önde: " + kartlar.slice(0, 3).join());
+  ok(kartlar[kartlar.length - 1] === "vt-we" && kartlar[0] !== "vt-we", "en güncel üstte, yakında silinecek en altta: " + kartlar.join());
   ok(["vt-yt", "vt-drive", "vt-we"].every((x) => kartlar.includes(x)) && !kartlar.some((x) => ["vt-we-eski", "vt-uzun", "vt-iptal", "vt-teslim"].includes(x)), "yalnız geçerli videolar: " + kartlar.join());
   ok((await p.locator('[data-vt-grup="siliniyor"] [data-vitrin-paket="vt-we"] [data-vitrin-kalan="1"]').count()) === 1, "WeTransfer'de 1 gün kaldı, silinecekler grubunda");
   ok((await p.locator('[data-vitrin-paket="vt-we"] [data-vt-kapak="levha"]').innerText()).includes("قرطبة"), "küçük resimsiz videoda künye levhası (yer)");
   ok((await p.locator('[data-vitrin-paket="vt-yt"] img').getAttribute("src")).includes("i.ytimg.com/vi/dQw4w9WgXcQ"), "YouTube küçük resmi");
   ok((await p.locator("[data-vitrin] video, [data-vitrin] iframe").count()) === 0, "listede oynatıcı yüklenmez");
-  ok((await p.locator('[data-vt-panel] [data-vt-oynat="vt-we"]').count()) === 1, "panel ilk videonun kapağıyla durur, oynamaz");
+  ok((await p.locator(`[data-vt-panel] [data-vt-oynat="${kartlar[0]}"]`).count()) === 1, "panel ilk videonun kapağıyla durur, oynamaz");
   ok((await p.locator('[data-vt-suzgec="izlenmedi"] em').innerText()) === String(kartlar.length), "hepsi izlenmedi");
 
   await p.click('[data-vitrin-paket="vt-yt"]');
@@ -163,7 +163,9 @@ const gir = async (p, kim, yol) => {
   ok((await t.locator('[data-vitrin-paket="vt-we"]').count()) === 0, "satır oynatıcıya dönüştü");
   const not = t.locator('[data-vt-veri-notu="mobil"]');
   ok((await not.count()) === 1 && (await not.innerText()).includes("1.8 GB"), "oynayınca altında mobil veri notu: " + (await not.innerText().catch(() => "")));
-  // Ayrıntıyı okurken oynatıcı üst çubuğun altında yapışık.
+  // Ayrıntıyı okurken oynatıcı üst çubuğun altında yapışık. "Yakında silinecek" artık en altta (kullanıcı): altında
+  // kaydıracak yer kalmıyor; denemede listenin altına boşluk (kayıtlı videolar çoğalınca olduğu gibi).
+  await t.evaluate(() => (document.querySelector("[data-vitrin]").style.paddingBottom = "3200px"));
   await t.evaluate(() => window.scrollBy(0, 250));
   await t.waitForTimeout(300);
   const ust = await t.evaluate(() => [document.querySelector("[data-vitrin-oynatici]").getBoundingClientRect().top, document.querySelector(".ust").getBoundingClientRect().bottom]);

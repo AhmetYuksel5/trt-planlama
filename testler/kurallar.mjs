@@ -212,6 +212,16 @@ await t("elle zamanla eklenmez", false, setDoc(doc(db("pl"), "karakutu", "kk4"),
 await t("fazla alanla eklenmez", false, setDoc(doc(db("pl"), "karakutu", "kk5"), kk("pl", { x: 1 })));
 await t("silinen kaydın satırı (koleksiyon ve kimlik) eklenir", true, setDoc(doc(db("pl"), "karakutu", "kk6"), kk("pl", { a: "paketler", b: "p-1" })));
 await t("koleksiyonsuz kimlik eklenmez", false, setDoc(doc(db("pl"), "karakutu", "kk7"), kk("pl", { a: "paketler" })));
+// Kullanım ölçümü: kendi biriminin günlük sayacı; başka birime ve fazla alana yazılmaz; okuyan tam yönetici.
+const gunO = "2026-12-19";
+const plBirim = (await getDoc(doc(db("adm"), "kisiler", "pl"))).data()?.birim;
+await t("personel kendi biriminin ölçümünü artırır", true, setDoc(doc(db("pl"), "olcum", `${gunO}~${plBirim}`), { g: gunO, b: plBirim, s: { "d|ana": 1 } }, { merge: true }));
+await t("başka birimin ölçümüne yazılmaz", false, setDoc(doc(db("pl"), "olcum", `${gunO}~baska`), { g: gunO, b: "baska", s: { "d|ana": 1 } }, { merge: true }));
+await t("ölçüme fazla alan yazılmaz", false, setDoc(doc(db("pl"), "olcum", `${gunO}~${plBirim}`), { g: gunO, b: plBirim, ad: "x" }, { merge: true }));
+await t("personel ölçümü okuyamaz", false, getDoc(doc(db("pl"), "olcum", `${gunO}~${plBirim}`)));
+await t("tam yönetici ölçümü okur", true, getDoc(doc(db("adm"), "olcum", `${gunO}~${plBirim}`)));
+await t("personel kurtarma kasasını okuyamaz", false, getDocs(collection(db("pl"), "kurtarma")));
+await t("personel kurtarma kasasına kopya bırakır", true, setDoc(doc(db("pl"), "kurtarma", "k1"), { alan: "paketler", b: "p-1", j: "{}", u: "pl", z: serverTimestamp() }));
 await t("personel karakutuyu değiştiremez", false, setDoc(doc(db("pl"), "karakutu", "kk2"), kk("pl", { j: "x" })));
 await t("tam yönetici karakutuyu değiştiremez", false, updateDoc(doc(db("adm"), "karakutu", "kk1"), { j: "x" }));
 await t("tam yönetici karakutudan silemez", false, deleteDoc(doc(db("adm"), "karakutu", "kk1")));

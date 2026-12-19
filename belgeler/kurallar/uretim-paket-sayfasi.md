@@ -607,8 +607,8 @@
     ve açıklama (ikişer satır; `.icerik.vt-…`, `.icerik.blok` daha güçlü olduğu için iki sınıflı seçici),
     altta iki kenara dayalı Türkçe künye (muhabir ve zaman / "n gün kaldı" ve paketin aşaması,
     `newsdesk.ts → paketKimde`). İzlenmemişte mavi nokta.
-  - Gruplar (`vitrin.ts → VITRIN_GRUPLARI`): "Yakında silinecek" (2 gün ve altı, `SILINIYOR_GUN`) önde,
-    sonra Bugün, Dün, Önceki günler. Süzgeç çipleri Tümü, İzlenmedi, Siliniyor, Üretimde, Tamamlandı ve
+  - Gruplar (`vitrin.ts → VITRIN_GRUPLARI`; kullanıcı: en güncel en üstte, silinmeye yakın olanlar en altta):
+    Bugün, Dün, Önceki günler, en sonda "Yakında silinecek" (2 gün ve altı, `SILINIYOR_GUN`). Süzgeç çipleri Tümü, İzlenmedi, Siliniyor, Üretimde, Tamamlandı ve
     arama (başlık, açıklama, muhabir, yer).
   - Kapak (`Kapak`) Reuters düzeninde, Planners Flow renkleriyle (kullanıcı: ajansların küçük resmi
     gibi, üstünde yapımın temel bilgileri; AP, AFP, Reuters taslaklarından Reuters'ı seçti): sol üstte

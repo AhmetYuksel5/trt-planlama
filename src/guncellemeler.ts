@@ -17,6 +17,8 @@ export interface Guncelleme {
 const g = (tarih: string, kime: Guncelleme["kime"], tr: string, ar: string, en: string): Guncelleme => ({ tarih, kime, metin: { tr, ar, en } });
 
 export const GUNCELLEMELER: Guncelleme[] = [
+  g("2026-12-19", "herkes", "Videolar'da en yeni video artık en üstte", "في الفيديوهات يظهر الأحدث الآن في الأعلى", "Newest videos now appear at the top"),
+  g("2026-12-19", "planlama", "Kullanım panosu ve ısı katmanı yöneticiye açıldı", "لوحة الاستخدام وطبقة الحرارة متاحتان للمدير", "Usage dashboard and heat layer for administrators"),
   g("2026-12-19", "planlama", "In-house paketler planda INHOUSE olarak ekleniyor", "تُضاف تقارير In-house إلى الخطة بعلامة INHOUSE", "In-house packages are added to plans as INHOUSE"),
   g("2026-12-19", "planlama", "Yanlış pakete düşen video kaldırılıp taşınabiliyor", "يمكن إزالة الفيديو من التقرير الخطأ ونقله", "Videos in the wrong package can be removed or moved"),
   g("2026-12-18", "herkes", "Video kapaklarında artık yapım bilgileri görünüyor", "تظهر الآن معلومات الإنتاج على أغلفة الفيديو", "Video covers now show production details"),

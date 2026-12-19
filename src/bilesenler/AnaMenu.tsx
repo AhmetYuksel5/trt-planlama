@@ -2,7 +2,7 @@ import { onayBekleyenler } from "./HesapOnayi";
 import { useYeniTasarim } from "../tasarimSecimi";
 import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { oneriArsivde } from "../oneriPlanlari";
-import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, Map as MapIcon, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Film, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MessageCircle, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon } from "lucide-react";
+import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, Map as MapIcon, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Film, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MessageCircle, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon, Flame } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDil, type Anahtar } from "../dil";
 import { MASA_YOLU, masaKararlari, type MasaBirimi } from "../programMasasi";
@@ -176,6 +176,8 @@ export const MENU: Grup[] = [
       // Muhabir ücretleri örnek sayfası yerine Muhasebe (anlaşmalar, aylık döküm; gizli).
       { sayfa: "muhasebe", ad: "mMuhasebe", kisa: "kaMuhasebe", ikon: Calculator },
       { sayfa: "raporlar", ad: "mRaporlar", kisa: "kaRaporlar", ikon: ChartColumn },
+      // Kullanım ölçümü ve ısı katmanı (olcum.ts): yalnız tam yönetici (yetki.ts → sayfaGorebilir).
+      { sayfa: "olcum", ad: "olcumBaslik", kisa: "olcumBaslik", ikon: Flame },
       { sayfa: "plan", ad: "mProjePlani", kisa: "kaProjePlani", ikon: BookOpen },
       { sayfa: "organizasyon", ad: "mOrganizasyon", kisa: "kaOrganizasyon", ikon: Building2, say: (d, ben) => onayBekleyenler(d.kisiler, ben).length },
       { sayfa: "ayarlar", ad: "mAyarlar", kisa: "kaAyarlar", ikon: Settings },

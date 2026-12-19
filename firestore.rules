@@ -337,6 +337,21 @@ service cloud.firestore {
         && request.resource.data.b is string && request.resource.data.j is string
         && request.resource.data.j.size() < 900000;
     }
+    // Kullanım ölçümü (olcum.ts): günün biriminin sayaçları, metin ve kişi kimliği yok. Kişi yalnız kendi
+    // biriminin belgesini artırır (birim kişi belgesinden), okuyan yalnız tam yönetici; silme yok.
+    match /olcum/{belge} {
+      allow read: if hesapYoneticisi();
+      allow create, update: if etkin()
+        && request.resource.data.keys().hasOnly(["g", "b", "s", "t", "i", "y"])
+        && request.resource.data.g is string && request.resource.data.g.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+        && request.resource.data.b == get(kisiYolu()).data.birim
+        && belge == request.resource.data.g + "~" + request.resource.data.b
+        && request.resource.data.get("s", {}).size() < 3000
+        && request.resource.data.get("t", {}).size() < 8000
+        && request.resource.data.get("i", {}).size() < 3000
+        && request.resource.data.get("y", {}).size() < 8000;
+      allow delete: if false;
+    }
     match /karakutu/{belge} {
       allow read: if hesapYoneticisi();
       allow create: if etkin()
@@ -404,11 +419,11 @@ service cloud.firestore {
     // (src/depo/fark.ts → erisimListesi). Kişiye bağlı ayarlarda (bildirim okundu, ana sayfa, görünüm,
     // workspace) yalnız kendi belgesi; genel ayarı okur, yazamaz.
     match /{alan}/{belge} {
-      allow read: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar", "karakutu"]) && !kisitli();
+      allow read: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar", "karakutu", "kurtarma", "olcum"]) && !kisitli();
       // Gündem paylaşımı genel ayar belgesinde; herkes sayacı yazıyor, paylaşımı yalnız tam yönetici
       // değiştirir (yoksa her personel kendini ekleyip kapıdan akış okuyabilirdi). Öneri görsellerinin
       // adresi de (gorselAdresi): başkası değiştirse muhabirlerin görselleri kendi sunucusuna giderdi.
-      allow write: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar", "karakutu", "whatsappMesajlari"]) && !kisitli()
+      allow write: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar", "karakutu", "whatsappMesajlari", "kurtarma", "olcum"]) && !kisitli()
         && !(alan == "ayar" && belge in ["whatsapp", "whatsappDurum"])
         && (!(alan == "ayar" && belge == "genel") || hesapYoneticisi()
             || (request.resource.data.get("gundemPaylasim", null) == (resource == null ? null : resource.data.get("gundemPaylasim", null))

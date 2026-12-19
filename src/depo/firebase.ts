@@ -27,6 +27,7 @@ import {
   getDocFromServer,
   getDocs,
   getDocsFromCache,
+  increment,
   initializeFirestore,
   limit,
   orderBy,
@@ -50,6 +51,7 @@ import {
 import type { Metin, Yazi } from "../dil";
 import { firebaseAyari } from "../firebase-ayar";
 import { karakutuSatirlari, paketSatirlari, yapanKimligi, type KarakutuSatiri } from "../karakutu";
+import type { OlcumBelgesi, OlcumDeposu } from "../olcum";
 import { bekleyenGecisleriTamamla, dilDenetmenleriniTasi, hesabaGecir, kendiKayitlariniTasi, muhabirUnvanlariniEsitle, yonetimiAgacaTasi } from "../eylemler";
 import { baglantiCanli, gercekDurumuYaz, sunucuyaEsitOlunca, sunucuyaEsitlendi } from "../kip";
 import { cikisYap, girisYap } from "../oturum";
@@ -1016,6 +1018,28 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
     postaGeldi = false;
     iptal.forEach((f) => f());
   };
+};
+
+/* --- Kullanım ölçümü (olcum.ts) --- */
+
+/*
+ * Günün biriminin sayaç belgesi `olcum/<gün>~<birim>`: artış tek yazışta (increment), aynı anda yazan
+ * tarayıcılar birbirini ezmez. Kural yalnız kendi biriminin belgesine yazdırır, yalnız tam yöneticiye okutur.
+ */
+export const olcumDeposu: OlcumDeposu = {
+  yaz: async (g, b, artis) => {
+    const alanlar: Record<string, unknown> = { g, b };
+    for (const a of ["s", "t", "i", "y"] as const) {
+      const m = artis[a];
+      if (m && Object.keys(m).length) alanlar[a] = Object.fromEntries(Object.entries(m).map(([k, n]) => [k, increment(n)]));
+    }
+    await setDoc(doc(db, "olcum", `${g}~${b}`), alanlar, { merge: true });
+  },
+  oku: async (ilk) => {
+    const snap = await getDocs(query(collection(db, "olcum"), where("g", ">=", ilk)));
+    okumaSay("olcum", snap.size);
+    return snap.docs.map((x) => x.data() as OlcumBelgesi);
+  },
 };
 
 /* --- Karakutu (karakutu.ts) --- */

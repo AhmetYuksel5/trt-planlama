@@ -256,6 +256,28 @@
   Test `testler/kullanim.cjs`, kural `testler/kurallar.mjs`. Ayrı davetler tablosu kalktı. Test
   `testler/org-hesap.cjs`; gerçek kip emülatörle `testler/giris-kodu.mjs`.
 
+### Kullanım ölçümü ve ısı katmanı
+
+- Kullanım ölçümü (kullanıcı: nereler çok giriliyor, işler hangi yollarla yapılıyor, nerede takılınıyor;
+  ısı haritası; teknik olmasın): `olcum.ts`. Dış araç (ekran kaydı) yok: Arapça plan metnini ve adları dışarı
+  taşır. Kişi kimliği ve metin yok; günlük, birim ve cihaz sınıfı (telefon ≤ 600 px "m", masaüstü "d")
+  düzeyinde sayaç: sayfa açılışı (`s`, yol kalıbı, kimlikler ":id"), tık (`t`, öğenin adı: `data-olcum` ya da
+  ilk anlamlı `data-*` özniteliğinin ADI; değer ve yazı alınmaz; "?" düğme olmayan yere, "!" 1 sn'de 3. tık),
+  iş (`i`, kişinin kaydettiği hareket tipi; `yazisDinleyicileri`, sistem işi değil), işin yolu (`y`, işten
+  önceki 20 sn'de tıklanan öğe). Bellekte birikir, iki dakikada bir ve sayfa gizlenince tek yazış: gerçek
+  kipte `olcum/<gün>~<birim>` (`increment`, `depo/firebase.ts → olcumDeposu`), demoda tarayıcı
+  (`demoOlcumDeposu`). Kural: kişi yalnız kendi biriminin belgesini artırır (birim kişi belgesinden), okuyan
+  tam yönetici, genel kuralın dışında (`kurtarma` da). Bölmede, izlemede, ısı katmanı açıkken ve kişi
+  Ayarlar'dan kapattıysa (`OlcumAyari`, bu cihazda, varsayılan açık) sayılmaz; ilk açılışta bir kez bilgi.
+- Pano `#/olcum` (`ekranlar/Olcum.tsx`, menüde Yönetim'de, yalnız tam yönetici): bugün / 7 / 30 gün, cihaz,
+  birim; sayılar (açılış, iş, tık, telefon payı), en çok açılan sayfalar, en sık işler ve hangi düğmeden,
+  sorun sinyalleri (düğme sanılan, arka arkaya basılan), dönemde açılmayan menü sayfaları.
+- Isı katmanı (`bilesenler/IsiKatmani.tsx`): panodan sayfa seçilip açılır, sekmede açık kalır, gezilen her
+  sayfada o sayfanın tıkları. Piksel değil öğe haritası (ekran boyu, sağdan sola, bölme sonucu bozmaz):
+  aynı adlı her öğenin çevresinde renkli çerçeve (mavi az, kırmızı çok) ve köşede payı; büyük öğede (kart)
+  dolgu yok; düğme sanılan yer kesik çizgili "?". Üstte şerit: sayfa, özet, cihaz, Kapat (44 px).
+  Test `testler/olcum.cjs`, kural `testler/kurallar.mjs`.
+
 ### Kişiler
 
 - Kişiler: birim ağacı → ünvan (sayılar alt birimleri de toplar), "Tayin et" (`kisiPozisyonu`; birim ya da ünvan

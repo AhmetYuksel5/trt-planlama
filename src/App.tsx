@@ -64,6 +64,9 @@ const OzelSayfa = lazy(() => import("./ekranlar/OzelYayin").then((m) => ({ defau
 const OneriRaporuSayfasi = lazy(() => import("./ekranlar/OneriRaporu").then((m) => ({ default: m.OneriRaporuSayfasi })));
 const RaporDriveYukleyici = lazy(() => import("./ekranlar/OneriRaporu").then((m) => ({ default: m.RaporDriveYukleyici })));
 const Karakutu = lazy(() => import("./ekranlar/Karakutu").then((m) => ({ default: m.Karakutu })));
+const OlcumSayfasi = lazy(() => import("./ekranlar/Olcum").then((m) => ({ default: m.OlcumSayfasi })));
+// Isı katmanı yalnız açıkken iner (olcum.ts → isiKatmani).
+const IsiKatmani = lazy(() => import("./bilesenler/IsiKatmani").then((m) => ({ default: m.IsiKatmani })));
 const Basliklar = lazy(() => import("./ekranlar/Basliklar"));
 const BaslikSayfasi = lazy(() => import("./ekranlar/Basliklar").then((m) => ({ default: m.BaslikSayfasi })));
 const MasaSayfasi = lazy(() => import("./ekranlar/program/ProgramMasasi").then((m) => ({ default: m.MasaSayfasi })));
@@ -84,6 +87,7 @@ import { useDil } from "./dil";
 import { gercekKipKurulu } from "./firebase-ayar";
 import { GERCEK, firebaseYukle, useGercekDurum, baglantiCanliMi, useSunucuyaEsit } from "./kip";
 import { sistemIsiyle } from "./karakutu";
+import { demoOlcumDeposu, isSayildi, isiKatmaniAcik, olcumBaslat, olcumKapali } from "./olcum";
 import { useBen } from "./oturum";
 import {
   haftaBul,
@@ -93,6 +97,7 @@ import {
   planBul,
   useVeri,
   yarinPlani,
+  yazisDinleyicileri,
 } from "./veri";
 // veri.ts eylemler.ts'ten önce yüklenmeli: açılışta örnek veriyi kurarken eposta.ts'e dayanıyor (döngü).
 import { MASA_ADI, MASA_IKONU } from "./ekranlar/program/masaAdlari";
@@ -261,6 +266,42 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sistemHazir, benId]);
 
+  /*
+   * Kullanım ölçümü (olcum.ts): sayfa, tık ve iş sayaçları, metinsiz, birim düzeyinde. Bölmede değil (üst pencere
+   * sayıyor), izlemede ve ısı katmanı açıkken sayılmaz. Kişinin kaydettiği hareket iş sayılır; sistemin işi değil.
+   * İlk açılışta bir kez bilgi (kullanıcı: kişiler bilsin, Ayarlar'dan kapatabilsin).
+   */
+  // Isı katmanı açık mı (olcum.ts; sekmeye bağlı, panodan açılır).
+  const [isiAcik, setIsiAcik] = useState(isiKatmaniAcik);
+  useEffect(() => {
+    const f = () => setIsiAcik(isiKatmaniAcik());
+    addEventListener("trt-isi-katmani", f);
+    return () => removeEventListener("trt-isi-katmani", f);
+  }, []);
+  const benBirim = ben?.birim;
+  useEffect(() => {
+    if (GOMULU || !sistemHazir || !ben) return;
+    const benimId = ben.id;
+    const depo = GERCEK ? firebaseYukle().then((f) => f.olcumDeposu) : Promise.resolve(demoOlcumDeposu);
+    void depo.then((d) => olcumBaslat(ben.birim, d, () => izlemede() || isiKatmaniAcik()));
+    const dinle = (eski: { hareketler: { id: string }[] }, yeni: { hareketler: { id: string; kisiId: string; tip: string }[] }) => {
+      if (eski.hareketler === yeni.hareketler) return;
+      const once = new Set(eski.hareketler.map((h) => h.id));
+      for (const h of yeni.hareketler) if (!once.has(h.id) && h.kisiId === benimId) isSayildi(h.tip);
+    };
+    yazisDinleyicileri.add(dinle);
+    try {
+      if (!olcumKapali() && !localStorage.getItem("trt-planlama-olcum-bildirildi")) {
+        localStorage.setItem("trt-planlama-olcum-bildirildi", "1");
+        setTimeout(() => bildir(t("olcumBilgi")), 4000);
+      }
+    } catch {
+      /* özel pencerede bilgi her açılışta değil, hiç gösterilmez */
+    }
+    return () => void yazisDinleyicileri.delete(dinle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sistemHazir, benId, benBirim]);
+
   const rotaKisi = sistemYazar && rotaAktarabilir(ben) ? ben : null;
   const rotaKisiId = rotaKisi?.id;
   useEffect(() => {
@@ -353,6 +394,9 @@ export default function App() {
         break;
       case "karakutu":
         icerik = <Karakutu ben={ben} />;
+        break;
+      case "olcum":
+        icerik = <OlcumSayfasi ben={ben} />;
         break;
       case "nextday": {
         // "yarin": ana sayfadaki kısayol hangi kimlik olduğunu bilmeden yarının planına gidiyor.
@@ -589,6 +633,11 @@ export default function App() {
       {driveHafta && v.gorselAdresi && (
         <Suspense fallback={null}>
           <RaporDriveYukleyici hafta={driveHafta} adres={v.gorselAdresi} bitti={() => setDriveHafta(null)} />
+        </Suspense>
+      )}
+      {isiAcik && !GOMULU && sayfaGorebilir(ben, "olcum") && (
+        <Suspense fallback={null}>
+          <IsiKatmani />
         </Suspense>
       )}
     </Kabuk>
