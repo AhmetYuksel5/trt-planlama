@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { saatYaz, tarihYaz, useDil } from "../dil";
 import { gorevPostasiGitti, gorevPostasiGonderebilir, paketDurum } from "../eylemler";
 import { gorevBilgisi } from "../gorevBilgisi";
@@ -8,7 +8,8 @@ import { getir, kisiBul, paketBul, useVeri, type Kisi, type Paket } from "../ver
 import { geriBildirimSablonuDuzenler, sartGorur } from "../yetki";
 import { useBen } from "../oturum";
 import { SABLON_BASLIGI, TakdirFormu } from "../ekranlar/GeriBildirimSablonlari";
-import { IsPostasiPenceresi, type PostaSablonu } from "../ekranlar/posta/Posta";
+import type { PostaSablonu } from "../ekranlar/posta/Posta";
+import { IsPostasiPenceresi } from "./IsPostasi";
 import { Icerik, Pencere, bildir } from "./Parcalar";
 
 export function GorevlendirmePenceresi({ paket, kapat }: { paket: Paket; kapat: () => void }) {
@@ -136,11 +137,12 @@ export const gorevPostasinaGit = (paketId: string) => {
 export function useGorevPostasi(ben: Kisi, paket: Paket) {
   const { t, dil } = useDil();
   const v = useVeri();
-  const [acik, setAcik] = useState(() => {
-    const ac = acilacakPaket === paket.id;
-    if (ac) acilacakPaket = null;
-    return ac;
-  });
+  const [acik, setAcik] = useState(() => acilacakPaket === paket.id);
+  // İşaret çizim işlendikten sonra düşer: pencere tembel indiği için ilk çizim atılıp yeniden yapılabiliyor,
+  // ilk çizimde silinseydi ikincisi pencereyi kapalı açıyordu.
+  useEffect(() => {
+    if (acilacakPaket === paket.id) acilacakPaket = null;
+  }, [paket.id]);
   const muhabir = kisiBul(v, paket.muhabirId);
   const gorunur = !!muhabir && gorevPostasiGonderebilir(ben, paket);
   const adres = muhabir ? muhabirAdresi(muhabir) : "";

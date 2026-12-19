@@ -6,7 +6,8 @@ import { kisiBugunDurumu, kisiOzeti, muhabirAdresi, type PostaYaniti } from "../
 import { useVeri, type Kisi } from "../veri";
 import { birimAdi, disMuhabirMi, gorevAdi } from "../yapi";
 import { kisitliKisi, sayfaGorebilir } from "../yetki";
-import { IsPostasiPenceresi, type PostaSablonu } from "../ekranlar/posta/Posta";
+import type { PostaSablonu } from "../ekranlar/posta/Posta";
+import { IsPostasiPenceresi } from "./IsPostasi";
 import { IslemMenusu } from "./IslemMenusu";
 import { Avatar } from "./Parcalar";
 import { WhatsAppDugmesi } from "./WhatsApp";

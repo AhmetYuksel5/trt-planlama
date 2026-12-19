@@ -4,7 +4,6 @@ import { Fragment, useRef, type ReactNode, type RefObject } from "react";
 import { Expand, FileDown, Printer } from "lucide-react";
 import { Bos, Pencere } from "../bilesenler/Parcalar";
 import { wordIndir } from "../bilesenler/indir";
-import { ozelWordAdi } from "../bilesenler/PlanGonder";
 import { hemenYazdirIste, useHemenYazdir } from "./belge/Baski";
 import { aralikYaz, ciktiTarihi, gunAdi, metin, useDil, type Anahtar } from "../dil";
 import { kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
@@ -13,6 +12,9 @@ import { canliMuhabirleri, kisiBul, useVeri, type CanliYayin, type Durum, type O
 import { CiktiAraclari } from "./belge/Parcalar";
 import { NafizeBilgileri, konukYazisi, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
+
+/* Özel yayının Word dosyasının adı: burada, özel çıktı Planı gönder penceresini (ve plan belgelerini) çekmesin. */
+export const ozelWordAdi = (o: Pick<OzelYayin, "tarih">, gun?: string) => `ozel-yayin-${gun ?? o.tarih}${gun ? "" : "-tum"}.doc`;
 
 /**
  * Özel yayın planının çıktısı: Next Day ve Weekly'nin kağıdıyla aynı biçim

@@ -57,6 +57,8 @@ const xlsx = (satirlar) => {
   // Muhasebe çalışanı: sade ekran, ana sayfası Muhasebe
   await kim("mh1");
   await git("#/");
+  // Muhasebe ekranı ayrı parçadan iner (açılış hızı): sabit bekleme yerine sekmeler görünene dek.
+  await p.locator("[data-mh-sekme]").first().waitFor({ timeout: 5000 }).catch(() => {});
   ok((await p.locator("[data-mh-sekme]").count()) === 4, "ana sayfası Muhasebe (dört sekme)");
   ok((await p.locator('.menu a[href="#/muhasebe"]').count()) === 1 && (await p.locator('.menu a[href="#/nextday"]').count()) === 0 && (await p.locator('.menu a[href="#/posta"]').count()) === 0, "menüde yalnız Muhasebe (ve Ayarlar)");
   await git("#/nextday");

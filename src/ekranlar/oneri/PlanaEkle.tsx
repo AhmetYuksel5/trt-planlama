@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { MasrafOnayKutusu } from "./OneriEkleri";
 import { Icerik, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { tarihYaz, useDil } from "../../dil";
@@ -9,7 +9,13 @@ import { esAsili, esOneriler, acikGunPlanlari, oneriGunde, oneriHaftada, oneriPa
 import { bugun, gunEkle } from "../../tarih";
 import { TAKIP_BICIMI, useVeri, type Kisi, type NextDayPlan, type Oneri } from "../../veri";
 import { haftalikDuzenler, planIcerikDuzenler } from "../../yetki";
-import { GundemeEkle } from "../haftalik/Plan";
+// Haftalığa ekleme formu seçilince iner: öneri penceresi haftalık plan ekranını (ve Organizasyon'u) açılışa çekmesin.
+const GundemeEkleAgir = lazy(() => import("../haftalik/Plan").then((m) => ({ default: m.GundemeEkle })));
+const GundemeEkle = (p: Parameters<typeof GundemeEkleAgir>[0]) => (
+  <Suspense fallback={null}>
+    <GundemeEkleAgir {...p} />
+  </Suspense>
+);
 import { MuhabirSecici } from "../nextday/Formlar";
 
 /**

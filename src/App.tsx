@@ -75,11 +75,10 @@ import {
   OnerilerListe,
   YeniOneri,
 } from "./ekranlar/oneri/Oneriler";
-import {
-  Gorevlendirmeler,
-  KisiDetay,
-  PersonelListe,
-} from "./ekranlar/Personel";
+// Kişiler ekranı ilk açıldığında iner (Kullanıcılar ve toplu iletişim penceresiyle birlikte ağır).
+const Gorevlendirmeler = lazy(() => import("./ekranlar/Personel").then((m) => ({ default: m.Gorevlendirmeler })));
+const KisiDetay = lazy(() => import("./ekranlar/Personel").then((m) => ({ default: m.KisiDetay })));
+const PersonelListe = lazy(() => import("./ekranlar/Personel").then((m) => ({ default: m.PersonelListe })));
 import { Bos, bildir } from "./bilesenler/Parcalar";
 import { useDil } from "./dil";
 import { gercekKipKurulu } from "./firebase-ayar";

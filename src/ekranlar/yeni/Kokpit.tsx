@@ -1,4 +1,4 @@
-import { OneriRaporuKarti } from "../OneriRaporu";
+import { OneriRaporuKarti } from "../OneriRaporuKarti";
 import { CalendarRange, ChevronRight, Gauge, MapPin, PenLine, Radio, Sparkles, Users } from "lucide-react";
 import { useState } from "react";
 import { geciktiMi } from "../../akis";
@@ -20,7 +20,7 @@ import { birimAdi, gorevAdi } from "../../yapi";
 import { isEkleyebilir, kapsam, paketKapsamda, talimatVerebilir } from "../../yetki";
 import { useAdimDurumu } from "../../yol";
 import { SayfaBasi } from "../ana/Planlama";
-import { ALAN_ADI } from "../program/ProgramMasasi";
+import { ALAN_ADI } from "../program/masaAdlari";
 import { AKTIF_ALANLAR, MASA_BIRIMLERI, MASA_YOLU, bolumIcerikleri, bugunkuProgramlar, icerikDurumAlani, masaIcerikleri, masaKararlari, type MasaBirimi } from "../../programMasasi";
 import { PanelOnInceleme, TALIMAT_ADIMLARI, TalimatVer, birimDurumu, talimatDurumu } from "../YoneticiPaneli";
 

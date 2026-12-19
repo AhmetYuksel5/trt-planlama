@@ -1,8 +1,14 @@
 import { UserCheck } from "lucide-react";
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { useDil } from "../dil";
 import { kayitOnayla } from "../eylemler";
-import { PozisyonPenceresi } from "../ekranlar/Kullanicilar";
+// Pozisyon penceresi açılınca iner: ana menü Kullanıcılar ekranını açılışa çekmesin.
+const PozisyonPenceresiAgir = lazy(() => import("../ekranlar/Kullanicilar").then((m) => ({ default: m.PozisyonPenceresi })));
+const PozisyonPenceresi = (p: Parameters<typeof PozisyonPenceresiAgir>[0]) => (
+  <Suspense fallback={null}>
+    <PozisyonPenceresiAgir {...p} />
+  </Suspense>
+);
 import { useVeri, type Kisi } from "../veri";
 import { birimAdi, gorevAdi } from "../yapi";
 import { hesapYetkisi } from "../yetki";

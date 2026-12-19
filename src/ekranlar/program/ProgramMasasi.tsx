@@ -67,9 +67,9 @@ const BOLUM_IKONU: Record<ProgramBolumu, ReactNode> = {
   programlar: <Tv size={20} />,
   arsiv: <Archive size={20} />,
 };
-export const ALAN_ADI: Record<IcerikAlani, Anahtar> = { planlamada: "pmAlanPlanlamada", gorevli: "pmAlanGorevli", uretimde: "pmAlanUretimde", hazir: "pmAlanHazir", arsiv: "pmAlanArsiv" };
 
-export { MASA_ADI, MASA_IKONU } from "./masaAdlari";
+export { ALAN_ADI, MASA_ADI, MASA_IKONU } from "./masaAdlari";
+import { ALAN_ADI } from "./masaAdlari";
 
 /*
  * Masanın sayfası: kutucuklar bağlantı (menü ve telefondaki alt çubuk adresten

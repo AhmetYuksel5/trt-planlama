@@ -23,7 +23,7 @@ import { FormAlt } from "./nextday/Formlar";
 import PanelPlanlari from "./PanelPlanlari";
 import { CalismaAlani, type Alan } from "./ana/Calisma";
 import Kokpit from "./yeni/Kokpit";
-import { OneriRaporuKarti } from "./OneriRaporu";
+import { OneriRaporuKarti } from "./OneriRaporuKarti";
 import { useYeniTasarim } from "../tasarimSecimi";
 
 /**

@@ -28,7 +28,8 @@ export type PlanGonderHedefi = { tur: "nextday"; plan: NextDayPlan } | { tur: "h
 type Hedef = PlanGonderHedefi;
 
 /* Özel yayının dosya adı: tüm plan ya da gün. */
-export const ozelWordAdi = (o: Pick<OzelYayin, "tarih">, gun?: string) => `ozel-yayin-${gun ?? o.tarih}${gun ? "" : "-tum"}.doc`;
+export { ozelWordAdi } from "../ekranlar/OzelCikti";
+import { ozelWordAdi } from "../ekranlar/OzelCikti";
 
 /*
  * `onizleme`: planın gönderilecek belgesi başka bir yüzeyden (Next Day'in serbest belgesi; kullanıcı:

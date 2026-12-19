@@ -8,7 +8,13 @@ const MasaSayfasi = (p: Parameters<typeof MasaSayfasiAgir>[0]) => (
   </Suspense>
 );
 import type { MasaBirimi } from "../../programMasasi";
-import { OzelTalepAlani } from "../OzelYayin";
+// Özel yayın talepleri de kutusu açılınca iner: ÖzelYayın ekranı (ve onun çektiği Stok, plan belgeleri) ana sayfayla gelmesin.
+const OzelTalepAlaniAgir = lazy(() => import("../OzelYayin").then((m) => ({ default: m.OzelTalepAlani })));
+const OzelTalepAlani = (p: Parameters<typeof OzelTalepAlaniAgir>[0]) => (
+  <Suspense fallback={null}>
+    <OzelTalepAlaniAgir {...p} />
+  </Suspense>
+);
 import {
   AlertTriangle,
   Building,
