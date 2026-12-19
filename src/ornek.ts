@@ -3,7 +3,7 @@ import { URETIM_AKISI, VARSAYILAN_URETIM_SABLONLARI, uretimAkisi, type UretimYol
 import { staffingOrnegi } from "./staffing";
 import { cagriGovdesi, cagriKonusu, etiketUret, haftalikGovde, ORNEK_PLANLAMA_ADRESI } from "./eposta";
 import { sehirAdi } from "./etiketler";
-import { ornekAjanda } from "./ajanda";
+import { ornekAjanda } from "./ornekAjanda";
 import { bugun, gunEkle, haftaBasi, planlananHafta, zaman } from "./tarih";
 import type {
   BirimId,

@@ -38,7 +38,7 @@ const ciz = () =>
 // Demoda örnek veri ayrı parçadan, çizimden önce (veri.ts → ornekVeriyiTak); gerçek kip indirmez.
 if (GERCEK) ciz();
 else
-  void import("./ornek").then(({ ORNEK }) => {
-    ornekVeriyiTak(ORNEK);
+  void import("./ornekParcasi").then((p) => {
+    ornekVeriyiTak(p);
     ciz();
   });

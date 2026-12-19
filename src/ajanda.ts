@@ -3,8 +3,7 @@
  * planlayıcısının (Newsroom Planner) yerine, uygulamanın içinde; gün, hafta ve ay görünümü,
  * masa süzgeci, yaklaşanlar, brifing. Okuma kuralları burada ve saf; kayıt eylemler.ts'te.
  */
-import type { AjandaBicimi, AjandaDurumu, AjandaIsleme, AjandaKaydi, AjandaMasasi, Durum } from "./veri";
-import { ORNEK_AJANDA } from "./ornekAjanda";
+import { demoAjandasi, type AjandaBicimi, type AjandaDurumu, type AjandaIsleme, type AjandaKaydi, type AjandaMasasi, type Durum } from "./veri";
 import { gunEkle } from "./tarih";
 
 /* Masalar planlayıcıdaki sırayla; renk tonu (hue) da onunki, iki ekranda aynı masa aynı renk. */
@@ -27,20 +26,9 @@ export const AJANDA_ISLEMELERI: AjandaIsleme[] = ["LIVE", "PKG", "PKG PROPOSAL",
 
 export const masaTonu = (m: AjandaMasasi) => AJANDA_MASALARI.find((x) => x.id === m)?.ton ?? 215;
 
-/* Demo: örnek kayıtların günleri bugüne göre (1 Aralık 2026 farkıyla tutuluyor). */
-export const ornekAjanda = (B: string): AjandaKaydi[] =>
-  ORNEK_AJANDA.map(({ gun, bitis, ...x }) => ({
-    ...x,
-    tarih: gunEkle(B, gun),
-    bitis: bitis === undefined ? undefined : gunEkle(B, bitis),
-    durum: "idea",
-    olusturma: `${gunEkle(B, Math.min(gun, 0) - 7)}T09:00:00.000Z`,
-    guncelleme: `${gunEkle(B, Math.min(gun, 0) - 7)}T09:00:00.000Z`,
-  }));
-
 /* Eski kayıtta alan yok: demoda örnek, gerçek kipte boş (içe aktarılınca dolar). */
 export const ajandaListesi = (d: Pick<Durum, "ajanda">, demo: boolean, B: string): AjandaKaydi[] =>
-  d.ajanda ?? (demo ? ornekAjanda(B) : []);
+  d.ajanda ?? (demo ? demoAjandasi(B) : []);
 
 export const sonGunu = (k: AjandaKaydi) => (k.bitis && k.bitis > k.tarih ? k.bitis : k.tarih);
 export const gundeMi = (k: AjandaKaydi, g: string) => k.tarih <= g && sonGunu(k) >= g;

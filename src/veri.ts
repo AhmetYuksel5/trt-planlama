@@ -2,10 +2,9 @@ import type { TakvimAdayi } from "./takvimBotu";
 import { asamaIziIsle } from "./asamaIzi";
 import type { UretimSablonu, UretimYolu } from "./uretim";
 import { useSyncExternalStore } from "react";
-import type { Yazi } from "./dil";
+import type { Dil, Yazi } from "./dil";
 import { izlemede } from "./izleme";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
-import { ornegiCevir } from "./ornekCeviri";
 import { arapcaKur, ornekDili } from "./ornekDili";
 import { dilDinle } from "./dil";
 import { bugun, gunEkle } from "./tarih";
@@ -2865,13 +2864,17 @@ const yukle = (eksikseYaz: boolean): Durum => {
  * Örnek veri ayrı parçada (kullanıcı: açılış hızı; ornek.ts ana paketin en büyük tek parçasıydı, gerçek kipte hiç
  * kullanılmıyordu): demoda main.tsx uygulamayı çizmeden önce yükleyip buraya verir; gerçek kip hiç indirmez.
  */
-let ornekUretici: (() => Durum) | null = null;
-export const ornekVeriyiTak = (f: () => Durum) => {
-  ornekUretici = f;
+let ornekParca: { ORNEK: () => Durum; ornegiCevir: (d: Durum, dil: Dil) => Durum; ornekAjanda: (B: string) => AjandaKaydi[] } | null = null;
+export const ornekVeriyiTak = (p: NonNullable<typeof ornekParca>) => {
+  ornekParca = p;
 };
+/* Eski demo kaydında ajanda alanı yok: örnek ajanda parçadan (ajanda.ts → ajandaListesi). */
+export const demoAjandasi = (B: string): AjandaKaydi[] => ornekParca?.ornekAjanda(B) ?? [];
+/* Örnek içerik demonun içerik diline (ornekCeviri.ts); parça yoksa kayıt olduğu gibi. */
+const ornegiCevir = (d: Durum, dil: Dil) => (ornekParca ? ornekParca.ornegiCevir(d, dil) : d);
 const ornekKur = () => {
-  if (!ornekUretici) throw new Error("Örnek veri yüklenmeden kayıt istendi.");
-  return ornegiCevir(arapcaKur(ornekUretici), ornekDili());
+  if (!ornekParca) throw new Error("Örnek veri yüklenmeden kayıt istendi.");
+  return ornegiCevir(arapcaKur(ornekParca.ORNEK), ornekDili());
 };
 
 /** Örnek kayıtsız iskelet: gerçek kip bununla başlıyor, kişiler davetle, gerisi kullanımla doluyor. */

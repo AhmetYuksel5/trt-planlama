@@ -106,8 +106,10 @@
   açılış onlar için ağır ekranları çekmesin. Google yazı tipleri sayfayı bekletmez (`index.html`, preload +
   onload; `display=swap`). Yeni ekran App'e tembel (`lazy`) eklenir; açılıştaki dosyadan (kabuk, ana sayfa)
   ağır ekran doğrudan içe aktarılmaz. `assets/` bir yıl önbellekte, Firebase br ile sıkıştırıyor.
-  Örnek veri (`ornek.ts`) ayrı parça: demoda `main.tsx` çizimden önce yükleyip `veri.ts → ornekVeriyiTak`'a
-  verir, gerçek kip hiç indirmez; `ornek.ts` başka yerden içe aktarılmaz (ana pakete geri çekilir).
+  Demonun ayrı parçası `ornekParcasi.ts` (örnek veri `ornek.ts`, örnek ajanda `ornekAjanda.ts`, örnek
+  içeriğin sözlüğü ve çevirmeni `ornekCeviri.ts`/`ornekSozluk.ts`): demoda `main.tsx` çizimden önce yükleyip
+  `veri.ts → ornekVeriyiTak`'a verir, gerçek kip hiç indirmez. Bu dosyalar başka yerden içe aktarılmaz (ana
+  pakete geri çekilir); eski demo kaydının ajandası `veri.ts → demoAjandasi`.
 
 ## Hata sınırı
 

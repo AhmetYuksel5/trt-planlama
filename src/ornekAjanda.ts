@@ -3,7 +3,8 @@
  * (seçim, zirve, faiz kararı, maç); kişi adı yok, sahip boş. Günler 1 Aralık 2026'ya göre fark olarak
  * tutuluyor, demo her gün bugüne göre açılsın.
  */
-import type { AjandaBicimi, AjandaIsleme, AjandaMasasi } from "./veri";
+import type { AjandaBicimi, AjandaIsleme, AjandaKaydi, AjandaMasasi } from "./veri";
+import { gunEkle } from "./tarih";
 
 export type OrnekAjanda = {
   id: string;
@@ -2304,3 +2305,14 @@ export const ORNEK_AJANDA: OrnekAjanda[] = [
   "koken": "takvim"
  }
 ];
+
+/* Demo: örnek kayıtların günleri bugüne göre (1 Aralık 2026 farkıyla tutuluyor). */
+export const ornekAjanda = (B: string): AjandaKaydi[] =>
+  ORNEK_AJANDA.map(({ gun, bitis, ...x }) => ({
+    ...x,
+    tarih: gunEkle(B, gun),
+    bitis: bitis === undefined ? undefined : gunEkle(B, bitis),
+    durum: "idea",
+    olusturma: `${gunEkle(B, Math.min(gun, 0) - 7)}T09:00:00.000Z`,
+    guncelleme: `${gunEkle(B, Math.min(gun, 0) - 7)}T09:00:00.000Z`,
+  }));
