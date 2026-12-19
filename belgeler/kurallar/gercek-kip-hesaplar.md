@@ -381,6 +381,14 @@
   Her koleksiyonun ilk görüntüsü değişiklik gelmese de listeye kurulur (`isle → ilkKurulan`): farkla okunanda
   önbellek önceden işleniyor, ekran önce açılınca liste hiç kurulmuyordu (kullanıcı: özel yayın komple gitmiş
   görünüyordu; yeniden açılışta ertelenen bütün koleksiyonlar boştu). Test `testler/gercek-ertelenen.mjs`.
+  Bu hatanın sonucu (19.12.2026, 07:37–08:17 UTC): açılış onarımı `yetimOzelKayitlariniTemizle` boş özel yayın
+  listesini görüp özel yayın paketlerini, canlı yayınlarını, görevlendirmelerini ve plan başlıklarını sildi.
+  Kurtarma: `.github/workflows/kurtarma.yml` (elle; Firestore readTime ile eski sürüm, yalnız bir saat geriye:
+  PITR kapalı) 25 canlı yayını geri yazdı; paketler o saatten önce silinmişti. Uygulamada tek seferlik cihaz
+  önbelleği kurtarması (`depo/firebase.ts → hataliSilmeleriKurtar`, `KURTARILACAK`, `HATA_BAS/SON`): o saatten beri
+  açılmamış cihazda pencerede silinmiş, özel yayına bağlı belge önbellekteki haliyle eşitlenince geri yazılır.
+  Ders: sistemin silen açılış işi, dayandığı liste boşken çalışmaz (`yetimOzelKayitlariniTemizle` boş listede 0);
+  sistem işleri ancak bütün koleksiyonların ilk görüntüsü kurulmuşken (`ilkKurulan`) güvenli.
   Açılış adımları `performance.mark("pf:…")` (firebase, oturum, kendi, ilk:<koleksiyon>, kayit-hazir).
   `kaydet` yazıp yazmadığını döndürür; metin yazılan yer (takip satırı, yeni
   takip, işin yazışması) eşitlenmemiş kayıtta işi bekletir, düğme "Eşitleniyor ·
