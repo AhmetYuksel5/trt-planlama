@@ -9,6 +9,14 @@ on:
         description: "evet: yaz; boş: yalnız say; tani, tani2, tani3: salt okuma tanısı; kasa: kasayı say, kasa-evet: kasadan yaz; izden: izlerden kurmayı say, izden-evet: yaz"
         required: false
         default: ""
+      acik:
+        description: "oku: şifreleme için açık anahtar (base64 gövde)"
+        required: false
+        default: ""
+      ara:
+        description: "oku: postada aranacak sözcükler, | ile"
+        required: false
+        default: ""
 
 jobs:
   kurtar:
@@ -29,10 +37,13 @@ jobs:
         env:
           ANAHTAR_YOLU: ${{ runner.temp }}/a.json
           UYGULA: ${{ github.event.inputs.uygula }}
+          ACIK: ${{ github.event.inputs.acik }}
+          ARA: ${{ github.event.inputs.ara }}
         run: |
           case "$UYGULA" in
             tani|tani2|tani3) node ".github/kurtarma/$UYGULA.mjs" ;;
             kasa|kasa-evet) node .github/kurtarma/kasa.mjs ;;
+            oku) node .github/kurtarma/oku.mjs ;;
             izden|izden-evet) node .github/kurtarma/izden.mjs ;;
             *) node .github/kurtarma/geri-yaz.mjs ;;
           esac
