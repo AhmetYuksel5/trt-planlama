@@ -312,8 +312,10 @@
   yeşil, stok gri, yapılmadı ve iptal kırmızı). Baştaki etiket paketin türü (`BICIM_KODU`:
   PKG, W&T…; kullanıcı: paket simgesi kargo kutusu gibi duruyordu): 60 px sabit genişlik,
   kelime ortadan bölünmez, uzun tek kelime küçülür, çok kelimeli ad alt alta; `lang="en"`
-  (Türkçede büyük harf "İ" olmasın). Altında ince aşama çizgisi, dilden bağımsız sağdan
-  başlar (kullanıcı: Türkçede soldan başlayınca Arapça içerikle ters duruyordu); gün
+  (Türkçede büyük harf "İ" olmasın). Şerit her dilde Arapçadaki gibi sağdan dizilir (kullanıcı:
+  Türkçe ve İngilizcede de; `.bp-serit` rtl): etiket ve renkli kenar sağda, başlık sağa dayalı,
+  ok solda, altındaki ince aşama çizgisi sağdan başlar; Latin ad ve tarih kendi yönünde
+  ("25 Ara"); gün
   `paketGunu` (biten pakette bittiği gün, sürende teslim günü, yoksa planın günü). "Sırala"
   (`data-paket-sira`, `useAdimDurumu`): güne (gruplu; her sekmede yeniden
   eskiye, aşağı doğru; kullanıcı, önce Aktif'te yakından uzağaydı), muhabire, aşamaya (gruplu),

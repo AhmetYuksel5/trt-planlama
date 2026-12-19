@@ -4365,7 +4365,8 @@ dialog.pencere[data-yeni-acildi] > .pencere-govde { pointer-events: none; }
 .teslim-satiri { display: flex; align-items: center; gap: var(--ara-2); flex-wrap: wrap; font-size: var(--punto-kucuk); min-width: 0; }
 .teslim-gun { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .teslim-gun.yakin { color: var(--uyari); font-weight: 600; }
-.bp-serit { --bp-renk: var(--vurgu); border: 1px solid var(--cizgi); border-inline-start: 4px solid var(--bp-renk); border-radius: var(--yaricap); background: var(--yuzey); overflow: hidden; }
+/* Şerit her dilde sağdan dizilir (kullanıcı: Türkçe ve İngilizcede de Arapçadaki gibi; içerik Arapça). */
+.bp-serit { direction: rtl; --bp-renk: var(--vurgu); border: 1px solid var(--cizgi); border-inline-start: 4px solid var(--bp-renk); border-radius: var(--yaricap); background: var(--yuzey); overflow: hidden; }
 .bp-serit.yayin { --bp-renk: var(--iyi); }
 .bp-serit.stok { --bp-renk: var(--sonuk); }
 .bp-serit.yapilmadi, .bp-serit.iptal { --bp-renk: var(--kotu); }
@@ -4375,7 +4376,12 @@ dialog.pencere[data-yeni-acildi] > .pencere-govde { pointer-events: none; }
 .bp-bas:focus-visible { outline: 2px solid var(--vurgu); outline-offset: -2px; }
 /* Tür etiketi sabit genişlikte; uzun ad ("Ulay + SOT", "VideoWall") taşmadan alt alta kırılır. */
 .bp-ikon { inline-size: 60px; min-block-size: 28px; box-sizing: border-box; padding: 4px 3px; border-radius: 6px; display: grid; place-items: center; text-align: center; font-size: 11px; font-weight: 800; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; word-break: keep-all; overflow-wrap: normal; direction: ltr; color: var(--bp-renk); background: color-mix(in srgb, var(--bp-renk) 12%, transparent); }
-.bp-baslik { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: end; font-weight: 600; }
+.bp-baslik { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: right; font-weight: 600; }
+/* Ok her dilde sola bakar: şerit sağdan dizili. */
+[dir="ltr"] .bp-serit .bp-ok { transform: scaleX(-1); }
+/* Latin ad ve tarih kendi yönünde okunsun ("25 Ara", "Ara 25" değil); yerleri sağdan dizilişte kalır. */
+.bp-kim, .bp-tarih { unicode-bidi: isolate; }
+[dir="ltr"] .bp-kim, [dir="ltr"] .bp-tarih { direction: ltr; }
 .bp-alt { display: flex; gap: var(--ara-3); align-items: baseline; white-space: nowrap; }
 .bp-kim { color: var(--sonuk); font-size: var(--punto-kucuk); }
 .bp-tarih { color: var(--sonuk); font-size: var(--punto-kucuk); font-variant-numeric: tabular-nums; }
