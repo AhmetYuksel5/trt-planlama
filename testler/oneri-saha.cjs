@@ -96,8 +96,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(o?.saha?.paketler[0].gelisme === "السكان على الحدود بين الحصار والتهريب وقصص الصمود اليومية", "paketin gelişmesi kayıtta (önerinin alanıyla aynı ad)");
   ok(o?.saha?.paketler.length === 4 && o.saha.paketler[3].sonra && o.saha.paketler[3].aciklama === "قصة إنسانية تحدد في الميدان", "saha: dört paket, sonuncusu belirlenecek ve açıklamalı");
 
-  // 3. Ayrıntıda saha bloğu görünür.
+  // 3a. Öneri havuzunda kartta öbür saha paketleri de görünür (kullanıcı: yalnız ilk haber görünüyordu).
   await oturum("pl1");
+  await git("#/oneriler");
+  const havuz = p.locator(`[data-oneri="${o.id}"] [data-ok-saha-paket]`);
+  ok((await havuz.count()) === 4, `havuzdaki kartta dört saha paketi (${await havuz.count()})`);
+  ok((await havuz.first().innerText()).includes("حياة السكان على الحدود"), "ilk paketin strapı kartta");
+  ok((await p.locator(`[data-oneri="${o.id}"] [data-ok-saha-paket="4"]`).innerText()).includes("قصة إنسانية تحدد في الميدان"), "belirlenecek paket açıklamasıyla");
+
+  // 3. Ayrıntıda saha bloğu görünür.
   await git("#/oneriler/" + o.id);
   const goster = p.locator("[data-saha-goster]").first();
   ok((await goster.count()) === 1, "ayrıntıda saha bloğu");

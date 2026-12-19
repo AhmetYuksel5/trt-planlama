@@ -159,7 +159,7 @@ açıklaması. Dolu sayılmak için strap yeter, öbürleri isteğe bağlı; sı
 geçerli tarih aralığı, en az dört dolu paket (açıklamasız "belirlenecek" sayılmaz); eksikse form
 göndermez (eksik satırında "Saha görevi: …", basınca kutuya gider) ve eylem (`oneriGonder`,
 `oneriYenidenGonder`, `oneriDuzenle`) reddeder. Düzeltme ve düzenleme formunda (`Eposta.tsx` kısa form)
-aynı kutu; eski kayıtta yalnız işaret varsa dokunulmadıkça zorunlu değil. Ayrıntıda `SahaGoster`.
+aynı kutu; eski kayıtta yalnız işaret varsa dokunulmadıkça zorunlu değil. Ayrıntıda `SahaGoster`. Öneri havuzunun kartında ve liste satırında başlığın altında saha paketleri numaralı tek satırlar (kullanıcı: havuzda yalnız ilk haber görünüyordu; `OneriKarti.tsx → SahaPaketOzeti`, `data-ok-saha-paket`): başlıkla aynı strap tekrar yazılmaz, numara saha listesindeki sıra, "Daha sonra belirlenecek" açıklamasıyla.
 Paketler plana ya da gündeme blok olarak girmez (kullanıcı: tek tek ele alınır, farklı yer ve zamanda
 kullanılabilir): öneri eskisi gibi tek kayıtla girer, saha paketleri öneride kalır. Öneri plana
 (`oneriPlanaEkle`) ya da Weekly gündemine (`oneriGundemeEkle`) girince muhabire görevlendirme talebi

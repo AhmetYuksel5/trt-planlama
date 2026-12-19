@@ -1816,6 +1816,11 @@ small.ince { display: block; font-weight: 500; font-size: var(--punto-mini); }
 .ok-baslik { display: block; width: 100%; border: 0; background: none; padding: 0; color: var(--murekkep); font: inherit; font-size: var(--punto); font-weight: 700; line-height: 1.45; cursor: pointer; }
 .ok-baslik:hover, .ok-baslik:focus-visible { color: var(--vurgu); }
 .ok-baslik .icerik { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; -webkit-line-clamp: 2; }
+/* Saha görevinin öbür paketleri: başlığın altında numaralı tek satırlar (Arapça, sağdan). */
+.ok-saha-paketler { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; min-inline-size: 0; direction: rtl; font-size: var(--punto-kucuk); color: var(--murekkep); }
+.ok-saha-paketler li { display: flex; align-items: baseline; gap: var(--ara-2); min-inline-size: 0; }
+.ok-saha-paketler li > :last-child { min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ok-saha-no { flex: none; inline-size: 18px; block-size: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--vurgu-sis); color: var(--vurgu); }
 .ok-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--ara-2); min-width: 0; color: var(--sonuk); font-size: var(--punto-mini); font-weight: 600; }
 .ok-meta > * { min-width: 0; overflow-wrap: anywhere; }
 .ok-gun { color: var(--murekkep); }

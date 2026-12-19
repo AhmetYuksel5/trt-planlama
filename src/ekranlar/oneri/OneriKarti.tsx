@@ -81,6 +81,7 @@ export function OneriKarti({ oneri: o, d, ac, eylemler }: { oneri: Oneri; d: Dur
           <Icerik blok>{baslikOf(o)}</Icerik>
         </button>
       </div>
+      <SahaPaketOzeti oneri={o} />
       <OneriMetaSatiri oneri={o} d={d} />
       <div className="ok-alt">
         <OneriAvatari oneri={o} d={d} />
@@ -96,6 +97,41 @@ export function OneriKarti({ oneri: o, d, ac, eylemler }: { oneri: Oneri; d: Dur
         <OneriDurumRozeti oneri={o} planaGizle />
       </div>
     </article>
+  );
+}
+
+/*
+ * Saha görevinin öbür paketleri (kullanıcı: öneri havuzunda yalnız ilk haber görünüyordu): başlığın altında
+ * numaralı tek satırlar; başlıktaki paket tekrar yazılmaz, numara saha listesindeki sıra. "Daha sonra
+ * belirlenecek" paket açıklamasıyla.
+ */
+function SahaPaketOzeti({ oneri: o }: { oneri: Oneri }) {
+  const { t } = useDil();
+  const baslik = baslikOf(o).trim();
+  const l = (o.sahaGerekli && o.saha?.paketler ? o.saha.paketler : []).map((p, i) => ({ p, no: i + 1 })).filter(({ p }) => (p.sonra ? true : !!p.strap?.trim() && p.strap.trim() !== baslik));
+  if (!l.length) return null;
+  return (
+    <ol className="ok-saha-paketler" data-ok-saha-paketler>
+      {l.map(({ p, no }) => (
+        <li key={no} data-ok-saha-paket={no}>
+          <span className="ok-saha-no">{no}</span>
+          {p.sonra ? (
+            <span className="sonuk">
+              {/* Arayüz dilindeki etiket kendi yönünde: Arapça satırda iki nokta ters düşmesin. */}
+              <bdi>{p.aciklama?.trim() ? `${t("sahaSonra")}:` : t("sahaSonra")}</bdi>
+              {p.aciklama?.trim() && (
+                <>
+                  {" "}
+                  <Icerik>{p.aciklama}</Icerik>
+                </>
+              )}
+            </span>
+          ) : (
+            <Icerik>{p.strap}</Icerik>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -301,6 +337,7 @@ export function OneriSatiri({ oneri: o, d, ac, eylemler }: { oneri: Oneri; d: Du
           <button type="button" className="ok-baslik" onClick={ac} aria-label={`${t("oneriyiAc")}: ${baslikOf(o)}`}>
             <Icerik blok>{baslikOf(o)}</Icerik>
           </button>
+          <SahaPaketOzeti oneri={o} />
           <small>
             <OneriDurumRozeti oneri={o} planaGizle />
             <OneriMetaSatiri oneri={o} d={d} />
