@@ -15,7 +15,26 @@
  *
  * Demoda yazılmıyor: veri örnek, tarayıcıda.
  */
-import type { Durum, Oneri } from "./veri";
+import type { Durum, Oneri, Paket } from "./veri";
+
+/*
+ * Sistem işi (kullanıcı: kara kutuda sistemin kendi yaptığı ayrı görünsün): açılış işleri (App.tsx → yokla)
+ * bununla çalışır, o sırada yazılan satırlarda yapan "sistem:<işin adı>". Bugüne dek o an programı açan
+ * kişinin üstüne yazılıyordu (19.12.2026'da açılış işinin sildiği paketler kişiye atfedilirdi).
+ */
+let sistemIsi = "";
+export const sistemIsiyle = <T>(ad: string, f: () => T): T => {
+  const once = sistemIsi;
+  sistemIsi = ad;
+  try {
+    return f();
+  } finally {
+    sistemIsi = once;
+  }
+};
+export const SISTEM_ONEKI = "sistem:";
+/* Satırın yapanı: sistem işi sürüyorsa o, değilse verilen (oturumdaki kişi). */
+export const yapanKimligi = (oturumdaki: string) => (sistemIsi ? `${SISTEM_ONEKI}${sistemIsi}` : oturumdaki);
 
 /* "hareket": öneri değişmedi ama ona bir hareket düştü (mesaj, geri dönüş…). */
 export type KarakutuOlayi = "eklendi" | "degisti" | "silindi" | "hareket";
@@ -32,7 +51,34 @@ export interface KarakutuSatiri {
   k: string;
   /** Önerinin yazıştan sonraki hali; silindiyse önceki hali. JSON. */
   j: string;
+  /*
+   * Öneri dışı kayıt (kullanıcı: paketler ve silinen her şey de kara kutuda olsun): koleksiyon ve belge
+   * kimliği. Öneri satırında yok. Paket satırında `o` paketin önerisi (öneriyle süzülünce paketi de çıksın),
+   * `m` muhabiri.
+   */
+  a?: string;
+  b?: string;
 }
+
+/*
+ * Paketin kara kutuya düşen değişikliği: iş açısından önemli alanlar (kullanıcı: 51 özel yayın paketi silindi,
+ * kara kutuda izi yoktu). Aşama, sıra, okunma gibi sık değişen alanlar satır üretmez, kota ve gürültü.
+ */
+const PAKET_ALANLARI: (keyof Paket)[] = ["durum", "baslik", "muhabirId", "muhabirAdi", "inhouse", "video", "sonTarih", "teslim", "yayinGunu", "ozelId", "planId", "newsdeskRed", "reddedildi"];
+export const paketSatirlari = (eski: Durum, yeni: Durum, oturumdaki: string): KarakutuSatiri[] => {
+  if (eski.paketler === yeni.paketler) return [];
+  const onceki = new Map(eski.paketler.map((p) => [p.id, p]));
+  const k = yapanKimligi(oturumdaki);
+  const l: KarakutuSatiri[] = [];
+  for (const p of yeni.paketler) {
+    const e = onceki.get(p.id);
+    if (e === p) continue;
+    const degisen = e ? PAKET_ALANLARI.filter((x) => JSON.stringify(e[x] ?? null) !== JSON.stringify(p[x] ?? null)) : [];
+    if (e && !degisen.length) continue;
+    l.push({ o: p.oneriId ?? "", m: p.muhabirId ?? "", olay: e ? "degisti" : "eklendi", h: degisen.join(","), k, j: JSON.stringify(p), a: "paketler", b: p.id });
+  }
+  return l;
+};
 
 /* Muhabire bağlı öneri: muhabirin kendi gönderdiği, e-posta yanıtı ya da Planlama'nın onun adına girdiği. */
 const muhabirin = (o?: Oneri) => (o?.muhabirId ? o.muhabirId : "");
@@ -53,7 +99,7 @@ export const karakutuSatirlari = (eski: Durum, yeni: Durum, oturumdaki: string):
   const satirlar: KarakutuSatiri[] = [];
   const ekle = (o: Oneri, olay: KarakutuOlayi, m: string) => {
     const h = hareketler.get(o.id);
-    satirlar.push({ o: o.id, m, olay, h: h ? h.tipler.join(",") : "", k: h?.kisi ?? oturumdaki, j: JSON.stringify(o) });
+    satirlar.push({ o: o.id, m, olay, h: h ? h.tipler.join(",") : "", k: yapanKimligi(h?.kisi ?? oturumdaki), j: JSON.stringify(o) });
   };
   for (const [id, y] of sonraki) {
     const e = onceki.get(id);

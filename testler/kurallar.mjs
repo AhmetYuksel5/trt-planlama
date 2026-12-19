@@ -210,6 +210,8 @@ await t("personel karakutuya ekler", true, setDoc(doc(db("pl"), "karakutu", "kk2
 await t("başkasının uid'siyle eklenmez", false, setDoc(doc(db("pl"), "karakutu", "kk3"), kk("pl", { u: "adm" })));
 await t("elle zamanla eklenmez", false, setDoc(doc(db("pl"), "karakutu", "kk4"), kk("pl", { z: 1 })));
 await t("fazla alanla eklenmez", false, setDoc(doc(db("pl"), "karakutu", "kk5"), kk("pl", { x: 1 })));
+await t("silinen kaydın satırı (koleksiyon ve kimlik) eklenir", true, setDoc(doc(db("pl"), "karakutu", "kk6"), kk("pl", { a: "paketler", b: "p-1" })));
+await t("koleksiyonsuz kimlik eklenmez", false, setDoc(doc(db("pl"), "karakutu", "kk7"), kk("pl", { a: "paketler" })));
 await t("personel karakutuyu değiştiremez", false, setDoc(doc(db("pl"), "karakutu", "kk2"), kk("pl", { j: "x" })));
 await t("tam yönetici karakutuyu değiştiremez", false, updateDoc(doc(db("adm"), "karakutu", "kk1"), { j: "x" }));
 await t("tam yönetici karakutudan silemez", false, deleteDoc(doc(db("adm"), "karakutu", "kk1")));

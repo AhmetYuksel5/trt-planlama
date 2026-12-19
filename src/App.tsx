@@ -83,6 +83,7 @@ import { Bos, bildir } from "./bilesenler/Parcalar";
 import { useDil } from "./dil";
 import { gercekKipKurulu } from "./firebase-ayar";
 import { GERCEK, firebaseYukle, useGercekDurum, baglantiCanliMi, useSunucuyaEsit } from "./kip";
+import { sistemIsiyle } from "./karakutu";
 import { useBen } from "./oturum";
 import {
   haftaBul,
@@ -196,17 +197,19 @@ export default function App() {
        * kayıtsız açılınca sorun yoktu). Bozulan iş atlanıyor, öbürleri ve
        * sayfa çalışıyor; hata konsolda.
        */
-      for (const is of [ozelNafizeleriCevir, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelCanlilariniBagla, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, planCiftleriniTopla, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, yarinPlaniniAc, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, eskiOnerileriCevir, eskiTakipleriSil, onerileriPlanlaEsitle, muhabirUnvanlariniEsitle, dilDenetmenleriniTasi, yonetimiAgacaTasi, demoTakvimAdaylari, demoStaffingPostasi, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle]) {
+      // Adları nesnenin anahtarında: kara kutu sistemin işini adıyla yazıyor (karakutu.ts → sistemIsiyle); fonksiyon adı derlemede kısalıyor.
+      const isler: Record<string, () => unknown> = { ozelNafizeleriCevir, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelCanlilariniBagla, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, planCiftleriniTopla, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, yarinPlaniniAc, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, eskiOnerileriCevir, eskiTakipleriSil, onerileriPlanlaEsitle, muhabirUnvanlariniEsitle, dilDenetmenleriniTasi, yonetimiAgacaTasi, demoTakvimAdaylari, demoStaffingPostasi, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle };
+      for (const [ad, is] of Object.entries(isler)) {
         if (!kisiTasir && (is === dilDenetmenleriniTasi || is === yonetimiAgacaTasi)) continue;
         try {
-          is();
+          sistemIsiyle(ad, is);
         } catch (hata) {
-          console.error(is.name, hata);
+          console.error(ad, hata);
         }
       }
       // Haftalık öneri raporu: Perşembe 15:00'ten sonra yöneticilere bildirim; işareti bu tarayıcı yazdıysa Drive kopyası da buradan.
       try {
-        const hafta = oneriRaporuHazirla();
+        const hafta = sistemIsiyle("oneriRaporuHazirla", oneriRaporuHazirla);
         if (hafta && GERCEK) setDriveHafta(hafta);
       } catch (hata) {
         console.error("oneriRaporuHazirla", hata);

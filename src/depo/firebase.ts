@@ -49,7 +49,7 @@ import {
 } from "firebase/firestore";
 import type { Metin, Yazi } from "../dil";
 import { firebaseAyari } from "../firebase-ayar";
-import { karakutuSatirlari, type KarakutuSatiri } from "../karakutu";
+import { karakutuSatirlari, paketSatirlari, yapanKimligi, type KarakutuSatiri } from "../karakutu";
 import { bekleyenGecisleriTamamla, dilDenetmenleriniTasi, hesabaGecir, kendiKayitlariniTasi, muhabirUnvanlariniEsitle, yonetimiAgacaTasi } from "../eylemler";
 import { baglantiCanli, gercekDurumuYaz, sunucuyaEsitOlunca, sunucuyaEsitlendi } from "../kip";
 import { cikisYap, girisYap } from "../oturum";
@@ -915,7 +915,8 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
     // Değişen paketin ve önerinin bağlı belgelerinin erişim listesi de aynı yazışta (fark.ts → bagliDegisenler).
     const sonuc = farkCikar(E, Y, siralar, !kisitli);
     siralar = sonuc.siralar;
-    const kutu = karakutuSatirlari(eski, yeni, auth?.currentUser?.uid ?? "");
+    const uid = auth?.currentUser?.uid ?? "";
+    const kutu = [...karakutuSatirlari(eski, yeni, uid), ...paketSatirlari(eski, yeni, uid), ...silmeSatirlari(E, sonuc.islemler, uid)];
     d = yeni;
     if (kutu.length) karakutuyaYaz(kutu);
     if (!sonuc.islemler.length) return;
@@ -1020,6 +1021,28 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
 /* --- Karakutu (karakutu.ts) --- */
 
 /*
+ * Silinen her kaydın tam kopyası kara kutuya (kullanıcı: 19.12.2026'da 51 özel yayın paketi silindi, izi yoktu;
+ * silme seyrek, yük getirmez). Hareket kaydı dışarıda: sınırı aşınca eskiler her gün toplu siliniyor (EN_COK_HAREKET).
+ * Muhabirli önerinin silinmesi zaten öneri satırında (karakutuSatirlari).
+ */
+const SILME_DISI = new Set(["hareketler"]);
+const silmeSatirlari = (E: DepoHali, islemler: Islem[], uid: string): KarakutuSatiri[] => {
+  const l: KarakutuSatiri[] = [];
+  for (const i of islemler) {
+    if (i.tur !== "sil" || SILME_DISI.has(i.koleksiyon)) continue;
+    const id = anahtarKimligi(i.id);
+    const deger = E[i.koleksiyon as keyof DepoHali] as unknown;
+    const eski = (Array.isArray(deger) ? (deger as { id: string }[]).find((o) => o.id === id) : (deger as Record<string, unknown> | undefined)?.[id]) as
+      | (Record<string, unknown> & { muhabirId?: string; oneriId?: string })
+      | undefined;
+    if (!eski) continue;
+    if (i.koleksiyon === "oneriler" && eski.muhabirId) continue;
+    l.push({ o: i.koleksiyon === "oneriler" ? id : (eski.oneriId ?? ""), m: typeof eski.muhabirId === "string" ? eski.muhabirId : "", olay: "silindi", h: "", k: yapanKimligi(uid), j: JSON.stringify(eski), a: i.koleksiyon, b: id });
+  }
+  return l;
+};
+
+/*
  * Kayıt yazışından ayrı toplu yazış: karakutu yazılamazsa (kural, ağ) asıl iş
  * durmasın. Belge kimliği rastgele; kural yalnız eklemeye izin verdiği için
  * aynı kimlik ikinci kez yazılamıyor, ezilme olmuyor.
@@ -1062,7 +1085,7 @@ export const karakutuOku = async (s: { oneriId?: string; muhabirId?: string; kis
   okumaSay("karakutu", snap.size);
   const kayitlar = snap.docs.map((b) => {
     const v = b.data() as KarakutuSatiri & { u: string; z?: Timestamp | null };
-    return { o: v.o, m: v.m, olay: v.olay, h: v.h, k: v.k, j: v.j, u: v.u, id: b.id, zaman: v.z ? v.z.toMillis() : 0 };
+    return { o: v.o, m: v.m, olay: v.olay, h: v.h, k: v.k, j: v.j, u: v.u, ...(v.a ? { a: v.a, b: v.b } : {}), id: b.id, zaman: v.z ? v.z.toMillis() : 0 };
   });
   return { kayitlar, devam: snap.size === adet ? snap.docs[snap.size - 1] : null };
 };

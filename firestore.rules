@@ -340,7 +340,8 @@ service cloud.firestore {
     match /karakutu/{belge} {
       allow read: if hesapYoneticisi();
       allow create: if etkin()
-        && request.resource.data.keys().hasOnly(["o", "m", "olay", "h", "k", "j", "u", "z"])
+        && request.resource.data.keys().hasOnly(["o", "m", "olay", "h", "k", "j", "u", "z", "a", "b"])
+        && (!("a" in request.resource.data) || (request.resource.data.a is string && request.resource.data.b is string))
         && request.resource.data.u == request.auth.uid
         && request.resource.data.z == request.time
         && request.resource.data.olay in ["eklendi", "degisti", "silindi", "hareket"]

@@ -101,6 +101,18 @@
     hiçbir şey seçili değilken Kayıt temizliği'nin pasif "Seçilenleri sil"
     düğmesine 1,5 saniyede üç tık (düğme bu yüzden aria-disabled) (yalnız
     gerçek kipte tam yönetici, öbüründe tepkisiz).
+  - Öneri dışı kayıtlar da (kullanıcı: 19.12.2026'da 51 özel yayın paketi silindi, kara kutuda izi yoktu;
+    kişi ve yetki değişiklikleri bilerek dışarıda): satırda koleksiyon `a` ve belge kimliği `b`.
+    - Silinen her kaydın tam kopyası (`depo/firebase.ts → silmeSatirlari`, yazışın silme işlemlerinden);
+      hareket kaydı dışarıda (sınırı aşınca her gün toplu siliniyor), muhabirli öneri zaten öneri satırında.
+    - Paket eklenince ve önemli alanı değişince (`karakutu.ts → paketSatirlari`, `PAKET_ALANLARI`: durum,
+      başlık, muhabir, in-house, video, teslim, yayın günü, yayın, plan, ret); `h` değişen alanlar, `o`
+      paketin önerisi (öneriyle süzülünce paketi de çıkar). Aşama, sıra gibi sık değişen alan satır üretmez.
+    - Sistem işi ayrı: açılış işleri (`App.tsx → yokla`) `karakutu.ts → sistemIsiyle` içinde adlarıyla
+      çalışır (adlar nesne anahtarında: fonksiyon adı derlemede kısalıyor); o sırada yazılan satırda yapan
+      `sistem:<iş>`, ekranda "Sistem · iş". Önce o an programı açan kişinin üstüne yazılıyordu.
+    - Kural: `a` verilirse `b` de metin. Ekranda "Kayıt" sütunu (öneri, paket, özel yayın, ya da koleksiyon).
+    Test `testler/karakutu-paket.mjs`, kural `testler/kurallar.mjs`.
   - Okuma elle, dinleme yok (kota). Süzgeç için `o`+`z`, `m`+`z` ve `k`+`z` dizinleri.
   - Personel süzgeci (kullanıcı: personel bazlı arama, adlar birimlere göre ayrılsın): seçici
     birimlere göre gruplu (`optgroup`), üstünde adla daraltan arama kutusu. Muhabir seçilince

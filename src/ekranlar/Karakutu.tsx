@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Bos, Icerik, Kart, Pencere } from "../bilesenler/Parcalar";
 import { saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
-import { ONERI_DURUM_ADI } from "../etiketler";
+import { ONERI_DURUM_ADI, PAKET_DURUM_ADI } from "../etiketler";
 import { GERCEK, firebaseYukle } from "../kip";
-import type { KarakutuOlayi } from "../karakutu";
+import { SISTEM_ONEKI, type KarakutuOlayi } from "../karakutu";
 import { kisiBul, useVeri, type Kisi, type Oneri } from "../veri";
 import type { KarakutuKaydi } from "../depo/firebase";
 import { birimAdi } from "../yapi";
@@ -84,6 +84,21 @@ export function Karakutu({ ben: _ben }: { ben: Kisi }) {
     }
   };
   const kisiAdi = (id: string) => ad(kisiBul(v, id)) || id;
+  // Sistem işinin satırı (karakutu.ts → sistemIsiyle): "Sistem · işin adı".
+  const yapanAdi = (id: string) => (id.startsWith(SISTEM_ONEKI) ? `${t("kkSistem")} · ${id.slice(SISTEM_ONEKI.length)}` : kisiAdi(id));
+  // Öneri dışı kayıt (paket, silinen her şey): koleksiyonun adı, bilinmeyende kendisi.
+  const TUR: Record<string, Anahtar> = { oneriler: "kkTurOneri", paketler: "kkTurPaket", ozel: "kkTurOzel" };
+  const turAdi = (x: KarakutuKaydi) => (!x.a ? t("kkTurOneri") : TUR[x.a] ? t(TUR[x.a]) : x.a);
+  const basligi = (x: KarakutuKaydi) => {
+    const o = oneriOf(x) as Partial<Oneri> & { baslik?: string; ad?: string; metin?: string; konu?: string };
+    return o.paketBasligi || o.haberBasligi || o.baslik || o.ad || o.konu || (typeof o.metin === "string" ? o.metin.slice(0, 120) : "") || x.b || x.o;
+  };
+  const durumAdi = (x: KarakutuKaydi) => {
+    const d = (oneriOf(x) as { durum?: string }).durum;
+    if (!d) return "";
+    if (x.a === "paketler") return d in PAKET_DURUM_ADI ? t(PAKET_DURUM_ADI[d as keyof typeof PAKET_DURUM_ADI]) : d;
+    return ONERI_DURUM_ADI[d as keyof typeof ONERI_DURUM_ADI] ? t(ONERI_DURUM_ADI[d as keyof typeof ONERI_DURUM_ADI]) : "";
+  };
 
   return (
     <div className="sayfa">
@@ -123,6 +138,7 @@ export function Karakutu({ ben: _ben }: { ben: Kisi }) {
                 <tr>
                   <th>{t("kkZaman")}</th>
                   <th>{t("kkOlay")}</th>
+                  <th>{t("kkKayit")}</th>
                   <th className="icerik-sutun">{t("baslik")}</th>
                   <th>{t("muhabir")}</th>
                   <th>{t("kkYapan")}</th>
@@ -132,19 +148,19 @@ export function Karakutu({ ben: _ben }: { ben: Kisi }) {
               </thead>
               <tbody>
                 {kayitlar.map((x) => {
-                  const o = oneriOf(x);
                   return (
                     <tr key={x.id}>
                       <td data-etiket={t("kkZaman")}>{zaman(x.zaman)}</td>
                       <td data-etiket={t("kkOlay")}>{t(OLAY_ADI[x.olay])}</td>
+                      <td data-etiket={t("kkKayit")}>{turAdi(x)}</td>
                       <td className="icerik-sutun birincil" data-etiket={t("baslik")}>
                         <button type="button" className="bag" onClick={() => setAcik(x)}>
-                          <Icerik blok>{o.paketBasligi || o.haberBasligi || x.o}</Icerik>
+                          <Icerik blok>{basligi(x)}</Icerik>
                         </button>
                       </td>
-                      <td data-etiket={t("muhabir")}>{kisiAdi(x.m)}</td>
-                      <td data-etiket={t("kkYapan")}>{kisiAdi(x.k)}</td>
-                      <td data-etiket={t("durum")}>{o.durum && ONERI_DURUM_ADI[o.durum] ? t(ONERI_DURUM_ADI[o.durum]) : ""}</td>
+                      <td data-etiket={t("muhabir")}>{x.m ? kisiAdi(x.m) : ""}</td>
+                      <td data-etiket={t("kkYapan")}>{yapanAdi(x.k)}</td>
+                      <td data-etiket={t("durum")}>{durumAdi(x)}</td>
                       <td data-etiket={t("kkHareket")}>
                         <code>{x.h}</code>
                       </td>
@@ -164,7 +180,7 @@ export function Karakutu({ ben: _ben }: { ben: Kisi }) {
       {acik && (
         <Pencere baslik={`${t(OLAY_ADI[acik.olay])} · ${zaman(acik.zaman)}`} kapat={() => setAcik(null)} genis>
           <p>
-            {t("kkYapan")}: {kisiAdi(acik.k)} · {t("kkHesap")}: <code>{acik.u}</code> · {t("kkOneriKimligi")}: <code>{acik.o}</code>
+            {t("kkYapan")}: {yapanAdi(acik.k)} · {t("kkHesap")}: <code>{acik.u}</code> · {turAdi(acik)}: <code>{acik.b ?? acik.o}</code>
           </p>
           <pre className="karakutu-json" dir="ltr">
             {(() => {
