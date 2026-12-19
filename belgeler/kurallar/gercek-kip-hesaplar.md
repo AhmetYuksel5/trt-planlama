@@ -391,7 +391,13 @@
   yalnız ekleme, okuma yok); `kurtarma.yml` `kasa` sayar, `kasa-evet` hâlâ silinmiş olanları en dolu kopyadan yazar.
   Sunucudaki izlerden: `izden` (eski düzen paket önerisi, 15 paket) ve `postadan` (yeni düzen içerik: planlamanın
   görevlendirme postası, muhabir adı ve paketin doğduğu an ile eşleşir; 22 içerik) yazıldı, kod `TRT-AR-2026-Knn`.
-  Kalan 14 (zirve paketleri, postası olmayan) başlıksız; yalnız kasadan gelebilir. Plan metni depoya ve
+  Kalan 14 (zirve paketleri, postası olmayan) başlıksız; yalnız kasadan gelebilir.
+  Yedek (kullanıcı: veritabanı otomatik yedeklensin): `veritabani-yedek.yml` altı saatte bir bütün kök
+  koleksiyonları okur (`.github/yedek/al.mjs`), sıkıştırıp AES-256-GCM ile şifreler, iş çıktısı 30 gün durur.
+  Depo açık: anahtar hizmet hesabının özel anahtarından türetilir (`coz.mjs → yedekAnahtari`, ayrı gizli
+  değer yok); hizmet hesabının anahtarı yenilenirse eski yedekler açılmaz (YEDEK_ANAHTARI ile eski anahtar
+  verilebilir). Geri: `yedekten-geri.yml` (yedek işinin run id'si, koleksiyonlar; `evet` olmadan sayar)
+  yalnız şimdi silinmiş ya da olmayan belgeyi yazar, değişmiş belgeye dokunmaz. Plan metni depoya ve
   günlüğe girmez: eşleme önizlemesi `oku`/`postadan` kipinde verilen açık anahtarla şifreli.
   Ders: sistemin silen açılış işi, dayandığı liste boşken çalışmaz (`yetimOzelKayitlariniTemizle` boş listede 0);
   sistem işleri ancak bütün koleksiyonların ilk görüntüsü kurulmuşken (`ilkKurulan`) güvenli.

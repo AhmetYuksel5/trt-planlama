@@ -1,0 +1,36 @@
+# Firestore'un şifreli tam yedeği, altı saatte bir; iş çıktısı olarak 30 gün saklanır (.github/yedek/al.mjs).
+# Depo açık: yedek şifreli, anahtar hizmet hesabından türetiliyor (yalnız depo gizli değerinde).
+name: Veritabanı yedeği
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  yedek:
+    runs-on: ubuntu-latest
+    env:
+      ANAHTAR: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Anahtar
+        run: |
+          if [ -z "$ANAHTAR" ]; then echo "::error::FIREBASE_SERVICE_ACCOUNT yok"; exit 1; fi
+          node -e 'const h=process.env.ANAHTAR;const b=h.indexOf("{"),s=h.lastIndexOf("}");require("fs").writeFileSync(process.env.RUNNER_TEMP+"/a.json",h.slice(b,s+1))'
+      - name: Bağımlılık
+        run: cd .github/yedek && npm init -y >/dev/null && npm i -q google-auth-library@9 >/dev/null
+      - name: Yedek al
+        env:
+          ANAHTAR_YOLU: ${{ runner.temp }}/a.json
+          CIKTI: ${{ runner.temp }}/yedek.bin
+        run: node .github/yedek/al.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yedek-${{ github.run_id }}
+          path: ${{ runner.temp }}/yedek.bin
+          retention-days: 30
+          compression-level: 0

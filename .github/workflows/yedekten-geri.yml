@@ -1,0 +1,50 @@
+# Yedekten geri yazma (elle): seçilen yedek işinin çıktısından, şimdi silinmiş ya da olmayan belgeler.
+# "evet" yazılmadıkça yalnız sayar. Ayrıntı: .github/yedek/geri-yaz.mjs
+name: Yedekten geri yaz
+
+on:
+  workflow_dispatch:
+    inputs:
+      yedek_isi:
+        description: "Yedek işinin run id'si (Veritabanı yedeği çalıştırması)"
+        required: true
+      kollar:
+        description: "Koleksiyonlar, virgülle (boş: hepsi)"
+        required: false
+        default: ""
+      uygula:
+        description: "evet: yaz; boş: yalnız say"
+        required: false
+        default: ""
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  geri:
+    runs-on: ubuntu-latest
+    env:
+      ANAHTAR: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Anahtar
+        run: node -e 'const h=process.env.ANAHTAR;const b=h.indexOf("{"),s=h.lastIndexOf("}");require("fs").writeFileSync(process.env.RUNNER_TEMP+"/a.json",h.slice(b,s+1))'
+      - uses: actions/download-artifact@v4
+        with:
+          name: yedek-${{ github.event.inputs.yedek_isi }}
+          run-id: ${{ github.event.inputs.yedek_isi }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/y
+      - name: Bağımlılık
+        run: cd .github/yedek && npm init -y >/dev/null && npm i -q google-auth-library@9 >/dev/null
+      - name: Geri yaz
+        env:
+          ANAHTAR_YOLU: ${{ runner.temp }}/a.json
+          YEDEK_DOSYASI: ${{ runner.temp }}/y/yedek.bin
+          KOLLAR: ${{ github.event.inputs.kollar }}
+          UYGULA: ${{ github.event.inputs.uygula }}
+        run: node .github/yedek/geri-yaz.mjs
