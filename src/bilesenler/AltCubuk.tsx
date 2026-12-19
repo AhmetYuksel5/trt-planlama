@@ -1,9 +1,9 @@
-import { Archive, Binoculars, CalendarDays, Clapperboard, Tv, ClipboardList, House, Lightbulb, ListTodo, Mail, MapPinned, Menu, Package, Radio, Send, Users, type LucideIcon } from "lucide-react";
+import { Archive, Binoculars, CalendarDays, ChartColumn, Clapperboard, Tv, ClipboardList, House, Lightbulb, ListTodo, Mail, MapPinned, Menu, Package, Radio, Send, Users, type LucideIcon } from "lucide-react";
 import { useDil, type Anahtar } from "../dil";
 import { useVeri, type Durum, type Kisi } from "../veri";
 import { MASA_YOLU, masaKararlari, type MasaBirimi } from "../programMasasi";
 import { izinBirimi, muhabirEkraniMi } from "../yapi";
-import { masaBirimi, newsdeskMasasi, sadeEkranMi, sayfaGorebilir } from "../yetki";
+import { masaBirimi, newsdeskMasasi, sadeEkranMi, sayfaGorebilir, yonetimdeMi } from "../yetki";
 import { newsdeskKararlari } from "../newsdesk";
 import { bugun } from "../tarih";
 import { kararlariGetir } from "../planlamaKararlari";
@@ -74,6 +74,14 @@ const planlamaSekmeleri = (): { yol: string; ad: Anahtar; ikon: LucideIcon; say?
   { yol: "posta", ad: "kaPosta", ikon: Mail, say: (d, ben) => okunmamisSayisi(d, ben.id) },
 ];
 
+/* Yönetim salonu: Özet, Planlar, İçerikler, Raporlar; Ekip ve kalan sayfalar Menü'de. */
+const salonSekmeleri = (): { yol: string; ad: Anahtar; ikon: LucideIcon; say?: (d: Durum, ben: Kisi) => number }[] => [
+  { yol: "ana", ad: "slOzet", ikon: House },
+  { yol: "salon/planlar", ad: "slPlanlar", ikon: CalendarDays },
+  { yol: "salon/icerikler", ad: "slIcerikler", ikon: Clapperboard },
+  { yol: "salon/raporlar", ad: "slRaporlar", ikon: ChartColumn },
+];
+
 /* Next Day sekmesi doğrudan yarının planını açar: liste sayfasından 19 piksellik bağlantıya basmak gerekiyordu. */
 const sekmeAdresi = (yol: string) => (yol === "ana" ? "#/" : yol === "nextday" ? "#/nextday/yarin" : `#/${yol}`);
 
@@ -93,6 +101,8 @@ export default function AltCubuk({ ben, acik, menuAcik, onMenu }: { ben: Kisi; a
     ? masaSekmeleri(masa)
     : newsdeskMasasi(ben)
     ? newsdeskSekmeleri()
+    : yeniTasarim && yonetimdeMi(ben) && sayfaGorebilir(ben, "salon")
+    ? salonSekmeleri()
     : planlamaYeniMi(ben, yeniTasarim)
     ? planlamaSekmeleri()
     : ADAYLAR.map((s) => ({ ...s, ad: muhabir && s.adMuhabir ? s.adMuhabir : s.ad })).filter((s) => sayfaGorebilir(ben, s.yol) && (s.muhabir === undefined || s.muhabir === muhabir) && (s.planlama === undefined || s.planlama === planlama)).slice(0, 4);

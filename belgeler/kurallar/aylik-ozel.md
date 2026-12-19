@@ -102,7 +102,7 @@
   yayın günlerinin Next Day planına ve Weekly'ye geçer, sonradan eklenen de kendiliğinden; eski düzenin onay bekleyen paket önerileri
   onaylanır; hareket `ozelPlanaEklendi`. İşaretsiz eski kayıt planda sayılır (`ozel.ts → ozelPlanda`).
   Künyede "Planda: Next Day <gün>…" (`ozelPlanlari`, `data-ozel-plan-durumu`) ya da "Plana eklenmedi";
-  listede, yönetici panelinde ve kokpitin kartında aynı durum (aşama çubuğu kalktı). `ozelOnayla`
+  listede, yönetici panelinde aynı durum (aşama çubuğu kalktı). `ozelOnayla`
   yalnız asistan için duruyor, onaylayınca işareti de kaldırır. Test `testler/ozel-plana-ekle.cjs`.
 - Askıya alma (kullanıcı: askıya alınınca bütün planlardan kalksın, yeniden etkinleşince kendiliğinden
   gelsin): ⋯ › "Askıya al" / "Aktif et" (kullanıcı: "Askıdan çıkar" yerine) (`data-ozel-aski`; plana eklenmiş yayında, `ozelAskiDegistirebilir`:
@@ -111,7 +111,7 @@
   yayın bugün ve sonraki günlerin Next Day planından çıkar (içerik, nafize, boş kalan yayın başlığı;
   `ozel.ts → ozelGunPlanDisi`), Weekly'nin bölümünde yok (`ozelPlanda`); geçmiş günlerin planı
   değişmez, içerik, görev ve kayıt silinmez. Aktif edilince eşitleme yerlerine koyar. Künyede,
-  listede, panelde ve kokpitte "Askıda". Test `testler/ozel-aski.cjs`.
+  listede ve panelde "Askıda". Test `testler/ozel-aski.cjs`.
 
 ### Yeniden tasarım
 

@@ -22,7 +22,7 @@ import { Yetkisiz } from "../bilesenler/Yetkisiz";
 import { FormAlt } from "./nextday/Formlar";
 import PanelPlanlari from "./PanelPlanlari";
 import { CalismaAlani, type Alan } from "./ana/Calisma";
-import Kokpit from "./yeni/Kokpit";
+import Salon from "./yeni/Salon";
 import { OneriRaporuKarti } from "./OneriRaporuKarti";
 import { useYeniTasarim } from "../tasarimSecimi";
 
@@ -342,8 +342,8 @@ export default function YoneticiPaneli({ ben, birim, ana = false }: { ben: Kisi;
     return <BirimGorunumu ben={ben} birim={birim as Birim} />;
   }
 
-  // Yeni tasarımda yönetici kokpiti (kokpit.ts): sabit sayfa, başlık özeti, özel yayınlar, görevlendirmeler, istatistikler.
-  if (yeniTasarim) return <Kokpit ben={ben} ana={ana} />;
+  // Yeni tasarımda yönetim salonu (salon.ts): planların, içeriklerin ve raporların son hali; karar bekleyen yok.
+  if (yeniTasarim) return <Salon ben={ben} />;
   const kapsamAdi = ks.birimler.map((b) => birimAdi(b)).join(", ");
   const talimatVerir = talimatVerebilir(ben) || isEkleyebilir(ben);
 

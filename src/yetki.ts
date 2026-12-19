@@ -1198,7 +1198,7 @@ export const sayfaGorebilir = (k: Kisi | undefined, sayfa: string): boolean =>
     : (sayfa === "oneriler" || sayfa === "takipler" || sayfa === "videolar") && muhabirEkraniMi(k)
     ? // İç muhabirin Önerilerim, Takiplerim ve Videolarım'ı (kendi kayıtları; MuhabirOnerilerim ve vitrin.ts süzer).
       true
-    : sayfa === "panel"
+    : sayfa === "panel" || sayfa === "salon"
     ? !!kapsam(k)
     : sayfa === "muhasebe"
         ? muhasebeGorebilir(k)

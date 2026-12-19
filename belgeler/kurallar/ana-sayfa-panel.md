@@ -1,4 +1,4 @@
-# Ana sayfa, panel ve kokpit
+# Ana sayfa, panel ve yönetim salonu
 
 > CLAUDE.md'den bölündü (30 Kasım 2026). Bu alanda çalışmadan önce oku. Yerini yenisine bırakmış eski kararlar ayıklandı; kalan bölümler geçerli kuraldır.
 
@@ -69,51 +69,52 @@
   `Pencere`de (yerleşik `<dialog>`). Panele yeni bilgi eklenecekse de bu
   kalıp: önce kısa satır, ayrıntı pencerede.
 
-## Yönetici kokpiti
+## Yönetim salonu
 
-- Yönetici kokpiti (kullanıcı: yöneticiler yoğun, karmaşık bölmeye ilgi göstermez; basit, havalı, genel
-  akışı ve kim ne yapıyor onu görsün, kontrol hissi versin; planın yalnız başlıkları, seçince ayrıntı;
-  muhabir görevlendirmeleri, özel yayınlar ve muhabir istatistikleri önemli; üç yönetici asistanı ajanla,
-  taslak sayfası yayında; kurallar `kokpit.ts`, saf; ekran `ekranlar/yeni/Kokpit.tsx`): yeni tasarımda
-  yönetici panelinin yerinde (`YoneticiPaneli` yeni tasarımda kokpiti çizer, eski tasarımda eski panel;
-  `#/panel/<birim>`'e inme aynı). Sabit sayfa, "Sayfayı düzenle" yok. Üstte kanalın nabzı (`nabiz`: kapsamdaki
-  birim ışıklarının en kötüsü, `birimDurumu`; cümlede geciken, karar bekleyen, sahadaki muhabir) ve tek
-  "Talimat ver"; ön inceleme kartı yalnız varken; günün zaman çizgisi (`GunCizgisi`). Planın başlıkları
-  (`planBasliklari`; Bugün · Yarın · Bu hafta, `useAdimDurumu`): başlık tek satır, gelişme/PKG/LIVE sayısı,
-  basınca yerinde gelişmeler, muhabirler, PKG'ler kararıyla, canlılar; "Planda aç" `baslikaGit`, özel yayının
-  başlığı (`<plan>-oz-<yayın>`) yayına götürür; haftada ana dosyalar ve günlerin dosyaları (`haftaOzeti`,
-  reddedilen kalem girmez). Özel yayınlar (`ozelKartlari`: geçmemiş ilk üç; kalan gün, plan durumu (önce
-  dört aşamanın çubuğuydu), nafize, hazır içerik). Görevlendirmeler (`haftaninGorevleri`: haftanın
-  Cumartesi–Cuma şeridi, talep girmez; görev, özel yayın görevi, izin ayrı renk; telefonda liste) ve bugün
-  sahada/yolda/izinde (`kisiBugunDurumu`). İstatistikler: ayın ilk beşi önceki ayla (`ilkMuhabirler`,
-  muhabirRaporu'nun "biten"i), son 8 haftanın öneri ve yayınlanan çizgisi (`haftalikSeri`, yayın
-  `paketGunu`'yla), kabul halkası (`ayinKabulu`). Altta birimler (`.birim-kartlari`, birime inme), üretim
-  hattı (`uretimHatti`, kapsamdaki paketler; 180 dakikayı aşan istasyon kırmızı; bugün biten `paketGunu`'yla,
-  son değişiklikle değil), son 7 günün göstergeleri (`rapor`); en altta verdikleri (açık talimatlar ve
-  görevler, kimde). Karar düğmesi yok. Renk `--masa-yonetim` (petrol) ve `-acik` (logo yeşili). Menü
-  (`AnaMenu.tsx → yoneticiMenusu`, `birimMenusu` tür "yonetim"; yeni tasarımda kademedeki müdür ve
-  koordinatör, tam yönetici değil): Kanal (ana sayfa), Yayın planları, Ekip (görevlendirmeler önde),
-  Yönetim (raporlar, üretim panosu, görevler, yetkiliyse organizasyon ve muhasebe); öneriler, posta,
-  stok, paketler aramada. Kademedeki tam yönetici de (kullanıcı: Input müdürü yönetici gibi tasarlanmamıştı,
-  Planlama'nın kutulu sayfasını görüyordu) kokpitte ve bu menüde, hesap sayfaları Yönetim'in sonunda
-  (`yoneticiMenusu`, Planlama menüsündeki gibi); kademe dışındaki tam yöneticinin (kurucu Planlama'da) ana
-  sayfası Planlama'nınki kaldı (kullanıcı isteği), kokpit `#/panel`'de. Bölümler sorumluluktan (kullanıcı:
-  Program müdürü Next Day başlıklarını görüyordu, onun işi programlar; başlıktaki "Sorumlu olduğu birimler"
-  satırı kalktı): plan başlıkları ve özel yayın kapsamda Planlama varsa, görevlendirme ve istatistik muhabir
-  varsa (nabzın "sahada"sı da); kapsamdaki her masaya (Programlar, Ekonomi, Spor) masa paneli
-  (`Kokpit.tsx → MasaPaneli`, `data-kp-masa`: masanın dört içerik alanının sayısı, yayın kararı, görüş
-  bekleyen soru, programa konmamış içerik, Programlar'da bugün yayında olan programlar; "Masayı aç"). Sonraki partiler: telefonun alt çubuğu, yönetici bildirimleri ve akşam özeti, toplantı
-  odası ekranı. Başlık ve dosya satırları her arayüz dilinde sağdan dizilir (kullanıcı: Arapça başlık
-  satırın ortasında, numara solda duruyordu; Next Day başlık kartının kuralı): numara sağda, başlık sağa
-  yaslı, sayılar solda; sayılar, çipler ve "Planda aç" arayüzün yönünde. Planlama ana sayfasının Next Day
-  başlık listesi (`.ap-basliklar`) de. Test `testler/kokpit.cjs`.
+- Yönetim salonu (kullanıcı: yöneticinin sayfası acemi işi görünüyordu; lüks, elit, "kral dairesi"
+  gibi; kalabalık menü ve uygulamanın işleyişiyle ilgili ayrıntı yok; karar bekleyen yok, kararlar
+  toplantıda; panik yaptıracak "çok iş var" görüntüsü yok; raporların, planların ve içeriklerin son
+  hali, personelin performansı, küçük bir tuşla talimat): kurallar `salon.ts` (saf; plan, özel yayın,
+  istatistik hesabı `kokpit.ts`'ten), ekran `ekranlar/yeni/Salon.tsx`. Yeni tasarımda yönetici
+  panelinin yerinde (`YoneticiPaneli` salonu çizer, eski tasarımda eski panel; `#/panel/<birim>`'e
+  inme aynı). Önceki kokpit (nabız ışığı, üretim hattı, birim ışıkları, ön inceleme, görevlendirme
+  şeridi) kalktı.
+  - Beş bölüm, menüyle aynı: Özet (`#/`), Planlar, İçerikler, Ekip, Raporlar (`#/salon/<bölüm>`,
+    izin `sayfaGorebilir("salon")`: kapsamı olan). Menü (`AnaMenu.tsx → yoneticiMenusu`, tür "yonetim";
+    kademedeki müdür ve tam yönetici) yalnız bu beşi; altında "Yönetim" yalnız yetkisi olanın
+    organizasyon ve muhasebesi, tam yöneticide hesap sayfaları da. Next Day, Weekly, paketler, öneriler
+    menüde değil: aramada ve salonun "Planın kendisini aç" bağlantısında. Telefonun alt çubuğu Özet,
+    Planlar, İçerikler, Raporlar; Ekip Menü'de.
+  - Özet: tarih, karşılama ("İyi akşamlar, Kemal."; ad ilk adıyla, unvan yok), tek manşet cümlesi
+    (yarının başlık sayısı, son yedi günde yayına giren, sıradaki özel yayına kalan gün), dört sayı tek
+    şeritte (yayına giren geçen haftayla açık yazıyla, zamanında teslim, öneri kabulü, sahada; muhabir
+    kapsamı yoksa ilk seferde kabul). Sonra numaralı bölümler (I, II…): planlar son hali (Next Day
+    yarının başlıkları, Weekly'nin dosyaları, sıradaki özel yayın; "oku" belgeyi açar), kapsamdaki
+    masalar (dört alanın sayısı, bugünkü programlar; karar yok), yayına giren içerikler (kapak,
+    muhabir, yer, gün; YouTube'sa küçük resmi, değilse paketten türeyen sakin degrade), ekip (ayın en
+    çok iş bitirenleri, son 8 haftanın çizgisi, bugün sahada), raporlar (kapak), en altta
+    talimatlarınız tek sözcük sonuçla ("Planlama'da", "planda", "üretimde", "yayına girdi").
+    Bölümler sorumluluktan: plan ve özel yayın Planlama kapsamdaysa, ekip ve sahada muhabir varsa.
+  - Planlar: kurumun belgesi son haliyle (`NextDayBelgesi`, `HaftalikBelgesi`, `OzelBelgesi`;
+    sekmeler yarın, bugün, Weekly, yaklaşan özel yayınlar), düzenleme yok. İçerikler: son 30 gün gün
+    gün. Ekip: ayın tablosu (biten iş, öneri, kabul, geçen ay; telefonda üç sütun). Raporlar: son
+    dört haftalık öneri raporu ve "Ekip ve üretim" (`#/raporlar`) kapakları.
+  - Talimat: başlığın sağında küçük altın çerçeveli tuş (telefonda yalnız simge), `Pencere`de
+    `TalimatVer` (haber talimatı ya da görev).
+  - Görünüş: menü her sayfada lacivert (`--sl-ray`), vurgu altın (`--sl-altin`; yalnız bu sayfanın
+    vurgusu, durum rengi değil). Salonun sayfalarında (`Kabuk` › `salon-sayfasi`) zemin cihaza göre:
+    açık kipte fildişi, koyu kipte gece (`prefers-color-scheme`; token'lar salonun içinde yeniden
+    tanımlı, üst çubuk ve pencere de geçer); planın belgesi her iki tonda kâğıt (`.sl-kagit`).
+    Başlıklar serif (Cormorant Garamond; Arapça arayüzde Naskh), Arapça başlıklar sade Kufi (Noto Kufi
+    Arabic 500; kullanıcı: Reem Kufi abartılıydı). Düzen haftalık öneri raporunun tasarım ilkelerinden
+    (baş ve son, yakınlık, kademeli açılım, tanıma, ortak alan, sade biçim). Test `testler/salon.cjs`.
 
 ## Haftalık öneri raporu
 
-- Haftalık öneri raporu (kullanıcı: her Perşembe 15:00, yönetici panelinde üstte,
+- Haftalık öneri raporu (kullanıcı: her Perşembe 15:00, yöneticinin sayfasında,
   basınca açılsın, PDF indirilsin, yöneticiye bildirim, Drive'da "Muhabir
   raporları" klasörüne haftalık insin): `oneriRaporu.ts` (hesap),
-  `ekranlar/OneriRaporu.tsx` (sayfa `#/oneri-raporu/<Perşembe>`, panel kartı
+  `ekranlar/OneriRaporu.tsx` (sayfa `#/oneri-raporu/<Perşembe>`, yönetim salonunda kapak, eski panelde kart
   `OneriRaporuKarti`, Drive yükleyici). Hafta önceki Perşembe 15:00 → bu Perşembe
   15:00, İstanbul saati; kimliği bittiği Perşembe.
   - Saklanmaz, kayıttan hesaplanır. Bildirimi gitmiş haftalar `Durum.oneriRaporlari`

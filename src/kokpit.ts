@@ -1,16 +1,13 @@
 /*
- * Yönetici kokpiti (kullanıcı: yöneticiler yoğun, karmaşık bölmeye ilgi
- * göstermez; basit, havalı, genel akışı ve kim ne yapıyor onu görsün, kontrol
- * hissi versin; planın yalnız başlıkları, seçince ayrıntı; muhabir
- * görevlendirmeleri, özel yayınlar ve muhabir istatistikleri önemli). Üç yönetici
- * asistanı ajanla çalışıldı. Saf: kayda bakar, yazmaz; her şey kayıttan hesaplanır.
+ * Yönetici özetlerinin hesabı (yönetim salonu okuyor, ekranlar/yeni/Salon.tsx): planın
+ * başlıkları, haftanın dosyaları, özel yayınlar, muhabir istatistikleri. Saf: kayda bakar, yazmaz;
+ * her şey kayıttan hesaplanır.
  */
 import { muhabirRaporu } from "./muhabirRaporu";
 import { ozelGecti, ozelIcerikleri, ozelNafizeleri, ozelPlanda } from "./ozel";
 import { paketGunu } from "./bitmisPaket";
-import { PANO_SUTUNLARI, panoSutunu, type PanoSutunu } from "./uretim";
 import { gunEkle, haftaBasi, yerelGun } from "./tarih";
-import type { CanliYayin, Durum, Gelisme, Gorevlendirme, HaftalikKalem, NextDayPlan, OzelYayin, Paket, PlanBasligi } from "./veri";
+import type { CanliYayin, Durum, Gelisme, HaftalikKalem, NextDayPlan, OzelYayin, Paket, PlanBasligi } from "./veri";
 
 /* --- Planın başlıkları: başlık önce, ayrıntı seçince --- */
 
@@ -43,10 +40,6 @@ export const planBasliklari = (d: Durum, plan: NextDayPlan): BaslikOzeti[] =>
     };
   });
 
-/** Paketin kararı başlık özetinde: karar bekleyen (taslak, değerlendirmede) ya da kabul. */
-export const paketKarariOzet = (p: Paket): "bekliyor" | "kabul" | "bitti" =>
-  p.durum === "taslak" || p.durum === "degerlendiriliyor" ? "bekliyor" : p.durum === "tamamlandi" ? "bitti" : "kabul";
-
 /* --- Haftanın dosyaları: ana dosyalar ve günlerin dosyaları --- */
 
 export interface HaftaDosyaOzeti {
@@ -74,33 +67,6 @@ export const haftaOzeti = (d: Durum, gun: string) => {
     anaDosyalar: hafta.anaKonular.map((a) => ({ ...a, ad: a.baslikId ? ad(a.baslikId) || a.baslik : a.baslik, dosya: a.baslikId ? dosyalar.get(a.baslikId) : undefined })),
     dosyalar: [...dosyalar.values()].filter((x) => !anaIdler.has(x.baslikId)).sort((a, b) => b.kalemler.length - a.kalemler.length),
   };
-};
-
-/* --- Muhabir görevlendirmeleri: haftanın şeridi --- */
-
-export interface GorevSeridi {
-  g: Gorevlendirme;
-  /** Haftanın içindeki ilk ve son gün (0 Cumartesi … 6 Cuma). */
-  bas: number;
-  son: number;
-  tur: "gorev" | "ozel" | "izin";
-}
-
-export const haftaGunleri = (gun: string) => Array.from({ length: 7 }, (_, i) => gunEkle(haftaBasi(gun), i));
-
-export const haftaninGorevleri = (d: Durum, gun: string): GorevSeridi[] => {
-  const gunler = haftaGunleri(gun);
-  const ilk = gunler[0];
-  const son = gunler[6];
-  return d.gorevlendirmeler
-    .filter((g) => g.durum !== "talep" && g.baslangic <= son && (g.bitis || g.baslangic) >= ilk)
-    .sort((a, b) => a.baslangic.localeCompare(b.baslangic) || a.kisiId.localeCompare(b.kisiId))
-    .map((g) => ({
-      g,
-      bas: Math.max(0, gunler.indexOf(g.baslangic < ilk ? ilk : g.baslangic)),
-      son: gunler.indexOf((g.bitis || g.baslangic) > son ? son : g.bitis || g.baslangic),
-      tur: g.tur === "izin" ? "izin" : g.ozelId ? "ozel" : "gorev",
-    }));
 };
 
 /* --- Özel yayınlar: süren ve yaklaşan --- */
@@ -142,17 +108,6 @@ export const ilkMuhabirler = (d: Durum, ayi: string, en = 5) =>
     .sort((a, b) => b.bu.biten - a.bu.biten || b.onceki.biten - a.onceki.biten)
     .slice(0, en);
 
-/** Ayın kabul ve reddi (bütün muhabirler); takip sayılmaz. */
-export const ayinKabulu = (d: Durum, ayi: string) => {
-  let kabul = 0;
-  let ret = 0;
-  for (const s of muhabirRaporu(d, ayi)) {
-    kabul += s.bu.kabul;
-    ret += s.bu.ret;
-  }
-  return { kabul, ret, oran: kabul + ret ? kabul / (kabul + ret) : null };
-};
-
 /** Son n haftanın öneri ve yayınlanan iş sayısı (haftalar Cumartesi başlar, en eskisi önce). */
 export const haftalikSeri = (d: Durum, gun: string, n = 8) => {
   const bu = haftaBasi(gun);
@@ -166,29 +121,4 @@ export const haftalikSeri = (d: Durum, gun: string, n = 8) => {
       yayin: d.paketler.filter((p) => p.durum === "tamamlandi" && icinde(paketGunu(d, p))).length,
     };
   });
-};
-
-/* --- Üretim hattı: kapsamdaki paketler aşama aşama --- */
-
-export const UZUN_BEKLEME = 180;
-
-export const uretimHatti = (paketler: Paket[], simdi = Date.now()) => {
-  const sutunlar = PANO_SUTUNLARI.filter((s): s is Exclude<PanoSutunu, "grafik"> => s !== "grafik");
-  return sutunlar
-    .map((s) => {
-      const l = paketler.filter((p) => panoSutunu(p) === s);
-      const enUzun = Math.max(0, ...l.map((p) => (simdi - new Date(p.asamaIzi?.[p.adim ?? ""]?.giris ?? p.guncelleme).getTime()) / 60_000));
-      return { sutun: s, sayi: l.length, enUzun };
-    })
-    .filter((x) => x.sutun !== "eski" || x.sayi > 0);
-};
-
-/* --- Kanalın nabzı: birimlerin en kötü ışığı --- */
-
-export type Isik = "iyi" | "uyari" | "kotu";
-export const nabiz = (birimler: { geciken: number; bekleyen: number }[]) => {
-  const geciken = birimler.reduce((n, b) => n + b.geciken, 0);
-  const bekleyen = birimler.reduce((n, b) => n + b.bekleyen, 0);
-  const isik: Isik = geciken ? "kotu" : bekleyen ? "uyari" : "iyi";
-  return { isik, geciken, bekleyen };
 };

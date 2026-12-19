@@ -9,6 +9,8 @@ import { useGercekBen } from "../oturum";
 import { git } from "../yol";
 import type { Kisi } from "../veri";
 import AltCubuk from "./AltCubuk";
+import { birimMenusu } from "./AnaMenu";
+import { useYeniTasarim } from "../tasarimSecimi";
 // Asistan sayfa çizildikten sonra iner (açılış hızı): araçları ve Plan gönder penceresi ağır.
 const Asistan = lazy(() => import("./Asistan"));
 import MobilMenu from "./MobilMenu";
@@ -81,8 +83,12 @@ export default function Kabuk({ ben, sayfa, ortamAcik = false, children }: { ben
   }, [menuGizli]);
   const menuDugmesi = () => (masaustu ? setMenuGizli((g) => !g) : setMenuAcik((a) => !a));
   const menuSayfasi = sayfa === "ortam" ? "" : sayfa;
+  // Yönetim salonu: menü her sayfada lacivert; salonun kendi sayfalarında zemin açık ya da koyu, cihaza göre (tasarim.css).
+  const yeni = useYeniTasarim();
+  const salon = birimMenusu(ben, yeni)?.tur === "yonetim";
+  const salonSayfasi = salon && (sayfa === "ana" || sayfa === "salon" || (sayfa === "panel" && typeof location !== "undefined" && location.hash === "#/panel"));
   return (
-    <div className={`uygulama ${menuAcik ? "menu-acik" : ""} ${menuGizli ? "menu-gizli" : ""} ${ortamAcik ? "ortam-acik" : ""}`}>
+    <div className={`uygulama ${menuAcik ? "menu-acik" : ""} ${menuGizli ? "menu-gizli" : ""} ${ortamAcik ? "ortam-acik" : ""}${salon ? " salon-kabugu" : ""}${salonSayfasi ? " salon-sayfasi" : ""}`}>
       <AnaMenu ben={ben} acik={menuSayfasi} />
       <div className="perde" onClick={kapat} />
       <div className="ana">

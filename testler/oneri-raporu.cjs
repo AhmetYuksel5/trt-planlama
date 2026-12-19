@@ -18,14 +18,16 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.goto(B);
   await p.evaluate(() => localStorage.clear());
   await gir("#/panel");
-  ok((await p.locator("[data-or-panel]").count()) === 1, "panelde haftalık öneri raporu kartı");
+  // Yönetim salonunda rapor kapağı (kullanıcı: raporların son hali salonda; panelin kartı kalktı).
+  const kapak = p.locator('[data-sl-rapor][href^="#/oneri-raporu/"]').first();
+  ok((await kapak.count()) === 1, "salonda haftalık öneri raporu kapağı");
   const kayit = await p.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => /^trt-planlama-v\d+$/.test(k)))));
   ok((kayit.oneriRaporlari ?? []).length === 1, "sistem haftayı işaretledi: " + JSON.stringify(kayit.oneriRaporlari));
   const h = kayit.hareketler.find((x) => x.tip === "oneriRaporuHazir");
   ok(!!h && h.veri.kime.split(",").includes("yo1"), "bildirim yöneticiye gidiyor");
-  await p.locator("[data-or-panel]").click();
+  await kapak.click();
   await p.waitForTimeout(800);
-  ok(/#\/oneri-raporu\//.test(p.url()), "karta basınca rapor açılır");
+  ok(/#\/oneri-raporu\//.test(p.url()), "kapağa basınca rapor açılır");
   ok((await p.locator("[data-oneri-raporu]").count()) === 1, "rapor çizildi");
   // Özet: manşet ve dört sayılık şerit; karar bekleyen yok (kullanıcı: toplantının işi).
   ok((await p.locator("[data-or-ozet] .or-serit-sayi").count()) === 4, "özette dört sayı");

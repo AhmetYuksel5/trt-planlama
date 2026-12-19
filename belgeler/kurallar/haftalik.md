@@ -474,6 +474,8 @@
 - Ön inceleme yalnız günü olmayan (stok) kalemde; inceleyen
   `yetki.ts → onIncelemeci` (kolu kapsamındaki müdür, ekonomide Ekonomi
   birimi). Görüş ya da gerekçeli ret; kabul kararı toplantıda.
+  Yönetim salonunda ön inceleme kartı yok (kullanıcı: yöneticiye karar bekleyen
+  verilmez); müdür Weekly sayfasında yapar (salonun Planlar › Weekly › "Planın kendisini aç").
 
 ### Kesinleşince kabul edilen haber Next Day'e onaylı paket…
 

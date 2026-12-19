@@ -64,6 +64,8 @@ const OzelSayfa = lazy(() => import("./ekranlar/OzelYayin").then((m) => ({ defau
 const OneriRaporuSayfasi = lazy(() => import("./ekranlar/OneriRaporu").then((m) => ({ default: m.OneriRaporuSayfasi })));
 const RaporDriveYukleyici = lazy(() => import("./ekranlar/OneriRaporu").then((m) => ({ default: m.RaporDriveYukleyici })));
 const Karakutu = lazy(() => import("./ekranlar/Karakutu").then((m) => ({ default: m.Karakutu })));
+import type { SalonBolumu } from "./ekranlar/yeni/Salon";
+const Salon = lazy(() => import("./ekranlar/yeni/Salon"));
 const OlcumSayfasi = lazy(() => import("./ekranlar/Olcum").then((m) => ({ default: m.OlcumSayfasi })));
 // Isı katmanı yalnız açıkken iner (olcum.ts → isiKatmani).
 const IsiKatmani = lazy(() => import("./bilesenler/IsiKatmani").then((m) => ({ default: m.IsiKatmani })));
@@ -404,6 +406,9 @@ export default function App() {
         break;
       case "karakutu":
         icerik = <Karakutu ben={ben} />;
+        break;
+      case "salon":
+        icerik = <Salon ben={ben} bolum={yol.id as SalonBolumu | undefined} alt={yol.alt} />;
         break;
       case "olcum":
         icerik = <OlcumSayfasi ben={ben} />;

@@ -175,7 +175,7 @@ export const MENU: Grup[] = [
     maddeler: [
       // Muhabir ücretleri örnek sayfası yerine Muhasebe (anlaşmalar, aylık döküm; gizli).
       { sayfa: "muhasebe", ad: "mMuhasebe", kisa: "kaMuhasebe", ikon: Calculator },
-      { sayfa: "raporlar", ad: "mRaporlar", kisa: "kaRaporlar", ikon: ChartColumn },
+      { sayfa: "raporlar", ad: "slRaporlar", kisa: "kaRaporlar", ikon: ChartColumn },
       // Kullanım ölçümü ve ısı katmanı (olcum.ts): yalnız tam yönetici (yetki.ts → sayfaGorebilir).
       { sayfa: "olcum", ad: "olcumBaslik", kisa: "olcumBaslik", ikon: Flame },
       { sayfa: "plan", ad: "mProjePlani", kisa: "kaProjePlani", ikon: BookOpen },
@@ -344,28 +344,38 @@ export const planlamaMenusu = (ben: Kisi): Grup[] => {
  * (raporlar, üretim panosu, görevler, yetkiliyse organizasyon ve muhasebe).
  * Öneriler, posta, stok ve paketler aramada (Ctrl+K) ve adresle.
  */
+/*
+ * Yönetim salonunun menüsü (kullanıcı: menüler olabildiğince sade; kalabalık menü ve iş akışı ayrıntısı
+ * yok): beş bölüm, salonla aynı (Özet, Planlar, İçerikler, Ekip, Raporlar). Planların ve paketlerin
+ * çalışma sayfaları aramada ve salonun "Planın kendisini aç" bağlantısında. Altta yalnız yetkisi olanın
+ * yönetim sayfaları (organizasyon, muhasebe; tam yönetici hesap sayfaları da).
+ */
 export const yoneticiMenusu = (ben: Kisi): Grup[] => {
-  const tablodan = (s: string, ek: Partial<Madde> = {}): Madde | undefined => {
+  const tablodan = (s: string): Madde | undefined => {
     const m = MENU.flatMap((g) => g.maddeler).find((x) => x.sayfa === s);
-    return m && { ...m, say: undefined, ...ek };
+    return m && maddeGorunur(ben, m) ? { ...m, say: undefined } : undefined;
   };
-  const grup = (ad: Anahtar | undefined, maddeler: (Madde | false | undefined)[]): Grup => ({
-    ad,
-    maddeler: maddeler.filter((m): m is Madde => !!m && maddeGorunur(ben, m)),
-  });
-  const gruplar = [
-    grup(undefined, [tablodan("ana", { ad: "kpKanal", kisa: "kpKanal", ikon: Gauge })]),
-    grup("mgYayinPlanlari", [tablodan("nextday"), tablodan("haftalik"), tablodan("aylik"), tablodan("ozel"), tablodan("takvim"), tablodan("harita")]),
-    grup("mgEkip", [tablodan("hareketler"), tablodan("muhabirler"), tablodan("personel"), tablodan("izinler")]),
-    grup("mgYonetim", [tablodan("raporlar"), tablodan("uretim"), tablodan("videolar"), tablodan("gorevler"), tablodan("organizasyon"), tablodan("muhasebe"), tablodan("gundem")]),
-  ];
-  // Kademedeki tam yönetici (ör. Input müdürü) hesap sayfalarını kaybetmesin: Planlama menüsündeki gibi Yönetim'in sonunda.
+  const salon = sayfaGorebilir(ben, "salon");
+  const bolum = (sayfa: string, ad: Anahtar, ikon: LucideIcon): Madde | undefined => (salon ? { sayfa, ad, kisa: ad, ikon } : undefined);
+  const ana: Madde[] = [
+    { sayfa: "ana", ad: "slOzet", kisa: "slOzet", ikon: House },
+    bolum("salon/planlar", "slPlanlar", CalendarDays),
+    bolum("salon/icerikler", "slIcerikler", Clapperboard),
+    bolum("salon/ekip", "slEkip", Users),
+    bolum("salon/raporlar", "slRaporlar", ChartColumn),
+  ].filter((m): m is Madde => !!m);
+  const yonetim = [tablodan("organizasyon"), tablodan("muhasebe")].filter((m): m is Madde => !!m);
+  // Kademedeki tam yönetici (ör. koordinatör) hesap sayfalarını kaybetmesin.
   if (ben.hesapYoneticisi) {
-    const var_ = new Set(gruplar.flatMap((g) => g.maddeler.map((m) => m.sayfa)));
-    const kalan = MENU.flatMap((g) => g.maddeler).filter((m) => !var_.has(m.sayfa) && !MUHABIR_ALT.includes(m.sayfa) && maddeGorunur(ben, m));
-    gruplar[3].maddeler.push(...kalan.map((m) => ({ ...m, say: undefined })));
+    const var_ = new Set([...ana, ...yonetim].map((m) => m.sayfa));
+    const SALONDA = ["nextday", "haftalik", "aylik", "ozel", "takvim", "harita", "hareketler", "muhabirler", "personel", "izinler", "raporlar", "uretim", "videolar", "gorevler", "gundem", "paketler", "oneriler", "posta", "stok"];
+    yonetim.push(
+      ...MENU.flatMap((g) => g.maddeler)
+        .filter((m) => !var_.has(m.sayfa) && !SALONDA.includes(m.sayfa) && !MUHABIR_ALT.includes(m.sayfa) && maddeGorunur(ben, m))
+        .map((m) => ({ ...m, say: undefined })),
+    );
   }
-  return gruplar.filter((g) => g.maddeler.length > 0);
+  return [{ ad: undefined, maddeler: ana }, ...(yonetim.length ? [{ ad: "mgYonetim" as Anahtar, maddeler: yonetim }] : [])];
 };
 
 /* Yeni tasarımda Planlama'nın kendi menüsü ve ana sayfası: Planlama (ve onun "gibi" çalışan birim) ve tam yönetici (kullanıcı isteği; önce tam yönetici eski menüde kalıyordu). */
@@ -484,11 +494,12 @@ export default function AnaMenu({ ben, acik }: { ben: Kisi; acik: string }) {
   return (
     <nav className={`menu${masa ? ` masa-${masa}` : ""}`} id="ana-menu" aria-label={t("anaMenu")}>
       <a className="marka" href="#/" aria-label={t("uygulama")}>
-        <Logo koyu={!yeniTasarim} />
+        {/* Yönetim salonunda menü lacivert: açık yazılı logo, altında salonun adı. */}
+        <Logo koyu={!yeniTasarim || masa === "yonetim"} />
       </a>
-      <span className="marka-alt">{t("markaAlt")}</span>
+      <span className="marka-alt">{t(masa === "yonetim" ? "slMarkaAlt" : "markaAlt")}</span>
       {/* Muhabirin adı sayfanın üstünde tek satırda (Kabuk); menüde ayrıca kutu yok. */}
-      {!muhabir && <div className="birim-kutusu">
+      {!muhabir && masa !== "yonetim" && <div className="birim-kutusu">
         <Building size={20} />
         <div>
           {muhabir ? ad(ben) : birimAdi(ben.birim)}
