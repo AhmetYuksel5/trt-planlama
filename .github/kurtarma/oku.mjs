@@ -28,7 +28,26 @@ for (const d of await listele("postaMesajlari")) {
   const t = `${p?.konu ?? ""}\n${p?.tamMetin ?? ""}`;
   if (p && ARA.some((a) => t.includes(a))) posta.push({ id: p.id, konu: p.konu, zaman: p.zaman, giden: p.giden, ekler: p.ekler, tamMetin: p.tamMetin });
 }
-const veri = Buffer.from(JSON.stringify({ silinen: [...idler], m: Object.fromEntries(silinen.map((d) => [bid(d), (d.fields?.m?.arrayValue?.values ?? []).map((v) => v.stringValue)])), ozel, hareket, kisiler, posta }));
+// TARA verilirse: bütün koleksiyonlarda aranan sözcüğün geçtiği belgeler (posta hariç), yalnız eşleşen satırlar.
+const tarama = [];
+if (process.env.TARA) {
+  const kollar = (await iste(":listCollectionIds", { pageSize: 300 })).collectionIds ?? [];
+  for (const kol of kollar) {
+    if (["postaMesajlari", "kurtarma"].includes(kol)) continue;
+    let l; try { l = await listele(kol); } catch { continue; }
+    for (const d of l) {
+      if (sil(d)) continue;
+      for (const [ad, deger] of Object.entries(d.fields ?? {})) {
+        let t = deger.stringValue;
+        if (!t) continue;
+        if (ad === "yjs") t = Buffer.from(t, "base64").toString("utf8");
+        if (!ARA.some((a) => t.includes(a))) continue;
+        tarama.push({ kol, id: bid(d), alan: ad, z: d.fields?.z?.timestampValue, parca: t.length > 20000 ? t.slice(0, 20000) : t });
+      }
+    }
+  }
+}
+const veri = Buffer.from(JSON.stringify({ tarama, silinen: [...idler], m: Object.fromEntries(silinen.map((d) => [bid(d), (d.fields?.m?.arrayValue?.values ?? []).map((v) => v.stringValue)])), ozel, hareket, kisiler, posta }));
 const k = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv("aes-256-gcm", k, iv);
 const sifreli = Buffer.concat([c.update(veri), c.final(), c.getAuthTag()]);
