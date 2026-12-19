@@ -371,6 +371,14 @@
   bütün dinlenenlerden (kısıtlı kişinin tek belgeleri, genel ayar dahil)
   sunucu teyidiyle, bir kez olunca bağlantı kopsa da sürer. Hesap
   geçişleri de eşitlenince (`kip.ts → sunucuyaEsitOlunca`).
+  Açılış hızı (kullanıcı: ilk sayfaya gelme yavaş; altmış koleksiyonun ilk görüntüsü tek sırada
+  bekleniyordu): Firebase kitaplığı ve oturum çizimle paralel başlar (`main.tsx`; `gercekKipiBaslat` bir
+  kez kurar). Kendi kişi kaydı önce önbellekten, sunucu teyidi arkadan (pasif ya da silinmişse oturum
+  kapanır). Ekran öncelikli takım gelince açılır (`depo/firebase.ts → ONCELIKLI`: kişiler, genel ayar,
+  yapı, şehirler, başlıklar, plan başlıkları, planlar, gelişmeler, öneriler, paketler, haftalık, kişinin
+  kendi ayarları); öbür koleksiyonlar ekran açılınca dinlenir ve gelince ekranı günceller. Eşitlik
+  (yazış kapısı) onları da bekler: ertelenenler baştan `dinlenen`e yazılır. Kısıtlı kişide hepsi beklenir.
+  Açılış adımları `performance.mark("pf:…")` (firebase, oturum, kendi, ilk:<koleksiyon>, kayit-hazir).
   `kaydet` yazıp yazmadığını döndürür; metin yazılan yer (takip satırı, yeni
   takip, işin yazışması) eşitlenmemiş kayıtta işi bekletir, düğme "Eşitleniyor ·
   eşitlenince kaydedilecek" der, eşitlenince en taze kayıtla yazar, metin ancak

@@ -11,7 +11,8 @@ import { servisBetiginiKaydet } from "./bildirim";
 import { surumIzle } from "./surum";
 import { kanalHatirla } from "./kullanim";
 import { iosSabitDuzelt } from "./iosSabit";
-import { GERCEK } from "./kip";
+import { GERCEK, firebaseYukle } from "./kip";
+import { gercekKipKurulu } from "./firebase-ayar";
 import { ornekVeriyiTak } from "./veri";
 
 servisBetiginiKaydet();
@@ -36,7 +37,12 @@ const ciz = () =>
   );
 
 // Demoda örnek veri ayrı parçadan, çizimden önce (veri.ts → ornekVeriyiTak); gerçek kip indirmez.
-if (GERCEK) ciz();
+// Gerçek kipte Firebase kitaplığı ve oturum çizimle paralel başlar (kullanıcı: ilk sayfaya gelme yavaş): App'in
+// efektini beklemiyor; App yine çağırıyor, başlatıcı bir kez kurar.
+if (GERCEK) {
+  if (gercekKipKurulu()) void firebaseYukle().then((f) => f.gercekKipiBaslat());
+  ciz();
+}
 else
   void import("./ornekParcasi").then((p) => {
     ornekVeriyiTak(p);

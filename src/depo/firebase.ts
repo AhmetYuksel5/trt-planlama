@@ -23,6 +23,8 @@ import {
   doc,
   documentId,
   getDoc,
+  getDocFromCache,
+  getDocFromServer,
   getDocs,
   getDocsFromCache,
   initializeFirestore,
@@ -66,6 +68,14 @@ import { BIRLESEN_ALANLAR, belgeBirlestir, depoHali, duzBaslik, duzdenBaslik, PL
 
 let auth: Auth;
 let db: Firestore;
+/* Açılışın zaman işaretleri (kullanıcı: ilk sayfaya gelme yavaş): ölçümde hangi adımın beklettiği görünsün. */
+const isaret = (ad: string) => {
+  try {
+    performance.mark(`pf:${ad}`);
+  } catch {
+    /* eski tarayıcı */
+  }
+};
 
 export const baslat = () => {
   if (auth) return;
@@ -99,10 +109,16 @@ export const kisiHali = async (u: User): Promise<KisiHali> => {
  * Kişi kaydı yoksa (davet bağlantısıyla yeni gelmiş) giriş ekranı
  * kaydı tamamlıyor; pasif kişi kayda erişemiyor.
  */
+let basladi = false;
 export const gercekKipiBaslat = () => {
+  // Açılışta main.tsx çizimle paralel başlatıyor, App de çağırıyor: oturum dinleyicisi bir kez kurulsun.
+  if (basladi) return;
+  basladi = true;
   baslat();
   let kopar: (() => void) | null = null;
+  isaret("firebase");
   onAuthStateChanged(auth, async (u) => {
+    isaret("oturum");
     kopar?.();
     kopar = null;
     if (!u) {
@@ -111,8 +127,28 @@ export const gercekKipiBaslat = () => {
       return;
     }
     try {
-      const ks = await getDoc(doc(db, "kisiler", u.uid));
+      /*
+       * Kendi kaydı önce bu cihazın önbelleğinden (kullanıcı: ilk sayfaya gelme yavaş; her açılışta sunucuya bir
+       * gidiş-dönüş bekleniyordu). Önbellekte yoksa sunucudan. Önbellekten açıldıysa sunucu teyidi arkadan gelir:
+       * bu arada pasife alınmış ya da silinmişse oturum kapanır.
+       */
+      const onbellekten = await getDocFromCache(doc(db, "kisiler", u.uid)).catch(() => null);
+      const ks = onbellekten?.exists() ? onbellekten : await getDoc(doc(db, "kisiler", u.uid));
       const kendi = ks.exists() ? (ks.data() as OgeBelgesi) : undefined;
+      isaret(onbellekten?.exists() ? "kendi-onbellek" : "kendi-sunucu");
+      if (onbellekten?.exists())
+        void getDocFromServer(doc(db, "kisiler", u.uid))
+          .then((s) => {
+            if (auth.currentUser?.uid !== u.uid) return;
+            if (!s.exists() || (s.data() as OgeBelgesi).pasif) {
+              kopar?.();
+              kopar = null;
+              gercekDurumuYaz({ tur: s.exists() ? "pasif" : "giris" });
+            }
+          })
+          .catch(() => {
+            /* çevrimdışı: önbellekteki kayıtla devam */
+          });
       if (!kendi || kendi.pasif) {
         gercekDurumuYaz({ tur: kendi ? "pasif" : "giris" });
         return;
@@ -322,6 +358,12 @@ export const postaDinle = (): Promise<void> => {
   return postaGeldi ? Promise.resolve() : new Promise((r) => postaBekleyenler.push(r));
 };
 
+/*
+ * İlk ekranın ihtiyacı (menü, yetki ve ana sayfalar): kişiler, genel ayar, kurum yapısı, şehirler, kişinin kendi
+ * ayarları ve plan, öneri, paket kayıtları. Bunlar gelince ekran açılır, öbür koleksiyonlar arkadan.
+ */
+const ONCELIKLI = new Set<string>(["kisiler", GENEL.koleksiyon, "yapilar", "sehirler", "basliklar", PLAN_BASLIKLARI, "planlar", "gelismeler", "oneriler", "paketler", "haftalik", ...HARITA_ALANLARI]);
+
 const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() => void) => {
   const uid = auth.currentUser?.uid ?? "";
   // Kısıtlı kişi (muhabir, onay bekleyen kayıt) yalnız erişim listesinde adı geçen belgeleri istiyor; kural da yalnız onları veriyor.
@@ -365,15 +407,25 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
     }
   };
   let bagli = false;
+  let ertelenen: (() => void) | null = null;
   const iptal: Unsubscribe[] = [];
 
   const geldi = (anahtar: string, degisti: boolean) => {
     if (!bagli) {
+      if (bekleyen.has(anahtar)) isaret(`ilk:${anahtar}`);
       bekleyen.delete(anahtar);
-      if (bekleyen.size) return;
+      /*
+       * Ekran öncelikli takım gelince açılır (kullanıcı: ilk sayfaya gelme yavaş; altmış koleksiyonun hepsi
+       * bekleniyordu): gerisi arkadan dolar, gelen her koleksiyon ekranı günceller. Yazış yine bütün kayıt
+       * sunucuyla eşitlenince (veri.ts → kaydet, sunucuyaEsitMi). Kısıtlı kişinin dinlediği az: hepsi beklenir.
+       */
+      if (kisitli ? bekleyen.size : [...bekleyen].some((k) => ONCELIKLI.has(k.split("/")[0]))) return;
       bagli = true;
+      isaret("kayit-hazir");
       uzakDepoyuTak({ yaz }, d);
       hazir(kisitli);
+      // Ekran açıldı: öncelikli olmayan koleksiyonlar şimdi dinlenir (yukarıda, kayıt bağlanırken).
+      setTimeout(() => ertelenen?.());
       // Önbellekten gelen bayat görüntüyle değil, sunucu teyidinden sonra: yoksa eski listeler yeniden yazılırdı.
       if (!kisitli && kendi.hesapYoneticisi)
         setTimeout(() =>
@@ -619,20 +671,45 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
     );
   };
 
+  // Genel ayar önce: öncelikli takımda (ekran onu bekliyor).
+  bekle(GENEL.koleksiyon);
+  iptal.push(
+    onSnapshot(
+      doc(db, GENEL.koleksiyon, GENEL.id),
+      { includeMetadataChanges: true },
+      (s) => {
+        const sayac = (s.data()?.sayac as number | undefined) ?? 0;
+        const geriBildirimAyari = s.data()?.geriBildirimAyari as Durum["geriBildirimAyari"];
+        const newsdeskDevrede = s.data()?.newsdeskDevrede === true || undefined;
+        const sayimBaslangici = (s.data()?.sayimBaslangici as string | undefined) || undefined;
+        const gundemPaylasim = s.data()?.gundemPaylasim as Durum["gundemPaylasim"];
+        const staffingEslesmeleri = s.data()?.staffingEslesmeleri as Durum["staffingEslesmeleri"];
+        const gorselAdresi = (s.data()?.gorselAdresi as string | undefined) || undefined;
+        const okumaHizi = (s.data()?.okumaHizi as number | undefined) || undefined;
+        const oneriRaporlari = (s.data()?.oneriRaporlari as string[] | undefined)?.length ? (s.data()?.oneriRaporlari as string[]) : undefined;
+        const cagriDisi = (s.data()?.cagriDisi as string[] | undefined)?.length ? (s.data()?.cagriDisi as string[]) : undefined;
+        const degisti =
+          sayac !== d.sayac ||
+          JSON.stringify(geriBildirimAyari) !== JSON.stringify(d.geriBildirimAyari) ||
+          newsdeskDevrede !== d.newsdeskDevrede ||
+          sayimBaslangici !== d.sayimBaslangici ||
+          JSON.stringify(gundemPaylasim) !== JSON.stringify(d.gundemPaylasim) ||
+          JSON.stringify(staffingEslesmeleri) !== JSON.stringify(d.staffingEslesmeleri) ||
+          gorselAdresi !== d.gorselAdresi ||
+          JSON.stringify(oneriRaporlari) !== JSON.stringify(d.oneriRaporlari) ||
+          okumaHizi !== d.okumaHizi ||
+          JSON.stringify(cagriDisi) !== JSON.stringify(d.cagriDisi);
+        if (degisti) d = { ...d, sayac, geriBildirimAyari, newsdeskDevrede, sayimBaslangici, gundemPaylasim, staffingEslesmeleri, gorselAdresi, oneriRaporlari, okumaHizi, cagriDisi };
+        sunucuGeldi(GENEL.koleksiyon, s);
+        geldi(GENEL.koleksiyon, degisti);
+      },
+      hata,
+    ),
+  );
+
   if (!kisitli) {
     // Muhasebenin koleksiyonları yalnız okuyabilene: kuralın reddi bütün dinlemeyi durdururdu.
     const muhasebe = muhasebeOkur(kendi);
-    // Kişiden kişiye mesajı yalnız iki taraf okur (kural): personel de yalnız kendi konuşmalarını dinler.
-    for (const alan of DIZI_ALANLARI)
-      if (alan !== "postaMesajlari" && (muhasebe || !(MUHASEBE_ALANLARI as readonly string[]).includes(alan))) diziDinle(alan, alan === "dogrudanMesajlar" ? "suz" : farkAlaniMi(alan) ? "fark" : "tam");
-    diziDinle(PLAN_BASLIKLARI, "fark");
-    let postaAcik = false;
-    postaBaslat = () => {
-      if (postaAcik || durdu) return;
-      postaAcik = true;
-      diziDinle("postaMesajlari", "fark");
-    };
-    if (postaKullaniyor()) postaBaslat();
     /*
      * Kişiye bağlı ayarlar (ana sayfa düzeni, kısayollar, okundu, posta okuma izi…) yalnız kişinin kendisininki:
      * bu koleksiyonlarda fark sorgusu yok, her sekme her açılışta herkesinkini baştan okuyordu (50 kişide
@@ -648,6 +725,32 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
           belgeDinle(alan, uid, () => haritaKur(alan));
         }
       }
+    // Kişiden kişiye mesajı yalnız iki taraf okur (kural): personel de yalnız kendi konuşmalarını dinler.
+    // Öncelikli koleksiyonlar önce dinlenir: Firestore önbellek okumalarını sırayla yapıyor, ekran onları bekliyor.
+    /*
+     * Öbürleri ekran açılınca dinlenir: farkla okunan koleksiyon önce önbelleği okuyup dinleyicisini sonra kuruyor,
+     * o arada sıraya giren kırk küsur okuma öncelikliyi sona itiyordu. Eşitlik (yazış kapısı) onları da beklesin
+     * diye dinlenecekler baştan yazılır.
+     */
+    const dinle = (alan: string) => {
+      if (alan === PLAN_BASLIKLARI) diziDinle(alan, "fark");
+      else if (alan !== "postaMesajlari" && (muhasebe || !(MUHASEBE_ALANLARI as readonly string[]).includes(alan))) diziDinle(alan, alan === "dogrudanMesajlar" ? "suz" : farkAlaniMi(alan) ? "fark" : "tam");
+    };
+    const alanlar = [...DIZI_ALANLARI, PLAN_BASLIKLARI].filter((x) => x === PLAN_BASLIKLARI || (x !== "postaMesajlari" && (muhasebe || !(MUHASEBE_ALANLARI as readonly string[]).includes(x))));
+    for (const alan of alanlar.filter((x) => ONCELIKLI.has(x))) dinle(alan);
+    const sonra = alanlar.filter((x) => !ONCELIKLI.has(x));
+    for (const alan of sonra) dinlenen.add(alan);
+    ertelenen = () => {
+      ertelenen = null;
+      for (const alan of sonra) if (!durdu) dinle(alan);
+    };
+    let postaAcik = false;
+    postaBaslat = () => {
+      if (postaAcik || durdu) return;
+      postaAcik = true;
+      diziDinle("postaMesajlari", "fark");
+    };
+    if (postaKullaniyor()) postaBaslat();
   } else {
     for (const alan of KISITLI_OKUR) diziDinle(alan, "suz");
     // Yapı (birim ve ünvan adları, akış) herkese açık.
@@ -686,40 +789,6 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
     for (const anahtar of new Set([`${uid}:muhabir`, `${uid}:${birim}`])) belgeDinle("anaSayfa", anahtar, () => haritaKur("anaSayfa"));
   }
 
-  bekle(GENEL.koleksiyon);
-  iptal.push(
-    onSnapshot(
-      doc(db, GENEL.koleksiyon, GENEL.id),
-      { includeMetadataChanges: true },
-      (s) => {
-        const sayac = (s.data()?.sayac as number | undefined) ?? 0;
-        const geriBildirimAyari = s.data()?.geriBildirimAyari as Durum["geriBildirimAyari"];
-        const newsdeskDevrede = s.data()?.newsdeskDevrede === true || undefined;
-        const sayimBaslangici = (s.data()?.sayimBaslangici as string | undefined) || undefined;
-        const gundemPaylasim = s.data()?.gundemPaylasim as Durum["gundemPaylasim"];
-        const staffingEslesmeleri = s.data()?.staffingEslesmeleri as Durum["staffingEslesmeleri"];
-        const gorselAdresi = (s.data()?.gorselAdresi as string | undefined) || undefined;
-        const okumaHizi = (s.data()?.okumaHizi as number | undefined) || undefined;
-        const oneriRaporlari = (s.data()?.oneriRaporlari as string[] | undefined)?.length ? (s.data()?.oneriRaporlari as string[]) : undefined;
-        const cagriDisi = (s.data()?.cagriDisi as string[] | undefined)?.length ? (s.data()?.cagriDisi as string[]) : undefined;
-        const degisti =
-          sayac !== d.sayac ||
-          JSON.stringify(geriBildirimAyari) !== JSON.stringify(d.geriBildirimAyari) ||
-          newsdeskDevrede !== d.newsdeskDevrede ||
-          sayimBaslangici !== d.sayimBaslangici ||
-          JSON.stringify(gundemPaylasim) !== JSON.stringify(d.gundemPaylasim) ||
-          JSON.stringify(staffingEslesmeleri) !== JSON.stringify(d.staffingEslesmeleri) ||
-          gorselAdresi !== d.gorselAdresi ||
-          JSON.stringify(oneriRaporlari) !== JSON.stringify(d.oneriRaporlari) ||
-          okumaHizi !== d.okumaHizi ||
-          JSON.stringify(cagriDisi) !== JSON.stringify(d.cagriDisi);
-        if (degisti) d = { ...d, sayac, geriBildirimAyari, newsdeskDevrede, sayimBaslangici, gundemPaylasim, staffingEslesmeleri, gorselAdresi, oneriRaporlari, okumaHizi, cagriDisi };
-        sunucuGeldi(GENEL.koleksiyon, s);
-        geldi(GENEL.koleksiyon, degisti);
-      },
-      hata,
-    ),
-  );
 
   /*
    * Tam yönetici açılışta erişim listelerini ve kişilerin kısıt işaretini
