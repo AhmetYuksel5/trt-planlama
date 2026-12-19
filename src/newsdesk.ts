@@ -1,4 +1,5 @@
 import { asamaListesi, gorunenSahip, parcaliMi } from "./akis";
+import { paketTbcMi } from "./etiketler";
 import { muhabirDurumu } from "./muhabirDurumu";
 import type { BirimId, Durum, Kisi, NextDayPlan, Paket } from "./veri";
 import { gunEkle } from "./tarih";
@@ -36,7 +37,7 @@ export const yayinGrubu = (p: Paket, planId: string): YayinGrubu | null => {
   if (p.planId !== planId || p.durum === "iptal" || p.stok) return null;
   if (p.newsdeskRed) return "red";
   if (p.durum === "tamamlandi") return "teslim";
-  if (p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi)) return "tbc";
+  if (paketTbcMi(p)) return "tbc";
   return "suruyor";
 };
 

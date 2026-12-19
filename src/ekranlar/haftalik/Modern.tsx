@@ -8,7 +8,7 @@ import { ToplantiNotlari } from "./Toplanti";
 import { gunAdi, kisaGunAdi, tarihYaz, useDil } from "../../dil";
 import { haftaCanliNafizeSil, kalemSil } from "../../eylemler";
 import { kisiAr, muhabirYeri, satir, sehirAr } from "../../etiketler";
-import { gundemde, haftaGunleri, haftaSonu, kalemKilitli } from "../../haftalik";
+import { gundemde, haftaGunleri, haftaSonu, kalemKilitli, kalemPaketParcalari } from "../../haftalik";
 import { kisiBul, sahaGorevi, useVeri, type HaftaCanli, type HaftaNafize, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararVerebilir, toplantiNotuGorur, yapabilir } from "../../yetki";
 import { nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
@@ -21,7 +21,7 @@ import { OzelNafizeKaydi } from "../OzelCikti";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
 import { NafizeBilgileri } from "../nextday/Nafize";
 import { ozelGunPlani } from "../../ozel";
-import { paketMuhabirAdi, paketYeri, pkgGruplari } from "../../etiketler";
+import { paketMuhabirYeri, paketYeri, pkgGruplari } from "../../etiketler";
 import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "./haftaSurukle";
 import { BolumAcik } from "../nextday/Bolumler";
 import { useTelefon } from "../takvim/ortak";
@@ -319,11 +319,7 @@ function MhDosya({
             kalemPkgEtiketi(k),
             "e-pkg",
             <>
-              {satir(
-                k.yer || k.muhabirYerleri?.[k.muhabirler[0]] || sehirAr(kisiBul(v, k.muhabirler[0])?.sehir),
-                kalemStrapYazisi(k),
-                muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(v, id))), k.muhabirTbc),
-              )}
+              {satir(kalemPaketParcalari(v, k).yer, kalemStrapYazisi(k), k.inhouse ? kalemPaketParcalari(v, k).muhabir : muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(v, id))), k.muhabirTbc))}
               {karar && hafta.durum !== "hazirlik" && (
                 <span className="mh-karar">
                   <KararSecici ben={ben} hafta={hafta} kalem={k} adli={telefon} />
@@ -559,7 +555,7 @@ function MhOzel({ ozelId, tarih }: { ozelId: string; tarih: string }) {
           `p-${p.id}`,
           ad,
           "e-pkg",
-          satir(paketYeri(p), p.baslik, muhabirYeri([paketMuhabirAdi(p, (id) => kisiAr(kisiBul(v, id)))], p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))),
+          satir(paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))),
           { "data-gun-ozel-pkg": p.id },
         ),
       );

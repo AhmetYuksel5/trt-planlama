@@ -72,9 +72,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Planlama'nın Stok sayfasında ekonomi paketi yok
   await kim("pl6"); await git("#/stok");
   ok((await p.locator('a[href="#/paketler/t-ek-eski"]').count()) === 0, "ekonomi paketi Stok'ta değil");
+  // Özel yayının in-house dağıtımı kalktı: dağıtılmamış talep in-house içerik oldu, Stok'ta dağıtım listesi yok.
+  ok((await p.locator("[data-ozel-talep-alani]").count()) === 0, "Stok'ta özel yayın dağıtım listesi yok");
   if (ids.ozel) {
-    ok((await p.locator("[data-ozel-talep-alani]").count()) === 1, "özel yayın paketleri Stok sayfasında, stok ekibinde");
-    ok((await p.locator("[data-ozel-talep-alani]").innerText()).includes("اختبار t-oz"), "in-house özel paket stok ekibinin listesinde");
+    const toz = (await durum()).paketler.find((x) => x.id === "t-oz");
+    ok(!!toz?.inhouse && !!toz?.gorev, "dağıtılmamış in-house talep in-house içerik oldu");
   }
   await kim("ou1"); await git("#/");
   ok((await p.locator("[data-ozel-talep-alani]").count()) === 0, "Output'un ana sayfasında özel yayın paket kartı yok");

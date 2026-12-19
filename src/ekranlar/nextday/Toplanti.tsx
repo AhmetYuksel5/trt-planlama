@@ -6,6 +6,7 @@ import { GeriBag } from "../../bilesenler/GeriBag";
 import { Icerik, PaketDurumRozeti, Pencere, bildir } from "../../bilesenler/Parcalar";
 import { FormAlt } from "./Formlar";
 import { tarihYaz, useDil } from "../../dil";
+import { INHOUSE } from "../../etiketler";
 import { paketDurum, paketKararNotu, paketReddet, sahneSec } from "../../eylemler";
 import { useSekmeAdi } from "../../sekmeAdi";
 import { kisiBul, paketBul, useVeri, type Kisi, type NextDayPlan, type Paket } from "../../veri";
@@ -184,7 +185,7 @@ function PaketKarari({ ben, paket: p, karar, kabul, ret }: { ben: Kisi; paket: P
           </p>
           <Icerik blok>{p.baslik}</Icerik>
           <small>
-            {muhabir ? ad(muhabir) : p.muhabirTbc ? "TBC" : "—"} · <PaketDurumRozeti paket={p} />
+            {muhabir ? ad(muhabir) : p.inhouse ? [INHOUSE, p.muhabirAdi].filter(Boolean).join(" · ") : p.muhabirTbc ? "TBC" : "—"} · <PaketDurumRozeti paket={p} />
           </small>
           <KararNotlari kalem={p} />
           <a className="dugme dugme-sade dugme-kucuk" href={`#/paketler/${p.id}`}>

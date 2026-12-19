@@ -431,16 +431,19 @@
   (`paketGorebilir`, `ozelPaketTeslimEdebilir`); Planlama "Görevlendirildi"yi
   ayrıca işaretler (`ozelPaketGorevVer`, `ozelGorevVerebilir`; başlamadan
   geri alınır), görev ve bildirim muhabire o an, yayının adıyla
-  (`ozelPaketAtandi`). In-house'ta görevlendirme stok ekibinin seçimi.
+  (`ozelPaketAtandi`). In-house'ta dağıtım yok (aşağıda: in-house içerik).
   Aşamaları (`ozelPaketAsamasi`): öneri → onaylandı →
   görevlendirildi (muhabir ya da hazırlayan) → hazırlanıyor (`ozelBasladi`,
   işi yapan ya da Planlama) → hazır (`tamamlandi`); ilerleyiş önerinin
   izine de düşer (`paketOnerisiIzi`), notlar öneride. Öneri kaydından önce
   doğrudan açılmış taslak paket önerisiz satır olarak sürer
-  (`ozelPaketSatirlari`, `ozelPaketOnayla`). In-house görev Planlama'nın stok
-  ekibine düşer, stok ekibi (`ozelPaketDagitabilir`) birine verir
-  (`hazirlayanId`, `ozelPaketAta`; Stok sayfasının başında "Özel yayın
-  paket talepleri", yayının adıyla; önce Output'taydı); dış muhabir görevi
+  (`ozelPaketSatirlari`, `ozelPaketOnayla`). In-house paket (kullanıcı: Planlama
+  görevlendirmiyor, Output organize ediyor) içerik formunda "In-house (Output)"
+  (`eylemler.ts → ozelIcerikInhouse`): muhabirsiz içerik, görev postası yok, adı isteğe
+  bağlı; kartta "Hazır / Hazır değil" (`inhouseHazirIsaretle`, `ileriGorevVerebilir`;
+  hazır olan belgede التقارير الجاهزة'da), "Üretime al" yok. Eski stok ekibi dağıtımı
+  kalktı: kimseye verilmemiş eski in-house talep açılışta in-house içerik olur
+  (`ozelEskiPaketleriCevir`); ayrıntı nextday.md › In-house paket. Dış muhabir görevi
   muhabirin kendi işi ("Senin sıran"da yayının adıyla; Görevlendirmelerim
   kartında ve `#/saha`'da da, `ozel.ts → ozelGorevleri`,
   `bilesenler/OzelGorevler.tsx`: bildirimi "görevlendirdi" diyor, muhabir

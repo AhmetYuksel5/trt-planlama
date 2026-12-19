@@ -22,6 +22,7 @@
 -   Geçmiş plandan aktar
 -   Geçmiş planları toplu yükleme
 -   Muhabir henüz belli değilse TBC
+-   In-house paket
 -   Başlıkta LIVE kutusu
 -   Canlı yayın satırı
 -   Başlığa bağlı canlı yayın
@@ -480,6 +481,22 @@
   (`etiketler.ts → muhabirYeri`); muhabir atanınca kalkar. Sahte kişi
   değil işaret: paketin muhabiri akışta görev ve bildirim alıyor.
   Weekly'den Next Day'e geçen kalemde TBC başlığa ve pakete taşınır.
+
+### In-house paket
+
+- In-house paket (kullanıcı: Planlama görevlendirmiyor, talep geçiyor; Output kendisi organize edip
+  yapıyor, Planlama yalnız plana ekliyor; her planda): muhabir seçicinin sonunda "In-house (Output)"
+  (`Formlar.tsx → MuhabirSecici inhouse`, değer `INHOUSE_SECIMI`, `data-inhouse-secenek`): Next Day PKG
+  formu, özel yayın içerik formu, Weekly kalem formu (yalnız PKG'li kalemde). Seçilince şehir kutusu ve
+  TBC kalkar, "Hazırlayan (isteğe bağlı)" ad kutusu (`data-inhouse-adi`). Kayıtta `Paket.inhouse`
+  (Weekly'de `HaftalikKalem.inhouse`, Next Day'e geçen pakete taşınır), ad `muhabirAdi`; muhabir yok:
+  görev, bildirim, görev postası gitmez, muhabir ataması (`paketMuhabirAtayabilir`) yok, performans ve
+  muhasebeye girmez (muhabirId'ye bakıyorlar). Çıktıda (Next Day, Weekly, özel yayın, Word, posta,
+  serbest belge) yer "INHOUSE" (`etiketler.ts → paketYeri`, Weekly `haftalik.ts → kalemPaketParcalari`),
+  muhabir yerinde ad, ad yoksa satır "INHOUSE / başlık" (`paketMuhabirYeri`; "atanmadı"/TBC yazmaz).
+  TBC sayılmaz (`paketTbcMi`; Newsdesk, haftalık `pkgNotu`, `planlamaciEksikleri`). Listelerde
+  `InhouseEtiketi` rozeti. Hazır/beklenen bugünkü gibi: plana PKG olarak giren beklenen, "Yapıldı"yla hazır.
+  Test `testler/inhouse.cjs`.
 
 ### Başlıkta LIVE kutusu
 

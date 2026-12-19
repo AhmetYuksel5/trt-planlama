@@ -2,6 +2,7 @@ import { Archive, Clock, ListTodo, Radio, Send } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { MesajRozeti } from "../../bilesenler/MesajRozeti";
 import { BICIM_ADI, paketYeri } from "../../etiketler";
+import { InhouseEtiketi } from "../../bilesenler/Parcalar";
 import type { CizgiOlayi } from "../../anaPano";
 import { GunCizgisi } from "../../bilesenler/GunCizgisi";
 import { KisiCipi } from "../../bilesenler/KisiCipi";
@@ -78,7 +79,7 @@ function PaketPenceresi({ ben, paket, kapat }: { ben: Kisi; paket: Paket; kapat:
     <Pencere baslik={<Icerik>{paket.baslik}</Icerik>} alt={paket.kod} kapat={kapat} icerikBasligi>
       <div className="nd-pencere form" data-nd-paket-penceresi={paket.id}>
         <p className="nd-pencere-satir">
-          {muhabir && !paket.muhabirTbc ? <KisiCipi ben={ben} kisi={muhabir} konu={paket.baslik} /> : paket.muhabirAdi && !paket.muhabirTbc ? <Icerik>{paket.muhabirAdi}</Icerik> : <Rozet ton="uyari">TBC</Rozet>} <MuhabirAtaDugmesi ben={ben} paket={paket} />
+          {paket.inhouse ? <InhouseEtiketi p={paket} /> : muhabir && !paket.muhabirTbc ? <KisiCipi ben={ben} kisi={muhabir} konu={paket.baslik} /> : paket.muhabirAdi && !paket.muhabirTbc ? <Icerik>{paket.muhabirAdi}</Icerik> : <Rozet ton="uyari">TBC</Rozet>} <MuhabirAtaDugmesi ben={ben} paket={paket} />
         </p>
         <p className="nd-pencere-satir">
           <AsamaCubugu paket={paket} /> <small className="sonuk">{[asama, kimde && birimAdi(kimde)].filter(Boolean).join(" · ")}</small>
@@ -213,7 +214,7 @@ function NdPaketKarti({ ben, p }: { ben: Kisi; p: Paket }) {
         </div>
       )}
       <div className="prg-icerik-alt">
-        {muhabir && !p.muhabirTbc ? <KisiCipi ben={ben} kisi={muhabir} konu={p.baslik} /> : p.muhabirAdi && !p.muhabirTbc ? <Icerik>{p.muhabirAdi}</Icerik> : <Rozet ton="uyari">TBC</Rozet>}
+        {p.inhouse ? <InhouseEtiketi p={p} /> : muhabir && !p.muhabirTbc ? <KisiCipi ben={ben} kisi={muhabir} konu={p.baslik} /> : p.muhabirAdi && !p.muhabirTbc ? <Icerik>{p.muhabirAdi}</Icerik> : <Rozet ton="uyari">TBC</Rozet>}
         <MuhabirAtaDugmesi ben={ben} paket={p} ikon={!!muhabir && !p.muhabirTbc} />
         {!bitti && <MesajRozeti ben={ben} paket={p} />}
         <span className="bosluk-esnek" />

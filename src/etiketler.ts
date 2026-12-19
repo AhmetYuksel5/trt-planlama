@@ -324,7 +324,9 @@ export const ulkeAdi = (u: Ulke): Anahtar => `u_${u}`;
  */
 export const sehirAr = (s?: Sehir) => (s ? sehirAdi(s, ciktiDili()) : "");
 /* Paketin "YER /"u: elle yazılan yer varsa o, yoksa şehrin Arapçası. */
-export const paketYeri = (p: { sehir: Sehir; yer?: string }) => p.yer || sehirAr(p.sehir);
+/* In-house paketin yeri şehir değil "INHOUSE" (kullanıcı); gelişmenin INHOUSE etiketiyle aynı yazım. */
+export const INHOUSE = "INHOUSE";
+export const paketYeri = (p: { sehir: Sehir; yer?: string; inhouse?: boolean }) => (p.inhouse ? INHOUSE : p.yer || sehirAr(p.sehir));
 export const kisiAr = (k?: { ad: Yazi }) => (k ? yaz(k.ad, ciktiDili()) : "");
 /* Arapça adın parçaları: "عبد المنعم", "أبو بكر" gibi bileşik ad tek parça sayılıyor, yoksa "عبد" tek başına yazılırdı. */
 const BILESIK = new Set(["عبد", "أبو", "ابو", "أبي", "بن", "ابن", "بنت"]);
@@ -359,6 +361,14 @@ export const TBC = "TBC";
 export const paketMuhabirAdi = (p: { muhabirId?: string; muhabirAdi?: string }, kisiAdi: (id: string) => string) =>
   p.muhabirId ? kisiAdi(p.muhabirId) : (p.muhabirAdi ?? "");
 export const muhabirYeri = (adlar: string[], tbc?: boolean) => adlar.filter(Boolean).join(virgul()) || (tbc ? TBC : metin("atanmadi", ciktiDili()));
+/*
+ * Paket satırının muhabir yeri: in-house pakette hazırlayanın adı, ad yoksa boş (satır "INHOUSE / başlık";
+ * "atanmadı" ya da TBC yazmaz, muhabiri olmaması eksik değil). Öbür pakette muhabirYeri.
+ */
+export const paketMuhabirYeri = (p: { muhabirId?: string; muhabirAdi?: string; muhabirTbc?: boolean; inhouse?: boolean }, kisiAdi: (id: string) => string, tbc = !!p.muhabirTbc) =>
+  p.inhouse ? (p.muhabirAdi ?? "") : muhabirYeri([paketMuhabirAdi(p, kisiAdi)], tbc);
+/* Muhabiri olmayan paket TBC sayılır; in-house sayılmaz (Newsdesk ve paket işlemlerinde "muhabir ata" uyarısı). */
+export const paketTbcMi = (p: { muhabirId?: string; muhabirAdi?: string; muhabirTbc?: boolean; inhouse?: boolean }) => !p.inhouse && (!!p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi));
 
 /* Gelişmenin altındaki muhabir satırının unvanı, çıktıdaki gibi Arapça: kadınsa المراسلة, birden çoksa çoğul. */
 export const muhabirUnvani = (kisiler: (KisiT | undefined)[]) => {

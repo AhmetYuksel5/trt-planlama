@@ -47,6 +47,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(g1.yayinGunu === yerel(1) && g1.sonTarih <= g1.yayinGunu, "yayın günü yayının aralığına çekildi, teslim ondan sonra değil");
   ok(g2.tur === "ozel" && !!g2.gorev && g2.muhabirId === g2.hazirlayanId && g2.yayinGunu === yerel(3), "in-house paketin işi hazırlayana");
   ok(!g3.gorev && g3.tur === "haber", "görevi bekleyen eski akışta kaldı");
+  // Kimseye verilmemiş eski in-house talebi in-house içerik oldu (dağıtım akışı kalktı).
+  const g4 = pk("p-g4");
+  ok(g4.tur === "ozel" && !!g4.gorev && g4.inhouse === true && !g4.muhabirId, "dağıtılmamış in-house talep in-house içerik oldu");
   const plan = d.planlar.find((x) => x.tarih === yerel(1));
   ok(!plan || g1.planId === plan.id, "içerik yayın gününün planına bağlandı");
 
@@ -60,18 +63,17 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Eski düzende görevi verilmemiş onay geri alınıyor: önerili paket silinir, öneri onaya döner; önerisiz taslağa.
   p.on("dialog", (x) => x.accept());
   ok((await p.locator('[data-ozel-icerik="p-g1"] [data-stok-paket="p-g1"]').count()) === 1, "içerik Stok kartıyla");
-  await p.locator('[data-ozel-paket="po-g4"] [data-ozel-paket-onay-geri]').click();
-  await p.waitForTimeout(300);
+  ok((await p.locator('[data-ozel-icerik="p-g4"] [data-inhouse-hazir="hazir"]').count()) === 1, "in-house içerikte Hazır düğmesi");
   await p.locator('[data-ozel-paket="p-g3"] [data-ozel-paket-onay-geri]').click();
   await p.waitForTimeout(300);
   const d3 = await durum();
-  ok(!d3.paketler.some((x) => x.id === "p-g4") && d3.ozel.find((x) => x.id === "oz-g").paketOnerileri.find((x) => x.id === "po-g4").durum === "oneri", "önerili paketin onayı geri alındı (paket silindi, öneri onay bekliyor)");
   ok(d3.paketler.find((x) => x.id === "p-g3").durum === "taslak", "önerisiz paket taslağa döndü");
 
   // Çıktı: içerik yayın günüyle.
   await git("#/ozel/oz-g/cikti");
   const metin = await p.locator("[data-ozel-belge]").innerText();
   ok(metin.includes("تقرير خارجي قديم") && metin.includes("تقرير داخلي قديم"), "çıktıda içerikler");
+  ok(metin.includes("INHOUSE") && metin.includes("تقرير داخلي معتمد"), "in-house içerik çıktıda INHOUSE yeriyle");
 
   // İkinci açılışta değişiklik yok.
   await git("#/ozel/oz-g");

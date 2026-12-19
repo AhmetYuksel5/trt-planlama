@@ -13,7 +13,7 @@ import { MasaOnerileri, MasaTakibi } from "./oneri/MasaSorusu";
 import { gecenSure, saatYaz, tarihYaz, useDil, yaz, type Anahtar } from "../dil";
 import { ASAMA_ADI, PANO_SUTUNLARI, gfxAcik, panoMasasi, panoSutunu, type PanoSutunu } from "../uretim";
 import { UZUN_DAKIKA, sonucBekliyor } from "../anaPano";
-import { PAKET_DURUM_ADI, TUR_ADI } from "../etiketler";
+import { INHOUSE, PAKET_DURUM_ADI, TUR_ADI } from "../etiketler";
 import { ICERIK_TURLERI, kisiBul, useVeri, type IcerikTuru, type Kisi, type Paket } from "../veri";
 import { bugun, gunFarki, yerelGun } from "../tarih";
 import { paketGorebilir, ucretGorebilir } from "../yetki";
@@ -255,7 +255,7 @@ function UretimPanosu() {
                     </b>
                     <span className="kisi-hucre">
                       <Avatar kisi={kisiBul(v, p.muhabirId)} boy="kucuk" />
-                      <small>{p.muhabirId ? ad(kisiBul(v, p.muhabirId)) : p.muhabirAdi || t("atanmadi")}</small>
+                      <small>{p.muhabirId ? ad(kisiBul(v, p.muhabirId)) : p.inhouse ? [INHOUSE, p.muhabirAdi].filter(Boolean).join(" · ") : p.muhabirAdi || t("atanmadi")}</small>
                     </span>
                     <span className="pano-alt">
                       {masa && masa !== "muhabir" && <Rozet>{birimAdi(masa)}</Rozet>}
@@ -326,7 +326,7 @@ function DurakPanosu({ sayfa }: { sayfa: string }) {
                     </b>
                     <span className="kisi-hucre">
                       <Avatar kisi={kisiBul(v, p.muhabirId)} boy="kucuk" />
-                      <small>{p.muhabirId ? ad(kisiBul(v, p.muhabirId)) : p.muhabirAdi || t("atanmadi")}</small>
+                      <small>{p.muhabirId ? ad(kisiBul(v, p.muhabirId)) : p.inhouse ? [INHOUSE, p.muhabirAdi].filter(Boolean).join(" · ") : p.muhabirAdi || t("atanmadi")}</small>
                     </span>
                     <span className="pano-alt">
                       <TurRozeti tur={p.tur} />

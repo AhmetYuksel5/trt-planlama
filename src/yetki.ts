@@ -333,6 +333,8 @@ export const paketMuhabirAtayabilir = (k: Kisi | undefined, d: Pick<Durum, "plan
   !p.ozelId &&
   !p.masaTakibi &&
   !p.isaret &&
+  // In-house'ta görevlendiren Output (kullanıcı); muhabire çevirmek paketin formundan.
+  !p.inhouse &&
   ["taslak", "degerlendiriliyor", "onaylandi", "uretimde"].includes(p.durum) &&
   (yapabilir(k, "paketDegerlendir") || !!k.hesapYoneticisi || (yapabilir(k, "operasyon") && newsdeskPaketi(d, p)));
 

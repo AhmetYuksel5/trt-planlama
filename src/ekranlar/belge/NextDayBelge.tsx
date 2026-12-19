@@ -41,8 +41,7 @@ import {
   gelismeBicimEki,
   paketNotEki,
   muhabirUnvani,
-  muhabirYeri,
-  paketMuhabirAdi,
+  paketMuhabirYeri,
   paketYeri,
   pkgGruplari,
   sehirAr,
@@ -534,18 +533,13 @@ export function NextDayBelgesi({
                                     ) : (
                                       p.baslik
                                     )}
-{" "}
-                                    /{" "}
-                                    <b>
-                                      {muhabirYeri(
-                                        [
-                                          p.muhabirId
-                                            ? kisiAdi(p.muhabirId)
-                                            : "",
-                                        ],
-                                        p.muhabirTbc,
-                                      )}
-                                    </b>
+{paketMuhabirYeri(p, kisiAdi) && (
+                                      <>
+                                        {" "}
+                                        /{" "}
+                                        <b>{paketMuhabirYeri(p, kisiAdi)}</b>
+                                      </>
+                                    )}
                                     <MasaEki d={v} p={p} />
                                     {bicimEki(p.bicim) && (
                                       <b data-bicim-eki> {bicimEki(p.bicim)}</b>
@@ -619,9 +613,13 @@ export function NextDayBelgesi({
               ) : (
                 p.baslik
               )}
-{" "}
-              /{" "}
-              <b>{muhabirYeri([paketMuhabirAdi(p, kisiAdi)], p.muhabirTbc)}</b>
+{paketMuhabirYeri(p, kisiAdi) && (
+                <>
+                  {" "}
+                  /{" "}
+                  <b>{paketMuhabirYeri(p, kisiAdi)}</b>
+                </>
+              )}
               <MasaEki d={v} p={p} />
               {bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}
               {paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}
@@ -824,13 +822,12 @@ export function NextDayBelgesi({
           serit={<SatirSeridi ek={<PaketBaglantisi id={p.id} />} />}
         >
           <Satir yer={paketYeri(p)}>
-            {p.baslik} /{" "}
-            <b>
-              {muhabirYeri(
-                [paketMuhabirAdi(p, kisiAdi)],
-                p.muhabirTbc,
-              )}
-            </b>
+            {p.baslik}
+            {paketMuhabirYeri(p, kisiAdi) && (
+              <>
+                {" "}/ <b>{paketMuhabirYeri(p, kisiAdi)}</b>
+              </>
+            )}
             <MasaEki d={v} p={p} />
             {bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}
             {paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}

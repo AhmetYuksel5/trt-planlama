@@ -1,7 +1,7 @@
 import { ct, virgul } from "../cikti";
 import { ciktiDili, ciktiYonu } from "../ornekDili";
 import { SaatGirdisi, TarihGirdisi } from "../bilesenler/TarihSaat";
-import { Clapperboard, PauseCircle, PlayCircle, GripVertical, Printer, AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
+import { Check, Clapperboard, PauseCircle, PlayCircle, GripVertical, Printer, AlertTriangle, CheckCircle, Mail, Circle, ClipboardList, FileText, History, MessageSquare, Mic, Package, Pencil, Plane, Plus, RotateCcw, Trash2, Tv, Users, CalendarDays } from "lucide-react";
 import { useAdimDurumu, yerineGit } from "../yol";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { ozelOnerileri } from "../aylik";
@@ -42,6 +42,9 @@ import {
   ozelPaketOnerisiOnaylanabilir,
   paketTamamla,
   ozelIcerikGorevlendir,
+  ozelIcerikInhouse,
+  inhouseHazirIsaretle,
+  inhouseHazirIsaretlenebilir,
   ozeleBaglanabilir,
   paketiOzeleBagla,
   ozelIcerikGeriAl,
@@ -77,7 +80,6 @@ import {
   ozelPlanda,
   ozelGorevlendirmeleri,
   ozelOzeti,
-  ozelPaketAsamasi,
   ozelPaketSatirlari,
   ozelIcerikleri,
   ozelIcerikSirasi,
@@ -93,7 +95,6 @@ import {
   HAREKET_TURLERI,
   KONUK_DURUMLARI,
   SECILEN_TURLER,
-  eskiOzelPaket,
   ozelIcerikMi,
   kisiBul,
   useVeri,
@@ -122,7 +123,7 @@ import { geriBildirimSablonuDuzenler, ileriGorevVerebilir, uretimYoluBelirleyebi
 import { SayfaBasi } from "./ana/Planlama";
 import { IslemMenusu } from "../bilesenler/IslemMenusu";
 import { PlanBasiKalibi } from "../bilesenler/PlanBasi";
-import { BicimSecici, FormAlt, MuhabirSecici } from "./nextday/Formlar";
+import { BicimSecici, FormAlt, INHOUSE_SECIMI, MuhabirSecici } from "./nextday/Formlar";
 import { IkonDugme } from "./nextday/Bolumler";
 import { KonukAlanlari, MuhabirAlanlari, NafizeBilgileri, SaatAraligi, SunucuAlanlari, konuklaraCevir, muhabirlereCevir, nafizeSatirlari, ozelNafizeGorunumu, sunucuAdi, sunucuSatirlari, sunucularaCevir, type KonukSatiri } from "./nextday/Nafize";
 import { PAKET_ASAMA_ADI } from "../bilesenler/OzelGorevler";
@@ -1571,7 +1572,8 @@ function Paketler({ ben, o }: { ben: Kisi; o: OzelYayin }) {
  * Yayının İçerik sekmesi ve Stok'un Special Coverage kutusu aynısını kullanır.
  */
 export const ozelGorevSablonlari = (ben: Kisi, d: Durum, p: Paket, t: (k: Anahtar) => string): PostaSablonu[] => {
-  if (!ozelIcerikMi(p) || !ileriGorevVerebilir(ben)) return [];
+  // In-house'ta görevlendirme postası yok: görevlendiren Output.
+  if (!ozelIcerikMi(p) || p.inhouse || !ileriGorevVerebilir(ben)) return [];
   const e = ozelGorevEpostasi(d, p, ben);
   return [
     {
@@ -1620,7 +1622,17 @@ export function OzelIcerikKarti({ ben, p, satir }: { ben: Kisi; p: Paket; satir?
           <>
             {posta}
             <OzelMetniDugmesi ben={ben} p={p} />
-            {uretimYoluBelirleyebilir(ben, p) && p.durum === "onaylandi" && !p.uretim && <UretimeAlDugmesi ben={ben} paket={p} />}
+            {!p.inhouse && uretimYoluBelirleyebilir(ben, p) && p.durum === "onaylandi" && !p.uretim && <UretimeAlDugmesi ben={ben} paket={p} />}
+            {inhouseHazirIsaretlenebilir(ben, p) && (
+              <button
+                type="button"
+                className={`dugme dugme-kucuk ${p.durum === "tamamlandi" ? "dugme-ikincil" : "dugme-birincil"}`}
+                onClick={() => inhouseHazirIsaretle(ben, p.id, p.durum !== "tamamlandi") && bildir(t("bKaydedildi"))}
+                data-inhouse-hazir={p.durum === "tamamlandi" ? "geri" : "hazir"}
+              >
+                {p.durum === "tamamlandi" ? <RotateCcw size={14} /> : <Check size={14} />} {t(p.durum === "tamamlandi" ? "inhouseHazirGeri" : "inhouseHazir")}
+              </button>
+            )}
             {ozelIcerikYayinGunuDegisebilir(ben, p) && (
               <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setGunAc(true)} data-ozel-yayin-gunu-ac>
                 <CalendarDays size={14} /> {p.yayinGunu ? `${t("oyYayinGunu")}: ${tarihYaz(p.yayinGunu, dil, "kisa")}` : t("oyYayinGunuBelirle")}
@@ -1631,7 +1643,7 @@ export function OzelIcerikKarti({ ben, p, satir }: { ben: Kisi; p: Paket; satir?
                 <RotateCcw size={14} /> {t("oyGorevGeriAl")}
               </button>
             )}
-            {p.durum === "tamamlandi" && <TamamlamaGeriAlDugmesi ben={ben} paket={p} />}
+            {p.durum === "tamamlandi" && !p.inhouse && <TamamlamaGeriAlDugmesi ben={ben} paket={p} />}
           </>
         }
       />
@@ -1739,7 +1751,9 @@ function BaglaPenceresi({ ben, o, adaylar, kapat }: { ben: Kisi; o: OzelYayin; a
 function IcerikPenceresi({ ben, o, gun, saat = "", kapat }: { ben: Kisi; o: OzelYayin; gun?: string; saat?: string; kapat: () => void }) {
   const { t } = useDil();
   const ilkGun = gun ?? (o.tarih < bugun() && (o.bitis || o.tarih) >= bugun() ? bugun() : o.tarih);
-  const [f, setF] = useState({ muhabirId: "", baslik: "", aciklama: "", yayinGunu: ilkGun, yayinSaati: saat, tbc: false, tarih: "", bicim: "pkg" as Bicim, not: "" });
+  const [f, setF] = useState({ muhabirId: "", baslik: "", aciklama: "", yayinGunu: ilkGun, yayinSaati: saat, tbc: false, tarih: "", bicim: "pkg" as Bicim, not: "", ad: "" });
+  // In-house (kullanıcı): muhabir yerine Output; görev postası ve bildirim gitmez, hazırlayanın adı isteğe bağlı.
+  const inhouse = f.muhabirId === INHOUSE_SECIMI;
   // Yayın günü TBC: teslim yayının son gününe dek, boşsa yayının ilk günü (eylemle aynı kural).
   const yayinGunu = f.tbc ? "" : f.yayinGunu;
   const sonGun = yayinGunu || o.bitis || o.tarih;
@@ -1747,7 +1761,8 @@ function IcerikPenceresi({ ben, o, gun, saat = "", kapat }: { ben: Kisi; o: Ozel
   const hazir = !!f.muhabirId && !!f.baslik.trim() && (f.tbc || ozelIcerikGunuUygun(o, f.yayinGunu)) && teslim <= sonGun && teslim >= bugun();
   const kaydet = () => {
     if (!hazir) return;
-    const id = ozelIcerikGorevlendir(ben, o.id, { muhabirId: f.muhabirId, baslik: f.baslik, aciklama: f.aciklama, yayinGunu: yayinGunu || undefined, yayinSaati: yayinGunu ? f.yayinSaati || undefined : undefined, tarih: teslim, bicim: f.bicim, not: f.not });
+    const ortak = { baslik: f.baslik, aciklama: f.aciklama, yayinGunu: yayinGunu || undefined, yayinSaati: yayinGunu ? f.yayinSaati || undefined : undefined, tarih: teslim, bicim: f.bicim, not: f.not };
+    const id = inhouse ? ozelIcerikInhouse(ben, o.id, { ...ortak, ad: f.ad }) : ozelIcerikGorevlendir(ben, o.id, { ...ortak, muhabirId: f.muhabirId });
     if (!id) return;
     bildir(t("bKaydedildi"));
     kapat();
@@ -1757,8 +1772,14 @@ function IcerikPenceresi({ ben, o, gun, saat = "", kapat }: { ben: Kisi; o: Ozel
       <div className="form" data-ozel-icerik-formu>
         <label>
           {t("muhabir")}
-          <MuhabirSecici deger={f.muhabirId} degistir={(m) => setF({ ...f, muhabirId: m })} bosEtiket={t("seciniz")} output />
+          <MuhabirSecici deger={f.muhabirId} degistir={(m) => setF({ ...f, muhabirId: m })} bosEtiket={t("seciniz")} output inhouse />
         </label>
+        {inhouse && (
+          <label>
+            {t("inhouseHazirlayan")}
+            <input {...icerikAlani} value={f.ad} onChange={(e) => setF({ ...f, ad: e.target.value })} data-inhouse-adi />
+          </label>
+        )}
         <label>
           {t("paketBasligi")}
           <input {...icerikAlani} value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} data-ozel-icerik-baslik />
@@ -2287,71 +2308,4 @@ function MaddePenceresi({ ben, o, h, kapat }: { ben: Kisi; o: OzelYayin; h?: Oze
   );
 }
 
-/* --- Output'un ana sayfası: in-house paket görevleri; müdür dağıtıyor, görevli işaretliyor --- */
 
-function OutputPaketSatiri({ ben, p }: { ben: Kisi; p: Paket }) {
-  const { t, dil, ad } = useDil();
-  const v = useVeri();
-  const asama = ozelPaketAsamasi(p);
-  const yapan = kisiBul(v, p.hazirlayanId);
-  const gec = p.durum !== "tamamlandi" && !!p.sonTarih && p.sonTarih < bugun();
-  return (
-    <li className={gec ? "gecikti" : ""} data-ozel-paket={p.id}>
-      <div className="ad">
-        <a href={`#/paketler/${p.id}`}>
-          <Icerik blok>{p.baslik}</Icerik>
-        </a>
-        <small data-asama={asama}>
-          {[p.ozelAd ? `${t("ozel")}: ${p.ozelAd}` : "", p.sonTarih ? `${t("oySonTarih")}: ${tarihYaz(p.sonTarih, dil, "kisa")}` : "", yapan ? ad(yapan) : t("oyOutputMudurunde")]
-            .filter(Boolean)
-            .join(" · ")}
-        </small>
-      </div>
-      <Rozet ton={gec ? "kotu" : DURUM_TONU[asama]}>{t(gec ? "oyGecikti" : PAKET_ASAMA_ADI[asama])}</Rozet>
-      <OutputAta ben={ben} p={p} />
-      {asama === "gorevli" && ozelPaketTeslimEdebilir(ben, p) && (
-        <button className="dugme dugme-ikincil dugme-kucuk" onClick={() => ozelPaketBasladi(ben, p.id) && bildir(t("bKaydedildi"))} data-ozel-basladi>
-          {t("oyBasladi")}
-        </button>
-      )}
-      {asama !== "onayli" && paketTamamlayabilir(ben, p, v) && (
-        <button className="dugme dugme-iyi dugme-kucuk" onClick={() => paketTamamla(ben, p.id) && bildir(t("bKaydedildi"))} data-ozel-teslim>
-          {t("oyTeslimEdildi")}
-        </button>
-      )}
-    </li>
-  );
-}
-
-/* `bosGizle`: Stok sayfasının Üretim kutusunda boşken çizilmez (kartlar kalabalıklaşmasın). */
-export function OzelTalepAlani({ ben, bosGizle }: { ben: Kisi; bosGizle?: boolean }) {
-  const { t } = useDil();
-  const v = useVeri();
-  const liste = v.paketler.filter((p) => eskiOzelPaket(p) && p.ozelKaynak === "inhouse" && p.durum === "onaylandi" && (ozelPaketDagitabilir(ben, p) || p.hazirlayanId === ben.id));
-  if (bosGizle && !liste.length) return null;
-  if (
-    !liste.length &&
-    !ozelPaketDagitabilir(ben, {
-      ozelId: "-",
-      ozelKaynak: "inhouse",
-      durum: "onaylandi",
-    } as Paket)
-  )
-    return null;
-  return (
-    <section className="kart">
-      <header className="kart-bas">
-        <h2>
-          <Tv size={18} /> {t("ozelPaketTalepleri")}
-        </h2>
-        <span className="ek">{liste.length}</span>
-      </header>
-      {liste.length === 0 && <Bos kucuk metin={t("oyTalepYok")} />}
-      <ul className="liste" data-ozel-talep-alani>
-        {liste.map((p) => (
-          <OutputPaketSatiri key={p.id} ben={ben} p={p} />
-        ))}
-      </ul>
-    </section>
-  );
-}

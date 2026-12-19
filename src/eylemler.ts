@@ -1706,6 +1706,9 @@ export interface KalemGirdisi {
   paketIstendi?: boolean;
   muhabirler: string[];
   muhabirTbc?: boolean;
+  /* In-house PKG (HaftalikKalem.inhouse); verilmezse kalemdeki değer kalır. */
+  inhouse?: boolean;
+  muhabirAdi?: string;
   kararNotu?: string;
   ekTalep?: string;
   not?: string;
@@ -1848,9 +1851,14 @@ export const kalemKaydet = (ben: Kisi, haftaId: string, g: KalemGirdisi, sonra?:
     bicimler: g.bicimler,
     paketBasligi: g.bicimler.some((b) => b !== "canli") ? g.paketBasligi?.trim() || undefined : undefined,
     paketIstendi: g.paketIstendi && g.bicimler.some((b) => b !== "canli") ? (true as const) : undefined,
-    muhabirler: g.muhabirler,
+    // In-house PKG'de muhabir ve TBC yok (görevlendiren Output); yalnız paketli kalemde anlamlı.
+    muhabirler: g.inhouse ? [] : g.muhabirler,
     // TBC yalnız muhabir seçilmemişken: atanınca belirsizlik kalmadı.
-    muhabirTbc: g.muhabirTbc && !g.muhabirler.length ? (true as const) : undefined,
+    muhabirTbc: g.muhabirTbc && !g.inhouse && !g.muhabirler.length ? (true as const) : undefined,
+    ...(g.inhouse !== undefined && {
+      inhouse: g.inhouse && g.bicimler.some((b) => b !== "canli") ? (true as const) : undefined,
+      muhabirAdi: g.inhouse ? g.muhabirAdi?.trim() || undefined : undefined,
+    }),
     kararNotu: g.kararNotu?.trim() || undefined,
     ekTalep: g.ekTalep?.trim() || undefined,
     not: g.not?.trim() || undefined,
@@ -2486,6 +2494,8 @@ export const haftalikAktarimlariniTamamla = (): boolean => {
  * kalem muhabirsiz de TBC paketle geçer: PKG satırı Weekly'de görünüp Next Day'de kayboluyordu.
  */
 const kalemPaketMuhabiri = (d: Durum, haftaId: string, k: HaftalikKalem): { muhabirId?: string; tbc: boolean } | null => {
+  // In-house PKG muhabirsiz geçer (TBC değil): görevlendiren Output.
+  if (k.inhouse) return { tbc: false };
   if (k.muhabirler[0]) return { muhabirId: k.muhabirler[0], tbc: false };
   const h = haftaBul(d, haftaId);
   // Gelişmeye bağlı PKG'nin muhabiri yoksa gelişmeninki (kullanıcı: gelişmenin içinde görevlendirilen paket muhabire
@@ -2536,6 +2546,7 @@ const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKal
     ...kalemPaketYeri(k, kisiBul(d, muhabirId)?.sehir ?? "istanbul"),
     muhabirId,
     ...(!muhabirId && kim.tbc ? { muhabirTbc: true as const } : {}),
+    ...(k.inhouse ? { inhouse: true as const, ...(k.muhabirAdi ? { muhabirAdi: k.muhabirAdi } : {}) } : {}),
     ...toplantidan(k),
     aciklama: k.metin,
     tur: k.tur,
@@ -2820,6 +2831,7 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
     ...kalemPaketYeri(k, kisiBul(d, muhabirId)?.sehir ?? "istanbul"),
     muhabirId,
     ...(!muhabirId && kim.tbc ? { muhabirTbc: true as const } : {}),
+    ...(k.inhouse ? { inhouse: true as const, ...(k.muhabirAdi ? { muhabirAdi: k.muhabirAdi } : {}) } : {}),
     ...toplantidan(k),
     aciklama: k.metin,
     tur: k.tur,
@@ -4255,6 +4267,9 @@ export interface PaketGirdisi {
   gelismeId?: string;
   /** Formda girilen not; paketin notlarından biri olur, planda satırın sonunda parantez içinde (paketNotEki). */
   not?: string;
+  /* In-house (Paket.inhouse): verilmezse paketteki değer kalır; true'da muhabir ve TBC kalkar, ad `muhabirAdi`. */
+  inhouse?: boolean;
+  muhabirAdi?: string;
 }
 
 /* Formun notu paketin notlarında kendi kimliğiyle: düzenlemede o not değişir, öbür notlar (yönetici, durak) kalır. */
@@ -4275,7 +4290,10 @@ export const paketKaydet = (ben: Kisi, g: PaketGirdisi, sonra?: string): string 
   if (!plan || !planIcerikDuzenler(ben, plan)) return null;
   // Slug her zaman büyük harf (kullanıcı); formdan, asistandan, nereden gelirse.
   g = { ...g, muhabirTbc: g.muhabirTbc && !g.muhabirId ? true : undefined, ...(g.slug !== undefined && { slug: g.slug.trim().toLocaleUpperCase("en") || undefined }) };
-  const { not: formNotu, ...alanlar } = g;
+  // In-house'ta muhabir yok, görev gitmez (kullanıcı: görevlendiren Output); ad elle, boş olabilir.
+  if (g.inhouse) g = { ...g, muhabirId: undefined, muhabirTbc: undefined, muhabirAdi: g.muhabirAdi?.trim() || undefined };
+  const { not: formNotu, inhouse: ih, ...govde } = g;
+  const alanlar = { ...govde, ...(ih !== undefined && { inhouse: ih ? (true as const) : undefined }) };
   if (g.id) {
     const id = g.id;
     const eski = d.paketler.find((x) => x.id === id);
@@ -9807,14 +9825,17 @@ export const ozelEskiPaketleriCevir = (): number => {
   let n = 0;
   for (const p of d.paketler) {
     const kisi = p.muhabirId ?? p.hazirlayanId;
-    if (!eskiOzelPaket(p) || p.durum !== "onaylandi" || !kisi || p.ozelGorevBekliyor) continue;
+    // Eski in-house talebi (stok ekibinin dağıtacağı, kimseye verilmemiş) yeni in-house içerik olur:
+    // dağıtım akışı kalktı (kullanıcı: görevlendiren Output, Planlama yalnız plana ekliyor).
+    const inhouse = !kisi && p.ozelKaynak === "inhouse";
+    if (!eskiOzelPaket(p) || p.durum !== "onaylandi" || (!kisi && !inhouse) || p.ozelGorevBekliyor) continue;
     const o = ozelBul(d, p.ozelId!);
     if (!o) continue;
     const son = o.bitis && o.bitis > o.tarih ? o.bitis : o.tarih;
     const gun = !p.sonTarih || p.sonTarih < o.tarih ? o.tarih : p.sonTarih > son ? son : p.sonTarih;
     const h = d.hareketler.find((x) => x.paketId === p.id && (x.tip === "ozelPaketAtandi" || x.tip === "ozelPaketOnaylandi"));
     const gorev = h ? { veren: h.kisiId, zaman: h.zaman } : { veren: SISTEM, zaman: p.guncelleme };
-    d = paketGuncelle(d, p.id, (x) => ({ ...x, tur: "ozel", gorev, muhabirId: kisi, yayinGunu: gun, sonTarih: x.sonTarih && x.sonTarih <= gun ? x.sonTarih : gun, stok: undefined, ozelBasladi: undefined }));
+    d = paketGuncelle(d, p.id, (x) => ({ ...x, tur: "ozel", gorev, ...(inhouse ? { inhouse: true as const } : { muhabirId: kisi }), yayinGunu: gun, sonTarih: x.sonTarih && x.sonTarih <= gun ? x.sonTarih : gun, stok: undefined, ozelBasladi: undefined }));
     n++;
   }
   if (n) kaydet(ozelKayitlariEsitle(d));
@@ -9926,6 +9947,66 @@ export const ozelIcerikGorevlendir = (ben: Kisi, ozelId: string, g: OzelIcerikGi
   if (g.not?.trim()) son = bahset(son, ben, g.not, { yol: `#/paketler/${p.id}`, baslik: p.baslik });
   kaydet(ozelKayitlariEsitle(son));
   return p.id;
+};
+
+/*
+ * In-house içerik (kullanıcı: Planlama görevlendirmiyor, talep geçiyor; Output kendisi organize edip yapıyor):
+ * muhabirsiz paket, görev postası ve bildirim yok, çıktıda "INHOUSE". Yine de yayının içeriği (`gorev`: kaydı
+ * açan ve anı; ozelIcerikMi ona bakıyor) ki yayın gününün planına girsin. Eski düzenin in-house paket
+ * önerisi (stok ekibinin dağıttığı) bunun yerine geçti.
+ */
+export type OzelInhouseGirdisi = Omit<OzelIcerikGirdisi, "muhabirId"> & { ad?: string };
+export const ozelIcerikInhouse = (ben: Kisi, ozelId: string, g: OzelInhouseGirdisi): string | null => {
+  let d = getir();
+  const o = ozelBul(d, ozelId);
+  if (!o || !ileriGorevVerebilir(ben) || !g.baslik.trim() || (g.yayinGunu && !ozelIcerikGunuUygun(o, g.yayinGunu))) return null;
+  const sonGun = g.yayinGunu || o.bitis || o.tarih;
+  const teslim = g.tarih || g.yayinGunu || (o.tarih < bugun() ? bugun() : o.tarih);
+  if (teslim > sonGun) return null;
+  let kod: string;
+  [kod, d] = yeniKod(d);
+  const id = kimlik("p");
+  const z = simdi();
+  const paket: Paket = {
+    id,
+    kod,
+    baslik: g.baslik.trim(),
+    aciklama: g.aciklama.trim(),
+    sehir: "istanbul",
+    inhouse: true,
+    ...(g.ad?.trim() ? { muhabirAdi: g.ad.trim() } : {}),
+    tur: "ozel",
+    ...(g.bicim ? { bicim: g.bicim } : {}),
+    sonTarih: teslim,
+    sahaGerekli: false,
+    durum: "onaylandi",
+    ozelId,
+    ozelAd: o.ad,
+    ...(g.yayinGunu ? { yayinGunu: g.yayinGunu } : {}),
+    ...(g.yayinGunu && g.yayinSaati ? { yayinSaati: g.yayinSaati } : {}),
+    gorev: { veren: ben.id, zaman: z },
+    notlar: formNotuyla([], id, g.not, ben),
+    olusturma: z,
+    guncelleme: z,
+  };
+  d = { ...d, paketler: [paket, ...d.paketler] };
+  d = hareketYaz(d, { kisiId: ben.id, tip: "paketOlusturuldu", paketId: id, ozelId, veri: { ad: o.ad } });
+  kaydet(ozelKayitlariEsitle(d));
+  return id;
+};
+
+/* In-house içeriği hazır (ya da geri): Output işini kendi yürütüyor, Planlama yalnız sonucu işaretliyor. */
+export const inhouseHazirIsaretlenebilir = (ben: Kisi | undefined, p: Paket) =>
+  !!ben && !!p.inhouse && ozelIcerikMi(p) && ileriGorevVerebilir(ben) && (p.durum === "onaylandi" || p.durum === "tamamlandi");
+export const inhouseHazirIsaretle = (ben: Kisi, id: string, hazir: boolean) => {
+  let d = getir();
+  const p = paketBul(d, id);
+  if (!p || !inhouseHazirIsaretlenebilir(ben, p) || (p.durum === "tamamlandi") === hazir) return false;
+  const z = simdi();
+  d = paketGuncelle(d, id, (x) => (hazir ? kunyeYaz({ ...x, durum: "tamamlandi", guncelleme: z }, "onaylayan", ben.id, z) : { ...x, durum: "onaylandi", guncelleme: z }));
+  d = hareketYaz(d, { kisiId: ben.id, tip: hazir ? "tamamlandi" : "tamamlamaGeriAlindi", paketId: id, ozelId: p.ozelId, ...(p.planId ? { planId: p.planId } : {}) });
+  kaydet(ozelKayitlariEsitle(d));
+  return true;
 };
 
 /*

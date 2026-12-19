@@ -6,7 +6,7 @@ import { Bos, Pencere } from "../bilesenler/Parcalar";
 import { wordIndir } from "../bilesenler/indir";
 import { hemenYazdirIste, useHemenYazdir } from "./belge/Baski";
 import { aralikYaz, ciktiTarihi, gunAdi, metin, useDil, type Anahtar } from "../dil";
-import { kisiAr, muhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
+import { kisiAr, paketMuhabirYeri, paketYeri, satir, sehirAr } from "../etiketler";
 import { nafizeGunBasligi, ozelGunPlani, ozelGunProgrami, ozelGunSirasiAr, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
 import { canliMuhabirleri, kisiBul, useVeri, type CanliYayin, type Durum, type OzelMalzemeTuru, type OzelYayin, type ProgramSatiri } from "../veri";
 import { CiktiAraclari } from "./belge/Parcalar";
@@ -471,7 +471,7 @@ const ozelTarihAraligi = (o: OzelYayin) => {
 export type BelgePaketi = { id: string; bicim: string; yer: string; baslik: string; kim?: string; gun?: string; saat?: string; hazir: boolean; klip?: string };
 
 export const ozelBelgePaketleri = (v: Durum, o: OzelYayin): BelgePaketi[] => [
-  ...ozelIcerikleri(v, o.id).map((p) => ({ id: p.id, bicim: p.bicim ?? "pkg", yer: paketYeri(p), baslik: p.baslik, kim: muhabirYeri([kisiAr(kisiBul(v, p.muhabirId))], p.muhabirTbc), gun: p.yayinGunu, saat: p.yayinSaati, hazir: p.durum === "tamamlandi", klip: p.klipKodu })),
+  ...ozelIcerikleri(v, o.id).map((p) => ({ id: p.id, bicim: p.bicim ?? "pkg", yer: paketYeri(p), baslik: p.baslik, kim: paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id))), gun: p.yayinGunu, saat: p.yayinSaati, hazir: p.durum === "tamamlandi", klip: p.klipKodu })),
   ...ozelPaketSatirlari(o, v).map((s) => {
     const yapan = kisiBul(v, s.muhabirId ?? s.paket?.hazirlayanId);
     return {

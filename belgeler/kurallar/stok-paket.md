@@ -78,12 +78,10 @@
   paketi kendi görevlendirmesiyle ilerler (onaylıysa "üretimde"), yayının
   "yayına hazır" aşaması işaretlenince stoktaki dosya paketleri o yayınla
   yayınlandı (`Paket.yayinlandi.ozelId`; aşama geri alınınca stoka döner;
-  `eylemler.ts → ozelAsamaIsaretle`). Stok sayfasının başında özel yayın
-  paketleri (`OzelYayin.tsx → OzelTalepAlani`): in-house paketi Planlama'nın
-  stok ekibi (ya da Planlama yöneticisi, tam yönetici) hazırlayana verir
-  (`yetki.ts → ozelPaketDagitabilir`; kullanıcı: özel yayın paketlerini stok
-  ekibi takip etsin; önce Output'un yöneticisiydi, `ouOzel` Output'un
-  varsayılanından kalktı).
+  `eylemler.ts → ozelAsamaIsaretle`). Özel yayının in-house dağıtımı (stok
+  ekibinin hazırlayana verdiği liste, `OzelTalepAlani`, Output'un `ouOzel` kutusu)
+  kalktı (kullanıcı: görevlendiren Output, Planlama yalnız plana ekliyor): yerine
+  in-house içerik (nextday.md › In-house paket, aylik-ozel.md).
   Sayfanın adı "Stok haberler / Programlar" (kullanıcı: Weekly'nin günsüz bölümü
   "Stok ve programlar" oldu, feature ve program önerileri düzenlenip oraya giriyor,
   toplantıda aynı kararlarla değerlendiriliyor). Gün seçimlerindeki günsüz seçenek

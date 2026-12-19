@@ -6,7 +6,7 @@ import { asamaListesi, geciktiMi, gorunenSahip, stokDurumu } from "../akis";
 import { sozcuklerUyar } from "../arama";
 import { KisiIletisim } from "../bilesenler/KisiCipi";
 import { GorevTalepleri, GorevlendirDugmesi, SartliPaketler } from "../bilesenler/PaketGorevi";
-import { Bos, HaftalikRozeti, Icerik, Kart, Pencere, Rozet, Tumu, bildir } from "../bilesenler/Parcalar";
+import { Bos, HaftalikRozeti, Icerik, InhouseEtiketi, Kart, Pencere, Rozet, Tumu, bildir } from "../bilesenler/Parcalar";
 import { TeslimSatiri } from "../bilesenler/TeslimGunu";
 import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import type { PostaSablonu } from "./posta/Posta";
@@ -66,7 +66,7 @@ import { useAdimDurumu } from "../yol";
 import { SayfaBasi } from "./ana/Planlama";
 import { StokTablosu } from "./StokTablosu";
 import { tabloSatirlari } from "../stokTablosu";
-import { OzelIcerikKarti, OzelTalepAlani } from "./OzelYayin";
+import { OzelIcerikKarti } from "./OzelYayin";
 import { ALAN_ADI, IcerikKarti, MASA_ADI } from "./program/ProgramMasasi";
 
 /*
@@ -352,7 +352,7 @@ export function StokKarti({ ben, p, ek, yayinsiz, sablonlar, satir }: { ben: Kis
   const yeni = useYeniIlerleme(v, ben, p);
   const alt = (
     <div className="prg-icerik-alt">
-      {!satir && <span className="soluk">{kisi ? ad(kisi) : t("atanmadi")}</span>}
+      {!satir && (p.inhouse ? <InhouseEtiketi p={p} /> : <span className="soluk">{kisi ? ad(kisi) : t("atanmadi")}</span>)}
       {/* İşi süren paketin muhabirine ulaşma (Programlar'daki gibi iş bazında). */}
       {kisi && acik && (
         <span className="prg-iletisim">
@@ -369,7 +369,8 @@ export function StokKarti({ ben, p, ek, yayinsiz, sablonlar, satir }: { ben: Kis
       <div className="ozel-tablo-satir" data-stok-paket={p.id}>
         <div className="ozel-tablo-saat">
           <b>{t(BICIM_ADI(p.bicim ?? "pkg"))}</b>
-          <span>{kisi ? ad(kisi) : t("atanmadi")}</span>
+          {/* Satırda yer zaten INHOUSE yazıyor; muhabir yerinde yalnız hazırlayanın adı. */}
+          <span>{p.inhouse ? p.muhabirAdi ? <Icerik>{p.muhabirAdi}</Icerik> : null : kisi ? ad(kisi) : t("atanmadi")}</span>
           <small>
             <Icerik>{paketYeri(p)}</Icerik>
           </small>
@@ -613,9 +614,8 @@ function Uretim({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; siraSe
   );
   return (
     <>
-      {/* Toplantıdan şartlı dönen ve özel yayının dağıtılacak dosyaları: üretimin önündeki kararlar. */}
+      {/* Toplantıdan şartlı dönen dosyalar: üretimin önündeki kararlar. (Özel yayının in-house dağıtımı kalktı: in-house içerik.) */}
       <SartliPaketler ben={ben} />
-      <OzelTalepAlani ben={ben} bosGizle />
       <Kart baslik={t("skUretim")} ikon={<CirclePlay size={18} />} sagUc={siraSecimi}>
         <Alanlar
           alanlar={URETIM_ALANLARI}

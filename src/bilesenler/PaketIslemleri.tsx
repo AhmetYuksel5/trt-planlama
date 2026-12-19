@@ -2,6 +2,7 @@ import { Ban, CalendarClock, ChevronDown, Mail, MailCheck, SlidersHorizontal, Us
 import { useState } from "react";
 import { surenPaketGunu } from "../bitmisPaket";
 import { saatYaz, tarihYaz, useDil } from "../dil";
+import { paketTbcMi } from "../etiketler";
 import { paketIptalEt, videoYanlisPaket, yanlisVideoAdaylari } from "../eylemler";
 import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
 import { paketGorebilir, paketIptalEdilebilir, paketMuhabirAtayabilir, teslimGunuBelirleyebilir, yapabilir } from "../yetki";
@@ -28,7 +29,7 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const [acik, setAcik] = useState<Acik>(null);
   const posta = useGorevPostasi(ben, paket);
   const muhabirAta = paketMuhabirAtayabilir(ben, v, paket);
-  const tbc = paket.muhabirTbc || (!paket.muhabirId && !paket.muhabirAdi);
+  const tbc = paketTbcMi(paket);
   // Stok, feature ve masa paketinin teslim günü (plansız görevde günü görev künyesinde, özel yayında yayının formunda).
   const teslimVar = !paket.planId && !paket.ozelId && !paket.gorev && (paket.durum === "onaylandi" || paket.durum === "uretimde");
   const teslim = teslimVar && teslimGunuBelirleyebilir(ben, paket);

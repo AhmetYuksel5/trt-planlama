@@ -8,13 +8,6 @@ const MasaSayfasi = (p: Parameters<typeof MasaSayfasiAgir>[0]) => (
   </Suspense>
 );
 import type { MasaBirimi } from "../../programMasasi";
-// Özel yayın talepleri de kutusu açılınca iner: ÖzelYayın ekranı (ve onun çektiği Stok, plan belgeleri) ana sayfayla gelmesin.
-const OzelTalepAlaniAgir = lazy(() => import("../OzelYayin").then((m) => ({ default: m.OzelTalepAlani })));
-const OzelTalepAlani = (p: Parameters<typeof OzelTalepAlaniAgir>[0]) => (
-  <Suspense fallback={null}>
-    <OzelTalepAlaniAgir {...p} />
-  </Suspense>
-);
 import {
   AlertTriangle,
   Building,
@@ -510,7 +503,7 @@ export const BIRIM_ALANLARI: Alan[] = [
   { id: "ekSayfa", ad: "biEkonomi", genis: true, grup: "ekonomi", sayfa: "ekonomi", Bilesen: ({ ben }: { ben: Kisi }) => <MasaSayfasi ben={ben} birim="ekonomi" ozet /> },
   { id: "prSayfa", ad: "pmProgramlar", genis: true, grup: "program", sayfa: "programlar", Bilesen: ({ ben }: { ben: Kisi }) => <MasaSayfasi ben={ben} birim="program" ozet /> },
   { id: "spSayfa", ad: "biSpor", genis: true, grup: "spor", sayfa: "spor", Bilesen: ({ ben }: { ben: Kisi }) => <MasaSayfasi ben={ben} birim="spor" ozet /> },
-  { id: "ouOzel", ad: "ozelPaketTalepleri", grup: "output", sayfa: "ozel", Bilesen: OzelTalepAlani },
+  // "ouOzel" (özel yayın in-house dağıtımı) kalktı: in-house içeriği Output kendisi yürütüyor; kayıtlı düzende kimlik atlanır.
   { id: "ouSayac", ad: "alOzetSayilar", genis: true, grup: "output", sayfa: "metinkontrol", Bilesen: OutputSayaclari },
   { id: "ouKontrol", ad: "metinKontrolKuyrugu", grup: "output", sayfa: "metinkontrol", Bilesen: KontrolKuyrugu },
   { id: "ouDil", ad: "dilKuyrugu", grup: "output", sayfa: "metinkontrol", Bilesen: DilKuyrugu },

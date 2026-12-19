@@ -5,7 +5,7 @@ import { ArrowRight, CalendarRange, Check, ChevronDown, Construction, Flag, Inbo
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { SADE_ASAMA_ADI, adimAdi, type UretimAdimi, geciktiMi, paketYolu, sadeAkis, sadeSira, stokDurumu } from "../akis";
 import { useDil } from "../dil";
-import { BICIM_ACIKLAMA, BICIM_ADI, PAKET_DURUM_ADI, STOK_DURUM_ADI, STOK_DURUM_TONU, TBC, TUR_ADI } from "../etiketler";
+import { BICIM_ACIKLAMA, BICIM_ADI, INHOUSE, PAKET_DURUM_ADI, STOK_DURUM_ADI, STOK_DURUM_TONU, TBC, TUR_ADI } from "../etiketler";
 import type { OneriBicimi, IcerikTuru, Kisi, Oneri, Paket } from "../veri";
 import { pencereAdimi } from "../yol";
 
@@ -117,6 +117,18 @@ export function Rozet({ ton, children, title }: { ton?: string; children: ReactN
   return (
     <span className={`rozet ${ton ? (ton.startsWith("tur-") ? ton : `rozet-${ton}`) : ""}`} title={title}>
       {children}
+    </span>
+  );
+}
+
+/* In-house paketin muhabir yeri: rozet ve (biliniyorsa) hazırlayanın adı; TBC uyarısı yerine. */
+export function InhouseEtiketi({ p }: { p: Pick<Paket, "muhabirAdi"> }) {
+  return (
+    <span className="inhouse-etiketi" data-inhouse-etiketi>
+      <Rozet ton="plan">
+        <span lang="en">{INHOUSE}</span>
+      </Rozet>
+      {p.muhabirAdi && <Icerik>{p.muhabirAdi}</Icerik>}
     </span>
   );
 }

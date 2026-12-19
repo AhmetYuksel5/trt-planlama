@@ -1,6 +1,6 @@
-import { BICIM_KODU, satir } from "./etiketler";
+import { BICIM_KODU, INHOUSE, TBC, kisiAr, muhabirYeri, satir, sehirAr } from "./etiketler";
 import { gunEkle } from "./tarih";
-import { MASA_KOLLARI, type Durum, type HaftaDurum, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "./veri";
+import { MASA_KOLLARI, kisiBul, type Durum, type HaftaDurum, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "./veri";
 import { onIncelemeci } from "./yetki";
 
 /**
@@ -59,10 +59,10 @@ export const planlamaciMasaIsi = (d: Pick<Durum, "oneriler">, k: HaftalikKalem) 
   MASA_KOLLARI.includes(k.tur) && (!!k.tarih || !muhabirOnerisi(k.oneriId ? d.oneriler.find((o) => o.id === k.oneriId) : undefined));
 /*
  * Görevi kesinleşmede gidecek planlamacı işinde muhabir ve teslim günü olmalı (havada kalmasın):
- * muhabiri seçilmemiş (TBC) ya da günsüz olup teslim günü verilmemiş iş haftayı kesinleştirmez.
+ * muhabiri seçilmemiş (TBC) ya da günsüz olup teslim günü verilmemiş iş haftayı kesinleştirmez; in-house muhabirsiz eksik değil.
  */
 export const planlamaciEksikleri = (d: Pick<Durum, "oneriler">, h: Pick<HaftalikPlan, "kalemler">) =>
-  h.kalemler.filter((k) => gundemde(k) && kabulMu(k) && planlamaciMasaIsi(d, k) && (!k.muhabirler.length || (!k.tarih && !kalemTeslimGunu(d, k))));
+  h.kalemler.filter((k) => gundemde(k) && kabulMu(k) && planlamaciMasaIsi(d, k) && ((!k.muhabirler.length && !k.inhouse) || (!k.tarih && !kalemTeslimGunu(d, k))));
 export const gunsuzHaberler = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter((k) => k.tur === "haber" && !k.tarih && gundemde(k) && kabulMu(k));
 /* Kesinleşince plana ya da pakete dönüşen karar: kabul ve şartlıya ek paketsiz takip ve "Next Day'de karar ver". */
 export const isDogurur = (k: HaftalikKalem) => kabulMu(k) || k.karar === "bilgi" || k.karar === "nextday";
@@ -115,7 +115,7 @@ const paketIstenen = (k: HaftalikKalem) => (!!k.paketBasligi?.trim() || !!k.pake
 // ve önerisi gelişme kaleminde (kalemPaketMuhabiri, kalemOneriId); kendi muhabiri yok diye kararı kendiliğinden Next Day'e
 // gidiyor, paket "değerlendiriliyor" açılıp görev olmuyordu. Kararı toplantı verir.
 export const pkgNotu = (k: HaftalikKalem) =>
-  !!k.tarih && !k.oneriId && !k.takdirBildirimi && paketIstenen(k) && (!k.paketBasligi?.trim() || (!k.muhabirler.length && !k.gelismeKalemId));
+  !!k.tarih && !k.oneriId && !k.takdirBildirimi && paketIstenen(k) && (!k.paketBasligi?.trim() || (!k.muhabirler.length && !k.inhouse && !k.gelismeKalemId));
 /*
  * Karar gerektirmeyen kalemin kendiliğinden kararı: paketsiz gelişme kabul, "PKG … TBC" notu Next Day'e. Kesinleştirmede
  * verilir; kesinleşmiş haftaya sonradan eklenen ya da düzeltilen kalemde de (kullanıcı: Weekly'de TBC bırakılan paket
@@ -217,3 +217,11 @@ export const kalemOneriId = (d: Pick<Durum, "haftalik">, k: Pick<HaftalikKalem, 
 /* Kalemden paket doğacak mı: kendisi paketli ya da ona bağlı, reddedilmemiş PKG kalemi var (önerinin paketBekleniyor işareti). */
 export const kalemPaketBekler = (h: Pick<HaftalikPlan, "kalemler">, k: HaftalikKalem) =>
   k.karar !== "ret" && (kalemPaketli(k) || h.kalemler.some((x) => x.gelismeKalemId === k.id && x.karar !== "ret" && kalemPaketli(x)));
+
+/* Weekly PKG satırının parçaları, klasikteki gibi: yer (kalemin, yoksa ilk muhabirin yeri ya da şehri), Strap (yoksa TBC), muhabir (tek muhabirde). */
+export const kalemPaketParcalari = (d: Durum, k: HaftalikKalem) => ({
+  // In-house PKG: yer INHOUSE, muhabir yerinde (varsa) hazırlayanın adı (Paket.inhouse ile aynı).
+  yer: k.inhouse ? INHOUSE : k.yer || k.muhabirYerleri?.[k.muhabirler[0]] || sehirAr(kisiBul(d, k.muhabirler[0])?.sehir),
+  strap: k.paketBasligi?.trim() || TBC,
+  muhabir: k.inhouse ? (k.muhabirAdi ?? "") : k.muhabirler.length < 2 ? muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(d, id))), k.muhabirTbc) : "",
+});

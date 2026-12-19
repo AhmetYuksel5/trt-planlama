@@ -1,6 +1,6 @@
 import { ciktiGunu, metin } from "./dil";
 import { bicimSatiri, dosyaDuzeni, gundemde, haftaGunleri, kalemPaketli } from "./haftalik";
-import { TBC, kisiAr, muhabirUnvani, muhabirYeri, paketMuhabirAdi, paketYeri, pkgGruplari, sehirAr } from "./etiketler";
+import { TBC, kisiAr, muhabirUnvani, paketMuhabirYeri, paketYeri, pkgGruplari, sehirAr } from "./etiketler";
 import { ozelPlanda, yayinGunleri } from "./ozel";
 import { vardiyaYaz } from "./tarih";
 import { ciktiDili } from "./ornekDili";
@@ -64,8 +64,8 @@ export const cipDugumu = (tur: CipTuru, kayitId: string, kaynak?: BlokKaynagi): 
  */
 export const paketSatirMetni = (d: Durum, p: Paket) => {
   // Muhabirsiz paket klasikteki gibi "غير محدد" (muhabirYeri), TBC işaretlisi "TBC" (dayanıklılık denemesi: serbestte yoktu).
-  const m = muhabirYeri([paketMuhabirAdi(p, (id) => kisiAr(kisiBul(d, id)))], p.muhabirTbc);
-  return `${paketYeri(p)} / ${p.baslik} / ${m}`;
+  const m = paketMuhabirYeri(p, (id) => kisiAr(kisiBul(d, id)));
+  return m ? `${paketYeri(p)} / ${p.baslik} / ${m}` : `${paketYeri(p)} / ${p.baslik}`;
 };
 export const paketDugumu = (d: Durum, p: Paket, kaynak?: BlokKaynagi): PmDugum => {
   const n = paragraf(paketSatirMetni(d, p), kaynak);
@@ -226,12 +226,9 @@ export const kalemGelismeMetni = (k: HaftalikKalem) => {
   const yo = [k.yer?.trim(), k.baslik?.trim()].filter(Boolean).join(" - ");
   return `${yo ? `${yo} / ` : ""}${k.metin.trim()}${k.saat ? ` ${vardiyaYaz(k.saat)}` : ""}`;
 };
-/* PKG satırının parçaları, klasikteki gibi: yer (kalemin, yoksa ilk muhabirin yeri ya da şehri), Strap (yoksa TBC), muhabir (tek muhabirde). */
-export const kalemPaketParcalari = (d: Durum, k: HaftalikKalem) => ({
-  yer: k.yer || k.muhabirYerleri?.[k.muhabirler[0]] || sehirAr(kisiBul(d, k.muhabirler[0])?.sehir),
-  strap: k.paketBasligi?.trim() || TBC,
-  muhabir: k.muhabirler.length < 2 ? muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(d, id))), k.muhabirTbc) : "",
-});
+/* PKG satırının parçaları haftalik.ts'te (ekranlar da kullanıyor, serbest belge modülü yüklenmesin). */
+export { kalemPaketParcalari } from "./haftalik";
+import { kalemPaketParcalari } from "./haftalik";
 export const kalemPaketYeri = (d: Durum, k: HaftalikKalem) => kalemPaketParcalari(d, k).yer;
 export const kalemPaketMuhabiri = (d: Durum, k: HaftalikKalem) => kalemPaketParcalari(d, k).muhabir;
 export const kalemPaketMetni = (d: Durum, k: HaftalikKalem) => {

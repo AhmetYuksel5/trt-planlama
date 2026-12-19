@@ -13,7 +13,7 @@ import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { PaylasMenusu } from "../../bilesenler/Paylas";
 import { saatYaz, useDil } from "../../dil";
 import { gelismeKaydet, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, paketMetniDuzenlenebilir, paketSil, paketStogaAl, paketStogaAlinabilir, planMuhabirTbc, planBaslikLive, planBaslikCikar, planBaslikTasi, planBaslikYerine, planMuhabir, planMuhabirGuncelle } from "../../eylemler";
-import { TBC, bicimEki, paketNotEki, kisiAr, muhabirYeri, paketMuhabirAdi, paketYeri, satir, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
+import { TBC, bicimEki, paketNotEki, kisiAr, paketMuhabirYeri, paketYeri, satir, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
 import { useBen } from "../../oturum";
 import { vardiyaYaz } from "../../tarih";
 import { useYz } from "../../yz";
@@ -494,7 +494,7 @@ export function PaketSatiri({ plan, planBaslikId, p, icerik, acik, ac }: { plan:
                 <div className="kayit-bas">
                   <div>
                     <a href={`#/paketler/${p.id}`} className="kalin-bag">
-                      <Icerik blok>{satir(paketYeri(p), p.baslik, muhabirYeri([paketMuhabirAdi(p, (id) => kisiAr(kisiBul(v, id)))], p.muhabirTbc))}<MasaEki d={v} p={p} />{bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}{paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}</Icerik>
+                      <Icerik blok>{satir(paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id))))}<MasaEki d={v} p={p} />{bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}{paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}</Icerik>
                     </a>
                     {p.slug && (
                       <span dir="ltr" className="slug" data-paket-kodu>

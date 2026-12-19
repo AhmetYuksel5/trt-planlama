@@ -1,6 +1,7 @@
 import { Ban, MessageSquareText, PackageOpen, RotateCcw, Trash2, UserRoundPen } from "lucide-react";
 import { useState } from "react";
 import { saatYaz, tarihYaz, useDil } from "../dil";
+import { paketTbcMi } from "../etiketler";
 import { GORUS_ASAMASI, asamaNotuSil, asamaNotuSilebilir, newsdeskGorusEkle, newsdeskReddiGeriAl, paketMuhabirAta, paketMuhabirElle, paketNewsdeskReddet, paketStogaDondur } from "../eylemler";
 import { MuhabirSecici } from "../ekranlar/nextday/Formlar";
 import { yerelGun } from "../tarih";
@@ -21,7 +22,7 @@ export function MuhabirAtaDugmesi({ ben, paket, kucuk = true, ikon = false }: { 
   const v = useVeri();
   const [acik, setAcik] = useState(false);
   if (!paketMuhabirAtayabilir(ben, v, paket)) return null;
-  const tbc = paket.muhabirTbc || (!paket.muhabirId && !paket.muhabirAdi);
+  const tbc = paketTbcMi(paket);
   return (
     <>
       {/* Listede yalnız simge (satır kalabalık olmasın), adı ipucunda. */}
@@ -48,7 +49,7 @@ export function MuhabirAtaPenceresi({ ben, paket, kapat }: { ben: Kisi; paket: P
   const [id, setId] = useState("");
   const [elle, setElle] = useState(!paket.muhabirId && !!paket.muhabirAdi);
   const [adi, setAdi] = useState(paket.muhabirAdi ?? "");
-  const tbc = paket.muhabirTbc || (!paket.muhabirId && !paket.muhabirAdi);
+  const tbc = paketTbcMi(paket);
   const hazir = elle ? !!adi.trim() && (adi.trim() !== paket.muhabirAdi || !!paket.muhabirId) : !!id && id !== paket.muhabirId;
   const kaydet = () => {
     const oldu = elle ? paketMuhabirElle(ben, paket.id, adi) : paketMuhabirAta(ben, paket.id, id);

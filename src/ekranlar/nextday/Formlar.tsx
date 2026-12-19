@@ -140,9 +140,14 @@ export function OneriBicimSecici({ deger, degistir, takipli = true }: { deger: O
  * yerine aynı kutu, satır düzeni ve telefon genişliği bozulmasın. Muhabir olmayan biri seçiliyse
  * kutu o listede açılır ki seçili ad görünsün. Plan ve paket işlerinde (`ic`) varsayılan açık.
  */
+/*
+ * `inhouse`: sonda "In-house" (kullanıcı: Planlama görevlendirmiyor, Output organize ediyor); seçilince değer
+ * INHOUSE_SECIMI, formu kişisiz pakete çevirir (Paket.inhouse).
+ */
 const DIGER_PERSONEL = "__diger_personel";
 const MUHABIRLERE_DON = "__muhabirlere_don";
-export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = false, elle, diger = ic }: { deger: string; degistir: (id: string) => void; bosEtiket?: string; ic?: boolean; output?: boolean; elle?: string; diger?: boolean }) {
+export const INHOUSE_SECIMI = "__inhouse";
+export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = false, elle, diger = ic, inhouse = false }: { deger: string; degistir: (id: string) => void; bosEtiket?: string; ic?: boolean; output?: boolean; elle?: string; diger?: boolean; inhouse?: boolean }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const sirali = (l: Kisi[]) => [...l].sort((a, b) => ad(a).localeCompare(ad(b)));
@@ -230,6 +235,11 @@ export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = 
       {elle && (
         <option value={elle} data-muhabir-elle-secenek>
           {t("nkMuhabirElle")}
+        </option>
+      )}
+      {inhouse && (
+        <option value={INHOUSE_SECIMI} data-inhouse-secenek>
+          {t("inhouseSecenek")}
         </option>
       )}
       {digerler.length > 0 && (
@@ -666,20 +676,23 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
     muhabirTbc: !!mevcut?.muhabirTbc,
     not: mevcut ? (mevcut.notlar ?? []).find((n) => n.id === formNotuKimligi(mevcut.id))?.metin ?? "" : "",
     gelismeId: mevcut ? mevcut.gelismeId ?? "" : gelismeId ?? "",
+    inhouse: !!mevcut?.inhouse,
+    inhouseAdi: mevcut?.inhouse ? mevcut.muhabirAdi ?? "" : "",
   });
   // Paketin yeri: başlığın PKG'si ya da başlığın içindeki daha özel konunun (gelişmenin) hemen altı.
   // Başlıksız (متابعات) paketin altına girebileceği gelişme yok: takip gelişmesinin altı çizilmiyor.
   const gelismeler = planBaslikId ? v.gelismeler.filter((g) => g.planId === plan.id && g.planBaslikId === planBaslikId) : [];
   /* Muhabir seçilince şehir onun şehrine geliyor; çıktıdaki "ŞEHİR /" çoğu zaman muhabirin yeri. TBC kalkıyor. */
   const muhabirSec = (id: string) => {
+    if (id === INHOUSE_SECIMI) return setF({ ...f, inhouse: true, muhabirId: "", muhabirTbc: false });
     const k = v.kisiler.find((x) => x.id === id);
-    setF({ ...f, muhabirId: id, sehir: k?.sehir ?? f.sehir, muhabirTbc: id ? false : f.muhabirTbc });
+    setF({ ...f, inhouse: false, muhabirId: id, sehir: k?.sehir ?? f.sehir, muhabirTbc: id ? false : f.muhabirTbc });
   };
-  const yer = f.diger ? f.yer.trim() : "";
+  const yer = f.diger && !f.inhouse ? f.yer.trim() : "";
   const telefon = useTelefon();
   const ref = useFormaKay(telefon);
   const kaydet = () => {
-    if (!ben || !f.baslik.trim() || (f.diger && !yer)) return;
+    if (!ben || !f.baslik.trim() || (f.diger && !f.inhouse && !yer)) return;
     const id = paketKaydet(ben, {
       id: mevcut?.id,
       planId: plan.id,
@@ -698,6 +711,8 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
       muhabirTbc: f.muhabirTbc,
       gelismeId: gelismeler.some((g) => g.id === f.gelismeId) ? f.gelismeId : undefined,
       not: f.not,
+      // In-house'tan muhabire dönünce adı da kalkar; öbür pakette elle yazılmış ad (Newsdesk) korunur.
+      ...(f.inhouse ? { inhouse: true, muhabirAdi: f.inhouseAdi } : mevcut?.inhouse ? { inhouse: false, muhabirAdi: undefined } : {}),
     }, sonra);
     if (id) bildir(t(mevcut ? "bKaydedildi" : "bPaketEklendi"));
     if (id && !mevcut) kaydedildi?.(id);
@@ -708,13 +723,21 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
         <div className="muhabir-sutunu">
           <label>
             {t("muhabir")}
-            <MuhabirSecici deger={f.muhabirId} degistir={muhabirSec} bosEtiket={t("atanmadi")} />
+            <MuhabirSecici deger={f.inhouse ? INHOUSE_SECIMI : f.muhabirId} degistir={muhabirSec} bosEtiket={t("atanmadi")} inhouse />
           </label>
-          {!f.muhabirId && <TbcKutusu secili={f.muhabirTbc} degistir={(x) => setF({ ...f, muhabirTbc: x })} />}
+          {f.inhouse ? (
+            <label>
+              {t("inhouseHazirlayan")}
+              <input {...icerikAlani} value={f.inhouseAdi} onChange={(e) => setF({ ...f, inhouseAdi: e.target.value })} data-inhouse-adi />
+            </label>
+          ) : (
+            !f.muhabirId && <TbcKutusu secili={f.muhabirTbc} degistir={(x) => setF({ ...f, muhabirTbc: x })} />
+          )}
         </div>
   );
   const ozellikAlanlari = (
     <>
+        {!f.inhouse && (
         <label>
           {t("sehirUlke")}
           <select value={f.diger ? DIGER : f.sehir} onChange={(e) => setF(e.target.value === DIGER ? { ...f, diger: true } : { ...f, diger: false, sehir: e.target.value as Sehir })} data-paket-sehir>
@@ -726,7 +749,8 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
             <option value={DIGER}>{t("sehirDiger")}</option>
           </select>
         </label>
-        {f.diger && (
+        )}
+        {f.diger && !f.inhouse && (
           <label>
             {t("sehirDigerAdi")}
             <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={ct("الدوحة")} autoFocus data-paket-yer />

@@ -1458,6 +1458,12 @@ export interface Paket {
    * gelebilsin). Kişi kaydı yok: görev, bildirim, ödeme almaz; çıktıda ve listelerde adıyla görünür.
    */
   muhabirAdi?: string;
+  /*
+   * In-house paket (kullanıcı: Planlama görevlendirmiyor, talep geçiyor; Output kendisi organize edip yapıyor,
+   * Planlama yalnız plana ekliyor): muhabir yok, görev ve bildirim gitmez, performans ve muhasebeye girmez;
+   * çıktıda şehrin yerine "INHOUSE" (etiketler.ts → paketYeri). Hazırlayanın adı bilinirse `muhabirAdi`.
+   */
+  inhouse?: true;
   /** Haftalık toplantının karar notu ve ek talebi (kalemden); muhabir görüyor. */
   kararNotu?: string;
   ekTalep?: string;
@@ -1719,6 +1725,12 @@ export interface HaftalikKalem {
   muhabirler: string[];
   /** Muhabir henüz belli değil (TBC); Next Day'e geçen pakete de taşınıyor. */
   muhabirTbc?: true;
+  /*
+   * In-house PKG (Paket.inhouse): muhabir yok, görev postası yok, yer "INHOUSE"; Next Day'e geçen pakete
+   * taşınır. Hazırlayanın adı bilinirse `muhabirAdi`.
+   */
+  inhouse?: true;
+  muhabirAdi?: string;
   /*
    * Toplantıda kararla birlikte söylenen: karar notu (neden, nasıl) ve ek
    * talep (eklenecek röportaj, görüntü…). Çıktıdaki sarı nottan ayrı; kesinleşince

@@ -15,11 +15,11 @@ import trtArabiBeyaz from "../../varliklar/trt-arabi-beyaz.svg";
 import type { Baski } from "./Baski";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, ciktiGunu, metin, sureYaz, useDil, type Anahtar } from "../../dil";
-import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, paketMuhabirAdi, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
+import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, paketMuhabirYeri, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
 import { NafizeBilgileri, nafizeBasligi } from "../nextday/Nafize";
 import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
-import { gundemde, haftaGunleri, kalemKilitli, haftaSonu, onIncelemeyeGidebilir } from "../../haftalik";
+import { gundemde, haftaGunleri, kalemKilitli, haftaSonu, onIncelemeyeGidebilir, kalemPaketParcalari } from "../../haftalik";
 import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
 import { KalemFormu, KararNotuFormu, KosulFormu, kalemGirdisi, yerOlay } from "../haftalik/Kalem";
@@ -231,13 +231,20 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
               </p>
             )}
             <p data-kalem-pkg>
-              {k.yer || k.muhabirYerleri?.[k.muhabirler[0]] || sehirAr(kisiBul(v, k.muhabirler[0])?.sehir)} / {kalemStrapYazisi(k)}
-              {k.muhabirler.length < 2 && (
-                <>
-                  {" / "}
-                  <b>{muhabirYeri(k.muhabirler.map(kisiAdi), k.muhabirTbc)}</b>
-                </>
-              )}
+              {kalemPaketParcalari(v, k).yer} / {kalemStrapYazisi(k)}
+              {k.inhouse
+                ? k.muhabirAdi && (
+                    <>
+                      {" / "}
+                      <b>{k.muhabirAdi}</b>
+                    </>
+                  )
+                : k.muhabirler.length < 2 && (
+                    <>
+                      {" / "}
+                      <b>{muhabirYeri(k.muhabirler.map(kisiAdi), k.muhabirTbc)}</b>
+                    </>
+                  )}
             </p>
           </>
         )}
@@ -488,7 +495,12 @@ export function GunOzelIcerikleri({ tarih, ozelId, klasik }: { tarih: string; oz
                 </p>
                 {grup.map((p) => (
                   <Satir key={p.id} yer={paketYeri(p)}>
-                    {p.baslik} / <b>{muhabirYeri([paketMuhabirAdi(p, (id) => kisiAr(kisiBul(v, id)))], p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))}</b>
+                    {p.baslik}
+                    {paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi)) && (
+                      <>
+                        {" "}/ <b>{paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))}</b>
+                      </>
+                    )}
                   </Satir>
                 ))}
               </Fragment>
