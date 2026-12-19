@@ -5,7 +5,6 @@ import { useSyncExternalStore } from "react";
 import type { Yazi } from "./dil";
 import { izlemede } from "./izleme";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
-import { ORNEK } from "./ornek";
 import { ornegiCevir } from "./ornekCeviri";
 import { arapcaKur, ornekDili } from "./ornekDili";
 import { dilDinle } from "./dil";
@@ -2862,7 +2861,18 @@ const yukle = (eksikseYaz: boolean): Durum => {
   return d;
 };
 
-const ornekKur = () => ornegiCevir(arapcaKur(ORNEK), ornekDili());
+/*
+ * Örnek veri ayrı parçada (kullanıcı: açılış hızı; ornek.ts ana paketin en büyük tek parçasıydı, gerçek kipte hiç
+ * kullanılmıyordu): demoda main.tsx uygulamayı çizmeden önce yükleyip buraya verir; gerçek kip hiç indirmez.
+ */
+let ornekUretici: (() => Durum) | null = null;
+export const ornekVeriyiTak = (f: () => Durum) => {
+  ornekUretici = f;
+};
+const ornekKur = () => {
+  if (!ornekUretici) throw new Error("Örnek veri yüklenmeden kayıt istendi.");
+  return ornegiCevir(arapcaKur(ornekUretici), ornekDili());
+};
 
 /** Örnek kayıtsız iskelet: gerçek kip bununla başlıyor, kişiler davetle, gerisi kullanımla doluyor. */
 export const bosDurum = (): Durum => ({
