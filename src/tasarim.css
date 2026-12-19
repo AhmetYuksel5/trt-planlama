@@ -6432,6 +6432,11 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .sb-cip-hareket:hover .sb-cip-ikon, .sb-cip-hareket:hover .sb-cip-uc, .sb-cip-hareket.ProseMirror-selectednode .sb-cip-uc, .sb-cip-hareket:focus-within .sb-cip-uc { opacity: 1; }
 
 /* Paketin ek bağlantıları (rushes, ek görüntü): ana videonun altında, "Ana video yap" ile değişir. */
+.pk-video-hedef { border: 0; margin: 0; padding: 0; display: grid; gap: var(--ara-1); min-inline-size: 0; }
+.pk-video-hedef legend { font-weight: 600; margin-block-end: var(--ara-2); }
+.pk-video-hedef label { display: flex; align-items: center; gap: var(--ara-2); min-block-size: var(--dokunma); padding: var(--ara-1) var(--ara-2); border: 1px solid var(--cizgi); border-radius: var(--yaricap); cursor: pointer; min-inline-size: 0; }
+.pk-video-hedef label:has(input:checked) { border-color: var(--vurgu); background: var(--vurgu-sis); }
+.pk-video-hedef label .icerik { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
 .pk-ek-videolar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ara-2); }
 .pk-ek-videolar li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); min-inline-size: 0; }
 .pk-ek-videolar li a { overflow-wrap: anywhere; min-inline-size: 0; }

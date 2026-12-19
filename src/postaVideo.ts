@@ -101,6 +101,9 @@ const konuDerecesi = (d: Durum, p: Paket, cekirdek: string): number => {
 export type PostaVideoNedeni = "gonderen" | "konu" | "yazili" | "dolu" | "durum" | "belirsiz";
 export type PostaVideoIncelemesi = { eslesme: Extract<PostaVideoEslesmesi, { paketId: string }> } | { neden: PostaVideoNedeni; paketler?: string[] };
 
+/* Planlamacının "bu pakete ait değil" deyip kaldırdığı bağlantı o pakete bir daha yazılmaz (tarama yeniden bassa da). */
+const reddetti = (p: Paket, linkler: string[]) => (p.reddedilenVideolar ?? []).some((u) => linkler.includes(u));
+
 /** Videosuz posta null; videolu postada eşleşme ya da eşleşmeme nedeni. */
 export const postaVideoIncele = (d: Durum, gelen: GelenEposta): PostaVideoIncelemesi | null => {
   const linkler = videoBaglantilari(gelen.metin);
@@ -124,6 +127,7 @@ export const postaVideoIncele = (d: Durum, gelen: GelenEposta): PostaVideoIncele
      */
     const bekleyen = muhabirin.filter((p) => {
       if (p.reddedildi || p.newsdeskRed || !["onaylandi", "uretimde"].includes(p.durum)) return false;
+      if (reddetti(p, linkler)) return false;
       if (p.video?.trim() && !p.videoIade) return false;
       if (linkler.includes(p.video ?? "")) return false;
       if (p.takdirBildirimi && p.takdirBildirimi.zaman > zaman) return false;
@@ -136,6 +140,7 @@ export const postaVideoIncele = (d: Durum, gelen: GelenEposta): PostaVideoIncele
   }
   const uygun = konulu.filter(({ p }) => {
     if (p.reddedildi || p.newsdeskRed || !["onaylandi", "uretimde", "tamamlandi"].includes(p.durum)) return false;
+    if (reddetti(p, linkler)) return false;
     if (p.takdirBildirimi && p.takdirBildirimi.zaman > zaman) return false;
     const gun = gorevGunu(d, p);
     return !gun || gun >= enEski;

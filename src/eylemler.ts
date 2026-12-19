@@ -7,7 +7,7 @@ import { SECIM_ONEKI, staffingEkibi, staffingOrnegi, staffingPostasi, staffingSe
 import { adiylaBaslik } from "./baslikSecimi";
 import { kayipBasliklar, kayipMuhabirleri, type KayipGrup } from "./kayipKayitlar";
 import { turet } from "./turet";
-import { adimAdi, adimTuru, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, geriHedefi, kolSahibi, ilkAdim, paketSahibi, sonrakiAdim, hazirSecilebilir, baskaPlandaHazir, type UretimAdimi } from "./akis";
+import { adimAdi, adimTuru, paketAkisi, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, geriHedefi, kolSahibi, ilkAdim, paketSahibi, sonrakiAdim, hazirSecilebilir, baskaPlandaHazir, type UretimAdimi } from "./akis";
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
@@ -6665,6 +6665,73 @@ export const postaVideosunuPaketeYaz = (ben: Kisi, mesajId: string, paketId: str
   if (!uygun) return null;
   const linkler = videoBaglantilari(gelen.metin);
   return eslesmeyiYaz(ben, gelen, { paketId, ...anaVideoSec(gelen.metin, linkler) }, true, ben.id);
+};
+
+/*
+ * Yanlış pakete yazılmış video (kullanıcı: postadan konu tutmadan muhabirin video bekleyen tek paketine
+ * yazıldı ama başka paketinindi; planlamacı kaldırabilsin, istersen doğru pakete taşısın). Muhabirin video
+ * bekleyen öbür paketleri aday; videosu olan paket aday değil (iade edilmişse değildir).
+ */
+export const yanlisVideoAdaylari = (d: Durum, p: Paket): Paket[] =>
+  d.paketler.filter(
+    (x) =>
+      x.id !== p.id &&
+      !!p.muhabirId &&
+      x.muhabirId === p.muhabirId &&
+      !x.reddedildi &&
+      !x.newsdeskRed &&
+      ["onaylandi", "uretimde"].includes(x.durum) &&
+      (!x.video?.trim() || !!x.videoIade) &&
+      !(x.reddedilenVideolar ?? []).includes(p.video ?? ""),
+  );
+
+/*
+ * Kaldırma: ana video ve aynı postayla gelen ek bağlantılar (aynı geliş anı) paketten çıkar, bağlantı
+ * `reddedilenVideolar`'a yazılır (otomatik eşleşme ve geçmiş tarama bir daha buraya yazmasın). Video paketi
+ * video durağından ilerletmişse paket o durağa (parçalı metinde metin durağına) döner ve teslim anı silinir:
+ * geçersiz teslim performansa sayılmasın. Yayınlanmış ya da sonucu kapanmış balonsuz paketin aşaması değişmez.
+ * Taşıma: seçilen pakete muhabirin postayla göndermiş olduğu gibi yazılır (video durağındaysa ilerler).
+ */
+export const videoYanlisPaket = (ben: Kisi, paketId: string, hedefId?: string): boolean => {
+  let d = getir();
+  const p = paketBul(d, paketId);
+  if (!p || !p.video?.trim() || !yapabilir(ben, "paketGorevVer") || !paketGorebilir(ben, p, d)) return false;
+  const hedef = hedefId ? paketBul(d, hedefId) : undefined;
+  if (hedefId && (!hedef || !yanlisVideoAdaylari(d, p).some((x) => x.id === hedefId))) return false;
+  const url = p.video.trim();
+  const zaman = p.videoZamani;
+  const ayni = (p.ekVideolar ?? []).filter((x) => !!zaman && x.zaman === zaman);
+  const kalan = (p.ekVideolar ?? []).filter((x) => !ayni.includes(x));
+  // Video durağı: akıştaki video durağı, yoksa parçalı metin (videoyla geçiliyor).
+  const duraklar = p.uretim ? paketAkisi(p).duraklar : [];
+  const vd = duraklar.find((x) => x.tur === "video") ?? duraklar.find((x) => x.parcali);
+  const sira = (id?: string) => duraklar.findIndex((x) => x.id === id);
+  const ilerlemis = !!vd && !p.yayinlandi && (p.durum === "tamamlandi" ? !!p.hazirlaniyor : p.durum === "uretimde" && sira(p.adim) > sira(vd.id));
+  const z = simdi();
+  d = paketGuncelle(d, p.id, ({ video: _v, videoZamani: _z, ekVideolar: _e, ...x }) => {
+    const y: Paket = { ...x, ...(kalan.length && { ekVideolar: kalan }), reddedilenVideolar: [...new Set([...(x.reddedilenVideolar ?? []), url, ...ayni.map((e) => e.url)])], guncelleme: z };
+    if (!ilerlemis || !vd) return y;
+    const { hazirlaniyor: _h, yayinaHazir: _y, muhabirTeslimi: _t, ...g } = y;
+    return { ...g, durum: "uretimde", adim: vd.id };
+  });
+  d = hareketYaz(d, { kisiId: ben.id, tip: "videoKaldirildi", paketId: p.id, planId: p.planId, veri: { ...(hedef && { baslik: hedef.baslik, hedefPaket: hedef.id }), ...(ilerlemis && vd && { adim: vd.id }) } });
+  if (!kaydet(d)) return false;
+  if (!hedef) return true;
+  // Doğru pakete: muhabirin postayla gönderdiği gibi (eslesmeyiYaz'ın yolu); taşıyan harekette.
+  const muhabir = kisiBul(getir(), hedef.muhabirId);
+  if (!muhabir) return true;
+  const isaret = { tasiyan: ben.id };
+  const tur = adimTuru(hedef);
+  const ekle = (x: Paket): Paket => (ayni.length ? { ...x, ekVideolar: [...(x.ekVideolar ?? []), ...ayni.filter((e) => !(x.ekVideolar ?? []).some((y) => y.url === e.url))] } : x);
+  if ((tur === "video" || (tur === "metin" && parcaliMi(hedef) && parcalarHazir(hedef))) && adimYapabilir(muhabir, hedef)) {
+    if (adimIlerle(muhabir, hedef.id, { video: url, ...(zaman && { postaZamani: zaman }), kime: ben.id, isaret })) {
+      if (ayni.length) kaydet(paketGuncelle(getir(), hedef.id, ekle));
+      return true;
+    }
+  }
+  const y = paketGuncelle(getir(), hedef.id, ({ videoIade: _i, ...x }) => ekle({ ...x, video: url, videoZamani: zaman ?? z }));
+  kaydet(hareketYaz(y, { kisiId: muhabir.id, tip: "videoGeldi", paketId: hedef.id, planId: hedef.planId, veri: isaret }));
+  return true;
 };
 
 /* Ek bağlantılardan biri ana video olur, eski ana video ek listeye geçer (kullanıcı: yanlış seçilirse tek tıkla). */

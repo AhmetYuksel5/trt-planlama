@@ -1522,6 +1522,8 @@ export interface Paket {
    * ana video `video`, bunlar paket sayfasında listede; "Ana video yap" yer değiştirir (eylemler.ts → anaVideoYap).
    */
   ekVideolar?: { url: string; rushes?: true; kisiId?: string; zaman: string }[];
+  /** Bu pakete ait olmadığı söylenip kaldırılan video bağlantıları: postadan gelen video bir daha bu pakete yazılmasın. */
+  reddedilenVideolar?: string[];
   /** Haftalıkta şartlı kabul edildi: taslakta bu koşulla bekliyor, Next Day onayı kendiliğinden kabul etmiyor. */
   kosul?: string;
   /** Koşulun son günü (kalemden): geçince bekleyenler listesinde kırmızı. */
@@ -2501,6 +2503,7 @@ export const HAREKET_TIPLERI = [
   "sonScript",
   "videoGeldi",
   "anaVideoDegisti",
+  "videoKaldirildi",
   "parcaGeldi",
   "parcaDuzeltildi",
   "parcaIade",

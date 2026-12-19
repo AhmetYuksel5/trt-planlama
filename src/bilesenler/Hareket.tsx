@@ -117,6 +117,7 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   sonScript: "hrSonScript",
   videoGeldi: "hrVideoGeldi",
   anaVideoDegisti: "hrAnaVideoDegisti",
+  videoKaldirildi: "hrVideoKaldirildi",
   parcaGeldi: "hrParcaGeldi",
   parcaDuzeltildi: "hrParcaDuzeltildi",
   parcaIade: "hrParcaIade",
@@ -214,6 +215,9 @@ const sablonSec = (h: Hareket): Anahtar => {
   if (h.tip === "paketTeslimGunu" && h.veri?.yayin) return h.veri.tarih ? "hrOzelYayinGunu" : "hrOzelYayinGunuTbc";
   if (h.tip === "paketTeslimGunu" && h.veri?.kaynak) return "hrPaketTeslimGunuDegisti";
   // Postadan konu tutmadan (muhabirin video bekleyen tek paketi) ya da tarama penceresinde seçilen pakete.
+  // Yanlış paketten kaldırılıp bu pakete taşınan video; kaldırılan pakette nereye gittiği.
+  if (h.tip === "videoGeldi" && h.veri?.tasiyan) return "hrVideoTasindi";
+  if (h.tip === "videoKaldirildi" && h.veri?.baslik) return "hrVideoKaldirildiTasindi";
   if (h.tip === "videoGeldi" && h.veri?.secen) return "hrVideoPostadanSecildi";
   if (h.tip === "videoGeldi" && h.veri?.konusuz) return "hrVideoPostadanKonusuz";
   if (h.tip === "videoGeldi" && h.veri?.posta) return "hrVideoPostadan";
@@ -256,6 +260,7 @@ export function useHareketMetni() {
         .join(virgul()),
       katilan: h.veri?.katilan ?? "",
       hedef: h.veri?.hedef ?? "",
+      tasiyan: h.veri?.tasiyan ? ad(kisiBul(d, h.veri.tasiyan)) : "",
       isDurumu: h.veri?.isDurumu && h.veri.isDurumu in IS_DURUM_ADI ? t(IS_DURUM_ADI[h.veri.isDurumu as IsDurumu]) : "",
       // Haber türü ve kol arayüz sözcüğü (PKG, Haber): okuyanın dilinde.
       eskiBicim: h.veri?.eskiBicim ? t(BICIM_ADI(h.veri.eskiBicim as Bicim)) : "",

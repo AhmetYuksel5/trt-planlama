@@ -468,7 +468,18 @@
   tutmadı, iki paket, video alanı dolu, paket uygun değil, zaten pakette); paketi belli satır
   pakete gider. Belirsiz satırda gönderenin aday paketlerinden biri seçilip "Pakete yaz"
   (`postaVideosunuPaketeYaz`; kuralın adayı ya da kuralın zaten götürdüğü paket; hareket `secen`). Yeniden basmak zararsız (yazılan "zaten pakette"). Hareket
-  `videoGeldi`, muhabirin adıyla, `veri.posta` ("görev postasına yanıtla gönderdi"). Çekme yalnız
+  `videoGeldi`, muhabirin adıyla, `veri.posta` ("görev postasına yanıtla gönderdi").
+  Yanlış pakete yazılmış video (kullanıcı: postadan otomatik yazıldı, planlamacı yanlış olduğunu görünce
+  silebilsin): paket sayfasının İşlemler menüsünde "Bu video bu pakete ait değil" (planlama ve Newsdesk,
+  `paketGorevVer`; sayfada ayrı düğme yok). Pencerede "Yalnız kaldır" ya da muhabirin video bekleyen öbür
+  paketi (`yanlisVideoAdaylari`). `videoYanlisPaket`: ana video ve aynı postayla gelen ek bağlantılar
+  (aynı geliş anı) çıkar, bağlantı `Paket.reddedilenVideolar`'a yazılır (`postaVideoIncele` o pakete bir
+  daha yazmaz, geçmiş tarama da); video paketi video durağından (parçalıda metin durağından) ilerletmişse
+  paket o durağa döner, teslim anı ve yayına hazırlık silinir (geçersiz teslim performansa sayılmaz);
+  yayınlanmış ya da balonsuz paketin aşaması değişmez. Taşımada seçilen pakete muhabir postayla göndermiş
+  gibi yazılır (video durağındaysa ilerler). Hareketler `videoKaldirildi` (taşındıysa hedefin başlığı) ve
+  hedefte `videoGeldi` `veri.tasiyan`. Test `testler/video-yanlis.cjs`, `testler/video-yanlis.mjs`.
+  Çekme yalnız
   bir Planlama tarayıcısı açıkken (EWS köprüsü). Test `testler/posta-video.cjs` (kutu
   `window.__postaCek` ile sahte; verilince demoda da çekme düğmesi çıkar).
 
