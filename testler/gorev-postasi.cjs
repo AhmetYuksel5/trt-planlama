@@ -25,7 +25,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const program = (d.programlar || [])[0];
     const aday = d.paketler.filter((x) => !x.ozelId && x.durum !== "iptal").slice(0, 2);
     const ortak = { tur: "program", masaTakibi: "program", stok: undefined, planId: undefined, planBaslikId: undefined, muhabirId: muhabir.id, muhabirTbc: undefined, takdirBildirimi: undefined, uretim: undefined, adim: undefined, isaret: undefined, yayinlandi: undefined, ozelId: undefined, gorev: undefined, sonTarih: "2026-11-25", programBolumu: program ? { programId: program.id, tarih: "2026-11-25" } : undefined };
-    Object.assign(aday[0], ortak, { durum: "onaylandi", baslik: "تقرير البرنامج للتجربة", kosul: undefined });
+    Object.assign(aday[0], ortak, { durum: "onaylandi", baslik: "تقرير البرنامج للتجربة", kosul: undefined, masraflar: [{ id: "ms-t1", tur: "ulasim", tutar: 250, para: "USD" }] });
     Object.assign(aday[1], ortak, { durum: "taslak", baslik: "تقرير مشروط للتجربة", kosul: "قبل الخميس", programBolumu: undefined });
     // Programın CC'si Stok görevlendirmesi şablonunda kayıtlı (kullanıcı: kayıtlı olduğu halde CC'ye eklenmemişti).
     if (program) d.geriBildirimSablonlari = [...(d.geriBildirimSablonlari || []).filter((x) => x.id !== "stok-gorev"), { id: "stok-gorev", ad: "Stok görevlendirmesi", konu: "{strap}", govde: "{strap}", cc: "", bcc: "", programlar: { [program.id]: { cc: "programmasasi@ornek.test", bcc: "" } } }];
@@ -48,6 +48,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(konu.includes("تكليف تقرير لبرنامج") && konu.includes("تقرير البرنامج للتجربة"), "konu programın şablonundan: " + konu);
   ok(metin.startsWith("الزميل العزيز") && metin.includes("موعد التسليم: 25 نوفمبر 2026") && (!ids.program || metin.includes(`«${ids.program}»`)), "metin: hitap, program ve teslim");
   ok(metin.includes("لن يتم قبول أي تقرير دون إرسال الصور الثابتة"), "kurumun notu metinde");
+  // Masraf her görev postasında (kullanıcı: masraf belirtilen paketin masraf miktarı postada her türlü yazılsın).
+  ok(metin.includes("تكاليف إضافية") && metin.includes("USD\u00a0250"), "masraf postada: " + (metin.split("تكاليف إضافية")[1] ?? "").slice(0, 40));
   ok(!ids.program || (await dlg.locator('[data-posta-adres="cc"] [data-posta-cip="programmasasi@ornek.test"]').count()) === 1, "Programlar görevinde programın kayıtlı CC'si");
   ok((await dlg.locator("[data-posta-sablon-duzenle]").count()) === 1, "şablon pencereden düzenlenir");
   await dlg.locator("[data-posta-yeni-gonder]").click(); await p.waitForTimeout(600);

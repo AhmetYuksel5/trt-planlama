@@ -562,6 +562,13 @@
   (tablodaki mavi satır) camgöbeği vurgu; `TakdirEpostasi.vurgular`), önizlemede metnin altında postanın
   gidecek HTML görünümü. Adresler depoda yok,
   Ayarlar'dan girilir. Test `testler/takdir-kol.cjs`.
+- Masraf her görev postasında (kullanıcı: masraf belirtilen paketin masraf miktarı postada her türlü
+  yazılsın; `takdir.ts → masrafiYaz`): PKG geri bildirimi (Next Day ve Weekly'nin günlü kalemi), özel
+  yayın ve Programlar görevi. Metin tablonunkiyle aynı (`stokTablosu.ts → masrafMetni`: kalem kalem, birden
+  çoksa toplam; elle yazılmış ek masraf olduğu gibi). Şablonda `{masraf}` varsa oraya; yoksa
+  "تكاليف إضافية:" satırı kapanışın ("مع التحية", "تحياتي") önüne, o da yoksa sona. Masrafsız pakette satır
+  yok. Stok görevlendirmesi masrafı tablosunun sütununda yazıyor (masrafsızsa "لاتوجد").
+  Test `testler/gorev-postasi.cjs`.
 - Masanın (kol, program) ek CC/BCC'si hangi görevlendirme şablonuna (PKG geri bildirimi, Stok
   görevlendirmesi) girildiyse PKG geri bildirimi, stok ve Programlar görevi postalarının hepsinde geçerli
   (kullanıcı: programın CC'si kayıtlı olduğu halde eklenmemişti; adres şablonun değil masanın;

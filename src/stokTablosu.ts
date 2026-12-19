@@ -178,7 +178,8 @@ export const haftaMasrafi = (l: TabloSatiri[]) => {
   return { adet: ic.length, toplam: paraToplami(ic.flatMap(masrafKalemleri)) };
 };
 
-const masrafMetni = (o?: Oneri, p?: Paket) => {
+/** Masrafın metni (tablo, kopya, Excel ve görev postaları): kalem kalem, birden çoksa toplamla. */
+export const masrafMetni = (o?: Oneri, p?: Paket) => {
   if (o?.ekMasraf) return o.ekMasraf;
   // Paketin (onaylanınca geçen) kalemleri, yoksa önerinin kalemli masrafı.
   const m = masrafKalemleri({ oneri: o, paket: p });

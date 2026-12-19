@@ -4,7 +4,7 @@ import { muhabirAdresi, muhabirAdresleri } from "./muhabirIletisim";
 import { ciktiTarihi } from "./dil";
 import { kisiAr, paketYeri, sehirAr } from "./etiketler";
 import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
-import { aylar, kalemSatiri, postaTablosu } from "./stokTablosu";
+import { aylar, kalemSatiri, masrafMetni, postaTablosu } from "./stokTablosu";
 import { paketinMasasi } from "./yetki";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Oneri, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
 import { gundemde, kalemKesin, kalemTeslimGunu } from "./haftalik";
@@ -30,7 +30,7 @@ export const VARSAYILAN_TAKDIR: GeriBildirimSablonu = {
   bcc: "",
 };
 
-export const TAKDIR_ALANLARI = ["muhabir", "gun", "teslim", "sehir", "strap", "baslik", "aciklama", "yer", "not", "gonderen"] as const;
+export const TAKDIR_ALANLARI = ["muhabir", "gun", "teslim", "sehir", "strap", "baslik", "aciklama", "yer", "not", "masraf", "gonderen"] as const;
 
 export const takdirSablonu = (d: Pick<Durum, "geriBildirimSablonlari">): GeriBildirimSablonu =>
   d.geriBildirimSablonlari?.find((s) => s.id === TAKDIR_SABLONU) ?? kalipDilde(VARSAYILAN_TAKDIR);
@@ -148,8 +148,26 @@ export const postaGovdesi = (e: Pick<TakdirEpostasi, "metin" | "tablo" | "vurgul
   return { metin, html };
 };
 
+/*
+ * Masraf her görev postasında (kullanıcı: masraf belirtilen paketin masraf miktarı postada her türlü yazılsın).
+ * Şablonda {masraf} varsa oraya; yoksa kapanış satırının ("مع التحية", "تحياتي") önüne, o da yoksa sona.
+ * Stok görevlendirmesi masrafı tablosunun sütununda yazıyor, ona eklenmez.
+ */
+const KAPANIS = /^(مع التحية|مع خالص التحية|تحياتي|Saygılarımla|Best regards|Regards)/;
+export const masrafiYaz = (govde: string, masraf: string): string => {
+  const m = masraf.trim();
+  if (!m || govde.includes(m)) return govde;
+  const satir = `${ct("تكاليف إضافية")}:\n${m}`;
+  const l = govde.split("\n");
+  const i = l.findIndex((x) => KAPANIS.test(x.trim()));
+  if (i < 0) return `${govde.replace(/\s+$/, "")}\n\n${satir}`;
+  return [...l.slice(0, i), satir, "", ...l.slice(i)].join("\n");
+};
+const paketMasrafi = (d: Durum, p?: Paket, oneriId?: string) => masrafMetni(oneriBul(d, oneriId ?? p?.oneriId), p);
+
 export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildirimSablonu = takdirSablonu(d)): TakdirEpostasi => {
-  const a = alanlar(d, p, gonderen);
+  const masraf = paketMasrafi(d, p);
+  const a = { ...alanlar(d, p, gonderen), masraf };
   // CC ve metin aynı programdan (önce yalnız CC öneriye bakıyordu, metin yalnız paketin program bölümüne).
   const pid = postaProgrami(oneriBul(d, p.oneriId), p);
   return {
@@ -157,7 +175,7 @@ export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildi
     // Programlar'a konmuş pakette programın şablonu (kullanıcı: iki programın şablonları ayrı).
     ...takdirAdresleri(d, s, p.tur, pid),
     konu: takdirDoldur(takdirKolMetni(s, p.tur, pid).konu, a).replace(/\s*\n\s*/g, " "),
-    metin: takdirDoldur(takdirKolMetni(s, p.tur, pid).govde, a),
+    metin: masrafiYaz(takdirDoldur(takdirKolMetni(s, p.tur, pid).govde, a), masraf),
   };
 };
 
@@ -208,14 +226,15 @@ export const kalemTakdirEpostasi = (d: Durum, k: HaftalikKalem, gonderen?: Kisi,
   // Günsüz (Stok ve programlar) kalem kurumun stok görevlendirmesiyle (kullanıcı); günü olan PKG geri bildirimiyle.
   if (!k.tarih) return stokGorevEpostasi(d, k, d.haftalik.find((h) => h.kalemler.some((x) => x.id === k.id))?.id, gonderen, s);
   s ??= takdirSablonu(d);
-  const a = kalemAlanlari(d, k, gonderen);
+  const masraf = paketMasrafi(d, d.paketler.find((p) => p.haftalikKalemId === k.id && p.durum !== "iptal"), k.oneriId);
+  const a = { ...kalemAlanlari(d, k, gonderen), masraf };
   // Masa önerinin son halinden (stokGorevEpostasi'ndaki kural).
   const tur = oneriBul(d, k.oneriId)?.tur ?? k.tur;
   return {
     kime: muhabirAdresleri(kisiBul(d, k.muhabirler[0])),
     ...takdirAdresleri(d, s, tur, postaProgrami(oneriBul(d, k.oneriId)) ?? k.programId),
     konu: takdirDoldur(takdirKolMetni(s, tur).konu, a).replace(/\s*\n\s*/g, " "),
-    metin: takdirDoldur(takdirKolMetni(s, tur).govde, a),
+    metin: masrafiYaz(takdirDoldur(takdirKolMetni(s, tur).govde, a), masraf),
   };
 };
 
@@ -239,7 +258,7 @@ export const VARSAYILAN_OZEL_GOREV: GeriBildirimSablonu = {
   bcc: "",
 };
 
-export const OZEL_GOREV_ALANLARI = ["muhabir", "yayin", "gun", "teslim", "strap", "aciklama", "yer", "not", "gonderen"] as const;
+export const OZEL_GOREV_ALANLARI = ["muhabir", "yayin", "gun", "teslim", "strap", "aciklama", "yer", "not", "masraf", "gonderen"] as const;
 
 export const ozelGorevSablonu = (d: Pick<Durum, "geriBildirimSablonlari">): GeriBildirimSablonu =>
   d.geriBildirimSablonlari?.find((s) => s.id === OZEL_GOREV_SABLONU) ?? kalipDilde(VARSAYILAN_OZEL_GOREV);
@@ -257,12 +276,14 @@ export const ozelGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBi
     not: (p.notlar ?? []).map((n) => n.metin.trim()).filter(Boolean).join(" - "),
     gonderen: kisiAr(gonderen),
   };
+  const masraf = paketMasrafi(d, p);
+  a.masraf = masraf;
   return {
     kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
     cc: adresler(s.cc),
     bcc: adresler(s.bcc),
     konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
-    metin: takdirDoldur(s.govde, a),
+    metin: masrafiYaz(takdirDoldur(s.govde, a), masraf),
   };
 };
 
@@ -283,7 +304,7 @@ export const VARSAYILAN_PROGRAM_GOREV: GeriBildirimSablonu = {
   bcc: "",
 };
 
-export const PROGRAM_GOREV_ALANLARI = ["muhabir", "program", "strap", "aciklama", "teslim", "yer", "not", "telefon", "gonderen"] as const;
+export const PROGRAM_GOREV_ALANLARI = ["muhabir", "program", "strap", "aciklama", "teslim", "yer", "not", "telefon", "masraf", "gonderen"] as const;
 
 export const programGorevSablonu = (d: Pick<Durum, "geriBildirimSablonlari">): GeriBildirimSablonu =>
   d.geriBildirimSablonlari?.find((s) => s.id === PROGRAM_GOREV_SABLONU) ?? kalipDilde(VARSAYILAN_PROGRAM_GOREV);
@@ -315,12 +336,14 @@ export const programGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: Ger
     telefon: (gonderen?.telefon ?? "").trim(),
     gonderen: kisiAr(gonderen),
   };
+  const masraf = paketMasrafi(d, p);
+  a.masraf = masraf;
   return {
     kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
     // Programlar görevi de programın ve program kolunun adreslerini alır (görevlendirme şablonlarında girilen).
     ...takdirAdresleri(d, s, "program", postaProgrami(oneriBul(d, p.oneriId), p)),
     konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
-    metin: takdirDoldur(s.govde, a),
+    metin: masrafiYaz(takdirDoldur(s.govde, a), masraf),
   };
 };
 
