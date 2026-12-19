@@ -277,4 +277,9 @@
   dili; Arapçada sağdan sola). Başta tek kısa paragrafla amaç (kullanıcı: uzun ve yersizdi; ajan, editör anılmaz); Türkçe ve İngilizcede gerekçenin yanında Arapçası
   da, Arapçada yalnız Arapça ve açıklaması (kullanıcı). Gruplar "Editoryal değerlendirme" (önerinin kendisiyle
   ilgili) ve "Dış koşullar" (öneriden bağımsız); "muhabir düzeltebilir" denmez (kullanıcı: haber değerini muhabir
-  artıramaz). Test `worker/test/anket.test.ts`.
+  artıramaz). Notlar ve oy verenler adlarıyla herkese açık. "Anketten gelen öneriler" (kullanıcı: notlara yazılan
+  yeni gerekçeler de oylamaya girsin; notların çoğu öneri değil): ayrı "Yeni gerekçe öner" kutusu ve "Öner" düğmesi,
+  oy vermeden de, geri dönen de önerir (`POST` yalnız `oneri` ile); öneri `anket:ret:o:<kimlik>` (kimlik sunucuda,
+  en çok 40, 3–160 harf, aynı metin ikinci kez açılmaz), notların altında listede, oyu isteğe bağlı (`osecim`),
+  önerenin oyu "kalsın". İlk öneri, nottaki propaganda gerekçesi (kullanıcı). Test `worker/test/anket.test.ts`,
+  sayfa `testler/anket-oneri.cjs`.

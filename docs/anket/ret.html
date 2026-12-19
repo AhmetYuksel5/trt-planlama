@@ -46,6 +46,11 @@ h2{font-size:15px;color:var(--soluk);margin:26px 0 10px}
 .notlar li{background:var(--yuzey);border-radius:10px;padding:10px 14px}
 .notlar small{display:block;color:var(--soluk);font-size:13px}
 .verenler{color:var(--soluk);font-size:14px}
+.oneri-satir{display:flex;gap:8px}
+.oner{min-height:44px;padding:0 18px;border:1px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font:700 15px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.oner:disabled{opacity:.45;cursor:default}
+.ipucu{font-weight:400;color:var(--soluk);font-size:13px}
+.sat .kim{display:block;color:var(--soluk);font-size:13px;font-weight:400}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--ana) 50%,transparent);outline-offset:2px}
 @media(max-width:600px){.sat{grid-template-columns:1fr}.sec button{flex:1}.sat .ar{display:block;margin:0}}
 .dil{display:flex;gap:6px;justify-content:flex-end;margin-bottom:14px}
@@ -95,11 +100,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <label class="ad" for="not" style="max-width:none;margin-top:16px"><span data-t="not"></span>
     <textarea id="not" maxlength="1000"></textarea>
   </label>
+  <label class="ad" for="oneri" style="max-width:none;margin-top:12px"><span data-t="oneri"></span>
+    <span class="oneri-satir"><input id="oneri" maxlength="160" dir="auto"><button class="oner" id="oner" type="button" disabled data-t="oner"></button></span>
+    <small class="ipucu" data-t="oneriIpucu"></small>
+  </label>
   <div class="alt"><button class="kaydet" id="kaydet" type="button" disabled data-t="kaydet"></button><span class="durum" id="durum"></span></div>
   <h2 data-t="verenlerBaslik"></h2>
   <p class="verenler" id="verenler"></p>
   <h2 data-t="notlarBaslik"></h2>
   <ul class="notlar" id="notlar"></ul>
+  <h2 data-t="onerilerBaslik"></h2>
+  <div class="liste" id="g-oneri"></div>
 </div></main>
 <script>
 {
@@ -111,7 +122,7 @@ const M = {
   kisi: ["kişi oy verdi", "عدد المشاركين", "people voted"],
   gerekceSayisi: ["gerekçe ve “Diğer”", "سببًا إلى جانب «أخرى»", "reasons and “Other”"],
   girisBaslik: ["Bu anket ne için?", "ما الغرض من هذا الاستطلاع؟", "What is this survey for?"],
-  giris1: ["Muhabirlerden gelen önerileri reddederken kullanacağımız gerekçeleri belirliyoruz. Bu liste reddi tek bir kalıba bağlamıyor; her rette ayrıca not yazılabilecek. Amaç, ortak ve genel geçer kriterlerimizi netleştirmek; bunlar ileride editoryal ölçütlerimizin de temelini oluşturacak. Kalmasını ve çıkmasını istediğiniz gerekçeleri işaretleyin, eksik gördüğünüzü nota yazın.", "نعمل على تحديد الأسباب التي سنعتمدها عند رفض المقترحات الواردة من المراسلين. ولا تعني هذه القائمة حصر الرفض في صيغة جاهزة، إذ يمكن إرفاق ملاحظة مع كل رفض. والهدف توضيح معاييرنا العامة المشتركة، التي ستشكّل لاحقًا أساس معاييرنا التحريرية. يُرجى تحديد الأسباب التي ترون إبقاءها أو حذفها، وكتابة ما ترونه ناقصًا في خانة الملاحظات.", "We are defining the reasons we will use when rejecting pitches from reporters. The list does not reduce a rejection to a template; a note can be added to every rejection. The aim is to set out our shared, general criteria, which will later underpin our editorial standards. Mark the reasons to keep or remove, and note anything missing."],
+  giris1: ["Muhabirlerden gelen önerileri reddederken kullanacağımız gerekçeleri belirliyoruz. Bu liste reddi tek bir kalıba bağlamıyor; her rette ayrıca not yazılabilecek. Amaç, ortak ve genel geçer kriterlerimizi netleştirmek; bunlar ileride editoryal ölçütlerimizin de temelini oluşturacak. Kalmasını ve çıkmasını istediğiniz gerekçeleri işaretleyin, eksik gördüğünüzü yeni gerekçe olarak önerin; öneriler de oylamaya açılır.", "نعمل على تحديد الأسباب التي سنعتمدها عند رفض المقترحات الواردة من المراسلين. ولا تعني هذه القائمة حصر الرفض في صيغة جاهزة، إذ يمكن إرفاق ملاحظة مع كل رفض. والهدف توضيح معاييرنا العامة المشتركة، التي ستشكّل لاحقًا أساس معاييرنا التحريرية. يُرجى تحديد الأسباب التي ترون إبقاءها أو حذفها، واقتراح ما ترونه ناقصًا سببًا جديدًا، إذ تُعرض المقترحات بدورها للتصويت.", "We are defining the reasons we will use when rejecting pitches from reporters. The list does not reduce a rejection to a template; a note can be added to every rejection. The aim is to set out our shared, general criteria, which will later underpin our editorial standards. Mark the reasons to keep or remove, and suggest anything missing as a new reason; suggestions are put to the vote too."],
   girisGrup: ["Gerekçeler, kaynağına göre iki gruba ayrılır:", "تنقسم الأسباب بحسب مصدرها إلى مجموعتين:", "The reasons fall into two groups by source:"],
   kalite: ["1. Editoryal kaynaklı gerekçeler", "1. أسباب تحريرية", "1. Editorial reasons"],
   kaliteAcik: ["Önerinin kendisinden doğar: haber değeri, yeni gelişme, güncellik, ilgi alanı, netlik, denge, görüntü, ölçek. Muhabirin öneri değerlendirmesine yansır.", "تنبع من المقترح نفسه: القيمة الإخبارية، ووجود تطور جديد، وآنيّة الخبر، ونطاق الاهتمام، والوضوح، والتوازن، والمادة البصرية، والحجم. وتُحتسب في تقييم مقترحات المراسل.", "Arise from the pitch itself: news value, fresh development, currency, reach, clarity, balance, pictures, scale. Counted in the reporter's pitch assessment."],
@@ -121,7 +132,15 @@ const M = {
   kaliteBaslik: ["1. Editoryal kaynaklı gerekçeler", "1. أسباب تحريرية", "1. Editorial reasons"],
   kosulBaslik: ["2. Koşul kaynaklı gerekçeler", "2. أسباب ظرفية", "2. Circumstantial reasons"],
   diger: ["Diğer", "أخرى", "Other"],
-  not: ["Not ya da yeni gerekçe önerisi", "ملاحظة أو اقتراح سبب جديد", "Note or a new reason"],
+  not: ["Not", "ملاحظة", "Note"],
+  oneri: ["Yeni gerekçe öner", "اقترح سببًا جديدًا", "Suggest a new reason"],
+  oneriIpucu: ["Listede olmayan bir gerekçe yazın; herkesin oyuna açılır. Oy vermeden de önerebilirsiniz.", "اكتب سببًا غير موجود في القائمة، وسيُعرض على الجميع للتصويت. يمكنك الاقتراح دون التصويت أيضًا.", "Write a reason missing from the list; it opens for everyone's vote. You can suggest without voting."],
+  oner: ["Öner", "اقترح", "Suggest"],
+  onerilerBaslik: ["Anketten gelen öneriler", "مقترحات المشاركين", "Suggestions from the survey"],
+  oneriYok: ["Henüz öneri yok.", "لا مقترحات بعد.", "No suggestions yet."],
+  oneren: ["Öneren: {ad}", "اقترحه: {ad}", "Suggested by {ad}"],
+  oneriGitti: ["Öneriniz eklendi, oylamaya açıldı", "أُضيف اقتراحك وأصبح متاحًا للتصويت", "Your suggestion was added and is open for votes"],
+  oneriGitmedi: ["Öneri eklenemedi; adınızı yazıp yeniden deneyin.", "تعذّرت إضافة الاقتراح؛ اكتب اسمك وأعد المحاولة.", "Could not add the suggestion; write your name and try again."],
   kaydet: ["Oyumu kaydet", "احفظ تصويتي", "Save my vote"],
   verenlerBaslik: ["Oy verenler", "المصوّتون", "Voters"],
   notlarBaslik: ["Gelen notlar", "الملاحظات الواردة", "Notes"],
@@ -178,7 +197,7 @@ if (!/^[a-z0-9]{12,40}$/.test(kimlik)) {
   kimlik = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
   try { localStorage.setItem("ret-anketi-kimlik", kimlik); } catch {}
 }
-let secim = {}, oylar = [], degisti = false, yuklendi = false, durum = "yukleniyor";
+let secim = {}, osecim = {}, oylar = [], oneriler = [], degisti = false, yuklendi = false, durum = "yukleniyor";
 
 function satirlariKur() {
   const i = DILLER.indexOf(dil);
@@ -206,6 +225,27 @@ function satirlariKur() {
     }
   }
 }
+function onerileriKur() {
+  const kap = $("g-oneri"); kap.textContent = "";
+  if (!oneriler.length) { const p = document.createElement("p"); p.className = "verenler"; p.textContent = t("oneriYok"); kap.append(p); return; }
+  for (const o of oneriler) {
+    const s = document.createElement("div"); s.className = "sat"; s.dataset.oneri = o.id;
+    const sol = document.createElement("div");
+    const b = document.createElement("b"); b.dir = "auto"; b.textContent = o.metin;
+    const kim = document.createElement("span"); kim.className = "kim"; kim.textContent = t("oneren", { ad: o.ad });
+    sol.append(b, kim);
+    const sec = document.createElement("div"); sec.className = "sec"; sec.setAttribute("role", "group"); sec.setAttribute("aria-label", o.metin);
+    for (const v of ["kal", "cik"]) {
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = v; btn.dataset.v = v; btn.textContent = t(v); btn.setAttribute("aria-pressed", "false");
+      btn.addEventListener("click", () => { osecim[o.id] = v; degisti = true; ciz(); });
+      sec.append(btn);
+    }
+    const sonuc = document.createElement("div"); sonuc.className = "sonuc";
+    sonuc.innerHTML = '<span class="cubuk"><i class="k"></i><i class="c"></i></span><span class="say"></span>';
+    s.append(sol, sec, sonuc);
+    kap.append(s);
+  }
+}
 function diliUygula() {
   document.documentElement.lang = dil;
   document.documentElement.dir = dil === "ar" ? "rtl" : "ltr";
@@ -214,6 +254,7 @@ function diliUygula() {
   $("ad").placeholder = dil === "ar" ? "مثلًا: الاسم الكامل" : dil === "en" ? "e.g. First Last" : "Örneğin: Ad Soyad";
   for (const b of document.querySelectorAll("[data-dil]")) b.setAttribute("aria-pressed", String(b.dataset.dil === dil));
   satirlariKur();
+  onerileriKur();
   ciz();
 }
 for (const b of document.querySelectorAll("[data-dil]")) b.addEventListener("click", () => { dil = b.dataset.dil; try { localStorage.setItem("ret-anketi-dil", dil); } catch {} diliUygula(); });
@@ -230,6 +271,18 @@ function ciz() {
     s.querySelector(".c").style.width = top ? (c / top) * 100 + "%" : "0";
     s.querySelector(".say").textContent = top ? t("sayim", { k, c }) : t("oyYok");
   }
+  for (const o of oneriler) {
+    const s = document.querySelector(`.sat[data-oneri="${o.id}"]`);
+    if (!s) continue;
+    for (const b of s.querySelectorAll("button")) b.setAttribute("aria-pressed", String(osecim[o.id] === b.dataset.v));
+    let k = 0, c = 0;
+    for (const x of oylar) { if (x.osecim?.[o.id] === "kal") k++; else if (x.osecim?.[o.id] === "cik") c++; }
+    const top = k + c;
+    s.querySelector(".k").style.width = top ? (k / top) * 100 + "%" : "0";
+    s.querySelector(".c").style.width = top ? (c / top) * 100 + "%" : "0";
+    s.querySelector(".say").textContent = top ? t("sayim", { k, c }) : t("oyYok");
+  }
+  $("oner").disabled = !yuklendi || $("oneri").value.trim().length < 3 || $("ad").value.trim().length < 2;
   $("kisi").textContent = String(oylar.length);
   $("verenler").textContent = oylar.length ? oylar.map((o) => (o.benim ? `${o.ad} (${t("siz")})` : o.ad)).join(dil === "ar" ? "، " : ", ") : t("kimseYok");
   const ul = $("notlar"); ul.textContent = "";
@@ -246,12 +299,30 @@ function ciz() {
   const ad = $("ad").value.trim();
   $("kaydet").disabled = !yuklendi || eksik > 0 || ad.length < 2 || !degisti;
   let d = durum;
-  if (yuklendi && durum !== "kaydedildi" && durum !== "kaydedilemedi" && durum !== "kaydediliyor")
+  if (yuklendi && durum !== "kaydedildi" && durum !== "kaydedilemedi" && durum !== "kaydediliyor" && durum !== "oneriGitti" && durum !== "oneriGitmedi")
     d = ad.length < 2 ? "adYaz" : eksik ? "eksik" : degisti ? "kaydedilmedi" : oylar.some((o) => o.benim) ? "kayitli" : "";
   $("durum").textContent = d ? t(d, { n: eksik }) : "";
 }
 $("ad").addEventListener("input", () => { degisti = true; durum = ""; ciz(); });
 $("not").addEventListener("input", () => { degisti = true; durum = ""; ciz(); });
+$("oneri").addEventListener("input", () => ciz());
+// Öneri ayrı gider (oy vermeden de, geri dönen de önerebilsin); eklenince listede, önerenin oyu "kalsın".
+$("oner").addEventListener("click", async () => {
+  $("oner").disabled = true;
+  try {
+    const r = await fetch(ADRES, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: kimlik, ad: $("ad").value.trim(), oneri: $("oneri").value.trim() }) });
+    if (!r.ok) throw new Error(String(r.status));
+    const j = await r.json();
+    if (j.oneri) osecim[j.oneri] = "kal";
+    $("oneri").value = ""; durum = "oneriGitti";
+    // Oyu kayıtlıysa önerisine "kalsın" da kaydedilsin; değilse oyuyla birlikte gider.
+    if (oylar.some((o) => o.benim)) degisti = true;
+    await oku(false);
+  } catch {
+    durum = "oneriGitmedi";
+  }
+  ciz();
+});
 
 async function oku(ilk) {
   try {
@@ -259,8 +330,11 @@ async function oku(ilk) {
     if (!r.ok) throw new Error(String(r.status));
     const j = await r.json();
     oylar = Array.isArray(j.oylar) ? j.oylar : [];
+    const once = oneriler.map((o) => o.id).join();
+    oneriler = Array.isArray(j.oneriler) ? j.oneriler : [];
+    if (oneriler.map((o) => o.id).join() !== once) onerileriKur();
     const ben = oylar.find((o) => o.benim);
-    if (ilk && ben) { secim = { ...ben.secim }; $("ad").value = ben.ad; $("not").value = ben.not || ""; }
+    if (ilk && ben) { secim = { ...ben.secim }; osecim = { ...(ben.osecim || {}), ...osecim }; $("ad").value = ben.ad; $("not").value = ben.not || ""; }
     yuklendi = true;
     if (ilk) durum = "";
   } catch {
@@ -271,7 +345,7 @@ async function oku(ilk) {
 $("kaydet").addEventListener("click", async () => {
   $("kaydet").disabled = true; durum = "kaydediliyor"; ciz();
   try {
-    const r = await fetch(ADRES, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: kimlik, ad: $("ad").value.trim(), secim, not: $("not").value.trim() }) });
+    const r = await fetch(ADRES, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: kimlik, ad: $("ad").value.trim(), secim, osecim, not: $("not").value.trim() }) });
     if (!r.ok) throw new Error(String(r.status));
     degisti = false; durum = "kaydedildi";
     await oku(false);

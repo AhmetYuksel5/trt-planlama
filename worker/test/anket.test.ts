@@ -55,3 +55,28 @@ test("izinsiz kökenden okunmaz ve yazılmaz", async () => {
   assert.equal((await iste("GET", "/anket/ret", undefined, "https://baska.example")).status, 403);
   assert.equal((await iste("POST", "/anket/ret", { id: "abcdefgh12345", ad: "Ad Soyad", secim: tam("kal") }, "https://baska.example")).status, 403);
 });
+
+test("anketten gelen öneri: oyla ya da tek başına, oylanır, aynısı ikinci kez açılmaz", async () => {
+  const { iste } = kur();
+  // Oyla birlikte öneri: öneren "kalsın" sayılır.
+  let r = await iste("POST", "/anket/ret", { id: "abcdefgh12345", ad: "Deneme Kişi", secim: tam("kal"), oneri: "Propaganda niteliği taşıyor" });
+  assert.equal(r.status, 200);
+  const yeni = ((await r.json()) as { oneri: string }).oneri;
+  assert.match(yeni, /^o[a-z0-9]+$/);
+  // Oy vermeden yalnız öneri; aynısı (boşluk, büyük harf farkı) yeni öneri açmaz.
+  r = await iste("POST", "/anket/ret", { id: "yyyyyyyy77777", ad: "Üçüncü Kişi", oneri: "  propaganda  niteliği taşıyor " });
+  assert.equal(((await r.json()) as { oneri: string }).oneri, yeni);
+  r = await iste("POST", "/anket/ret", { id: "yyyyyyyy77777", ad: "Üçüncü Kişi", oneri: "Kaynak gösterilmemiş" });
+  assert.equal(r.status, 200);
+  // Başkası öneriye oy verir; olmayan öneriye oy düşer.
+  r = await iste("POST", "/anket/ret", { id: "zzzzzzzz99999", ad: "Öbür Kişi", secim: tam("cik"), osecim: { [yeni]: "cik", oyokyok1234: "kal" } });
+  assert.equal(r.status, 200);
+  const j = (await (await iste("GET", "/anket/ret?ben=abcdefgh12345")).json()) as { oylar: { benim: boolean; ad: string; osecim?: Record<string, string> }[]; oneriler: { id: string; metin: string; ad: string }[] };
+  assert.equal(j.oneriler.length, 2);
+  assert.equal(j.oneriler[0].metin, "Propaganda niteliği taşıyor");
+  assert.equal(j.oylar.length, 2, "yalnız öneren oy sayılmaz");
+  assert.equal(j.oylar.find((o) => o.benim)!.osecim![yeni], "kal");
+  assert.deepEqual(j.oylar.find((o) => o.ad === "Öbür Kişi")!.osecim, { [yeni]: "cik" });
+  // Çok kısa öneri reddedilir.
+  assert.equal((await iste("POST", "/anket/ret", { id: "yyyyyyyy77777", ad: "Üçüncü Kişi", oneri: "x" })).status, 400);
+});
