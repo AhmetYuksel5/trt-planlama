@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       uygula:
-        description: "evet: yaz; boş: yalnız say; tani: salt okuma tanısı"
+        description: "evet: yaz; boş: yalnız say; tani, tani2: salt okuma tanısı"
         required: false
         default: ""
 
@@ -29,4 +29,4 @@ jobs:
         env:
           ANAHTAR_YOLU: ${{ runner.temp }}/a.json
           UYGULA: ${{ github.event.inputs.uygula }}
-        run: if [ "$UYGULA" = "tani" ]; then node .github/kurtarma/tani.mjs; else node .github/kurtarma/geri-yaz.mjs; fi
+        run: if [ "$UYGULA" = "tani" ] || [ "$UYGULA" = "tani2" ]; then node ".github/kurtarma/$UYGULA.mjs"; else node .github/kurtarma/geri-yaz.mjs; fi
