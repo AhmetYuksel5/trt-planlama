@@ -378,6 +378,9 @@
   yapı, şehirler, başlıklar, plan başlıkları, planlar, gelişmeler, öneriler, paketler, haftalık, kişinin
   kendi ayarları); öbür koleksiyonlar ekran açılınca dinlenir ve gelince ekranı günceller. Eşitlik
   (yazış kapısı) onları da bekler: ertelenenler baştan `dinlenen`e yazılır. Kısıtlı kişide hepsi beklenir.
+  Her koleksiyonun ilk görüntüsü değişiklik gelmese de listeye kurulur (`isle → ilkKurulan`): farkla okunanda
+  önbellek önceden işleniyor, ekran önce açılınca liste hiç kurulmuyordu (kullanıcı: özel yayın komple gitmiş
+  görünüyordu; yeniden açılışta ertelenen bütün koleksiyonlar boştu). Test `testler/gercek-ertelenen.mjs`.
   Açılış adımları `performance.mark("pf:…")` (firebase, oturum, kendi, ilk:<koleksiyon>, kayit-hazir).
   `kaydet` yazıp yazmadığını döndürür; metin yazılan yer (takip satırı, yeni
   takip, işin yazışması) eşitlenmemiş kayıtta işi bekletir, düğme "Eşitleniyor ·

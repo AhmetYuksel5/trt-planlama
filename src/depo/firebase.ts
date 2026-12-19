@@ -408,6 +408,8 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
   };
   let bagli = false;
   let ertelenen: (() => void) | null = null;
+  // İlk görüntüsü listeye kurulmuş koleksiyonlar (diziDinle → isle).
+  const ilkKurulan = new Set<string>();
   const iptal: Unsubscribe[] = [];
 
   const geldi = (anahtar: string, degisti: boolean) => {
@@ -555,7 +557,15 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
         if (c.type === "removed" && zamanSorgusu && (!suzulu || c.doc.metadata.hasPendingWrites)) continue;
         degisti = belgeIsle(alan, anahtarKimligi(c.doc.id), c.type === "removed" ? undefined : (c.doc.data() as OgeBelgesi)) || degisti;
       }
-      if (degisti || !bagli) diziKur(alan);
+      /*
+       * Koleksiyonun ilk görüntüsü her zaman kurulur: farkla okunanda önbellekteki belgeler önceden işleniyor,
+       * fark sorgusu değişiklik getirmeyince "değişmedi" kalıyordu. Ekran bu koleksiyondan önce açıldıysa
+       * (öncelikli olmayan) liste hiç kurulmuyor, özel yayınlar ve öbürleri yeniden açılışta kayboluyordu.
+       */
+      const ilk = !ilkKurulan.has(alan);
+      if (degisti || !bagli || ilk) diziKur(alan);
+      ilkKurulan.add(alan);
+      if (ilk) degisti = true;
       // Sunucudan bir kez tam gelen koleksiyon bu cihazda bundan sonra farkla okunur.
       if (!zamanSorgusu && !snap.metadata.fromCache) {
         if (fark) tamOkunduYaz(alan);
