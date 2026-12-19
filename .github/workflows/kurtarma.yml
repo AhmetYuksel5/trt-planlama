@@ -45,6 +45,7 @@ jobs:
             tani|tani2|tani3) node ".github/kurtarma/$UYGULA.mjs" ;;
             kasa|kasa-evet) node .github/kurtarma/kasa.mjs ;;
             oku|oku-tara) node .github/kurtarma/oku.mjs ;;
+            gunsuz) PAKET=pmwvujct9r0ol node .github/kurtarma/gunsuz.mjs ;;
             postadan|postadan-evet) node .github/kurtarma/postadan.mjs ;;
             izden|izden-evet) node .github/kurtarma/izden.mjs ;;
             *) node .github/kurtarma/geri-yaz.mjs ;;

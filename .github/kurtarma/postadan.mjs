@@ -90,7 +90,9 @@ for (const d of silinen) {
   say.eslesen++;
   const kapandi = son("uretimKapatildi");
   const red = son("paketNewsdeskReddetti");
-  const teslimGunu = [...hs].reverse().find((h) => h.tip === "paketTeslimGunu" && h.veri?.yayin === "1" && h.veri?.tarih);
+  // Son yayın günü ataması geçerli; günü boş olan atama günü kaldırmıştır (TBC).
+  const sonYayin = [...hs].reverse().find((h) => h.tip === "paketTeslimGunu" && h.veri?.yayin === "1");
+  const teslimGunu = sonYayin?.veri?.tarih ? sonYayin : undefined;
   const video = hs.find((h) => h.tip === "videoGeldi");
   // Teslim günü sonradan değiştiyse (yayın günü değil) son değer.
   const sonTeslim = [...hs].reverse().find((h) => h.tip === "paketTeslimGunu" && h.veri?.yayin !== "1" && h.veri?.tarih)?.veri.tarih;
