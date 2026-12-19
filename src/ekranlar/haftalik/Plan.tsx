@@ -114,7 +114,7 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
   // Sürüklenip bir güne ya da dosyaya bırakılan öneri: "Gündeme ekle" o yerle açılır.
   const [birakilan, setBirakilan] = useState<{ oneriId: string; tarih: string; baslikId?: string } | null>(null);
   const birakilanOneri = birakilan ? v.oneriler.find((o) => o.id === birakilan.oneriId) : undefined;
-  const takdirKalemleri = haftalikTakdirKalemleri(hafta);
+  const takdirKalemleri = haftalikTakdirKalemleri(hafta, v);
   const takdirBekleyen = takdirKalemleri.filter((k) => !kalemBildirimi(v, k)).length;
   const gundem = hafta.kalemler.filter(gundemde);
   const cagri = v.cagrilar.find((c) => c.etiket === etiketUret(bas, "haftalik"));

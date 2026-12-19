@@ -102,6 +102,24 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(d.paketler.find((x) => x.id === pk1.id).durum === "uretimde", "Planlama üretime aldı");
   ok((await satir1.locator('[data-st-adim="uretim"][data-tamam]').count()) === 1, "kontrol listesinde Üretimde işaretli");
 
+  // Üretimdeki paket iptal edilince (kullanıcı: tekliflerde ve görev postasında duruyordu): satır "İptal edildi",
+  // kaldırılanlara iner; kalem görev postası listesinden düşer.
+  await git("#/paketler/" + pk1.id + "/yapim");
+  await p.click("[data-paket-islemler] .acilir-kap > button"); await p.waitForTimeout(200);
+  await p.click("[data-paket-iptal-ac]"); await p.waitForTimeout(300);
+  await p.locator("[data-paket-iptal-sebep]").fill("سبب الإلغاء");
+  await p.click("[data-paket-iptal-et]"); await p.waitForTimeout(500);
+  d = await durum();
+  ok(d.paketler.find((x) => x.id === pk1.id).durum === "iptal", "paket iptal edildi");
+  await git("#/stok/teklifler");
+  ok((await p.locator('[data-tablo-satir="o-o-sk-1"].dusuk, article[data-tablo-satir="o-o-sk-1"].dusuk').count()) >= 1, "iptal edilen paketin satırı kaldırılanlarda");
+  ok((await p.locator('[data-tablo-satir="o-o-sk-1"]').first().textContent()).includes("İptal edildi"), "satırda İptal edildi");
+  if (await p.locator("[data-stok-gorevlendirme]").count()) {
+    await p.locator("[data-stok-gorevlendirme]").click(); await p.waitForTimeout(400);
+    ok((await p.locator(`[data-takdir-paket="${pk1.haftalikKalemId}"]`).count()) === 0, "iptal edilen iş görev postası listesinde yok");
+    await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+  }
+
   // Kesinleşmiş haftada karar düğmeleri (sonradan gelen teklif; kesinleşmedeki gibi hemen işlenir).
   await p.evaluate(({ k, hafta }) => {
     const d = JSON.parse(localStorage.getItem(k));

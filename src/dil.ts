@@ -1206,6 +1206,7 @@ const M = {
   sttNextday: m("Next Day'de karar", "القرار في Next Day", "Decide in Next Day"),
   sttPlanda: m("Planda", "في الخطة", "In the plan"),
   sttRet: m("Kaldırıldı", "مستبعد", "Removed"),
+  sttIptal: m("İptal edildi", "أُلغي", "Cancelled"),
   sttAlinacak: m("Üretime alınacak", "بانتظار الإنتاج", "To production"),
   staKabul: m("Kabul", "قبول", "Accepted"),
   staPosta: m("Görev postası", "بريد التكليف", "Assignment email"),

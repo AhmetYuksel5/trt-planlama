@@ -169,8 +169,16 @@ export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildi
  * Reddedilenlere posta yok; muhabir önerisinin sayfasında görüyor.
  */
 // Günü olan kalem Weekly kesinleşince, günsüz kalem Stok kesinleşince (kalemKesin).
-export const haftalikTakdirKalemleri = (h: HaftalikPlan): HaftalikKalem[] =>
-  h.kalemler.filter((k) => kalemKesin(h, k) && gundemde(k) && k.karar === "kabul" && !!k.muhabirler[0] && !k.muhabirTbc && (k.tur !== "haber" || !k.bicimler.length || k.bicimler.some((b) => b !== "canli")));
+/*
+ * Görev postası gidecek kalemler: kesinleşmiş, kabul edilmiş, muhabiri belli. Doğan paketlerinin hepsi iptal
+ * edilmiş kalem düşer (kullanıcı: üretimden iptal edilen paket görev postası listesinde kalıyordu).
+ */
+export const haftalikTakdirKalemleri = (h: HaftalikPlan, d: Pick<Durum, "paketler">): HaftalikKalem[] =>
+  h.kalemler.filter((k) => {
+    if (!(kalemKesin(h, k) && gundemde(k) && k.karar === "kabul" && !!k.muhabirler[0] && !k.muhabirTbc && (k.tur !== "haber" || !k.bicimler.length || k.bicimler.some((b) => b !== "canli")))) return false;
+    const pk = d.paketler.filter((p) => p.haftalikKalemId === k.id);
+    return !pk.length || pk.some((p) => p.durum !== "iptal");
+  });
 
 /** Postası gitti mi: kalemde ya da doğan pakette (Next Day'den gönderilmiş de olabilir). */
 export const kalemBildirimi = (d: Pick<Durum, "paketler">, k: HaftalikKalem) =>

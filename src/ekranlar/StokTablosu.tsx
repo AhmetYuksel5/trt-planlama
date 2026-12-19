@@ -64,6 +64,7 @@ const DURUM_ADI: Record<TabloDurumu, Anahtar> = {
   nextday: "sttNextday",
   planda: "sttPlanda",
   ret: "sttRet",
+  iptal: "sttIptal",
   alinacak: "sttAlinacak",
   uretimde: "sttUretimde",
   stokta: "sttStokta",

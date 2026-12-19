@@ -32,7 +32,7 @@ const programSecimi = (d: Durum, haftaId: string, k: HaftalikKalem): Pick<Takdir
 export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok }: { ben: Kisi; hafta: HaftalikPlan; kapat: () => void; stok?: boolean }) {
   const { t } = useDil();
   const v = useVeri();
-  const kalemler = [...haftalikTakdirKalemleri(hafta)].sort((a, b) => (a.tarih ?? "9").localeCompare(b.tarih ?? "9"));
+  const kalemler = [...haftalikTakdirKalemleri(hafta, v)].sort((a, b) => (a.tarih ?? "9").localeCompare(b.tarih ?? "9"));
   // İki ayrı liste (kullanıcı): günlük haberler Next Day'e gidiyor, "Stok ve programlar"ın
   // günsüz paketleri stoka ve masalara; görev postaları toplantıdan sonra ayrı ayrı gönderiliyor.
   const gruplar = { gunluk: kalemler.filter((k) => k.tarih), stok: kalemler.filter((k) => !k.tarih) };
@@ -127,7 +127,7 @@ export function ZarfDugmesi({
 export function KalemPostaDugmesi({ hafta, kalem }: { hafta: HaftalikPlan; kalem: HaftalikKalem }) {
   const v = useVeri();
   const ben = useBen();
-  if (!ben || !yapabilir(ben, "haftalikDuzenle") || !haftalikTakdirKalemleri(hafta).some((k) => k.id === kalem.id)) return null;
+  if (!ben || !yapabilir(ben, "haftalikDuzenle") || !haftalikTakdirKalemleri(hafta, v).some((k) => k.id === kalem.id)) return null;
   return (
     <ZarfDugmesi
       gitti={kalemBildirimi(v, kalem)}

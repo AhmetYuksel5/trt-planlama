@@ -262,7 +262,11 @@
   üretime alınma hareketi ya da görevin zamanı, yayın), sıradaki adım vurgulu (`data-st-adim`,
   `data-tamam`). Görev postası basamak değil yan bilgi (`SatirAdimi.yan`, sönük; kullanıcı: kabul
   görevlendirmedir, posta gitmeyince içerik planda takılı görünüyordu): gitmediyse "Posta gitmedi",
-  sıradaki adım sayılmaz; kabulden sonra sırada Üretimde. karar bekleyen, şartlı, Next Day'e bırakılan ve kaldırılan satırda durum etiketi. Masa
+  sıradaki adım sayılmaz; kabulden sonra sırada Üretimde.
+  İptal edilen paketin satırı (kullanıcı: üretimden iptal edilen paket tekliflerde kabul gibi ve görev
+  postası listesinde duruyordu) kalemin kararına dönmez: "İptal edildi" (`TabloDurumu` "iptal", `dusuk`),
+  reddedilenler gibi kaldırılanlara iner; çıktıya ve masrafa girmez. Doğan paketlerinin hepsi iptal
+  edilmiş kalem görev postası listesinden düşer (`takdir.ts → haftalikTakdirKalemleri(h, d)`). karar bekleyen, şartlı, Next Day'e bırakılan ve kaldırılan satırda durum etiketi. Masa
   paketinin durumu da stoktaki gibi (`durumBul`: onaylı "Üretime alınacak", görevi verilmiş üretimde). Muhabire göre gruplu,
   ad her satırda (kullanıcı: aynı muhabirin ikinci teklifinde boş kalıyordu; telefonun kart görünümünde de
   her kartın bilgi satırında, grup başlığı yok), grup ayracı çizgide; satırın rengi yayın yerinden (kullanıcı; `stokTablosu.ts → jihaRengi`,

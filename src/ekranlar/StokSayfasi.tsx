@@ -510,9 +510,10 @@ function StokToplantiDugmeleri({ ben, plan }: { ben: Kisi; plan: HaftalikPlan })
   const { t } = useDil();
   const [gozden, setGozden] = useState(false);
   const [posta, setPosta] = useState(false);
+  const v = useVeri();
   const durum = stokPlanDurumu(plan);
   const bekleyen = stokKararBekleyenler(plan).length;
-  const postalar = haftalikTakdirKalemleri(plan).filter((k) => !k.tarih).length;
+  const postalar = haftalikTakdirKalemleri(plan, v).filter((k) => !k.tarih).length;
   return (
     <>
       {durum === "toplantida" && bekleyen > 0 && (

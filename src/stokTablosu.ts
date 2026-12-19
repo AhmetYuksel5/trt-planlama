@@ -32,6 +32,7 @@ export type TabloDurumu =
   | "nextday"
   | "planda"
   | "ret"
+  | "iptal"
   | "alinacak"
   | "uretimde"
   | "stokta"
@@ -97,7 +98,10 @@ const tablodaMi = (o: Oneri, hepsi: boolean) =>
   !o.kopyaKaynagi;
 
 const durumBul = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, p: Paket | undefined): TabloDurumu => {
-  if (p && p.durum !== "iptal") {
+  // İptal edilen paket (kullanıcı: üretimden iptal edilen paket tekliflerde kabul gibi duruyordu): kalemin
+  // kararına dönmez, kaldırılanlara iner (çıktıya, masrafa ve görev postasına girmez).
+  if (p?.durum === "iptal") return "iptal";
+  if (p) {
     const s = stokDurumu(p);
     if (s === "yayinlandi") return "yayinlandi";
     if (s === "stokta") return "stokta";
@@ -297,7 +301,7 @@ const satirKur = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, 
     masraf: masrafMetni(o, p),
     saha: sahaMetni(o),
     durum,
-    dusuk: durum === "ret",
+    dusuk: durum === "ret" || durum === "iptal",
     renk: jihaRengi(d, o, k, p),
     ...(jihaKoldan(d, o, k, p) && { jihaTur: k?.tur ?? o?.tur ?? "haber" }),
   };
