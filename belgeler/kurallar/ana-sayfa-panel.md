@@ -85,10 +85,15 @@
     organizasyon ve muhasebesi, tam yöneticide hesap sayfaları da. Next Day, Weekly, paketler, öneriler
     menüde değil: aramada ve salonun "Planın kendisini aç" bağlantısında. Telefonun alt çubuğu Özet,
     Planlar, İçerikler, Raporlar; Ekip Menü'de.
-  - Özet: tarih, karşılama ("İyi akşamlar, Kemal."; ad ilk adıyla, unvan yok), tek manşet cümlesi
-    (yarının başlık sayısı, son yedi günde yayına giren, sıradaki özel yayına kalan gün), dört sayı tek
-    şeritte (yayına giren geçen haftayla açık yazıyla, zamanında teslim, öneri kabulü, sahada; muhabir
-    kapsamı yoksa ilk seferde kabul). Sonra numaralı bölümler (I, II…): planlar son hali (Next Day
+  - Özet: tarih ve Talimat; karşılama ve cümle yok (kullanıcı: "günaydın" ve cümle okutma, göz kısa,
+    öz, hap bilgiye gitsin; başlık yalnız ekran okuyucuya). Dört sayı tek şeritte (yayına giren geçen
+    haftayla açık yazıyla, zamanında teslim, öneri kabulü, sahada; muhabir kapsamı yoksa ilk seferde
+    kabul); her sayı düğme, basınca salonun penceresi (`SalonPenceresi`: <dialog>, solarak ve hafif
+    yükselerek açılır, sağ üstte yuvarlak çarpı, çarpı/Esc/perde kibarca solarak kapatır, geri tuşu da;
+    az hareket isteyende anında). İçerik sakin: yayına giren (sayı, yedi günün çubukları, son beş
+    içerik), zamanında teslim ve öneri kabulü (sayı, son 7 ve 30 günün kıyası: teslim, ilk seferde,
+    ortalama süre, tamamlanan; ya da gelen, plana giren, reddedilen), sahada (bugün sahadakiler yer ve
+    tarihle, önümüzdeki 7 günün görevleri). Karar bekleyen sayısı yok. Sonra numaralı bölümler (I, II…): planlar son hali (Next Day
     yarının başlıkları, Weekly'nin dosyaları, sıradaki özel yayın; "oku" belgeyi açar), kapsamdaki
     masalar (dört alanın sayısı, bugünkü programlar; karar yok), yayına giren içerikler (kapak,
     muhabir, yer, gün; YouTube'sa küçük resmi, değilse paketten türeyen sakin degrade), ekip (ayın en

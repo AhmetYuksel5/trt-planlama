@@ -9,10 +9,6 @@ import { paketGunu } from "./bitmisPaket";
 import { gunEkle } from "./tarih";
 import type { Durum, IcerikTuru, Paket } from "./veri";
 
-/** Günün saatine göre karşılama; saat İstanbul'un yerel saati değil, tarayıcınınki (kişinin günü). */
-export const selamAnahtari = (saat: number): "slGunaydin" | "slIyiGunler" | "slIyiAksamlar" =>
-  saat >= 5 && saat < 12 ? "slGunaydin" : saat >= 12 && saat < 18 ? "slIyiGunler" : "slIyiAksamlar";
-
 const yayindaMi = (d: Pick<Durum, "planlar">, p: Paket, kollar: readonly IcerikTuru[], bas: string, son: string) => {
   if (p.durum !== "tamamlandi" || !kollar.includes(p.tur)) return false;
   const g = paketGunu(d, p);
@@ -77,4 +73,12 @@ export const bugunSahada = (d: Pick<Durum, "gorevlendirmeler">, gun: string) => 
     goruldu.add(g.kisiId);
     return true;
   });
+};
+
+/** Önümüzdeki günlerde başlayacak görevler (bugün sahada olanlar hariç); izin ve talep sayılmaz. */
+export const yakinGorevler = (d: Pick<Durum, "gorevlendirmeler">, gun: string, gunSayisi = 7) => {
+  const son = gunEkle(gun, gunSayisi);
+  return d.gorevlendirmeler
+    .filter((g) => g.durum !== "talep" && g.tur !== "izin" && g.baslangic.slice(0, 10) > gun && g.baslangic.slice(0, 10) <= son)
+    .sort((a, b) => a.baslangic.localeCompare(b.baslangic));
 };

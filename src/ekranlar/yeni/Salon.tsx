@@ -1,7 +1,7 @@
-import { ArrowLeft, ArrowRight, PenLine, Play } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, PenLine, Play, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icerik, Pencere } from "../../bilesenler/Parcalar";
-import { aralikYaz, ayAdi, tarihYaz, useDil, type Anahtar } from "../../dil";
+import { aralikYaz, ayAdi, kisaGunAdi, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { sehirAdi } from "../../etiketler";
 import { haftalikSeri, haftaOzeti, ilkMuhabirler, ozelKartlari, planBasliklari } from "../../kokpit";
 import { muhabirRaporu } from "../../muhabirRaporu";
@@ -9,12 +9,13 @@ import { raporHaftalari } from "../../oneriRaporu";
 import { ALAN_ADI } from "../program/masaAdlari";
 import { AKTIF_ALANLAR, MASA_BIRIMLERI, MASA_YOLU, bugunkuProgramlar, icerikDurumAlani, masaIcerikleri, type MasaBirimi } from "../../programMasasi";
 import { rapor } from "../../rapor";
-import { TALIMAT_SONUCU, bugunSahada, guneGore, haftalikYayin, kapakRengi, selamAnahtari, sonIcerikler } from "../../salon";
+import { TALIMAT_SONUCU, bugunSahada, guneGore, haftalikYayin, kapakRengi, sonIcerikler, yakinGorevler } from "../../salon";
 import { bugun, gunEkle } from "../../tarih";
 import { youtubeKimligi } from "../../vitrin";
 import { kisiBul, useVeri, type Kisi, type Paket } from "../../veri";
 import { birimAdi } from "../../yapi";
 import { isEkleyebilir, kapsam, talimatVerebilir } from "../../yetki";
+import { pencereAdimi } from "../../yol";
 import { HaftalikBelgesi } from "../belge/HaftalikBelge";
 import { NextDayBelgesi } from "../belge/NextDayBelge";
 import { OzelBelgesi } from "../OzelCikti";
@@ -23,8 +24,8 @@ import { TalimatVer, talimatDurumu } from "../YoneticiPaneli";
 /*
  * Yönetim salonu (kurallar salon.ts; kullanıcı: yöneticinin sayfası lüks, elit, sakin olsun; karar
  * bekleyen ve iş akışı ayrıntısı yok). Beş bölüm, menüyle aynı: Özet, Planlar, İçerikler, Ekip,
- * Raporlar. Düzen raporun tasarım ilkelerinden: baş ve son (manşet cümlesi başta), yakınlık (dört
- * sayı tek şeritte), kademeli açılım (ayrıntı "oku"yla), tanıma (kısaltma yok), ortak alan (her
+ * Raporlar. Düzen raporun tasarım ilkelerinden: yakınlık (dört sayı tek şeritte), kademeli açılım
+ * (sayıya basınca sakin bir pencerede ayrıntı, plan "oku"yla; kullanıcı: cümle okutma, hap bilgi), tanıma (kısaltma yok), ortak alan (her
  * bölüm kendi çerçevesinde). Tek müdahale küçük "Talimat" tuşu. Renk: açık ve koyu, cihaza göre
  * (tasarim.css › Yönetim salonu); belge kâğıdı her iki tonda da kâğıt.
  */
@@ -74,14 +75,15 @@ function Talimat({ ben }: { ben: Kisi }) {
   );
 }
 
-function Bas({ ben, ust, baslik, children }: { ben: Kisi; ust: string; baslik: ReactNode; children?: ReactNode }) {
+/* Başlık; Özet'te yalnız ekran okuyucuya (kullanıcı: karşılama ve cümle okutma, göz hap bilgiye gitsin). */
+function Bas({ ben, ust, baslik, gizli = false, children }: { ben: Kisi; ust: string; baslik: ReactNode; gizli?: boolean; children?: ReactNode }) {
   return (
-    <header className="sl-bas">
+    <header className={`sl-bas${gizli ? " sl-bas-sade" : ""}`}>
       <div className="sl-bas-ust">
         <span className="sl-tarih">{ust}</span>
         <Talimat ben={ben} />
       </div>
-      <h1 className="sl-manset">{baslik}</h1>
+      <h1 className={gizli ? "gizli-metin" : "sl-manset"}>{baslik}</h1>
       {children}
       <div className="sl-altin-cizgi" aria-hidden="true" />
     </header>
@@ -130,39 +132,29 @@ function useKapsam(ben: Kisi) {
 /* --- Özet --- */
 
 function Ozet({ ben }: { ben: Kisi }) {
-  const { t, dil, ad } = useDil();
+  const { t, dil } = useDil();
   const v = useVeri();
   const { ks, planli, muhabirli, masalar } = useKapsam(ben);
   const B = bugun();
-  const yarin = planli ? v.planlar.find((p) => p.tarih === gunEkle(B, 1)) : undefined;
   const hy = haftalikYayin(v, ks.kollar, B);
-  const oz = planli ? ozelKartlari(v, B, 1)[0] : undefined;
   const r = rapor(v, 7, ks.kollar);
   const sahada = muhabirli ? bugunSahada(v, B) : [];
-  const cumle = [
-    yarin && yarin.basliklar.length ? t("slCumlePlan", { n: yarin.basliklar.length }) : "",
-    t("slCumleYayin", { n: hy.bu }),
-    oz ? (oz.kalanGun ? t("slCumleOzel", { n: oz.kalanGun }) : t("slCumleOzelBugun")) : "",
-  ].filter(Boolean);
-  const ilkAd = ad(ben).split(" ")[0];
+  const [acik, setAcik] = useState<SayiPenceresi | null>(null);
   let no = 0;
   return (
     <>
-      <Bas ben={ben} ust={tarihYaz(B, dil, "tam")} baslik={t(selamAnahtari(new Date().getHours()), { ad: ilkAd })}>
-        <p className="sl-cumle" data-sl-cumle>
-          {cumle.join(" ")}
-        </p>
-      </Bas>
-      <dl className="sl-serit" data-sl-serit>
-        <Sayi ad={t("slYayinaGiren")} deger={hy.bu} not={t("slGecenHafta", { n: hy.onceki })} />
-        <Sayi ad={t("zamanindaTeslim")} deger={yuzde(r.ozet.zamaninda)} not={t("slSon7Gun")} />
-        <Sayi ad={t("oneriKabul")} deger={yuzde(r.ozet.oneriKabul)} not={t("slSon7Gun")} />
+      <Bas ben={ben} ust={tarihYaz(B, dil, "tam")} baslik={t("slOzet")} gizli />
+      <div className="sl-serit" data-sl-serit>
+        <Sayi id="yayin" ad={t("slYayinaGiren")} deger={hy.bu} not={t("slGecenHafta", { n: hy.onceki })} ac={setAcik} />
+        <Sayi id="teslim" ad={t("zamanindaTeslim")} deger={yuzde(r.ozet.zamaninda)} not={t("slSon7Gun")} ac={setAcik} />
+        <Sayi id="oneri" ad={t("oneriKabul")} deger={yuzde(r.ozet.oneriKabul)} not={t("slSon7Gun")} ac={setAcik} />
         {muhabirli ? (
-          <Sayi ad={t("slSahada")} deger={sahada.length} not={t("slSahadaNot")} />
+          <Sayi id="sahada" ad={t("slSahada")} deger={sahada.length} not={t("slSahadaNot")} ac={setAcik} />
         ) : (
-          <Sayi ad={t("ilkSeferdeKabul")} deger={yuzde(r.ozet.ilkSeferde)} not={t("slSon7Gun")} />
+          <Sayi id="teslim" ad={t("ilkSeferdeKabul")} deger={yuzde(r.ozet.ilkSeferde)} not={t("slSon7Gun")} ac={setAcik} />
         )}
-      </dl>
+      </div>
+      {acik && <SayiAyrintisi ben={ben} id={acik} kapat={() => setAcik(null)} />}
       {planli && (
         <Bolum no={no++} baslik={t("slPlanlarSonHali")} hepsi={{ href: "#/salon/planlar", metin: t("slButunPlanlar") }} veri="planlar">
           <PlanKartlari />
@@ -199,15 +191,206 @@ function Ozet({ ben }: { ben: Kisi }) {
   );
 }
 
-function Sayi({ ad, deger, not }: { ad: string; deger: ReactNode; not: string }) {
+type SayiPenceresi = "yayin" | "teslim" | "oneri" | "sahada";
+
+function Sayi({ id, ad, deger, not, ac }: { id: SayiPenceresi; ad: string; deger: ReactNode; not: string; ac: (id: SayiPenceresi) => void }) {
   return (
-    <div className="sl-sayi">
-      <dt>{ad}</dt>
-      <dd>
-        <b>{deger}</b>
-        <small>{not}</small>
-      </dd>
+    <button type="button" className="sl-sayi" onClick={() => ac(id)} aria-haspopup="dialog" data-sl-sayi={id}>
+      <span className="sl-sayi-ad">{ad}</span>
+      <b>{deger}</b>
+      <small>{not}</small>
+    </button>
+  );
+}
+
+/*
+ * Salonun penceresi (kullanıcı: sayıya basınca premium hissiyatla, yumuşak açılan bir pencere; sağ üstte
+ * güzel bir çarpı, basınca kibarca kapansın). Yerleşik <dialog>: odak ve Esc tarayıcının; kapanışta önce
+ * solma (`kapaniyor`), sonra kapanır. Geri tuşu da kapatır (yol.ts → pencereAdimi). Az hareket isteyende anında.
+ */
+const SOLMA_MS = 220;
+function SalonPenceresi({ etiket, baslik, kapat, children }: { etiket?: string; baslik: ReactNode; kapat: () => void; children: ReactNode }) {
+  const { t } = useDil();
+  const ref = useRef<HTMLDialogElement>(null);
+  const [kapaniyor, setKapaniyor] = useState(false);
+  const kapatRef = useRef(kapat);
+  kapatRef.current = kapat;
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+    const birak = pencereAdimi(() => kapatRef.current());
+    return () => {
+      d?.close();
+      birak();
+    };
+  }, []);
+  const yavasKapat = useCallback(() => {
+    const az = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setKapaniyor(true);
+    setTimeout(() => kapatRef.current(), az ? 0 : SOLMA_MS);
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={`sl-pencere${kapaniyor ? " kapaniyor" : ""}`}
+      aria-label={typeof baslik === "string" ? baslik : undefined}
+      onCancel={(e) => {
+        e.preventDefault();
+        yavasKapat();
+      }}
+      onClick={(e) => e.target === ref.current && yavasKapat()}
+      data-sl-pencere
+    >
+      <div className="sl-pencere-ic">
+        <button type="button" className="sl-kapat" onClick={yavasKapat} aria-label={t("kapat")} data-sl-kapat>
+          <X size={18} aria-hidden="true" />
+        </button>
+        {etiket && <span className="sl-etiket">{etiket}</span>}
+        <h2 className="sl-pencere-baslik">{baslik}</h2>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+/* Dönem karşılaştırması: satır adı, son 7 gün, son 30 gün. */
+function Kiyas({ satirlar }: { satirlar: [string, ReactNode, ReactNode][] }) {
+  const { t } = useDil();
+  return (
+    <div className="sl-kiyas" role="table">
+      <div className="sl-kiyas-satir sl-kiyas-bas" role="row">
+        <span role="columnheader" />
+        <span role="columnheader">{t("slSon7Gun")}</span>
+        <span role="columnheader">{t("slSon30Gun")}</span>
+      </div>
+      {satirlar.map(([ad, a, b]) => (
+        <div key={ad} className="sl-kiyas-satir" role="row">
+          <span role="rowheader">{ad}</span>
+          <b role="cell">{a}</b>
+          <b role="cell">{b}</b>
+        </div>
+      ))}
     </div>
+  );
+}
+
+function SayiAyrintisi({ ben, id, kapat }: { ben: Kisi; id: SayiPenceresi; kapat: () => void }) {
+  const { t, dil, ad } = useDil();
+  const v = useVeri();
+  const { ks } = useKapsam(ben);
+  const B = bugun();
+  if (id === "yayin") {
+    const hy = haftalikYayin(v, ks.kollar, B);
+    const son = sonIcerikler(v, ks.kollar, B, 7);
+    const gunler = Array.from({ length: 7 }, (_, i) => gunEkle(B, i - 6)).map((g) => ({ g, n: son.filter((x) => x.gun === g).length }));
+    const en = Math.max(1, ...gunler.map((x) => x.n));
+    return (
+      <SalonPenceresi etiket={t("slSon7Gun")} baslik={t("slYayinaGiren")} kapat={kapat}>
+        <p className="sl-buyuk">
+          <b>{hy.bu}</b>
+          <small>{t("slGecenHafta", { n: hy.onceki })}</small>
+        </p>
+        <ol className="sl-gunler" aria-label={t("slGunGun")}>
+          {gunler.map((x) => (
+            <li key={x.g}>
+              <small>{x.n}</small>
+              <i style={{ blockSize: `${Math.max(2, (x.n / en) * 64)}px` }} aria-hidden="true" />
+              <span>{kisaGunAdi(x.g, dil)}</span>
+            </li>
+          ))}
+        </ol>
+        {son.length > 0 && (
+          <ul className="sl-p-liste">
+            {son.slice(0, 5).map((x) => (
+              <li key={x.p.id}>
+                <a href={`#/paketler/${x.p.id}`}>
+                  <Icerik>{x.p.baslik}</Icerik>
+                </a>
+                <small>{tarihYaz(x.gun, dil, "kisa")}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+        <a className="sl-hepsi" href="#/salon/icerikler">
+          {t("slButunIcerikler")} <ArrowRight size={14} className="yon" aria-hidden="true" />
+        </a>
+      </SalonPenceresi>
+    );
+  }
+  if (id === "teslim" || id === "oneri") {
+    const r7 = rapor(v, 7, ks.kollar);
+    const r30 = rapor(v, 30, ks.kollar);
+    const saat = (x: number | null) => (x === null ? "—" : t("slSaat", { n: Math.round(x) }));
+    const satirlar: [string, ReactNode, ReactNode][] =
+      id === "teslim"
+        ? [
+            [t("zamanindaTeslim"), yuzde(r7.ozet.zamaninda), yuzde(r30.ozet.zamaninda)],
+            [t("ilkSeferdeKabul"), yuzde(r7.ozet.ilkSeferde), yuzde(r30.ozet.ilkSeferde)],
+            [t("slOrtSure"), saat(r7.ozet.ortSaat), saat(r30.ozet.ortSaat)],
+            [t("slTamamlanan"), r7.ozet.tamamlanan, r30.ozet.tamamlanan],
+          ]
+        : [
+            [t("oneriKabul"), yuzde(r7.ozet.oneriKabul), yuzde(r30.ozet.oneriKabul)],
+            [t("slGelenOneri"), r7.oneriler.gelen, r30.oneriler.gelen],
+            [t("slPlanaGiren"), r7.oneriler.planaEklenen, r30.oneriler.planaEklenen],
+            [t("slReddedilen"), r7.oneriler.reddedilen, r30.oneriler.reddedilen],
+          ];
+    const ana = id === "teslim" ? r7.ozet.zamaninda : r7.ozet.oneriKabul;
+    return (
+      <SalonPenceresi etiket={t("slSon7Gun")} baslik={t(id === "teslim" ? "zamanindaTeslim" : "oneriKabul")} kapat={kapat}>
+        <p className="sl-buyuk">
+          <b>{yuzde(ana)}</b>
+          {ana === null && <small>{t("slVeriYok")}</small>}
+        </p>
+        <Kiyas satirlar={satirlar} />
+        <a className="sl-hepsi" href="#/salon/raporlar">
+          {t("slArsiv")} <ArrowRight size={14} className="yon" aria-hidden="true" />
+        </a>
+      </SalonPenceresi>
+    );
+  }
+  const l = bugunSahada(v, B);
+  const yakin = yakinGorevler(v, B, 7);
+  const Satir = ({ g }: { g: (typeof l)[number] }) => (
+    <li>
+      <span>
+        <b>{ad(kisiBul(v, g.kisiId))}</b> <Icerik>{g.yer}</Icerik>
+      </span>
+      <small>
+        {tarihYaz(g.baslangic.slice(0, 10), dil, "kisa")}
+        {g.bitis && g.bitis.slice(0, 10) !== g.baslangic.slice(0, 10) ? ` – ${tarihYaz(g.bitis.slice(0, 10), dil, "kisa")}` : ""}
+      </small>
+    </li>
+  );
+  return (
+    <SalonPenceresi etiket={t("slBugun")} baslik={t("slSahada")} kapat={kapat}>
+      <p className="sl-buyuk">
+        <b>{l.length}</b>
+        <small>{t("slSahadaNot")}</small>
+      </p>
+      {l.length ? (
+        <ul className="sl-p-liste">
+          {l.map((g) => (
+            <Satir key={g.id} g={g} />
+          ))}
+        </ul>
+      ) : (
+        <Bosluk metin={t("slSahadaKimseYok")} />
+      )}
+      {yakin.length > 0 && (
+        <>
+          <span className="sl-etiket sl-p-ara">{t("slYakinGorevler")}</span>
+          <ul className="sl-p-liste">
+            {yakin.slice(0, 6).map((g) => (
+              <Satir key={g.id} g={g} />
+            ))}
+          </ul>
+        </>
+      )}
+      <a className="sl-hepsi" href="#/salon/ekip">
+        {t("slEkibinTamami")} <ArrowRight size={14} className="yon" aria-hidden="true" />
+      </a>
+    </SalonPenceresi>
   );
 }
 

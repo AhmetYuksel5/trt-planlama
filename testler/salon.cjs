@@ -23,9 +23,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // 1. Özet: karşılama, tek cümle, dört sayı, bölümler; karar ve iş akışı yok.
   await gir("#/");
   ok((await p.locator('[data-salon="ozet"]').count()) === 1, "Input müdürünün ana sayfası salon");
-  ok(/Kemal/.test(await p.locator(".sl-manset").innerText()), "karşılamada adı");
-  ok((await p.locator("[data-sl-cumle]").innerText()).length > 10, "manşet cümlesi");
-  ok((await p.locator("[data-sl-serit] .sl-sayi").count()) === 4, "dört sayı tek şeritte");
+  // Karşılama ve cümle yok (kullanıcı: göz hap bilgiye gitsin); başlık yalnız ekran okuyucuya.
+  ok((await p.locator(".sl-manset, [data-sl-cumle]").count()) === 0 && (await p.locator(".sl-bas h1.gizli-metin").count()) === 1, "karşılama ve cümle yok");
+  ok((await p.locator("[data-sl-serit] button.sl-sayi").count()) === 4, "dört sayı tek şeritte, basılabilir");
   for (const x of ["planlar", "icerikler", "ekip", "raporlar"]) ok((await p.locator(`[data-sl-bolum="${x}"]`).count()) === 1, `bölüm: ${x}`);
   ok((await p.locator("[data-sl-baslik]").count()) >= 2, "yarının başlıkları: " + (await p.locator("[data-sl-baslik]").count()));
   ok((await p.locator("[data-sl-icerik]").count()) >= 1, "yayına giren içerik kartları");
@@ -36,6 +36,29 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator("[data-salon] [data-oneri-ekle], [data-salon] [data-oneri-hizli-ret], [data-salon] [data-kp-istasyon]").count()) === 0, "karar düğmesi ve üretim hattı yok");
   const kufi = await p.locator("[data-sl-baslik] .icerik").first().evaluate((e) => getComputedStyle(e).fontFamily);
   ok(/Noto Kufi Arabic/.test(kufi) && !/Reem/.test(kufi), "Arapça başlık sade Kufi");
+
+  // 1b. Sayıya basınca pencere: yumuşak açılır, sağ üstte çarpı, kibarca kapanır.
+  for (const id of ["yayin", "teslim", "oneri", "sahada"]) {
+    await p.locator(`[data-sl-sayi="${id}"]`).click();
+    await p.waitForTimeout(450);
+    const pen = p.locator("dialog[open][data-sl-pencere]");
+    ok((await pen.count()) === 1 && (await pen.locator(".sl-pencere-baslik").innerText()).length > 0, `${id}: pencere açıldı`);
+    const anim = await pen.locator(".sl-pencere-ic").evaluate((e) => getComputedStyle(e).animationName);
+    ok(anim === "sl-gir", `${id}: açılışta solarak giriş (${anim})`);
+    if (id === "yayin") ok((await pen.locator(".sl-gunler li").count()) === 7, "yayın penceresinde yedi gün");
+    if (id === "teslim" || id === "oneri") ok((await pen.locator(".sl-kiyas-satir").count()) === 5, `${id}: 7 ve 30 gün kıyası`);
+    const kapat = pen.locator("[data-sl-kapat]");
+    const kutu = await kapat.boundingBox(), ic = await pen.locator(".sl-pencere-ic").boundingBox();
+    ok(kutu.x + kutu.width > ic.x + ic.width - 70 && kutu.y < ic.y + 40 && kutu.width >= 44, `${id}: çarpı sağ üstte, 44 piksel`);
+    await kapat.click();
+    await p.waitForTimeout(60);
+    ok((await p.locator("dialog[data-sl-pencere].kapaniyor").count()) === 1, `${id}: kapanırken soluyor`);
+    await p.waitForTimeout(400);
+    ok((await p.locator("dialog[data-sl-pencere]").count()) === 0, `${id}: kapandı`);
+  }
+  await p.locator('[data-sl-sayi="oneri"]').click(); await p.waitForTimeout(400);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(450);
+  ok((await p.locator("dialog[data-sl-pencere]").count()) === 0, "Esc de kibarca kapatır");
 
   // 2. Menü: beş bölüm; iş sayfaları menüde değil.
   ok((await p.locator('[data-birim-menusu="yonetim"]').count()) === 1, "yöneticinin menüsü");
