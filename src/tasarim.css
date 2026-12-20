@@ -6327,11 +6327,10 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .vt-uzun { display: grid; gap: var(--ara-1); padding: var(--ara-3); border-radius: var(--yaricap); background: var(--zemin); line-height: 1.9; }
 .vt-uzun > .icerik { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .vt-uzun.acik > .icerik { display: block; -webkit-line-clamp: unset; }
-.vt-mukaddime-etiket { color: var(--soluk); font-size: var(--yazi-kucuk, 0.8rem); }
-.vt-mukaddime { display: grid; gap: var(--ara-2); }
-.vt-mukaddime-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ara-2); }
-.vt-mukaddime-liste li { display: grid; gap: var(--ara-1); padding: var(--ara-3); border: 1px solid var(--cizgi); border-radius: var(--yaricap); line-height: 1.9; min-width: 0; }
-.vt-mukaddime-liste .dugme { justify-self: start; min-height: 44px; }
+.pm-posta-etiket { display: flex; align-items: center; justify-content: space-between; gap: var(--ara-2); flex-wrap: wrap; }
+.pm-posta-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ara-2); }
+.pm-posta-liste li { display: grid; gap: var(--ara-1); padding: var(--ara-3); border: 1px solid var(--cizgi); border-radius: var(--yaricap); line-height: 1.9; min-width: 0; overflow-wrap: anywhere; }
+.pm-posta-liste .dugme { justify-self: start; min-height: 44px; }
 .vt-uzun > button { justify-self: start; min-block-size: var(--dokunma); }
 /* Paketin yolu: aşama başına bir çizgi (geçen yeşil, şimdiki mavi, gecikmiş sarı). */
 .vt-yol { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }

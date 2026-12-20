@@ -209,32 +209,84 @@ export const mukaddimeAyikla = (metin: string): string | null => {
   return m.length >= 20 ? m : null;
 };
 
+/*
+ * Postadaki slug (kullanıcı: kod da yazışmada geçiyor). Önce başlıklı satır ("Slug: …", "السلاغ: …"), yoksa
+ * metinde ya da ek adlarında kurumun kalıbında büyük harfli kod: tireli en az üç parça, içinde PKG
+ * (CAIRO-NILEBOATS-PKG-RM). Bağlantının içindeki yazı sayılmaz; dosya uzantısı atılır. Tahmin yok: kalıba
+ * uymayan kod alınmaz.
+ */
+const SLUG_BASLIGI = /^[\s*•\-–#>]*(?:slug|sulg|ال?سلا?[غج]|ال?سلق|الاسم المرجعي|كود التقرير|kod)\s*[:：\-–]\s*(\S+)/iu;
+const SLUG_KALIBI = /^[A-Z0-9]+(?:[-_][A-Z0-9]+){2,}$/;
+const slugMu = (x: string) => SLUG_KALIBI.test(x) && x.split(/[-_]/).some((y) => y === "PKG");
+const slugTemizle = (x: string) => x.replace(/\.(mp4|mov|mxf|m4v|avi|mkv|webm|docx?|pdf|txt)$/i, "").replace(/[.,;:،؛)\]]+$/, "").trim();
+
+export const slugAyikla = (metin: string, ekler: string[] = []): string | null => {
+  const temiz = metin.replace(/\r\n?/g, "\n").replace(/https?:\/\/\S+/gi, " ");
+  for (const s of temiz.split("\n")) {
+    const b = SLUG_BASLIGI.exec(s);
+    if (!b) continue;
+    const k = slugTemizle(b[1]).toLocaleUpperCase("en");
+    if (SLUG_KALIBI.test(k)) return k;
+  }
+  // Başlıksız: yalnız yazıldığı gibi büyük harfli ve PKG'li kod (cümledeki sıradan tireli söz alınmasın).
+  for (const parca of [...ekler, ...(temiz.match(/[A-Za-z0-9][A-Za-z0-9._-]{6,}/g) ?? [])]) {
+    const k = slugTemizle(parca);
+    if (slugMu(k)) return k.replace(/_/g, "-");
+  }
+  return null;
+};
+
 export interface PostaMukaddimesi {
   postaId: string;
   zaman: string;
   metin: string;
 }
 
+export interface PostaSlugu {
+  postaId: string;
+  zaman: string;
+  slug: string;
+}
+
 /*
  * Paketin muhabirinden gelen, konusu paketle eşleşen (görev postasının konusu ya da strapı) ve görevden sonra
- * gelen postalardaki mukaddimeler; yenisi önce. Aynı metin iki postada geçerse bir kez.
+ * gelen postalar; yenisi önce. Düzenle penceresi buradan mukaddime ve slug önerir (BaslikKarti → PaketMetniFormu).
  */
-export const postadakiMukaddimeler = (d: Durum, p: Paket): PostaMukaddimesi[] => {
+const paketinPostalari = (d: Durum, p: Paket) => {
   const adresler = p.muhabirId ? muhabirAdresleri(kisiBul(d, p.muhabirId)) : [];
   if (!adresler.length) return [];
   const gorev = p.takdirBildirimi?.zaman ?? p.gorevZamani;
-  const sonuc: PostaMukaddimesi[] = [];
+  return [...(d.postaMesajlari ?? [])]
+    .sort((a, b) => b.zaman.localeCompare(a.zaman))
+    .filter((m) => {
+      if (m.giden || !adresler.includes(m.kimden.trim().toLowerCase())) return false;
+      if (gorev && m.zaman < gorev) return false;
+      const cekirdek = postaKonuCekirdegi(m.konu);
+      return !!cekirdek && konuDerecesi(d, p, cekirdek) > 0;
+    });
+};
+
+/** Aynı metin iki postada geçerse bir kez. */
+export const postadakiMukaddimeler = (d: Durum, p: Paket): PostaMukaddimesi[] => {
   const gorulen = new Set<string>();
-  const postalar = [...(d.postaMesajlari ?? [])].sort((a, b) => b.zaman.localeCompare(a.zaman));
-  for (const m of postalar) {
-    if (m.giden || !adresler.includes(m.kimden.trim().toLowerCase())) continue;
-    if (gorev && m.zaman < gorev) continue;
-    const cekirdek = postaKonuCekirdegi(m.konu);
-    if (!cekirdek || konuDerecesi(d, p, cekirdek) === 0) continue;
+  const sonuc: PostaMukaddimesi[] = [];
+  for (const m of paketinPostalari(d, p)) {
     const metin = mukaddimeAyikla(m.metin) ?? mukaddimeAyikla(yeniMetin(m.tamMetin || ""));
     if (!metin || gorulen.has(metin)) continue;
     gorulen.add(metin);
     sonuc.push({ postaId: m.id, zaman: m.zaman, metin });
+  }
+  return sonuc;
+};
+
+export const postadakiSluglar = (d: Durum, p: Paket): PostaSlugu[] => {
+  const gorulen = new Set<string>();
+  const sonuc: PostaSlugu[] = [];
+  for (const m of paketinPostalari(d, p)) {
+    const slug = slugAyikla(m.metin, m.ekler) ?? slugAyikla(yeniMetin(m.tamMetin || ""));
+    if (!slug || gorulen.has(slug)) continue;
+    gorulen.add(slug);
+    sonuc.push({ postaId: m.id, zaman: m.zaman, slug });
   }
   return sonuc;
 };

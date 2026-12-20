@@ -24,7 +24,7 @@ import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
 import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
 import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
-import { anaVideoSec, postadakiMukaddimeler, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
+import { anaVideoSec, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
 import { transferCoz } from "./transfer";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
@@ -10593,27 +10593,4 @@ export const serbestBaslikBagla = (ben: Kisi, planId: string, ad: string): strin
   d = planGuncelle(d, planId, (p) => (p.basliklar.some((b) => b.baslikId === bid) ? p : { ...p, basliklar: [...p.basliklar, { id: pbId, baslikId: bid, muhabirler: [] }] }));
   kaydet(d);
   return planBul(d, planId)?.basliklar.find((b) => b.baslikId === bid)?.id ?? null;
-};
-
-/*
- * Mukaddimeyi postadan al (kullanıcı: görevlendirmedeki metin genel kalınca, istenince): yalnız kuralın o paket
- * için bulduğu postalardan biri. Açıklamaya dokunulmaz; `mukaddime` ayrı alan, kaldırılınca görev metni döner.
- */
-export const postaMukaddimesiniAl = (ben: Kisi, paketId: string, postaId: string): boolean => {
-  let d = getir();
-  const p = paketBul(d, paketId);
-  if (!p || !yapabilir(ben, "paketGorevVer") || !postaGorebilir(ben) || !paketGorebilir(ben, p, d)) return false;
-  const bulunan = postadakiMukaddimeler(d, p).find((x) => x.postaId === postaId);
-  if (!bulunan || p.mukaddime?.metin === bulunan.metin) return false;
-  const z = simdi();
-  d = paketGuncelle(d, p.id, (x) => ({ ...x, mukaddime: { ...bulunan, kisiId: ben.id }, guncelleme: z }));
-  return kaydet(hareketYaz(d, { kisiId: ben.id, tip: "mukaddimeAlindi", paketId: p.id, planId: p.planId }));
-};
-
-export const postaMukaddimesiniKaldir = (ben: Kisi, paketId: string): boolean => {
-  let d = getir();
-  const p = paketBul(d, paketId);
-  if (!p?.mukaddime || !yapabilir(ben, "paketGorevVer") || !paketGorebilir(ben, p, d)) return false;
-  d = paketGuncelle(d, p.id, ({ mukaddime: _m, ...x }) => ({ ...x, guncelleme: simdi() }));
-  return kaydet(hareketYaz(d, { kisiId: ben.id, tip: "mukaddimeKaldirildi", paketId: p.id, planId: p.planId }));
 };

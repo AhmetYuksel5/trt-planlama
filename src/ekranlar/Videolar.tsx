@@ -1,4 +1,4 @@
-import { Clock, Download, ExternalLink, Film, Link2, Loader2, Mail, Package, Play, Search, Undo2, X } from "lucide-react";
+import { Clock, Download, ExternalLink, Film, Link2, Loader2, Package, Play, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, aktarimPaketi, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
 import { asamaListesi } from "../akis";
@@ -8,9 +8,8 @@ import { gecenSure, useDil, type Anahtar } from "../dil";
 import { BICIM_KODU, sehirAr } from "../etiketler";
 import { paketKimde } from "../newsdesk";
 import { SERVIS_ADI, videosuzDosyalar } from "../transfer";
-import { postaMukaddimesiniAl, postaMukaddimesiniKaldir, videosuzBaglantiyiAyir } from "../eylemler";
-import { postadakiMukaddimeler } from "../postaVideo";
-import { postaGorebilir, yapabilir } from "../yetki";
+import { videosuzBaglantiyiAyir } from "../eylemler";
+import { yapabilir } from "../yetki";
 import { kisiBul, useVeri, type Kisi } from "../veri";
 import { VITRIN_GRUPLARI, veriNotu, vitrinVideolari, type VeriNotu, type VitrinGrubu, type VitrinOgesi } from "../vitrin";
 import { useBen } from "../oturum";
@@ -127,7 +126,7 @@ export default function Videolar({ ben }: { ben: Kisi }) {
     (s === "uretimde" && o.paket.durum !== "tamamlandi");
   const q = aranan.trim().toLocaleLowerCase();
   const aranmis = q
-    ? hepsi.filter((o) => `${o.paket.baslik} ${o.paket.mukaddime?.metin ?? ""} ${o.paket.aciklama ?? ""} ${ad(kisiBul(v, o.paket.muhabirId))} ${o.paket.yer ?? ""} ${sehirAr(o.paket.sehir)}`.toLocaleLowerCase().includes(q))
+    ? hepsi.filter((o) => `${o.paket.baslik} ${o.paket.aciklama ?? ""} ${ad(kisiBul(v, o.paket.muhabirId))} ${o.paket.yer ?? ""} ${sehirAr(o.paket.sehir)}`.toLocaleLowerCase().includes(q))
     : hepsi;
   // Ekrandaki sıra gruplarla (en güncel üstte, silinecekler altta): panelin ilk videosu da listenin ilki olsun.
   const liste = VITRIN_GRUPLARI.flatMap((g) => aranmis.filter((o) => o.grup === g && uyar(o, suzgec)));
@@ -332,9 +331,9 @@ function VideoSatiri({ o, secili, izlenmedi, ac }: { o: VitrinOgesi; secili: boo
         <Icerik blok className="vt-baslik">
           {o.paket.baslik}
         </Icerik>
-        {paketMetni(o).trim() && (
+        {o.paket.aciklama?.trim() && (
           <Icerik blok className="vt-aciklama">
-            {paketMetni(o)}
+            {o.paket.aciklama}
           </Icerik>
         )}
       </span>
@@ -423,16 +422,14 @@ function IzlemeAlani({ o, oynuyor, satirIci = false, oynat, kapat }: { o: Vitrin
             <Link2 size={16} /> {servisAdi(o, t)}
           </a>
         </div>
-        {paketMetni(o).trim() && (
-          <div className={`vt-uzun${acik ? " acik" : ""}`} data-vt-aciklama data-vt-mukaddime={o.paket.mukaddime ? "" : undefined}>
-            {o.paket.mukaddime && <small className="vt-mukaddime-etiket">{t("vtMukaddimeEtiket")}</small>}
-            <Icerik blok>{paketMetni(o)}</Icerik>
+        {o.paket.aciklama?.trim() && (
+          <div className={`vt-uzun${acik ? " acik" : ""}`} data-vt-aciklama>
+            <Icerik blok>{o.paket.aciklama}</Icerik>
             <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => setAcik(!acik)} aria-expanded={acik} data-vt-devami>
               {t(acik ? "vtDahaAz" : "vtDevami")}
             </button>
           </div>
         )}
-        <MukaddimeSecimi o={o} />
         {yol.length > 1 && (
           <ol className="vt-yol" data-vt-yol aria-label={t("vtPaketYolu")}>
             {yol.map((a) => (
@@ -445,60 +442,6 @@ function IzlemeAlani({ o, oynuyor, satirIci = false, oynat, kapat }: { o: Vitrin
         )}
       </div>
     </section>
-  );
-}
-
-/* Videoda gösterilen metin: postadan alınan mukaddime, yoksa görev metni. */
-const paketMetni = (o: VitrinOgesi) => o.paket.mukaddime?.metin ?? o.paket.aciklama ?? "";
-
-/*
- * Mukaddimeyi postadan al (kullanıcı: isteğe bağlı): muhabirin görev yazışmasında mukaddime varsa düğme
- * çıkar, seçilen metin görev metninin yerine gösterilir; görev metnine dönülebilir.
- */
-function MukaddimeSecimi({ o }: { o: VitrinOgesi }) {
-  const { t } = useDil();
-  const v = useVeri();
-  const ben = useBen();
-  const [acik, setAcik] = useState(false);
-  const yetkili = !!ben && yapabilir(ben, "paketGorevVer") && postaGorebilir(ben);
-  if (!yetkili) return null;
-  const adaylar = postadakiMukaddimeler(v, o.paket).filter((x) => x.metin !== o.paket.mukaddime?.metin);
-  if (!adaylar.length && !o.paket.mukaddime) return null;
-  return (
-    <div className="vt-mukaddime" data-vt-mukaddime-secimi>
-      <div className="vt-eylemler">
-        {adaylar.length > 0 && (
-          <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setAcik(!acik)} aria-expanded={acik} data-vt-mukaddime-al>
-            <Mail size={16} /> {t("vtMukaddimeAl")}
-          </button>
-        )}
-        {o.paket.mukaddime && (
-          <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => postaMukaddimesiniKaldir(ben, o.paket.id)} data-vt-mukaddime-geri>
-            <Undo2 size={16} /> {t("vtMukaddimeGeri")}
-          </button>
-        )}
-      </div>
-      {acik && adaylar.length > 0 && (
-        <ul className="vt-mukaddime-liste" aria-label={t("vtMukaddimeAdaylari")}>
-          {adaylar.map((x) => (
-            <li key={x.postaId} data-vt-mukaddime-aday={x.postaId}>
-              <small className="soluk">{gecenSure(x.zaman)}</small>
-              <Icerik blok>{x.metin}</Icerik>
-              <button
-                type="button"
-                className="dugme dugme-kucuk"
-                onClick={() => {
-                  if (postaMukaddimesiniAl(ben, o.paket.id, x.postaId)) setAcik(false);
-                }}
-                data-vt-mukaddime-kullan
-              >
-                {t("vtMukaddimeKullan")}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 

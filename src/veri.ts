@@ -1528,12 +1528,6 @@ export interface Paket {
   ekVideolar?: { url: string; rushes?: true; kisiId?: string; zaman: string }[];
   /** Bu pakete ait olmadığı söylenip kaldırılan video bağlantıları: postadan gelen video bir daha bu pakete yazılmasın. */
   reddedilenVideolar?: string[];
-  /*
-   * Muhabirin görev yazışmasında gönderdiği mukaddime, planlamacı isteyince alınır (postaVideo.ts →
-   * postadakiMukaddimeler): Videolar'da görev metninin (`aciklama`) yerine gösterilir; açıklama silinmez,
-   * kaldırılınca görev metni yeniden görünür.
-   */
-  mukaddime?: { metin: string; postaId: string; zaman: string; kisiId: string };
   /** Haftalıkta şartlı kabul edildi: taslakta bu koşulla bekliyor, Next Day onayı kendiliğinden kabul etmiyor. */
   kosul?: string;
   /** Koşulun son günü (kalemden): geçince bekleyenler listesinde kırmızı. */

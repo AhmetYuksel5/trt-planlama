@@ -665,16 +665,18 @@
 - Gösterim: masraf listesi (`MasrafListesi`), Stok tablosunun ek masraf hücresi, öneri raporu.
 - Test `testler/masraf-gunluk.cjs`.
 
-## Mukaddimeyi postadan al
+## Postadan al: mukaddime ve slug
 
-- Videolu haberde görev metni (`aciklama`) genel kalınca (kullanıcı: istenince) planlamacı, muhabirin
-  görev yazışmasındaki mukaddimeyi alır: Videolar'ın izleme ayrıntısında "Mukaddimeyi postadan al",
-  adaylar arasından "Bunu kullan" (`postaVideo.ts → postadakiMukaddimeler`, `eylemler.ts →
-  postaMukaddimesiniAl`). Aday: paketin muhabirinden gelen, konusu paketle eşleşen (görev postasının
-  konusu ya da strapı; `konuDerecesi`), görevden sonraki postada başlıklı "المقدمة/مقدمة/Intro" bölümü
-  (başlık satırda yalnız ya da iki noktayla; sonraki bölüm başlığına ya da bağlantıya kadar). Başlıksız
-  metin tahmin edilmez.
-- Alınan metin `Paket.mukaddime`'de; açıklama silinmez. Videolar'da (liste, ayrıntı) ve salonun içerik
-  bilgisinde görev metninin yerine gösterilir; "Görev metnine dön" alanı kaldırır. Yetki `paketGorevVer`
-  ve posta görme; muhabir görmez. Hareket `mukaddimeAlindi` / `mukaddimeKaldirildi`. Test
-  `testler/mukaddime.cjs`.
+- Paketin Düzenle penceresinde (`BaslikKarti.tsx → PaketMetniFormu`; kullanıcı: görev metni genel kalınca,
+  istenince; ana sayfa temiz kalsın diye Videolar'da değil burada) Açıklama ve Slug'ın yanında "Postadan
+  al": muhabirin görev yazışmasından adaylar, "Bunu kullan" kutuya doldurur, Kaydet'le yazılır (yetki
+  `paketMetniDuzenle`ninki, adaylar posta görene). Kutudakiyle aynı aday gösterilmez.
+- Aday posta (`postaVideo.ts → postadakiMukaddimeler`, `postadakiSluglar`): paketin muhabirinden, konusu
+  paketle eşleşen (görev postasının konusu ya da strapı; `konuDerecesi`), görevden sonra; yenisi önce.
+  - Mukaddime: başlıklı "المقدمة/مقدمة/Intro" bölümü (başlık satırda yalnız ya da iki noktayla; sonraki
+    bölüm başlığına ya da bağlantıya kadar). "المقدمة مرفقة" gibi cümle başlık değil.
+  - Slug: "Slug:/السلاغ:/kod:" satırı, yoksa metinde ya da ek adında yazıldığı gibi büyük harfli, tireli
+    en az üç parçalı ve PKG'li kod (uzantı atılır, `_` tireye döner); bağlantının içi sayılmaz.
+  - Tahmin yok: başlıksız metin ve kalıba uymayan kod alınmaz. Test `testler/postadan-al.cjs`.
+- Bir süre Videolar'da ayrı alanla (`mukaddime`) gösteriliyordu; kalktı. Hareket türleri
+  `mukaddimeAlindi`/`mukaddimeKaldirildi` eski kayıtlar için duruyor.
