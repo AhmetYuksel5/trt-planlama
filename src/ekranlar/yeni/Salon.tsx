@@ -11,7 +11,9 @@ import { AKTIF_ALANLAR, MASA_BIRIMLERI, MASA_YOLU, bugunkuProgramlar, icerikDuru
 import { rapor } from "../../rapor";
 import { TALIMAT_SONUCU, bugunSahada, guneGore, haftalikYayin, kapakRengi, sonIcerikler, yakinGorevler } from "../../salon";
 import { bugun, gunEkle } from "../../tarih";
-import { youtubeKimligi } from "../../vitrin";
+import { paketVideosu, youtubeKimligi } from "../../vitrin";
+import { PaketMetniKarti } from "../../bilesenler/PaketMetni";
+import { PaketOynaticisi } from "../Videolar";
 import { kisiBul, useVeri, type Kisi, type Paket } from "../../veri";
 import { birimAdi } from "../../yapi";
 import { isEkleyebilir, kapsam, talimatVerebilir } from "../../yetki";
@@ -209,7 +211,7 @@ function Sayi({ id, ad, deger, not, ac }: { id: SayiPenceresi; ad: string; deger
  * solma (`kapaniyor`), sonra kapanır. Geri tuşu da kapatır (yol.ts → pencereAdimi). Az hareket isteyende anında.
  */
 const SOLMA_MS = 220;
-function SalonPenceresi({ etiket, baslik, kapat, children }: { etiket?: string; baslik: ReactNode; kapat: () => void; children: ReactNode }) {
+function SalonPenceresi({ etiket, baslik, kapat, genis = false, children }: { etiket?: string; baslik: ReactNode; kapat: () => void; genis?: boolean; children: ReactNode }) {
   const { t } = useDil();
   const ref = useRef<HTMLDialogElement>(null);
   const [kapaniyor, setKapaniyor] = useState(false);
@@ -232,7 +234,7 @@ function SalonPenceresi({ etiket, baslik, kapat, children }: { etiket?: string; 
   return (
     <dialog
       ref={ref}
-      className={`sl-pencere${kapaniyor ? " kapaniyor" : ""}`}
+      className={`sl-pencere${genis ? " sl-pencere-genis" : ""}${kapaniyor ? " kapaniyor" : ""}`}
       aria-label={typeof baslik === "string" ? baslik : undefined}
       onCancel={(e) => {
         e.preventDefault();
@@ -527,38 +529,88 @@ function MasaKarti({ birim }: { birim: MasaBirimi }) {
 
 /* --- İçerik kartı: kapak, başlık, muhabir ve yer, gün --- */
 
-function IcerikKarti({ p, gun }: { p: Paket; gun: string }) {
-  const { dil, ad } = useDil();
+/*
+ * İçerik kartı (kullanıcı: kapağa basınca ara sayfa değil video açılsın; yazıya basınca doğrudan paketin
+ * bilgileri, videosuz). İki düğme, ikisi de salonun penceresinde; videosu olmayan paketin kapağı da bilgiyi açar.
+ */
+type IcerikAcik = { p: Paket; gun: string; tur: "video" | "bilgi" };
+const kisiVeYer = (p: Paket, ad: string) => [p.inhouse ? p.muhabirAdi : ad, p.inhouse ? "" : sehirAdi(p.sehir)].filter(Boolean).join(" · ");
+
+function IcerikKarti({ p, gun, ac }: { p: Paket; gun: string; ac: (x: IcerikAcik) => void }) {
+  const { t, dil, ad } = useDil();
   const v = useVeri();
   const yt = p.video ? youtubeKimligi(p.video) : undefined;
-  const muhabir = p.inhouse ? p.muhabirAdi : ad(kisiBul(v, p.muhabirId));
-  const yer = p.inhouse ? "" : sehirAdi(p.sehir);
+  const video = !!paketVideosu(v, p)?.oge;
   return (
-    <a className="sl-icerik" href={`#/paketler/${p.id}`} data-sl-icerik={p.id}>
-      <span className="sl-kapak" style={yt ? undefined : { background: kapakRengi(p.id) }}>
+    <article className="sl-icerik" data-sl-icerik={p.id}>
+      <button type="button" className="sl-kapak" style={yt ? undefined : { background: kapakRengi(p.id) }} onClick={() => ac({ p, gun, tur: video ? "video" : "bilgi" })} aria-label={t(video ? "vtOynat" : "slPaketBilgisi")} data-sl-icerik-video={video || undefined}>
         {yt && <img src={`https://i.ytimg.com/vi/${yt}/hqdefault.jpg`} alt="" loading="lazy" />}
-        <span className="sl-oynat" aria-hidden="true">
-          <Play size={18} fill="currentColor" />
-        </span>
-      </span>
-      <span className="sl-icerik-govde">
+        {video && (
+          <span className="sl-oynat" aria-hidden="true">
+            <Play size={18} fill="currentColor" />
+          </span>
+        )}
+      </button>
+      <button type="button" className="sl-icerik-govde" onClick={() => ac({ p, gun, tur: "bilgi" })} data-sl-icerik-bilgi>
         <Icerik blok>{p.baslik}</Icerik>
         <small>
-          <span>{[muhabir, yer].filter(Boolean).join(" · ")}</span>
+          <span>{kisiVeYer(p, ad(kisiBul(v, p.muhabirId)))}</span>
           <span>{tarihYaz(gun, dil, "kisa")}</span>
         </small>
-      </span>
-    </a>
+      </button>
+    </article>
+  );
+}
+
+function IcerikPenceresi({ x, kapat }: { x: IcerikAcik; kapat: () => void }) {
+  const { t, dil, ad } = useDil();
+  const v = useVeri();
+  const p = v.paketler.find((y) => y.id === x.p.id) ?? x.p;
+  const oge = paketVideosu(v, p)?.oge;
+  const kim = kisiVeYer(p, ad(kisiBul(v, p.muhabirId)));
+  if (x.tur === "video" && oge)
+    return (
+      <SalonPenceresi etiket={`${kim} · ${tarihYaz(x.gun, dil, "kisa")}`} baslik={<Icerik>{p.baslik}</Icerik>} kapat={kapat} genis>
+        <div className="sl-p-video" data-sl-p-video={p.id}>
+          <PaketOynaticisi o={oge} hemen />
+        </div>
+      </SalonPenceresi>
+    );
+  const bilgiler: [Anahtar, ReactNode][] = [
+    ["slMuhabir", kim],
+    ["slYayinGunu", tarihYaz(x.gun, dil, "uzun")],
+    ...(p.sure ? [["slSure", p.sure] as [Anahtar, ReactNode]] : []),
+  ];
+  return (
+    <SalonPenceresi etiket={t("slPaketBilgisi")} baslik={<Icerik>{p.baslik}</Icerik>} kapat={kapat} genis>
+      <div className="sl-p-bilgi" data-sl-p-bilgi={p.id}>
+        <dl className="sl-p-kunye">
+          {bilgiler.map(([k, d]) => (
+            <div key={k}>
+              <dt>{t(k)}</dt>
+              <dd>{d}</dd>
+            </div>
+          ))}
+        </dl>
+        {p.aciklama.trim() && <Icerik blok>{p.aciklama}</Icerik>}
+        <PaketMetniKarti paket={p} sade />
+        <a className="sl-hepsi" href={`#/paketler/${p.id}/yapim`} data-dogrudan>
+          {t("slPaketSayfasi")} <ArrowRight size={14} className="yon" aria-hidden="true" />
+        </a>
+      </div>
+    </SalonPenceresi>
   );
 }
 
 function IcerikIzgarasi({ paketler, kaydir = false }: { paketler: { p: Paket; gun: string }[]; kaydir?: boolean }) {
   const { t } = useDil();
+  const [acik, setAcik] = useState<IcerikAcik | null>(null);
   if (!paketler.length) return <Bosluk metin={t("slIcerikYok")} />;
   return (
     <div className={`sl-icerikler${kaydir ? " sl-kaydir" : ""}`}>
+      {acik && <IcerikPenceresi x={acik} kapat={() => setAcik(null)} />}
       {paketler.map((x) => (
-        <IcerikKarti key={x.p.id} p={x.p} gun={x.gun} />
+        <IcerikKarti key={x.p.id} p={x.p} gun={x.gun} ac={setAcik} />
       ))}
     </div>
   );

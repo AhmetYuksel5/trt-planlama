@@ -102,6 +102,14 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // 6. İçerikler, Ekip, Raporlar
   await gir("#/salon/icerikler");
   ok((await p.locator("[data-sl-gun]").count()) >= 1 && (await p.locator("[data-sl-icerik]").count()) >= 1, "içerikler gün gün");
+  // Kapak doğrudan videoyu, yazı doğrudan paketin bilgilerini açar (kullanıcı: ara sayfa değil, bilgi videosuz).
+  const adres = p.url();
+  await p.locator("[data-sl-icerik-video]").first().click(); await p.waitForTimeout(600);
+  ok((await p.locator("dialog[open] [data-sl-p-video] [data-vitrin-oynatici]").count()) === 1 && p.url() === adres, "kapak videoyu pencerede oynatır, sayfa değişmez");
+  await p.locator("[data-sl-kapat]").click(); await p.waitForTimeout(450);
+  await p.locator("[data-sl-icerik-bilgi]").first().click(); await p.waitForTimeout(600);
+  ok((await p.locator("dialog[open] [data-sl-p-bilgi]").count()) === 1 && (await p.locator("dialog[open] [data-pk-video]").count()) === 0 && p.url() === adres, "yazı paketin bilgilerini videosuz açar");
+  await p.locator("[data-sl-kapat]").click(); await p.waitForTimeout(450);
   await gir("#/salon/ekip");
   ok((await p.locator("[data-sl-ekip-satir]").count()) >= 3, "ekibin ay tablosu: " + (await p.locator("[data-sl-ekip-satir]").count()));
   ok((await p.locator("[data-sl-cizgi] svg polyline").count()) === 2, "son 8 haftanın çizgisi");

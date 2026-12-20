@@ -102,7 +102,11 @@
     Bölümler sorumluluktan: plan ve özel yayın Planlama kapsamdaysa, ekip ve sahada muhabir varsa.
   - Planlar: kurumun belgesi son haliyle (`NextDayBelgesi`, `HaftalikBelgesi`, `OzelBelgesi`;
     sekmeler yarın, bugün, Weekly, yaklaşan özel yayınlar), düzenleme yok. İçerikler: son 30 gün gün
-    gün. Ekip: ayın tablosu (biten iş, öneri, kabul, geçen ay; telefonda üç sütun). Raporlar: son
+    gün; içerik kartında kapak ve yazı ayrı düğme (kullanıcı: kapağa basınca ara sayfa değil video
+    açılsın, yazıya basınca doğrudan paketin bilgileri, videosuz): kapak salonun geniş penceresinde
+    videoyu hemen oynatır (`PaketOynaticisi hemen`; videosu yoksa kapak da bilgiyi açar), yazı
+    paketin bilgilerini (muhabir ve yer, yayın günü, süre, açıklama, metin `PaketMetniKarti sade`;
+    altta "Paket sayfası", `data-dogrudan`). Ekip: ayın tablosu (biten iş, öneri, kabul, geçen ay; telefonda üç sütun). Raporlar: son
     dört haftalık öneri raporu ve "Ekip ve üretim" (`#/raporlar`) kapakları.
   - Talimat: başlığın sağında küçük altın çerçeveli tuş (telefonda yalnız simge), `Pencere`de
     `TalimatVer` (haber talimatı ya da görev).

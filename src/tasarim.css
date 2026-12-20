@@ -5334,7 +5334,12 @@ html.yeni-tasarim .salon-sayfasi :is(.ana, .ust) { background: var(--zemin); }
 .sl-icerikler { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .sl-icerik { display: flex; flex-direction: column; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 14px; overflow: hidden; color: inherit; text-decoration: none; min-inline-size: 0; }
 .sl-icerik:hover { border-color: var(--sl-altin); }
-.sl-kapak { position: relative; aspect-ratio: 16 / 9; display: grid; place-items: center; background: var(--yuzey-3); overflow: hidden; }
+.sl-kapak { position: relative; aspect-ratio: 16 / 9; display: grid; place-items: center; background: var(--yuzey-3); overflow: hidden; inline-size: 100%; border: 0; padding: 0; cursor: pointer; color: inherit; }
+.sl-kapak:hover .sl-oynat { transform: scale(1.08); background: rgba(10, 19, 36, .7); }
+.sl-oynat { transition: transform .25s ease, background-color .25s ease; }
+.sl-icerik-govde { inline-size: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; flex: 1; align-content: start; }
+.sl-icerik-govde:hover .icerik-blok { color: var(--sl-altin); }
+.sl-kapak:focus-visible, .sl-icerik-govde:focus-visible { outline: 2px solid var(--sl-altin); outline-offset: -2px; }
 .sl-kapak img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .sl-oynat { position: relative; inline-size: 44px; block-size: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(10, 19, 36, .5); border: 1px solid rgba(255, 255, 255, .4); backdrop-filter: blur(4px); }
 .sl-icerik-govde { display: grid; gap: 8px; padding: 12px 14px 14px; }
@@ -5418,6 +5423,15 @@ html.yeni-tasarim .salon-sayfasi :is(.ana, .ust) { background: var(--zemin); }
 @keyframes sl-perde-gir { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sl-perde-cik { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sl-pencere-ic, .sl-pencere::backdrop { animation: none !important; } }
+.sl-pencere.sl-pencere-genis { inline-size: min(880px, calc(100vw - 32px)); }
+.sl-pencere-baslik .icerik { display: block; text-align: right; font-family: var(--yazi-baslik-arapca); font-weight: 500; font-size: 1.3rem; line-height: 1.6; }
+.sl-p-video { margin-block-start: 14px; border-radius: 12px; overflow: hidden; }
+.sl-p-bilgi { display: grid; gap: 14px; margin-block-start: 12px; }
+.sl-p-bilgi > .icerik-blok { text-align: right; line-height: 1.8; color: var(--sonuk); }
+.sl-p-kunye { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 10px 20px; margin: 0; padding-block: 12px; border-block: 1px solid var(--cizgi); }
+.sl-p-kunye dt { color: var(--silik); font-size: var(--punto-mini); letter-spacing: .1em; text-transform: uppercase; }
+:lang(ar) .sl-p-kunye dt { letter-spacing: 0; }
+.sl-p-kunye dd { margin: 2px 0 0; }
 .sl-kapat {
   position: absolute; inset-block-start: 14px; inset-inline-end: 14px; inline-size: 44px; block-size: 44px; border-radius: 50%;
   display: grid; place-items: center; border: 1px solid var(--cizgi); background: var(--yuzey); color: var(--sonuk); cursor: pointer;

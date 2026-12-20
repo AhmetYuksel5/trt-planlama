@@ -449,10 +449,11 @@ function IzlemeAlani({ o, oynuyor, satirIci = false, oynat, kapat }: { o: Vitrin
  * Paket sayfasının videosu (kullanıcının seçtiği "haber öğesi" tasarımı): Videolar'ın kapağı ve
  * oynatıcısı, yerinde; mini şerit ve ayrıntı yok (başlık ve künye sayfanın kendisinde).
  */
-export function PaketOynaticisi({ o }: { o: VitrinOgesi }) {
+/** `hemen`: kapağa basılarak açıldıysa (yönetim salonu) video beklemeden oynar. */
+export function PaketOynaticisi({ o, hemen = false }: { o: VitrinOgesi; hemen?: boolean }) {
   const { t } = useDil();
   const telefon = useMedya("(max-width: 760px)");
-  const [oynuyor, setOynuyor] = useState(false);
+  const [oynuyor, setOynuyor] = useState(hemen);
   const [not, setNot] = useState<VeriNotu>(null);
   const oynadi = (boyut?: number) => {
     if (o.youtube) return;
