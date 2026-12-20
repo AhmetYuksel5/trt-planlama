@@ -197,30 +197,58 @@ const BOLUM_SOZU =
   /^[\s*•\-–#>]*(?:(?:ال)?(?:نص|ستا+ند|ستر+ا+ب|سترابات|رابط|عنوان|سوت|مقابل[ةا]ت?|لقاءا?ت?|تعليق|جرافيك|غرافيك|صور|ترجمة|تصريحا?ت?|شخصيات|جزء)|أسماء|اسماء|بي تي سي|text|script|stand|ptc|strap|link|sot|vo|gfx|metin|başlık|runs|vw code|outwords|تحياتي|مع التحية|خالص|شكرا|best regards|regards)(?![\p{L}])/iu;
 const bolumBasi = (s: string) => s.trim().length < 45 && BOLUM_SOZU.test(s);
 
-export const mukaddimeAyikla = (metin: string): string | null => {
+/*
+ * Başlıklı bölüm: başlık satırda yalnız ya da ayraçla ("المقدمة: …", "النص //"); "المقدمة مرفقة" cümledir,
+ * başlık değil. Gövde başlıktan sonraki satırlar, `dur` diyen satıra ya da bağlantıya kadar.
+ */
+const bolumAyikla = (metin: string, baslikRe: RegExp, dur: (s: string) => boolean, enUzun: number): string | null => {
   const satirlar = metin.replace(/\r\n?/g, "\n").split("\n");
-  // Başlık ya satırda yalnız ya da iki nokta/tireyle ayrılmış ("المقدمة: …"); "المقدمة مرفقة" cümledir, başlık değil.
   const baslik = (s: string) => {
-    const b = MUKADDIME_BASLIGI.exec(s);
+    const b = baslikRe.exec(s);
     if (!b) return false;
     const kalan = s.slice(b[0].length).trim();
+    // "انترو استاند أب": muhabirin girişteki stand-up'ı, mukaddime değil.
     if (/استاند|ستاند|stand/i.test(kalan.slice(0, 12))) return false;
     return !kalan || /(?:[:：\-–/]|\.{2,})\s*$/.test(b[0]);
   };
   const i = satirlar.findIndex(baslik);
   if (i < 0) return null;
-  // Başlıkla aynı satırda başlayan metin ("المقدمة: ...") da mukaddimenin ilk satırı.
-  const ilk = satirlar[i].replace(MUKADDIME_BASLIGI, "").trim();
+  const ilk = satirlar[i].replace(baslikRe, "").trim();
   const govde: string[] = ilk ? [ilk] : [];
   for (const s of satirlar.slice(i + 1)) {
-    if (bolumBasi(s) || /https?:\/\//i.test(s)) break;
+    if (dur(s) || /https?:\/\//i.test(s)) break;
     govde.push(s);
   }
   let m = govde.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-  // Bölüm başı tanınmadıysa metnin tamamı gelir: mukaddime kısa (gerçek postalarda ortası ~400 harf), uzunsa ilk paragraf.
-  if (m.length > 1500) m = m.split(/\n\s*\n/)[0].trim();
-  // Tek kelime ya da çok kısa: başlık geçiyor ama mukaddime değil ("المقدمة مرفقة").
+  // Bölüm sonu tanınmadıysa: uzunsa ilk paragraf (mukaddime gerçek postalarda ortası ~300 harf).
+  if (m.length > enUzun) m = m.split(/\n\s*\n/)[0].trim();
+  // Çok kısa: başlık geçiyor ama içerik değil ("المقدمة مرفقة").
   return m.length >= 20 ? m : null;
+};
+
+export const mukaddimeAyikla = (metin: string): string | null => bolumAyikla(metin, MUKADDIME_BASLIGI, bolumBasi, 1500);
+
+/*
+ * Metnin gövdesi (النص) röportajları (SOT, ترجمة, تصريح) içinde taşıyor: yalnız stand, strap, bağlantı,
+ * ekip/kod ve selamlama satırında biter. Stand (PTC) kısa bölüm, her bölüm başında biter.
+ */
+const NOT_BASLIGI = /^[\s*•\-–#>]*(?:(?:ال)?نص(?:\s+(?:التقرير|الخبر))?|text|script)\s*(?:[:：\-–/]+|\.{2,})?\s*/iu;
+const STAND_BASLIGI = /^[\s*•\-–#>]*(?:(?:ال)?انترو+\s+استاند\s+(?:أب|اب)(?:\s+مدقق\s+مسبقا)?|(?:ال)?ستا+ند(?:\s+(?:أب|اب|المراسل))?|stand(?:\s*up)?|ptc|بي تي سي)\s*(?:[:：\-–/]+|\.{2,})?\s*/iu;
+const METIN_SONU =
+  /^[\s*•\-–#>]*(?:(?:ال)?(?:ستا+ند|ستر+ا+ب|سترابات|رابط|شخصيات)|أسماء|اسماء|بي تي سي|stand|ptc|strap|link|runs|vw code|outwords|تحياتي|مع التحية|خالص|شكرا|best regards|regards)(?![\p{L}])/iu;
+const metinSonu = (s: string) => s.trim().length < 45 && METIN_SONU.test(s);
+const standBaslikMi = (s: string) => STAND_BASLIGI.test(s) && s.replace(STAND_BASLIGI, "").trim().length < 200;
+
+/** Postadaki metin parçaları (yayın sırasıyla): mukaddime, metin, stand. Başlıksız bölüm alınmaz. */
+export const postaParcalari = (metin: string): { tur: "intro" | "metin" | "stand"; metin: string }[] => {
+  const intro = mukaddimeAyikla(metin);
+  const govde = bolumAyikla(metin, NOT_BASLIGI, metinSonu, 20000);
+  const stand = bolumAyikla(metin, STAND_BASLIGI, (s) => !standBaslikMi(s) && bolumBasi(s), 3000);
+  return [
+    ...(intro ? [{ tur: "intro" as const, metin: intro }] : []),
+    ...(govde ? [{ tur: "metin" as const, metin: govde }] : []),
+    ...(stand ? [{ tur: "stand" as const, metin: stand }] : []),
+  ];
 };
 
 /*
@@ -304,4 +332,35 @@ export const postadakiSluglar = (d: Durum, p: Paket): PostaSlugu[] => {
     sonuc.push({ postaId: m.id, zaman: m.zaman, slug });
   }
   return sonuc;
+};
+
+/*
+ * Postanın ait olduğu paket (üretim aşamaları postadan; kullanıcı: planlama dışında kimse sistemi kullanmasa da
+ * aşamalar kayda geçsin): konusu görev postasının konusu ya da strapıyla eşleşen, görevden sonra gelen, bitmemiş
+ * ya da yayını kaydedilmemiş paket. `muhabirden`: metin yalnız paketin muhabirinden; slug yazışmadaki herkesten
+ * (Media Manager). En iyi eşleşen tek değilse tahmin edilmez.
+ */
+export const postaninPaketi = (d: Durum, gelen: GelenEposta, muhabirden: boolean): Paket | null => {
+  const cekirdek = postaKonuCekirdegi(gelen.konu);
+  if (!cekirdek) return null;
+  const kimden = gelen.kimden.trim().toLowerCase();
+  const zaman = gelen.zaman ?? new Date().toISOString();
+  const enEski = new Date(new Date(zaman).getTime() - PENCERE_GUN * 86_400_000).toISOString().slice(0, 10);
+  const adaylar = d.paketler
+    .filter((p) => {
+      if (p.reddedildi || !["onaylandi", "uretimde", "tamamlandi"].includes(p.durum)) return false;
+      // Stok ve özel yayın paketi ayrı yürür (kullanıcı): yalnız yayın günüyle bir planın hazır paketlerine girmişse.
+      if ((p.stok || p.ozelId) && !d.planlar.some((x) => x.hazirPaketler.includes(p.id))) return false;
+      if (muhabirden && !(p.muhabirId && muhabirAdresleri(kisiBul(d, p.muhabirId)).includes(kimden))) return false;
+      const gorev = p.takdirBildirimi?.zaman ?? p.gorevZamani;
+      if (gorev && gorev > zaman) return false;
+      const gun = gorevGunu(d, p);
+      return !gun || gun >= enEski;
+    })
+    .map((p) => ({ p, derece: konuDerecesi(d, p, cekirdek) }))
+    .filter((x) => x.derece > 0);
+  if (!adaylar.length) return null;
+  const enIyi = Math.max(...adaylar.map((x) => x.derece));
+  const ust = adaylar.filter((x) => x.derece === enIyi);
+  return ust.length === 1 ? ust[0].p : null;
 };

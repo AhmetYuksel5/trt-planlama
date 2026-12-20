@@ -7259,3 +7259,9 @@ button.ap-cip { min-block-size: 36px; cursor: pointer; }
 .isi-serit .isi-ozet { opacity: .85; flex: 1 1 12rem; }
 .isi-serit select, .isi-serit button { min-height: 44px; }
 .isi-serit select { color: var(--murekkep); background: var(--yuzey); border-radius: 10px; padding-inline: 10px; }
+
+/* Postayla kendiliğinden geçen aşama (eylemler.ts → postaAsamalari): kimseye sayılmaz, belirgin ama sakin. */
+.asama-posta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 var(--ara-2); padding: var(--ara-2) var(--ara-3); border-radius: var(--yaricap); background: var(--zemin); font-size: 0.9em; min-width: 0; }
+.asama-posta small { flex-basis: 100%; color: var(--soluk); }
+.asama-posta-rozet { color: var(--soluk); }
+.bp-posta { display: inline-flex; align-items: center; gap: 4px; color: var(--soluk); flex-wrap: wrap; }

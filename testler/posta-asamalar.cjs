@@ -1,0 +1,128 @@
+// Üretim aşamaları postadan (eylemler.ts → postaMetniniIsle, postaVideosunuIsle, postaSlugunuIsle; kullanıcı:
+// planlama dışında kimse sistemi kullanmasa da aşamalar kayda geçsin, otomatik kayıt kimseye sayılmasın).
+// Muhabirin postasındaki mukaddime/metin/stand ilgili kontrole düşer; video gelince bekleyen kontroller "posta
+// yoluyla" geçilir; yazışmadaki slug (Media Manager) paketi tamamlar, plandaysa postanın günüyle yayınlandı.
+// Plana girmemiş stok ve özel yayın paketine dokunulmaz. Aşama kutusunda "Posta yoluyla · otomatik", süre yok. Adlar kurgu.
+const { chromium } = require(process.env.PW);
+const B = "http://localhost:4173/";
+const K = "trt-planlama-v25";
+let gec = 0, kal = 0;
+const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
+const once = (gun) => new Date(Date.now() - gun * 86400000).toISOString();
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1280, height: 1000 } });
+  const hatalar = [];
+  p.on("pageerror", (e) => hatalar.push(String(e)));
+  p.on("dialog", (x) => x.accept());
+  const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(800); };
+  const veri = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
+  const paket = async (id) => (await veri()).paketler.find((x) => x.id === id);
+  await p.goto(B);
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
+  await git("#/posta");
+  const KONU = "تكليف تقرير | الصيادون في غزة يعودون إلى البحر";
+  const KONU_S = "تكليف تقرير | مهرجان الزيتون السنوي في القرى الجبلية";
+  const KONU_T = "تكليف تقرير | سوق الكتب القديمة في وسط المدينة";
+  const kur = await p.evaluate(([k, konu, konuS, konuT, o2]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    d.kisiler = d.kisiler.map((x) => (x.id === "mu1" ? { ...x, eposta: "birinci.muhabir@kurgu.example", kurumEposta: undefined, kisiselEposta: undefined } : x));
+    const kb = d.paketler.find((x) => x.id === "p-kudus");
+    const metin = kb.uretim && kb.adim;
+    d.paketler = d.paketler.map((x) =>
+      x.id === "p-kudus"
+        ? { ...x, muhabirId: "mu1", durum: "uretimde", adim: "metin", parcalar: [], video: undefined, slug: undefined, yayinlandi: undefined, postaIle: undefined, takdirBildirimi: { zaman: o2, kisiId: "pl2", konu }, uretim: { ...x.uretim, parca: { ...x.uretim.parca, stand: true, gfx: false } } }
+        : x,
+    );
+    const sablon0 = d.paketler.find((x) => x.durum === "onaylandi" && !x.ozelId && !x.masaTakibi);
+    const sablon = { ...sablon0, uretim: undefined, adim: undefined, parcalar: undefined, video: undefined, isaret: undefined, stok: undefined, planId: kb.planId };
+    d.paketler.unshift(
+      { ...sablon, id: "pa-sade", muhabirId: "mu1", baslik: "مهرجان الزيتون السنوي في القرى الجبلية", slug: undefined, yayinlandi: undefined, takdirBildirimi: { zaman: o2, kisiId: "pl2", konu: konuS } },
+      { ...sablon, id: "pa-stok", muhabirId: "mu1", planId: undefined, planBaslikId: undefined, stok: true, baslik: "سوق الكتب القديمة في وسط المدينة", slug: undefined, yayinlandi: undefined, takdirBildirimi: { zaman: o2, kisiId: "pl2", konu: konuT } },
+    );
+    d.planlar = d.planlar.map((x) => ({ ...x, hazirPaketler: x.hazirPaketler.filter((y) => y !== "pa-stok") }));
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+    return { metin, planId: kb.planId, sadePlan: sablon.planId };
+  }, [K, KONU, KONU_S, KONU_T, once(2)]);
+
+  let sira = 0;
+  const posta = (kimden, kimdenAd, konu, metin, gun = 0) => ({ kimden, kimdenAd, konu, metin, zaman: once(gun), mesajKimligi: `<pa-${++sira}@kurgu.example>` });
+  const cek = async (m) => {
+    await p.evaluate((x) => { window.__postaCek = () => x; }, m);
+    await p.goto(B + "#/oneriler"); await p.waitForTimeout(300);
+    await p.goto(B + "#/posta"); await p.waitForTimeout(600);
+    await p.locator("[data-posta-cek]").click();
+    await p.waitForTimeout(900);
+  };
+  const MU = "birinci.muhabir@kurgu.example";
+
+  // 1) Metin postası: üç parça kontrole düşer, postadan işaretli.
+  await cek([posta(MU, "Kurgu Muhabir", `RE: ${KONU}`, "مرحبا\n\nالمقدمة //\nيعود الصيادون في غزة إلى البحر رغم المخاطر المتزايدة يومياً.\n\nالنص:\nفي ميناء غزة يستعد الصيادون للخروج فجراً.\nSOT – صياد\nنخرج كل يوم رغم الخطر.\n\nستاند //\nمن هنا من ميناء غزة يبدأ يوم الصيادين قبل شروق الشمس.\n\nتحياتي", 0.5)]);
+  let x = await paket("p-kudus");
+  const turler = (x.parcalar ?? []).map((y) => `${y.tur}:${y.asama}:${y.posta ? "p" : ""}`).join();
+  ok(turler === "intro:newsdesk:p,metin:newsdesk:p,stand:newsdesk:p", "üç parça kontrole, postadan: " + turler);
+  ok((x.parcalar ?? []).find((y) => y.tur === "metin")?.metin.includes("نخرج كل يوم"), "metin röportajı içinde taşıyor");
+  ok(x.adim === "metin" && x.durum === "uretimde", "durak değişmedi");
+  let d = await veri();
+  ok(d.hareketler.filter((h) => h.paketId === "p-kudus" && h.tip === "parcaGeldi" && h.veri?.posta === "1" && h.kisiId === "mu1").length === 3, "parça hareketleri muhabirin adıyla, posta işaretli");
+
+  await git("#/paketler/p-kudus/yapim");
+  ok((await p.locator('[data-parca-posta="geldi"]').count()) === 3, "parça kartlarında Postadan işareti");
+
+  // 2) Aynı metin yeniden: çift parça yok.
+  await cek([posta(MU, "Kurgu Muhabir", `RE: ${KONU}`, "المقدمة:\nنسخة ثانية من المقدمة لا يجب أن تضاف مرة أخرى أبداً.", 0.4)]);
+  ok((await paket("p-kudus")).parcalar.length === 3, "kontroldeki parça ikinci postayla çoğalmaz");
+
+  // 3) Video: kontroller posta yoluyla geçilir, durak ilerler.
+  await cek([posta(MU, "Kurgu Muhabir", `RE: ${KONU}`, "رابط التقرير https://we.tl/t-pa-video", 0.3)]);
+  x = await paket("p-kudus");
+  ok(x.video === "https://we.tl/t-pa-video" && x.adim !== "metin", "video aşamada, metin durağı geçildi (" + x.adim + ")");
+  ok(x.parcalar.every((y) => y.asama === "tamam" && y.posta?.gecti), "bekleyen kontroller posta yoluyla geçti");
+  ok(!!x.postaIle?.metin, "metin aşaması posta işaretli");
+  d = await veri();
+  ok(d.hareketler.some((h) => h.paketId === "p-kudus" && h.tip === "postaIleGecti" && h.kisiId === "sistem"), "geçiş hareketi sistemin adıyla");
+
+  await git("#/paketler/p-kudus/yapim");
+  ok((await p.locator('[data-asama-kutu="metin"] [data-asama-posta-rozet]').count()) === 1, "süren pakette metin kutusunda posta rozeti, süre yerine");
+  await p.locator('[data-asama-kutu="metin"] .asama-kutu-bas').click();
+  await p.waitForTimeout(300);
+  ok((await p.locator('[data-asama-posta="metin"]').count()) === 1, "metin kutusunda Posta yoluyla · otomatik");
+
+  // 4) Slug (Media Manager): tamamlandı, postanın günüyle yayınlandı.
+  await cek([posta("media.manager@kurgu.example", "Kurgu Media", `RE: ${KONU}`, "تم\n\ngaza-fishermen-pkg-km-12-20\n\nشكرا", 0.1)]);
+  x = await paket("p-kudus");
+  const gun = await p.evaluate((z) => { const t = new Date(z); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; }, once(0.1));
+  ok(x.slug === "GAZA-FISHERMEN-PKG-KM-12-20", "slug büyük harfle yazıldı: " + x.slug);
+  ok(x.durum === "tamamlandi" && !x.adim && !x.hazirlaniyor && x.yayinaHazir?.kisiId === "sistem", "üretim tamamlandı, yayına hazır (sistem)");
+  ok(x.yayinlandi?.tarih === gun && x.yayinlandi?.planId === kur.planId, "postanın günüyle yayınlandı");
+  ok(!!x.postaIle?.videoKontrol || Object.keys(x.postaIle ?? {}).length >= 2, "kalan aşamalar posta işaretli: " + Object.keys(x.postaIle ?? {}));
+  d = await veri();
+  ok(d.hareketler.some((h) => h.paketId === "p-kudus" && h.tip === "postaIleTamamlandi" && h.veri?.kod === x.slug && h.kisiId === "sistem"), "tamamlanma hareketi");
+
+  // 5) Paket sayfasının yapım dosyasında rozet; süre yok.
+  await git("#/paketler/p-kudus/yapim");
+  ok((await p.locator("[data-bp-posta-not]").count()) === 1, "biten pakette Posta yoluyla · otomatik satırı");
+
+  // 6) Balonsuz plan paketi: slug gelince tamamlandı ve yayınlandı. Plana girmemiş stok: stokta kalır.
+  await cek([
+    posta("media.manager@kurgu.example", "Kurgu Media", `RE: ${KONU_S}`, "olive-festival-pkg-km", 0.05),
+    posta("media.manager@kurgu.example", "Kurgu Media", `RE: ${KONU_T}`, "Slug: old-books-pkg-km", 0.04),
+  ]);
+  const s = await paket("pa-sade");
+  ok(s.durum === "tamamlandi" && s.slug === "OLIVE-FESTIVAL-PKG-KM" && s.yayinlandi?.planId === kur.sadePlan, "balonsuz plan paketi tamamlandı, yayınlandı");
+  const t = await paket("pa-stok");
+  ok(t.durum === "onaylandi" && !t.slug && !t.yayinlandi, "plana girmemiş stok paketine postadan bir şey işlenmez");
+
+  // 7) 390 piksel taşma yok.
+  for (const dil of ["tr", "ar"]) {
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.evaluate((l) => localStorage.setItem("trt-planlama-dil", l), dil);
+    await git("#/paketler/p-kudus/yapim");
+    ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) === 0, `390 taşma yok (${dil})`);
+  }
+  ok(!hatalar.length, "hata yok: " + hatalar.join(" | "));
+  console.log(`posta-asamalar: ${gec} geçti, ${kal} kaldı`);
+  await b.close();
+  process.exit(kal ? 1 : 0);
+})();

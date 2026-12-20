@@ -686,3 +686,27 @@
   - Tahmin yok: başlıksız metin ve kalıba uymayan kod alınmaz. Test `testler/postadan-al.cjs`.
 - Bir süre Videolar'da ayrı alanla (`mukaddime`) gösteriliyordu; kalktı. Hareket türleri
   `mukaddimeAlindi`/`mukaddimeKaldirildi` eski kayıtlar için duruyor.
+
+## Üretim aşamaları postadan
+
+- Kullanıcı: planlama dışında kimse sistemi kullanmasa da aşamalar kayda geçsin; görev yazışması üretimin
+  kendisi (metin, video, en son slug). Posta gelince kendiliğinden işlenir (`eylemler.ts → postaGeldi`:
+  sırayla `postaMetniniIsle`, `postaVideosunuIsle`, `postaSlugunuIsle`). Paket `postaVideo.ts →
+  postaninPaketi`: konusu görev postasının konusu ya da strapıyla eşleşen, görevden sonra; en iyi eşleşen
+  tek değilse dokunulmaz.
+- Stok ve özel yayın paketi ayrı yürür: yalnız yayın günüyle bir planın hazır paketlerine girmişse bu yoldan
+  geçer (kullanıcı: karıştırma).
+- Metin: muhabirin postasındaki mukaddime, metin (röportajlar içinde), stand (`postaParcalari`) paket metin
+  durağındayken parça olarak ilgili kontrole düşer (`parcaIlkAsama`); aynı türden parça zaten gönderilmişse
+  yazılmaz, iade edilmişin yerine geçer. Parçada "Postadan" (`MetinParcasi.posta`).
+- Video: metin kontrolleri bitmemişken video postayla gelirse bekleyen parçalar "kontrol posta yoluyla
+  geçildi" (`posta.gecti`) sayılır, metin durağı geçilir (`adimIlerle` `postaIle`); hareket
+  `postaIleGecti`, sistemin adıyla. Geçmiş tarama bunu yapmaz, yalnız yeni posta.
+- Slug: yazışmadaki kim gönderirse (Media Manager); paketin slug'ı yazılır, kalan aşamalar postayla
+  geçilir, üretim tamamlanır (yayına hazır, sistem). Plandaki paket postanın günüyle yayınlandı
+  (`yayinlandi.kisiId` sistem); planın hazır paket eşitlemesi planın kendi paketinin bu izine dokunmaz.
+  Hareket `postaIleTamamlandi`.
+- Sorumluluk (kullanıcı: otomatik kayıt hata payı taşır, kimse sorumlu tutulmasın): postayla geçen aşama
+  `Paket.postaIle`'de; kutuda "Posta yoluyla · otomatik" ve not, süre ve iade yazılmaz, künye yazılmaz,
+  hareket sistemin adıyla. Biten pakette (aşamalar sade görünür) yapım çizgisinin altında tek satır.
+  Muhabirin kendi gönderdiği (parça, video) onun adıyla kalır. Test `testler/posta-asamalar.cjs`.

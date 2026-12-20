@@ -1,5 +1,5 @@
 import { MetinKutusu } from "./MetinKutusu";
-import { ChevronRight, Lock, Undo2 } from "lucide-react";
+import { ChevronRight, Lock, Undo2, Mail } from "lucide-react";
 import { useState } from "react";
 import { BICIM_KODU } from "../etiketler";
 import { bitmisGorunum, paketGunu, paketSeritTuru, type SeritTuru } from "../bitmisPaket";
@@ -99,6 +99,15 @@ function PaketIci({ ben, paket, sayfada = false }: { ben: Kisi; paket: Paket; sa
                 {(() => {
                   // Yapan kişi varsa adı ve birimi; yoksa birim bir kez (şimdiki aşamada işin kimde olduğu).
                   const h = hal(a.durum);
+                  // Postayla kendiliğinden geçen aşama: yapan "Posta yoluyla · otomatik" (kimseye sayılmaz).
+                  const posta = paket.postaIle?.[a.id];
+                  if (posta)
+                    return (
+                      <span className="bp-posta" data-bp-posta={a.id} title={t("akPostaIleNot")}>
+                        <Mail size={12} aria-hidden="true" /> {t("akPostaIle")}
+                        {posta.kimden && <small> · <bdi>{posta.kimden}</bdi></small>}
+                      </span>
+                    );
                   const kisi = h === "simdi" ? (sahip === "muhabir" && paket.muhabirId ? [paket.muhabirId] : []) : h === "gelecek" ? [] : kisiler;
                   const birim = h === "simdi" && sahip && sahip !== "muhabir" ? sahip : a.masa;
                   if (kisi.length)
@@ -112,9 +121,12 @@ function PaketIci({ ben, paket, sayfada = false }: { ben: Kisi; paket: Paket; sa
                 })()}
               </span>
               <span className="bp-zaman">
-                {zaman && `${tarihYaz(yerelGun(zaman), dil, "kisa")} ${saatYaz(zaman, dil)}`}
-                {sure && iz.sure >= 60_000 && <span data-bp-sure> · {sureYazisi(iz.sure, t)}</span>}
-                {sure && !!iz.iade && (
+                {(() => {
+                  const z = paket.postaIle?.[a.id]?.zaman ?? zaman;
+                  return z && `${tarihYaz(yerelGun(z), dil, "kisa")} ${saatYaz(z, dil)}`;
+                })()}
+                {sure && !paket.postaIle?.[a.id] && iz.sure >= 60_000 && <span data-bp-sure> · {sureYazisi(iz.sure, t)}</span>}
+                {sure && !paket.postaIle?.[a.id] && !!iz.iade && (
                   <span className="bp-iade" title={t("akIade", { n: iz.iade })} aria-label={t("akIade", { n: iz.iade })}>
                     {" "}
                     <Undo2 size={12} /> {iz.iade}
@@ -125,6 +137,20 @@ function PaketIci({ ben, paket, sayfada = false }: { ben: Kisi; paket: Paket; sa
           );
         })}
       </ol>
+      {/* Biten pakette aşamalar sade görünüyor: postayla kendiliğinden geçen adım tek satırda (kimseye sayılmaz). */}
+      {paket.durum === "tamamlandi" &&
+        (() => {
+          const son = Object.values(paket.postaIle ?? {}).sort((a, b) => a.zaman.localeCompare(b.zaman)).at(-1);
+          return (
+            son && (
+              <p className="asama-posta" data-bp-posta-not>
+                <Mail size={14} aria-hidden="true" /> <b>{t("akPostaIle")}</b>
+                {son.kimden && <bdi> · {son.kimden}</bdi>} · {tarihYaz(yerelGun(son.zaman), dil, "kisa")} {saatYaz(son.zaman, dil)}
+                <small>{t("akPostaIleNot")}</small>
+              </p>
+            )
+          );
+        })()}
       {g.cikti && ((paket.metin && !sayfada) || paket.video || paket.klipKodu) && (
         <div className="bp-ciktilar">
           {/* Sayfada metin kendi kartında, sırasıyla (PaketMetniKarti). */}

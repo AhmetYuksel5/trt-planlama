@@ -7,7 +7,7 @@ import { SECIM_ONEKI, staffingEkibi, staffingOrnegi, staffingPostasi, staffingSe
 import { adiylaBaslik } from "./baslikSecimi";
 import { kayipBasliklar, kayipMuhabirleri, type KayipGrup } from "./kayipKayitlar";
 import { turet } from "./turet";
-import { adimAdi, adimTuru, paketAkisi, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, geriHedefi, kolSahibi, ilkAdim, paketSahibi, sonrakiAdim, hazirSecilebilir, baskaPlandaHazir, type UretimAdimi } from "./akis";
+import { adimAdi, adimTuru, paketAkisi, parcaliMi, parcalarHazir, akisDamgasi, durakSahibi, geriHedefi, kolSahibi, ilkAdim, paketSahibi, sonrakiAdim, hazirSecilebilir, baskaPlandaHazir, asamaListesi, sadeAkis, type UretimAdimi } from "./akis";
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
@@ -24,7 +24,7 @@ import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
 import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
 import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
-import { anaVideoSec, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
+import { anaVideoSec, postaninPaketi, postaParcalari, slugAyikla, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
 import { transferCoz } from "./transfer";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
@@ -43,7 +43,7 @@ import { teklifHaftasi } from "./stokTablosu";
 import { DEVREDEN_DURUMLAR, oneriBekleyenGorevPaketi, oneriPlanKaydi, baglanabilirKayitlar, acikGundemde, oneriArsivde, oneriGeriHedefleri, oneriHaftada, oneriPaketBasligi, oneriPlanaGore, oneriSonGunu, oneriSonrakiGunu, oneriYeri, TAKIP_SILME_GUNU, takibinOnerisi, plandanDonmus, ayniIcerik, oneriIcerigi, type OneriGeriHedefi } from "./oneriPlanlari";
 import { donemAnahtari, gorevListesi, isListesi } from "./gorevler";
 import { kullanimIziKur, type KullanimCihazi, type KullanimKanali } from "./kullanim";
-import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, simdi, yerelGirdi } from "./tarih";
+import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, simdi, yerelGirdi, yerelGun } from "./tarih";
 import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
 import { ozelGunPlanDisi, ozelGunPlani, ozelGunProgrami, ozelOnayli, ozelPaketAsamasi, yayinGunleri } from "./ozel";
@@ -3529,7 +3529,8 @@ const hazirYayiniEsitle = (d: Durum, planId: string, kisiId: string): Durum => {
     d = hareketYaz(d, { kisiId, tip: "stokYayinlandi", paketId: id, planId, veri: { tarih: plan.tarih } });
   }
   for (const p of d.paketler) {
-    if (p.yayinlandi?.planId !== planId || plan.hazirPaketler.includes(p.id)) continue;
+    // Planın kendi paketi (postadan slug gelince yayınlandı) hazır paket değil: izine dokunulmaz.
+    if (p.yayinlandi?.planId !== planId || plan.hazirPaketler.includes(p.id) || p.planId === planId) continue;
     d = paketGuncelle(d, p.id, (x) => ({ ...x, yayinlandi: undefined }));
   }
   return d;
@@ -5557,6 +5558,8 @@ export interface AdimGirdisi {
   kime?: string;
   /** Postadan gelen videonun nasıl eşleştiği (konusuz, seçen): hareketin ek bilgisi, geçmişte görünsün. */
   isaret?: Record<string, string>;
+  /** Video postayla geldi: parçalı metin kontrolleri bitmemiş olsa da durak geçilir (postaAsamalariniIsle). */
+  postaIle?: true;
 }
 
 const ADIM_HAREKETI: Record<UretimAdimi, Hareket["tip"]> = {
@@ -5582,7 +5585,7 @@ export const adimIlerle = (ben: Kisi, paketId: string, g: AdimGirdisi = {}) => {
   // Parçalı metin durağında metin parça parça gidiyor; durağı geçiren montajın video bağlantısı, bütün parçalar dönünce.
   const parcali = adim === "metin" && parcaliMi(p);
   if (adim === "gorevlendirme" && !(g.muhabirId || p.muhabirId)) return false;
-  if (parcali && (!g.video?.trim() || !parcalarHazir(p))) return false;
+  if (parcali && (!g.video?.trim() || (!parcalarHazir(p) && !g.postaIle))) return false;
   // Yükleme gfx'i bekliyor: grafik montajda ekleniyor (kullanıcının çizimi).
   if (adim === "inews" && gfxBekliyor(p)) return false;
   if (adim === "metin" && !parcali && !g.metin?.trim()) return false;
@@ -6520,7 +6523,10 @@ export const postaIsle = (ben: Kisi | undefined, gelen: GelenEposta, kaynak: Pos
   };
   kaydet({ ...d, postaMesajlari: [mesaj, ...mevcut] });
   // Kendi gönderdiğimizin yankısı yukarıda ayıklandı; kalan (kutudan ya da elle içe aktarılan) muhabirin postası olabilir.
+  // Sıra yazışmanın sırası: metin parçaları, video, slug (aynı postada üçü birden de olabilir).
+  postaMetniniIsle(ben, gelen, mesaj.id);
   postaVideosunuIsle(ben, gelen);
+  postaSlugunuIsle(ben, gelen);
   return { durum: "eklendi", mesajId: mesaj.id, konuKimligi };
 };
 
@@ -6627,9 +6633,16 @@ const eslesmeyiYaz = (ben: Kisi, gelen: GelenEposta, e: Extract<PostaVideoEslesm
   const telefon = () => !gecmis && kisiyeBildir({ kime, olay: "videoGeldi", paketId: p.id, metin: p.baslik, anahtar: `video-${e.video}` });
   // Konu tutmadan (gönderenden) ya da elle seçilen pakete yazıldıysa geçmişte görünsün: yanlışsa düzeltilir.
   const isaret = { ...(e.konusuz && { konusuz: "1" }), ...(secen && { secen }) };
-  if ((tur === "video" || (tur === "metin" && parcaliMi(p) && parcalarHazir(p))) && adimYapabilir(muhabir, p)) {
+  /*
+   * Metin durağında kontroller bitmemişken video postayla geldiyse (kullanıcı: video gönderildiyse metin
+   * işi bitmiş demek; planlama dışında kimse sistemi kullanmasa da aşama ilerlesin): bekleyen parçalar
+   * "posta yoluyla geçildi" diye hazır sayılır, durak geçilir. Otomatik: kimseye sorumluluk yazılmaz.
+   */
+  const postaIleGec = tur === "metin" && parcaliMi(p) && !parcalarHazir(p) && !gecmis;
+  if ((tur === "video" || (tur === "metin" && parcaliMi(p) && (parcalarHazir(p) || postaIleGec))) && adimYapabilir(muhabir, p)) {
+    if (postaIleGec) kaydet(metniPostaIleGec(getir(), p.id, zaman, gelen.kimdenAd || gelen.kimden));
     // İşaret durağın kendi hareketine (ikinci bir "video geldi" hareketi bildirimi iki kez tetiklerdi).
-    if (!adimIlerle(muhabir, p.id, { video: e.video, postaZamani: zaman, kime, ...(Object.keys(isaret).length && { isaret }) })) return null;
+    if (!adimIlerle(muhabir, p.id, { video: e.video, postaZamani: zaman, kime, ...(postaIleGec && { postaIle: true as const }), ...(Object.keys(isaret).length && { isaret }) })) return null;
     if (e.digerleri.length) kaydet(paketGuncelle(getir(), p.id, ekle));
     telefon();
     return "ilerledi";
@@ -10593,4 +10606,102 @@ export const serbestBaslikBagla = (ben: Kisi, planId: string, ad: string): strin
   d = planGuncelle(d, planId, (p) => (p.basliklar.some((b) => b.baslikId === bid) ? p : { ...p, basliklar: [...p.basliklar, { id: pbId, baslikId: bid, muhabirler: [] }] }));
   kaydet(d);
   return planBul(d, planId)?.basliklar.find((b) => b.baslikId === bid)?.id ?? null;
+};
+
+/* --- Üretim aşamaları postadan (kullanıcı: planlama dışında kimse sistemi kullanmasa da aşamalar kayda geçsin) --- */
+
+/*
+ * Postayla otomatik kayıt hata payı taşır, kimse sorumlu tutulmaz: hareketler sistemin adıyla, aşamaya
+ * `postaIle` işareti (kutuda "Posta yoluyla · otomatik", süre kimseye yazılmaz), künye yazılmaz.
+ */
+const postaIleIsaretle = (x: Paket, asamalar: string[], zaman: string, kimden?: string): Paket =>
+  asamalar.length ? { ...x, postaIle: { ...(x.postaIle ?? {}), ...Object.fromEntries(asamalar.map((a) => [a, { zaman, ...(kimden && { kimden }) }])) } } : x;
+
+/* Metin durağının bekleyen parçaları postayla hazır sayılır; metin birleşir. */
+const metniPostaIleGec = (d: Durum, paketId: string, zaman: string, kimden?: string): Durum => {
+  const p = paketBul(d, paketId);
+  if (!p) return d;
+  const parcalar = (p.parcalar ?? []).map((y): MetinParcasi => (y.asama === "tamam" ? y : { ...ustlenmesiz(y), asama: "tamam", posta: { zaman, gecti: true } }));
+  const metinDuragi = p.adim;
+  d = paketGuncelle(d, paketId, (x) => postaIleIsaretle({ ...x, parcalar, ...(parcalar.length && { metin: parcalar.map((y) => `${y.ad}\n${y.metin}`).join("\n\n") }) }, metinDuragi ? [metinDuragi] : [], zaman, kimden));
+  return hareketYaz(d, { kisiId: SISTEM, tip: "postaIleGecti", paketId, planId: p.planId, veri: { posta: "1", ...(kimden && { ad: kimden }) } });
+};
+
+const PARCA_ADI: Record<"intro" | "metin" | "stand", string> = { intro: "Intro", metin: "Metin", stand: "Stand" };
+
+/*
+ * Muhabirin postasındaki metin parçaları (mukaddime, metin, stand) metin durağına, ilgili kontrole düşer
+ * (parcaIlkAsama). Yalnız paket metin durağındayken; aynı türden parça zaten gönderilmişse (kontrolde ya da
+ * hazır) yazılmaz, muhabire iade edilmiş parçanın yerine geçer. Hareket muhabirin adıyla (işi o gönderdi).
+ */
+export const postaMetniniIsle = (ben: Kisi | undefined, gelen: GelenEposta, mesajId?: string): boolean => {
+  if (!ben || !postaGorebilir(ben)) return false;
+  let d = getir();
+  const p = postaninPaketi(d, gelen, true);
+  if (!p || p.durum !== "uretimde" || adimTuru(p) !== "metin" || !parcaliMi(p)) return false;
+  const muhabir = kisiBul(d, p.muhabirId);
+  if (!muhabir) return false;
+  const gelenler = postaParcalari(yeniMetin(gelen.metin) || gelen.metin);
+  if (!gelenler.length) return false;
+  const zaman = gelen.zaman ?? simdi();
+  const ilk = parcaIlkAsama(p);
+  let parcalar = [...(p.parcalar ?? [])];
+  const yeni: MetinParcasi[] = [];
+  for (const g of gelenler) {
+    const eski = parcalar.find((x) => parcaTuru(x) === g.tur);
+    if (eski && eski.asama !== "muhabir") continue;
+    const parca: MetinParcasi = { id: eski?.id ?? kimlik("mp"), ad: eski?.ad ?? PARCA_ADI[g.tur], metin: g.metin, ilk: g.metin, asama: ilk, tur: g.tur, posta: { zaman } };
+    parcalar = eski ? parcalar.map((x) => (x === eski ? parca : x)) : [...parcalar, parca];
+    yeni.push(parca);
+  }
+  if (!yeni.length) return false;
+  d = paketGuncelle(d, p.id, (x) => parcalariYaz(x, parcalar));
+  for (const parca of yeni) d = parcaHareketi(d, muhabir, p, "parcaGeldi", parca, parcaSahibi(p, ilk), { posta: "1", ...(mesajId && { mesaj: mesajId }) });
+  return kaydet(d);
+};
+
+/* Postanın günü (yerel): slug geldiği gün yayınlandı. */
+const postaGunu = (zaman: string) => yerelGun(zaman);
+
+/*
+ * Slug (kullanıcı: yazışmanın son aşaması; Media Manager'ın postasıyla geliyor): yazışmadaki kim gönderirse.
+ * Paketin slug'ı yazılır, kalan aşamalar postayla geçilir, üretim tamamlanır (yayına hazır sayılır). Plandaki
+ * ya da özel yayındaki paket (stok paketi de plana girmişse) postanın günüyle yayınlandı; plana girmemiş stok
+ * paketi stokta bekler. Slug zaten aynıysa bir şey yapılmaz.
+ */
+export const postaSlugunuIsle = (ben: Kisi | undefined, gelen: GelenEposta): boolean => {
+  if (!ben || !postaGorebilir(ben)) return false;
+  let d = getir();
+  const slug = slugAyikla(yeniMetin(gelen.metin) || gelen.metin, gelen.ekler ?? []);
+  if (!slug) return false;
+  const p = postaninPaketi(d, gelen, false);
+  if (!p || p.slug === slug) return false;
+  const zaman = gelen.zaman ?? simdi();
+  const kimden = gelen.kimdenAd || gelen.kimden;
+  const hazirPlan = d.planlar.find((x) => x.hazirPaketler.includes(p.id));
+  const planId = p.planId ?? hazirPlan?.id;
+  // Kalan aşamalar: üretimdeyse şimdiki adımdan sonuna; balonsuz pakette sade akışın sonu.
+  const liste = asamaListesi(p);
+  // Balonsuz pakette muhabirin adımı onundur (postayla teslim etti); otomatik olan yalnız kapanış.
+  const kalan = sadeAkis(p) ? ["sade-tamam"] : liste.filter((a) => a.durum !== "gecti").map((a) => a.id);
+  const parcalar = p.parcalar?.map((y): MetinParcasi => (y.asama === "tamam" ? y : { ...ustlenmesiz(y), asama: "tamam", posta: { zaman, gecti: true } }));
+  d = paketGuncelle(d, p.id, (x) => {
+    const { hazirlaniyor: _h, ...y } = x;
+    const bitti = x.durum === "tamamlandi";
+    return postaIleIsaretle(
+      {
+        ...y,
+        slug,
+        ...(parcalar && { parcalar }),
+        ...(!bitti && { durum: "tamamlandi" as const, adim: undefined }),
+        ...(!x.yayinaHazir && x.uretim && { yayinaHazir: { kisiId: SISTEM, zaman } }),
+        ...(!x.yayinlandi && (planId || x.ozelId) && { yayinlandi: { ...(planId && { planId }), ...(x.ozelId && { ozelId: x.ozelId }), tarih: postaGunu(zaman), kisiId: SISTEM } }),
+        guncelleme: simdi(),
+      },
+      bitti ? [] : kalan,
+      zaman,
+      kimden,
+    );
+  });
+  return kaydet(hareketYaz(d, { kisiId: SISTEM, tip: "postaIleTamamlandi", paketId: p.id, planId: p.planId, veri: { posta: "1", kod: slug, ad: kimden } }));
 };

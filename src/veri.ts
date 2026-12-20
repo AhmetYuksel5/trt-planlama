@@ -1309,6 +1309,12 @@ export interface MetinParcasi {
   ustlenen?: { kisiId: string; zaman: string; asama: ParcaAsamasi };
   /** Dil denetimini bitiren ve anı (dilGecmisi.ts: Script Editor'ün son 7 günü). Künye kişi başına tek iz tutuyor, parçayı söylemiyor. */
   dilDenetimi?: KunyeIzi;
+  /*
+   * Postayla geldi ya da kontrolü postayla geçti (kullanıcı: planlama dışında kimse sistemi kullanmasa da
+   * aşamalar kayda geçsin; otomatik kayıt hata payı taşır, kimse sorumlu tutulmaz). `gecti`: kontrol
+   * yapılmadan, video ya da slug postası gelince hazır sayıldı.
+   */
+  posta?: { zaman: string; gecti?: true };
 }
 
 /*
@@ -1528,6 +1534,11 @@ export interface Paket {
   ekVideolar?: { url: string; rushes?: true; kisiId?: string; zaman: string }[];
   /** Bu pakete ait olmadığı söylenip kaldırılan video bağlantıları: postadan gelen video bir daha bu pakete yazılmasın. */
   reddedilenVideolar?: string[];
+  /*
+   * Postayla kendiliğinden geçen aşamalar (aşama kimliği → an, gönderen): aşama kutusunda "Posta yoluyla ·
+   * otomatik", süresi kimseye yazılmaz (eylemler.ts → postaAsamalariniIsle).
+   */
+  postaIle?: Record<string, { zaman: string; kimden?: string }>;
   /** Haftalıkta şartlı kabul edildi: taslakta bu koşulla bekliyor, Next Day onayı kendiliğinden kabul etmiyor. */
   kosul?: string;
   /** Koşulun son günü (kalemden): geçince bekleyenler listesinde kırmızı. */
@@ -2515,6 +2526,8 @@ export const HAREKET_TIPLERI = [
   "anaVideoDegisti",
   "videoKaldirildi",
   "mukaddimeAlindi",
+  "postaIleGecti",
+  "postaIleTamamlandi",
   "mukaddimeKaldirildi",
   "parcaGeldi",
   "parcaDuzeltildi",

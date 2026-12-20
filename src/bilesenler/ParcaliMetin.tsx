@@ -1,7 +1,7 @@
 import { ciktiDili } from "../ornekDili";
 import { MetinKutusu, OkumaSuresi } from "./MetinKutusu";
 import { useGonderimBildirimi } from "./MuhabirDurumSeridi";
-import { CircleCheck, Copy, Lock, Plus, Send, Undo2 } from "lucide-react";
+import { CircleCheck, Copy, Lock, Mail, Plus, Send, Undo2 } from "lucide-react";
 import { HarekeliAlan, HarekeliMetin } from "./Hareke";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useMetinTaslagi } from "./metinTaslagi";
@@ -148,6 +148,14 @@ export function ParcaSatiri({ ben, paket, parca }: { ben: Kisi; paket: Paket; pa
           <Icerik>{parca.ad}</Icerik>
         </b>
         <Rozet ton={rozet || undefined}>{rozetAdi(t, paket, parca.asama, ad)}</Rozet>
+        {/* Postayla gelen ya da kontrolü postayla geçen parça (kullanıcı: otomatik olduğu belli olsun). */}
+        {parca.posta && (
+          <Rozet>
+            <span data-parca-posta={parca.posta.gecti ? "gecti" : "geldi"} title={t("akPostaIleNot")}>
+              <Mail size={12} aria-hidden="true" /> {t(parca.posta.gecti ? "akPostaGecti" : "akPostaParca")}
+            </span>
+          </Rozet>
+        )}
       </div>
       {parca.iade && parca.asama === "muhabir" && <NotKutu>{parca.iade}</NotKutu>}
       {parca.not && parca.asama !== "muhabir" && (

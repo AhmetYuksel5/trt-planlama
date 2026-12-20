@@ -1,6 +1,6 @@
 import { muhabirDurumu } from "../muhabirDurumu";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { CircleCheck, Circle, CircleDot, CircleAlert, Copy, Lock, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
+import { CircleCheck, Circle, CircleDot, CircleAlert, Copy, Lock, Mail, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
 import { asamaListesi, durakBul, stokDurumu, type GorunenAsama } from "../akis";
 import { birimAdi, muhabirEkraniMi } from "../yapi";
 import { metin as dilMetni, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
@@ -318,6 +318,13 @@ export function AsamaKutulari({ ben, paket, eylem, kutu }: { ben: Kisi; paket: P
           {t("akGecildi", { kisi: ad(kisiBul(v, gecen)) })}
         </p>
       )}
+      {paket.postaIle?.[a.id] && (
+        <p className="asama-posta" data-asama-posta={a.id}>
+          <Mail size={14} aria-hidden="true" /> <b>{t("akPostaIle")}</b>
+          {paket.postaIle[a.id].kimden && <bdi> · {paket.postaIle[a.id].kimden}</bdi>} · {tarihYaz(paket.postaIle[a.id].zaman, dil, "kisa")} {saatYaz(paket.postaIle[a.id].zaman)}
+          <small>{t("akPostaIleNot")}</small>
+        </p>
+      )}
       {icerik(a)}
       {asamaNotuGorur(ben) && a.durum && <AsamaNotlari ben={ben} paket={paket} asama={a.id} />}
     </>
@@ -326,6 +333,13 @@ export function AsamaKutulari({ ben, paket, eylem, kutu }: { ben: Kisi; paket: P
   // Kutunun satırında aşamanın süresi ve iadesi (asamaIzi.ts); izi olmayan eski pakette boş.
   const sure = (a: GorunenAsama): ReactNode => {
     const iz = paket.asamaIzi?.[a.id];
+    // Postayla kendiliğinden geçen aşamanın süresi kimseye yazılmaz (kullanıcı: kimse sorumlu tutulmasın): rozet.
+    if (paket.postaIle?.[a.id])
+      return (
+        <span className="asama-sure asama-posta-rozet" title={t("akPostaIle")} data-asama-posta-rozet>
+          <Mail size={12} aria-hidden="true" />
+        </span>
+      );
     if (!iz) return null;
     const ms = iz.sure + (iz.giris ? Date.now() - new Date(iz.giris).getTime() : 0);
     return (
