@@ -5,7 +5,7 @@ import { useDil } from "../dil";
 export function Yetkisiz() {
   const { t } = useDil();
   return (
-    <div className="bos">
+    <div className="bos" data-yetkisiz>
       <Lock size={32} />
       <h2>{t("yetkisizBaslik")}</h2>
       <p>{t("yetkisizAciklama")}</p>

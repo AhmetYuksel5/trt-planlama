@@ -11,7 +11,7 @@ import { adimAdi, adimTuru, paketAkisi, parcaliMi, parcalarHazir, akisDamgasi, d
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
-import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, onIncelemeyeGidebilir, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemOneriId, kalemPaketBekler } from "./haftalik";
+import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemOneriId, kalemPaketBekler } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
 import { izlemede } from "./izleme";
@@ -214,7 +214,6 @@ import {
   teklifKarariVerebilir,
   teklifKabulEdebilir,
   oneriYenidenGonderebilir,
-  onIncelemeci,
   paketGorebilir,
   planIcerikDuzenler,
   hareketDuzenleyebilir,
@@ -260,7 +259,6 @@ import {
   yapilmisPaketEkleyebilir,
   yayinHazirligiYapabilir,
   teknikIadeEdebilir,
-  yonetimdeMi,
   muhasebeGorebilir,
   canliSonucIsaretleyebilir,
   paketGorevVerebilir,
@@ -2128,64 +2126,6 @@ export const oneriGundemeEkle = (
   d = { ...d, oneriler: d.oneriler.map((x) => (x.id === o.id ? { ...x, durum: "degerlendiriliyor", baslikId: baslikId ?? x.baslikId } : x)) };
   kaydet(hareketYaz(d, { kisiId: ben.id, tip: "oneriDegerlendirmede", oneriId: o.id, haftaId }));
   return id;
-};
-
-/* --- Ön inceleme --- */
-
-/** Stok önerileri toplantıdan önce kolun yöneticisine: müdürlere kişi olarak, Ekonomi'ye birim olarak bildirim. */
-export const onIncelemeyeGonder = (ben: Kisi, haftaId: string, kalemIdleri: string[]): number => {
-  let d = getir();
-  const h = haftaBul(d, haftaId);
-  if (!h || !haftalikDuzenler(ben, h)) return 0;
-  const secilen = h.kalemler.filter((k) => kalemIdleri.includes(k.id) && onIncelemeyeGidebilir(k));
-  if (!secilen.length) return 0;
-  const zaman = simdi();
-  const ids = new Set(secilen.map((k) => k.id));
-  d = haftaGuncelle(d, haftaId, (x) => ({
-    ...x,
-    kalemler: x.kalemler.map((k) => (ids.has(k.id) ? { ...k, onInceleme: { durum: "gonderildi", gonderen: ben.id, zaman, gorusler: [] } } : k)),
-  }));
-  for (const k of secilen) {
-    const kime = d.kisiler.filter((x) => yonetimdeMi(x) && onIncelemeci(x, k)).map((x) => x.id);
-    const birim = d.kisiler.find((x) => !yonetimdeMi(x) && onIncelemeci(x, k))?.birim;
-    d = hareketYaz(d, { kisiId: ben.id, tip: "onIncelemeyeGonderildi", haftaId, veri: { kalem: k.id, kime: kime.join(","), sahip: birim ?? "" } });
-  }
-  kaydet(d);
-  return secilen.length;
-};
-
-const incelenen = (ben: Kisi, haftaId: string, kalemId: string) => {
-  const d = getir();
-  const h = haftaBul(d, haftaId);
-  const k = h?.kalemler.find((x) => x.id === kalemId);
-  if (!h || !k || h.durum === "kesinlesti" || k.onInceleme?.durum !== "gonderildi" || !onIncelemeci(ben, k)) return null;
-  return { d, h, k };
-};
-
-export const onIncelemeGorusu = (ben: Kisi, haftaId: string, kalemId: string, metin: string) => {
-  const x = incelenen(ben, haftaId, kalemId);
-  if (!x || !metin.trim()) return false;
-  let d = kalemGuncelle(x.d, haftaId, kalemId, (k) => ({
-    ...k,
-    onInceleme: k.onInceleme && { ...k.onInceleme, gorusler: [...k.onInceleme.gorusler, { kisiId: ben.id, zaman: simdi(), metin: metin.trim() }] },
-  }));
-  d = hareketYaz(d, { kisiId: ben.id, tip: "onIncelemeGorusu", haftaId, veri: { kalem: kalemId, sahip: "planlama" } });
-  kaydet(d);
-  return true;
-};
-
-/** Toplantı olmadan ret: gerekçe zorunlu; kalem gündemden düşüyor, öneri kesinleşince reddedilmiş sayılıyor. */
-export const onIncelemeReddet = (ben: Kisi, haftaId: string, kalemId: string, gerekce: string) => {
-  const x = incelenen(ben, haftaId, kalemId);
-  if (!x || !gerekce.trim()) return false;
-  let d = kalemGuncelle(x.d, haftaId, kalemId, (k) => ({
-    ...k,
-    karar: "ret",
-    onInceleme: k.onInceleme && { ...k.onInceleme, durum: "reddedildi", reddeden: ben.id, gerekce: gerekce.trim() },
-  }));
-  d = hareketYaz(d, { kisiId: ben.id, tip: "onIncelemedeReddedildi", haftaId, veri: { kalem: kalemId, gerekce: gerekce.trim(), sahip: "planlama" } });
-  kaydet(d);
-  return true;
 };
 
 /* --- Toplantı kararı ve kesinleştirme --- */

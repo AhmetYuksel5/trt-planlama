@@ -1,15 +1,15 @@
 import { OneriyiAc } from "../oneri/OneriyiAc";
 import { ciktiDili } from "../../ornekDili";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
-import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Pencil, Send, Trash2, X } from "lucide-react";
+import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Pencil, Trash2, X } from "lucide-react";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
 import { useState } from "react";
 import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, gelismeKalemi, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
 import { Icerik, Pencere, Rozet, TbcKutusu, TurRozeti, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { BICIM_ADI, INHOUSE, TBC, TUR_ADI, kisiAr, muhabirUnvani, satir, sehirAdi, sehirAr } from "../../etiketler";
-import { kalemKarar, kalemKararNotu, kalemKaydet, kalemSil, onIncelemeyeGonder, type KalemGirdisi } from "../../eylemler";
-import { gundemde, haftaGunleri, kalemIcerigiVar, kalemKilitli, haftaninDosyalari, onIncelemeyeGidebilir, teslimGunuSorulur, kalemPaketParcalari } from "../../haftalik";
+import { kalemKarar, kalemKararNotu, kalemKaydet, kalemSil, type KalemGirdisi } from "../../eylemler";
+import { gundemde, haftaGunleri, kalemIcerigiVar, kalemKilitli, haftaninDosyalari, teslimGunuSorulur, kalemPaketParcalari } from "../../haftalik";
 import { BICIMLER, SECILEN_TURLER, baslikBul, kisiBul, oneriBul, paketBul, planBul, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, sartGorur } from "../../yetki";
 import { useBen } from "../../oturum";
@@ -534,7 +534,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
         </div>
       </div>
       <Gorusler kalem={kalem} d={v} />
-      {(karar || notYazar || (duzenler && onIncelemeyeGidebilir(kalem))) && (
+      {(karar || notYazar) && (
         <div className="dugmeler ara-ust">
           {karar &&
             KARAR_DUGMELERI.map((k, i) => {
@@ -555,11 +555,6 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
                 </button>
               );
             })}
-          {duzenler && onIncelemeyeGidebilir(kalem) && (
-            <button className="dugme dugme-ikincil dugme-kucuk" onClick={() => onIncelemeyeGonder(ben, hafta.id, [kalem.id]) && bildir(t("bOnIncelemeyeGitti", { n: 1 }))}>
-              <Send size={14} className="yon" /> {t("onIncelemeyeGonder")}
-            </button>
-          )}
           {notYazar && !notFormu && (
             <button className="dugme dugme-sade dugme-kucuk" onClick={() => setNotFormu(true)} data-karar-notu-ac>
               <MessageSquarePlus size={14} /> {t("kararNotuEkTalep")}

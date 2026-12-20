@@ -13,8 +13,11 @@ import { sayfaGorebilir } from "./yetki";
 /* Çubukta ilk altısı, hepsi ★ menüsünde; daha uzun listede aranan kısayol kayboluyor. */
 export const KISAYOL_EN_COK = 10;
 
-/* Planların beş ana başlığı ve takvim: Planlama'nın her gün açtıkları. Next Day doğrudan yarının planı. */
-export const VARSAYILAN_KISAYOLLAR = ["nextday/yarin", "haftalik", "aylik", "ozel", "saha", "takvim"];
+/*
+ * Planların başlıkları, takvim ve öneriler: Planlama'nın her gün açtıkları. Next Day doğrudan yarının planı.
+ * Saha görevlendirmeleri taslaktı, yerine Öneriler (menü incelemesi). Kişinin kaydettiği kısayollar değişmez.
+ */
+export const VARSAYILAN_KISAYOLLAR = ["nextday/yarin", "haftalik", "aylik", "ozel", "takvim", "oneriler"];
 
 /* Muhabirin planı yok; kendi işine kısayol (önerilerim, görevlerim, takvimim, paketlerim). */
 const MUHABIR_KISAYOLLARI = ["oneriler", "saha", "takvim", "paketler"];

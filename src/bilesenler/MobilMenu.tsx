@@ -1,5 +1,5 @@
 import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
-import { BookOpen, FlaskConical, Info, LogIn, LogOut, Settings, X } from "lucide-react";
+import { BookOpen, FlaskConical, Info, LogIn, LogOut, Settings, X, ShieldCheck } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { katmanBaglantisi, useGeriKapatir } from "../yol";
 import { useDil } from "../dil";
@@ -10,7 +10,7 @@ import type { Kisi } from "../veri";
 import DilSecici from "./DilSecici";
 import { Avatar } from "./Parcalar";
 import { DilGecmisiMenusu } from "./DilGecmisi";
-import { dilDenetmeniMi, masaBirimi, sadeEkranMi } from "../yetki";
+import { dilDenetmeniMi, masaBirimi, sadeEkranMi, yonetimdeMi } from "../yetki";
 import { MUHABIR_ALT, MUHABIR_MENUSU, maddeAdi, menuGruplari, muhabirMaddeleri, planlamaYeniMi } from "./AnaMenu";
 import { useYeniTasarim } from "../tasarimSecimi";
 
@@ -121,7 +121,8 @@ export default function MobilMenu({
         </nav>
       ) : null}
       {dilDenetmeniMi(ben) && <DilGecmisiMenusu sec={onKapat} />}
-      {muhabir ? null : masaBirimi(ben) || planlamaYeniMi(ben, yeniTasarim) ? null : (
+      {/* Kurum yöneticisinde de yok (kullanıcı: işleyişe girmez; plan kısayolları salonun Planlar'ıyla tekrardı). */}
+      {muhabir ? null : masaBirimi(ben) || planlamaYeniMi(ben, yeniTasarim) || (yeniTasarim && yonetimdeMi(ben)) ? null : (
         <>
           <h3>{t("kisayollarim")}</h3>
           <KisayolKutulari ben={ben} sec={onKapat} />
@@ -132,8 +133,13 @@ export default function MobilMenu({
       {!muhabir && menuGruplari(ben, yeniTasarim).map((g, i) => {
         const maddeler = g.maddeler;
         return (
-          <section key={i}>
-            {g.ad && <h3>{t(g.ad)}</h3>}
+          <section key={i} className={g.ad === "mgAdmin" ? "mobil-admin" : undefined} data-menu-admin={g.ad === "mgAdmin" || undefined}>
+            {g.ad && (
+              <h3>
+                {g.ad === "mgAdmin" && <ShieldCheck size={14} aria-hidden="true" />}
+                {t(g.ad)}
+              </h3>
+            )}
             <nav className="mobil-kayitlar">
               {maddeler.map((m) => {
                 const Ikon = m.ikon;

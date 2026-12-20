@@ -36,8 +36,7 @@
   öbürlerinde dört (`masaBolumleri`). Renk `.masa-<birim>` (`--masa-*`
   token'ları; menüde açık tonu). Ana sayfada kutucukların üstünde "Bugün karar
   vereceklerim" (`KararOzeti`, `masaKararlari`: yayına hazır, görüş
-  bekleyen soru, programa konmamış hazır içerik; yoksa çizilmez); Ekonomi'de
-  Weekly ön incelemesi bekliyorsa onun kartı. Planlama ve yönetim de sayfayı
+  bekleyen soru, programa konmamış hazır içerik; yoksa çizilmez). Planlama ve yönetim de sayfayı
   açar, karar düğmeleri yok.
 
 ### Yayın planları
@@ -135,7 +134,7 @@ listenin sonunda). Test `testler/programlar.cjs`.
   (`menuGruplari`, telefondaki panel de): Ana sayfa; Masam (İçerikler ·
   yayına hazır sayısı, Öneriler · görüş bekleyen sayısı, Programlar
   [yalnız Programlar], Arşiv, Üretim panosu [kullanıcı: kalsın]); Planlar
-  (Yayın planları, Weekly yalnız yöneticiye ve Ekonomi'ye [ön inceleme],
+  (Yayın planları, Weekly yalnız yöneticiye ve Ekonomi'ye,
   Takvim); İletişim (Posta, İzinler); Ayarlar altta. Gruplar katlanmıyor,
   etkin madde masanın renginde. Üst çubukta plan kısayolları yok (muhabir
   gibi). Telefonda alt çubuk Ana sayfa, İçerikler, Öneriler, Programlar (öbür

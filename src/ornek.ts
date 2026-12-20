@@ -2343,24 +2343,10 @@ export const ORNEK = (): Durum => {
         karar: "bekliyor",
       });
   }
-  const incelemeZamani = arada(0.6);
+  // Ön inceleme kalktı (kullanıcı): örnekte ret toplantının kararı, gerekçesi karar notunda.
   const kalemi = (oneriId: string) => gelecekKalemleri.find((k) => k.oneriId === oneriId)!;
-  kalemi("ow-zanaat").onInceleme = {
-    durum: "gonderildi",
-    gonderen: "pl4",
-    zaman: incelemeZamani,
-    gorusler: [{ kisiId: "yo1", zaman: arada(0.75), metin: "Konu iyi; Suriyeli ustaların yanında Türk ustalarla ortak atölyeleri de görelim." }],
-  };
-  kalemi("ow-fon").onInceleme = {
-    durum: "reddedildi",
-    gonderen: "pl4",
-    zaman: incelemeZamani,
-    gorusler: [],
-    reddeden: "ek1",
-    gerekce: "Benzer bir dosyayı geçen ay yayımladık; şimdilik tekrar etmeyelim.",
-  };
   kalemi("ow-fon").karar = "ret";
-  kalemi("ow-ekmek").onInceleme = { durum: "gonderildi", gonderen: "pl4", zaman: incelemeZamani, gorusler: [] };
+  kalemi("ow-fon").kararNotu = "Benzer bir dosyayı geçen ay yayımladık; şimdilik tekrar etmeyelim.";
 
   h("pl2", "haftalikOlusturuldu", new Date(new Date(cagriZamani).getTime() - 10 * DAKIKA).toISOString(), { haftaId: "hf-gelecek", veri: { tarih: haftaBas } });
   h("pl2", "cagriHazirlandi", cagriZamani, { haftaId: "hf-gelecek", veri: { tarih: haftaBas, sahip: "muhabir", hafta: "1" } });
@@ -2368,12 +2354,6 @@ export const ORNEK = (): Durum => {
     h(o.muhabirId, "oneriGeldi", o.zaman, { oneriId: o.id, veri: { sahip: "planlama", ...(o.kanal === "eposta" ? { kanal: "eposta" } : {}) } });
     if (o.durum === "degerlendiriliyor") h("pl4", "oneriDegerlendirmede", new Date(new Date(o.zaman).getTime() + 20 * DAKIKA).toISOString(), { oneriId: o.id, haftaId: "hf-gelecek" });
   }
-  for (const id of ["ow-zanaat", "ow-fon", "ow-ekmek"]) {
-    const k = kalemi(id);
-    h("pl4", "onIncelemeyeGonderildi", incelemeZamani, { haftaId: "hf-gelecek", veri: { kalem: k.id, kime: "yo1", sahip: k.tur === "ekonomi" ? "ekonomi" : "" } });
-  }
-  h("yo1", "onIncelemeGorusu", arada(0.75), { haftaId: "hf-gelecek", veri: { kalem: kalemi("ow-zanaat").id, sahip: "planlama" } });
-  h("ek1", "onIncelemedeReddedildi", arada(0.7), { haftaId: "hf-gelecek", veri: { kalem: kalemi("ow-fon").id, gerekce: kalemi("ow-fon").onInceleme!.gerekce!, sahip: "planlama" } });
 
   /* Haftalık çağrının e-posta yanıtları: öneri yanıtları ve bir "önerim yok". */
   for (const o of haftalikOneriler.filter((x) => x.kanal === "eposta")) {

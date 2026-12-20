@@ -16,7 +16,6 @@ import {
   CalendarRange,
   CheckCircle,
   CirclePlay,
-  ClipboardCheck,
   Clock,
   History,
   Inbox,
@@ -31,13 +30,13 @@ import {
 } from "lucide-react";
 import { birimAdi } from "../../yapi";
 import { adimTuru, geciktiMi } from "../../akis";
-import { KalemListesi, OnIncelemeKarti } from "../../bilesenler/Haftalik";
+import { KalemListesi } from "../../bilesenler/Haftalik";
 import { HareketAkisi } from "../../bilesenler/Hareket";
 import { Avatar, Bos, Icerik, Kart, Rozet, Sayac, TaslakEtiketi, Tumu } from "../../bilesenler/Parcalar";
 import { PaketTablosu } from "../../bilesenler/Tablolar";
 import { tarihYaz, useDil } from "../../dil";
 import { GOREVLENDIRME_DURUM_ADI, HAREKET_TURU_ADI, PLAN_DURUM_ADI, PLAN_DURUM_TONU, kisiAr, satir, sehirAdi } from "../../etiketler";
-import { gorusBekleyenler, gundemde, onIncelemeBekleyenler } from "../../haftalik";
+import { gundemde } from "../../haftalik";
 import { bugun, gunEkle, haftaBasi, planlananHafta } from "../../tarih";
 import { kisiBul, muhabirler, sahaGorevi, useVeri, type Durum, type Kisi } from "../../veri";
 import { adimYapabilir, gfxYapabilir } from "../../yetki";
@@ -295,13 +294,11 @@ function useEkonomi() {
   };
 }
 
-function EkonomiSayaclari({ ben }: { ben: Kisi }) {
+function EkonomiSayaclari(_: { ben: Kisi }) {
   const { t } = useDil();
-  const { v, gelecek, ekonomi, aktif } = useEkonomi();
-  const bekleyen = gorusBekleyenler(v, ben).length;
+  const { gelecek, ekonomi, aktif } = useEkonomi();
   return (
     <div className="sayaclar">
-      <Sayac ikon={<ClipboardCheck size={22} />} ton={bekleyen ? "uyari" : ""} etiket={t("onIncelemeBekleyen")} deger={bekleyen} />
       <Sayac href="#/ekonomi" ikon={<CirclePlay size={22} />} renk="renk-haftalik" etiket={t("ekonomiPaketleri")} deger={aktif.length} alt={t("sDevamEden")} />
       <Sayac
         href={gelecek ? `#/haftalik/${gelecek.id}` : "#/haftalik"}
@@ -354,12 +351,10 @@ function EkonomiPaketleri() {
  */
 export function MasaAna({ ben, birim, kisisel = true }: { ben: Kisi; birim: MasaBirimi; kisisel?: boolean }) {
   const { t } = useDil();
-  const v = useVeri();
   return (
     <>
       <SayfaBasi sekme={!kisisel} ikon={MASA_IKONU[birim]} baslik={t(MASA_ADI[birim])} />
       <BanaVerilenIsler ben={ben} />
-      {onIncelemeBekleyenler(v, ben).length > 0 && <OnIncelemeKarti ben={ben} />}
       <MasaSayfasi ben={ben} birim={birim} ozet />
     </>
   );
@@ -495,7 +490,6 @@ export const BIRIM_ALANLARI: Alan[] = [
   { id: "ngSahada", ad: "sahadakiMuhabirler", grup: "newsgathering", sayfa: "muhabirler", Bilesen: SahadakiMuhabirler },
   { id: "ngTakvim", ad: "gorevlendirmeTakvimi", grup: "newsgathering", sayfa: "seyahat", Bilesen: GorevlendirmeTakvimi },
   { id: "ekSayac", ad: "alOzetSayilar", genis: true, grup: "ekonomi", sayfa: "haftalik", Bilesen: EkonomiSayaclari },
-  { id: "ekOnInceleme", ad: "onIncelemeBekleyen", genis: true, grup: "ekonomi", sayfa: "haftalik", Bilesen: OnIncelemeKarti },
   { id: "ekGelecek", ad: "haftalikEkonomiKalemleri", ek: "gelecekHafta", grup: "ekonomi", sayfa: "haftalik", Bilesen: EkonomiGelecek },
   { id: "ekBuHafta", ad: "haftalikEkonomiKalemleri", ek: "buHafta", grup: "ekonomi", sayfa: "haftalik", Bilesen: EkonomiBuHafta },
   { id: "ekPaketler", ad: "ekonomiPaketleri", genis: true, grup: "ekonomi", sayfa: "ekonomi", Bilesen: EkonomiPaketleri },

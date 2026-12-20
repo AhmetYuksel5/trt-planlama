@@ -163,7 +163,6 @@ function HaftalikPencere({ hafta, kapat }: { hafta: HaftalikPlan; kapat: () => v
         sayilar={[
           [t("gundemKalemi"), gundem.length],
           [t("kararBekleyen"), hafta.durum === "kesinlesti" ? "—" : kararBekleyenler(hafta).length],
-          [t("onIncelemede"), gundem.filter((k) => k.onInceleme?.durum === "gonderildi" && k.karar === "bekliyor").length],
           [t("krKabul"), say("kabul")],
           [t("krBilgi"), say("bilgi")],
           [t("krRet"), hafta.kalemler.length - gundem.length + say("ret")],

@@ -141,6 +141,28 @@
   süzgeci) ve "Dış muhabirler" (`#/muhabirler`, `KOK_DIS` altındakiler);
   Editörler ve Diğer personel kalktı.
 
+### Menünün rolleri: planlamacı, admin, yönetici
+
+- Menü incelemesi (kullanıcı: menüler sade; kullanılmayan ve tekrar eden seçenekler kalksın; admin ile
+  planlama ayrı, admin herkesin aynı yetkide olduğunu sanıyordu; kurum yöneticisi işleyişe girmez; üç
+  ajanla incelendi, veri kaybı olmadan): yalnız menü, kısayol ve görme izni değişti, sayfa ve kayıt silinmedi.
+  - Planlamacı (`planlamaMenusu`): Ana sayfa; Planlar (Next Day, Weekly, Aylık, Özel yayın, Takvim, Dünya
+    masası); Gelenler (Öneriler, Takipler, Mesajlar, Anmalar, Posta, WhatsApp); Paketler (Haber paketleri,
+    Videolar, Stok haberler / Programlar; Planlama yöneticisi ve stok ekibinde Haber üretimi); Ekip
+    (Görevler, Dış muhabirler, Muhabir hareketleri). Saha görevlendirmeleri ve İzin ve görev durumu
+    menüden kalktı (taslak, Hareketler'in süzülmüş hali; adresle ve aramada açık). Videolar planlamacının
+    işi (kullanıcı: düşen paket videolarını takip için yapıldı), menüden çıkmaz.
+  - Planlama yöneticisi (rolü yönetici): ayrıca Yönetici paneli, Yönetim (Raporlar, Gündem takibi,
+    yetkisi varsa Organizasyon).
+  - Admin (hesap yöneticisi): planlamacının menüsü aynen ve ayrı, belirgin "Admin · yalnız sizde" grubu
+    (`adminGrubu`, `data-menu-admin`; kalkan simgesi, vurgu rengi, kesik ayraç): Organizasyon (hesap onayı
+    sayısıyla), Kullanım, Muhasebe; rolü yönetici değilse Yönetici paneli, Haber üretimi, Raporlar, Gündem
+    de burada. Menüde olmayan her sayfayı Yönetim'e ekleyen eski kural kalktı (Feature / stok, masa
+    sayfaları, Seyahat, Talepler, Metin kontrolü, Video ve yayın aramada ve adresle).
+  - Kurum yöneticisi: ana-sayfa-panel.md › Yönetim salonu.
+  - Varsayılan üst kısayollar (`kisayol.ts → VARSAYILAN_KISAYOLLAR`): Next Day, Weekly, Aylık, Özel
+    yayın, Takvim, Öneriler (Saha çıktı); kişinin kaydettiği kısayollar değişmez. Test `testler/menu-roller.cjs`.
+
 ### Masaüstünde sol menü. Gruplar katlanır
 
 - Masaüstünde sol menü. Gruplar katlanır: grup adına basınca açılıp

@@ -25,7 +25,7 @@ import { oturumdanCik } from "../oturum";
 import { SISTEM, useVeri, type Kisi } from "../veri";
 import { UstKisayollar } from "../ekranlar/ortam/Kisayollar";
 import { UstSekmeler } from "../ekranlar/ortam/Sekmeler";
-import { bildirimAni, masaBirimi, sadeEkranMi } from "../yetki";
+import { bildirimAni, masaBirimi, sadeEkranMi, yonetimdeMi } from "../yetki";
 import { katmanBaglantisi, useGeriKapatir, type BolmeAramasi } from "../yol";
 import DilSecici from "./DilSecici";
 import { KonuMetni, useHareketKonusu, useHareketMetni } from "./Hareket";
@@ -214,9 +214,10 @@ export default function UstCubuk({
       >
         <Logo />
       </a>
-      <UstSekmeler ben={ben} />
+      {/* Kurum yöneticisinde workspace ve plan kısayolları yok (kullanıcı: işleyişe girmez; salonun Planlar'ıyla tekrardı). */}
+      {!(yeniTasarim && yonetimdeMi(ben)) && <UstSekmeler ben={ben} />}
       {/* Muhabirin kısayolları menüsünün aynısıydı (işleri az): çubukta yalnız sayfanın adı. Masada da (menüsü kendi işi, planlar salt okunur). */}
-      {!muhabirEkraniMi(ben) && !sadeEkranMi(ben) && !masaBirimi(ben) && <UstKisayollar ben={ben} />}
+      {!muhabirEkraniMi(ben) && !sadeEkranMi(ben) && !masaBirimi(ben) && !(yeniTasarim && yonetimdeMi(ben)) && <UstKisayollar ben={ben} />}
       {/*
        * Prototip uyarısı demonun her sayfasında görünmeli (örnek veri gerçek
        * kurum verisi sanılmasın, kalıcılığın sınırı söylensin); bir satır

@@ -3930,6 +3930,10 @@ a.prg-kutu { text-decoration: none; }
 .prg-arsiv-alt { display: inline-flex; align-items: center; gap: var(--ara-2); flex-wrap: wrap; font-size: var(--punto-kucuk); justify-content: end; }
 /* Masanın menüsü: gruplar katlanmıyor (az madde), etkin madde masanın renginde. */
 .menu-grup-ad { font-size: var(--punto-mini); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--lacivert-silik); padding: var(--ara-2) var(--ara-3) var(--ara-1); }
+/* Admin grubu (kullanıcı: admin ile planlama ayrı; yalnız adminde olan maddeler bir bakışta ayrılsın): kalkan, vurgu rengi, kesik ayraç. */
+.menu-grup-admin { border-block-start: 1px dashed var(--vurgu) !important; margin-block-start: var(--ara-2); }
+.menu-grup-admin .menu-grup-ad, .mobil-admin h3 { display: flex; align-items: center; gap: 6px; color: var(--vurgu); }
+.mobil-admin { border-block-start: 1px dashed var(--vurgu); padding-block-start: var(--ara-2); }
 .menu.masa-program { --masa-menu: var(--masa-program-acik); }
 .menu.masa-spor { --masa-menu: var(--masa-spor-acik); }
 .menu.masa-ekonomi { --masa-menu: var(--masa-ekonomi-acik); }

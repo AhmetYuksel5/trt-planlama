@@ -81,10 +81,15 @@
   şeridi) kalktı.
   - Beş bölüm, menüyle aynı: Özet (`#/`), Planlar, İçerikler, Ekip, Raporlar (`#/salon/<bölüm>`,
     izin `sayfaGorebilir("salon")`: kapsamı olan). Menü (`AnaMenu.tsx → yoneticiMenusu`, tür "yonetim";
-    kademedeki müdür ve tam yönetici) yalnız bu beşi; altında "Yönetim" yalnız yetkisi olanın
-    organizasyon ve muhasebesi, tam yöneticide hesap sayfaları da. Next Day, Weekly, paketler, öneriler
-    menüde değil: aramada ve salonun "Planın kendisini aç" bağlantısında. Telefonun alt çubuğu Özet,
-    Planlar, İçerikler, Raporlar; Ekip Menü'de.
+    kademedeki müdür ve tam yönetici) yalnız bu beşi; altında "Yönetim"de kademedeki müdürün Muhasebe'si
+    (muhasebe.md) ve yetkisi varsa Organizasyon; tam yönetici bunları ayrı Admin grubunda görür
+    (kabuk-menu.md › Menünün rolleri). Next Day, Weekly, paketler, öneriler menüde değil: salonun
+    "Planın kendisini aç" bağlantısında. Telefonun alt çubuğu Özet, Planlar, İçerikler, Raporlar; Ekip
+    Menü'de. Yöneticide üst çubukta plan kısayolları ve workspace yok, telefon panelinde "Kısayollarım"
+    yok (salonun Planlar'ıyla tekrardı). Kurum yöneticisi işleyişe girmez: WhatsApp, Posta, Stok,
+    Üretim, Metin kontrolü, Video, Seyahat, Talepler yönetim birimine kapalı (`yetki.ts →
+    ISLEYIS_SAYFALARI`; hesap yöneticisi istisna); Görevler ve Hareketler açık (verdiği görevler ve
+    bildirim bağlantıları).
   - Özet: tarih ve Talimat; karşılama ve cümle yok (kullanıcı: "günaydın" ve cümle okutma, göz kısa,
     öz, hap bilgiye gitsin; başlık yalnız ekran okuyucuya). Dört sayı tek şeritte (yayına giren geçen
     haftayla açık yazıyla, zamanında teslim, öneri kabulü, sahada; muhabir kapsamı yoksa ilk seferde

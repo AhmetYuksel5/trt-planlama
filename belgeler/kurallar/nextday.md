@@ -879,7 +879,7 @@
     (ekleme çubuğunda), canlıda "bugün de geçerli", belge sayfasında hızlı ekleme
     satırı; klasikte başlığın adı (+ menüsü), gelişmede ✨, muhabirde "bugün de
     geçerli". Weekly'de belgenin kalemi kartın kurallarıyla: seçili karara
-    basmak kararı kaldırır, ön incelemeye gönder, karar notu ve ek talep (kilitli
+    basmak kararı kaldırır, karar notu ve ek talep (kilitli
     kalemde de, `kalemGirdisi` ortak), görüşler ve teslim günü düzenlerken;
     klasikte kalem ve ana dosyada ✨. Yeni işlem iki yüzeye birden girer. Test
     `testler/belge-esit.cjs`.

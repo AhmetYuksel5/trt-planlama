@@ -44,7 +44,6 @@ import {
   type Faaliyet,
   type Gorev,
   type Gorevlendirme,
-  type HaftalikKalem,
   type Is,
   type HaftalikPlan,
   type Hareket,
@@ -133,8 +132,6 @@ export const IZINLER = {
   },
   /* Haftalık planı Planlama hazırlıyor; toplantıya götürme, karar ve kesinleştirme yapıda (planAdimiYapabilir). */
   haftalikDuzenle: { ad: "yHaftalikDuzenle", birimler: ["planlama"] },
-  /* Ayrıca kol soruluyor (onIncelemeci): müdür kendi kolunun, Ekonomi ekonomi kolunun önerisine bakıyor. */
-  onInceleme: { ad: "yOnInceleme", birimler: ["yonetim", "ekonomi"] },
   /*
    * Planlama takvimi: Planlama ve üst yönetim kayıt tutuyor; öbür masalarda
    * yalnız birim yöneticisi (kendi biriminin yaklaşan işini girsin diye).
@@ -409,18 +406,6 @@ export const planAdimiYapabilir = (
  * karar kalemde durur, kesinleşmede işlenir; toplantıda yeniden ele alınmaz, değiştirilebilir.
  */
 export const kararVerebilir = (k: Kisi | undefined, _h: HaftalikPlan) => planAdimiYapabilir(k, "hfKarar");
-
-/** Ön incelemeyi kim yapar: kolu kapsamında olan müdür; ekonomi kaleminde Ekonomi birimi de. */
-export const onIncelemeci = (
-  k: Kisi | undefined,
-  kalem: Pick<HaftalikKalem, "tur">,
-): boolean => {
-  if (!k || !yapabilir(k, "onInceleme")) return false;
-  const kol = KOL_BIRIMLERI[k.birim as Birim];
-  if (kol) return kol.includes(kalem.tur);
-  const ks = kapsam(k);
-  return !!ks?.mudur && ks.kollar.includes(kalem.tur);
-};
 
 /* --- Üretim adımları: sahibi akıştan --- */
 
@@ -775,15 +760,17 @@ export const ucretGorebilir = (k: Kisi | undefined, p: Paket): boolean => {
  * Bildirim ayrıca saklanmıyor: hareket kaydı kimin önüne iş düşürdüyse
  * (veri.sahip) o birime, muhabirse kendi işindeki her harekete bildirim.
  * Kişilere özel olan (veri.kime, virgülle ayrılmış: talimatı veren
- * yönetici, ön incelemedeki müdürler) yalnız onlara; yanında birim de
- * yazılıysa (ön incelemede Ekonomi) o birime de.
+ * yönetici) yalnız onlara; yanında birim de yazılıysa o birime de.
  *
  * Bildirimin kişiye görünmeye başladığı an (ISO), null görünmez. Çoğunda hareketin anı; Script
  * Editor ve Newsdesk'e birim olarak düşende mesai kuralı (mesai.ts): yalnız o an mesaidekiler,
  * kimse yoksa ilk vardiyaya giren, vardiyası başlarken. Kişiye yazılan (`kime`) mesaiye bakmaz.
  */
+/* Ön inceleme kalktı (kullanıcı: saçmaydı): eski hareketleri kayıtta ve hareket listesinde kalır, zile düşmez. */
+const ESKI_ZIL_DISI = new Set(["onIncelemeyeGonderildi", "onIncelemeGorusu", "onIncelemedeReddedildi"]);
+
 export const bildirimAni = (k: Kisi, h: Hareket, d: Durum): string | null => {
-  if (h.kisiId === k.id) return null;
+  if (h.kisiId === k.id || ESKI_ZIL_DISI.has(h.tip)) return null;
   // Kişinin kapattığı olay zile düşmez (bildirimTercihi.ts); tercih yalnız kendi tarayıcısında yüklü, başkası için varsayılan.
   const olay = zilOlayi(h);
   if (olay && !tercihAcik(d.bildirimTercihleri?.[k.id], olay, "zil")) return null;
@@ -1075,6 +1062,13 @@ const HABER_MERKEZI: Birim[] = MASA.filter((b) => !MASA_SAYFALI.includes(b));
 /* Her birime açık sayfa; yöneticinin sonradan açtığı birime de (listede adı olmasa da). */
 const HERKES: readonly BirimId[] = ["*"];
 
+/*
+ * Kurum yöneticisi işleyişe girmez (kullanıcı: WhatsApp ve benzeri operasyon sayfaları yönetime kapalı; yönetim
+ * kurumu bilgi olarak izler, salondan). Aşağıdaki işleyiş sayfalarında "yonetim" yok; hesap yöneticisi (admin)
+ * birimi ne olursa olsun bunları görür. Görevler ve Hareketler açık: yöneticinin verdiği görevler ve bildirim oraya.
+ */
+const ISLEYIS_SAYFALARI = new Set(["whatsapp", "posta", "stok", "uretim", "metinkontrol", "video", "seyahat", "talepler"]);
+
 export const SAYFA_IZNI: Record<string, readonly BirimId[]> = {
   // Herkesin kendi ana sayfası: örneği seçilmemiş yeni birimdeki kişi (AnaSayfa → GenelAna) de girince kapıda kalmasın.
   ana: HERKES,
@@ -1107,9 +1101,9 @@ export const SAYFA_IZNI: Record<string, readonly BirimId[]> = {
   // Planlama görevleri ve iş taksimi: birimin kendi düzeni; Yönetim izliyor.
   gorevler: ["planlama", "yonetim"],
   // Gelen posta sohbeti: dış muhabirler hariç haber merkezi (route postaGorebilir soruyor).
-  posta: MASA,
+  posta: MASA.filter((b) => b !== "yonetim"),
   // WhatsApp grup yazışmaları (whatsapp.ts): planlamayı yapanlar; muhabir ve masalar değil.
-  whatsapp: ["planlama", "yonetim", "newsdesk"],
+  whatsapp: ["planlama", "newsdesk"],
   // Kişiden kişiye mesaj (dogrudanMesaj.ts): herkes kendi konuşmalarını görür.
   mesajlar: HERKES,
   // Anmalar: notlarda anılma ve işlerin yazışmaları (mesajlasma.ts); herkes kendi katıldıklarını.
@@ -1121,14 +1115,14 @@ export const SAYFA_IZNI: Record<string, readonly BirimId[]> = {
   ekonomi: ["ekonomi", "planlama", "yonetim"],
   programlar: ["planlama", "program", "yonetim"],
   spor: ["spor", "planlama", "yonetim"],
-  stok: ["planlama", "newsdesk", "yonetim"],
+  stok: ["planlama", "newsdesk"],
   saha: ["newsgathering", "planlama", "yonetim", "muhabir"],
-  seyahat: ["newsgathering", "planlama", "yonetim"],
-  talepler: ["newsgathering", "planlama", "yonetim"],
+  seyahat: ["newsgathering", "planlama"],
+  talepler: ["newsgathering", "planlama"],
   // Masası olan birimler (ekonomi, program, spor) üretimi Newsdesk gibi izliyor.
-  uretim: ["newsdesk", "output", "scriptEditor", "media", "planlama", "program", "ekonomi", "spor", "yonetim"],
-  metinkontrol: ["output", "scriptEditor", "newsdesk", "planlama", "yonetim"],
-  video: ["newsdesk", "media", "planlama", "yonetim"],
+  uretim: ["newsdesk", "output", "scriptEditor", "media", "planlama", "program", "ekonomi", "spor"],
+  metinkontrol: ["output", "scriptEditor", "newsdesk", "planlama"],
+  video: ["newsdesk", "media", "planlama"],
   // Gelen paket videolarının vitrini (vitrin.ts): paketin üretimini izleyen birimler; muhabir yalnız kendi
   // paketlerinin videosunu görür (kullanıcı: muhabir kendi videosunun önizlemesini görsün; vitrinVideolari süzer).
   videolar: ["muhabir", "newsdesk", "output", "scriptEditor", "media", "planlama", "program", "ekonomi", "spor", "yonetim"],
@@ -1210,7 +1204,8 @@ export const sayfaGorebilir = (k: Kisi | undefined, sayfa: string): boolean =>
             hesapYetkisi(k, "kisiDuzenle") ||
             (GERCEK && hesapIsiYetkisi(k))
           : SAYFA_IZNI[sayfa] === HERKES ||
-            !!SAYFA_IZNI[sayfa]?.includes(izinBirimi(k.birim)));
+            !!SAYFA_IZNI[sayfa]?.includes(izinBirimi(k.birim)) ||
+            (!!k.hesapYoneticisi && !k.pasif && ISLEYIS_SAYFALARI.has(sayfa)));
 
 /* Muhabir hareketini ekler, düzeltir, siler: sayfayı gören (muhabir değil) ve tam yönetici. */
 export const hareketDuzenleyebilir = (k: Kisi | undefined): boolean =>

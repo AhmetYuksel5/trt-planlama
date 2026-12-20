@@ -1,15 +1,13 @@
 import { ciktiDili } from "../ornekDili";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { birimAdi, gorevAdi } from "../yapi";
-import { AlertTriangle, ArrowLeft, CheckCircle, CirclePlay, ClipboardCheck, ClipboardList, Eye, Flag, Gauge, PenLine } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle, CirclePlay, ClipboardList, Eye, Flag, Gauge, PenLine } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ADIM_ADI, geciktiMi, paketSahibi, type UretimAdimi } from "../akis";
 import { Bos, Icerik, Kart, Rozet, Sayac, Tumu, bildir, icerikAlani } from "../bilesenler/Parcalar";
-import { OnIncelemeKarti } from "../bilesenler/Haftalik";
 import { metin, tarihYaz, useDil, type Anahtar } from "../dil";
 import { KISI_DURUM_ADI, PLAN_DURUM_ADI, PLAN_DURUM_TONU, ulkeAdi } from "../etiketler";
 import { talimatVer } from "../eylemler";
-import { gorusBekleyenler, onIncelemeBekleyenler } from "../haftalik";
 import { rapor } from "../rapor";
 import { bugun, gunEkle, yerelGun } from "../tarih";
 import { oneriArsivde } from "../oneriPlanlari";
@@ -99,18 +97,13 @@ export const birimDurumu = (d: Durum, b: Birim, paketler: Paket[], t: (k: Anahta
       };
     }
     case "ekonomi": {
-      // Masası yok: ışık kolun gecikmesinden ve önündeki ön incelemeden.
+      // Masası yok: ışık kolun gecikmesinden (ön inceleme kalktı).
       const aktif = paketler.filter((p) => p.tur === "ekonomi" && aktifMi(p));
-      const inceleme = d.haftalik
-        .filter((h) => h.durum !== "kesinlesti")
-        .flatMap((h) => h.kalemler)
-        .filter((k) => k.tur === "ekonomi" && k.onInceleme?.durum === "gonderildi").length;
       return {
         birim: b,
         geciken: aktif.filter((p) => geciktiMi(p)).length,
-        bekleyen: inceleme,
+        bekleyen: 0,
         sayilar: [
-          ["onIncelemede", inceleme],
           ["sDevamEden", aktif.length],
           ["sBugunTamamlanan", paketler.filter((p) => p.tur === "ekonomi" && p.durum === "tamamlandi" && yerelGun(p.guncelleme) === B).length],
         ],
@@ -387,7 +380,6 @@ function PanelSayaclari({ ben }: { ben: Kisi }) {
   const talimatVerir = talimatVerebilir(ben);
   const acikTalimat = v.oneriler.filter((o) => o.talimatVeren === ben.id && talimatDurumu(o, v).adim < 3 && !talimatDurumu(o, v).iptal).length;
   const programYalniz = ks.kollar.length === 1 && ks.kollar[0] === "program";
-  const gorusBekleyen = gorusBekleyenler(v, ben).length;
   return (
     <div className="sayaclar">
       {!programYalniz && yarinPlan && (
@@ -411,16 +403,8 @@ function PanelSayaclari({ ben }: { ben: Kisi }) {
       <Sayac ikon={<AlertTriangle size={22} />} ton="kotu" etiket={t("sGeciken")} deger={izlenen.filter((p) => geciktiMi(p)).length} />
       <Sayac ikon={<Flag size={22} />} ton="uyari" etiket={t("sOncelikli")} deger={izlenen.filter((p) => p.oncelikli && aktifMi(p)).length} />
       {talimatVerir && <Sayac ikon={<PenLine size={22} />} renk="renk-saha" etiket={t("sTalimatlarim")} deger={acikTalimat} />}
-      {/* Ön inceleme yalnız önünde öneri varken; boş sayaç paneli kalabalıklaştırmasın. */}
-      {gorusBekleyen > 0 && <Sayac ikon={<ClipboardCheck size={22} />} ton="uyari" etiket={t("onIncelemeBekleyen")} deger={gorusBekleyen} />}
     </div>
   );
-}
-
-/* Haftalık toplantıdan önce önüne gelen stok öneriler: yalnız varken. */
-export function PanelOnInceleme({ ben }: { ben: Kisi }) {
-  const v = useVeri();
-  return onIncelemeBekleyenler(v, ben).length > 0 ? <OnIncelemeKarti ben={ben} /> : null;
 }
 
 function BirimKartlari({ ben }: { ben: Kisi }) {
@@ -477,7 +461,6 @@ function HaftaOzeti({ ben }: { ben: Kisi }) {
 /* Kapsamı olan her yönetici bunları kendi birim sayfasına da ekleyebilir. */
 export const PANEL_ALANLARI: Alan[] = [
   { id: "ypSayac", ad: "alOzetSayilar", genis: true, grup: "panel", sayfa: "panel", Bilesen: PanelSayaclari },
-  { id: "ypOnInceleme", ad: "onIncelemeBekleyen", genis: true, grup: "panel", sayfa: "panel", Bilesen: PanelOnInceleme },
   { id: "ypBirimler", ad: "birimler", genis: true, grup: "panel", sayfa: "panel", Bilesen: BirimKartlari },
   { id: "ypPlanlar", ad: "ypPlanlar", genis: true, grup: "panel", sayfa: "panel", Bilesen: () => <PanelPlanlari /> },
   { id: "ypTalimat", ad: "talimatlarim", grup: "panel", sayfa: "panel", Bilesen: PanelTalimatlar },

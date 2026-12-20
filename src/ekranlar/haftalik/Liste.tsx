@@ -80,7 +80,6 @@ export default function HaftalikListe({ ben }: { ben: Kisi }) {
                   <th>{t("durum")}</th>
                   <th>{t("gundemKalemi")}</th>
                   <th>{t("kararBekleyen")}</th>
-                  <th>{t("onIncelemede")}</th>
                   <th>{t("krKabul")}</th>
                   <th className="dar" />
                 </tr>
@@ -105,7 +104,6 @@ export default function HaftalikListe({ ben }: { ben: Kisi }) {
                       </td>
                       <td data-etiket={t("gundemKalemi")}>{gundem.length}</td>
                       <td data-etiket={t("kararBekleyen")}>{h.durum === "kesinlesti" ? "—" : kararBekleyenler(h).length}</td>
-                      <td data-etiket={t("onIncelemede")}>{gundem.filter((k) => k.onInceleme?.durum === "gonderildi" && k.karar === "bekliyor").length}</td>
                       <td data-etiket={t("krKabul")}>{gundem.filter((k) => k.karar === "kabul").length}</td>
                       <td className="dar eylem">
                         <a className="dugme dugme-sade dugme-kucuk" href={`#/haftalik/${h.id}/cikti`} onClick={(e) => e.stopPropagation()} title={t("ciktiOnizleme")}>

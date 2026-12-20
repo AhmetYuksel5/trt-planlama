@@ -1,7 +1,6 @@
 import { BICIM_KODU, INHOUSE, TBC, kisiAr, muhabirYeri, satir, sehirAr } from "./etiketler";
 import { gunEkle } from "./tarih";
-import { MASA_KOLLARI, kisiBul, type Durum, type HaftaDurum, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "./veri";
-import { onIncelemeci } from "./yetki";
+import { MASA_KOLLARI, kisiBul, type Durum, type HaftaDurum, type HaftalikKalem, type HaftalikPlan, type Oneri } from "./veri";
 
 /**
  * Haftalık planın okuma kuralları; kaydı değiştirenler eylemler.ts'te.
@@ -126,7 +125,7 @@ export const kendiligindenKarar = (k: HaftalikKalem): "kabul" | "nextday" | null
 export const kararBekleyenler = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter((k) => gundemde(k) && k.karar === "bekliyor" && kararGerekir(k));
 
 /* "Kalanları kabul et" ön incelemedeki kalemi almaz: kararı inceleyenin görüşü gelince, tek tek verilir. */
-export const topluKabulAdaylari = (h: HaftalikPlan) => kararBekleyenler(h).filter((k) => k.onInceleme?.durum !== "gonderildi");
+export const topluKabulAdaylari = (h: HaftalikPlan) => kararBekleyenler(h);
 
 /*
  * Kesinleştirmenin sonucu, onay penceresinde sayıyla: Next Day'e geçecek
@@ -158,21 +157,6 @@ export const nextDayeGider = (k: HaftalikKalem) => isDogurur(k) && k.tur === "ha
 
 /** Planlama'nın kararını bekleyen şartlı paket: taslakta, koşullu, iptal edilmemiş. */
 export const sartliBekleyen = (p: { kosul?: string; durum: string }) => !!p.kosul && (p.durum === "taslak" || p.durum === "degerlendiriliyor");
-
-/** Ön incelemeye gidebilen: günü olmayan (stok), henüz gönderilmemiş, karar verilmemiş kalem. */
-export const onIncelemeyeGidebilir = (k: HaftalikKalem) => !k.tarih && !k.onInceleme && k.karar === "bekliyor";
-
-/** Kişinin önündeki ön inceleme: gönderilmiş, haftası kesinleşmemiş, kolu kapsamında. */
-export const onIncelemeBekleyenler = (d: Durum, k: Kisi) =>
-  d.haftalik
-    .filter((h) => h.durum !== "kesinlesti")
-    .flatMap((h) =>
-      h.kalemler.filter((x) => x.onInceleme?.durum === "gonderildi" && onIncelemeci(k, x)).map((kalem) => ({ hafta: h, kalem })),
-    );
-
-/** Henüz görüş yazmadığı: panelde sayı olarak. */
-export const gorusBekleyenler = (d: Durum, k: Kisi) =>
-  onIncelemeBekleyenler(d, k).filter(({ kalem }) => !kalem.onInceleme?.gorusler.some((g) => g.kisiId === k.id));
 
 export const kalemPaketli = (k: HaftalikKalem) => (!!k.paketBasligi || !!k.paketIstendi) && k.karar !== "bilgi" && k.bicimler.some((b) => b !== "canli");
 /* Gelişme satırı olan kalem: paketsiz, ya da metni olan ve bir gelişmeye bağlanmamış paketli kalem (kendi gelişmesi). */

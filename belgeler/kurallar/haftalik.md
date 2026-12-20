@@ -25,7 +25,7 @@
 -   Toplantı notları
 -   Kesinleştirme gözden geçirme penceresinden
 -   Kesinleşmiş hafta da güncellenir
--   Ön inceleme yalnız günü olmayan
+-   Ön inceleme kalktı
 -   Kesinleşince kabul edilen haber Next Day'e onaylı paket…
 -   Çıktı kurumun الأجندة الأسبوعية belgesini izler
 
@@ -339,7 +339,7 @@
   "Olayın adı" alanı yok (dosya başlığı ve Yer var; olay gerekirse Yer'e "YER / OLAY"): eski kaydın adı
   düzenlemede Yer'e katılır ve silinir (`yerOlay`), aylıktan gelen olayın adı Yer'de (`aylik.ts →
   olaydanKalem`), takvimden gelende metin zaten ad. Masa (`tur`) yalnız PKG açıkken (kullanıcı: masa yalnız
-  paketi kimin yapacağıyla ilgili; şablon, kol, ön inceleme, masa takibi ona bağlı): PKG'siz satır "haber"
+  paketi kimin yapacağıyla ilgili; şablon, kol, masa takibi ona bağlı): PKG'siz satır "haber"
   kaydedilir; PKG açılınca varsayılan önerinin masası ya da öneri sorulup "Uygundur" diyen masa
   (`masaEtiketi.ts → oneriMasaKolu`). LIVE kalemin biçiminde seçilmez (kullanıcı: iki yerde görünüyordu;
   dosyanın LIVE'ı ve "Canlı yayın ekle" var); eski kalemdeki ve aylıktan gelen LIVE veride kalır.
@@ -469,13 +469,13 @@
   düzenleme, silme, karar; değişikliği oraya gitmezdi). "Kalanları kabul
   et" yalnız toplantıda. Test `testler/haftalik-sonradan.cjs`.
 
-### Ön inceleme yalnız günü olmayan
+### Ön inceleme kalktı
 
-- Ön inceleme yalnız günü olmayan (stok) kalemde; inceleyen
-  `yetki.ts → onIncelemeci` (kolu kapsamındaki müdür, ekonomide Ekonomi
-  birimi). Görüş ya da gerekçeli ret; kabul kararı toplantıda.
-  Yönetim salonunda ön inceleme kartı yok (kullanıcı: yöneticiye karar bekleyen
-  verilmez); müdür Weekly sayfasında yapar (salonun Planlar › Weekly › "Planın kendisini aç").
+- Weekly'nin ön incelemesi kalktı (kullanıcı: saçmaydı, tamamen kaldır): stok kalemi müdüre ya da
+  Ekonomi'ye gönderilmez, görüş ve ön inceleme reddi yok, kartı ve sayaçları yok; karar toplantıda.
+  Veri kaybı yok: kalemin `onInceleme` alanı ve eski hareketleri kayıtta kalır; eski görüşler kalemde
+  salt okunur (`Haftalik.tsx → Gorusler`), ön incelemede reddedilmiş eski kalem gündemde değil (rozeti
+  kalır). Eski ön inceleme hareketleri zile düşmez (`yetki.ts → bildirimAni`), hareket listesinde durur.
 
 ### Kesinleşince kabul edilen haber Next Day'e onaylı paket…
 
