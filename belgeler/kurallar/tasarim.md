@@ -23,7 +23,8 @@
 
 - Yeni tasarım (kullanıcı: Linear'ın görünüşü, Monday'in işlevi;
   `belgeler/kimlik.md`): varsayılan (kullanıcı); eski tasarım silinmeden
-  yanında, Ayarlar'da "Eski tasarıma dön" ve avatar menüsünde; seçim tarayıcıda
+  yanında, Ayarlar'da "Eski tasarıma dön" (avatar menüsünde yalnız eskidekine
+  "Yeni tasarımı aç"; kullanıcı: menüde arka kapı gibiydi); seçim tarayıcıda
   (yalnız "eski" yazılıysa eskisi). Eski tasarımın sayfalarını sınayan testler
   "eski"yi kendisi yazar
   (`tasarimSecimi.ts`, `trt-planlama-tasarim`), açıkken `<html>`'de

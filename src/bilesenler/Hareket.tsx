@@ -118,6 +118,8 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   videoGeldi: "hrVideoGeldi",
   anaVideoDegisti: "hrAnaVideoDegisti",
   videoKaldirildi: "hrVideoKaldirildi",
+  mukaddimeAlindi: "hrMukaddimeAlindi",
+  mukaddimeKaldirildi: "hrMukaddimeKaldirildi",
   parcaGeldi: "hrParcaGeldi",
   parcaDuzeltildi: "hrParcaDuzeltildi",
   parcaIade: "hrParcaIade",

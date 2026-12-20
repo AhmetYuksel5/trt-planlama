@@ -76,7 +76,7 @@ const PaketKartiPenceresi = lazy(() => import("./ekranlar/PaketKartiPenceresi").
 const Harita = lazy(() => import("./ekranlar/harita/Harita"));
 const Sahne = lazy(() => import("./ekranlar/harita/Sahne"));
 const Kumanda = lazy(() => import("./ekranlar/harita/Sahne").then((m) => ({ default: m.Kumanda })));
-import { IsAkisi, Paketler, SonucBekleyenler, Ucretler } from "./ekranlar/Listeler";
+import { IsAkisi, Paketler, SonucBekleyenler } from "./ekranlar/Listeler";
 const OneriDetay = lazy(() => import("./ekranlar/oneri/Oneriler").then((m) => ({ default: m.OneriDetay })));
 const OnerilerListe = lazy(() => import("./ekranlar/oneri/Oneriler").then((m) => ({ default: m.OnerilerListe })));
 const YeniOneri = lazy(() => import("./ekranlar/oneri/Oneriler").then((m) => ({ default: m.YeniOneri })));
@@ -377,7 +377,8 @@ export default function App() {
       <ProjePlani />
     );
 
-  const sayfa = yol.sayfa;
+  // Ücretler sayfası Muhasebe'ye katıldı; eski adres Muhasebe'yi açar.
+  const sayfa = yol.sayfa === "ucretler" ? "muhasebe" : yol.sayfa;
   let icerik: ReactNode;
   // Masaya sorulan öneri, öneriler sayfası menüsünde olmayan masaya da açık (yalnız o önerinin sayfası).
   const masaninOnerisi = sayfa === "oneriler" && yol.id ? oneriBul(v, yol.id) : undefined;
@@ -584,9 +585,6 @@ export default function App() {
       case "metinkontrol":
       case "video":
         icerik = <IsAkisi sayfa={sayfa} />;
-        break;
-      case "ucretler":
-        icerik = <Ucretler ben={ben} />;
         break;
       case "muhasebe":
         icerik = <Muhasebe ben={ben} sekme={yol.id ?? ""} kisiId={yol.alt} />;

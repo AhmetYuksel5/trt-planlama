@@ -535,11 +535,14 @@ export default function AnaMenu({ ben, acik }: { ben: Kisi; acik: string }) {
               ))}
             </div>
           ))}
-          <div className="menu-grup menu-alta">
-            {muhabirMaddeleri(ben, MUHABIR_ALT).map((m) => (
-              <MenuBagi key={m.sayfa} m={m} ben={ben} acik={acik} />
-            ))}
-          </div>
+          {/* Ayarlar muhabirde altta (muhabir-dil-ekrani.md); öbür masalarda avatar menüsünde, sol menüde tekrarı yok. */}
+          {muhabir && (
+            <div className="menu-grup menu-alta">
+              {muhabirMaddeleri(ben, MUHABIR_ALT).map((m) => (
+                <MenuBagi key={m.sayfa} m={m} ben={ben} acik={acik} />
+              ))}
+            </div>
+          )}
         </>
       )}
       {!muhabir && !dilci && !masa && MENU.map((g, i) => {

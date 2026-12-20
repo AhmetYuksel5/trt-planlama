@@ -4,19 +4,19 @@ import { PaketSonucDugmeleri } from "../bilesenler/PaketSonucu";
 import { surenPaketGunu } from "../bitmisPaket";
 import { useAdimDurumu } from "../yol";
 import { ARSIV_SONUCLARI, PAKET_SEKMELERI, arsivSonucu, arsivdeYeni, paketArsivGunu, paketSekmesi, type ArsivSonucu, type PaketSekmesi } from "../paketSekmeleri";
-import { Clapperboard, Landmark, MonitorPlay, Package, Search, SpellCheck, TrendingUp, Wallet, Workflow } from "lucide-react";
+import { Clapperboard, Landmark, MonitorPlay, Package, Search, SpellCheck, TrendingUp, Workflow } from "lucide-react";
 import { type ReactNode } from "react";
 import { ADIM_ADI, adimAdi, adimTuru, durakSahibi, geciktiMi, sorumluBirimi } from "../akis";
-import { AsamaCubugu, Avatar, Bos, Icerik, Kart, Kilitli, Rozet, TaslakEtiketi, TurRozeti } from "../bilesenler/Parcalar";
+import { AsamaCubugu, Avatar, Bos, Icerik, Kart, Rozet, TurRozeti } from "../bilesenler/Parcalar";
 import { GorevTalepleri, SartliPaketler, GorevlendirDugmesi } from "../bilesenler/PaketGorevi";
 import { MasaOnerileri, MasaTakibi } from "./oneri/MasaSorusu";
 import { gecenSure, saatYaz, tarihYaz, useDil, yaz, type Anahtar } from "../dil";
 import { ASAMA_ADI, PANO_SUTUNLARI, gfxAcik, panoMasasi, panoSutunu, type PanoSutunu } from "../uretim";
 import { UZUN_DAKIKA, sonucBekliyor } from "../anaPano";
-import { INHOUSE, PAKET_DURUM_ADI, TUR_ADI } from "../etiketler";
+import { INHOUSE, TUR_ADI } from "../etiketler";
 import { ICERIK_TURLERI, kisiBul, useVeri, type IcerikTuru, type Kisi, type Paket } from "../veri";
 import { bugun, gunFarki, yerelGun } from "../tarih";
-import { paketGorebilir, ucretGorebilir } from "../yetki";
+import { paketGorebilir } from "../yetki";
 import { SayfaBasi } from "./ana/Planlama";
 
 /*
@@ -342,80 +342,6 @@ function DurakPanosu({ sayfa }: { sayfa: string }) {
           );
         })}
       </div>
-    </>
-  );
-}
-
-/* --- Ücretler: Newsdesk'in örnek ekranı; alan bazlı yetkinin gösterimi --- */
-
-export function Ucretler({ ben }: { ben: Kisi }) {
-  const { t, ad } = useDil();
-  const v = useVeri();
-  const ucretli = v.paketler.filter((p) => p.ucret);
-  const gorebilir = ucretli.some((p) => ucretGorebilir(ben, p));
-  const toplam = (durum: string) =>
-    ucretli.filter((p) => p.ucret?.durum === durum && ucretGorebilir(ben, p)).reduce((s, p) => s + (p.ucret?.tutar ?? 0), 0);
-  return (
-    <>
-      <SayfaBasi ikon={<Wallet size={26} />} baslik={t("mUcretler")} sagUc={<TaslakEtiketi metin={t("ornekEkran")} />} />
-      {gorebilir && (
-        <div className="sayaclar">
-          {(["bekliyor", "onaylandi", "odendi"] as const).map((d) => (
-            <div key={d} className="sayac">
-              <div>
-                <span>{t(`uc_${d}`)}</span>
-                <b>{toplam(d)} USD</b>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      <Kart>
-        {ucretli.length === 0 ? (
-          <Bos metin={t("kayitYok")} />
-        ) : (
-          <div className="tablo-sar">
-            <table className="tablo kartli">
-              <thead>
-                <tr>
-                  <th>{t("muhabir")}</th>
-                  <th className="icerik-sutun">{t("paketBasligi")}</th>
-                  <th>{t("durum")}</th>
-                  <th>{t("ucret")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ucretli.map((p: Paket) => (
-                  <tr key={p.id}>
-                    <td data-etiket={t("muhabir")}>
-                      <span className="kisi-hucre">
-                        <Avatar kisi={kisiBul(v, p.muhabirId)} boy="kucuk" /> {ad(kisiBul(v, p.muhabirId))}
-                      </span>
-                    </td>
-                    <td className="birincil icerik-sutun">
-                      <a className="kalin" href={`#/paketler/${p.id}`}>
-                        <Icerik blok>{p.baslik}</Icerik>
-                      </a>
-                    </td>
-                    <td data-etiket={t("durum")}>
-                      <Rozet>{t(PAKET_DURUM_ADI[p.durum])}</Rozet>
-                    </td>
-                    <td data-etiket={t("ucret")}>
-                      {ucretGorebilir(ben, p) ? (
-                        <b>
-                          {p.ucret!.tutar} {p.ucret!.para} · {t(`uc_${p.ucret!.durum}`)}
-                        </b>
-                      ) : (
-                        <Kilitli metin={t("maliAlanKilitli")} />
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Kart>
     </>
   );
 }

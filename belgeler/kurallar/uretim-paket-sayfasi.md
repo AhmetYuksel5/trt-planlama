@@ -664,3 +664,17 @@
   MasrafFormu`) aynı düğme, gün elle (varsayılan 1).
 - Gösterim: masraf listesi (`MasrafListesi`), Stok tablosunun ek masraf hücresi, öneri raporu.
 - Test `testler/masraf-gunluk.cjs`.
+
+## Mukaddimeyi postadan al
+
+- Videolu haberde görev metni (`aciklama`) genel kalınca (kullanıcı: istenince) planlamacı, muhabirin
+  görev yazışmasındaki mukaddimeyi alır: Videolar'ın izleme ayrıntısında "Mukaddimeyi postadan al",
+  adaylar arasından "Bunu kullan" (`postaVideo.ts → postadakiMukaddimeler`, `eylemler.ts →
+  postaMukaddimesiniAl`). Aday: paketin muhabirinden gelen, konusu paketle eşleşen (görev postasının
+  konusu ya da strapı; `konuDerecesi`), görevden sonraki postada başlıklı "المقدمة/مقدمة/Intro" bölümü
+  (başlık satırda yalnız ya da iki noktayla; sonraki bölüm başlığına ya da bağlantıya kadar). Başlıksız
+  metin tahmin edilmez.
+- Alınan metin `Paket.mukaddime`'de; açıklama silinmez. Videolar'da (liste, ayrıntı) ve salonun içerik
+  bilgisinde görev metninin yerine gösterilir; "Görev metnine dön" alanı kaldırır. Yetki `paketGorevVer`
+  ve posta görme; muhabir görmez. Hareket `mukaddimeAlindi` / `mukaddimeKaldirildi`. Test
+  `testler/mukaddime.cjs`.

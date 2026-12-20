@@ -174,3 +174,67 @@ export const postaVideoEslesmesi = (d: Durum, gelen: GelenEposta): PostaVideoEsl
   if ("eslesme" in r) return r.eslesme;
   return r.neden === "belirsiz" ? { belirsiz: r.paketler ?? [] } : null;
 };
+
+/*
+ * Postadaki mukaddime (kullanıcı: videolu haberde görevlendirmedeki metin çok genel kalıyor; muhabir yapım
+ * sırasında görev yazışmasına mukaddimeyi gönderdiyse istenince oradan alınsın). Görev postası muhabirden
+ * "ستاند، نص، مقدمة، ستراب" istiyor; muhabir bunları başlıklı bölümler halinde yazıyor. Mukaddime, başlığı
+ * satır başında duran bölüm: başlıktan sonraki satırlar, bir sonraki bölüm başlığına ya da bağlantıya kadar.
+ * Başlıksız posta mukaddime sayılmaz: tahmin edilen metin açıklamanın yerine geçmesin.
+ */
+const MUKADDIME_BASLIGI = /^[\s*•\-–#>]*(?:ال)?(?:مقدمة|مقدمه|انترو|إنترو)(?:\s+(?:التقرير|الخبر))?\s*[:：\-–]?\s*|^[\s*•\-–#>]*(?:intro|giriş|mukaddime)\s*[:：\-–]?\s*/iu;
+const BOLUM_BASLIGI =
+  /^[\s*•\-–#>]*(?:(?:ال)?(?:نص|ستاند|ستراب|سترابات|رابط|عنوان|سوت|مقابلة|مقابلات|لقاء|تعليق|جرافيك|غرافيك|صور)(?:\s+\S+)?|text|script|stand|ptc|strap|link|sot|gfx|metin|başlık)\s*[:：\-–]?\s*$|^[\s*•\-–#>]*(?:(?:ال)?(?:نص|ستاند|ستراب|سترابات|رابط|عنوان|سوت)|text|script|stand|ptc|strap|link|sot|gfx|metin)\s*[:：]/iu;
+
+export const mukaddimeAyikla = (metin: string): string | null => {
+  const satirlar = metin.replace(/\r\n?/g, "\n").split("\n");
+  // Başlık ya satırda yalnız ya da iki nokta/tireyle ayrılmış ("المقدمة: …"); "المقدمة مرفقة" cümledir, başlık değil.
+  const baslik = (s: string) => {
+    const b = MUKADDIME_BASLIGI.exec(s);
+    if (!b) return false;
+    const kalan = s.slice(b[0].length).trim();
+    return !kalan || /[:：\-–]\s*$/.test(b[0]);
+  };
+  const i = satirlar.findIndex(baslik);
+  if (i < 0) return null;
+  // Başlıkla aynı satırda başlayan metin ("المقدمة: ...") da mukaddimenin ilk satırı.
+  const ilk = satirlar[i].replace(MUKADDIME_BASLIGI, "").trim();
+  const govde: string[] = ilk ? [ilk] : [];
+  for (const s of satirlar.slice(i + 1)) {
+    if (BOLUM_BASLIGI.test(s) || /https?:\/\//i.test(s)) break;
+    govde.push(s);
+  }
+  const m = govde.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  // Tek kelime ya da çok kısa: başlık geçiyor ama mukaddime değil ("المقدمة مرفقة").
+  return m.length >= 20 ? m : null;
+};
+
+export interface PostaMukaddimesi {
+  postaId: string;
+  zaman: string;
+  metin: string;
+}
+
+/*
+ * Paketin muhabirinden gelen, konusu paketle eşleşen (görev postasının konusu ya da strapı) ve görevden sonra
+ * gelen postalardaki mukaddimeler; yenisi önce. Aynı metin iki postada geçerse bir kez.
+ */
+export const postadakiMukaddimeler = (d: Durum, p: Paket): PostaMukaddimesi[] => {
+  const adresler = p.muhabirId ? muhabirAdresleri(kisiBul(d, p.muhabirId)) : [];
+  if (!adresler.length) return [];
+  const gorev = p.takdirBildirimi?.zaman ?? p.gorevZamani;
+  const sonuc: PostaMukaddimesi[] = [];
+  const gorulen = new Set<string>();
+  const postalar = [...(d.postaMesajlari ?? [])].sort((a, b) => b.zaman.localeCompare(a.zaman));
+  for (const m of postalar) {
+    if (m.giden || !adresler.includes(m.kimden.trim().toLowerCase())) continue;
+    if (gorev && m.zaman < gorev) continue;
+    const cekirdek = postaKonuCekirdegi(m.konu);
+    if (!cekirdek || konuDerecesi(d, p, cekirdek) === 0) continue;
+    const metin = mukaddimeAyikla(m.metin) ?? mukaddimeAyikla(yeniMetin(m.tamMetin || ""));
+    if (!metin || gorulen.has(metin)) continue;
+    gorulen.add(metin);
+    sonuc.push({ postaId: m.id, zaman: m.zaman, metin });
+  }
+  return sonuc;
+};

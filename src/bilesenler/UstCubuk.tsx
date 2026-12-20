@@ -356,16 +356,19 @@ export default function UstCubuk({
             >
               <CircleUser size={16} /> {t("profilim")}
             </a>
-            <button
-              className="acilir-satir"
-              onClick={() => {
-                setAcik("");
-                yeniTasarimKaydet(!yeniTasarim);
-              }}
-              data-tasarim-gecis
-            >
-              <Palette size={16} /> {t(yeniTasarim ? "eskiTasarimaDon" : "yeniTasarimiAc")}
-            </button>
+            {/* Eski tasarıma dönüş yalnız Ayarlar'da (kullanıcı: menüde arka kapı gibi duruyordu); eskideki yeniye buradan döner. */}
+            {!yeniTasarim && (
+              <button
+                className="acilir-satir"
+                onClick={() => {
+                  setAcik("");
+                  yeniTasarimKaydet(true);
+                }}
+                data-tasarim-gecis
+              >
+                <Palette size={16} /> {t("yeniTasarimiAc")}
+              </button>
+            )}
             <a
               className="acilir-satir"
               href="#/ayarlar"

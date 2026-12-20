@@ -13,6 +13,7 @@ import { DilGecmisiMenusu } from "./DilGecmisi";
 import { dilDenetmeniMi, masaBirimi, sadeEkranMi, yonetimdeMi } from "../yetki";
 import { MUHABIR_ALT, MUHABIR_MENUSU, maddeAdi, menuGruplari, muhabirMaddeleri, planlamaYeniMi } from "./AnaMenu";
 import { useYeniTasarim } from "../tasarimSecimi";
+import { altCubukAdresleri } from "./AltCubuk";
 
 /**
  * Telefonda "Menü"nün açtığı panel: kişi, kısayollar (renkli plan
@@ -35,6 +36,7 @@ export default function MobilMenu({
   const dilci = sadeEkranMi(ben);
   const muhabir = muhabirEkraniMi(ben) || dilci;
   const yeniTasarim = useYeniTasarim();
+  const altAdresler = altCubukAdresleri(ben, yeniTasarim);
 
   // Geri tuşu paneli kapatır (sayfadan çıkarıyordu); odak panele girer, arkadaki sayfa etkisiz.
   useGeriKapatir(true, onKapat);
@@ -131,7 +133,9 @@ export default function MobilMenu({
 
       {/* Masada (Programlar, Ekonomi, Spor) kendi menüsü (AnaMenu → masaMenusu). */}
       {!muhabir && menuGruplari(ben, yeniTasarim).map((g, i) => {
-        const maddeler = g.maddeler;
+        // Alt çubuktaki sayfa panelde tekrar edilmez; grubu boşalırsa grup da yok.
+        const maddeler = g.maddeler.filter((m) => !altAdresler.includes(m.sayfa === "ana" ? "#/" : `#/${m.sayfa}`));
+        if (!maddeler.length) return null;
         return (
           <section key={i} className={g.ad === "mgAdmin" ? "mobil-admin" : undefined} data-menu-admin={g.ad === "mgAdmin" || undefined}>
             {g.ad && (

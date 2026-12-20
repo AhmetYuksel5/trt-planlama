@@ -592,7 +592,7 @@ function IcerikPenceresi({ x, kapat }: { x: IcerikAcik; kapat: () => void }) {
             </div>
           ))}
         </dl>
-        {p.aciklama.trim() && <Icerik blok>{p.aciklama}</Icerik>}
+        {(p.mukaddime?.metin ?? p.aciklama).trim() && <Icerik blok>{p.mukaddime?.metin ?? p.aciklama}</Icerik>}
         <PaketMetniKarti paket={p} sade />
         <a className="sl-hepsi" href={`#/paketler/${p.id}/yapim`} data-dogrudan>
           {t("slPaketSayfasi")} <ArrowRight size={14} className="yon" aria-hidden="true" />

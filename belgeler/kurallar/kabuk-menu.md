@@ -162,6 +162,11 @@
   - Kurum yöneticisi: ana-sayfa-panel.md › Yönetim salonu.
   - Varsayılan üst kısayollar (`kisayol.ts → VARSAYILAN_KISAYOLLAR`): Next Day, Weekly, Aylık, Özel
     yayın, Takvim, Öneriler (Saha çıktı); kişinin kaydettiği kısayollar değişmez. Test `testler/menu-roller.cjs`.
+  - Ayarlar avatar menüsünde; masaların sol menüsünde altta ayrıca yok (muhabir ve dil denetmeninde altta
+    kalır: muhabir-dil-ekrani.md). Avatar menüsünde "Eski tasarıma dön" yok (tasarim.md).
+  - Ücretler sayfası kalktı (Muhasebe'nin işi); `#/ucretler` Muhasebe'yi açar.
+  - Telefonun Menü paneli alt çubuktaki sayfaları tekrar etmez (`AltCubuk.tsx → altCubukAdresleri`);
+    boşalan grup gösterilmez. Muhabirin panel listesi aynen kalır.
 
 ### Masaüstünde sol menü. Gruplar katlanır
 

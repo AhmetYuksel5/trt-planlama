@@ -85,15 +85,14 @@ const salonSekmeleri = (): { yol: string; ad: Anahtar; ikon: LucideIcon; say?: (
 /* Next Day sekmesi doğrudan yarının planını açar: liste sayfasından 19 piksellik bağlantıya basmak gerekiyordu. */
 const sekmeAdresi = (yol: string) => (yol === "ana" ? "#/" : yol === "nextday" ? "#/nextday/yarin" : `#/${yol}`);
 
-export default function AltCubuk({ ben, acik, menuAcik, onMenu }: { ben: Kisi; acik: string; menuAcik: boolean; onMenu: () => void }) {
-  const { t } = useDil();
+type AltSekme = { yol: string; ad: Anahtar; ikon: LucideIcon; say?: (d: Durum, ben: Kisi) => number };
+
+/* Alt çubuğun sekmeleri; Menü paneli bunları tekrar etmesin diye dışarıda (MobilMenu). */
+export const altSekmeler = (ben: Kisi, yeniTasarim: boolean): AltSekme[] => {
   const muhabir = muhabirEkraniMi(ben);
   const planlama = izinBirimi(ben.birim) === "planlama";
-  const yeni = typeof location !== "undefined" && location.hash.startsWith("#/oneriler/yeni");
-  const v = useVeri();
   const masa = masaBirimi(ben);
-  const yeniTasarim = useYeniTasarim();
-  const sekmeler: { yol: string; ad: Anahtar; ikon: LucideIcon; say?: (d: Durum, ben: Kisi) => number }[] = sadeEkranMi(ben)
+  return sadeEkranMi(ben)
     ? []
     : muhabir
     ? MUHABIR_SEKMELERI
@@ -106,6 +105,18 @@ export default function AltCubuk({ ben, acik, menuAcik, onMenu }: { ben: Kisi; a
     : planlamaYeniMi(ben, yeniTasarim)
     ? planlamaSekmeleri()
     : ADAYLAR.map((s) => ({ ...s, ad: muhabir && s.adMuhabir ? s.adMuhabir : s.ad })).filter((s) => sayfaGorebilir(ben, s.yol) && (s.muhabir === undefined || s.muhabir === muhabir) && (s.planlama === undefined || s.planlama === planlama)).slice(0, 4);
+};
+
+/* Alt çubukta duran adresler (Menü paneli bunları göstermez; kullanıcı: telefonda aynı sayfa iki yerde). */
+export const altCubukAdresleri = (ben: Kisi, yeniTasarim: boolean): string[] => altSekmeler(ben, yeniTasarim).map((s) => sekmeAdresi(s.yol));
+
+export default function AltCubuk({ ben, acik, menuAcik, onMenu }: { ben: Kisi; acik: string; menuAcik: boolean; onMenu: () => void }) {
+  const { t } = useDil();
+  const muhabir = muhabirEkraniMi(ben);
+  const yeni = typeof location !== "undefined" && location.hash.startsWith("#/oneriler/yeni");
+  const v = useVeri();
+  const yeniTasarim = useYeniTasarim();
+  const sekmeler = altSekmeler(ben, yeniTasarim);
   const hash = typeof location !== "undefined" ? location.hash : "";
   // Muhabirin takibi de öneri sayfasında açılıyor; o zaman vurgulu sekme Takiplerim (M-58), Önerilerim değil.
   const acilan = muhabir ? /^#\/oneriler\/([^/?]+)$/.exec(hash)?.[1] : undefined;

@@ -1126,7 +1126,6 @@ export const SAYFA_IZNI: Record<string, readonly BirimId[]> = {
   // Gelen paket videolarının vitrini (vitrin.ts): paketin üretimini izleyen birimler; muhabir yalnız kendi
   // paketlerinin videosunu görür (kullanıcı: muhabir kendi videosunun önizlemesini görsün; vitrinVideolari süzer).
   videolar: ["muhabir", "newsdesk", "output", "scriptEditor", "media", "planlama", "program", "ekonomi", "spor", "yonetim"],
-  ucretler: ["yonetim"],
   // Newsdesk'in masa kalıbındaki sayfası ("#/newsdesk/<bölüm>"; ekranlar/ana/Newsdesk.tsx).
   newsdesk: ["newsdesk", "planlama", "yonetim"],
   // Muhasebe: route ayrıca muhasebeGorebilir soruyor (kuraldaki kişiler).
