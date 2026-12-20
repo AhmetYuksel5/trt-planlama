@@ -182,9 +182,20 @@ export const postaVideoEslesmesi = (d: Durum, gelen: GelenEposta): PostaVideoEsl
  * satır başında duran bölüm: başlıktan sonraki satırlar, bir sonraki bölüm başlığına ya da bağlantıya kadar.
  * Başlıksız posta mukaddime sayılmaz: tahmin edilen metin açıklamanın yerine geçmesin.
  */
-const MUKADDIME_BASLIGI = /^[\s*•\-–#>]*(?:ال)?(?:مقدمة|مقدمه|انترو|إنترو)(?:\s+(?:التقرير|الخبر))?\s*[:：\-–]?\s*|^[\s*•\-–#>]*(?:intro|giriş|mukaddime)\s*[:：\-–]?\s*/iu;
-const BOLUM_BASLIGI =
-  /^[\s*•\-–#>]*(?:(?:ال)?(?:نص|ستاند|ستراب|سترابات|رابط|عنوان|سوت|مقابلة|مقابلات|لقاء|تعليق|جرافيك|غرافيك|صور)(?:\s+\S+)?|text|script|stand|ptc|strap|link|sot|gfx|metin|başlık)\s*[:：\-–]?\s*$|^[\s*•\-–#>]*(?:(?:ال)?(?:نص|ستاند|ستراب|سترابات|رابط|عنوان|سوت)|text|script|stand|ptc|strap|link|sot|gfx|metin)\s*[:：]/iu;
+/*
+ * Postalardaki biçimler (kullanıcının izniyle gerçek postalarda sayıldı): "المقدمة", "مقدمة:", "المقدمة //",
+ * "مقدمة التقرير :", "مقدمة المذيع :", "الانتروو//", "انترو:", "Intro:", "INTRO"; ayraç iki nokta, tire, "/"
+ * ya da "//". "انترو استاند أب" mukaddime değil (muhabirin girişteki stand-up'ı), alınmaz.
+ */
+const MUKADDIME_BASLIGI =
+  /^[\s*•\-–#>]*(?:(?:ال)?(?:مقدمة|مقدمه)(?:\s+(?:التقرير|الخبر|المذيع|الإخبارية|الاخبارية|اخبارية|إخبارية))?|(?:ال)?(?:انترو+|إنترو+)ا*|intro|giriş|mukaddime)\s*(?:[:：\-–/]+|\.{2,})?\s*/iu;
+/*
+ * Mukaddimeden sonraki bölümün başı (gerçek postalarda sayıldı): metin, stand/PTC, strap, SOT/VO, röportaj ve
+ * çevirisi, açıklama, ekip ve kod satırları, selamlama. Kısa satırda ve satır başındaysa bölüm başı sayılır.
+ */
+const BOLUM_SOZU =
+  /^[\s*•\-–#>]*(?:(?:ال)?(?:نص|ستا+ند|ستر+ا+ب|سترابات|رابط|عنوان|سوت|مقابل[ةا]ت?|لقاءا?ت?|تعليق|جرافيك|غرافيك|صور|ترجمة|تصريحا?ت?|شخصيات|جزء)|أسماء|اسماء|بي تي سي|text|script|stand|ptc|strap|link|sot|vo|gfx|metin|başlık|runs|vw code|outwords|تحياتي|مع التحية|خالص|شكرا|best regards|regards)(?![\p{L}])/iu;
+const bolumBasi = (s: string) => s.trim().length < 45 && BOLUM_SOZU.test(s);
 
 export const mukaddimeAyikla = (metin: string): string | null => {
   const satirlar = metin.replace(/\r\n?/g, "\n").split("\n");
@@ -193,7 +204,8 @@ export const mukaddimeAyikla = (metin: string): string | null => {
     const b = MUKADDIME_BASLIGI.exec(s);
     if (!b) return false;
     const kalan = s.slice(b[0].length).trim();
-    return !kalan || /[:：\-–]\s*$/.test(b[0]);
+    if (/استاند|ستاند|stand/i.test(kalan.slice(0, 12))) return false;
+    return !kalan || /(?:[:：\-–/]|\.{2,})\s*$/.test(b[0]);
   };
   const i = satirlar.findIndex(baslik);
   if (i < 0) return null;
@@ -201,37 +213,40 @@ export const mukaddimeAyikla = (metin: string): string | null => {
   const ilk = satirlar[i].replace(MUKADDIME_BASLIGI, "").trim();
   const govde: string[] = ilk ? [ilk] : [];
   for (const s of satirlar.slice(i + 1)) {
-    if (BOLUM_BASLIGI.test(s) || /https?:\/\//i.test(s)) break;
+    if (bolumBasi(s) || /https?:\/\//i.test(s)) break;
     govde.push(s);
   }
-  const m = govde.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  let m = govde.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  // Bölüm başı tanınmadıysa metnin tamamı gelir: mukaddime kısa (gerçek postalarda ortası ~400 harf), uzunsa ilk paragraf.
+  if (m.length > 1500) m = m.split(/\n\s*\n/)[0].trim();
   // Tek kelime ya da çok kısa: başlık geçiyor ama mukaddime değil ("المقدمة مرفقة").
   return m.length >= 20 ? m : null;
 };
 
 /*
  * Postadaki slug (kullanıcı: kod da yazışmada geçiyor). Önce başlıklı satır ("Slug: …", "السلاغ: …"), yoksa
- * metinde ya da ek adlarında kurumun kalıbında büyük harfli kod: tireli en az üç parça, içinde PKG
- * (CAIRO-NILEBOATS-PKG-RM). Bağlantının içindeki yazı sayılmaz; dosya uzantısı atılır. Tahmin yok: kalıba
- * uymayan kod alınmaz.
+ * metinde ya da ek adında tireli en az üç parçalı, içinde PKG olan kod. Gerçek postalarda çoğunlukla küçük
+ * harfle ve başlıksız ("gaza-health-pkg-oh", sonunda gün-ay "…-12-18" ya da "_TR1" gibi ek); büyük harfe
+ * çevrilir. Bağlantının içindeki yazı sayılmaz; dosya uzantısı atılır. Kalıba uymayan kod alınmaz.
  */
-const SLUG_BASLIGI = /^[\s*•\-–#>]*(?:slug|sulg|ال?سلا?[غج]|ال?سلق|الاسم المرجعي|كود التقرير|kod)\s*[:：\-–]\s*(\S+)/iu;
+const SLUG_BASLIGI = /^[\s*•\-–#>]*(?:slug|sulg|ال?سلا?[غج]|ال?سلق|الاسم المرجعي|كود التقرير|kod)\s*[:：\-–/]+\s*(\S+)/iu;
 const SLUG_KALIBI = /^[A-Z0-9]+(?:[-_][A-Z0-9]+){2,}$/;
-const slugMu = (x: string) => SLUG_KALIBI.test(x) && x.split(/[-_]/).some((y) => y === "PKG");
-const slugTemizle = (x: string) => x.replace(/\.(mp4|mov|mxf|m4v|avi|mkv|webm|docx?|pdf|txt)$/i, "").replace(/[.,;:،؛)\]]+$/, "").trim();
+const slugMu = (x: string) => SLUG_KALIBI.test(x) && x.split(/[-_]/).includes("PKG");
+const slugTemizle = (x: string) =>
+  x.replace(/\.(mp4|mov|mxf|m4v|avi|mkv|webm|docx?|pdf|txt)$/i, "").replace(/[.,;:،؛)\]]+$/, "").trim().toLocaleUpperCase("en");
 
 export const slugAyikla = (metin: string, ekler: string[] = []): string | null => {
   const temiz = metin.replace(/\r\n?/g, "\n").replace(/https?:\/\/\S+/gi, " ");
   for (const s of temiz.split("\n")) {
     const b = SLUG_BASLIGI.exec(s);
     if (!b) continue;
-    const k = slugTemizle(b[1]).toLocaleUpperCase("en");
+    const k = slugTemizle(b[1]);
     if (SLUG_KALIBI.test(k)) return k;
   }
-  // Başlıksız: yalnız yazıldığı gibi büyük harfli ve PKG'li kod (cümledeki sıradan tireli söz alınmasın).
+  // Başlıksız: PKG parçalı kod (cümledeki sıradan tireli söz alınmasın).
   for (const parca of [...ekler, ...(temiz.match(/[A-Za-z0-9][A-Za-z0-9._-]{6,}/g) ?? [])]) {
     const k = slugTemizle(parca);
-    if (slugMu(k)) return k.replace(/_/g, "-");
+    if (slugMu(k)) return k;
   }
   return null;
 };

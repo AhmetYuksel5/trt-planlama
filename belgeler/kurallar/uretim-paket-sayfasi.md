@@ -673,10 +673,16 @@
   `paketMetniDuzenle`ninki, adaylar posta görene). Kutudakiyle aynı aday gösterilmez.
 - Aday posta (`postaVideo.ts → postadakiMukaddimeler`, `postadakiSluglar`): paketin muhabirinden, konusu
   paketle eşleşen (görev postasının konusu ya da strapı; `konuDerecesi`), görevden sonra; yenisi önce.
-  - Mukaddime: başlıklı "المقدمة/مقدمة/Intro" bölümü (başlık satırda yalnız ya da iki noktayla; sonraki
-    bölüm başlığına ya da bağlantıya kadar). "المقدمة مرفقة" gibi cümle başlık değil.
-  - Slug: "Slug:/السلاغ:/kod:" satırı, yoksa metinde ya da ek adında yazıldığı gibi büyük harfli, tireli
-    en az üç parçalı ve PKG'li kod (uzantı atılır, `_` tireye döner); bağlantının içi sayılmaz.
+  - Biçimler gerçek postalarda sayıldı (kullanıcının izniyle; metin saklanmadı): başlıklı 292 postanın
+    256'sından mukaddime alınıyor, ortası ~310 harf.
+  - Mukaddime: "المقدمة", "مقدمة:", "المقدمة //", "مقدمة التقرير :", "مقدمة المذيع", "الانتروو//", "Intro:"
+    başlıklı bölüm (başlık satırda yalnız ya da ayraçla: iki nokta, tire, "/", ".."); sonraki bölüm başına
+    (metin, stand/PTC, strap, SOT/VO, röportaj, çeviri, ekip/kod satırı, selamlama) ya da bağlantıya kadar;
+    1500 harfi geçerse ilk paragraf. "المقدمة مرفقة" gibi cümle ve "انترو استاند أب" (muhabirin girişteki
+    stand-up'ı) mukaddime değil.
+  - Slug: "Slug:/السلاغ:/kod:" satırı, yoksa metinde ya da ek adında tireli en az üç parçalı, PKG'li kod.
+    Postalarda çoğunlukla küçük harfle ve başlıksız (sonunda gün-ay ya da "_TR1" gibi ek olabilir); büyük
+    harfe çevrilir, uzantı atılır, bağlantının içi sayılmaz.
   - Tahmin yok: başlıksız metin ve kalıba uymayan kod alınmaz. Test `testler/postadan-al.cjs`.
 - Bir süre Videolar'da ayrı alanla (`mukaddime`) gösteriliyordu; kalktı. Hareket türleri
   `mukaddimeAlindi`/`mukaddimeKaldirildi` eski kayıtlar için duruyor.
