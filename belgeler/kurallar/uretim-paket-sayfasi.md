@@ -585,6 +585,13 @@
 
 ## Videolar sayfası
 
+- Videoya basınca doğrudan oynar (kullanıcı: ikinci dokunuş istemesin; Videolar, paket sayfası, salon aynı
+  oynatıcı): doğrudan oynayan video (WeTransfer, Dropbox, doğrudan dosya, Drive) önce sesli başlatılır;
+  bağlantı kapıdan geç gelince tarayıcı basışın iznini düşürüp sesli oynatmayı reddediyor, o zaman sessiz
+  başlar ve videonun üstünde "Sesi aç" (`Videolar.tsx → KendiligindenVideo`, `data-vt-ses-ac`). Drive önce
+  doğrudan video (`uc?export=download`); büyük dosyada ya da paylaşım kapalıyken Drive sayfa döndürür, o zaman
+  Drive'ın oynatıcısı (orada oynat'a ayrıca basılır; `DriveOynatici`). Test `testler/video-otomatik.cjs`.
+
 - Videolar (`#/videolar`, menüde Paketler grubunda; kullanıcı: gelen paketlerin videoları YouTube gibi,
   başlık, kısa açıklama ve yapanla; ekstra bir şey değil, elimizdekinin başka gösterimi; süresi biten
   kendiliğinden kalksın). Kural `src/vitrin.ts` (saf, saklanmaz), ekran `ekranlar/Videolar.tsx`.

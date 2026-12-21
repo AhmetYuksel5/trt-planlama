@@ -6358,7 +6358,9 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .vt-oynatici-yer.drive { aspect-ratio: auto; position: relative; block-size: 0; padding-block-end: calc(56.25% + 72px); }
 .vt-oynatici-yer.drive > .vt-oynatici:not(.mini) { position: absolute; inset: 0; }
 .vt-oynatici { position: relative; block-size: 100%; background: #000; }
-.vt-oynatici-medya { block-size: 100%; }
+.vt-oynatici-medya { block-size: 100%; position: relative; }
+/* Sessiz başlayan videonun ses düğmesi (Videolar.tsx → KendiligindenVideo): videonun üstünde, sol üstte. */
+.vt-ses-ac { position: absolute; inset-block-start: 10px; inset-inline-start: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .72); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 .vt-oynatici-medya > iframe, .vt-oynatici-medya > video, .vt-wetransfer > video { display: block; inline-size: 100%; block-size: 100%; border: 0; background: #000; }
 .vt-wetransfer { position: relative; block-size: 100%; }
 .vt-dosyalar { position: absolute; inset-block-start: 8px; inset-inline: 8px; display: flex; gap: var(--ara-1); overflow-x: auto; scrollbar-width: none; }

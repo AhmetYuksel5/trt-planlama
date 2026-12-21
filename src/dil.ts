@@ -377,6 +377,7 @@ const M = {
   vtGrupDun: m("Dün", "أمس", "Yesterday"),
   vtGrupOnce: m("Önceki günler", "أيام سابقة", "Earlier"),
   vtAra: m("Başlık, muhabir, yer", "العنوان، المراسل، المكان", "Title, reporter, place"),
+  vtSesiAc: m("Sesi aç", "تشغيل الصوت", "Unmute"),
   vtOynat: m("Oynat", "تشغيل", "Play"),
   vtKaynaktaAc: m("Kaynakta aç", "افتح في المصدر", "Open at source"),
   vtHazirlaniyor: m("Hazırlanıyor", "جارٍ التحضير", "Preparing"),

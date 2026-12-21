@@ -1,4 +1,4 @@
-import { Clock, Download, ExternalLink, Film, Link2, Loader2, Package, Play, Search, X } from "lucide-react";
+import { Clock, Download, ExternalLink, Film, Link2, Loader2, Package, Play, Search, Volume2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, aktarimPaketi, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
 import { asamaListesi } from "../akis";
@@ -501,8 +501,8 @@ function Oynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: number) => v
     ilk.current = true;
     oynadi(boyut);
   };
-  // Çerçevede oynayanın "başladı" anı okunamıyor: çerçeve açıldığında sayılır.
-  const cerceve = !o.youtube && !!tr?.cerceve;
+  // Çerçevede oynayanın "başladı" anı okunamıyor: çerçeve açıldığında sayılır (Drive'da çerçeveye düşünce DriveOynatici sayar).
+  const cerceve = !o.youtube && !!tr?.cerceve && tr.servis !== "drive";
   useEffect(() => {
     if (cerceve) bir();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -517,10 +517,78 @@ function Oynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: number) => v
         referrerPolicy="strict-origin-when-cross-origin"
       />
     );
+  if (tr?.servis === "drive" && !tr.klasor && tr.cerceve) return <DriveOynatici o={o} cerceve={tr.cerceve} bir={bir} />;
   if (tr?.cerceve) return <iframe src={tr.cerceve} title={o.paket.baslik} allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer" />;
-  if (tr?.dogrudan && tr.medya === "video") return <video src={tr.dogrudan} controls autoPlay playsInline onPlaying={() => bir()} />;
+  if (tr?.dogrudan && tr.medya === "video") return <KendiligindenVideo src={tr.dogrudan} onPlaying={() => bir()} />;
   if (tr?.servis === "wetransfer") return <WeTransferOynatici o={o} oynadi={bir} />;
   return <KaynaktaAc o={o} />;
+}
+
+/*
+ * Kendiliğinden oynayan video (kullanıcı: videoya basınca doğrudan oynasın, ikinci dokunuş istemesin). Bağlantı
+ * kapıdan geç gelince (WeTransfer) tarayıcı basışın iznini düşürüp sesli oynatmayı engelliyor: önce sesli,
+ * olmazsa sessiz başlar, ses düğmesi videonun üstünde.
+ */
+function KendiligindenVideo({ src, onPlaying, onError, veri }: { src: string; onPlaying?: () => void; onError?: () => void; veri?: string }) {
+  const { t } = useDil();
+  const r = useRef<HTMLVideoElement>(null);
+  const [sessiz, setSessiz] = useState(false);
+  const baslat = () => {
+    const v = r.current;
+    if (!v) return;
+    v.play().catch(() => {
+      v.muted = true;
+      setSessiz(true);
+      void v.play().catch(() => undefined);
+    });
+  };
+  return (
+    <>
+      <video
+        ref={r}
+        src={src}
+        controls
+        playsInline
+        preload="metadata"
+        onLoadedMetadata={baslat}
+        onPlaying={onPlaying}
+        onError={onError}
+        onVolumeChange={() => r.current && !r.current.muted && setSessiz(false)}
+        data-vt-video={veri}
+      />
+      {sessiz && (
+        <button
+          type="button"
+          className="vt-ses-ac"
+          onClick={() => {
+            const v = r.current;
+            if (!v) return;
+            v.muted = false;
+            setSessiz(false);
+            void v.play().catch(() => undefined);
+          }}
+          data-vt-ses-ac
+        >
+          <Volume2 size={16} aria-hidden="true" /> {t("vtSesiAc")}
+        </button>
+      )}
+    </>
+  );
+}
+
+/*
+ * Drive: önce dosya doğrudan video olarak (kendiliğinden oynar); dosya büyükse ya da paylaşım kapalıysa Drive
+ * indirme yerine bir sayfa döndürüyor, o zaman Drive'ın oynatıcısı (orada oynat'a ayrıca basılır).
+ */
+function DriveOynatici({ o, cerceve, bir }: { o: VitrinOgesi; cerceve: string; bir: (boyut?: number) => void }) {
+  const [olmadi, setOlmadi] = useState(false);
+  const id = /\/file\/d\/([^/]+)/.exec(cerceve)?.[1];
+  useEffect(() => {
+    if (olmadi || !id) bir();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [olmadi]);
+  if (olmadi || !id) return <iframe src={cerceve} title={o.paket.baslik} allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer" />;
+  return <KendiligindenVideo src={`https://drive.google.com/uc?export=download&id=${id}`} onPlaying={() => bir()} onError={() => setOlmadi(true)} />;
 }
 
 function KaynaktaAc({ o, metin }: { o: VitrinOgesi; metin?: Anahtar }) {
@@ -628,17 +696,7 @@ function WeTransferOynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: nu
     );
   else if (secili && baglanti)
     govde = (
-      <video
-        key={baglanti}
-        src={baglanti}
-        controls
-        autoPlay
-        playsInline
-        preload="metadata"
-        onPlaying={() => oynadi(secili.boyut)}
-        onError={() => setBaglanti("oynatma")}
-        data-vt-video={secili.id}
-      />
+      <KendiligindenVideo key={baglanti} src={baglanti} onPlaying={() => oynadi(secili.boyut)} onError={() => setBaglanti("oynatma")} veri={secili.id} />
     );
   return (
     <div className="vt-wetransfer">
