@@ -25,7 +25,7 @@ import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
 import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
 import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
-import { anaVideoSec, ayniIsinSlugu, ayriPaket, postadakiMukaddimeler, postadakiVideolar, postaninPaketi, postaParcalari, slugAyikla, slugGunu, slugdanPaket, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
+import { anaVideoSec, ayniIsinSlugu, ayriPaket, postadakiMukaddimeler, postadakiVideolar, postaninPaketi, postaParcalari, slugAyikla, slugGunu, slugdanPaket, postaVideoSlugAcik, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
 import { transferCoz } from "./transfer";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
@@ -6737,6 +6737,7 @@ export const paketAciklamasiniPostadanAl = (ben: Kisi, paketId: string, postaId:
  * Newsdesk iade ettiyse; geliş anı postanın saati. Hareket "videoGeldi", seçen planlamacı.
  */
 export const paketVideosunuPostadanAl = (ben: Kisi, paketId: string, video: string): boolean => {
+  if (!postaVideoSlugAcik()) return false;
   let d = getir();
   const p = paketBul(d, paketId);
   if (!p || p.durum === "iptal" || !yapabilir(ben, "planDuzenle") || !postaGorebilir(ben) || !paketGorebilir(ben, p, d)) return false;
@@ -6760,7 +6761,7 @@ export interface GecmisVideoSonucu {
   durum: "yazildi" | "ilerledi" | PostaVideoNedeni;
 }
 export const gecmisPostaVideolari = (ben: Kisi): GecmisVideoSonucu[] | null => {
-  if (!postaGorebilir(ben)) return null;
+  if (!postaGorebilir(ben) || !postaVideoSlugAcik()) return null;
   const sinir = new Date(Date.now() - 45 * 86_400_000).toISOString();
   const postalar = (getir().postaMesajlari ?? []).filter((m) => !m.giden && m.zaman >= sinir).sort((a, b) => b.zaman.localeCompare(a.zaman));
   const sonuc: GecmisVideoSonucu[] = [];
@@ -6794,7 +6795,7 @@ export const gecmisPostaVideolari = (ben: Kisi): GecmisVideoSonucu[] | null => {
 let aktarimVideoDogrula: ((url: string) => Promise<boolean | null>) | null = null;
 export const aktarimDogrulayiciKur = (f: typeof aktarimVideoDogrula) => void (aktarimVideoDogrula = f);
 export const postaVideosunuIsle = (ben: Kisi | undefined, gelen: GelenEposta, gecmis = false): "ilerledi" | "yazildi" | "belirsiz" | null => {
-  if (!ben || !postaGorebilir(ben)) return null;
+  if (!ben || !postaGorebilir(ben) || !postaVideoSlugAcik()) return null;
   const e = postaVideoEslesmesi(getir(), gelen);
   if (!e) return null;
   if ("belirsiz" in e) return "belirsiz";
@@ -6871,7 +6872,7 @@ const eslesmeyiYaz = (ben: Kisi, gelen: GelenEposta, e: Extract<PostaVideoEslesm
  * bekliyorken tahmin edilmesin, seçilsin). Yalnız gönderenin video bekleyen paketlerinden biri.
  */
 export const postaVideosunuPaketeYaz = (ben: Kisi, mesajId: string, paketId: string): "ilerledi" | "yazildi" | null => {
-  if (!postaGorebilir(ben) || !yapabilir(ben, "paketGorevVer")) return null;
+  if (!postaGorebilir(ben) || !yapabilir(ben, "paketGorevVer") || !postaVideoSlugAcik()) return null;
   const d = getir();
   const m = (d.postaMesajlari ?? []).find((x) => x.id === mesajId);
   if (!m) return null;
@@ -11124,7 +11125,7 @@ const slugKapanisi = (d: Durum, gelen: GelenEposta): { p: Paket; slug: string; y
 };
 
 export const postaSlugunuIsle = (ben: Kisi | undefined, gelen: GelenEposta): boolean => {
-  if (!ben || !postaGorebilir(ben)) return false;
+  if (!ben || !postaGorebilir(ben) || !postaVideoSlugAcik()) return false;
   let d = getir();
   const k = slugKapanisi(d, gelen);
   if (!k) return false;
@@ -11187,7 +11188,7 @@ export const gecmisPostaAsamaSayisi = (ben: Kisi): number => {
 };
 
 export const gecmisPostaAsamalari = (ben: Kisi): { kapanan: number; video: number; metin: number } | null => {
-  if (!postaGorebilir(ben) || !yapabilir(ben, "paketGorevVer")) return null;
+  if (!postaGorebilir(ben) || !yapabilir(ben, "paketGorevVer") || !postaVideoSlugAcik()) return null;
   const once = new Set(getir().paketler.filter((p) => p.postaIle?.slug).map((p) => p.id));
   let video = 0, metin = 0;
   for (const g of gelenPostalar(getir())) {

@@ -1,3 +1,4 @@
+import { postaVideoSlugAcik } from "../../postaVideo";
 import { TransferKartlari } from "../../bilesenler/TransferKarti";
 import { postaAdresi } from "../../girisKodu";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
@@ -990,11 +991,12 @@ export function Posta({ ben }: { ben: Kisi }) {
         baslik={t("postaBasligi")}
         sagUc={
           <>
-            <button className="dugme dugme-ikincil dugme-ikon" onClick={() => setVideolar(gecmisPostaVideolari(ben) ?? [])} aria-label={t("pvTara")} title={t("pvTara")} data-posta-video-tara>
+            {/* Postadan video ve slug askıda (postaVideo.ts → postaVideoSlugAcik): iki tarama düğmesi de gizli. */}
+            {postaVideoSlugAcik() && <button className="dugme dugme-ikincil dugme-ikon" onClick={() => setVideolar(gecmisPostaVideolari(ben) ?? [])} aria-label={t("pvTara")} title={t("pvTara")} data-posta-video-tara>
               <Film size={18} />
-            </button>
+            </button>}
             {/* Geçmiş postalardan aşamalar (slug kapanışı, video, metin): önce sayı, onayla işler. */}
-            {yapabilir(ben, "paketGorevVer") && (
+            {postaVideoSlugAcik() && yapabilir(ben, "paketGorevVer") && (
               <button
                 className="dugme dugme-ikincil dugme-ikon"
                 onClick={() => {

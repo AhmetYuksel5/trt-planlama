@@ -3,6 +3,7 @@
 // Muhabirin postasındaki mukaddime/metin/stand ilgili kontrole düşer; video gelince bekleyen kontroller "posta
 // yoluyla" geçilir; yazışmadaki slug (Media Manager) paketi tamamlar, plandaysa postanın günüyle yayınlandı.
 // Plana girmemiş stok ve özel yayın paketine dokunulmaz. Aşama kutusunda "Posta yoluyla · otomatik", süre yok. Adlar kurgu.
+// Postadan video/slug askıda (postaVideo.ts → postaVideoSlugAcik): bu test kuralı anahtarı açarak sınar.
 const { chromium } = require(process.env.PW);
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -19,7 +20,7 @@ const once = (gun) => new Date(Date.now() - gun * 86400000).toISOString();
   const veri = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
   const paket = async (id) => (await veri()).paketler.find((x) => x.id === id);
   await p.goto(B);
-  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); localStorage.setItem("trt-planlama-posta-video-slug", "ac"); });
   await git("#/posta");
   const KONU = "تكليف تقرير | الصيادون في غزة يعودون إلى البحر";
   const KONU_S = "تكليف تقرير | مهرجان الزيتون السنوي في القرى الجبلية";
@@ -173,6 +174,19 @@ const once = (gun) => new Date(Date.now() - gun * 86400000).toISOString();
   ok(!pe.slug, "eski paket aday değil");
   await cek([posta("newsdesk.kurgu@kurgu.example", "Newsdesk", "سلاغ آخر", `night-market-pkg-zzq-1200-${kodlu.gun}`, 0.04)]);
   ok(!(await veri()).paketler.some((x) => x.slug?.startsWith("NIGHT-MARKET")), "kodu kimseye uymayan slug yazılmaz");
+
+  // 7c) Askıda (anahtar kapalı, varsayılan): slug'lı yeni posta işlenmez, Posta'daki tarama düğmeleri yok.
+  await p.evaluate(() => localStorage.removeItem("trt-planlama-posta-video-slug"));
+  await p.evaluate(([k]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const s = d.paketler.find((x) => x.id === "pa-kod");
+    d.paketler.unshift({ ...s, id: "pa-askida", slug: undefined, durum: "onaylandi", postaIle: undefined, yayinlandi: undefined });
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+  }, [K]);
+  await cek([posta("newsdesk.kurgu@kurgu.example", "Newsdesk", "سلاغ معلق", `river-flood-pkg-${kodlu.kod.toLowerCase()}-1200-${kodlu.gun}`, 0.03)]);
+  ok(!(await paket("pa-askida")).slug, "askıdayken slug yazılmaz");
+  ok((await p.locator("[data-posta-video-tara], [data-posta-asama-isle]").count()) === 0, "askıdayken tarama düğmeleri yok");
 
   // 8) 390 piksel taşma yok.
   for (const dil of ["tr", "ar"]) {

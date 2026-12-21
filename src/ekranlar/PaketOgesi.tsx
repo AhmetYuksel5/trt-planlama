@@ -8,7 +8,7 @@ import { yerelGun } from "../tarih";
 import { SERVIS_ADI, transferCoz } from "../transfer";
 import { anaVideoYap, paketAciklamasiniPostadanAl, paketVideosunuPostadanAl } from "../eylemler";
 import { postaGorebilir, yapabilir } from "../yetki";
-import { postadakiMukaddimeler, postadakiVideolar } from "../postaVideo";
+import { postadakiMukaddimeler, postadakiVideolar, postaVideoSlugAcik } from "../postaVideo";
 import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
 import { muhabirEkraniMi } from "../yapi";
 import { paketVideosu } from "../vitrin";
@@ -159,7 +159,7 @@ function PostadanAciklama({ ben, paket }: { ben: Kisi; paket: Paket }) {
   if (paket.durum === "iptal" || !yapabilir(ben, "planDuzenle") || !postaGorebilir(ben)) return null;
   const adaylar = postadakiMukaddimeler(v, paket).filter((x) => x.metin !== (paket.aciklama ?? "").trim());
   // Video yalnız boşsa ya da iade edildiyse (postadakiVideolar: yazışmadaki bağlantılar, gönderen kim olursa olsun).
-  const videolar = !paket.video?.trim() || paket.videoIade ? postadakiVideolar(v, paket) : [];
+  const videolar = postaVideoSlugAcik() && (!paket.video?.trim() || paket.videoIade) ? postadakiVideolar(v, paket) : [];
   if (!adaylar.length && !videolar.length) return null;
   const dugme = (tur: "aciklama" | "video", say: number) => (
     <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => setAcik(acik === tur ? "" : tur)} aria-expanded={acik === tur} data-postadan-al={tur === "aciklama" ? "mukaddime" : "video"}>

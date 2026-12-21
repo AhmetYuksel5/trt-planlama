@@ -4,6 +4,7 @@
 // mukaddime başlıklı "المقدمة" bölümü, slug "Slug:" satırı ya da PKG'li kod (ek adı dahil). Seçilen kutuya dolar,
 // Kaydet'le yazılır; başlıksız, başkasının, başka paketin, görevden önceki postası aday değil. Videolar'da düğme
 // yok. 390 pikselde taşma yok (tr, ar).
+// Postadan video/slug askıda (postaVideo.ts → postaVideoSlugAcik): bu test kuralı anahtarı açarak sınar.
 const { chromium } = require(process.env.PW);
 const B = "http://localhost:4173/";
 let gec = 0, kal = 0;
@@ -34,7 +35,7 @@ const formuAc = async (p, id) => {
   const hatalar = [];
   p.on("pageerror", (e) => hatalar.push(String(e)));
   await p.goto(B);
-  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); });
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-posta-video-slug", "ac"); });
   await gir(p, "pl1", "#/");
   const d = await p.evaluate(() => JSON.parse(localStorage.getItem("trt-planlama-v25")));
   const kalip = d.paketler.find((x) => x.muhabirId && x.durum !== "iptal" && !x.ozelId && !x.masaTakibi && d.kisiler.find((k) => k.id === x.muhabirId)?.birim === "muhabir");

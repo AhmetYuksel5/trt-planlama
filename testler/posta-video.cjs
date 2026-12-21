@@ -1,5 +1,6 @@
 // Görev postasının yanıtındaki video bağlantısı pakete (src/postaVideo.ts, eylemler.ts → postaVideosunuIsle).
 // Kutu kapı yerine window.__postaCek ile sahte; adresler ve adlar kurgusal.
+// Postadan video/slug askıda (postaVideo.ts → postaVideoSlugAcik): bu test kuralı anahtarı açarak sınar.
 const { chromium } = require(process.env.PW);
 const B = "http://localhost:4173/";
 const K = "trt-planlama-v25";
@@ -15,7 +16,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const veri = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
   const paket = async (id) => (await veri()).paketler.find((x) => x.id === id);
   await p.goto(B);
-  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); localStorage.setItem("trt-planlama-posta-video-slug", "ac"); });
   await git("#/posta");
 
   const STRAP_A = "افتتاح محطة تحلية المياه الجديدة في الساحل";

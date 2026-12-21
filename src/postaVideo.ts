@@ -494,6 +494,22 @@ export const ayniIsinSlugu = (a: string, b: string): boolean => {
  * önce, plan ya da teslim gününün ertesine; ikisi de yoksa görevden 7 gün. Tek aday ya da plan günü slug günü
  * olan tek aday; değilse hiçbiri.
  */
+/*
+ * Postadan video ve slug askıda (kullanıcı 21 Aralık 2026: sağlıklı çalışmıyor, askıya alınsın; gerçek veride
+ * paketlerin %5'i dolduruluyordu, kod+gün denemesinde altıda bir yanlış paket). Kapalıyken: gelen postada
+ * otomatik video/slug yok, Posta'daki geçmiş tarama düğmeleri ve paketteki "Video · Postadan al", Düzenle'deki
+ * slug adayları gizli; eylemler de reddeder. Kod duruyor: yeniden tasarım sonrası açılır. Testler ve kuru
+ * deneme için yalnız o tarayıcıda açılır (localStorage), kayda girmez.
+ */
+export const POSTA_VIDEO_SLUG_ANAHTARI = "trt-planlama-posta-video-slug";
+export const postaVideoSlugAcik = (): boolean => {
+  try {
+    return localStorage.getItem(POSTA_VIDEO_SLUG_ANAHTARI) === "ac";
+  } catch {
+    return false;
+  }
+};
+
 export const SLUG_KODU_BASI = "2026-12-21";
 export const slugMuhabirKodu = (slug: string): string | null => {
   const p = slug.split(/[-_]/);

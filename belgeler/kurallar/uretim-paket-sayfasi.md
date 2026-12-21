@@ -729,6 +729,19 @@
 
 ## Üretim aşamaları postadan
 
+- **Postadan video ve slug askıda** (kullanıcı 21 Aralık 2026: sağlıklı çalışmıyor; gerçek veride paketlerin
+  %5'i doluyordu, kod+gün denemesinde altıda bir yanlış paket). `postaVideo.ts → postaVideoSlugAcik` kapalı:
+  gelen postada otomatik video ve slug yok, Posta'daki iki geçmiş tarama düğmesi, paketteki "Video · Postadan
+  al" ve Düzenle'deki slug "Postadan al" gizli; eylemler de reddeder. Mukaddime ve metin parçaları sürüyor.
+  Kod silinmedi; testler anahtarı o tarayıcıda açar (`trt-planlama-posta-video-slug` = `ac`, kayda girmez).
+  Aşağıdaki kurallar anahtar açıkken geçerli.
+- Yeniden açmanın yolu (üç bağımsız incelemenin ortak sonucu): bağ tahminle değil kimlikle kurulur.
+  Görev postasının konusuna paketin kısa etiketi (çağrıdaki `ND-` gibi) ve gönderilen postanın Message-ID /
+  ConversationId'si pakete; Outlook'tan elle gönderen etiketli konuyu kopyalar. Bağı olmayan video ve slug
+  "Pakete bağla" kuyruğuna düşer, planlamacı seçer. Paketi kapatmak onaylı ve geri alınabilir. Açmadan önce
+  gölge kipte (yazmadan, "şunu yazardım" günlüğü) doğruluk ölçülür. Tahmin kuralları (şablon konusu, strap
+  benzerliği, bekleyen tek paket, kod+gün) kalkar.
+
 - Kullanıcı: planlama dışında kimse sistemi kullanmasa da aşamalar kayda geçsin; görev yazışması üretimin
   kendisi (metin, video, en son slug). Posta gelince kendiliğinden işlenir (`eylemler.ts → postaGeldi`:
   sırayla `postaMetniniIsle`, `postaVideosunuIsle`, `postaSlugunuIsle`). Paket `postaVideo.ts →
