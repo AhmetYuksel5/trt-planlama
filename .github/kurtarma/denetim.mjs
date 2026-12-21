@@ -13,7 +13,10 @@ const listele = async (kol) =>
 const sil = (d) => d.fields?.silindi?.booleanValue === true;
 const oku = (d) => { try { return JSON.parse(d.fields?.j?.stringValue ?? ""); } catch { return null; } };
 const veri = {};
-for (const kol of ["paketler", "planlar", "kisiler", "ozel", "postaMesajlari"]) {
+// Öneri, gelişme ve hareket (kullanıcı: plana eklendi görünen öneri planda yok; nerede kaldığı yalnız bunlardan anlaşılır).
+// DENETIM_EK boşsa eskisi gibi yalnız ilk beşi.
+const EK = (process.env.DENETIM_EK || "").split(",").filter(Boolean);
+for (const kol of ["paketler", "planlar", "kisiler", "ozel", "postaMesajlari", ...EK]) {
   veri[kol] = (await listele(kol)).filter((d) => !sil(d)).map(oku).filter(Boolean);
   console.log(kol, veri[kol].length);
 }
