@@ -45,6 +45,20 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   Her iki kurulum belgesi bilgisayardaki Claude'a ya da BT'ye verilir. `ayar.json` (bot hesabının
   şifresi), `auth/` ve durum dosyaları depoya girmez (`whatsapp/.gitignore`).
 
+## Sahadaki bot ve güncelleme
+
+- Kullanıcının botu ofisteki Mac'te (`~/wa-bot`, KURULUM-MAC.md), Windows'ta değil: talimat Mac Terminal'ine göre
+  verilir. Bu bulut oturumu o Mac'e bağlanamıyor (Remote Control listesinde yok); kullanıcı komutu kendisi çalıştırıp
+  ekranın fotoğrafını gönderir.
+- Güncelleme tek komutla, her adım ekrana yazılarak (kullanıcı: adım adım komutlarda nerede takıldığı belli olmuyordu):
+  `cd ~/wa-bot`, `./durdur.sh`, `bot.js cikis.js package.json`'ı depodan `curl` ile indir, sürüm satırı
+  (`grep -c 'teshis' bot.js` ve `package.json`'daki baileys), `npm install --no-fund --no-audit`, `node --check bot.js`,
+  `./baslat-hizmet.sh`, 90 sn bekle, log süzgeçle (`Grup listesi|HAZIR|BEKLE|HATA|DIKKAT|UYARI`, son 12 satır).
+  `ayar.json` ve `auth` dokunulmaz. Doğrulama deneme mesajıyla değil (kullanıcı: gruba bir şey yazılmasın): bot yeniden
+  başlayınca izlenen grupların son 3 günü telafiyle gelir, WhatsApp sayfasında bakılır.
+- 18 Aralık güncellemesi Mac'te yapılmadan kaldı (eski kod "gruplar gelmiyor"un sebebiydi); 21 Aralık'ta aynı komut
+  7.2.2 ile yeniden verildi.
+
 ## Kaynakta süzgeç (bot)
 
 - Grup listesi botun durum belgesinde (`WaDurum.gruplar`); tam yönetici izlenecekleri işaretler
