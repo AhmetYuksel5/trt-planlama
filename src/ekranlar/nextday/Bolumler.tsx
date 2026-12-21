@@ -20,6 +20,7 @@ import { bicimEki, gelismeBicimEki, paketNotEki, adParcalari, ekipAdi, planAdiYa
 import { baskaPlandaHazir, hazirSecilebilir } from "../../akis";
 import { useBen } from "../../oturum";
 import { vardiyaYaz, yerelGun } from "../../tarih";
+import { planCanliSirasi } from "../../beklenenSira";
 import { gelismeMuhabirleri, gelismeProgrami, kisiBul, ozelIcerikMi, paketBul, useVeri, type CanliYayin, type Durum, type EkipGoreviId, type Gelisme, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type PlanAdi } from "../../veri";
 import { OneriyiAc, useOneriSimgesi } from "../oneri/OneriyiAc";
 import { useTelefon } from "../takvim/ortak";
@@ -456,9 +457,7 @@ export function CanliListesi({ plan, canlilar, duzenler, planBaslikId }: { plan:
   return (
     <>
       {canlilar.length === 0 && form !== "yeni" && <Bos kucuk metin={t("kayitYok")} />}
-      {canlilar
-        .sort((a, b) => (a.tarih + a.saatGmt).localeCompare(b.tarih + b.saatGmt))
-        .map((c) =>
+      {planCanliSirasi(plan, canlilar).map((c) =>
           form === c.id ? (
             <CanliFormu key={c.id} plan={plan} planBaslikId={planBaslikId} mevcut={c} kapat={() => setForm("")} />
           ) : (

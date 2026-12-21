@@ -6,7 +6,7 @@ import { vardiyaYaz } from "./tarih";
 import { ciktiDili } from "./ornekDili";
 import { etiketBagi, etiketDugumu, haftaEtiketBagi, muhabirSatiri } from "./serbestBag";
 import { masaEtiketi } from "./masaEtiketi";
-import { planBeklenenleri } from "./beklenenSira";
+import { planBeklenenleri, planCanliSirasi } from "./beklenenSira";
 import { baslikBul, kisiBul, type Durum, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type NextDayPlan, type Paket, type SerbestBelge, type SerbestBlok } from "./veri";
 
 /**
@@ -108,7 +108,7 @@ export const yapidanIcerik = (d: Durum, plan: NextDayPlan): { belge: PmDugum; ha
     const x = paragraf(gelismeSatiri(gelismeGorunumu(d, g)), eski(g));
     return bag ? bagli(x, `g:${g.id}`) : x;
   };
-  const canlilar = (d.canliYayinlar ?? []).filter((c) => c.planId === plan.id).sort((a, b) => (a.tarih + a.saatGmt).localeCompare(b.tarih + b.saatGmt));
+  const canlilar = planCanliSirasi(plan, (d.canliYayinlar ?? []).filter((c) => c.planId === plan.id));
 
   if (plan.gorevlendirmeler.length) {
     n.push(bolum("muhabirHareketleri"));

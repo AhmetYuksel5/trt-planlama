@@ -292,6 +292,7 @@ import { baskasiUstlendi, parcaDevralabilir } from "./parcaUstlenme";
 import { URETIM_ASAMALARI, VARSAYILAN_URETIM_SABLONLARI, uretimAkisi, gecenAsamalar, gorevVerilmis, ilkDurak, yeniDurak, gfxAcik, gfxBekliyor, parcaDilSonrasi, parcaIlkAsama, type UretimParcalari, type UretimSablonu, type UretimYolHaritasi, type UretimYolu } from "./uretim";
 import { gunlukTutar, sahaGorevlendirmesi, sahaPaketiYaz, sahaTemiz, type SahaPaketMetni } from "./saha";
 import type { SahaPaketi } from "./veri";
+import { planCanliSirasi, yerineTasi } from "./beklenenSira";
 
 /**
  * Eylemler: kaydı değiştiren her şey buradan geçiyor.
@@ -3903,6 +3904,17 @@ export const beklenenSiraKaydet = (ben: Kisi, planId: string, ids: string[] | un
   planIcerik(ben, planId, (p) => {
     const { beklenenSira: _, ...temiz } = p;
     return ids?.length ? { ...temiz, beklenenSira: ids } : temiz;
+  });
+
+/*
+ * Canlı yayın sürüklenince (kullanıcı: mübaşirler arasında öncelik) `id` `hedef`in yerine geçer; sıra
+ * planın bütün canlıları üzerinden tutulur, başlık değişmez (başlığa bağlama canliBasligaBagla).
+ */
+export const canliSiraTasi = (ben: Kisi, planId: string, id: string, hedef: string) =>
+  planIcerik(ben, planId, (p, d) => {
+    const ids = planCanliSirasi(p, d.canliYayinlar.filter((c) => c.planId === planId)).map((c) => c.id);
+    const yeni = yerineTasi(ids, id, hedef);
+    return yeni === ids ? p : { ...p, canliSira: yeni };
   });
 
 export const planBaslikYerine = (ben: Kisi, planId: string, pbId: string, hedefId: string) =>

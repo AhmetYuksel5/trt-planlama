@@ -564,6 +564,16 @@
   aynı kayıt, belgede yerinde düzenlenir (taslakta `paketKaydet`, onaylıda
   `paketMetniDuzenle`; şeritte düzenle penceresi), aşağısı da düzelir. Test
   `testler/beklenen-elle.cjs`.
+  Canlı yayınlar (مباشر ve başlıkların LIVE satırları) arasında öncelik
+  (kullanıcı: mübaşirler sürüklenerek sıralansın): varsayılan gün ve saat,
+  planın elle sırası `NextDayPlan.canliSira` (`eylemler.ts → canliSiraTasi`,
+  kural `beklenenSira.ts → planCanliSirasi`, beklenenDuzeni gibi: sonradan
+  eklenen saatteki yerine). Aynı listedeki canlının üstüne bırakılınca
+  yerine geçer (`planSurukle.ts`, kaynak satırın listesi); مباشر başlığa
+  bağlı canlıları da gösterdiğinden aralarında sıralamak bağı değiştirmez,
+  bağ yalnız bölümün boş yerine ya da başlığa bırakınca. Belgede oklar da;
+  klasik ekran, belge ve serbest belge aynı sırayı okur. Test
+  `testler/canli-sira.cjs`.
 
 ### Gelişmeye bağlı PKG
 

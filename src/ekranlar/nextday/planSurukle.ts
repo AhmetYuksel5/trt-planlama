@@ -1,5 +1,5 @@
 import type { DragEvent, PointerEvent } from "react";
-import { beklenenSiraKaydet, canliBasligaBagla, gelismeSurukle, planBaslikYerine, planMuhabirSurukle } from "../../eylemler";
+import { beklenenSiraKaydet, canliBasligaBagla, canliSiraTasi, gelismeSurukle, planBaslikYerine, planMuhabirSurukle } from "../../eylemler";
 import { yerineTasi } from "../../beklenenSira";
 import type { Kisi, NextDayPlan } from "../../veri";
 
@@ -7,7 +7,7 @@ import type { Kisi, NextDayPlan } from "../../veri";
  * Next Day'de plan hazırlarken sürükle-bırak (kullanıcı: PKG'deki gibi öbür
  * işlemler de): gelişme başka başlığa, متابعات'e ya da başka gelişmenin yerine;
  * başlığın muhabiri başka başlığa ya da başka muhabirin yerine; canlı yayın
- * başlığa ya da "مباشر"a. Satırlar yalnız işaret taşır (`suruklenir`), karar
+ * başlığa ya da "مباشر"a, aynı bölümdeki canlının yerine (öncelik, `canliSiraTasi`). Satırlar yalnız işaret taşır (`suruklenir`), karar
  * plan kabının tek dinleyicisinde (`planSurukleKabi`): klasik ekran ve belge
  * (Yeni, Sütunlu, belge sayfası) aynı kuralla. PKG kendi düzeneğinde
  * (paketSurukle.ts), klasikte başlık sıralaması başlık kartında.
@@ -33,6 +33,8 @@ interface Oge {
   pb?: string;
 }
 let suruklenen: Oge | null = null;
+// Sürüklenen satırın listesi: canlı aynı listedeki satırın üstüne bırakılınca sırası değişir.
+let kaynakListe: HTMLElement | null = null;
 // Yazı alanında (yer, metin yerinde yazılıyor) başlayan sürükleme metin seçimidir, satırı taşımaz.
 let yazidan = false;
 
@@ -83,6 +85,15 @@ const hedefBul = (hedef: HTMLElement, o: Oge, plan?: NextDayPlan): Hedef | null 
     return { el: b, yerine: id, kenar: i < j ? ARA_ALT : ARA_UST };
   }
   const ayni = hedef.closest<HTMLElement>(`[data-sur="${o.tur}"]`);
+  if (ayni && o.tur === "canli" && ayni.parentElement === kaynakListe) {
+    // Aynı listedeki canlılar arasında öncelik (kullanıcı): hedefin yerine geçer; kenarı ekrandaki sıradan.
+    // مباشر başlığa bağlı canlıları da gösteriyor; aralarında sıralamak bağı değiştirmez.
+    if (ayni.dataset.surId === o.id) return null;
+    const ids = [...(ayni.parentElement?.querySelectorAll<HTMLElement>('[data-sur="canli"]') ?? [])].map((x) => x.dataset.surId ?? "");
+    const i = ids.indexOf(o.id);
+    const j = ids.indexOf(ayni.dataset.surId ?? "");
+    return { el: ayni, yerine: ayni.dataset.surId, kenar: i >= 0 && j >= 0 && i < j ? ARA_ALT : ARA_UST };
+  }
   if (ayni && o.tur !== "canli") {
     if (ayni.dataset.surId === o.id) return null;
     return { el: ayni, pb: ayni.dataset.surPb || undefined, yerine: ayni.dataset.surId };
@@ -116,6 +127,7 @@ export const planSurukleKabi = (ben: Kisi | null | undefined, plan: NextDayPlan)
       return;
     }
     suruklenen = { tur: el.dataset.sur as SurTuru, id: el.dataset.surId ?? "", pb: el.dataset.surPb || undefined };
+    kaynakListe = el.parentElement;
     e.dataTransfer.setData(OGE_TURU, suruklenen.id);
     e.dataTransfer.effectAllowed = "move";
     const bolge = suruklenen.tur === "baslik" ? el.closest<HTMLElement>("[data-nd-baslik]") : null;
@@ -159,6 +171,7 @@ export const planSurukleKabi = (ben: Kisi | null | undefined, plan: NextDayPlan)
       if (h.yerine) beklenenSiraKaydet(ben, plan.id, yerineTasi(beklenenIdleri(h.el), o.id, h.yerine));
     } else if (o.tur === "gelisme") gelismeSurukle(ben, o.id, h.pb, h.yerine);
     else if (o.tur === "muhabir" && o.pb && h.pb) planMuhabirSurukle(ben, plan.id, o.id, o.pb, h.pb, h.yerine);
+    else if (o.tur === "canli" && h.yerine) canliSiraTasi(ben, plan.id, o.id, h.yerine);
     else if (o.tur === "canli") canliBasligaBagla(ben, o.id, h.pb);
   },
 });

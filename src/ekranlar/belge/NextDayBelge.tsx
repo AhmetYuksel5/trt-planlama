@@ -47,8 +47,8 @@ import {
   sehirAr,
   hareketTuruBelge,
 } from "../../etiketler";
-import { takdirBildirildi, baslikDuzenle, canliKaydet, canliSil, ekipCikar, ekipGuncelle, ekipKisiDegistir, gelismeKaydet, gelismeSil, gelismeTasi, gorevlendirmeMetni, hazirPaketCikar, hazirPaketTasi, oncekiOnayla, paketKaydet, paketSil, paketStogaAl, paketStogaAlinabilir, paketTasi, planBaslikCikar, planBaslikTasi, planGorevlendirmeCikar, planGorevlendirmeTasi, planMuhabir, planMuhabirGuncelle, planMuhabirTasi, planMuhabirTbc, planBaslikLive, paketMetniDuzenlenebilir, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, beklenenSiraKaydet, gelismeInhouse } from "../../eylemler";
-import { planBeklenenleri } from "../../beklenenSira";
+import { takdirBildirildi, baslikDuzenle, canliKaydet, canliSil, ekipCikar, ekipGuncelle, ekipKisiDegistir, gelismeKaydet, gelismeSil, gelismeTasi, gorevlendirmeMetni, hazirPaketCikar, hazirPaketTasi, oncekiOnayla, paketKaydet, paketSil, paketStogaAl, paketStogaAlinabilir, paketTasi, planBaslikCikar, planBaslikTasi, planGorevlendirmeCikar, planGorevlendirmeTasi, planMuhabir, planMuhabirGuncelle, planMuhabirTasi, planMuhabirTbc, planBaslikLive, paketMetniDuzenlenebilir, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, beklenenSiraKaydet, gelismeInhouse, canliSiraTasi } from "../../eylemler";
+import { planBeklenenleri, planCanliSirasi } from "../../beklenenSira";
 import { vardiyaYaz } from "../../tarih";
 import {
   baslikBul,
@@ -391,9 +391,9 @@ export function NextDayBelgesi({
   const gorevlendirmeler = plan.gorevlendirmeler
     .map((id) => v.gorevlendirmeler.find((g) => g.id === id))
     .filter((g) => g !== undefined);
-  const canlilar = v.canliYayinlar
-    .filter((x) => x.planId === plan.id)
-    .sort((a, b) => (a.tarih + a.saatGmt).localeCompare(b.tarih + b.saatGmt));
+  // Sürüklenerek verilen öncelik (planCanliSirasi); yoksa saat sırası.
+  const canlilar = planCanliSirasi(plan, v.canliYayinlar.filter((x) => x.planId === plan.id));
+  const canliKomsu = (liste: CanliYayin[], i: number, yon: -1 | 1) => () => ben && canliSiraTasi(ben, plan.id, liste[i].id, liste[i + yon].id);
   // Genel "مباشر": özel yayının nafizesi yayının başlığında (kullanıcı: genel bölüme gelmez); başlığı yoksa burada.
   const genelCanlilar = canlilar.filter((x) => !(x.ozelId && x.planBaslikId));
   const paketler = v.paketler.filter(
@@ -1117,7 +1117,7 @@ export function NextDayBelgesi({
                             <p className="alt-baslik">
                               <bdi>LIVE</bdi>
                             </p>
-                            {pbCanli.map((x) => (
+                            {pbCanli.map((x, i) => (
                               <BelgeSatiri
                                 key={x.id}
                                 duzen={op}
@@ -1125,6 +1125,8 @@ export function NextDayBelgesi({
                                 onceki={x.onceki}
                                 serit={
                                   <SatirSeridi
+                                    yukari={yukari(i, canliKomsu(pbCanli, i, -1))}
+                                    asagi={asagi(i, pbCanli.length, canliKomsu(pbCanli, i, 1))}
                                     duzenle={() =>
                                       ac({ tur: "canli", mevcut: x })
                                     }
@@ -1394,7 +1396,7 @@ export function NextDayBelgesi({
               {(genelCanlilar.length > 0 || op) && (
                 <section data-bolum="canli" data-sur-canli>
                   <h2 className="kirmizi">{c("ciktiCanli")}</h2>
-                  {genelCanlilar.map((x) => (
+                  {genelCanlilar.map((x, i) => (
                     <BelgeSatiri
                       key={x.id}
                       duzen={op}
@@ -1402,6 +1404,8 @@ export function NextDayBelgesi({
                       onceki={x.onceki}
                       serit={
                         <SatirSeridi
+                          yukari={yukari(i, canliKomsu(genelCanlilar, i, -1))}
+                          asagi={asagi(i, genelCanlilar.length, canliKomsu(genelCanlilar, i, 1))}
                           duzenle={() => ac({ tur: "canli", mevcut: x })} ek={<><OneriyiAc oneriId={x.oneriId} kisa /><CanliSonucDugmeleri ben={ben} canli={x} /></>}
                           onceki={
                             x.onceki
@@ -1659,7 +1663,7 @@ export function NextDayBelgesi({
           {(genelCanlilar.length > 0 || op) && (
             <section data-bolum="canli" data-sur-canli>
               <h2 className="kirmizi">{c("ciktiCanli")}</h2>
-              {genelCanlilar.map((x) => (
+              {genelCanlilar.map((x, i) => (
                 <BelgeSatiri
                   key={x.id}
                   duzen={op}
@@ -1667,6 +1671,8 @@ export function NextDayBelgesi({
                   onceki={x.onceki}
                   serit={
                     <SatirSeridi
+                      yukari={yukari(i, canliKomsu(genelCanlilar, i, -1))}
+                      asagi={asagi(i, genelCanlilar.length, canliKomsu(genelCanlilar, i, 1))}
                       duzenle={() => ac({ tur: "canli", mevcut: x })} ek={<><OneriyiAc oneriId={x.oneriId} kisa /><CanliSonucDugmeleri ben={ben} canli={x} /></>}
                       onceki={
                         x.onceki
@@ -2003,7 +2009,7 @@ export function NextDayBelgesi({
                         <p className="alt-baslik">
                           <bdi>LIVE</bdi>
                         </p>
-                        {pbCanli.map((x) => (
+                        {pbCanli.map((x, i) => (
                           <BelgeSatiri
                             key={x.id}
                             duzen={op}
@@ -2011,6 +2017,8 @@ export function NextDayBelgesi({
                             onceki={x.onceki}
                             serit={
                               <SatirSeridi
+                                yukari={yukari(i, canliKomsu(pbCanli, i, -1))}
+                                asagi={asagi(i, pbCanli.length, canliKomsu(pbCanli, i, 1))}
                                 duzenle={() => ac({ tur: "canli", mevcut: x })} ek={<><OneriyiAc oneriId={x.oneriId} kisa /><CanliSonucDugmeleri ben={ben} canli={x} /></>} onceki={x.onceki ? () => ben && oncekiOnayla(ben, plan.id, { canli: x.id }) : undefined}
                                 cikar={
                                   !x.oneriId ||

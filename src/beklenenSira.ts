@@ -1,5 +1,5 @@
 import { pkgOnerisiMi } from "./etiketler";
-import { ozelIcerikMi, type Durum, type NextDayPlan, type Paket } from "./veri";
+import { ozelIcerikMi, type CanliYayin, type Durum, type NextDayPlan, type Paket } from "./veri";
 /*
  * Next Day'in beklenen paketlerinin (التقارير المتوقعة) sırası. Varsayılan
  * aşağıdaki başlıkların sırası (NextDayBelge.tsx → beklenenSirasi); planlamacı
@@ -61,3 +61,14 @@ export const planBeklenenleri = (d: Durum, plan: NextDayPlan): Paket[] => {
     plan.beklenenSira,
   );
 };
+
+/*
+ * Canlı yayınların (مباشر ve başlıkların LIVE satırları) sırası: varsayılan gün ve saat; planlamacı
+ * sürükleyerek öncelik verir (kullanıcı), plan onu `canliSira`da tutar. Sonradan eklenen canlı saat
+ * sırasındaki yerine girer (beklenenDuzeni). Ekran, belge ve çıktı hep bunu okur.
+ */
+export const planCanliSirasi = (plan: Pick<NextDayPlan, "canliSira">, canlilar: CanliYayin[]): CanliYayin[] =>
+  beklenenDuzeni(
+    [...canlilar].sort((a, b) => (a.tarih + a.saatGmt).localeCompare(b.tarih + b.saatGmt)),
+    plan.canliSira,
+  );

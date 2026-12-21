@@ -440,6 +440,8 @@ export interface NextDayPlan {
   hazirPaketler: string[];
   /** Beklenen paketlerin elle verilen sırası (paket kimlikleri); yoksa başlıkların sırası (`beklenenSira.ts`). */
   beklenenSira?: string[];
+  /** Canlı yayınların elle verilen sırası (canlı kimlikleri); yoksa saat sırası (`beklenenSira.ts` → `planCanliSirasi`). */
+  canliSira?: string[];
   basliklar: PlanBasligi[];
   /** Şablonun alındığı önceki plan. */
   kopyaKaynagi?: string;
