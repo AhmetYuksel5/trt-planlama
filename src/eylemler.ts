@@ -25,7 +25,7 @@ import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
 import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
 import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
-import { anaVideoSec, ayniIsinSlugu, ayriPaket, postadakiMukaddimeler, postadakiVideolar, postaninPaketi, postaParcalari, slugAyikla, slugGunu, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
+import { anaVideoSec, ayniIsinSlugu, ayriPaket, postadakiMukaddimeler, postadakiVideolar, postaninPaketi, postaParcalari, slugAyikla, slugGunu, slugdanPaket, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
 import { transferCoz } from "./transfer";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
@@ -11099,7 +11099,8 @@ const postaGunu = (zaman: string) => yerelGun(zaman);
 const slugKapanisi = (d: Durum, gelen: GelenEposta): { p: Paket; slug: string; yalniz?: true } | null => {
   const slug = slugAyikla(yeniMetin(gelen.metin) || gelen.metin, gelen.ekler ?? []);
   if (!slug) return null;
-  const p = postaninPaketi(d, gelen, false, slug, true);
+  // Önce görev yazışması, bulunamazsa slug'daki muhabir kodu ve gün (postaVideo.ts → slugdanPaket).
+  const p = postaninPaketi(d, gelen, false, slug, true) ?? slugdanPaket(d, slug, postaGunu(gelen.zaman ?? simdi()));
   if (!p) return null;
   /*
    * Kapanış Newsdesk'in ya da Media Manager'ın slug postasıyla (gerçek yazışmalarda sıra: muhabir metin ve video,

@@ -1,4 +1,5 @@
 import { baglantiAyikla, kisiBul, planBul, type Durum, type Paket } from "./veri";
+import { gunEkle } from "./tarih";
 import { postaKonuCekirdegi, yeniMetin, type GelenEposta } from "./eposta";
 import { muhabirAdresleri } from "./muhabirIletisim";
 import { gorevPostasi } from "./takdir";
@@ -485,6 +486,41 @@ export const ayniIsinSlugu = (a: string, b: string): boolean => {
  * Slug'daki yayın günü (gerçek postalarda "…-PKG-MAH-1200-18": 18'inde 12:00): son parça iki haneli gün.
  * Postanın gününe en yakın (10 gün öncesi ile 10 gün sonrası) o ayın günü; yoksa null.
  */
+/*
+ * Slug'dan paket (kullanıcı: slug'da muhabirin kodu var, GAZA-WINTER-PKG-MAH-1340-21: MAH muhabir, 21 gün; görevli
+ * o muhabirse ve gün tutuyorsa o paket, biraz esneterek). Görev yazışmasından paket bulunamayınca. Yalnız bu
+ * kuraldan sonra açılan paketler (kullanıcı: eski paketler değil, bundan sonrakiler; eskilerde plan günü çoğu
+ * zaman boştu, gerçek veride denendi: altıda bir yanlış pakete gidiyordu). Takip penceresi görevden bir gün
+ * önce, plan ya da teslim gününün ertesine; ikisi de yoksa görevden 7 gün. Tek aday ya da plan günü slug günü
+ * olan tek aday; değilse hiçbiri.
+ */
+export const SLUG_KODU_BASI = "2026-12-21";
+export const slugMuhabirKodu = (slug: string): string | null => {
+  const p = slug.split(/[-_]/);
+  const i = p.indexOf("PKG");
+  return i >= 0 && /^[A-Z]{2,5}$/.test(p[i + 1] ?? "") ? p[i + 1] : null;
+};
+export const slugdanPaket = (d: Durum, slug: string, postaGunu: string): Paket | null => {
+  const kod = slugMuhabirKodu(slug);
+  if (!kod) return null;
+  const muhabirler = new Set(d.kisiler.filter((k) => k.kisaltma?.toUpperCase() === kod).map((k) => k.id));
+  if (!muhabirler.size) return null;
+  const gun = slugGunu(slug, postaGunu) ?? postaGunu;
+  const hedef = (p: Paket) => planBul(d, p.planId)?.tarih ?? p.sonTarih?.slice(0, 10);
+  const adaylar = d.paketler.filter((p) => {
+    if (p.reddedildi || !["onaylandi", "uretimde", "tamamlandi"].includes(p.durum)) return false;
+    if (!p.muhabirId || !muhabirler.has(p.muhabirId) || (p.olusturma ?? "") < SLUG_KODU_BASI) return false;
+    if (p.slug && !ayniIsinSlugu(p.slug, slug)) return false;
+    const bas = (p.takdirBildirimi?.zaman ?? p.gorevZamani ?? p.olusturma ?? "").slice(0, 10);
+    const h = hedef(p);
+    if (!bas && !h) return false;
+    return gun >= gunEkle(bas || h!, -1) && gun <= gunEkle(h || bas, h ? 1 : 7);
+  });
+  if (adaylar.length === 1) return adaylar[0];
+  const tam = adaylar.filter((p) => hedef(p) === gun);
+  return tam.length === 1 ? tam[0] : null;
+};
+
 export const slugGunu = (slug: string, postaGunu: string): string | null => {
   const son = slug.split(/[-_]/).at(-1) ?? "";
   if (!/^\d{2}$/.test(son)) return null;

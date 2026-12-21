@@ -151,6 +151,29 @@ const once = (gun) => new Date(Date.now() - gun * 86400000).toISOString();
   await p.waitForTimeout(500);
   ok(/\b0\b/.test(soru), "ikinci kez: işlenecek yok");
 
+  // 7b) Slug'daki muhabir kodu ve gün (kullanıcı: GAZA-WINTER-PKG-MAH-1340-21, MAH muhabir): konusu hiçbir görev
+  // postasına uymayan Newsdesk postası, kodu ve günü tutan yeni pakete yazılır; kuraldan önce açılmış eski paket aday değil.
+  const kodlu = await p.evaluate(([k]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const sablon = d.paketler.find((x) => x.id === "pa-sade");
+    const plan = d.planlar.find((x) => x.id === sablon.planId);
+    const kod = d.kisiler.find((x) => x.id === "mu1").kisaltma.toUpperCase();
+    const yeni = { ...sablon, durum: "onaylandi", slug: undefined, yayinlandi: undefined, postaIle: undefined, takdirBildirimi: undefined, olusturma: new Date().toISOString(), gorevZamani: new Date(Date.now() - 864e5).toISOString() };
+    d.paketler.unshift(
+      { ...yeni, id: "pa-kod", baslik: "عاصفة بحرية تضرب الساحل" },
+      { ...yeni, id: "pa-kod-eski", baslik: "تقرير قديم عن الساحل", planId: sablon.planId, olusturma: "2026-11-01T09:00:00.000Z" },
+    );
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+    return { kod, gun: plan.tarih.slice(8) };
+  }, [K]);
+  await cek([posta("newsdesk.kurgu@kurgu.example", "Newsdesk", "سلاغ اليوم", `sea-storm-pkg-${kodlu.kod.toLowerCase()}-1200-${kodlu.gun}`, 0.05)]);
+  const pk = await paket("pa-kod"), pe = await paket("pa-kod-eski");
+  ok(pk.slug === `SEA-STORM-PKG-${kodlu.kod}-1200-${kodlu.gun}` && pk.durum === "tamamlandi", "slug muhabir kodu ve günle yeni pakete yazıldı: " + pk.slug + " " + pk.durum);
+  ok(!pe.slug, "eski paket aday değil");
+  await cek([posta("newsdesk.kurgu@kurgu.example", "Newsdesk", "سلاغ آخر", `night-market-pkg-zzq-1200-${kodlu.gun}`, 0.04)]);
+  ok(!(await veri()).paketler.some((x) => x.slug?.startsWith("NIGHT-MARKET")), "kodu kimseye uymayan slug yazılmaz");
+
   // 8) 390 piksel taşma yok.
   for (const dil of ["tr", "ar"]) {
     await p.setViewportSize({ width: 390, height: 844 });

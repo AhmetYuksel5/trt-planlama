@@ -755,6 +755,14 @@
   yayınlandı (`yayinlandi.kisiId` sistem); gün slug'daki günden (`…-PKG-MAH-1200-18`: 18'i; `slugGunu`),
   yoksa postanın günü. Planın hazır paket eşitlemesi planın kendi paketinin bu izine dokunmaz. Hareket
   `postaIleTamamlandi`, paket başına bir kez (`postaIle.slug`); sonra gelen düzeltilmiş slug yalnız yazılır.
+  - Görev yazışmasından paket bulunamazsa slug'daki muhabir kodu ve gün (`postaVideo.ts → slugdanPaket`;
+    kullanıcı: `GAZA-WINTER-PKG-MAH-1340-21`, MAH muhabirin kodu, 21 gün). Kod muhabirin kısaltmasıyla
+    (`Kisi.kisaltma`) eşleşir; takip penceresi görevden bir gün önce, plan ya da teslim gününün ertesine
+    (ikisi yoksa görevden 7 gün). Tek aday ya da plan günü slug günü olan tek aday; değilse yazılmaz.
+    Yalnız `SLUG_KODU_BASI`'tan (21 Aralık 2026) sonra açılan paketler (kullanıcı: eski paketler değil,
+    bundan sonrakiler; gerçek veride eski paketlerde denendi, plan günü çoğu boştu, altıda bir yanlış
+    pakete gidiyordu). Kurumun kodu sistemdeki kısaltmadan farklıysa (gerçek veride üçte bir) kısaltma
+    Kişiler'de kurumun koduyla düzeltilir.
   - Birden çok farklı kod geçen posta listedir (planlamanın plan postası): slug sayılmaz.
   - Slug kayıttaki bir paketinkiyle aynıysa konu aranmaz (`postaninPaketi(…, slug)`).
   - Ad kısmı benzemeyen slug (aynı iplikte başka işin kodu) paketin slug'ının üstüne yazılmaz
