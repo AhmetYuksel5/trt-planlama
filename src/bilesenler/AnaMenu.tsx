@@ -355,7 +355,7 @@ export const adminGrubu = (ben: Kisi, organizasyon?: Madde, ek: (Madde | undefin
  */
 /*
  * Yönetim salonunun menüsü (kullanıcı: menüler olabildiğince sade; kalabalık menü ve iş akışı ayrıntısı
- * yok): beş bölüm, salonla aynı (Özet, Planlar, İçerikler, Ekip, Raporlar). Planların ve paketlerin
+ * yok): beş bölüm, salonla aynı (Özet, Planlar, İçerikler, Ekip, Raporlar), Planlar'ın altında Takvim. Planların ve paketlerin
  * çalışma sayfaları aramada ve salonun "Planın kendisini aç" bağlantısında. Altta yalnız yetkisi olanın
  * yönetim sayfaları (organizasyon, muhasebe; tam yönetici hesap sayfaları da).
  */
@@ -369,6 +369,8 @@ export const yoneticiMenusu = (ben: Kisi): Grup[] => {
   const ana: Madde[] = [
     { sayfa: "ana", ad: "slOzet", kisa: "slOzet", ikon: House },
     bolum("salon/planlar", "slPlanlar", CalendarDays),
+    // Planlama takvimi (kullanıcı: yöneticide kalkmıştı, menüde olsun).
+    tablodan("takvim"),
     bolum("salon/icerikler", "slIcerikler", Clapperboard),
     bolum("salon/ekip", "slEkip", Users),
     bolum("salon/raporlar", "slRaporlar", ChartColumn),

@@ -81,7 +81,8 @@
   şeridi) kalktı.
   - Beş bölüm, menüyle aynı: Özet (`#/`), Planlar, İçerikler, Ekip, Raporlar (`#/salon/<bölüm>`,
     izin `sayfaGorebilir("salon")`: kapsamı olan). Menü (`AnaMenu.tsx → yoneticiMenusu`, tür "yonetim";
-    kademedeki müdür ve tam yönetici) yalnız bu beşi; altında "Yönetim"de kademedeki müdürün Muhasebe'si
+    kademedeki müdür ve tam yönetici) bu beşi ve Planlar'ın altında Planlama takvimi (`#/takvim`; kullanıcı:
+    yöneticide kalkmıştı, menüde olsun; görünümü salonunki, `salon-sayfasi`); altında "Yönetim"de kademedeki müdürün Muhasebe'si
     (muhasebe.md) ve yetkisi varsa Organizasyon; tam yönetici bunları ayrı Admin grubunda görür
     (kabuk-menu.md › Menünün rolleri). Next Day, Weekly, paketler, öneriler menüde değil: salonun
     "Planın kendisini aç" bağlantısında. Telefonun alt çubuğu Özet, Planlar, İçerikler, Raporlar; Ekip

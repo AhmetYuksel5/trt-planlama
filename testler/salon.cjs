@@ -64,6 +64,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator('[data-birim-menusu="yonetim"]').count()) === 1, "yöneticinin menüsü");
   const yollar = await p.locator("#ana-menu a[href^='#/']").evaluateAll((l) => l.map((a) => a.getAttribute("href")));
   ok(["#/ana", "#/salon/planlar", "#/salon/icerikler", "#/salon/ekip", "#/salon/raporlar"].every((y) => yollar.includes(y)), "menüde Özet, Planlar, İçerikler, Ekip, Raporlar");
+  ok(yollar.includes("#/takvim"), "menüde Planlama takvimi (kullanıcı: yöneticide kalkmıştı)");
   ok(!yollar.some((y) => ["#/nextday", "#/haftalik", "#/uretim", "#/hareketler", "#/oneriler", "#/posta", "#/gorevler"].includes(y)), "menüde iş sayfaları yok: " + yollar.join(" "));
   const ray = await p.locator("#ana-menu").evaluate((e) => getComputedStyle(e).backgroundColor);
   ok(ray === "rgb(15, 30, 58)", "menü lacivert: " + ray);
