@@ -120,6 +120,9 @@
     Planlama'nın sayfası yöneticiye karmakarışık), masa sayfalarının kalıbında: Görevli, Üretimde, Hazır,
     Yayında (son yedi gün) kutuları ve alanın paketleri, salt okunur (`salon.ts → haberMasasi`: Next Day
     planlarının haber paketleri; masa, stok, özel yayın değil; "yayında" salonun yayına giren tanımıyla).
+    Output müdürü de görür (kullanıcı: Haber masası Output'u doğrudan ilgilendiriyor): kapsamında Output olan
+    müdürde Haber masası ve Ekip (muhabirler, performans sayfası) açık (`Salon.tsx → useKapsam`: `haberli`,
+    `muhabirli`); masanın kolları her müdürde haber, feature, özel.
   - Görünüm birliği (kullanıcı: masalar ve öbür sayfalar ortak içerikten gelip eklenmiş gibi duruyordu):
     yöneticinin açtığı her sayfa salonun temasında (`Kabuk.tsx`: `salon-sayfasi` her sayfada; fildişi ya da
     gece zemin, lacivert vurgu, altın işaret, serif sayfa adı; masanın kendi rengi yerine altın; kutu ve

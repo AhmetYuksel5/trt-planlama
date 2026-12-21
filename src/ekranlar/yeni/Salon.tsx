@@ -126,10 +126,13 @@ const Bosluk = ({ metin }: { metin: string }) => <p className="sl-bos">{metin}</
 
 function useKapsam(ben: Kisi) {
   const ks = kapsam(ben)!;
+  // Output müdürü de (kullanıcı: Haber masası Output'u doğrudan ilgilendiriyor; muhabirleri de görsün).
+  const output = ks.birimler.includes("output");
   return {
     ks,
     planli: ks.birimler.includes("planlama"),
-    muhabirli: ks.birimler.includes("muhabir"),
+    haberli: ks.birimler.includes("planlama") || output,
+    muhabirli: ks.birimler.includes("muhabir") || output,
     masalar: MASA_BIRIMLERI.filter((b) => ks.birimler.includes(b)),
   };
 }
@@ -139,7 +142,7 @@ function useKapsam(ben: Kisi) {
 function Ozet({ ben }: { ben: Kisi }) {
   const { t, dil } = useDil();
   const v = useVeri();
-  const { ks, planli, muhabirli, masalar } = useKapsam(ben);
+  const { ks, planli, haberli, muhabirli, masalar } = useKapsam(ben);
   const B = bugun();
   const hy = haftalikYayin(v, ks.kollar, B);
   const r = rapor(v, 7, ks.kollar);
@@ -165,11 +168,11 @@ function Ozet({ ben }: { ben: Kisi }) {
           <PlanKartlari />
         </Bolum>
       )}
-      {(planli || masalar.length > 0) && (
+      {(haberli || masalar.length > 0) && (
         <Bolum no={no++} baslik={t("slMasalar")} veri="masalar">
           <div className="sl-masalar">
             {/* En büyük masa haber masası (kullanıcı): önce o, yöneticiye özel sayfasıyla. */}
-            {planli && <HaberMasaKarti ben={ben} />}
+            {haberli && <HaberMasaKarti />}
             {masalar.map((b) => (
               <MasaKarti key={b} birim={b} />
             ))}
@@ -500,11 +503,13 @@ function PlanKartlari() {
 const HABER_ALAN_ADI: Record<HaberAlani, Anahtar> = { gorevli: "hmGorevli", uretimde: "hmUretimde", hazir: "hmHazir", yayinda: "hmYayinda" };
 const HABER_ALAN_IKONU: Record<HaberAlani, ReactNode> = { gorevli: <UserCheck size={20} />, uretimde: <Clapperboard size={20} />, hazir: <CheckCheck size={20} />, yayinda: <Radio size={20} /> };
 
-function HaberMasaKarti({ ben }: { ben: Kisi }) {
+/* Haber masasının kolları her müdürde aynı (Output müdürünün kapsamında haber kolu yok, masayı yine görür). */
+const HABER_KOLLARI = ["haber", "feature", "ozel"] as const;
+
+function HaberMasaKarti() {
   const { t } = useDil();
   const v = useVeri();
-  const { ks } = useKapsam(ben);
-  const m = haberMasasi(v, ks.kollar, bugun());
+  const m = haberMasasi(v, HABER_KOLLARI, bugun());
   return (
     <article className="sl-kart" data-sl-masa="haber">
       <div className="sl-kart-bas">
@@ -532,9 +537,9 @@ function HaberMasaKarti({ ben }: { ben: Kisi }) {
 function HaberMasasi({ ben, alan: ilk }: { ben: Kisi; alan?: string }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
-  const { ks, planli } = useKapsam(ben);
+  const { haberli } = useKapsam(ben);
   const B = bugun();
-  const m = haberMasasi(v, ks.kollar, B);
+  const m = haberMasasi(v, HABER_KOLLARI, B);
   const alan: HaberAlani = (HABER_ALANLARI as readonly string[]).includes(ilk ?? "") ? (ilk as HaberAlani) : (HABER_ALANLARI.find((a) => m[a].length) ?? "gorevli");
   const alt: Record<HaberAlani, string> = {
     gorevli: t("hmGorevliAlt"),
@@ -545,7 +550,7 @@ function HaberMasasi({ ben, alan: ilk }: { ben: Kisi; alan?: string }) {
   return (
     <>
       <AltBas ben={ben} baslik={t("hmHaberMasasi")} />
-      {!planli ? (
+      {!haberli ? (
         <Bosluk metin={t("slEkipKapsamDisi")} />
       ) : (
         <div className="prg-masa masa-haber" data-haber-masasi>

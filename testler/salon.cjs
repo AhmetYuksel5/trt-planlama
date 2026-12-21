@@ -139,6 +139,23 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator("[data-sl-rapor]").count()) >= 4, "rapor kapakları");
   ok((await p.locator("[data-sl-rapor]").first().getAttribute("href")).startsWith("#/oneri-raporu/"), "kapak raporu açar");
 
+  // Output müdürü (kullanıcı: Haber masası Output'u doğrudan ilgilendiriyor; muhabirleri de görsün): Output düğümündeki yönetici.
+  await p.evaluate(() => {
+    const k = "trt-planlama-v25"; const d = JSON.parse(localStorage.getItem(k));
+    d.kisiler = d.kisiler.map((x) => (x.id === "ou1" ? { ...x, birim: "bOutput", rol: "yonetici" } : x));
+    localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
+  });
+  await gir("#/", "ou1");
+  ok((await p.locator('[data-sl-masa="haber"]').count()) === 1, "Output müdürü Haber masasını görür");
+  ok((await p.locator('[data-sl-bolum="ekip"]').count()) === 1, "Output müdürü Özet'te Ekip'i görür");
+  await gir("#/salon/haber", "ou1");
+  ok((await p.locator("[data-hm-kutu]").count()) === 4, "Output müdürü Haber masası sayfasında");
+  await gir("#/salon/ekip", "ou1");
+  ok((await p.locator("[data-sl-ekip-satir]").count()) >= 3, "Output müdürü muhabirleri görür");
+  const ouKim = await p.locator("[data-sl-ekip-satir]").first().getAttribute("data-sl-ekip-satir");
+  await gir(`#/muhabirler/${ouKim}/rapor`, "ou1");
+  ok((await p.locator(`[data-muhabir-sayfasi="${ouKim}"] [data-ms-kutu="rapor"]`).count()) === 1, "Output müdürü muhabirin performansını açar");
+
   // 7. Program müdürü: kendi kapsamı (masa), planlar ve muhabirler yok.
   await gir("#/", "yo2");
   ok((await p.locator('[data-salon="ozet"]').count()) === 1, "Program müdürü salonda");

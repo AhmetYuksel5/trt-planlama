@@ -5653,6 +5653,15 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
   max-inline-size: 9.5em; white-space: normal; box-shadow: inset -1px 0 0 var(--cizgi);
 }
 .tablo.or-matris td:first-child small { display: block; color: var(--sonuk); }
+/*
+ * Kaydırma kutusunun yanlarında iç boşluk yok (kullanıcı: yana kaydırınca yapışık sütunun solundan arkadaki
+ * hücreler görünüyordu; yapışık sütun kutunun iç boşluğunun içinde duruyordu). Boşluk başlıkta ve hücrelerde.
+ */
+html.yeni-tasarim .kart.or-matris-sar, .kart.or-matris-sar { padding-inline: 0; }
+.or-matris-sar > :is(h3, h4, p) { padding-inline: var(--ara-4); }
+.tablo.or-matris th:first-child, .tablo.or-matris td:first-child { padding-inline-start: var(--ara-4); }
+/* Tablonun içindeki uzun satır (gönderilmeyenler, ayrıntı) tabloyla kaymaz: görünen genişlikte, solda yapışık. */
+.tablo.or-matris tr:is(.or-ozet-satiri, .or-ayrinti-satiri) td > * { position: sticky; inset-inline-start: var(--ara-4); max-inline-size: calc(100vw - 4 * var(--ara-4)); }
 .tablo.or-matris th:first-child { background: var(--yuzey-2); }
 /* Muhabirlerin önerileri: başlık sütunu sarılır, kişi değişince ince ayraç. */
 .tablo.or-oneri-tablosu td.or-metin { white-space: normal; min-inline-size: 14em; text-align: start; }
