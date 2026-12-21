@@ -72,6 +72,33 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(p.url().includes(`#/paketler/${ids.s}`), "paketin sayfasına gitti");
   ok((await p.locator('dialog[open] [data-posta-sablon="gorev-program"][aria-pressed="true"]').count()) === 1, "posta penceresi şablonla açık");
 
+  // 4. Spor masasının görev paketi (kullanıcı: Spor'a stoktan gönderdiğimiz görevlendirmeyle aynı; birimin görüşü postada).
+  const spor = await p.evaluate(() => {
+    const k = "trt-planlama-v25", d = JSON.parse(localStorage.getItem(k));
+    const muhabir = d.kisiler.find((x) => x.birim === "muhabir" && (x.kurumEposta || x.eposta) && !x.pasif);
+    const o = d.oneriler.find((x) => x.muhabirId && !x.paketId);
+    const pk = d.paketler.find((x) => !x.ozelId && x.durum !== "iptal" && !["program"].includes(x.masaTakibi) && x.id !== o.paketId && !x.programBolumu);
+    Object.assign(o, { tur: "spor", paketBasligi: "مباراة نهائي الكأس للتجربة" });
+    Object.assign(pk, { tur: "spor", masaTakibi: "spor", durum: "onaylandi", oneriId: o.id, muhabirId: muhabir.id, baslik: "مباراة نهائي الكأس للتجربة", stok: undefined, planId: undefined, planBaslikId: undefined, takdirBildirimi: undefined, ozelId: undefined, gorev: undefined, kosul: undefined, masraflar: undefined, sonTarih: "2026-12-22", programBolumu: undefined });
+    d.masaSorulari = [...(d.masaSorulari || []), { id: "ms-spor-t", oneriId: o.id, birim: "spor", soran: "pl1", zaman: "2026-12-19T10:00:00Z", cevap: { kabul: true, kisiId: "pl1", zaman: "2026-12-19T11:00:00Z", not: "نوصي بالتركيز على الجماهير" } }];
+    d.geriBildirimSablonlari = (d.geriBildirimSablonlari || []).filter((x) => x.id !== "stok-gorev");
+    localStorage.setItem(k, JSON.stringify(d));
+    return pk.id;
+  });
+  await git(`#/paketler/${spor}`);
+  await menu();
+  await p.locator("[data-gorev-postasi]").click(); await p.waitForTimeout(400);
+  const sd = p.locator("dialog[open]").last();
+  ok((await sd.locator('[data-posta-sablon="gorev-stok"][aria-pressed="true"]').count()) === 1, "Spor görevinde stok görevlendirmesi şablonu");
+  const sk = await sd.locator("[data-posta-yeni-konu]").inputValue();
+  const sm = await sd.locator("[data-posta-yeni-metin]").inputValue();
+  ok(sk.includes("تكليف مقترح تقرير للرياضة") && sk.includes("مباراة نهائي الكأس للتجربة"), "konu stok görevlendirmesi gibi, للرياضة: " + sk);
+  ok(sm.includes("{tablo}"), "tablonun yeri metinde (gönderilirken tabloya döner)");
+  ok(sm.includes("رأي القسم:\nنوصي بالتركيز على الجماهير") && sm.indexOf("رأي القسم") < sm.lastIndexOf("تحياتي"), "birimin görüşü kapanıştan önce");
+  await sd.locator("[data-posta-yeni-gonder]").click(); await p.waitForTimeout(600);
+  d = await veri();
+  ok(!!d.paketler.find((x) => x.id === spor).takdirBildirimi, "Spor görevinde iz pakette");
+
   // 3. Ayarlar'da Programlar görevinin şablonu
   await git("#/ayarlar");
   ok((await p.locator('[data-gb-sablonu="program-gorev"]').count()) === 1, "Ayarlar'da Programlar görevi şablonu");

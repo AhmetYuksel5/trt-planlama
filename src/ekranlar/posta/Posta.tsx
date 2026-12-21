@@ -717,6 +717,8 @@ export interface PostaSablonu {
   /** Gönderilen konu ve metinle: iz onları saklıyor (görevlendirme kartı). */
   gitti?: (e: { konu: string; metin: string }) => void;
   duzenleFormu?: ReactNode;
+  /** Metindeki {tablo} yerine stok görevlendirmesinin tablosu (takdir.ts → postaGovdesi): düz metin ve HTML. */
+  govde?: (metin: string) => { metin: string; html?: string };
 }
 
 function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { ben: Kisi; grup: string; kapat: () => void; acildi: (konuKimligi: string) => void; ilk?: { kime: string[]; konu: string; bcc?: string[]; yanitlanan?: string; konuKimligi?: string }; sablonlar?: PostaSablonu[]; secili?: string }) {
@@ -738,15 +740,16 @@ function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { 
     if (!hazir) return;
     setGonderiliyor(true);
     let alicilar = { kime, cc: tekil([...cc, ...(grup ? [grup] : [])]).filter((a) => !kime.includes(a)) };
+    const g = sablonlar.find((x) => x.id === secilen)?.govde?.(metin.trim()) ?? { metin: metin.trim() };
     if (GERCEK) {
-      const r = await postaGonder({ kime, cc, bcc, konu: konu.trim(), metin: metin.trim(), ...(ilk?.yanitlanan && { yanitlanan: ilk.yanitlanan }) });
+      const r = await postaGonder({ kime, cc, bcc, konu: konu.trim(), metin: g.metin, ...(g.html && { html: g.html }), ...(ilk?.yanitlanan && { yanitlanan: ilk.yanitlanan }) });
       setGonderiliyor(false);
       if (!r.tamam) return bildir(gonderimHatasi(r, t));
       alicilar = { kime: r.veri.kime, cc: r.veri.cc };
     } else setGonderiliyor(false);
     // Yanıtta giden balon muhabirin postasının sohbetine düşer.
     const konuKimligi = ilk?.konuKimligi || postaKonuCekirdegi(konu) || `pk-${Date.now().toString(36)}`;
-    postaGidenEkle(ben, konuKimligi, konu.trim(), metin.trim(), grup, alicilar);
+    postaGidenEkle(ben, konuKimligi, konu.trim(), g.metin, grup, alicilar);
     sablonlar.find((x) => x.id === secilen)?.gitti?.({ konu: konu.trim(), metin: metin.trim() });
     bildir(t("bPostaGonderildi"));
     acildi(konuKimligi);

@@ -59,6 +59,7 @@ export const CIKTI_SOZLUGU: readonly (readonly [string, string, string])[] = [
   ["المعادل البصري أو الخطة التصويرية", "Görsel karşılık ya da çekim planı", "Visuals or shooting plan"],
   ["مدة التسليم المتوقعة", "Tahmini teslim", "Expected delivery"],
   ["تكاليف إضافية", "Ek masraf", "Extra costs"],
+  ["رأي القسم", "Birimin görüşü", "Unit's view"],
   ["الدولة | المدينة", "Ülke | Şehir", "Country | City"],
   ["اليوم", "Gün", "Day"],
   ["التاريخ", "Tarih", "Date"],

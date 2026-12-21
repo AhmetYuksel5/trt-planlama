@@ -279,13 +279,13 @@ const jihaRengi = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined,
   return "beyaz";
 };
 
-const satirKur = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, haftaId?: string): TabloSatiri => {
+const satirKur = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, haftaId?: string, pk?: Paket): TabloSatiri => {
   const pid = k?.aktarim?.paketId ?? o?.paketId;
-  const p = pid ? d.paketler.find((x) => x.id === pid) : undefined;
+  const p = pk ?? (pid ? d.paketler.find((x) => x.id === pid) : undefined);
   const muhabirId = k?.muhabirler[0] ?? o?.muhabirId ?? p?.muhabirId;
   const durum = durumBul(d, o, k, p);
   return {
-    id: o ? `o-${o.id}` : `k-${k!.id}`,
+    id: o ? `o-${o.id}` : k ? `k-${k.id}` : `p-${p!.id}`,
     oneri: o,
     kalem: k,
     haftaId: k ? haftaId : undefined,
@@ -454,6 +454,9 @@ export const masrafYayilimi = (s: TabloSatiri) => (s.sahaAlt ? 0 : 1 + (s.sahaAd
 /* Kalemin tablodaki satırı (görevlendirme postası, takdir.ts): öneriden geldiyse önerisiyle. */
 export const kalemSatiri = (d: Durum, k: HaftalikKalem, haftaId?: string): TabloSatiri =>
   satirKur(d, k.oneriId ? d.oneriler.find((o) => o.id === k.oneriId) : undefined, k, haftaId);
+
+/* Masanın görev paketinin satırı (takdir.ts → masaGorevEpostasi): önerisi ve paketin kendisiyle. */
+export const paketSatiri = (d: Durum, p: Paket): TabloSatiri => satirKur(d, p.oneriId ? d.oneriler.find((o) => o.id === p.oneriId) : undefined, undefined, undefined, p);
 
 /* Kopya, baskı ve posta için satırın açık tonu (xlsx.ts → TONLAR ile aynı). */
 export const TON_RENGI: Record<TabloRengi, string> = { beyaz: "#ffffff", mor: "#ece2f7", mavi: "#e1ecfb", sari: "#fdf2c8", yesil: "#e2f1df" };

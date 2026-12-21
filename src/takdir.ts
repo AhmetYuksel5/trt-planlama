@@ -4,7 +4,7 @@ import { muhabirAdresi, muhabirAdresleri } from "./muhabirIletisim";
 import { ciktiTarihi } from "./dil";
 import { kisiAr, paketYeri, sehirAr } from "./etiketler";
 import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
-import { aylar, kalemSatiri, masrafMetni, postaTablosu } from "./stokTablosu";
+import { aylar, kalemSatiri, masrafMetni, paketSatiri, postaTablosu, type TabloSatiri } from "./stokTablosu";
 import { paketinMasasi } from "./yetki";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Oneri, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
 import { gundemde, kalemKesin, kalemTeslimGunu } from "./haftalik";
@@ -354,10 +354,31 @@ export const programGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: Ger
  * Programlar'ınki, öbürü PKG geri bildirimi.
  */
 export type GorevPostasiTuru = "takdir" | "ozel" | "program" | "stok";
-export const gorevPostasiTuru = (p: Paket): GorevPostasiTuru => (p.ozelId && p.gorev ? "ozel" : paketinMasasi(p) === "program" ? "program" : "takdir");
+export const gorevPostasiTuru = (p: Paket): GorevPostasiTuru =>
+  p.ozelId && p.gorev ? "ozel" : paketinMasasi(p) === "program" ? "program" : p.masaTakibi === "spor" ? "stok" : "takdir";
 export const gorevPostasi = (d: Durum, p: Paket, gonderen?: Kisi): TakdirEpostasi => {
   const tur = gorevPostasiTuru(p);
-  return tur === "ozel" ? ozelGorevEpostasi(d, p, gonderen) : tur === "program" ? programGorevEpostasi(d, p, gonderen) : takdirEpostasi(d, p, gonderen);
+  const e = tur === "ozel" ? ozelGorevEpostasi(d, p, gonderen) : tur === "program" ? programGorevEpostasi(d, p, gonderen) : tur === "stok" ? masaGorevEpostasi(d, p, gonderen) : takdirEpostasi(d, p, gonderen);
+  return { ...e, metin: gorusuYaz(e.metin, birimGorusu(d, p.oneriId)) };
+};
+
+/*
+ * Birimin görüşü görevlendirme postasında (kullanıcı: birimin görüşü görevlendirme postasına eklensin): masanın
+ * "Uygundur" yanıtındaki not. Masaya sorma kuralı notu muhabirin ekranına koymuyor; postada Planlama gönderirken
+ * görür, isterse siler. Yeri masraf gibi kapanış satırının önü.
+ */
+export const birimGorusu = (d: Pick<Durum, "masaSorulari">, oneriId?: string): string => {
+  if (!oneriId) return "";
+  const l = (d.masaSorulari ?? []).filter((m) => m.oneriId === oneriId && m.cevap?.kabul && m.cevap.not?.trim());
+  return l.sort((a, b) => a.zaman.localeCompare(b.zaman)).at(-1)?.cevap?.not?.trim() ?? "";
+};
+export const gorusuYaz = (govde: string, gorus: string): string => {
+  if (!gorus || govde.includes(gorus)) return govde;
+  const satir = `${ct("رأي القسم")}:\n${gorus}`;
+  const l = govde.split("\n");
+  const i = l.findIndex((x) => KAPANIS.test(x.trim()));
+  if (i < 0) return `${govde.replace(/\s+$/, "")}\n\n${satir}`;
+  return [...l.slice(0, i), satir, "", ...l.slice(i)].join("\n");
 };
 
 /*
@@ -411,15 +432,25 @@ const JIHA_STILI = (tur: IcerikTuru, renk: string, program: boolean) =>
 
 export const stokGorevEpostasi = (d: Durum, k: HaftalikKalem, haftaId?: string, gonderen?: Kisi, s: GeriBildirimSablonu = stokGorevSablonu(d)): TakdirEpostasi => {
   const satir = kalemSatiri(d, k, haftaId);
-  const m = kisiBul(d, k.muhabirler[0]);
   const o = oneriBul(d, k.oneriId);
-  // Önerisiz kalemde program kalemde (postada seçilir).
-  const pid = postaProgrami(o, satir.paket) ?? k.programId;
-  const program = pid ? (d.programlar ?? []).find((p) => p.id === pid) : undefined;
-  const tablo = postaTablosu(satir);
   // Masa önerinin son halinden (kullanıcı: Stok'ta masa değişince CC eski masada kalıyordu); kalem ve öneri artık
   // birlikte değişiyor (eylemler.ts → masaYay), önceden ayrışmış kayıtta öneri kazanır.
-  const tur = o?.tur ?? k.tur;
+  // Önerisiz kalemde program kalemde (postada seçilir).
+  return stokGorevi(d, satir, kisiBul(d, k.muhabirler[0]), o?.tur ?? k.tur, postaProgrami(o, satir.paket) ?? k.programId, gonderen, s);
+};
+
+/*
+ * Spor masasının görev paketi (kullanıcı: Spor için görevlendirilen içeriğin postası, Spor'a stoktan
+ * gönderdiğimiz görevlendirmeyle aynı gitsin): stok görevlendirmesi şablonu, satır paketin kendisinden.
+ */
+export const masaGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildirimSablonu = stokGorevSablonu(d)): TakdirEpostasi => {
+  const satir = paketSatiri(d, p);
+  return stokGorevi(d, satir, kisiBul(d, p.muhabirId), oneriBul(d, p.oneriId)?.tur ?? p.tur, postaProgrami(oneriBul(d, p.oneriId), p), gonderen, s);
+};
+
+const stokGorevi = (d: Durum, satir: TabloSatiri, m: Kisi | undefined, tur: IcerikTuru, pid: string | undefined, gonderen: Kisi | undefined, s: GeriBildirimSablonu): TakdirEpostasi => {
+  const program = pid ? (d.programlar ?? []).find((p) => p.id === pid) : undefined;
+  const tablo = postaTablosu(satir);
   const a: Record<string, string> = {
     hitap: m?.kadin ? ct("الزميلة العزيزة") : ct("الزميل العزيز"),
     ad: kisiAr(m).split(/\s+/)[0] ?? "",

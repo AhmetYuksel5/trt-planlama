@@ -795,7 +795,8 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
   yönlendirilsin; tek pencere olduğu için plan ekranlarında da var,
   eylemler `eylemler.ts → oneriMasayaSor`, `masaSorusunuYanitla`,
   `oneriGorevlendir`. Soru öneriden ayrı kayıtta (`Durum.masaSorulari`,
-  `MasaSorusu`; yapay zeka görüşü gibi): masanın notu muhabire gitmesin;
+  `MasaSorusu`; yapay zeka görüşü gibi): masanın notu muhabirin ekranına girmez
+  (yalnız görevlendirme postasında "رأي القسم", uretim-paket-sayfasi.md);
   kısıtlı kişi koleksiyonu dinlemiyor, kural okutmuyor, soru hareketleri
   (`MASA_HAREKETLERI`) muhabirin erişim listesine ve öneri geçmişine girmez.
 

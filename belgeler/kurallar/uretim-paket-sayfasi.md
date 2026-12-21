@@ -436,8 +436,12 @@
   içeriği kendi şablonu, Programlar paketi "Programlar görevi" (`PROGRAM_GOREV_SABLONU`, metni
   kurumun: hitap, «{program}», ريلز ve sabit görsel, teslim "25 نوفمبر 2026" biçiminde, PlannersFlow'a
   geçiş notu; program adı bölümden, Planlama'nın seçtiği programdan ya da adaylardan; destek numarası
-  depoda değil, {telefon} gönderenin telefonu), öbürü PKG geri bildirimi (plansız pakette gün teslim
-  günü). Ayarlar › Muhabire geri bildirim'de ve pencerede düzenlenir (`TakdirFormu tur`). Gidince iz
+  depoda değil, {telefon} gönderenin telefonu), Spor masasının görev paketi (`masaTakibi` spor)
+  Stok görevlendirmesi (kullanıcı: Spor'a stoktan gönderdiğimizle aynı gitsin; `masaGorevEpostasi`, satır
+  `stokTablosu.ts → paketSatiri`; metinde `{tablo}` yeri, pencere gönderirken tabloyu HTML'e çevirir:
+  `PostaSablonu.govde`), öbürü PKG geri bildirimi (plansız pakette gün teslim
+  günü). Birimin görüşü (masanın "Uygundur" notu, `birimGorusu`) her görev postasında kapanıştan önce
+  "رأي القسم:" ile (kullanıcı; `gorusuYaz`), gönderen pencerede silebilir. Ayarlar › Muhabire geri bildirim'de ve pencerede düzenlenir (`TakdirFormu tur`). Gidince iz
   `Paket.takdirBildirimi` (`gorevPostasiGitti`, hareket `takdirBildirildi`), düğme yeşil, yeniden
   gönderim sorulur. Şartlı paket kabul edilince (Şartlı kabul bekleyenler, ana pano, paket sayfası;
   `sartliKabulEt`) bildirimde "Görevlendirme postası" düğmesi paketin sayfasına gidip pencereyi açar

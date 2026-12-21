@@ -3,7 +3,7 @@ import { saatYaz, tarihYaz, useDil } from "../dil";
 import { gorevPostasiGitti, gorevPostasiGonderebilir, paketDurum } from "../eylemler";
 import { gorevBilgisi } from "../gorevBilgisi";
 import { muhabirAdresi } from "../muhabirIletisim";
-import { gorevPostasi, gorevPostasiTuru } from "../takdir";
+import { gorevPostasi, gorevPostasiTuru, postaGovdesi } from "../takdir";
 import { getir, kisiBul, paketBul, useVeri, type Kisi, type Paket } from "../veri";
 import { geriBildirimSablonuDuzenler, sartGorur } from "../yetki";
 import { useBen } from "../oturum";
@@ -172,6 +172,8 @@ export function useGorevPostasi(ben: Kisi, paket: Paket) {
       cc: e.cc,
       bcc: e.bcc,
       gitti: (x) => gorevPostasiGitti(ben, paket.id, x),
+      // Spor görevi stok görevlendirmesi gibi tablolu (takdir.ts → masaGorevEpostasi).
+      ...(e.tablo && { govde: (x: string) => postaGovdesi({ ...e, metin: x }) }),
       ...(geriBildirimSablonuDuzenler(ben) ? { duzenleFormu: <TakdirFormu ben={ben} tur={tur} /> } : {}),
     };
     pencere = <IsPostasiPenceresi ben={ben} kisi={muhabir} konu={paket.baslik} sablonlar={[sablon]} secili={sablon.id} kapat={() => setAcik(false)} />;
