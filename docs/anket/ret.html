@@ -95,6 +95,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="liste" id="g-kalite"></div>
   <h2 data-t="kosulBaslik"></h2>
   <div class="liste" id="g-kosul"></div>
+  <!-- Anketten gelen öneriler oylamanın içinde, Diğer'in üstünde (kullanıcı: en altta oylamada değilmiş gibi duruyordu). -->
+  <h2 data-t="onerilerBaslik"></h2>
+  <div class="liste" id="g-oneri"></div>
   <h2 data-t="diger"></h2>
   <div class="liste" id="g-diger"></div>
   <label class="ad" for="not" style="max-width:none;margin-top:16px"><span data-t="not"></span>
@@ -109,8 +112,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <p class="verenler" id="verenler"></p>
   <h2 data-t="notlarBaslik"></h2>
   <ul class="notlar" id="notlar"></ul>
-  <h2 data-t="onerilerBaslik"></h2>
-  <div class="liste" id="g-oneri"></div>
 </div></main>
 <script>
 {
@@ -295,7 +296,8 @@ function ciz() {
     const m = document.createElement("span"); m.dir = "auto"; m.textContent = o.not;
     li.append(sm, m); ul.append(li);
   }
-  const eksik = NEDENLER.filter(([id]) => !secim[id]).length;
+  // Anketten gelen öneriler de oylamanın parçası (kullanıcı: normal oylamaya katılsın): seçilmeden kaydedilmez.
+  const eksik = NEDENLER.filter(([id]) => !secim[id]).length + oneriler.filter((o) => !osecim[o.id]).length;
   const ad = $("ad").value.trim();
   $("kaydet").disabled = !yuklendi || eksik > 0 || ad.length < 2 || !degisti;
   let d = durum;
