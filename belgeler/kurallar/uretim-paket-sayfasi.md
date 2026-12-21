@@ -360,7 +360,11 @@
   (`gorevPostasinaGit`) sayfaya.
 - Süresi dolan video (`vitrin.ts → paketVideosu`: WeTransfer/Smash 7 gün; kullanıcı: işe yaramayan koca
   alan kalmasın): kutu çizilmez, künyede klip kodu ve "<servis> bağlantısının süresi doldu". Süresiz
-  bağlantı (Drive, YouTube) sayfada hep oynar; vitrinin 30 günü yalnız Videolar'ın.
+  bağlantı (Drive, Dropbox) sayfada hep oynar; vitrinin 30 günü yalnız Videolar'ın.
+- YouTube bağlantısı paketin videosu sayılmaz (kullanıcı: "YouTube linkleri video olarak kabul
+  edilmesin"; muhabirler haberi YouTube'dan göndermiyor, bağlantı kaynak ya da kanal): `vitrin.ts →
+  youtubeMu`. Videolar'da, paket sayfasında, salonda çıkmaz, oynatılmaz; video kutusuna girilince uyarı
+  ve düğme kapalı, video aşamasını geçirmez. Kayıttaki eski bağlantı silinmez, yalnız gösterilmez.
 - Yapım dosyası (`#/paketler/<id>/yapim`; bildirimin aşama kutusu bağlantısı da buraya düşer): ürüne
   geri bağlantı, muhabir çipi, işlemler, görev künyesi, yapım aşamaları (`PaketSeridi sayfada`) ve tam
   künye, karar düğmeleri (geri alma, stoka dönüş, Newsdesk reddi, yapılmadı), Newsdesk notları,
@@ -592,7 +596,7 @@
   doğrudan video (`uc?export=download`); büyük dosyada ya da paylaşım kapalıyken Drive sayfa döndürür, o zaman
   Drive'ın oynatıcısı (orada oynat'a ayrıca basılır; `DriveOynatici`). Test `testler/video-otomatik.cjs`.
 
-- Videolar (`#/videolar`, menüde Paketler grubunda; kullanıcı: gelen paketlerin videoları YouTube gibi,
+- Videolar (`#/videolar`, menüde Paketler grubunda; kullanıcı: gelen paketlerin videoları bir video sitesi gibi,
   başlık, kısa açıklama ve yapanla; ekstra bir şey değil, elimizdekinin başka gösterimi; süresi biten
   kendiliğinden kalksın). Kural `src/vitrin.ts` (saf, saklanmaz), ekran `ekranlar/Videolar.tsx`.
   Kaynak paketin video bağlantısı (`Paket.video`); iptal paket ve görülemeyen paket (`paketGorebilir`) yok.
@@ -613,7 +617,7 @@
   (`muhabirTeslimi`), son "video geldi" hareketi, en son paketin son değişikliği. Sıra yenisi önce.
 - Kalkma: WeTransfer ve Smash geldiği günden 7 gün sonra (`transfer.ts → SURE_GUN`,
   `suresiDolmusOlabilir`); kartta "n gün kaldı" (2 ve altı sarı). Süresi olmayan bağlantı (Drive,
-  Dropbox, YouTube, diğer) vitrin kalsın diye 30 gün sonra (`VITRIN_GUN`); paket sayfasında durur.
+  Dropbox, diğer) vitrin kalsın diye 30 gün sonra (`VITRIN_GUN`); paket sayfasında durur.
 - Tasarım (kullanıcı: üç tasarımcı ajanın taslağından karışımı seçti; önce kart ızgarası ve pencere vardı,
   küçük resimsiz kart boş lacivert kutuydu, açıklama kesilmiyordu, karta basınca pencere açılıyordu):
   - Sık satırlı liste (`VideoSatiri`, `data-vitrin-paket`): solda 112 px kapak karosu, yanında Arapça başlık
@@ -646,7 +650,7 @@
     mini şerit (aynı öğe sabitlenir, oynatma kesilmez; başlığa basınca öğeye döner), geri tuşu önce
     oynatıcıyı kapatır (`pencereAdimi`). Ayrıntı: başlık, künye, "Paketi aç", kaynağın bağlantısı,
     üç satır + "devamı" açıklama, paketin yolu (`asamaListesi`).
-  - Oynatıcı (`Oynatici`): YouTube gömülü (`youtube-nocookie`), Drive çerçevesi (kutusu 16:9 artı
+  - Oynatıcı (`Oynatici`): Drive çerçevesi (kutusu 16:9 artı
     72 px: Drive kendi üst çubuğunu ve denetimlerini ekliyor, 16:9'da denetimler kesiliyordu; `.drive`), Dropbox videosu
     doğrudan; WeTransfer kapıdan (`WeTransferOynatici`: yüklenirken soluk levha ve "Hazırlanıyor",
     oynayan ilk dosya kendiliğinden, birden çok dosyada üstte çipler, ham MXF'te film şeridi,
@@ -656,7 +660,7 @@
     sönük tek satır): `vitrin.ts → veriNotu`. Tarayıcı mobil verideyse (yalnız Android Chrome söylüyor)
     ya da veri tasarrufu açıksa boyutu bilinmeyen ya da 50 MB üstü dosyada "1.8 GB · mobil veride
     izleniyor"; bağlantı türü bilinmiyorsa (iPhone) yalnız telefonda ve 200 MB üstünde "kotadan düşer";
-    Wi-Fi'da ve YouTube'da yok.
+    Wi-Fi'da yok.
   - İzlenenler kişinin tarayıcısında (`trt-planlama-izlenen-<kişi>`, en çok 500): kayda yazılmaz.
   Test `testler/videolar.cjs`.
 

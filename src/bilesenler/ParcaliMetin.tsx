@@ -1,3 +1,4 @@
+import { youtubeMu } from "../vitrin";
 import { ciktiDili } from "../ornekDili";
 import { MetinKutusu, OkumaSuresi } from "./MetinKutusu";
 import { useGonderimBildirimi } from "./MuhabirDurumSeridi";
@@ -71,8 +72,9 @@ export function ParcaliMetin({ ben, paket }: { ben: Kisi; paket: Paket }) {
               <input value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://" dir="ltr" disabled={!hazir} data-parca-video />
             </label>
             {!hazir && <small className="sonuk-yazi">{t("videoParcaBekliyor")}</small>}
+            {youtubeMu(video) && <small className="kotu-yazi" data-video-youtube>{t("videoYoutubeOlmaz")}</small>}
             <div className="form-alt">
-              <button className="dugme" disabled={!hazir || !video.trim()} data-parca-video-gonder onClick={() => confirm(t("eminMisin")) && adimIlerle(ben, paket.id, { video }) && bildir(gonderildi(paket.id))}>
+              <button className="dugme" disabled={!hazir || !video.trim() || youtubeMu(video)} data-parca-video-gonder onClick={() => confirm(t("eminMisin")) && adimIlerle(ben, paket.id, { video }) && bildir(gonderildi(paket.id))}>
                 {t("videoyuGonder")}
               </button>
             </div>

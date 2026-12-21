@@ -1,3 +1,4 @@
+import { youtubeMu } from "../vitrin";
 import { ciktiDili } from "../ornekDili";
 import { TransferKartlari } from "../bilesenler/TransferKarti";
 import { paketTransferleri } from "../transfer";
@@ -395,8 +396,9 @@ function EylemIcerigi({ ben, paket }: { ben: Kisi; paket: Paket }) {
               {t("videoBaglantisi")}
               <input value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://" dir="ltr" />
             </label>
+            {youtubeMu(video) && <small className="kotu-yazi" data-video-youtube>{t("videoYoutubeOlmaz")}</small>}
             <div className="form-alt">
-              <button className="dugme" disabled={!video.trim()} onClick={() => ilerle({ video })}>
+              <button className="dugme" disabled={!video.trim() || youtubeMu(video)} onClick={() => ilerle({ video })}>
                 {t("videoyuGonder")}
               </button>
             </div>

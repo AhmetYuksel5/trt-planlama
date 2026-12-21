@@ -1,3 +1,4 @@
+import { youtubeMu } from "./vitrin";
 import { ciktiDili } from "./ornekDili";
 import { parcaTuru } from "./paketMetni";
 import { kisiyeBildir, mesajBildir, oneriBildir, telefonTercihiniKapiyaYaz, type KisiOlayi } from "./bildirim";
@@ -5590,6 +5591,8 @@ export const adimIlerle = (ben: Kisi, paketId: string, g: AdimGirdisi = {}) => {
   if (adim === "inews" && gfxBekliyor(p)) return false;
   if (adim === "metin" && !parcali && !g.metin?.trim()) return false;
   if (adim === "video" && !g.video?.trim()) return false;
+  // YouTube bağlantısı paketin videosu değil (vitrin.ts → youtubeMu; kullanıcı).
+  if (g.video && youtubeMu(g.video)) return false;
   if (adim === "media" && !g.klipKodu?.trim()) return false;
 
   const sonraki = sonrakiAdim(p);

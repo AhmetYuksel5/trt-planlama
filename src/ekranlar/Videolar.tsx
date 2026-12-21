@@ -228,9 +228,9 @@ export default function Videolar({ ben }: { ben: Kisi }) {
 
 /* --- Kapak: servisin küçük resmi, yoksa künye levhası --- */
 
-const kucukResim = (o: VitrinOgesi) => (o.youtube ? `https://i.ytimg.com/vi/${o.youtube}/hqdefault.jpg` : o.transfer?.kucukResim);
+const kucukResim = (o: VitrinOgesi) => o.transfer?.kucukResim;
 const yerAdi = (o: VitrinOgesi) => o.paket.yer?.trim() || sehirAr(o.paket.sehir);
-const servisAdi = (o: VitrinOgesi, t: (a: Anahtar) => string) => (o.youtube ? "YouTube" : o.transfer ? SERVIS_ADI[o.transfer.servis] : t("vtBaglanti"));
+const servisAdi = (o: VitrinOgesi, t: (a: Anahtar) => string) => (o.transfer ? SERVIS_ADI[o.transfer.servis] : t("vtBaglanti"));
 /* Levhadaki saat GMT: haber merkezinin ortak saati (üst çubukta da GMT önde). */
 const gmt = (iso: string) => {
   const d = new Date(iso);
@@ -368,7 +368,6 @@ function IzlemeAlani({ o, oynuyor, satirIci = false, oynat, kapat }: { o: Vitrin
 
   // Mobil veri notu yalnız oynatma başladıktan sonra, videonun altında (kullanıcı: önce uyarı yok).
   const oynadi = (boyut?: number) => {
-    if (o.youtube) return;
     const c = (navigator as Navigator & { connection?: { type?: string; saveData?: boolean } }).connection;
     setNot(veriNotu(c, telefon, boyut));
   };
@@ -377,7 +376,7 @@ function IzlemeAlani({ o, oynuyor, satirIci = false, oynat, kapat }: { o: Vitrin
   return (
     <section ref={kutu} className={`vt-izleme${satirIci ? " satir-ici" : ""}`} data-vt-izleme={o.paket.id}>
       {/* Drive'ın oynatıcısı videonun üstüne ve altına kendi çubuklarını koyuyor: 16:9 kutuda denetimler kesiliyordu (kullanıcı). */}
-      <div className={`vt-oynatici-yer${oynuyor && !o.youtube && o.transfer?.servis === "drive" ? " drive" : ""}`}>
+      <div className={`vt-oynatici-yer${oynuyor && o.transfer?.servis === "drive" ? " drive" : ""}`}>
         <div className={`vt-oynatici${mini && oynuyor ? " mini" : ""}`} data-vitrin-oynatici={oynuyor ? o.paket.id : undefined}>
           <div className="vt-oynatici-medya">
             {oynuyor ? (
@@ -456,13 +455,12 @@ export function PaketOynaticisi({ o, hemen = false }: { o: VitrinOgesi; hemen?: 
   const [oynuyor, setOynuyor] = useState(hemen);
   const [not, setNot] = useState<VeriNotu>(null);
   const oynadi = (boyut?: number) => {
-    if (o.youtube) return;
     const c = (navigator as Navigator & { connection?: { type?: string; saveData?: boolean } }).connection;
     setNot(veriNotu(c, telefon, boyut));
   };
   return (
     <div className="pk-video" data-pk-video={o.paket.id}>
-      <div className={`vt-oynatici-yer${oynuyor && !o.youtube && o.transfer?.servis === "drive" ? " drive" : ""}`}>
+      <div className={`vt-oynatici-yer${oynuyor && o.transfer?.servis === "drive" ? " drive" : ""}`}>
         <div className="vt-oynatici" data-vitrin-oynatici={oynuyor ? o.paket.id : undefined}>
           <div className="vt-oynatici-medya">
             {oynuyor ? (
@@ -488,7 +486,7 @@ export function PaketOynaticisi({ o, hemen = false }: { o: VitrinOgesi; hemen?: 
   );
 }
 
-/** Videonun servisinin adı (WeTransfer, Google Drive, YouTube…): paket sayfasının bağlantısı da bu adla. */
+/** Videonun servisinin adı (WeTransfer, Google Drive…): paket sayfasının bağlantısı da bu adla. */
 export { servisAdi as videoServisAdi };
 
 /* --- Oynatıcı: servisin kendisinden; dosya kayda ya da depoya girmez --- */
@@ -502,21 +500,11 @@ function Oynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: number) => v
     oynadi(boyut);
   };
   // Çerçevede oynayanın "başladı" anı okunamıyor: çerçeve açıldığında sayılır (Drive'da çerçeveye düşünce DriveOynatici sayar).
-  const cerceve = !o.youtube && !!tr?.cerceve && tr.servis !== "drive";
+  const cerceve = !!tr?.cerceve && tr.servis !== "drive";
   useEffect(() => {
     if (cerceve) bir();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cerceve]);
-  if (o.youtube)
-    return (
-      <iframe
-        src={`https://www.youtube-nocookie.com/embed/${o.youtube}?autoplay=1&playsinline=1`}
-        title={o.paket.baslik}
-        allow="autoplay; fullscreen; picture-in-picture"
-        allowFullScreen
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
-    );
   if (tr?.servis === "drive" && !tr.klasor && tr.cerceve) return <DriveOynatici o={o} cerceve={tr.cerceve} bir={bir} />;
   if (tr?.cerceve) return <iframe src={tr.cerceve} title={o.paket.baslik} allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer" />;
   if (tr?.dogrudan && tr.medya === "video") return <KendiligindenVideo src={tr.dogrudan} onPlaying={() => bir()} />;

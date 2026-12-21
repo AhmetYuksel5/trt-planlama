@@ -5,11 +5,11 @@ import { muhabirEkraniMi } from "./yapi";
 import { paketGorebilir } from "./yetki";
 
 /*
- * Videolar sayfası (kullanıcı: gelen paketlerin videoları YouTube gibi, başlık, kısa açıklama
+ * Videolar sayfası (kullanıcı: gelen paketlerin videoları bir video sitesi gibi, başlık, kısa açıklama
  * ve yapanla; ekstra bir şey değil, elimizdekinin başka gösterimi). Saklanmaz: paketin video
  * bağlantısından okunur, video kayda ya da depoya girmez, oynatma basınca servisin kendisinden.
  * Süresi biten kalkar (kullanıcı): WeTransfer/Smash bağlantısı geldiği günden 7 gün sonra
- * (transfer.ts → suresiDolmusOlabilir). Süresi olmayan bağlantı (Drive, YouTube…) vitrin olsun
+ * (transfer.ts → suresiDolmusOlabilir). Süresi olmayan bağlantı (Drive, Dropbox…) vitrin olsun
  * diye 30 gün sonra düşer; paketin sayfasında durur.
  */
 export const VITRIN_GUN = 30;
@@ -20,8 +20,6 @@ export interface VitrinOgesi {
   /** Bağlantının geldiği an. */
   zaman: string;
   transfer: Transfer | null;
-  /** YouTube bağlantısıysa videonun kimliği (küçük resim ve gömülü oynatıcı). */
-  youtube?: string;
   /** Süreli serviste (WeTransfer, Smash) silinmeye kalan gün. */
   kalan?: number;
   grup: VitrinGrubu;
@@ -32,7 +30,20 @@ export const VITRIN_GRUPLARI = ["bugun", "dun", "once", "siliniyor"] as const;
 export type VitrinGrubu = (typeof VITRIN_GRUPLARI)[number];
 export const SILINIYOR_GUN = 2;
 
+/*
+ * YouTube bağlantısı paketin videosu sayılmaz (kullanıcı: muhabirler haberi YouTube'dan göndermiyor; bağlantı kaynak
+ * ya da kanal, video sanılıyordu; postadan alma kuralı da böyle, postaVideo.ts). Kayıttaki bağlantı silinmez,
+ * yalnız video olarak gösterilmez ve video kutusuna girilmez (eylemler.ts → adimIlerle).
+ */
 const YT = /^[\w-]{11}$/;
+export const youtubeMu = (ham: string) => !!youtubeKimligi(ham) || /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i.test(hostAdi(ham));
+const hostAdi = (ham: string) => {
+  try {
+    return new URL(ham.trim()).hostname;
+  } catch {
+    return "";
+  }
+};
 export const youtubeKimligi = (ham: string): string | undefined => {
   let u: URL;
   try {
@@ -62,21 +73,21 @@ const gelisAni = (d: Pick<Durum, "hareketler">, p: Paket): string | undefined =>
 
 /*
  * Paketin videosu: oynatılabilir öğe ya da süresinin dolduğu (paket sayfası, kullanıcı: süresi dolan
- * bağlantı için işe yaramayan koca video alanı kalmasın; yerine künyede tek satır). Süresiz bağlantı
- * (Drive, YouTube) paketin sayfasında hep durur; vitrinin 30 günü yalnız Videolar sayfasının.
+ * bağlantı için işe yaramayan koca video alanı kalmasın). Süresiz bağlantı
+ * (Drive) paketin sayfasında hep durur; vitrinin 30 günü yalnız Videolar sayfasının.
  */
 export type PaketVideosu = { oge: VitrinOgesi; doldu?: undefined } | { oge?: undefined; doldu: { transfer: Transfer; zaman: string } };
 export const paketVideosu = (d: Pick<Durum, "hareketler">, p: Paket, simdi = Date.now()): PaketVideosu | null => {
   const video = p.video?.trim();
   const zaman = video && gelisAni(d, p);
-  if (!video || !zaman) return null;
+  if (!video || !zaman || youtubeMu(video)) return null;
   const transfer = transferCoz(video);
   if (transfer && suresiDolmusOlabilir(transfer, zaman, simdi)) return { doldu: { transfer, zaman } };
   const kalan = kalanGunu(transfer, zaman, simdi);
   const gun = yerelGun(zaman);
   const b = bugun();
   const grup: VitrinGrubu = kalan !== undefined && kalan <= SILINIYOR_GUN ? "siliniyor" : gun >= b ? "bugun" : gun === gunEkle(b, -1) ? "dun" : "once";
-  return { oge: { paket: p, video, zaman, transfer, youtube: youtubeKimligi(video), kalan, grup } };
+  return { oge: { paket: p, video, zaman, transfer, kalan, grup } };
 };
 
 export const vitrinVideolari = (d: Durum, ben: Kisi, simdi = Date.now()): VitrinOgesi[] => {
@@ -105,7 +116,7 @@ const kalanGunu = (t: Transfer | null, zaman: string, simdi: number): number | u
  * Mobil veri notu (kullanıcı: bağırmadan, video başladıktan sonra altında kibarca). Tarayıcı bağlantı
  * türünü yalnız Android Chrome'da söylüyor: mobil verideyse (ya da veri tasarrufu açıksa) boyutu
  * bilinmeyen ya da 50 MB üstü dosyada; tür bilinmiyorsa (iPhone) yalnız telefonda ve 200 MB üstünde.
- * Wi-Fi'da hiç. YouTube kaliteyi bağlantıya göre ayarladığı için onda çağrılmaz.
+ * Wi-Fi'da hiç.
  */
 export type VeriNotu = { tur: "mobil" | "belki"; boyut?: number } | null;
 export const MOBIL_ESIK = 50e6;

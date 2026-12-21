@@ -93,7 +93,7 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
               <figcaption>
                 <span dir="ltr">{paket.klipKodu ?? ""}</span>
                 <a href={video.oge.video} target="_blank" rel="noopener noreferrer" data-pk-kaynak>
-                  {video.oge.youtube ? "YouTube" : video.oge.transfer ? SERVIS_ADI[video.oge.transfer.servis] : t("pkVideo")} ↗
+                  {video.oge.transfer ? SERVIS_ADI[video.oge.transfer.servis] : t("pkVideo")} ↗
                 </a>
               </figcaption>
             </figure>

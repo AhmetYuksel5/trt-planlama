@@ -134,6 +134,7 @@ const M = {
   sure: m("Süre", "المدة", "Duration"),
   slug: m("Slug", "الاسم المرجعي (Slug)", "Slug"),
   klipKodu: m("Klip kodu", "رمز المقطع", "Clip code"),
+  videoYoutubeOlmaz: m("YouTube bağlantısı paketin videosu olarak kabul edilmiyor; WeTransfer, Drive ya da dosya bağlantısı verin.", "لا يُقبل رابط يوتيوب فيديوً للتقرير؛ أرسل رابط WeTransfer أو Drive أو رابط الملف.", "A YouTube link is not accepted as the package video; give a WeTransfer, Drive or file link."),
   videoBaglantisi: m("Video bağlantısı", "رابط الفيديو", "Video link"),
   teslim: m("Teslim", "التسليم", "Due"),
   teslimGunu: m("Teslim günü", "موعد التسليم", "Due date"),
