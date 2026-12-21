@@ -5,7 +5,7 @@
 // turu ve aciklamasi), grup listesi ve nabiz Firestore'da (ayar/whatsappDurum).
 // Bot SALT OKUR: mesaj gondermez, okundu bilgisi gondermez, cevrimici gorunmez.
 // Ayarlar: bu klasordeki ayar.json (ayar.ornek.json'dan). Kod tek kaynak: depodaki whatsapp/ klasoru.
-const BOT_SURUM = '2026-12-15-pf';
+const BOT_SURUM = '2026-12-21-pf';
 const fs = require('fs');
 const path = require('path');
 
@@ -218,10 +218,18 @@ async function mesajIsle(m){
 let gruplar = [];
 // Toplu liste alinamaz ya da bos gelirse 6 saat beklenmez: 2, 5, 10, 20, sonra 30 dk arayla yeniden denenir.
 const GRUP_DENEME_DK = [2, 5, 10, 20, 30];
-let grupDeneme = 0, grupZaman = null;
+let grupDeneme = 0, grupZaman = null, grupSon = 0;
+// Toplu liste en cok 10 dk'da bir (kullanici log'u: liste 3-4 sn'de bir isteniyor, WhatsApp "rate-overlimit" diyordu).
+const GRUP_EN_SIK = 10 * 60000;
+function gruplariToplaSonra(){
+  const kalan = GRUP_EN_SIK - (Date.now() - grupSon);
+  clearTimeout(grupZaman);
+  grupZaman = setTimeout(() => { if (nabiz.durum === 'bagli') gruplariTopla(); }, Math.max(3000, kalan));
+}
 async function gruplariTopla(){
   if (!sock) return;
   clearTimeout(grupZaman);
+  grupSon = Date.now();
   try {
     const g = await sock.groupFetchAllParticipating();
     const gelen = Object.values(g || {}).map(x => ({ id: x.id, ad: x.subject || 'Grup', uye: Array.isArray(x.participants) ? x.participants.length : undefined }));
@@ -240,6 +248,18 @@ async function gruplariTopla(){
   }
 }
 setInterval(() => { if (nabiz.durum === 'bagli') gruplariTopla(); }, 6 * 3600 * 1000);
+// Olaydan gelen grup adlari listeye islenir; degisen varsa nabizla yazilir (30 sn toplanir).
+let adZaman = null;
+function adlariIsle(l){
+  let degisti = false;
+  for (const x of (Array.isArray(l) ? l : [])) {
+    if (!x || !x.id || !x.subject) continue;
+    grupAdlari[x.id] = x.subject;
+    const g = gruplar.find(y => y.id === x.id);
+    if (g && g.ad !== x.subject) { g.ad = x.subject; degisti = true; }
+  }
+  if (degisti && !adZaman) adZaman = setTimeout(() => { adZaman = null; nabizYaz(); }, 30000);
+}
 
 // ---------------- NABIZ (ayar/whatsappDurum) ----------------
 // 10 dk'da bir ve baglanti acilip kapaninca yazilir. Uygulama okuyup uyari gosterir. Numara, anahtar YAZILMAZ.
@@ -408,8 +428,12 @@ async function baslat(){
     }
   });
 
-  sock.ev.on('groups.upsert', () => { setTimeout(gruplariTopla, 3000); });
-  sock.ev.on('groups.update', () => { setTimeout(gruplariTopla, 3000); });
+  /*
+   * Toplu liste istegi kendisi "groups.update" yayiyor: olayda listeyi yeniden istemek dongu kuruyordu (3-4 sn'de bir
+   * istek, WhatsApp "rate-overlimit"). Guncellemede yalniz gelen ad islenir; yeni gruba katilinca liste 10 dk'da en cok bir.
+   */
+  sock.ev.on('groups.upsert', (l) => { adlariIsle(l); gruplariToplaSonra(); });
+  sock.ev.on('groups.update', (l) => { adlariIsle(l); });
   sock.ev.on('messaging-history.set', async (h) => { try { await gecmisCevap((h && h.messages) || []); } catch(e){ log('Gecmis telafi cevap hatasi:', (e && e.message) || e); } });
   sock.ev.on('messages.upsert', async (up) => {
     if (!up) return;

@@ -27,7 +27,7 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   Firestore (`whatsapp/cikis.js`), medya indirilmez (tür ve açıklama), grup listesi ve nabız
   `ayar/whatsappDurum`'da, saklama silmesi 6 saatte bir. Grup listesi (kullanıcı: bağlı ama gruplar gelmedi): toplu istek
   (`groupFetchAllParticipating`) alınamaz ya da boş gelirse 2, 5, 10, 20, sonra 30 dk arayla yeniden; yedek yol
-  olarak mesajı gelen grup adı öğrenilince listeye girer (30 sn toplanıp nabızla yazılır). Telafi yalnız izlenen gruplarda istenir; geriye 3 gün (`telafiGun`, kullanıcı: geriye dönük çekme kotayı
+  olarak mesajı gelen grup adı öğrenilince listeye girer (30 sn toplanıp nabızla yazılır). Toplu liste en çok 10 dakikada bir (`GRUP_EN_SIK`; kullanıcı log'u: istek kendi `groups.update` olayını yayıyor, olayda yeniden istemek 3-4 sn'lik döngü kurup WhatsApp'tan "rate-overlimit" alıyordu): `groups.update`'te yalnız gelen ad işlenir, `groups.upsert`'te liste ertelenerek istenir. Telafi yalnız izlenen gruplarda istenir; geriye 3 gün (`telafiGun`, kullanıcı: geriye dönük çekme kotayı
   yemesin; ilk eşleşmede ve her kopuklukta o kadarı yazılır, hafta sonu kopukluğunu kapsar).
 - Teşhis satırları (`bot.js → teshis`, grup başına saatte bir, içerik ve grup adı yazılmaz, grup kimliğinin son 4
   hanesi): grupta içeriği çözülemeyen mesaj (`[UYARI] Grup mesaji cozulemedi`) ve süzgeçte kalan grup mesajı
