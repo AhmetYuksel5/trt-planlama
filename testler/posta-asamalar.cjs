@@ -152,8 +152,7 @@ const once = (gun) => new Date(Date.now() - gun * 86400000).toISOString();
   await p.waitForTimeout(500);
   ok(/\b0\b/.test(soru), "ikinci kez: işlenecek yok");
 
-  // 7b) Slug'daki muhabir kodu ve gün (kullanıcı: GAZA-WINTER-PKG-MAH-1340-21, MAH muhabir): konusu hiçbir görev
-  // postasına uymayan Newsdesk postası, kodu ve günü tutan yeni pakete yazılır; kuraldan önce açılmış eski paket aday değil.
+  // 7b) Konusu hiçbir görev postasına uymayan Newsdesk postasındaki slug, muhabir kodu ve günü tutsa da yazılmaz.
   const kodlu = await p.evaluate(([k]) => {
     const d = JSON.parse(localStorage.getItem(k));
     const sablon = d.paketler.find((x) => x.id === "pa-sade");
@@ -170,8 +169,9 @@ const once = (gun) => new Date(Date.now() - gun * 86400000).toISOString();
   }, [K]);
   await cek([posta("newsdesk.kurgu@kurgu.example", "Newsdesk", "سلاغ اليوم", `sea-storm-pkg-${kodlu.kod.toLowerCase()}-1200-${kodlu.gun}`, 0.05)]);
   const pk = await paket("pa-kod"), pe = await paket("pa-kod-eski");
-  ok(pk.slug === `SEA-STORM-PKG-${kodlu.kod}-1200-${kodlu.gun}` && pk.durum === "tamamlandi", "slug muhabir kodu ve günle yeni pakete yazıldı: " + pk.slug + " " + pk.durum);
-  ok(!pe.slug, "eski paket aday değil");
+  // Kod+gün kuralı kaldırıldı (kullanıcı: tahmin kuralları sağlıklı değil): yazışma dışındaki slug yazılmaz.
+  ok(!pk.slug && pk.durum !== "tamamlandi", "görev yazışması dışındaki slug yazılmaz (kod+gün yok)");
+  ok(!pe.slug, "eski paket de yazılmaz");
   await cek([posta("newsdesk.kurgu@kurgu.example", "Newsdesk", "سلاغ آخر", `night-market-pkg-zzq-1200-${kodlu.gun}`, 0.04)]);
   ok(!(await veri()).paketler.some((x) => x.slug?.startsWith("NIGHT-MARKET")), "kodu kimseye uymayan slug yazılmaz");
 

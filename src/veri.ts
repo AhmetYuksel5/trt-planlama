@@ -1526,6 +1526,11 @@ export interface Paket {
    * süresini (WeTransfer 7 gün) bununla sayar; hareket kaydı sınırlı, işlenme anı da postanınkinden geç olabilir.
    */
   videoZamani?: string;
+  /**
+   * Postadan kendiliğinden yazılan videonun bağlantısı: `video` hâlâ buysa aynı işe sonradan gelen bağlantı
+   * yerine geçer (kullanıcı: muhabirin ilk postası alınıp kalmasın); elle girilen video değişmez.
+   */
+  videoPosta?: string;
   /** Parçalı metin durağında metnin bölümleri (yeni yol). */
   parcalar?: MetinParcasi[];
   /*

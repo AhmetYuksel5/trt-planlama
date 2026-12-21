@@ -1,5 +1,6 @@
 import { baglantiAyikla, kisiBul, planBul, type Durum, type Paket } from "./veri";
 import { gunEkle } from "./tarih";
+import { sehirAdi } from "./etiketler";
 import { postaKonuCekirdegi, yeniMetin, type GelenEposta } from "./eposta";
 import { muhabirAdresleri } from "./muhabirIletisim";
 import { gorevPostasi } from "./takdir";
@@ -133,6 +134,43 @@ export type PostaVideoIncelemesi = { eslesme: Extract<PostaVideoEslesmesi, { pak
 /* Planlamacının "bu pakete ait değil" deyip kaldırdığı bağlantı o pakete bir daha yazılmaz (tarama yeniden bassa da). */
 const reddetti = (p: Paket, linkler: string[]) => (p.reddedilenVideolar ?? []).some((u) => linkler.includes(u));
 
+/*
+ * Postadan video (kullanıcı 21 Aralık 2026, tahmin kuralları askıdan sonra): önce gönderen, sonra konu.
+ * 1) Görev yazışması: konu gönderilen görev postasının konusu (kesin bağ).
+ * 2) Değilse gönderen muhabirin takipteki paketleri arasında konu: postanın konusu ve ilk satırlarıyla paketin
+ *    başlığı/görev konusu/şehri en az iki sözcükte ortak ve en iyisi öbürlerinden önde. Tek aday da bu şartla.
+ * Gerçek veride (videosu kayıtlı 77 paket) 40 doğru, kesin yanlış yok; şablon konusu ve strap tahmini,
+ * "bekleyen tek paket" kuralı bırakıldı. Postadan yazılmış video aynı işe sonradan gelen bağlantıyla değişir
+ * (`videoPosta`), elle girilen değişmez.
+ */
+const TAKIP_GUN = 7;
+const takipte = (d: Durum, p: Paket, zaman: string) => {
+  const bas = p.takdirBildirimi?.zaman ?? p.gorevZamani ?? p.olusturma;
+  if (!bas || bas > zaman) return false;
+  const hedef = (planBul(d, p.planId)?.tarih ?? p.sonTarih)?.slice(0, 10);
+  const son = hedef ? `${gunEkle(hedef, 2)}T23:59:59` : new Date(new Date(bas).getTime() + TAKIP_GUN * 86_400_000).toISOString();
+  return zaman <= son;
+};
+const harfSade = (s: string) => s.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
+const sozcukler = (s: string) =>
+  new Set(
+    harfSade(s)
+      .split(/[^\p{L}\p{N}]+/u)
+      .map((w) => w.replace(/^(وال|بال|فال|لل|ال)/, ""))
+      .filter((w) => w.length >= 3),
+  );
+// Her görev yazışmasında geçen sözler ortak sayılmaz.
+const GENEL_SOZ = sozcukler("تقرير تكليف مراسل فيديو رابط مرفق الزملاء تحية شكرا report video link");
+export const KONU_ESIGI = 2;
+export const konuPuani = (d: Durum, p: Paket, gelen: Pick<GelenEposta, "konu" | "metin">) => {
+  const posta = sozcukler(`${gelen.konu} ${gelen.metin.slice(0, 400)}`);
+  const paket = sozcukler(`${p.baslik} ${p.takdirBildirimi?.konu ?? ""} ${p.sehir ? sehirAdi(p.sehir, "ar", d) : ""}`);
+  let n = 0;
+  for (const w of paket) if (!GENEL_SOZ.has(w) && posta.has(w)) n++;
+  return n;
+};
+const gorevYazismasi = (p: Paket, cekirdek: string) => !!cekirdek && !!p.takdirBildirimi?.konu && postaKonuCekirdegi(p.takdirBildirimi.konu) === cekirdek;
+
 /** Videosuz posta null; videolu postada eşleşme ya da eşleşmeme nedeni. */
 export const postaVideoIncele = (d: Durum, gelen: GelenEposta): PostaVideoIncelemesi | null => {
   const linkler = videoBaglantilari(gelen.metin);
@@ -140,48 +178,32 @@ export const postaVideoIncele = (d: Durum, gelen: GelenEposta): PostaVideoIncele
   const cekirdek = postaKonuCekirdegi(gelen.konu);
   const kimden = gelen.kimden.trim().toLowerCase();
   const zaman = gelen.zaman ?? new Date().toISOString();
-  const enEski = new Date(new Date(zaman).getTime() - PENCERE_GUN * 86_400_000).toISOString().slice(0, 10);
   const muhabirin = d.paketler.filter((p) => p.muhabirId && muhabirAdresleri(kisiBul(d, p.muhabirId)).includes(kimden));
   if (!muhabirin.length) return { neden: "gonderen" };
-  // Bağlantı muhabirin bir paketinde zaten varsa (ana video ya da ek listede; elle seçilen pakete yazılmış olabilir):
-  // işlenmiş, ikinci kez başka pakete gitmesin.
+  // Bağlantı muhabirin bir paketinde zaten varsa (ana video ya da ek listede): işlenmiş, ikinci kez gitmesin.
   const yazili = muhabirin.filter((p) => linkler.includes(p.video ?? "") || (p.ekVideolar ?? []).some((x) => linkler.includes(x.url)));
   if (yazili.length) return { neden: "yazili", paketler: yazili.map((p) => p.id) };
-  const konulu = cekirdek ? muhabirin.map((p) => ({ p, derece: konuDerecesi(d, p, cekirdek) })).filter((x) => x.derece > 0) : [];
-  if (!konulu.length) {
-    /*
-     * Konu tutmadı (kullanıcı: görevli muhabirin her postası izlensin, yalnız görev postasının yanıtı değil):
-     * muhabirin video bekleyen paketi tekse ona. Bekleyen: onaylı ya da üretimde, videosu yok (ya da
-     * Newsdesk iade etti), görev bu postadan önce ve pencerenin içinde. Birden çoksa tahmin edilmez.
-     */
-    const bekleyen = muhabirin.filter((p) => {
-      if (p.reddedildi || p.newsdeskRed || !["onaylandi", "uretimde"].includes(p.durum)) return false;
-      if (reddetti(p, linkler)) return false;
-      if (p.video?.trim() && !p.videoIade) return false;
-      if (linkler.includes(p.video ?? "")) return false;
-      if (p.takdirBildirimi && p.takdirBildirimi.zaman > zaman) return false;
-      const gun = gorevGunu(d, p);
-      return !gun || gun >= enEski;
-    });
-    if (bekleyen.length === 1) return { eslesme: { paketId: bekleyen[0].id, ...anaVideoSec(gelen.metin, linkler), konusuz: true } };
-    if (bekleyen.length > 1) return { neden: "belirsiz", paketler: bekleyen.map((p) => p.id), konusuz: true };
-    return { neden: "konu" };
+  const acik = (p: Paket) =>
+    !p.reddedildi && !p.newsdeskRed && ["onaylandi", "uretimde", "tamamlandi"].includes(p.durum) && !reddetti(p, linkler) && (!p.takdirBildirimi || p.takdirBildirimi.zaman <= zaman);
+  // Boş, iade edilmiş ya da postadan yazılmış (sonraki bağlantı yerine geçer); elle girilen video değişmez.
+  const yazilabilir = (p: Paket) => !p.video?.trim() || !!p.videoIade || p.video === p.videoPosta;
+  const sonuc = (p: Paket, konusuz?: true): PostaVideoIncelemesi =>
+    yazilabilir(p) ? { eslesme: { paketId: p.id, ...anaVideoSec(gelen.metin, linkler), ...(konusuz && { konusuz }) } } : { neden: "dolu", paketler: [p.id] };
+  // 1) Görev yazışması.
+  const yazisma = muhabirin.filter((p) => gorevYazismasi(p, cekirdek));
+  if (yazisma.length) {
+    const uygun = yazisma.filter(acik);
+    if (!uygun.length) return { neden: "durum", paketler: yazisma.map((p) => p.id) };
+    return uygun.length === 1 ? sonuc(uygun[0]) : { neden: "belirsiz", paketler: uygun.map((p) => p.id) };
   }
-  const uygun = konulu.filter(({ p }) => {
-    if (p.reddedildi || p.newsdeskRed || !["onaylandi", "uretimde", "tamamlandi"].includes(p.durum)) return false;
-    if (reddetti(p, linkler)) return false;
-    if (p.takdirBildirimi && p.takdirBildirimi.zaman > zaman) return false;
-    const gun = gorevGunu(d, p);
-    return !gun || gun >= enEski;
-  });
-  if (!uygun.length) return { neden: "durum", paketler: konulu.map((x) => x.p.id) };
-  // Video zaten var: yalnız Newsdesk iade ettiyse (ve bu başka bağlantıysa) yenisi beklenir.
-  const bos = uygun.filter(({ p }) => (!p.video?.trim() || !!p.videoIade) && !linkler.includes(p.video ?? ""));
-  if (!bos.length) return { neden: "dolu", paketler: uygun.map((x) => x.p.id) };
-  const enIyi = Math.max(...bos.map((x) => x.derece));
-  const adaylar = bos.filter((x) => x.derece === enIyi).map((x) => x.p);
-  if (adaylar.length > 1) return { neden: "belirsiz", paketler: adaylar.map((p) => p.id) };
-  return { eslesme: { paketId: adaylar[0].id, ...anaVideoSec(gelen.metin, linkler) } };
+  // 2) Gönderenin takipteki paketleri arasında konu.
+  const adaylar = muhabirin.filter((p) => acik(p) && takipte(d, p, zaman));
+  if (!adaylar.length) return { neden: "konu" };
+  const sirali = adaylar.map((p) => ({ p, n: konuPuani(d, p, gelen) })).sort((a, b) => b.n - a.n);
+  if (sirali[0].n < KONU_ESIGI) return { neden: "konu" };
+  if (sirali.length === 1 || sirali[0].n > sirali[1].n) return sonuc(sirali[0].p, true);
+  // Eşit puanlı birden çok paket: tahmin edilmez (konu sözcükleri tuttu; "konusuz" grubuna düşmez).
+  return { neden: "belirsiz", paketler: sirali.filter((x) => x.n === sirali[0].n).map((x) => x.p.id) };
 };
 
 export const postaVideoEslesmesi = (d: Durum, gelen: GelenEposta): PostaVideoEslesmesi | null => {
@@ -487,54 +509,17 @@ export const ayniIsinSlugu = (a: string, b: string): boolean => {
  * Postanın gününe en yakın (10 gün öncesi ile 10 gün sonrası) o ayın günü; yoksa null.
  */
 /*
- * Slug'dan paket (kullanıcı: slug'da muhabirin kodu var, GAZA-WINTER-PKG-MAH-1340-21: MAH muhabir, 21 gün; görevli
- * o muhabirse ve gün tutuyorsa o paket, biraz esneterek). Görev yazışmasından paket bulunamayınca. Yalnız bu
- * kuraldan sonra açılan paketler (kullanıcı: eski paketler değil, bundan sonrakiler; eskilerde plan günü çoğu
- * zaman boştu, gerçek veride denendi: altıda bir yanlış pakete gidiyordu). Takip penceresi görevden bir gün
- * önce, plan ya da teslim gününün ertesine; ikisi de yoksa görevden 7 gün. Tek aday ya da plan günü slug günü
- * olan tek aday; değilse hiçbiri.
+ * Askıda (kullanıcı 21 Aralık 2026: eski paketlerle uğraşılmasın, tahmin kuralları sağlıklı değil): Posta'daki
+ * geçmiş video taraması ve geçmiş aşama işleme, Düzenle'deki slug "Postadan al". Yeni postada video ve görev
+ * yazışmasındaki slug açık. Testler ve kuru deneme için yalnız o tarayıcıda açılır (localStorage), kayda girmez.
  */
-/*
- * Postadan video ve slug askıda (kullanıcı 21 Aralık 2026: sağlıklı çalışmıyor, askıya alınsın; gerçek veride
- * paketlerin %5'i dolduruluyordu, kod+gün denemesinde altıda bir yanlış paket). Kapalıyken: gelen postada
- * otomatik video/slug yok, Posta'daki geçmiş tarama düğmeleri ve paketteki "Video · Postadan al", Düzenle'deki
- * slug adayları gizli; eylemler de reddeder. Kod duruyor: yeniden tasarım sonrası açılır. Testler ve kuru
- * deneme için yalnız o tarayıcıda açılır (localStorage), kayda girmez.
- */
-export const POSTA_VIDEO_SLUG_ANAHTARI = "trt-planlama-posta-video-slug";
-export const postaVideoSlugAcik = (): boolean => {
+export const POSTA_TARAMA_ANAHTARI = "trt-planlama-posta-video-slug";
+export const postaTaramaAcik = (): boolean => {
   try {
-    return localStorage.getItem(POSTA_VIDEO_SLUG_ANAHTARI) === "ac";
+    return localStorage.getItem(POSTA_TARAMA_ANAHTARI) === "ac";
   } catch {
     return false;
   }
-};
-
-export const SLUG_KODU_BASI = "2026-12-21";
-export const slugMuhabirKodu = (slug: string): string | null => {
-  const p = slug.split(/[-_]/);
-  const i = p.indexOf("PKG");
-  return i >= 0 && /^[A-Z]{2,5}$/.test(p[i + 1] ?? "") ? p[i + 1] : null;
-};
-export const slugdanPaket = (d: Durum, slug: string, postaGunu: string): Paket | null => {
-  const kod = slugMuhabirKodu(slug);
-  if (!kod) return null;
-  const muhabirler = new Set(d.kisiler.filter((k) => k.kisaltma?.toUpperCase() === kod).map((k) => k.id));
-  if (!muhabirler.size) return null;
-  const gun = slugGunu(slug, postaGunu) ?? postaGunu;
-  const hedef = (p: Paket) => planBul(d, p.planId)?.tarih ?? p.sonTarih?.slice(0, 10);
-  const adaylar = d.paketler.filter((p) => {
-    if (p.reddedildi || !["onaylandi", "uretimde", "tamamlandi"].includes(p.durum)) return false;
-    if (!p.muhabirId || !muhabirler.has(p.muhabirId) || (p.olusturma ?? "") < SLUG_KODU_BASI) return false;
-    if (p.slug && !ayniIsinSlugu(p.slug, slug)) return false;
-    const bas = (p.takdirBildirimi?.zaman ?? p.gorevZamani ?? p.olusturma ?? "").slice(0, 10);
-    const h = hedef(p);
-    if (!bas && !h) return false;
-    return gun >= gunEkle(bas || h!, -1) && gun <= gunEkle(h || bas, h ? 1 : 7);
-  });
-  if (adaylar.length === 1) return adaylar[0];
-  const tam = adaylar.filter((p) => hedef(p) === gun);
-  return tam.length === 1 ? tam[0] : null;
 };
 
 export const slugGunu = (slug: string, postaGunu: string): string | null => {

@@ -76,9 +76,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(!!hA && hA.kisiId === "mu1" && hA.veri?.posta === "1" && hA.veri?.kime === "pl2", "A: hareket muhabirin adıyla, görevi gönderene");
   ok(d.postaMesajlari.some((m) => m.mesajKimligi === "<pv-1@kurgu.example>"), "posta sohbette de duruyor");
 
-  // 2) Aynı konuya ikinci bağlantı: dolu alan ezilmez
+  // 2) Aynı işe sonradan gelen bağlantı (kullanıcı: ilk posta alınıp kalmasın): postadan yazılmış video değişir,
+  // eskisi ek listede.
   await cek([posta("birinci.muhabir@kurgu.example", `Re: ${KONU_A}`, "نسخة أخرى https://we.tl/t-kurgu999")]);
-  ok((await paket("pv-a")).video === "https://we.tl/t-kurgu123", "A: dolu video alanı ikinci postayla ezilmez");
+  a = await paket("pv-a");
+  ok(a.video === "https://we.tl/t-kurgu999" && (a.ekVideolar ?? []).some((x) => x.url === "https://we.tl/t-kurgu123"), "A: sonraki bağlantı yerine geçti, eskisi ek listede");
 
   // 3) Strap konuda (görev postası sistemden gitmemiş): balonlu parçalı paket ilerler
   const mB = posta("ikinci.muhabir@kurgu.example", `رد: تكليف تقرير | ${kur.bBaslik}`, "الرابط https://drive.google.com/file/d/kurgu-b/view\nوالنسخة الخام https://www.dropbox.com/s/kurgu-ham.mov", 0);
@@ -124,9 +126,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.evaluate(() => { window.__postaCek = () => []; });
   await p.goto(B + "#/oneriler"); await p.waitForTimeout(300);
   await p.goto(B + "#/posta"); await p.waitForTimeout(500);
-  await cek([posta("besinci.muhabir@kurgu.example", "الروابط", "مرحبا\nلقطات خام: https://we.tl/t-kurgu-rush\nرابط التقرير النهائي: https://we.tl/t-kurgu-ana")]);
+  // Konusu ve ilk satırları paketle sözcük paylaşmıyor: tek takipteki paket olsa da yazılmaz.
+  await cek([posta("besinci.muhabir@kurgu.example", "الروابط", "مرحبا https://we.tl/t-kurgu-belirsiz")]);
+  ok(!(await paket("pv-f")).video, "konu sözcüğü tutmayan posta tek pakete de yazılmaz");
+  await cek([posta("besinci.muhabir@kurgu.example", "روابط معرض الكتاب الدولي", "مرحبا\nلقطات خام: https://we.tl/t-kurgu-rush\nرابط التقرير النهائي: https://we.tl/t-kurgu-ana")]);
   let f = await paket("pv-f");
-  ok(f.video === "https://we.tl/t-kurgu-ana", "konu tutmadı: muhabirin video bekleyen tek paketine, ana video ifadeden: " + f.video);
+  ok(f.video === "https://we.tl/t-kurgu-ana", "görev yazışması değil, gönderen ve konu sözcükleriyle; ana video ifadeden: " + f.video);
   ok((f.ekVideolar ?? []).length === 1 && f.ekVideolar[0].url === "https://we.tl/t-kurgu-rush" && f.ekVideolar[0].rushes, "rushes ek listede");
   ok((await veri()).hareketler.some((h) => h.paketId === "pv-f" && h.tip === "videoGeldi" && h.veri?.konusuz === "1"), "hareket: konu tutmadı, tek bekleyen paket");
   await git("#/paketler/pv-f");
@@ -146,7 +151,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 5) Ekranda: balonsuz paketin muhabir kutusunda bağlantı, hareket cümlesi
   await git("#/paketler/pv-a/yapim");
-  ok((await p.locator('[data-video-baglanti]').first().getAttribute("href")) === "https://we.tl/t-kurgu123", "paket sayfasında video bağlantısı");
+  ok((await p.locator('[data-video-baglanti]').first().getAttribute("href")) === "https://we.tl/t-kurgu999", "paket sayfasında video bağlantısı");
   // Görevi gönderen planlamacının zilinde
   const zil = async (etiket) => {
     await p.locator(`button[aria-label="${etiket}"]`).first().click();
@@ -196,7 +201,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const satir = async (durum) => p.locator(`[data-posta-video="${durum}"]`).count();
   ok((await p.locator("[data-posta-videolari]").count()) === 1, "tarama penceresi açıldı");
   ok((await paket("pv-e")).video === "https://we.tl/t-kurgu-hasat", "en yeni posta yazıldı (eski bağlantı değil)");
-  ok((await satir("yazildi")) >= 1 && (await satir("dolu")) >= 1, "eski bağlantılı posta: video dolu");
+  ok((await satir("yazildi")) >= 1, "tarama yazdı");
   ok((await satir("gonderen")) >= 1, "neden: gönderen muhabir değil");
   ok((await satir("konu")) >= 1, "neden: konu tutmadı");
   ok((await satir("belirsiz")) >= 1, "neden: iki paket eşleşti");

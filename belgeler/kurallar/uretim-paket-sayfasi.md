@@ -729,18 +729,26 @@
 
 ## Üretim aşamaları postadan
 
-- **Postadan video ve slug askıda** (kullanıcı 21 Aralık 2026: sağlıklı çalışmıyor; gerçek veride paketlerin
-  %5'i doluyordu, kod+gün denemesinde altıda bir yanlış paket). `postaVideo.ts → postaVideoSlugAcik` kapalı:
-  gelen postada otomatik video ve slug yok, Posta'daki iki geçmiş tarama düğmesi, paketteki "Video · Postadan
-  al" ve Düzenle'deki slug "Postadan al" gizli; eylemler de reddeder. Mukaddime ve metin parçaları sürüyor.
-  Kod silinmedi; testler anahtarı o tarayıcıda açar (`trt-planlama-posta-video-slug` = `ac`, kayda girmez).
-  Aşağıdaki kurallar anahtar açıkken geçerli.
-- Yeniden açmanın yolu (üç bağımsız incelemenin ortak sonucu): bağ tahminle değil kimlikle kurulur.
-  Görev postasının konusuna paketin kısa etiketi (çağrıdaki `ND-` gibi) ve gönderilen postanın Message-ID /
-  ConversationId'si pakete; Outlook'tan elle gönderen etiketli konuyu kopyalar. Bağı olmayan video ve slug
-  "Pakete bağla" kuyruğuna düşer, planlamacı seçer. Paketi kapatmak onaylı ve geri alınabilir. Açmadan önce
-  gölge kipte (yazmadan, "şunu yazardım" günlüğü) doğruluk ölçülür. Tahmin kuralları (şablon konusu, strap
-  benzerliği, bekleyen tek paket, kod+gün) kalkar.
+- **Postadan video: önce gönderen, sonra konu** (kullanıcı 21 Aralık 2026; tahmin kuralları sağlıklı
+  çalışmadığı için bir süre askıya alınmıştı; planlamacıya iş düşmemeli, Newsdesk sistemi kullanmıyor):
+  `postaVideo.ts → postaVideoIncele`.
+  1. Görev yazışması: konu gönderilen görev postasının konusu (`takdirBildirimi.konu`), kesin bağ.
+  2. Değilse gönderen muhabirin takipteki paketleri (görevden plan/teslim gününün iki gün sonrasına; ikisi yoksa
+     görevden 7 gün) arasında konu: postanın konusu ve ilk 400 harfi paketin başlığı, görev konusu ve şehriyle
+     en az iki sözcük ortak (`konuPuani`, `KONU_ESIGI`; genel sözler sayılmaz) ve en iyisi öbürlerinden önde.
+     Tek aday da bu şartla (kullanıcı: ilk atılan maili sallamasyon alma). Eşitse ya da tutmazsa yazılmaz.
+  3. Postadan yazılan video (`Paket.videoPosta`) aynı işe sonradan gelen bağlantıyla değişir, eskisi ek
+     listede; elle girilen video değişmez.
+  - Gerçek veride (videosu kayıtlı 77 paket) 40 doğru, kesin yanlış yok; önceki kurallarla 23 doğruydu.
+    Kalkan tahminler: şablonun tahmini konusu, strap benzerliği, "bekleyen tek paket", slug'da muhabir kodu+gün.
+- Slug yalnız görev yazışmasından (konu gönderilen görev postasınınki) ya da paketin kayıtlı slug'ıyla.
+  Slug'ı çoğunlukla Newsdesk ayrı postayla gönderiyor (gerçek veride sistemden görevlendirilen 107 paketin
+  12'sinde yazışmada); gönderen elemesi slug'da işe yaramaz.
+- Askıda (`postaVideo.ts → postaTaramaAcik`; kullanıcı: eski paketler geçti): Posta'daki geçmiş video taraması
+  ve geçmiş aşama işleme düğmeleri, Düzenle'deki slug "Postadan al". Testler anahtarı o tarayıcıda açar
+  (`trt-planlama-posta-video-slug` = `ac`, kayda girmez).
+- Ek kimlik gerekmiyor: Exchange'in yazışma kimliğiyle takip konuyla takiple aynı sonucu verdi (gerçek veride
+  ölçüldü); sistem yazışma kimliğini zaten saklıyor.
 
 - Kullanıcı: planlama dışında kimse sistemi kullanmasa da aşamalar kayda geçsin; görev yazışması üretimin
   kendisi (metin, video, en son slug). Posta gelince kendiliğinden işlenir (`eylemler.ts → postaGeldi`:
@@ -768,14 +776,6 @@
   yayınlandı (`yayinlandi.kisiId` sistem); gün slug'daki günden (`…-PKG-MAH-1200-18`: 18'i; `slugGunu`),
   yoksa postanın günü. Planın hazır paket eşitlemesi planın kendi paketinin bu izine dokunmaz. Hareket
   `postaIleTamamlandi`, paket başına bir kez (`postaIle.slug`); sonra gelen düzeltilmiş slug yalnız yazılır.
-  - Görev yazışmasından paket bulunamazsa slug'daki muhabir kodu ve gün (`postaVideo.ts → slugdanPaket`;
-    kullanıcı: `GAZA-WINTER-PKG-MAH-1340-21`, MAH muhabirin kodu, 21 gün). Kod muhabirin kısaltmasıyla
-    (`Kisi.kisaltma`) eşleşir; takip penceresi görevden bir gün önce, plan ya da teslim gününün ertesine
-    (ikisi yoksa görevden 7 gün). Tek aday ya da plan günü slug günü olan tek aday; değilse yazılmaz.
-    Yalnız `SLUG_KODU_BASI`'tan (21 Aralık 2026) sonra açılan paketler (kullanıcı: eski paketler değil,
-    bundan sonrakiler; gerçek veride eski paketlerde denendi, plan günü çoğu boştu, altıda bir yanlış
-    pakete gidiyordu). Kurumun kodu sistemdeki kısaltmadan farklıysa (gerçek veride üçte bir) kısaltma
-    Kişiler'de kurumun koduyla düzeltilir.
   - Birden çok farklı kod geçen posta listedir (planlamanın plan postası): slug sayılmaz.
   - Slug kayıttaki bir paketinkiyle aynıysa konu aranmaz (`postaninPaketi(…, slug)`).
   - Ad kısmı benzemeyen slug (aynı iplikte başka işin kodu) paketin slug'ının üstüne yazılmaz

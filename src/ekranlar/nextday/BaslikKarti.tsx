@@ -12,7 +12,7 @@ import { Avatar, HaftalikRozeti, Icerik, OncelikRozeti, PaketDurumRozeti, Pencer
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { PaylasMenusu } from "../../bilesenler/Paylas";
 import { gecenSure, saatYaz, useDil } from "../../dil";
-import { postadakiMukaddimeler, postadakiSluglar, postaVideoSlugAcik } from "../../postaVideo";
+import { postadakiMukaddimeler, postadakiSluglar, postaTaramaAcik } from "../../postaVideo";
 import { gelismeKaydet, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, paketMetniDuzenlenebilir, paketSil, paketStogaAl, paketStogaAlinabilir, planMuhabirTbc, planBaslikLive, planBaslikCikar, planBaslikTasi, planBaslikYerine, planMuhabir, planMuhabirGuncelle } from "../../eylemler";
 import { TBC, bicimEki, paketNotEki, kisiAr, paketMuhabirYeri, paketYeri, satir, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
 import { useBen } from "../../oturum";
@@ -382,8 +382,8 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
   const [postadan, setPostadan] = useState<"" | "mukaddime" | "slug">("");
   const posta = postaGorebilir(ben);
   const mukaddimeler = posta ? postadakiMukaddimeler(v, p).filter((x) => x.metin !== f.aciklama.trim()) : [];
-  // Postadan slug askıda (postaVideo.ts → postaVideoSlugAcik).
-  const sluglar = posta && slugVar && postaVideoSlugAcik() ? postadakiSluglar(v, p).filter((x) => x.slug !== f.slug.trim()) : [];
+  // Postadan slug askıda (postaVideo.ts → postaTaramaAcik).
+  const sluglar = posta && slugVar && postaTaramaAcik() ? postadakiSluglar(v, p).filter((x) => x.slug !== f.slug.trim()) : [];
   // Düğme her zaman (kullanıcı: aday yokken görünmeyince seçenek kaybolmuş sanılıyordu); aday yoksa basınca not.
   const postaDugmesi = (tur: "mukaddime" | "slug", say: number) =>
     posta && (
@@ -445,7 +445,7 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
         <>
           <div className="pm-posta-etiket">
             <label htmlFor={`pm-slug-${p.id}`}>{t("slug")}</label>
-            {postaVideoSlugAcik() && postaDugmesi("slug", sluglar.length)}
+            {postaTaramaAcik() && postaDugmesi("slug", sluglar.length)}
           </div>
           {bulunamadi("slug", sluglar.length)}
           {postadan === "slug" && sluglar.length > 0 && (
