@@ -77,7 +77,8 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   kerede yüklenmez). Botun durumu da yalnız sayfa ya da ayar açıkken.
 - Sayfa `#/whatsapp` (`ekranlar/WhatsAppSayfasi.tsx`; izin Planlama, Yönetim, Newsdesk; menüde Gelenler,
   Posta'nın altında). Gönderen numarayla kişiye (`numaraHaritasi`, son 10 hane; Türkiye'de 0 ya da 90 ile
-  yazılan aynı); kayıtsızda WhatsApp adı ve son dört hane (`maskeliNumara`). Süzgeç: grup, kişi
+  yazılan aynı); kayıtsızda WhatsApp adı ve son dört hane (`maskeliNumara`). Süzgeç: grup (Ayarlar'da izlenen gruplar, adı botun listesinden, ve mesajı gelen gruplar; kullanıcı: gruplar
+  Ayarlar'da seçiliyordu ama sayfada yoktu), kişi
   (ya da kayıtsızlar), tür, "işe yarar" (`isimeYarar`; varsayılan açık: selam, teşekkür, kısa yanıt ve sesli
   mesaj gizli), arama. Görünüm akış (gün gün) ya da kişiye göre. Bağlantıda aktarım kartı.
 - Botun nabzından uyarı (`nabizUyarisi`, kurulum belgesinin sahadaki eşikleri): 45 dakikadır nabız yoksa

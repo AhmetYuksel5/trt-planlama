@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCheck, FileText, Image, Loader2, MapPin, MessageCircle, Mic, Search, UserRound, Video } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BaglantiliMetin } from "../bilesenler/BaglantiliMetin";
 import { Avatar, Bos, Icerik, Kart, NotKutu, Rozet } from "../bilesenler/Parcalar";
 import { TransferKartlari } from "../bilesenler/TransferKarti";
@@ -7,8 +7,8 @@ import { saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { GERCEK } from "../kip";
 import { bugun, gunEkle, yerelGun } from "../tarih";
 import { useVeri, type Kisi } from "../veri";
-import { useWaDurum, useWaMesajlari } from "../waVeri";
-import { WA_TURLERI, maskeliNumara, nabizUyarisi, numaraAnahtari, numaraHaritasi, waSuz, type NabizUyarisi, type WaTur, type WhatsAppMesaji } from "../whatsapp";
+import { useWaDurum, useWaMesajlari, waAyarOku } from "../waVeri";
+import { WA_TURLERI, maskeliNumara, nabizUyarisi, numaraAnahtari, numaraHaritasi, waSuz, type NabizUyarisi, type WaAyar, type WaTur, type WhatsAppMesaji } from "../whatsapp";
 import { useAdimDurumu } from "../yol";
 import { SayfaBasi } from "./ana/Planlama";
 
@@ -31,6 +31,10 @@ export default function WhatsAppSayfasi() {
   const gun = GUNLER[gunSirasi];
   const mesajlar = useWaMesajlari(gun);
   const durum = useWaDurum();
+  const [ayar, setAyar] = useState<WaAyar | null>(null);
+  useEffect(() => {
+    waAyarOku().then(setAyar, () => setAyar(null));
+  }, []);
   const [grup, setGrup] = useAdimDurumu("wa:grup", "");
   const [kisi, setKisi] = useAdimDurumu("wa:kisi", "");
   const [tur, setTur] = useAdimDurumu<WaTur | "">("wa:tur", "");
@@ -42,7 +46,15 @@ export default function WhatsAppSayfasi() {
 
   const tum = mesajlar ?? [];
   const liste = waSuz(tum, { grup, kisi, tur, isimeYarar, ara: aranan }, kisiler);
-  const gruplar = [...new Map(tum.filter((m) => m.grup).map((m) => [m.sohbet, m.sohbetAdi || m.sohbet])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  /*
+   * Grup süzgeci: Ayarlar'da izlenen gruplar (adı botun listesinden) ve mesajı gelen gruplar (kullanıcı: gruplar
+   * Ayarlar'da görünüp seçiliyordu ama sayfada yoktu; liste yalnız gelen mesajlardan çıkıyordu).
+   */
+  const izlenen = Object.entries(ayar?.gruplar ?? {})
+    .filter(([, g]) => g.izle)
+    .map(([id]) => [id, durum?.gruplar.find((g) => g.id === id)?.ad ?? ""] as [string, string])
+    .filter(([, a]) => a);
+  const gruplar = [...new Map([...izlenen, ...tum.filter((m) => m.grup).map((m) => [m.sohbet, m.sohbetAdi || m.sohbet] as [string, string])]).entries()].sort((a, b) => a[1].localeCompare(b[1]));
   const gonderenler = [...new Map(tum.map((m) => kisiler.get(numaraAnahtari(m.numara))).filter((k): k is Kisi => !!k).map((k) => [k.id, k])).values()].sort((a, b) => ad(a).localeCompare(ad(b)));
 
   const B = bugun();
