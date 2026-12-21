@@ -97,6 +97,9 @@
 - Son güncellemeler (kullanıcı: güncelleme gelince her sabah tek satırlık, 6-7 kelimelik
   maddeler; yalnız önemli ve orta önemli işler, minör yok): liste elle, `src/guncellemeler.ts`
   (`GUNCELLEMELER`, yeni satır en üste, tarih gönderildiği gün, `kime` herkes/planlama/muhabir).
+  `kime` "herkes" yalnız muhabirin de gördüğü yerdeki işte (muhabir ekranı, Videolar, kendi paketi ve
+  görevi, genel uygulama); muhabirin görmediği sayfanın işi "planlama" (kullanıcı: muhabirle ilgisiz
+  güncelleme muhabire gitmesin).
   Günün ilk açılışında kişinin görmediği önceki günlerin satırları (o gün yapılan ertesi sabah;
   hiç görmemişe yalnız son gün; en çok yedi) köşede kart olarak (`bilesenler/SonGuncellemeler.tsx`,
   sayfa akışına girmez, telefonda alt çubuğun üstünde); kapatınca o gün çıkmaz (tarayıcıda
