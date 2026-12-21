@@ -1990,6 +1990,7 @@ const M = {
   hrVideoPostadanSecildi: m("{kisi} video bağlantısını postayla gönderdi; birden çok paket bekliyordu, bu pakete elle yazıldı", "أرسل {kisi} رابط الفيديو بالبريد؛ كان أكثر من تقرير ينتظر، فأُضيف إلى هذا التقرير يدويًا", "{kisi} emailed the video link; several packages were waiting, it was assigned to this one by hand"),
   hrAnaVideoDegisti: m("{kisi} ana videoyu değiştirdi", "غيّر {kisi} الفيديو الأساسي", "{kisi} changed the main video"),
   pmPostadanAl: m("Postadan al", "من البريد", "From mail"),
+  pmPostadaYok: m("Bu paketin yazışmasında bulunamadı", "لم يُعثر عليه في مراسلات هذا التقرير", "Not found in this package's mail"),
   pmPostadakiMukaddime: m("Muhabirin postasındaki mukaddime", "المقدمة في بريد المراسل", "Intro in the reporter's mail"),
   pmPostadakiSlug: m("Muhabirin postasındaki slug", "الاسم المرجعي في بريد المراسل", "Slug in the reporter's mail"),
   pmBunuKullan: m("Bunu kullan", "استخدم هذا", "Use this"),

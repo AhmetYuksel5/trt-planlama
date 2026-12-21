@@ -696,7 +696,9 @@
 - Paketin Düzenle penceresinde (`BaslikKarti.tsx → PaketMetniFormu`; kullanıcı: görev metni genel kalınca,
   istenince; ana sayfa temiz kalsın diye Videolar'da değil burada) Açıklama ve Slug'ın yanında "Postadan
   al": muhabirin görev yazışmasından adaylar, "Bunu kullan" kutuya doldurur, Kaydet'le yazılır (yetki
-  `paketMetniDuzenle`ninki, adaylar posta görene). Kutudakiyle aynı aday gösterilmez.
+  `paketMetniDuzenle`ninki, adaylar posta görene). Kutudakiyle aynı aday gösterilmez. Düğme posta görende
+  hep durur (kullanıcı: aday yokken gizlenince seçenek kaybolmuş sanılıyordu); aday sayısı yanında, yoksa basınca
+  "Bu paketin yazışmasında bulunamadı" (`data-postadan-yok`).
 - Paketin kendi sayfasında da (`PaketOgesi.tsx → PostadanAciklama`, `data-pk-postadan`; kullanıcı: daha önce
   yapılan haberlerin, özellikle stok haberlerin açıklaması postadan çekilemiyordu, Düzenle yayınlanmış pakette
   açılmıyor): aday varsa "Açıklama" ve "Postadan al"; "Bunu kullan" açıklamayı doğrudan yazar (onayla;
@@ -718,7 +720,9 @@
     harfe çevrilir, uzantı atılır, bağlantının içi sayılmaz.
   - Başlıksız mukaddime (kullanıcı: muhabirler çoğu zaman başlıksız tek paragraf yazıyor; gerçek veride
     stok haberlerin yazışmalarında görüldü): yeni yazılan kısım tek paragraf, 80–1500 harf, bağlantısız
-    (`basliksizParagraf`); "تم الاستلام" gibi kısa yanıt sayılmaz. Planlamacı seçer, kendiliğinden yazılmaz.
+    (`basliksizParagraf`); "تم الاستلام" gibi kısa yanıt sayılmaz. Raporun tam metni gönderilmişse ("نص التقرير
+    للمراجعة", Special Coverage içeriklerinde) giriş paragrafı: baştaki kısa istek/selam satırları ve "صور…"
+    çekim listesi atlanır, ilk uzun satır (`raporGirisi`). Planlamacı seçer, kendiliğinden yazılmaz.
     Kalıba uymayan kod alınmaz. Test `testler/postadan-al.cjs`.
 - Bir süre Videolar'da ayrı alanla (`mukaddime`) gösteriliyordu; kalktı. Hareket türleri
   `mukaddimeAlindi`/`mukaddimeKaldirildi` eski kayıtlar için duruyor.

@@ -60,7 +60,11 @@ const formuAc = async (p, id) => {
   ok((await form.locator('[data-postadan-liste="mukaddime"] [data-postadan-aday]').evaluateAll((l) => l.map((x) => x.getAttribute("data-postadan-aday")))).join() === "pm-1", "mukaddime adayı yalnız pm-1");
   await form.locator('[data-postadan-liste="mukaddime"] [data-postadan-kullan]').click();
   ok((await form.locator("[data-paket-metni-aciklama]").inputValue()) === MUK, "mukaddime açıklama kutusuna doldu");
-  ok((await form.locator('[data-postadan-al="mukaddime"]').count()) === 0, "kutudakiyle aynı aday kalmadı, düğme kalktı");
+  // Düğme durur (kullanıcı: görünmeyince seçenek kaybolmuş sanılıyordu); kutudakiyle aynı aday kalmayınca basınca "bulunamadı".
+  ok((await form.locator('[data-postadan-al="mukaddime"] em').count()) === 0, "kutudakiyle aynı aday kalmadı, sayı yok");
+  await form.locator('[data-postadan-al="mukaddime"]').click();
+  ok((await form.locator('[data-postadan-yok="mukaddime"]').count()) === 1, "aday yoksa basınca bulunamadı notu");
+  await form.locator('[data-postadan-al="mukaddime"]').click();
   await form.locator('[data-postadan-al="slug"]').click();
   const sluglar = await form.locator('[data-postadan-liste="slug"] li bdi').allInnerTexts();
   ok(sluglar.join() === "ALEPPO-MARKET-PKG-MK,ALEPPO-SOUKS-PKG-MK", "slug adayları (ek adı ve Slug: satırı), yenisi önce: " + sluglar.join());
@@ -79,7 +83,7 @@ const formuAc = async (p, id) => {
   form = await formuAc(p, "mk-2");
   await form.locator('[data-postadan-al="mukaddime"]').click();
   ok((await form.locator("[data-postadan-aday]").evaluateAll((l) => l.map((x) => x.getAttribute("data-postadan-aday")))).join() === "pm-3", "ikinci paketin adayı kendi postası");
-  ok((await form.locator('[data-postadan-al="slug"]').count()) === 0, "slug adayı yoksa düğme yok");
+  ok((await form.locator('[data-postadan-al="slug"]').count()) === 1 && (await form.locator('[data-postadan-al="slug"] em').count()) === 0, "slug adayı yoksa düğme sayısız");
 
   // Videolar'da düğme yok.
   await gir(p, "pl1", "#/videolar");

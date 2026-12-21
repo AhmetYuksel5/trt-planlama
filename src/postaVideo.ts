@@ -339,10 +339,31 @@ const paketinPostalari = (d: Durum, p: Paket) => {
 const basliksizParagraf = (m: { metin: string; tamMetin?: string }): string | null => {
   const ham = (yeniMetin(m.tamMetin || "") || m.metin || "").trim();
   const paragraflar = ham.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
-  if (paragraflar.length !== 1) return null;
-  const x = paragraflar[0].replace(/\s+/g, " ");
-  if (x.length < 80 || x.length > 1500 || /https?:\/\//i.test(x)) return null;
-  return x;
+  if (paragraflar.length === 1) {
+    const x = paragraflar[0].replace(/\s+/g, " ");
+    if (x.length >= 80 && x.length <= 1500 && !/https?:\/\//i.test(x)) return x;
+  }
+  return raporGirisi(ham);
+};
+
+/*
+ * Raporun giriş paragrafı (kullanıcı: Special Coverage içeriğinde muhabir raporun tam metnini "نص التقرير للمراجعة"
+ * diye gönderiyor, mukaddime bölümü yok; açıklama yine postadan alınsın): baştaki kısa istek/selam satırları
+ * (80 harften kısa) ve "صور…" çekim listesinin satırları atlanır, ilk uzun satır (80–1500, bağlantısız) aday.
+ */
+const raporGirisi = (ham: string): string | null => {
+  const satirlar = ham.split("\n").map((x) => x.trim()).filter(Boolean);
+  let cekim = false;
+  for (const s of satirlar) {
+    if (/https?:\/\//i.test(s)) return null;
+    if (s.length < 80) {
+      cekim = /^صور|لقطات|shots?\b/i.test(s);
+      continue;
+    }
+    if (cekim) continue;
+    return s.length <= 1500 ? s.replace(/\s+/g, " ") : null;
+  }
+  return null;
 };
 
 /** Aynı metin iki postada geçerse bir kez. */

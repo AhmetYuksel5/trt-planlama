@@ -383,11 +383,18 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
   const posta = postaGorebilir(ben);
   const mukaddimeler = posta ? postadakiMukaddimeler(v, p).filter((x) => x.metin !== f.aciklama.trim()) : [];
   const sluglar = posta && slugVar ? postadakiSluglar(v, p).filter((x) => x.slug !== f.slug.trim()) : [];
+  // Düğme her zaman (kullanıcı: aday yokken görünmeyince seçenek kaybolmuş sanılıyordu); aday yoksa basınca not.
   const postaDugmesi = (tur: "mukaddime" | "slug", say: number) =>
-    say > 0 && (
+    posta && (
       <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => setPostadan(postadan === tur ? "" : tur)} aria-expanded={postadan === tur} data-postadan-al={tur}>
-        <Mail size={15} /> {t("pmPostadanAl")} <em>{say}</em>
+        <Mail size={15} /> {t("pmPostadanAl")} {say > 0 && <em>{say}</em>}
       </button>
+    );
+  const bulunamadi = (tur: "mukaddime" | "slug", say: number) =>
+    postadan === tur && say === 0 && (
+      <p className="soluk" data-postadan-yok={tur}>
+        {t("pmPostadaYok")}
+      </p>
     );
   return (
     <div className="form form-kutu" data-paket-metni={p.id}>
@@ -417,6 +424,7 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
         <label htmlFor={`pm-aciklama-${p.id}`}>{t("aciklama")}</label>
         {postaDugmesi("mukaddime", mukaddimeler.length)}
       </div>
+      {bulunamadi("mukaddime", mukaddimeler.length)}
       {postadan === "mukaddime" && mukaddimeler.length > 0 && (
         <ul className="pm-posta-liste" aria-label={t("pmPostadakiMukaddime")} data-postadan-liste="mukaddime">
           {mukaddimeler.map((x) => (
@@ -438,6 +446,7 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
             <label htmlFor={`pm-slug-${p.id}`}>{t("slug")}</label>
             {postaDugmesi("slug", sluglar.length)}
           </div>
+          {bulunamadi("slug", sluglar.length)}
           {postadan === "slug" && sluglar.length > 0 && (
             <ul className="pm-posta-liste" aria-label={t("pmPostadakiSlug")} data-postadan-liste="slug">
               {sluglar.map((x) => (
