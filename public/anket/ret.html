@@ -35,7 +35,13 @@ h2{font-size:15px;color:var(--soluk);margin:26px 0 10px}
 .sec button{min-height:44px;min-width:84px;padding:0 14px;border-radius:999px;border:1px solid var(--cizgi);background:var(--yuzey);color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
 .sec button[aria-pressed=true].kal{background:var(--iyi);border-color:var(--iyi);color:#fff}
 .sec button[aria-pressed=true].cik{background:var(--vur);border-color:var(--vur);color:#fff}
-.sonuc{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;color:var(--soluk)}
+.sonuc{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;color:var(--soluk);background:none;border:0;padding:6px 0;margin:0;min-height:44px;width:100%;font-family:inherit;text-align:start;cursor:pointer}
+.sonuc .say{text-decoration:underline dotted;text-underline-offset:3px}
+.sonuc:focus-visible{outline:2px solid var(--ana);outline-offset:2px;border-radius:6px}
+.kimler{grid-column:1/-1;display:grid;gap:4px;font-size:14px;background:var(--yuzey);border-radius:10px;padding:10px 12px}
+.kimler[hidden]{display:none}
+.kimler p{margin:0}
+.kimler-kal b{color:var(--iyi)}.kimler-cik b{color:var(--vur)}
 .cubuk{display:flex;height:8px;border-radius:5px;overflow:hidden;background:var(--yuzey)}
 .cubuk i{display:block;height:100%}.k{background:var(--iyi)}.c{background:var(--vur)}
 .alt{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:16px}
@@ -95,9 +101,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="liste" id="g-kalite"></div>
   <h2 data-t="kosulBaslik"></h2>
   <div class="liste" id="g-kosul"></div>
-  <!-- Anketten gelen öneriler oylamanın içinde, Diğer'in üstünde (kullanıcı: en altta oylamada değilmiş gibi duruyordu). -->
-  <h2 data-t="onerilerBaslik"></h2>
-  <div class="liste" id="g-oneri"></div>
   <h2 data-t="diger"></h2>
   <div class="liste" id="g-diger"></div>
   <label class="ad" for="not" style="max-width:none;margin-top:16px"><span data-t="not"></span>
@@ -219,17 +222,46 @@ function satirlariKur() {
         btn.addEventListener("click", () => { secim[id] = v; degisti = true; ciz(); });
         sec.append(btn);
       }
-      const sonuc = document.createElement("div"); sonuc.className = "sonuc";
+      const sonuc = document.createElement("button"); sonuc.type = "button"; sonuc.className = "sonuc"; sonuc.setAttribute("aria-expanded", "false");
       sonuc.innerHTML = '<span class="cubuk"><i class="k"></i><i class="c"></i></span><span class="say"></span>';
-      s.append(sol, sec, sonuc);
+      s.append(sol, sec, sonuc, kimlerKutusu());
       kap.append(s);
     }
   }
 }
+/*
+ * Anketten gelen öneriler kendi grubunda, öbür gerekçelerin arasında (kullanıcı: ayrı bölümde oylamada değilmiş
+ * gibi duruyordu; yalnız önerenin adı görünsün). Grubu belirlenmemiş yeni öneri Editoryal'in sonunda.
+ */
+const ONERI_GRUBU = { omxunz4oluspc: "kalite", omxwxyyfqddgf: "kalite", omxwxyyp0trid: "kosul" };
+/* Oy sonucuna basınca kimin kalsın, kimin çıksın dediği (kullanıcı: oylamada kimin ne verdiği görülsün). */
+const acik = new Set();
+function kimlerKutusu() { const d = document.createElement("div"); d.className = "kimler"; d.hidden = true; return d; }
+function kimleriYaz(s, anahtar, kal, cik) {
+  const btn = s.querySelector(".sonuc"), kut = s.querySelector(".kimler");
+  const ac = acik.has(anahtar);
+  btn.setAttribute("aria-expanded", String(ac));
+  kut.hidden = !ac;
+  if (!ac) return;
+  kut.textContent = "";
+  const ayrac = dil === "ar" ? "، " : ", ";
+  for (const [v, l] of [["kal", kal], ["cik", cik]]) {
+    const p = document.createElement("p"); p.className = "kimler-" + v;
+    const b = document.createElement("b"); b.textContent = t(v) + ": ";
+    p.append(b, document.createTextNode(l.length ? l.join(ayrac) : "—"));
+    kut.append(p);
+  }
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".sonuc"); if (!btn) return;
+  const s = btn.closest(".sat"); const k = s.dataset.id ? "n:" + s.dataset.id : "o:" + s.dataset.oneri;
+  acik.has(k) ? acik.delete(k) : acik.add(k);
+  ciz();
+});
 function onerileriKur() {
-  const kap = $("g-oneri"); kap.textContent = "";
-  if (!oneriler.length) { const p = document.createElement("p"); p.className = "verenler"; p.textContent = t("oneriYok"); kap.append(p); return; }
+  for (const e of document.querySelectorAll(".sat[data-oneri]")) e.remove();
   for (const o of oneriler) {
+    const kap = $("g-" + (ONERI_GRUBU[o.id] || "kalite"));
     const s = document.createElement("div"); s.className = "sat"; s.dataset.oneri = o.id;
     const sol = document.createElement("div");
     const b = document.createElement("b"); b.dir = "auto"; b.textContent = o.metin;
@@ -241,9 +273,9 @@ function onerileriKur() {
       btn.addEventListener("click", () => { osecim[o.id] = v; degisti = true; ciz(); });
       sec.append(btn);
     }
-    const sonuc = document.createElement("div"); sonuc.className = "sonuc";
+    const sonuc = document.createElement("button"); sonuc.type = "button"; sonuc.className = "sonuc"; sonuc.setAttribute("aria-expanded", "false");
     sonuc.innerHTML = '<span class="cubuk"><i class="k"></i><i class="c"></i></span><span class="say"></span>';
-    s.append(sol, sec, sonuc);
+    s.append(sol, sec, sonuc, kimlerKutusu());
     kap.append(s);
   }
 }
@@ -264,24 +296,24 @@ function ciz() {
   for (const [id] of NEDENLER) {
     const s = document.querySelector(`.sat[data-id="${id}"]`);
     if (!s) continue;
-    for (const b of s.querySelectorAll("button")) b.setAttribute("aria-pressed", String(secim[id] === b.dataset.v));
-    let k = 0, c = 0;
-    for (const o of oylar) { if (o.secim?.[id] === "kal") k++; else if (o.secim?.[id] === "cik") c++; }
-    const top = k + c;
+    for (const b of s.querySelectorAll(".sec button")) b.setAttribute("aria-pressed", String(secim[id] === b.dataset.v));
+    const kal = oylar.filter((o) => o.secim?.[id] === "kal").map((o) => o.ad), cik = oylar.filter((o) => o.secim?.[id] === "cik").map((o) => o.ad);
+    const k = kal.length, c = cik.length, top = k + c;
     s.querySelector(".k").style.width = top ? (k / top) * 100 + "%" : "0";
     s.querySelector(".c").style.width = top ? (c / top) * 100 + "%" : "0";
     s.querySelector(".say").textContent = top ? t("sayim", { k, c }) : t("oyYok");
+    kimleriYaz(s, "n:" + id, kal, cik);
   }
   for (const o of oneriler) {
     const s = document.querySelector(`.sat[data-oneri="${o.id}"]`);
     if (!s) continue;
-    for (const b of s.querySelectorAll("button")) b.setAttribute("aria-pressed", String(osecim[o.id] === b.dataset.v));
-    let k = 0, c = 0;
-    for (const x of oylar) { if (x.osecim?.[o.id] === "kal") k++; else if (x.osecim?.[o.id] === "cik") c++; }
-    const top = k + c;
+    for (const b of s.querySelectorAll(".sec button")) b.setAttribute("aria-pressed", String(osecim[o.id] === b.dataset.v));
+    const kal = oylar.filter((x) => x.osecim?.[o.id] === "kal").map((x) => x.ad), cik = oylar.filter((x) => x.osecim?.[o.id] === "cik").map((x) => x.ad);
+    const k = kal.length, c = cik.length, top = k + c;
     s.querySelector(".k").style.width = top ? (k / top) * 100 + "%" : "0";
     s.querySelector(".c").style.width = top ? (c / top) * 100 + "%" : "0";
     s.querySelector(".say").textContent = top ? t("sayim", { k, c }) : t("oyYok");
+    kimleriYaz(s, "o:" + o.id, kal, cik);
   }
   $("oner").disabled = !yuklendi || $("oneri").value.trim().length < 3 || $("ad").value.trim().length < 2;
   $("kisi").textContent = String(oylar.length);
