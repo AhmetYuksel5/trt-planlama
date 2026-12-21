@@ -100,8 +100,8 @@ async function ac(b, { gen = 1440, dil = "tr", kisi = "yo3", sokak = true, webgl
   await p.waitForSelector("[data-sahne-vardi]", { timeout: 20000 }).catch(() => {});
   return p;
 }
-const vardi = (p) => p.waitForSelector("[data-sahne-vardi]", { timeout: 8000 });
-const git = async (p, i) => { await p.locator(`[data-sahne-madde="${i}"]`).click(); await p.waitForTimeout(60); await vardi(p); };
+const vardi = (p) => p.waitForSelector("[data-sahne-vardi]", { timeout: 12000 });
+const git = async (p, i) => { await p.locator(`[data-sahne-madde="${i}"]`).click(); await p.waitForTimeout(60); await p.waitForSelector("[data-sahne-kart], .sh-ozet", { timeout: 8000 }).catch(() => {}); };
 const sirasi = async (p, id) => { const n = await p.locator("[data-sahne-madde]").count(); for (let i = 0; i < n; i++) { await git(p, i); if ((await p.locator("[data-sahne-kart]").getAttribute("data-sahne-kart").catch(() => "")) === id) return i; } return -1; };
 
 (async () => {
@@ -119,10 +119,13 @@ const sirasi = async (p, id) => { const n = await p.locator("[data-sahne-madde]"
   await git(p, 0);
   await p.locator(`[data-sahne-madde="${bi}"]`).click();
   await p.waitForTimeout(350);
-  ok((await p.locator("[data-sahne-kart]").count()) === 0, "kamera yoldayken kart yok");
+  ok((await p.locator("[data-sahne-kart]").getAttribute("data-sahne-kart")) === bid, "kamera yoldayken kart hemen geldi");
+  ok((await p.locator("[data-sahne-vardi]").count()) === 0 && (await p.locator(".sh-foto, [data-sahne-foto]").count()) === 0, "uçuş sürüyor, görsel daha yok");
+  await p.waitForTimeout(4500);
+  ok((await p.locator("[data-sahne-vardi]").count()) === 0, "uçuş 6 saniyeye yakın sürüyor");
   await p.screenshot({ path: `${OUT}/sahne-2-yol.png` });
   await vardi(p);
-  ok((await p.locator("[data-sahne-kart]").getAttribute("data-sahne-kart")) === bid, "varınca kart geldi");
+  ok((await p.locator("[data-sahne-kart]").getAttribute("data-sahne-kart")) === bid, "varınca kart yerinde");
   await p.waitForTimeout(1600);
   ok((await p.locator("[data-sahne-duzey='mekan']").count()) === 1, "metindeki mekâna indi");
   ok(/بوابة براندنبورغ/.test(await p.locator(".sh-nokta.simdi").textContent()), "noktada mekânın adı");

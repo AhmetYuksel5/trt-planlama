@@ -109,5 +109,8 @@ export const ucusYolu = (a: Kutu, b: Kutu): ((t: number) => Kutu) => {
   };
 };
 
-/** Uçuşun süresi uzaklığa göre: aynı şehirde kısa, kıtalar arasında izlenebilir (ms). */
-export const ucusSuresi = (kmUzaklik: number, yakinlasma: number) => Math.round(Math.min(4200, 700 + 620 * Math.log10(1 + kmUzaklik) + 130 * Math.abs(yakinlasma)));
+/**
+ * Uçuşun süresi (ms) 6–7 saniye (kullanıcı: 1–2 saniyede izleyen bölgenin dünyada nerede durduğunu
+ * takip edemiyor); uzaklık ve yakınlaşma arttıkça 7'ye yaklaşır.
+ */
+export const ucusSuresi = (kmUzaklik: number, yakinlasma: number) => Math.round(6000 + Math.min(1000, 220 * Math.log10(1 + kmUzaklik) + 60 * Math.abs(yakinlasma)));

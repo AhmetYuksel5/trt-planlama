@@ -94,7 +94,8 @@ const git = async (p, i) => { await p.locator(`[data-sahne-madde="${i}"]`).click
   for (let i = 0; i < turler.length && !gorsel; i++) {
     if (turler[i] !== "gelisme") continue;
     await git(p, i);
-    if ((await p.locator("[data-sahne-kart]").getAttribute("data-sahne-kart")) === `g:${gid}`) gorsel = (await p.locator("[data-sahne-foto='oneri'] img[data-hr-gorsel]").count()) === 1;
+    // Görsel uçuş bitince gelir (6–7 sn).
+    if ((await p.locator("[data-sahne-kart]").getAttribute("data-sahne-kart")) === `g:${gid}`) gorsel = !!(await p.waitForSelector("[data-sahne-foto='oneri'] img[data-hr-gorsel]", { timeout: 12000 }).catch(() => null)) && (await p.locator("[data-sahne-foto='oneri'] img[data-hr-gorsel]").count()) === 1;
   }
   ok(gorsel, "gelişmede önerinin görseli");
 

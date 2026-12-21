@@ -262,7 +262,7 @@ export default function Sahne({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) {
   const dosya = useDosyaOlaylari(ben, plan);
   const { odak, arsiv } = useOdak(s.ogeler, s.sira);
   const duzen = useDuzen();
-  // Kart ve görsel kamera varınca gelir (kullanıcı: harita varmadan kart değişiyor, geçiş zıplıyor gibi).
+  // Kart (okunacak metin) hemen gelir, harita yavaş uçar (kullanıcı); görsel kamera varınca, uçuşu örtmesin.
   const anahtar = s.ozet ? OZET : (s.oge?.id ?? "");
   const [varan, setVaran] = useState<string>();
   const vardi = varan === anahtar;
@@ -280,8 +280,8 @@ export default function Sahne({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) {
       } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
         e.preventDefault();
         s.git(s.sira - 1);
-      } else if (s.karar && vardi && e.key === "1") s.kabul();
-      else if (s.karar && vardi && e.key === "4") s.ret();
+      } else if (s.karar && e.key === "1") s.kabul();
+      else if (s.karar && e.key === "4") s.ret();
     };
     window.addEventListener("keydown", dinle);
     return () => window.removeEventListener("keydown", dinle);
@@ -318,7 +318,7 @@ export default function Sahne({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) {
       </header>
       {!s.ogeler.length ? (
         <p className="sh-bos">{t("shMaddeYok")}</p>
-      ) : !vardi ? null : s.ozet ? (
+      ) : s.ozet ? (
         <SahneOzeti ogeler={s.ogeler} />
       ) : (
         s.oge && (

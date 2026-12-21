@@ -202,9 +202,12 @@
   fotoğraf gelsin"). Uzakta bizim ülke çizimimiz, şehre inince OpenFreeMap
   sokakları (ücretsiz, anahtarsız) koyu lacivertte belirir; servisin sınırı ve
   ülke adı çizilmez, yalnız Arapça adı olan semt yazılır; kaynak satırı
-  "OpenFreeMap © OpenMapTiles · OpenStreetMap". Uçuş süresi uzaklığa göre
-  (`cizim.ts → ucusSuresi`); kart kamera varınca gelir (süre sayılır,
-  `moveend` beklenmez: arka sekmede kareler durur). Değişiklik yalnız
+  "OpenFreeMap © OpenMapTiles · OpenStreetMap". Uçuş 6–7 saniye, uzaklık
+  arttıkça 7'ye yakın (`cizim.ts → ucusSuresi`; kullanıcı: 1–2 saniyede
+  izleyen bölgenin dünyada nerede durduğunu takip edemiyor). Konu değişince
+  kart (okunacak metin) ve özet hemen gelir, uçuşu beklemez (kullanıcı);
+  karar tuşları da hemen çalışır. Görsel kamera varınca gelir, uçuşu örtmesin
+  (süre sayılır, `moveend` beklenmez: arka sekmede kareler durur). Değişiklik yalnız
   sahnede; Dünya masası ve akan küre eski çizimde.
 - Odak (`sahneYeri.ts → odakBul`): metinde mekân (مطار، ميدان، بوابة…) varsa
   oraya, yoksa şehrin merkezine; tahmini nokta gösterilmez. Kayıtta olmayan
