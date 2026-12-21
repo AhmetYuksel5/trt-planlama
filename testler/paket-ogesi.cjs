@@ -57,11 +57,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }
   await p.evaluate(() => localStorage.setItem("trt-planlama-dil", "tr"));
 
-  // Süresi dolan video: kutu yok, künyede tek satır.
+  // Süresi dolan video: kutu yok. Künyede video değil slug (kullanıcı: video silinse de slug ile ulaşılıyor).
   await video(9);
+  await p.evaluate((id) => { const k = "trt-planlama-v25"; const d = JSON.parse(localStorage.getItem(k)); d.paketler.find((x) => x.id === id).slug = "TEST-SLUG-PKG-AB-1200-21"; localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now())); }, id);
   await gir("pl1", `#/paketler/${id}`);
   ok((await p.locator("[data-pk-video]").count()) === 0, "süresi dolan videonun kutusu yok");
-  ok((await p.locator("[data-pk-video-doldu]").innerText()).includes("WeTransfer"), "künyede süresi doldu satırı");
+  ok((await p.locator('[data-pk-satir="slug"]').innerText()).includes("TEST-SLUG-PKG-AB-1200-21") && (await p.locator('[data-pk-satir="video"]').count()) === 0, "künyede video yerine slug");
 
   // Yapım dosyası: süreç orada, metin tekrar edilmez; geri bağlantı ürüne döner.
   await p.click("[data-pk-yapim-ozet]"); await p.waitForTimeout(600);

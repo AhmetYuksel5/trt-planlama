@@ -334,7 +334,8 @@
   (biçim · tür · şehir · gün · süre), imza (muhabir bir kez, sonuç: Yayınlandı/Stokta/Yayın bekliyor/
   Yapılmadı), Arapça başlık, video (`Videolar.tsx → PaketOynaticisi`, yerinde oynar), metin senaryo
   düzeninde (`PaketMetniKarti sade`: parça etiketi, okuma süresi, parça kopyala, "Tümünü kopyala"), künye
-  (aynı kişinin rolleri tek satır `birlesikKunye`, muhabir imzada; teslim, yayın, video, "Yapım dosyası ·
+  (aynı kişinin rolleri tek satır `birlesikKunye`, muhabir imzada; teslim, yayın, slug (video değil;
+  kullanıcı: video yukarıda görünüyor, slug paketin yayındaki adı, video silinse de onunla ulaşılıyor), "Yapım dosyası ·
   n aşama · süre · iade" özeti `yapimOzeti`, süre/iade `bitmisGorunum`'e göre). Telefonda video, metin,
   künye; masaüstünde (961+) başlık boydan, solda video ve künye, sağda metin. Düğme yok; sağ üstte yalnız
   "İşlemler" menüsü. Yapım dosyası ve Görev yalnız künyenin en altında (kullanıcı: aynı giriş iki yerde

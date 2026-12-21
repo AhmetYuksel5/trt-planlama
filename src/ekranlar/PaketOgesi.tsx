@@ -115,14 +115,13 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
                   <Sonuc paket={paket} uzun />
                 </Satir>
               )}
-              {(video || paket.klipKodu) && (
-                <Satir ad={t("pkVideo")} veri="video">
-                  {paket.klipKodu && <span dir="ltr">{paket.klipKodu}</span>}
-                  {video?.doldu && (
-                    <small className="sonuk" data-pk-video-doldu>
-                      {t("pkVideoDoldu", { servis: SERVIS_ADI[video.doldu.transfer.servis] })}
-                    </small>
-                  )}
+              {/*
+               * Künyede video değil slug (kullanıcı: video yukarıda zaten görünüyor; slug paketin yayındaki adı,
+               * video silinse de sistemde ona slug ile ulaşılıyor).
+               */}
+              {paket.slug && (
+                <Satir ad={t("slug")} veri="slug">
+                  <span dir="ltr" className="pk-slug">{paket.slug}</span>
                 </Satir>
               )}
               <GorevSatiri paket={paket} />
