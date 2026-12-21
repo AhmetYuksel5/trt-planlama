@@ -5,7 +5,7 @@
 // turu ve aciklamasi), grup listesi ve nabiz Firestore'da (ayar/whatsappDurum).
 // Bot SALT OKUR: mesaj gondermez, okundu bilgisi gondermez, cevrimici gorunmez.
 // Ayarlar: bu klasordeki ayar.json (ayar.ornek.json'dan). Kod tek kaynak: depodaki whatsapp/ klasoru.
-const BOT_SURUM = '2026-12-21b-pf';
+const BOT_SURUM = '2026-12-21d-pf';
 const fs = require('fs');
 const path = require('path');
 
@@ -59,7 +59,8 @@ if (!AYAR.eposta || !AYAR.sifre) { log('[HATA] ayar.json > eposta/sifre bos (Aya
 const CIHAZ_ADI = String(AYAR.cihazAdi || 'Plannersflow WhatsApp');
 const TELAFI_ACIK = AYAR.telafi !== false;
 // Varsayilan 3 gun (kullanici: geriye donuk cekme okuma/yazma kotasini yemesin); hafta sonu kopuklugu da kapsar.
-const TELAFI_GUN = Math.max(1, Number(AYAR.telafiGun || 3));
+// Kullanici: eski mesaj istemiyor, son bir gunun mesajlari yeter. ayar.json'daki eski telafiGun (3) yok sayilir.
+const TELAFI_GUN = 1;
 const MESAI_GUNLER = Array.isArray(AYAR.mesaiGunleri) ? AYAR.mesaiGunleri.map(Number) : [0,1,2,3,4,5,6];   // haber merkezi her gun
 const MESAI_BAS = Number(AYAR.mesaiBas == null ? 8 : AYAR.mesaiBas);
 const MESAI_BIT = Number(AYAR.mesaiBit == null ? 21 : AYAR.mesaiBit);
@@ -126,6 +127,17 @@ function katilimcilariIsle(gruplarListesi){
     if (lm && lm.storeLIDPNMappings) lm.storeLIDPNMappings(ciftler).catch(() => {});
   } catch(e){}
   return ciftler.length;
+}
+// Ogrenilen eslesmeyle, daha once LID olarak yazilmis kayitlar bir kez duzeltilir (cikis.js → lidKayitlariniDuzelt).
+let duzeltCalisiyor = false;
+async function eskiKayitlariDuzelt(){
+  if (!depo || !depo.lidKayitlariniDuzelt || duzeltCalisiyor) return;
+  duzeltCalisiyor = true;
+  try {
+    const r = await depo.lidKayitlariniDuzelt((lid) => lidPn[String(lid || '').split('@')[0].split(':')[0]] || '', TELAFI_GUN);
+    if (r.duzelen) log('Eski kayitlar duzeltildi: ' + r.duzelen + ' mesaj numarasiyla yeniden yazildi, ' + r.takip + ' takibe eklendi.');
+  } catch(e){ log('[HATA] Eski kayitlar duzeltilemedi:', (e && e.code) || (e && e.message) || e); }
+  finally { duzeltCalisiyor = false; }
 }
 async function liddenNumara(lidJid){
   const bizde = lidPn[String(lidJid || '').split('@')[0].split(':')[0]];
@@ -259,7 +271,7 @@ async function gruplariTopla(){
     const g = await sock.groupFetchAllParticipating();
     const gelen = Object.values(g || {}).map(x => ({ id: x.id, ad: x.subject || 'Grup', uye: Array.isArray(x.participants) ? x.participants.length : undefined }));
     const eslesen = katilimcilariIsle(Object.values(g || {}));
-    if (eslesen) log('Uye numaralari eslendi: ' + Object.keys(lidPn).length + ' kisi.');
+    if (eslesen) { log('Uye numaralari eslendi: ' + Object.keys(lidPn).length + ' kisi.'); eskiKayitlariDuzelt(); }
     if (!gelen.length) throw new Error('liste bos geldi');
     // Mesajdan ogrenilip toplu listede olmayan grup da kalsin.
     const eski = gruplar.filter(x => !gelen.some(y => y.id === x.id));

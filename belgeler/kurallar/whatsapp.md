@@ -27,9 +27,8 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   Firestore (`whatsapp/cikis.js`), medya indirilmez (tür ve açıklama), grup listesi ve nabız
   `ayar/whatsappDurum`'da, saklama silmesi 6 saatte bir. Grup listesi (kullanıcı: bağlı ama gruplar gelmedi): toplu istek
   (`groupFetchAllParticipating`) alınamaz ya da boş gelirse 2, 5, 10, 20, sonra 30 dk arayla yeniden; yedek yol
-  olarak mesajı gelen grup adı öğrenilince listeye girer (30 sn toplanıp nabızla yazılır). Toplu liste en çok 10 dakikada bir (`GRUP_EN_SIK`; kullanıcı log'u: istek kendi `groups.update` olayını yayıyor, olayda yeniden istemek 3-4 sn'lik döngü kurup WhatsApp'tan "rate-overlimit" alıyordu): `groups.update`'te yalnız gelen ad işlenir, `groups.upsert`'te liste ertelenerek istenir. Telafi yalnız izlenen gruplarda istenir; geriye 3 gün (`telafiGun`, kullanıcı: geriye dönük çekme kotayı
-  yemesin; ilk eşleşmede ve her kopuklukta o kadarı yazılır, hafta sonu kopukluğunu kapsar).
-- Gönderen numarası (kullanıcı: numaraları kayıtlı muhabirlerin çoğu eşleşmiyordu): WhatsApp gruplarda gönderenin çoğunu iç kimlikle (LID) veriyor. Grup bilgisi her üyenin LID'sini ve numarasını birlikte taşıyor ama kütüphane saklamıyor; bot toplu listede ve tek grup bilgisinde bu eşleşmeyi tutar (`bot.js → katilimcilariIsle`, `lidPn`) ve kütüphanenin deposuna yazar (`storeLIDPNMappings`). Grup bilgisinde numarası olmayan üye LID kalır (`[UYARI] Numara cozulemedi`). Yeniden başlayınca telafiyle gelen son 3 günün mesajları aynı belgeye (sohbet ve mesaj kimliğinden) çözülmüş numarayla yeniden yazılır.
+  olarak mesajı gelen grup adı öğrenilince listeye girer (30 sn toplanıp nabızla yazılır). Toplu liste en çok 10 dakikada bir (`GRUP_EN_SIK`; kullanıcı log'u: istek kendi `groups.update` olayını yayıyor, olayda yeniden istemek 3-4 sn'lik döngü kurup WhatsApp'tan "rate-overlimit" alıyordu): `groups.update`'te yalnız gelen ad işlenir, `groups.upsert`'te liste ertelenerek istenir. Telafi yalnız izlenen gruplarda istenir; geriye 1 gün, sabit (kullanıcı: eski mesajları istemiyor, son bir günün mesajları yeter; ayar.json'daki `telafiGun` yok sayılır).
+- Gönderen numarası (kullanıcı: numaraları kayıtlı muhabirlerin çoğu eşleşmiyordu): WhatsApp gruplarda gönderenin çoğunu iç kimlikle (LID) veriyor. Grup bilgisi her üyenin LID'sini ve numarasını birlikte taşıyor ama kütüphane saklamıyor; bot toplu listede ve tek grup bilgisinde bu eşleşmeyi tutar (`bot.js → katilimcilariIsle`, `lidPn`) ve kütüphanenin deposuna yazar (`storeLIDPNMappings`). Grup bilgisinde numarası olmayan üye LID kalır (`[UYARI] Numara cozulemedi`). Daha önce LID'yle yazılmış son 1 günün kayıtları, eşleşme öğrenilince bir kez numarayla yeniden yazılır, muhabirinse takibine eklenir (`cikis.js → lidKayitlariniDuzelt`; telafi yazılmış mesajı yeniden istemediği için).
 - Teşhis satırları (`bot.js → teshis`, grup başına saatte bir, içerik ve grup adı yazılmaz, grup kimliğinin son 4
   hanesi): grupta içeriği çözülemeyen mesaj (`[UYARI] Grup mesaji cozulemedi`) ve süzgeçte kalan grup mesajı
   (`[UYARI] Grup mesaji suzgecte kaldi`); kurulum belgesinin arıza tablosunda ne yapılacağı.
@@ -56,7 +55,7 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   (`grep -c 'teshis' bot.js` ve `package.json`'daki baileys), `npm install --no-fund --no-audit`, `node --check bot.js`,
   `./baslat-hizmet.sh`, 90 sn bekle, log süzgeçle (`Grup listesi|HAZIR|BEKLE|HATA|DIKKAT|UYARI`, son 12 satır).
   `ayar.json` ve `auth` dokunulmaz. Doğrulama deneme mesajıyla değil (kullanıcı: gruba bir şey yazılmasın): bot yeniden
-  başlayınca izlenen grupların son 3 günü telafiyle gelir, WhatsApp sayfasında bakılır.
+  başlayınca izlenen grupların son 1 günü telafiyle gelir, WhatsApp sayfasında bakılır.
 - 18 Aralık güncellemesi Mac'te yapılmadan kaldı (eski kod "gruplar gelmiyor"un sebebiydi); 21 Aralık'ta aynı komut
   7.2.2 ile yeniden verildi.
 

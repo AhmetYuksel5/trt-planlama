@@ -93,6 +93,40 @@ async function baglan(ayar, log) {
     return true;
   }
 
+  /*
+   * Numarasi cozulemeden (LID) yazilmis mesajlar (kullanici: muhabirlerin cogu eslesmiyordu; bot uye numaralarini
+   * ogrendikten sonra da eski kayitlar oyle kaliyordu, telafi zaten yazilmis mesaji yeniden istemiyor). `coz` LID
+   * rakamlarindan numarayi verir; cozulen kayit ayni belgeye numarayla yeniden yazilir ve muhabirinse takibine eklenir
+   * (takipYaz ayni satiri ikinci kez yazmaz). Yalniz son `gun` gun (varsayilan 1); 300'er.
+   */
+  async function lidKayitlariniDuzelt(coz, gun = 1) {
+    // Kullanici: eski mesajlar istenmiyor, son bir gun yeter; yalniz o kadar geriye bakilir.
+    const sinir = Timestamp.fromMillis(Date.now() - Math.min(gun, durum.saklamaGun) * 86400000);
+    const s = await getDocs(query(collection(db, 'whatsappMesajlari'), where('z', '>=', sinir)));
+    const duzelenler = [];
+    for (const d of s.docs) {
+      let k;
+      try { k = JSON.parse(d.data().j); } catch (e) { continue; }
+      if (!k || !k.lid || !k.numara) continue;
+      const pn = digits(coz(k.numara));
+      if (!pn) continue;
+      const yeni = Object.assign({}, k, { numara: pn });
+      delete yeni.lid;
+      duzelenler.push({ ref: d.ref, kayit: yeni });
+    }
+    for (let i = 0; i < duzelenler.length; i += 300) {
+      const b = writeBatch(db);
+      duzelenler.slice(i, i + 300).forEach((x) => b.set(x.ref, { j: JSON.stringify(x.kayit), z: serverTimestamp() }));
+      await b.commit();
+    }
+    let takip = 0;
+    for (const x of duzelenler) {
+      const tk = await takipYaz(x.kayit).catch(() => null);
+      if (tk) takip++;
+    }
+    return { duzelen: duzelenler.length, takip };
+  }
+
   // Botun durumu: nabiz ve gordugu gruplar (Ayarlar > WhatsApp'taki secim listesi). Numara yazilmaz.
   async function durumYaz(nabiz, gruplar) {
     await setDoc(doc(db, 'ayar', 'whatsappDurum'), { j: JSON.stringify({ nabiz, gruplar }), z: serverTimestamp() });
@@ -155,7 +189,7 @@ async function baglan(ayar, log) {
   }
 
   // db yalniz deneme icin (testler/whatsapp-bot.mjs: kuralin bota ne yazdirdigi).
-  return { ilk, izinli, mesajYaz, takipYaz, durumYaz, eskileriSil, durum, db };
+  return { ilk, izinli, mesajYaz, takipYaz, durumYaz, eskileriSil, lidKayitlariniDuzelt, durum, db };
 }
 
 // Takip satirinin metni: gonderinin metni, medyada turu (Arapca) ve aciklamasi.
