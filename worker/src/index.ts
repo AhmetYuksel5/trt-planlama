@@ -548,7 +548,7 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
       }
       if (g?.dosya !== undefined) {
         const r = await aktarimBaglantisi(g?.adres, g.dosya, d.fetch);
-        return yanit(r, "hata" in r ? (r.hata === "girdi" ? 400 : r.hata === "yok" ? 404 : 502) : 200);
+        return yanit(r, "hata" in r ? (r.hata === "girdi" ? 400 : r.hata === "yok" ? 404 : r.hata === "hak" ? 409 : 502) : 200);
       }
       const kAnahtar = `aktarim:${String(g?.adres)}`;
       const onceki = await d.onbellek?.get(kAnahtar).catch(() => null);

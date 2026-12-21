@@ -107,3 +107,50 @@ test("paketteAktarimVar: yalnız paketin ana ya da ek WeTransfer bağlantısı",
   assert.equal(paketteAktarimVar("bozuk", "https://we.tl/t-AbCdEf1234"), false);
   assert.equal(paketteAktarimVar(JSON.stringify({ video: "https://we.tl/t-baska" }), "https://we.tl/t-AbCdEf1234"), false);
 });
+
+/* SwissTransfer (aktarim.ts → swissBaglantisi, swissOku): ağ yok, kimlikler uydurma. */
+const L = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
+const F = "6fa459ea-ee8a-4ca4-894e-db77e160355e";
+const swissYanit = (hak: number, ek: Record<string, unknown> = {}) => ({
+  linkUUID: L,
+  downloadCounterCredit: hak,
+  expiredDate: "2099-01-01T00:00:00+00:00",
+  container: { needPassword: false, files: [{ UUID: F, fileName: "haber.mp4", fileSizeInBytes: 5000, deletedDate: null }], ...ek },
+});
+const swissFetch = (j: unknown, durum = 200, cagrilar: string[] = []) =>
+  (async (u: string | URL | Request) => {
+    cagrilar.push(String(u));
+    return new Response(JSON.stringify(j), { status: durum, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+
+test("SwissTransfer: yalnız swisstransfer.com'un /d/ ve /dl/ bağlantısı", async () => {
+  const { swissBaglantisi } = await import("../src/aktarim.ts");
+  assert.equal(swissBaglantisi(`https://www.swisstransfer.com/d/${L}`), L);
+  assert.equal(swissBaglantisi(`https://www.swisstransfer.com/dl/${L}`), L);
+  assert.equal(swissBaglantisi(`https://swisstransfer.com.ornek.example/d/${L}`), null);
+  assert.equal(swissBaglantisi(`http://www.swisstransfer.com/d/${L}`), null);
+  assert.equal(swissBaglantisi("https://www.swisstransfer.com/d/../x"), null);
+});
+
+test("SwissTransfer: dosyalar ve kalan hak; çıplak ya da data içinde", async () => {
+  const c: string[] = [];
+  const b = await aktarimBilgisi(`https://www.swisstransfer.com/d/${L}`, swissFetch(swissYanit(80), 200, c));
+  assert.deepEqual(b, { dosyalar: [{ id: F, ad: "haber.mp4", boyut: 5000 }], sonGun: "2099-01-01T00:00:00+00:00", kalanHak: 80 });
+  assert.ok(c.every((x) => x.startsWith("https://www.swisstransfer.com/api/")));
+  assert.equal("hata" in (await aktarimBilgisi(`https://www.swisstransfer.com/d/${L}`, swissFetch({ data: swissYanit(5) }))), false);
+  assert.deepEqual(await aktarimBilgisi(`https://www.swisstransfer.com/d/${L}`, swissFetch(swissYanit(5, { needPassword: true }))), { hata: "yok", ayrinti: "sifre" });
+  assert.deepEqual(await aktarimBilgisi(`https://www.swisstransfer.com/d/${L}`, swissFetch({ message: "Object not found" }, 404)), { hata: "yok" });
+});
+
+test("SwissTransfer: hak eşiğin üstündeyse oynatma adresi, altındaysa verilmez", async () => {
+  const adres = `https://www.swisstransfer.com/d/${L}`;
+  assert.deepEqual(await aktarimBaglantisi(adres, F, swissFetch(swissYanit(21))), { baglanti: `https://www.swisstransfer.com/api/download/${L}/${F}` });
+  assert.deepEqual(await aktarimBaglantisi(adres, F, swissFetch(swissYanit(20))), { hata: "hak", ayrinti: "20" });
+  assert.deepEqual(await aktarimBaglantisi(adres, L, swissFetch(swissYanit(80))), { hata: "yok" });
+  assert.deepEqual(await aktarimBaglantisi(adres, "x", swissFetch(swissYanit(80))), { hata: "girdi" });
+});
+
+test("paketteAktarimVar: paketin SwissTransfer bağlantısı da", () => {
+  assert.equal(paketteAktarimVar(JSON.stringify({ video: `https://www.swisstransfer.com/d/${L}` }), `https://www.swisstransfer.com/d/${L}`), true);
+  assert.equal(paketteAktarimVar(JSON.stringify({ video: `https://www.swisstransfer.com/d/${F}` }), `https://www.swisstransfer.com/d/${L}`), false);
+});

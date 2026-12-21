@@ -15,11 +15,13 @@ import type { Durum, Oneri, Paket } from "./veri";
  * - WeTransfer: açık önizleme yolu yok; kapı WeTransfer'in kendi indirme sayfasının isteğiyle dosyaları
  *   ve tek dosyanın geçici adresini alıyor, video tarayıcıda WeTransfer'den oynuyor (aktarimKapi.ts,
  *   worker/src/aktarim.ts; yalnız gerçek kipte).
+ * - SwissTransfer: kapı dosyaları ve kalan indirme hakkını alıyor; hak 20'nin üstündeyse video
+ *   SwissTransfer'den oynar (her izleme haktan düşebilir; worker/src/aktarim.ts → HAK_ESIGI).
  * - Smash, OneDrive: açık bir önizleme yolu yok; kart ve "Aç".
  *   WeTransfer ve Smash bağlantısı birkaç günde siliniyor: postanın günü
  *   bilinirse süresi geçmiş olabileceği söylenir.
  */
-export type TransferServisi = "wetransfer" | "smash" | "onedrive" | "drive" | "dropbox";
+export type TransferServisi = "wetransfer" | "swisstransfer" | "smash" | "onedrive" | "drive" | "dropbox";
 export type TransferMedya = "gorsel" | "video" | "ses" | "belge" | "diger";
 
 export interface Transfer {
@@ -39,6 +41,7 @@ export interface Transfer {
 
 export const SERVIS_ADI: Record<TransferServisi, string> = {
   wetransfer: "WeTransfer",
+  swisstransfer: "SwissTransfer",
   smash: "Smash",
   onedrive: "OneDrive",
   drive: "Google Drive",
@@ -46,7 +49,7 @@ export const SERVIS_ADI: Record<TransferServisi, string> = {
 };
 
 /* Aktarım bağlantısı silinmeden önceki gün sayısı (ücretsiz sürümler): bundan eskisi "süresi dolmuş olabilir". */
-export const SURE_GUN: Partial<Record<TransferServisi, number>> = { wetransfer: 7, smash: 7 };
+export const SURE_GUN: Partial<Record<TransferServisi, number>> = { wetransfer: 7, smash: 7, swisstransfer: 30 };
 
 const UZANTI_MEDYA: [RegExp, TransferMedya][] = [
   [/\.(jpe?g|png|gif|webp|heic|bmp)$/i, "gorsel"],
@@ -76,6 +79,7 @@ export const transferCoz = (ham: string): Transfer | null => {
   const host = u.hostname.toLowerCase().replace(/^www\./, "");
   const url = u.toString();
   if (host === "we.tl" || host === "wetransfer.com" || host.endsWith(".wetransfer.com")) return { url, servis: "wetransfer" };
+  if (host === "swisstransfer.com") return { url, servis: "swisstransfer" };
   if (host === "fromsmash.com" || host.endsWith(".fromsmash.com")) return { url, servis: "smash" };
   if (host === "1drv.ms" || host === "onedrive.live.com" || host.endsWith(".sharepoint.com")) return { url, servis: "onedrive" };
   if (host === "drive.google.com" || host === "docs.google.com") {

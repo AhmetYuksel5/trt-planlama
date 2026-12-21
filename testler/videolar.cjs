@@ -28,10 +28,16 @@ const sayfaAc = async (b, { genislik, yukseklik, mobilVeri }) => {
   await p.route(/wetransfer\.com|we\.tl/, (r) =>
     r.request().url().startsWith("https://download.wetransfer.com/kurgu/saha.webm") ? r.fulfill({ status: 200, contentType: "video/webm", body: VIDEO }) : r.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" }),
   );
+  await p.route(/swisstransfer\.com/, (r) => r.fulfill({ status: 200, contentType: "video/webm", body: VIDEO }));
   await p.addInitScript((mobil) => {
     window.__aktarimPaketleri = [];
     window.__aktarimGetir = async (adres, dosya, paket) => {
       window.__aktarimPaketleri.push(paket);
+      // SwissTransfer: kalan indirme hakkı az olan bağlantıda kapı oynatma adresi vermez.
+      if (adres.includes("swisstransfer")) {
+        if (dosya) return { baglanti: "https://www.swisstransfer.com/api/download/kurgu/st.webm" };
+        return { dosyalar: [{ id: "st-video", ad: "haber.mp4", boyut: 50_000_000 }], kalanHak: adres.includes("3f2504e0") ? 5 : 80 };
+      }
       if (dosya === "f-video") return { baglanti: "https://download.wetransfer.com/kurgu/saha.webm?token=x" };
       if (dosya) return { hata: "yok" };
       return { dosyalar: [{ id: "f-video", ad: "saha.webm", boyut: 1_800_000_000 }, { id: "f-mov", ad: "ham.mxf", boyut: 2_000_000_000, onizlenir: false }] };
@@ -65,6 +71,8 @@ const gir = async (p, kim, yol) => {
     pk("vt-youtube", { video: "https://youtu.be/dQw4w9WgXcQ", videoZamani: once(0.04) }),
     pk("vt-drive", { video: "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view", videoZamani: once(0.1), durum: "tamamlandi" }),
     pk("vt-we", { video: "https://we.tl/t-abcdef", videoZamani: once(6), yer: "قرطبة" }),
+    pk("vt-st", { video: "https://www.swisstransfer.com/dl/6fa459ea-ee8a-4ca4-894e-db77e160355e", videoZamani: once(2) }),
+    pk("vt-st-az", { video: "https://www.swisstransfer.com/dl/3f2504e0-4f89-41d3-9a0c-0305e82c3301", videoZamani: once(3) }),
     pk("vt-we-eski", { video: "https://we.tl/t-eski", videoZamani: once(8) }),
     pk("vt-uzun", { video: "https://drive.google.com/file/d/1ZzZzZzZzZzZzZzZz/view", videoZamani: once(31) }),
     pk("vt-iptal", { video: "https://youtu.be/aaaaaaaaaaa", videoZamani: once(1), durum: "iptal" }),
@@ -126,6 +134,14 @@ const gir = async (p, kim, yol) => {
   await p.waitForTimeout(300);
   ok((await p.locator('[data-vt-panel] [data-mxf-oynatici="bekliyor"] [data-mxf-oynat]').innerText().catch(() => "")).includes("GB"), "mobil veride MXF düğmeyle, boyutu yazılı");
   await p.evaluate(() => delete navigator.connection);
+
+  // SwissTransfer (kullanıcı: kalan hak varsa oynatsın).
+  await p.click('[data-vitrin-paket="vt-st"]');
+  await p.waitForTimeout(1000);
+  ok((await p.locator('[data-vt-panel] video[data-vt-video="st-video"]').count()) === 1, "SwissTransfer videosu oynar");
+  await p.click('[data-vitrin-paket="vt-st-az"]');
+  await p.waitForTimeout(1000);
+  ok((await p.locator('[data-vt-panel] video').count()) === 0 && (await p.locator('[data-vt-panel] [data-vt-durum="kaynak"]').innerText()).includes("(5)"), "kalan hak azsa oynatmaz, kalan hakkı yazar");
 
   await p.click('[data-vt-suzgec="tamamlandi"]');
   await p.waitForTimeout(200);

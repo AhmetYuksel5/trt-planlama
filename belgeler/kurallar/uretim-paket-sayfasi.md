@@ -656,6 +656,12 @@
     oynayan ilk dosya kendiliğinden, birden çok dosyada üstte çipler, ham MXF'te film şeridi,
     "Videoyu oynat" (tarayıcıda çevrilen önizleme, posta-cagri.md) ve "İndir" boyutuyla; silinmişte "Kaynakta aç"); demoda ve dış muhabirde ve tanınmayan bağlantıda
     "Kaynakta aç". Liste açılınca video ya da çerçeve yüklenmez.
+  - SwissTransfer (kullanıcı: "Kaynakta aç" kalmasın, ama kalan hak varsa oynasın): kapı
+    (`worker/src/aktarim.ts → swissBaglantisi, swissOku`) SwissTransfer'in indirme sayfasının isteğiyle
+    (`isPasswordValid`) dosyaları, son günü ve kalan indirme hakkını alır; oynatıcı WeTransfer'inki.
+    Her izleme haktan düşebilir, hak biterse Newsdesk indiremez: kalan hak 20 ve altındaysa (`HAK_ESIGI`,
+    kapı da denetler) oynatılmaz, "Kaynakta aç" ve kalan hak yazar. Şifreli bağlantı, MXF şeridi yok.
+    Silinme 30 gün (`SURE_GUN`). Gerçek bağlantıyla denenmedi: yanıt tanınmazsa "Kaynakta aç"a düşer.
   - Mobil veri notu (kullanıcı: kota; önce uyarı ya da düğme yok, oynatma başladıktan sonra altında
     sönük tek satır): `vitrin.ts → veriNotu`. Tarayıcı mobil verideyse (yalnız Android Chrome söylüyor)
     ya da veri tasarrufu açıksa boyutu bilinmeyen ya da 50 MB üstü dosyada "1.8 GB · mobil veride

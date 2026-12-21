@@ -1,6 +1,6 @@
 import { Clock, Download, ExternalLink, Film, Link2, Loader2, Package, Play, Search, Volume2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, aktarimPaketi, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
+import { HAK_ESIGI, aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, aktarimPaketi, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
 import { asamaListesi } from "../akis";
 import { Avatar, Bos, Icerik } from "../bilesenler/Parcalar";
 import { KARELI, MxfCerceve, aktarimDosyasiOynar, boyutYaz } from "../bilesenler/TransferKarti";
@@ -508,7 +508,7 @@ function Oynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: number) => v
   if (tr?.servis === "drive" && !tr.klasor && tr.cerceve) return <DriveOynatici o={o} cerceve={tr.cerceve} bir={bir} />;
   if (tr?.cerceve) return <iframe src={tr.cerceve} title={o.paket.baslik} allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer" />;
   if (tr?.dogrudan && tr.medya === "video") return <KendiligindenVideo src={tr.dogrudan} onPlaying={() => bir()} />;
-  if (tr?.servis === "wetransfer") return <WeTransferOynatici o={o} oynadi={bir} />;
+  if (tr?.servis === "wetransfer" || tr?.servis === "swisstransfer") return <WeTransferOynatici o={o} oynadi={bir} />;
   return <KaynaktaAc o={o} />;
 }
 
@@ -579,11 +579,11 @@ function DriveOynatici({ o, cerceve, bir }: { o: VitrinOgesi; cerceve: string; b
   return <KendiligindenVideo src={`https://drive.google.com/uc?export=download&id=${id}`} onPlaying={() => bir()} onError={() => setOlmadi(true)} />;
 }
 
-function KaynaktaAc({ o, metin }: { o: VitrinOgesi; metin?: Anahtar }) {
+function KaynaktaAc({ o, metin, n }: { o: VitrinOgesi; metin?: Anahtar; n?: number }) {
   const { t } = useDil();
   return (
     <div className="vt-durum" data-vt-durum="kaynak">
-      {metin && <p>{t(metin)}</p>}
+      {metin && <p>{t(metin, { n: String(n ?? "") })}</p>}
       <a className="dugme dugme-ikincil" href={o.video} target="_blank" rel="noopener noreferrer" data-vitrin-ac>
         <ExternalLink size={16} /> {t("vtKaynaktaAc")}
       </a>
@@ -650,6 +650,8 @@ function WeTransferOynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: nu
       </div>
     );
   if (bilgi === "yok" || bilgi === "hata") return <KaynaktaAc o={o} metin={bilgi === "yok" ? "tfBulunamadi" : "tfUlasilamadi"} />;
+  // SwissTransfer: kalan indirme hakkı azsa oynatılmaz, Newsdesk'in hakkı tükenmesin (kullanıcı).
+  if (bilgi.kalanHak !== undefined && bilgi.kalanHak <= HAK_ESIGI) return <KaynaktaAc o={o} metin="tfHakAz" n={bilgi.kalanHak} />;
   const dosyalar = bilgi.dosyalar;
   const cipler =
     dosyalar.length > 1 ? (
@@ -662,7 +664,7 @@ function WeTransferOynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: nu
       </div>
     ) : null;
   let govde: ReactNode = null;
-  if (secili && KARELI.test(secili.ad) && !!secili.boyut)
+  if (secili && KARELI.test(secili.ad) && !!secili.boyut && o.transfer?.servis === "wetransfer")
     govde = <MxfCerceve key={secili.id} url={url} d={secili} kapak={<Kapak o={o} />} indir={() => void indir(secili)} oynadi={() => oynadi(secili.boyut)} />;
   else if (secili && !aktarimDosyasiOynar(secili))
     govde = (

@@ -20,8 +20,10 @@ export interface AktarimBilgisi {
   dosyalar: AktarimDosyasi[];
   /** ISO zaman; WeTransfer'in verdiği son gün. */
   sonGun?: string;
+  /** SwissTransfer'de bağlantının kalan indirme hakkı (gönderen belirliyor). */
+  kalanHak?: number;
 }
-export type AktarimHata = { hata: "girdi" | "yok" | "servis"; ayrinti?: string };
+export type AktarimHata = { hata: "girdi" | "yok" | "servis" | "hak"; ayrinti?: string };
 
 const API = "https://wetransfer.com/api/v4/transfers";
 const TARAYICI = "Mozilla/5.0 (compatible; Plannersflow/1.0; +https://plannersflow.net)";
@@ -40,13 +42,69 @@ export const weTransferAdresi = (x: unknown): URL | null => {
 };
 
 /*
+ * SwissTransfer (kullanıcı: SwissTransfer'le gelen video da oynasın). WeTransfer gibi açık önizleme yolu
+ * yok; kapı SwissTransfer'in kendi indirme sayfasının isteğiyle (isPasswordValid) dosyaları, son günü ve
+ * kalan indirme hakkını alıyor. Her izleme haktan düşebilir, hak biterse Newsdesk dosyayı indiremez:
+ * kalan hak HAK_ESIGI ve altındaysa oynatma adresi verilmez (kullanıcı: kalan hak varsa oynatsın).
+ * Şifreli bağlantı açılmaz. Yalnız swisstransfer.com'a gidilir.
+ */
+export const HAK_ESIGI = 20;
+const ST_KOK = "https://www.swisstransfer.com";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/* "/d/<bağlantı>" ya da "/dl/<bağlantı>"; bağlantı kimliği UUID. */
+export const swissBaglantisi = (x: unknown): string | null => {
+  if (typeof x !== "string" || x.length > 600) return null;
+  try {
+    const u = new URL(x);
+    const h = u.hostname.toLowerCase();
+    if (u.protocol !== "https:" || (h !== "swisstransfer.com" && h !== "www.swisstransfer.com")) return null;
+    const p = u.pathname.split("/").filter(Boolean);
+    return (p[0] === "d" || p[0] === "dl") && p.length === 2 && UUID.test(p[1]) ? p[1].toLowerCase() : null;
+  } catch {
+    return null;
+  }
+};
+
+/* SwissTransfer'in yanıtı: sürüme göre çıplak ya da {data: …}. */
+export const swissOku = (j: Record<string, unknown> | null): AktarimBilgisi | AktarimHata => {
+  const d = (j && typeof j.data === "object" && j.data ? j.data : j) as Record<string, unknown> | null;
+  const c = d?.container as Record<string, unknown> | undefined;
+  if (!c || !Array.isArray(c.files)) return { hata: "servis", ayrinti: "bicim" };
+  if (c.needPassword) return { hata: "yok", ayrinti: "sifre" };
+  const sonGun = typeof d?.expiredDate === "string" ? d.expiredDate : undefined;
+  if (sonGun && Date.parse(sonGun) < Date.now()) return { hata: "yok" };
+  const kalanHak = typeof d?.downloadCounterCredit === "number" ? d.downloadCounterCredit : undefined;
+  const dosyalar = (c.files as Record<string, unknown>[])
+    .filter((x) => x && typeof x.UUID === "string" && UUID.test(x.UUID) && typeof x.fileName === "string" && !x.deletedDate)
+    .map((x) => ({ id: (x.UUID as string).toLowerCase(), ad: (x.fileName as string).slice(0, 300), ...(typeof x.fileSizeInBytes === "number" ? { boyut: x.fileSizeInBytes } : {}) }))
+    .slice(0, 200);
+  return { dosyalar, ...(sonGun ? { sonGun } : {}), ...(kalanHak !== undefined ? { kalanHak } : {}) };
+};
+
+const swissBilgisi = async (link: string, f: typeof fetch): Promise<AktarimBilgisi | AktarimHata> => {
+  const r = await f(`${ST_KOK}/api/isPasswordValid`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json", "user-agent": TARAYICI },
+    body: JSON.stringify({ linkUUID: link, password: "" }),
+    signal: AbortSignal.timeout(8000),
+  });
+  const j = (await r.json().catch(() => null)) as Record<string, unknown> | null;
+  if (r.status !== 200) return parcaHatasi(r.status, j);
+  return swissOku(j);
+};
+
+/* Kapının kabul ettiği aktarım adresi: WeTransfer ya da SwissTransfer. */
+export const aktarimAdresi = (x: unknown): string | null => weTransferAdresi(x)?.toString() ?? (swissBaglantisi(x) ? new URL(x as string).toString() : null);
+
+/*
  * Muhabir (kısıtlı kişi) kapıyı yalnız kendi paketinin videosu için kullanır (kullanıcı: muhabir kendi
  * videosunun önizlemesini görsün). Kapı açık kalsa herhangi bir WeTransfer bağlantısı kurum adına
  * çözdürülebilirdi. Paket belgesini kapı muhabirin kendi oturumuyla okuyor (Firestore kuralı başkasının
  * paketini vermiyor); burada yalnız adresin o paketin ana ya da ek video bağlantısı olduğuna bakılır.
  */
 export const paketteAktarimVar = (j: string, adres: unknown): boolean => {
-  const aranan = weTransferAdresi(adres)?.toString();
+  const aranan = aktarimAdresi(adres);
   if (!aranan) return false;
   let p: { video?: unknown; ekVideolar?: unknown };
   try {
@@ -55,7 +113,7 @@ export const paketteAktarimVar = (j: string, adres: unknown): boolean => {
     return false;
   }
   const ek = Array.isArray(p.ekVideolar) ? p.ekVideolar.map((x) => (x && typeof x === "object" ? (x as { url?: unknown }).url : undefined)) : [];
-  return [p.video, ...ek].some((x) => typeof x === "string" && weTransferAdresi(x.trim())?.toString() === aranan);
+  return [p.video, ...ek].some((x) => typeof x === "string" && aktarimAdresi(x.trim()) === aranan);
 };
 
 /* "/downloads/<aktarım>/<kod>" ya da alıcılı "/downloads/<aktarım>/<alıcı>/<kod>". */
@@ -103,6 +161,8 @@ const parcaHatasi = (durum: number, j: Record<string, unknown> | null): AktarimH
   durum === 404 || durum === 410 ? { hata: "yok" } : { hata: "servis", ayrinti: `${durum} ${String(j?.message ?? "").slice(0, 120)}`.trim() };
 
 export const aktarimBilgisi = async (adres: unknown, f: typeof fetch): Promise<AktarimBilgisi | AktarimHata> => {
+  const st = swissBaglantisi(adres);
+  if (st) return swissBilgisi(st, f);
   const u = weTransferAdresi(adres);
   if (!u) return { hata: "girdi" };
   const p = await coz(u, f);
@@ -115,6 +175,16 @@ export const aktarimBilgisi = async (adres: unknown, f: typeof fetch): Promise<A
 
 /* Tek dosyanın geçici doğrudan adresi (yalnız https). */
 export const aktarimBaglantisi = async (adres: unknown, dosya: unknown, f: typeof fetch): Promise<{ baglanti: string } | AktarimHata> => {
+  const st = swissBaglantisi(adres);
+  if (st) {
+    // Hak her istekte yeniden okunur: önbellekteki listeyle eşik aşılmasın.
+    if (typeof dosya !== "string" || !UUID.test(dosya)) return { hata: "girdi" };
+    const b = await swissBilgisi(st, f);
+    if ("hata" in b) return b;
+    if (!b.dosyalar.some((x) => x.id === dosya.toLowerCase())) return { hata: "yok" };
+    if (b.kalanHak !== undefined && b.kalanHak <= HAK_ESIGI) return { hata: "hak", ayrinti: String(b.kalanHak) };
+    return { baglanti: `${ST_KOK}/api/download/${st}/${dosya.toLowerCase()}` };
+  }
   const u = weTransferAdresi(adres);
   if (!u || typeof dosya !== "string" || !/^[A-Za-z0-9]{4,80}$/.test(dosya)) return { hata: "girdi" };
   const p = await coz(u, f);

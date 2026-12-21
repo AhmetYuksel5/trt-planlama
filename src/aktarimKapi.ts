@@ -17,7 +17,11 @@ export interface AktarimDosyasi {
 export interface AktarimBilgisi {
   dosyalar: AktarimDosyasi[];
   sonGun?: string;
+  /** SwissTransfer'de kalan indirme hakkı (kapı eşiğin altında oynatma adresi vermez). */
+  kalanHak?: number;
 }
+/* Kapıdaki eşikle aynı (worker/src/aktarim.ts → HAK_ESIGI): ekran boşuna adres istemesin. */
+export const HAK_ESIGI = 20;
 
 declare global {
   interface Window {

@@ -2013,6 +2013,7 @@ const M = {
   tfOnizle: m("Önizle", "معاينة", "Preview"),
   tfSuresiDoldu: m("süresi dolmuş olabilir", "ربما انتهت صلاحيته", "may have expired"),
   tfYukleniyor: m("Dosyalar alınıyor…", "جارٍ جلب الملفات…", "Fetching files…"),
+  tfHakAz: m("Kalan indirme hakkı az ({n}) · Newsdesk için saklanıyor", "رصيد التنزيل المتبقي قليل ({n}) · محفوظ لقسم الأخبار", "Few downloads left ({n}) · kept for the newsdesk"),
   tfBulunamadi: m("Aktarım bulunamadı ya da süresi dolmuş", "لم يُعثر على الملفات أو انتهت صلاحيتها", "Transfer not found or expired"),
   tfUlasilamadi: m("Önizlemeye şu an ulaşılamıyor; Aç ile indirebilirsiniz", "تعذّرت المعاينة الآن؛ يمكن التنزيل عبر فتح", "Preview unavailable right now; use Open to download"),
   tfOynatilamiyor: m("Bu dosya tarayıcıda oynatılamıyor; İndir ile alın", "لا يمكن تشغيل هذا الملف في المتصفح؛ نزّله عبر تنزيل", "This file can't play in the browser; use Download"),
