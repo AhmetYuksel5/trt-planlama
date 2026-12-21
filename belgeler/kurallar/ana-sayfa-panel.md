@@ -80,6 +80,13 @@
   - Durum tek sözcük (`talimatDurumu`): okunmadı, okundu, sürüyor, gecikti, onay bekliyor, kapandı.
     Salonun "Talimatlarınız"ında görev talimatları önde (onay bekleyen, geciken, okunmayan…; son
     kapanan), sorumluların adı ve okuma işaretiyle; panelin "Verdiğim görevler"inde de bu durum.
+  - Haber talimatı da aynı akışla (kullanıcı: "haber talimatını da aynı şekilde"): öneri eskisi gibi
+    Planlama'ya reddedilemeyen öneri olarak düşer, yanında öneriye bağlı talimat kaydı açılır
+    (`eylemler.ts → talimatVer`, `Is.haberOneriId`, birim Planlama, son gün hedef gün). Formda isteğe
+    bağlı sorumlu Planlama kişileri ve "Acil"; seçilmezse Planlama'nın yöneticisi. Planlama'nın
+    bildirimi (`talimatVerildi`) ve sorumlunun kişisel bildirimi talimatın sayfasına iner. Sayfada
+    haberin yeri (`talimat.ts → haberinYeri`: Planlama'da, planda, üretimde, yayına girdi, iptal) ve
+    öneriye ya da pakete bağlantı. Salonun eski haber talimatı listesinde yalnız kaydı olmayan eskiler.
   - Test `testler/talimat.cjs`.
   Panelde "Verdiğim görevler". Planlama dışındaki birimlerde iş ana
   sayfanın ilk alanında, "Bana verilen işler" (`genIslerim`; açık iş

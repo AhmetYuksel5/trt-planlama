@@ -1,5 +1,5 @@
 import { gunEkle } from "./tarih";
-import type { Durum, Is, Kisi } from "./veri";
+import type { Durum, Is, Kisi, Paket } from "./veri";
 
 /*
  * Yöneticinin talimatı (iş taksimi kaydı, `Is.talimat`): okuma kuralları, saf. Kullanıcı: bildirimden
@@ -66,4 +66,18 @@ export const hatirlatmalar = (d: Pick<Durum, "isler">, bugun: string): { is: Is;
     }
   }
   return l;
+};
+
+/*
+ * Haber talimatının haberi nerede (salonun tek sözcük sonucu, salon.ts → TALIMAT_SONUCU): 0 Planlama'da,
+ * 1 planda, 2 üretimde, 3 yayına girdi; paketi iptalse iptal.
+ */
+export const haberinYeri = (d: Pick<Durum, "oneriler" | "paketler">, oneriId: string): { adim: 0 | 1 | 2 | 3; iptal: boolean; paket?: Paket } | null => {
+  const o = d.oneriler.find((x) => x.id === oneriId);
+  if (!o) return null;
+  if (o.durum !== "planaEklendi") return { adim: 0, iptal: false };
+  const p = d.paketler.find((x) => x.id === o.paketId);
+  if (!p) return { adim: 1, iptal: false };
+  if (p.durum === "iptal") return { adim: 1, iptal: true, paket: p };
+  return { adim: p.durum === "tamamlandi" ? 3 : p.durum === "uretimde" ? 2 : 1, iptal: false, paket: p };
 };

@@ -1289,6 +1289,7 @@ const M = {
   hrTalimatHatirlatma: m("Açılmamış talimat: {baslik}", "توجيه لم يُفتح: {baslik}", "Unopened instruction: {baslik}"),
   hrTalimatYakin: m("Talimatın son günü yaklaşıyor: {baslik}", "يقترب موعد التوجيه: {baslik}", "Instruction due soon: {baslik}"),
   hrTalimatGecikti: m("Talimatın son günü geçti: {baslik}", "فات موعد التوجيه: {baslik}", "Instruction overdue: {baslik}"),
+  tlHaber: m("Haber", "الخبر", "Story"),
   tlTalimat: m("Talimat", "توجيه", "Instruction"),
   tlYoneticiden: m("Yöneticiden", "من الإدارة", "From management"),
   tlAcil: m("Acil", "عاجل", "Urgent"),

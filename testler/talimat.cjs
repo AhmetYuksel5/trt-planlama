@@ -119,7 +119,36 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   d = await veri();
   ok(d.hareketler.some((h) => h.tip === "talimatHatirlatma" && h.veri.isId === "is-tl1" && h.veri.kime === "pl1"), "açılmamış talimat için hatırlatma");
 
-  // 7. 390 piksel, Türkçe ve Arapça.
+  // 7. Haber talimatı da aynı akışla: öneri Planlama'ya, öneriye bağlı talimat kaydı, sorumlu, şerit, haberin yeri.
+  await gir("yo1", "#/");
+  await p.locator("[data-talimat-ac]").first().click();
+  await p.locator('[data-talimat-tur="haber"]').click();
+  await p.locator("[data-talimat-formu] input").first().fill("عاجل: اجتماع طارئ لمجلس الأمن");
+  await p.locator("select[data-talimat-kisi]").selectOption("pl2");
+  await p.locator("[data-talimat-acil]").check();
+  await p.locator("[data-talimat-formu] .form-alt .dugme:not(.dugme-ikincil)").last().click();
+  await p.waitForTimeout(500);
+  d = await veri();
+  const o = d.oneriler.find((x) => x.haberBasligi === "عاجل: اجتماع طارئ لمجلس الأمن");
+  const hx = d.isler.find((x) => x.haberOneriId === o?.id);
+  ok(o && o.talimatVeren === "yo1", "haber talimatı öneri olarak Planlama'da");
+  ok(hx && hx.talimat && hx.acil && hx.sorumlular.join() === "pl2", "haber talimatının kaydı: sorumlu pl2, acil");
+  ok(d.hareketler.some((h) => h.tip === "talimatVerildi" && h.veri.isId === hx.id) && d.hareketler.some((h) => h.tip === "isAtandi" && h.veri.isId === hx.id && h.veri.kime === "pl2"), "Planlama'ya ve sorumluya bildirim, talimata bağlı");
+  await gir("pl2", "#/");
+  ok((await p.locator(`[data-yoneticiden-talimat="${hx.id}"]`).count()) === 1, "haber talimatı şeritte");
+  await p.locator(".acilir-kap button[aria-label]").filter({ has: p.locator("svg.lucide-bell") }).first().click().catch(() => {});
+  await p.waitForTimeout(300);
+  ok((await p.locator(`a[data-bildirim][href="#/talimat/${hx.id}"]`).count()) >= 1, "bildirim talimatın sayfasına bağlı");
+  await gir("pl2", `#/talimat/${hx.id}`);
+  ok((await p.locator('[data-talimat-haber="0"]').count()) === 1, "sayfada haberin yeri: Planlama'da");
+  ok((await p.locator("[data-talimat-haber-bag]").getAttribute("href")) === `#/oneriler/${o.id}`, "habere bağlantı");
+  ok((await p.locator("[data-talimat-teslim-alani]").count()) === 1, "sorumlu teslim edebilir");
+  d = await veri();
+  ok(!!d.isler.find((x) => x.id === hx.id).okuyanlar?.pl2, "açınca okundu");
+  await gir("yo1", "#/");
+  ok((await p.locator(`[data-sl-talimat="${hx.id}"]`).count()) === 1, "salonda haber talimatı durumuyla");
+
+  // 8. 390 piksel, Türkçe ve Arapça.
   await p.setViewportSize({ width: 390, height: 844 });
   for (const dil of ["tr", "ar"]) {
     for (const yol of ["#/", "#/talimat/is-tl1"]) {

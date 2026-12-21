@@ -2466,6 +2466,8 @@ export interface Is {
   talimat?: true;
   acil?: true;
   sorumlular?: string[];
+  /** Haber talimatı: Planlama'ya düşen önerisi (talimatVer); talimat sayfası haberin nerede olduğunu gösterir. */
+  haberOneriId?: string;
   /** Sorumlunun açıp okuduğu an (kişi → zaman). */
   okuyanlar?: Record<string, string>;
   /** Yalnız o sorumlunun ve verenin gördüğü ek not (kişi → not). */

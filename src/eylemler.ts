@@ -719,6 +719,9 @@ export interface TalimatGirdisi {
   aciklama: string;
   ulke: Ulke;
   hedefTarih: string;
+  /** Sorumlu Planlama kişileri; boşsa Planlama'nın yöneticisi (talimat.ts → varsayilanSorumlular). */
+  kisiler?: string[];
+  acil?: boolean;
 }
 
 export const talimatVer = (ben: Kisi, g: TalimatGirdisi): string | null => {
@@ -746,7 +749,34 @@ export const talimatVer = (ben: Kisi, g: TalimatGirdisi): string | null => {
       ...d.oneriler,
     ],
   };
-  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "talimatVerildi", oneriId: id, veri: { sahip: "planlama" } }));
+  /*
+   * Haber talimatı da görev talimatı gibi izlenir (kullanıcı: "haber talimatını da aynı şekilde"): öneriye
+   * bağlı talimat kaydı; sorumlu, okundu, teslim ve onay, şerit, hatırlatma talimat.ts'ten. Planlama'ya
+   * bildirim öneriyle (talimatVerildi) talimatın sayfasına iner; sorumluya ayrıca kişisel bildirim.
+   */
+  const kisiler = (g.kisiler ?? []).filter((k) => d.kisiler.some((x) => x.id === k && !x.pasif && x.birim === "planlama"));
+  const isId = kimlik("is");
+  const is: Is = {
+    id: isId,
+    talimat: true,
+    haberOneriId: id,
+    baslik,
+    ...(g.aciklama.trim() ? { aciklama: g.aciklama.trim() } : {}),
+    etiketler: [],
+    kisiler,
+    birimler: ["planlama"],
+    sonTarih: g.hedefTarih,
+    durum: "yapilacak",
+    olusturan: ben.id,
+    zaman: simdi(),
+    ...(g.acil ? { acil: true as const } : {}),
+  };
+  is.sorumlular = varsayilanSorumlular(d, is);
+  d = { ...d, isler: [is, ...isListesi(d)] };
+  d = hareketYaz(d, { kisiId: ben.id, tip: "talimatVerildi", oneriId: id, veri: { sahip: "planlama", isId, baslik } });
+  for (const k of is.sorumlular.filter((k) => k !== ben.id))
+    d = hareketYaz(d, { kisiId: ben.id, tip: "isAtandi", veri: { baslik, kime: k, isId, talimat: "sorumlu", ...(g.acil ? { acil: "1" } : {}) } });
+  kaydet(d);
   return id;
 };
 

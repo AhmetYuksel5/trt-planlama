@@ -819,8 +819,10 @@ function Talimatlariniz({ ben }: { ben: Kisi }) {
   const { t, ad } = useDil();
   const v = useVeri();
   const B = bugun();
+  // Talimat kaydı olan haber talimatı (talimatVer) aşağıdaki listede; burada yalnız eskiler.
+  const kayitli = new Set((v.isler ?? []).map((x) => x.haberOneriId).filter(Boolean));
   const l = v.oneriler
-    .filter((o) => o.talimatVeren === ben.id)
+    .filter((o) => o.talimatVeren === ben.id && !kayitli.has(o.id))
     .sort((a, b) => b.zaman.localeCompare(a.zaman))
     .slice(0, 3);
   /*

@@ -221,7 +221,11 @@ function Talimatlarim({ ben, d }: { ben: Kisi; d: Durum }) {
 function TalimatFormu({ ben, kapat }: { ben: Kisi; kapat: () => void }) {
   const { t, dil } = useDil();
   const B = bugun();
-  const [f, setF] = useState({ haberBasligi: "", aciklama: "", ulke: "turkiye" as Ulke, hedefTarih: gunEkle(B, 1) });
+  const v = useVeri();
+  const { ad } = useDil();
+  const [f, setF] = useState({ haberBasligi: "", aciklama: "", ulke: "turkiye" as Ulke, hedefTarih: gunEkle(B, 1), kisiler: [] as string[], acil: false });
+  // Sorumlu Planlama'dan; seçilmezse Planlama'nın yöneticisi (talimat.ts).
+  const planlamacilar = v.kisiler.filter((k) => !k.pasif && k.birim === "planlama" && !f.kisiler.includes(k.id));
   const kaydet = () => {
     if (talimatVer(ben, f)) {
       bildir(t("bTalimat"));
@@ -261,6 +265,33 @@ function TalimatFormu({ ben, kapat }: { ben: Kisi; kapat: () => void }) {
           </button>
         ))}
       </div>
+      <div>
+        <div className="alan-etiket">{t("tlSorumlular")}</div>
+        {f.kisiler.length > 0 && (
+          <div className="cipler ara-alt-2">
+            {f.kisiler.map((id) => (
+              <span key={id} className="cip">
+                {ad(v.kisiler.find((k) => k.id === id))}
+                <button type="button" onClick={() => setF({ ...f, kisiler: f.kisiler.filter((x) => x !== id) })} aria-label={t("cikar")} title={t("cikar")}>
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        <select value="" onChange={(e) => e.target.value && setF({ ...f, kisiler: [...f.kisiler, e.target.value] })} aria-label={t("gvKisiEkle")} data-talimat-kisi>
+          <option value="">+ {t("gvKisiEkle")}</option>
+          {planlamacilar.map((k) => (
+            <option key={k.id} value={k.id}>
+              {ad(k)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <label className="secim">
+        <input type="checkbox" checked={f.acil} onChange={(e) => setF({ ...f, acil: e.target.checked })} data-talimat-acil />
+        {t("gvAcilMi")}
+      </label>
       <FormAlt kapat={kapat} kaydet={kaydet} devre={!f.haberBasligi.trim()} kaydetMetni={t("talimatGonder")} />
     </div>
   );

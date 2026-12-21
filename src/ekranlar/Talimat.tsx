@@ -1,11 +1,12 @@
-import { AlertTriangle, Check, ClipboardList, Lock, MessageSquare, Send, Undo2, Users } from "lucide-react";
+import { AlertTriangle, Check, ClipboardList, Lock, MessageSquare, Newspaper, Send, Undo2, Users } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Avatar, Bos, Kart, Rozet, bildir } from "../bilesenler/Parcalar";
-import { saatYaz, tarihYaz, useDil, type Dil } from "../dil";
+import { Avatar, Bos, Icerik, Kart, Rozet, bildir } from "../bilesenler/Parcalar";
+import { TALIMAT_SONUCU } from "../salon";
+import { saatYaz, tarihYaz, useDil, type Anahtar, type Dil } from "../dil";
 
 const zamanYaz = (z: string, dil: Dil) => `${tarihYaz(z.slice(0, 10), dil, "kisa")} ${saatYaz(z, dil)}`;
 import { talimatBasla, talimatKarar, talimatMesajYaz, talimatOkundu, talimatOzelNot, talimatTeslim } from "../eylemler";
-import { sonTarihDurumu, talimatDurumu, talimatSorumlulari, talimatSorumlusuMu, talimatiGorebilir } from "../talimat";
+import { haberinYeri, sonTarihDurumu, talimatDurumu, talimatSorumlulari, talimatSorumlusuMu, talimatiGorebilir } from "../talimat";
 import { TALIMAT_DURUM_ADI, TALIMAT_DURUM_TONU } from "./talimatAdlari";
 import { bugun } from "../tarih";
 import { kisiBul, useVeri, type Kisi } from "../veri";
@@ -39,6 +40,7 @@ export default function TalimatSayfasi({ ben, id }: { ben: Kisi; id?: string }) 
   const st = sonTarihDurumu(x, B);
   const yazabilir = x.olusturan === ben.id || sorumluyum;
   const kapali = x.durum === "bitti";
+  const haber = x.haberOneriId ? haberinYeri(v, x.haberOneriId) : null;
 
   return (
     <div className={`talimat-sayfasi${x.acil ? " acil" : ""}`} data-talimat={x.id} data-talimat-durum={durum}>
@@ -95,6 +97,18 @@ export default function TalimatSayfasi({ ben, id }: { ben: Kisi; id?: string }) 
           </p>
         )}
       </header>
+
+      {/* Haber talimatı: haberin nerede olduğu (Planlama'da, planda, üretimde, yayında) ve kaydı. */}
+      {haber && (
+        <Kart baslik={t("tlHaber")} ikon={<Newspaper size={16} />} className="talimat-haber">
+          <p className="talimat-haber-yeri" data-talimat-haber={haber.iptal ? "iptal" : haber.adim}>
+            <Rozet ton={haber.iptal ? "kotu" : haber.adim === 3 ? "iyi" : "vurgu"}>{haber.iptal ? t("tdIptal") : t(TALIMAT_SONUCU[haber.adim] as Anahtar)}</Rozet>
+            <a href={haber.paket ? `#/paketler/${haber.paket.id}` : `#/oneriler/${x.haberOneriId}`} data-talimat-haber-bag>
+              <Icerik>{haber.paket?.baslik ?? x.baslik}</Icerik>
+            </a>
+          </p>
+        </Kart>
+      )}
 
       {/* Kişiye özel not: sorumlu yalnız kendisininkini, veren hepsini görür ve yazar. */}
       {sorumluyum && x.ozelNotlar?.[ben.id] && (
