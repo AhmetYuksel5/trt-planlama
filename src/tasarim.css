@@ -5316,7 +5316,7 @@ html.yeni-tasarim .salon-sayfasi .menu[class*="masa-"] { --masa-menu: var(--sl-a
 .sl-sayi:focus-visible { outline: 2px solid var(--sl-altin); outline-offset: -2px; border-radius: 6px; }
 .sl-sayi + .sl-sayi { padding-inline-start: 24px; border-inline-start: 1px solid var(--cizgi); }
 .sl-sayi-ad, .sl-etiket, .sl-satir-bas span { font-size: .6875rem; letter-spacing: .16em; text-transform: uppercase; color: var(--silik); font-weight: 500; }
-.sl-etiket { color: var(--sl-altin); display: block; }
+.sl-etiket { color: var(--sl-altin, var(--vurgu)); display: block; }
 :lang(ar) :is(.sl-sayi-ad, .sl-etiket, .sl-satir-bas span, .marka-alt) { letter-spacing: 0; font-size: .8125rem; }
 .sl-sayi b { display: block; font-size: 2.6rem; line-height: 1.1; margin-block-start: 6px; }
 .sl-sayi small { color: var(--silik); font-size: var(--punto-kucuk); }
@@ -5463,7 +5463,7 @@ html.yeni-tasarim .salon-sayfasi .menu[class*="masa-"] { --masa-menu: var(--sl-a
   box-shadow: 0 28px 70px rgba(8, 14, 28, .28); max-block-size: calc(100dvh - 48px); overflow: auto;
   animation: sl-gir .34s cubic-bezier(.2, .7, .2, 1) both;
 }
-.sl-pencere-ic::before { content: ""; position: absolute; inset: 8px; border: 1px solid var(--sl-altin); border-radius: 14px; opacity: .22; pointer-events: none; }
+.sl-pencere-ic::before { content: ""; position: absolute; inset: 8px; border: 1px solid var(--sl-altin, var(--vurgu)); border-radius: 14px; opacity: .22; pointer-events: none; }
 .sl-pencere.kapaniyor .sl-pencere-ic { animation: sl-cik .22s ease both; }
 @keyframes sl-gir { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes sl-cik { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(.985); } }
@@ -5484,8 +5484,8 @@ html.yeni-tasarim .salon-sayfasi .menu[class*="masa-"] { --masa-menu: var(--sl-a
   display: grid; place-items: center; border: 1px solid var(--cizgi); background: var(--yuzey); color: var(--sonuk); cursor: pointer;
   transition: color .25s ease, border-color .25s ease, transform .3s ease; z-index: 1;
 }
-.sl-kapat:hover, .sl-kapat:focus-visible { color: var(--sl-altin); border-color: var(--sl-altin); transform: rotate(90deg); outline: none; }
-.sl-pencere-baslik { font-family: var(--sl-serif); font-weight: 500; font-size: 1.75rem; margin: 6px 0 0; padding-inline-end: 52px; line-height: 1.15; }
+.sl-kapat:hover, .sl-kapat:focus-visible { color: var(--sl-altin, var(--vurgu)); border-color: var(--sl-altin, var(--vurgu)); transform: rotate(90deg); outline: none; }
+.sl-pencere-baslik { font-family: var(--sl-serif, inherit); font-weight: 500; font-size: 1.75rem; margin: 6px 0 0; padding-inline-end: 52px; line-height: 1.15; }
 .sl-buyuk { display: flex; align-items: baseline; gap: 12px; margin: 14px 0 6px; flex-wrap: wrap; }
 .sl-buyuk b { font-family: var(--sl-serif); font-weight: 500; font-size: 3.2rem; line-height: 1; color: var(--sl-altin); font-variant-numeric: lining-nums; }
 .sl-buyuk small { color: var(--silik); font-size: var(--punto-kucuk); }
@@ -7319,3 +7319,10 @@ button.ap-cip { min-block-size: 36px; cursor: pointer; }
 .asama-posta small { flex-basis: 100%; color: var(--soluk); }
 .asama-posta-rozet { color: var(--soluk); }
 .bp-posta { display: inline-flex; align-items: center; gap: 4px; color: var(--soluk); flex-wrap: wrap; }
+
+/* Takvimin gün penceresi (takvim/Gorunumler.tsx → GunPenceresi): salonun penceresi, her sayfada. */
+.tk-hucre, .tk-hafta-gun > header > button { cursor: pointer; }
+.tk-gp { display: grid; gap: 16px; margin-block-start: 16px; }
+.tk-gp-dugmeler { display: flex; flex-wrap: wrap; gap: 8px; }
+.tk-gp .kart { box-shadow: none; margin: 0; }
+.tk-gp .tk-satirlar { margin: 0; }

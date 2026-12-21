@@ -1,7 +1,8 @@
 import { muhabirEkraniMi } from "../../yapi";
 import { CalendarDays, CalendarRange, Plus, Tv, Users } from "lucide-react";
 import { useState, type MouseEvent } from "react";
-import { Bos, Icerik, Kart, Pencere, Rozet } from "../../bilesenler/Parcalar";
+import { Bos, Icerik, Kart, Rozet } from "../../bilesenler/Parcalar";
+import { SalonPenceresi } from "../../bilesenler/SalonPenceresi";
 import { ayAdi, kisaGunAdi, metin as dilMetni, saatYaz, tarihYaz, useDil } from "../../dil";
 import { PLAN_DURUM_ADI, PLAN_DURUM_TONU } from "../../etiketler";
 import { haftaGunleri, haftaSonu, kalemAdi } from "../../haftalik";
@@ -107,12 +108,11 @@ export function YilGorunumu({ tarih, acilim, git }: GorunumOrtak) {
 
 const GUNDE_EN_COK = 3;
 
-export function AyGorunumu({ ben, tarih, acilim, ac, yeni, git, surukle }: GorunumOrtak) {
+export function AyGorunumu({ ben, tarih, acilim, ac, yeni, surukle }: GorunumOrtak) {
   const { t, dil } = useDil();
   const telefon = useTelefon();
   const birakma = useBirakma(ben);
-  const [gunListesi, setGunListesi] = useState<string | null>(null);
-  const [secili, setSecili] = useState(tarih);
+  const [gunPenceresi, setGunPenceresi] = useState<string | null>(null);
   const ay = tarih.slice(0, 7);
   const bas = haftaBasi(ayBasi(tarih));
   const son = haftaSonu(haftaBasi(aySonu(tarih)));
@@ -120,13 +120,11 @@ export function AyGorunumu({ ben, tarih, acilim, ac, yeni, git, surukle }: Gorun
   const hepsi = acilim(bas, son);
   const gunun = (g: string) => hepsi.filter((o) => gundeMi(o, g));
   const B = bugun();
-  /* Masaüstünde hücrenin boş yerine basmak o güne faaliyet açıyor; telefonda günü seçiyor, liste altta. */
-  const hucreTik = (e: MouseEvent, g: string) => {
-    if (telefon) return setSecili(g);
-    const hedef = e.target as HTMLElement;
-    if (yeni && (hedef === e.currentTarget || hedef.classList.contains("tk-kartlar"))) yeni(g);
-  };
-  const seciliGun = gunun(secili);
+  /*
+   * Güne basınca günün penceresi (kullanıcı: hücrede "faaliyet ekle" düğmesi görünmesin; ayda yalnız kısa başlıklar,
+   * güne basınca ayrıntı pencerede, ekleme oradan). Faaliyet kartı kendi penceresini açar (stopPropagation).
+   */
+  const hucreTik = (_e: MouseEvent, g: string) => setGunPenceresi(g);
   return (
     <>
       <div className="tk-ay">
@@ -143,7 +141,7 @@ export function AyGorunumu({ ben, tarih, acilim, ac, yeni, git, surukle }: Gorun
             return (
               <div
                 key={g}
-                className={`tk-hucre${g.slice(0, 7) !== ay ? " disari" : ""}${g === B ? " bugun" : ""}${telefon && g === secili ? " secili" : ""} ${b.className}`}
+                className={`tk-hucre${g.slice(0, 7) !== ay ? " disari" : ""}${g === B ? " bugun" : ""} ${b.className}`}
                 data-gun={g}
                 onClick={(e) => hucreTik(e, g)}
                 onDragOver={b.onDragOver}
@@ -156,27 +154,13 @@ export function AyGorunumu({ ben, tarih, acilim, ac, yeni, git, surukle }: Gorun
                     className="tk-gun-no"
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (telefon) setSecili(g);
-                      else git("gun", g);
+                      setGunPenceresi(g);
                     }}
+                    aria-haspopup="dialog"
                     aria-label={`${tarihYaz(g, dil, "tam")}${liste.length ? ` · ${t("nFaaliyet", { n: liste.length })}` : ""}`}
                   >
                     {Number(g.slice(8))}
                   </button>
-                  {yeni && !telefon && (
-                    <button
-                      type="button"
-                      className="tk-hucre-ekle"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        yeni(g);
-                      }}
-                      title={t("buGuneEkle")}
-                      aria-label={`${t("buGuneEkle")}: ${tarihYaz(g, dil, "kisa")}`}
-                    >
-                      <Plus size={13} />
-                    </button>
-                  )}
                 </div>
                 {telefon ? (
                   liste.length > 0 && (
@@ -198,7 +182,7 @@ export function AyGorunumu({ ben, tarih, acilim, ac, yeni, git, surukle }: Gorun
                         className="tk-fazla"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setGunListesi(g);
+                          setGunPenceresi(g);
                         }}
                       >
                         {t("fazlasi", { n: fazla })}
@@ -211,54 +195,17 @@ export function AyGorunumu({ ben, tarih, acilim, ac, yeni, git, surukle }: Gorun
           })}
         </div>
       </div>
-      {telefon && (
-        <Kart
-          className="tk-secili-gun"
-          baslik={tarihYaz(secili, dil, "tam")}
-          sagUc={
-            yeni && (
-              <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => yeni(secili)}>
-                <Plus size={14} /> {t("faaliyet")}
-              </button>
-            )
-          }
-        >
-          {seciliGun.length ? (
-            <ul className="tk-satirlar">
-              {seciliGun.map((o) => (
-                <FaaliyetSatiri key={o.anahtar} o={o} ac={ac} />
-              ))}
-            </ul>
-          ) : (
-            <Bos kucuk metin={t("faaliyetYok")} />
-          )}
-        </Kart>
-      )}
-      {gunListesi && (
-        <Pencere baslik={tarihYaz(gunListesi, dil, "tam")} alt={t("nFaaliyet", { n: gunun(gunListesi).length })} kapat={() => setGunListesi(null)}>
-          <ul className="tk-satirlar">
-            {gunun(gunListesi).map((o) => (
-              <FaaliyetSatiri
-                key={o.anahtar}
-                o={o}
-                ac={(x) => {
-                  setGunListesi(null);
-                  ac(x);
-                }}
-              />
-            ))}
-          </ul>
-        </Pencere>
-      )}
+      {gunPenceresi && <GunPenceresi ben={ben} gun={gunPenceresi} liste={gunun(gunPenceresi)} ac={ac} yeni={yeni} kapat={() => setGunPenceresi(null)} />}
     </>
   );
 }
 
 /* --- Hafta: önce gün boyu ve çok günlükler, sonra saatliler saat sırasıyla --- */
 
-export function HaftaGorunumu({ ben, tarih, acilim, ac, yeni, git, surukle }: GorunumOrtak) {
+export function HaftaGorunumu({ ben, tarih, acilim, ac, yeni, surukle }: GorunumOrtak) {
   const { t, dil } = useDil();
   const birakma = useBirakma(ben);
+  const [gunPenceresi, setGunPenceresi] = useState<string | null>(null);
   const bas = haftaBasi(tarih);
   const hepsi = acilim(bas, haftaSonu(bas));
   const B = bugun();
@@ -272,15 +219,10 @@ export function HaftaGorunumu({ ben, tarih, acilim, ac, yeni, git, surukle }: Go
         return (
           <section key={g} className={`tk-hafta-gun${g === B ? " bugun" : ""} ${b.className}`} data-gun={g} onDragOver={b.onDragOver} onDragLeave={b.onDragLeave} onDrop={b.onDrop}>
             <header>
-              <button type="button" onClick={() => git("gun", g)} aria-label={tarihYaz(g, dil, "tam")}>
+              <button type="button" onClick={() => setGunPenceresi(g)} aria-haspopup="dialog" aria-label={`${tarihYaz(g, dil, "tam")}${liste.length ? ` · ${t("nFaaliyet", { n: liste.length })}` : ""}`} data-tk-gun-ac={g}>
                 <small>{kisaGunAdi(g, dil)}</small>
                 <b>{Number(g.slice(8))}</b>
               </button>
-              {yeni && (
-                <button type="button" className="tk-hucre-ekle" onClick={() => yeni(g)} title={t("buGuneEkle")} aria-label={`${t("buGuneEkle")}: ${tarihYaz(g, dil, "kisa")}`}>
-                  <Plus size={13} />
-                </button>
-              )}
             </header>
             {gunBoyu.length > 0 && (
               <div className="tk-gun-boyu" aria-label={t("gunBoyu")}>
@@ -300,7 +242,50 @@ export function HaftaGorunumu({ ben, tarih, acilim, ac, yeni, git, surukle }: Go
           </section>
         );
       })}
+      {gunPenceresi && <GunPenceresi ben={ben} gun={gunPenceresi} liste={hepsi.filter((o) => gundeMi(o, gunPenceresi))} ac={ac} yeni={yeni} kapat={() => setGunPenceresi(null)} />}
     </div>
+  );
+}
+
+/*
+ * Günün penceresi (kullanıcı: ayda ve haftada güne basınca o günün ayrıntısı pencerede, eklemeler oradan;
+ * geçişler yönetici sayfalarındaki gibi): SalonPenceresi; faaliyetler tam satırıyla, "Yeni faaliyet",
+ * günün planları. Faaliyet ve form bu pencerenin üstüne açılır, kapanınca güne dönülür (tasarim.md: panel
+ * penceresi). Pencereyi kapatıp hemen başka pencere açmak geri adımını yarıştırırdı.
+ */
+function GunPenceresi({ ben, gun, liste, ac, yeni, kapat }: { ben: Kisi; gun: string; liste: Olusum[]; ac: GorunumOrtak["ac"]; yeni: GorunumOrtak["yeni"]; kapat: () => void }) {
+  const { t, dil } = useDil();
+  return (
+    <SalonPenceresi etiket={liste.length ? t("nFaaliyet", { n: liste.length }) : kisaGunAdi(gun, dil)} baslik={tarihYaz(gun, dil, "tam")} kapat={kapat}>
+      <div className="tk-gp" data-tk-gun-penceresi={gun}>
+        <div className="tk-gp-dugmeler">
+          {yeni && (
+            <button
+              type="button"
+              className="dugme"
+              onClick={() => yeni(gun)}
+              data-tk-gp-yeni
+            >
+              <Plus size={16} /> {t("yeniFaaliyet")}
+            </button>
+          )}
+        </div>
+        {liste.length ? (
+          <ul className="tk-satirlar">
+            {liste.map((o) => (
+              <FaaliyetSatiri
+                key={o.anahtar}
+                o={o}
+                ac={ac}
+              />
+            ))}
+          </ul>
+        ) : (
+          <Bos kucuk metin={t("faaliyetYok")} />
+        )}
+        {!muhabirEkraniMi(ben) && <GununPlanlari ben={ben} tarih={gun} />}
+      </div>
+    </SalonPenceresi>
   );
 }
 
