@@ -7,7 +7,7 @@
  */
 import { paketGunu } from "./bitmisPaket";
 import { gunEkle } from "./tarih";
-import type { Durum, IcerikTuru, Paket } from "./veri";
+import { masaPaketi, type Durum, type IcerikTuru, type Paket } from "./veri";
 
 const yayindaMi = (d: Pick<Durum, "planlar">, p: Paket, kollar: readonly IcerikTuru[], bas: string, son: string) => {
   if (p.durum !== "tamamlandi" || !kollar.includes(p.tur)) return false;
@@ -81,4 +81,33 @@ export const yakinGorevler = (d: Pick<Durum, "gorevlendirmeler">, gun: string, g
   return d.gorevlendirmeler
     .filter((g) => g.durum !== "talep" && g.tur !== "izin" && g.baslangic.slice(0, 10) > gun && g.baslangic.slice(0, 10) <= son)
     .sort((a, b) => a.baslangic.localeCompare(b.baslangic));
+};
+
+/*
+ * Haber masası (kullanıcı: en büyük masa; Planlama'nın kalabalık sayfası yerine yöneticiye özel, öbür masaların
+ * kalıbında sade bir sayfa). Next Day planlarının haber paketleri; masa, stok ve özel yayın paketi değil.
+ * Alanlar salonun "yayına giren" tanımıyla: tamamlanmış ve günü gelmiş paket yayında (son yedi gün), günü
+ * gelmemiş tamamlanmış paket hazır. Görevli ve üretimdeki paket son yedi günün ve ilerinin planlarından.
+ */
+export const HABER_ALANLARI = ["gorevli", "uretimde", "hazir", "yayinda"] as const;
+export type HaberAlani = (typeof HABER_ALANLARI)[number];
+
+export const haberAlani = (d: Pick<Durum, "planlar">, p: Paket, kollar: readonly IcerikTuru[], gun: string): HaberAlani | null => {
+  if (!p.planId || p.ozelId || p.stok || masaPaketi(p) || p.reddedildi || !kollar.includes(p.tur)) return null;
+  const g = paketGunu(d, p);
+  const yedi = gunEkle(gun, -6);
+  if (p.durum === "tamamlandi") return g > gun ? "hazir" : g >= yedi ? "yayinda" : null;
+  if (g < yedi) return null;
+  return p.durum === "uretimde" ? "uretimde" : p.durum === "onaylandi" ? "gorevli" : null;
+};
+
+/** Alanın paketleri: yayındakiler en yeni gün önce, öbürleri en yakın gün önce. */
+export const haberMasasi = (d: Pick<Durum, "planlar" | "paketler">, kollar: readonly IcerikTuru[], gun: string) => {
+  const alanlar = Object.fromEntries(HABER_ALANLARI.map((a) => [a, [] as { p: Paket; gun: string }[]])) as Record<HaberAlani, { p: Paket; gun: string }[]>;
+  for (const p of d.paketler) {
+    const a = haberAlani(d, p, kollar, gun);
+    if (a) alanlar[a].push({ p, gun: paketGunu(d, p) });
+  }
+  for (const a of HABER_ALANLARI) alanlar[a].sort((x, y) => (a === "yayinda" ? y.gun.localeCompare(x.gun) : x.gun.localeCompare(y.gun)));
+  return alanlar;
 };

@@ -114,7 +114,16 @@
     altta "Paket sayfası", `data-dogrudan`). Ekip: ayın tablosu (biten iş, öneri, kabul, geçen ay; telefonda üç sütun), önce dış sonra iç
     muhabirler; satır kişinin sayfasının performans bölümünü açar (`#/muhabirler/<id>/rapor`; kullanıcı:
     yönetici ekibi tek tek açıp performansına baksın, karman çorman olmasın), bu ay işi olmayanlar grubun
-    altında katlı. Raporlar: son
+    altında katlı.
+  - Masalar (Özet): önce Haber masası (kullanıcı: en büyük masa), sonra kapsamdaki Programlar, Ekonomi, Spor;
+    hepsi aynı kartta dört alanla. Haber masası yöneticiye özel sade sayfa (`#/salon/haber/<alan>`;
+    Planlama'nın sayfası yöneticiye karmakarışık), masa sayfalarının kalıbında: Görevli, Üretimde, Hazır,
+    Yayında (son yedi gün) kutuları ve alanın paketleri, salt okunur (`salon.ts → haberMasasi`: Next Day
+    planlarının haber paketleri; masa, stok, özel yayın değil; "yayında" salonun yayına giren tanımıyla).
+  - Görünüm birliği (kullanıcı: masalar ve öbür sayfalar ortak içerikten gelip eklenmiş gibi duruyordu):
+    yöneticinin açtığı her sayfa salonun temasında (`Kabuk.tsx`: `salon-sayfasi` her sayfada; fildişi ya da
+    gece zemin, lacivert vurgu, altın işaret, serif sayfa adı; masanın kendi rengi yerine altın; kutu ve
+    kartlar salonun kartı gibi). Yalnız görünüm: sayfaların işlevi aynı. Raporlar: son
     dört haftalık öneri raporu ve "Ekip ve üretim" (`#/raporlar`) kapakları.
   - Talimat: başlığın sağında küçük altın çerçeveli tuş (telefonda yalnız simge), `Pencere`de
     `TalimatVer` (haber talimatı ya da görev).

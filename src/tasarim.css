@@ -5249,6 +5249,37 @@ html.yeni-tasarim .salon-sayfasi {
   html.yeni-tasarim .salon-sayfasi .menu { border-inline-end: 1px solid rgba(255, 255, 255, .05); }
 }
 html.yeni-tasarim .salon-sayfasi :is(.ana, .ust) { background: var(--zemin); }
+/*
+ * Salonun dili yöneticinin her sayfasında (kullanıcı: masalar ve öbür sayfalar ortak içerikten geldiği için
+ * eklenmiş gibi duruyordu; işlevleri değişmeden görünüm bir bütün). Vurgu lacivert, işaret altın; masanın
+ * kendi rengi (mor, yeşil, mavi) yerine salonun altını; başlıklar serif; kutu ve kartlar salonun kartı gibi.
+ */
+html.yeni-tasarim .salon-sayfasi { --sl-serif: "Cormorant Garamond", "Source Serif 4", Georgia, serif; --vurgu: #13233f; --vurgu-sis: rgba(19, 35, 63, .07); }
+@media (prefers-color-scheme: dark) { html.yeni-tasarim .salon-sayfasi { --vurgu: #c9a45c; --vurgu-sis: rgba(201, 164, 92, .13); } }
+html.yeni-tasarim :lang(ar) .salon-sayfasi, html.yeni-tasarim .salon-sayfasi:lang(ar) { --sl-serif: "Noto Naskh Arabic", serif; }
+html.yeni-tasarim .salon-sayfasi .prg-masa { --prg: var(--sl-altin); --prg-sis: var(--sl-altin-sis); }
+/* Sayfanın adı salonda olduğu gibi büyük serif (yeni tasarımda sekme adını tekrar ettiği için gizliydi; salonda sekme yok). */
+html.yeni-tasarim .salon-sayfasi .sayfa-basi h1.sayfa-adi-tekrar { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+html.yeni-tasarim .salon-sayfasi .sayfa-basi .ikon-kutu.sayfa-adi-tekrar { display: none; }
+html.yeni-tasarim .salon-sayfasi .sayfa-basi h1 { font-family: var(--sl-serif); font-weight: 500; font-size: clamp(1.9rem, 3.6vw, 2.6rem); letter-spacing: -.01em; }
+html.yeni-tasarim .salon-sayfasi .sayfa-basi .ikon-kutu { background: transparent; color: var(--sl-altin); border: 1px solid var(--sl-altin); border-radius: 999px; }
+html.yeni-tasarim .salon-sayfasi .tarih-kart { background: transparent; border-color: var(--cizgi); color: var(--sonuk); }
+html.yeni-tasarim .salon-sayfasi .tarih-kart svg { color: var(--sl-altin); }
+html.yeni-tasarim .salon-sayfasi :is(.prg-kutu, .kart, .prg-icerik, .prg-oneri) { border-radius: 16px; border-color: var(--cizgi); box-shadow: none; }
+html.yeni-tasarim .salon-sayfasi .prg-kutu b { font-family: var(--sl-serif); font-weight: 500; font-size: 1.15rem; padding-inline-end: 28px; }
+html.yeni-tasarim .salon-sayfasi .prg-kutu-ik { background: transparent !important; color: var(--sl-altin) !important; border: 1px solid var(--cizgi); border-radius: 999px; }
+html.yeni-tasarim .salon-sayfasi .prg-kutu.secili { border-color: var(--sl-altin); box-shadow: 0 0 0 3px var(--sl-altin-sis); }
+html.yeni-tasarim .salon-sayfasi .prg-say { background: var(--sl-altin-sis); color: var(--sl-altin); }
+html.yeni-tasarim .salon-sayfasi .prg-kutu.secili .prg-say { background: var(--sl-altin); color: var(--yuzey); }
+html.yeni-tasarim .salon-sayfasi .prg-icerik { border-inline-start-width: 1px; box-shadow: inset 3px 0 0 var(--sl-altin); }
+html.yeni-tasarim [dir="rtl"] .salon-sayfasi .prg-icerik, html.yeni-tasarim .salon-sayfasi[dir="rtl"] .prg-icerik { box-shadow: inset -3px 0 0 var(--sl-altin); }
+html.yeni-tasarim .salon-sayfasi .kart-bas h2 { font-family: var(--sl-serif); font-weight: 500; font-size: 1.3rem; }
+html.yeni-tasarim .salon-sayfasi .kart-bas svg { color: var(--sl-altin); }
+html.yeni-tasarim .salon-sayfasi .prg-seg button.acik { background: var(--murekkep); color: var(--yuzey); }
+html.yeni-tasarim .salon-sayfasi .menu[class*="masa-"] { --masa-menu: var(--sl-altin); }
+/* Haber masası (Salon.tsx → HaberMasasi): içerik kartının tamamı bağlantı. */
+.hm-icerik { color: inherit; text-decoration: none; }
+.hm-icerik:hover .prg-icerik-baslik { text-decoration: underline; text-decoration-color: var(--sl-altin); text-underline-offset: 4px; }
 
 .salon {
   --sl-serif: "Cormorant Garamond", "Source Serif 4", Georgia, serif;

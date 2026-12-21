@@ -86,7 +86,8 @@ export default function Kabuk({ ben, sayfa, ortamAcik = false, children }: { ben
   // Yönetim salonu: menü her sayfada lacivert; salonun kendi sayfalarında zemin açık ya da koyu, cihaza göre (tasarim.css).
   const yeni = useYeniTasarim();
   const salon = birimMenusu(ben, yeni)?.tur === "yonetim";
-  const salonSayfasi = salon && (sayfa === "ana" || sayfa === "salon" || (sayfa === "panel" && typeof location !== "undefined" && location.hash === "#/panel"));
+  // Yöneticinin açtığı her sayfa salonun dilinde (kullanıcı: masalar ve öbür sayfalar eklenmiş gibi duruyordu; işlev aynı, görünüm bir bütün).
+  const salonSayfasi = salon;
   return (
     <div className={`uygulama ${menuAcik ? "menu-acik" : ""} ${menuGizli ? "menu-gizli" : ""} ${ortamAcik ? "ortam-acik" : ""}${salon ? " salon-kabugu" : ""}${salonSayfasi ? " salon-sayfasi" : ""}`}>
       <AnaMenu ben={ben} acik={menuSayfasi} />

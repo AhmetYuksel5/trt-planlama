@@ -123,6 +123,18 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(p.url().endsWith(`#/muhabirler/${kim}/rapor`) && (await p.locator(`[data-muhabir-sayfasi="${kim}"] [data-ms-kutu="rapor"][aria-selected="true"]`).count()) === 1, "satır kişinin performansını açar");
   await p.goBack(); await p.waitForTimeout(700);
   ok(p.url().endsWith("#/salon/ekip"), "geri Ekip'e döner");
+  // Haber masası (kullanıcı: en büyük masa, yöneticiye özel sade sayfa): Özet'in Masalar'ında en başta, dört alan.
+  await gir("#/");
+  ok((await p.locator('[data-sl-masa]').first().getAttribute("data-sl-masa")) === "haber", "Masalar'da önce Haber masası");
+  await gir("#/salon/haber");
+  ok((await p.locator("[data-hm-kutu]").count()) === 4 && (await p.locator('[data-hm-kutu][aria-selected="true"]').count()) === 1, "Haber masasının dört alanı");
+  const hmIlk = p.locator("[data-hm-icerik]").first();
+  ok((await hmIlk.count()) === 1 && (await hmIlk.getAttribute("href")).startsWith("#/paketler/"), "alanın paketleri, paket sayfasına bağlı");
+  await p.locator('[data-hm-kutu="yayinda"]').click(); await p.waitForTimeout(500);
+  ok(p.url().endsWith("#/salon/haber/yayinda") && (await p.locator('[data-hm-liste="yayinda"], .sl-bos').count()) >= 1, "alan adreste");
+  // Görünüm birliği: masa sayfası da salonun temasında, başlık görünür.
+  await gir("#/ekonomi");
+  ok((await p.locator(".uygulama.salon-sayfasi").count()) === 1 && (await p.locator(".sayfa-basi h1").isVisible()), "masa sayfası salonun dilinde, başlık görünür");
   await gir("#/salon/raporlar");
   ok((await p.locator("[data-sl-rapor]").count()) >= 4, "rapor kapakları");
   ok((await p.locator("[data-sl-rapor]").first().getAttribute("href")).startsWith("#/oneri-raporu/"), "kapak raporu açar");

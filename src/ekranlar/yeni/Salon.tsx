@@ -1,15 +1,16 @@
-import { ArrowLeft, ArrowRight, ChevronRight, PenLine, Play, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCheck, ChevronRight, Clapperboard, PenLine, Play, Radio, UserCheck, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Icerik, Pencere } from "../../bilesenler/Parcalar";
+import { Icerik, Pencere, Rozet } from "../../bilesenler/Parcalar";
 import { aralikYaz, ayAdi, kisaGunAdi, tarihYaz, useDil, type Anahtar } from "../../dil";
-import { sehirAdi } from "../../etiketler";
+import { BICIM_KODU, paketYeri, sehirAdi } from "../../etiketler";
+import { paketKimde } from "../../newsdesk";
 import { haftalikSeri, haftaOzeti, ilkMuhabirler, ozelKartlari, planBasliklari } from "../../kokpit";
 import { muhabirRaporu } from "../../muhabirRaporu";
 import { raporHaftalari } from "../../oneriRaporu";
 import { ALAN_ADI } from "../program/masaAdlari";
 import { AKTIF_ALANLAR, MASA_BIRIMLERI, MASA_YOLU, bugunkuProgramlar, icerikDurumAlani, masaIcerikleri, type MasaBirimi } from "../../programMasasi";
 import { rapor } from "../../rapor";
-import { TALIMAT_SONUCU, bugunSahada, guneGore, haftalikYayin, kapakRengi, sonIcerikler, yakinGorevler } from "../../salon";
+import { HABER_ALANLARI, TALIMAT_SONUCU, bugunSahada, haberMasasi, type HaberAlani, guneGore, haftalikYayin, kapakRengi, sonIcerikler, yakinGorevler } from "../../salon";
 import { bugun, gunEkle } from "../../tarih";
 import { paketVideosu, youtubeKimligi } from "../../vitrin";
 import { PaketMetniKarti } from "../../bilesenler/PaketMetni";
@@ -32,7 +33,7 @@ import { TalimatVer, talimatDurumu } from "../YoneticiPaneli";
  * (tasarim.css › Yönetim salonu); belge kâğıdı her iki tonda da kâğıt.
  */
 
-export type SalonBolumu = "ozet" | "planlar" | "icerikler" | "ekip" | "raporlar";
+export type SalonBolumu = "ozet" | "planlar" | "icerikler" | "ekip" | "raporlar" | "haber";
 export const SALON_BOLUMLERI: SalonBolumu[] = ["planlar", "icerikler", "ekip", "raporlar"];
 
 const RAKAM = ["I", "II", "III", "IV", "V", "VI"];
@@ -49,6 +50,8 @@ export default function Salon({ ben, bolum = "ozet", alt }: { ben: Kisi; bolum?:
         <Ekip ben={ben} />
       ) : bolum === "raporlar" ? (
         <Raporlar ben={ben} />
+      ) : bolum === "haber" ? (
+        <HaberMasasi ben={ben} alan={alt} />
       ) : (
         <Ozet ben={ben} />
       )}
@@ -162,9 +165,11 @@ function Ozet({ ben }: { ben: Kisi }) {
           <PlanKartlari />
         </Bolum>
       )}
-      {masalar.length > 0 && (
+      {(planli || masalar.length > 0) && (
         <Bolum no={no++} baslik={t("slMasalar")} veri="masalar">
           <div className="sl-masalar">
+            {/* En büyük masa haber masası (kullanıcı): önce o, yöneticiye özel sayfasıyla. */}
+            {planli && <HaberMasaKarti ben={ben} />}
             {masalar.map((b) => (
               <MasaKarti key={b} birim={b} />
             ))}
@@ -488,6 +493,101 @@ function PlanKartlari() {
         )}
       </article>
     </div>
+  );
+}
+
+/* Haber masası kartı: öbür masaların kartı gibi dört alan; yöneticiye özel sayfayı açar. */
+const HABER_ALAN_ADI: Record<HaberAlani, Anahtar> = { gorevli: "hmGorevli", uretimde: "hmUretimde", hazir: "hmHazir", yayinda: "hmYayinda" };
+const HABER_ALAN_IKONU: Record<HaberAlani, ReactNode> = { gorevli: <UserCheck size={20} />, uretimde: <Clapperboard size={20} />, hazir: <CheckCheck size={20} />, yayinda: <Radio size={20} /> };
+
+function HaberMasaKarti({ ben }: { ben: Kisi }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const { ks } = useKapsam(ben);
+  const m = haberMasasi(v, ks.kollar, bugun());
+  return (
+    <article className="sl-kart" data-sl-masa="haber">
+      <div className="sl-kart-bas">
+        <span className="sl-etiket">{t("hmHaberMasasi")}</span>
+        <a className="sl-hepsi" href="#/salon/haber">
+          {t("kpMasayiAc")} <ArrowRight size={14} className="yon" aria-hidden="true" />
+        </a>
+      </div>
+      <dl className="sl-masa-sayilari">
+        {HABER_ALANLARI.map((a) => (
+          <div key={a}>
+            <dt>{t(HABER_ALAN_ADI[a])}</dt>
+            <dd>{m[a].length}</dd>
+          </div>
+        ))}
+      </dl>
+    </article>
+  );
+}
+
+/*
+ * Haber masası sayfası (kullanıcı: Planlama'nın sayfası yöneticiye karmakarışık; öbür masaların kalıbında,
+ * yöneticiye özel). Masa sayfasının kutuları (alan, sayı) ve altında alanın paketleri; salt okunur, karar yok.
+ */
+function HaberMasasi({ ben, alan: ilk }: { ben: Kisi; alan?: string }) {
+  const { t, ad, dil } = useDil();
+  const v = useVeri();
+  const { ks, planli } = useKapsam(ben);
+  const B = bugun();
+  const m = haberMasasi(v, ks.kollar, B);
+  const alan: HaberAlani = (HABER_ALANLARI as readonly string[]).includes(ilk ?? "") ? (ilk as HaberAlani) : (HABER_ALANLARI.find((a) => m[a].length) ?? "gorevli");
+  const alt: Record<HaberAlani, string> = {
+    gorevli: t("hmGorevliAlt"),
+    uretimde: t("hmUretimdeAlt"),
+    hazir: t("hmHazirAlt"),
+    yayinda: t("slSon7Gun"),
+  };
+  return (
+    <>
+      <AltBas ben={ben} baslik={t("hmHaberMasasi")} />
+      {!planli ? (
+        <Bosluk metin={t("slEkipKapsamDisi")} />
+      ) : (
+        <div className="prg-masa masa-haber" data-haber-masasi>
+          <div className="prg-kutular kutu-4" role="tablist">
+            {HABER_ALANLARI.map((a) => (
+              <a key={a} href={`#/salon/haber/${a}`} role="tab" aria-selected={a === alan} className={`prg-kutu${a === alan ? " secili" : ""}`} data-hm-kutu={a}>
+                <span className="prg-kutu-ik">{HABER_ALAN_IKONU[a]}</span>
+                <b>{t(HABER_ALAN_ADI[a])}</b>
+                <small>{alt[a]}</small>
+                {m[a].length > 0 && <em className="prg-say">{m[a].length}</em>}
+              </a>
+            ))}
+          </div>
+          {m[alan].length ? (
+            <div className="prg-icerikler" data-hm-liste={alan}>
+              {m[alan].map(({ p, gun }) => {
+                const muhabir = kisiBul(v, p.muhabirId);
+                return (
+                  <a key={p.id} href={`#/paketler/${p.id}`} className="prg-icerik hm-icerik" data-hm-icerik={p.id}>
+                    <span className="prg-icerik-ust">
+                      <Rozet ton="masa">{BICIM_KODU[p.bicim ?? "pkg"] ?? "PKG"}</Rozet>
+                      <Icerik>{paketYeri(p)}</Icerik>
+                      <span className="soluk ayracli">{tarihYaz(gun, dil, "kisa")}</span>
+                      <span className="bosluk-esnek" />
+                      <Rozet ton={alan === "yayinda" || alan === "hazir" ? "iyi" : alan === "uretimde" ? "uyari" : undefined}>
+                        {alan === "uretimde" ? paketKimde(v, p).asama || t("hmUretimde") : t(HABER_ALAN_ADI[alan])}
+                      </Rozet>
+                    </span>
+                    <Icerik blok className="prg-icerik-baslik">
+                      {p.baslik}
+                    </Icerik>
+                    <span className="prg-icerik-alt soluk">{p.inhouse ? p.muhabirAdi : muhabir ? ad(muhabir) : t("atanmadi")}</span>
+                  </a>
+                );
+              })}
+            </div>
+          ) : (
+            <Bosluk metin={t("kayitYok")} />
+          )}
+        </div>
+      )}
+    </>
   );
 }
 
