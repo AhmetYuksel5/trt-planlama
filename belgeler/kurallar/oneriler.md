@@ -944,3 +944,12 @@ serbest, belge ve toplantı. Basınca önerinin penceresi (`OneriAyrinti`) plan�
 (`serbest/KayitDugmesi.ts → oneriSimgeleri`; kayıttan öneriyi `planOnerisi`,
 `haftaOnerisi` okur). Eski ve yeni tasarımda aynı; kısıtlı kişi görmez
 (`useOneriSimgesi`). Temiz kopya ve baskıda yok. Test `testler/oneri-simgesi.cjs`.
+
+### Plandaki kaydı silinen öneri
+
+- PKG'si, gelişmesi, canlısı silinen ya da başlığı plandan çıkarılan öneri değerlendirmeye döner
+  (`eylemler.ts → oneriBaglariniTazele`) ve kişinin eyleminde geçmişine "öneriyi plandan çıkardı (gün)" yazılır
+  (`oneriPlandanCikarildi`, Planlama'ya bildirim). Kullanıcı: öneri geçmişinde "plana ekledi" görünüyordu ama planda
+  yoktu, karar alınmamıştı; PKG silinip boş başlık çıkarılınca öneri iz bırakmadan dönüyordu. Sistemin eşitleme işi
+  (`onerileriPlanlaEsitle`) hareket yazmaz.
+

@@ -1134,7 +1134,12 @@ export const oneriPaketsizGirer = (o: Oneri, g: { paketli: boolean; canli: boole
  * açılmıyordu. Yalnız az önce silinen kayda bağlı öneriler bakılıyor: eski
  * kayıtta gelişmesi zaten olmayan öneri her silişte geri dönmesin.
  */
-const oneriBaglariniTazele = (d: Durum, oneriIdleri: (string | undefined)[]): Durum => {
+/*
+ * Plandaki kaydı silinen (PKG, gelişme, canlı, başlık) öneri değerlendirmeye döner. `ben` verilince (kişinin
+ * eylemi) her dönen öneriye "plandan çıkarıldı" hareketi yazılır (kullanıcı: öneri geçmişinde "plana ekledi"
+ * görünüyor ama planda yok, karar alınmamış; PKG silinip başlık çıkarılınca öneri iz bırakmadan dönüyordu).
+ */
+const oneriBaglariniTazele = (d: Durum, oneriIdleri: (string | undefined)[], ben?: Kisi): Durum => {
   const ids = new Set(
     oneriIdleri.filter((id): id is string => {
       const o = id ? oneriBul(d, id) : undefined;
@@ -1147,7 +1152,15 @@ const oneriBaglariniTazele = (d: Durum, oneriIdleri: (string | undefined)[]): Du
       );
     }),
   );
-  return ids.size ? { ...d, oneriler: d.oneriler.map((o) => (ids.has(o.id) ? plandanDonmus(o) : o)) } : d;
+  if (!ids.size) return d;
+  let y: Durum = { ...d, oneriler: d.oneriler.map((o) => (ids.has(o.id) ? plandanDonmus(o) : o)) };
+  if (ben)
+    for (const id of ids) {
+      const o = oneriBul(d, id)!;
+      const plan = planBul(d, o.planId);
+      y = hareketYaz(y, { kisiId: ben.id, tip: "oneriPlandanCikarildi", oneriId: id, ...(plan ? { planId: plan.id } : {}), veri: { tarih: plan?.tarih ?? o.planTarihi ?? "", sahip: "planlama" } });
+    }
+  return y;
 };
 
 /**
@@ -3627,6 +3640,7 @@ export const stokPaketiSil = (ben: Kisi, planId: string, id: string) => {
       oneriler: d.oneriler.map((o) => (o.paketId === id ? { ...o, paketId: undefined } : o)),
     },
     [p.oneriId],
+    ben,
   );
   // Hazır paket yapılmış iş; silindiği planın tarihçesinde dursun (paket kaydı gittiği için başlık veride).
   kaydet(hareketYaz(yeni, { kisiId: ben.id, tip: "stokPaketiSilindi", planId: plan.id, veri: { baslik: p.baslik } }));
@@ -3784,7 +3798,7 @@ export const planBaslikCikar = (ben: Kisi, planId: string, pbId: string) => {
     gelismeler: d.gelismeler.filter((g) => g.planBaslikId !== pbId),
     canliYayinlar: d.canliYayinlar.filter((c) => c.planBaslikId !== pbId),
   };
-  kaydet(oneriBaglariniTazele(planGuncelle(d, planId, (p) => ({ ...p, basliklar: p.basliklar.filter((b) => b.id !== pbId), ...(p.nafizeler && { nafizeler: p.nafizeler.filter((n) => n.planBaslikId !== pbId) }) })), oneriler));
+  kaydet(oneriBaglariniTazele(planGuncelle(d, planId, (p) => ({ ...p, basliklar: p.basliklar.filter((b) => b.id !== pbId), ...(p.nafizeler && { nafizeler: p.nafizeler.filter((n) => n.planBaslikId !== pbId) }) })), oneriler, ben));
   return true;
 };
 
@@ -4297,7 +4311,7 @@ export const gelismeSil = (ben: Kisi, id: string) => {
   if (!g || !plan || !planOperasyonDuzenler(ben, plan) || !oneriBagiSilinir(ben, g.oneriId)) return false;
   // Altındaki PKG silinmez, başlığın PKG'sine iner.
   const paketler = d.paketler.some((p) => p.gelismeId === id) ? d.paketler.map((p) => (p.gelismeId === id ? { ...p, gelismeId: undefined } : p)) : d.paketler;
-  kaydet(oneriBaglariniTazele({ ...d, paketler, gelismeler: d.gelismeler.filter((x) => x.id !== id) }, [g.oneriId]));
+  kaydet(oneriBaglariniTazele({ ...d, paketler, gelismeler: d.gelismeler.filter((x) => x.id !== id) }, [g.oneriId], ben));
   return true;
 };
 
@@ -4332,7 +4346,7 @@ export const canliSil = (ben: Kisi, id: string) => {
   const plan = planBul(d, c?.planId);
   // Özel yayının nafizesi planda tek kayıt: yalnız özel yayından silinir (nafizeSil).
   if (!c || c.ozelId || !plan || !planOperasyonDuzenler(ben, plan) || !oneriBagiSilinir(ben, c.oneriId)) return false;
-  kaydet(oneriBaglariniTazele({ ...d, canliYayinlar: d.canliYayinlar.filter((x) => x.id !== id) }, [c.oneriId]));
+  kaydet(oneriBaglariniTazele({ ...d, canliYayinlar: d.canliYayinlar.filter((x) => x.id !== id) }, [c.oneriId], ben));
   return true;
 };
 
@@ -4481,6 +4495,7 @@ export const paketSil = (ben: Kisi, id: string) => {
       oneriler: d.oneriler.map((o) => (o.paketId === id ? { ...o, paketId: undefined } : o)),
     },
     [p.oneriId],
+    ben,
   );
   kaydet(yeni);
   return true;
@@ -10992,7 +11007,7 @@ export const serbestPlanEsitle = (ben: Kisi, planId: string, islemler: SerbestIs
       d = paketGuncelle(d, p.id, (y) => ({ ...y, ...x.alanlar }));
     }
   }
-  kaydet(oneriler.length ? oneriBaglariniTazele(d, oneriler) : d);
+  kaydet(oneriler.length ? oneriBaglariniTazele(d, oneriler, ben) : d);
   return true;
 };
 
