@@ -96,6 +96,28 @@ const formuAc = async (p, id) => {
     const boy = await form.locator("[data-postadan-al], [data-postadan-kullan]").evaluateAll((l) => l.map((e) => e.getBoundingClientRect().height));
     ok(boy.every((h) => h >= 44), `dokunma 44 piksel (${dil}): ${boy}`);
   }
+  // Yayınlanmış stok haberin kendi sayfasında (kullanıcı: daha önce yapılan haberlerin açıklaması postadan
+  // çekilemiyordu; Düzenle penceresi yayınlanmışta açılmıyor). Muhabir mukaddimeyi başlıksız tek paragraf yazıyor.
+  const PARAGRAF = "يواجه الصيادون في سواحل اللاذقية صعوبات متزايدة بسبب ارتفاع أسعار الوقود وتراجع كميات الأسماك في السنوات الأخيرة.";
+  await p.evaluate(({ par, once3, once1 }) => {
+    const d = JSON.parse(localStorage.getItem("trt-planlama-v25"));
+    const k = d.paketler.find((x) => x.id === "mk-2");
+    d.paketler.push({ ...k, id: "mk-3", baslik: "صيادو اللاذقية يواجهون أزمة الوقود", durum: "tamamlandi", stok: true, yayinlandi: { tarih: once1, kisiId: "pl1" }, aciklama: "نص قديم", gorevZamani: once3 });
+    d.postaMesajlari.push({ id: "pm-6", konuKimligi: "pm-6", kimden: "muhabir-mk@kurgu.example", konu: "RE: تكليف | صيادو اللاذقية يواجهون أزمة وقود خانقة", metin: par, tamMetin: par, zaman: once1, ekler: [], kaynak: "iceAktarma" });
+    d.postaMesajlari.push({ id: "pm-7", konuKimligi: "pm-7", kimden: "muhabir-mk@kurgu.example", konu: "RE: صيادو اللاذقية يواجهون أزمة الوقود", metin: "تم الاستلام", tamMetin: "تم الاستلام", zaman: once1, ekler: [], kaynak: "iceAktarma" });
+    localStorage.setItem("trt-planlama-v25", JSON.stringify(d)); localStorage.setItem("trt-planlama-v25-iz", String(Date.now()));
+  }, { par: PARAGRAF, once3: once(3), once1: once(1) });
+  await gir(p, "pl1", "#/paketler/mk-3");
+  const bolum = p.locator("[data-pk-postadan]");
+  ok((await bolum.count()) === 1, "yayınlanmış stok haberin sayfasında Postadan al");
+  await bolum.locator('[data-postadan-al="mukaddime"]').click();
+  ok((await bolum.locator("[data-postadan-aday]").evaluateAll((l) => l.map((x) => x.getAttribute("data-postadan-aday")))).join() === "pm-6", "başlıksız paragraf aday, kısa yanıt değil; konu biraz farklı da bulundu");
+  p.once("dialog", (x) => x.accept());
+  await bolum.locator("[data-postadan-kullan]").first().click();
+  await p.waitForTimeout(400);
+  const d3 = await p.evaluate(() => JSON.parse(localStorage.getItem("trt-planlama-v25")));
+  ok(d3.paketler.find((x) => x.id === "mk-3").aciklama === PARAGRAF, "açıklama postadaki paragrafla değişti");
+  ok(d3.hareketler.some((h) => h.paketId === "mk-3" && h.tip === "mukaddimeAlindi" && h.veri?.not === "نص قديم"), "hareket: eski açıklama izde");
   ok(!hatalar.length, "hata yok: " + hatalar.join(" | "));
   console.log(`postadan-al: ${gec} geçti, ${kal} kaldı`);
   await b.close();

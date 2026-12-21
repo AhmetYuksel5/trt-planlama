@@ -1229,14 +1229,16 @@ function GecmisVideolar({ ben, sonuc: ilk, kapat }: { ben: Kisi; sonuc: GecmisVi
   const [sonuc, setSonuc] = useState(ilk);
   const yazilan = sonuc.filter((x) => x.durum === "yazildi" || x.durum === "ilerledi").length;
   const eslesmeyen = sonuc.filter((x) => x.durum !== "yazildi" && x.durum !== "ilerledi" && x.durum !== "yazili").length;
+  const onceden = sonuc.filter((x) => x.durum === "yazili").length;
   const sirali = [...sonuc].sort((a, b) => VIDEO_SIRASI.indexOf(a.durum) - VIDEO_SIRASI.indexOf(b.durum));
-  return (
-    <Pencere baslik={t("pvBaslik")} alt={sonuc.length ? t("pvOzet", { y: String(yazilan), n: String(eslesmeyen) }) : undefined} kapat={kapat}>
-      {!sonuc.length ? (
-        <Bos metin={t("pvYok")} />
-      ) : (
-        <ul className="pv-liste" data-posta-videolari>
-          {sirali.map((x) => (
+  /*
+   * Seçilecekler kapalı grupta (kullanıcı: her satırda tek tek seçmek karmaşık; önceden kendisi buluyordu):
+   * konusu hiçbir paketin Strap'ine ya da görev konusuna uymayan, muhabirin birden çok paketi video beklerken
+   * gelen posta (plan isteği, metin kontrolü…). Kural tahmin etmez; isteyen açıp elle bağlar.
+   */
+  const secilecek = sirali.filter((x) => x.durum === "belirsiz" && !!x.adaylar?.length && x.konusuz);
+  const ana = sirali.filter((x) => !secilecek.includes(x));
+  const satir = (x: GecmisVideoSonucu) => (
             <li key={x.mesajId} className={`pv-satir pv-${x.durum === "ilerledi" ? "yazildi" : x.durum}`} data-posta-video={x.durum}>
               <Icerik className="pv-konu">{postaKonuBasligi(x.konu)}</Icerik>
               <small className="sonuk">
@@ -1257,8 +1259,25 @@ function GecmisVideolar({ ben, sonuc: ilk, kapat }: { ben: Kisi; sonuc: GecmisVi
                 />
               )}
             </li>
-          ))}
-        </ul>
+  );
+  return (
+    <Pencere baslik={t("pvBaslik")} alt={sonuc.length ? t("pvOzet", { y: String(yazilan), z: String(onceden), n: String(eslesmeyen) }) : undefined} kapat={kapat}>
+      {!sonuc.length ? (
+        <Bos metin={t("pvYok")} />
+      ) : (
+        <>
+          {secilecek.length > 0 && (
+            <details className="pv-secilecek" data-pv-secilecek>
+              <summary>
+                {t("pvSecilecek")} <em>{secilecek.length}</em>
+              </summary>
+              <ul className="pv-liste">{secilecek.map(satir)}</ul>
+            </details>
+          )}
+          <ul className="pv-liste" data-posta-videolari>
+            {ana.map(satir)}
+          </ul>
+        </>
       )}
     </Pencere>
   );

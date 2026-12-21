@@ -25,7 +25,7 @@ import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
 import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
 import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
-import { anaVideoSec, ayniIsinSlugu, postaninPaketi, postaParcalari, slugAyikla, slugGunu, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
+import { anaVideoSec, ayniIsinSlugu, postadakiMukaddimeler, postaninPaketi, postaParcalari, slugAyikla, slugGunu, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
 import { transferCoz } from "./transfer";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
@@ -6540,6 +6540,22 @@ export const postaIsle = (ben: Kisi | undefined, gelen: GelenEposta, kaynak: Pos
  * kuralla; en yeni önce: aynı pakete sonradan düzeltilmiş bağlantı geldiyse o yazılsın, eskisi
  * "dolu" kalsın. Yeniden basmak zararsız: yazılan paket dolu sayılır.
  */
+/*
+ * Açıklamayı postadan al, paketin kendi sayfasından (kullanıcı: daha önce yapılan haberlerin, özellikle stok
+ * haberlerin açıklaması postadan çekilemiyordu; Düzenle penceresi yalnız onaylı, stokta bekleyen ve özel yayın
+ * paketinde açılıyor). Yalnız kuralın o paket için bulduğu postalardan biri (postadakiMukaddimeler); iptal
+ * edilmiş pakette değil. Eski açıklama hareketin verisinde kalır (geri dönülebilsin).
+ */
+export const paketAciklamasiniPostadanAl = (ben: Kisi, paketId: string, postaId: string): boolean => {
+  let d = getir();
+  const p = paketBul(d, paketId);
+  if (!p || p.durum === "iptal" || !yapabilir(ben, "planDuzenle") || !postaGorebilir(ben) || !paketGorebilir(ben, p, d)) return false;
+  const bulunan = postadakiMukaddimeler(d, p).find((x) => x.postaId === postaId);
+  if (!bulunan || p.aciklama?.trim() === bulunan.metin) return false;
+  d = paketGuncelle(d, p.id, (x) => ({ ...x, aciklama: bulunan.metin, guncelleme: simdi() }));
+  return kaydet(hareketYaz(d, { kisiId: ben.id, tip: "mukaddimeAlindi", paketId: p.id, planId: p.planId, veri: { not: (p.aciklama ?? "").slice(0, 1500) } }));
+};
+
 export interface GecmisVideoSonucu {
   mesajId: string;
   konu: string;
@@ -6548,6 +6564,8 @@ export interface GecmisVideoSonucu {
   paketId?: string;
   /** Belirsizde gönderenin video bekleyen paketleri: pencerede biri seçilir. */
   adaylar?: string[];
+  /** Belirsiz ve konusu hiçbir pakete uymuyor: pencerede kapalı "Paket seçilecek" grubunda. */
+  konusuz?: true;
   durum: "yazildi" | "ilerledi" | PostaVideoNedeni;
 }
 export const gecmisPostaVideolari = (ben: Kisi): GecmisVideoSonucu[] | null => {
@@ -6561,7 +6579,7 @@ export const gecmisPostaVideolari = (ben: Kisi): GecmisVideoSonucu[] | null => {
     if (!r) continue;
     const ozet = { mesajId: m.id, konu: m.konu, kimden: m.kimdenAd || m.kimden, zaman: m.zaman };
     if ("neden" in r) {
-      sonuc.push({ ...ozet, durum: r.neden, ...(r.paketler?.length === 1 && { paketId: r.paketler[0] }), ...(r.neden === "belirsiz" && r.paketler?.length && { adaylar: r.paketler }) });
+      sonuc.push({ ...ozet, durum: r.neden, ...(r.paketler?.length === 1 && { paketId: r.paketler[0] }), ...(r.neden === "belirsiz" && r.paketler?.length && { adaylar: r.paketler }), ...(r.konusuz && { konusuz: true as const }) });
       continue;
     }
     const y = postaVideosunuIsle(ben, gelen, true);

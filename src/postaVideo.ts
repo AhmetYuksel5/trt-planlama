@@ -125,7 +125,7 @@ const konuDerecesi = (d: Durum, p: Paket, cekirdek: string): number => {
  * Sırası kuralın sırası: önce gönderen, sonra konu, sonra paketin durumu.
  */
 export type PostaVideoNedeni = "gonderen" | "konu" | "yazili" | "dolu" | "durum" | "belirsiz";
-export type PostaVideoIncelemesi = { eslesme: Extract<PostaVideoEslesmesi, { paketId: string }> } | { neden: PostaVideoNedeni; paketler?: string[] };
+export type PostaVideoIncelemesi = { eslesme: Extract<PostaVideoEslesmesi, { paketId: string }> } | { neden: PostaVideoNedeni; paketler?: string[]; /** Belirsiz, ama konusu hiçbir pakete uymuyor (muhabirin bekleyen paketleri aday). */ konusuz?: true };
 
 /* Planlamacının "bu pakete ait değil" deyip kaldırdığı bağlantı o pakete bir daha yazılmaz (tarama yeniden bassa da). */
 const reddetti = (p: Paket, linkler: string[]) => (p.reddedilenVideolar ?? []).some((u) => linkler.includes(u));
@@ -161,7 +161,7 @@ export const postaVideoIncele = (d: Durum, gelen: GelenEposta): PostaVideoIncele
       return !gun || gun >= enEski;
     });
     if (bekleyen.length === 1) return { eslesme: { paketId: bekleyen[0].id, ...anaVideoSec(gelen.metin, linkler), konusuz: true } };
-    if (bekleyen.length > 1) return { neden: "belirsiz", paketler: bekleyen.map((p) => p.id) };
+    if (bekleyen.length > 1) return { neden: "belirsiz", paketler: bekleyen.map((p) => p.id), konusuz: true };
     return { neden: "konu" };
   }
   const uygun = konulu.filter(({ p }) => {
@@ -306,6 +306,17 @@ export interface PostaSlugu {
  * Paketin muhabirinden gelen, konusu paketle eşleşen (görev postasının konusu ya da strapı) ve görevden sonra
  * gelen postalar; yenisi önce. Düzenle penceresi buradan mukaddime ve slug önerir (BaslikKarti → PaketMetniFormu).
  */
+/*
+ * Konuda Strap'in sözcüklerinin çoğu (en az %70'i, 3 harften uzunlar) geçiyor: muhabir konuyu biraz değiştirip
+ * yazınca (kullanıcı: eski stok haberlerinde açıklama postadan alınamıyordu) yazışma yine bulunsun. Yalnız
+ * planlamacının seçtiği "Postadan al" adaylarında; kendiliğinden işleyen aşama kuralı (postaninPaketi) dar kalır.
+ */
+const STRAP_ORTAK = 0.7;
+const strapaYakin = (p: Paket, cekirdek: string) => {
+  const sozcukler = [...new Set(postaKonuCekirdegi(p.baslik).split(" ").filter((w) => w.length > 3))];
+  return sozcukler.length >= 3 && sozcukler.filter((w) => cekirdek.includes(w)).length / sozcukler.length >= STRAP_ORTAK;
+};
+
 const paketinPostalari = (d: Durum, p: Paket) => {
   const adresler = p.muhabirId ? muhabirAdresleri(kisiBul(d, p.muhabirId)) : [];
   if (!adresler.length) return [];
@@ -316,8 +327,22 @@ const paketinPostalari = (d: Durum, p: Paket) => {
       if (m.giden || !adresler.includes(m.kimden.trim().toLowerCase())) return false;
       if (gorev && m.zaman < gorev) return false;
       const cekirdek = postaKonuCekirdegi(m.konu);
-      return !!cekirdek && konuDerecesi(d, p, cekirdek) > 0;
+      return !!cekirdek && (konuDerecesi(d, p, cekirdek) > 0 || strapaYakin(p, cekirdek));
     });
+};
+
+/*
+ * Başlıksız açıklama (kullanıcı: muhabirler mukaddimeyi çoğu zaman başlıksız, tek paragraf yazıyor; tanınmayınca
+ * "Postadan al" çıkmıyordu): yeni yazılan kısım tek paragraf, 80–1500 harf, bağlantısız. "تم الاستلام" gibi
+ * kısa yanıt ve videolu posta sayılmaz. Planlamacı seçer; kendiliğinden yazılmaz.
+ */
+const basliksizParagraf = (m: { metin: string; tamMetin?: string }): string | null => {
+  const ham = (yeniMetin(m.tamMetin || "") || m.metin || "").trim();
+  const paragraflar = ham.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+  if (paragraflar.length !== 1) return null;
+  const x = paragraflar[0].replace(/\s+/g, " ");
+  if (x.length < 80 || x.length > 1500 || /https?:\/\//i.test(x)) return null;
+  return x;
 };
 
 /** Aynı metin iki postada geçerse bir kez. */
@@ -325,7 +350,7 @@ export const postadakiMukaddimeler = (d: Durum, p: Paket): PostaMukaddimesi[] =>
   const gorulen = new Set<string>();
   const sonuc: PostaMukaddimesi[] = [];
   for (const m of paketinPostalari(d, p)) {
-    const metin = mukaddimeAyikla(m.metin) ?? mukaddimeAyikla(yeniMetin(m.tamMetin || ""));
+    const metin = mukaddimeAyikla(m.metin) ?? mukaddimeAyikla(yeniMetin(m.tamMetin || "")) ?? basliksizParagraf(m);
     if (!metin || gorulen.has(metin)) continue;
     gorulen.add(metin);
     sonuc.push({ postaId: m.id, zaman: m.zaman, metin });

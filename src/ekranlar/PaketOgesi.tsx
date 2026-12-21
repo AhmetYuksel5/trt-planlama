@@ -1,13 +1,14 @@
-import { ChevronRight, ClipboardList, FolderOpen } from "lucide-react";
+import { ChevronRight, ClipboardList, FolderOpen, Mail } from "lucide-react";
 import { useState } from "react";
 import { bitmisGorunum, bitmisTarihi } from "../bitmisPaket";
 import { BICIM_ADI, TUR_ADI, sehirAdi } from "../etiketler";
-import { saatYaz, tarihYaz, useDil } from "../dil";
+import { gecenSure, saatYaz, tarihYaz, useDil } from "../dil";
 import { paketKunyesi, type KunyeSatiri } from "../kunye";
 import { yerelGun } from "../tarih";
 import { SERVIS_ADI, transferCoz } from "../transfer";
-import { anaVideoYap } from "../eylemler";
-import { yapabilir } from "../yetki";
+import { anaVideoYap, paketAciklamasiniPostadanAl } from "../eylemler";
+import { postaGorebilir, yapabilir } from "../yetki";
+import { postadakiMukaddimeler } from "../postaVideo";
 import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
 import { muhabirEkraniMi } from "../yapi";
 import { paketVideosu } from "../vitrin";
@@ -138,10 +139,57 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
           </section>
         </div>
         <div className="pk-ana">
+          <PostadanAciklama ben={ben} paket={paket} />
           <PaketMetniKarti paket={paket} sade />
         </div>
       </div>
     </article>
+  );
+}
+
+/*
+ * Açıklamayı postadan al (kullanıcı: daha önce yapılan haberlerin, özellikle stok haberlerin açıklaması postadan
+ * çekilemiyordu; Düzenle penceresi yayınlanmış pakette açılmıyor): paketin yazışmasında bulunan açıklama adayları
+ * (başlıklı mukaddime ya da başlıksız tek paragraf); "Bunu kullan" açıklamayı onunla değiştirir. Aday yoksa çizilmez.
+ */
+function PostadanAciklama({ ben, paket }: { ben: Kisi; paket: Paket }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const [acik, setAcik] = useState(false);
+  if (paket.durum === "iptal" || !yapabilir(ben, "planDuzenle") || !postaGorebilir(ben)) return null;
+  const adaylar = postadakiMukaddimeler(v, paket).filter((x) => x.metin !== (paket.aciklama ?? "").trim());
+  if (!adaylar.length) return null;
+  return (
+    <section className="pk-postadan" data-pk-postadan>
+      <div className="pm-posta-etiket">
+        <h2 className="pk-bolum-adi">{t("aciklama")}</h2>
+        <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => setAcik(!acik)} aria-expanded={acik} data-postadan-al="mukaddime">
+          <Mail size={15} /> {t("pmPostadanAl")} <em>{adaylar.length}</em>
+        </button>
+      </div>
+      {paket.aciklama?.trim() && <Icerik blok>{paket.aciklama}</Icerik>}
+      {acik && (
+        <ul className="pm-posta-liste" aria-label={t("pmPostadakiMukaddime")} data-postadan-liste="mukaddime">
+          {adaylar.map((x) => (
+            <li key={x.postaId} data-postadan-aday={x.postaId}>
+              <small className="soluk">{gecenSure(x.zaman)}</small>
+              <Icerik blok>{x.metin}</Icerik>
+              <button
+                type="button"
+                className="dugme dugme-ikincil dugme-kucuk"
+                onClick={() => {
+                  if (paket.aciklama?.trim() && !confirm(t("eminMisin"))) return;
+                  if (paketAciklamasiniPostadanAl(ben, paket.id, x.postaId)) setAcik(false);
+                }}
+                data-postadan-kullan
+              >
+                {t("pmBunuKullan")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

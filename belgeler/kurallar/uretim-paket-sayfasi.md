@@ -499,6 +499,10 @@
 
 ## Ek masraflar
 
+  Pencerede konusu hiçbir pakete uymayan, muhabirin birden çok paketi video beklerken gelen posta
+  (`PostaVideoIncelemesi.konusuz`: plan isteği, metin kontrolü…) kapalı "Paket seçilecek" grubunda
+  (`data-pv-secilecek`; kullanıcı: her satırda tek tek seçmek karmaşık); aynı Strap'li iki pakete uyan belirsiz
+  açıkta. Özet "daha önce yazılmış" sayısını da söyler (ikinci taramada "0 yazıldı" yanıltıyordu).
 - Ek masraflar (kullanıcı: muhabir girer, Planlama onaylar; "Yapıldı"nın onayı
   masrafı da onaylar, künyeyle Muhasebe'ye; `Paket.masraflar`, `Masraf`: çekim,
   ulaşım, konaklama, harcırah, diğer [açıklama zorunlu]; tutar, para birimi
@@ -693,8 +697,15 @@
   istenince; ana sayfa temiz kalsın diye Videolar'da değil burada) Açıklama ve Slug'ın yanında "Postadan
   al": muhabirin görev yazışmasından adaylar, "Bunu kullan" kutuya doldurur, Kaydet'le yazılır (yetki
   `paketMetniDuzenle`ninki, adaylar posta görene). Kutudakiyle aynı aday gösterilmez.
+- Paketin kendi sayfasında da (`PaketOgesi.tsx → PostadanAciklama`, `data-pk-postadan`; kullanıcı: daha önce
+  yapılan haberlerin, özellikle stok haberlerin açıklaması postadan çekilemiyordu, Düzenle yayınlanmış pakette
+  açılmıyor): aday varsa "Açıklama" ve "Postadan al"; "Bunu kullan" açıklamayı doğrudan yazar (onayla;
+  `eylemler.ts → paketAciklamasiniPostadanAl`, planDuzenle ve posta gören, iptal değil; hareket
+  `mukaddimeAlindi`, eski açıklama `veri.not`'ta).
 - Aday posta (`postaVideo.ts → postadakiMukaddimeler`, `postadakiSluglar`): paketin muhabirinden, konusu
-  paketle eşleşen (görev postasının konusu ya da strapı; `konuDerecesi`), görevden sonra; yenisi önce.
+  paketle eşleşen (görev postasının konusu ya da strapı; `konuDerecesi`; ya da konuda Strap'in 3 harften uzun
+  sözcüklerinin en az %70'i, `strapaYakin`: muhabir konuyu biraz değiştiriyor), görevden sonra; yenisi önce.
+  Gevşek eşleşme yalnız bu adaylarda; kendiliğinden işleyen aşama ve video kuralı dar kalır.
   - Biçimler gerçek postalarda sayıldı (kullanıcının izniyle; metin saklanmadı): başlıklı 292 postanın
     256'sından mukaddime alınıyor, ortası ~310 harf.
   - Mukaddime: "المقدمة", "مقدمة:", "المقدمة //", "مقدمة التقرير :", "مقدمة المذيع", "الانتروو//", "Intro:"
@@ -705,7 +716,10 @@
   - Slug: "Slug:/السلاغ:/kod:" satırı, yoksa metinde ya da ek adında tireli en az üç parçalı, PKG'li kod.
     Postalarda çoğunlukla küçük harfle ve başlıksız (sonunda gün-ay ya da "_TR1" gibi ek olabilir); büyük
     harfe çevrilir, uzantı atılır, bağlantının içi sayılmaz.
-  - Tahmin yok: başlıksız metin ve kalıba uymayan kod alınmaz. Test `testler/postadan-al.cjs`.
+  - Başlıksız mukaddime (kullanıcı: muhabirler çoğu zaman başlıksız tek paragraf yazıyor; gerçek veride
+    stok haberlerin yazışmalarında görüldü): yeni yazılan kısım tek paragraf, 80–1500 harf, bağlantısız
+    (`basliksizParagraf`); "تم الاستلام" gibi kısa yanıt sayılmaz. Planlamacı seçer, kendiliğinden yazılmaz.
+    Kalıba uymayan kod alınmaz. Test `testler/postadan-al.cjs`.
 - Bir süre Videolar'da ayrı alanla (`mukaddime`) gösteriliyordu; kalktı. Hareket türleri
   `mukaddimeAlindi`/`mukaddimeKaldirildi` eski kayıtlar için duruyor.
 

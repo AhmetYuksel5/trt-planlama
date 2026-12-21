@@ -7332,3 +7332,8 @@ button.ap-cip { min-block-size: 36px; cursor: pointer; }
 .ay-tarih-tbc { align-self: end; min-block-size: 44px; align-items: center; white-space: nowrap; margin-block-end: -4px; }
 .ay-tbc { color: var(--uyari, #b45309); font-weight: 600; }
 @media (max-width: 720px) { .form .satir.ay-tarih-satiri { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* Geçmiş videolar: paket seçilecekler kapalı grupta (Posta.tsx → GecmisVideolar). */
+.pv-secilecek { border: 1px solid var(--cizgi); border-radius: var(--yaricap); padding: var(--ara-2) var(--ara-3); margin-block-end: var(--ara-3); }
+.pv-secilecek > summary { cursor: pointer; min-block-size: 44px; display: flex; align-items: center; gap: var(--ara-2); font-weight: 600; }
+.pv-secilecek > summary em { font-style: normal; color: var(--sonuk); }
