@@ -85,6 +85,12 @@
   işte üst çubukta "Yeni sürüm" (`data-yeni-surum`, telefonda yalnız simge), basınca
   yenilenir. Firestore okuması değil, kota yemez; bölmede ve geliştirmede çalışmaz.
   Test `testler/surum.cjs`.
+- Eski sürümün parçası (kullanıcı: arada "Sayfa açılamadı · Failed to fetch dynamically imported
+  module"): sayfa açıkken yayınlanan sürüm eski parçaları kaldırıyor, eski sürüm sayfa değiştirirken
+  olmayan dosyayı istiyor. Parça yüklenemezse (`vite:preloadError` ya da hata sınırına düşen parça
+  hatası, `surum.ts → parcaHatasiMi`) sayfa bir kez kendiliğinden yenilenir; o an sayfa değiştiği
+  için yarım iş yok. Döngü olmasın diye dakikada bir kez (`sessionStorage`), ikincisinde hata sınırı.
+  Test `testler/parca-hatasi.cjs`.
 
 ## Son güncellemeler
 

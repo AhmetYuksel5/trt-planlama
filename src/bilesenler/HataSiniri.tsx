@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { metin } from "../dil";
+import { parcaHatasiMi, parcaHatasindaYenile } from "../surum";
 
 /*
  * Çizimde fırlatılan hata bütün sayfayı beyaz bırakıyordu: tarayıcıda kalan
@@ -15,6 +16,8 @@ export class HataSiniri extends Component<{ children: ReactNode }, { hata: Error
   }
   componentDidCatch(hata: Error, bilgi: ErrorInfo) {
     console.error(hata, bilgi.componentStack);
+    // Yeni sürüm yayınlanınca açık kalan eski sürümün parçası yok: bir kez yenilenir (surum.ts).
+    if (parcaHatasiMi(hata)) parcaHatasindaYenile();
   }
   render() {
     const { hata } = this.state;

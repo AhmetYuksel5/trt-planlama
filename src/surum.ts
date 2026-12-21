@@ -65,7 +65,33 @@ export const surumDenetle = async () => {
 
 export const yeniSurumuYukle = () => yenile();
 
+/*
+ * Eski sürümün parçası (kullanıcı: arada "Sayfa açılamadı · Failed to fetch dynamically imported
+ * module"): sayfa açıkken yeni sürüm yayınlanınca eski parçalar sunucudan kalkıyor, açık kalan eski
+ * sürüm sayfa değiştirirken olmayan dosyayı istiyor. O an sayfa değişiyor, yarım iş yok: bir kez
+ * kendiliğinden yenilenir, yeni sürüm gelir. Ağ gerçekten yoksa döngüye girmesin diye bir dakikada
+ * bir kez; ikincisinde hata sınırı görünür.
+ */
+const PARCA_HATASI = /dynamically imported module|Importing a module script failed|error loading dynamically imported|Unable to preload CSS|ChunkLoadError/i;
+export const parcaHatasiMi = (h: unknown) => PARCA_HATASI.test(String((h as Error)?.message ?? h));
+const PARCA_ANAHTARI = "trt-planlama-parca-yenileme";
+export const parcaHatasindaYenile = (): boolean => {
+  try {
+    const son = Number(sessionStorage.getItem(PARCA_ANAHTARI) || 0);
+    if (Date.now() - son < 60_000) return false;
+    sessionStorage.setItem(PARCA_ANAHTARI, String(Date.now()));
+  } catch {
+    return false;
+  }
+  yenile();
+  return true;
+};
+
 export const surumIzle = () => {
+  // Vite'ın parça yükleme hatası (önyükleme): eski sürüm, bir kez yenilenir (parcaHatasindaYenile).
+  window.addEventListener("vite:preloadError", (e) => {
+    if (parcaHatasindaYenile()) e.preventDefault();
+  });
   // Geliştirmede dosya yok; bölmede üst pencere yeniliyor.
   if (GOMULU || import.meta.env.DEV) return;
   const yazdi = () => (sonYazi = Date.now());
