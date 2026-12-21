@@ -54,6 +54,7 @@ const Tanitim = lazy(() => import("./ekranlar/Tanitim"));
 const StokSayfasi = lazy(() => import("./ekranlar/StokSayfasi").then((m) => ({ default: m.StokSayfasi })));
 const Muhasebe = lazy(() => import("./ekranlar/Muhasebe").then((m) => ({ default: m.Muhasebe })));
 const Cagri = lazy(() => import("./ekranlar/oneri/Eposta").then((m) => ({ default: m.Cagri })));
+const Duyuru = lazy(() => import("./ekranlar/Duyuru").then((m) => ({ default: m.Duyuru })));
 const Yanitlar = lazy(() => import("./ekranlar/oneri/Eposta").then((m) => ({ default: m.Yanitlar })));
 const Posta = lazy(() => import("./ekranlar/posta/Posta").then((m) => ({ default: m.Posta })));
 const Mesajlar = lazy(() => import("./ekranlar/Mesajlar").then((m) => ({ default: m.Mesajlar })));
@@ -585,7 +586,8 @@ export default function App() {
       case "muhabirler":
       case "editorler":
       case "personel":
-        if (yol.id) {
+        if (sayfa === "muhabirler" && yol.id === "duyuru") icerik = yapabilir(ben, "cagriHazirla") ? <Duyuru /> : <Yetkisiz />;
+        else if (yol.id) {
           const k = kisiBul(v, yol.id);
           icerik = k ? <KisiDetay key={k.id} ben={ben} kisi={k} bolum={yol.alt} /> : <Yetkisiz />;
         } else icerik = <PersonelListe ben={ben} sayfa={sayfa} />;

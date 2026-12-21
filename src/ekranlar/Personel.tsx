@@ -8,7 +8,7 @@ import { agacAdi, altindaMi, birimAdi, birimAgaci, disMuhabirMi, gorevAdi, muhab
 import { useAdimDurumu } from "../yol";
 import { GeriBag } from "../bilesenler/GeriBag";
 import { WhatsAppDugmesi } from "../bilesenler/WhatsApp";
-import { AtSign, Camera, CalendarClock, Clock, Contact, Inbox, Mail, MapPin, MapPinned, Pencil, Phone, Radio, Route, Search, Send, Ban, ThumbsUp, Trash2, TrendingUp, Users } from "lucide-react";
+import { AtSign, Camera, Megaphone, CalendarClock, Clock, Contact, Inbox, Mail, MapPin, MapPinned, Pencil, Phone, Radio, Route, Search, Send, Ban, ThumbsUp, Trash2, TrendingUp, Users } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Avatar, BicimRozeti, Bos, Icerik, Kart, PaketDurumRozeti, Rozet, Sayac, TaslakEtiketi, bildir } from "../bilesenler/Parcalar";
 import { OneriTablosu, PaketTablosu } from "../bilesenler/Tablolar";
@@ -78,6 +78,8 @@ export function PersonelListe({ ben, sayfa }: { ben: Kisi; sayfa: string }) {
   // Çağrının CC'sindeki adresleri muhabirlere toplu yazmak (epostaEslestir.ts).
   const [eslestir, setEslestir] = useState(false);
   const eslestirebilir = muhabirSayfasi && hesapYetkisi(ben, "kisiDuzenle");
+  // Duyuru e-postası çağrıyla aynı yetkide (Planlama).
+  const duyurabilir = muhabirSayfasi && yapabilir(ben, "cagriHazirla");
   // Toplu iletişim (yeni tasarımda): seçim sayfada, kayda girmez.
   const yeniTasarim = useYeniTasarim();
   const toplu = muhabirSayfasi && yeniTasarim && !kisitliKisi(ben);
@@ -92,10 +94,19 @@ export function PersonelListe({ ben, sayfa }: { ben: Kisi; sayfa: string }) {
         ikon={ayar.ikon}
         baslik={t(ayar.baslik)}
         sagUc={
-          eslestirebilir ? (
-            <button type="button" className="dugme dugme-ikincil" onClick={() => setEslestir(true)} data-eposta-eslestir>
-              <AtSign size={16} /> {t("epostaEslestir")}
-            </button>
+          eslestirebilir || duyurabilir ? (
+            <div className="dugmeler">
+              {duyurabilir && (
+                <a className="dugme dugme-ikincil" href="#/muhabirler/duyuru" data-duyuru-ac>
+                  <Megaphone size={16} /> {t("duyuruEpostasi")}
+                </a>
+              )}
+              {eslestirebilir && (
+                <button type="button" className="dugme dugme-ikincil" onClick={() => setEslestir(true)} data-eposta-eslestir>
+                  <AtSign size={16} /> {t("epostaEslestir")}
+                </button>
+              )}
+            </div>
           ) : undefined
         }
       />

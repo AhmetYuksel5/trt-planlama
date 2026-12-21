@@ -658,3 +658,12 @@
   (`ews.ts → GidenPosta.ekler`); `/posta/gonder` yalnız .doc/.docx/.pdf, Word ya da
   PDF türü, en çok üç ek, toplam 4 MB kabul eder (`index.ts → ekListesi`).
   Test `testler/plan-gonder.cjs`, kapıda `ews.test.ts`.
+
+## Duyuru e-postası
+
+- Genel duyuru için hazır şablon (kullanıcı: plan maili gibi). Muhabirler sayfasında "Duyuru e-postası"
+  düğmesi, `#/muhabirler/duyuru`; yetki çağrıyla aynı (`cagriHazirla`, Planlama).
+- Kime son çağrının adresi (planlama), BCC'de pasif olmayan bütün muhabirler, izinliler dahil
+  (duyuru herkese). Konu ve gövde Arapça, düzenlenir; "Outlook'ta aç" / "Telefonda aç" çağrıdakiyle aynı.
+- Çağrıdan farkı: yanıt beklenmez, kayıt ve etiket yok; alıcı seçimi çağrı listesine yazılmaz
+  (`AliciAlanlari kalici={false}`).

@@ -105,7 +105,8 @@ export const izinliHaric = (v: ReturnType<typeof useVeri>) => cagriListesi(v).ma
 export const sonKime = (v: ReturnType<typeof useVeri>) => [...v.cagrilar].sort((a, b) => b.zaman.localeCompare(a.zaman))[0]?.kime ?? ORNEK_PLANLAMA_ADRESI;
 
 /** Kime ve BCC: BCC'deki muhabirler düzenlenebilir, izinliler varsayılan olarak dışarıda. */
-export function AliciAlanlari({ kime, setKime, bcc, setBcc }: { kime: string; setKime: (k: string) => void; bcc: string[]; setBcc: (b: string[]) => void }) {
+/* kalici: seçim çağrı listesine yazılabilir mi; duyuruda hayır, duyuru alıcısı çağrı listesini değiştirmez. */
+export function AliciAlanlari({ kime, setKime, bcc, setBcc, kalici = true }: { kime: string; setKime: (k: string) => void; bcc: string[]; setBcc: (b: string[]) => void; kalici?: boolean }) {
   const { t, ad } = useDil();
   const v = useVeri();
   const ben = useBen();
@@ -136,7 +137,7 @@ export function AliciAlanlari({ kime, setKime, bcc, setBcc }: { kime: string; se
               <button className="dugme dugme-sade dugme-kucuk" onClick={() => setBcc(izinliHaric(v))}>
                 {t("izinliHaric")}
               </button>
-              {ben && kaliciFarkli && (
+              {kalici && ben && kaliciFarkli && (
                 <button className="dugme dugme-ikincil dugme-kucuk" onClick={() => cagriListesiKaydet(ben, kaliciDisi) && bildir(t("cagriListesiKaydedildi"))} data-cagri-listesi-kaydet>
                   {t("cagriListesiYap")}
                 </button>

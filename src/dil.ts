@@ -1589,6 +1589,13 @@ const M = {
   oncekiCagrilar: m("Önceki çağrılar", "الطلبات السابقة", "Previous calls"),
   cagriKonu: m("Ertesi günün plan talebi / {tarih} - {gun}", "طلب خطة اليوم التالي / {tarih} - {gun}", "Next day plan request / {tarih} - {gun}"),
   /* Kurumun bugünkü çağrı e-postası; e-posta her zaman Arapça gidiyor, diğer iki dil ekranda anlam için. */
+  duyuruEpostasi: m("Duyuru e-postası", "بريد إعلان", "Announcement email"),
+  duyuruKonusu: m("Duyuru", "إعلان", "Announcement"),
+  duyuruSablonu: m(
+    "Değerli meslektaşlar,\n\n\n\nTeşekkürler\nPlanlama",
+    "الزملاء الكرام،\n\n\n\nمع الشكر\nقسم التخطيط",
+    "Dear colleagues,\n\n\n\nThank you\nPlanning",
+  ),
   cagriSablonu: m(
     "Değerli meslektaşlar,\n\nYarının planını hazırlıyoruz: {gun} {tarih}\nBütün bölgelerden yarınki önerilerinizi ve etkinlik gündemlerinizi, yurt içi ve yurt dışı hareket ve görevlerinizle birlikte bekliyoruz.\nYanıt için son saat: {saat} GMT\n\nÖnemli not: Yarının planına girecek bir şeyiniz olmasa bile lütfen mutlaka bu e-postayı yanıtlayın.\n\nTeşekkürler",
     "الزملاء الكرام،\n\nنعمل على إعداد خطة اليوم التالي {gun} الموافق {tarih}\nننتظر مقترحاتكم وأجندات الأحداث لديكم من كافة المناطق غداً، بالإضافة إلى تحركاتكم ومهامكم الداخلية والخارجية.\nآخر موعد للرد: الساعة {saat} بتوقيت غرينتش\n\nملاحظة مهمة: يُرجى الرد على هذا البريد حتى لو لم يكن لديكم ما يمكن تضمينه في خطة الغد.\n\nمع الشكر",
