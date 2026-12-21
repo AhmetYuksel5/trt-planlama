@@ -7510,3 +7510,4 @@ button.ap-cip { min-block-size: 36px; cursor: pointer; }
 .wa-hat-ayari .girdi, [data-wa-hat-ayar] form .girdi { flex: 1; min-inline-size: 0; }
 .wa-hat-ayari .cip { min-block-size: var(--dokunma); }
 .wa-hat-ayari .dugme-ikon { inline-size: var(--dokunma); block-size: var(--dokunma); }
+.duyuru-yedek summary { min-block-size: var(--dokunma); display: flex; align-items: center; cursor: pointer; opacity: .8; }

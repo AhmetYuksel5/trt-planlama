@@ -87,6 +87,7 @@ interface Kisi {
 }
 
 const AYAR_ANAHTARI = "ayar";
+export const POSTA_TOPLU_SINIR = 500;
 const POSTA_AYAR_ANAHTARI = "posta-ayar";
 
 const ayarOku = async (env: Env): Promise<Ayar> => {
@@ -828,7 +829,10 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
     let cc = ccL.filter((a) => !kime.includes(a));
     if (grup && !kime.includes(grup) && !cc.includes(grup)) cc = [...cc, grup];
     const bcc = bccL.filter((a) => !kime.includes(a) && !cc.includes(a));
-    if (kime.length + cc.length + bcc.length > 50) return yanit({ hata: "kime" }, 400);
+    // En çok 50 alıcı; Planlama ve yöneticinin BCC'si 500'e kadar (duyuru bütün muhabirlere gider,
+    // src/ekranlar/Duyuru.tsx; 500 Exchange'in ileti başına varsayılan alıcı sınırı). Başkası toplu gönderemez.
+    const bccSiniri = kisi.birim === "planlama" || kisi.yonetici ? POSTA_TOPLU_SINIR : 50;
+    if (kime.length + cc.length > 50 || kime.length + cc.length + bcc.length > Math.max(50, bccSiniri)) return yanit({ hata: "kime" }, 400);
     const metin = String(g?.metin ?? "").trim();
     if (!metin) return yanit({ hata: "bos" }, 400);
     const konu = String(g?.konu ?? "").slice(0, 255) || "(konusuz)";

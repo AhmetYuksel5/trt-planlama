@@ -1,6 +1,6 @@
 // Duyuru e-postası (Duyuru.tsx; kullanıcı: plan maili gibi, Kime planlama, BCC'de bütün muhabirler hazır,
 // genel duyuru için). Muhabirler sayfasında yalnız Planlama'da düğme; BCC'de pasif olmayan bütün muhabirler
-// (izinliler dahil); Outlook taslağında Kime, BCC, konu; seçim çağrı listesini değiştirmez; 390 px taşma yok.
+// (izinliler dahil); Gönder sistemin postasıyla, yedek yol Outlook taslağı (Kime, BCC, konu); Kime, BCC, konu; seçim çağrı listesini değiştirmez; 390 px taşma yok.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 let gec = 0, kal = 0;
@@ -10,6 +10,8 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   const p = await b.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
   const hatalar = [];
   p.on("pageerror", (e) => hatalar.push(String(e)));
+  let onay = "";
+  p.on("dialog", (d) => { onay = d.message(); d.accept(); });
   const gir = async (kim, yol) => {
     await p.evaluate((k) => localStorage.setItem("trt-planlama-oturum", k), kim);
     await p.goto("about:blank");
@@ -35,6 +37,12 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator("[data-duyuru] input[type=email]").inputValue()).includes("@"), "Kime dolu");
   await p.fill("[data-duyuru-konu]", "إعلان مهم");
   await p.locator("[data-duyuru] textarea").fill("الزملاء الكرام،\nاجتماع عام غداً.");
+  // Doğrudan sistemin postasıyla (demoda kapıya gidilmez): onay N muhabiri söyler, bildirim gelir.
+  await p.click("[data-duyuru-gonder]");
+  await p.waitForTimeout(400);
+  ok(onay.includes(String(beklenen.n)), "onayda alıcı sayısı: " + onay);
+  ok((await p.locator("body").innerText()).includes("gönderildi"), "gönderildi bildirimi");
+  await p.locator(".duyuru-yedek summary").click();
   const [dl] = await Promise.all([p.waitForEvent("download"), p.locator("[data-duyuru] button", { hasText: "Outlook" }).click()]);
   const fs = require("fs");
   const eml = fs.readFileSync(await dl.path(), "utf8");

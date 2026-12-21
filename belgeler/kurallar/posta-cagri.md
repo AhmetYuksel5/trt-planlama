@@ -190,7 +190,8 @@
   **Grup adresini kapı her zaman CC'ye ekler** (tarayıcıya bırakılmıyor:
   yazışma grupta kalsın, yanıtlar kutudan geri gelsin); adreslerden biri
   bile geçersizse gönderim reddedilir (`index.ts → adresListesi`), en çok 50
-  alıcı. Kapı gerçekten gönderdiği Kime/CC'yi döndürür; giden balon onunla
+  alıcı; Planlama ve hesap yöneticisinde BCC ile toplam 500'e kadar
+  (`POSTA_TOPLU_SINIR`, Exchange'in varsayılan sınırı; duyuru için). Kapı gerçekten gönderdiği Kime/CC'yi döndürür; giden balon onunla
   eklenir (`eylemler.ts → postaGidenEkle`, `PostaMesaji.giden`, sağda yeşil).
   Demoda yalnız ekrana.
 
@@ -664,6 +665,10 @@
 - Genel duyuru için hazır şablon (kullanıcı: plan maili gibi). Muhabirler sayfasında "Duyuru e-postası"
   düğmesi, `#/muhabirler/duyuru`; yetki çağrıyla aynı (`cagriHazirla`, Planlama).
 - Kime son çağrının adresi (planlama), BCC'de pasif olmayan bütün muhabirler, izinliler dahil
-  (duyuru herkese). Konu ve gövde Arapça, düzenlenir; "Outlook'ta aç" / "Telefonda aç" çağrıdakiyle aynı.
+  (duyuru herkese). Konu ve gövde Arapça, düzenlenir.
+- Gönderim doğrudan sistemin postasıyla (kullanıcı: "direkt sistemdeki posta aracılığı ile"):
+  `POST /posta/gonder`, tek ileti, alıcılar BCC'de; plan postası gibi Next Day plan şablonundaki
+  gönderen adresinden (boşsa kendi hesabı), grup CC'yi kapı ekler. Onayda alıcı sayısı sorulur.
+  "Outlook ya da telefonda aç" katlanır yedek yol (çağrıdakiyle aynı düğmeler).
 - Çağrıdan farkı: yanıt beklenmez, kayıt ve etiket yok; alıcı seçimi çağrı listesine yazılmaz
   (`AliciAlanlari kalici={false}`).

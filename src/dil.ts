@@ -1590,6 +1590,10 @@ const M = {
   cagriKonu: m("Ertesi günün plan talebi / {tarih} - {gun}", "طلب خطة اليوم التالي / {tarih} - {gun}", "Next day plan request / {tarih} - {gun}"),
   /* Kurumun bugünkü çağrı e-postası; e-posta her zaman Arapça gidiyor, diğer iki dil ekranda anlam için. */
   duyuruEpostasi: m("Duyuru e-postası", "بريد إعلان", "Announcement email"),
+  duyuruOnay: m("Duyuru {n} muhabire gönderilsin mi?", "هل يُرسل الإعلان إلى {n} مراسلاً؟", "Send the announcement to {n} correspondents?"),
+  duyuruGitti: m("Duyuru {n} muhabire gönderildi", "أُرسل الإعلان إلى {n} مراسلاً", "Announcement sent to {n} correspondents"),
+  duyuruCokAlici: m("En çok {n} alıcı", "الحد الأقصى {n} مستلماً", "At most {n} recipients"),
+  duyuruBaskaYol: m("Outlook ya da telefonda aç", "فتح في Outlook أو الهاتف", "Open in Outlook or phone"),
   duyuruKonusu: m("Duyuru", "إعلان", "Announcement"),
   duyuruSablonu: m(
     "Değerli meslektaşlar,\n\n\n\nTeşekkürler\nPlanlama",
