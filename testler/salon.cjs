@@ -113,6 +113,16 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await gir("#/salon/ekip");
   ok((await p.locator("[data-sl-ekip-satir]").count()) >= 3, "ekibin ay tablosu: " + (await p.locator("[data-sl-ekip-satir]").count()));
   ok((await p.locator("[data-sl-cizgi] svg polyline").count()) === 2, "son 8 haftanın çizgisi");
+  // Ekip: önce dış, sonra iç muhabirler; satır kişinin performans bölümünü açar; bu ay işi olmayanlar katlı.
+  const gruplar = await p.locator("[data-sl-ekip-tablo]").evaluateAll((l) => l.map((e) => e.getAttribute("data-sl-ekip-tablo")));
+  ok(gruplar[0] === "dis", "önce dış muhabirler: " + gruplar.join());
+  ok(await p.locator("[data-sl-ekip-bos]").evaluateAll((l) => l.every((e) => !e.open)), "işi olmayanlar katlı");
+  const ilk = p.locator('[data-sl-ekip-tablo="dis"] > [data-sl-ekip-satir]').first();
+  const kim = await ilk.getAttribute("data-sl-ekip-satir");
+  await ilk.click(); await p.waitForTimeout(900);
+  ok(p.url().endsWith(`#/muhabirler/${kim}/rapor`) && (await p.locator(`[data-muhabir-sayfasi="${kim}"] [data-ms-kutu="rapor"][aria-selected="true"]`).count()) === 1, "satır kişinin performansını açar");
+  await p.goBack(); await p.waitForTimeout(700);
+  ok(p.url().endsWith("#/salon/ekip"), "geri Ekip'e döner");
   await gir("#/salon/raporlar");
   ok((await p.locator("[data-sl-rapor]").count()) >= 4, "rapor kapakları");
   ok((await p.locator("[data-sl-rapor]").first().getAttribute("href")).startsWith("#/oneri-raporu/"), "kapak raporu açar");

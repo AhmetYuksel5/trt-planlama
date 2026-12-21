@@ -5383,6 +5383,19 @@ html.yeni-tasarim .salon-sayfasi :is(.ana, .ust) { background: var(--zemin); }
 .sl-biten .sl-cubuk { flex: 1; }
 .sl-biten b { font-family: var(--sl-serif); font-weight: 500; font-size: 1.2rem; min-inline-size: 1.5em; text-align: end; font-variant-numeric: lining-nums; }
 .sl-sonuk { color: var(--silik); }
+/* Ekip: önce dış, sonra iç muhabirler; satır kişinin performansına gider, işsizler katlı */
+.sl-ekip-grup + .sl-ekip-grup { margin-block-start: 18px; }
+.sl-ekip-grup-ad { font-family: var(--sl-serif); font-size: 1.15rem; padding-block: 6px 4px; }
+.sl-ekip-grup-ad em, .sl-ekip-bos summary em { font-style: normal; color: var(--silik); font-size: var(--punto-kucuk); margin-inline-start: 6px; }
+.sl-satir-bag { color: inherit; text-decoration: none; min-block-size: 44px; }
+.sl-satir-bag:hover .sl-kisi-ad b { text-decoration: underline; text-decoration-color: var(--sl-altin); text-underline-offset: 4px; }
+.sl-satir-bag .sl-sonuk { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.sl-satir-ok { color: var(--sl-altin); flex: none; }
+.sl-satir-bos { opacity: .7; }
+.sl-ekip-bos { border-block-start: 1px solid var(--cizgi); }
+.sl-ekip-bos summary { cursor: pointer; min-block-size: 44px; display: flex; align-items: center; color: var(--sonuk); font-size: var(--punto-kucuk); }
+.sl-ekip-bos[open] summary { border-block-end: 1px solid var(--cizgi); }
+.sl-ekip-bos .sl-satir-bag:first-of-type { border-block-start: 0; }
 
 /* Rapor kapakları: basılı yayının kapağı gibi, iç çerçeve altın */
 .sl-raporlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 18px; }

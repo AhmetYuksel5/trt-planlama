@@ -111,7 +111,10 @@
     açılsın, yazıya basınca doğrudan paketin bilgileri, videosuz): kapak salonun geniş penceresinde
     videoyu hemen oynatır (`PaketOynaticisi hemen`; videosu yoksa kapak da bilgiyi açar), yazı
     paketin bilgilerini (muhabir ve yer, yayın günü, süre, açıklama, metin `PaketMetniKarti sade`;
-    altta "Paket sayfası", `data-dogrudan`). Ekip: ayın tablosu (biten iş, öneri, kabul, geçen ay; telefonda üç sütun). Raporlar: son
+    altta "Paket sayfası", `data-dogrudan`). Ekip: ayın tablosu (biten iş, öneri, kabul, geçen ay; telefonda üç sütun), önce dış sonra iç
+    muhabirler; satır kişinin sayfasının performans bölümünü açar (`#/muhabirler/<id>/rapor`; kullanıcı:
+    yönetici ekibi tek tek açıp performansına baksın, karman çorman olmasın), bu ay işi olmayanlar grubun
+    altında katlı. Raporlar: son
     dört haftalık öneri raporu ve "Ekip ve üretim" (`#/raporlar`) kapakları.
   - Talimat: başlığın sağında küçük altın çerçeveli tuş (telefonda yalnız simge), `Pencere`de
     `TalimatVer` (haber talimatı ya da görev).

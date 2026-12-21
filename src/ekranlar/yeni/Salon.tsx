@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, PenLine, Play, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, PenLine, Play, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icerik, Pencere } from "../../bilesenler/Parcalar";
 import { aralikYaz, ayAdi, kisaGunAdi, tarihYaz, useDil, type Anahtar } from "../../dil";
@@ -872,7 +872,7 @@ function Ekip({ ben }: { ben: Kisi }) {
   const B = bugun();
   const satirlar = muhabirli
     ? muhabirRaporu(v, B.slice(0, 7))
-        .filter((s) => !s.bos)
+        .sort((a, b) => ad(a.kisi).localeCompare(ad(b.kisi)))
         .sort((a, b) => b.bu.biten - a.bu.biten || b.bu.oneri - a.bu.oneri || b.onceki.biten - a.onceki.biten)
     : [];
   const en = Math.max(1, ...satirlar.map((s) => s.bu.biten));
@@ -890,16 +890,17 @@ function Ekip({ ben }: { ben: Kisi }) {
             </div>
           </div>
           <Bolum baslik={ayAdi(B, dil, "yil")} veri="ekip-tablo">
-            <div className="sl-kart sl-tablo" role="table" aria-label={t("slEkip")} data-sl-ekip-tablo>
-              <div className="sl-satir sl-satir-bas" role="row">
-                <span role="columnheader">{t("slMuhabir")}</span>
-                <span role="columnheader">{t("slBitenIs")}</span>
-                <span role="columnheader" className="sl-genis">{t("slOneri")}</span>
-                <span role="columnheader" className="sl-genis">{t("slKabulOrani")}</span>
-                <span role="columnheader">{t("slGecenAy")}</span>
-              </div>
-              {satirlar.map((s) => (
-                <div key={s.kisi.id} className="sl-satir" role="row" data-sl-ekip-satir>
+            {/*
+             * Kişiye basınca sayfasının performans bölümü (kullanıcı: yönetici ekibi tek tek açıp performansına
+             * baksın; önce dış muhabirler, karman çorman olmasın). Bu ay işi olmayanlar grubun altında katlı.
+             */}
+            {(["dis", "ic"] as const).map((grup) => {
+              const liste = satirlar.filter((s) => (grup === "ic") === s.ic);
+              const isli = liste.filter((s) => !s.bos);
+              const bos = liste.filter((s) => s.bos);
+              if (!liste.length) return null;
+              const satir = (s: (typeof satirlar)[number]) => (
+                <a key={s.kisi.id} href={`#/muhabirler/${s.kisi.id}/rapor`} className={`sl-satir sl-satir-bag${s.bos ? " sl-satir-bos" : ""}`} role="row" data-sl-ekip-satir={s.kisi.id}>
                   <span role="cell" className="sl-kisi-ad">
                     <b>{ad(s.kisi)}</b>
                     <small>{sehirAdi(s.kisi.sehir)}</small>
@@ -912,11 +913,37 @@ function Ekip({ ben }: { ben: Kisi }) {
                   </span>
                   <span role="cell" className="sl-genis">{s.bu.oneri}</span>
                   <span role="cell" className="sl-genis">{yuzde(s.bu.kabulOrani)}</span>
-                  <span role="cell" className="sl-sonuk">{s.onceki.biten}</span>
+                  <span role="cell" className="sl-sonuk">
+                    {s.onceki.biten}
+                    <ChevronRight size={16} className="yon sl-satir-ok" aria-hidden="true" />
+                  </span>
+                </a>
+              );
+              return (
+                <div key={grup} className="sl-kart sl-tablo sl-ekip-grup" role="table" aria-label={t(grup === "dis" ? "slDisMuhabirler" : "slIcMuhabirler")} data-sl-ekip-tablo={grup}>
+                  <div className="sl-ekip-grup-ad">
+                    {t(grup === "dis" ? "slDisMuhabirler" : "slIcMuhabirler")} <em>{liste.length}</em>
+                  </div>
+                  <div className="sl-satir sl-satir-bas" role="row">
+                    <span role="columnheader">{t("slMuhabir")}</span>
+                    <span role="columnheader">{t("slBitenIs")}</span>
+                    <span role="columnheader" className="sl-genis">{t("slOneri")}</span>
+                    <span role="columnheader" className="sl-genis">{t("slKabulOrani")}</span>
+                    <span role="columnheader">{t("slGecenAy")}</span>
+                  </div>
+                  {isli.map(satir)}
+                  {!isli.length && <Bosluk metin={t("slEkipBos")} />}
+                  {bos.length > 0 && (
+                    <details className="sl-ekip-bos" data-sl-ekip-bos={grup}>
+                      <summary>
+                        {t("slBuAyIssiz")} <em>{bos.length}</em>
+                      </summary>
+                      {bos.map(satir)}
+                    </details>
+                  )}
                 </div>
-              ))}
-              {!satirlar.length && <Bosluk metin={t("slEkipBos")} />}
-            </div>
+              );
+            })}
           </Bolum>
         </>
       ) : (
