@@ -5,7 +5,7 @@
 // turu ve aciklamasi), grup listesi ve nabiz Firestore'da (ayar/whatsappDurum).
 // Bot SALT OKUR: mesaj gondermez, okundu bilgisi gondermez, cevrimici gorunmez.
 // Ayarlar: bu klasordeki ayar.json (ayar.ornek.json'dan). Kod tek kaynak: depodaki whatsapp/ klasoru.
-const BOT_SURUM = '2026-12-21-pf';
+const BOT_SURUM = '2026-12-21b-pf';
 const fs = require('fs');
 const path = require('path');
 
@@ -104,7 +104,32 @@ function mesajAc(msg){
 let sock = null;
 function jidNum(j){ const s = String(j || ''); if (!s) return ''; return digits(s.split('@')[0].split(':')[0]); }
 function isPnJid(j){ return /@s\.whatsapp\.net$/i.test(String(j || '')); }
+/*
+ * Grup uyeleri: WhatsApp grup bilgisinde her uyenin ic kimligini (LID) ve telefon numarasini birlikte veriyor;
+ * kutuphane bunu saklamiyor ("TODO: Store LID MAPPINGS"). Kullanici: numaralari kayitli muhabirlerin cogu eslesmiyordu,
+ * gonderen LID kaldigi icin. Eslesme burada tutulur ve kutuphanenin deposuna da yazilir (yeniden baslayinca kalsin).
+ */
+const lidPn = {};
+function katilimcilariIsle(gruplarListesi){
+  const ciftler = [];
+  for (const g of (gruplarListesi || [])) for (const p of ((g && g.participants) || [])) {
+    const id = String((p && p.id) || '');
+    const lid = /@lid$/i.test(id) ? id : (/@lid$/i.test(String(p && p.lid || '')) ? String(p.lid) : '');
+    const pn = isPnJid(id) ? id : (isPnJid(p && p.phoneNumber) ? String(p.phoneNumber) : '');
+    if (!lid || !pn) continue;
+    const anahtar = lid.split('@')[0].split(':')[0];
+    if (lidPn[anahtar] !== jidNum(pn)) { lidPn[anahtar] = jidNum(pn); ciftler.push({ lid: lid, pn: pn }); }
+  }
+  if (!ciftler.length) return 0;
+  try {
+    const lm = sock && sock.signalRepository && sock.signalRepository.lidMapping;
+    if (lm && lm.storeLIDPNMappings) lm.storeLIDPNMappings(ciftler).catch(() => {});
+  } catch(e){}
+  return ciftler.length;
+}
 async function liddenNumara(lidJid){
+  const bizde = lidPn[String(lidJid || '').split('@')[0].split(':')[0]];
+  if (bizde) return bizde;
   try {
     const lm = sock && sock.signalRepository && sock.signalRepository.lidMapping;
     const pn = lm && lm.getPNForLID ? await lm.getPNForLID(String(lidJid)) : null;
@@ -136,7 +161,7 @@ async function jidNumara(jid, alt){
 const grupAdlari = {};
 async function grupAdi(jid){
   if (grupAdlari[jid]) { grubuListeyeEkle(jid, grupAdlari[jid]); return grupAdlari[jid]; }
-  try { const md = await sock.groupMetadata(jid); grupAdlari[jid] = (md && md.subject) || 'Grup';
+  try { const md = await sock.groupMetadata(jid); grupAdlari[jid] = (md && md.subject) || 'Grup'; katilimcilariIsle([md]);
     grubuListeyeEkle(jid, grupAdlari[jid], md && Array.isArray(md.participants) ? md.participants.length : undefined); }
   catch(e){ grupAdlari[jid] = 'Grup'; }
   return grupAdlari[jid];
@@ -233,6 +258,8 @@ async function gruplariTopla(){
   try {
     const g = await sock.groupFetchAllParticipating();
     const gelen = Object.values(g || {}).map(x => ({ id: x.id, ad: x.subject || 'Grup', uye: Array.isArray(x.participants) ? x.participants.length : undefined }));
+    const eslesen = katilimcilariIsle(Object.values(g || {}));
+    if (eslesen) log('Uye numaralari eslendi: ' + Object.keys(lidPn).length + ' kisi.');
     if (!gelen.length) throw new Error('liste bos geldi');
     // Mesajdan ogrenilip toplu listede olmayan grup da kalsin.
     const eski = gruplar.filter(x => !gelen.some(y => y.id === x.id));
