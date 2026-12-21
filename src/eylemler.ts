@@ -8280,7 +8280,7 @@ const aylikKalemleriEsitle = (d: Durum, olayId: string, ekle: string[] = []): Du
       if (k.aylikOlayId !== olayId || k.aktarim || kalemKilitli(h, k)) { kalemler.push(k); continue; }
       if (!olay || !k.tarih || !gunler.includes(k.tarih)) { if (k.karar !== "bekliyor") kalemler.push(k); continue; }
       const a = olaydanKalem(olay, k.tarih, gunler.length, ekipAdi, gorevAdi);
-      kalemler.push({ ...k, ...a, baslik: undefined, yer: a.yer, paketBasligi: a.paketBasligi, muhabirTbc: a.muhabirTbc, not: a.not });
+      kalemler.push({ ...k, ...a, baslik: undefined, yer: a.yer, paketBasligi: a.paketBasligi, muhabirTbc: a.muhabirTbc, teams: a.teams, not: a.not });
     }
     const bos = olay ? gunler.filter((g) => !h.kalemler.some((k) => k.aylikOlayId === olayId && k.tarih === g)) : [];
     for (const g of bos) kalemler.push({ id: kimlik("hk"), tarih: g, ...olaydanKalem(olay!, g, gunler.length, ekipAdi, gorevAdi), aylikOlayId: olayId, karar: "bekliyor" });
@@ -8306,6 +8306,94 @@ const aylikKalemleriEsitle = (d: Durum, olayId: string, ekle: string[] = []): Du
     d = hareketPlanlariEsitle(d, id);
   }
   return d;
+};
+
+/*
+ * Aylık planla farkı (kullanıcı: aylık plan haftalık ve günlükle tamamen uyuşsun): Next Day'e geçmiş ya da
+ * kesinleşmiş (kilitli) kalem eşitlemede dokunulmadan kalıyor; aylıkta sonradan değişen olay onda eski
+ * haliyle duruyordu. Kalemin alanları olayın bugünkü haliyle (olaydanKalem) karşılaştırılır; geçmiş gün
+ * sayılmaz. "gun": kalemin günü olayın bu haftadaki günlerinde yok (olay kaydı ya da gün değişti).
+ */
+export type AylikFarkAlani = "metin" | "yer" | "paket" | "bicim" | "muhabir" | "ekip" | "not" | "gun";
+export interface AylikFark {
+  alanlar: AylikFarkAlani[];
+  olaySilindi?: true;
+}
+const olayAdlari = (d: Durum) => ({
+  ekipAdi: (e: AylikOlay["ekip"][number]) => (e.kisiId ? kisiAr(kisiBul(d, e.kisiId)) : e.ad?.trim() ?? ""),
+  gorevAdi: (g: AylikOlay["ekip"][number]["gorev"]) => metin(`ayEkip_${g}` as Anahtar, ciktiDili()),
+});
+const ayniMi = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+export const aylikKalemFarki = (d: Durum, h: HaftalikPlan, k: HaftalikKalem): AylikFark | null => {
+  if (!k.aylikOlayId || !k.tarih || k.tarih < bugun() || !(k.aktarim || kalemKilitli(h, k))) return null;
+  const olay = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === k.aylikOlayId);
+  if (!olay) return { alanlar: [], olaySilindi: true };
+  const gunler = olayKalemGunleri(olay, h.baslangic, haftaSonu(h.baslangic));
+  if (!gunler.includes(k.tarih)) return { alanlar: ["gun"] };
+  const { ekipAdi, gorevAdi } = olayAdlari(d);
+  const a = olaydanKalem(olay, k.tarih, gunler.length, ekipAdi, gorevAdi);
+  const alanlar: AylikFarkAlani[] = [];
+  if (!ayniMi(a.metin, k.metin)) alanlar.push("metin");
+  if (!ayniMi(a.yer, k.yer)) alanlar.push("yer");
+  if (!ayniMi(a.paketBasligi, k.paketBasligi)) alanlar.push("paket");
+  if (!ayniMi([...a.bicimler].sort(), [...k.bicimler].sort())) alanlar.push("bicim");
+  if (!ayniMi([...a.muhabirler].sort(), [...k.muhabirler].sort()) || !!a.muhabirTbc !== !!k.muhabirTbc) alanlar.push("muhabir");
+  if (!ayniMi(a.teams, k.teams?.length ? k.teams : undefined)) alanlar.push("ekip");
+  if (!ayniMi(a.not, k.not)) alanlar.push("not");
+  return alanlar.length ? { alanlar } : null;
+};
+/* Kendiliğinden uygulanmayan fark: gün ve muhabir görev demek, biçim paketi ya da canlıyı açar/kapatır; Planlama elle yapar. */
+export const ELLE_FARKLAR: AylikFarkAlani[] = ["gun", "muhabir", "bicim"];
+
+/*
+ * Aylıktakini uygula: kalemin metni, yeri, Strap'i, ekibi ve notu olayın bugünkü haline; Next Day'e geçmişse
+ * oradaki gelişme ve paket de, ama yalnız elle değiştirilmemiş alanı (değeri kalemden geçtiği gibi duruyorsa;
+ * Next Day'deki emek ezilmesin). Gün, muhabir ve biçim elle (ELLE_FARKLAR).
+ */
+export const aylikFarkiniUygula = (ben: Kisi, haftaId: string, kalemId: string): boolean => {
+  let d = getir();
+  const h = haftaBul(d, haftaId);
+  const k = h?.kalemler.find((x) => x.id === kalemId);
+  if (!h || !k || !haftalikDuzenler(ben, h)) return false;
+  const fark = aylikKalemFarki(d, h, k);
+  if (!fark || fark.olaySilindi || fark.alanlar.includes("gun")) return false;
+  const olay = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === k.aylikOlayId)!;
+  const gunler = olayKalemGunleri(olay, h.baslangic, haftaSonu(h.baslangic));
+  const { ekipAdi, gorevAdi } = olayAdlari(d);
+  const a = olaydanKalem(olay, k.tarih!, gunler.length, ekipAdi, gorevAdi);
+  const yeni: HaftalikKalem = { ...k, metin: a.metin, yer: a.yer, paketBasligi: a.paketBasligi, teams: a.teams, not: a.not };
+  d = kalemGuncelle(d, haftaId, k.id, () => yeni);
+  const eskiGelisme = satir(k.baslik?.trim(), k.metin.trim());
+  d = {
+    ...d,
+    gelismeler: d.gelismeler.map((g) =>
+      g.haftalikKalemId !== k.id
+        ? g
+        : {
+            ...g,
+            ...(g.metin === eskiGelisme && { metin: satir(yeni.baslik?.trim(), yeni.metin.trim()) }),
+            ...(ayniMi(g.yer, k.yer) && { yer: yeni.yer }),
+            ...(ayniMi(g.teams, k.teams?.length ? k.teams : undefined) && { teams: yeni.teams?.length ? yeni.teams : undefined }),
+          },
+    ),
+  };
+  const pid = k.aktarim?.paketId;
+  const eskiBaslik = kalemPaketBasligi(getir(), k);
+  d = {
+    ...d,
+    paketler: d.paketler.map((p) =>
+      p.id !== pid || p.durum === "iptal"
+        ? p
+        : {
+            ...p,
+            ...(p.baslik === eskiBaslik && { baslik: kalemPaketBasligi(d, yeni) }),
+            ...(p.aciklama === k.metin && { aciklama: yeni.metin }),
+            guncelleme: simdi(),
+          },
+    ),
+  };
+  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "aylikFarkUygulandi", haftaId, veri: { baslik: olay.baslik, kalem: k.id } }));
+  return true;
 };
 
 /** Aylık plandaki özel yayın önerisi Özel yayın bölümünde açılır; yayın kendi onayına (ozOnay) tabi. */

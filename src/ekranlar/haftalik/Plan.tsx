@@ -1,6 +1,7 @@
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { useTasarimDili } from "../../tasarimSecimi";
 import { ModernHaftalik } from "./Modern";
+import { AylikFarklar } from "./AylikFark";
 import { BekleyenListesi } from "../../bilesenler/BekleyenListesi";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { useSekmeAdi } from "../../sekmeAdi";
@@ -287,6 +288,8 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
           <PlanTakipleri ben={ben} />
         </Pencere>
       )}
+      {/* Aylıkta değişen olayın kilitli kalemi: her görünümün üstünde (AylikFark.tsx). */}
+      {duzenler && <AylikFarklar ben={ben} hafta={hafta} />}
       {/* Modern tasarım dili (kullanıcı: önce bu başlıkla denensin): gövde yeni düzende (Modern.tsx); başlık ortak. */}
       {serbest ? (
         <Suspense fallback={<div className="sb-yukleniyor" aria-busy="true" />}>

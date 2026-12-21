@@ -2436,6 +2436,7 @@ export const HAREKET_TIPLERI = [
   "onerilerBirlestirildi",
   "oneriPlandakineBaglandi",
   "aylikOlayKaydedildi",
+  "aylikFarkUygulandi",
   "aylikOnaylandi",
   "aylikHazirligaAlindi",
   "baslikBirlestirildi",

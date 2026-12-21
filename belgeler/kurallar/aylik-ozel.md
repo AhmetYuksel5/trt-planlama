@@ -56,16 +56,30 @@
     `olaydanKalem`, `olayHareketleri`): kapsam satırı olan her gün ayrı kalem, satırsız
     olayda haftaya düşen her gün (bitiş kaybolmasın). Metin açıklama + önem; PKG/LIVE/W&T
     biçimde, ilk PKG satırı paket başlığı; kayıtlı muhabir kalemde, TBC işaretle; ECONOMY
-    türde. Kalem alanı olmayanlar sarı notta, kurum kodlarıyla: olayın notu, öbür kapsam
-    satırları, muhabir dışı ekip ve kayıtta olmayan kişi, öbür kategoriler, kayıtlı kişisi
-    olmayan görevlendirme. Görevlendirme ekipteki kayıtlı kişilere onaylı muhabir hareketi
-    (`Gorevlendirme.aylikOlayId`). Bağlantıların Weekly'de karşılığı yok.
+    türde. Muhabir dışı ekip ve kayıtta olmayan muhabir kalemin Teams'inde (kayıtlı kişi
+    kimliğiyle, öbürü adıyla, TBC "TBC"; kullanıcı: aylık, haftalık ve günlük tamamen uyuşsun,
+    notta kalınca Next Day'e geçmiyordu; Teams gelişmeye taşınır). Kalem alanı olmayanlar sarı
+    notta, kurum kodlarıyla: olayın notu, öbür kapsam satırları, öbür kategoriler, kapsam
+    süresi ("مدة التغطية: 20.12.2026 – 24.12.2026"), bağlantılar, kayıtlı kişisi olmayan
+    görevlendirme. Görevlendirme ekipteki kayıtlı kişilere onaylı muhabir hareketi
+    (`Gorevlendirme.aylikOlayId`). ECONOMY türlü kalem kesinleşince Ekonomi masasının paketi
+    olur, Next Day'e girmez (masalar.md).
   - Eşitleme (`eylemler.ts → aylikKalemleriEsitle`; olay kaydı, silme ve gündeme ekleme):
     olayın gündeme alındığı haftalarda kalemler olaydan yeniden yazılır (Weekly'de elle
     yapılan içerik değişikliği ezilir; karar, karar notu, ek talep kalır), yeni güne kalem
     açılır; günü düşen ya da olayı silinen kalem karar bekliyorsa kalkar, kararlıysa kalır.
     Next Day'e aktarılmış ya da kilitli kalem olduğu gibi kalır. Olay gündemde değilse ya da
     görevlendirme kalkınca hareket de gider. Test `testler/aylik-weekly.cjs`.
+  - Aylık planla farklı (kullanıcı: aktarılmış ya da kesinleşmiş kalem aylıktaki değişikliği
+    almıyordu): bugün ve sonrasındaki böyle kalem olayın bugünkü haliyle karşılaştırılır
+    (`eylemler.ts → aylikKalemFarki`: metin, yer, Strap, biçim, muhabir, ekip, not, gün; olay
+    silindiyse bilgi). Weekly'nin her görünümünün üstünde "Aylık planla farklı" şeridi
+    (`haftalik/AylikFark.tsx`, `data-hf-aylik-fark`); "Aylıktakini uygula"
+    (`aylikFarkiniUygula`, hareket `aylikFarkUygulandi`) kalemin metnini, yerini, Strap'ini,
+    ekibini ve notunu yazar; Next Day'deki gelişme (metin, yer, Teams) ve paket (Strap,
+    açıklama) yalnız elle değiştirilmemişse (değeri kalemden geçtiği gibiyse) güncellenir.
+    Gün, muhabir ve biçim elle (`ELLE_FARKLAR`: görev ve paket/canlı açar). Test
+    `testler/aylik-uyum.cjs`.
   - "SPECIAL COVERAGE" etiketli olay Özel yayın sayfasında öneri
     (`ozelOnerileri`); "Özel yayın olarak aç" yayını açar (`aylikOlaydanOzel`),
     yayın kendi onayına (`ozOnay`) tabi.

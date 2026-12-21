@@ -53,7 +53,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(k0.metin.includes("يعقد مؤتمر") && k0.metin.includes("وتكمن أهمية"), "açıklama ve önem metinde");
   ok(k0.tur === "ekonomi", "ECONOMY → ekonomi türü");
   ok(k0.muhabirler?.[0] === s.mu, "kayıtlı muhabir kalemde");
-  ok(/ملاحظة/.test(k0.not) && /المصور: TBC/.test(k0.not) && /المنتج: منتج خارجي/.test(k0.not) && /DEPLOYMENT/.test(k0.not), `not: kameraman, kayıtsız kişi, kategori (${k0.not})`);
+  ok(/ملاحظة/.test(k0.not) && /DEPLOYMENT/.test(k0.not), `not: not ve kategori (${k0.not})`);
+  // Muhabir dışındaki ekip ve kayıtsız kişi Teams'te (kullanıcı: aylık, haftalık ve günlük uyuşsun; Next Day gelişmesine taşınır).
+  ok((k0.teams || []).some((x) => x.ad === "TBC" && x.gorev === "المصور") && (k0.teams || []).some((x) => x.ad === "منتج خارجي" && x.gorev === "المنتج"), `ekip Teams'te (${JSON.stringify(k0.teams)})`);
   let gr = d.gorevlendirmeler.filter((g) => g.aylikOlayId === "ao-w");
   ok(gr.length === 1 && gr[0].kisiId === s.mu && gr[0].baslangic === s.bas && gr[0].bitis === s.bit && gr[0].durum === "onayli", "görevlendirme muhabir hareketi oldu");
 

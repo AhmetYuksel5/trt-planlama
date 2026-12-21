@@ -1,7 +1,7 @@
 import { ct } from "./cikti";
 import { haftaSonu } from "./haftalik";
 import { gunEkle } from "./tarih";
-import type { AylikEkip, AylikEtiketi, AylikOlay, AylikPlan, AylikSatirTuru, Bicim, Durum, HaftalikPlan, IcerikTuru } from "./veri";
+import type { AylikEkip, AylikEtiketi, AylikOlay, AylikPlan, AylikSatirTuru, Bicim, Durum, HaftalikPlan, IcerikTuru, TeamUyesi } from "./veri";
 
 /*
  * Aylık planın okuma kuralları. Saklanmaz, kayıttan hesaplanır: olayların
@@ -148,15 +148,19 @@ export interface OlayKalemi {
   paketBasligi?: string;
   muhabirler: string[];
   muhabirTbc?: true;
+  /** Muhabir dışındaki ekip ve kayıtta olmayan muhabir: Next Day gelişmesinin Teams'ine taşınır. */
+  teams?: TeamUyesi[];
   not?: string;
 }
 
 /*
  * Kalemin alanları: açıklama ve önem metinde; PKG/LIVE/Walk & Talk biçimde (ilk PKG
- * satırı paket başlığı); kayıtlı muhabirler kalemde, TBC işaretiyle. Kalemin alanı
- * olmayanlar sarı notta, kurumun kodlarıyla: öbür kapsam satırları (konuk, grafik…),
- * muhabir dışındaki ekip ve kayıtta olmayan kişi, kategoriler (ECONOMY türde) ve
- * kayıtlı kişisi olmayan görevlendirme (kayıtlısınınki muhabir hareketinde).
+ * satırı paket başlığı); kayıtlı muhabirler kalemde, TBC işaretiyle. Muhabir dışındaki
+ * ekip ve kayıtta olmayan muhabir kalemin Teams'inde (kullanıcı: aylık, haftalık ve günlük
+ * tamamen uyuşsun; notta kalınca Next Day'e geçmiyordu, Teams gelişmeye taşınıyor). Kalemin
+ * alanı olmayanlar sarı notta, kurumun kodlarıyla: öbür kapsam satırları (konuk, grafik…),
+ * kategoriler (ECONOMY türde), kapsam süresi, bağlantılar ve kayıtlı kişisi olmayan
+ * görevlendirme (kayıtlısınınki muhabir hareketinde).
  */
 export function olaydanKalem(o: AylikOlay, gun: string, gunSayisi: number, ekipAdi: (e: AylikEkip) => string, gorevAdi: (g: AylikEkip["gorev"]) => string): OlayKalemi {
   // Birden çok satırlı gün varsa her kalem kendi gününün satırları; yoksa olayın bütün satırları.
@@ -168,10 +172,17 @@ export function olaydanKalem(o: AylikOlay, gun: string, gunSayisi: number, ekipA
   const notlar = [
     o.not?.trim(),
     ...satirlar.filter((x) => !["pkg", "live", "walktalk"].includes(x.tur)).map((x) => [SATIR_KODU[x.tur], x.metin.trim()].filter(Boolean).join(" · ")),
-    ...o.ekip.filter((e) => e.gorev !== "muhabir" || (!e.kisiId && !e.tbc)).map((e) => `${gorevAdi(e.gorev)}: ${e.tbc ? "TBC" : ekipAdi(e)}`).filter((x) => !x.endsWith(": ")),
     o.etiketler.filter((e) => e !== "ekonomi").map((e) => ETIKET_KODU[e]).join(" · "),
+    // Kurumun tablosundaki gibi 20.12.2026.
+    o.kapsamBas || o.kapsamBit ? `${ct("مدة التغطية")}: ${[o.kapsamBas, o.kapsamBit].filter((x): x is string => !!x).map((x) => x.split("-").reverse().join(".")).join(" – ")}` : "",
+    ...olayBaglantilari(o),
     (o.gorev?.gidis || o.gorev?.donus) && !o.ekip.some((e) => e.kisiId) ? `DEPLOYMENT: ${o.gorev.gidis ?? "?"} – ${o.gorev.donus ?? "?"}` : "",
   ].filter(Boolean);
+  // Kayıtlı muhabir kalemin muhabiri; TBC muhabir muhabirTbc. Öbürü Teams: kayıtlı kişi kimliğiyle, öbürü adıyla, TBC "TBC".
+  const teams: TeamUyesi[] = o.ekip
+    .filter((e) => e.gorev !== "muhabir" || (!e.kisiId && !e.tbc))
+    .map((e): TeamUyesi | null => (e.kisiId ? { kisiId: e.kisiId, gorev: gorevAdi(e.gorev) } : e.tbc ? { ad: "TBC", gorev: gorevAdi(e.gorev) } : ekipAdi(e).trim() ? { ad: ekipAdi(e).trim(), gorev: gorevAdi(e.gorev) } : null))
+    .filter((x): x is TeamUyesi => !!x);
   const paketBasligi = bicimler.some((b) => b !== "canli") ? satirlar.find((x) => x.tur === "pkg" && x.metin.trim())?.metin.trim() : undefined;
   return {
     // Olayın adı Yer'de "YER / OLAY" (kullanıcı: kalemde ayrı "Olayın adı" yok); açıklama yoksa ad metnin kendisi.
@@ -182,6 +193,7 @@ export function olaydanKalem(o: AylikOlay, gun: string, gunSayisi: number, ekipA
     ...(paketBasligi && { paketBasligi }),
     muhabirler,
     ...(!muhabirler.length && o.ekip.some((e) => e.gorev === "muhabir" && e.tbc) && { muhabirTbc: true as const }),
+    ...(teams.length && { teams }),
     ...(notlar.length && { not: notlar.join("\n") }),
   };
 }
