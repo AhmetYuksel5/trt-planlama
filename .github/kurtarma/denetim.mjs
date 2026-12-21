@@ -17,7 +17,10 @@ const veri = {};
 // DENETIM_EK boşsa eskisi gibi yalnız ilk beşi.
 const EK = (process.env.DENETIM_EK || "").split(",").filter(Boolean);
 for (const kol of ["paketler", "planlar", "kisiler", "ozel", "postaMesajlari", ...EK]) {
-  veri[kol] = (await listele(kol)).filter((d) => !sil(d)).map(oku).filter(Boolean);
+  const hepsi = await listele(kol);
+  veri[kol] = hepsi.filter((d) => !sil(d)).map(oku).filter(Boolean);
+  // Ek okumada silinenlerin yalnız kimliği ve zamanı (içerik yok): kayıt silindi mi, hiç yazılmadı mı ayrılsın.
+  if (EK.length) (veri.silinenler ??= {})[kol] = hepsi.filter(sil).map((d) => ({ id: d.name.split("/").pop(), z: d.updateTime }));
   console.log(kol, veri[kol].length);
 }
 const ham = Buffer.from(JSON.stringify(veri));
