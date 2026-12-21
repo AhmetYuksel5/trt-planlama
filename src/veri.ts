@@ -539,6 +539,12 @@ export interface Gelisme {
    * izlenebilecek iş. Planda ve çıktıda metnin sonunda kalın "INHOUSE"; yarının planına işaretiyle taşınır.
    */
   inhouse?: true;
+  /*
+   * Weekly kaleminin sarı notu (kullanıcı: aylık, haftalık ve günlük tamamen uyuşsun; aylık olayın konuk,
+   * grafik, kategori, kapsam süresi, bağlantı ve notu Next Day'de görünmüyordu): aktarımda kalemden gelir,
+   * gelişmenin altında sarı vurguyla; formda düzenlenir.
+   */
+  not?: string;
   onceki?: true;
   devir?: true;
 }

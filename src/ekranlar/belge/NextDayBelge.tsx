@@ -795,6 +795,14 @@ export function NextDayBelgesi({
             ))}
           </>
         )}
+        {/* Weekly'deki sarı not gibi (HaftalikBelge): kalemden gelen not. */}
+        {g.not && (
+          <Satir>
+            <mark data-gelisme-not>
+              {g.not}
+            </mark>
+          </Satir>
+        )}
       </BelgeSatiri>
       {planBaslikId &&
         pkgGruplari(altPaketler).map(([ad, grup]) => (

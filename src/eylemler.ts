@@ -2710,6 +2710,7 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
     ...(k.saat && { saat: k.saat }),
     ...(k.program?.length && { program: k.program }),
     ...(k.teams?.length && { teams: k.teams }),
+    ...(k.not?.trim() && { not: k.not.trim() }),
   };
   // Yalnız PKG'si olan kalem (dosyanın altına eklenen ikinci, üçüncü paket) Next Day'e boş gelişme bırakmasın;
   // bir gelişmeye bağlı paket kaleminin metni paketin açıklaması, ayrı gelişme değil.
@@ -8351,12 +8352,22 @@ export const ELLE_FARKLAR: AylikFarkAlani[] = ["gun", "muhabir", "bicim"];
  * Next Day'deki emek ezilmesin). Gün, muhabir ve biçim elle (ELLE_FARKLAR).
  */
 export const aylikFarkiniUygula = (ben: Kisi, haftaId: string, kalemId: string): boolean => {
-  let d = getir();
+  const d0 = getir();
+  const h = haftaBul(d0, haftaId);
+  if (!h || !haftalikDuzenler(ben, h)) return false;
+  const sonuc = aylikFarkiYaz(d0, haftaId, kalemId);
+  if (!sonuc) return false;
+  kaydet(hareketYaz(sonuc.d, { kisiId: ben.id, tip: "aylikFarkUygulandi", haftaId, veri: { baslik: sonuc.baslik, kalem: kalemId } }));
+  return true;
+};
+
+/* Saf çekirdek: farkı yazar (yetki ve hareket çağıranda). Uygulanamayan farkta null. */
+const aylikFarkiYaz = (d: Durum, haftaId: string, kalemId: string): { d: Durum; baslik: string } | null => {
   const h = haftaBul(d, haftaId);
   const k = h?.kalemler.find((x) => x.id === kalemId);
-  if (!h || !k || !haftalikDuzenler(ben, h)) return false;
+  if (!h || !k) return null;
   const fark = aylikKalemFarki(d, h, k);
-  if (!fark || fark.olaySilindi || fark.alanlar.includes("gun")) return false;
+  if (!fark || fark.olaySilindi || fark.alanlar.includes("gun")) return null;
   const olay = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === k.aylikOlayId)!;
   const gunler = olayKalemGunleri(olay, h.baslangic, haftaSonu(h.baslangic));
   const { ekipAdi, gorevAdi } = olayAdlari(d);
@@ -8374,11 +8385,12 @@ export const aylikFarkiniUygula = (ben: Kisi, haftaId: string, kalemId: string):
             ...(g.metin === eskiGelisme && { metin: satir(yeni.baslik?.trim(), yeni.metin.trim()) }),
             ...(ayniMi(g.yer, k.yer) && { yer: yeni.yer }),
             ...(ayniMi(g.teams, k.teams?.length ? k.teams : undefined) && { teams: yeni.teams?.length ? yeni.teams : undefined }),
+            ...(ayniMi(g.not, k.not?.trim() || undefined) && { not: yeni.not?.trim() || undefined }),
           },
     ),
   };
   const pid = k.aktarim?.paketId;
-  const eskiBaslik = kalemPaketBasligi(getir(), k);
+  const eskiBaslik = kalemPaketBasligi(d, k);
   d = {
     ...d,
     paketler: d.paketler.map((p) =>
@@ -8392,8 +8404,30 @@ export const aylikFarkiniUygula = (ben: Kisi, haftaId: string, kalemId: string):
           },
     ),
   };
-  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "aylikFarkUygulandi", haftaId, veri: { baslik: olay.baslik, kalem: k.id } }));
-  return true;
+  return { d, baslik: olay.baslik };
+};
+
+/*
+ * Biçim eşitlemesi (sistemin açılış işi): aylık olayın ekibi Teams'e, kapsam süresi ve bağlantılar nota geçince
+ * (olaydanKalem) eski kesinleşmiş kalemler yalnız biçimden "Aylık planla farklı" görünüyordu (kullanıcı:
+ * düzelt). Farkı yalnız ekip ve not olan kalem sessizce yazılır (Next Day'de elle değişmemiş alanla birlikte);
+ * öbür farklar şeritte Planlama'nın "Uygula"sını bekler. Kaç kalemin yazıldığını döndürür.
+ */
+export const aylikBicimFarklariniEsitle = (): number => {
+  let d = getir();
+  let n = 0;
+  for (const h of d.haftalik)
+    for (const k of h.kalemler) {
+      const f = aylikKalemFarki(d, haftaBul(d, h.id) ?? h, k);
+      if (!f || f.olaySilindi || !f.alanlar.length || f.alanlar.some((a) => a !== "ekip" && a !== "not")) continue;
+      const sonuc = aylikFarkiYaz(d, h.id, k.id);
+      if (sonuc) {
+        d = sonuc.d;
+        n++;
+      }
+    }
+  if (n) kaydet(d);
+  return n;
 };
 
 /** Aylık plandaki özel yayın önerisi Özel yayın bölümünde açılır; yayın kendi onayına (ozOnay) tabi. */

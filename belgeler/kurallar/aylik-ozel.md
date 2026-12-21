@@ -82,8 +82,10 @@
     (`aylikFarkiniUygula`, hareket `aylikFarkUygulandi`) kalemin metnini, yerini, Strap'ini,
     ekibini ve notunu yazar; Next Day'deki gelişme (metin, yer, Teams) ve paket (Strap,
     açıklama) yalnız elle değiştirilmemişse (değeri kalemden geçtiği gibiyse) güncellenir.
-    Gün, muhabir ve biçim elle (`ELLE_FARKLAR`: görev ve paket/canlı açar). Test
-    `testler/aylik-uyum.cjs`.
+    Gün, muhabir ve biçim elle (`ELLE_FARKLAR`: görev ve paket/canlı açar). Farkı yalnız ekip ve
+    not olan kalem sistemin açılış işinde sessizce yazılır (`aylikBicimFarklariniEsitle`; ekip
+    Teams'e geçince eski kalemler yalnız biçimden "farklı" görünüyordu). Kalemin notu Next Day
+    gelişmesine geçer (`Gelisme.not`, nextday.md). Test `testler/aylik-uyum.cjs`.
   - "SPECIAL COVERAGE" etiketli olay Özel yayın sayfasında öneri
     (`ozelOnerileri`); "Özel yayın olarak aç" yayını açar (`aylikOlaydanOzel`),
     yayın kendi onayına (`ozOnay`) tabi.

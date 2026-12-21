@@ -941,3 +941,8 @@
   `BaslikKarti.tsx → PaketMetniFormu`'nda Strap ve açıklamanın yanında şehir listesi ve "Diğer" ile
   elle yer (`data-paket-metni-sehir`, `data-paket-metni-yer`); `paketMetniDuzenle` `sehir` ve `yer`'i
   yazar (listeden şehir seçilince elle yer kalkar), çıktıdaki "YER /" değişir. Test `testler/paket-yer-duzelt.cjs`.
+
+- Gelişmenin notu (`Gelisme.not`; kullanıcı: aylık, haftalık ve günlük tamamen uyuşsun, aylık olayın konuk,
+  grafik, kategori, kapsam süresi, bağlantı ve notu Next Day'de görünmüyordu): Weekly kaleminin sarı notu
+  aktarımda gelişmeye geçer; plan ekranında gelişmenin altında (`kalem-notu`, `data-gelisme-not`), belgede
+  Weekly'deki gibi sarı vurgulu (`<mark>`); gelişme formunda "Not" alanıyla düzenlenir.

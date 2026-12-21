@@ -54,6 +54,24 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(pk.aciklama === "نص معدل يدوياً", "Next Day'de elle değiştirilen açıklama korundu");
   ok((await p.locator('[data-hf-aylik-fark-kalem="hk-uyum"]').count()) === 0, "uygulanınca şerit kalktı");
   ok(d.hareketler.some((x) => x.tip === "aylikFarkUygulandi"), "hareket kaydı");
+  // Next Day gelişmesinde not (kullanıcı: konuk, grafik, kategori… Next Day'de de görünsün).
+  await p.evaluate(({ k, h }) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const o = d.aylik.flatMap((a) => a.olaylar || []).find((x) => x.id === "ao-uyum");
+    o.not = "ملاحظة جديدة";
+    localStorage.setItem(k, JSON.stringify(d));
+  }, { k: K, h: ids.h });
+  // Yalnız not farkı: açılışta kendiliğinden eşitlenir (aylikBicimFarklariniEsitle), şerit çıkmaz.
+  await git(`#/haftalik/${ids.h}`);
+  await p.waitForTimeout(800);
+  const d2 = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
+  const k2 = d2.haftalik.find((x) => x.id === ids.h).kalemler.find((x) => x.id === "hk-uyum");
+  const g2 = d2.gelismeler.find((x) => x.id === "g-uyum");
+  ok(/ملاحظة جديدة/.test(k2.not || ""), "yalnız not farkı açılışta kaleme yazıldı");
+  ok((await p.locator('[data-hf-aylik-fark-kalem="hk-uyum"]').count()) === 0, "yalnız biçim farkında şerit yok");
+  ok(/ملاحظة جديدة/.test(g2.not || ""), "Next Day gelişmesinde not");
+  await git(`#/nextday/${ids.plan}`);
+  ok((await p.locator("[data-gelisme-not]").filter({ hasText: "ملاحظة جديدة" }).count()) >= 1, "Next Day planında gelişmenin notu görünüyor");
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

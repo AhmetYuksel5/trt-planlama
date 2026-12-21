@@ -268,6 +268,7 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
     inhouse: !!mevcut?.inhouse,
     muhabirler: mevcut ? gelismeMuhabirleri(mevcut) : [],
     teams: mevcut?.teams ?? [],
+    not: mevcut?.not ?? "",
     schedule: !!mevcut?.program?.length,
     program: mevcut?.program?.length ? mevcut.program : [{ saat: "", olay: "" }],
   });
@@ -293,6 +294,7 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
       oneriId: mevcut?.oneriId,
       muhabirler: f.muhabirler.length ? f.muhabirler.map((m) => (m.yer?.trim() ? { kisiId: m.kisiId, yer: m.yer.trim() } : { kisiId: m.kisiId })) : undefined,
       teams: f.teams.length ? f.teams : undefined,
+      not: f.not.trim() || undefined,
       program: program.length ? program : undefined,
     }, sonra);
     kapat();
@@ -330,7 +332,7 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
           {metinAlani}
         </>
       )}
-      <FormAyrintilari telefon={telefon} acik={!!(f.onerenId || f.muhabirler.length || f.teams.length || f.schedule)}>
+      <FormAyrintilari telefon={telefon} acik={!!(f.onerenId || f.muhabirler.length || f.teams.length || f.schedule || f.not)}>
       <div className="satir">
         <label>
           {t("tarih")}
@@ -376,6 +378,11 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
         <MuhabirSecici deger="" degistir={(id) => id && setF((x) => (x.muhabirler.some((y) => y.kisiId === id) ? x : { ...x, muhabirler: [...x.muhabirler, { kisiId: id }] }))} bosEtiket={t("muhabirAta")} />
       </div>
       <TeamsAlani teams={f.teams} degistir={(teams) => setF((y) => ({ ...y, teams }))} />
+      {/* Weekly kaleminden gelen sarı not (aylık olayın konuk, grafik, kategori…); yeni gelişmede de yazılabilir. */}
+      <label>
+        {t("kalemNotu")}
+        <textarea {...icerikAlani} value={f.not} onChange={(e) => setF((y) => ({ ...y, not: e.target.value }))} data-gelisme-not-alani />
+      </label>
       <ScheduleAlani acik={f.schedule} program={f.program} degistir={(schedule, program) => setF((y) => ({ ...y, schedule, program }))} />
       </FormAyrintilari>
       <FormAlt kapat={kapat} kaydet={kaydet} devre={!f.metin.trim()} />

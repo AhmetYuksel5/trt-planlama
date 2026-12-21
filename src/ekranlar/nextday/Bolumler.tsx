@@ -742,6 +742,11 @@ export function GelismeListesi({
                 <GelismeProgrami g={g} />
                 <GelismeMuhabirSatirlari g={g} v={v} />
                 <GelismeTeamSatirlari g={g} v={v} />
+                {g.not && (
+                  <p className="kalem-notu" dir="auto" data-gelisme-not>
+                    {g.not}
+                  </p>
+                )}
                 <small>
                   {g.onerenId && <span>{ad(kisiBul(v, g.onerenId))} · </span>}
                   <span>
