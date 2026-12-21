@@ -7326,3 +7326,9 @@ button.ap-cip { min-block-size: 36px; cursor: pointer; }
 .tk-gp-dugmeler { display: flex; flex-wrap: wrap; gap: 8px; }
 .tk-gp .kart { box-shadow: none; margin: 0; }
 .tk-gp .tk-satirlar { margin: 0; }
+
+/* Aylık olay formu: yer, başlangıç, bitiş ve DATE TBC tek satırda (kullanıcı); dar ekranda alt alta. */
+.form .satir.ay-tarih-satiri { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
+.ay-tarih-tbc { align-self: end; min-block-size: 44px; align-items: center; white-space: nowrap; margin-block-end: -4px; }
+.ay-tbc { color: var(--uyari, #b45309); font-weight: 600; }
+@media (max-width: 720px) { .form .satir.ay-tarih-satiri { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

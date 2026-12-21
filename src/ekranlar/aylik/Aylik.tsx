@@ -194,7 +194,10 @@ function OlaySatiri({ o, d, ac, ozet = false, gorev = false }: { o: AylikOlay; d
   const ic = (
     <>
       <div className="ay-satir-ust">
-        <span className="ay-tarih">{olaySonu(o) > o.tarih ? aralikYaz(o.tarih, olaySonu(o), dil) : tarihYaz(o.tarih, dil)}</span>
+        <span className="ay-tarih">
+          {olaySonu(o) > o.tarih ? aralikYaz(o.tarih, olaySonu(o), dil) : tarihYaz(o.tarih, dil)}
+          {o.tarihTbc && <b className="ay-tbc" data-ay-tbc> · DATE TBC</b>}
+        </span>
         {o.tur === "gun" && <Rozet>{t("ayUlusGun")}</Rozet>}
         {o.etiketler.map((e) => (
           <span key={e} className="ay-kod" dir="ltr">
@@ -288,7 +291,7 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
           {ana.map((o) => (
             <div key={o.id} className="ay-kayit">
               <p className="ay-bant">
-                -{[o.yer, gunYaz(o.tarih, o.bitis), o.baslik].filter(Boolean).join(" / ")}
+                -{[o.yer, gunYaz(o.tarih, o.bitis) + (o.tarihTbc ? " (DATE TBC)" : ""), o.baslik].filter(Boolean).join(" / ")}
               </p>
               {o.anaOzet && <p>**{o.anaOzet}</p>}
               {kapsamOzeti(o) && <p>{metin("ayKapsamCumlesi", ciktiDili()).replace("{tur}", kapsamOzeti(o))}</p>}
@@ -309,7 +312,10 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
                 {kodlar(o)}
               </p>
               <p>
-                <span className="ay-sari">{gunYaz(o.tarih, o.bitis)}</span>
+                <span className="ay-sari">
+                  {gunYaz(o.tarih, o.bitis)}
+                  {o.tarihTbc && " (DATE TBC)"}
+                </span>
               </p>
               {o.aciklama && <p>{o.aciklama}</p>}
               {o.onem && <p>** {o.onem}</p>}
@@ -512,7 +518,8 @@ function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; ol
             {t("ayOlay")}
             <input {...icerikAlani} data-ay-baslik autoFocus value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} placeholder={gunMu ? ct("اليوم العالمي للقهوة") : ct("القمة العربية الطارئة")} />
           </label>
-          <div className="satir">
+          {/* Yer, başlangıç, bitiş ve Date TBC tek satırda dört kolon (kullanıcı: uzun alanlar sıkışsın). */}
+          <div className={`satir${gunMu ? "" : " ay-tarih-satiri"}`}>
             {!gunMu && (
               <label>
                 {t("ayYer")}
@@ -527,6 +534,12 @@ function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; ol
               <label>
                 {t("ayBitis")}
                 <TarihGirdisi value={f.bitis ?? ""} min={f.tarih || undefined} onChange={(e) => setF({ ...f, bitis: e.target.value || undefined })} />
+              </label>
+            )}
+            {!gunMu && (
+              <label className="secim ay-tarih-tbc">
+                <input type="checkbox" data-ay-tarih-tbc checked={!!f.tarihTbc} onChange={(e) => setF({ ...f, tarihTbc: e.target.checked || undefined })} />
+                <span dir="ltr">DATE TBC</span>
               </label>
             )}
           </div>

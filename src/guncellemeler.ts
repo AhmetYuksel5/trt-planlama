@@ -17,6 +17,7 @@ export interface Guncelleme {
 const g = (tarih: string, kime: Guncelleme["kime"], tr: string, ar: string, en: string): Guncelleme => ({ tarih, kime, metin: { tr, ar, en } });
 
 export const GUNCELLEMELER: Guncelleme[] = [
+  g("2026-12-21", "planlama", "Aylık olayda kesin olmayan günlere DATE TBC", "DATE TBC للأيام غير المؤكدة في الخطة الشهرية", "DATE TBC for uncertain days in monthly events"),
   g("2026-12-21", "planlama", "Weekly aylık planla farklı kalemi gösteriyor, uyguluyor", "Weekly يبيّن ما يختلف عن الخطة الشهرية ويطبّقه", "Weekly flags and applies monthly plan differences"),
   g("2026-12-21", "planlama", "Planlama takvimi yöneticinin menüsünde yeniden", "تقويم التخطيط في قائمة المدير مجدداً", "Planning calendar back in the manager menu"),
   g("2026-12-21", "planlama", "Ekonomi, Programlar, Spor yeniden menüde, Masalar grubunda", "الاقتصاد والبرامج والرياضة في القائمة مجدداً", "Economy, Programmes, Sports back in the menu"),

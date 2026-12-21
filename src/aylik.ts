@@ -170,6 +170,8 @@ export function olaydanKalem(o: AylikOlay, gun: string, gunSayisi: number, ekipA
   const muhabirler = o.ekip.filter((e) => e.gorev === "muhabir" && e.kisiId).map((e) => e.kisiId!);
   const bicimler = olayBicimleri(parca) as Bicim[];
   const notlar = [
+    // Takdiri günler Weekly'de de belli olsun (kullanıcı).
+    o.tarihTbc ? "DATE TBC" : "",
     o.not?.trim(),
     ...satirlar.filter((x) => !["pkg", "live", "walktalk"].includes(x.tur)).map((x) => [SATIR_KODU[x.tur], x.metin.trim()].filter(Boolean).join(" · ")),
     o.etiketler.filter((e) => e !== "ekonomi").map((e) => ETIKET_KODU[e]).join(" · "),

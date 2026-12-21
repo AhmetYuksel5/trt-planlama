@@ -48,6 +48,10 @@
     plan düzenlenmez, "Hazırlığa al" açar. Üst kısım `PlanBasiKalibi`: ‹ "Aylık ·
     ay" ›, "Sıradaki" kartında Hazırlanıyor/Onaylandı ve onay düğmesi
     (`data-ay-onayla`, `data-ay-geri-al`), altında Plan/Çıktı ve belge araçları.
+  - DATE TBC (kullanıcı: aylık planda günler bazen kesin değil, takdiri): `AylikOlay.tarihTbc`,
+    formda başlangıç ve bitişin yanında; yer, başlangıç, bitiş ve DATE TBC tek satırda dört kolon
+    (`.ay-tarih-satiri`, dar ekranda iki). Listede, çıktıda ("(DATE TBC)"), Weekly'nin "Aylık plandan"
+    bölümünde, Özel yayın önerisinde ve Weekly kaleminin notunda yazar. Test `testler/aylik-tbc.cjs`.
   - Weekly'de "Aylık plandan" bölümü (`haftayaDusenler`): haftayla kesişen
     olaylar, "Gündeme ekle" karar bekleyen kalem açar (`aylikOlayiGundemeEkle`,
     `HaftalikKalem.aylikOlayId`); toplantıda yeniden değerlendirilir.

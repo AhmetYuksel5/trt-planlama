@@ -367,7 +367,10 @@ export function AyliktanBolumu({ ben, hafta, ekleyebilir }: { ben: Kisi; hafta: 
               <b>
                 <Icerik blok>{[olay.yer, olay.baslik].filter(Boolean).join(" / ")}</Icerik>
               </b>
-              <small>{olay.bitis && olay.bitis > olay.tarih ? aralikYaz(olay.tarih, olay.bitis, dil) : tarihYaz(olay.tarih, dil)}</small>
+              <small>
+                {olay.bitis && olay.bitis > olay.tarih ? aralikYaz(olay.tarih, olay.bitis, dil) : tarihYaz(olay.tarih, dil)}
+                {olay.tarihTbc && " · DATE TBC"}
+              </small>
             </div>
             {kalemId ? (
               <Rozet ton="iyi">{t("ayGundemde")}</Rozet>

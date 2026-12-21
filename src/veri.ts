@@ -1939,6 +1939,8 @@ export interface AylikOlay {
   baslik: string;
   tarih: string;
   bitis?: string;
+  /** Günler kesin değil, takdiri (kullanıcı: aylık planda bazen tam belli olmuyor): her yerde "DATE TBC". */
+  tarihTbc?: true;
   aciklama?: string;
   /** "وتكمن أهمية…" paragrafı. */
   onem?: string;
