@@ -20,7 +20,8 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
 
 ## Bot kodu (whatsapp/)
 
-- Kurumun kurulum belgesindeki bot (Baileys 7.2.0, sürüm sabit) temel alındı: log güvenliği (oturum anahtarı
+- Kurumun kurulum belgesindeki bot (Baileys sürümü sabit, şimdi 7.2.2: kullanıcı: özel mesaj geliyor, grup
+  gelmiyordu; 7.2.0'dan sonraki yamalarda grubun şifre anahtarı düşünce yeniden isteme düzeltmesi var) temel alındı: log güvenliği (oturum anahtarı
   log'a düşmez), Node 22.12 denetimi, LID çözme, bağlantı ve QR akışı, tek kopya kilidi, canlı mesaj bekçisi,
   geçmiş telafi, `.bat`/`.vbs`/`.ps1` (yalnız ASCII) aynen. Değişen çıkış: Drive'a dosya ve .txt yerine
   Firestore (`whatsapp/cikis.js`), medya indirilmez (tür ve açıklama), grup listesi ve nabız
@@ -28,6 +29,9 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   (`groupFetchAllParticipating`) alınamaz ya da boş gelirse 2, 5, 10, 20, sonra 30 dk arayla yeniden; yedek yol
   olarak mesajı gelen grup adı öğrenilince listeye girer (30 sn toplanıp nabızla yazılır). Telafi yalnız izlenen gruplarda istenir; geriye 3 gün (`telafiGun`, kullanıcı: geriye dönük çekme kotayı
   yemesin; ilk eşleşmede ve her kopuklukta o kadarı yazılır, hafta sonu kopukluğunu kapsar).
+- Teşhis satırları (`bot.js → teshis`, grup başına saatte bir, içerik ve grup adı yazılmaz, grup kimliğinin son 4
+  hanesi): grupta içeriği çözülemeyen mesaj (`[UYARI] Grup mesaji cozulemedi`) ve süzgeçte kalan grup mesajı
+  (`[UYARI] Grup mesaji suzgecte kaldi`); kurulum belgesinin arıza tablosunda ne yapılacağı.
 - `cikis.js` ayrı: Baileys olmadan emülatörde sınanır (`testler/whatsapp-bot.mjs`: gerçek giriş akışı, süzgecin
   bütün durumları, tek belge, durum, silme; `--only firestore,auth`). Belge kimliği sohbet ve mesaj kimliğinden
   (sha1): telafi ya da yeniden bağlanmada aynı mesaj tek belge.

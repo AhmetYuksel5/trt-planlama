@@ -126,6 +126,8 @@ Log'u yalnız süzgeçle oku:
 | `Baglanti koptu (405)` çok sık ya da canlı mesaj ~8 saatte bir kesiliyor | WhatsApp protokolü değişti, kütüphane eski | 7. bölüm: kütüphane yükseltme |
 | `[BEKCI] … canli mesaj yok` | Bağlı ama canlı mesaj gelmiyor, bot kendini yeniledi | Ara sıra normal; sıksa `bekciSaat` |
 | `[UYARI] Numara cozulemedi, LID…` | WhatsApp numarayı gizli kimlikle verdi | Mesaj yine yazılır; kişi eşleşmez |
+| `[UYARI] Grup mesaji suzgecte kaldi …` | Grup Ayarlar'da izlenmiyor ya da kapsamı "yalnız kayıtlı" ve gönderen Kişiler'de yok | Ayarlar › WhatsApp'ta grubu işaretle ya da kapsamı "herkes" yap |
+| `[UYARI] Grup mesaji cozulemedi (anahtar yok)` sık; özel mesaj geliyor, grup gelmiyor | Grubun şifre anahtarı bota ulaşmıyor; kütüphane eski ya da eşleşme bozulmuş | 7. bölüm: kütüphane yükseltme; sürmezse `qr-baglan.bat` ile yeniden eşleştir |
 | Mesaj sayfada yok ama log'da da yok | Grup izlenmiyor ya da kişi kayıtlı değil | Ayarlar › WhatsApp'ta grup; Kişiler'de telefon |
 | QR penceresi donmuş | Pencereye tıklanmış | Pencerede Esc |
 

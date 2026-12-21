@@ -173,10 +173,25 @@ function mesajTuru(m){
 
 let depo = null;   // cikis.baglan sonucu
 const islenen = new Set();
+// Teshis (kullanici: ozel mesaj geliyor, grup gelmiyor): grupta cozulemeyen ya da izlenmedigi icin atlanan mesaj
+// log'a duser; ayni grup icin saatte bir satir. Icerik ve grup adi yazilmaz, yalniz grup kimliginin son 4 hanesi.
+const teshisZamani = {};
+function teshis(anahtar, ...satir){
+  const simdi = Date.now();
+  if (teshisZamani[anahtar] && simdi - teshisZamani[anahtar] < 3600000) return;
+  teshisZamani[anahtar] = simdi; log(...satir);
+}
 async function mesajIsle(m){
   if (!depo || !m || !m.key || !m.key.id || durumMu(m)) return;
   if (islenen.has(m.key.id)) return;
-  const t = mesajTuru(m); if (!t) return;
+  const t = mesajTuru(m);
+  if (!t) {
+    // Icerigi olmayan grup mesaji: sifre anahtari gelmemis (WhatsApp mesaji "bekleniyor" diye gosterir).
+    const j = String(m.key.remoteJid || '');
+    if (/@g\.us$/i.test(j) && !m.key.fromMe && (!m.message || m.messageStubType === 2))
+      teshis('coz:' + j, '   [UYARI] Grup mesaji cozulemedi (anahtar yok), grup ••' + j.split('@')[0].slice(-4));
+    return;
+  }
   const k = m.key, sohbet = String(k.remoteJid || ''), grup = /@g\.us$/i.test(sohbet);
   const giden = !!k.fromMe;
   let gonderen = { numara: '' };
@@ -191,6 +206,7 @@ async function mesajIsle(m){
   try {
     const yazildi = await depo.mesajYaz(kayit);
     islenen.add(k.id); if (islenen.size > 5000) islenen.clear();
+    if (!yazildi && grup) teshis('atla:' + sohbet, '   [UYARI] Grup mesaji suzgecte kaldi (grup izlenmiyor ya da gonderen kayitli degil), grup ••' + sohbet.split('@')[0].slice(-4));
     if (yazildi) log('-> Kaydedildi:', grup ? '[' + kayit.sohbetAdi + ']' : '[ozel]', kayit.tur, '••' + digits(kayit.numara).slice(-4));
     // Muhabirin isine yarar gonderisi gunluk takibine (cikis.js → takipYaz); yalniz yazilan (izinli) mesajda.
     if (yazildi) { const tk = await depo.takipYaz(kayit).catch(e => { log('[HATA] Takip yazilamadi:', (e && e.code) || (e && e.message) || e); return null; }); if (tk) log('   takibe eklendi'); }
