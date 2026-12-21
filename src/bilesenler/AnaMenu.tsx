@@ -292,9 +292,9 @@ export const newsdeskMenusu = (ben: Kisi): Grup[] => {
 /*
  * Planlama'nın menüsü (yeni tasarımda; belgeler/planlama-yeni-mimari.md): 30
  * madde, 7 grup ve başka masaların sayfaları yerine planlamacının işinin
- * sırasıyla beş grup, katlanmaz. Sayı yalnız karar bekleyen işte ve hepsi tek
- * kaynaktan (planlamaKararlari.ts). Menüden kalkan sayfalar (Feature, Ekonomi,
- * Programlar, Spor, Başlıklar, Personel, Seyahat, Talepler, Metin kontrol,
+ * sırasıyla gruplar, katlanmaz. Sayı yalnız karar bekleyen işte ve hepsi tek
+ * kaynaktan (planlamaKararlari.ts). Masalar (Ekonomi, Programlar, Spor) kendi grubunda.
+ * Menüden kalkan sayfalar (Feature, Başlıklar, Personel, Seyahat, Talepler, Metin kontrol,
  * Video, Proje planı) aramada ve adresle açılır; `MENU` katalog olarak kalır.
  */
 export const planlamaMenusu = (ben: Kisi): Grup[] => {
@@ -321,6 +321,8 @@ export const planlamaMenusu = (ben: Kisi): Grup[] => {
       tablodan("stok", { say: k((x) => x.uretim) }),
       (yonetici || ben.gorev === "stokTakip") && tablodan("uretim"),
     ]),
+    // Masaların sayfaları (kullanıcı: planlamacı Ekonomi, Spor, Programlar sayfalarına menüden ulaşsın; yeni tasarımda kalkmıştı).
+    grup("mgMasalar", [tablodan("ekonomi"), tablodan("programlar"), tablodan("spor")]),
     grup("mgEkip", [tablodan("gorevler", { say: k((x) => x.isler) }), tablodan("muhabirler"), tablodan("hareketler")]),
     // Organizasyon admin'de Admin grubunda (iki yerde olmasın); kişi düzenleme yetkili Planlama yöneticisinde burada.
     grup("mgYonetim", yonetici ? [tablodan("raporlar"), tablodan("gundem"), !ben.hesapYoneticisi && tablodan("organizasyon", { say: k((x) => x.hesapOnayi) })] : []),

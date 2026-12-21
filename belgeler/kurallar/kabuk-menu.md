@@ -148,7 +148,8 @@
   ajanla incelendi, veri kaybı olmadan): yalnız menü, kısayol ve görme izni değişti, sayfa ve kayıt silinmedi.
   - Planlamacı (`planlamaMenusu`): Ana sayfa; Planlar (Next Day, Weekly, Aylık, Özel yayın, Takvim, Dünya
     masası); Gelenler (Öneriler, Takipler, Mesajlar, Anmalar, Posta, WhatsApp); Paketler (Haber paketleri,
-    Videolar, Stok haberler / Programlar; Planlama yöneticisi ve stok ekibinde Haber üretimi); Ekip
+    Videolar, Stok haberler / Programlar; Planlama yöneticisi ve stok ekibinde Haber üretimi); Masalar
+    (Ekonomi, Programlar, Spor; kullanıcı: kalkmasın, planlamacı sayfalarına menüden ulaşsın); Ekip
     (Görevler, Dış muhabirler, Muhabir hareketleri). Saha görevlendirmeleri ve İzin ve görev durumu
     menüden kalktı (taslak, Hareketler'in süzülmüş hali; adresle ve aramada açık). Videolar planlamacının
     işi (kullanıcı: düşen paket videolarını takip için yapıldı), menüden çıkmaz.

@@ -235,6 +235,7 @@ const M = {
   mgIletisim: m("İletişim", "التواصل", "Contact"),
   mgGelenler: m("Gelenler", "الوارد", "Incoming"),
   mgPaketlerGrubu: m("Paketler", "التقارير", "Packages"),
+  mgMasalar: m("Masalar", "الأقسام", "Desks"),
   mgEkip: m("Ekip", "الفريق", "Team"),
   mgYonetim: m("Yönetim", "الإدارة", "Management"),
   mgAdmin: m("Admin · yalnız sizde", "المسؤول · لديك فقط", "Admin · only you"),

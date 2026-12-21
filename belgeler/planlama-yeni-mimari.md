@@ -57,8 +57,8 @@ hesaplanır, menü, alt çubuk ve ana sayfa aynısını okur.
 - Yönetim (yalnız yönetici): Raporlar, Gündem, Organizasyon
 - Ayarlar
 
-Menüden kalkanlar aramada ve adresle açılır (Feature, Ekonomi, Programlar,
-Spor, Başlıklar, Personel, Seyahat, Talepler, Metin kontrol, Video, Proje
+Masalar (Ekonomi, Programlar, Spor) menüde kendi grubunda (kullanıcı: kalkmasın).
+Menüden kalkanlar aramada ve adresle açılır (Feature, Başlıklar, Personel, Seyahat, Talepler, Metin kontrol, Video, Proje
 planı). `MENU` tablosu sayfaların kataloğu olarak kalır (arama, workspace).
 
 ### Ana sayfa: kutular + sağ panel

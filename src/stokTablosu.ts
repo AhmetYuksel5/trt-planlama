@@ -5,7 +5,7 @@ import { metin } from "./dil";
 import { INHOUSE, TUR_ADI, kisiAr, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
 import { masaBirimleri, masaEtiketi } from "./masaEtiketi";
 import { devredenTeklif, oneriHaftada } from "./oneriPlanlari";
-import { stokKolu, stokTeklifiMi } from "./stokSayfasi";
+import { gunlugeDuserMi, stokKolu, stokTeklifiMi } from "./stokSayfasi";
 import { muhabirOnerisi, stokPlanDurumu } from "./haftalik";
 import { MASA_KOLLARI } from "./veri";
 import { sahaPaketiDolu } from "./saha";
@@ -368,6 +368,8 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
       continue;
     }
     if (!hepsi && !bag && o.hedefTarih && kesin) continue;
+    // Teslimi bu hafta içinde olan masa önerisi Next Day'in (gunlugeDuserMi; kullanıcı).
+    if (!hepsi && !bag && gunlugeDuserMi(o)) continue;
     if (s.teslim ? icinde(s.teslim) : oneriHaftada(o, { baslangic: hafta }) || bag?.h.baslangic === hafta) satirlar.push(s);
   }
   // Öneriden gelmeyen (Planlama'nın elle eklediği) kalem kendi satırı.

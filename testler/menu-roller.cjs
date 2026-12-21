@@ -42,7 +42,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(admin.includes("#/organizasyon") && admin.includes("#/olcum") && admin.includes("#/muhasebe"), "Admin grubunda Organizasyon, Kullanım, Muhasebe: " + admin.join(" "));
   ok(pl.every((y) => ad.includes(y)), "admin planlamacının bütün maddelerini aynen görür");
   ok(ad.filter((y) => !pl.includes(y)).every((y) => admin.includes(y)), "admin'de fazladan olan her madde Admin grubunda: " + ad.filter((y) => !pl.includes(y)).join(" "));
-  ok(!ad.some((y) => ["#/feature", "#/ekonomi", "#/spor", "#/seyahat", "#/talepler", "#/metinkontrol", "#/video"].includes(y)), "masalar, taslaklar ve süzgeç sayfaları admin menüsünde yok");
+  ok(!ad.some((y) => ["#/feature", "#/seyahat", "#/talepler", "#/metinkontrol", "#/video"].includes(y)), "taslaklar ve süzgeç sayfaları admin menüsünde yok");
+  // Masalar planlamacının menüsünde (kullanıcı: kalkmasın, sayfalarına menüden ulaşılsın).
+  ok(["#/ekonomi", "#/programlar", "#/spor"].every((y) => pl.includes(y)), "planlamacı menüsünde Ekonomi, Programlar, Spor");
 
   // Kurum yöneticisi: salonun beş bölümü, kısayol yok, işleyiş sayfaları kapalı.
   await gir("#/", "yo1");

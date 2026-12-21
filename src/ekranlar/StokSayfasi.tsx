@@ -46,6 +46,7 @@ import {
   stokPaketGunu,
   stokPaketKisisi,
   stokTeklifiMi,
+  gunlugeDuserMi,
   stoktaMi,
   stoktaGun,
   teklifHaftasi,
@@ -129,7 +130,7 @@ export function StokSayfasi({ ben, ilk }: { ben: Kisi; ilk?: string }) {
     }
   };
   const hafta = teklifHaftasi(v, B);
-  const teklif = haftaTeklifleri(v, hafta, B).filter(stokTeklifiMi).length;
+  const teklif = haftaTeklifleri(v, hafta, B).filter((o) => stokTeklifiMi(o) && !gunlugeDuserMi(o)).length;
   const uretim = v.paketler.map(uretimAlani);
   const stokSayisi = v.paketler.filter(stoktaMi).length;
   const ozelSuren = v.paketler.filter((p) => ozelStokAlani(p) === "suren").length;

@@ -53,7 +53,9 @@
 - Program, ekonomi ve spor işinin yolu (kullanıcı; `haftalik.ts → planlamaciMasaIsi`):
   muhabirin gününe konmamış önerisi stoka düşer (stok tablosu, Programlar; olay günü olan öneri
   haftalığı kesinleşmiş haftadaysa düşmez, Next Day'de, haftalik.md), stokçu takip
-  eder. Haftalık planlamacı onu Weekly'de bir güne koyarsa ya da işi kendisi eklerse
+  eder. Teslimi (yoksa olay günü) bu haftanın içindeyse, gelecek haftaya kalmıyorsa, Stok'a düşmez,
+  Next Day'in adaylarında kalır (kullanıcı; `stokSayfasi.ts → gunlugeDuserMi`; saha görevli ve Weekly
+  kalemi olan değil; test `testler/masa-gunluk.cjs`). Haftalık planlamacı onu Weekly'de bir güne koyarsa ya da işi kendisi eklerse
   (Stok tablosundan da çıkar: günü verilmiş her stok kolu işi, feature dahil, planda; kullanıcı:
   plana alınan bir daha stokta görünmesin, günsüz kalan stokta tartışılmaya devam eder)
   (öneriye bağlı olmayan kalem; muhabir dışı kaynak ya da talimatla gelen öneri) iş
