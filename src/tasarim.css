@@ -7491,3 +7491,22 @@ button.ap-cip { min-block-size: 36px; cursor: pointer; }
 .sl-gorev-talimatlari .td-gecikti small { color: #b4412f; font-weight: 600; }
 .sl-talimat-kisiler { display: inline-flex; flex-wrap: wrap; gap: 8px; font-size: .8rem; color: var(--silik); }
 .sl-talimat-kisiler .okudu { color: var(--murekkep); }
+
+/* Muhabir hatları: sekmeler ve gelişme kartları (WhatsApp mesajı gibi değil, haber gibi). */
+.wa-hatlar { display: flex; flex-wrap: wrap; gap: var(--ara-2); margin-block-end: var(--ara-3); }
+.wa-hatlar .cip-dugme { min-block-size: var(--dokunma); display: inline-flex; align-items: center; gap: var(--ara-1); text-decoration: none; }
+.wa-gelismeler { display: grid; gap: var(--ara-3); }
+.wa-gelisme { background: var(--yuzey, #fff); border: 1px solid var(--cizgi); border-inline-start: 4px solid var(--vurgu, #2e7d32); border-radius: 10px; padding: var(--ara-3) var(--ara-4); display: grid; gap: var(--ara-2); min-inline-size: 0; }
+.wa-gelisme-ust { display: flex; align-items: center; gap: var(--ara-2); min-inline-size: 0; }
+.wa-gelisme-kim { display: grid; flex: 1; min-inline-size: 0; }
+.wa-gelisme-kim a { color: inherit; text-decoration: none; }
+.wa-gelisme-kim small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wa-gelisme-saat { font-variant-numeric: tabular-nums; opacity: .7; font-size: .85em; white-space: nowrap; }
+.wa-gelisme-baslik { margin: 0; font-size: 1.08em; line-height: 1.45; overflow-wrap: anywhere; }
+.wa-gelisme-govde { line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wa-gelisme-medya { display: flex; flex-wrap: wrap; gap: var(--ara-1); }
+.wa-hat-ayari { display: grid; gap: var(--ara-2); padding-block: var(--ara-2); border-block-end: 1px solid var(--cizgi); }
+.wa-hat-ayari .satir, [data-wa-hat-ayar] form.satir { display: flex; gap: var(--ara-2); align-items: center; }
+.wa-hat-ayari .girdi, [data-wa-hat-ayar] form .girdi { flex: 1; min-inline-size: 0; }
+.wa-hat-ayari .cip { min-block-size: var(--dokunma); }
+.wa-hat-ayari .dugme-ikon { inline-size: var(--dokunma); block-size: var(--dokunma); }

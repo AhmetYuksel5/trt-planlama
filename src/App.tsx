@@ -502,7 +502,7 @@ export default function App() {
         icerik = postaGorebilir(ben) ? <Posta ben={ben} /> : <Yetkisiz />;
         break;
       case "whatsapp":
-        icerik = <WhatsAppSayfasi />;
+        icerik = <WhatsAppSayfasi hatId={yol.id} />;
         break;
       case "oneriler": {
         if (yol.id === "yeni")

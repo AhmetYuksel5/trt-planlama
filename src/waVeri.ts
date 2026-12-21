@@ -105,7 +105,14 @@ export const waAyarOku = async (): Promise<WaAyar> => {
     } catch {
       /* özel pencere */
     }
-    return { ...bosWaAyar(), gruplar: Object.fromEntries(GRUPLAR.map((g) => [g.id, { izle: true, kapsam: "herkes" as const }])) };
+    return {
+      ...bosWaAyar(),
+      gruplar: Object.fromEntries(GRUPLAR.map((g) => [g.id, { izle: true, kapsam: "herkes" as const }])),
+      hatlar: [
+        { id: "h-suriye", ad: "سوريا", gruplar: ["g-suriye@g.us"] },
+        { id: "h-avrupa", ad: "أوروبا", gruplar: ["g-avrupa@g.us"] },
+      ],
+    };
   }
   return { ...bosWaAyar(), ...((await (await firebaseYukle()).waAyarGetir()) ?? {}) };
 };

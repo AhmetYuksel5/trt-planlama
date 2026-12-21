@@ -1,11 +1,11 @@
-import { KeyRound, Loader2, MessageCircle } from "lucide-react";
+import { KeyRound, Loader2, MessageCircle, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Kart, Rozet, bildir } from "../bilesenler/Parcalar";
 import { gecenSure, useDil, type Anahtar } from "../dil";
 import { GERCEK } from "../kip";
-import { useVeri } from "../veri";
+import { kimlik, useVeri } from "../veri";
 import { useWaDurum, waAyarOku, waAyarYaz, waBotHesabiOlustur, waNumaralariEsitle } from "../waVeri";
-import { nabizUyarisi, type GrupKapsami, type WaAyar } from "../whatsapp";
+import { nabizUyarisi, type GrupKapsami, type WaAyar, type WaHat } from "../whatsapp";
 
 /*
  * Ayarlar › WhatsApp (yalnız tam yönetici; kural da ayar/whatsapp'ı yalnız ona yazdırıyor). Bot hesabı,
@@ -23,6 +23,7 @@ export function WhatsAppAyari() {
   const [ayar, setAyar] = useState<WaAyar | null>(null);
   const [yeniHesap, setYeniHesap] = useState<{ eposta: string; sifre: string } | null>(null);
   const [mesgul, setMesgul] = useState(false);
+  const [yeniHat, setYeniHat] = useState("");
 
   useEffect(() => {
     let iptal = false;
@@ -57,6 +58,17 @@ export function WhatsAppAyari() {
     const eski = ayar.gruplar[id] ?? { izle: false, kapsam: "herkes" as const };
     void yaz({ gruplar: { ...ayar.gruplar, [id]: { ...eski, ...g } } });
   };
+  // Muhabir hatları: ad ve izlenen gruplardan seçim; hat silinince gruplar izlenmeye devam eder.
+  const hatlar = ayar.hatlar ?? [];
+  const hatYaz = (l: WaHat[]) => void yaz({ hatlar: l });
+  const hatEkle = () => {
+    const ad = yeniHat.trim();
+    if (!ad) return;
+    hatYaz([...hatlar, { id: kimlik("h"), ad, gruplar: [] }]);
+    setYeniHat("");
+  };
+  const hatDegistir = (id: string, d: Partial<WaHat>) => hatYaz(hatlar.map((h) => (h.id === id ? { ...h, ...d } : h)));
+  const hatGrubu = (h: WaHat, g: string, var_: boolean) => hatDegistir(h.id, { gruplar: var_ ? [...h.gruplar, g] : h.gruplar.filter((x) => x !== g) });
   const hesapOlustur = async () => {
     if (ayar.botUid && !confirm(t("waBotYenileOnay"))) return;
     setMesgul(true);
@@ -135,6 +147,53 @@ export function WhatsAppAyari() {
               })}
             </ul>
           )}
+        </div>
+
+        <div data-wa-hat-ayar>
+          <div className="alan-etiket">{t("waHatlar")}</div>
+          <ul className="liste wa-hat-listesi">
+            {hatlar.map((h) => (
+              <li key={h.id} className="wa-hat-ayari" data-wa-hat-ayari={h.id}>
+                <div className="satir">
+                  <input
+                    className="girdi"
+                    defaultValue={h.ad}
+                    aria-label={t("waHatAdi")}
+                    onBlur={(e) => {
+                      const ad = e.target.value.trim();
+                      if (ad && ad !== h.ad) hatDegistir(h.id, { ad });
+                    }}
+                    data-wa-hat-adi={h.id}
+                  />
+                  <button type="button" className="dugme dugme-ikon" aria-label={t("waHatSil")} onClick={() => confirm(t("waHatSilOnay")) && hatYaz(hatlar.filter((x) => x.id !== h.id))} data-wa-hat-sil={h.id}>
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+                <div className="cipler">
+                  {gruplar
+                    .filter((g) => ayar.gruplar[g.id]?.izle)
+                    .map((g) => (
+                      <label key={g.id} className="onay cip">
+                        <input type="checkbox" checked={h.gruplar.includes(g.id)} onChange={(e) => hatGrubu(h, g.id, e.target.checked)} data-wa-hat-grup={`${h.id}|${g.id}`} />
+                        <bdi>{g.ad}</bdi>
+                      </label>
+                    ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <form
+            className="satir"
+            onSubmit={(e) => {
+              e.preventDefault();
+              hatEkle();
+            }}
+          >
+            <input className="girdi" value={yeniHat} onChange={(e) => setYeniHat(e.target.value)} placeholder={t("waHatAdi")} aria-label={t("waHatAdi")} data-wa-yeni-hat />
+            <button type="submit" className="dugme dugme-ikincil" disabled={!yeniHat.trim()} data-wa-hat-ekle>
+              <Plus size={16} /> {t("waHatEkle")}
+            </button>
+          </form>
         </div>
 
         <label>

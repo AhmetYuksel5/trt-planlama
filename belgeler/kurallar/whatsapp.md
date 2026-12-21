@@ -100,3 +100,16 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
 - Kural (`firestore.rules → waTakipGecerli`): bot yalnız `wa-takip-*` okur/yazar; `m` tek kişi ve
   `muhabirIdleri`'nde, `j` içinde id, muhabirId, durum takip, kanal whatsapp zorunlu; silinmiş ya da
   durumu değişmiş belgeyi güncelleyemez. Test `testler/whatsapp-bot.mjs` (emülatör).
+
+## Muhabir hatları
+
+- İzlenen gruplar konuya göre "hat"ta toplanır (Filistin, Sudan…). "Masa" denmez: haber merkezinin
+  masalarıyla (Ekonomi, Spor) karışıyordu. Arapçası خطوط المراسلين.
+- Tanım `ayar/whatsapp` içinde `hatlar` (ad + grup kimlikleri); Ayarlar › WhatsApp'ta tam yönetici
+  ekler, adını değiştirir, izlenen gruplardan seçer, siler. Hat silinince gruplar izlenmeye devam eder.
+  Bot hatları okumaz.
+- Her hattın kendi bağlantısı `#/whatsapp/<hatId>`; WhatsApp sayfasının üstünde "Tümü" + hat sekmeleri.
+- Hatta gönderiler mesaj satırı değil gelişme kartı (`waGelismeleri`): yalnız gelen ve işe yarar
+  mesajlar; aynı kişinin aynı gruba 15 dakika içindeki art arda gönderileri tek kart; ilk cümle
+  (140 karaktere kadar) başlık, kalanı gövde; muhabir, şehri, grup, saat aralığı, görsel/video sayısı,
+  bağlantıdaki aktarım kartları. Gün gün, en yeni üstte.

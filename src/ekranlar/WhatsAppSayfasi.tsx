@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCheck, FileText, Image, Loader2, MapPin, MessageCircle, Mic, Search, UserRound, Video } from "lucide-react";
+import { AlertTriangle, CheckCheck, FileText, Image, Loader2, MapPin, MessageCircle, Mic, Radio, Search, UserRound, Video } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { BaglantiliMetin } from "../bilesenler/BaglantiliMetin";
 import { Avatar, Bos, Icerik, Kart, NotKutu, Rozet } from "../bilesenler/Parcalar";
@@ -8,9 +8,10 @@ import { GERCEK } from "../kip";
 import { bugun, gunEkle, yerelGun } from "../tarih";
 import { useVeri, type Kisi } from "../veri";
 import { useWaDurum, useWaMesajlari, waAyarOku } from "../waVeri";
-import { WA_TURLERI, maskeliNumara, nabizUyarisi, numaraAnahtari, numaraHaritasi, waSuz, type NabizUyarisi, type WaAyar, type WaTur, type WhatsAppMesaji } from "../whatsapp";
+import { WA_TURLERI, maskeliNumara, nabizUyarisi, numaraAnahtari, numaraHaritasi, waGelismeleri, waSuz, type NabizUyarisi, type WaAyar, type WaGelisme, type WaTur, type WhatsAppMesaji } from "../whatsapp";
 import { useAdimDurumu } from "../yol";
 import { SayfaBasi } from "./ana/Planlama";
+import { sehirAdi } from "../etiketler";
 
 /*
  * WhatsApp sayfası (kullanıcı: gruplarda kimin ne gönderdiği önemli). Bot yalnız seçilen grupları ve kayıtlı
@@ -24,7 +25,7 @@ const TUR_ADI: Record<WaTur, Anahtar> = { metin: "waTurMetin", foto: "waTurFoto"
 const TUR_IKONU: Partial<Record<WaTur, ReactNode>> = { foto: <Image size={14} />, video: <Video size={14} />, belge: <FileText size={14} />, ses: <Mic size={14} />, konum: <MapPin size={14} />, kisi: <UserRound size={14} /> };
 const UYARI_ADI: Record<NabizUyarisi, Anahtar> = { calismiyor: "waUyariCalismiyor", kopuk: "waUyariKopuk", eslestir: "waUyariEslestir", canliYok: "waUyariCanliYok" };
 
-export default function WhatsAppSayfasi() {
+export default function WhatsAppSayfasi({ hatId }: { hatId?: string }) {
   const { t, dil, ad } = useDil();
   const v = useVeri();
   const [gunSirasi, setGunSirasi] = useState(0);
@@ -44,14 +45,17 @@ export default function WhatsAppSayfasi() {
   const kisiler = numaraHaritasi(v.kisiler);
   const uyari = GERCEK && durum !== undefined ? nabizUyarisi(durum?.nabiz) : null;
 
-  const tum = mesajlar ?? [];
+  // Muhabir hattı seçiliyse yalnız onun grupları; liste gelişme kartı olarak (waGelismeleri).
+  const hatlar = ayar?.hatlar ?? [];
+  const hat = hatlar.find((h) => h.id === hatId);
+  const tum = (mesajlar ?? []).filter((m) => !hat || hat.gruplar.includes(m.sohbet));
   const liste = waSuz(tum, { grup, kisi, tur, isimeYarar, ara: aranan }, kisiler);
   /*
    * Grup süzgeci: Ayarlar'da izlenen gruplar (adı botun listesinden) ve mesajı gelen gruplar (kullanıcı: gruplar
    * Ayarlar'da görünüp seçiliyordu ama sayfada yoktu; liste yalnız gelen mesajlardan çıkıyordu).
    */
   const izlenen = Object.entries(ayar?.gruplar ?? {})
-    .filter(([, g]) => g.izle)
+    .filter(([id, g]) => g.izle && (!hat || hat.gruplar.includes(id)))
     .map(([id]) => [id, durum?.gruplar.find((g) => g.id === id)?.ad ?? ""] as [string, string])
     .filter(([, a]) => a);
   const gruplar = [...new Map([...izlenen, ...tum.filter((m) => m.grup).map((m) => [m.sohbet, m.sohbetAdi || m.sohbet] as [string, string])]).entries()].sort((a, b) => a[1].localeCompare(b[1]));
@@ -67,7 +71,19 @@ export default function WhatsAppSayfasi() {
 
   return (
     <>
-      <SayfaBasi ikon={<MessageCircle size={26} />} baslik={t("mWhatsApp")} alt={mesajlar ? t("waOzet", { n: liste.length, g: gun }) : undefined} />
+      <SayfaBasi ikon={<MessageCircle size={26} />} baslik={hat ? hat.ad : t("mWhatsApp")} alt={mesajlar ? t("waOzet", { n: liste.length, g: gun }) : undefined} />
+      {hatlar.length > 0 && (
+        <nav className="wa-hatlar" aria-label={t("waHatlar")} data-wa-hatlar>
+          <a href="#/whatsapp" className={`cip cip-dugme${hat ? "" : " secili"}`} aria-current={hat ? undefined : "page"}>
+            {t("waTumu")}
+          </a>
+          {hatlar.map((h) => (
+            <a key={h.id} href={`#/whatsapp/${h.id}`} className={`cip cip-dugme${hat?.id === h.id ? " secili" : ""}`} aria-current={hat?.id === h.id ? "page" : undefined} data-wa-hat={h.id}>
+              <Radio size={14} /> <bdi>{h.ad}</bdi>
+            </a>
+          ))}
+        </nav>
+      )}
       {uyari && (
         <NotKutu ton="uyari" ikon={<AlertTriangle size={16} />}>
           <span data-wa-uyari={uyari}>{t(UYARI_ADI[uyari])}</span>
@@ -108,18 +124,36 @@ export default function WhatsAppSayfasi() {
             <CheckCheck size={14} /> {t("waIsimeYarar")}
           </button>
           <span className="bosluk-esnek" />
-          <div className="sekmeler kucuk" role="tablist">
+          {!hat && <div className="sekmeler kucuk" role="tablist">
             {(["akis", "kisi"] as const).map((g) => (
               <button key={g} type="button" role="tab" aria-selected={gorunum === g} className={gorunum === g ? "acik" : ""} onClick={() => setGorunum(g)} data-wa-gorunum={g}>
                 {t(g === "akis" ? "waAkis" : "waKisiyeGore")}
               </button>
             ))}
-          </div>
+          </div>}
         </div>
         {!mesajlar ? (
           <Loader2 size={18} className="donen" />
         ) : liste.length === 0 ? (
           <Bos metin={t("waYok")} />
+        ) : hat ? (
+          // Hatta gönderiler gelişme haber gibi (kullanıcı: WhatsApp mesajı gibi değil), gün gün.
+          gunlere(liste).map(([g, l]) => {
+            const gelismeler = waGelismeleri(l);
+            if (!gelismeler.length) return null;
+            return (
+              <section key={g} className="wa-gun" data-wa-gun={g}>
+                <h3 className="oneri-gun-basi">
+                  {gunAdi(g)} <em>{gelismeler.length}</em>
+                </h3>
+                <div className="wa-gelismeler">
+                  {gelismeler.map((x) => (
+                    <GelismeKarti key={x.id} g={x} kisi={kisiler.get(numaraAnahtari(x.numara))} />
+                  ))}
+                </div>
+              </section>
+            );
+          })
         ) : gorunum === "akis" ? (
           gunlere(liste).map(([g, l]) => (
             <section key={g} className="wa-gun" data-wa-gun={g}>
@@ -176,6 +210,67 @@ function KisiyeGore({ liste, kisiler }: { liste: WhatsAppMesaji[]; kisiler: Map<
           );
         })}
     </div>
+  );
+}
+
+/*
+ * Gelişme kartı (kullanıcı: güzel bir tasarımla, haber gibi): muhabir, şehri, grup ve saat; ilk cümle başlık,
+ * kalanı gövde; görsel ve video sayısı; bağlantıdaki transferler. Art arda gönderiler tek kartta.
+ */
+function GelismeKarti({ g, kisi }: { g: WaGelisme; kisi?: Kisi }) {
+  const { t, ad } = useDil();
+  const v = useVeri();
+  const saat = saatYaz(g.bas) + (g.son !== g.bas ? `–${saatYaz(g.son)}` : "");
+  const tumMetin = g.mesajlar.map((m) => m.metin ?? "").join("\n");
+  return (
+    <article className="wa-gelisme" data-wa-gelisme={g.id}>
+      <header className="wa-gelisme-ust">
+        <Avatar kisi={kisi} boy="kucuk" />
+        <div className="wa-gelisme-kim">
+          {kisi ? (
+            <a href={`#/muhabirler/${kisi.id}`} data-wa-gonderen={kisi.id}>
+              <b>
+                <bdi>{ad(kisi)}</bdi>
+              </b>
+            </a>
+          ) : (
+            <b data-wa-gonderen="kayitsiz">
+              <bdi>{g.ad || maskeliNumara(g.numara)}</bdi>
+            </b>
+          )}
+          <small className="soluk">
+            {[kisi?.sehir && sehirAdi(kisi.sehir, undefined, v), g.sohbetAdi].filter(Boolean).map((x, i) => (
+              <span key={i}>
+                {i ? " · " : ""}
+                <bdi>{x}</bdi>
+              </span>
+            ))}
+          </small>
+        </div>
+        <time className="wa-gelisme-saat">{saat}</time>
+      </header>
+      {g.baslik && (
+        <h4 className="wa-gelisme-baslik">
+          <Icerik>{g.baslik}</Icerik>
+        </h4>
+      )}
+      {g.govde && (
+        <Icerik blok className="wa-gelisme-govde">
+          <BaglantiliMetin>{g.govde}</BaglantiliMetin>
+        </Icerik>
+      )}
+      {Object.keys(g.medya).length > 0 && (
+        <div className="wa-gelisme-medya">
+          {(Object.entries(g.medya) as [WaTur, number][]).map(([tr, n]) => (
+            <span key={tr} className="cip cip-kucuk" data-wa-medya={tr}>
+              {TUR_IKONU[tr]} {t(TUR_ADI[tr])}
+              {n > 1 ? ` ×${n}` : ""}
+            </span>
+          ))}
+        </div>
+      )}
+      {tumMetin.trim() && <TransferKartlari metin={tumMetin} zaman={g.bas} />}
+    </article>
   );
 }
 

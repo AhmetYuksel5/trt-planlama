@@ -58,7 +58,68 @@ export interface WaAyar {
    */
   muhabirler?: Record<string, { id: string; ulke: string }>;
   muhabirIdleri?: string[];
+  /** Muhabir hatları (Filistin, Sudan…): izlenen grupları konuya göre toplar; bot okumaz. */
+  hatlar?: WaHat[];
 }
+
+/*
+ * Muhabir hattı (kullanıcı: seçilen grupları muhabir masası gibi bir bağlantıda topla, konuya göre; muhabir
+ * gönderileri orada WhatsApp mesajı gibi değil gelişme haber gibi görünsün). "Masa" denmedi: haber merkezinin
+ * masalarıyla (Ekonomi, Spor) karışıyordu. `#/whatsapp/<id>`.
+ */
+export interface WaHat {
+  id: string;
+  ad: string;
+  gruplar: string[];
+}
+
+/*
+ * Hattaki gelişme: aynı kişinin aynı gruptaki art arda gönderileri (aralarında en çok `BIRLESTIRME_DK`) tek
+ * gelişme; ilk metnin ilk cümlesi başlık, kalanı gövde, görsel ve video sayısı. Yalnız işe yarar gönderiler.
+ */
+export interface WaGelisme {
+  id: string;
+  numara: string;
+  ad?: string;
+  sohbetAdi?: string;
+  bas: string;
+  son: string;
+  baslik: string;
+  govde: string;
+  medya: Partial<Record<WaTur, number>>;
+  mesajlar: WhatsAppMesaji[];
+}
+export const BIRLESTIRME_DK = 15;
+
+/* İlk cümle (Arapça ve Latin noktalama; satır sonu da cümle sonu), çok uzunsa kesilir. */
+export const ilkCumle = (metin: string): [string, string] => {
+  const t = metin.trim();
+  const m = /^(.{12,}?[.!?؟。\n])(\s|$)/s.exec(t);
+  const bas = (m ? m[1] : t).replace(/\n/g, " ").trim();
+  const kisa = bas.length > 140 ? bas.slice(0, 137).replace(/\s+\S*$/, "") + "…" : bas;
+  return [kisa, m ? t.slice(m[0].length).trim() : bas.length > 140 ? t : ""];
+};
+
+export const waGelismeleri = (l: WhatsAppMesaji[]): WaGelisme[] => {
+  const sirali = l.filter((m) => !m.giden && isimeYarar(m)).sort((a, b) => a.zaman.localeCompare(b.zaman));
+  const sonuc: WaGelisme[] = [];
+  for (const m of sirali) {
+    const s = sonuc[sonuc.length - 1];
+    const ayni = s && s.numara === m.numara && s.mesajlar[0].sohbet === m.sohbet && new Date(m.zaman).getTime() - new Date(s.son).getTime() <= BIRLESTIRME_DK * 60_000;
+    if (ayni) {
+      s.mesajlar.push(m);
+      s.son = m.zaman;
+    } else sonuc.push({ id: m.id, numara: m.numara, ad: m.ad, sohbetAdi: m.sohbetAdi, bas: m.zaman, son: m.zaman, baslik: "", govde: "", medya: {}, mesajlar: [m] });
+  }
+  for (const g of sonuc) {
+    const metinler = g.mesajlar.map((m) => (m.metin ?? "").trim()).filter(Boolean);
+    const [b, kalan] = ilkCumle(metinler[0] ?? "");
+    g.baslik = b;
+    g.govde = [kalan, ...metinler.slice(1)].filter(Boolean).join("\n\n");
+    for (const m of g.mesajlar) if (m.tur !== "metin") g.medya[m.tur] = (g.medya[m.tur] ?? 0) + 1;
+  }
+  return sonuc.reverse();
+};
 export const SAKLAMA_GUN = 30;
 export const bosWaAyar = (): WaAyar => ({ saklamaGun: SAKLAMA_GUN, gruplar: {}, numaralar: [] });
 
