@@ -246,7 +246,7 @@ const gmt = (iso: string) => {
  * küçük resim yoksa açık yeşil-petrol zemin. Oynat düğmesi bandın üstündeki alanın ortasında (ızgaranın
  * ilk satırı): bandın üstüne binmesin. Listedeki karoda yalnız biçim, süre ve yer: başlık ve künye yanında.
  */
-function Kapak({ o, kucuk = false, children }: { o: VitrinOgesi; kucuk?: boolean; children?: ReactNode }) {
+export function Kapak({ o, kucuk = false, children }: { o: VitrinOgesi; kucuk?: boolean; children?: ReactNode }) {
   const { t, ad } = useDil();
   const v = useVeri();
   const [resimYok, setResimYok] = useState(false);

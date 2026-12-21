@@ -10,11 +10,11 @@ import { raporHaftalari } from "../../oneriRaporu";
 import { ALAN_ADI } from "../program/masaAdlari";
 import { AKTIF_ALANLAR, MASA_BIRIMLERI, MASA_YOLU, bugunkuProgramlar, icerikDurumAlani, masaIcerikleri, type MasaBirimi } from "../../programMasasi";
 import { rapor } from "../../rapor";
-import { HABER_ALANLARI, TALIMAT_SONUCU, bugunSahada, haberMasasi, type HaberAlani, guneGore, haftalikYayin, kapakRengi, sonIcerikler, yakinGorevler } from "../../salon";
+import { HABER_ALANLARI, TALIMAT_SONUCU, bugunSahada, haberMasasi, type HaberAlani, guneGore, haftalikYayin, sonIcerikler, yakinGorevler } from "../../salon";
 import { bugun, gunEkle } from "../../tarih";
-import { paketVideosu, youtubeKimligi } from "../../vitrin";
+import { paketVideosu, type VitrinOgesi } from "../../vitrin";
 import { PaketMetniKarti } from "../../bilesenler/PaketMetni";
-import { PaketOynaticisi } from "../Videolar";
+import { Kapak as VideoKapagi, PaketOynaticisi } from "../Videolar";
 import { kisiBul, useVeri, type Kisi, type Paket } from "../../veri";
 import { birimAdi } from "../../yapi";
 import { isEkleyebilir, kapsam, talimatVerebilir } from "../../yetki";
@@ -644,17 +644,23 @@ const kisiVeYer = (p: Paket, ad: string) => [p.inhouse ? p.muhabirAdi : ad, p.in
 function IcerikKarti({ p, gun, ac }: { p: Paket; gun: string; ac: (x: IcerikAcik) => void }) {
   const { t, dil, ad } = useDil();
   const v = useVeri();
-  const yt = p.video ? youtubeKimligi(p.video) : undefined;
-  const video = !!paketVideosu(v, p)?.oge;
+  const oge = paketVideosu(v, p)?.oge;
+  const video = !!oge;
+  /*
+   * Kapak Videolar'ınkiyle aynı (kullanıcı: kapak eski haline dönmüş; salonda düz renk geçişi kalmıştı): biçim, süre,
+   * yer bandı, ortada oynat. Videosu olmayan paketin kapağı da aynı levha, oynatsız.
+   */
+  const kapak: VitrinOgesi = oge ?? { paket: p, video: "", zaman: p.guncelleme, transfer: null, grup: "once" };
   return (
     <article className="sl-icerik" data-sl-icerik={p.id}>
-      <button type="button" className="sl-kapak" style={yt ? undefined : { background: kapakRengi(p.id) }} onClick={() => ac({ p, gun, tur: video ? "video" : "bilgi" })} aria-label={t(video ? "vtOynat" : "slPaketBilgisi")} data-sl-icerik-video={video || undefined}>
-        {yt && <img src={`https://i.ytimg.com/vi/${yt}/hqdefault.jpg`} alt="" loading="lazy" />}
-        {video && (
-          <span className="sl-oynat" aria-hidden="true">
-            <Play size={18} fill="currentColor" />
-          </span>
-        )}
+      <button type="button" className="sl-kapak" onClick={() => ac({ p, gun, tur: video ? "video" : "bilgi" })} aria-label={t(video ? "vtOynat" : "slPaketBilgisi")} data-sl-icerik-video={video || undefined}>
+        <VideoKapagi o={kapak} kucuk>
+          {video && (
+            <span className="vt-oynat" aria-hidden="true">
+              <Play size={22} />
+            </span>
+          )}
+        </VideoKapagi>
       </button>
       <button type="button" className="sl-icerik-govde" onClick={() => ac({ p, gun, tur: "bilgi" })} data-sl-icerik-bilgi>
         <Icerik blok>{p.baslik}</Icerik>

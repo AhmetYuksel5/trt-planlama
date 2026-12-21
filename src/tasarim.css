@@ -5370,13 +5370,12 @@ html.yeni-tasarim .salon-sayfasi .menu[class*="masa-"] { --masa-menu: var(--sl-a
 .sl-icerik { display: flex; flex-direction: column; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 14px; overflow: hidden; color: inherit; text-decoration: none; min-inline-size: 0; }
 .sl-icerik:hover { border-color: var(--sl-altin); }
 .sl-kapak { position: relative; aspect-ratio: 16 / 9; display: grid; place-items: center; background: var(--yuzey-3); overflow: hidden; inline-size: 100%; border: 0; padding: 0; cursor: pointer; color: inherit; }
-.sl-kapak:hover .sl-oynat { transform: scale(1.08); background: rgba(10, 19, 36, .7); }
-.sl-oynat { transition: transform .25s ease, background-color .25s ease; }
 .sl-icerik-govde { inline-size: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; flex: 1; align-content: start; }
 .sl-icerik-govde:hover .icerik-blok { color: var(--sl-altin); }
 .sl-kapak:focus-visible, .sl-icerik-govde:focus-visible { outline: 2px solid var(--sl-altin); outline-offset: -2px; }
-.sl-kapak img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
-.sl-oynat { position: relative; inline-size: 44px; block-size: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(10, 19, 36, .5); border: 1px solid rgba(255, 255, 255, .4); backdrop-filter: blur(4px); }
+/* Kapak Videolar'ınki (Kapak): kartı doldurur, köşeyi kart verir; üzerine gelince oynat büyür. */
+.sl-kapak > .vt-kapak { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
+.sl-kapak:hover .vt-oynat { transform: scale(1.06); background: #2fa88d; }
 .sl-icerik-govde { display: grid; gap: 8px; padding: 12px 14px 14px; }
 .salon .sl-icerik-govde .icerik-blok { text-align: right; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-block-size: 3.2em; }
 .sl-icerik-govde small { display: flex; justify-content: space-between; gap: 8px; color: var(--silik); font-size: var(--punto-mini); }

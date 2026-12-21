@@ -101,7 +101,7 @@
     tarihle, önümüzdeki 7 günün görevleri). Karar bekleyen sayısı yok. Sonra numaralı bölümler (I, II…): planlar son hali (Next Day
     yarının başlıkları, Weekly'nin dosyaları, sıradaki özel yayın; "oku" belgeyi açar), kapsamdaki
     masalar (dört alanın sayısı, bugünkü programlar; karar yok), yayına giren içerikler (kapak,
-    muhabir, yer, gün; YouTube'sa küçük resmi, değilse paketten türeyen sakin degrade), ekip (ayın en
+    muhabir, yer, gün; kapak Videolar'ınki: `Videolar.tsx → Kapak`, biçim, süre, yer bandı, videoluda ortada oynat; kullanıcı: düz degrade eski görünüyordu), ekip (ayın en
     çok iş bitirenleri, son 8 haftanın çizgisi, bugün sahada), raporlar (kapak), en altta
     talimatlarınız tek sözcük sonuçla ("Planlama'da", "planda", "üretimde", "yayına girdi").
     Bölümler sorumluluktan: plan ve özel yayın Planlama kapsamdaysa, ekip ve sahada muhabir varsa.
