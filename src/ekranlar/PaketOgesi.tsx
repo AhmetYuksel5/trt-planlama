@@ -6,9 +6,9 @@ import { gecenSure, saatYaz, tarihYaz, useDil } from "../dil";
 import { paketKunyesi, type KunyeSatiri } from "../kunye";
 import { yerelGun } from "../tarih";
 import { SERVIS_ADI, transferCoz } from "../transfer";
-import { anaVideoYap, paketAciklamasiniPostadanAl } from "../eylemler";
+import { anaVideoYap, paketAciklamasiniPostadanAl, paketVideosunuPostadanAl } from "../eylemler";
 import { postaGorebilir, yapabilir } from "../yetki";
-import { postadakiMukaddimeler } from "../postaVideo";
+import { postadakiMukaddimeler, postadakiVideolar } from "../postaVideo";
 import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
 import { muhabirEkraniMi } from "../yapi";
 import { paketVideosu } from "../vitrin";
@@ -155,39 +155,79 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
 function PostadanAciklama({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const { t } = useDil();
   const v = useVeri();
-  const [acik, setAcik] = useState(false);
+  const [acik, setAcik] = useState<"" | "aciklama" | "video">("");
   if (paket.durum === "iptal" || !yapabilir(ben, "planDuzenle") || !postaGorebilir(ben)) return null;
   const adaylar = postadakiMukaddimeler(v, paket).filter((x) => x.metin !== (paket.aciklama ?? "").trim());
-  if (!adaylar.length) return null;
+  // Video yalnız boşsa ya da iade edildiyse (postadakiVideolar: yazışmadaki bağlantılar, gönderen kim olursa olsun).
+  const videolar = !paket.video?.trim() || paket.videoIade ? postadakiVideolar(v, paket) : [];
+  if (!adaylar.length && !videolar.length) return null;
+  const dugme = (tur: "aciklama" | "video", say: number) => (
+    <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => setAcik(acik === tur ? "" : tur)} aria-expanded={acik === tur} data-postadan-al={tur === "aciklama" ? "mukaddime" : "video"}>
+      <Mail size={15} /> {t("pmPostadanAl")} <em>{say}</em>
+    </button>
+  );
   return (
     <section className="pk-postadan" data-pk-postadan>
-      <div className="pm-posta-etiket">
-        <h2 className="pk-bolum-adi">{t("aciklama")}</h2>
-        <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => setAcik(!acik)} aria-expanded={acik} data-postadan-al="mukaddime">
-          <Mail size={15} /> {t("pmPostadanAl")} <em>{adaylar.length}</em>
-        </button>
-      </div>
-      {paket.aciklama?.trim() && <Icerik blok>{paket.aciklama}</Icerik>}
-      {acik && (
-        <ul className="pm-posta-liste" aria-label={t("pmPostadakiMukaddime")} data-postadan-liste="mukaddime">
-          {adaylar.map((x) => (
-            <li key={x.postaId} data-postadan-aday={x.postaId}>
-              <small className="soluk">{gecenSure(x.zaman)}</small>
-              <Icerik blok>{x.metin}</Icerik>
-              <button
-                type="button"
-                className="dugme dugme-ikincil dugme-kucuk"
-                onClick={() => {
-                  if (paket.aciklama?.trim() && !confirm(t("eminMisin"))) return;
-                  if (paketAciklamasiniPostadanAl(ben, paket.id, x.postaId)) setAcik(false);
-                }}
-                data-postadan-kullan
-              >
-                {t("pmBunuKullan")}
-              </button>
-            </li>
-          ))}
-        </ul>
+      {adaylar.length > 0 && (
+        <>
+          <div className="pm-posta-etiket">
+            <h2 className="pk-bolum-adi">{t("aciklama")}</h2>
+            {dugme("aciklama", adaylar.length)}
+          </div>
+          {paket.aciklama?.trim() && <Icerik blok>{paket.aciklama}</Icerik>}
+          {acik === "aciklama" && (
+            <ul className="pm-posta-liste" aria-label={t("pmPostadakiMukaddime")} data-postadan-liste="mukaddime">
+              {adaylar.map((x) => (
+                <li key={x.postaId} data-postadan-aday={x.postaId}>
+                  <small className="soluk">{gecenSure(x.zaman)}</small>
+                  <Icerik blok>{x.metin}</Icerik>
+                  <button
+                    type="button"
+                    className="dugme dugme-ikincil dugme-kucuk"
+                    onClick={() => {
+                      if (paket.aciklama?.trim() && !confirm(t("eminMisin"))) return;
+                      if (paketAciklamasiniPostadanAl(ben, paket.id, x.postaId)) setAcik("");
+                    }}
+                    data-postadan-kullan
+                  >
+                    {t("pmBunuKullan")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      {videolar.length > 0 && (
+        <>
+          <div className="pm-posta-etiket">
+            <h2 className="pk-bolum-adi">{t("pkVideo")}</h2>
+            {dugme("video", videolar.length)}
+          </div>
+          {acik === "video" && (
+            <ul className="pm-posta-liste" data-postadan-liste="video">
+              {videolar.map((x) => (
+                <li key={x.video} data-postadan-video={x.video}>
+                  <small className="soluk">{gecenSure(x.zaman)}</small>
+                  <span dir="ltr" className="pk-video-adres">
+                    {transferCoz(x.video) ? SERVIS_ADI[transferCoz(x.video)!.servis] : new URL(x.video).hostname}
+                  </span>
+                  <a href={x.video} target="_blank" rel="noopener noreferrer" className="dugme dugme-sade dugme-kucuk">
+                    {t("ac")} ↗
+                  </a>
+                  <button
+                    type="button"
+                    className="dugme dugme-ikincil dugme-kucuk"
+                    onClick={() => confirm(t("eminMisin")) && paketVideosunuPostadanAl(ben, paket.id, x.video) && setAcik("")}
+                    data-postadan-video-kullan
+                  >
+                    {t("pmBunuKullan")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </section>
   );

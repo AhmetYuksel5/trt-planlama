@@ -122,6 +122,26 @@ const formuAc = async (p, id) => {
   const d3 = await p.evaluate(() => JSON.parse(localStorage.getItem("trt-planlama-v25")));
   ok(d3.paketler.find((x) => x.id === "mk-3").aciklama === PARAGRAF, "açıklama postadaki paragrafla değişti");
   ok(d3.hareketler.some((h) => h.paketId === "mk-3" && h.tip === "mukaddimeAlindi" && h.veri?.not === "نص قديم"), "hareket: eski açıklama izde");
+  // Plana girmemiş Special Coverage içeriği (kullanıcı: yazışmada video, metin, slug görünüyor, neden çekilmiyor):
+  // Newsdesk'in yanıtındaki alıntılı WeTransfer paket sayfasında aday; Media Manager'ın slug'ı yazılır, paket kapanmaz.
+  await p.evaluate(({ once3, once1 }) => {
+    const d = JSON.parse(localStorage.getItem("trt-planlama-v25"));
+    const k = d.paketler.find((x) => x.id === "mk-2");
+    const ozelId = (d.ozel[0] || {}).id || "oz-x";
+    d.paketler.push({ ...k, id: "mk-4", baslik: "حصاد العام في بغداد للتجربة", stok: undefined, ozelId, durum: "onaylandi", video: undefined, slug: undefined, yayinlandi: undefined, aciklama: "", gorevZamani: once3 });
+    const alinti = "شكرا\n\n-----Original Message-----\nFrom: muhabir\nرابط التقرير مع الصور\nhttps://wetransfer.com/downloads/abcdef0123456789abcdef0123456789/1234567890abcdef";
+    d.postaMesajlari.push({ id: "pm-8", konuKimligi: "pm-8", kimden: "newsdesk@kurgu.example", konu: "RE: حصاد العام في بغداد للتجربة", metin: alinti, tamMetin: alinti, zaman: once1, ekler: [], kaynak: "iceAktarma" });
+    localStorage.setItem("trt-planlama-v25", JSON.stringify(d)); localStorage.setItem("trt-planlama-v25-iz", String(Date.now()));
+  }, { once3: once(3), once1: once(1) });
+  await gir(p, "pl1", "#/paketler/mk-4");
+  const b4 = p.locator("[data-pk-postadan]");
+  ok((await b4.locator('[data-postadan-al="video"]').count()) === 1, "Newsdesk yanıtındaki alıntılı video aday");
+  await b4.locator('[data-postadan-al="video"]').click();
+  p.once("dialog", (x) => x.accept());
+  await b4.locator("[data-postadan-video-kullan]").first().click();
+  await p.waitForTimeout(400);
+  const d4 = await p.evaluate(() => JSON.parse(localStorage.getItem("trt-planlama-v25")));
+  ok(/wetransfer\.com\/downloads/.test(d4.paketler.find((x) => x.id === "mk-4").video || ""), "video pakete yazıldı");
   ok(!hatalar.length, "hata yok: " + hatalar.join(" | "));
   console.log(`postadan-al: ${gec} geçti, ${kal} kaldı`);
   await b.close();

@@ -113,7 +113,8 @@ const once = (gun) => new Date(Date.now() - gun * 86400000).toISOString();
   const s = await paket("pa-sade");
   ok(s.durum === "tamamlandi" && s.slug === "OLIVE-FESTIVAL-PKG-KM" && s.yayinlandi?.planId === kur.sadePlan, "balonsuz plan paketi tamamlandı, yayınlandı");
   const t = await paket("pa-stok");
-  ok(t.durum === "onaylandi" && !t.slug && !t.yayinlandi, "plana girmemiş stok paketine postadan bir şey işlenmez");
+  // Slug bilgisi yazılır (kullanıcı: yazışmada görünen slug çekilsin), kapanış ve yayın plana girince (karıştırma).
+  ok(t.durum === "onaylandi" && t.slug === "OLD-BOOKS-PKG-KM" && !t.yayinlandi && !t.postaIle, "plana girmemiş stok paketine yalnız slug yazılır, kapanmaz ve yayınlanmaz");
 
   // 7) Geçmiş postalar (işlenmeden kayıtta duran): Posta'daki düğme önce sayar, onayla işler. Liste postası
   // (birden çok slug) ve planlamanın yazdığı slug kapatmaz; slug kayıttaki paketinkiyle aynıysa konu aranmaz.

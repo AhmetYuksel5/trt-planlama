@@ -46,9 +46,11 @@ export const fotografliPosta = (metin: string) => {
 };
 
 /** Postanın yeni yazılan kısmındaki (alıntı ve imza hariç) video bağlantıları, sırasıyla. */
-export const videoBaglantilari = (metin: string): string[] => {
-  const yeni = yeniMetin(metin) || metin;
-  const f = fotografliPosta(yeni);
+/* `alintiDahil`: alıntılanan eski yazışmadaki bağlantılar da (yalnız planlamacının seçtiği adaylar: postadakiVideolar). */
+export const videoBaglantilari = (metin: string, alintiDahil = false): string[] => {
+  const yeni = alintiDahil ? metin : yeniMetin(metin) || metin;
+  // Adaylarda fotoğraf süzgeci yok: yazışma boyu "صور" geçiyor, seçen planlamacı (bağlantıyı açıp bakabilir).
+  const f = !alintiDahil && fotografliPosta(yeni);
   return baglantiAyikla(yeni).filter((u) => videoMu(u, f));
 };
 
@@ -366,6 +368,35 @@ const raporGirisi = (ham: string): string | null => {
   return null;
 };
 
+/*
+ * Yazışmadaki video bağlantıları, gönderen kim olursa olsun (kullanıcı: Special Coverage içeriğinin yazışmasında
+ * WeTransfer görünüyor, neden çekilmiyor; muhabirin bağlantısı Newsdesk'in yanıtında alıntı olarak geliyor).
+ * Konusu paketle eşleşen (görev konusu, strap ya da strapın çoğu), görevden sonra gelen postalar; kendiliğinden
+ * yazılmaz (alıntıda başka işin bağlantısı da olabilir), paket sayfasında planlamacı seçer.
+ */
+export interface PostaVideosu {
+  postaId: string;
+  zaman: string;
+  video: string;
+}
+export const postadakiVideolar = (d: Durum, p: Paket): PostaVideosu[] => {
+  const gorev = p.takdirBildirimi?.zaman ?? p.gorevZamani;
+  const reddedilen = new Set(p.reddedilenVideolar ?? []);
+  const gorulen = new Set<string>([p.video ?? ""]);
+  const sonuc: PostaVideosu[] = [];
+  for (const m of [...(d.postaMesajlari ?? [])].sort((a, b) => b.zaman.localeCompare(a.zaman))) {
+    if (m.giden || (gorev && m.zaman < gorev)) continue;
+    const cekirdek = postaKonuCekirdegi(m.konu);
+    if (!cekirdek || !(konuDerecesi(d, p, cekirdek) > 0 || strapaYakin(p, cekirdek))) continue;
+    for (const u of videoBaglantilari(m.tamMetin || m.metin, true)) {
+      if (gorulen.has(u) || reddedilen.has(u)) continue;
+      gorulen.add(u);
+      sonuc.push({ postaId: m.id, zaman: m.zaman, video: u });
+    }
+  }
+  return sonuc;
+};
+
 /** Aynı metin iki postada geçerse bir kez. */
 export const postadakiMukaddimeler = (d: Durum, p: Paket): PostaMukaddimesi[] => {
   const gorulen = new Set<string>();
@@ -397,7 +428,14 @@ export const postadakiSluglar = (d: Durum, p: Paket): PostaSlugu[] => {
  * ya da yayını kaydedilmemiş paket. `muhabirden`: metin yalnız paketin muhabirinden; slug yazışmadaki herkesten
  * (Media Manager). En iyi eşleşen tek değilse tahmin edilmez.
  */
-export const postaninPaketi = (d: Durum, gelen: GelenEposta, muhabirden: boolean, slug?: string): Paket | null => {
+/* Plana (hazır paketlere) girmemiş stok ya da özel yayın paketi: ayrı yürür, yayın işareti postadan konmaz. */
+export const ayriPaket = (d: Pick<Durum, "planlar">, p: Paket) => (!!p.stok || !!p.ozelId) && !d.planlar.some((x) => x.hazirPaketler.includes(p.id));
+
+/*
+ * `ayriDahil`: ayrı paket de aday (kullanıcı: Special Coverage içeriğinin yazışmasında slug görünüyor, neden
+ * çekilmiyor). Yalnız bilgi yazan yol kullanır (slug); tamamlama ve yayın yine yalnız plandakine.
+ */
+export const postaninPaketi = (d: Durum, gelen: GelenEposta, muhabirden: boolean, slug?: string, ayriDahil = false): Paket | null => {
   const cekirdek = postaKonuCekirdegi(gelen.konu);
   const kimden = gelen.kimden.trim().toLowerCase();
   const zaman = gelen.zaman ?? new Date().toISOString();
@@ -405,7 +443,7 @@ export const postaninPaketi = (d: Durum, gelen: GelenEposta, muhabirden: boolean
   const uygun = (p: Paket) => {
       if (p.reddedildi || !["onaylandi", "uretimde", "tamamlandi"].includes(p.durum)) return false;
       // Stok ve özel yayın paketi ayrı yürür (kullanıcı): yalnız yayın günüyle bir planın hazır paketlerine girmişse.
-      if ((p.stok || p.ozelId) && !d.planlar.some((x) => x.hazirPaketler.includes(p.id))) return false;
+      if (!ayriDahil && ayriPaket(d, p)) return false;
       if (muhabirden && !(p.muhabirId && muhabirAdresleri(kisiBul(d, p.muhabirId)).includes(kimden))) return false;
       const gorev = p.takdirBildirimi?.zaman ?? p.gorevZamani;
       if (gorev && gorev > zaman) return false;

@@ -735,7 +735,13 @@
   postaninPaketi`: konusu görev postasının konusu ya da strapıyla eşleşen, görevden sonra; en iyi eşleşen
   tek değilse dokunulmaz.
 - Stok ve özel yayın paketi ayrı yürür: yalnız yayın günüyle bir planın hazır paketlerine girmişse bu yoldan
-  geçer (kullanıcı: karıştırma).
+  geçer (kullanıcı: karıştırma). Plana girmemişte (`postaVideo.ts → ayriPaket`) yalnız slug yazılır (kullanıcı:
+  Special Coverage içeriğinin yazışmasında slug görünüyor, neden çekilmiyor; `slugKapanisi` `yalniz`): kapanış,
+  "Posta yoluyla" işareti ve yayın plana girince.
+- Paket sayfasında "Video · Postadan al" (`PostadanAciklama`, `postadakiVideolar`, `paketVideosunuPostadanAl`):
+  paketin videosu yoksa ya da iade edildiyse, yazışmadaki video bağlantıları gönderen kim olursa olsun
+  (muhabirin bağlantısı çoğu zaman Newsdesk'in yanıtında alıntı; `videoBaglantilari(…, alintiDahil)`, fotoğraf
+  süzgeci yok); planlamacı seçer, kendiliğinden yazılmaz (alıntıda başka işin bağlantısı olabilir).
 - Metin: muhabirin postasındaki mukaddime, metin (röportajlar içinde), stand (`postaParcalari`) paket metin
   durağındayken parça olarak ilgili kontrole düşer (`parcaIlkAsama`); aynı türden parça zaten gönderilmişse
   yazılmaz, iade edilmişin yerine geçer. Parçada "Postadan" (`MetinParcasi.posta`).
