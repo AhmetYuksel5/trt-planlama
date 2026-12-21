@@ -702,10 +702,23 @@
 - Video: metin kontrolleri bitmemişken video postayla gelirse bekleyen parçalar "kontrol posta yoluyla
   geçildi" (`posta.gecti`) sayılır, metin durağı geçilir (`adimIlerle` `postaIle`); hareket
   `postaIleGecti`, sistemin adıyla. Geçmiş tarama bunu yapmaz, yalnız yeni posta.
-- Slug: yazışmadaki kim gönderirse (Media Manager); paketin slug'ı yazılır, kalan aşamalar postayla
-  geçilir, üretim tamamlanır (yayına hazır, sistem). Plandaki paket postanın günüyle yayınlandı
-  (`yayinlandi.kisiId` sistem); planın hazır paket eşitlemesi planın kendi paketinin bu izine dokunmaz.
-  Hareket `postaIleTamamlandi`.
+- Slug (`eylemler.ts → slugKapanisi`): gerçek yazışmalarda sıra muhabir metni ve video, Newsdesk slug,
+  Media Manager slug (son hali). Kapanış Newsdesk'in, Media Manager'ın ya da başka bir masanın postasıyla;
+  planlamanın (görev postasında slug'ı baştan yazabiliyor) ve paketin muhabirinin postası kapatmaz. Paketin
+  slug'ı yazılır, kalan aşamalar postayla geçilir, üretim tamamlanır (yayına hazır, sistem). Plandaki paket
+  yayınlandı (`yayinlandi.kisiId` sistem); gün slug'daki günden (`…-PKG-MAH-1200-18`: 18'i; `slugGunu`),
+  yoksa postanın günü. Planın hazır paket eşitlemesi planın kendi paketinin bu izine dokunmaz. Hareket
+  `postaIleTamamlandi`, paket başına bir kez (`postaIle.slug`); sonra gelen düzeltilmiş slug yalnız yazılır.
+  - Birden çok farklı kod geçen posta listedir (planlamanın plan postası): slug sayılmaz.
+  - Slug kayıttaki bir paketinkiyle aynıysa konu aranmaz (`postaninPaketi(…, slug)`).
+  - Ad kısmı benzemeyen slug (aynı iplikte başka işin kodu) paketin slug'ının üstüne yazılmaz
+    (`ayniIsinSlugu`: PKG'den önceki adın ilk dört harfi).
+- Geçmiş postalar (kullanıcı: kayıtlı paketler de güncellensin): Posta sayfasında "Geçmiş postalardan
+  üretim aşamalarını işle" (`data-posta-asama-isle`, `paketGorevVer`): önce kapanacak paket sayısını sorar
+  (`gecmisPostaAsamaSayisi`), onayla bütün gelen postaları en eskiden yeniye aynı kuralla işler
+  (`gecmisPostaAsamalari`); ikinci kez basmak bir şey değiştirmez. Gerçek veride önce bellekte denendi
+  (4.234 posta, 476 paket): 24 paket slug'la kapanıyor, 8 pakete video yazılıyor; metin parçası işlenmiyor,
+  çünkü gerçek paketlerin çoğu üretim balonundan geçmiyor (metin durağında paket yok).
 - Sorumluluk (kullanıcı: otomatik kayıt hata payı taşır, kimse sorumlu tutulmasın): postayla geçen aşama
   `Paket.postaIle`'de; kutuda "Posta yoluyla · otomatik" ve not, süre ve iade yazılmaz, künye yazılmaz,
   hareket sistemin adıyla. Biten pakette (aşamalar sade görünür) yapım çizgisinin altında tek satır.

@@ -2581,6 +2581,9 @@ const M = {
   bPostaTekrar: m("Bu posta zaten eklenmiş", "هذا البريد مُضاف من قبل", "This mail was already added"),
   // Kapıdan posta çekme (EWS)
   postaCek: m("Postaları yenile", "تحديث البريد", "Refresh mail"),
+  paIsle: m("Geçmiş postalardan üretim aşamalarını işle", "معالجة مراحل الإنتاج من الرسائل السابقة", "Record production stages from past emails"),
+  paIsleSoru: m("Geçmiş görev yazışmaları işlenecek: slug'la kapanacak paket {n}. Videolar ve metinler de yazılır; hepsi \"posta yoluyla · otomatik\" işaretli. Devam edilsin mi?", "ستتم معالجة مراسلات التكليف السابقة: {n} تقرير سيُغلق بالاسم المرجعي. تُضاف الفيديوهات والنصوص أيضاً، وكلها بعلامة «عبر البريد · تلقائي». هل نتابع؟", "Past assignment threads will be processed: {n} packages close by slug. Videos and texts are added too, all marked \"via mail · automatic\". Continue?"),
+  paIslendi: m("{kapanan} paket kapandı, {video} video, {metin} metin yazıldı", "أُغلق {kapanan} تقريراً، وأُضيف {video} فيديو و{metin} نصاً", "{kapanan} packages closed, {video} videos and {metin} texts added"),
   pvTara: m("Geçmiş postalardaki videoları pakete yaz", "إضافة روابط الفيديو من الرسائل السابقة إلى التقارير", "Add video links from past emails to packages"),
   pvBaslik: m("Postadaki videolar · son 45 gün", "روابط الفيديو في البريد · آخر 45 يومًا", "Videos in mail · last 45 days"),
   pvOzet: m("{y} pakete yazıldı · {n} posta eşleşmedi", "أُضيف إلى {y} تقرير · {n} رسالة لم تُطابَق", "{y} written to packages · {n} emails unmatched"),

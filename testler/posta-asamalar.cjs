@@ -90,12 +90,13 @@ const once = (gun) => new Date(Date.now() - gun * 86400000).toISOString();
   ok((await p.locator('[data-asama-posta="metin"]').count()) === 1, "metin kutusunda Posta yoluyla · otomatik");
 
   // 4) Slug (Media Manager): tamamlandı, postanın günüyle yayınlandı.
-  await cek([posta("media.manager@kurgu.example", "Kurgu Media", `RE: ${KONU}`, "تم\n\ngaza-fishermen-pkg-km-12-20\n\nشكرا", 0.1)]);
-  x = await paket("p-kudus");
+  // Slug yayın saatini ve gününü taşıyor (…-1200-DD): yayın günü ondan.
   const gun = await p.evaluate((z) => { const t = new Date(z); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; }, once(0.1));
-  ok(x.slug === "GAZA-FISHERMEN-PKG-KM-12-20", "slug büyük harfle yazıldı: " + x.slug);
+  await cek([posta("media.manager@kurgu.example", "Kurgu Media", `RE: ${KONU}`, `تم\n\ngaza-fishermen-pkg-km-1200-${gun.slice(8)}\n\nشكرا`, 0.1)]);
+  x = await paket("p-kudus");
+  ok(x.slug === `GAZA-FISHERMEN-PKG-KM-1200-${gun.slice(8)}`, "slug büyük harfle yazıldı: " + x.slug);
   ok(x.durum === "tamamlandi" && !x.adim && !x.hazirlaniyor && x.yayinaHazir?.kisiId === "sistem", "üretim tamamlandı, yayına hazır (sistem)");
-  ok(x.yayinlandi?.tarih === gun && x.yayinlandi?.planId === kur.planId, "postanın günüyle yayınlandı");
+  ok(x.yayinlandi?.tarih === gun && x.yayinlandi?.planId === kur.planId, "slug'daki günle yayınlandı");
   ok(!!x.postaIle?.videoKontrol || Object.keys(x.postaIle ?? {}).length >= 2, "kalan aşamalar posta işaretli: " + Object.keys(x.postaIle ?? {}));
   d = await veri();
   ok(d.hareketler.some((h) => h.paketId === "p-kudus" && h.tip === "postaIleTamamlandi" && h.veri?.kod === x.slug && h.kisiId === "sistem"), "tamamlanma hareketi");
@@ -114,7 +115,42 @@ const once = (gun) => new Date(Date.now() - gun * 86400000).toISOString();
   const t = await paket("pa-stok");
   ok(t.durum === "onaylandi" && !t.slug && !t.yayinlandi, "plana girmemiş stok paketine postadan bir şey işlenmez");
 
-  // 7) 390 piksel taşma yok.
+  // 7) Geçmiş postalar (işlenmeden kayıtta duran): Posta'daki düğme önce sayar, onayla işler. Liste postası
+  // (birden çok slug) ve planlamanın yazdığı slug kapatmaz; slug kayıttaki paketinkiyle aynıysa konu aranmaz.
+  await p.evaluate(([k, o]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const sablon = d.paketler.find((x) => x.id === "pa-sade");
+    d.paketler.unshift(
+      { ...sablon, id: "pa-eski", baslik: "افتتاح مكتبة عامة جديدة في المدينة القديمة", durum: "onaylandi", slug: "LIBRARY-OPEN-PKG-KM-1200-19", yayinlandi: undefined, postaIle: undefined, takdirBildirimi: undefined },
+      { ...sablon, id: "pa-liste", baslik: "سباق الدراجات الهوائية في الضاحية الشمالية", durum: "onaylandi", slug: undefined, yayinlandi: undefined, postaIle: undefined, takdirBildirimi: { zaman: o, kisiId: "pl2", konu: "تكليف تقرير | سباق الدراجات الهوائية في الضاحية الشمالية" } },
+    );
+    const pl = d.kisiler.find((x) => x.id === "pl2");
+    pl.eposta = "planlama.iki@kurgu.example";
+    const m = (id, kimden, konu, metin) => ({ id, konuKimligi: id, kimden, konu, metin, tamMetin: metin, zaman: o, ekler: [], kaynak: "iceAktarma" });
+    d.postaMesajlari = [
+      m("pm-g1", "media.manager@kurgu.example", "RE: موضوع آخر تماماً", "library-open-pkg-km-1200-19"),
+      m("pm-g2", "newsdesk.kurgu@kurgu.example", "RE: تكليف تقرير | سباق الدراجات الهوائية في الضاحية الشمالية", "bike-race-pkg-km-1200-19\nother-story-pkg-ab-1300-19"),
+      m("pm-g3", "planlama.iki@kurgu.example", "RE: تكليف تقرير | سباق الدراجات الهوائية في الضاحية الشمالية", "bike-race-pkg-km-1200-19"),
+      ...d.postaMesajlari,
+    ];
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+  }, [K, once(1)]);
+  let soru = "";
+  p.removeAllListeners("dialog");
+  p.on("dialog", (x) => { soru = x.message(); x.accept(); });
+  await git("#/posta");
+  await p.locator("[data-posta-asama-isle]").click();
+  await p.waitForTimeout(800);
+  ok(/ 1[ .]|: 1\b|\b1\b/.test(soru), "onay penceresinde sayı (1): " + soru.slice(0, 80));
+  const e1 = await paket("pa-eski"), e2 = await paket("pa-liste");
+  ok(e1.durum === "tamamlandi" && !!e1.postaIle?.slug && e1.yayinlandi?.tarih?.endsWith("-19"), "slug kayıttaki paket konu tutmadan kapandı, yayın günü slug'dan");
+  ok(e2.durum === "onaylandi" && !e2.slug, "liste postası ve planlamanın slug'ı kapatmadı");
+  await p.locator("[data-posta-asama-isle]").click();
+  await p.waitForTimeout(500);
+  ok(/\b0\b/.test(soru), "ikinci kez: işlenecek yok");
+
+  // 8) 390 piksel taşma yok.
   for (const dil of ["tr", "ar"]) {
     await p.setViewportSize({ width: 390, height: 844 });
     await p.evaluate((l) => localStorage.setItem("trt-planlama-dil", l), dil);

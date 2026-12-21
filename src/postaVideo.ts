@@ -98,11 +98,24 @@ const gorevGunu = (d: Durum, p: Paket) => (p.takdirBildirimi?.zaman ?? p.gorevZa
  * Konunun paketle eşleşme derecesi: 2 gönderilen (ya da gönderilecek) görev
  * postasının konusu, 1 konuda paketin strapı geçiyor, 0 eşleşmiyor.
  */
+/*
+ * Şablonun konusu paket ve kayıt değişmedikçe aynı: geçmiş postaları tararken (binlerce posta, yüzlerce paket)
+ * her eşleştirmede yeniden kurulmasın. Paket nesnesi değişince (yeni nesne) önbellek kendiliğinden düşer.
+ */
+const konuOnbellegi = new WeakMap<Paket, { d: Durum; konu: string }>();
+const gorevKonusu = (d: Durum, p: Paket): string => {
+  const o = konuOnbellegi.get(p);
+  if (o && o.d.planlar === d.planlar && o.d.kisiler === d.kisiler && o.d.geriBildirimSablonlari === d.geriBildirimSablonlari) return o.konu;
+  const konu = postaKonuCekirdegi(gorevPostasi(d, p).konu);
+  konuOnbellegi.set(p, { d, konu });
+  return konu;
+};
+
 const konuDerecesi = (d: Durum, p: Paket, cekirdek: string): number => {
   const gonderilen = p.takdirBildirimi?.konu;
   if (gonderilen && postaKonuCekirdegi(gonderilen) === cekirdek) return 2;
   // Görev postası sistemden gitmemiş olabilir (Outlook'tan elle); şablonun bugünkü konusu.
-  if (postaKonuCekirdegi(gorevPostasi(d, p).konu) === cekirdek) return 2;
+  if (gorevKonusu(d, p) === cekirdek) return 2;
   const strap = postaKonuCekirdegi(p.baslik);
   return strap.length >= STRAP_EN_AZ && cekirdek.includes(strap) ? 1 : 0;
 };
@@ -261,7 +274,7 @@ const SLUG_BASLIGI = /^[\s*•\-–#>]*(?:slug|sulg|ال?سلا?[غج]|ال?سل
 const SLUG_KALIBI = /^[A-Z0-9]+(?:[-_][A-Z0-9]+){2,}$/;
 const slugMu = (x: string) => SLUG_KALIBI.test(x) && x.split(/[-_]/).includes("PKG");
 const slugTemizle = (x: string) =>
-  x.replace(/\.(mp4|mov|mxf|m4v|avi|mkv|webm|docx?|pdf|txt)$/i, "").replace(/[.,;:،؛)\]]+$/, "").trim().toLocaleUpperCase("en");
+  x.replace(/['’]/g, "").replace(/\.(mp4|mov|mxf|m4v|avi|mkv|webm|docx?|pdf|txt)$/i, "").replace(/[.,;:،؛)\]]+$/, "").trim().toLocaleUpperCase("en");
 
 export const slugAyikla = (metin: string, ekler: string[] = []): string | null => {
   const temiz = metin.replace(/\r\n?/g, "\n").replace(/https?:\/\/\S+/gi, " ");
@@ -271,12 +284,10 @@ export const slugAyikla = (metin: string, ekler: string[] = []): string | null =
     const k = slugTemizle(b[1]);
     if (SLUG_KALIBI.test(k)) return k;
   }
-  // Başlıksız: PKG parçalı kod (cümledeki sıradan tireli söz alınmasın).
-  for (const parca of [...ekler, ...(temiz.match(/[A-Za-z0-9][A-Za-z0-9._-]{6,}/g) ?? [])]) {
-    const k = slugTemizle(parca);
-    if (slugMu(k)) return k;
-  }
-  return null;
+  // Başlıksız: PKG parçalı kod (cümledeki sıradan tireli söz alınmasın). Birden çok farklı kod geçiyorsa
+  // posta bir listedir (gerçek postalarda planlamanın plan postası), tek paketin slug'ı değil: alınmaz.
+  const kodlar = new Set([...ekler, ...(temiz.match(/[A-Za-z0-9][A-Za-z0-9._'’-]{6,}/g) ?? [])].map(slugTemizle).filter(slugMu));
+  return kodlar.size === 1 ? [...kodlar][0] : null;
 };
 
 export interface PostaMukaddimesi {
@@ -340,14 +351,12 @@ export const postadakiSluglar = (d: Durum, p: Paket): PostaSlugu[] => {
  * ya da yayını kaydedilmemiş paket. `muhabirden`: metin yalnız paketin muhabirinden; slug yazışmadaki herkesten
  * (Media Manager). En iyi eşleşen tek değilse tahmin edilmez.
  */
-export const postaninPaketi = (d: Durum, gelen: GelenEposta, muhabirden: boolean): Paket | null => {
+export const postaninPaketi = (d: Durum, gelen: GelenEposta, muhabirden: boolean, slug?: string): Paket | null => {
   const cekirdek = postaKonuCekirdegi(gelen.konu);
-  if (!cekirdek) return null;
   const kimden = gelen.kimden.trim().toLowerCase();
   const zaman = gelen.zaman ?? new Date().toISOString();
   const enEski = new Date(new Date(zaman).getTime() - PENCERE_GUN * 86_400_000).toISOString().slice(0, 10);
-  const adaylar = d.paketler
-    .filter((p) => {
+  const uygun = (p: Paket) => {
       if (p.reddedildi || !["onaylandi", "uretimde", "tamamlandi"].includes(p.durum)) return false;
       // Stok ve özel yayın paketi ayrı yürür (kullanıcı): yalnız yayın günüyle bir planın hazır paketlerine girmişse.
       if ((p.stok || p.ozelId) && !d.planlar.some((x) => x.hazirPaketler.includes(p.id))) return false;
@@ -356,11 +365,52 @@ export const postaninPaketi = (d: Durum, gelen: GelenEposta, muhabirden: boolean
       if (gorev && gorev > zaman) return false;
       const gun = gorevGunu(d, p);
       return !gun || gun >= enEski;
-    })
+  };
+  /*
+   * Slug kayıttaki bir paketinkiyle aynıysa konu aranmaz (gerçek postalarda 36 yazışmanın konusu paketle tutmuyor,
+   * slug'ı planlama pakete yazmış): o paket, tekse.
+   */
+  if (slug) {
+    const ayni = d.paketler.filter((p) => p.slug?.toUpperCase() === slug && uygun(p));
+    if (ayni.length === 1) return ayni[0];
+  }
+  if (!cekirdek) return null;
+  const adaylar = d.paketler
+    .filter(uygun)
     .map((p) => ({ p, derece: konuDerecesi(d, p, cekirdek) }))
     .filter((x) => x.derece > 0);
   if (!adaylar.length) return null;
   const enIyi = Math.max(...adaylar.map((x) => x.derece));
   const ust = adaylar.filter((x) => x.derece === enIyi);
   return ust.length === 1 ? ust[0].p : null;
+};
+
+/*
+ * Aynı işin slug'ı mı (gerçek yazışmalarda Newsdesk'in ilk slug'ını Media Manager düzeltiyor: "GAZABIRTHDEFECTS" →
+ * "GAZA-BIRTH-DEFECTS", saat değişiyor; ama aynı iplikte başka işin kodu da geçebiliyor): PKG'den önceki adın
+ * harfleri en az ilk dördünde aynı.
+ */
+export const ayniIsinSlugu = (a: string, b: string): boolean => {
+  const ad = (x: string) => x.split(/[-_]PKG(?:[-_]|$)/)[0].replace(/[^A-Z]/g, "");
+  const x = ad(a), y = ad(b);
+  const n = Math.min(4, x.length, y.length);
+  return n > 0 && x.slice(0, n) === y.slice(0, n);
+};
+
+/*
+ * Slug'daki yayın günü (gerçek postalarda "…-PKG-MAH-1200-18": 18'inde 12:00): son parça iki haneli gün.
+ * Postanın gününe en yakın (10 gün öncesi ile 10 gün sonrası) o ayın günü; yoksa null.
+ */
+export const slugGunu = (slug: string, postaGunu: string): string | null => {
+  const son = slug.split(/[-_]/).at(-1) ?? "";
+  if (!/^\d{2}$/.test(son)) return null;
+  const gun = Number(son);
+  if (gun < 1 || gun > 31) return null;
+  const temel = new Date(`${postaGunu}T12:00:00Z`).getTime();
+  for (let i = 0; i <= 10; i++)
+    for (const yon of [-1, 1]) {
+      const t = new Date(temel + yon * i * 86_400_000);
+      if (t.getUTCDate() === gun) return t.toISOString().slice(0, 10);
+    }
+  return null;
 };

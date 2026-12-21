@@ -3,12 +3,12 @@ import { postaAdresi } from "../../girisKodu";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { kapiHatasi } from "../../yz";
 import { muhabirAdresi, type PostaYaniti } from "../../muhabirIletisim";
-import { ArrowLeft, CheckCheck, ChevronDown, ChevronUp, FileText, Film, Pencil, Loader2, Lock, Mail, MailOpen, MessageSquare, Plus, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, CheckCheck, ChevronDown, ChevronUp, FileText, Film, ListChecks, Pencil, Loader2, Lock, Mail, MailOpen, MessageSquare, Plus, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
 import { GOMULU, useAdimDurumu, useGeriKapatir } from "../../yol";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bos, Icerik, Kart, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { saatYaz, tarihYaz, useDil } from "../../dil";
-import { gecmisPostaVideolari, postaVideosunuPaketeYaz, postaGidenEkle, postaSil, type GecmisVideoSonucu, postaEtiketsizleriGruba, postaHepsiOkundu, postaOkumaBaslat, postaOkundu, postaOkunmadi } from "../../eylemler";
+import { gecmisPostaAsamaSayisi, gecmisPostaAsamalari, gecmisPostaVideolari, postaVideosunuPaketeYaz, postaGidenEkle, postaSil, type GecmisVideoSonucu, postaEtiketsizleriGruba, postaHepsiOkundu, postaOkumaBaslat, postaOkundu, postaOkunmadi } from "../../eylemler";
 import { gizliEkMi, gondereniBul, komutSatiri, postaAlintiMetni, postaKomutlari, postaKonuBasligi, postaKonuCekirdegi, postaMetniSadelestir, yeniMetin, type KomutTuru } from "../../eposta";
 import { paketBul, useVeri, type Kisi, type PostaMesaji } from "../../veri";
 import { yapabilir } from "../../yetki";
@@ -990,6 +990,23 @@ export function Posta({ ben }: { ben: Kisi }) {
             <button className="dugme dugme-ikincil dugme-ikon" onClick={() => setVideolar(gecmisPostaVideolari(ben) ?? [])} aria-label={t("pvTara")} title={t("pvTara")} data-posta-video-tara>
               <Film size={18} />
             </button>
+            {/* Geçmiş postalardan aşamalar (slug kapanışı, video, metin): önce sayı, onayla işler. */}
+            {yapabilir(ben, "paketGorevVer") && (
+              <button
+                className="dugme dugme-ikincil dugme-ikon"
+                onClick={() => {
+                  const n = gecmisPostaAsamaSayisi(ben);
+                  if (!confirm(t("paIsleSoru", { n }))) return;
+                  const r = gecmisPostaAsamalari(ben);
+                  if (r) bildir(t("paIslendi", { kapanan: r.kapanan, video: r.video, metin: r.metin }));
+                }}
+                aria-label={t("paIsle")}
+                title={t("paIsle")}
+                data-posta-asama-isle
+              >
+                <ListChecks size={18} />
+              </button>
+            )}
             {postaCekilebilir() && (
               <button className="dugme dugme-ikincil dugme-ikon" onClick={() => cek()} disabled={cekiliyor} aria-busy={cekiliyor} aria-label={t(cekiliyor ? "postaCekiliyor" : "postaCek")} title={t(cekiliyor ? "postaCekiliyor" : "postaCek")} data-posta-cek>
                 <RefreshCw size={18} className={cekiliyor ? "donen" : undefined} />

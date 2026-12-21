@@ -24,7 +24,7 @@ import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
 import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
 import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
-import { anaVideoSec, postaninPaketi, postaParcalari, slugAyikla, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
+import { anaVideoSec, ayniIsinSlugu, postaninPaketi, postaParcalari, slugAyikla, slugGunu, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
 import { transferCoz } from "./transfer";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
@@ -10669,14 +10669,37 @@ const postaGunu = (zaman: string) => yerelGun(zaman);
  * ya da özel yayındaki paket (stok paketi de plana girmişse) postanın günüyle yayınlandı; plana girmemiş stok
  * paketi stokta bekler. Slug zaten aynıysa bir şey yapılmaz.
  */
+/* Slug postasının kapatacağı paket (kural aşağıda); saf: geriye dönük sayım da bunu soruyor. */
+const slugKapanisi = (d: Durum, gelen: GelenEposta): { p: Paket; slug: string } | null => {
+  const slug = slugAyikla(yeniMetin(gelen.metin) || gelen.metin, gelen.ekler ?? []);
+  if (!slug) return null;
+  const p = postaninPaketi(d, gelen, false, slug);
+  if (!p) return null;
+  /*
+   * Kapanış Newsdesk'in ya da Media Manager'ın slug postasıyla (gerçek yazışmalarda sıra: muhabir metin ve video,
+   * Newsdesk slug, Media Manager slug). Planlama slug'ı bazen görev postasında baştan yazıyor, muhabir de
+   * anabiliyor: onların postası paketi kapatmaz.
+   */
+  const kimdenAdres = gelen.kimden.trim().toLowerCase();
+  const gonderen = d.kisiler.find((k) => [k.eposta, k.kurumEposta, k.kisiselEposta].some((a) => a?.trim().toLowerCase() === kimdenAdres));
+  if (gonderen && (gonderen.id === p.muhabirId || izinBirimi(gonderen.birim) === "planlama")) return null;
+  const hazirPlanVar = d.planlar.some((x) => x.hazirPaketler.includes(p.id));
+  // Zaten kapanmış: slug aynı, tamamlanmış, plandaysa yayını kayıtlı.
+  if (p.slug === slug && p.durum === "tamamlandi" && (p.yayinlandi || !(p.planId || p.ozelId || hazirPlanVar))) return null;
+  // Başka işin kodu (aynı iplikte geçebiliyor) paketin slug'ının üstüne yazılmaz; düzeltilmiş hali yazılır.
+  if (p.slug && !ayniIsinSlugu(p.slug, slug)) return null;
+  return { p, slug };
+};
+
 export const postaSlugunuIsle = (ben: Kisi | undefined, gelen: GelenEposta): boolean => {
   if (!ben || !postaGorebilir(ben)) return false;
   let d = getir();
-  const slug = slugAyikla(yeniMetin(gelen.metin) || gelen.metin, gelen.ekler ?? []);
-  if (!slug) return false;
-  const p = postaninPaketi(d, gelen, false);
-  if (!p || p.slug === slug) return false;
+  const k = slugKapanisi(d, gelen);
+  if (!k) return false;
+  const { p, slug } = k;
   const zaman = gelen.zaman ?? simdi();
+  // Postayla kapanmış pakete düzeltilmiş slug (Media Manager'ın son hali): yalnız slug, ikinci kapanış hareketi yok.
+  if (p.postaIle?.slug && p.durum === "tamamlandi") return kaydet(paketGuncelle(d, p.id, (x) => ({ ...x, slug, guncelleme: simdi() })));
   const kimden = gelen.kimdenAd || gelen.kimden;
   const hazirPlan = d.planlar.find((x) => x.hazirPaketler.includes(p.id));
   const planId = p.planId ?? hazirPlan?.id;
@@ -10695,13 +10718,52 @@ export const postaSlugunuIsle = (ben: Kisi | undefined, gelen: GelenEposta): boo
         ...(parcalar && { parcalar }),
         ...(!bitti && { durum: "tamamlandi" as const, adim: undefined }),
         ...(!x.yayinaHazir && x.uretim && { yayinaHazir: { kisiId: SISTEM, zaman } }),
-        ...(!x.yayinlandi && (planId || x.ozelId) && { yayinlandi: { ...(planId && { planId }), ...(x.ozelId && { ozelId: x.ozelId }), tarih: postaGunu(zaman), kisiId: SISTEM } }),
+        // Yayın günü slug'daki gün (gerçek postalarda plan günüyle ayrışabiliyor), yoksa postanın günü.
+        ...(!x.yayinlandi && (planId || x.ozelId) && { yayinlandi: { ...(planId && { planId }), ...(x.ozelId && { ozelId: x.ozelId }), tarih: slugGunu(slug, postaGunu(zaman)) ?? postaGunu(zaman), kisiId: SISTEM } }),
         guncelleme: simdi(),
       },
-      bitti ? [] : kalan,
+      // "slug": kapanışın kendisi (önceden bitmiş pakette de); Media Manager'ın düzelttiği slug ikinci kez kapatmasın.
+      [...(bitti ? [] : kalan), "slug"],
       zaman,
       kimden,
     );
   });
   return kaydet(hareketYaz(d, { kisiId: SISTEM, tip: "postaIleTamamlandi", paketId: p.id, planId: p.planId, veri: { posta: "1", kod: slug, ad: kimden } }));
+};
+
+/*
+ * Geçmiş postalardan aşamalar (kullanıcı: kayıtlı paketler de görev yazışmalarından güncellensin; gerçek veride
+ * önce bellekte denendi, rapor kullanıcıya sunuldu). Yazışma sırasıyla, en eskiden: metin, video, slug; yeni
+ * postadaki kuralın aynısı. `say`: yazmadan, slug'la kapanacak paket sayısı (onay penceresi için).
+ */
+const gelenPostalar = (d: Durum) =>
+  (d.postaMesajlari ?? [])
+    .filter((m) => !m.giden)
+    .sort((a, b) => a.zaman.localeCompare(b.zaman))
+    .map((m): GelenEposta & { id: string } => ({ id: m.id, kimden: m.kimden, kimdenAd: m.kimdenAd, konu: m.konu, metin: m.tamMetin || m.metin, zaman: m.zaman, mesajKimligi: m.mesajKimligi, ekler: m.ekler }));
+
+export const gecmisPostaAsamaSayisi = (ben: Kisi): number => {
+  if (!postaGorebilir(ben) || !yapabilir(ben, "paketGorevVer")) return 0;
+  const d = getir();
+  const ids = new Set<string>();
+  for (const g of gelenPostalar(d)) {
+    const k = slugKapanisi(d, g);
+    if (k && !k.p.postaIle?.slug) ids.add(k.p.id);
+  }
+  return ids.size;
+};
+
+export const gecmisPostaAsamalari = (ben: Kisi): { kapanan: number; video: number; metin: number } | null => {
+  if (!postaGorebilir(ben) || !yapabilir(ben, "paketGorevVer")) return null;
+  const once = new Set(getir().paketler.filter((p) => p.postaIle?.slug).map((p) => p.id));
+  let video = 0, metin = 0;
+  for (const g of gelenPostalar(getir())) {
+    if (postaMetniniIsle(ben, g, g.id)) metin++;
+    // Geçmiş: telefon çalmaz (günler önceki video "şimdi geldi" demesin).
+    const v = postaVideosunuIsle(ben, g, true);
+    if (v === "ilerledi" || v === "yazildi") video++;
+    postaSlugunuIsle(ben, g);
+  }
+  const kapanan = getir().paketler.filter((p) => p.postaIle?.slug && !once.has(p.id)).length;
+  return { kapanan, video, metin };
 };
