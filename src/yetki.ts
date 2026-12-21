@@ -1077,6 +1077,8 @@ export const SAYFA_IZNI: Record<string, readonly BirimId[]> = {
   harita: ["planlama", "newsdesk", "newsgathering", "yonetim"],
   haftalik: ["planlama", "newsdesk", "program", "ekonomi", "spor", "yonetim"],
   aylik: ["planlama", "program", "yonetim"],
+  // Yıllık plan aylığın kalıbı: aynı birimler (yönetici takvimi ikisinden okur).
+  yillik: ["planlama", "program", "yonetim"],
   ozel: [
     "planlama",
     "newsdesk",

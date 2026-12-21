@@ -1,4 +1,4 @@
-import { Archive, Binoculars, CalendarDays, ChartColumn, Clapperboard, Tv, ClipboardList, House, Lightbulb, ListTodo, Mail, MapPinned, Menu, Package, Radio, Send, Users, type LucideIcon } from "lucide-react";
+import { Archive, Binoculars, Calendar, CalendarDays, Clapperboard, Tv, ClipboardList, House, Lightbulb, ListTodo, Mail, MapPinned, Menu, Package, Radio, Send, Users, type LucideIcon } from "lucide-react";
 import { useDil, type Anahtar } from "../dil";
 import { useVeri, type Durum, type Kisi } from "../veri";
 import { MASA_YOLU, masaKararlari, type MasaBirimi } from "../programMasasi";
@@ -74,12 +74,15 @@ const planlamaSekmeleri = (): { yol: string; ad: Anahtar; ikon: LucideIcon; say?
   { yol: "posta", ad: "kaPosta", ikon: Mail, say: (d, ben) => okunmamisSayisi(d, ben.id) },
 ];
 
-/* Yönetim salonu: Özet, Planlar, İçerikler, Raporlar; Ekip ve kalan sayfalar Menü'de. */
+/*
+ * Yönetim salonu: Özet, Takvim, Planlar, İçerikler (kullanıcı: takvim yöneticinin en önemli takip yeri);
+ * öbür rollerdeki gibi dört sekme ve Menü, Ekip ve Raporlar Menü'de.
+ */
 const salonSekmeleri = (): { yol: string; ad: Anahtar; ikon: LucideIcon; say?: (d: Durum, ben: Kisi) => number }[] => [
   { yol: "ana", ad: "slOzet", ikon: House },
+  { yol: "salon/takvim", ad: "slTakvim", ikon: Calendar },
   { yol: "salon/planlar", ad: "slPlanlar", ikon: CalendarDays },
   { yol: "salon/icerikler", ad: "slIcerikler", ikon: Clapperboard },
-  { yol: "salon/raporlar", ad: "slRaporlar", ikon: ChartColumn },
 ];
 
 /* Next Day sekmesi doğrudan yarının planını açar: liste sayfasından 19 piksellik bağlantıya basmak gerekiyordu. */

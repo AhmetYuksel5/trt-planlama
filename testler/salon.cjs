@@ -64,7 +64,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator('[data-birim-menusu="yonetim"]').count()) === 1, "yöneticinin menüsü");
   const yollar = await p.locator("#ana-menu a[href^='#/']").evaluateAll((l) => l.map((a) => a.getAttribute("href")));
   ok(["#/ana", "#/salon/planlar", "#/salon/icerikler", "#/salon/ekip", "#/salon/raporlar"].every((y) => yollar.includes(y)), "menüde Özet, Planlar, İçerikler, Ekip, Raporlar");
-  ok(yollar.includes("#/takvim"), "menüde Planlama takvimi (kullanıcı: yöneticide kalkmıştı)");
+  ok(yollar.includes("#/salon/takvim"), "menüde yönetici takvimi (kullanıcı: yöneticinin en önemli takip yeri)");
   ok(!yollar.some((y) => ["#/nextday", "#/haftalik", "#/uretim", "#/hareketler", "#/oneriler", "#/posta", "#/gorevler"].includes(y)), "menüde iş sayfaları yok: " + yollar.join(" "));
   const ray = await p.locator("#ana-menu").evaluate((e) => getComputedStyle(e).backgroundColor);
   ok(ray === "rgb(15, 30, 58)", "menü lacivert: " + ray);
@@ -177,13 +177,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // 10. Telefon: alt çubukta salonun sekmeleri, 390 pikselde taşma yok, Arapçada da.
   await p.setViewportSize({ width: 390, height: 844 });
   for (const dil of ["tr", "ar"]) {
-    for (const yol of ["#/", "#/salon/planlar", "#/salon/icerikler", "#/salon/ekip", "#/salon/raporlar"]) {
+    for (const yol of ["#/", "#/salon/planlar", "#/salon/takvim", "#/salon/icerikler", "#/salon/ekip", "#/salon/raporlar"]) {
       await gir(yol, "yo1", dil);
       const tasma = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       ok(tasma <= 0, `390px taşma yok (${dil} ${yol}): ${tasma}`);
     }
     const sekmeler = await p.locator(".alt-cubuk a").evaluateAll((l) => l.map((a) => a.getAttribute("href")));
-    ok(sekmeler.join(" ") === "#/ #/salon/planlar #/salon/icerikler #/salon/raporlar", `alt çubukta salonun sekmeleri (${dil}): ` + sekmeler.join(" "));
+    ok(sekmeler.join(" ") === "#/ #/salon/takvim #/salon/planlar #/salon/icerikler", `alt çubukta salonun sekmeleri (${dil}): ` + sekmeler.join(" "));
     const kucuk = await p.locator(".salon a:visible, .salon button:visible").evaluateAll((l) => l.filter((e) => e.getBoundingClientRect().height < 43.5 && !e.closest(".sl-icerik, .sl-rapor")).map((e) => e.className + ":" + Math.round(e.getBoundingClientRect().height)));
     ok(kucuk.length === 0, `dokunma hedefleri 44 piksel (${dil}): ` + kucuk.slice(0, 4).join(" "));
   }

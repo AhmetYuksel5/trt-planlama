@@ -4,7 +4,7 @@ import { staffingOrnegi } from "./staffing";
 import { cagriGovdesi, cagriKonusu, etiketUret, haftalikGovde, ORNEK_PLANLAMA_ADRESI } from "./eposta";
 import { sehirAdi } from "./etiketler";
 import { ornekAjanda } from "./ornekAjanda";
-import { bugun, gunEkle, haftaBasi, planlananHafta, zaman } from "./tarih";
+import { ayEkle, bugun, gunEkle, haftaBasi, planlananHafta, zaman } from "./tarih";
 import type {
   BirimId,
   ParcaAsamasi,
@@ -35,6 +35,8 @@ import type {
   Ulke,
   Yanit,
   PostaMesaji,
+  YillikOlay,
+  YillikPlan,
 } from "./veri";
 import { masaPaketi, paketBicimi } from "./veri";
 
@@ -2665,6 +2667,8 @@ export const ORNEK = (): Durum => {
         olaylar: [
           {
             id: "ao-zirve",
+            // Yıllık plandan alındı (ornekYillik → yo-zirve).
+            yillikOlayId: "yo-zirve",
             yer: "مصر / القاهرة",
             baslik: "القمة العربية الطارئة",
             tarih: gun(3),
@@ -2715,6 +2719,7 @@ export const ORNEK = (): Durum => {
         ],
       },
     ],
+    yillik: ornekYillik(B),
     ozel: [
       {
         id: "oz-7ekim",
@@ -2956,3 +2961,30 @@ const SEHIR_ULKESI: Record<Sehir, Oneri["ulke"]> = {
   buenosaires: "arjantin",
 };
 
+
+/*
+ * Yıllık plan örneği (kurgusal): bu yıl ve gelecek yıl. Olaylar bugünden aylarla sayılıyor:
+ * bu ayın zirvesi aylığa alınmış (ao-zirve), bu aya düşen bir olay aylığa aday, öbürleri ileri
+ * aylarda; günü belli olan, yalnız ayı belli olan ve DATE TBC örnekleri.
+ */
+function ornekYillik(B: string): YillikPlan[] {
+  const ay = (n: number) => ayEkle(B.slice(0, 7) + "-01", n);
+  const gunu = (n: number, g: number) => ay(n).slice(0, 8) + String(g).padStart(2, "0");
+  const olaylar: YillikOlay[] = [
+    { id: "yo-zirve", yer: "مصر / القاهرة", baslik: "القمة العربية الطارئة", tarih: ay(0), yalnizAy: true, etiketler: ["disGorev", "news"], anaKapsam: true, anaOzet: "تغطية ميدانية للقمة" },
+    { id: "yo-iklim", yer: "تركيا / أنقرة", baslik: "مؤتمر المناخ الإقليمي", tarih: ay(0), yalnizAy: true, tarihTbc: true, etiketler: ["news"], aciklama: "مؤتمر سنوي حول التغير المناخي في المنطقة." },
+    { id: "yo-secim", yer: "تركيا", baslik: "الانتخابات المحلية", tarih: ay(3), yalnizAy: true, etiketler: ["ozel", "news"], anaKapsam: true, anaOzet: "تغطية خاصة قبل الاقتراع وبعده", onem: "وتكمن أهميتها في أنها أول انتخابات بعد التعديلات الأخيرة." },
+    { id: "yo-forum", yer: "تركيا / أنطاليا", baslik: "المنتدى الدبلوماسي السنوي", tarih: gunu(4, 10), bitis: gunu(4, 12), etiketler: ["disGorev", "news"] },
+    { id: "yo-kupa", yer: "قطر / الدوحة", baslik: "بطولة كأس الخليج", tarih: gunu(1, 7), bitis: gunu(2, 5), etiketler: ["news"], tarihTbc: true },
+    { id: "yo-ekonomi", yer: "تركيا / إسطنبول", baslik: "قمة الاقتصاد والاستثمار", tarih: ay(6), yalnizAy: true, etiketler: ["ekonomi", "inhouseOutput"] },
+    { id: "yo-g20", yer: "TBC", baslik: "قمة مجموعة العشرين", tarih: ay(10), bitis: ay(11), yalnizAy: true, etiketler: ["disGorev"], anaKapsam: true },
+  ];
+  const yillar = [...new Set(olaylar.map((o) => o.tarih.slice(0, 4)))].sort();
+  return yillar.map((yil, i) => ({
+    id: `yp-${yil}`,
+    yil,
+    durum: "hazirlik",
+    olaylar: olaylar.filter((o) => o.tarih.slice(0, 4) === yil),
+    ...(i === 0 ? { sorumluId: "pl1" } : {}),
+  }));
+}

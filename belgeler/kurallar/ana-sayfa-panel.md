@@ -79,18 +79,35 @@
   panelinin yerinde (`YoneticiPaneli` salonu çizer, eski tasarımda eski panel; `#/panel/<birim>`'e
   inme aynı). Önceki kokpit (nabız ışığı, üretim hattı, birim ışıkları, ön inceleme, görevlendirme
   şeridi) kalktı.
-  - Beş bölüm, menüyle aynı: Özet (`#/`), Planlar, İçerikler, Ekip, Raporlar (`#/salon/<bölüm>`,
+  - Altı bölüm, menüyle aynı: Özet (`#/`), Planlar, Takvim, İçerikler, Ekip, Raporlar (`#/salon/<bölüm>`,
     izin `sayfaGorebilir("salon")`: kapsamı olan). Menü (`AnaMenu.tsx → yoneticiMenusu`, tür "yonetim";
-    kademedeki müdür ve tam yönetici) bu beşi ve Planlar'ın altında Planlama takvimi (`#/takvim`; kullanıcı:
-    yöneticide kalkmıştı, menüde olsun; görünümü salonunki, `salon-sayfasi`); altında "Yönetim"de kademedeki müdürün Muhasebe'si
+    kademedeki müdür ve tam yönetici) bunlar; altında "Yönetim"de kademedeki müdürün Muhasebe'si
     (muhasebe.md) ve yetkisi varsa Organizasyon; tam yönetici bunları ayrı Admin grubunda görür
     (kabuk-menu.md › Menünün rolleri). Next Day, Weekly, paketler, öneriler menüde değil: salonun
-    "Planın kendisini aç" bağlantısında. Telefonun alt çubuğu Özet, Planlar, İçerikler, Raporlar; Ekip
-    Menü'de. Yöneticide üst çubukta plan kısayolları ve workspace yok, telefon panelinde "Kısayollarım"
+    "Planın kendisini aç" bağlantısında. Telefonun alt çubuğu Özet, Takvim, Planlar, İçerikler (öbür
+    rollerdeki gibi dört sekme ve Menü); Ekip ve Raporlar Menü'de. Yöneticide üst çubukta plan kısayolları ve workspace yok, telefon panelinde "Kısayollarım"
     yok (salonun Planlar'ıyla tekrardı). Kurum yöneticisi işleyişe girmez: WhatsApp, Posta, Stok,
     Üretim, Metin kontrolü, Video, Seyahat, Talepler yönetim birimine kapalı (`yetki.ts →
     ISLEYIS_SAYFALARI`; hesap yöneticisi istisna); Görevler ve Hareketler açık (verdiği görevler ve
     bildirim bağlantıları).
+  - Takvim (`#/salon/takvim[/<ay|yıl>]`, `ekranlar/yeni/YoneticiTakvimi.tsx`, kurallar
+    `yoneticiTakvimi.ts`; kullanıcı: yöneticinin en önemli takip yeri, tam sayfa; günlük planın rutini
+    takvimin büyüsünü kaçırır): yalnız aylık ve yıllık plandan devşirilir, planları yapan sorumlu
+    (aylik-ozel.md › Yıllık plan, Plan sorumlusu). Next Day başlıkları ve gelişmeleri gelmez.
+    - Öğeler `takvimOgeleri`: aylık olay (kapsam süresi şeride katılır) ve aylığa alınmamış yıllık olay;
+      aylığa alınmış yıllık olay bir kez, aylıktaki haliyle. Katmanlar: olay, özel yayın (etiketi ya da
+      açılmış yayını), saha (dış görev ya da görevlendirme), uluslararası gün, yıllık plan; açılıp kapanır.
+    - Ay görünümü pazartesiyle başlar; birkaç güne yayılan olay tek şerit (`haftaSeritleri`: önce ana
+      kapsam, ilk boş sıra, haftada en çok dört sıra), tek günlük olay günün kutusunda en çok üç; fazlası
+      "+n" ile günün penceresinde. Ana kapsam kalın ve yıldızlı; günü belli olmayan yıllık olay bütün
+      ayı kaplayan kesik çizgili şerit. Güne basınca günün penceresi (telefonda şerit ve nokta 44
+      pikselden küçük, dokunma güne düşer). Yıl görünümünde on iki ay, basınca o ay.
+    - Öğeye basınca takip kartı (genişte yanda, dar ekranda pencerede): katman, zaman, yer, eksik
+      uyarısı, plan sorumlusu, önem, açıklama, ekip, görevlendirme, plandan gerçekleşen (`gerceklesen`:
+      Weekly'de gündeme alınan günler, Next Day'e geçenler; satırlar takvime gelmez, sayısı kartta),
+      kaynağın bağlantısı. Seçim yokken yanda eksik kalanlar (`eksikler`: yedi gün içinde başlayan aylık
+      olayın ekibi yoksa ya da dış görevinde gidiş-dönüş yoksa; yıllıkta bu ay ya da gelecek ay olup
+      aylığa alınmamışsa), her biri planın sorumlusuyla. Altta Planlama takvimine bağlantı.
   - Özet: tarih ve Talimat; karşılama ve cümle yok (kullanıcı: "günaydın" ve cümle okutma, göz kısa,
     öz, hap bilgiye gitsin; başlık yalnız ekran okuyucuya). Dört sayı tek şeritte (yayına giren geçen
     haftayla açık yazıyla, zamanında teslim, öneri kabulü, sahada; muhabir kapsamı yoksa ilk seferde

@@ -1968,6 +1968,8 @@ export interface AylikOlay {
   baglanti?: string;
   /** Birden çok bağlantı (kullanıcı: bir olayın birkaç kaynağı oluyor). */
   baglantilar?: string[];
+  /** Yıllık plandan alındıysa o olay (aylık.ts; yıllıkta "aylıkta" işareti, takvimde tek şerit). */
+  yillikOlayId?: string;
   /** Özel yayın olarak açıldıysa o yayın. */
   ozelId?: string;
 }
@@ -2001,6 +2003,43 @@ export interface AylikPlan {
   kalemler: PlanKalemi[];
   olaylar?: AylikOlay[];
   onay?: { kisiId: string; zaman: string };
+  /** Planın sorumlusu (kullanıcı: plan başına tek kişi); yönetici takviminin eksik hatırlatması ona. */
+  sorumluId?: string;
+}
+
+/*
+ * Yıllık plan (kullanıcı: aylık plana benzer; kurumun şablonu yok): yıl → olay.
+ * Aylıktaki gün gün kapsam, ekip ve görevlendirme yok; onlar olay aylığa
+ * alınınca aylıkta doldurulur (`AylikOlay.yillikOlayId`). Yıllıkta günü çoğu
+ * zaman belli değil: yalnız ayı (`yalnizAy`, tarih ayın ilk günü) ya da DATE TBC.
+ */
+export interface YillikOlay {
+  id: string;
+  baslik: string;
+  /** "ÜLKE / ŞEHİR", Arapça, serbest. */
+  yer?: string;
+  tarih: string;
+  bitis?: string;
+  /** Günü belli değil, yalnız ayı (bitiş varsa o da ay); tarih ayın ilk günü. */
+  yalnizAy?: true;
+  tarihTbc?: true;
+  aciklama?: string;
+  onem?: string;
+  anaKapsam?: true;
+  anaOzet?: string;
+  etiketler: AylikEtiketi[];
+  baglantilar?: string[];
+  not?: string;
+}
+
+export interface YillikPlan {
+  id: string;
+  /** "2027" */
+  yil: string;
+  durum: "hazirlik" | "onayli";
+  olaylar: YillikOlay[];
+  onay?: { kisiId: string; zaman: string };
+  sorumluId?: string;
 }
 
 /*
@@ -2449,6 +2488,11 @@ export const HAREKET_TIPLERI = [
   "aylikFarkUygulandi",
   "aylikOnaylandi",
   "aylikHazirligaAlindi",
+  "yillikOlayKaydedildi",
+  "yillikOnaylandi",
+  "yillikHazirligaAlindi",
+  "yillikOlayAyligaAlindi",
+  "planSorumlusuAtandi",
   "baslikBirlestirildi",
   "planlarBirlestirildi",
   "serbestBelgeAcildi",
@@ -2700,6 +2744,8 @@ export interface Durum {
   paketler: Paket[];
   haftalik: HaftalikPlan[];
   aylik: AylikPlan[];
+  /** Yıllık plan (YillikPlan); eski kayıtta yok. */
+  yillik?: YillikPlan[];
   ozel: OzelYayin[];
   toplantilar: Toplanti[];
   faaliyetler: Faaliyet[];

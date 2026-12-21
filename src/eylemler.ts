@@ -293,6 +293,8 @@ import { URETIM_ASAMALARI, VARSAYILAN_URETIM_SABLONLARI, uretimAkisi, gecenAsama
 import { gunlukTutar, sahaGorevlendirmesi, sahaPaketiYaz, sahaTemiz, type SahaPaketMetni } from "./saha";
 import type { SahaPaketi } from "./veri";
 import { planCanliSirasi, yerineTasi } from "./beklenenSira";
+import { ayaDuser, aylikKarsiligi, yillikOlaydanAylik } from "./yillik";
+import type { YillikOlay, YillikPlan } from "./veri";
 
 /**
  * Eylemler: kaydı değiştiren her şey buradan geçiyor.
@@ -8296,6 +8298,98 @@ export const aylikDurum = (ben: Kisi, planId: string, durum: AylikPlan["durum"])
   if (!p || p.durum === durum || !planAdimiYapabilir(ben, "ayOnay")) return false;
   const yeni: AylikPlan = durum === "onayli" ? { ...p, durum, onay: { kisiId: ben.id, zaman: simdi() } } : { ...p, durum, onay: undefined };
   kaydet(hareketYaz({ ...d, aylik: d.aylik.map((a) => (a.id === planId ? yeni : a)) }, { kisiId: ben.id, tip: durum === "onayli" ? "aylikOnaylandi" : "aylikHazirligaAlindi", veri: { ay: p.ay } }));
+  return true;
+};
+
+/* --- Yıllık plan (yillik.ts): olaylar, onay, aylığa alma; plan sorumlusu --- */
+
+export const yillikDuzenler = aylikDuzenler;
+
+export type YillikOlayGirdisi = Omit<YillikOlay, "id"> & { id?: string };
+
+const yilKilitli = (d: Durum, yil: string) => (d.yillik ?? []).some((p) => p.yil === yil && p.durum === "onayli");
+const yillikOlayPlani = (d: Durum, olayId?: string) => (olayId ? (d.yillik ?? []).find((p) => p.olaylar.some((o) => o.id === olayId)) : undefined);
+
+/* Olay başladığı yılın planına girer; plan yoksa açılır, yılı değişen olay o yıla geçer. Onaylı yıl düzenlenmez. */
+export const yillikOlayKaydet = (ben: Kisi, g: YillikOlayGirdisi): string | null => {
+  if (!yillikDuzenler(ben) || !g.baslik.trim() || !g.tarih) return null;
+  const d = getir();
+  const yil = g.tarih.slice(0, 4);
+  const eski = yillikOlayPlani(d, g.id);
+  if (yilKilitli(d, yil) || eski?.durum === "onayli") return null;
+  const id = g.id ?? kimlik("yo");
+  const tarih = g.yalnizAy ? g.tarih.slice(0, 7) + "-01" : g.tarih;
+  const bitisHam = g.bitis && (g.yalnizAy ? g.bitis.slice(0, 7) + "-01" : g.bitis);
+  const temiz: YillikOlay = {
+    ...g,
+    id,
+    tarih,
+    baslik: g.baslik.trim(),
+    bitis: bitisHam && bitisHam > tarih ? bitisHam : undefined,
+    baglantilar: (g.baglantilar ?? []).map((b) => b.trim()).filter(Boolean),
+  };
+  let yillik = (d.yillik ?? []).map((p) => (p.olaylar.some((o) => o.id === id) && p.yil !== yil ? { ...p, olaylar: p.olaylar.filter((o) => o.id !== id) } : p));
+  if (!yillik.some((p) => p.yil === yil)) yillik = [...yillik, { id: kimlik("yp"), yil, durum: "hazirlik", olaylar: [] } satisfies YillikPlan];
+  yillik = yillik.map((p) => (p.yil !== yil ? p : { ...p, olaylar: p.olaylar.some((o) => o.id === id) ? p.olaylar.map((o) => (o.id === id ? temiz : o)) : [...p.olaylar, temiz] }));
+  kaydet(hareketYaz({ ...d, yillik }, { kisiId: ben.id, tip: "yillikOlayKaydedildi", veri: { yil, baslik: temiz.baslik } }));
+  return id;
+};
+
+/* Silinen yıllık olayın aylıktaki hali kalır (aylıkta işlenmiş olabilir), yalnız bağı düşer. */
+export const yillikOlaySil = (ben: Kisi, olayId: string) => {
+  const d = getir();
+  const p = yillikOlayPlani(d, olayId);
+  if (!yillikDuzenler(ben) || !p || p.durum === "onayli") return false;
+  const aylik = d.aylik.map((a) =>
+    a.olaylar?.some((o) => o.yillikOlayId === olayId) ? { ...a, olaylar: a.olaylar.map((o) => (o.yillikOlayId === olayId ? { ...o, yillikOlayId: undefined } : o)) } : a,
+  );
+  kaydet({ ...d, aylik, yillik: (d.yillik ?? []).map((x) => (x.id === p.id ? { ...x, olaylar: x.olaylar.filter((o) => o.id !== olayId) } : x)) });
+  return true;
+};
+
+/** Hazırlık → onaylı ve geri; aylıkla aynı onay adımı ("ayOnay", Plan yetkileri). */
+export const yillikDurum = (ben: Kisi, planId: string, durum: YillikPlan["durum"]) => {
+  const d = getir();
+  const p = (d.yillik ?? []).find((x) => x.id === planId);
+  if (!p || p.durum === durum || !planAdimiYapabilir(ben, "ayOnay")) return false;
+  const yeni: YillikPlan = durum === "onayli" ? { ...p, durum, onay: { kisiId: ben.id, zaman: simdi() } } : { ...p, durum, onay: undefined };
+  kaydet(hareketYaz({ ...d, yillik: (d.yillik ?? []).map((x) => (x.id === planId ? yeni : x)) }, { kisiId: ben.id, tip: durum === "onayli" ? "yillikOnaylandi" : "yillikHazirligaAlindi", veri: { yil: p.yil } }));
+  return true;
+};
+
+/*
+ * Yıllık olayı bir ayın aylık planına alır (kullanıcı: aylık ve yıllık plan tek elden, takvim
+ * ikisinden). Birkaç aya yayılan olay bir kez alınır, aldığı ay seçilir; künye olaydan
+ * (yillik.ts → yillikOlaydanAylik), kapsam ve ekip aylıkta doldurulur.
+ */
+export const yillikOlayiAyligaAl = (ben: Kisi, olayId: string, ay: string): string | null => {
+  const d = getir();
+  const o = (d.yillik ?? []).flatMap((p) => p.olaylar).find((x) => x.id === olayId);
+  if (!aylikDuzenler(ben) || !o || !ayaDuser(o, ay) || aylikKarsiligi(d, olayId) || ayKilitli(d, ay)) return null;
+  const [y, id] = aylikOlayYaz(d, ben, yillikOlaydanAylik(o, ay));
+  kaydet(hareketYaz(y, { kisiId: ben.id, tip: "yillikOlayAyligaAlindi", veri: { ay, baslik: o.baslik } }));
+  return id;
+};
+
+/*
+ * Planın sorumlusu (kullanıcı: plan başına tek kişi; aylık ve yıllığı yapan takvimden de sorumlu).
+ * Plan yoksa açılır: sorumlu plan hazırlanmadan önce de belli olsun.
+ */
+export const planSorumlusuAta = (ben: Kisi, tur: "aylik" | "yillik", donem: string, kisiId: string | undefined) => {
+  if (!aylikDuzenler(ben)) return false;
+  const d = getir();
+  const kim = kisiId || undefined;
+  let y: Durum;
+  if (tur === "aylik") {
+    const var_ = d.aylik.some((a) => a.ay === donem);
+    const aylik = var_ ? d.aylik.map((a) => (a.ay === donem ? { ...a, sorumluId: kim } : a)) : [...d.aylik, { id: kimlik("ay"), ay: donem, durum: "hazirlik", kalemler: [], olaylar: [], sorumluId: kim } satisfies AylikPlan];
+    y = { ...d, aylik };
+  } else {
+    const l = d.yillik ?? [];
+    const yillik = l.some((p) => p.yil === donem) ? l.map((p) => (p.yil === donem ? { ...p, sorumluId: kim } : p)) : [...l, { id: kimlik("yp"), yil: donem, durum: "hazirlik", olaylar: [], sorumluId: kim } satisfies YillikPlan];
+    y = { ...d, yillik };
+  }
+  kaydet(hareketYaz(y, { kisiId: ben.id, tip: "planSorumlusuAtandi", veri: { tur, ad: donem, ...(kim ? { muhabir: kim } : {}) } }));
   return true;
 };
 

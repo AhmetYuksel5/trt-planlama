@@ -23,6 +23,7 @@ import { HaftalikBelgesi } from "../belge/HaftalikBelge";
 import { NextDayBelgesi } from "../belge/NextDayBelge";
 import { OzelBelgesi } from "../OzelCikti";
 import { TalimatVer, talimatDurumu } from "../YoneticiPaneli";
+import { YoneticiTakvimi } from "./YoneticiTakvimi";
 
 /*
  * Yönetim salonu (kurallar salon.ts; kullanıcı: yöneticinin sayfası lüks, elit, sakin olsun; karar
@@ -33,17 +34,24 @@ import { TalimatVer, talimatDurumu } from "../YoneticiPaneli";
  * (tasarim.css › Yönetim salonu); belge kâğıdı her iki tonda da kâğıt.
  */
 
-export type SalonBolumu = "ozet" | "planlar" | "icerikler" | "ekip" | "raporlar" | "haber";
+export type SalonBolumu = "ozet" | "planlar" | "takvim" | "icerikler" | "ekip" | "raporlar" | "haber";
 export const SALON_BOLUMLERI: SalonBolumu[] = ["planlar", "icerikler", "ekip", "raporlar"];
 
 const RAKAM = ["I", "II", "III", "IV", "V", "VI"];
 const yuzde = (x: number | null) => (x === null ? "—" : `%${Math.round(x * 100)}`);
 
 export default function Salon({ ben, bolum = "ozet", alt }: { ben: Kisi; bolum?: SalonBolumu; alt?: string }) {
+  const { t } = useDil();
   return (
-    <div className="salon" data-salon={bolum}>
+    // Takvim tam sayfa (kullanıcı: yöneticinin bütüncül görmek istediği yer): salonun dar sütunu yok.
+    <div className={`salon${bolum === "takvim" ? " salon-genis" : ""}`} data-salon={bolum}>
       {bolum === "planlar" ? (
         <Planlar ben={ben} sekme={alt} />
+      ) : bolum === "takvim" ? (
+        <>
+          <AltBas ben={ben} baslik={t("slTakvim")} />
+          <YoneticiTakvimi alt={alt} />
+        </>
       ) : bolum === "icerikler" ? (
         <Icerikler ben={ben} />
       ) : bolum === "ekip" ? (

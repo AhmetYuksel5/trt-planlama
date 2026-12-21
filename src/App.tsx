@@ -59,6 +59,7 @@ const Posta = lazy(() => import("./ekranlar/posta/Posta").then((m) => ({ default
 const Mesajlar = lazy(() => import("./ekranlar/Mesajlar").then((m) => ({ default: m.Mesajlar })));
 const Anmalar = lazy(() => import("./ekranlar/Anmalar").then((m) => ({ default: m.Anmalar })));
 const Aylik = lazy(() => import("./ekranlar/aylik/Aylik").then((m) => ({ default: m.Aylik })));
+const Yillik = lazy(() => import("./ekranlar/yillik/Yillik").then((m) => ({ default: m.Yillik })));
 const OzelListe = lazy(() => import("./ekranlar/OzelYayin").then((m) => ({ default: m.OzelListe })));
 const OzelSayfa = lazy(() => import("./ekranlar/OzelYayin").then((m) => ({ default: m.OzelSayfa })));
 const OneriRaporuSayfasi = lazy(() => import("./ekranlar/OneriRaporu").then((m) => ({ default: m.OneriRaporuSayfasi })));
@@ -452,6 +453,9 @@ export default function App() {
       }
       case "aylik":
         icerik = <Aylik ben={ben} planId={yol.id} />;
+        break;
+      case "yillik":
+        icerik = <Yillik ben={ben} planId={yol.id} />;
         break;
       case "takvim":
         icerik = <Takvim ben={ben} yol={yol} />;

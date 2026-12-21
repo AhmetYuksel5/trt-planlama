@@ -5,6 +5,7 @@
 ## İçindekiler
 
 - Aylık plan
+- Yıllık plan
 - Özel yayın
 -   Plana ekle
 -   Yeniden tasarım
@@ -89,6 +90,31 @@
   - "SPECIAL COVERAGE" etiketli olay Özel yayın sayfasında öneri
     (`ozelOnerileri`); "Özel yayın olarak aç" yayını açar (`aylikOlaydanOzel`),
     yayın kendi onayına (`ozOnay`) tabi.
+
+
+## Yıllık plan
+
+- Yıllık plan (`ekranlar/yillik/Yillik.tsx`, kurallar `yillik.ts`, eylemler `eylemler.ts →
+  yillik*`; kullanıcı: aylık plana benzer, kurumun şablonu yok; yönetici takvimi aylık ve yıllıktan
+  devşirilir): yıl → olay (`YillikPlan`, `Durum.yillik`, eski kayıtta yok). Sayfa `#/yillik[/<plan>]`,
+  izin aylıkla aynı birimler; menüde Aylık'ın altında.
+  - Olayda künye (ad, yer, kategori kodları, açıklama), önem, ana kapsam ve özeti, bağlantılar, not.
+    Kapsam, ekip ve görevlendirme yok: aylığa alınınca aylıkta doldurulur. Zaman: gün ya da aralık,
+    "Günü belli değil, yalnız ayı" (`yalnizAy`; tarih ayın ilk günü, bitişi varsa ay; ekranda ay adı),
+    DATE TBC. Olay başladığı yılın planına girer.
+  - Plan görünümü: on iki aylık yıl şeridi (ayda olay sayısı ve ilk iki başlık, basınca o aya), 1. ana
+    kapsamlar, 2. ay ay olaylar. Çıktı aylığın kâğıdına benzer, Arapça: ana kapsamlar, sonra ay ay.
+    Onay aylıkla aynı adım (`ayOnay`); onaylı yıl düzenlenmez.
+  - Aylığa alma (`yillikOlayiAyligaAl`, `yillik.ts → yillikOlaydanAylik`): künye, önem, ana kapsam,
+    bağlantı ve not aylık olaya geçer, olay bağlı kalır (`AylikOlay.yillikOlayId`; aylıkta "Yıllık"
+    rozeti, yıllıkta "Aylıkta · ay"). Yalnız ayı belli olay ayın ilk gününe DATE TBC'yle yazılır.
+    Yıllık sayfada düğme yalnız bu ay ve gelecek ay için; aylık sayfada o aya düşen, alınmamış yıllık
+    olaylar "Yıllık plandan" kartında (`ayinYillikAdaylari`). Birkaç aya yayılan olay bir kez alınır.
+    Yıllık olay silinirse aylıktaki hali kalır, yalnız bağı düşer.
+- Plan sorumlusu (kullanıcı: plan başına tek kişi; aylık ve yıllığı yapan takvimden de sorumlu):
+  `AylikPlan.sorumluId`, `YillikPlan.sorumluId`, sayfanın başında seçilir (`PlanSorumlusu`,
+  `planSorumlusuAta`; plan yoksa açılır). Yönetici takviminin kartında ve eksik kalanlarda adı yazar
+  (ana-sayfa-panel.md › Takvim).
 
 ## Özel yayın
 

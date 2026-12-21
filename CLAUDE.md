@@ -53,6 +53,8 @@ prototipi. Kaynak kökte, derlenmiş çıktı `docs/` altında ve depoda.
   - `haftalik.ts`: haftalık planın okuma kuralları (gündemde mi, karar
     bekleyen, Next Day'e gider mi, ön inceleme bekleyenler)
   - `ajanda.ts`: haber ajandasının okuma kuralları ve planlayıcı içe aktarımı
+  - `yillik.ts`: yıllık planın okuma kuralları (aya düşenler, aylığa alınan)
+  - `yoneticiTakvimi.ts`: yönetici takviminin öğeleri (aylık ve yıllıktan), şeritler, eksikler
   - `takvim.ts`: planlama takviminin okuma kuralları (tekrarların açılımı,
     yaklaşanlar, hatırlatma, yıllık yoğunluk, arama ve süzgeç)
   - `oturum.ts`: oturumdaki kişi (demoda seçim, gerçek kipte Firebase)

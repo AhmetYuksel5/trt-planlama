@@ -28,6 +28,7 @@ export const DIZI_ALANLARI = [
   "paketler",
   "haftalik",
   "aylik",
+  "yillik",
   "ozel",
   "toplantilar",
   "faaliyetler",

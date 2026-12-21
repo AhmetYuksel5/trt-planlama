@@ -2,7 +2,7 @@ import { onayBekleyenler } from "./HesapOnayi";
 import { useYeniTasarim } from "../tasarimSecimi";
 import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { oneriArsivde } from "../oneriPlanlari";
-import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, Map as MapIcon, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Film, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MessageCircle, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon, Flame, ShieldCheck } from "lucide-react";
+import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, Map as MapIcon, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarFold, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Film, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MessageCircle, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon, Flame, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDil, type Anahtar } from "../dil";
 import { MASA_YOLU, masaKararlari, type MasaBirimi } from "../programMasasi";
@@ -80,6 +80,7 @@ export const MENU: Grup[] = [
       // Sayı: kişinin önündeki ön inceleme (müdür, Ekonomi).
       { sayfa: "haftalik", ad: "mHaftalik", kisa: "kaHaftalik", ikon: CalendarRange },
       { sayfa: "aylik", ad: "mAylik", kisa: "kaAylik", ikon: Calendar },
+      { sayfa: "yillik", ad: "mYillik", kisa: "kaYillik", ikon: CalendarFold },
       { sayfa: "ozel", ad: "mOzel", kisa: "kaOzel", ikon: Tv },
       // Sayı: zamanı gelen hatırlatmalar; yalnız takvimi tutanlara ve muhabire (kendi faaliyeti), öbür masalara gürültü olmasın.
       {
@@ -313,7 +314,7 @@ export const planlamaMenusu = (ben: Kisi): Grup[] => {
   const adminYoneticiMaddeleri = !yonetici && ben.hesapYoneticisi ? [MENU[0].maddeler.find((m) => m.sayfa === "panel"), tablodan("uretim"), tablodan("raporlar"), tablodan("gundem")] : [];
   const gruplar = [
     grup(undefined, [tablodan("ana"), yonetici && MENU[0].maddeler.find((m) => m.sayfa === "panel")]),
-    grup("mgYayinPlanlari", [tablodan("nextday"), tablodan("haftalik"), tablodan("aylik"), tablodan("ozel"), tablodan("takvim"), tablodan("harita")]),
+    grup("mgYayinPlanlari", [tablodan("nextday"), tablodan("haftalik"), tablodan("aylik"), tablodan("yillik"), tablodan("ozel"), tablodan("takvim"), tablodan("harita")]),
     grup("mgGelenler", [tablodan("oneriler", { say: k((x) => x.oneri) }), tablodan("takipler"), tablodan("mesajlar"), tablodan("anmalar"), tablodan("posta", { say: k((x) => x.posta) }), tablodan("whatsapp")]),
     grup("mgPaketlerGrubu", [
       tablodan("paketler", { say: k((x) => x.onay + x.sartli + x.gorevTalebi) }),
@@ -369,8 +370,8 @@ export const yoneticiMenusu = (ben: Kisi): Grup[] => {
   const ana: Madde[] = [
     { sayfa: "ana", ad: "slOzet", kisa: "slOzet", ikon: House },
     bolum("salon/planlar", "slPlanlar", CalendarDays),
-    // Planlama takvimi (kullanıcı: yöneticide kalkmıştı, menüde olsun).
-    tablodan("takvim"),
+    // Yönetici takvimi (kullanıcı: yöneticinin en önemli takip yeri; aylık ve yıllık plandan). Planlama takvimi onun içinden.
+    bolum("salon/takvim", "slTakvim", Calendar),
     bolum("salon/icerikler", "slIcerikler", Clapperboard),
     bolum("salon/ekip", "slEkip", Users),
     bolum("salon/raporlar", "slRaporlar", ChartColumn),

@@ -1,7 +1,7 @@
 import { ct, virgul } from "../../cikti";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
-import { Calendar, CalendarCheck, Check, ChevronLeft, ChevronRight, ClipboardCopy, FileDown, Plus, Printer, Trash2, Undo2 } from "lucide-react";
+import { Calendar, CalendarCheck, CalendarFold, Check, ChevronLeft, ChevronRight, ClipboardCopy, FileDown, Plus, Printer, Trash2, Undo2 } from "lucide-react";
 import { useAdimDurumu } from "../../yol";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { Bos, Icerik, Kart, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
@@ -9,7 +9,9 @@ import { wordIndir } from "../../bilesenler/indir";
 import { aralikYaz, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { ETIKET_KODU, SATIR_KODU, gorevler, kapsamOzeti, olayBaglantilari, olaylar, olaySonu } from "../../aylik";
 import { kisiAr } from "../../etiketler";
-import { aylikDurum, aylikDuzenler, aylikOlayKaydet, aylikOlaySil, type AylikOlayGirdisi } from "../../eylemler";
+import { aylikDurum, aylikDuzenler, aylikOlayKaydet, aylikOlaySil, yillikOlayiAyligaAl, type AylikOlayGirdisi } from "../../eylemler";
+import { PlanSorumlusu } from "../../bilesenler/PlanSorumlusu";
+import { ayinYillikAdaylari, yillikTarihYaz } from "../../yillik";
 import { ayEkle, aySonu, bugun, gunEkle } from "../../tarih";
 import { AYLIK_EKIP_GOREVLERI, AYLIK_ETIKETLERI, AYLIK_SATIR_TURLERI, kisiBul, useVeri, type AylikEkip, type AylikGun, type AylikOlay, type AylikPlan, type Durum, type Kisi } from "../../veri";
 import { planAdimiYapabilir } from "../../yetki";
@@ -46,6 +48,7 @@ export function Aylik({ ben, planId }: { ben: Kisi; planId?: string }) {
   const gorev = gorevler(plan);
   const ac = duzenler ? (o: AylikOlay) => setForm({ olay: o }) : undefined;
   const ekle = (yeni: Partial<AylikOlayGirdisi>) => setForm({ yeni });
+  const yillikAdaylari = ayinYillikAdaylari(v, ay);
 
   return (
     <>
@@ -85,6 +88,7 @@ export function Aylik({ ben, planId }: { ben: Kisi; planId?: string }) {
             )}
           </>
         }
+        kunye={<PlanSorumlusu ben={ben} tur="aylik" donem={ay} sorumluId={plan?.sorumluId} />}
         araclar={
           <>
             <div className="secim-grubu" role="tablist">
@@ -141,6 +145,29 @@ export function Aylik({ ben, planId }: { ben: Kisi; planId?: string }) {
               <OlaySatiri key={o.id} o={o} d={v} ac={ac} gorev />
             ))}
           </AyBolumu>
+          {yillikAdaylari.length > 0 && (
+            // Bu aya düşen, henüz alınmamış yıllık olaylar (yillik.ts → ayinYillikAdaylari); künyesi aylığa geçer.
+            <Kart baslik={t("ylYillikten")} ikon={<CalendarFold size={18} />} className="ara-ust-2 ay-yillikten">
+              {yillikAdaylari.map((o) => (
+                <div key={o.id} className="yl-satir" data-ay-yillik-olay={o.id}>
+                  <div className="ay-satir">
+                    <span className="ay-tarih">
+                      {yillikTarihYaz(o, dil)}
+                      {o.tarihTbc && <b className="ay-tbc"> · DATE TBC</b>}
+                    </span>
+                    <b>
+                      <Icerik blok>{[o.yer, o.baslik].filter(Boolean).join(" / ")}</Icerik>
+                    </b>
+                  </div>
+                  {duzenler && (
+                    <button type="button" className="dugme dugme-ikincil dugme-kucuk" data-ay-yillik-al={o.id} onClick={() => yillikOlayiAyligaAl(ben, o.id, ay) && bildir(t("bYlAyligaAlindi"))}>
+                      <Plus size={14} /> {t("planaEkle")}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </Kart>
+          )}
           <Kart baslik={t("takvimdenAy")} ikon={<CalendarCheck size={18} />} className="ara-ust-2">
             <TakvimdenListe ben={ben} bas={bas} bit={aySonu(bas)} tur="aylik" planId={plan?.id} ekleyebilir={aylikDuzenler(ben)} eklemeMetni={t("planaEkle")} />
           </Kart>
@@ -159,7 +186,7 @@ const gunGruplari = (l: AylikOlay[]): [string, AylikOlay[]][] => {
   return [...m];
 };
 
-function AyBolumu({ no, baslik, sayi, ekle, children }: { no: number; baslik: string; sayi: number; ekle?: ReactNode; children: ReactNode }) {
+export function AyBolumu({ no, baslik, sayi, ekle, children }: { no: number; baslik: string; sayi: number; ekle?: ReactNode; children: ReactNode }) {
   const { t } = useDil();
   return (
     <section className="kart ay-bolum ara-ust-2" data-ay-bolum={no}>
@@ -175,7 +202,7 @@ function AyBolumu({ no, baslik, sayi, ekle, children }: { no: number; baslik: st
   );
 }
 
-function EkleDugme({ metin: m, veri, tikla, birincil = false }: { metin: string; veri: string; tikla: () => void; birincil?: boolean }) {
+export function EkleDugme({ metin: m, veri, tikla, birincil = false }: { metin: string; veri: string; tikla: () => void; birincil?: boolean }) {
   return (
     <button type="button" className={`dugme dugme-kucuk ${birincil ? "" : "dugme-ikincil"}`} data-ay-ekle={veri} onClick={tikla}>
       <Plus size={14} /> {m}
@@ -199,6 +226,7 @@ function OlaySatiri({ o, d, ac, ozet = false, gorev = false }: { o: AylikOlay; d
           {o.tarihTbc && <b className="ay-tbc" data-ay-tbc> · DATE TBC</b>}
         </span>
         {o.tur === "gun" && <Rozet>{t("ayUlusGun")}</Rozet>}
+        {o.yillikOlayId && <Rozet title={t("ylYillikten")}>{t("ylYillik")}</Rozet>}
         {o.etiketler.map((e) => (
           <span key={e} className="ay-kod" dir="ltr">
             {ETIKET_KODU[e]}
@@ -442,7 +470,7 @@ const gunleriKur = (f: Pick<AylikOlayGirdisi, "tarih" | "bitis" | "kapsamBas" | 
 };
 
 /** Şablondaki başlıkla bir düzenleme bölümü; boş isteğe bağlı bölüm "+ …" düğmesiyle açılır. */
-function DuzenBolumu({ baslik, acik, ac, acMetni, children }: { baslik: string; acik: boolean; ac?: () => void; acMetni?: string; children: ReactNode }) {
+export function DuzenBolumu({ baslik, acik, ac, acMetni, children }: { baslik: string; acik: boolean; ac?: () => void; acMetni?: string; children: ReactNode }) {
   if (!acik && ac)
     return (
       <button type="button" className="dugme dugme-ikincil dugme-kucuk ay-bolum-ac" onClick={ac}>
