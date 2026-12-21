@@ -45,6 +45,17 @@ const gunEkle = (n) => { const d = new Date(); d.setDate(d.getDate() + n); retur
   const g1 = (await paketler()).find((x) => x.baslik === "تقرير التكليف الأول");
   ok(!!g1 && g1.durum === "onaylandi" && g1.tur === "haber" && !g1.stok && !g1.planId && g1.gorev?.veren === "pl1" && g1.sonTarih === gunEkle(3) && g1.muhabirId === "mu2", "haber görevi: onaylı, stokta değil, plan henüz yok, ileri tarihli");
 
+  // 1b. Masa da seçilir (kullanıcı): Spor için verilen görev Spor'un takibinde, kolu spor, stokta değil, masaya bildirim.
+  await gir("pl1", "#/paketler");
+  await p.locator("[data-gorevlendir]").click(); await p.waitForTimeout(300);
+  ok((await p.locator("[data-gorev-masa]").count()) === 1, "görev penceresinde Kimin için");
+  await p.locator("[data-gorev-masa]").selectOption("spor");
+  await formuDoldur("mu2", "تقرير رياضي للتجربة", gunEkle(2));
+  const gs = (await paketler()).find((x) => x.baslik === "تقرير رياضي للتجربة");
+  ok(!!gs && gs.masaTakibi === "spor" && gs.tur === "spor" && !gs.stok && !gs.planId && gs.durum === "onaylandi", "Spor görevi: masanın takibinde, kolu spor, stokta değil");
+  const hs = await p.evaluate((id) => JSON.parse(localStorage.getItem("trt-planlama-v25")).hareketler.find((h) => h.paketId === id && h.tip === "paketGorevVerildi"), gs?.id);
+  ok(hs?.veri?.sahip === "spor", "masaya görevlendirildi bildirimi (sahip)");
+
   // 2. Stok sayfasında yok; Stok'un "Görevlendir"i feature görevi verir, o stokta "üretimde"
   await gir("pl1", "#/stok/uretim");
   ok((await p.locator(`main a[href="#/paketler/${g1?.id}"]`).count()) === 0, "haber görevi Stok sayfasında yok");
@@ -60,7 +71,7 @@ const gunEkle = (n) => { const d = new Date(); d.setDate(d.getDate() + n); retur
   // 3. Muhabirin profilinden: muhabir seçili gelir
   await gir("pl1", "#/personel/mu3");
   await p.locator("[data-gorevlendir]").click(); await p.waitForTimeout(300);
-  ok((await p.locator("[data-gorev-formu] select").count()) === 1, "profilden açılınca muhabir sorulmuyor (yalnız haber türü)");
+  ok((await p.locator("[data-gorev-formu] select:not([data-gorev-masa])").count()) === 1, "profilden açılınca muhabir sorulmuyor (yalnız haber türü)");
   await formuDoldur(null, "تقرير من الملف الشخصي");
   ok((await paketler()).some((x) => x.baslik === "تقرير من الملف الشخصي" && x.muhabirId === "mu3" && x.sonTarih === gunEkle(0)), "profilden verilen görev o muhabire");
 

@@ -328,6 +328,11 @@ sekme: Günlük ve Stok ve programlar (günsüz kalemler; `data-takdir-sekme`). 
   kapatır, Newsdesk sistemdeyken de (`paketTamamlayabilir`, `sadeAkis`);
   onaylanınca stokta, Next Day "Hazır paketler"den seçilir. Masa kolundan
   olsa da masa akışına girmez (`masaPaketi`).
+  - Kimin için (kullanıcı: muhabire paket görevi verilirken masa da seçilsin; `data-gorev-masa`,
+    `PaketGorevGirdisi.masa`): Haber merkezi (varsayılan) ya da Programlar, Ekonomi, Spor. Masa seçilince
+    öneriden görevlendirmedeki gibi (`oneriGorevlendir`) paketin kolu masanın, `masaTakibi`, stokta değil,
+    masaya `paketGorevVerildi` (`sahip`). Görev talebinde sorulmaz (talebin masası talep edenin birimi).
+    Test `testler/paket-gorevi.cjs`.
   - Görev talebi (eski; masa artık öneri gönderiyor, aşağıda Masaların sayfası;
     kayıttaki talepler aynı kurallarla sürer): Ekonomi, Program, Spor (izin `gorevTalebi`,
     `gorevTalebiVerebilir`) aynı formla "Görev talebi"; paket taslak,

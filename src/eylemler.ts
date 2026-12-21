@@ -5262,6 +5262,12 @@ export interface PaketGorevGirdisi {
   not?: string;
   /** Kol; verilmezse veren birimden (masa kendi kolu, öbürü haber). */
   tur?: IcerikTuru;
+  /*
+   * Kimin için (kullanıcı: muhabire paket görevi verilirken masa da seçilsin; öneriden görevlendirmedeki gibi,
+   * oneriGorevlendir): Programlar, Ekonomi ya da Spor; paket o masanın kolunda ve takibinde, stoğa ve Next Day'e
+   * girmez, masaya "görevlendirildi". Boşsa haber merkezi.
+   */
+  masa?: BirimId;
 }
 
 const gorevPaketi = (d: Durum, ben: Kisi, g: PaketGorevGirdisi, ek: Partial<Paket>): [Paket, Durum] | null => {
@@ -5368,10 +5374,18 @@ export const paketGorevVer = (ben: Kisi, g: PaketGorevGirdisi): string | null =>
   const d = getir();
   if (!paketGorevVerebilir(ben) || !gorevTarihiUygun(ben, g.tarih)) return null;
   const z = simdi();
-  const k = gorevPaketi(d, ben, g, { durum: "onaylandi", gorev: { veren: ben.id, zaman: z }, gorevZamani: z });
+  const masa = g.masa && (SORU_MASALARI as readonly string[]).includes(g.masa) ? g.masa : undefined;
+  const k = gorevPaketi(d, ben, masa ? { ...g, tur: masa as IcerikTuru } : g, { durum: "onaylandi", gorev: { veren: ben.id, zaman: z }, gorevZamani: z });
   if (!k) return null;
-  const [p, yeni] = k;
-  let son = hareketYaz(gorevleriBagla(yeni)[0], { kisiId: ben.id, tip: "paketGorevVerildi", paketId: p.id, veri: { kime: p.muhabirId!, muhabir: p.muhabirId!, tarih: g.tarih } });
+  let [p, yeni] = k;
+  // Masanın takibine geçen paket Planlama'nın stoğuna ve Next Day'in hazır paketlerine girmez (oneriGorevlendir ile aynı).
+  if (masa) {
+    const p0 = p;
+    const { stok: _stok, ...p1 } = p0;
+    p = { ...p1, masaTakibi: masa };
+    yeni = { ...yeni, paketler: yeni.paketler.map((x) => (x === p0 ? p : x)) };
+  }
+  let son = hareketYaz(gorevleriBagla(yeni)[0], { kisiId: ben.id, tip: "paketGorevVerildi", paketId: p.id, veri: { kime: p.muhabirId!, muhabir: p.muhabirId!, tarih: g.tarih, ...(masa && { sahip: masa }) } });
   if (g.not?.trim()) son = bahset(son, ben, g.not, { yol: `#/paketler/${p.id}`, baslik: p.baslik });
   kaydet(son);
   return p.id;

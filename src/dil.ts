@@ -3050,6 +3050,7 @@ const M = {
   hrHaftalikKesinlesti: m("{kisi}, {tarih} haftasının planını kesinleştirdi", "اعتمد {kisi} خطة أسبوع {tarih}", "{kisi} finalised the plan for the week of {tarih}"),
   hrOnIncelemeyeGonderildi: m("{kisi} öneriyi ön incelemeye gönderdi", "أرسل {kisi} المقترح للمراجعة المسبقة", "{kisi} sent the proposal for pre-review"),
   ogGorevMasa: m("Kimin için", "لصالح", "For"),
+  gvHaberMerkezi: m("Haber merkezi", "غرفة الأخبار", "Newsroom"),
   ogGorevHaberMerkezi: m("Haber merkezi (stok)", "غرفة الأخبار (المخزون)", "Newsroom (stock)"),
   hrOnIncelemeGorusu: m("{kisi} ön incelemede görüş yazdı", "أبدى {kisi} رأيه في المراجعة المسبقة", "{kisi} commented in pre-review"),
   hrOnIncelemedeReddedildi: m("{kisi} öneriyi ön incelemede reddetti", "رفض {kisi} المقترح في المراجعة المسبقة", "{kisi} rejected the proposal in pre-review"),

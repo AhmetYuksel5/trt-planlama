@@ -8,7 +8,8 @@ import { Icerik, Kart, Pencere, Rozet, bildir, icerikAlani } from "./Parcalar";
 import { metin, tarihYaz, useDil } from "../dil";
 import { gorevTalebiGeriCek, gorevTalebiGonder, gorevTalebiKarar, paketGorevVer, paketReddet } from "../eylemler";
 import { sartliBekleyen } from "../haftalik";
-import { kisiBul, useVeri, type Bicim, type IcerikTuru, type Kisi, type Paket } from "../veri";
+import { kisiBul, useVeri, type Bicim, type BirimId, type IcerikTuru, type Kisi, type Paket } from "../veri";
+import { SORU_MASALARI } from "../masaSorusu";
 import { birimAdi } from "../yapi";
 import { bugun, gunFarki } from "../tarih";
 import {
@@ -66,11 +67,13 @@ function GorevPenceresi({ ben, muhabirId, tur, talep, kapat }: { ben: Kisi; muha
   const B = bugun();
   // Newsdesk yalnız o güne görev veriyor; Planlama ve talep eden ileri tarihe de.
   const ileri = talep || ileriGorevVerebilir(ben);
-  const [f, setF] = useState({ muhabirId: muhabirId ?? "", baslik: "", aciklama: "", bicim: "pkg" as Bicim, tarih: B, not: "", ...(tur && { tur }) });
+  // Kimin için: verilen kol masa koluysa o masa (Stok'tan "Görevlendir" feature verir, masa değil).
+  const [f, setF] = useState({ muhabirId: muhabirId ?? "", baslik: "", aciklama: "", bicim: "pkg" as Bicim, tarih: B, not: "", masa: (tur && (SORU_MASALARI as readonly string[]).includes(tur) ? tur : "") as BirimId | "", ...(tur && { tur }) });
   const hazir = !!kisiBul(v, f.muhabirId) && !!f.baslik.trim() && !!f.tarih && f.tarih >= B && (ileri || f.tarih === B);
   const gonder = () => {
     if (!hazir || !confirm(t("eminMisin"))) return;
-    const id = talep ? gorevTalebiGonder(ben, f) : paketGorevVer(ben, f);
+    const { masa, ...g } = f;
+    const id = talep ? gorevTalebiGonder(ben, g) : paketGorevVer(ben, { ...g, ...(masa && { masa }) });
     if (id) {
       bildir(t(talep ? "gvTalepGitti" : "gvVerildi"));
       kapat();
@@ -102,6 +105,20 @@ function GorevPenceresi({ ben, muhabirId, tur, talep, kapat }: { ben: Kisi; muha
             {t("haberTuru")}
             <BicimSecici deger={f.bicim} degistir={(b) => setF({ ...f, bicim: b })} />
           </label>
+          {/* Masa da seçilsin (kullanıcı): talepte değil, talebin masası talep edenin birimi. */}
+          {!talep && (
+            <label>
+              {t("ogGorevMasa")}
+              <select value={f.masa} onChange={(e) => setF({ ...f, masa: e.target.value as BirimId | "" })} data-gorev-masa>
+                <option value="">{t("gvHaberMerkezi")}</option>
+                {SORU_MASALARI.map((m) => (
+                  <option key={m} value={m}>
+                    {birimAdi(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
         <label>
           {t("onerilenPaketBasligi")}
