@@ -49,6 +49,12 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   serbestCipCikarildi: "hrSerbestCipCikarildi",
   gorevKaydedildi: "hrGorevKaydedildi",
   isAtandi: "hrIsAtandi",
+  talimatTeslim: "hrTalimatTeslim",
+  talimatKabul: "hrTalimatKabul",
+  talimatGeriGonderildi: "hrTalimatGeri",
+  talimatMesaji: "hrTalimatMesaji",
+  talimatOzelNot: "hrTalimatOzelNot",
+  talimatHatirlatma: "hrTalimatHatirlatma",
   isDurumu: "hrIsDurumu",
   kisiTayinEdildi: "hrKisiTayinEdildi",
   kayitOnaylandi: "hrKayitOnaylandi",
@@ -233,6 +239,9 @@ const sablonSec = (h: Hareket): Anahtar => {
   if (h.tip === "videoGeldi" && h.veri?.posta) return "hrVideoPostadan";
   if (h.tip === "paketTuruDegisti" && !h.veri?.yeniBicim) return "hrPaketKoluDegisti";
   if (h.tip === "paketTuruDegisti" && !h.veri?.eskiBicim) return "hrPaketTuruBelirlendi";
+  // Talimat: sorumluya ve bilgi alana ayrı metin; acil önde. Hatırlatma nedenine göre.
+  if (h.tip === "isAtandi" && h.veri?.talimat) return h.veri.talimat === "sorumlu" ? (h.veri.acil ? "hrTalimatAcil" : "hrTalimatGeldi") : "hrTalimatBilgi";
+  if (h.tip === "talimatHatirlatma") return h.veri?.neden === "gecikti" ? "hrTalimatGecikti" : h.veri?.neden === "yakin" ? "hrTalimatYakin" : "hrTalimatHatirlatma";
   return SABLON[h.tip];
 };
 
@@ -320,6 +329,8 @@ export function useHareketKonusu() {
       const konu = h.oneriId ? { oneriId: h.oneriId } : { paketId: h.paketId };
       return { baslik: konuBasligi(d, konu), href: `#/anmalar/${konuAnahtari(konu)}` };
     }
+    // Talimat ve iş: bildirim işin kendisine (kullanıcı: bildirimden ayrıntısı açılmıyordu).
+    if (h.veri?.isId && (d.isler ?? []).some((x) => x.id === h.veri!.isId)) return { baslik: h.veri.baslik || undefined, href: `#/talimat/${h.veri.isId}`, ...(h.veri.baslik ? {} : { metin: "" }) };
     // Kişiden kişiye mesaj: konuşmanın kendisi (metin bildirime yazılmıyor).
     if (h.tip === "dogrudanMesaj") return { href: `#/mesajlar/${h.kisiId}`, metin: "" };
     const tk = d.takipler.find((x) => x.id === h.veri?.takipId);

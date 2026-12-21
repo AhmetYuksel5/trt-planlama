@@ -1,3 +1,5 @@
+import { TALIMAT_DURUM_ADI, TALIMAT_DURUM_TONU } from "./talimatAdlari";
+import { talimatDurumu } from "../talimat";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ClipboardList, Pencil, Plus, Trash2, Users, X } from "lucide-react";
 import { useAdimDurumu } from "../yol";
@@ -406,7 +408,13 @@ function Isler({ ben }: { ben: Kisi }) {
           return (
             <li key={x.id} data-is={x.id} className={x.durum === "bitti" ? "soluk" : ""}>
               <div className="ad">
-                <b dir="auto">{x.baslik}</b>
+                {x.talimat ? (
+                  <a href={`#/talimat/${x.id}`} data-is-talimat={x.id}>
+                    <b dir="auto">{x.baslik}</b>
+                  </a>
+                ) : (
+                  <b dir="auto">{x.baslik}</b>
+                )}
                 {x.aciklama && (
                   <div className="sonuk" dir="auto">
                     {x.aciklama}
@@ -436,7 +444,9 @@ function Isler({ ben }: { ben: Kisi }) {
                   ))}
                 </div>
               </div>
-              {isDegistirebilir(ben, x) ? (
+              {x.talimat ? (
+                <Rozet ton={TALIMAT_DURUM_TONU[talimatDurumu(x, bugun())]}>{t(TALIMAT_DURUM_ADI[talimatDurumu(x, bugun())])}</Rozet>
+              ) : isDegistirebilir(ben, x) ? (
                 <>
                   <select className="girdi girdi-kucuk" value={x.durum} onChange={(e) => isDurumu(ben, x.id, e.target.value as IsDurumu)} aria-label={t("durum")} data-is-durum>
                     {IS_DURUMLARI.map((s) => (

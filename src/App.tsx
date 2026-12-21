@@ -59,6 +59,8 @@ const Posta = lazy(() => import("./ekranlar/posta/Posta").then((m) => ({ default
 const Mesajlar = lazy(() => import("./ekranlar/Mesajlar").then((m) => ({ default: m.Mesajlar })));
 const Anmalar = lazy(() => import("./ekranlar/Anmalar").then((m) => ({ default: m.Anmalar })));
 const Aylik = lazy(() => import("./ekranlar/aylik/Aylik").then((m) => ({ default: m.Aylik })));
+import { YoneticidenSeridi } from "./bilesenler/YoneticidenSeridi";
+const TalimatSayfasi = lazy(() => import("./ekranlar/Talimat"));
 const Yillik = lazy(() => import("./ekranlar/yillik/Yillik").then((m) => ({ default: m.Yillik })));
 const OzelListe = lazy(() => import("./ekranlar/OzelYayin").then((m) => ({ default: m.OzelListe })));
 const OzelSayfa = lazy(() => import("./ekranlar/OzelYayin").then((m) => ({ default: m.OzelSayfa })));
@@ -110,7 +112,7 @@ import { NewsdeskSayfasi } from "./ekranlar/ana/Newsdesk";
 import { NEWSDESK_BOLUMLERI, type NewsdeskBolumu } from "./newsdesk";
 import { MASA_YOLU, PROGRAM_BOLUMLERI, type MasaBirimi, type ProgramBolumu } from "./programMasasi";
 import { rotaAktarabilir, rotaDoneminiAktar } from "./rotaAktar";
-import { demoStaffingPostasi, demoTakvimAdaylari, dilDenetmenleriniTasi, eskiOnerileriCevir, eskiTakipleriSil, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, muhabirUnvanlariniEsitle, ozelNafizeleriCevir, ozelCanlilariniBagla, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, onerileriPlanlaEsitle, planCiftleriniTopla, yarinPlaniniAc, yonetimiAgacaTasi, kullanimYaz, aktarimDogrulayiciKur, oneriRaporuHazirla, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle, aylikBicimFarklariniEsitle } from "./eylemler";
+import { demoStaffingPostasi, demoTakvimAdaylari, dilDenetmenleriniTasi, eskiOnerileriCevir, eskiTakipleriSil, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, muhabirUnvanlariniEsitle, ozelNafizeleriCevir, ozelCanlilariniBagla, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, onerileriPlanlaEsitle, planCiftleriniTopla, yarinPlaniniAc, yonetimiAgacaTasi, kullanimYaz, aktarimDogrulayiciKur, oneriRaporuHazirla, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle, aylikBicimFarklariniEsitle, talimatHatirlatmalariniYaz } from "./eylemler";
 import { izlemede } from "./izleme";
 import { cihazAlgila, kanalAlgila } from "./kullanim";
 import { otoCagriEsitle, otoHataYeni } from "./otoCagri";
@@ -208,7 +210,7 @@ export default function App() {
        * sayfa çalışıyor; hata konsolda.
        */
       // Adları nesnenin anahtarında: kara kutu sistemin işini adıyla yazıyor (karakutu.ts → sistemIsiyle); fonksiyon adı derlemede kısalıyor.
-      const isler: Record<string, () => unknown> = { ozelNafizeleriCevir, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelCanlilariniBagla, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, planCiftleriniTopla, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, yarinPlaniniAc, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, eskiOnerileriCevir, eskiTakipleriSil, onerileriPlanlaEsitle, muhabirUnvanlariniEsitle, dilDenetmenleriniTasi, yonetimiAgacaTasi, demoTakvimAdaylari, demoStaffingPostasi, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle, aylikBicimFarklariniEsitle };
+      const isler: Record<string, () => unknown> = { ozelNafizeleriCevir, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelCanlilariniBagla, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, planCiftleriniTopla, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, yarinPlaniniAc, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, eskiOnerileriCevir, eskiTakipleriSil, onerileriPlanlaEsitle, muhabirUnvanlariniEsitle, dilDenetmenleriniTasi, yonetimiAgacaTasi, demoTakvimAdaylari, demoStaffingPostasi, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle, aylikBicimFarklariniEsitle, talimatHatirlatmalariniYaz };
       for (const [ad, is] of Object.entries(isler)) {
         if (!kisiTasir && (is === dilDenetmenleriniTasi || is === yonetimiAgacaTasi)) continue;
         try {
@@ -389,7 +391,13 @@ export default function App() {
   } else {
     switch (sayfa) {
       case "ana":
-        icerik = dilDenetmeniMi(ben) ? <DilDenetimi ben={ben} /> : muhasebeciMi(ben) ? <Muhasebe ben={ben} sekme="" /> : <AnaSayfa ben={ben} />;
+        // Yöneticiden şeridi her ana sayfanın tepesinde (kullanıcı: talimat görünür olsun, kapanmadan kalkmasın).
+        icerik = (
+          <>
+            <YoneticidenSeridi ben={ben} />
+            {dilDenetmeniMi(ben) ? <DilDenetimi ben={ben} /> : muhasebeciMi(ben) ? <Muhasebe ben={ben} sekme="" /> : <AnaSayfa ben={ben} />}
+          </>
+        );
         break;
       case "ortam":
         icerik = GOMULU ? (
@@ -474,6 +482,9 @@ export default function App() {
         break;
       case "gorevler":
         icerik = <Gorevler ben={ben} />;
+        break;
+      case "talimat":
+        icerik = <TalimatSayfasi ben={ben} id={yol.id} />;
         break;
       case "hareketler":
         icerik = <Hareketler ben={ben} />;

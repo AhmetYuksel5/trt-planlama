@@ -294,6 +294,7 @@ import { gunlukTutar, sahaGorevlendirmesi, sahaPaketiYaz, sahaTemiz, type SahaPa
 import type { SahaPaketi } from "./veri";
 import { planCanliSirasi, yerineTasi } from "./beklenenSira";
 import { ayaDuser, aylikKarsiligi, yillikOlaydanAylik } from "./yillik";
+import { hatirlatmalar, talimatSorumlulari, talimatSorumlusuMu, varsayilanSorumlular } from "./talimat";
 import type { YillikOlay, YillikPlan } from "./veri";
 
 /**
@@ -3804,6 +3805,8 @@ export const isKaydet = (ben: Kisi, g: Omit<Is, "olusturan" | "zaman" | "durum">
   let d = getir();
   const eski = isListesi(d).find((x) => x.id === g.id);
   if (!g.baslik.trim() || (eski ? !isDegistirebilir(ben, eski) : !isEkleyebilir(ben))) return false;
+  // Talimatın metnini ve alıcılarını yalnız veren değiştirir; sorumlu teslim eder.
+  if (eski?.talimat && eski.olusturan !== ben.id && !ben.hesapYoneticisi) return false;
   // Yeni eklenen kişi ve ekip verenin kapsamında olmalı; eskiden kalan dokunulmadan geçer.
   const yeniKisiler = g.kisiler.filter((k) => !eski?.kisiler.includes(k));
   const yeniBirimler = (g.birimler ?? []).filter((b) => !eski?.birimler?.includes(b));
@@ -3817,15 +3820,113 @@ export const isKaydet = (ben: Kisi, g: Omit<Is, "olusturan" | "zaman" | "durum">
     aciklama: g.aciklama?.trim(),
     durum: g.durum ?? eski?.durum ?? "yapilacak",
   };
+  // Talimatın sorumluları verilirken yazılır (talimat.ts): seçilen kişiler, yoksa birimin yöneticisi.
+  if (is.talimat) is.sorumlular = varsayilanSorumlular(d, is);
   // Boş alan kayıtta durmasın: düzenlemede silinen açıklama ya da ekip izi kalmasın.
   if (!is.aciklama) delete is.aciklama;
   if (!is.birimler?.length) delete is.birimler;
+  if (!is.acil) delete is.acil;
   d = { ...d, isler: eski ? isListesi(d).map((x) => (x.id === is.id ? is : x)) : [is, ...isListesi(d)] };
   // Bildirim yeni alıcılara: adıyla eklenenler ve yeni ekibin bugünkü kişileri, her biri bir kez.
+  // Talimatta sorumlu ile bilgi alan ayrı bildirim (talimatGeldi / talimatBilgi metni), işin kendisine bağlı.
   const ekip = d.kisiler.filter((k) => !k.pasif && !k.hesapsiz && yeniBirimler.includes(k.birim as BirimId)).map((k) => k.id);
-  const alicilar = [...new Set([...yeniKisiler, ...ekip])].filter((k) => k !== ben.id && !eski?.kisiler.includes(k));
-  for (const k of alicilar) d = hareketYaz(d, { kisiId: ben.id, tip: "isAtandi", veri: { baslik: is.baslik, kime: k } });
+  const eskiSorumlu = eski ? talimatSorumlulari(eski) : [];
+  const sorumlu = is.talimat ? (is.sorumlular ?? []) : [];
+  const alicilar = [...new Set([...yeniKisiler, ...ekip, ...sorumlu.filter((k) => !eskiSorumlu.includes(k))])].filter((k) => k !== ben.id && !eski?.kisiler.includes(k) && !(eski && eskiSorumlu.includes(k)));
+  for (const k of alicilar)
+    d = hareketYaz(d, {
+      kisiId: ben.id,
+      tip: "isAtandi",
+      veri: { baslik: is.baslik, kime: k, isId: is.id, ...(is.talimat ? { talimat: sorumlu.includes(k) ? "sorumlu" : "bilgi" } : {}), ...(is.acil ? { acil: "1" } : {}) },
+    });
   kaydet(d);
+  return true;
+};
+
+/* --- Talimat (talimat.ts): okundu, teslim, kabul ya da geri gönderme, ileti, kişiye özel not, hatırlatma --- */
+
+const talimatGuncelle = (d: Durum, id: string, f: (x: Is) => Is): Durum => ({ ...d, isler: isListesi(d).map((x) => (x.id === id ? f(x) : x)) });
+const talimatBul = (d: Durum, id: string) => isListesi(d).find((x) => x.id === id && x.talimat);
+
+/** Sorumlu talimatı açınca okundu (bir kez); veren kimin okuduğunu görür. Hareket yazılmaz. */
+export const talimatOkundu = (ben: Kisi, id: string) => {
+  const d = getir();
+  const x = talimatBul(d, id);
+  if (!x || !talimatSorumlusuMu(x, ben.id) || x.okuyanlar?.[ben.id]) return false;
+  kaydet(talimatGuncelle(d, id, (y) => ({ ...y, okuyanlar: { ...y.okuyanlar, [ben.id]: simdi() } })));
+  return true;
+};
+
+/** Sorumlu "Başladım": durum sürüyor (kapanış yine teslim ve onayla). */
+export const talimatBasla = (ben: Kisi, id: string) => {
+  const d = getir();
+  const x = talimatBul(d, id);
+  if (!x || !talimatSorumlusuMu(x, ben.id) || x.durum !== "yapilacak") return false;
+  kaydet(talimatGuncelle(d, id, (y) => ({ ...y, durum: "suruyor", okuyanlar: { ...y.okuyanlar, [ben.id]: y.okuyanlar?.[ben.id] ?? simdi() } })));
+  return true;
+};
+
+/* Teslim (kullanıcı: işaretleyince bitti sayılıp kayboluyordu): sorumlu ne yapıldığını yazar, verene gider; kapanmaz. */
+export const talimatTeslim = (ben: Kisi, id: string, not: string) => {
+  const d = getir();
+  const x = talimatBul(d, id);
+  if (!x || !talimatSorumlusuMu(x, ben.id) || x.durum === "bitti" || x.teslim || !not.trim()) return false;
+  const y = talimatGuncelle(d, id, (z) => ({ ...z, durum: "suruyor", teslim: { kisiId: ben.id, zaman: simdi(), not: not.trim() }, okuyanlar: { ...z.okuyanlar, [ben.id]: z.okuyanlar?.[ben.id] ?? simdi() } }));
+  kaydet(x.olusturan === ben.id ? y : hareketYaz(y, { kisiId: ben.id, tip: "talimatTeslim", veri: { baslik: x.baslik, isId: id, kime: x.olusturan } }));
+  return true;
+};
+
+/** Veren teslimi kabul eder (kapanır) ya da notla geri gönderir (sorumluya döner). */
+export const talimatKarar = (ben: Kisi, id: string, kabul: boolean, not = "") => {
+  const d = getir();
+  const x = talimatBul(d, id);
+  if (!x || !(x.olusturan === ben.id || ben.hesapYoneticisi) || x.durum === "bitti" || (!kabul && !not.trim())) return false;
+  const y = talimatGuncelle(d, id, (z) =>
+    kabul
+      ? { ...z, durum: "bitti", kapanis: { kisiId: ben.id, zaman: simdi() } }
+      : { ...z, durum: "suruyor", teslim: undefined, geriGonderme: { kisiId: ben.id, zaman: simdi(), not: not.trim() } },
+  );
+  const kime = talimatSorumlulari(x).filter((k) => k !== ben.id).join(",");
+  kaydet(kime ? hareketYaz(y, { kisiId: ben.id, tip: kabul ? "talimatKabul" : "talimatGeriGonderildi", veri: { baslik: x.baslik, isId: id, kime, ...(kabul ? {} : { not: not.trim() }) } }) : y);
+  return true;
+};
+
+/** Soru-cevap: veren ve sorumlular yazar; öbür taraflara bildirim. */
+export const talimatMesajYaz = (ben: Kisi, id: string, metin: string) => {
+  const d = getir();
+  const x = talimatBul(d, id);
+  if (!x || !metin.trim() || !(x.olusturan === ben.id || talimatSorumlusuMu(x, ben.id))) return false;
+  const y = talimatGuncelle(d, id, (z) => ({ ...z, mesajlar: [...(z.mesajlar ?? []), { id: kimlik("tm"), kisiId: ben.id, zaman: simdi(), metin: metin.trim() }] }));
+  const kime = [...new Set([x.olusturan, ...talimatSorumlulari(x)])].filter((k) => k !== ben.id).join(",");
+  kaydet(kime ? hareketYaz(y, { kisiId: ben.id, tip: "talimatMesaji", veri: { baslik: x.baslik, isId: id, kime } }) : y);
+  return true;
+};
+
+/** Verenin bir sorumluya özel notu: yalnız o kişi ve veren görür; boş not siler. */
+export const talimatOzelNot = (ben: Kisi, id: string, kisiId: string, not: string) => {
+  const d = getir();
+  const x = talimatBul(d, id);
+  if (!x || x.olusturan !== ben.id || !talimatSorumlulari(x).includes(kisiId)) return false;
+  const notlar = { ...x.ozelNotlar };
+  if (not.trim()) notlar[kisiId] = not.trim();
+  else delete notlar[kisiId];
+  const y = talimatGuncelle(d, id, (z) => ({ ...z, ozelNotlar: Object.keys(notlar).length ? notlar : undefined }));
+  kaydet(not.trim() && not.trim() !== x.ozelNotlar?.[kisiId] ? hareketYaz(y, { kisiId: ben.id, tip: "talimatOzelNot", veri: { baslik: x.baslik, isId: id, kime: kisiId } }) : y);
+  return true;
+};
+
+/*
+ * Günlük hatırlatma (açılış işi; kullanıcı: açana kadar her sabah, son tarih yaklaşınca ya da geçince).
+ * Hareketin kimliği talimattan, kişiden ve günden: iki tarayıcı aynı anda yazsa da tek bildirim.
+ */
+export const talimatHatirlatmalariniYaz = () => {
+  const d = getir();
+  const gun = bugun();
+  const yeni = hatirlatmalar(d, gun).filter((h) => !d.hareketler.some((x) => x.id === `th-${h.is.id}-${h.kisiId}-${gun}`));
+  if (!yeni.length) return false;
+  let y = d;
+  for (const h of yeni) y = hareketYaz(y, { kisiId: SISTEM, tip: "talimatHatirlatma", veri: { baslik: h.is.baslik, isId: h.is.id, kime: h.kisiId, neden: h.neden } }, `th-${h.is.id}-${h.kisiId}-${gun}`);
+  kaydet(y);
   return true;
 };
 
@@ -3833,6 +3934,8 @@ export const isDurumu = (ben: Kisi, id: string, durum: IsDurumu) => {
   const d = getir();
   const x = isListesi(d).find((y) => y.id === id);
   if (!x || !isDegistirebilir(ben, x) || x.durum === durum) return false;
+  // Talimat tek tuşla kapanmaz: teslim ve verenin kabulü (talimatTeslim, talimatKarar).
+  if (x.talimat && (durum === "bitti" || x.durum === "bitti")) return false;
   const yeni = { ...d, isler: isListesi(d).map((y) => (y.id === id ? { ...y, durum } : y)) };
   // Bitince işi girene haber; kendisi bitirdiyse gerek yok.
   kaydet(hareketYaz(yeni, { kisiId: ben.id, tip: "isDurumu", veri: { baslik: x.baslik, isDurumu: durum, ...(x.olusturan !== ben.id && durum === "bitti" ? { kime: x.olusturan } : {}) } }));
@@ -3842,7 +3945,7 @@ export const isDurumu = (ben: Kisi, id: string, durum: IsDurumu) => {
 export const isSil = (ben: Kisi, id: string) => {
   const d = getir();
   const x = isListesi(d).find((y) => y.id === id);
-  if (!x || !(x.olusturan === ben.id || gorevleriDuzenler(ben))) return false;
+  if (!x || !(x.olusturan === ben.id || (x.talimat ? ben.hesapYoneticisi : gorevleriDuzenler(ben)))) return false;
   kaydet({ ...d, isler: isListesi(d).filter((y) => y.id !== id) });
   return true;
 };

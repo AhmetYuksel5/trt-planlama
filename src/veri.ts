@@ -2457,6 +2457,24 @@ export interface Is {
   durum: IsDurumu;
   olusturan: string;
   zaman: string;
+  /*
+   * Yöneticinin talimatı (kullanıcı: bildirimden açılsın, tek tuşla kaybolmasın, seçilen kişilere
+   * daha özel gitsin; talimat.ts). Seçilen kişiler sorumlu, birim bilgi alır; kişi seçilmezse
+   * birimin yöneticisi sorumlu (verilirken `sorumlular`a yazılır). Sorumlu teslim eder (notuyla),
+   * veren kabul edince kapanır, geri gönderirse sürer.
+   */
+  talimat?: true;
+  acil?: true;
+  sorumlular?: string[];
+  /** Sorumlunun açıp okuduğu an (kişi → zaman). */
+  okuyanlar?: Record<string, string>;
+  /** Yalnız o sorumlunun ve verenin gördüğü ek not (kişi → not). */
+  ozelNotlar?: Record<string, string>;
+  teslim?: { kisiId: string; zaman: string; not: string };
+  geriGonderme?: { kisiId: string; zaman: string; not: string };
+  kapanis?: { kisiId: string; zaman: string };
+  /** Soru-cevap ipliği: veren ve sorumlular yazar, birim okur. */
+  mesajlar?: { id: string; kisiId: string; zaman: string; metin: string }[];
 }
 
 /* --- Hareket kaydı: metni saklanmaz, dil tablosundaki şablondan üretilir. --- */
@@ -2489,6 +2507,12 @@ export const HAREKET_TIPLERI = [
   "aylikOnaylandi",
   "aylikHazirligaAlindi",
   "yillikOlayKaydedildi",
+  "talimatTeslim",
+  "talimatKabul",
+  "talimatGeriGonderildi",
+  "talimatMesaji",
+  "talimatOzelNot",
+  "talimatHatirlatma",
   "yillikOnaylandi",
   "yillikHazirligaAlindi",
   "yillikOlayAyligaAlindi",

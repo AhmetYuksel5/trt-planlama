@@ -24,6 +24,8 @@ import { NextDayBelgesi } from "../belge/NextDayBelge";
 import { OzelBelgesi } from "../OzelCikti";
 import { TalimatVer, talimatDurumu } from "../YoneticiPaneli";
 import { YoneticiTakvimi } from "./YoneticiTakvimi";
+import { talimatDurumu as gorevTalimatDurumu, talimatSorumlulari, verdigimTalimatlar } from "../../talimat";
+import { TALIMAT_DURUM_ADI } from "../talimatAdlari";
 
 /*
  * Yönetim salonu (kurallar salon.ts; kullanıcı: yöneticinin sayfası lüks, elit, sakin olsun; karar
@@ -814,16 +816,47 @@ function RaporKapaklari({ en }: { en: number }) {
 /* --- Talimatlarınız: son üç talimat ve nerede olduğu --- */
 
 function Talimatlariniz({ ben }: { ben: Kisi }) {
-  const { t } = useDil();
+  const { t, ad } = useDil();
   const v = useVeri();
+  const B = bugun();
   const l = v.oneriler
     .filter((o) => o.talimatVeren === ben.id)
     .sort((a, b) => b.zaman.localeCompare(a.zaman))
     .slice(0, 3);
-  if (!l.length) return null;
+  /*
+   * Görev talimatları (talimat.ts; kullanıcı: kim okudu, nerede, onay bekleyen önde): açık olanların
+   * hepsi ve son kapanan; tek sözcük durum, sorumluların adı ve okuma işareti, basınca talimatın sayfası.
+   */
+  const gorevler = verdigimTalimatlar(v, ben.id, B);
+  const acik = gorevler.filter((x) => x.durum !== "bitti");
+  const gorunen = [...acik, ...gorevler.filter((x) => x.durum === "bitti").slice(0, 1)];
+  if (!l.length && !gorunen.length) return null;
   return (
     <aside className="sl-talimatlar" data-sl-talimatlar>
       <span className="sl-etiket">{t("slTalimatlariniz")}</span>
+      {gorunen.length > 0 && (
+        <ul className="sl-gorev-talimatlari" data-sl-gorev-talimatlari>
+          {gorunen.map((x) => {
+            const s = gorevTalimatDurumu(x, B);
+            return (
+              <li key={x.id} className={`td-${s}`}>
+                <a href={`#/talimat/${x.id}`} data-sl-talimat={x.id}>
+                  <span dir="auto">{x.baslik}</span>
+                  <small data-sl-talimat-durum={s}>{t(TALIMAT_DURUM_ADI[s])}</small>
+                  <span className="sl-talimat-kisiler">
+                    {talimatSorumlulari(x).map((k) => (
+                      <span key={k} className={x.okuyanlar?.[k] ? "okudu" : ""} title={t(x.okuyanlar?.[k] ? "tlOkudu" : "tlOkumadi")}>
+                        {ad(kisiBul(v, k))}
+                        {x.okuyanlar?.[k] ? " ✓" : ""}
+                      </span>
+                    ))}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <ul>
         {l.map((o) => {
           const s = talimatDurumu(o, v);

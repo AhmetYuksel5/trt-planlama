@@ -23,8 +23,15 @@ export function BanaVerilenIsler({ ben }: { ben: Kisi }) {
       <ul className="liste" data-bana-verilenler>
         {isler.map((x) => (
           <li key={x.id} data-bana-verilen={x.id}>
+            {/* Talimat işaretle kapanmaz: sayfasında teslim edilir (talimat.ts). */}
             <label className="secim ad">
-              <input type="checkbox" checked={false} onChange={() => isDurumu(ben, x.id, "bitti")} aria-label={t("gvBitti")} />
+              {x.talimat ? (
+                <a className="dugme dugme-ikincil dugme-kucuk" href={`#/talimat/${x.id}`} data-bana-verilen-ac={x.id}>
+                  {t("tlTalimat")}
+                </a>
+              ) : (
+                <input type="checkbox" checked={false} onChange={() => isDurumu(ben, x.id, "bitti")} aria-label={t("gvBitti")} />
+              )}
               <span>
                 <span dir="auto">{x.baslik}</span>
                 {x.aciklama && (

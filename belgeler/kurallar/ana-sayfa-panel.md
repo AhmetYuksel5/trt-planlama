@@ -58,6 +58,29 @@
   yöneticinin kapsamından (`isVerilebilecekBirimler`, `isAlabilir`;
   muhabir yok). Ekibe verilen işi ekibin herkesi görür, sonradan katılan
   da (`gorevler.ts → isKisinin`); bildirim o anki her alıcıya bir kez.
+- Talimat (yöneticinin "Görev"i; `Is.talimat`, kurallar `talimat.ts`, sayfa `ekranlar/Talimat.tsx`,
+  `#/talimat/<id>`; kullanıcı: bildirimden ayrıntısı açılmıyordu, işaretleyince bitti sayılıp
+  kayboluyordu, seçilen kişilere daha özel gitsin):
+  - Seçilen kişiler sorumlu, seçilen birim bilgi alır; kişi seçilmezse birimin yöneticisi (yoksa
+    birimin herkesi) sorumlu, verilirken `sorumlular`a yazılır. Bildirim sorumluya "size talimat
+    verdi", birime "(bilgi)"; ikisi de talimatın sayfasına iner (`veri.isId`). "Acil" işaretlenebilir.
+  - Sorumlu sayfayı açınca okundu (`okuyanlar`); veren kimin okuduğunu görür. Sorumlu "Başladım"
+    der, ne yapıldığını yazıp "Tamamladım"la teslim eder (not zorunlu); kapanmaz, "Onay bekliyor".
+    Veren kabul edince kapanır, notla geri gönderince sorumluya döner. Listelerde talimat
+    işaretle kapanmaz, sayfasına bağlıdır (`isDurumu` talimatı bitirmez); bilgi alan değiştiremez,
+    yalnız okur. Metni ve alıcıları yalnız veren değiştirir, siler.
+  - Kişiye özel not (`ozelNotlar`): veren her sorumluya ayrı yazar, yalnız o sorumlu görür.
+    Soru-cevap ipliği (`mesajlar`): veren ve sorumlular yazar, karşı tarafa bildirim.
+  - Yöneticiden şeridi (`bilesenler/YoneticidenSeridi.tsx`): sorumlunun açık talimatları her ana
+    sayfanın tepesinde, altın çerçeveli, kapatma düğmesi yok; acil ve son günü geçmiş kırmızı,
+    bugün ya da yarın sarı.
+  - Hatırlatma (açılış işi `talimatHatirlatmalariniYaz`, `talimat.ts → hatirlatmalar`): verildiği
+    günden sonra her gün, açmamış sorumluya; açmışsa son günü yakın ya da geçmişse; teslim
+    edilmişse yok. Kimliği talimat, kişi ve günden: iki tarayıcı tek bildirim yazar.
+  - Durum tek sözcük (`talimatDurumu`): okunmadı, okundu, sürüyor, gecikti, onay bekliyor, kapandı.
+    Salonun "Talimatlarınız"ında görev talimatları önde (onay bekleyen, geciken, okunmayan…; son
+    kapanan), sorumluların adı ve okuma işaretiyle; panelin "Verdiğim görevler"inde de bu durum.
+  - Test `testler/talimat.cjs`.
   Panelde "Verdiğim görevler". Planlama dışındaki birimlerde iş ana
   sayfanın ilk alanında, "Bana verilen işler" (`genIslerim`; açık iş
   yoksa çizilmez), oradan bitirilir.

@@ -12,6 +12,8 @@ import { kimlik, useVeri, type BirimId, type Kisi } from "../veri";
 import { birimAdi } from "../yapi";
 import { isAlabilir, isVerilebilecekBirimler } from "../yetki";
 import { FormAlt } from "./nextday/Formlar";
+import { talimatDurumu } from "../talimat";
+import { TALIMAT_DURUM_ADI, TALIMAT_DURUM_TONU } from "./talimatAdlari";
 
 /*
  * Yöneticinin görev vermesi (panelde "Talimat ver" › Görev): iş bir ekibe
@@ -28,13 +30,15 @@ export function GorevVerFormu({ ben, kapat }: { ben: Kisi; kapat: () => void }) 
   const [birimler, setBirimler] = useState<BirimId[]>([]);
   const [kisiler, setKisiler] = useState<string[]>([]);
   const [sonTarih, setSonTarih] = useState("");
+  const [acil, setAcil] = useState(false);
   const ekipler = isVerilebilecekBirimler(ben);
   const adaylar = v.kisiler.filter((k) => isAlabilir(ben, k) && !kisiler.includes(k.id));
   // Kişi seçimi birim birim; seçenekler ekip sırasıyla.
   const gruplar = [...new Set(adaylar.map((k) => k.birim as BirimId))];
   const gecerli = !!baslik.trim() && (birimler.length > 0 || kisiler.length > 0);
   const kaydet = () => {
-    if (isKaydet(ben, { id: kimlik("is"), baslik, aciklama, etiketler: [], kisiler, birimler, sonTarih: sonTarih || undefined })) {
+    // Yöneticinin verdiği iş talimattır (talimat.ts): seçilen kişiler sorumlu, birim bilgi alır.
+    if (isKaydet(ben, { id: kimlik("is"), baslik, aciklama, etiketler: [], kisiler, birimler, sonTarih: sonTarih || undefined, talimat: true, ...(acil ? { acil: true } : {}) })) {
       bildir(t("bGorevVerildi"));
       kapat();
     }
@@ -102,6 +106,10 @@ export function GorevVerFormu({ ben, kapat }: { ben: Kisi; kapat: () => void }) 
         {t("gvSonTarih")}
         <TarihGirdisi min={bugun()} value={sonTarih} onChange={(e) => setSonTarih(e.target.value)} data-gorev-ver-son />
       </label>
+      <label className="secim">
+        <input type="checkbox" checked={acil} onChange={(e) => setAcil(e.target.checked)} data-gorev-ver-acil />
+        {t("gvAcilMi")}
+      </label>
       <FormAlt kapat={kapat} kaydet={kaydet} devre={!gecerli} kaydetMetni={t("gvGorevVer")} />
     </div>
   );
@@ -121,7 +129,13 @@ export function VerdigimGorevler({ ben }: { ben: Kisi }) {
         {liste.map((x) => (
           <li key={x.id} data-verdigim={x.id} className={x.durum === "bitti" ? "soluk" : ""}>
             <div className="ad">
-              <b dir="auto">{x.baslik}</b>
+              {x.talimat ? (
+                <a href={`#/talimat/${x.id}`}>
+                  <b dir="auto">{x.baslik}</b>
+                </a>
+              ) : (
+                <b dir="auto">{x.baslik}</b>
+              )}
               <div className="cipler ara-ust">
                 {x.birimler?.map((b) => (
                   <span key={b} className="cip cip-kucuk cip-vurgu">
@@ -136,7 +150,11 @@ export function VerdigimGorevler({ ben }: { ben: Kisi }) {
                 {x.sonTarih && <Rozet ton={x.durum !== "bitti" && x.sonTarih < bugun() ? "kotu" : undefined}>{tarihYaz(x.sonTarih, dil, "kisa")}</Rozet>}
               </div>
             </div>
-            <Rozet ton={x.durum === "bitti" ? "iyi" : undefined}>{t(IS_DURUM_ADI[x.durum])}</Rozet>
+            {x.talimat ? (
+              <Rozet ton={TALIMAT_DURUM_TONU[talimatDurumu(x, bugun())]}>{t(TALIMAT_DURUM_ADI[talimatDurumu(x, bugun())])}</Rozet>
+            ) : (
+              <Rozet ton={x.durum === "bitti" ? "iyi" : undefined}>{t(IS_DURUM_ADI[x.durum])}</Rozet>
+            )}
           </li>
         ))}
       </ul>

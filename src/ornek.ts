@@ -2888,6 +2888,9 @@ export const ORNEK = (): Durum => {
       { id: "is-1", baslik: "Seçim takvimini güncelle", etiketler: ["Takvim"], gorevId: "gv-takvim", kisiler: ["pl6"], sonTarih: gunEkle(B, 2), durum: "yapilacak", olusturan: "pl1", zaman: zaman(gunEkle(B, -1), "10:00") },
       { id: "is-2", baslik: "Ankara muhabirinin görevlendirmesini netleştir", etiketler: ["Türkiye"], gorevId: "gv-turkiye", kisiler: ["pl5"], sonTarih: gunEkle(B, -1), durum: "suruyor", olusturan: "pl1", zaman: zaman(gunEkle(B, -2), "11:30") },
       { id: "is-3", baslik: "Yeni muhabirlerin iletişim bilgilerini kontrol et", etiketler: ["Muhabir"], gorevId: "gv-muhabir", kisiler: ["pl4"], durum: "bitti", olusturan: "pl1", zaman: zaman(gunEkle(B, -3), "09:00") },
+      // Yöneticinin talimatları (talimat.ts): sorumlu kişiler, bilgi alan birim; biri acil, biri onay bekliyor.
+      { id: "is-tl1", talimat: true, acil: true, baslik: "Seçim gecesi için ek canlı yayın planı hazırlansın", aciklama: "Sonuçlar gece yarısından sonra gelecek; iki ek bağlantı ve stüdyo konuğu.", etiketler: [], kisiler: ["pl1"], sorumlular: ["pl1"], birimler: ["planlama"], sonTarih: gunEkle(B, 1), durum: "yapilacak", olusturan: "yo1", zaman: zaman(gunEkle(B, -1), "18:20"), ozelNotlar: { pl1: "Konuk listesini bana ayrıca gönderin." } },
+      { id: "is-tl2", talimat: true, baslik: "Newsdesk gece vardiyası haber akışını gözden geçirsin", etiketler: [], kisiler: ["nd1"], sorumlular: ["nd1"], birimler: ["newsdesk"], durum: "suruyor", olusturan: "yo1", zaman: zaman(gunEkle(B, -3), "10:00"), okuyanlar: { nd1: zaman(gunEkle(B, -3), "10:40") }, teslim: { kisiId: "nd1", zaman: zaman(gunEkle(B, -1), "16:00"), not: "Gece akışı yeniden düzenlendi, iki editör nöbete eklendi." } },
     ],
     // Muhasebenin örnek tanımları ve anlaşmaları (kurgusal tutarlar).
     muhasebeTanimlari: [

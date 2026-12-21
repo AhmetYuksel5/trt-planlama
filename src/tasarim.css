@@ -7447,3 +7447,47 @@ button.ap-cip { min-block-size: 36px; cursor: pointer; }
   .yt-yil { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yt-katman { font-size: .8rem; padding: 0 10px; }
 }
+
+/*
+ * Talimat (ekranlar/Talimat.tsx, bilesenler/YoneticidenSeridi.tsx; kurallar talimat.ts): sayfa sakin bir
+ * belge gibi; acil kırmızı çizgili. Yöneticiden şeridi ana sayfanın tepesinde altın çerçeveli, kapatılmaz.
+ */
+.talimat-sayfasi { display: grid; gap: var(--ara-3); max-inline-size: 860px; }
+.talimat-sayfasi.acil .talimat-bas { border-inline-start: 4px solid var(--kotu, #b4412f); }
+.talimat-bas { display: grid; gap: var(--ara-2); padding: var(--ara-4); border: 1px solid var(--cizgi); border-radius: 14px; background: var(--yuzey); }
+.talimat-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); color: var(--silik); font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; }
+.talimat-bas h1 { margin: 0; font-size: 1.5rem; line-height: 1.3; }
+.talimat-kunye { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px var(--ara-3); margin: 0; }
+.talimat-kunye dt { color: var(--silik); }
+.talimat-kunye dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.talimat-sorumlular .cip[data-okudu="1"] { border-color: color-mix(in srgb, var(--iyi, #237a68) 40%, var(--cizgi)); }
+.talimat-aciklama { margin: 0; white-space: pre-wrap; }
+.talimat-geri { margin: 0 0 var(--ara-2); padding: var(--ara-2); border-radius: 8px; background: color-mix(in srgb, #c4623f 10%, var(--yuzey)); }
+.talimat-teslim-notu { margin: 0 0 var(--ara-2); padding: var(--ara-2); border-radius: 8px; background: var(--vurgu-sis); white-space: pre-wrap; }
+.talimat-ozel-satir { display: grid; gap: 4px; }
+.talimat-iplik { list-style: none; margin: 0 0 var(--ara-2); padding: 0; display: grid; gap: var(--ara-2); }
+.talimat-iplik li { display: flex; gap: var(--ara-2); align-items: flex-start; }
+.talimat-iplik li p { margin: 2px 0 0; white-space: pre-wrap; }
+.talimat-yaz { display: flex; gap: var(--ara-2); align-items: flex-end; }
+.talimat-yaz textarea { flex: 1; min-width: 0; }
+.talimat-yaz .dugme { min-block-size: 44px; min-inline-size: 44px; }
+.yoneticiden { margin-block-end: var(--ara-3); padding: var(--ara-2) var(--ara-3); border: 1.5px solid var(--sl-altin, #9c7631); border-radius: 14px; background: color-mix(in srgb, var(--sl-altin, #9c7631) 6%, var(--yuzey)); }
+.yoneticiden h2 { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--ara-1); font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--sl-altin, #9c7631); }
+.yoneticiden ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.yoneticiden-satir { display: flex; align-items: center; gap: var(--ara-2); min-block-size: 44px; padding: 4px var(--ara-2); border-radius: 10px; color: inherit; text-decoration: none; background: var(--yuzey); }
+.yoneticiden-satir:hover { background: var(--vurgu-sis); }
+.yoneticiden-metin { display: grid; flex: 1; min-width: 0; }
+.yoneticiden-metin b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yoneticiden-metin small { color: var(--silik); }
+.yoneticiden-satir.yakin { box-shadow: inset 3px 0 0 #c99a1e; }
+.yoneticiden-satir.gecikti, .yoneticiden-satir.acil { box-shadow: inset 3px 0 0 #b4412f; }
+[dir="rtl"] .yoneticiden-satir.yakin { box-shadow: inset -3px 0 0 #c99a1e; }
+[dir="rtl"] :is(.yoneticiden-satir.gecikti, .yoneticiden-satir.acil) { box-shadow: inset -3px 0 0 #b4412f; }
+.yoneticiden-satir.acil > svg:first-child { color: #b4412f; flex: none; }
+.sl-talimatlar .sl-gorev-talimatlari { flex-basis: 100%; display: grid; gap: 6px; }
+.sl-gorev-talimatlari a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-block-size: 44px; align-content: center; color: inherit; text-decoration: none; }
+.sl-gorev-talimatlari a:hover span[dir] { text-decoration: underline; text-decoration-color: var(--sl-altin); }
+.sl-gorev-talimatlari .td-onayBekliyor small { color: #a06a10; font-weight: 600; }
+.sl-gorev-talimatlari .td-gecikti small { color: #b4412f; font-weight: 600; }
+.sl-talimat-kisiler { display: inline-flex; flex-wrap: wrap; gap: 8px; font-size: .8rem; color: var(--silik); }
+.sl-talimat-kisiler .okudu { color: var(--murekkep); }

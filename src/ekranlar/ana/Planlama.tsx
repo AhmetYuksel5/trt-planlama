@@ -211,10 +211,16 @@ export function BugunkuGorevlerim({ ben }: { ben: Kisi }) {
         <ul className="liste ara-ust-2">
           {isler.slice(0, 6).map((x) => (
             <li key={x.id} data-isim={x.id}>
-              <label className="secim ad">
-                <input type="checkbox" checked={false} onChange={() => isDurumu(ben, x.id, "bitti")} aria-label={t("gvBitti")} />
-                <span dir="auto">{x.baslik}</span>
-              </label>
+              {x.talimat ? (
+                <a className="ad" href={`#/talimat/${x.id}`} data-isim-talimat={x.id}>
+                  <span dir="auto">{x.baslik}</span>
+                </a>
+              ) : (
+                <label className="secim ad">
+                  <input type="checkbox" checked={false} onChange={() => isDurumu(ben, x.id, "bitti")} aria-label={t("gvBitti")} />
+                  <span dir="auto">{x.baslik}</span>
+                </label>
+              )}
               {x.sonTarih && <Rozet ton={x.sonTarih < bugun() ? "kotu" : undefined}>{tarihYaz(x.sonTarih, dil, "kisa")}</Rozet>}
             </li>
           ))}

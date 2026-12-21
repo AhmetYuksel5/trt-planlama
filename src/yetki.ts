@@ -992,10 +992,10 @@ export const isEkleyebilir = (ben: Kisi | undefined): boolean =>
   !!ben && (sayfaGorebilir(ben, "gorevler") || !!kapsam(ben));
 export const isDegistirebilir = (ben: Kisi | undefined, x: Is): boolean =>
   !!ben &&
-  (x.kisiler.includes(ben.id) ||
-    !!x.birimler?.includes(ben.birim) ||
-    x.olusturan === ben.id ||
-    gorevleriDuzenler(ben));
+  // Talimatı yalnız veren ve sorumlular değiştirir; birim bilgi alır (talimat.ts).
+  (x.talimat
+    ? x.olusturan === ben.id || !!x.sorumlular?.includes(ben.id) || (!x.sorumlular && x.kisiler.includes(ben.id)) || !!ben.hesapYoneticisi
+    : x.kisiler.includes(ben.id) || !!x.birimler?.includes(ben.birim) || x.olusturan === ben.id || gorevleriDuzenler(ben));
 /** Yöneticinin görev verebileceği ekipler: kapsamındaki birimler (dış muhabir hariç). */
 export const isVerilebilecekBirimler = (ben: Kisi | undefined): BirimId[] =>
   (kapsam(ben)?.birimler ?? []).filter((b) => b !== "muhabir");
@@ -1102,6 +1102,8 @@ export const SAYFA_IZNI: Record<string, readonly BirimId[]> = {
   dil: ["scriptEditor", "output"],
   // Planlama görevleri ve iş taksimi: birimin kendi düzeni; Yönetim izliyor.
   gorevler: ["planlama", "yonetim"],
+  // Talimat sayfası herkese açık; içeriği talimatı görebilene (talimat.ts → talimatiGorebilir).
+  talimat: HERKES,
   // Gelen posta sohbeti: dış muhabirler hariç haber merkezi (route postaGorebilir soruyor).
   posta: MASA.filter((b) => b !== "yonetim"),
   // WhatsApp grup yazışmaları (whatsapp.ts): planlamayı yapanlar; muhabir ve masalar değil.
