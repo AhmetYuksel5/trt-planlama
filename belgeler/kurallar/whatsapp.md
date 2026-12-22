@@ -80,8 +80,8 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   sekmeleri (`Takipler.tsx`, yalnız WhatsApp iznindekilere, muhabirde yok), sekme `#/takipler/hatlar`, hat
   `#/takipler/hatlar/<hatId>`; WhatsApp sayfası orada gömülü (`gomulu`, `taban`). Eski `#/whatsapp` ve
   `#/whatsapp/<hat>` bağlantıları aynı sekmeyi açar.
-- Sayfa `#/whatsapp` (`ekranlar/WhatsAppSayfasi.tsx`; izin Planlama, Yönetim, Newsdesk; menüde Gelenler,
-  Posta'nın altında). Gönderen numarayla kişiye (`numaraHaritasi`, son 10 hane; Türkiye'de 0 ya da 90 ile
+- Sayfa `#/whatsapp` (`ekranlar/WhatsAppSayfasi.tsx`; izin Planlama, Newsdesk;
+  yeri bir üstteki maddede). Gönderen numarayla kişiye (`numaraHaritasi`, son 10 hane; Türkiye'de 0 ya da 90 ile
   yazılan aynı); kayıtsızda WhatsApp adı ve son dört hane (`maskeliNumara`). Süzgeç: grup (Ayarlar'da izlenen gruplar, adı botun listesinden, ve mesajı gelen gruplar; kullanıcı: gruplar
   Ayarlar'da seçiliyordu ama sayfada yoktu), kişi
   (ya da kayıtsızlar), tür, "işe yarar" (`isimeYarar`; varsayılan açık: selam, teşekkür, kısa yanıt ve sesli
