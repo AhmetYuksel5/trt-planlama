@@ -125,7 +125,7 @@ import { IslemMenusu } from "../bilesenler/IslemMenusu";
 import { PlanBasiKalibi } from "../bilesenler/PlanBasi";
 import { BicimSecici, FormAlt, INHOUSE_SECIMI, MuhabirSecici } from "./nextday/Formlar";
 import { IkonDugme } from "./nextday/Bolumler";
-import { KonukAlanlari, NafizeBilgileri, SaatAraligi, SunucuAlanlari, konuklaraCevir, nafizeMuhabirleri, nafizeSatirlari, ozelNafizeGorunumu, sunucuAdi, sunucuSatirlari, sunucularaCevir, type KonukSatiri, type SunucuSatiri } from "./nextday/Nafize";
+import { KonukAlanlari, NafizeBilgileri, SaatAraligi, konuklaraCevir, nafizeMuhabirleri, nafizeSatirlari, ozelNafizeGorunumu, sunucuAdi, sunucuSatirlari, sunucularaCevir, type KonukSatiri, type SunucuSatiri } from "./nextday/Nafize";
 import { PAKET_ASAMA_ADI } from "../bilesenler/OzelGorevler";
 import { TakdirFormu } from "./GeriBildirimSablonlari";
 import type { PostaSablonu } from "./posta/Posta";
@@ -1209,12 +1209,13 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
   );
 }
 
-/* Saatli sunucu: başlangıç ve bitiş (GMT), bir ya da birkaç sunucu (Next Day nafizesinin sunucu alanı). */
+/* Saatli sunucu: başlangıç ve bitiş (GMT), bir ya da birkaç sunucu (Ekip'teki kişi kutuları). */
 function SunucuPenceresi({ ben, o, gun, saat, mevcut, kapat }: { ben: Kisi; o: OzelYayin; gun: string; saat: string; mevcut?: OzelSunucu; kapat: () => void }) {
   const { t } = useDil();
   const [f, setF] = useState({ saat: mevcut?.saat ?? saat, bitis: mevcut?.bitis ?? "" });
   const [kisiler, setKisiler] = useState(sunucuSatirlari(mevcut?.kisiler ?? []));
-  const liste = sunucularaCevir(kisiler);
+  const [taslak, setTaslak] = useState("");
+  const liste = sunucularaCevir(taslakla(kisiler, taslak));
   const kaydet = () => {
     if (ozelSunucuKaydet(ben, o.id, { id: mevcut?.id, gun, saat: f.saat, bitis: f.bitis || undefined, kisiler: liste })) bildir(t("bKaydedildi"));
     kapat();
@@ -1225,7 +1226,7 @@ function SunucuPenceresi({ ben, o, gun, saat, mevcut, kapat }: { ben: Kisi; o: O
         <div className="satir">
           <SaatAraligi saat={f.saat} bitis={f.bitis} degistir={(x) => setF({ ...f, ...x })} />
         </div>
-        <SunucuAlanlari deger={kisiler} degistir={setKisiler} />
+        <EkipKisiAlani sunucu baslik={t("nafizeSunucular")} kisiler={kisiler} degis={setKisiler} taslak={taslak} setTaslak={setTaslak} />
         {mevcut && (
           <button
             type="button"
@@ -1416,10 +1417,11 @@ function NafizePenceresi({ ben, o, n, gun, saat, kapat }: { ben: Kisi; o: OzelYa
   const [muhabirTaslak, setMuhabirTaslak] = useState("");
   // Next Day nafizesinin alanları (kullanıcı: ikisi aynı olsun); konuğun durumu kimliğiyle korunur.
   const [sunucular, setSunucular] = useState(sunucuSatirlari(n?.sunucular ?? []));
+  const [sunucuTaslak, setSunucuTaslak] = useState("");
   const [konuklar, setKonuklar] = useState<KonukSatiri[]>((n?.konuklar ?? []).map((k) => ({ id: k.id, ad: k.ad, unvan: k.unvan ?? "" })));
   const kaydet = () => {
     const m = taslakla(muhabirler, muhabirTaslak);
-    if (nafizeKaydet(ben, o.id, { ...f, id: n?.id, muhabirler: m.map((x) => x.kisiId).filter(Boolean), elleMuhabirler: m.filter((x) => !x.kisiId).map((x) => x.ad), sunucular: sunucularaCevir(sunucular), konuklar: konuklaraCevir(konuklar) })) bildir(t("bKaydedildi"));
+    if (nafizeKaydet(ben, o.id, { ...f, id: n?.id, muhabirler: m.map((x) => x.kisiId).filter(Boolean), elleMuhabirler: m.filter((x) => !x.kisiId).map((x) => x.ad), sunucular: sunucularaCevir(taslakla(sunucular, sunucuTaslak)), konuklar: konuklaraCevir(konuklar) })) bildir(t("bKaydedildi"));
     kapat();
   };
   return (
@@ -1442,7 +1444,7 @@ function NafizePenceresi({ ben, o, n, gun, saat, kapat }: { ben: Kisi; o: OzelYa
           {t("oyKonu")}
           <textarea {...icerikAlani} rows={2} value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} data-nafize-konu />
         </label>
-        <SunucuAlanlari deger={sunucular} degistir={setSunucular} />
+        <EkipKisiAlani sunucu baslik={t("nafizeSunucular")} kisiler={sunucular} degis={setSunucular} taslak={sunucuTaslak} setTaslak={setSunucuTaslak} />
         <EkipKisiAlani baslik={t("nafizeMuhabirler")} kisiler={muhabirler} degis={setMuhabirler} taslak={muhabirTaslak} setTaslak={setMuhabirTaslak} />
         <KonukAlanlari deger={konuklar} degistir={setKonuklar} />
         <FormAlt kapat={kapat} kaydet={kaydet} devre={!f.tarih} />

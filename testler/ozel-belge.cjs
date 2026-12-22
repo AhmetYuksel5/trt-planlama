@@ -49,8 +49,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await f.locator("[data-nafize-konu]").fill("نافذة النتائج");
   // Muhabirler Ekip'teki kişi kutularından: kişinin kutusu bulunup açılır.
   const sec = async (id) => {
-    for (const kutu of await f.locator("[data-ok-kutu]").all()) {
-      const kisi = f.locator(`[data-ok-kisi="${id}"]`);
+    for (const kutu of await f.locator('[data-ekip-kisi-alani=""] [data-ok-kutu]').all()) {
+      const kisi = f.locator(`[data-ekip-kisi-alani=""] [data-ok-kisi="${id}"]`);
       if (!(await kisi.count())) await kutu.click();
       if (await kisi.count()) return kisi.click();
     }
@@ -267,7 +267,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await sf.waitFor();
   await sf.locator("[data-nafize-saat-girdi]").fill("09:00");
   await sf.locator("[data-nafize-bitis-girdi]").fill("12:00");
-  await sf.locator("[data-nafize-sunucu-ad]").first().fill("هالة يوسف");
+  await sf.locator("[data-ozel-ekip-kisi-ad]").fill("هالة يوسف");
   await sf.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
   await p.waitForTimeout(400);
   d = await durum();

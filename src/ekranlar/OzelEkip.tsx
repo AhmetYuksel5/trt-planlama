@@ -7,7 +7,7 @@ import { useDil, type Anahtar } from "../dil";
 import { ozelEkipKaydet } from "../eylemler";
 import { kisiAr, sehirAdi, sehirAr } from "../etiketler";
 import { kisiBul, useVeri, type Durum, type Kisi, type NafizeSunucusu, type OzelYayin } from "../veri";
-import { altindaMi, birimAdi, disMuhabirMi, ekipGorevAdi, ekipGorevListesi, icMuhabirMi } from "../yapi";
+import { altindaMi, birimAdi, disMuhabirMi, ekipAdayi, ekipGorevAdi, ekipGorevListesi, icMuhabirMi } from "../yapi";
 import { ozelDuzenler } from "../yetki";
 import { FormAlt } from "./nextday/Formlar";
 import { IkonDugme } from "./nextday/Bolumler";
@@ -175,7 +175,7 @@ export function EkipSatirDuzeni({
 
 /*
  * Seçilen kişiler ve kişi kutuları: ekibin her görevi ve özel yayın nafizesinin muhabirleri (kullanıcı:
- * nafizedeki muhabirler ekipteki düzen gibi olsun) aynı parça. `yerler` yalnız ekibin muhabir görevinde.
+ * nafizedeki muhabirler ekipteki düzen gibi olsun, sonra sunucular da) aynı parça. `yerler` yalnız ekibin muhabir görevinde.
  */
 export function EkipKisiAlani({
   baslik,
@@ -185,6 +185,7 @@ export function EkipKisiAlani({
   setTaslak,
   yerler,
   setYerler,
+  sunucu,
 }: {
   baslik: string;
   kisiler: SunucuSatiri[];
@@ -193,11 +194,13 @@ export function EkipKisiAlani({
   setTaslak: (a: string) => void;
   yerler?: Record<string, string>;
   setYerler?: (y: Record<string, string>) => void;
+  /** Sunucu seçimi: sunucular kendi kutusunda ve en başta, yoksa "Diğer"de bütün haber merkezinin içinde aranıyordu. */
+  sunucu?: boolean;
 }) {
   const { t, ad } = useDil();
   const v = useVeri();
   return (
-    <fieldset className="nafize-liste" data-ekip-kisi-alani>
+    <fieldset className="nafize-liste" data-ekip-kisi-alani={sunucu ? "sunucu" : ""}>
       <legend>{baslik}</legend>
       {/* Seçilenler arayüz dilinde; kayıtta ve belgede Arapça (sunucuAdi). */}
       {kisiler.length > 0 && (
@@ -225,7 +228,7 @@ export function EkipKisiAlani({
           })}
         </div>
       )}
-      <KisiKutulari secili={kisiler} degis={degis} elle={taslak} setElle={setTaslak} />
+      <KisiKutulari secili={kisiler} degis={degis} elle={taslak} setElle={setTaslak} sunucu={sunucu} />
     </fieldset>
   );
 }
@@ -235,13 +238,13 @@ export function EkipKisiAlani({
  * kutucuk, tıklanınca kişileri ayrıntısıyla; adlar ekranda arayüz dilinde, eklenince kayda ve belgeye
  * Arapçası; ayrıca elle ekle). Kalan haber merkezi "Diğer"de. Seçili kişiye tıklamak çıkarır.
  */
-type Kume = "dis" | "output" | "ic" | "diger";
-const KUME_ADI: Record<Kume, Anahtar> = { dis: "okDisMuhabirler", output: "okOutput", ic: "okIcMuhabirler", diger: "okDiger" };
-function KisiKutulari({ secili, degis, elle, setElle }: { secili: SunucuSatiri[]; degis: (l: SunucuSatiri[]) => void; elle: string; setElle: (a: string) => void }) {
+type Kume = "sunucu" | "dis" | "output" | "ic" | "diger";
+const KUME_ADI: Record<Kume, Anahtar> = { sunucu: "nafizeSunucular", dis: "okDisMuhabirler", output: "okOutput", ic: "okIcMuhabirler", diger: "okDiger" };
+function KisiKutulari({ secili, degis, elle, setElle, sunucu }: { sunucu?: boolean; secili: SunucuSatiri[]; degis: (l: SunucuSatiri[]) => void; elle: string; setElle: (a: string) => void }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const [acik, setAcik] = useState<Kume | null>(null);
-  const kume = (k: Kisi): Kume => (disMuhabirMi(k) ? "dis" : icMuhabirMi(k) ? "ic" : altindaMi(k.birim, "output") ? "output" : "diger");
+  const kume = (k: Kisi): Kume => (disMuhabirMi(k) ? "dis" : sunucu && ekipAdayi(k, "sunucu") ? "sunucu" : icMuhabirMi(k) ? "ic" : altindaMi(k.birim, "output") ? "output" : "diger");
   const etkin = v.kisiler.filter((k) => !k.pasif).sort((a, b) => ad(a).localeCompare(ad(b), dil));
   const secildi = (id: string) => secili.some((s) => s.kisiId === id);
   const dokun = (id: string) => degis(secildi(id) ? secili.filter((s) => s.kisiId !== id) : [...secili, { kisiId: id, ad: "" }]);

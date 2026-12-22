@@ -65,9 +65,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     if (ek) {
       // Next Day nafizesinin alanları: bitiş, birden çok sunucu, konuk ad ve sıfat ayrı.
       await f.locator("[data-nafize-bitis-girdi]").fill("17:00");
-      await f.locator("[data-nafize-sunucu-ad]").first().fill("سامر خليل");
-      await f.locator("[data-nafize-sunucu-ekle]").click();
-      await f.locator("[data-nafize-sunucu-ad]").nth(1).fill("نور عباس");
+      const sa = f.locator('[data-ekip-kisi-alani="sunucu"]');
+      await sa.locator("[data-ozel-ekip-kisi-ad]").fill("سامر خليل");
+      await sa.locator("[data-ozel-ekip-elle]").click();
+      await sa.locator("[data-ozel-ekip-kisi-ad]").fill("نور عباس");
       await f.locator("[data-nafize-konuk-ad]").first().fill("محمد علي");
       await f.locator("[data-nafize-konuk-unvan]").first().fill("محلل سياسي");
     }
@@ -104,28 +105,36 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Muhabirler Ekip'teki seçimle (kullanıcı): kutulardan farklı personel, elle ad; "Elle ekle"ye basılmamış ad da kaydedilir.
   await (await pencere(n1.id, YARIN)).locator("[data-nafize-duzenle]").click();
   const mf = p.locator("[data-nafize-formu]");
+  const mh = mf.locator('[data-ekip-kisi-alani=""]');
+  const ms = mf.locator('[data-ekip-kisi-alani="sunucu"]');
   await mf.waitFor();
-  ok((await mf.locator("[data-ekip-kisi-alani] [data-ok-kutu]").count()) >= 3 && (await mf.locator("[data-nafize-muhabir-alani]").count()) === 0, "nafizede ekipteki kişi kutuları");
+  ok((await mh.locator("[data-ok-kutu]").count()) >= 3 && (await mf.locator("[data-nafize-muhabir-alani], [data-nafize-sunucu-alani]").count()) === 0, "nafizede ekipteki kişi kutuları");
+  // Sunucular da aynı düzende; kendi kutusu en başta, seçilen kayıtlı sunucu elle adların yanına eklenir.
+  ok((await ms.locator("[data-ozel-ekip-secili]").count()) === 2 && (await ms.locator("[data-ok-kutu]").first().getAttribute("data-ok-kutu")) === "sunucu" && (await mh.locator('[data-ok-kutu="sunucu"]').count()) === 0, "sunucularda kişi kutuları, Sunucular en başta");
+  await ms.locator('[data-ok-kutu="sunucu"]').click();
+  const sunucuId = await ms.locator("[data-ok-kisi]").first().getAttribute("data-ok-kisi");
+  await ms.locator("[data-ok-kisi]").first().click();
   const secilen = [];
   for (const kutu of ["dis", "diger"]) {
-    await mf.locator(`[data-ok-kutu="${kutu}"]`).click();
-    const x = mf.locator("[data-ok-kisi]").first();
+    await mh.locator(`[data-ok-kutu="${kutu}"]`).click();
+    const x = mh.locator("[data-ok-kisi]").first();
     secilen.push(await x.getAttribute("data-ok-kisi"));
     await x.click();
   }
-  await mf.locator("[data-ozel-ekip-kisi-ad]").fill("مراسل متعاون");
-  await mf.locator("[data-ozel-ekip-elle]").click();
-  await mf.locator("[data-ozel-ekip-kisi-ad]").fill("مراسلة ضيفة");
+  await mh.locator("[data-ozel-ekip-kisi-ad]").fill("مراسل متعاون");
+  await mh.locator("[data-ozel-ekip-elle]").click();
+  await mh.locator("[data-ozel-ekip-kisi-ad]").fill("مراسلة ضيفة");
   await mf.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
   await p.waitForTimeout(400);
   let mk = (await durum()).canliYayinlar.find((c) => c.id === n1.id);
   ok(mk.muhabirId === secilen[0] && JSON.stringify(mk.ekMuhabirler) === JSON.stringify([secilen[1]]) && JSON.stringify(mk.elleMuhabirler) === JSON.stringify(["مراسل متعاون", "مراسلة ضيفة"]), "dış muhabir, başka personel ve iki elle ad kaydedildi: " + JSON.stringify([mk.muhabirId, mk.ekMuhabirler, mk.elleMuhabirler]));
+  ok(mk.sunucular.length === 3 && mk.sunucular[2].kisiId === sunucuId, "kutudan seçilen sunucu elle adların ardında kayıtta");
   await git("#/ozel/oz-n/nafize");
   await p.click(`[data-ozel-gun="${YARIN}"]`);
   ok((await p.locator(`[data-ozel-nafize-satir="${n1.id}"]`).innerText()).includes("مراسل متعاون"), "elle ad nafize tablosunda");
   // Düzenlemede dördü de seçili gelir; çıkarılan gider, ötekiler kalır.
   await (await pencere(n1.id, YARIN)).locator("[data-nafize-duzenle]").click();
-  ok((await mf.locator("[data-ozel-ekip-secili]").count()) === 4, "düzenlemede seçilenler dolu");
+  ok((await mh.locator("[data-ozel-ekip-secili]").count()) === 4, "düzenlemede seçilenler dolu");
   await mf.locator('[data-ozel-ekip-secili="مراسلة ضيفة"] button').click();
   await p.setViewportSize({ width: 390, height: 844 });
   ok(await mf.evaluate((e) => e.scrollWidth <= e.clientWidth && document.documentElement.scrollWidth <= innerWidth), "390 px'te pencere taşmıyor");

@@ -212,7 +212,8 @@
   (`nafizeKaydet(…, { sunucular, muhabirler, konuklar })`; var olan konuğun durumu kimliğiyle korunur, yenisi
   "aday"); kalemde ve çıktıda aynı kalın etiketli satırlar, başlıkta "16G-17G". Test `testler/ozel-nafize.cjs`.
   Birden çok muhabir (kullanıcı): Next Day ve Weekly formunda `Nafize.tsx → MuhabirAlanlari`; özel yayının nafize
-  formunda Ekip'teki kişi kutuları (kullanıcı: "aynı ekiplerdeki düzen gibi"; `OzelEkip.tsx → EkipKisiAlani`: herkes
+  formunda Ekip'teki kişi kutuları (kullanıcı: "aynı ekiplerdeki düzen gibi"; sunucular da, saatli sunucu
+  penceresi dahil: `sunucu` ile "Sunucular" kutusu en başta; `OzelEkip.tsx → EkipKisiAlani`: herkes
   seçilebilir, elle ad `CanliYayin.elleMuhabirler`'de, kimlikli alanlar değişmez, ekrana `nafizeMuhabirleri` yazar),
   satırda "**المراسل/المراسلون:** ad، ad" (`muhabirUnvani`). Next Day ve Weekly nafizesinde `muhabirler`
   (kişi kimlikleri); özel yayının canlısında ilk muhabir `muhabirId`'de kalır (canlıyı okuyan her yer onu
@@ -249,7 +250,7 @@
   Test `testler/ozel-schedule.cjs`.
   Grafik (eski adı Kaplama malzemeleri; `OzelYayin.tsx → KaplamaMalzemeleri`, kendi sekmesi, son
   kutucuk `#/ozel/<id>/grafik`; telefonda yatay tablo değil, alt alta kartlar `.ozel-malzeme-kart`; kullanıcı):
-  STING, Header (هيدر), PANORAMA, PROMO, SCHEDULE; satırında klip kodu, hazır, not, alandan çıkınca
+  Header (هيدر) en başta (kullanıcı; belgede şablonun sırası, STING önce), STING, PANORAMA, PROMO, SCHEDULE; satırında klip kodu, hazır, not, alandan çıkınca
   kaydedilir (`OzelYayin.malzemeler`, `eylemler.ts → ozelMalzemeKaydet`, yetki `ozelDuzenler`). Test
   `testler/ozel-malzeme.cjs`. Bölümler ve
   nafizeler arası boş satır gerçek paragraf (Word). Genel planda olmayanlar günün belgesinde

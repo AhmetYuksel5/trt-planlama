@@ -2215,7 +2215,8 @@ export interface OzelYayin {
   iz?: OzelIz[];
 }
 
-export const OZEL_MALZEMELERI = ["sting", "header", "panorama", "promo", "schedule"] as const;
+/* Header en başta (kullanıcı); Grafik sekmesinin sırası. Belge kurumun şablonundaki sırayı kendi tutar. */
+export const OZEL_MALZEMELERI = ["header", "sting", "panorama", "promo", "schedule"] as const;
 export type OzelMalzemeTuru = (typeof OZEL_MALZEMELERI)[number];
 export interface OzelMalzeme {
   tur: OzelMalzemeTuru;
