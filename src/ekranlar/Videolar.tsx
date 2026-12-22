@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HAK_ESIGI, aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, aktarimPaketi, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
 import { asamaListesi } from "../akis";
 import { Avatar, Bos, Icerik } from "../bilesenler/Parcalar";
-import { KARELI, MxfCerceve, aktarimDosyasiOynar, boyutYaz } from "../bilesenler/TransferKarti";
+import { KARELI, MxfCerceve, aktarimDosyasiOynar, boyutYaz, paketDosyasi } from "../bilesenler/TransferKarti";
 import { gecenSure, useDil, type Anahtar } from "../dil";
 import { BICIM_KODU, sehirAr } from "../etiketler";
 import { paketKimde } from "../newsdesk";
@@ -622,7 +622,8 @@ function WeTransferOynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: nu
         if (iptal) return;
         if (!r?.tamam) return setBilgi(r && !r.tamam && r.hata === "yok" ? "yok" : "hata");
         setBilgi(r.veri);
-        const ilk = r.veri.dosyalar.find(aktarimDosyasiOynar) ?? r.veri.dosyalar[0];
+        // Birden çok videoda haber paketinin dosyası (adı "تقرير", PKG…), yoksa oynayan ilk dosya.
+        const ilk = paketDosyasi(r.veri.dosyalar) ?? r.veri.dosyalar.find(aktarimDosyasiOynar) ?? r.veri.dosyalar[0];
         if (ilk) void sec(ilk);
       });
     return () => {
@@ -652,13 +653,14 @@ function WeTransferOynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: nu
   if (bilgi === "yok" || bilgi === "hata") return <KaynaktaAc o={o} metin={bilgi === "yok" ? "tfBulunamadi" : "tfUlasilamadi"} />;
   // SwissTransfer: kalan indirme hakkı azsa oynatılmaz, Newsdesk'in hakkı tükenmesin (kullanıcı).
   if (bilgi.kalanHak !== undefined && bilgi.kalanHak <= HAK_ESIGI) return <KaynaktaAc o={o} metin="tfHakAz" n={bilgi.kalanHak} />;
-  const dosyalar = bilgi.dosyalar;
+  const paketin = paketDosyasi(bilgi.dosyalar);
+  const dosyalar = paketin ? [paketin, ...bilgi.dosyalar.filter((d) => d.id !== paketin.id)] : bilgi.dosyalar;
   const cipler =
     dosyalar.length > 1 ? (
       <div className="vt-dosyalar" data-vt-dosyalar>
         {dosyalar.map((d, i) => (
           <button key={d.id} type="button" className={`cip cip-dugme${secili?.id === d.id ? " secili" : ""}`} aria-pressed={secili?.id === d.id} onClick={() => void sec(d)} data-vt-dosya={d.id}>
-            {i + 1} · <bdi>{d.ad}</bdi>
+            {d.id === paketin?.id ? <b>{t("vtHaberPaketi")}</b> : i + 1} · <bdi>{d.ad}</bdi>
           </button>
         ))}
       </div>

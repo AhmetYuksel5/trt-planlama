@@ -38,6 +38,12 @@ const sayfaAc = async (b, { genislik, yukseklik, mobilVeri }) => {
         if (dosya) return { baglanti: "https://www.swisstransfer.com/api/download/kurgu/st.webm" };
         return { dosyalar: [{ id: "st-video", ad: "haber.mp4", boyut: 50_000_000 }], kalanHak: adres.includes("3f2504e0") ? 5 : 80 };
       }
+      // Birden çok video: haber paketinin dosyası adından (تقرير, final) seçilir.
+      if (adres.includes("cokvideo")) {
+        if (dosya === "f-tqr") return { baglanti: "https://download.wetransfer.com/kurgu/saha.webm?token=x" };
+        if (dosya) return { baglanti: "https://download.wetransfer.com/kurgu/diger.webm?token=x" };
+        return { dosyalar: [{ id: "f-rush", ad: "rushes_gaza.mp4", boyut: 900_000_000 }, { id: "f-tqr", ad: "تقرير_غزة_final.mp4", boyut: 300_000_000 }, { id: "f-sot", ad: "sot_interview.mp4", boyut: 200_000_000 }] };
+      }
       if (dosya === "f-video") return { baglanti: "https://download.wetransfer.com/kurgu/saha.webm?token=x" };
       if (dosya) return { hata: "yok" };
       return { dosyalar: [{ id: "f-video", ad: "saha.webm", boyut: 1_800_000_000 }, { id: "f-mov", ad: "ham.mxf", boyut: 2_000_000_000, onizlenir: false }] };
@@ -74,6 +80,7 @@ const gir = async (p, kim, yol) => {
     pk("vt-st", { video: "https://www.swisstransfer.com/dl/6fa459ea-ee8a-4ca4-894e-db77e160355e", videoZamani: once(2) }),
     pk("vt-st-az", { video: "https://www.swisstransfer.com/dl/3f2504e0-4f89-41d3-9a0c-0305e82c3301", videoZamani: once(3) }),
     pk("vt-we-eski", { video: "https://we.tl/t-eski", videoZamani: once(8) }),
+    pk("vt-cok", { video: "https://we.tl/t-cokvideo", videoZamani: once(1) }),
     pk("vt-uzun", { video: "https://drive.google.com/file/d/1ZzZzZzZzZzZzZzZz/view", videoZamani: once(31) }),
     pk("vt-iptal", { video: "https://youtu.be/aaaaaaaaaaa", videoZamani: once(1), durum: "iptal" }),
     // Eski kayıt: videoZamani yok, teslim anından sayılır (9 gün: süresi dolmuş).
@@ -121,6 +128,13 @@ const gir = async (p, kim, yol) => {
   await p.waitForTimeout(1200);
   ok((await p.locator('[data-vt-panel] video[data-vt-video="f-video"]').count()) === 1, "WeTransfer'in oynayan dosyası kendiliğinden açılır");
   ok((await p.locator('[data-vt-panel] [data-vt-dosya]').count()) === 2, "birden çok dosyada çipler");
+  // Birden çok videoda haber paketinin dosyası (adında تقرير/final) açılır, çiplerde önde ve işaretli.
+  await p.click('[data-vitrin-paket="vt-cok"]');
+  await p.waitForTimeout(1200);
+  ok((await p.locator('[data-vt-panel] video[data-vt-video="f-tqr"]').count()) === 1, "birden çok videoda haber paketi (تقرير) açıldı");
+  ok((await p.locator('[data-vt-panel] [data-vt-dosya]').first().getAttribute("data-vt-dosya")) === "f-tqr", "haber paketi çiplerde önde");
+  await p.click('[data-vitrin-paket="vt-we"]');
+  await p.waitForTimeout(1200);
   ok((await p.locator("[data-vt-veri-notu]").count()) === 0, "Wi-Fi/masaüstünde veri notu yok");
   // MXF çerçevede (kullanıcı: öbür videolar gibi, kendiliğinden): bilgisayarda hazırlanmaya başlar, İndir köşede.
   await p.click('[data-vt-panel] [data-vt-dosya="f-mov"]');

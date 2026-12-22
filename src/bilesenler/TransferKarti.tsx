@@ -92,6 +92,24 @@ export const HAM_VIDEO = /\.(mxf|mts|m2ts|r3d|braw|ari|dpx|avi|mkv)$/i;
 export const KARELI = /\.mxf$/i;
 /* Tarayıcının kendi oynatıcısında açılan aktarım dosyası (video, ses, görsel; ham biçim değil). */
 export const aktarimDosyasiOynar = (d: AktarimDosyasi) => ["video", "ses", "gorsel"].includes(medyaTuru(d.ad)) && !HAM_VIDEO.test(d.ad);
+
+/*
+ * Aktarımda birden çok video varsa haber paketinin dosyası (kullanıcı: bağlantıda birden fazla video var,
+ * seçilemiyor; "تقرير" gibi aramalarla haber paketi hangisiyse o ana sayfaya gelsin, geçmişler için de): adı
+ * paketi söyleyen (تقرير, report, PKG, final, نهائي…) önde, ham görüntüyü söyleyen (rushes, خام, لقطات,
+ * مقابلة…) geride. Yalnız video dosyaları; tek video ya da adı bir şey söylemiyorsa null (eski davranış:
+ * oynayan ilk dosya). Ekranda seçildiği için kayda yazılmaz, geçmiş paketlerde de geçerli.
+ */
+const PAKET_ADI = /تقرير|تقارير|تقریر|report|rapor|\bpkg\b|package|final|نهائي|نهائى|montaj|مونتاج|master/i;
+const HAM_ADI = /rush|raw|\bham\b|خام|لقطات|مقابل|interview|\bsot\b|b-?roll|stand ?up|ستاند/i;
+export const paketDosyasi = (dosyalar: AktarimDosyasi[]): AktarimDosyasi | null => {
+  const videolar = dosyalar.filter((d) => medyaTuru(d.ad) === "video");
+  if (videolar.length < 2) return null;
+  const puan = (d: AktarimDosyasi) => (PAKET_ADI.test(d.ad) ? 2 : 0) - (HAM_ADI.test(d.ad) ? 1 : 0);
+  const sirali = videolar.map((d) => ({ d, p: puan(d) })).sort((a, b) => b.p - a.p);
+  if (sirali[0].p <= 0 || sirali[0].p === sirali[1].p) return null;
+  return sirali[0].d;
+};
 const sureYazi = (sn: number) => `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, "0")}`;
 
 export function MxfSeridi({ url, d }: { url: string; d: AktarimDosyasi }) {
@@ -325,7 +343,9 @@ function WeTransferDosyalari({ url }: { url: string }) {
         if (iptal) return;
         if (!r?.tamam) return setBilgi(r && !r.tamam && r.hata === "yok" ? "yok" : "hata");
         setBilgi(r.veri);
-        if (r.veri.dosyalar.length === 1 && oynar(r.veri.dosyalar[0])) void ac(r.veri.dosyalar[0]);
+        const paketin = paketDosyasi(r.veri.dosyalar);
+        if (paketin && oynar(paketin)) void ac(paketin);
+        else if (r.veri.dosyalar.length === 1 && oynar(r.veri.dosyalar[0])) void ac(r.veri.dosyalar[0]);
       });
     return () => {
       iptal = true;

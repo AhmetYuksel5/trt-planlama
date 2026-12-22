@@ -325,6 +325,7 @@ const M = {
   waKayitsiz: m("Kayıtsız", "غير مسجل", "Unregistered"),
   waIsimeYarar: m("İşe yarar", "مفيد", "Useful"),
   waAkis: m("Akış", "التسلسل", "Feed"),
+  vtHaberPaketi: m("Haber paketi", "التقرير", "News package"),
   waHatlar: m("Muhabir hatları", "خطوط المراسلين", "Correspondent lines"),
   waTumu: m("Tümü", "الكل", "All"),
   waHatAdi: m("Hat adı", "اسم الخط", "Line name"),

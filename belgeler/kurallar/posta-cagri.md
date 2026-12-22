@@ -261,7 +261,13 @@
   yalnız kendi paketinin videosu için, uretim-paket-sayfasi.md "Videolarım") WeTransfer'in kendi indirme sayfasının iki isteğini yapar: `prepare-download` (dosyalar: ad,
   boyut; 10 dk önbellek) ve tek dosya için `download` (geçici doğrudan adres, önbelleksiz). we.tl
   çözülür; yalnız wetransfer.com/we.tl'ye gidilir. Video kapıdan geçmez, kayda girmez: tarayıcı
-  WeTransfer'den oynatır. Kartta "Önizle" (`TransferKarti.tsx → WeTransferDosyalari`, `aktarimKapi.ts`;
+  WeTransfer'den oynatır. Aktarımda birden çok video varsa haber paketinin dosyası açılır (kullanıcı:
+  bağlantıda birden fazla video var, seçilemiyor; "تقرير" gibi aramalarla haber paketi hangisiyse o ana
+  sayfaya gelsin, geçmişler için de): `TransferKarti.tsx → paketDosyasi`, adı paketi söyleyen (تقرير, report,
+  PKG, final, نهائي, مونتاج…) önde, ham görüntüyü söyleyen (rushes, خام, لقطات, مقابلة, SOT…) geride; tek video,
+  eşitlik ya da adı bir şey söylemiyorsa oynayan ilk dosya. Paketin oynatıcısında ve Videolar'da açılır, çiplerde
+  "Haber paketi" diye önde; kartın dosya listesinde kendiliğinden açılır. Ekranda seçildiği için kayda yazılmaz,
+  geçmiş paketlerde de geçerli. Kartta "Önizle" (`TransferKarti.tsx → WeTransferDosyalari`, `aktarimKapi.ts`;
   yalnız gerçek kipte, dış muhabirde yok): basınca dosya listesi, oynatılabilir dosyada (video, ses,
   görsel) "Önizle"; tek dosyalı aktarım hemen açılır; silinmiş aktarımda "bulunamadı ya da süresi
   dolmuş"; aktarımın son günü (`expires_at`). Ham yayın/kamera biçimi (MXF, AVCHD, RAW…; `HAM_VIDEO`;
