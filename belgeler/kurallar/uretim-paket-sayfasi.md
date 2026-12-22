@@ -749,8 +749,13 @@
   2. Değilse görev yazışması (konu gönderilen görev postasınınki) ya da paketin kayıtlı slug'ı.
   Bağlantı birden çok pakette ya da hiçbirinde yoksa yazılmaz. Gönderen elemesi slug'da işe yaramaz
   (slug'ı Newsdesk gönderiyor).
-- Askıda (`postaVideo.ts → postaTaramaAcik`; kullanıcı: eski paketler geçti): Posta'daki geçmiş video taraması
-  ve geçmiş aşama işleme düğmeleri, Düzenle'deki slug "Postadan al". Testler anahtarı o tarayıcıda açar
+- Geçmiş postalar yeni kurallarla (kullanıcı 22 Aralık 2026: eski paketlere de uygulansın): Posta'daki
+  "Geçmiş postalardan üretim aşamalarını işle" açık; onayda "en az" sayı (videolar yazıldıkça bağlantıdan yeni
+  slug'lar da bulunuyor). Gerçek veride bellekte denendi: 34 pakete video, 26 pakete slug, 11 paket posta
+  yoluyla kapanıyor; elle girilen video ve slug değişmiyor, ikinci basış bir şey değiştirmiyor.
+- Elle girilmiş slug değişmez; postanın değiştirebildiği yalnız postanın yazdığı (`postaIle.slug`).
+- Askıda (`postaVideo.ts → postaTaramaAcik`): Posta'daki geçmiş video tarama penceresi, Düzenle'deki slug
+  "Postadan al". Testler anahtarı o tarayıcıda açar
   (`trt-planlama-posta-video-slug` = `ac`, kayda girmez).
 - Ek kimlik gerekmiyor: Exchange'in yazışma kimliğiyle takip konuyla takiple aynı sonucu verdi (gerçek veride
   ölçüldü); sistem yazışma kimliğini zaten saklıyor.

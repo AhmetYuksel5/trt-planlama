@@ -11130,6 +11130,8 @@ const slugKapanisi = (d: Durum, gelen: GelenEposta): { p: Paket; slug: string; y
   if (p.slug === slug && p.durum === "tamamlandi" && (p.yayinlandi || !(p.planId || p.ozelId || hazirPlanVar))) return null;
   // Başka işin kodu (aynı iplikte geçebiliyor) paketin slug'ının üstüne yazılmaz; düzeltilmiş hali yazılır.
   if (p.slug && !ayniIsinSlugu(p.slug, slug)) return null;
+  // Elle girilmiş slug değişmez (kullanıcı: veri kaybı olmasın); postanın değiştirebildiği yalnız postanın yazdığı.
+  if (p.slug && p.slug !== slug && !p.postaIle?.slug) return null;
   /*
    * Plana girmemiş stok ve özel yayın paketi (kullanıcı: karıştırma; ama slug postada görünüyorsa çekilsin):
    * yalnız slug yazılır; kapanış ve yayın işareti plana girince.
@@ -11202,7 +11204,7 @@ export const gecmisPostaAsamaSayisi = (ben: Kisi): number => {
 };
 
 export const gecmisPostaAsamalari = (ben: Kisi): { kapanan: number; video: number; metin: number } | null => {
-  if (!postaGorebilir(ben) || !yapabilir(ben, "paketGorevVer") || !postaTaramaAcik()) return null;
+  if (!postaGorebilir(ben) || !yapabilir(ben, "paketGorevVer")) return null;
   const once = new Set(getir().paketler.filter((p) => p.postaIle?.slug).map((p) => p.id));
   let video = 0, metin = 0;
   for (const g of gelenPostalar(getir())) {

@@ -991,12 +991,13 @@ export function Posta({ ben }: { ben: Kisi }) {
         baslik={t("postaBasligi")}
         sagUc={
           <>
-            {/* Postadan video ve slug askıda (postaVideo.ts → postaTaramaAcik): iki tarama düğmesi de gizli. */}
+            {/* Geçmiş video tarama penceresi askıda (postaVideo.ts → postaTaramaAcik); aşama işleme aşağıda açık. */}
             {postaTaramaAcik() && <button className="dugme dugme-ikincil dugme-ikon" onClick={() => setVideolar(gecmisPostaVideolari(ben) ?? [])} aria-label={t("pvTara")} title={t("pvTara")} data-posta-video-tara>
               <Film size={18} />
             </button>}
             {/* Geçmiş postalardan aşamalar (slug kapanışı, video, metin): önce sayı, onayla işler. */}
-            {postaTaramaAcik() && yapabilir(ben, "paketGorevVer") && (
+            {/* Geçmiş aşama işleme yeni kurallarla açık (kullanıcı 22 Aralık 2026: eski paketlere de uygulansın). */}
+            {yapabilir(ben, "paketGorevVer") && (
               <button
                 className="dugme dugme-ikincil dugme-ikon"
                 onClick={() => {

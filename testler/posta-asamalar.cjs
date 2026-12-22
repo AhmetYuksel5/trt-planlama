@@ -195,7 +195,7 @@ const once = (gun) => new Date(Date.now() - gun * 86400000).toISOString();
   await cek([posta("media.manager@kurgu.example", "Media Manager", "FW: مواد أخرى", "twin-story-pkg-km-1300-21\nhttps://we.tl/t-kurgu-cift", 0.015)]);
   ok(!(await paket("pa-cift1")).slug && !(await paket("pa-cift2")).slug, "bağlantı iki pakette: yazılmaz");
 
-  // 7c) Askıda (anahtar kapalı, varsayılan): slug'lı yeni posta işlenmez, Posta'daki tarama düğmeleri yok.
+  // 7c) Anahtar kapalı (varsayılan): yazışma dışı slug işlenmez; video tarama penceresi gizli.
   await p.evaluate(() => localStorage.removeItem("trt-planlama-posta-video-slug"));
   await p.evaluate(([k]) => {
     const d = JSON.parse(localStorage.getItem(k));
@@ -206,7 +206,8 @@ const once = (gun) => new Date(Date.now() - gun * 86400000).toISOString();
   }, [K]);
   await cek([posta("newsdesk.kurgu@kurgu.example", "Newsdesk", "سلاغ معلق", `river-flood-pkg-${kodlu.kod.toLowerCase()}-1200-${kodlu.gun}`, 0.03)]);
   ok(!(await paket("pa-askida")).slug, "askıdayken slug yazılmaz");
-  ok((await p.locator("[data-posta-video-tara], [data-posta-asama-isle]").count()) === 0, "askıdayken tarama düğmeleri yok");
+  // Geçmiş aşama işleme yeni kurallarla açık (kullanıcı: eski paketlere de uygulansın); video tarama penceresi askıda.
+  ok((await p.locator("[data-posta-video-tara]").count()) === 0 && (await p.locator("[data-posta-asama-isle]").count()) === 1, "video tarama gizli, aşama işleme açık");
 
   // 8) 390 piksel taşma yok.
   for (const dil of ["tr", "ar"]) {
