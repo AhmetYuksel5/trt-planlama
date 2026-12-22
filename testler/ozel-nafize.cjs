@@ -101,12 +101,47 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const k2 = await pencere(n2.id, SONRA);
   ok((await k2.locator('[data-nafize-plan=""]').count()) === 1, "bekleyen nafizede 'plan açılınca girer'");
 
+  // Muhabirler Ekip'teki seçimle (kullanıcı): kutulardan farklı personel, elle ad; "Elle ekle"ye basılmamış ad da kaydedilir.
+  await (await pencere(n1.id, YARIN)).locator("[data-nafize-duzenle]").click();
+  const mf = p.locator("[data-nafize-formu]");
+  await mf.waitFor();
+  ok((await mf.locator("[data-ekip-kisi-alani] [data-ok-kutu]").count()) >= 3 && (await mf.locator("[data-nafize-muhabir-alani]").count()) === 0, "nafizede ekipteki kişi kutuları");
+  const secilen = [];
+  for (const kutu of ["dis", "diger"]) {
+    await mf.locator(`[data-ok-kutu="${kutu}"]`).click();
+    const x = mf.locator("[data-ok-kisi]").first();
+    secilen.push(await x.getAttribute("data-ok-kisi"));
+    await x.click();
+  }
+  await mf.locator("[data-ozel-ekip-kisi-ad]").fill("مراسل متعاون");
+  await mf.locator("[data-ozel-ekip-elle]").click();
+  await mf.locator("[data-ozel-ekip-kisi-ad]").fill("مراسلة ضيفة");
+  await mf.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
+  await p.waitForTimeout(400);
+  let mk = (await durum()).canliYayinlar.find((c) => c.id === n1.id);
+  ok(mk.muhabirId === secilen[0] && JSON.stringify(mk.ekMuhabirler) === JSON.stringify([secilen[1]]) && JSON.stringify(mk.elleMuhabirler) === JSON.stringify(["مراسل متعاون", "مراسلة ضيفة"]), "dış muhabir, başka personel ve iki elle ad kaydedildi: " + JSON.stringify([mk.muhabirId, mk.ekMuhabirler, mk.elleMuhabirler]));
+  await git("#/ozel/oz-n/nafize");
+  await p.click(`[data-ozel-gun="${YARIN}"]`);
+  ok((await p.locator(`[data-ozel-nafize-satir="${n1.id}"]`).innerText()).includes("مراسل متعاون"), "elle ad nafize tablosunda");
+  // Düzenlemede dördü de seçili gelir; çıkarılan gider, ötekiler kalır.
+  await (await pencere(n1.id, YARIN)).locator("[data-nafize-duzenle]").click();
+  ok((await mf.locator("[data-ozel-ekip-secili]").count()) === 4, "düzenlemede seçilenler dolu");
+  await mf.locator('[data-ozel-ekip-secili="مراسلة ضيفة"] button').click();
+  await p.setViewportSize({ width: 390, height: 844 });
+  ok(await mf.evaluate((e) => e.scrollWidth <= e.clientWidth && document.documentElement.scrollWidth <= innerWidth), "390 px'te pencere taşmıyor");
+  await p.setViewportSize({ width: 1440, height: 1000 });
+  await mf.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
+  await p.waitForTimeout(400);
+  mk = (await durum()).canliYayinlar.find((c) => c.id === n1.id);
+  ok(mk.muhabirId === secilen[0] && mk.elleMuhabirler.length === 1, "çıkarılan elle ad gitti, ötekiler kaldı");
+
   // Next Day: aynı kayıt yayının başlığında, özel yayın planının biçiminde (kullanıcı); canlı listesinde değil,
   // düzenleme ve silme yayının sayfasında.
   await git("#/nextday/" + yarinPlani.id);
   await ac();
   const satir = p.locator(`[data-nd-ozel-nafize="${n1.id}"]`);
   ok((await satir.count()) >= 1, "Next Day'de nafize yayının başlığında, özel yayının biçiminde");
+  ok((await satir.first().innerText()).includes("مراسل متعاون"), "elle ad Next Day'de");
   ok((await satir.first().locator('button[aria-label="Sil"]').count()) === 0 && (await p.locator(`[data-canli-ozel="oz-n"]`).count()) === 0, "Next Day'de nafize canlı listesinde değil, silme düğmesi yok");
 
   // Planı sonradan açılan gün: açılışta nafize bağlanıyor.
@@ -141,6 +176,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const oc = await p.locator("[data-ozel-belge]").innerText();
   // Özel yayının planı kurumun şablonuyla: "1600G / yer", المذيعون, الضيوف, المراسلون, الملاحظة (kullanıcı).
   ok(/1600G/.test(oc) && /المذيعون: سامر خليل، نور عباس/.test(oc) && /الضيوف:/.test(oc) && /محمد علي - محلل سياسي/.test(oc) && /الملاحظة:/.test(oc), "özel yayın çıktısında şablonun nafize satırları");
+  ok(/المراسلون:.*مراسل متعاون/.test(oc), "elle ad özel yayının çıktısında");
   ok(hatalar.length === 0, "sayfa hatası yok" + (hatalar.length ? ": " + hatalar.join(" | ") : ""));
   console.log(`\n${gec} geçti, ${kal} kaldı`);
   await b.close();

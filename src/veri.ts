@@ -599,6 +599,8 @@ export interface CanliYayin {
    * satırı, sonuç işareti) onu okuyor; bütün liste `canliMuhabirleri`.
    */
   ekMuhabirler?: string[];
+  /** Özel yayın nafizesinde elle yazılmış (kayıtta olmayan) muhabir adları; kimlik olmadığı için ayrı: Muhasebe ve künye kişileri okur. */
+  elleMuhabirler?: string[];
   rezervasyon?: KunyeIzi;
   /** Özel yayın nafizesinin hazırlık notu (planlanma aşaması); Next Day satırına girmez. */
   hazirlikNotu?: string;

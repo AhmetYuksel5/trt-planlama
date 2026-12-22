@@ -84,10 +84,11 @@ export const ekipHazirGorevler = () => [...new Set([OZEL_MUHABIR_GOREVI, ...ekip
 export const bosEkipSatiri = (hazir: string[]): EkipSatiri => ({ id: "", gorev: hazir[0] ?? "", elle: !hazir.length, kisiler: [], yerler: {} });
 export const ekipSatiriAc = (hazir: string[], id: string, gorev: string, kisiler: SunucuSatiri[], yerler: Record<string, string> = {}): EkipSatiri => ({ id, gorev, elle: !hazir.includes(gorev), kisiler, yerler });
 /* Satırın kişileri: kutuda yazılı kalmış ad da girer. */
-export const ekipSatiriKisileri = (x: EkipSatiri): SunucuSatiri[] => {
-  const a = x.taslak?.trim();
-  return a && !x.kisiler.some((k) => !k.kisiId && k.ad.trim() === a) ? [...x.kisiler, { kisiId: "", ad: a }] : x.kisiler;
+export const taslakla = (kisiler: SunucuSatiri[], taslak?: string): SunucuSatiri[] => {
+  const a = taslak?.trim();
+  return a && !kisiler.some((k) => !k.kisiId && k.ad.trim() === a) ? [...kisiler, { kisiId: "", ad: a }] : kisiler;
 };
+export const ekipSatiriKisileri = (x: EkipSatiri): SunucuSatiri[] => taslakla(x.kisiler, x.taslak);
 
 function EkipPenceresi({ ben, o, kapat }: { ben: Kisi; o: OzelYayin; kapat: () => void }) {
   const { t } = useDil();
@@ -123,8 +124,7 @@ export function EkipSatirDuzeni({
   hazir: string[];
   muhabirYeri?: boolean;
 }) {
-  const { t, ad } = useDil();
-  const v = useVeri();
+  const { t } = useDil();
   const degis = (i: number, f: Partial<EkipSatiri>) => setSatirlar((l) => l.map((x, j) => (j === i ? { ...x, ...f } : x)));
   return (
     <>
@@ -149,36 +149,14 @@ export function EkipSatirDuzeni({
               </label>
             )}
           </div>
-          <fieldset className="nafize-liste">
-            <legend>{t("oyEkipKisiler")}</legend>
-            {/* Seçilenler arayüz dilinde; kayıtta ve belgede Arapça (sunucuAdi). */}
-            {x.kisiler.length > 0 && (
-              <div className="ok-secilenler">
-                {x.kisiler.map((k, j) => {
-                  const kisi = k.kisiId ? kisiBul(v, k.kisiId) : undefined;
-                  return (
-                    <div key={satirAnahtari(k)} className="ok-secili" data-ozel-ekip-secili={k.kisiId || k.ad}>
-                      <span className="ok-secili-ad">{kisi ? ad(kisi) : <Icerik>{k.ad}</Icerik>}</span>
-                      {/* Muhabirin yayındaki yeri: şehrinden başka yerdeyse (Next Day'deki gibi). */}
-                      {muhabirYeri && x.gorev === OZEL_MUHABIR_GOREVI && (
-                        <input
-                          {...icerikAlani}
-                          className="girdi"
-                          value={x.yerler[satirAnahtari(k)] ?? ""}
-                          placeholder={sehirAr(kisi?.sehir) || t("yer")}
-                          aria-label={t("yer")}
-                          onChange={(e) => degis(i, { yerler: { ...x.yerler, [satirAnahtari(k)]: e.target.value } })}
-                          data-ozel-ekip-yer={j}
-                        />
-                      )}
-                      <IkonDugme ikon={<X size={15} />} etiket={t("cikar")} onClick={() => degis(i, { kisiler: x.kisiler.filter((_, n) => n !== j) })} />
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            <KisiKutulari secili={x.kisiler} degis={(l) => degis(i, { kisiler: l })} elle={x.taslak ?? ""} setElle={(a) => degis(i, { taslak: a })} />
-          </fieldset>
+          <EkipKisiAlani
+            baslik={t("oyEkipKisiler")}
+            kisiler={x.kisiler}
+            degis={(l) => degis(i, { kisiler: l })}
+            taslak={x.taslak ?? ""}
+            setTaslak={(a) => degis(i, { taslak: a })}
+            {...(muhabirYeri && x.gorev === OZEL_MUHABIR_GOREVI && { yerler: x.yerler, setYerler: (y: Record<string, string>) => degis(i, { yerler: y }) })}
+          />
           {satirlar.length > 1 && (
             <div className="form-alt">
               <IkonDugme ikon={<Trash2 size={15} />} etiket={t("cikar")} onClick={() => setSatirlar((l) => l.filter((_, j) => j !== i))} />
@@ -192,6 +170,63 @@ export function EkipSatirDuzeni({
         </button>
       </div>
     </>
+  );
+}
+
+/*
+ * Seçilen kişiler ve kişi kutuları: ekibin her görevi ve özel yayın nafizesinin muhabirleri (kullanıcı:
+ * nafizedeki muhabirler ekipteki düzen gibi olsun) aynı parça. `yerler` yalnız ekibin muhabir görevinde.
+ */
+export function EkipKisiAlani({
+  baslik,
+  kisiler,
+  degis,
+  taslak,
+  setTaslak,
+  yerler,
+  setYerler,
+}: {
+  baslik: string;
+  kisiler: SunucuSatiri[];
+  degis: (l: SunucuSatiri[]) => void;
+  taslak: string;
+  setTaslak: (a: string) => void;
+  yerler?: Record<string, string>;
+  setYerler?: (y: Record<string, string>) => void;
+}) {
+  const { t, ad } = useDil();
+  const v = useVeri();
+  return (
+    <fieldset className="nafize-liste" data-ekip-kisi-alani>
+      <legend>{baslik}</legend>
+      {/* Seçilenler arayüz dilinde; kayıtta ve belgede Arapça (sunucuAdi). */}
+      {kisiler.length > 0 && (
+        <div className="ok-secilenler">
+          {kisiler.map((k, j) => {
+            const kisi = k.kisiId ? kisiBul(v, k.kisiId) : undefined;
+            return (
+              <div key={satirAnahtari(k)} className="ok-secili" data-ozel-ekip-secili={k.kisiId || k.ad}>
+                <span className="ok-secili-ad">{kisi ? ad(kisi) : <Icerik>{k.ad}</Icerik>}</span>
+                {/* Muhabirin yayındaki yeri: şehrinden başka yerdeyse (Next Day'deki gibi). */}
+                {yerler && setYerler && (
+                  <input
+                    {...icerikAlani}
+                    className="girdi"
+                    value={yerler[satirAnahtari(k)] ?? ""}
+                    placeholder={sehirAr(kisi?.sehir) || t("yer")}
+                    aria-label={t("yer")}
+                    onChange={(e) => setYerler({ ...yerler, [satirAnahtari(k)]: e.target.value })}
+                    data-ozel-ekip-yer={j}
+                  />
+                )}
+                <IkonDugme ikon={<X size={15} />} etiket={t("cikar")} onClick={() => degis(kisiler.filter((_, n) => n !== j))} />
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <KisiKutulari secili={kisiler} degis={degis} elle={taslak} setElle={setTaslak} />
+    </fieldset>
   );
 }
 

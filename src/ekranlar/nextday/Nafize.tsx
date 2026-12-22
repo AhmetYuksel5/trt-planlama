@@ -26,7 +26,12 @@ export const baslikNafizeleri = (plan: NextDayPlan, pbId: string) =>
 
 type NafizeIcerigi = Pick<PlanNafize, "saat" | "bitis" | "yer" | "sunucular" | "sunucu" | "konuklar" | "muhabirler">;
 /** Ekranın okuduğu biçim: eski tek sunucu ve düz ad listesi de buna çevrilir. */
-export type NafizeGorunumu = { saat?: string; bitis?: string; yer?: string; sunucular: NafizeSunucusu[]; muhabirler?: string[]; konuklar: NafizeKonugu[] };
+export type NafizeGorunumu = { saat?: string; bitis?: string; yer?: string; sunucular: NafizeSunucusu[]; muhabirler?: string[]; elleMuhabirler?: string[]; konuklar: NafizeKonugu[] };
+/* Özel yayın nafizesinin muhabirleri yazıyla: kayıtlılar Arapça adıyla, ardından elle yazılanlar; unvan ikisinin toplamından. */
+export const nafizeMuhabirleri = (v: Durum, idler: string[], elle: string[] = []) => {
+  const kisiler = idler.map((id) => kisiBul(v, id)).filter((k): k is Kisi => !!k);
+  return { unvan: muhabirUnvani([...kisiler, ...elle.map(() => undefined)]), adlar: [...kisiler.map((k) => kisiAr(k)), ...elle] };
+};
 /* Özel yayının nafizesi (CanliYayin): iptal edilen konuk basılmaz; kalemde konuklar ayrı listede, orada `konuklarla` kapalı. */
 export const ozelNafizeGorunumu = (n: CanliYayin, konuklarla = true): NafizeGorunumu => ({
   saat: n.saatGmt,
@@ -34,6 +39,7 @@ export const ozelNafizeGorunumu = (n: CanliYayin, konuklarla = true): NafizeGoru
   yer: n.yer,
   sunucular: n.sunucular ?? [],
   muhabirler: canliMuhabirleri(n),
+  elleMuhabirler: n.elleMuhabirler,
   konuklar: konuklarla ? (n.konuklar ?? []).filter((k) => k.durum !== "iptal").map((k) => ({ ad: k.ad, unvan: k.unvan })) : [],
 });
 export const nafizeGorunumu = (n: NafizeIcerigi): NafizeGorunumu => ({ saat: n.saat, bitis: n.bitis, yer: n.yer, sunucular: nafizeSunuculari(n), muhabirler: n.muhabirler ?? [], konuklar: nafizeKonuklari(n) });
@@ -67,11 +73,11 @@ export const nafizeSatirlari = (v: Durum, n: NafizeGorunumu): ReactNode[] => {
       </span>,
     );
   // Muhabirler (kullanıcı: nafizeye birden çok muhabir); unvan çıktıdaki gibi (المراسل، المراسلة، المراسلون).
-  const muhabirler = (n.muhabirler ?? []).map((id) => kisiBul(v, id)).filter((k): k is Kisi => !!k);
-  if (muhabirler.length)
+  const muhabirler = nafizeMuhabirleri(v, n.muhabirler ?? [], n.elleMuhabirler);
+  if (muhabirler.adlar.length)
     satirlar.push(
       <span data-nafize-muhabirler>
-        <b>{muhabirUnvani(muhabirler)}:</b> {muhabirler.map(kisiAr).join(virgul())}
+        <b>{muhabirler.unvan}:</b> {muhabirler.adlar.join(virgul())}
       </span>,
     );
   if (n.konuklar.length === 1)

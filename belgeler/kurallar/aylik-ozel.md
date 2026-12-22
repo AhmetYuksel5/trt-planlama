@@ -211,7 +211,9 @@
   ve bitiş (`CanliYayin.bitisGmt`), konu ve konuk zorunlu değil (kullanıcı; yalnız gün), sunucular (`CanliYayin.sunucular`), muhabirler, konuklar ad ve sıfat ayrı
   (`nafizeKaydet(…, { sunucular, muhabirler, konuklar })`; var olan konuğun durumu kimliğiyle korunur, yenisi
   "aday"); kalemde ve çıktıda aynı kalın etiketli satırlar, başlıkta "16G-17G". Test `testler/ozel-nafize.cjs`.
-  Birden çok muhabir (kullanıcı): ortak `Nafize.tsx → MuhabirAlanlari` (Next Day, Weekly ve özel yayın formu),
+  Birden çok muhabir (kullanıcı): Next Day ve Weekly formunda `Nafize.tsx → MuhabirAlanlari`; özel yayının nafize
+  formunda Ekip'teki kişi kutuları (kullanıcı: "aynı ekiplerdeki düzen gibi"; `OzelEkip.tsx → EkipKisiAlani`: herkes
+  seçilebilir, elle ad `CanliYayin.elleMuhabirler`'de, kimlikli alanlar değişmez, ekrana `nafizeMuhabirleri` yazar),
   satırda "**المراسل/المراسلون:** ad، ad" (`muhabirUnvani`). Next Day ve Weekly nafizesinde `muhabirler`
   (kişi kimlikleri); özel yayının canlısında ilk muhabir `muhabirId`'de kalır (canlıyı okuyan her yer onu
   okuyor), gerisi `ekMuhabirler`, bütün liste `veri.ts → canliMuhabirleri`: Muhasebe ve rapor işi her

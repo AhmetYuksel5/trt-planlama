@@ -10142,6 +10142,8 @@ export interface NafizeGirdisi {
   muhabirId?: string;
   /** Bütün muhabirler (kullanıcı: birden çok); verilirse ilki `muhabirId`, gerisi `ekMuhabirler`. */
   muhabirler?: string[];
+  /** Elle yazılmış, kayıtta olmayan muhabir adları. */
+  elleMuhabirler?: string[];
   sunucular?: NafizeSunucusu[];
   /** Formdaki konuklar: var olanın kimliği ve durumu korunur, yenisi "aday". Verilmezse dokunulmaz. */
   konuklar?: (NafizeKonugu & { id?: string })[];
@@ -10152,7 +10154,8 @@ export const nafizeKaydet = (ben: Kisi, ozelId: string, g: NafizeGirdisi): strin
   // Konu ve konuk zorunlu değil (kullanıcı): konusuz nafizede الملاحظة, konuksuzda "الضيف: TBC".
   if (!ozelBul(d, ozelId) || !ozelDuzenler(ben) || !g.tarih) return null;
   const muhabirler = [...new Set((g.muhabirler ?? [g.muhabirId ?? ""]).filter(Boolean))];
-  const alanlar = { konu: g.konu.trim(), tarih: g.tarih, saatGmt: g.saatGmt, bitisGmt: g.bitisGmt || undefined, yer: g.yer.trim(), sunucular: g.sunucular?.length ? g.sunucular : undefined, muhabirId: muhabirler[0], ekMuhabirler: muhabirler.length > 1 ? muhabirler.slice(1) : undefined };
+  const elle = [...new Set((g.elleMuhabirler ?? []).map((x) => x.trim()).filter(Boolean))];
+  const alanlar = { elleMuhabirler: elle.length ? elle : undefined, konu: g.konu.trim(), tarih: g.tarih, saatGmt: g.saatGmt, bitisGmt: g.bitisGmt || undefined, yer: g.yer.trim(), sunucular: g.sunucular?.length ? g.sunucular : undefined, muhabirId: muhabirler[0], ekMuhabirler: muhabirler.length > 1 ? muhabirler.slice(1) : undefined };
   const konuklariKur = (eski: Konuk[]): Konuk[] =>
     (g.konuklar ?? [])
       .filter((k) => k.ad.trim())

@@ -47,9 +47,17 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await f.locator("[data-nafize-bitis-girdi]").fill("17:00");
   await f.locator("[data-nafize-yer]").fill("الدوحة");
   await f.locator("[data-nafize-konu]").fill("نافذة النتائج");
-  await f.locator("[data-nafize-muhabir] select").first().selectOption(kur.m1);
-  await f.locator("[data-nafize-muhabir-ekle]").click();
-  await f.locator("[data-nafize-muhabir] select").nth(1).selectOption(kur.m2);
+  // Muhabirler Ekip'teki kişi kutularından: kişinin kutusu bulunup açılır.
+  const sec = async (id) => {
+    for (const kutu of await f.locator("[data-ok-kutu]").all()) {
+      const kisi = f.locator(`[data-ok-kisi="${id}"]`);
+      if (!(await kisi.count())) await kutu.click();
+      if (await kisi.count()) return kisi.click();
+    }
+    throw new Error("kutularda yok: " + id);
+  };
+  await sec(kur.m1);
+  await sec(kur.m2);
   await f.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
   await p.waitForTimeout(400);
   let d = await durum();
@@ -62,9 +70,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Düzenleyince muhabirler gelir, biri çıkarılabilir.
   await p.locator(`dialog [data-nafize="${n.id}"] [data-nafize-duzenle]`).click();
   f = p.locator("[data-nafize-formu]");
-  ok((await f.locator("[data-nafize-muhabir] select").count()) === 2, "düzenlemede iki muhabir satırı");
-  await f.locator("[data-nafize-muhabir-ekle]").click();
-  await f.locator("[data-nafize-muhabir] select").nth(2).selectOption(kur.m3);
+  ok((await f.locator("[data-ozel-ekip-secili]").count()) === 2, "düzenlemede iki muhabir seçili");
+  await sec(kur.m3);
   await f.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
   await p.waitForTimeout(300);
   d = await durum();

@@ -10,7 +10,7 @@ import { kisiAr, paketMuhabirYeri, paketYeri, satir, sehirAr } from "../etiketle
 import { nafizeGunBasligi, ozelGunPlani, ozelGunProgrami, ozelGunSirasiAr, ozelGorevlendirmeleri, ozelIcerikleri, ozelNafizeleri, ozelPaketSatirlari, yayinGunleri } from "../ozel";
 import { canliMuhabirleri, kisiBul, useVeri, type CanliYayin, type Durum, type OzelMalzemeTuru, type OzelYayin, type ProgramSatiri } from "../veri";
 import { CiktiAraclari } from "./belge/Parcalar";
-import { NafizeBilgileri, konukYazisi, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
+import { NafizeBilgileri, konukYazisi, nafizeMuhabirleri, nafizeSatirlari, ozelNafizeGorunumu, saatAraligi, sunucuAdi } from "./nextday/Nafize";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
 
 /* Özel yayının Word dosyasının adı: burada, özel çıktı Planı gönder penceresini (ve plan belgelerini) çekmesin. */
@@ -132,7 +132,7 @@ export function OzelNafizeKaydi({ n, bosluksuz }: { n: CanliYayin; bosluksuz?: b
   const v = useVeri();
   const sunucular = (n.sunucular ?? []).map((x) => sunucuAdi(v, x)).filter(Boolean);
   const konuklar = (n.konuklar ?? []).filter((k) => k.durum !== "iptal").map((k) => konukYazisi({ ad: k.ad, unvan: k.unvan }));
-  const muh = canliMuhabirleri(n).map((id) => kisiAr(kisiBul(v, id))).filter(Boolean);
+  const muh = nafizeMuhabirleri(v, canliMuhabirleri(n), n.elleMuhabirler).adlar;
   const not = (n.notlar || n.konu || "").trim();
   return (
     <div data-ozel-belge-nafize={n.id}>

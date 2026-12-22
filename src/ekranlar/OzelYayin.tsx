@@ -10,7 +10,7 @@ import { AnmaGirdisi } from "../bilesenler/Anma";
 import { Avatar, Bos, Icerik, Ilerleme, Kart, PaketDurumRozeti, Pencere, Rozet, TbcKutusu, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { aralikYaz, gunAdi, gunAy, metin, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { ozelGorevEpostasi } from "../takdir";
-import { BICIM_KODU, GOREVLENDIRME_DURUM_ADI, HAREKET_TURU_ADI, TUR_ADI, kisiAr, muhabirUnvani, sehirAr, sehirListesi } from "../etiketler";
+import { BICIM_KODU, GOREVLENDIRME_DURUM_ADI, HAREKET_TURU_ADI, TUR_ADI, kisiAr, sehirAr, sehirListesi } from "../etiketler";
 import {
   aylikOlaydanOzel,
   konukKaydet,
@@ -125,12 +125,12 @@ import { IslemMenusu } from "../bilesenler/IslemMenusu";
 import { PlanBasiKalibi } from "../bilesenler/PlanBasi";
 import { BicimSecici, FormAlt, INHOUSE_SECIMI, MuhabirSecici } from "./nextday/Formlar";
 import { IkonDugme } from "./nextday/Bolumler";
-import { KonukAlanlari, MuhabirAlanlari, NafizeBilgileri, SaatAraligi, SunucuAlanlari, konuklaraCevir, muhabirlereCevir, nafizeSatirlari, ozelNafizeGorunumu, sunucuAdi, sunucuSatirlari, sunucularaCevir, type KonukSatiri } from "./nextday/Nafize";
+import { KonukAlanlari, NafizeBilgileri, SaatAraligi, SunucuAlanlari, konuklaraCevir, nafizeMuhabirleri, nafizeSatirlari, ozelNafizeGorunumu, sunucuAdi, sunucuSatirlari, sunucularaCevir, type KonukSatiri, type SunucuSatiri } from "./nextday/Nafize";
 import { PAKET_ASAMA_ADI } from "../bilesenler/OzelGorevler";
 import { TakdirFormu } from "./GeriBildirimSablonlari";
 import type { PostaSablonu } from "./posta/Posta";
 import { OzelMetniDugmesi, StokKarti } from "./StokSayfasi";
-import { OzelEkipKarti, ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./OzelEkip";
+import { EkipKisiAlani, OzelEkipKarti, ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri, taslakla } from "./OzelEkip";
 import { OzelOnizleme, ozelBelgePaketleri } from "./OzelCikti";
 import { PlanGonderPenceresi } from "../bilesenler/PlanGonder";
 import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
@@ -867,7 +867,7 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
       nafizeler.map((n) => {
         const sunucuAdlari = (n.sunucular ?? []).map((x) => sunucuAdi(v, x));
         const konuklar = (n.konuklar ?? []).filter((x) => x.durum !== "iptal");
-        const mu = canliMuhabirleri(n).map((id) => kisiBul(v, id)).filter((x): x is Kisi => !!x);
+        const mu = nafizeMuhabirleri(v, canliMuhabirleri(n), n.elleMuhabirler);
         return (
           <a key={n.id} className="ozel-tablo-kutu" href={`#/ozel/${o.id}/nafize`} data-ozel-genel-nafize={n.id}>
             <span className="ozel-tablo-tur" dir={ciktiYonu()} lang={ciktiDili()}>
@@ -877,7 +877,7 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
             <div className="ozel-tablo-kisiler" dir={ciktiYonu()} lang={ciktiDili()}>
               {etiketli(sunucuAdlari.length > 1 ? ct("المذيعون") : ct("المذيع"), sunucuAdlari)}
               {etiketli(konuklar.length > 1 ? ct("الضيوف") : ct("الضيف"), konuklar.map((x) => (x.unvan ? `${x.ad} - ${x.unvan}` : x.ad)))}
-              {etiketli(muhabirUnvani(mu), mu.map((m) => kisiAr(m)))}
+              {etiketli(mu.unvan, mu.adlar)}
             </div>
           </a>
         );
@@ -1082,7 +1082,7 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
       const n = k.n;
       const sunucular = (n.sunucular ?? []).map((s) => sunucuAdi(v, s));
       const konuklar = (n.konuklar ?? []).filter((x) => x.durum !== "iptal");
-      const muhabirler = canliMuhabirleri(n).map((id) => kisiBul(v, id)).filter((x): x is Kisi => !!x);
+      const muhabirler = nafizeMuhabirleri(v, canliMuhabirleri(n), n.elleMuhabirler);
       const sure = sureAr(n.saatGmt, n.bitisGmt);
       const d = nafizeDurumu(n);
       return (
@@ -1104,7 +1104,7 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
                   konuklar.length > 1 ? ct("الضيوف") : ct("الضيف"),
                   konuklar.map((x) => (x.unvan ? `${x.ad} - ${x.unvan}` : x.ad)),
                 )}
-                {etiketli(muhabirUnvani(muhabirler), muhabirler.map((m) => kisiAr(m)))}
+                {etiketli(muhabirler.unvan, muhabirler.adlar)}
               </div>
             </button>
             <div className={`ozel-tablo-serit ton-${d === "yapilmadi" ? "kotu" : (DURUM_TONU[d] ?? "yok")}`} dir={dil === "ar" ? "rtl" : "ltr"} data-nafize-serit={d}>
@@ -1299,7 +1299,7 @@ function NafizeAyrintisi({ ben, n, duzenle, silindi }: { ben: Kisi; n: CanliYayi
       <div className="nafize-bilgileri" data-ozel-nafize-bilgi>
         <NafizeBilgileri blok satirlar={nafizeSatirlari(v, ozelNafizeGorunumu(n, false))} />
       </div>
-      {!n.muhabirId && <small className="sonuk-yazi">{t("muhabir")}: {t("atanmadi")}</small>}
+      {!n.muhabirId && !n.elleMuhabirler?.length && <small className="sonuk-yazi">{t("muhabir")}: {t("atanmadi")}</small>}
       {/* Günün planı açıksa canlı orada; değilse plan açılınca kendiliğinden girer. */}
       <small className="sonuk-yazi" data-nafize-plan={plan ? plan.id : ""}>
         {plan ? (
@@ -1411,12 +1411,15 @@ function NafizePenceresi({ ben, o, n, gun, saat, kapat }: { ben: Kisi; o: OzelYa
     bitisGmt: n?.bitisGmt ?? "",
     yer: n?.yer ?? "",
   });
-  const [muhabirler, setMuhabirler] = useState<string[]>(n ? canliMuhabirleri(n) : []);
+  // Ekip'teki seçim (kullanıcı: aynı yer buraya da; farklı personel ve elle ad): kutuda yazılı kalmış ad da kaydedilir.
+  const [muhabirler, setMuhabirler] = useState<SunucuSatiri[]>(n ? [...canliMuhabirleri(n).map((kisiId) => ({ kisiId, ad: "" })), ...(n.elleMuhabirler ?? []).map((ad) => ({ kisiId: "", ad }))] : []);
+  const [muhabirTaslak, setMuhabirTaslak] = useState("");
   // Next Day nafizesinin alanları (kullanıcı: ikisi aynı olsun); konuğun durumu kimliğiyle korunur.
   const [sunucular, setSunucular] = useState(sunucuSatirlari(n?.sunucular ?? []));
   const [konuklar, setKonuklar] = useState<KonukSatiri[]>((n?.konuklar ?? []).map((k) => ({ id: k.id, ad: k.ad, unvan: k.unvan ?? "" })));
   const kaydet = () => {
-    if (nafizeKaydet(ben, o.id, { ...f, id: n?.id, muhabirler: muhabirlereCevir(muhabirler), sunucular: sunucularaCevir(sunucular), konuklar: konuklaraCevir(konuklar) })) bildir(t("bKaydedildi"));
+    const m = taslakla(muhabirler, muhabirTaslak);
+    if (nafizeKaydet(ben, o.id, { ...f, id: n?.id, muhabirler: m.map((x) => x.kisiId).filter(Boolean), elleMuhabirler: m.filter((x) => !x.kisiId).map((x) => x.ad), sunucular: sunucularaCevir(sunucular), konuklar: konuklaraCevir(konuklar) })) bildir(t("bKaydedildi"));
     kapat();
   };
   return (
@@ -1440,7 +1443,7 @@ function NafizePenceresi({ ben, o, n, gun, saat, kapat }: { ben: Kisi; o: OzelYa
           <textarea {...icerikAlani} rows={2} value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} data-nafize-konu />
         </label>
         <SunucuAlanlari deger={sunucular} degistir={setSunucular} />
-        <MuhabirAlanlari deger={muhabirler} degistir={setMuhabirler} />
+        <EkipKisiAlani baslik={t("nafizeMuhabirler")} kisiler={muhabirler} degis={setMuhabirler} taslak={muhabirTaslak} setTaslak={setMuhabirTaslak} />
         <KonukAlanlari deger={konuklar} degistir={setKonuklar} />
         <FormAlt kapat={kapat} kaydet={kaydet} devre={!f.tarih} />
       </div>
