@@ -194,8 +194,18 @@ const va = (v: Degerler, ad: string) => (Array.isArray(v[ad]) ? (v[ad] as string
 // Modelin verdiği değer seçeneklerde yoksa boş: form seçtirsin, yanlış kimlik sessizce gitmesin.
 const icinde = (x: string, l: Secenek[]) => (l.some((o) => o.deger === x) ? x : "");
 
-/* Onay kartında alıcılar: CC de görünsün (Ekonomi'ninki eklendi mi, kişi gönderirken bilsin). */
-const aliciOzeti = (e: { kime: string[]; cc: string[] }) => `${e.kime.join(", ") || "—"}${e.cc.length ? ` · CC: ${e.cc.join(", ")}` : ""}`;
+/*
+ * Onay kartında alıcılar: özette Kime ve sabit CC (Ekonomi'ninki), kalan CC düzenlenir alanda (kullanıcı: şablonun
+ * genel CC'sindeki Newsdesk'i kartta çıkaramıyordu). `ccCikar`: kişi "Newsdesk'i çıkar" derse modelin verdiği sözler.
+ */
+const aliciOzeti = (e: { kime: string[]; zorunluCc?: string[] }) => `${e.kime.join(", ") || "—"}${e.zorunluCc?.length ? ` · CC 🔒 ${e.zorunluCc.join(", ")}` : ""}`;
+const serbestCc = (e: { cc: string[]; zorunluCc?: string[] }, cikar = "") => {
+  const sabit = new Set((e.zorunluCc ?? []).map((a) => a.toLowerCase()));
+  const sozler = cikar.toLowerCase().split(/[,;\s]+/).filter((x) => x.length > 2);
+  return e.cc.filter((a) => !sabit.has(a.toLowerCase()) && !sozler.some((x) => a.toLowerCase().includes(x)));
+};
+const ccBirlestir = (yazilan: string, sabit: string[] = []) =>
+  [...sabit, ...yazilan.split(/[,;\s]+/).filter((a) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a))].filter((a, i, l) => l.findIndex((x) => x.toLowerCase() === a.toLowerCase()) === i);
 
 /* Görevin masası: boş haber merkezi. */
 const gorevMasalari = (dil: Dil): Secenek[] => [{ deger: "", ad: metin("asOHaberMerkezi", dil) }, ...(["program", "ekonomi", "spor"] as BirimId[]).map((b) => ({ deger: b, ad: birimAdi(b) }))];
@@ -1762,12 +1772,13 @@ const YAZMA: Record<string, Yurutucu> = {
       return p ? ozelGorevEpostasi(d2, p, ben) : null;
     };
     const ilk = eposta(paketId, d);
+    const ccIlk = ilk ? serbestCc(ilk, s(g.ccCikar, 200)).join(", ") : "";
     return form({
       baslik: "asTOzelGorevPostasi",
       dugme: "asGonder",
       ozet: ilk ? aliciOzeti(ilk) : undefined,
-      alanlar: [A.secim("paketId", "asAOzelIcerik", secenekler), A.yazi("konu", "asAKonu", true, false), A.yazi("metin", "asAMetin", true)],
-      degerler: { paketId, konu: ilk?.konu ?? "", metin: ilk?.metin ?? "" },
+      alanlar: [A.secim("paketId", "asAOzelIcerik", secenekler), A.yazi("cc", "postaCc", false, false), A.yazi("konu", "asAKonu", true, false), A.yazi("metin", "asAMetin", true)],
+      degerler: { paketId, cc: ccIlk, konu: ilk?.konu ?? "", metin: ilk?.metin ?? "" },
       calistir: async (v) => {
         const id = vs(v, "paketId");
         const e = eposta(id);
@@ -1778,10 +1789,12 @@ const YAZMA: Record<string, Yurutucu> = {
         const degismedi = id !== paketId && vs(v, "konu") === ilk?.konu && vs(v, "metin") === ilk?.metin;
         const konu = degismedi ? e.konu : vs(v, "konu");
         const metin_ = degismedi ? e.metin : vs(v, "metin");
-        let gidenler = { kime: e.kime, cc: e.cc };
+        // Başka içerik seçildiyse ve CC'ye dokunulmadıysa onun CC'si.
+        const cc = ccBirlestir(id !== paketId && vs(v, "cc") === ccIlk ? serbestCc(e).join(", ") : vs(v, "cc"), e.zorunluCc);
+        let gidenler = { kime: e.kime, cc };
         let grup = "";
         if (GERCEK) {
-          const r = await kapiPostaGonder({ kime: e.kime, cc: e.cc, bcc: e.bcc, konu, metin: metin_ });
+          const r = await kapiPostaGonder({ kime: e.kime, cc, bcc: e.bcc, konu, metin: metin_ });
           if (!r.tamam) return { hata: r.hata };
           gidenler = { kime: r.veri.kime, cc: r.veri.cc };
           const k = await postaKimlikGetir();
@@ -1816,8 +1829,8 @@ const YAZMA: Record<string, Yurutucu> = {
       dugme: "asGonder",
       ozet: ilk ? aliciOzeti(ilk) : undefined,
       // Paket belliyse seçim değişmez: konu ve metin o paketin şablonu.
-      alanlar: [A.secim("paketId", "asAPaket", ilk ? secenekler.filter((o) => o.deger === paketId) : secenekler), ...(ilk ? [A.yazi("konu", "asAKonu", true, false), A.yazi("metin", "asAMetin", true)] : [])],
-      degerler: { paketId, ...(ilk && { konu: ilk.konu, metin: ilk.metin }) },
+      alanlar: [A.secim("paketId", "asAPaket", ilk ? secenekler.filter((o) => o.deger === paketId) : secenekler), ...(ilk ? [A.yazi("cc", "postaCc", false, false), A.yazi("konu", "asAKonu", true, false), A.yazi("metin", "asAMetin", true)] : [])],
+      degerler: { paketId, ...(ilk && { cc: serbestCc(ilk, s(g.ccCikar, 200)).join(", "), konu: ilk.konu, metin: ilk.metin }) },
       calistir: async (v) => {
         const id = vs(v, "paketId");
         const e = eposta(id);
@@ -1827,10 +1840,11 @@ const YAZMA: Record<string, Yurutucu> = {
         const konu = vs(v, "konu") || e.konu;
         const metin_ = vs(v, "metin") || e.metin;
         const govde = postaGovdesi({ ...e, metin: metin_ });
-        let gidenler = { kime: e.kime, cc: e.cc };
+        const cc = ccBirlestir(ilk ? vs(v, "cc") : serbestCc(e).join(", "), e.zorunluCc);
+        let gidenler = { kime: e.kime, cc };
         let grup = "";
         if (GERCEK) {
-          const r = await kapiPostaGonder({ kime: e.kime, cc: e.cc, bcc: e.bcc, konu, metin: govde.metin, ...(govde.html && { html: govde.html }) });
+          const r = await kapiPostaGonder({ kime: e.kime, cc, bcc: e.bcc, konu, metin: govde.metin, ...(govde.html && { html: govde.html }) });
           if (!r.tamam) return { hata: r.hata };
           gidenler = { kime: r.veri.kime, cc: r.veri.cc };
           const k = await postaKimlikGetir();

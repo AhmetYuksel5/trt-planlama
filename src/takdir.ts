@@ -110,8 +110,10 @@ export const takdirAdresleri = (d: Pick<Durum, "geriBildirimSablonlari">, s: Ger
  * Posta `zorunluCc` taşır: gönderen ekranlar onu kilitler, boşsa (adres girilmemiş) göndermez; sessizce CC'siz gitmesin.
  */
 const GOREV_SABLONLARI = new Set([TAKDIR_SABLONU, STOK_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, OZEL_GOREV_SABLONU]);
+// Newsdesk'in adresi Ekonomi sekmesine yazılmış olsa da Ekonomi'nin sayılmaz: postada kalır ama çıkarılabilir (kullanıcı).
+const NEWSDESK_ADRESI = /news[._-]?desk/i;
 export const ekonomiAdresleri = (d: Pick<Durum, "geriBildirimSablonlari">): string[] =>
-  birlesik(...(d.geriBildirimSablonlari ?? []).filter((s) => GOREV_SABLONLARI.has(s.id)).map((s) => takdirKolAyari(s, "ekonomi")?.cc ?? ""));
+  birlesik(...(d.geriBildirimSablonlari ?? []).filter((s) => GOREV_SABLONLARI.has(s.id)).map((s) => takdirKolAyari(s, "ekonomi")?.cc ?? "")).filter((a) => !NEWSDESK_ADRESI.test(a));
 /* Ekonomi işi: paketin kolu, masa takibi ya da önerisinin kolu (önerisi Ekonomi, paketi Feature olanın postası CC'siz gitmişti). */
 export const ekonomiPaketi = (d: Pick<Durum, "oneriler">, p: Pick<Paket, "tur" | "masaTakibi" | "oneriId">): boolean =>
   p.tur === "ekonomi" || p.masaTakibi === "ekonomi" || oneriBul(d as Durum, p.oneriId)?.tur === "ekonomi";

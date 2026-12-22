@@ -61,7 +61,7 @@ const SAHTE = () => {
   ok(!(await giden("سوق الذهب الكبير")) && (await p.locator("[data-posta-yeni]").count()) === 1, "adres yokken pencereden de gitmiyor");
 
   // 2. Adres yalnız stok şablonunun Ekonomi sekmesinde: bütün görev postalarında geçerli.
-  await degis(`d.geriBildirimSablonlari = [...(d.geriBildirimSablonlari ?? []), { id: "stok-gorev", ad: "Stok", konu: "تكليف | {strap}", govde: "{muhabir}\\n{tablo}", cc: "", bcc: "", kollar: { ekonomi: { cc: a, bcc: "" } } }];`, CC);
+  await degis(`d.geriBildirimSablonlari = [...(d.geriBildirimSablonlari ?? []), { id: "stok-gorev", ad: "Stok", konu: "تكليف | {strap}", govde: "{muhabir}\\n{tablo}", cc: "haber.newsdesk@kurgu.example, genel@kurgu.example", bcc: "", kollar: { ekonomi: { cc: a + ", ek.newsdesk@kurgu.example", bcc: "" } } }];`, CC);
   await git("#/paketler/p-ek-feature");
   await p.click("[data-paket-islemler] .acilir-kap > button");
   await p.locator("[data-gorev-postasi]").first().click();
@@ -84,8 +84,16 @@ const SAHTE = () => {
   ok(yeni?.tur === "ekonomi" && yeni.masaTakibi === "ekonomi", "asistanın açtığı görev Ekonomi'nin");
   await arac("paketGorevPostasi", { paketId: yeni?.id });
   ok((await p.locator(bekleyen).last().innerText()).includes(CC), "onay kartında CC görünüyor");
+  // Newsdesk kartta çıkarılabiliyor (kullanıcı: asistandan gönderirken çıkaramıyordu), Ekonomi'ninki sabit.
+  const ccAlani = p.locator(`${bekleyen} [data-asistan-alan="cc"]`).last();
+  ok((await ccAlani.inputValue()).includes("newsdesk") && !(await ccAlani.inputValue()).includes(CC), "kartta Newsdesk düzenlenir alanda, Ekonomi sabit: " + (await ccAlani.inputValue()));
+  await ccAlani.fill("");
   await yaz("evet");
   ok((await giden("أسعار القمح العالمية"))?.cc?.includes(CC), "asistanın görev postasında Ekonomi CC'si");
+  ok(!(await giden("أسعار القمح العالمية")).cc.some((a) => a.includes("newsdesk")), "kartta silinen Newsdesk postada yok");
+  await arac("paketGorevPostasi", { paketId: yeni?.id, ccCikar: "Newsdesk" });
+  ok(!(await ccAlani.inputValue()).includes("newsdesk"), "\"Newsdesk'i çıkar\" denince kart onsuz geliyor");
+  await yaz("hayır");
   ok(!!(await durum()).paketler.find((x) => x.id === yeni?.id)?.takdirBildirimi, "pakette gönderildi izi");
 
   // 4. Asistanın serbest postası: paketin adı geçince de, yalnız "Ekonomi görevi" denince de; sıradan postada yok.
