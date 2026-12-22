@@ -570,7 +570,7 @@
   önce programın, yoksa program kolunun, yoksa genel, `takdirKolMetni`; PKG geri bildiriminde de
   Programlar'a konmuş pakette `programBolumu`; gönderim
   penceresinin Stok sekmesindeki "Şablonu düzenle" de bunu açar). Varsayılan kurumun metni: konu
-  "{ulke} | تكليف مقترح تقرير {jiha} حول {strap}", "{hitap} {ad}" (ilk ad; kişi kadın işaretliyse
+  "تكليف تقرير {jiha} من {ulke} | {strap}" (kullanıcı: başlık standart olarak böyle; önceki varsayılanla kaydedilmiş konu da yenisiyle okunur), "{hitap} {ad}" (ilk ad; kişi kadın işaretliyse
   الزميلة العزيزة), "تحية طيبة", "يرجى إنجاز… {jiha}…", "موعد التسليم {teslim}" (09 نوفمبر 2026), ملاحظة
   satırları, `{tablo}`, "تحياتي". {jiha}: للأخبار (haber ve feature), للاقتصاد, للرياضة, "لبرنامج <ad>".
   {tablo}: Stok tablosunun o satırı, sıra no ve başlık satırı olmadan, tablodaki renginde, masrafsızsa

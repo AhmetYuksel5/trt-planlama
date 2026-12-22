@@ -30,7 +30,7 @@ const plan = d.planlar.find((x) => d.paketler.some((p) => p.planId === x.id && p
 const pk = { ...d.paketler.find((p) => p.planId === plan.id && p.muhabirId), oneriId: undefined, ozelId: undefined, gorev: undefined, programBolumu: undefined, masaTakibi: undefined, sonTarih: undefined, notlar: [], masraflar: undefined, baslik: "أسعار <الخبز>", aciklama: "ارتفاع أسعار الطحين", bicim: "feature" };
 for (const [tur, soz] of [["ekonomi", "للاقتصاد"], ["spor", "للرياضة"], ["program", "للبرامج"]]) {
   const e = takdirEpostasi(d, { ...pk, tur });
-  ok(e.konu.includes(`تكليف مقترح تقرير ${soz} حول أسعار <الخبز>`) && !e.tablo, `${tur}: konu, tablosuz: ${e.konu}`);
+  ok(e.konu === `تكليف تقرير ${soz} من فلسطين | أسعار <الخبز>` && !e.tablo, `${tur}: konu, tablosuz: ${e.konu}`);
   ok(["عنوان التقرير: ", "التفاصيل: ارتفاع", "يوم البث: ", "نوع التقرير: Feature"].every((x) => e.metin.includes(x)) && /موعد التسليم \d/.test(e.metin) && !/[{}]/.test(e.metin), `${tur}: bilgi satırları, teslim plan gününden`);
   ok(!/ملاحظات:|تكاليف/.test(e.metin), `${tur}: boş satır yok`);
   const g = postaGovdesi(e);
@@ -49,6 +49,12 @@ ok(!!gunsuz.tablo && gunsuz.metin.includes("{tablo}") && postaGovdesi(gunsuz).ht
 const yersiz = takdirEpostasi({ ...d, geriBildirimSablonlari: [{ id: "stok-gorev", ad: "", konu: "{ulke} | {strap}", govde: "مرحبا\n\nتحياتي", cc: "", bcc: "" }], kisiler: d.kisiler.map((k) => (k.id === muh ? { ...k, sehir: undefined } : k)) }, { ...pk, tur: "spor", sehir: "", yer: "" });
 ok(yersiz.konu.endsWith("أسعار <الخبز>") && yersiz.konu.trim() !== "", "yeri bilinmeyen muhabirde konu boş kalmıyor: " + yersiz.konu);
 ok(yersiz.metin.includes("عنوان التقرير:") && yersiz.metin.endsWith("تحياتي"), "şablonda {tablo} yoksa bilgiler kapanıştan önce");
+const SABLON = { id: "stok-gorev", ad: "", konu: "{ulke} | تكليف مقترح تقرير {jiha} حول {strap}", govde: "{tablo}", cc: "", bcc: "", kollar: { ekonomi: { cc: "", bcc: "", konu: "{ulke} | تكليف مقترح تقرير {jiha} حول {strap}" }, spor: { cc: "", bcc: "", konu: "خاص {strap}" } } };
+const kayitli = (tur, ek = {}) => takdirEpostasi({ ...d, ...ek, geriBildirimSablonlari: [SABLON] }, { ...pk, tur, ...(ek.kisiler && { sehir: "", yer: "" }) }).konu;
+ok(["ekonomi", "program"].every((x) => /^تكليف تقرير \S+ من فلسطين \| أسعار/.test(kayitli(x))), "eski varsayılan konuyla kaydedilmiş şablon yeni başlıkla: " + kayitli("ekonomi"));
+ok(kayitli("spor") === "خاص أسعار <الخبز>", "elle yazılmış konu duruyor");
+const bosUlke = { kisiler: d.kisiler.filter((k) => k.id !== muh) };
+ok(kayitli("ekonomi", bosUlke) === "تكليف تقرير للاقتصاد | أسعار <الخبز>", "ülke yoksa ayıraç kalır: " + kayitli("ekonomi", bosUlke));
 console.log(`\n${gec} geçti, ${kal} kaldı`);
 await sunucu.close();
 process.exit(kal ? 1 : 0);

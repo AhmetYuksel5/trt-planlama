@@ -1,5 +1,5 @@
-// Stok görevlendirmesi (kullanıcı: kurumun stoktan birimlere postaları; şablonu onlardan): konu "ÜLKE |
-// تكليف مقترح تقرير للأخبار/لبرنامج X حول STRAP", hitap ilk adla, teslim, altında Stok tablosunun satırı
+// Stok görevlendirmesi (kullanıcı: kurumun stoktan birimlere postaları; şablonu onlardan): konu
+// "تكليف تقرير للأخبار/لبرنامج X من ÜLKE | STRAP", hitap ilk adla, teslim, altında Stok tablosunun satırı
 // renginde; CC genel + kol + program. Kola ayrı metin de verilebilir (sekmeler).
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
@@ -24,7 +24,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((x) => (x.open = true)));
   await p.locator("[data-stok-gorev-duzenle]").click(); await p.waitForTimeout(300);
   const f = p.locator('[data-takdir-sablonu="stok"]');
-  ok((await f.locator("[data-takdir-konu]").inputValue()) === "{ulke} | تكليف مقترح تقرير {jiha} حول {strap}", "varsayılan konu kurumun");
+  ok((await f.locator("[data-takdir-konu]").inputValue()) === "تكليف تقرير {jiha} من {ulke} | {strap}", "varsayılan konu kurumun");
   ok((await f.locator("[data-takdir-kol-sekme]").count()) === 6, "Genel ve beş kol sekmesi");
   await f.locator("[data-takdir-cc]").fill("plan@ornek.test");
   await f.locator('[data-takdir-kol-sekme="program"]').click();
@@ -106,7 +106,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(stil(pr, `لبرنامج ${programAd}`) === "|rgb(255, 255, 0)", "programın yayın yeri sarı vurgulu: " + stil(pr, `لبرنامج ${programAd}`));
   const pr2 = await onizle("program2");
   const program2Ad = d0.programlar.find((x) => x.id === program2).ad;
-  ok(pr2.konu === `تركيا | تكليف مقترح تقرير لبرنامج ${program2Ad} حول حلقة ثانية`, "öbür program kurumun genel konusuyla: " + pr2.konu);
+  ok(pr2.konu === `تكليف تقرير لبرنامج ${program2Ad} من تركيا | حلقة ثانية`, "öbür program kurumun genel konusuyla: " + pr2.konu);
   ok(stil(pr2, "لبرنامج صباح جديد") === "|rgb(0, 255, 255)", "sabah programının yayın yeri camgöbeği vurgulu: " + JSON.stringify(pr2.vurgu));
   const pr3 = await onizle("program3");
   ok(pr3.kopya.includes("ucuncu@ornek.test"), "öbür şablonda kayıtlı program CC'si, tek aday programda da: " + pr3.kopya);

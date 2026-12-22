@@ -405,7 +405,7 @@ export const gorusuYaz = (govde: string, gorus: string): string => {
 
 /*
  * Stoktan birimlere görevlendirme (kullanıcı: kurumun stok postaları; şablonu onlardan). Konu
- * "ÜLKE | تكليف مقترح تقرير للأخبار حول STRAP", hitap ilk adla (kadın işaretliyse الزميلة العزيزة),
+ * "تكليف تقرير للأخبار من ÜLKE | STRAP" (kullanıcı: başlık standart olarak böyle), hitap ilk adla (kadın işaretliyse الزميلة العزيزة),
  * altında Stok tablosunun satırı renginde. CC kola ve programa göre (Ayarlar). Günsüz (stok) kalemde tabloyla;
  * Ekonomi, Spor ve Programlar görevinde tablo yerine bilgi satırları (masaGorevEpostasi).
  */
@@ -414,7 +414,7 @@ export { STOK_GOREV_SABLONU };
 export const VARSAYILAN_STOK_GOREV: GeriBildirimSablonu = {
   id: STOK_GOREV_SABLONU,
   ad: "Stok, Ekonomi, Spor, Programlar görevi",
-  konu: "{ulke} | تكليف مقترح تقرير {jiha} حول {strap}",
+  konu: "تكليف تقرير {jiha} من {ulke} | {strap}",
   govde:
     "{hitap} {ad}\nتحية طيبة\n\nيرجى إنجاز تقرير حول المقترح أدناه {jiha} وإرسال رشز وصور ثابتة.\nموعد التسليم {teslim}\n\nملاحظة: لن يتم قبول أي تقرير دون إرسال الصور الثابتة\nيرجى إرسال ستاند، نص، مقدمة، ستراب ورابط التقرير رداً على إيميل التكليف حصراً وعدم إرساله عبر إيميلات جديدة.\n\n{tablo}\n\nتحياتي",
   cc: "",
@@ -423,8 +423,15 @@ export const VARSAYILAN_STOK_GOREV: GeriBildirimSablonu = {
 
 export const STOK_GOREV_ALANLARI = ["hitap", "ad", "muhabir", "ulke", "jiha", "strap", "teslim", "tablo", "gonderen"] as const;
 
-export const stokGorevSablonu = (d: Pick<Durum, "geriBildirimSablonlari">): GeriBildirimSablonu =>
-  d.geriBildirimSablonlari?.find((s) => s.id === STOK_GOREV_SABLONU) ?? kalipDilde(VARSAYILAN_STOK_GOREV);
+/* Önceki varsayılan konu: şablon CC için kaydedilmişse konusu eski kalıpta donmuştu; yenisi geçerli. Elle yazılan konu durur. */
+const ESKI_STOK_KONUSU = "{ulke} | تكليف مقترح تقرير {jiha} حول {strap}";
+const konuYenile = <T extends { konu?: string }>(x: T): T => (x.konu?.trim() === ESKI_STOK_KONUSU ? { ...x, konu: VARSAYILAN_STOK_GOREV.konu } : x);
+const konulariYenile = <T extends object>(m: T | undefined): T | undefined => m && (Object.fromEntries(Object.entries(m).map(([k, x]) => [k, x && konuYenile(x)])) as T);
+export const stokGorevSablonu = (d: Pick<Durum, "geriBildirimSablonlari">): GeriBildirimSablonu => {
+  const s = d.geriBildirimSablonlari?.find((x) => x.id === STOK_GOREV_SABLONU);
+  if (!s) return kalipDilde(VARSAYILAN_STOK_GOREV);
+  return { ...konuYenile(s), ...(s.kollar && { kollar: konulariYenile(s.kollar) }), ...(s.programlar && { programlar: konulariYenile(s.programlar) }) };
+};
 
 /* "09 نوفمبر 2026" (kurumun postasındaki teslim günü). */
 const uzunTarih = (g?: string) => {
@@ -524,7 +531,7 @@ const stokGorevi = (d: Durum, satir: TabloSatiri, m: Kisi | undefined, tur: Icer
   };
   const sablon = takdirKolMetni(s, tur, programId);
   // Yeri bilinmeyen muhabirde konu satırı tümüyle düşüp posta konusuz kalmasın.
-  const konu = a.ulke ? sablon.konu : sablon.konu.replace(/\{ulke\}\s*[|\-–]?\s*/g, "");
+  const konu = a.ulke ? sablon.konu : sablon.konu.replace(/(من\s+)?\{ulke\}(\s*[|\-–])?\s*/g, (_, on?: string, ayrac?: string) => (on && ayrac ? "| " : ""));
   const metin = takdirDoldur(sablon.govde, a);
   return ekonomiCcli(d, {
     kime: muhabirAdresleri(m),
