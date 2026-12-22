@@ -7495,16 +7495,40 @@ button.ap-cip { min-block-size: 36px; cursor: pointer; }
 /* Muhabir hatları: sekmeler ve gelişme kartları (WhatsApp mesajı gibi değil, haber gibi). */
 .wa-hatlar { display: flex; flex-wrap: wrap; gap: var(--ara-2); margin-block-end: var(--ara-3); }
 .wa-hatlar .cip-dugme { min-block-size: var(--dokunma); display: inline-flex; align-items: center; gap: var(--ara-1); text-decoration: none; }
-.wa-gelismeler { display: grid; gap: var(--ara-3); }
-.wa-gelisme { background: var(--yuzey, #fff); border: 1px solid var(--cizgi); border-inline-start: 4px solid var(--vurgu, #2e7d32); border-radius: 10px; padding: var(--ara-3) var(--ara-4); display: grid; gap: var(--ara-2); min-inline-size: 0; }
-.wa-gelisme-ust { display: flex; align-items: center; gap: var(--ara-2); min-inline-size: 0; }
-.wa-gelisme-kim { display: grid; flex: 1; min-inline-size: 0; }
-.wa-gelisme-kim a { color: inherit; text-decoration: none; }
-.wa-gelisme-kim small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wa-gelisme-saat { font-variant-numeric: tabular-nums; opacity: .7; font-size: .85em; white-space: nowrap; }
-.wa-gelisme-baslik { margin: 0; font-size: 1.08em; line-height: 1.45; overflow-wrap: anywhere; }
-.wa-gelisme-govde { line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wa-hat-akisi { display: grid; gap: var(--ara-4); min-inline-size: 0; }
+.wa-canli-serit { display: flex; align-items: center; gap: var(--ara-3); flex-wrap: wrap; padding-block-end: var(--ara-2); border-block-end: 2px solid var(--metin, #101828); }
+.wa-canli { display: inline-flex; align-items: center; gap: 6px; background: #b42318; color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 4px 10px; border-radius: 4px; }
+.wa-canli > span { inline-size: 7px; block-size: 7px; border-radius: 50%; background: #fff; }
+.wa-gelisme { min-inline-size: 0; }
+.wa-onde { background: var(--yuzey, #fff); border: 1px solid var(--cizgi); border-radius: 10px; padding: var(--ara-4) var(--ara-5, 24px); display: grid; gap: var(--ara-2); }
+.wa-onde-ust { display: flex; align-items: center; gap: var(--ara-2); flex-wrap: wrap; font-size: 12px; }
+.wa-onde-rozet { background: var(--yuzey-2); padding: 3px 8px; border-radius: 4px; font-weight: 600; }
+.wa-onde-rozet.yeni { background: #b42318; color: #fff; }
+.wa-yeni-zaman { color: #b42318; font-weight: 600; }
+.wa-onde .wa-gelisme-saat { margin-inline-start: auto; }
+.wa-gelisme-saat, .wa-zaman-saat { font-variant-numeric: tabular-nums; font-family: "IBM Plex Mono", ui-monospace, monospace; opacity: .75; font-size: .85em; white-space: nowrap; }
+.wa-satirbasi { margin: 0; font-weight: 700; color: var(--marka-yazi, #245d50); font-size: 14px; }
+.wa-satirbasi a { color: inherit; text-decoration: none; }
+.wa-onde .wa-gelisme-baslik { margin: 0; font-size: 1.6em; line-height: 1.45; font-weight: 700; overflow-wrap: anywhere; }
+.wa-gelisme-govde { line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wa-onde .wa-gelisme-govde { font-size: 1.1em; }
 .wa-gelisme-medya { display: flex; flex-wrap: wrap; gap: var(--ara-1); }
+.wa-onde .wa-grup-adi { display: block; background: none; padding: 0; border: 0; font-size: 12px; }
+.wa-zaman-cizgisi { list-style: none; margin: 0; padding: 0; }
+.wa-zaman-satiri { display: grid; grid-template-columns: 56px 18px minmax(0, 1fr); column-gap: var(--ara-3); }
+.wa-zaman-saat { padding-block-start: 3px; font-size: 15px; font-weight: 600; opacity: .85; }
+.wa-zaman-ray { display: flex; flex-direction: column; align-items: center; }
+.wa-zaman-ray::before { content: ""; inline-size: 11px; block-size: 11px; border-radius: 50%; background: var(--marka-yesil, #389480); margin-block-start: 7px; flex: none; }
+.wa-zaman-ray > span { flex: 1; inline-size: 2px; background: var(--cizgi); }
+.wa-zaman-cizgisi > li:last-child .wa-zaman-ray > span { display: none; }
+.wa-zaman-icerik { display: grid; gap: 6px; padding-block-end: var(--ara-4); min-inline-size: 0; }
+.wa-zaman-icerik .wa-gelisme-baslik { margin: 0; font-size: 1.15em; line-height: 1.55; font-weight: 700; overflow-wrap: anywhere; }
+.wa-zaman-alt a { color: inherit; font-weight: 600; text-decoration: none; }
+@media (max-width: 760px) {
+  .wa-onde { padding: var(--ara-3); }
+  .wa-onde .wa-gelisme-baslik { font-size: 1.35em; }
+  .wa-zaman-satiri { grid-template-columns: 46px 14px minmax(0, 1fr); column-gap: var(--ara-2); }
+}
 .wa-hat-ayari { display: grid; gap: var(--ara-2); padding-block: var(--ara-2); border-block-end: 1px solid var(--cizgi); }
 .wa-hat-ayari .satir, [data-wa-hat-ayar] form.satir { display: flex; gap: var(--ara-2); align-items: center; }
 .wa-hat-ayari .girdi, [data-wa-hat-ayar] form .girdi { flex: 1; min-inline-size: 0; }

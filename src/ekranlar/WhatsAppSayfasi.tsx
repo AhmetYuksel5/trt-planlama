@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BaglantiliMetin } from "../bilesenler/BaglantiliMetin";
 import { Avatar, Bos, Icerik, Kart, NotKutu, Rozet } from "../bilesenler/Parcalar";
 import { TransferKartlari } from "../bilesenler/TransferKarti";
-import { saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
+import { gecenSure, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { GERCEK } from "../kip";
 import { bugun, gunEkle, yerelGun } from "../tarih";
 import { useVeri, type Kisi } from "../veri";
@@ -137,23 +137,7 @@ export default function WhatsAppSayfasi({ hatId }: { hatId?: string }) {
         ) : liste.length === 0 ? (
           <Bos metin={t("waYok")} />
         ) : hat ? (
-          // Hatta gönderiler gelişme haber gibi (kullanıcı: WhatsApp mesajı gibi değil), gün gün.
-          gunlere(liste).map(([g, l]) => {
-            const gelismeler = waGelismeleri(l);
-            if (!gelismeler.length) return null;
-            return (
-              <section key={g} className="wa-gun" data-wa-gun={g}>
-                <h3 className="oneri-gun-basi">
-                  {gunAdi(g)} <em>{gelismeler.length}</em>
-                </h3>
-                <div className="wa-gelismeler">
-                  {gelismeler.map((x) => (
-                    <GelismeKarti key={x.id} g={x} kisi={kisiler.get(numaraAnahtari(x.numara))} />
-                  ))}
-                </div>
-              </section>
-            );
-          })
+          <HatAkisi gelismeler={waGelismeleri(liste)} kisiler={kisiler} gunAdi={gunAdi} />
         ) : gorunum === "akis" ? (
           gunlere(liste).map(([g, l]) => (
             <section key={g} className="wa-gun" data-wa-gun={g}>
@@ -217,59 +201,144 @@ function KisiyeGore({ liste, kisiler }: { liste: WhatsAppMesaji[]; kisiler: Map<
  * Gelişme kartı (kullanıcı: güzel bir tasarımla, haber gibi): muhabir, şehri, grup ve saat; ilk cümle başlık,
  * kalanı gövde; görsel ve video sayısı; bağlantıdaki transferler. Art arda gönderiler tek kartta.
  */
-function GelismeKarti({ g, kisi }: { g: WaGelisme; kisi?: Kisi }) {
+/*
+ * Hattın sunumu (kullanıcı: A ve B taslaklarını birleştir): en yeni gelişme ajans bülteni gibi büyük kart
+ * ("şehir — muhabir" satırı, ne kadar önce, büyük başlık), öncekiler canlı akış gibi zaman çizgisinde, gün gün.
+ */
+function HatAkisi({ gelismeler, kisiler, gunAdi }: { gelismeler: WaGelisme[]; kisiler: Map<string, Kisi>; gunAdi: (g: string) => string }) {
+  const { t } = useDil();
+  if (!gelismeler.length) return null;
+  const [ilk, ...kalan] = gelismeler;
+  const gunler: [string, WaGelisme[]][] = [];
+  for (const x of kalan) {
+    const g = yerelGun(x.son);
+    const son = gunler[gunler.length - 1];
+    if (son?.[0] === g) son[1].push(x);
+    else gunler.push([g, [x]]);
+  }
+  const kisi = (x: WaGelisme) => kisiler.get(numaraAnahtari(x.numara));
+  return (
+    <div className="wa-hat-akisi" data-wa-hat-akisi>
+      <div className="wa-canli-serit">
+        <span className="wa-canli">
+          <span aria-hidden="true" /> {t("waCanli")}
+        </span>
+        <small className="soluk">{t("waSonGuncelleme", { s: saatYaz(ilk.son) })}</small>
+      </div>
+      <GelismeKarti g={ilk} kisi={kisi(ilk)} onde />
+      {gunler.map(([g, l]) => (
+        <section key={g} className="wa-gun" data-wa-gun={g}>
+          <h3 className="oneri-gun-basi">
+            {gunAdi(g)} <em>{l.length}</em>
+          </h3>
+          <ol className="wa-zaman-cizgisi">
+            {l.map((x) => (
+              <li key={x.id}>
+                <GelismeKarti g={x} kisi={kisi(x)} />
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* Gelişme: `onde` en yenisi (büyük kart), değilse zaman çizgisinin satırı (saat solda, nokta ve çizgi). */
+function GelismeKarti({ g, kisi, onde = false }: { g: WaGelisme; kisi?: Kisi; onde?: boolean }) {
   const { t, ad } = useDil();
   const v = useVeri();
-  const saat = saatYaz(g.bas) + (g.son !== g.bas ? `–${saatYaz(g.son)}` : "");
   const tumMetin = g.mesajlar.map((m) => m.metin ?? "").join("\n");
-  return (
-    <article className="wa-gelisme" data-wa-gelisme={g.id}>
-      <header className="wa-gelisme-ust">
-        <Avatar kisi={kisi} boy="kucuk" />
-        <div className="wa-gelisme-kim">
-          {kisi ? (
-            <a href={`#/muhabirler/${kisi.id}`} data-wa-gonderen={kisi.id}>
-              <b>
-                <bdi>{ad(kisi)}</bdi>
-              </b>
-            </a>
-          ) : (
-            <b data-wa-gonderen="kayitsiz">
-              <bdi>{g.ad || maskeliNumara(g.numara)}</bdi>
-            </b>
+  const sehir = kisi?.sehir && sehirAdi(kisi.sehir, undefined, v);
+  // Saat farkıyla ileride görünen zamanda göreli süre yazılmaz ("… sonra" anlamsız).
+  const fark = Date.now() - Date.parse(g.son);
+  const yeni = fark >= 0 && fark < 60 * 60_000;
+  const kim = kisi ? (
+    <a href={`#/muhabirler/${kisi.id}`} data-wa-gonderen={kisi.id}>
+      <bdi>{ad(kisi)}</bdi>
+    </a>
+  ) : (
+    <span data-wa-gonderen="kayitsiz">
+      <bdi>{g.ad || maskeliNumara(g.numara)}</bdi>
+    </span>
+  );
+  const medya = Object.keys(g.medya).length > 0 && (
+    <div className="wa-gelisme-medya">
+      {(Object.entries(g.medya) as [WaTur, number][]).map(([tr, n]) => (
+        <span key={tr} className="cip cip-kucuk" data-wa-medya={tr}>
+          {TUR_IKONU[tr]} {t(TUR_ADI[tr])}
+          {n > 1 ? ` ×${n}` : ""}
+        </span>
+      ))}
+    </div>
+  );
+  const govde = g.govde && (
+    <Icerik blok className="wa-gelisme-govde">
+      <BaglantiliMetin>{g.govde}</BaglantiliMetin>
+    </Icerik>
+  );
+  if (onde)
+    return (
+      <article className="wa-gelisme wa-onde" data-wa-gelisme={g.id} data-wa-onde>
+        <div className="wa-onde-ust">
+          <span className={`wa-onde-rozet${yeni ? " yeni" : ""}`}>{t("waSonGelisme")}</span>
+          {fark >= 0 && <span className={yeni ? "wa-yeni-zaman" : "soluk"}>{gecenSure(g.son)}</span>}
+          <time className="wa-gelisme-saat">{saatYaz(g.bas) + (g.son !== g.bas ? `–${saatYaz(g.son)}` : "")}</time>
+        </div>
+        <p className="wa-satirbasi">
+          {sehir && (
+            <>
+              <bdi>{sehir}</bdi> —{" "}
+            </>
           )}
-          <small className="soluk">
-            {[kisi?.sehir && sehirAdi(kisi.sehir, undefined, v), g.sohbetAdi].filter(Boolean).map((x, i) => (
-              <span key={i}>
-                {i ? " · " : ""}
-                <bdi>{x}</bdi>
-              </span>
-            ))}
+          {kim}
+        </p>
+        {g.baslik && (
+          <h3 className="wa-gelisme-baslik">
+            <Icerik>{g.baslik}</Icerik>
+          </h3>
+        )}
+        {govde}
+        {medya}
+        {tumMetin.trim() && <TransferKartlari metin={tumMetin} zaman={g.bas} />}
+        {g.sohbetAdi && (
+          <small className="soluk wa-grup-adi">
+            <bdi>{g.sohbetAdi}</bdi>
           </small>
-        </div>
-        <time className="wa-gelisme-saat">{saat}</time>
-      </header>
-      {g.baslik && (
-        <h4 className="wa-gelisme-baslik">
-          <Icerik>{g.baslik}</Icerik>
-        </h4>
-      )}
-      {g.govde && (
-        <Icerik blok className="wa-gelisme-govde">
-          <BaglantiliMetin>{g.govde}</BaglantiliMetin>
-        </Icerik>
-      )}
-      {Object.keys(g.medya).length > 0 && (
-        <div className="wa-gelisme-medya">
-          {(Object.entries(g.medya) as [WaTur, number][]).map(([tr, n]) => (
-            <span key={tr} className="cip cip-kucuk" data-wa-medya={tr}>
-              {TUR_IKONU[tr]} {t(TUR_ADI[tr])}
-              {n > 1 ? ` ×${n}` : ""}
-            </span>
-          ))}
-        </div>
-      )}
-      {tumMetin.trim() && <TransferKartlari metin={tumMetin} zaman={g.bas} />}
+        )}
+      </article>
+    );
+  return (
+    <article className="wa-gelisme wa-zaman-satiri" data-wa-gelisme={g.id}>
+      <time className="wa-zaman-saat">{saatYaz(g.bas)}</time>
+      <span className="wa-zaman-ray" aria-hidden="true">
+        <span />
+      </span>
+      <div className="wa-zaman-icerik">
+        {g.baslik && (
+          <h4 className="wa-gelisme-baslik">
+            <Icerik>{g.baslik}</Icerik>
+          </h4>
+        )}
+        {govde}
+        <small className="soluk wa-zaman-alt">
+          {kim}
+          {sehir && (
+            <>
+              {" · "}
+              <bdi>{sehir}</bdi>
+            </>
+          )}
+          {g.sohbetAdi && (
+            <>
+              {" · "}
+              <bdi>{g.sohbetAdi}</bdi>
+            </>
+          )}
+        </small>
+        {medya}
+        {tumMetin.trim() && <TransferKartlari metin={tumMetin} zaman={g.bas} />}
+      </div>
     </article>
   );
 }

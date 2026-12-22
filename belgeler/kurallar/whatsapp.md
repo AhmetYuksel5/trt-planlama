@@ -109,6 +109,11 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   ekler, adını değiştirir, izlenen gruplardan seçer, siler. Hat silinince gruplar izlenmeye devam eder.
   Bot hatları okumaz.
 - Her hattın kendi bağlantısı `#/whatsapp/<hatId>`; WhatsApp sayfasının üstünde "Tümü" + hat sekmeleri.
+- Hattın sunumu (kullanıcı: tasarım taslaklarından A ile B birleşsin; `WhatsAppSayfasi.tsx → HatAkisi`):
+  üstte "Canlı" ve son güncelleme saati; en yeni gelişme ajans bülteni gibi büyük kart (son bir saatteyse
+  kırmızı "Son gelişme" ve ne kadar önce, "şehir — muhabir" satırı, büyük başlık, metin, medya, grup);
+  öncekiler canlı akış gibi zaman çizgisinde gün gün (saat solda, nokta ve çizgi, başlık, metin, muhabir ·
+  şehir · grup). Saat farkıyla ileride görünen zamanda göreli süre yazılmaz.
 - Hatta gönderiler mesaj satırı değil gelişme kartı (`waGelismeleri`): yalnız gelen ve işe yarar
   mesajlar; aynı kişinin aynı gruba 15 dakika içindeki art arda gönderileri tek kart; ilk cümle
   (140 karaktere kadar) başlık, kalanı gövde; muhabir, şehri, grup, saat aralığı, görsel/video sayısı,
