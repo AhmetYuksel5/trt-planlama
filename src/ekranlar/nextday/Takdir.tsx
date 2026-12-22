@@ -9,7 +9,7 @@ import { GERCEK } from "../../kip";
 import { postaGonder } from "../../posta-kapi";
 import { muhabirAdresleri } from "../../muhabirIletisim";
 import { useGrupAdresi } from "../posta/grupAdresi";
-import { postaGovdesi, postaProgrami, takdirAdresi, takdirEpostasi, takdirPaketleri, type GorevPostasiTuru, type TakdirEpostasi } from "../../takdir";
+import { ekonomiCcEksik, postaGovdesi, postaProgrami, takdirAdresi, takdirEpostasi, takdirPaketleri, type GorevPostasiTuru, type TakdirEpostasi } from "../../takdir";
 import { getir, kisiBul, oneriBul, paketBul, useVeri, type Durum, type Kisi, type NextDayPlan } from "../../veri";
 import { geriBildirimSablonuDuzenler, yapabilir } from "../../yetki";
 import { TakdirFormu } from "../GeriBildirimSablonlari";
@@ -110,6 +110,10 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir" }:
     // Sırayla: her posta ayrı EWS bağlantısı; aynı anda açılınca kapı sınırına takılıyordu.
     for (const p of gidecek) {
       const e = postasi(p, getir());
+      if (ekonomiCcEksik(e)) {
+        hatalar.push(t("tkEkonomiCcYok"));
+        continue;
+      }
       const g = postaGovdesi(e);
       const r = GERCEK ? await postaGonder({ kime: e.kime, cc: e.cc, bcc: e.bcc, konu: e.konu, metin: g.metin, ...(g.html && { html: g.html }) }) : { tamam: true as const };
       if (r.tamam) {

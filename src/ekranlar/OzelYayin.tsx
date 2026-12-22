@@ -1609,6 +1609,7 @@ export const ozelGorevSablonlari = (ben: Kisi, d: Durum, p: Paket, t: (k: Anahta
       metin: e.metin,
       cc: e.cc,
       bcc: e.bcc,
+      zorunluCc: e.zorunluCc,
       gitti: (e) => ozelGorevPostasiGitti(ben, p.id, e),
       ...(geriBildirimSablonuDuzenler(ben) ? { duzenleFormu: <TakdirFormu ben={ben} tur="ozel" /> } : {}),
     },

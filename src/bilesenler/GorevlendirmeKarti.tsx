@@ -171,6 +171,7 @@ export function useGorevPostasi(ben: Kisi, paket: Paket) {
       metin: e.metin,
       cc: e.cc,
       bcc: e.bcc,
+      zorunluCc: e.zorunluCc,
       gitti: (x) => gorevPostasiGitti(ben, paket.id, x),
       // Spor görevi stok görevlendirmesi gibi tablolu (takdir.ts → masaGorevEpostasi).
       ...(e.tablo && { govde: (x: string) => postaGovdesi({ ...e, metin: x }) }),

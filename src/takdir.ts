@@ -3,9 +3,11 @@ import { ciktiDili, ciktiYani, ciktiYonu } from "./ornekDili";
 import { muhabirAdresi, muhabirAdresleri } from "./muhabirIletisim";
 import { ciktiTarihi } from "./dil";
 import { kisiAr, paketYeri, sehirAr } from "./etiketler";
+import { postaKonuCekirdegi } from "./eposta";
 import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
 import { aylar, kalemSatiri, masrafMetni, paketSatiri, postaTablosu, type TabloSatiri } from "./stokTablosu";
 import { paketinMasasi } from "./yetki";
+import { disMuhabirMi, icMuhabirMi } from "./yapi";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Oneri, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
 import { gundemde, kalemKesin, kalemTeslimGunu } from "./haftalik";
 
@@ -103,6 +105,43 @@ export const takdirAdresleri = (d: Pick<Durum, "geriBildirimSablonlari">, s: Ger
 };
 
 /*
+ * Ekonomi'nin zorunlu CC'si (kullanıcı: Ekonomi için giden her görev postası mutlaka Ekonomi'nin CC'sini taşısın,
+ * asistandan gidende de; olmazsa olmaz). Adres hangi görevlendirme şablonunun Ekonomi sekmesine girildiyse geçerli.
+ * Posta `zorunluCc` taşır: gönderen ekranlar onu kilitler, boşsa (adres girilmemiş) göndermez; sessizce CC'siz gitmesin.
+ */
+const GOREV_SABLONLARI = new Set([TAKDIR_SABLONU, STOK_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, OZEL_GOREV_SABLONU]);
+export const ekonomiAdresleri = (d: Pick<Durum, "geriBildirimSablonlari">): string[] =>
+  birlesik(...(d.geriBildirimSablonlari ?? []).filter((s) => GOREV_SABLONLARI.has(s.id)).map((s) => takdirKolAyari(s, "ekonomi")?.cc ?? ""));
+/* Ekonomi işi: paketin kolu, masa takibi ya da önerisinin kolu (önerisi Ekonomi, paketi Feature olanın postası CC'siz gitmişti). */
+export const ekonomiPaketi = (d: Pick<Durum, "oneriler">, p: Pick<Paket, "tur" | "masaTakibi" | "oneriId">): boolean =>
+  p.tur === "ekonomi" || p.masaTakibi === "ekonomi" || oneriBul(d as Durum, p.oneriId)?.tur === "ekonomi";
+const ekonomiCcli = (d: Durum, e: TakdirEpostasi, ekonomi: boolean): TakdirEpostasi => {
+  if (!ekonomi) return e;
+  const zorunluCc = ekonomiAdresleri(d);
+  return { ...e, cc: birlesik(...zorunluCc, ...e.cc), zorunluCc };
+};
+export const ekonomiCcEksik = (e: Pick<TakdirEpostasi, "zorunluCc">): boolean => !!e.zorunluCc && !e.zorunluCc.length;
+/*
+ * Şablonsuz yazılan posta (Posta'daki yeni posta, asistanın serbest postası): alıcıdaki muhabirin Ekonomi paketinin
+ * adı geçiyorsa ya da metin muhabire Ekonomi görevi veriyorsa yine Ekonomi görevi sayılır.
+ */
+const GOREV_SOZU = /تكليف|إعداد|إنجاز|إنتاج|görev|assign/i;
+const EKONOMI_SOZU = /اقتصاد|ekonomi|econom/i;
+export const ekonomiGoreviYazisi = (d: Durum, kime: string[], konu: string, metin: string): boolean => {
+  const alici = new Set(kime.map((a) => a.toLowerCase()));
+  const muhabirler = new Set(d.kisiler.filter((k) => (disMuhabirMi(k) || icMuhabirMi(k)) && muhabirAdresleri(k).some((a) => alici.has(a.toLowerCase()))).map((k) => k.id));
+  if (!muhabirler.size) return false;
+  const yazi = `${konu}\n${metin}`;
+  if (GOREV_SOZU.test(yazi) && EKONOMI_SOZU.test(yazi)) return true;
+  const duz = postaKonuCekirdegi(yazi);
+  return d.paketler.some((p) => {
+    if (!p.muhabirId || !muhabirler.has(p.muhabirId) || p.durum === "iptal" || !ekonomiPaketi(d, p)) return false;
+    const strap = postaKonuCekirdegi(p.baslik);
+    return strap.length >= 8 && duz.includes(strap);
+  });
+};
+
+/*
  * Postanın programı: paketin konduğu program bölümü, Planlama'nın seçtiği program, yoksa muhabirin tek
  * adayı (birden çok aday varsa program belli değil). Önce yalnız kesin program sayılıyordu; aday seçili
  * öneride programın CC'si gitmiyordu.
@@ -120,6 +159,8 @@ export interface TakdirEpostasi {
   kime: string[];
   cc: string[];
   bcc: string[];
+  /** Ekonomi işinde Ekonomi'nin CC'si (cc'nin içinde de var); boş dizi: adres girilmemiş, posta gitmez. */
+  zorunluCc?: string[];
   konu: string;
   /** Metinde "{tablo}" satırı tablonun yeri (stok görevlendirmesi); gönderirken postaGovdesi açar. */
   metin: string;
@@ -170,13 +211,13 @@ export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildi
   const a = { ...alanlar(d, p, gonderen), masraf };
   // CC ve metin aynı programdan (önce yalnız CC öneriye bakıyordu, metin yalnız paketin program bölümüne).
   const pid = postaProgrami(oneriBul(d, p.oneriId), p);
-  return {
+  return ekonomiCcli(d, {
     kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
     // Programlar'a konmuş pakette programın şablonu (kullanıcı: iki programın şablonları ayrı).
     ...takdirAdresleri(d, s, p.tur, pid),
     konu: takdirDoldur(takdirKolMetni(s, p.tur, pid).konu, a).replace(/\s*\n\s*/g, " "),
     metin: masrafiYaz(takdirDoldur(takdirKolMetni(s, p.tur, pid).govde, a), masraf),
-  };
+  }, ekonomiPaketi(d, p));
 };
 
 /*
@@ -230,12 +271,12 @@ export const kalemTakdirEpostasi = (d: Durum, k: HaftalikKalem, gonderen?: Kisi,
   const a = { ...kalemAlanlari(d, k, gonderen), masraf };
   // Masa önerinin son halinden (stokGorevEpostasi'ndaki kural).
   const tur = oneriBul(d, k.oneriId)?.tur ?? k.tur;
-  return {
+  return ekonomiCcli(d, {
     kime: muhabirAdresleri(kisiBul(d, k.muhabirler[0])),
     ...takdirAdresleri(d, s, tur, postaProgrami(oneriBul(d, k.oneriId)) ?? k.programId),
     konu: takdirDoldur(takdirKolMetni(s, tur).konu, a).replace(/\s*\n\s*/g, " "),
     metin: masrafiYaz(takdirDoldur(takdirKolMetni(s, tur).govde, a), masraf),
-  };
+  }, tur === "ekonomi");
 };
 
 /** Next Day'de bu planın, postası gitmemiş Weekly paketleri (Sıradaki kartında hatırlatılıyor). */
@@ -278,13 +319,13 @@ export const ozelGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBi
   };
   const masraf = paketMasrafi(d, p);
   a.masraf = masraf;
-  return {
+  return ekonomiCcli(d, {
     kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
     cc: adresler(s.cc),
     bcc: adresler(s.bcc),
     konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
     metin: masrafiYaz(takdirDoldur(s.govde, a), masraf),
-  };
+  }, ekonomiPaketi(d, p));
 };
 
 /*
@@ -338,13 +379,13 @@ export const programGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: Ger
   };
   const masraf = paketMasrafi(d, p);
   a.masraf = masraf;
-  return {
+  return ekonomiCcli(d, {
     kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
     // Programlar görevi de programın ve program kolunun adreslerini alır (görevlendirme şablonlarında girilen).
     ...takdirAdresleri(d, s, "program", postaProgrami(oneriBul(d, p.oneriId), p)),
     konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
     metin: masrafiYaz(takdirDoldur(s.govde, a), masraf),
-  };
+  }, ekonomiPaketi(d, p));
 };
 
 /*
@@ -445,10 +486,10 @@ export const stokGorevEpostasi = (d: Durum, k: HaftalikKalem, haftaId?: string, 
  */
 export const masaGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildirimSablonu = stokGorevSablonu(d)): TakdirEpostasi => {
   const satir = paketSatiri(d, p);
-  return stokGorevi(d, satir, kisiBul(d, p.muhabirId), oneriBul(d, p.oneriId)?.tur ?? p.tur, postaProgrami(oneriBul(d, p.oneriId), p), gonderen, s);
+  return stokGorevi(d, satir, kisiBul(d, p.muhabirId), oneriBul(d, p.oneriId)?.tur ?? p.tur, postaProgrami(oneriBul(d, p.oneriId), p), gonderen, s, ekonomiPaketi(d, p));
 };
 
-const stokGorevi = (d: Durum, satir: TabloSatiri, m: Kisi | undefined, tur: IcerikTuru, pid: string | undefined, gonderen: Kisi | undefined, s: GeriBildirimSablonu): TakdirEpostasi => {
+const stokGorevi = (d: Durum, satir: TabloSatiri, m: Kisi | undefined, tur: IcerikTuru, pid: string | undefined, gonderen: Kisi | undefined, s: GeriBildirimSablonu, ekonomi = false): TakdirEpostasi => {
   const program = pid ? (d.programlar ?? []).find((p) => p.id === pid) : undefined;
   const tablo = postaTablosu(satir);
   const a: Record<string, string> = {
@@ -465,12 +506,12 @@ const stokGorevi = (d: Durum, satir: TabloSatiri, m: Kisi | undefined, tur: Icer
     gonderen: kisiAr(gonderen),
   };
   const metin = takdirKolMetni(s, tur, pid);
-  return {
+  return ekonomiCcli(d, {
     kime: muhabirAdresleri(m),
     ...takdirAdresleri(d, s, tur, pid),
     konu: takdirDoldur(metin.konu, a).replace(/\s*\n\s*/g, " "),
     metin: takdirDoldur(metin.govde, a),
     tablo,
     vurgular: [{ metin: a.jiha, stil: JIHA_STILI(tur, satir.renk, !!program) }],
-  };
+  }, tur === "ekonomi" || ekonomi);
 };

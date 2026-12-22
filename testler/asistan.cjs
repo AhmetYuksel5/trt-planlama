@@ -204,6 +204,7 @@ const SAHTE = () => {
     ["postaGonder", { kisiId: muh.id, konu: "Konu" }],
     ["cagriHatirlat", {}],
     ["ozelGorevPostasi", {}],
+    ["gorevPostasi", {}],
   ];
   let acilan = 0;
   const acilmayan = [];

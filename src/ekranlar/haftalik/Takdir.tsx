@@ -8,7 +8,7 @@ import { GERCEK } from "../../kip";
 import { useBen } from "../../oturum";
 import { postaGonder } from "../../posta-kapi";
 import { muhabirAdresleri } from "../../muhabirIletisim";
-import { haftalikTakdirKalemleri, kalemBildirimi, kalemTakdirEpostasi, postaGovdesi, postaProgrami, takdirAdresi, type TakdirEpostasi } from "../../takdir";
+import { haftalikTakdirKalemleri, kalemBildirimi, kalemTakdirEpostasi, postaGovdesi, postaProgrami, ekonomiCcEksik, takdirAdresi, type TakdirEpostasi } from "../../takdir";
 import { getir, kisiBul, oneriBul, useVeri, type Durum, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { yapabilir } from "../../yetki";
 import { TakdirListesi, type TakdirSatiri } from "../nextday/Takdir";
@@ -98,6 +98,7 @@ export function ZarfDugmesi({
     // Kalemi seçmesin: satırın kendisi toplantıda seçim düğmesi.
     e.stopPropagation();
     if (!adres) return bildir(t("tkAdresYok"));
+    if (ekonomiCcEksik(eposta(getir(), ben))) return bildir(t("tkEkonomiCcYok"));
     if (mesgul || !confirm(t("tkGonderOnay", { n: "1" }))) return;
     setMesgul(true);
     const p = eposta(getir(), ben);

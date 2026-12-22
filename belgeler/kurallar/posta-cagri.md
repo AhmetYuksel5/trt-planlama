@@ -582,6 +582,15 @@
   `takdir.ts → takdirAdresleri`). Postanın programı `postaProgrami`: paketin program bölümü, Planlama'nın
   seçtiği program, yoksa muhabirin tek adayı (birden çok aday varsa program belli değil). Test
   `testler/takdir-kol.cjs`, `testler/gorev-postasi.cjs`.
+- **Ekonomi'nin CC'si zorunlu** (kullanıcı: Ekonomi için giden her görev postası mutlaka Ekonomi'nin CC'sini
+  taşısın, asistandan gidende de; olmazsa olmaz): `takdir.ts → ekonomiCcli`, posta `zorunluCc` taşır. Ekonomi işi
+  paketin kolu, masa takibi ya da önerisinin kolu (`ekonomiPaketi`). Adres dört görev şablonundan hangisinin
+  Ekonomi sekmesine girildiyse geçerli (`ekonomiAdresleri`). Gönderim penceresinde kilitli, çıkarılamaz; adres hiç
+  girilmemişse posta gitmez, nereye yazılacağı söylenir (`ekonomiCcEksik`). Şablonsuz yazılan postada (Posta'da
+  yeni posta, asistanın `postaGonder`'i) alıcı muhabirin Ekonomi paketinin adı ya da Ekonomi görevi geçiyorsa yine
+  eklenir (`ekonomiGoreviYazisi`; yanıtta değil). Asistanda görev postası `gorevPostasi` aracı (paket sayfasındaki
+  düğmenin aynısı, her masada), `paketGorevVer` masayı sorar. Yeni bir görev postası yolu eklenirse aynı kural
+  sorulur. Test `testler/ekonomi-cc.cjs`.
 - Masa tek yoldan (kullanıcı: Stok'ta haberi programa çevirince postanın metni yeniydi, CC'si muhabirin ilk
   masasında kalıyordu; masa nereden değişirse değişsin hepsi aynı yola çıksın): öneri düzenlenince
   (`oneriDuzenle`) ya da kalem kaydedilince (`kalemKaydet`) `eylemler.ts → masaYay` öneriyi, bütün Weekly/Stok

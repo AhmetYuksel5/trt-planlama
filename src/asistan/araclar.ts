@@ -47,6 +47,8 @@ import {
   ozeleBaglanabilir,
   paketiOzeleBagla,
   ozelGorevPostasiGitti,
+  gorevPostasiGitti,
+  gorevPostasiGonderebilir,
   ekipEkle,
   haftaCanliKaydet,
   haftaNafizeleriEkle,
@@ -69,7 +71,7 @@ import {
 } from "../eylemler";
 import { hazirSecilebilir, stokDurumu } from "../akis";
 import { paketSablonu, sablonAdi, uretimSablonlari } from "../uretim";
-import { takdirEpostasi, takdirPaketleri } from "../takdir";
+import { ekonomiAdresleri, ekonomiCcEksik, ekonomiGoreviYazisi, gorevPostasi, postaGovdesi, takdirEpostasi, takdirPaketleri } from "../takdir";
 import { asistanPencereIste } from "./pencere";
 import { demoHaberleri, etiketAdi, olaylariKur, sakliHaberler } from "../gundem";
 import { gorunenPostalar, okunmamisMi } from "../postaOkuma";
@@ -184,11 +186,19 @@ const gun = (x: unknown) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test
 const saat = (x: unknown) => (typeof x === "string" && /^\d{1,2}:\d{2}$/.test(x.trim()) ? x.trim().padStart(5, "0") : "");
 const hata = (kod: string): Yurutum => ({ sonuc: { hata: kod } });
 const tamam = (r: unknown, ek: AracSonucu = {}): AracSonucu => (r ? { tamam: true, ...ek } : { hata: "yapilamadi" });
+// Ekonomi görevi CC'siz gitmez (takdir.ts → zorunluCc); modele ne yapılacağı da döner, kişiye söylesin.
+const EKONOMI_CC_YOK: AracSonucu = { hata: "ekonomiCcYok", aciklama: "Ekonomi'nin CC adresi girilmemiş; posta gönderilmedi. Ayarlar › PKG geri bildirimi › Ekonomi › Ek CC'ye yazılmalı." };
 const vs = (v: Degerler, ad: string) => (typeof v[ad] === "string" ? (v[ad] as string).trim() : "");
 const vb = (v: Degerler, ad: string) => v[ad] === true;
 const va = (v: Degerler, ad: string) => (Array.isArray(v[ad]) ? (v[ad] as string[]) : []);
 // Modelin verdiği değer seçeneklerde yoksa boş: form seçtirsin, yanlış kimlik sessizce gitmesin.
 const icinde = (x: string, l: Secenek[]) => (l.some((o) => o.deger === x) ? x : "");
+
+/* Onay kartında alıcılar: CC de görünsün (Ekonomi'ninki eklendi mi, kişi gönderirken bilsin). */
+const aliciOzeti = (e: { kime: string[]; cc: string[] }) => `${e.kime.join(", ") || "—"}${e.cc.length ? ` · CC: ${e.cc.join(", ")}` : ""}`;
+
+/* Görevin masası: boş haber merkezi. */
+const gorevMasalari = (dil: Dil): Secenek[] => [{ deger: "", ad: metin("asOHaberMerkezi", dil) }, ...(["program", "ekonomi", "spor"] as BirimId[]).map((b) => ({ deger: b, ad: birimAdi(b) }))];
 
 const YENI = "__yeni";
 
@@ -929,7 +939,7 @@ const YAZMA: Record<string, Yurutucu> = {
     const v0 = oneriVar(g, ben);
     if (!v0) return hata("bulunamadi");
     const { o } = v0;
-    const masalar: Secenek[] = [{ deger: "", ad: metin("asOHaberMerkezi", dil) }, ...(["program", "ekonomi", "spor"] as BirimId[]).map((b) => ({ deger: b, ad: birimAdi(b) }))];
+    const masalar = gorevMasalari(dil);
     return form({
       baslik: "asTOneriGorevlendir",
       ozet: o.haberBasligi,
@@ -1331,12 +1341,14 @@ const YAZMA: Record<string, Yurutucu> = {
   paketGorevVer: (g, { ben, dil }) => {
     const d = getir();
     const muhabirler = muhabirSecenekleri(d, dil);
+    // Kimin için (doğrudan görev penceresindeki seçim): Ekonomi görevi masasız açılınca postası Ekonomi'nin CC'sini almıyordu.
+    const masalar = gorevMasalari(dil);
     return form({
       baslik: "asTPaketGorevVer",
-      alanlar: [A.muhabir(muhabirler), A.icerik("baslik", "asAStrap", true), A.icerik("aciklama", "asAAciklama", false, true), A.secim("bicim", "asABicim", bicimSecenekleri(dil)), A.tarih("tarih", "asAGun", true), A.yazi("not", "asANot")],
-      degerler: { muhabirId: icinde(s(g.muhabirId, 100), muhabirler), baslik: s(g.baslik, 300), aciklama: s(g.aciklama), bicim: (BICIMLER as readonly string[]).includes(s(g.bicim)) ? s(g.bicim) : "pkg", tarih: gun(g.tarih) || bugun(), not: s(g.not, 1000) },
+      alanlar: [A.muhabir(muhabirler), A.secim("masa", "asAMasa", masalar, false), A.icerik("baslik", "asAStrap", true), A.icerik("aciklama", "asAAciklama", false, true), A.secim("bicim", "asABicim", bicimSecenekleri(dil)), A.tarih("tarih", "asAGun", true), A.yazi("not", "asANot")],
+      degerler: { muhabirId: icinde(s(g.muhabirId, 100), muhabirler), masa: icinde(s(g.masa), masalar), baslik: s(g.baslik, 300), aciklama: s(g.aciklama), bicim: (BICIMLER as readonly string[]).includes(s(g.bicim)) ? s(g.bicim) : "pkg", tarih: gun(g.tarih) || bugun(), not: s(g.not, 1000) },
       calistir: (v) => {
-        const id = paketGorevVer(ben, { muhabirId: vs(v, "muhabirId"), baslik: vs(v, "baslik"), aciklama: vs(v, "aciklama"), bicim: vs(v, "bicim") as Bicim, tarih: vs(v, "tarih"), ...(vs(v, "not") ? { not: vs(v, "not") } : {}) });
+        const id = paketGorevVer(ben, { muhabirId: vs(v, "muhabirId"), baslik: vs(v, "baslik"), aciklama: vs(v, "aciklama"), bicim: vs(v, "bicim") as Bicim, tarih: vs(v, "tarih"), ...(vs(v, "masa") && { masa: vs(v, "masa") as BirimId }), ...(vs(v, "not") ? { not: vs(v, "not") } : {}) });
         return tamam(id, { paketId: id });
       },
     });
@@ -1753,7 +1765,7 @@ const YAZMA: Record<string, Yurutucu> = {
     return form({
       baslik: "asTOzelGorevPostasi",
       dugme: "asGonder",
-      ozet: ilk ? ilk.kime.join(", ") || "—" : undefined,
+      ozet: ilk ? aliciOzeti(ilk) : undefined,
       alanlar: [A.secim("paketId", "asAOzelIcerik", secenekler), A.yazi("konu", "asAKonu", true, false), A.yazi("metin", "asAMetin", true)],
       degerler: { paketId, konu: ilk?.konu ?? "", metin: ilk?.metin ?? "" },
       calistir: async (v) => {
@@ -1761,6 +1773,7 @@ const YAZMA: Record<string, Yurutucu> = {
         const e = eposta(id);
         if (!e) return { hata: "bulunamadi" };
         if (!e.kime.length) return { hata: "adres" };
+        if (ekonomiCcEksik(e)) return EKONOMI_CC_YOK;
         // Başka içerik seçilip metne dokunulmadıysa o içeriğin şablonu: ilk içeriğin metni başkasına gitmesin.
         const degismedi = id !== paketId && vs(v, "konu") === ilk?.konu && vs(v, "metin") === ilk?.metin;
         const konu = degismedi ? e.konu : vs(v, "konu");
@@ -1777,6 +1790,55 @@ const YAZMA: Record<string, Yurutucu> = {
         postaGidenEkle(ben, postaKonuCekirdegi(konu) || `pk-${Date.now().toString(36)}`, konu, metin_, grup || undefined, gidenler);
         ozelGorevPostasiGitti(ben, id, { konu, metin: metin_ });
         return { tamam: true, sonuc: { kime: gidenler.kime } };
+      },
+    });
+  },
+
+  /*
+   * Paketin görev postası (kullanıcı: Ekonomi görevi asistandan yapılınca da CC'si kendiliğinden gitsin): paket
+   * sayfasındaki düğmenin aynısı (takdir.ts → gorevPostasi); şablon ve CC paketin masasından. Asistan görev postasını
+   * serbest metinle yazınca CC'siz gidiyordu.
+   */
+  gorevPostasi: (g, { ben }) => {
+    const d = getir();
+    const paketler = d.paketler.filter((p) => gorevPostasiGonderebilir(ben, p)).sort((a, b) => (b.gorevZamani ?? "").localeCompare(a.gorevZamani ?? ""));
+    if (!paketler.length) return hata("gonderilecekPaketYok");
+    const secenekler = paketler.map((p) => ({ deger: p.id, ad: `${p.baslik} · ${kisiAr(kisiBul(d, p.muhabirId))}${p.takdirBildirimi ? " ✓" : ""}` }));
+    const paketId = icinde(s(g.paketId, 100), secenekler);
+    if (s(g.paketId, 100) && !paketId) return hata("bulunamadi");
+    const eposta = (id: string, d2 = getir()) => {
+      const p = paketBul(d2, id);
+      return p && gorevPostasiGonderebilir(ben, p) ? gorevPostasi(d2, p, ben) : null;
+    };
+    const ilk = paketId ? eposta(paketId, d) : null;
+    return form({
+      baslik: "asTGorevPostasi",
+      dugme: "asGonder",
+      ozet: ilk ? aliciOzeti(ilk) : undefined,
+      // Paket belliyse seçim değişmez: konu ve metin o paketin şablonu.
+      alanlar: [A.secim("paketId", "asAPaket", ilk ? secenekler.filter((o) => o.deger === paketId) : secenekler), ...(ilk ? [A.yazi("konu", "asAKonu", true, false), A.yazi("metin", "asAMetin", true)] : [])],
+      degerler: { paketId, ...(ilk && { konu: ilk.konu, metin: ilk.metin }) },
+      calistir: async (v) => {
+        const id = vs(v, "paketId");
+        const e = eposta(id);
+        if (!e) return { hata: "bulunamadi" };
+        if (!e.kime.length) return { hata: "adres" };
+        if (ekonomiCcEksik(e)) return EKONOMI_CC_YOK;
+        const konu = vs(v, "konu") || e.konu;
+        const metin_ = vs(v, "metin") || e.metin;
+        const govde = postaGovdesi({ ...e, metin: metin_ });
+        let gidenler = { kime: e.kime, cc: e.cc };
+        let grup = "";
+        if (GERCEK) {
+          const r = await kapiPostaGonder({ kime: e.kime, cc: e.cc, bcc: e.bcc, konu, metin: govde.metin, ...(govde.html && { html: govde.html }) });
+          if (!r.tamam) return { hata: r.hata };
+          gidenler = { kime: r.veri.kime, cc: r.veri.cc };
+          const k = await postaKimlikGetir();
+          grup = k.tamam ? (k.veri.grupAdresi || "").trim().toLowerCase() : "";
+        }
+        postaGidenEkle(ben, postaKonuCekirdegi(konu) || `pk-${Date.now().toString(36)}`, konu, govde.metin, grup || undefined, gidenler);
+        gorevPostasiGitti(ben, id, { konu, metin: metin_ });
+        return { tamam: true, sonuc: gidenler };
       },
     });
   },
@@ -1842,6 +1904,7 @@ const YAZMA: Record<string, Yurutucu> = {
           if (!x) continue;
           const e = takdirEpostasi(d2, x, ben);
           if (!e.kime.length) continue;
+          if (ekonomiCcEksik(e)) return { ...EKONOMI_CC_YOK, gidenler };
           if (GERCEK) {
             const r = await kapiPostaGonder({ kime: e.kime, cc: e.cc, bcc: e.bcc, konu: e.konu, metin: e.metin });
             if (!r.tamam) return { hata: r.hata, gidenler };
@@ -1981,10 +2044,13 @@ const YAZMA: Record<string, Yurutucu> = {
       calistir: async (v) => {
         const alicilar = vs(v, "kime").split(/[,;\s]+/).filter((a) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a));
         if (!alicilar.length) return { hata: "adres" };
-        let gidenler = { kime: alicilar, cc: [] as string[] };
+        // Serbest yazılmış Ekonomi görevi de CC'siz gitmez.
+        const cc = ekonomiGoreviYazisi(getir(), alicilar, vs(v, "konu"), vs(v, "metin")) ? ekonomiAdresleri(getir()) : null;
+        if (cc && !cc.length) return EKONOMI_CC_YOK;
+        let gidenler = { kime: alicilar, cc: cc ?? [] };
         let grup = "";
         if (GERCEK) {
-          const r = await kapiPostaGonder({ kime: alicilar, konu: vs(v, "konu"), metin: vs(v, "metin") });
+          const r = await kapiPostaGonder({ kime: alicilar, ...(cc && { cc }), konu: vs(v, "konu"), metin: vs(v, "metin") });
           if (!r.tamam) return { hata: r.hata };
           gidenler = { kime: r.veri.kime, cc: r.veri.cc };
           const kimlik_ = await postaKimlikGetir();
@@ -1992,7 +2058,7 @@ const YAZMA: Record<string, Yurutucu> = {
         }
         // Giden balon Posta'daki sohbete düşer (ekrandan gönderilen gibi).
         postaGidenEkle(ben, postaKonuCekirdegi(vs(v, "konu")) || `pk-${Date.now().toString(36)}`, vs(v, "konu"), vs(v, "metin"), grup || undefined, gidenler);
-        return { tamam: true };
+        return { tamam: true, sonuc: gidenler };
       },
     });
   },

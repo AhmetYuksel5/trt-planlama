@@ -1,4 +1,5 @@
 import { postaTaramaAcik } from "../../postaVideo";
+import { ekonomiAdresleri, ekonomiGoreviYazisi } from "../../takdir";
 import { TransferKartlari } from "../../bilesenler/TransferKarti";
 import { postaAdresi } from "../../girisKodu";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
@@ -145,6 +146,7 @@ function AdresGirdisi({
   adresler,
   degistir,
   kilitli = [],
+  kilitliIpucu,
   sabit = [],
   yerTutucu,
 }: {
@@ -152,6 +154,8 @@ function AdresGirdisi({
   adresler: string[];
   degistir: (l: string[]) => void;
   kilitli?: string[];
+  /** Kilidin nedeni; verilmezse grup. */
+  kilitliIpucu?: (a: string) => string;
   sabit?: string[];
   yerTutucu?: string;
 }) {
@@ -186,7 +190,7 @@ function AdresGirdisi({
     <div className="posta-adres-alani">
       <div className="posta-adresler" data-posta-adres={etiket}>
         {kilitli.map((a) => (
-          <span key={a} className="posta-cip kilitli" title={`${a} · ${t("postaGrupSabit")}`}>
+          <span key={a} className="posta-cip kilitli" title={`${a} · ${kilitliIpucu?.(a) ?? t("postaGrupSabit")}`} data-posta-kilitli={a}>
             <Lock size={12} aria-hidden="true" />
             <bdi>{adresAdi(v, a, ad)}</bdi>
           </span>
@@ -715,6 +719,8 @@ export interface PostaSablonu {
   metin: string;
   cc?: string[];
   bcc?: string[];
+  /** Çıkarılamayan CC (takdir.ts → zorunluCc): Ekonomi'nin görev postası. */
+  zorunluCc?: string[];
   /** Gönderilen konu ve metinle: iz onları saklıyor (görevlendirme kartı). */
   gitti?: (e: { konu: string; metin: string }) => void;
   duzenleFormu?: ReactNode;
@@ -729,16 +735,23 @@ function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { 
   const [secilen, setSecilen] = useState<string | null>(ilkSablon?.id ?? null);
   const [duzenlenen, setDuzenlenen] = useState<PostaSablonu | null>(null);
   const [kime, setKime] = useState<string[]>(ilk?.kime ?? []);
-  const [cc, setCc] = useState<string[]>(ilkSablon?.cc ?? []);
+  const [cc0, setCc] = useState<string[]>(ilkSablon?.cc ?? []);
   const [bcc, setBcc] = useState<string[]>(tekil([...(ilk?.bcc ?? []), ...(ilkSablon?.bcc ?? [])]));
   const [bccAcik, setBccAcik] = useState(!!ilk?.bcc?.length || !!ilkSablon?.bcc?.length);
   const [konu, setKonu] = useState(ilkSablon?.konu ?? ilk?.konu ?? "");
   const [metin, setMetin] = useState(ilkSablon?.metin ?? "");
   const [gonderiliyor, setGonderiliyor] = useState(false);
+  const v = useVeri();
+  // Ekonomi görevinin CC'si çıkarılamaz (kullanıcı: olmazsa olmaz); şablonsuz yazılan görev postasında metinden anlaşılır.
+  const zorunlu = sablonlar.find((x) => x.id === secilen)?.zorunluCc ?? (!ilk?.yanitlanan && !ilk?.konuKimligi && ekonomiGoreviYazisi(v, kime, konu, metin) ? ekonomiAdresleri(v) : undefined);
+  const zorunluKume = new Set((zorunlu ?? []).map(kucuk));
+  const elleCc = cc0.filter((a) => !zorunluKume.has(kucuk(a)));
+  const cc = [...(zorunlu ?? []), ...elleCc];
   // Toplu postada alıcılar BCC'de (muhabirler birbirinin adresini görmesin), Kime boş: kapı grubu Kime'ye yazar.
   const hazir = (kime.length > 0 || bcc.length > 0) && !!konu.trim() && !!metin.trim() && !gonderiliyor;
   const gonder = async () => {
     if (!hazir) return;
+    if (zorunlu && !zorunlu.length) return bildir(t("tkEkonomiCcYok"));
     setGonderiliyor(true);
     let alicilar = { kime, cc: tekil([...cc, ...(grup ? [grup] : [])]).filter((a) => !kime.includes(a)) };
     const g = sablonlar.find((x) => x.id === secilen)?.govde?.(metin.trim()) ?? { metin: metin.trim() };
@@ -773,7 +786,7 @@ function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { 
         </div>
         <div>
           <div className="alan-etiket">{t("postaCc")}</div>
-          <AdresGirdisi etiket="cc" kilitli={grup ? [grup] : []} adresler={cc} degistir={setCc} />
+          <AdresGirdisi etiket="cc" kilitli={tekil([...(grup ? [grup] : []), ...(zorunlu ?? [])])} kilitliIpucu={(a) => t(zorunluKume.has(kucuk(a)) ? "postaEkonomiSabit" : "postaGrupSabit")} adresler={elleCc} degistir={setCc} />
         </div>
         {bccAcik ? (
           <div>
