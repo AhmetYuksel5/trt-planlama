@@ -9221,7 +9221,42 @@ export const mesajGonder = (ben: Kisi, konu: MesajKonusu, metin: string) => {
   if (!kaydet(hareketYaz(d, { kisiId: ben.id, tip: "oneriMesaji", ...(konu.oneriId ? { oneriId: konu.oneriId } : { paketId: konu.paketId }), veri }))) return false;
   // Yazan kendi konuşmasını okumuş sayılır.
   mesajOkundu(ben, konuAnahtari(konu), mesaj.zaman);
+  yazismadakiVideo(ben, konu, metin);
   return true;
+};
+
+/*
+ * Paketin yazışmasına atılan video bağlantısı (kullanıcı 22 Aralık 2026: muhabir bazen videonun linkini paketle
+ * ilgili yazışmaya atıyor; o zaman hiçbir şey aranmasın, öncelik bu, link doğrudan video olsun). Konuşma tek
+ * pakete aitse o paket; öneri konuşmasında birden çok paket varsa yazanın kendi paketi. Önceki video ek listeye
+ * geçer (kaybolmaz); postadan yazılmış sayılmaz (`videoPosta` silinir), sonraki postalar değiştirmez. Yazan
+ * paketin muhabiriyse ve paket video durağındaysa muhabirin teslimi gibi ilerler.
+ */
+const yazismadakiVideo = (ben: Kisi, konu: MesajKonusu, metin: string) => {
+  const linkler = videoBaglantilari(metin, true);
+  if (!linkler.length) return;
+  const d = getir();
+  const acik = (p: Paket) => !p.reddedildi && ["onaylandi", "uretimde", "tamamlandi"].includes(p.durum);
+  let adaylar = d.paketler.filter((p) => acik(p) && (konu.paketId ? p.id === konu.paketId : p.oneriId === konu.oneriId));
+  if (adaylar.length > 1) adaylar = adaylar.filter((p) => p.muhabirId === ben.id);
+  if (adaylar.length !== 1) return;
+  const p = adaylar[0];
+  const e = anaVideoSec(metin, linkler);
+  if (p.video === e.video) return;
+  const zaman = simdi();
+  const ekle = (x: Paket): Paket => {
+    const eski = x.video?.trim() && x.video !== e.video ? [{ url: x.video, kisiId: x.muhabirId ?? ben.id, zaman: x.videoZamani ?? zaman }] : [];
+    const yeni = [...eski, ...e.digerleri.map((y) => ({ url: y.url, ...(y.rushes && { rushes: true as const }), kisiId: ben.id, zaman }))].filter(
+      (y) => y.url !== e.video && !(x.ekVideolar ?? []).some((z) => z.url === y.url),
+    );
+    return yeni.length ? { ...x, ekVideolar: [...(x.ekVideolar ?? []), ...yeni] } : x;
+  };
+  if (p.muhabirId === ben.id && adimTuru(p) === "video" && adimYapabilir(ben, p)) {
+    if (adimIlerle(ben, p.id, { video: e.video })) kaydet(paketGuncelle(getir(), p.id, (x) => ekle({ ...x, videoPosta: undefined })));
+    return;
+  }
+  const y = paketGuncelle(d, p.id, (x) => ({ ...ekle(x), video: e.video, videoZamani: zaman, videoPosta: undefined, videoIade: undefined }));
+  kaydet(hareketYaz(y, { kisiId: ben.id, tip: "videoGeldi", paketId: p.id, planId: p.planId, veri: { yazisma: "1" } }));
 };
 
 /** Mesaja bırakılabilen emojiler: az ve iş diline uygun (onay, görüldü, teşekkür). */

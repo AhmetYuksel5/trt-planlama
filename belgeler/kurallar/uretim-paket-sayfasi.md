@@ -729,6 +729,13 @@
 
 ## Üretim aşamaları postadan
 
+- **Yazışmadaki video bağlantısı önce gelir** (kullanıcı 22 Aralık 2026: muhabir bazen videonun linkini
+  paketle ilgili yazışmaya atıyor; hiçbir şey aranmasın, link doğrudan video olsun): paketin ya da önerisinin
+  yazışmasına (`mesajGonder`, Yapım dosyasındaki "Yazışma") yazılan video bağlantısı o paketin videosu
+  (`eylemler.ts → yazismadakiVideo`). Öneri konuşmasında birden çok paket varsa yazanın kendi paketi; tek değilse
+  yazılmaz. Önceki video ek listede kalır; `videoPosta` silinir, sonraki postalar değiştirmez. Yazan paketin
+  muhabiriyse ve paket video durağındaysa muhabirin teslimi gibi ilerler; değilse hareket `videoGeldi`
+  (`veri.yazisma`). Test `testler/yazisma-video.cjs`.
 - **Postadan video: önce gönderen, sonra konu** (kullanıcı 21 Aralık 2026; tahmin kuralları sağlıklı
   çalışmadığı için bir süre askıya alınmıştı; planlamacıya iş düşmemeli, Newsdesk sistemi kullanmıyor):
   `postaVideo.ts → postaVideoIncele`.
