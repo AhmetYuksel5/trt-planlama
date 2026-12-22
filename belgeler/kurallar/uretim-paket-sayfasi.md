@@ -741,9 +741,14 @@
      listede; elle girilen video değişmez.
   - Gerçek veride (videosu kayıtlı 77 paket) 40 doğru, kesin yanlış yok; önceki kurallarla 23 doğruydu.
     Kalkan tahminler: şablonun tahmini konusu, strap benzerliği, "bekleyen tek paket", slug'da muhabir kodu+gün.
-- Slug yalnız görev yazışmasından (konu gönderilen görev postasınınki) ya da paketin kayıtlı slug'ıyla.
-  Slug'ı çoğunlukla Newsdesk ayrı postayla gönderiyor (gerçek veride sistemden görevlendirilen 107 paketin
-  12'sinde yazışmada); gönderen elemesi slug'da işe yaramaz.
+- Slug'ın paketi kesin bağla (`eylemler.ts → slugKapanisi`):
+  1. Postadaki video bağlantısı (alıntı dahil) tek bir paketin ana ya da ek videosu (`postaVideo.ts →
+     videoBaglantisininPaketi`; kullanıcı: görevlendirilen raporun video linkinin bulunduğu mailler izlensin).
+     Gerçek veride 43 slug postası tek pakete düştü, slug'ı kayıtlı 23 pakette 23'ü aynı iş. Media Manager'ın
+     adresi şart değil (15 farklı adres). Video pakete yazıldıkça bu yol da çoğalır.
+  2. Değilse görev yazışması (konu gönderilen görev postasınınki) ya da paketin kayıtlı slug'ı.
+  Bağlantı birden çok pakette ya da hiçbirinde yoksa yazılmaz. Gönderen elemesi slug'da işe yaramaz
+  (slug'ı Newsdesk gönderiyor).
 - Askıda (`postaVideo.ts → postaTaramaAcik`; kullanıcı: eski paketler geçti): Posta'daki geçmiş video taraması
   ve geçmiş aşama işleme düğmeleri, Düzenle'deki slug "Postadan al". Testler anahtarı o tarayıcıda açar
   (`trt-planlama-posta-video-slug` = `ac`, kayda girmez).

@@ -522,6 +522,23 @@ export const postaTaramaAcik = (): boolean => {
   }
 };
 
+/*
+ * Slug postasının paketi, postadaki video bağlantısından (kullanıcı 22 Aralık 2026: görevlendirilen raporun
+ * video linkinin bulunduğu mailler izlensin). Media Manager slug'ı yazarken muhabirin bağlantısı aynı postada
+ * ya da alıntıda duruyor; bağlantı paketin ana ya da ek videosuysa o paket. Gerçek veride 43 slug postası tek
+ * pakete düştü, slug'ı kayıtlı 23 pakette 23'ü aynı iş; birden çok pakete uyan yoktu. Gönderen adresi şart
+ * değil (15 farklı adres). Birden çok pakete uyarsa ya da hiçbirine uymazsa null.
+ */
+const baglantiSade = (u: string) => u.trim().replace(/[?#].*$/, "").replace(/\/+$/, "").toLowerCase();
+export const videoBaglantisininPaketi = (d: Durum, metin: string): Paket | null => {
+  const linkler = new Set(videoBaglantilari(metin, true).map(baglantiSade));
+  if (!linkler.size) return null;
+  const l = d.paketler.filter(
+    (p) => !p.reddedildi && p.durum !== "iptal" && [p.video, ...(p.ekVideolar ?? []).map((x) => x.url)].some((u) => !!u?.trim() && linkler.has(baglantiSade(u))),
+  );
+  return l.length === 1 ? l[0] : null;
+};
+
 export const slugGunu = (slug: string, postaGunu: string): string | null => {
   const son = slug.split(/[-_]/).at(-1) ?? "";
   if (!/^\d{2}$/.test(son)) return null;

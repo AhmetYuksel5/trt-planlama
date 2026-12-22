@@ -175,6 +175,26 @@ const once = (gun) => new Date(Date.now() - gun * 86400000).toISOString();
   await cek([posta("newsdesk.kurgu@kurgu.example", "Newsdesk", "سلاغ آخر", `night-market-pkg-zzq-1200-${kodlu.gun}`, 0.04)]);
   ok(!(await veri()).paketler.some((x) => x.slug?.startsWith("NIGHT-MARKET")), "kodu kimseye uymayan slug yazılmaz");
 
+  // 7d) Slug postasındaki video bağlantısı (kullanıcı: görevlendirilen raporun video linkinin bulunduğu mailler):
+  // konu tutmasa da bağlantı paketin videosuysa slug o pakete; bağlantı iki pakette varsa yazılmaz.
+  await p.evaluate(([k]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const s = d.paketler.find((x) => x.id === "pa-kod");
+    const y = { ...s, slug: undefined, durum: "onaylandi", postaIle: undefined, yayinlandi: undefined, ekVideolar: undefined };
+    d.paketler.unshift(
+      { ...y, id: "pa-link", video: "https://we.tl/t-kurgu-baglanti" },
+      { ...y, id: "pa-cift1", video: "https://we.tl/t-kurgu-cift" },
+      { ...y, id: "pa-cift2", video: undefined, ekVideolar: [{ url: "https://we.tl/t-kurgu-cift", zaman: new Date().toISOString() }] },
+    );
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+  }, [K]);
+  await cek([posta("media.manager@kurgu.example", "Media Manager", "FW: مواد اليوم", "desert-wind-pkg-km-1200-21\n\n-----Original Message-----\nالرابط: https://we.tl/t-kurgu-baglanti", 0.02)]);
+  const pl = await paket("pa-link");
+  ok(pl.slug === "DESERT-WIND-PKG-KM-1200-21" && pl.durum === "tamamlandi", "alıntıdaki video bağlantısıyla slug yazıldı, paket tamamlandı: " + pl.slug + " " + pl.durum);
+  await cek([posta("media.manager@kurgu.example", "Media Manager", "FW: مواد أخرى", "twin-story-pkg-km-1300-21\nhttps://we.tl/t-kurgu-cift", 0.015)]);
+  ok(!(await paket("pa-cift1")).slug && !(await paket("pa-cift2")).slug, "bağlantı iki pakette: yazılmaz");
+
   // 7c) Askıda (anahtar kapalı, varsayılan): slug'lı yeni posta işlenmez, Posta'daki tarama düğmeleri yok.
   await p.evaluate(() => localStorage.removeItem("trt-planlama-posta-video-slug"));
   await p.evaluate(([k]) => {

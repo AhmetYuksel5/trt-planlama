@@ -25,7 +25,7 @@ import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
 import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
 import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
-import { anaVideoSec, ayniIsinSlugu, ayriPaket, postadakiMukaddimeler, postadakiVideolar, postaninPaketi, postaParcalari, slugAyikla, slugGunu, postaTaramaAcik, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
+import { anaVideoSec, ayniIsinSlugu, ayriPaket, postadakiMukaddimeler, postadakiVideolar, postaninPaketi, postaParcalari, slugAyikla, slugGunu, postaTaramaAcik, videoBaglantisininPaketi, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
 import { transferCoz } from "./transfer";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
@@ -11107,15 +11107,16 @@ const postaGunu = (zaman: string) => yerelGun(zaman);
 const slugKapanisi = (d: Durum, gelen: GelenEposta): { p: Paket; slug: string; yalniz?: true } | null => {
   const slug = slugAyikla(yeniMetin(gelen.metin) || gelen.metin, gelen.ekler ?? []);
   if (!slug) return null;
-  const p = postaninPaketi(d, gelen, false, slug, true);
-  if (!p) return null;
   /*
-   * Yalnız görev yazışması (kullanıcı 21 Aralık 2026: tahmin kuralları askıda): konu gönderilen görev postasının
-   * konusu ya da slug paketin kayıtlı slug'ı. Şablon konusu ve strap benzerliği kapatmaz.
+   * Kesin bağlar (kullanıcı: tahmin kuralları sağlıklı değil): önce postadaki video bağlantısı paketin videosu
+   * (postaVideo.ts → videoBaglantisininPaketi), değilse görev yazışması (konu gönderilen görev postasınınki) ya da
+   * slug paketin kayıtlı slug'ı. Şablon konusu ve strap benzerliği kapatmaz.
    */
   const cekirdek = postaKonuCekirdegi(gelen.konu);
-  const kesin = p.slug?.toUpperCase() === slug || (!!p.takdirBildirimi?.konu && postaKonuCekirdegi(p.takdirBildirimi.konu) === cekirdek);
-  if (!kesin) return null;
+  const yazismadan = (x: Paket | null) => !!x && (x.slug?.toUpperCase() === slug || (!!x.takdirBildirimi?.konu && postaKonuCekirdegi(x.takdirBildirimi.konu) === cekirdek));
+  const adayYazisma = postaninPaketi(d, gelen, false, slug, true);
+  const p = videoBaglantisininPaketi(d, gelen.metin) ?? (yazismadan(adayYazisma) ? adayYazisma : null);
+  if (!p) return null;
   /*
    * Kapanış Newsdesk'in ya da Media Manager'ın slug postasıyla (gerçek yazışmalarda sıra: muhabir metin ve video,
    * Newsdesk slug, Media Manager slug). Planlama slug'ı bazen görev postasında baştan yazıyor, muhabir de
