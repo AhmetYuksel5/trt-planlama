@@ -3,7 +3,7 @@ import { muhabirEkraniMi } from "../yapi";
 import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { useEsitYazis } from "../bilesenler/esitYazis";
 import { Binoculars, Plus } from "lucide-react";
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { Bos, Kart, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { tarihYaz } from "../dil";
 import { metin, useDil } from "../dil";
@@ -15,7 +15,7 @@ import { oneriArsivde, oneriSonGunu, takibinOnerisi } from "../oneriPlanlari";
 import { git } from "../yol";
 import { OneriKarti } from "./oneri/OneriKarti";
 import PlanaEkle from "./oneri/PlanaEkle";
-import { oneriGorebilir, planIcerikDuzenler, takipEkleyebilir, yapabilir } from "../yetki";
+import { oneriGorebilir, planIcerikDuzenler, sayfaGorebilir, takipEkleyebilir, yapabilir } from "../yetki";
 import { SayfaBasi } from "./ana/Planlama";
 
 /**
@@ -27,13 +27,41 @@ import { SayfaBasi } from "./ana/Planlama";
  */
 
 const TUR_ADI = TAKIP_TUR_ADI;
+// WhatsApp verisi yalnız sekme açılınca yüklensin.
+const WhatsAppSayfasi = lazy(() => import("./WhatsAppSayfasi"));
 
-export default function Takipler({ ben }: { ben: Kisi }) {
+/*
+ * Muhabir hatları sekmesi (kullanıcı: WhatsApp bölümünü kaldır, Muhabir takipleri'ne "Muhabir hatları" seçeneği
+ * ekle): WhatsApp sayfası gömülü, `#/takipler/hatlar/<hat>`; görebilen WhatsApp iznindekiler (yetki.ts).
+ */
+export default function Takipler({ ben, sekme, hatId }: { ben: Kisi; sekme?: string; hatId?: string }) {
   const { t } = useDil();
   const muhabir = muhabirEkraniMi(ben);
   const [form, setForm] = useState(false);
   const v = useVeri();
   const oneriler = takipOnerileri(ben, v);
+  const hatGorur = !muhabir && sayfaGorebilir(ben, "whatsapp");
+  const hatlarda = hatGorur && sekme === "hatlar";
+  const sekmeler = hatGorur && (
+    <nav className="sekmeler takip-sekmeleri" aria-label={t("mMuhabirTakipleri")} data-takip-sekmeleri>
+      <a href="#/takipler" className={hatlarda ? "" : "acik"} aria-current={hatlarda ? undefined : "page"} data-takip-sekme="takipler">
+        {t("mMuhabirTakipleri")} <em>{oneriler.length}</em>
+      </a>
+      <a href="#/takipler/hatlar" className={hatlarda ? "acik" : ""} aria-current={hatlarda ? "page" : undefined} data-takip-sekme="hatlar">
+        {t("waHatlar")}
+      </a>
+    </nav>
+  );
+  if (hatlarda)
+    return (
+      <>
+        <SayfaBasi ikon={<Binoculars size={26} />} baslik={t("mMuhabirTakipleri")} />
+        {sekmeler}
+        <Suspense fallback={null}>
+          <WhatsAppSayfasi gomulu taban="#/takipler/hatlar" hatId={hatId} />
+        </Suspense>
+      </>
+    );
   return (
     <>
       <SayfaBasi
@@ -47,6 +75,7 @@ export default function Takipler({ ben }: { ben: Kisi }) {
           )
         }
       />
+      {sekmeler}
       {form && <TakipFormu ben={ben} kapat={() => setForm(false)} />}
       {muhabir && <PlandaEklendiklerim ben={ben} />}
       <Kart baslik={t(muhabir ? "mTakiplerim" : "mMuhabirTakipleri")} ek={String(oneriler.length)}>

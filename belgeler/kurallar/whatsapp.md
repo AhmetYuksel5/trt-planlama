@@ -75,6 +75,11 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   useWaMesajlari`, `depo/firebase.ts → waMesajlariDinle`): önce tarayıcının Firestore önbelleğinden, sunucudan
   yalnız önbellekteki en yeniden sonrası; pencere 2 gün, "Daha eski günler" 7 ve 30 (okuma kotası: geçmiş bir
   kerede yüklenmez). Botun durumu da yalnız sayfa ya da ayar açıkken.
+- Yeri (kullanıcı 22 Aralık 2026: WhatsApp bölümü kalksın, Muhabir takipleri'ne "Muhabir hatları" seçeneği
+  eklensin): menüde WhatsApp yok; Muhabir takipleri'nin üstünde "Muhabir takipleri · Muhabir hatları"
+  sekmeleri (`Takipler.tsx`, yalnız WhatsApp iznindekilere, muhabirde yok), sekme `#/takipler/hatlar`, hat
+  `#/takipler/hatlar/<hatId>`; WhatsApp sayfası orada gömülü (`gomulu`, `taban`). Eski `#/whatsapp` ve
+  `#/whatsapp/<hat>` bağlantıları aynı sekmeyi açar.
 - Sayfa `#/whatsapp` (`ekranlar/WhatsAppSayfasi.tsx`; izin Planlama, Yönetim, Newsdesk; menüde Gelenler,
   Posta'nın altında). Gönderen numarayla kişiye (`numaraHaritasi`, son 10 hane; Türkiye'de 0 ya da 90 ile
   yazılan aynı); kayıtsızda WhatsApp adı ve son dört hane (`maskeliNumara`). Süzgeç: grup (Ayarlar'da izlenen gruplar, adı botun listesinden, ve mesajı gelen gruplar; kullanıcı: gruplar
@@ -108,7 +113,7 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
 - Tanım `ayar/whatsapp` içinde `hatlar` (ad + grup kimlikleri); Ayarlar › WhatsApp'ta tam yönetici
   ekler, adını değiştirir, izlenen gruplardan seçer, siler. Hat silinince gruplar izlenmeye devam eder.
   Bot hatları okumaz.
-- Her hattın kendi bağlantısı `#/whatsapp/<hatId>`; WhatsApp sayfasının üstünde "Tümü" + hat sekmeleri.
+- Her hattın kendi bağlantısı `#/takipler/hatlar/<hatId>`; akışın üstünde "Tümü" + hat sekmeleri.
 - Hattın sunumu (kullanıcı: tasarım taslaklarından A ile B birleşsin; `WhatsAppSayfasi.tsx → HatAkisi`):
   üstte "Canlı" ve son güncelleme saati; en yeni gelişme ajans bülteni gibi büyük kart (son bir saatteyse
   kırmızı "Son gelişme" ve ne kadar önce, "şehir — muhabir" satırı, büyük başlık, metin, medya, grup);

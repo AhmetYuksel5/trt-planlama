@@ -127,7 +127,10 @@ export const MENU: Grup[] = [
       { sayfa: "yapilacaklar", ad: "mYapilacaklar", kisa: "kaYapilacaklar", ikon: ListTodo, say: (d, ben) => bugunkuYapilacakSayisi(d, ben) },
       // Gelen posta sohbeti: planlama kutusuna düşen postalar (yetki.ts → SAYFA_IZNI.posta).
       { sayfa: "posta", ad: "mPosta", kisa: "kaPosta", ikon: Mail, say: (d, ben) => okunmamisSayisi(d, ben.id) },
-      // Muhabirlerin WhatsApp grup gönderileri (whatsapp.ts); bot yalnız seçilen grupları yazar.
+      /*
+       * Muhabirlerin WhatsApp grup gönderileri (whatsapp.ts). Menüde yok (kullanıcı: WhatsApp bölümü kalksın,
+       * Muhabir takipleri'nde "Muhabir hatları" seçeneği olsun); tanım kısayol ve eski bağlantılar için duruyor.
+       */
       { sayfa: "whatsapp", ad: "mWhatsApp", kisa: "kaWhatsApp", ikon: MessageCircle },
       // Kişiden kişiye mesaj (dogrudanMesaj.ts): sayı okunmamış gelen mesaj.
       { sayfa: "mesajlar", ad: "mMesajlar", kisa: "kaMesajlar", ikon: MessagesSquare, say: (d, ben) => dmOkunmamisSayisi(d, ben.id) },
@@ -315,7 +318,7 @@ export const planlamaMenusu = (ben: Kisi): Grup[] => {
   const gruplar = [
     grup(undefined, [tablodan("ana"), yonetici && MENU[0].maddeler.find((m) => m.sayfa === "panel")]),
     grup("mgYayinPlanlari", [tablodan("nextday"), tablodan("haftalik"), tablodan("aylik"), tablodan("yillik"), tablodan("ozel"), tablodan("takvim"), tablodan("harita")]),
-    grup("mgGelenler", [tablodan("oneriler", { say: k((x) => x.oneri) }), tablodan("takipler"), tablodan("mesajlar"), tablodan("anmalar"), tablodan("posta", { say: k((x) => x.posta) }), tablodan("whatsapp")]),
+    grup("mgGelenler", [tablodan("oneriler", { say: k((x) => x.oneri) }), tablodan("takipler"), tablodan("mesajlar"), tablodan("anmalar"), tablodan("posta", { say: k((x) => x.posta) })]),
     grup("mgPaketlerGrubu", [
       tablodan("paketler", { say: k((x) => x.onay + x.sartli + x.gorevTalebi) }),
       tablodan("videolar"),

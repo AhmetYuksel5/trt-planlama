@@ -35,7 +35,6 @@ const NextDayBelge = lazy(() => import("./ekranlar/belge/NextDayBelge"));
 const HaftalikBelge = lazy(() => import("./ekranlar/belge/HaftalikBelge"));
 const NextDayListe = lazy(() => import("./ekranlar/nextday/Liste"));
 const PlanEkrani = lazy(() => import("./ekranlar/nextday/Plan"));
-const WhatsAppSayfasi = lazy(() => import("./ekranlar/WhatsAppSayfasi"));
 const PaketDetay = lazy(() => import("./ekranlar/PaketDetay"));
 const OzelCikti = lazy(() => import("./ekranlar/OzelCikti"));
 const HaftalikCagri = lazy(() => import("./ekranlar/haftalik/Cagri"));
@@ -473,7 +472,7 @@ export default function App() {
         icerik = !yol.id ? <OzelListe ben={ben} /> : yol.alt?.startsWith("cikti") ? <OzelCikti id={yol.id} gun={/^cikti-(\d{4}-\d{2}-\d{2})$/.exec(yol.alt)?.[1]} /> : <OzelSayfa ben={ben} id={yol.id} bolum={yol.alt} />;
         break;
       case "takipler":
-        icerik = <Takipler ben={ben} />;
+        icerik = <Takipler ben={ben} sekme={yol.id} hatId={yol.alt} />;
         break;
       case "dil":
         icerik = <DilIsiSayfasi anahtar={yol.id ?? ""} />;
@@ -502,8 +501,9 @@ export default function App() {
       case "posta":
         icerik = postaGorebilir(ben) ? <Posta ben={ben} /> : <Yetkisiz />;
         break;
+      // Eski bağlantı: WhatsApp artık Muhabir takipleri › Muhabir hatları (`#/takipler/hatlar/<hat>`).
       case "whatsapp":
-        icerik = <WhatsAppSayfasi hatId={yol.id} />;
+        icerik = <Takipler ben={ben} sekme="hatlar" hatId={yol.id} />;
         break;
       case "oneriler": {
         if (yol.id === "yeni")

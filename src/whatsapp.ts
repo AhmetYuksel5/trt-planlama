@@ -65,7 +65,7 @@ export interface WaAyar {
 /*
  * Muhabir hattı (kullanıcı: seçilen grupları muhabir masası gibi bir bağlantıda topla, konuya göre; muhabir
  * gönderileri orada WhatsApp mesajı gibi değil gelişme haber gibi görünsün). "Masa" denmedi: haber merkezinin
- * masalarıyla (Ekonomi, Spor) karışıyordu. `#/whatsapp/<id>`.
+ * masalarıyla (Ekonomi, Spor) karışıyordu. `#/takipler/hatlar/<id>` (Muhabir takipleri içinde; eski `#/whatsapp/<id>` oraya düşer).
  */
 export interface WaHat {
   id: string;

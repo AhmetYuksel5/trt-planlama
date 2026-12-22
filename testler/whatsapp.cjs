@@ -1,7 +1,7 @@
 // WhatsApp sayfası ve ayarı (whatsapp.ts, waVeri.ts; kullanıcı: muhabirlerin gruplara attığı gelişmeler,
 // gruplarda kimin ne gönderdiği önemli). Demo verisi kurgusal: gönderen numarasıyla kayıtlı kişiye eşlenir,
 // kayıtsızda numaranın son dört hanesi; "işe yarar" varsayılan açık (selam, "tamam", sesli mesaj gizli);
-// grup, kişi ve kayıtsız süzgeci; kişiye göre görünüm; bağlantıda aktarım kartı. Menü: Planlama'da var,
+// grup, kişi ve kayıtsız süzgeci; kişiye göre görünüm; bağlantıda aktarım kartı. Menüde yok; Planlama'da Muhabir takipleri › Muhabir hatları sekmesi,
 // muhabirde ve masada yok. Ayar yalnız tam yöneticide: botun gördüğü gruplar, izle ve kapsam, saklama,
 // numara özetleri. 390 pikselde taşma yok (tr, ar).
 const { chromium } = require(process.env.PW || "playwright");
@@ -58,10 +58,16 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator(`[data-wa-kisi="${kayitli}"] [data-wa-mesaj]`).count()) >= 2, "kişinin mesajları açılır");
   ok((await p.locator("[data-wa-daha]").count()) === 1, "daha eski günler düğmesi");
 
-  // Menü ve izin.
-  ok((await p.locator('a[href="#/whatsapp"]').count()) >= 1, "Planlama menüsünde WhatsApp");
-  await gir("mu1", "#/");
-  ok((await p.locator('a[href="#/whatsapp"]').count()) === 0, "muhabir menüsünde yok");
+  // Menü ve izin (kullanıcı: WhatsApp bölümü kalksın, Muhabir takipleri'nde "Muhabir hatları" olsun).
+  await gir("pl1", "#/");
+  ok((await p.locator('a[href="#/whatsapp"]').count()) === 0, "menüde WhatsApp yok");
+  await gir("pl1", "#/takipler");
+  ok((await p.locator('[data-takip-sekme="hatlar"]').count()) === 1, "Muhabir takipleri'nde Muhabir hatları sekmesi");
+  await p.click('[data-takip-sekme="hatlar"]');
+  await p.waitForTimeout(600);
+  ok(p.url().endsWith("#/takipler/hatlar") && (await p.locator("[data-wa-mesaj]").count()) > 0, "sekmede WhatsApp akışı");
+  await gir("mu1", "#/takipler");
+  ok((await p.locator('[data-takip-sekme="hatlar"]').count()) === 0, "muhabirde sekme yok");
   await gir("mu1", "#/whatsapp");
   ok((await p.locator("[data-wa-mesaj]").count()) === 0, "muhabir açamaz");
   await gir("ek1", "#/whatsapp");

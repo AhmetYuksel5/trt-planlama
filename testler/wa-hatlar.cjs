@@ -27,7 +27,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator("[data-wa-gelisme]").count()) === 0, "Tümü'nde mesaj akışı");
   await p.click('[data-wa-hat="h-suriye"]');
   await p.waitForTimeout(400);
-  ok(p.url().endsWith("#/whatsapp/h-suriye"), "hattın kendi bağlantısı: " + p.url());
+  ok(p.url().endsWith("#/takipler/hatlar/h-suriye"), "hattın kendi bağlantısı (Muhabir takipleri içinde): " + p.url());
   const kartlar = p.locator("[data-wa-gelisme]");
   ok((await kartlar.count()) > 0, "gelişme kartları");
   ok((await p.locator("[data-wa-mesaj]").count()) === 0, "hatta mesaj satırı yok");

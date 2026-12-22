@@ -17,6 +17,7 @@ export interface Guncelleme {
 const g = (tarih: string, kime: Guncelleme["kime"], tr: string, ar: string, en: string): Guncelleme => ({ tarih, kime, metin: { tr, ar, en } });
 
 export const GUNCELLEMELER: Guncelleme[] = [
+  g("2026-12-22", "planlama", "WhatsApp, Muhabir takipleri'nde Muhabir hatları sekmesine taşındı", "نُقل واتساب إلى تبويب خطوط المراسلين في المتابعات", "WhatsApp moved to Correspondent lines tab in follow-ups"),
   g("2026-12-22", "planlama", "Muhabir hatlarında son gelişme kartı ve zaman çizgisi", "بطاقة آخر التطورات وخط زمني في خطوط المراسلين", "Latest card and timeline in correspondent lines"),
   g("2026-12-22", "herkes", "Çok videolu bağlantıda haber paketi kendiliğinden açılıyor", "في الرابط متعدد الفيديوهات يُفتح التقرير تلقائياً", "Multi-video links open the news package"),
   g("2026-12-22", "herkes", "Yazışmaya atılan video linki pakete video olur", "رابط الفيديو في المراسلة يصبح فيديو التقرير", "Video link posted in the thread becomes the video"),

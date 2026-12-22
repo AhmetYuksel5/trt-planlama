@@ -25,7 +25,11 @@ const TUR_ADI: Record<WaTur, Anahtar> = { metin: "waTurMetin", foto: "waTurFoto"
 const TUR_IKONU: Partial<Record<WaTur, ReactNode>> = { foto: <Image size={14} />, video: <Video size={14} />, belge: <FileText size={14} />, ses: <Mic size={14} />, konum: <MapPin size={14} />, kisi: <UserRound size={14} /> };
 const UYARI_ADI: Record<NabizUyarisi, Anahtar> = { calismiyor: "waUyariCalismiyor", kopuk: "waUyariKopuk", eslestir: "waUyariEslestir", canliYok: "waUyariCanliYok" };
 
-export default function WhatsAppSayfasi({ hatId }: { hatId?: string }) {
+/*
+ * `gomulu`: Muhabir takipleri › Muhabir hatları içinde (kullanıcı: WhatsApp bölümü kalksın); sayfa başı orada,
+ * hat bağlantıları `taban`dan.
+ */
+export default function WhatsAppSayfasi({ hatId, gomulu = false, taban = "#/takipler/hatlar" }: { hatId?: string; gomulu?: boolean; taban?: string }) {
   const { t, dil, ad } = useDil();
   const v = useVeri();
   const [gunSirasi, setGunSirasi] = useState(0);
@@ -71,14 +75,14 @@ export default function WhatsAppSayfasi({ hatId }: { hatId?: string }) {
 
   return (
     <>
-      <SayfaBasi ikon={<MessageCircle size={26} />} baslik={hat ? hat.ad : t("mWhatsApp")} alt={mesajlar ? t("waOzet", { n: liste.length, g: gun }) : undefined} />
+      {!gomulu && <SayfaBasi ikon={<MessageCircle size={26} />} baslik={hat ? hat.ad : t("mWhatsApp")} alt={mesajlar ? t("waOzet", { n: liste.length, g: gun }) : undefined} />}
       {hatlar.length > 0 && (
         <nav className="wa-hatlar" aria-label={t("waHatlar")} data-wa-hatlar>
-          <a href="#/whatsapp" className={`cip cip-dugme${hat ? "" : " secili"}`} aria-current={hat ? undefined : "page"}>
+          <a href={taban} className={`cip cip-dugme${hat ? "" : " secili"}`} aria-current={hat ? undefined : "page"}>
             {t("waTumu")}
           </a>
           {hatlar.map((h) => (
-            <a key={h.id} href={`#/whatsapp/${h.id}`} className={`cip cip-dugme${hat?.id === h.id ? " secili" : ""}`} aria-current={hat?.id === h.id ? "page" : undefined} data-wa-hat={h.id}>
+            <a key={h.id} href={`${taban}/${h.id}`} className={`cip cip-dugme${hat?.id === h.id ? " secili" : ""}`} aria-current={hat?.id === h.id ? "page" : undefined} data-wa-hat={h.id}>
               <Radio size={14} /> <bdi>{h.ad}</bdi>
             </a>
           ))}
