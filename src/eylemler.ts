@@ -9232,18 +9232,22 @@ export const mesajGonder = (ben: Kisi, konu: MesajKonusu, metin: string) => {
  * geçer (kaybolmaz); postadan yazılmış sayılmaz (`videoPosta` silinir), sonraki postalar değiştirmez. Yazan
  * paketin muhabiriyse ve paket video durağındaysa muhabirin teslimi gibi ilerler.
  */
-const yazismadakiVideo = (ben: Kisi, konu: MesajKonusu, metin: string) => {
+const yazismadakiVideo = (ben: Kisi, konu: MesajKonusu, metin: string, mesajZamani?: string): boolean => {
   const linkler = videoBaglantilari(metin, true);
-  if (!linkler.length) return;
+  if (!linkler.length) return false;
   const d = getir();
   const acik = (p: Paket) => !p.reddedildi && ["onaylandi", "uretimde", "tamamlandi"].includes(p.durum);
   let adaylar = d.paketler.filter((p) => acik(p) && (konu.paketId ? p.id === konu.paketId : p.oneriId === konu.oneriId));
   if (adaylar.length > 1) adaylar = adaylar.filter((p) => p.muhabirId === ben.id);
-  if (adaylar.length !== 1) return;
+  if (adaylar.length !== 1) return false;
   const p = adaylar[0];
   const e = anaVideoSec(metin, linkler);
-  if (p.video === e.video) return;
-  const zaman = simdi();
+  if (p.video === e.video) return false;
+  // Geçmiş mesaj: bağlantı pakette zaten varsa ya da paketin videosu mesajdan yeniyse dokunulmaz.
+  if (mesajZamani && ((p.ekVideolar ?? []).some((x) => x.url === e.video) || (!!p.video?.trim() && (p.videoZamani ?? "") > mesajZamani))) return false;
+  // Görevden önceki mesaj (öneri aşamasında paylaşılan kaynak görüntü) paketin videosu sayılmaz.
+  if (mesajZamani && mesajZamani < (p.takdirBildirimi?.zaman ?? p.gorevZamani ?? p.olusturma ?? "")) return false;
+  const zaman = mesajZamani ?? simdi();
   const ekle = (x: Paket): Paket => {
     const eski = x.video?.trim() && x.video !== e.video ? [{ url: x.video, kisiId: x.muhabirId ?? ben.id, zaman: x.videoZamani ?? zaman }] : [];
     const yeni = [...eski, ...e.digerleri.map((y) => ({ url: y.url, ...(y.rushes && { rushes: true as const }), kisiId: ben.id, zaman }))].filter(
@@ -9252,11 +9256,28 @@ const yazismadakiVideo = (ben: Kisi, konu: MesajKonusu, metin: string) => {
     return yeni.length ? { ...x, ekVideolar: [...(x.ekVideolar ?? []), ...yeni] } : x;
   };
   if (p.muhabirId === ben.id && adimTuru(p) === "video" && adimYapabilir(ben, p)) {
-    if (adimIlerle(ben, p.id, { video: e.video })) kaydet(paketGuncelle(getir(), p.id, (x) => ekle({ ...x, videoPosta: undefined })));
-    return;
+    if (!adimIlerle(ben, p.id, { video: e.video, ...(mesajZamani && { postaZamani: mesajZamani }) })) return false;
+    return kaydet(paketGuncelle(getir(), p.id, (x) => ekle({ ...x, videoPosta: undefined })));
   }
   const y = paketGuncelle(d, p.id, (x) => ({ ...ekle(x), video: e.video, videoZamani: zaman, videoPosta: undefined, videoIade: undefined }));
-  kaydet(hareketYaz(y, { kisiId: ben.id, tip: "videoGeldi", paketId: p.id, planId: p.planId, veri: { yazisma: "1" } }));
+  return kaydet(hareketYaz(y, { kisiId: ben.id, tip: "videoGeldi", paketId: p.id, planId: p.planId, veri: { yazisma: "1" } }));
+};
+
+/*
+ * Açılış işi: kural gelmeden önce yazışmaya atılmış video bağlantıları (kullanıcı: muhabir yazışmaya göndermiş,
+ * ana sayfaya taşınmamış). Eskiden yeniye; bağlantı pakette varsa ya da paketin videosu mesajdan yeniyse
+ * dokunulmaz, bu yüzden her açılışta yeniden çalışması bir şey değiştirmez.
+ */
+export const yazismaVideolariniIsle = (): number => {
+  let n = 0;
+  const l = [...getir().mesajlar].filter((m) => /https?:\/\//i.test(m.metin)).sort((a, b) => a.zaman.localeCompare(b.zaman));
+  for (const m of l) {
+    const yazan = kisiBul(getir(), m.kisiId);
+    if (!yazan) continue;
+    const konu: MesajKonusu = m.oneriId ? { oneriId: m.oneriId } : { paketId: m.paketId };
+    if (yazismadakiVideo(yazan, konu, m.metin, m.zaman)) n++;
+  }
+  return n;
 };
 
 /** Mesaja bırakılabilen emojiler: az ve iş diline uygun (onay, görüldü, teşekkür). */

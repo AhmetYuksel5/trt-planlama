@@ -46,6 +46,29 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok(!x.videoPosta, "postadan yazılmış sayılmaz");
   const h = await p.evaluate(([k, i]) => JSON.parse(localStorage.getItem(k)).hareketler.some((y) => y.paketId === i && y.tip === "videoGeldi" && y.veri?.yazisma === "1"), [K, id]);
   ok(h, "hareket: yazışmadan video");
+  // Kural gelmeden önce yazışmaya atılmış bağlantı (kullanıcı: ana sayfaya taşınmamış): açılış işi işler;
+  // görevden önceki mesaj işlenmez.
+  await p.evaluate((k) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const s = d.paketler.find((x) => x.id === "pk-yazisma");
+    const simdi = Date.now();
+    d.paketler.unshift(
+      { ...s, id: "pk-eski", kod: "YZ-2", video: undefined, ekVideolar: undefined, gorevZamani: new Date(simdi - 864e5).toISOString(), takdirBildirimi: undefined },
+      { ...s, id: "pk-once", kod: "YZ-3", video: undefined, ekVideolar: undefined, gorevZamani: new Date(simdi - 3600e3).toISOString(), takdirBildirimi: undefined },
+    );
+    d.mesajlar = [...d.mesajlar,
+      { id: "ms-eski", paketId: "pk-eski", kisiId: "mu1", metin: "https://we.tl/t-kurgu-eski-mesaj", zaman: new Date(simdi - 7200e3).toISOString() },
+      { id: "ms-once", paketId: "pk-once", kisiId: "mu1", metin: "https://we.tl/t-kurgu-kaynak", zaman: new Date(simdi - 7200e3).toISOString() },
+    ];
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+  }, K);
+  await gir("pl1", "#/");
+  await p.waitForTimeout(1500);
+  const vid = (i) => p.evaluate(([k, i]) => JSON.parse(localStorage.getItem(k)).paketler.find((x) => x.id === i).video, [K, i]);
+  ok((await vid("pk-eski")) === "https://we.tl/t-kurgu-eski-mesaj", "geçmiş yazışmadaki bağlantı açılışta işlendi");
+  ok(!(await vid("pk-once")), "görevden önceki mesaj işlenmez");
+  ok((await vid("pk-yazisma")) === "https://we.tl/t-kurgu-yazisma", "işlenmiş olan değişmez");
   ok(hatalar.length === 0, "hata yok: " + hatalar.join());
   console.log(`yazisma-video: ${gec} geçti, ${kal} kaldı`);
   await b.close();

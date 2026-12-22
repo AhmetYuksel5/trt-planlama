@@ -735,7 +735,10 @@
   (`eylemler.ts → yazismadakiVideo`). Öneri konuşmasında birden çok paket varsa yazanın kendi paketi; tek değilse
   yazılmaz. Önceki video ek listede kalır; `videoPosta` silinir, sonraki postalar değiştirmez. Yazan paketin
   muhabiriyse ve paket video durağındaysa muhabirin teslimi gibi ilerler; değilse hareket `videoGeldi`
-  (`veri.yazisma`). Test `testler/yazisma-video.cjs`.
+  (`veri.yazisma`). Kuraldan önce yazılmış mesajlar açılış işiyle (`yazismaVideolariniIsle`; kullanıcı:
+  muhabir yazışmaya göndermiş, ana sayfaya taşınmamış): bağlantı pakette varsa, paketin videosu mesajdan
+  yeniyse ya da mesaj görevden önceyse (öneri aşamasındaki kaynak görüntü) dokunulmaz. Test
+  `testler/yazisma-video.cjs`.
 - **Postadan video: önce gönderen, sonra konu** (kullanıcı 21 Aralık 2026; tahmin kuralları sağlıklı
   çalışmadığı için bir süre askıya alınmıştı; planlamacıya iş düşmemeli, Newsdesk sistemi kullanmıyor):
   `postaVideo.ts → postaVideoIncele`.
