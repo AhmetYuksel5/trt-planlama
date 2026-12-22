@@ -49,7 +49,7 @@ const SAHTE = () => {
 
   // 1. Adres girilmemiş: hiçbir yoldan gitmiyor.
   await asistan();
-  await arac("gorevPostasi", { paketId: "p-ek-feature" });
+  await arac("paketGorevPostasi", { paketId: "p-ek-feature" });
   await yaz("evet");
   ok((await sonMetin()).includes("ekonomiCcYok") && !(await giden("سوق الذهب الكبير")), "adres yokken asistan göndermiyor, nedenini söylüyor");
   await git("#/paketler/p-ek-feature");
@@ -82,7 +82,7 @@ const SAHTE = () => {
   await yaz("evet");
   const yeni = (await durum()).paketler.find((x) => x.baslik === "أسعار القمح العالمية");
   ok(yeni?.tur === "ekonomi" && yeni.masaTakibi === "ekonomi", "asistanın açtığı görev Ekonomi'nin");
-  await arac("gorevPostasi", { paketId: yeni?.id });
+  await arac("paketGorevPostasi", { paketId: yeni?.id });
   ok((await p.locator(bekleyen).last().innerText()).includes(CC), "onay kartında CC görünüyor");
   await yaz("evet");
   ok((await giden("أسعار القمح العالمية"))?.cc?.includes(CC), "asistanın görev postasında Ekonomi CC'si");
@@ -99,7 +99,7 @@ const SAHTE = () => {
   await yaz("evet");
   const sade = await giden("شكرا على جهودك");
   ok(sade && !(sade.cc ?? []).includes(CC), "sıradan postaya eklenmiyor");
-  await arac("gorevPostasi", { paketId: "p-ek-haber" });
+  await arac("paketGorevPostasi", { paketId: "p-ek-haber" });
   await yaz("evet");
   const haber = await giden("افتتاح المكتبة العامة");
   ok(haber && !(haber.cc ?? []).includes(CC), "haber paketinin görev postasına eklenmiyor");

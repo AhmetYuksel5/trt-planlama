@@ -1799,7 +1799,7 @@ const YAZMA: Record<string, Yurutucu> = {
    * sayfasındaki düğmenin aynısı (takdir.ts → gorevPostasi); şablon ve CC paketin masasından. Asistan görev postasını
    * serbest metinle yazınca CC'siz gidiyordu.
    */
-  gorevPostasi: (g, { ben }) => {
+  paketGorevPostasi: (g, { ben }) => {
     const d = getir();
     const paketler = d.paketler.filter((p) => gorevPostasiGonderebilir(ben, p)).sort((a, b) => (b.gorevZamani ?? "").localeCompare(a.gorevZamani ?? ""));
     if (!paketler.length) return hata("gonderilecekPaketYok");

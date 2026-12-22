@@ -80,7 +80,7 @@ Yazma araçları (onay kartı; her biri ekranın eylemiyle, kişinin yetkisiyle)
 | Özel yayın | `ozelIcerikGorevlendir` (yayının İçerik'i; özel yayın için `paketGorevVer` değil), `paketiOzeleBagla` (plansız açılmış görevi yayına alır) |
 | Paketler | `paketGorevVer`, `paketTeslimGunu`, `paketSonucuKarari`, `paketNotu`, `paketMetniDuzenle` |
 | Kişiler | `muhabirEkle` (hesapsız dış muhabir; Arapça ad zorunlu, aynı adla kayıtlıysa form açılmaz, şehir adından da çözülür, ünvan şehirden; yetki `hesapsizKisi`), `muhabirBilgisiDuzenle` (telefon, e-postalar, şehir; `profilGuncelle`), `takipSatiriEkle` (öneriye tarihli gelişme satırı) |
-| Diğer | `isVer`, `isDurumu`, `faaliyetEkle`, `gorevPostasi` (paketin görev postası, şablon ve CC masasından), `postaGonder` (kişinin EWS kimliğiyle; giden balon Posta'ya) |
+| Diğer | `isVer`, `isDurumu`, `faaliyetEkle`, `paketGorevPostasi` (paketin görev postası, şablon ve CC masasından), `postaGonder` (kişinin EWS kimliğiyle; giden balon Posta'ya) |
 
 Kapıda yazma aracının açıklaması "YAZMA" ile başlar; tarayıcıda o araç formlu tarafta
 (`YAZMA`) olmak zorunda, okuma tarafına düşen yazma aracı sorulmadan çalışırdı (testte).

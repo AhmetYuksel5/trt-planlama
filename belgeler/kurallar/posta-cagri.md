@@ -588,7 +588,7 @@
   Ekonomi sekmesine girildiyse geçerli (`ekonomiAdresleri`). Gönderim penceresinde kilitli, çıkarılamaz; adres hiç
   girilmemişse posta gitmez, nereye yazılacağı söylenir (`ekonomiCcEksik`). Şablonsuz yazılan postada (Posta'da
   yeni posta, asistanın `postaGonder`'i) alıcı muhabirin Ekonomi paketinin adı ya da Ekonomi görevi geçiyorsa yine
-  eklenir (`ekonomiGoreviYazisi`; yanıtta değil). Asistanda görev postası `gorevPostasi` aracı (paket sayfasındaki
+  eklenir (`ekonomiGoreviYazisi`; yanıtta değil). Asistanda görev postası `paketGorevPostasi` aracı (paket sayfasındaki
   düğmenin aynısı, her masada), `paketGorevVer` masayı sorar. Yeni bir görev postası yolu eklenirse aynı kural
   sorulur. Test `testler/ekonomi-cc.cjs`.
 - Masa tek yoldan (kullanıcı: Stok'ta haberi programa çevirince postanın metni yeniydi, CC'si muhabirin ilk
