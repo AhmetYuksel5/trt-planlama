@@ -89,13 +89,31 @@ export function Karakutu({ ben: _ben }: { ben: Kisi }) {
   // Öneri dışı kayıt (paket, silinen her şey): koleksiyonun adı, bilinmeyende kendisi.
   const TUR: Record<string, Anahtar> = { oneriler: "kkTurOneri", paketler: "kkTurPaket", ozel: "kkTurOzel" };
   const turAdi = (x: KarakutuKaydi) => (!x.a ? t("kkTurOneri") : TUR[x.a] ? t(TUR[x.a]) : x.a);
+  /*
+   * Kaydın başlığı her zaman metin: kişi gibi kayıtlarda `ad` üç dilli nesne ({ar, en, tr}); ekrana nesne
+   * basılınca sayfa çöküyordu (kullanıcı: kara kutu açılmıyor, React #31).
+   */
+  const yazi = (v: unknown): string => {
+    if (typeof v === "string") return v;
+    if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      const s = o[dil] ?? o.ar ?? o.tr ?? o.en;
+      return typeof s === "string" ? s : "";
+    }
+    return "";
+  };
   const basligi = (x: KarakutuKaydi) => {
-    const o = oneriOf(x) as Partial<Oneri> & { baslik?: string; ad?: string; metin?: string; konu?: string };
-    return o.paketBasligi || o.haberBasligi || o.baslik || o.ad || o.konu || (typeof o.metin === "string" ? o.metin.slice(0, 120) : "") || x.b || x.o;
+    const o = oneriOf(x) as Record<string, unknown>;
+    return (
+      ["paketBasligi", "haberBasligi", "baslik", "ad", "konu"].map((k) => yazi(o[k])).find(Boolean) ||
+      (typeof o.metin === "string" ? o.metin.slice(0, 120) : "") ||
+      x.b ||
+      x.o
+    );
   };
   const durumAdi = (x: KarakutuKaydi) => {
-    const d = (oneriOf(x) as { durum?: string }).durum;
-    if (!d) return "";
+    const d = (oneriOf(x) as { durum?: unknown }).durum;
+    if (typeof d !== "string" || !d) return "";
     if (x.a === "paketler") return d in PAKET_DURUM_ADI ? t(PAKET_DURUM_ADI[d as keyof typeof PAKET_DURUM_ADI]) : d;
     return ONERI_DURUM_ADI[d as keyof typeof ONERI_DURUM_ADI] ? t(ONERI_DURUM_ADI[d as keyof typeof ONERI_DURUM_ADI]) : "";
   };
