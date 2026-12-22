@@ -387,6 +387,11 @@
 
 ### Üst kısım PlanBasiKalibi
 
+- Yayınlanan içerikler ayrı bölümde (kullanıcı: özel yayın sürerken yayınlandıkça oraya gitsin, renkle fark
+  edilsin, genel tasarım bozulmasın): `yayinlandi`'si olan içerik yayın günü gruplarından çıkar, İçerikler'in
+  altında "Yayınlanan içerikler · n" (`data-ozel-yayinlananlar`, en yeni yayın üstte). Kart aynı kart; yeşil
+  ton ve kenar çizgisi (`.icerik-sarma.yayinlandi`) ve "Yayınlandı · tarih" rozeti; Stok'un Special Coverage
+  kutusunda da aynı renk. Test `testler/ozel-yayinlanan.cjs`.
 - Üst kısım `PlanBasiKalibi` (`OzelYayin.tsx → OzelBasi`; `adimlar`sız, "Sıradaki" kartı
   çizilmez): yayının adı, ⋯ (Plana ekle, çıktı `data-ozel-cikti`, künyeyi düzenle, sil), künyede
   tarih ve plan durumu.

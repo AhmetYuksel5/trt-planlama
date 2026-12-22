@@ -325,6 +325,7 @@ const M = {
   waKayitsiz: m("Kayıtsız", "غير مسجل", "Unregistered"),
   waIsimeYarar: m("İşe yarar", "مفيد", "Useful"),
   waAkis: m("Akış", "التسلسل", "Feed"),
+  oyYayinlananlar: m("Yayınlanan içerikler", "المحتوى المبثوث", "Aired content"),
   waCanli: m("Canlı", "مباشر", "Live"),
   waSonGuncelleme: m("Son güncelleme {s}", "آخر تحديث {s}", "Last update {s}"),
   waSonGelisme: m("Son gelişme", "آخر التطورات", "Latest"),

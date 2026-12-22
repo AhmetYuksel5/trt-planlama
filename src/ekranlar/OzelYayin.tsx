@@ -1511,6 +1511,12 @@ function Paketler({ ben, o }: { ben: Kisi; o: OzelYayin }) {
   const adaylar = v.paketler.filter((p) => ozeleBaglanabilir(ben, p, v));
   const satirlar = ozelPaketSatirlari(o, v);
   const icerikler = ozelIcerikleri(v, o.id);
+  /*
+   * Yayınlanan içerikler ayrı bölümde ve yeşil (kullanıcı: özel yayın sürerken yayınlandıkça oraya gitsin, renk
+   * olarak fark edilsin, genel tasarım bozulmasın): bekleyenler yayın günlerine göre üstte, yayınlananlar altta.
+   */
+  const yayinlananlar = icerikler.filter((p) => !!p.yayinlandi).sort((a, b) => (b.yayinlandi!.tarih ?? "").localeCompare(a.yayinlandi!.tarih ?? ""));
+  const bekleyenler = icerikler.filter((p) => !p.yayinlandi);
   const gruplar: ["inhouse" | "dis", Anahtar][] = [
     ["inhouse", "oyInhouse"],
     ["dis", "oyDis"],
@@ -1533,11 +1539,11 @@ function Paketler({ ben, o }: { ben: Kisi; o: OzelYayin }) {
       >
         {satirlar.length + icerikler.length === 0 && <Bos kucuk metin={t("kayitYok")} />}
         {/* Yayın günü yayın günü, Stok'taki gibi kart ızgarasında. */}
-        {[...new Set(icerikler.map((p) => p.yayinGunu ?? ""))].sort((a, b) => (a || "9999").localeCompare(b || "9999")).map((g) => (
+        {[...new Set(bekleyenler.map((p) => p.yayinGunu ?? ""))].sort((a, b) => (a || "9999").localeCompare(b || "9999")).map((g) => (
           <section key={g || "gunsuz"} className="ara-ust-2" data-ozel-icerikler={g}>
             <div className="alan-etiket">{g ? `${t("oyYayinGunu")} · ${gunAdi(g, dil)} ${tarihYaz(g, dil, "kisa")}` : `${t("oyYayinGunu")} · TBC`}</div>
             <div className="ozel-tablo" dir={ciktiYonu()}>
-              {icerikler
+              {bekleyenler
                 .filter((p) => (p.yayinGunu ?? "") === g)
                 .sort((a, b) => ozelIcerikSirasi(a) - ozelIcerikSirasi(b))
                 .map((p) => (
@@ -1546,6 +1552,18 @@ function Paketler({ ben, o }: { ben: Kisi; o: OzelYayin }) {
             </div>
           </section>
         ))}
+        {yayinlananlar.length > 0 && (
+          <section className="ara-ust-2 ozel-yayinlananlar" data-ozel-yayinlananlar>
+            <div className="alan-etiket">
+              {t("oyYayinlananlar")} · {yayinlananlar.length}
+            </div>
+            <div className="ozel-tablo" dir={ciktiYonu()}>
+              {yayinlananlar.map((p) => (
+                <OzelIcerikKarti key={p.id} ben={ben} p={p} satir />
+              ))}
+            </div>
+          </section>
+        )}
         {gruplar.map(([kaynak, ad]) => {
           const l = satirlar.filter((s) => s.kaynak === kaynak);
           return l.length ? (
@@ -1614,7 +1632,7 @@ export function OzelIcerikKarti({ ben, p, satir }: { ben: Kisi; p: Paket; satir?
     </span>
   );
   return (
-    <div className="icerik-sarma" data-ozel-icerik={p.id}>
+    <div className={`icerik-sarma${p.yayinlandi ? " yayinlandi" : ""}`} data-ozel-icerik={p.id}>
       <StokKarti
         ben={ben}
         p={p}
@@ -1623,6 +1641,11 @@ export function OzelIcerikKarti({ ben, p, satir }: { ben: Kisi; p: Paket; satir?
         sablonlar={sablonlar}
         ek={
           <>
+            {p.yayinlandi && (
+              <Rozet ton="iyi">
+                <Check size={12} /> {t("yayinlandi")} · {tarihYaz(p.yayinlandi.tarih, dil, "kisa")}
+              </Rozet>
+            )}
             {posta}
             <OzelMetniDugmesi ben={ben} p={p} />
             {!p.inhouse && uretimYoluBelirleyebilir(ben, p) && p.durum === "onaylandi" && !p.uretim && <UretimeAlDugmesi ben={ben} paket={p} />}
