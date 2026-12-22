@@ -162,7 +162,7 @@ export function useGorevPostasi(ben: Kisi, paket: Paket) {
   const ipucu = !adres ? t("gpAdresYok") : iz ? `${t("gpGitti")} · ${tarihYaz(iz.zaman, dil)} ${saatYaz(iz.zaman, dil)}` : undefined;
   let pencere: ReactNode = null;
   if (gorunur && acik && muhabir) {
-    const tur = gorevPostasiTuru(paket);
+    const tur = gorevPostasiTuru(v, paket);
     const e = gorevPostasi(v, paket, ben);
     const sablon: PostaSablonu = {
       id: `gorev-${tur}`,
@@ -173,8 +173,8 @@ export function useGorevPostasi(ben: Kisi, paket: Paket) {
       bcc: e.bcc,
       zorunluCc: e.zorunluCc,
       gitti: (x) => gorevPostasiGitti(ben, paket.id, x),
-      // Spor görevi stok görevlendirmesi gibi tablolu (takdir.ts → masaGorevEpostasi).
-      ...(e.tablo && { govde: (x: string) => postaGovdesi({ ...e, metin: x }) }),
+      // Ekonomi, Spor ve Programlar görevi stok görevlendirmesinin biçimleriyle (takdir.ts → masaGorevEpostasi).
+      ...(e.vurgular && { govde: (x: string) => postaGovdesi({ ...e, metin: x }) }),
       ...(geriBildirimSablonuDuzenler(ben) ? { duzenleFormu: <TakdirFormu ben={ben} tur={tur} /> } : {}),
     };
     pencere = <IsPostasiPenceresi ben={ben} kisi={muhabir} konu={paket.baslik} sablonlar={[sablon]} secili={sablon.id} kapat={() => setAcik(false)} />;

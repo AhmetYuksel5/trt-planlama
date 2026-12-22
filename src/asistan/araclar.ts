@@ -1936,7 +1936,7 @@ const YAZMA: Record<string, Yurutucu> = {
           if (!e.kime.length) continue;
           if (ekonomiCcEksik(e)) return { ...EKONOMI_CC_YOK, gidenler };
           if (GERCEK) {
-            const r = await kapiPostaGonder({ kime: e.kime, cc: e.cc, bcc: e.bcc, konu: e.konu, metin: e.metin });
+            const r = await kapiPostaGonder({ kime: e.kime, cc: e.cc, bcc: e.bcc, konu: e.konu, ...postaGovdesi(e) });
             if (!r.tamam) return { hata: r.hata, gidenler };
           }
           takdirBildirildi(ben, id, e);

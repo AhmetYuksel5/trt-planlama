@@ -22,9 +22,9 @@ import type { MuhabirTaslagi } from "./iceAktar";
 import { bosAlan } from "./epostaEslestir";
 import { farkCikar, geriUygula, geriyeEkle, ileriAdimiAl, ileriyeEkle, sessizce, sonAdimiAl } from "./geriAl";
 import { arSade, planTaslagi, type PlanTaslagi } from "./planAktar";
-import { SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
+import { PROGRAM_GOREV_SABLONU, SABIT_SABLONLAR, VARSAYILAN_SABLONLAR, sablonlar } from "./geriBildirim";
 import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from "./planGonder";
-import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_PROGRAM_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
+import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
 import { anaVideoSec, ayniIsinSlugu, ayriPaket, postadakiMukaddimeler, postadakiVideolar, postaninPaketi, postaParcalari, slugAyikla, slugGunu, postaTaramaAcik, videoBaglantisininPaketi, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
 import { transferCoz } from "./transfer";
 import { metin, yaz, type Anahtar, type Yazi } from "./dil";
@@ -1515,10 +1515,12 @@ export const takdirSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "kon
   return true;
 };
 
-/* Stoktan birimlere görevlendirme postası (Ayarlar): PKG geri bildirimiyle aynı yetki ve kollar. */
+/* Stok, Ekonomi, Spor ve Programlar görevinin postası (Ayarlar): PKG geri bildirimiyle aynı yetki ve kollar. */
 export const stokGorevSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "konu" | "govde" | "cc" | "bcc" | "kollar" | "programlar">) => {
   if (!geriBildirimSablonuDuzenler(ben) || !s.konu.trim() || !s.govde.trim()) return false;
-  sabitSablonYaz(getir(), { ...VARSAYILAN_STOK_GOREV, ...s, id: VARSAYILAN_STOK_GOREV.id, ad: VARSAYILAN_STOK_GOREV.ad });
+  // Kaldırılan Programlar şablonunun CC/BCC'si formda bu şablonun Program sekmesine alındı; eski kayıt düşer.
+  const d = getir();
+  sabitSablonYaz({ ...d, geriBildirimSablonlari: (d.geriBildirimSablonlari ?? []).filter((y) => y.id !== PROGRAM_GOREV_SABLONU) }, { ...VARSAYILAN_STOK_GOREV, ...s, id: VARSAYILAN_STOK_GOREV.id, ad: VARSAYILAN_STOK_GOREV.ad });
   return true;
 };
 
@@ -1526,13 +1528,6 @@ export const stokGorevSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "
 export const ozelGorevSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "konu" | "govde" | "cc" | "bcc">) => {
   if (!geriBildirimSablonuDuzenler(ben) || !s.konu.trim() || !s.govde.trim()) return false;
   sabitSablonYaz(getir(), { ...VARSAYILAN_OZEL_GOREV, ...s });
-  return true;
-};
-
-/* Programlar görevinin postası (Ayarlar ve posta penceresi): PKG geri bildirimiyle aynı yetki. */
-export const programGorevSablonuKaydet = (ben: Kisi, s: Pick<GeriBildirimSablonu, "konu" | "govde" | "cc" | "bcc">) => {
-  if (!geriBildirimSablonuDuzenler(ben) || !s.konu.trim() || !s.govde.trim()) return false;
-  sabitSablonYaz(getir(), { ...VARSAYILAN_PROGRAM_GOREV, ...s });
   return true;
 };
 

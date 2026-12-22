@@ -433,13 +433,8 @@
   useGorevPostasi`, bugün paketin İşlemler menüsünde "Bildir", `data-gorev-postasi` yok/gitti; yetki `eylemler.ts → gorevPostasiGonderebilir`:
   muhabiri belli, onaylı ya da üretimdeki paket, Planlama ve tam yönetici). Posta penceresi şablon seçili
   açılır (`YeniPosta secili`), şablon paketin masasından (`takdir.ts → gorevPostasi`): özel yayın
-  içeriği kendi şablonu, Programlar paketi "Programlar görevi" (`PROGRAM_GOREV_SABLONU`, metni
-  kurumun: hitap, «{program}», ريلز ve sabit görsel, teslim "25 نوفمبر 2026" biçiminde, PlannersFlow'a
-  geçiş notu; program adı bölümden, Planlama'nın seçtiği programdan ya da adaylardan; destek numarası
-  depoda değil, {telefon} gönderenin telefonu), Spor masasının görev paketi (`masaTakibi` spor)
-  Stok görevlendirmesi (kullanıcı: Spor'a stoktan gönderdiğimizle aynı gitsin; `masaGorevEpostasi`, satır
-  `stokTablosu.ts → paketSatiri`; metinde `{tablo}` yeri, pencere gönderirken tabloyu HTML'e çevirir:
-  `PostaSablonu.govde`), öbürü PKG geri bildirimi (plansız pakette gün teslim
+  içeriği kendi şablonu; Ekonomi, Spor ve Programlar paketi stok görevlendirmesinin şablonu, tablo yerine
+  bilgi satırlarıyla (posta-cagri.md); öbürü PKG geri bildirimi (plansız pakette gün teslim
   günü). Birimin görüşü (masanın "Uygundur" notu, `birimGorusu`) her görev postasında kapanıştan önce
   "رأي القسم:" ile (kullanıcı; `gorusuYaz`), gönderen pencerede silebilir. Ayarlar › Muhabire geri bildirim'de ve pencerede düzenlenir (`TakdirFormu tur`). Gidince iz
   `Paket.takdirBildirimi` (`gorevPostasiGitti`, hareket `takdirBildirildi`), düğme yeşil, yeniden

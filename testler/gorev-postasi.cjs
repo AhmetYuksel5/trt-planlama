@@ -1,6 +1,6 @@
 // Paket sayfasındaki görevlendirme postası (kullanıcı: Weekly'de şartlı kabul edilip sonra kabul edilen,
 // Programlar için görevlendirilen paketin postası hiçbir yerden gönderilemiyordu; paket sayfası tek yer,
-// Programlar'ın ayrı şablonu var). Şartlı paket kabul edilince bildirimde postaya götüren düğme.
+// Ekonomi, Spor ve Programlar'ınki stok görevlendirmesinin şablonuyla, tablo yerine bilgi satırları). Şartlı paket kabul edilince bildirimde postaya götüren düğme.
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 let gec = 0, kal = 0;
@@ -27,8 +27,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const ortak = { tur: "program", masaTakibi: "program", stok: undefined, planId: undefined, planBaslikId: undefined, muhabirId: muhabir.id, muhabirTbc: undefined, takdirBildirimi: undefined, uretim: undefined, adim: undefined, isaret: undefined, yayinlandi: undefined, ozelId: undefined, gorev: undefined, sonTarih: "2026-11-25", programBolumu: program ? { programId: program.id, tarih: "2026-11-25" } : undefined };
     Object.assign(aday[0], ortak, { durum: "onaylandi", baslik: "تقرير البرنامج للتجربة", kosul: undefined, masraflar: [{ id: "ms-t1", tur: "ulasim", tutar: 250, para: "USD" }] });
     Object.assign(aday[1], ortak, { durum: "taslak", baslik: "تقرير مشروط للتجربة", kosul: "قبل الخميس", programBolumu: undefined });
-    // Programın CC'si Stok görevlendirmesi şablonunda kayıtlı (kullanıcı: kayıtlı olduğu halde CC'ye eklenmemişti).
-    if (program) d.geriBildirimSablonlari = [...(d.geriBildirimSablonlari || []).filter((x) => x.id !== "stok-gorev"), { id: "stok-gorev", ad: "Stok görevlendirmesi", konu: "{strap}", govde: "{strap}", cc: "", bcc: "", programlar: { [program.id]: { cc: "programmasasi@ornek.test", bcc: "" } } }];
+    // Programın CC'si PKG geri bildirimi şablonunda, eski Programlar şablonunun CC'si de duruyor; Programın CC'si kayıtlı (kullanıcı: kayıtlı olduğu halde CC'ye eklenmemişti).
+    if (program) d.geriBildirimSablonlari = [...(d.geriBildirimSablonlari || []).filter((x) => !["stok-gorev", "takdir-bildirimi", "program-gorev"].includes(x.id)), { id: "takdir-bildirimi", ad: "PKG geri bildirimi", konu: "{strap}", govde: "{strap}", cc: "", bcc: "", programlar: { [program.id]: { cc: "programmasasi@ornek.test", bcc: "" } }, kollar: { ekonomi: { cc: "ekonomi@ornek.test", bcc: "" } } }, { id: "program-gorev", ad: "Programlar görevi", konu: "x", govde: "x", cc: "eskiprogram@ornek.test", bcc: "" }];
     localStorage.setItem(k, JSON.stringify(d));
     return { a: aday[0].id, s: aday[1].id, program: program?.ad ?? "" };
   });
@@ -42,15 +42,19 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await dugme.getAttribute("data-gorev-postasi")) === "yok", "paket sayfasında görevlendirme postası, gitmemiş");
   await dugme.click(); await p.waitForTimeout(400);
   const dlg = p.locator("dialog[open]").last();
-  ok((await dlg.locator('[data-posta-sablon="gorev-program"][aria-pressed="true"]').count()) === 1, "Programlar şablonu seçili açıldı");
+  ok((await dlg.locator('[data-posta-sablon="gorev-stok"][aria-pressed="true"]').count()) === 1, "stok görevlendirmesinin şablonu seçili açıldı");
   const konu = await dlg.locator("[data-posta-yeni-konu]").inputValue();
   const metin = await dlg.locator("[data-posta-yeni-metin]").inputValue();
-  ok(konu.includes("تكليف تقرير لبرنامج") && konu.includes("تقرير البرنامج للتجربة"), "konu programın şablonundan: " + konu);
-  ok(metin.startsWith("الزميل العزيز") && metin.includes("موعد التسليم: 25 نوفمبر 2026") && (!ids.program || metin.includes(`«${ids.program}»`)), "metin: hitap, program ve teslim");
+  ok(konu.includes("تكليف مقترح تقرير لبرنامج") && konu.includes("تقرير البرنامج للتجربة"), "konu stok şablonundan, programın adıyla: " + konu);
+  ok(/^(الزميل العزيز|الزميلة العزيزة) /.test(metin) && metin.includes("موعد التسليم 25 نوفمبر 2026") && (!ids.program || metin.includes(`لبرنامج ${ids.program}`)), "metin: hitap, program ve teslim");
+  ok(!metin.includes("{tablo}") && metin.includes("عنوان التقرير: تقرير البرنامج للتجربة") && metin.includes("التفاصيل:") && metin.includes("المكان:"), "tablo yok, yerinde bilgi satırları");
+  ok(metin.split("تكاليف إضافية").length === 2 && metin.trimEnd().endsWith("تحياتي"), "masraf bir kez, kapanış sonda");
+  ok(!metin.includes("PlannersFlow"), "eski geçiş notu yok");
   ok(metin.includes("لن يتم قبول أي تقرير دون إرسال الصور الثابتة"), "kurumun notu metinde");
   // Masraf her görev postasında (kullanıcı: masraf belirtilen paketin masraf miktarı postada her türlü yazılsın).
   ok(metin.includes("تكاليف إضافية") && metin.includes("USD\u00a0250"), "masraf postada: " + (metin.split("تكاليف إضافية")[1] ?? "").slice(0, 40));
   ok(!ids.program || (await dlg.locator('[data-posta-adres="cc"] [data-posta-cip="programmasasi@ornek.test"]').count()) === 1, "Programlar görevinde programın kayıtlı CC'si");
+  ok((await dlg.locator('[data-posta-adres="cc"] [data-posta-cip="eskiprogram@ornek.test"]').count()) === 1, "kaldırılan şablonun CC'si Programlar'da sürüyor");
   ok((await dlg.locator("[data-posta-sablon-duzenle]").count()) === 1, "şablon pencereden düzenlenir");
   await dlg.locator("[data-posta-yeni-gonder]").click(); await p.waitForTimeout(600);
   let d = await veri();
@@ -70,7 +74,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await eylem.innerText()).includes("Görevlendirme postası"), "kabulün bildiriminde postaya götüren düğme");
   await eylem.click(); await p.waitForTimeout(1200);
   ok(p.url().includes(`#/paketler/${ids.s}`), "paketin sayfasına gitti");
-  ok((await p.locator('dialog[open] [data-posta-sablon="gorev-program"][aria-pressed="true"]').count()) === 1, "posta penceresi şablonla açık");
+  ok((await p.locator('dialog[open] [data-posta-sablon="gorev-stok"][aria-pressed="true"]').count()) === 1, "posta penceresi şablonla açık");
 
   // 4. Spor masasının görev paketi (kullanıcı: Spor'a stoktan gönderdiğimiz görevlendirmeyle aynı; birimin görüşü postada).
   const spor = await p.evaluate(() => {
@@ -93,15 +97,49 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const sk = await sd.locator("[data-posta-yeni-konu]").inputValue();
   const sm = await sd.locator("[data-posta-yeni-metin]").inputValue();
   ok(sk.includes("تكليف مقترح تقرير للرياضة") && sk.includes("مباراة نهائي الكأس للتجربة"), "konu stok görevlendirmesi gibi, للرياضة: " + sk);
-  ok(sm.includes("{tablo}"), "tablonun yeri metinde (gönderilirken tabloya döner)");
+  ok(!sm.includes("{tablo}") && sm.includes("عنوان التقرير: مباراة نهائي الكأس للتجربة"), "Spor'da da tablo yerine bilgi satırları");
   ok(sm.includes("رأي القسم:\nنوصي بالتركيز على الجماهير") && sm.indexOf("رأي القسم") < sm.lastIndexOf("تحياتي"), "birimin görüşü kapanıştan önce");
   await sd.locator("[data-posta-yeni-gonder]").click(); await p.waitForTimeout(600);
   d = await veri();
   ok(!!d.paketler.find((x) => x.id === spor).takdirBildirimi, "Spor görevinde iz pakette");
 
-  // 3. Ayarlar'da Programlar görevinin şablonu
+  // 5. Ekonomi paketi: aynı şablon, للاقتصاد, zorunlu CC
+  const eko = await p.evaluate((sporId) => {
+    const k = "trt-planlama-v25", d = JSON.parse(localStorage.getItem(k));
+    const pk = d.paketler.find((x) => x.id === sporId);
+    Object.assign(pk, { tur: "ekonomi", masaTakibi: "ekonomi", oneriId: undefined, baslik: "أسعار الخبز للتجربة", aciklama: "ارتفاع أسعار الطحين", takdirBildirimi: undefined, durum: "onaylandi" });
+    localStorage.setItem(k, JSON.stringify(d));
+    return pk.id;
+  }, spor);
+  await git(`#/paketler/${eko}`);
+  await menu();
+  await p.locator("[data-gorev-postasi]").click(); await p.waitForTimeout(400);
+  const ed = p.locator("dialog[open]").last();
+  const ek = await ed.locator("[data-posta-yeni-konu]").inputValue();
+  const em = await ed.locator("[data-posta-yeni-metin]").inputValue();
+  ok(ek.includes("تكليف مقترح تقرير للاقتصاد حول أسعار الخبز للتجربة"), "Ekonomi konusu: " + ek);
+  ok(em.includes("المقترح أدناه للاقتصاد") && em.includes("التفاصيل: ارتفاع أسعار الطحين") && !em.includes("{tablo}"), "Ekonomi metni bilgi satırlarıyla");
+  ok((await ed.locator('[data-posta-kilitli="ekonomi@ornek.test"]').count()) === 1, "Ekonomi'nin CC'si");
+  if (process.env.YAZ) console.log("\n" + ek + "\n\n" + em + "\n\n---\n" + konu + "\n\n" + metin + "\n\n---\n" + sk + "\n\n" + sm);
+
+  // 3. Ayarlar: Programlar'ın ayrı satırı yok; eski CC stok şablonunun Program sekmesinde, kaydedilince oraya geçer.
   await git("#/ayarlar");
-  ok((await p.locator('[data-gb-sablonu="program-gorev"]').count()) === 1, "Ayarlar'da Programlar görevi şablonu");
+  ok((await p.locator('[data-gb-sablonu="program-gorev"]').count()) === 0 && (await p.locator('[data-gb-sablonu="stok-gorev"]').count()) === 1, "Ayarlar'da tek şablon");
+  await p.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((x) => (x.open = true)));
+  await p.locator("[data-takdir-duzenle]").click(); await p.waitForTimeout(400);
+  const pf = p.locator('[data-takdir-sablonu="takdir"]');
+  await pf.locator('[data-takdir-kol-sekme="ekonomi"]').click();
+  ok((await pf.locator('[data-takdir-kol-cc="ekonomi"]').count()) === 1 && (await pf.locator('[data-takdir-kol-metin="ekonomi"]').count()) === 0, "PKG geri bildiriminde Ekonomi'nin yalnız adresleri");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  await p.locator("[data-stok-gorev-duzenle]").click(); await p.waitForTimeout(400);
+  const fr = p.locator('[data-takdir-sablonu="stok"]');
+  await fr.locator('[data-takdir-kol-sekme="program"]').click();
+  ok((await fr.locator('[data-takdir-kol-cc="program"]').inputValue()) === "eskiprogram@ornek.test", "eski CC Program sekmesinde");
+  await fr.locator('[data-takdir-kol-bcc="program"]').fill("bcc@ornek.test");
+  await fr.locator("[data-takdir-kaydet]").click(); await p.waitForTimeout(400);
+  d = await veri();
+  const st = d.geriBildirimSablonlari.find((x) => x.id === "stok-gorev");
+  ok(st?.kollar?.program?.cc === "eskiprogram@ornek.test" && !d.geriBildirimSablonlari.some((x) => x.id === "program-gorev"), "kaydedince CC taşındı, eski kayıt düştü");
 
   ok(!hatalar.length, "sayfa hatası yok" + (hatalar.length ? ": " + hatalar[0] : ""));
   console.log(`\n${gec} geçti, ${kal} kaldı`);

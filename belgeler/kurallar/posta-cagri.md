@@ -551,9 +551,20 @@
   metnin görüldüğü yerde üstte CC de görünsün; `Takdir.tsx → PostaKopyalari`). Kapının kendiliğinden
   eklediği grup adresi de CC'nin başında kilitli ve soluk (kullanıcı; `posta/grupAdresi.ts → useGrupAdresi`,
   posta kimliğinden bir kez okunur; demoda yok).
+- Ekonomi, Spor ve Programlar görevi stok görevlendirmesinin şablonuyla (kullanıcı: stok görevlendirme
+  mailini beğeniyorum, üçünde de aynı şablon; stok dışında kullanılmayan tablonun yerine öbür bilgiler):
+  paket sayfası, Next Day, günü olan Weekly kalemi, belge görünümündeki zarf ve asistan. Masa: masanın takibi,
+  program bölümü, paketin ya da önerisinin kolu (`takdir.ts → gorevMasasi`). `{tablo}` yerine satırlar
+  (`bilgiSatirlari`): عنوان التقرير, الملف, التفاصيل, زاوية المعالجة, المعادل البصري, المكان, يوم البث (plandaysa),
+  نوع التقرير (PKG değilse), تكاليف إضافية, ملاحظات; boş olan ve aynı metin yazılmaz, etiketler HTML'de kalın.
+  Satırlar metnin içinde, gönderen görür ve düzeltir. Şablonda `{tablo}` silinmişse kapanıştan önceye girer.
+  Teslim: paketin günü, önerinin tahmini, plan günü. Programlar'ın ayrı şablonu (`program-gorev`) kalktı;
+  orada kayıtlı CC/BCC sürer (`eskiProgramKopyalari`), stok şablonunun Program sekmesinde görünür, kaydedilince
+  oraya geçer. PKG geri bildirimi formunda bu üç kolun yalnız adresleri var. Haber ve Feature PKG geri
+  bildirimiyle. Test `testler/gorev-postasi.cjs`.
 - Stok görevlendirmesi (kullanıcı: kurumun stoktan birimlere giden postaları; şablonu onlardan): günsüz
   (Stok ve programlar) kalemin postası (`takdir.ts → stokGorevEpostasi`; `kalemTakdirEpostasi` günsüzü
-  buna verir), Ayarlar'da ayrı sabit şablon "Stok görevlendirmesi" (`STOK_GOREV_SABLONU`; kollar
+  buna verir), Ayarlar'da ayrı sabit şablon "Stok, Ekonomi, Spor, Programlar görevi" (`STOK_GOREV_SABLONU`; kollar
   sekmeleri; Program sekmesinde "Tüm programlar" ve her program kendi alt sekmesinde, kullanıcı: iki
   programın şablonları ayrı; `GeriBildirimSablonu.programlar`: ek CC/BCC, konu, metin; konu ve metin
   önce programın, yoksa program kolunun, yoksa genel, `takdirKolMetni`; PKG geri bildiriminde de
@@ -571,7 +582,7 @@
   Ayarlar'dan girilir. Test `testler/takdir-kol.cjs`.
 - Masraf her görev postasında (kullanıcı: masraf belirtilen paketin masraf miktarı postada her türlü
   yazılsın; `takdir.ts → masrafiYaz`): PKG geri bildirimi (Next Day ve Weekly'nin günlü kalemi), özel
-  yayın ve Programlar görevi. Metin tablonunkiyle aynı (`stokTablosu.ts → masrafMetni`: kalem kalem, birden
+  yayın, Ekonomi, Spor ve Programlar görevi (bilgi satırlarının içinde). Metin tablonunkiyle aynı (`stokTablosu.ts → masrafMetni`: kalem kalem, birden
   çoksa toplam; elle yazılmış ek masraf olduğu gibi). Şablonda `{masraf}` varsa oraya; yoksa
   "تكاليف إضافية:" satırı kapanışın ("مع التحية", "تحياتي") önüne, o da yoksa sona. Masrafsız pakette satır
   yok. Stok görevlendirmesi masrafı tablosunun sütununda yazıyor (masrafsızsa "لاتوجد").
