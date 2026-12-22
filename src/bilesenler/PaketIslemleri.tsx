@@ -1,9 +1,10 @@
-import { Ban, CalendarClock, ChevronDown, Mail, MailCheck, SlidersHorizontal, UserRoundPen, VideoOff } from "lucide-react";
+import { Ban, ClipboardCheck, CalendarClock, ChevronDown, Mail, MailCheck, SlidersHorizontal, UserRoundPen, VideoOff } from "lucide-react";
 import { useState } from "react";
 import { surenPaketGunu } from "../bitmisPaket";
 import { saatYaz, tarihYaz, useDil } from "../dil";
 import { paketTbcMi } from "../etiketler";
-import { paketIptalEt, videoYanlisPaket, yanlisVideoAdaylari } from "../eylemler";
+import { adimKoyabilir, talimatAdimlari, talimatListesi } from "../talimat";
+import { paketIptalEt, talimatAdimEkle, videoYanlisPaket, yanlisVideoAdaylari } from "../eylemler";
 import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
 import { paketGorebilir, paketIptalEdilebilir, paketMuhabirAtayabilir, teslimGunuBelirleyebilir, yapabilir } from "../yetki";
 import { useGorevPostasi } from "./GorevlendirmeKarti";
@@ -21,7 +22,7 @@ import { TeslimGunuPenceresi } from "./TeslimGunu";
  * sayfasının künyesinin altında, Yapım dosyası'nın yanında (kullanıcı: aynı şey iki yerde olmasın; her
  * pakette standart).
  */
-type Acik = "muhabir" | "teslim" | "video" | "iptal" | null;
+type Acik = "muhabir" | "teslim" | "video" | "iptal" | "talimat" | null;
 
 export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const { t } = useDil();
@@ -36,10 +37,12 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const iptal = paketIptalEdilebilir(ben, v, paket);
   // Yanlış pakete yazılmış video (kullanıcı: postadan otomatik yazıldı, planlamacı kaldırabilsin); paket sayfasında düğme yok, menüde.
   const videoYanlis = !!paket.video?.trim() && yapabilir(ben, "paketGorevVer") && paketGorebilir(ben, paket, v);
+  // Süren talimatı olan kişi yaptığı paketi oradan bağlar (kullanıcı: planlamacı yaptıklarını talimata bağlayabilsin).
+  const talimatlar = talimatListesi(v, ben, "suren").filter((x) => adimKoyabilir(x, ben) && !talimatAdimlari(x).some((a) => a.bag?.tur === "paket" && a.bag.id === paket.id));
   const kapat = () => setAcik(null);
   return (
     <>
-      {(muhabirAta || posta.gorunur || teslim || videoYanlis || iptal) && (
+      {(talimatlar.length > 0 || muhabirAta || posta.gorunur || teslim || videoYanlis || iptal) && (
         <span className="paket-islemleri" data-paket-islemler>
           <IslemMenusu
             etiket={t("piIslemler")}
@@ -74,6 +77,11 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
                 <CalendarClock size={16} /> {t("piTeslimGunu")}
               </button>
             )}
+            {talimatlar.length > 0 && (
+              <button type="button" role="menuitem" className="acilir-satir" onClick={() => setAcik("talimat")} data-paket-talimata>
+                <ClipboardCheck size={16} /> {t("tlTalimataBagla")}
+              </button>
+            )}
             {videoYanlis && (
               <button type="button" role="menuitem" className="acilir-satir" onClick={() => setAcik("video")} data-pk-video-yanlis>
                 <VideoOff size={16} /> {t("pkVideoYanlis")}
@@ -94,6 +102,19 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
       {acik === "teslim" && <TeslimGunuPenceresi ben={ben} p={paket} gun={surenPaketGunu(v, paket)} kapat={kapat} />}
       {acik === "iptal" && <IptalPenceresi ben={ben} paket={paket} kapat={kapat} />}
       {acik === "video" && <VideoYanlisPenceresi ben={ben} paket={paket} kapat={kapat} />}
+      {acik === "talimat" && (
+        <Pencere baslik={t("tlTalimataBagla")} alt={<Icerik>{paket.baslik}</Icerik>} kapat={kapat}>
+          <ul className="talimat-adaylar">
+            {talimatlar.map((x) => (
+              <li key={x.id}>
+                <button type="button" onClick={() => talimatAdimEkle(ben, x.id, { bag: { tur: "paket", id: paket.id } }) && (bildir(t("bTlBaglandi")), kapat())} data-talimata-bagla={x.id}>
+                  <ClipboardCheck size={16} /> <span dir="auto">{x.baslik}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Pencere>
+      )}
       {posta.pencere}
     </>
   );

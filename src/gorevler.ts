@@ -78,7 +78,7 @@ export const isKisinin = (d: Durum, x: Is, kisiId: string) => {
 /** Kişinin açık işleri (bitmemiş), son tarihe göre. */
 export const kisininIsleri = (d: Durum, kisiId: string) =>
   isListesi(d)
-    .filter((x) => x.durum !== "bitti" && isKisinin(d, x, kisiId))
+    .filter((x) => x.durum !== "bitti" && !x.silindi && isKisinin(d, x, kisiId))
     .sort((a, b) => (a.sonTarih ?? "9").localeCompare(b.sonTarih ?? "9"));
 
 /**

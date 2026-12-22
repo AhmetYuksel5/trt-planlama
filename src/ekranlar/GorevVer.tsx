@@ -31,14 +31,17 @@ export function GorevVerFormu({ ben, kapat }: { ben: Kisi; kapat: () => void }) 
   const [kisiler, setKisiler] = useState<string[]>([]);
   const [sonTarih, setSonTarih] = useState("");
   const [acil, setAcil] = useState(false);
+  const [adimlar, setAdimlar] = useState("");
   const ekipler = isVerilebilecekBirimler(ben);
   const adaylar = v.kisiler.filter((k) => isAlabilir(ben, k) && !kisiler.includes(k.id));
   // Kişi seçimi birim birim; seçenekler ekip sırasıyla.
   const gruplar = [...new Set(adaylar.map((k) => k.birim as BirimId))];
   const gecerli = !!baslik.trim() && (birimler.length > 0 || kisiler.length > 0);
+  // Her satır bir adım (kullanıcı: ne yapılmış, ne eksik görülsün); boşsa sorumlu kendisi koyar.
+  const satirlar = adimlar.split("\n").map((x) => x.replace(/^[\s\-•*]+/, "").trim()).filter(Boolean);
   const kaydet = () => {
     // Yöneticinin verdiği iş talimattır (talimat.ts): seçilen kişiler sorumlu, birim bilgi alır.
-    if (isKaydet(ben, { id: kimlik("is"), baslik, aciklama, etiketler: [], kisiler, birimler, sonTarih: sonTarih || undefined, talimat: true, ...(acil ? { acil: true } : {}) })) {
+    if (isKaydet(ben, { id: kimlik("is"), baslik, aciklama, etiketler: [], kisiler, birimler, sonTarih: sonTarih || undefined, talimat: true, ...(acil ? { acil: true } : {}), ...(satirlar.length ? { adimlar: satirlar.map((metin) => ({ id: kimlik("ta"), metin, ekleyen: ben.id, zaman: new Date().toISOString() })) } : {}) })) {
       bildir(t("bGorevVerildi"));
       kapat();
     }
@@ -53,6 +56,10 @@ export function GorevVerFormu({ ben, kapat }: { ben: Kisi; kapat: () => void }) 
         {t("gvAciklama")}
         <textarea dir="auto" rows={3} value={aciklama} onChange={(e) => setAciklama(e.target.value)} data-gorev-ver-aciklama />
         <YzDuzelt metin={aciklama} degistir={setAciklama} />
+      </label>
+      <label>
+        {t("tlAdimlar")}
+        <textarea dir="auto" rows={3} value={adimlar} onChange={(e) => setAdimlar(e.target.value)} placeholder={t("tlAdimlarIpucu")} data-gorev-ver-adimlar />
       </label>
       {ekipler.length > 0 && (
         <div>
@@ -120,7 +127,7 @@ export function VerdigimGorevler({ ben }: { ben: Kisi }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const liste = isListesi(v)
-    .filter((x) => x.olusturan === ben.id)
+    .filter((x) => x.olusturan === ben.id && !x.silindi)
     .sort((a, b) => Number(a.durum === "bitti") - Number(b.durum === "bitti") || b.zaman.localeCompare(a.zaman));
   if (!liste.length) return null;
   return (

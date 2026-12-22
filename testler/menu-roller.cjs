@@ -24,7 +24,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await gir("#/", "pl2");
   const pl = await menu();
   ok(!pl.includes("#/saha") && !pl.includes("#/izinler"), "planlamacıda Saha ve İzinler menüde yok");
-  ok(["#/nextday", "#/oneriler", "#/videolar", "#/whatsapp", "#/stok", "#/harita"].every((y) => pl.includes(y)), "planlamacının işi menüde (Videolar, WhatsApp, Dünya masası dahil)");
+  ok(["#/nextday", "#/oneriler", "#/videolar", "#/stok", "#/harita", "#/talimatlar"].every((y) => pl.includes(y)), "planlamacının işi menüde (Videolar, Talimatlar, Dünya masası dahil)");
   ok((await p.locator("[data-menu-admin]").count()) === 0, "planlamacıda Admin grubu yok");
   const kisayol = await p.locator(".ust-kisayollar a").evaluateAll((l) => l.map((a) => a.getAttribute("href") ?? ""));
   ok(!kisayol.some((h) => h.includes("saha")) && kisayol.some((h) => h.includes("oneriler")), "varsayılan kısayolda Saha yerine Öneriler");

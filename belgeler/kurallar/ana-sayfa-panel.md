@@ -87,7 +87,21 @@
     bildirimi (`talimatVerildi`) ve sorumlunun kişisel bildirimi talimatın sayfasına iner. Sayfada
     haberin yeri (`talimat.ts → haberinYeri`: Planlama'da, planda, üretimde, yayına girdi, iptal) ve
     öneriye ya da pakete bağlantı. Salonun eski haber talimatı listesinde yalnız kaydı olmayan eskiler.
-  - Test `testler/talimat.cjs`.
+  - Adımlar (kullanıcı: planlamacı yaptığını talimatın içine kendisi koysun, bağlasın; yönetici ne yapılmış, ne eksik
+    görsün): `Is.adimlar`, sayfada "Yapılanlar ve adımlar" (`ekranlar/TalimatAdimlari.tsx`). Elle yazılan adım
+    işaretlenir; bağlanan işin (paket, öneri, Next Day, Weekly, özel yayın, link) hali kaydından okunur, saklanmaz
+    (`talimat.ts → adimHali`): paket bitince talimat kendiliğinden ilerler. İptal ve silinmiş iş sayılmaz. Haber
+    talimatında haber kendiliğinden ilk adım. Talimatı gören herkes ekler (işi yapan çoğu zaman bilgi alan
+    planlamacı); siler: ekleyen, sorumlu, veren. "İş bağla" önce kişinin son işlerini ve yakın planları gösterir;
+    paket sayfasında İşlemler › Talimata bağla. Yönetici verirken de adım yazar (her satır bir adım). Adım için
+    bildirim gitmez, yönetici bunalmasın.
+  - Gelişmeler: talimatın izleri ve bağlı işlerin hareketleri tek sırada (`talimatOlaylari`, `bagliHareketler`);
+    geri gönderilen teslim de durur (`eskiTeslimler`).
+  - Talimatlar sayfası (`#/talimatlar`, muhabir dışında herkesin menüsünde; kullanıcı: siliniyor, bir daha
+    bulamıyorum): Süren, Biten, Kaldırılan. Talimat silinmez, veren kaldırır (`Is.silindi`) ve geri alır; listeler
+    `silindi`yi süzer. Yöneticinin talimat düzeninden önce verdiği işler açılış işiyle talimata döner
+    (`eskiTalimatlariCevir`).
+  - Test `testler/talimat.cjs`, `testler/talimat-adim.cjs`.
   Panelde "Verdiğim görevler". Planlama dışındaki birimlerde iş ana
   sayfanın ilk alanında, "Bana verilen işler" (`genIslerim`; açık iş
   yoksa çizilmez), oradan bitirilir.

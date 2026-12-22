@@ -7474,6 +7474,43 @@ button.ap-cip { min-block-size: 36px; cursor: pointer; }
 .talimat-yaz { display: flex; gap: var(--ara-2); align-items: flex-end; }
 .talimat-yaz textarea { flex: 1; min-width: 0; }
 .talimat-yaz .dugme { min-block-size: 44px; min-inline-size: 44px; }
+.talimat-ust-sag { margin-inline-start: auto; display: inline-flex; align-items: center; gap: var(--ara-2); text-transform: none; letter-spacing: 0; }
+.talimat-ust-sag a { display: inline-flex; align-items: center; min-block-size: 44px; }
+.talimat-adimlar, .talimat-olaylar, .talimat-adaylar, .talimatlar-liste { list-style: none; margin: 0; padding: 0; display: grid; }
+.talimat-adimlar li { display: flex; align-items: center; gap: var(--ara-2); min-block-size: 44px; padding-block: 4px; border-block-end: 1px solid var(--cizgi); }
+.talimat-adim-isaret { flex: none; inline-size: 32px; min-block-size: 44px; display: grid; place-items: center; color: var(--silik); }
+.talimat-adimlar li.bitti .talimat-adim-isaret { color: var(--iyi, #237a68); }
+.talimat-adim-isaret input { inline-size: 20px; block-size: 20px; margin: 0; }
+.talimat-adim-metin { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.talimat-adim-metin small { color: var(--silik); }
+.talimat-adimlar li.iptal .talimat-adim-metin > :first-child { text-decoration: line-through; color: var(--silik); }
+.talimat-adim-ekle { display: flex; flex-wrap: wrap; gap: var(--ara-2); margin-block-start: var(--ara-3); }
+.talimat-adim-ekle .girdi { flex: 1 1 200px; min-width: 0; }
+.talimat-adim-ekle .dugme { min-block-size: 44px; }
+.talimat-ilerleme { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--ara-2); font-size: .85rem; min-width: 0; }
+.talimat-ilerleme small { color: var(--silik); min-width: 0; overflow-wrap: anywhere; }
+.talimat-cubuk { flex: none; inline-size: 72px; block-size: 6px; border-radius: 3px; background: var(--cizgi); overflow: hidden; }
+.talimat-cubuk i { display: block; block-size: 100%; background: var(--iyi, #237a68); }
+.talimat-olaylar li { display: flex; gap: var(--ara-3); justify-content: space-between; padding-block: 8px; border-block-end: 1px solid var(--cizgi); }
+.talimat-olaylar li > span { min-width: 0; overflow-wrap: anywhere; }
+.talimat-olaylar em { display: block; font-style: normal; color: var(--silik); white-space: pre-wrap; }
+.talimat-olaylar time { flex: none; color: var(--silik); font-size: .85rem; }
+.talimat-adaylar button { inline-size: 100%; min-block-size: 44px; display: flex; align-items: center; gap: var(--ara-2); padding: 6px var(--ara-2); border: 0; border-block-end: 1px solid var(--cizgi); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.talimat-adaylar button:hover { background: var(--vurgu-sis); }
+.talimat-adaylar button > :nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.talimat-adaylar svg { flex: none; }
+.talimatlar-sayfasi { display: grid; gap: var(--ara-3); max-inline-size: 860px; }
+.talimatlar-ust { display: flex; flex-wrap: wrap; gap: var(--ara-2); justify-content: space-between; }
+.talimatlar-ust .cip-dugme { min-block-size: 44px; }
+.talimatlar-ust .girdi { flex: 0 1 260px; min-width: 0; }
+.talimatlar-liste { gap: var(--ara-2); }
+.talimatlar-liste li { display: flex; align-items: center; gap: var(--ara-2); border: 1px solid var(--cizgi); border-radius: 12px; background: var(--yuzey); padding: var(--ara-3); }
+.talimatlar-liste li.acil { border-inline-start: 4px solid var(--kotu, #b4412f); }
+.talimatlar-liste li > a { flex: 1; min-width: 0; display: grid; gap: 6px; color: inherit; text-decoration: none; }
+.talimatlar-liste li > a:hover b[dir] { text-decoration: underline; }
+.talimatlar-baslik { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); }
+.talimatlar-baslik b svg { color: var(--kotu, #b4412f); vertical-align: -2px; }
+.talimatlar-baslik b { min-width: 0; overflow-wrap: anywhere; }
 .yoneticiden { margin-block-end: var(--ara-3); padding: var(--ara-2) var(--ara-3); border: 1.5px solid var(--sl-altin, #9c7631); border-radius: 14px; background: color-mix(in srgb, var(--sl-altin, #9c7631) 6%, var(--yuzey)); }
 .yoneticiden h2 { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--ara-1); font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--sl-altin, #9c7631); }
 .yoneticiden ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }

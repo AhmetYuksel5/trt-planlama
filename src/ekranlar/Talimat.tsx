@@ -1,13 +1,14 @@
-import { AlertTriangle, Check, ClipboardList, Lock, MessageSquare, Newspaper, Send, Undo2, Users } from "lucide-react";
+import { AlertTriangle, Check, ClipboardList, Lock, MessageSquare, Newspaper, Send, Trash2, Undo2, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Avatar, Bos, Icerik, Kart, Rozet, bildir } from "../bilesenler/Parcalar";
 import { TALIMAT_SONUCU } from "../salon";
 import { saatYaz, tarihYaz, useDil, type Anahtar, type Dil } from "../dil";
 
 const zamanYaz = (z: string, dil: Dil) => `${tarihYaz(z.slice(0, 10), dil, "kisa")} ${saatYaz(z, dil)}`;
-import { talimatBasla, talimatKarar, talimatMesajYaz, talimatOkundu, talimatOzelNot, talimatTeslim } from "../eylemler";
+import { isSil, talimatBasla, talimatGeriAl, talimatKarar, talimatMesajYaz, talimatOkundu, talimatOzelNot, talimatTeslim } from "../eylemler";
 import { haberinYeri, sonTarihDurumu, talimatDurumu, talimatSorumlulari, talimatSorumlusuMu, talimatiGorebilir } from "../talimat";
 import { TALIMAT_DURUM_ADI, TALIMAT_DURUM_TONU } from "./talimatAdlari";
+import { TalimatAdimlari, TalimatGelismeleri } from "./TalimatAdimlari";
 import { bugun } from "../tarih";
 import { kisiBul, useVeri, type Kisi } from "../veri";
 import { birimAdi } from "../yapi";
@@ -38,8 +39,8 @@ export default function TalimatSayfasi({ ben, id }: { ben: Kisi; id?: string }) 
   const veren = x.olusturan === ben.id || !!ben.hesapYoneticisi;
   const sorumlular = talimatSorumlulari(x);
   const st = sonTarihDurumu(x, B);
-  const yazabilir = x.olusturan === ben.id || sorumluyum;
-  const kapali = x.durum === "bitti";
+  const yazabilir = !x.silindi && (x.olusturan === ben.id || sorumluyum);
+  const kapali = x.durum === "bitti" || !!x.silindi;
   const haber = x.haberOneriId ? haberinYeri(v, x.haberOneriId) : null;
 
   return (
@@ -55,6 +56,19 @@ export default function TalimatSayfasi({ ben, id }: { ben: Kisi; id?: string }) 
           <Rozet ton={TALIMAT_DURUM_TONU[durum]}>
             <span data-talimat-durum-adi>{t(TALIMAT_DURUM_ADI[durum])}</span>
           </Rozet>
+          <span className="talimat-ust-sag">
+            <a href="#/talimatlar">{t("mTalimatlar")}</a>
+            {veren &&
+              (x.silindi ? (
+                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => talimatGeriAl(ben, x.id) && bildir(t("bTlGeriAlindi"))} data-talimat-geri-al>
+                  <Undo2 size={15} /> {t("geriAl")}
+                </button>
+              ) : (
+                <button type="button" className="dugme dugme-sade dugme-ikon" onClick={() => confirm(t("eminMisin")) && isSil(ben, x.id) && bildir(t("bTlKaldirildi"))} title={t("tlKaldir")} aria-label={t("tlKaldir")} data-talimat-kaldir>
+                  <Trash2 size={15} />
+                </button>
+              ))}
+          </span>
         </span>
         <h1 dir="auto">{x.baslik}</h1>
         <dl className="talimat-kunye">
@@ -110,6 +124,8 @@ export default function TalimatSayfasi({ ben, id }: { ben: Kisi; id?: string }) 
         </Kart>
       )}
 
+      <TalimatAdimlari ben={ben} x={x} />
+
       {/* Kişiye özel not: sorumlu yalnız kendisininkini, veren hepsini görür ve yazar. */}
       {sorumluyum && x.ozelNotlar?.[ben.id] && (
         <Kart baslik={t("tlSanaOzel")} ikon={<Lock size={16} />} className="talimat-ozel">
@@ -126,67 +142,69 @@ export default function TalimatSayfasi({ ben, id }: { ben: Kisi; id?: string }) 
         </Kart>
       )}
 
-      <Kart baslik={t("tlTeslim")} ikon={<Check size={16} />}>
-        {x.geriGonderme && !x.teslim && !kapali && (
-          <p className="talimat-geri" data-talimat-geri>
-            <Undo2 size={14} /> <b>{t("tlGeriGonderildi")}</b> · {ad(kisiBul(v, x.geriGonderme.kisiId))}: <span dir="auto">{x.geriGonderme.not}</span>
-          </p>
-        )}
-        {x.teslim && (
-          <p className="talimat-teslim-notu" data-talimat-teslim-notu>
-            <b>{ad(kisiBul(v, x.teslim.kisiId))}</b> · {zamanYaz(x.teslim.zaman, dil)}
-            <br />
-            <span dir="auto">{x.teslim.not}</span>
-          </p>
-        )}
-        {kapali && x.kapanis && (
-          <p data-talimat-kapanis>
-            <Rozet ton="iyi">{t("tlKapandi")}</Rozet> {ad(kisiBul(v, x.kapanis.kisiId))} · {zamanYaz(x.kapanis.zaman, dil)}
-          </p>
-        )}
-        {sorumluyum && !kapali && !x.teslim && (
-          <div className="form">
-            {x.durum === "yapilacak" && (
-              <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => talimatBasla(ben, x.id)} data-talimat-basla>
-                {t("tlBasladim")}
-              </button>
-            )}
-            <label>
-              {t("tlNeYapildi")}
-              <textarea dir="auto" rows={3} value={teslimNotu} onChange={(e) => setTeslimNotu(e.target.value)} data-talimat-teslim-alani />
-            </label>
-            <div className="form-alt">
-              <button type="button" className="dugme" disabled={!teslimNotu.trim()} onClick={() => talimatTeslim(ben, x.id, teslimNotu) && (setTeslimNotu(""), bildir(t("bTlTeslim")))} data-talimat-teslim>
-                <Check size={16} /> {t("tlTamamladim")}
-              </button>
-            </div>
-          </div>
-        )}
-        {veren && x.teslim && !kapali && (
-          <div className="form">
-            {geriAcik && (
-              <label>
-                {t("tlGeriNotu")}
-                <textarea dir="auto" rows={2} value={geriNotu} onChange={(e) => setGeriNotu(e.target.value)} data-talimat-geri-notu />
-              </label>
-            )}
-            <div className="form-alt">
-              {geriAcik ? (
-                <button type="button" className="dugme dugme-ikincil" disabled={!geriNotu.trim()} onClick={() => talimatKarar(ben, x.id, false, geriNotu) && (setGeriNotu(""), setGeriAcik(false), bildir(t("bTlGeri")))} data-talimat-geri-gonder>
-                  <Undo2 size={16} /> {t("tlGeriGonder")}
-                </button>
-              ) : (
-                <button type="button" className="dugme dugme-ikincil" onClick={() => setGeriAcik(true)} data-talimat-geri-ac>
-                  <Undo2 size={16} /> {t("tlGeriGonder")}
+      {(sorumluyum || x.teslim || x.geriGonderme || x.kapanis) && (
+        <Kart baslik={t("tlTeslim")} ikon={<Check size={16} />}>
+          {x.geriGonderme && !x.teslim && !kapali && (
+            <p className="talimat-geri" data-talimat-geri>
+              <Undo2 size={14} /> <b>{t("tlGeriGonderildi")}</b> · {ad(kisiBul(v, x.geriGonderme.kisiId))}: <span dir="auto">{x.geriGonderme.not}</span>
+            </p>
+          )}
+          {x.teslim && (
+            <p className="talimat-teslim-notu" data-talimat-teslim-notu>
+              <b>{ad(kisiBul(v, x.teslim.kisiId))}</b> · {zamanYaz(x.teslim.zaman, dil)}
+              <br />
+              <span dir="auto">{x.teslim.not}</span>
+            </p>
+          )}
+          {x.durum === "bitti" && x.kapanis && (
+            <p data-talimat-kapanis>
+              <Rozet ton="iyi">{t("tlKapandi")}</Rozet> {ad(kisiBul(v, x.kapanis.kisiId))} · {zamanYaz(x.kapanis.zaman, dil)}
+            </p>
+          )}
+          {sorumluyum && !kapali && !x.teslim && (
+            <div className="form">
+              {x.durum === "yapilacak" && (
+                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => talimatBasla(ben, x.id)} data-talimat-basla>
+                  {t("tlBasladim")}
                 </button>
               )}
-              <button type="button" className="dugme" onClick={() => talimatKarar(ben, x.id, true) && bildir(t("bTlKapandi"))} data-talimat-kabul>
-                <Check size={16} /> {t("tlKabulEt")}
-              </button>
+              <label>
+                {t("tlNeYapildi")}
+                <textarea dir="auto" rows={3} value={teslimNotu} onChange={(e) => setTeslimNotu(e.target.value)} data-talimat-teslim-alani />
+              </label>
+              <div className="form-alt">
+                <button type="button" className="dugme" disabled={!teslimNotu.trim()} onClick={() => talimatTeslim(ben, x.id, teslimNotu) && (setTeslimNotu(""), bildir(t("bTlTeslim")))} data-talimat-teslim>
+                  <Check size={16} /> {t("tlTamamladim")}
+                </button>
+              </div>
             </div>
-          </div>
-        )}
-      </Kart>
+          )}
+          {veren && x.teslim && !kapali && (
+            <div className="form">
+              {geriAcik && (
+                <label>
+                  {t("tlGeriNotu")}
+                  <textarea dir="auto" rows={2} value={geriNotu} onChange={(e) => setGeriNotu(e.target.value)} data-talimat-geri-notu />
+                </label>
+              )}
+              <div className="form-alt">
+                {geriAcik ? (
+                  <button type="button" className="dugme dugme-ikincil" disabled={!geriNotu.trim()} onClick={() => talimatKarar(ben, x.id, false, geriNotu) && (setGeriNotu(""), setGeriAcik(false), bildir(t("bTlGeri")))} data-talimat-geri-gonder>
+                    <Undo2 size={16} /> {t("tlGeriGonder")}
+                  </button>
+                ) : (
+                  <button type="button" className="dugme dugme-ikincil" onClick={() => setGeriAcik(true)} data-talimat-geri-ac>
+                    <Undo2 size={16} /> {t("tlGeriGonder")}
+                  </button>
+                )}
+                <button type="button" className="dugme" onClick={() => talimatKarar(ben, x.id, true) && bildir(t("bTlKapandi"))} data-talimat-kabul>
+                  <Check size={16} /> {t("tlKabulEt")}
+                </button>
+              </div>
+            </div>
+          )}
+        </Kart>
+      )}
 
       <Kart baslik={t("tlYazisma")} ikon={<MessageSquare size={16} />}>
         <ul className="talimat-iplik" data-talimat-iplik>
@@ -211,6 +229,8 @@ export default function TalimatSayfasi({ ben, id }: { ben: Kisi; id?: string }) 
           </div>
         )}
       </Kart>
+
+      <TalimatGelismeleri x={x} />
     </div>
   );
 }

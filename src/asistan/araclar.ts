@@ -534,7 +534,7 @@ const OKUMA: Record<string, Yurutucu> = {
   isleriListele: (_g, { ben, dil }) => {
     const d = getir();
     const liste = isListesi(d)
-      .filter((x) => x.durum !== "bitti" && (isKisinin(d, x, ben.id) || x.olusturan === ben.id))
+      .filter((x) => x.durum !== "bitti" && !x.silindi && (isKisinin(d, x, ben.id) || x.olusturan === ben.id))
       .slice(0, 40)
       .map((x) => ({ isId: x.id, ad: x.baslik, durum: metin(IS_DURUM_ADI[x.durum], dil), sonTarih: x.sonTarih ?? "", kisiler: x.kisiler.map((id) => kisiAdi(kisiBul(d, id) ?? ben, dil)), benim: isKisinin(d, x, ben.id) }));
     return { sonuc: { isler: liste } };

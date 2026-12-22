@@ -2452,6 +2452,20 @@ export const IS_DURUMLARI = ["yapilacak", "suruyor", "bitti"] as const;
 export type IsDurumu = (typeof IS_DURUMLARI)[number];
 
 /** Tek seferlik iş: yan görevlerin altına düşen ya da bağımsız küçük iş. */
+/*
+ * Talimatın adımı (kullanıcı: planlamacı yaptığı şeyleri talimatın içine koyabilsin, bağlayabilsin). Bağlı işin
+ * durumu kaydın kendisinden okunur, burada saklanmaz; elle yazılanı kişi işaretler. `baslik`: iş silinirse adı kalsın.
+ */
+export type TalimatBagi = { tur: "paket" | "oneri" | "nextday" | "haftalik" | "ozel"; id: string } | { tur: "adres"; id: string };
+export interface TalimatAdimi {
+  id: string;
+  metin?: string;
+  bag?: TalimatBagi;
+  ekleyen: string;
+  zaman: string;
+  bitti?: { kisiId: string; zaman: string };
+}
+
 export interface Is {
   id: string;
   baslik: string;
@@ -2483,6 +2497,12 @@ export interface Is {
   teslim?: { kisiId: string; zaman: string; not: string };
   geriGonderme?: { kisiId: string; zaman: string; not: string };
   kapanis?: { kisiId: string; zaman: string };
+  /** Geri gönderilen teslimler: ne yazılıp neden döndüğü gelişmelerde dursun. */
+  eskiTeslimler?: { teslim: { kisiId: string; zaman: string; not: string }; geri: { kisiId: string; zaman: string; not: string } }[];
+  /** Yapılanlar ve yapılacaklar: elle yazılan adım ya da bağlanan iş (talimat.ts → adimHali). */
+  adimlar?: TalimatAdimi[];
+  /** Kaldırılan talimat silinmez; Talimatlar › Kaldırılanlar'dan geri alınır. */
+  silindi?: { kisiId: string; zaman: string };
   /** Soru-cevap ipliği: veren ve sorumlular yazar, birim okur. */
   mesajlar?: { id: string; kisiId: string; zaman: string; metin: string }[];
 }

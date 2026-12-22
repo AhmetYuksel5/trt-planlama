@@ -2,12 +2,13 @@ import { onayBekleyenler } from "./HesapOnayi";
 import { useYeniTasarim } from "../tasarimSecimi";
 import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { oneriArsivde } from "../oneriPlanlari";
-import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, Map as MapIcon, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarFold, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Film, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MessageCircle, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon, Flame, ShieldCheck } from "lucide-react";
+import { AtSign, MessagesSquare, Archive, FileText, Binoculars, Landmark, BookOpen, Globe, ClipboardList, ClipboardCheck, Map as MapIcon, Building, Building2, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarFold, CalendarRange, ChartColumn, ChevronDown, CircleUser, Clapperboard, Contact, Film, Gauge, House, Inbox, Layers, Lightbulb, Mail, MapPinned, MessageCircle, MonitorPlay, Newspaper, Package, Plane, Route, Send, Settings, SpellCheck, TrendingUp, Tv, Users, Calculator, Trophy, Workflow, ListTodo, Radio, type LucideIcon, Flame, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDil, type Anahtar } from "../dil";
 import { MASA_YOLU, masaKararlari, type MasaBirimi } from "../programMasasi";
 import { kararlariGetir } from "../planlamaKararlari";
 import { izinBirimi } from "../yapi";
+import { talimatSayisi } from "../talimat";
 import { kisininIsleri } from "../gorevler";
 import { useVeri, type Durum, type Kisi } from "../veri";
 import { bolmeyeGirer } from "../ortam";
@@ -57,6 +58,8 @@ interface Grup {
 }
 
 /** Masaüstü menüsü ve telefondaki Menü paneli aynı kuralla süzüyor. */
+/* Birim menüleri sayıları düşürüyor (tablodan); talimatın sayısı her menüde kalır. */
+const TALIMATLAR = () => MENU.flatMap((g) => g.maddeler).find((m) => m.sayfa === "talimatlar")!;
 export const maddeGorunur = (ben: Kisi, m: Madde) => sayfaGorebilir(ben, m.sayfa) && (m.goster?.(ben) ?? true);
 
 export const MENU: Grup[] = [
@@ -94,6 +97,8 @@ export const MENU: Grup[] = [
       },
       // Planlama görevleri ve iş taksimi; sayı kişinin açık işleri.
       { sayfa: "gorevler", ad: "mGorevler", kisa: "kaGorevler", ikon: ClipboardList, say: (d, ben) => kisininIsleri(d, ben.id).length },
+      // Yöneticinin talimatları: veren ve alan aynı sayfada; muhabire talimat verilmez.
+      { sayfa: "talimatlar", ad: "mTalimatlar", kisa: "mTalimatlar", ikon: ClipboardCheck, say: (d, ben) => talimatSayisi(d, ben.id), goster: (ben) => ben.birim !== "muhabir" },
       // Gündem takibi yalnız tam yöneticinin (yetki.ts → sayfaGorebilir).
       { sayfa: "gundem", ad: "mGundem", kisa: "kaGundem", ikon: Globe },
       // Dünya masası: olaylar, muhabirler ve plan haritada (harita.ts).
@@ -242,7 +247,7 @@ export const masaMenusu = (ben: Kisi, birim: MasaBirimi): Grup[] => {
     maddeler: maddeler.filter((m): m is Madde => !!m && sayfaGorebilir(ben, m.sayfa.split("/")[0]) && (m.goster?.(ben) ?? true)),
   });
   return [
-    grup(undefined, [tablodan("ana")]),
+    grup(undefined, [tablodan("ana"), tablodan("talimatlar")]),
     grup("mgMasam", [
       { sayfa: `${y}/icerikler`, ad: "pmIcerikler", kisa: "pmIcerikler", ikon: Clapperboard, say: (d) => masaKararlari(d, birim).yayin },
       { sayfa: `${y}/oneriler`, ad: "pmOneriler", kisa: "pmOneriler", ikon: Lightbulb, say: (d) => masaKararlari(d, birim).soru },
@@ -276,7 +281,7 @@ export const newsdeskMenusu = (ben: Kisi): Grup[] => {
     maddeler: maddeler.filter((m): m is Madde => !!m && sayfaGorebilir(ben, m.sayfa.split("/")[0]) && (m.goster?.(ben) ?? true)),
   });
   return [
-    grup(undefined, [tablodan("ana")]),
+    grup(undefined, [tablodan("ana"), TALIMATLAR()]),
     grup("mgMasam", [
       { sayfa: "newsdesk/sira", ad: "siradakiIslerim", kisa: "nkKisaSira", ikon: ListTodo, say: k((x) => x.sira) },
       { sayfa: "newsdesk/yayin", ad: "nkYayin", kisa: "nkKisaYayin", ikon: Send, say: k((x) => x.tbc) },
@@ -327,7 +332,7 @@ export const planlamaMenusu = (ben: Kisi): Grup[] => {
     ]),
     // Masaların sayfaları (kullanıcı: planlamacı Ekonomi, Spor, Programlar sayfalarına menüden ulaşsın; yeni tasarımda kalkmıştı).
     grup("mgMasalar", [tablodan("ekonomi"), tablodan("programlar"), tablodan("spor")]),
-    grup("mgEkip", [tablodan("gorevler", { say: k((x) => x.isler) }), tablodan("muhabirler"), tablodan("hareketler")]),
+    grup("mgEkip", [TALIMATLAR(), tablodan("gorevler", { say: k((x) => x.isler) }), tablodan("muhabirler"), tablodan("hareketler")]),
     // Organizasyon admin'de Admin grubunda (iki yerde olmasın); kişi düzenleme yetkili Planlama yöneticisinde burada.
     grup("mgYonetim", yonetici ? [tablodan("raporlar"), tablodan("gundem"), !ben.hesapYoneticisi && tablodan("organizasyon", { say: k((x) => x.hesapOnayi) })] : []),
     adminGrubu(ben, tablodan("organizasyon", { say: k((x) => x.hesapOnayi) }), adminYoneticiMaddeleri),
@@ -378,6 +383,7 @@ export const yoneticiMenusu = (ben: Kisi): Grup[] => {
     bolum("salon/icerikler", "slIcerikler", Clapperboard),
     bolum("salon/ekip", "slEkip", Users),
     bolum("salon/raporlar", "slRaporlar", ChartColumn),
+    TALIMATLAR(),
   ].filter((m): m is Madde => !!m);
   // Kurum yöneticisi işleyişe girmez (kullanıcı): menüde salonun beş bölümü; Muhasebe kademedeki müdürün (muhasebe.md),
   // kişi düzenleme yetkisi varsa Organizasyon. Tam yönetici (koordinatör) bunları ayrı Admin grubunda görür.

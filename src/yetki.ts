@@ -1104,6 +1104,8 @@ export const SAYFA_IZNI: Record<string, readonly BirimId[]> = {
   gorevler: ["planlama", "yonetim"],
   // Talimat sayfası herkese açık; içeriği talimatı görebilene (talimat.ts → talimatiGorebilir).
   talimat: HERKES,
+  // Verilen ve alınan talimatlar tek yerde (kullanıcı: bir daha bulamıyorum); kişi yalnız gördüklerini görür.
+  talimatlar: HERKES,
   // Gelen posta sohbeti: dış muhabirler hariç haber merkezi (route postaGorebilir soruyor).
   posta: MASA.filter((b) => b !== "yonetim"),
   // WhatsApp grup yazışmaları (whatsapp.ts): planlamayı yapanlar; muhabir ve masalar değil.

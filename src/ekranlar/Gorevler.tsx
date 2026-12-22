@@ -371,6 +371,7 @@ function Isler({ ben }: { ben: Kisi }) {
   const [form, setForm] = useState<Is | null>(null);
   const tumu = etiketler(v);
   const liste = isListesi(v)
+    .filter((x) => !x.silindi)
     .filter((x) => (suzgec === "hepsi" ? true : suzgec === "bitti" ? x.durum === "bitti" : x.durum !== "bitti"))
     .filter((x) => !etiket || x.etiketler.includes(etiket))
     .sort((a, b) => (a.sonTarih ?? "9").localeCompare(b.sonTarih ?? "9") || b.zaman.localeCompare(a.zaman));

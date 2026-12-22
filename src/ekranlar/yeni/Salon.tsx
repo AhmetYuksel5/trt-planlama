@@ -26,6 +26,7 @@ import { TalimatVer, talimatDurumu } from "../YoneticiPaneli";
 import { YoneticiTakvimi } from "./YoneticiTakvimi";
 import { talimatDurumu as gorevTalimatDurumu, talimatSorumlulari, verdigimTalimatlar } from "../../talimat";
 import { TALIMAT_DURUM_ADI } from "../talimatAdlari";
+import { TalimatIlerleme } from "../TalimatAdimlari";
 
 /*
  * Yönetim salonu (kurallar salon.ts; kullanıcı: yöneticinin sayfası lüks, elit, sakin olsun; karar
@@ -835,7 +836,7 @@ function Talimatlariniz({ ben }: { ben: Kisi }) {
   if (!l.length && !gorunen.length) return null;
   return (
     <aside className="sl-talimatlar" data-sl-talimatlar>
-      <span className="sl-etiket">{t("slTalimatlariniz")}</span>
+      <a className="sl-etiket" href="#/talimatlar">{t("slTalimatlariniz")}</a>
       {gorunen.length > 0 && (
         <ul className="sl-gorev-talimatlari" data-sl-gorev-talimatlari>
           {gorunen.map((x) => {
@@ -845,6 +846,7 @@ function Talimatlariniz({ ben }: { ben: Kisi }) {
                 <a href={`#/talimat/${x.id}`} data-sl-talimat={x.id}>
                   <span dir="auto">{x.baslik}</span>
                   <small data-sl-talimat-durum={s}>{t(TALIMAT_DURUM_ADI[s])}</small>
+                  <TalimatIlerleme x={x} />
                   <span className="sl-talimat-kisiler">
                     {talimatSorumlulari(x).map((k) => (
                       <span key={k} className={x.okuyanlar?.[k] ? "okudu" : ""} title={t(x.okuyanlar?.[k] ? "tlOkudu" : "tlOkumadi")}>

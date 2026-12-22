@@ -3,7 +3,9 @@ const { chromium } = require(process.env.PW);
 const B = "http://localhost:4173/";
 let gec = 0, kal = 0;
 const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
-const KISILER = ["pl1", "yo3", "yo1", "nd1", "ng1", "ou1", "me1", "pr1", "ek1", "mu1"];
+// Uzun sürüyor; PAY="1440:tr" (ya da 390:tr, 390:ar) yalnız o parçayı koşar, KISI kişileri daraltır: parçalar aynı anda koşulabilir.
+const PAY = (process.env.PAY || "").split(":");
+const KISILER = process.env.KISI ? process.env.KISI.split(",") : ["pl1", "yo3", "yo1", "nd1", "ng1", "ou1", "me1", "pr1", "ek1", "mu1"];
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -13,8 +15,9 @@ const KISILER = ["pl1", "yo3", "yo1", "nd1", "ng1", "ou1", "me1", "pr1", "ek1", 
   await p.goto(B);
   await p.evaluate(() => localStorage.clear());
   for (const [en, diller] of [[1440, ["tr"]], [390, ["tr", "ar"]]]) {
+    if (PAY[0] && +PAY[0] !== en) continue;
     await p.setViewportSize({ width: en, height: en === 390 ? 844 : 1000 });
-    for (const dil of diller)
+    for (const dil of diller.filter((x) => !PAY[1] || PAY[1] === x))
       for (const kim of KISILER) {
         await p.goto(B);
         await p.evaluate(([k, d]) => { localStorage.setItem("trt-planlama-oturum", k); localStorage.setItem("trt-planlama-dil", d); }, [kim, dil]);
