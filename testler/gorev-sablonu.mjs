@@ -37,6 +37,10 @@ for (const [tur, soz] of [["ekonomi", "للاقتصاد"], ["spor", "للريا�
   ok(g.metin === e.metin && g.html.includes('<span style="font-weight:bold">التفاصيل:</span>') && g.html.includes(`>${soz}</span>`) && g.html.includes("&lt;الخبز&gt;"), `${tur}: HTML'de etiket kalın, yayın yeri renkli, kaçışlı`);
   ok(tur === "ekonomi" ? e.zorunluCc?.[0] === "eko@kurgu.example" && e.cc.includes("eko@kurgu.example") : !e.zorunluCc, `${tur}: CC`);
 }
+const pkg0 = { ...d, geriBildirimSablonlari: [{ id: "takdir-bildirimi", ad: "", konu: "تكليف تقرير من {sehir} | {strap}", govde: "{strap}", cc: "", bcc: "" }] };
+for (const tur of ["haber", "feature"]) ok(takdirEpostasi(pkg0, { ...pk, tur, sehir: "beyrut", yer: "" }).konu === "تكليف تقرير للأخبار من لبنان | أسعار <الخبز>", tur + ": standart başlık, ülke paketin yerinden: " + takdirEpostasi(pkg0, { ...pk, tur, sehir: "beyrut", yer: "" }).konu);
+ok(takdirEpostasi(pkg0, { ...pk, tur: "haber", inhouse: true }).konu === "تكليف تقرير للأخبار | أسعار <الخبز>", "in-house: ülkesiz başlık");
+ok(/^تكليف تقرير للأخبار من \S+ \| /.test(kalemTakdirEpostasi(pkg0, { id: "k-h", tur: "haber", metin: "خبر", baslik: "خبر", muhabirler: [pk.muhabirId], bicimler: ["pkg"], karar: "kabul", tarih: "2026-12-28" }).konu), "günlü haber kalemi standart başlıkla");
 const haber = takdirEpostasi(d, { ...pk, tur: "haber" });
 ok(haber.konu.startsWith("PKG ") && postaGovdesi(haber).html === undefined, "haber: PKG geri bildirimi, düz metin");
 

@@ -39,7 +39,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator('[data-takdir-paket="tk1"] [data-takdir-onizle]').click();
   const alan = (x) => p.locator(`[data-takdir-paket="tk1"] [data-takdir-posta-${x}]`);
   const on = (await alan("konu").inputValue()) + "\n" + (await alan("metin").inputValue());
-  ok(on.includes("تكليف تقرير من") && on.includes("| عنوان التقرير الأول"), "konu: تكليف تقرير من şehir | strap");
+  ok(/^تكليف تقرير للأخبار من \S+ \| عنوان التقرير الأول/.test(on), "konu: تكليف تقرير للأخبار من ülke | strap");
   ok(on.includes("مرحبًا") && on.includes("نرجو منك") && !on.includes("الزميل"), "metin cinsiyetsiz hitap ve نرجو منك");
   ok(!on.includes("ملاحظة"), "notsuz pakette ملاحظة satırı yok");
   ok(!/\{\w+\}/.test(on), "doldurulmamış alan kalmadı");

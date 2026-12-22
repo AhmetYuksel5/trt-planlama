@@ -533,8 +533,8 @@
   işaretsiz gelir ve "gönderildi · saat" (`Paket.takdirBildirimi`,
   `eylemler.ts → takdirBildirildi`, hareket `takdirBildirildi`). Gönderim
   kişinin EWS kimliğiyle `POST /posta/gonder` (grup CC'de, kapı ekliyor),
-  sırayla; demoda yalnız işaret. Şablon (konu "تكليف تقرير من {sehir} |
-  {strap}", metin "sen" diliyle ama cinsiyetsiz: "مرحبًا", emir kipi yok,
+  sırayla; demoda yalnız işaret. Şablon (konu "تكليف تقرير {jiha} من {ulke} |
+  {strap}", her görev postasında aynı, kullanıcı; ülke önerinin, yoksa paketin yerinin, `takdir.ts → paketUlkesi`; metin "sen" diliyle ama cinsiyetsiz: "مرحبًا", emir kipi yok,
   "نرجو منك" + mastar, sonda "غرفة الأخبار ile iletişim") Ayarlar › "Muhabire
   geri bildirim" kartının ilk satırı "PKG geri bildirimi" (kullanıcı: ayrı
   kartı aynı işi görüyordu, birleşti; `GeriBildirimSablonlari.tsx →
