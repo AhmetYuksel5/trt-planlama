@@ -591,7 +591,11 @@
   eklenir (`ekonomiGoreviYazisi`; yanıtta değil). Asistanda görev postası `paketGorevPostasi` aracı (paket sayfasındaki
   düğmenin aynısı, her masada), `paketGorevVer` masayı sorar. Kartta yalnız Ekonomi'nin adresi sabit; şablonun
   genel CC'si (Newsdesk) düzenlenir alanda, sözle de çıkar (`ccCikar`; kullanıcı: Newsdesk'i çıkaramıyordu).
-  Newsdesk adresi Ekonomi sekmesinde yazılı olsa da sabit sayılmaz. Yeni bir görev postası yolu eklenirse aynı kural
+  Newsdesk adresi Ekonomi sekmesinde yazılı olsa da sabit sayılmaz.
+  Şablon yalnız varsayılan (kullanıcı: illa şablona oturmasın, asistana anlatayım, dilediğim kişiye göndersin):
+  `paketGorevPostasi` alıcı (`kimeKisiler`, `kime`), CC, konu ve metni modelden alır, verilmeyen şablondan;
+  hepsi kartta düzenlenir. Masraf satırı serbest metne de girer, stok tablosu girmez; muhabire gitmeyen
+  posta pakette "gönderildi" sayılmaz. Yeni bir görev postası yolu eklenirse aynı kural
   sorulur. Test `testler/ekonomi-cc.cjs`.
 - Masa tek yoldan (kullanıcı: Stok'ta haberi programa çevirince postanın metni yeniydi, CC'si muhabirin ilk
   masasında kalıyordu; masa nereden değişirse değişsin hepsi aynı yola çıksın): öneri düzenlenince

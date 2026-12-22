@@ -96,6 +96,20 @@ const SAHTE = () => {
   await yaz("hayır");
   ok(!!(await durum()).paketler.find((x) => x.id === yeni?.id)?.takdirBildirimi, "pakette gönderildi izi");
 
+  // 3b. Şablonsuz (kullanıcı: anlatayım, dilediği gibi doldursun, dilediğim kişiye göndersin).
+  const kart = (ad) => p.locator(`${bekleyen} [data-asistan-alan="${ad}"]`).last();
+  const m2 = d0.kisiler.find((k) => k.id !== m.id && k.id !== "pl1" && !k.pasif && k.eposta);
+  await arac("paketGorevPostasi", { paketId: yeni?.id, kimeKisiler: [m2.id], kime: "misafir@kurgu.example", konu: "طلب خاص", metin: "نص حر كتبه المساعد كما وصفت" });
+  const alicilar = await kart("kime").inputValue();
+  ok([...new Set([m2.kurumEposta || m2.eposta, m2.kisiselEposta].filter(Boolean)), "misafir@kurgu.example"].every((x) => alicilar.includes(x)) && (await kart("konu").inputValue()) === "طلب خاص" && (await kart("metin").inputValue()) === "نص حر كتبه المساعد كما وصفت", "alıcılar, konu ve metin anlatıldığı gibi: " + (await kart("kime").inputValue()));
+  await yaz("evet");
+  const serbest = await giden("نص حر كتبه");
+  ok(serbest.kime.includes("misafir@kurgu.example") && serbest.cc.includes(CC), "serbest görev postası seçilen kişilere, Ekonomi CC'siyle");
+  await arac("paketGorevPostasi", { paketId: "p-ek-haber", kime: "misafir@kurgu.example", metin: "نص للضيف فقط" });
+  ok((await kart("konu").inputValue()).includes("افتتاح المكتبة العامة"), "verilmeyen konu şablondan");
+  await yaz("evet");
+  ok(!!(await giden("نص للضيف فقط")) && !(await durum()).paketler.find((x) => x.id === "p-ek-haber").takdirBildirimi, "muhabire gitmeyen posta pakette gönderildi sayılmıyor");
+
   // 4. Asistanın serbest postası: paketin adı geçince de, yalnız "Ekonomi görevi" denince de; sıradan postada yok.
   await arac("postaGonder", { kisiId: m.id, konu: "تذكير", metin: "نرجو متابعة أسعار القمح العالمية اليوم" });
   await yaz("evet");

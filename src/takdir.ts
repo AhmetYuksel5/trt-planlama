@@ -206,7 +206,7 @@ export const masrafiYaz = (govde: string, masraf: string): string => {
   if (i < 0) return `${govde.replace(/\s+$/, "")}\n\n${satir}`;
   return [...l.slice(0, i), satir, "", ...l.slice(i)].join("\n");
 };
-const paketMasrafi = (d: Durum, p?: Paket, oneriId?: string) => masrafMetni(oneriBul(d, oneriId ?? p?.oneriId), p);
+export const paketMasrafi = (d: Durum, p?: Paket, oneriId?: string) => masrafMetni(oneriBul(d, oneriId ?? p?.oneriId), p);
 
 export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildirimSablonu = takdirSablonu(d)): TakdirEpostasi => {
   const masraf = paketMasrafi(d, p);

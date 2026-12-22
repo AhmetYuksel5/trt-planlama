@@ -71,7 +71,7 @@ import {
 } from "../eylemler";
 import { hazirSecilebilir, stokDurumu } from "../akis";
 import { paketSablonu, sablonAdi, uretimSablonlari } from "../uretim";
-import { ekonomiAdresleri, ekonomiCcEksik, ekonomiGoreviYazisi, gorevPostasi, postaGovdesi, takdirEpostasi, takdirPaketleri } from "../takdir";
+import { ekonomiAdresleri, ekonomiCcEksik, ekonomiGoreviYazisi, gorevPostasi, masrafiYaz, paketMasrafi, postaGovdesi, takdirEpostasi, takdirPaketleri } from "../takdir";
 import { asistanPencereIste } from "./pencere";
 import { demoHaberleri, etiketAdi, olaylariKur, sakliHaberler } from "../gundem";
 import { gorunenPostalar, okunmamisMi } from "../postaOkuma";
@@ -85,7 +85,7 @@ import { cagriHatirlatmasiGonder, hatirlatmaAlicilari } from "../hatirlatmaGonde
 import { isKisinin, isListesi } from "../gorevler";
 import { haftaninDosyalari, haftaSonu } from "../haftalik";
 import { GERCEK } from "../kip";
-import { kisiBugunDurumu, muhabirAdresi } from "../muhabirIletisim";
+import { kisiBugunDurumu, muhabirAdresi, muhabirAdresleri } from "../muhabirIletisim";
 import { acikGundemde, acikGunPlanlari, oneriHaftada, oneriYeri } from "../oneriPlanlari";
 import { oneriSekmesi, type OneriSekmesi } from "../oneriSekmeleri";
 import { kisiEslestir } from "../kisiEslestir";
@@ -1824,34 +1824,50 @@ const YAZMA: Record<string, Yurutucu> = {
       return p && gorevPostasiGonderebilir(ben, p) ? gorevPostasi(d2, p, ben) : null;
     };
     const ilk = paketId ? eposta(paketId, d) : null;
+    /*
+     * Serbest posta (kullanıcı: illa şablona oturmasın; asistana anlatayım, dilediğim gibi doldursun, dilediğim
+     * kişiye göndersin): alıcı, konu ve metin verilmişse onlar, verilmeyen şablondan. Masraf kuralı serbest metinde
+     * de geçerli; kişi kartta görür, isterse siler.
+     */
+    const adresleri = (kisiler: unknown, yazi: unknown) =>
+      ccBirlestir([...(Array.isArray(kisiler) ? kisiler : []).flatMap((x) => muhabirAdresleri(kisiBul(d, s(x, 100)))), s(yazi, 1000)].join(" "));
+    const istenenKime = adresleri(g.kimeKisiler, g.kime);
+    const ekCc = adresleri(g.ccKisiler, g.cc);
+    const serbestMetin = s(g.metin, 8000).trim();
+    const paket = paketId ? paketBul(d, paketId) : undefined;
+    const kimeIlk = istenenKime.length ? istenenKime : (ilk?.kime ?? []);
+    const metinIlk = serbestMetin && paket ? masrafiYaz(serbestMetin, paketMasrafi(d, paket)) : (ilk?.metin ?? "");
     return form({
       baslik: "asTGorevPostasi",
       dugme: "asGonder",
-      ozet: ilk ? aliciOzeti(ilk) : undefined,
+      ozet: ilk?.zorunluCc?.length ? `CC 🔒 ${ilk.zorunluCc.join(", ")}` : undefined,
       // Paket belliyse seçim değişmez: konu ve metin o paketin şablonu.
-      alanlar: [A.secim("paketId", "asAPaket", ilk ? secenekler.filter((o) => o.deger === paketId) : secenekler), ...(ilk ? [A.yazi("cc", "postaCc", false, false), A.yazi("konu", "asAKonu", true, false), A.yazi("metin", "asAMetin", true)] : [])],
-      degerler: { paketId, ...(ilk && { cc: serbestCc(ilk, s(g.ccCikar, 200)).join(", "), konu: ilk.konu, metin: ilk.metin }) },
+      alanlar: [A.secim("paketId", "asAPaket", ilk ? secenekler.filter((o) => o.deger === paketId) : secenekler), ...(ilk ? [A.yazi("kime", "asAKime", true, false), A.yazi("cc", "postaCc", false, false), A.yazi("konu", "asAKonu", true, false), A.yazi("metin", "asAMetin", true)] : [])],
+      degerler: { paketId, ...(ilk && { kime: kimeIlk.join(", "), cc: ccBirlestir([...serbestCc(ilk, s(g.ccCikar, 200)), ...ekCc].join(" ")).join(", "), konu: s(g.konu, 300) || ilk.konu, metin: metinIlk }) },
       calistir: async (v) => {
         const id = vs(v, "paketId");
         const e = eposta(id);
         if (!e) return { hata: "bulunamadi" };
-        if (!e.kime.length) return { hata: "adres" };
+        const kime = ilk ? ccBirlestir(vs(v, "kime")) : e.kime;
+        if (!kime.length) return { hata: "adres" };
         if (ekonomiCcEksik(e)) return EKONOMI_CC_YOK;
         const konu = vs(v, "konu") || e.konu;
         const metin_ = vs(v, "metin") || e.metin;
-        const govde = postaGovdesi({ ...e, metin: metin_ });
-        const cc = ccBirlestir(ilk ? vs(v, "cc") : serbestCc(e).join(", "), e.zorunluCc);
-        let gidenler = { kime: e.kime, cc };
+        // Kendi yazdırdığı metne stok tablosu eklenmez (yeri metinde duruyorsa durur).
+        const govde = serbestMetin && !metin_.includes("{tablo}") ? { metin: metin_, html: undefined } : postaGovdesi({ ...e, metin: metin_ });
+        const cc = ccBirlestir(ilk ? vs(v, "cc") : serbestCc(e).join(", "), e.zorunluCc).filter((a) => !kime.some((x) => x.toLowerCase() === a.toLowerCase()));
+        let gidenler = { kime, cc };
         let grup = "";
         if (GERCEK) {
-          const r = await kapiPostaGonder({ kime: e.kime, cc, bcc: e.bcc, konu, metin: govde.metin, ...(govde.html && { html: govde.html }) });
+          const r = await kapiPostaGonder({ kime, cc, bcc: e.bcc, konu, metin: govde.metin, ...(govde.html && { html: govde.html }) });
           if (!r.tamam) return { hata: r.hata };
           gidenler = { kime: r.veri.kime, cc: r.veri.cc };
           const k = await postaKimlikGetir();
           grup = k.tamam ? (k.veri.grupAdresi || "").trim().toLowerCase() : "";
         }
         postaGidenEkle(ben, postaKonuCekirdegi(konu) || `pk-${Date.now().toString(36)}`, konu, govde.metin, grup || undefined, gidenler);
-        gorevPostasiGitti(ben, id, { konu, metin: metin_ });
+        // Muhabire gitmediyse (yalnız başka birine yazıldıysa) pakette "gönderildi" izi yok.
+        if (e.kime.some((a) => kime.some((x) => x.toLowerCase() === a.toLowerCase()))) gorevPostasiGitti(ben, id, { konu, metin: metin_ });
         return { tamam: true, sonuc: gidenler };
       },
     });
