@@ -271,9 +271,12 @@ export function Sayac({
   );
 }
 
+/* Yazılınca kaybolabilecek alan: arama kutusu ve basınca kaydedilen işaret kutuları sayılmaz. */
+const DOLDURULAN_ALAN = 'textarea, select, [contenteditable="true"], input:not([type="search"], [type="checkbox"], [type="radio"], [type="hidden"])';
+
 /**
  * Ayrıntı penceresi: tarayıcının kendi modal diyaloğu. Odak içeride
- * kalıyor, Esc ve arka plana basmak kapatıyor; panel gibi özet ekranlar
+ * kalıyor, Esc ve (form taşımıyorsa) arka plana basmak kapatıyor; panel gibi özet ekranlar
  * ayrıntıyı sayfayı uzatmadan burada gösteriyor.
  */
 export function Pencere({
@@ -318,14 +321,17 @@ export function Pencere({
    * Arka plana basınca kapanır, ama pencerenin kendi boş alanına basınca
    * değil: tam boy pencerede (telefon, yeni tasarım) içeriğin altındaki
    * boşluk da <dialog>'un kendisi, yarım form dokununca kapanıyordu.
+   * Doldurulan pencere arka plandan hiç kapanmaz (kullanıcı: aylıkta olay eklerken dışarı tıklayınca
+   * yazılanlar kaydedilmeden gidiyordu); ×, Vazgeç ya da Kaydet ile kapanır.
    */
   const disarida = (e: { clientX: number; clientY: number }) => {
     const r = ref.current!.getBoundingClientRect();
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
   };
+  const doldurulan = () => !!ref.current!.querySelector(DOLDURULAN_ALAN);
   // React close olayını üstteki pencerelere de iletiyor; içteki pencere kapanınca dıştaki kapanmasın.
   return (
-    <dialog ref={ref} className={`pencere${genis ? " genis" : ""}`} aria-labelledby={id} onClose={(e) => e.target === ref.current && kapat()} onClick={(e) => e.target === ref.current && disarida(e) && kapat()}>
+    <dialog ref={ref} className={`pencere${genis ? " genis" : ""}`} aria-labelledby={id} onClose={(e) => e.target === ref.current && kapat()} onClick={(e) => e.target === ref.current && disarida(e) && !doldurulan() && kapat()}>
       <header className={icerikBasligi ? "icerik-basi" : undefined}>
         <div>
           <h2 id={id}>{baslik}</h2>

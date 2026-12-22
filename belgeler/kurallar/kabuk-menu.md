@@ -224,7 +224,9 @@
     bitince gidilir (bağlantının yeni adresini pencerenin geri adımı siliyor,
     "Sayfayı aç" ana sayfada kalıyordu). Pencere yalnız arka plana
     basınca kapanır, kendi boş alanına değil (`Parcalar.tsx → disarida`):
-    tam boy pencerede içeriğin altındaki boşluk da `<dialog>`'un kendisi.
+    tam boy pencerede içeriğin altındaki boşluk da `<dialog>`'un kendisi. İçinde doldurulan alan varsa
+    arka plan da kapatmaz (kullanıcı: aylıkta olay eklerken yazılanlar gidiyordu; `DOLDURULAN_ALAN`);
+    ×, Vazgeç, Kaydet kapatır. Test `testler/pencere-disari.cjs`.
   - Sayfadaki seçimler (kullanıcı: sekme, süzgeç, ay geri dönünce
     sıfırlanıyordu): `yol.ts → useAdimDurumu(anahtar, varsayılan)` seçimi o
     geçmiş adımının durumuna yazar (`history.state.s`); geri/ileri gelinince
