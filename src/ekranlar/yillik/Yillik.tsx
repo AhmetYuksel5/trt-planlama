@@ -409,7 +409,8 @@ function OlayDuzenle({ ben, yil, olay, yeni, kapat }: { ben: Kisi; yil: string; 
           <div>
             <span className="alan-adi">{t("ayKategori")}</span>
             <div className="ay-etiketler">
-              {AYLIK_ETIKETLERI.map((e) => (
+              {/* DEPLOYMENT artık kategori değil (aylığın ekibinde iş); eski kayıtta işaretliyse kaldırılabilsin. */}
+              {AYLIK_ETIKETLERI.filter((e) => e !== "disGorev" || olay?.etiketler.includes(e)).map((e) => (
                 <label key={e} className="secim">
                   <input type="checkbox" checked={f.etiketler.includes(e)} onChange={(x) => setF({ ...f, etiketler: x.target.checked ? [...f.etiketler, e] : f.etiketler.filter((y) => y !== e) })} />
                   <span dir="ltr">{ETIKET_KODU[e]}</span>

@@ -1,7 +1,9 @@
 import { ct } from "./cikti";
+import { metin, type Anahtar } from "./dil";
 import { haftaSonu } from "./haftalik";
 import { gunEkle } from "./tarih";
-import type { AylikEkip, AylikEtiketi, AylikOlay, AylikPlan, AylikSatirTuru, Bicim, Durum, HaftalikPlan, IcerikTuru, TeamUyesi } from "./veri";
+import { ciktiDili } from "./ornekDili";
+import { AYLIK_EKIP_GOREVLERI, AYLIK_ISLERI, type AylikEkip, type AylikEtiketi, type AylikIsi, type AylikOlay, type AylikPlan, type AylikSatirTuru, type Bicim, type Durum, type HaftalikPlan, type IcerikTuru, type TeamUyesi } from "./veri";
 
 /*
  * Aylık planın okuma kuralları. Saklanmaz, kayıttan hesaplanır: olayların
@@ -77,16 +79,40 @@ export const ETIKET_KODU: Record<AylikEtiketi, string> = {
   news: "NEWS",
   yeniSabah: "YENI SABAH",
 };
+export const IS_KODU: Record<AylikIsi, string> = { deployment: "DEPLOYMENT", live: "LIVE", package: "PACKAGE" };
+
+/** Olayda yapılacak işler; eski kaydın DEPLOYMENT kategorisi ve görevlendirme günleri de Deployment sayılır. */
+export const olayIsleri = (o: { isler?: AylikIsi[]; etiketler: AylikEtiketi[]; gorev?: AylikOlay["gorev"] }): AylikIsi[] =>
+  AYLIK_ISLERI.filter((i) => o.isler?.includes(i) || (i === "deployment" && (!!o.gorev || o.etiketler.includes("disGorev"))));
+/** Kategoriler; eski kayıttaki DEPLOYMENT dışında (o artık iş). */
+export const olayKategorileri = (o: { etiketler: AylikEtiketi[] }) => o.etiketler.filter((e) => e !== "disGorev");
+
+/** Ekip görevinin yazısı: yerleşik görev çıktının dilinde, serbest görev yazıldığı gibi. */
+export const aylikGorevAdi = (g: AylikEkip["gorev"]): string => ((AYLIK_EKIP_GOREVLERI as readonly string[]).includes(g) ? metin(`ayEkip_${g}` as Anahtar, ciktiDili()) : ct(g));
+
+/** Ekip görev görev, girildiği sırayla (özel yayının belgesindeki gibi tek satırda). */
+export const ekipGruplari = (l: AylikEkip[]): { gorev: AylikEkip["gorev"]; kisiler: AylikEkip[] }[] => {
+  const m = new Map<string, AylikEkip[]>();
+  for (const e of l) m.set(e.gorev, [...(m.get(e.gorev) ?? []), e]);
+  return [...m].map(([gorev, kisiler]) => ({ gorev, kisiler }));
+};
+
+/* Tikle seçilen Live ve Package, o türden kapsam satırı hiç yazılmamışsa satır yerine geçer. */
+const isTurleri = (o: AylikOlay): AylikSatirTuru[] => {
+  const satirli = new Set(o.gunler.flatMap((g) => g.satirlar.map((s) => s.tur)));
+  return [...(o.isler?.includes("package") && !satirli.has("pkg") ? (["pkg"] as const) : []), ...(o.isler?.includes("live") && !satirli.has("live") ? (["live"] as const) : [])];
+};
+
 /** Ana kapsam satırındaki "تشمل التغطية المقترحة ( تقارير + لايفات )": olayın satır türlerinden. */
 const turAr = (): Partial<Record<AylikSatirTuru, string>> => ({ pkg: ct("تقارير"), live: ct("لايفات"), walktalk: ct("ووك آند توك"), nafize: ct("نوافذ"), konuk: ct("ضيوف"), grafik: ct("جرافيك") });
-export const kapsamOzeti = (o: AylikOlay): string => [...new Set(o.gunler.flatMap((g) => g.satirlar.map((s) => turAr()[s.tur]).filter(Boolean)))].join(" + ");
+export const kapsamOzeti = (o: AylikOlay): string => [...new Set([...o.gunler.flatMap((g) => g.satirlar.map((s) => s.tur)), ...isTurleri(o)].map((x) => turAr()[x]).filter(Boolean))].join(" + ");
 
 /** Belgenin sonundaki görevlendirme tablosu, gidiş sırasıyla. */
-export const gorevler = (p: AylikPlan | undefined) => olaylar(p).filter((o) => o.gorev).sort((a, b) => (a.gorev?.gidis ?? a.tarih).localeCompare(b.gorev?.gidis ?? b.tarih));
+export const gorevler = (p: AylikPlan | undefined) => olaylar(p).filter((o) => olayIsleri(o).includes("deployment")).sort((a, b) => (a.gorev?.gidis ?? a.tarih).localeCompare(b.gorev?.gidis ?? b.tarih));
 
 /** Weekly kaleminin biçimleri olayın satırlarından (PKG → pkg, LIVE → canli, Walk & Talk). */
-export const olayBicimleri = (o: AylikOlay) => {
-  const t = new Set(o.gunler.flatMap((g) => g.satirlar.map((s) => s.tur)));
+export const olayBicimleri = (o: AylikOlay, gunler = o.gunler) => {
+  const t = new Set([...gunler.flatMap((g) => g.satirlar.map((s) => s.tur)), ...isTurleri(o)]);
   return [...(t.has("pkg") ? (["pkg"] as const) : []), ...(t.has("live") ? (["canli"] as const) : []), ...(t.has("walktalk") ? (["walktalk"] as const) : [])];
 };
 
@@ -107,7 +133,7 @@ export interface OzeleGecenler {
   hazirlik: { metin: string; gun?: string }[];
 }
 
-export function olaydanOzele(o: AylikOlay, ekipAdi: (e: AylikOlay["ekip"][number]) => string, gorevAdi: (g: AylikOlay["ekip"][number]["gorev"]) => string): OzeleGecenler {
+export function olaydanOzele(o: AylikOlay, ekipAdi: (e: AylikEkip) => string): OzeleGecenler {
   const muhabirId = o.ekip.find((e) => e.gorev === "muhabir" && e.kisiId)?.kisiId;
   const g: OzeleGecenler = { paketler: [], nafizeler: [], hazirlik: [] };
   for (const gun of [...o.gunler].sort((a, b) => a.tarih.localeCompare(b.tarih)))
@@ -118,7 +144,7 @@ export function olaydanOzele(o: AylikOlay, ekipAdi: (e: AylikOlay["ekip"][number
       else if (s.tur === "live" || s.tur === "nafize") g.nafizeler.push({ konu: metin || o.baslik, tarih: gun.tarih, yer: o.yer, muhabirId: s.tbc ? undefined : muhabirId, tbc: !!s.tbc || !muhabirId });
       else g.hazirlik.push({ metin: [SATIR_KODU[s.tur], metin].filter(Boolean).join(" · "), gun: gun.tarih });
     }
-  for (const e of o.ekip) g.hazirlik.push({ metin: `${gorevAdi(e.gorev)}: ${e.tbc ? "TBC" : ekipAdi(e)}` });
+  for (const e of o.ekip) g.hazirlik.push({ metin: `${aylikGorevAdi(e.gorev)}: ${e.tbc ? "TBC" : ekipAdi(e)}` });
   if (o.gorev?.gidis || o.gorev?.donus) g.hazirlik.push({ metin: `DEPLOYMENT: ${o.gorev.gidis ?? "?"} – ${o.gorev.donus ?? "?"}` });
   return g;
 }
@@ -162,28 +188,29 @@ export interface OlayKalemi {
  * kategoriler (ECONOMY türde), kapsam süresi, bağlantılar ve kayıtlı kişisi olmayan
  * görevlendirme (kayıtlısınınki muhabir hareketinde).
  */
-export function olaydanKalem(o: AylikOlay, gun: string, gunSayisi: number, ekipAdi: (e: AylikEkip) => string, gorevAdi: (g: AylikEkip["gorev"]) => string): OlayKalemi {
+export function olaydanKalem(o: AylikOlay, gun: string, gunSayisi: number, ekipAdi: (e: AylikEkip) => string): OlayKalemi {
   // Birden çok satırlı gün varsa her kalem kendi gününün satırları; yoksa olayın bütün satırları.
   const gunler = gunSayisi > 1 && o.gunler.some((g) => g.tarih === gun && g.satirlar.length) ? o.gunler.filter((g) => g.tarih === gun) : o.gunler;
-  const parca = { ...o, gunler };
   const satirlar = gunler.flatMap((g) => g.satirlar);
   const muhabirler = o.ekip.filter((e) => e.gorev === "muhabir" && e.kisiId).map((e) => e.kisiId!);
-  const bicimler = olayBicimleri(parca) as Bicim[];
+  const bicimler = olayBicimleri(o, gunler) as Bicim[];
+  // Görevlendirme günleri nota yalnız kayıtlı kişi yoksa yazılır (varsa muhabir hareketinde); o satır yoksa DEPLOYMENT kodu.
+  const gorevGunleri = (o.gorev?.gidis || o.gorev?.donus) && !o.ekip.some((e) => e.kisiId) ? `DEPLOYMENT: ${o.gorev.gidis ?? "?"} – ${o.gorev.donus ?? "?"}` : "";
   const notlar = [
     // Takdiri günler Weekly'de de belli olsun (kullanıcı).
     o.tarihTbc ? "DATE TBC" : "",
     o.not?.trim(),
     ...satirlar.filter((x) => !["pkg", "live", "walktalk"].includes(x.tur)).map((x) => [SATIR_KODU[x.tur], x.metin.trim()].filter(Boolean).join(" · ")),
-    o.etiketler.filter((e) => e !== "ekonomi").map((e) => ETIKET_KODU[e]).join(" · "),
+    [...(olayIsleri(o).includes("deployment") && !gorevGunleri ? [IS_KODU.deployment] : []), ...olayKategorileri(o).filter((e) => e !== "ekonomi").map((e) => ETIKET_KODU[e])].join(" · "),
     // Kurumun tablosundaki gibi 20.12.2026.
     o.kapsamBas || o.kapsamBit ? `${ct("مدة التغطية")}: ${[o.kapsamBas, o.kapsamBit].filter((x): x is string => !!x).map((x) => x.split("-").reverse().join(".")).join(" – ")}` : "",
     ...olayBaglantilari(o),
-    (o.gorev?.gidis || o.gorev?.donus) && !o.ekip.some((e) => e.kisiId) ? `DEPLOYMENT: ${o.gorev.gidis ?? "?"} – ${o.gorev.donus ?? "?"}` : "",
+    gorevGunleri,
   ].filter(Boolean);
   // Kayıtlı muhabir kalemin muhabiri; TBC muhabir muhabirTbc. Öbürü Teams: kayıtlı kişi kimliğiyle, öbürü adıyla, TBC "TBC".
   const teams: TeamUyesi[] = o.ekip
     .filter((e) => e.gorev !== "muhabir" || (!e.kisiId && !e.tbc))
-    .map((e): TeamUyesi | null => (e.kisiId ? { kisiId: e.kisiId, gorev: gorevAdi(e.gorev) } : e.tbc ? { ad: "TBC", gorev: gorevAdi(e.gorev) } : ekipAdi(e).trim() ? { ad: ekipAdi(e).trim(), gorev: gorevAdi(e.gorev) } : null))
+    .map((e): TeamUyesi | null => (e.kisiId ? { kisiId: e.kisiId, gorev: aylikGorevAdi(e.gorev) } : e.tbc ? { ad: "TBC", gorev: aylikGorevAdi(e.gorev) } : ekipAdi(e).trim() ? { ad: ekipAdi(e).trim(), gorev: aylikGorevAdi(e.gorev) } : null))
     .filter((x): x is TeamUyesi => !!x);
   const paketBasligi = bicimler.some((b) => b !== "canli") ? satirlar.find((x) => x.tur === "pkg" && x.metin.trim())?.metin.trim() : undefined;
   return {

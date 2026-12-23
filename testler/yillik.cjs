@@ -19,7 +19,7 @@ const ay = `${yil}-${String(bugun.getMonth() + 1).padStart(2, "0")}`;
     const git = async (yol) => { await p.goto("about:blank"); await p.goto(B + yol); await p.waitForTimeout(900); };
     await p.goto(B);
     await p.evaluate((d) => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", d); localStorage.setItem("trt-planlama-oturum", "pl1"); }, dil);
-    await git("#/yillik");
+    await git("#/yillik"); await p.locator("[data-yl-serit] [data-yl-ay]").first().waitFor();
     ok((await p.locator("[data-yl-serit] [data-yl-ay]").count()) === 12, `${dil}: yıl şeridinde 12 ay`);
     ok((await p.locator('[data-yl-olay="yo-zirve"] [data-yl-aylikta]').count()) >= 1, `${dil}: aylığa alınmış olay "aylıkta"`);
     ok((await p.locator('[data-yl-ayliga="yo-iklim"]').count()) === 1, `${dil}: bu aya düşen olayda "Aylığa al"`);

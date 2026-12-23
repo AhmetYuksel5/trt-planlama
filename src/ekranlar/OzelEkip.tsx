@@ -76,7 +76,7 @@ export function OzelEkipKarti({ ben, o }: { ben: Kisi; o: OzelYayin }) {
 }
 
 /* `taslak`: kutuya yazılmış, "Elle ekle"ye basılmamış ad; Kaydet onu da ekler (kullanıcı: ikinci kişi kabul edilmiyordu). */
-export type EkipSatiri = { id: string; gorev: string; elle: boolean; kisiler: SunucuSatiri[]; yerler: Record<string, string>; taslak?: string };
+export type EkipSatiri = { id: string; gorev: string; elle: boolean; kisiler: SunucuSatiri[]; yerler: Record<string, string>; taslak?: string; tbc?: boolean };
 const satirAnahtari = (k: SunucuSatiri) => (k.kisiId ? `k:${k.kisiId}` : `a:${k.ad.trim()}`);
 const DIGER = "__diger";
 /* Görev seçiminin hazır adları: yayını takip eden muhabirler ve Plan ekibinin görevleri (Arapça). */
@@ -118,11 +118,14 @@ export function EkipSatirDuzeni({
   setSatirlar,
   hazir,
   muhabirYeri,
+  tbc,
 }: {
   satirlar: EkipSatiri[];
   setSatirlar: (f: (l: EkipSatiri[]) => EkipSatiri[]) => void;
   hazir: string[];
   muhabirYeri?: boolean;
+  /** Görevin kişisi belli değil (aylık plan): görev başına TBC işareti. */
+  tbc?: boolean;
 }) {
   const { t } = useDil();
   const degis = (i: number, f: Partial<EkipSatiri>) => setSatirlar((l) => l.map((x, j) => (j === i ? { ...x, ...f } : x)));
@@ -146,6 +149,12 @@ export function EkipSatirDuzeni({
               <label>
                 {t("oyEkipGorev")}
                 <input {...icerikAlani} className="girdi" value={x.gorev} onChange={(e) => degis(i, { gorev: e.target.value })} placeholder={ct("المخرج")} data-ozel-ekip-gorev />
+              </label>
+            )}
+            {tbc && (
+              <label className="secim ekip-tbc">
+                <input type="checkbox" checked={!!x.tbc} onChange={(e) => degis(i, { tbc: e.target.checked })} data-ekip-tbc={i} />
+                <span dir="ltr">TBC</span>
               </label>
             )}
           </div>

@@ -5504,8 +5504,6 @@ const M = {
   ayAnaOzet: m("Ana kapsam cümlesi", "جملة التغطية الرئيسية", "Main coverage sentence"),
   aySatirEkle: m("Satır ekle", "إضافة سطر", "Add line"),
   ayDiger: m("Diğer", "أخرى", "Other"),
-  ayEkipEkle: m("Kişi ekle", "إضافة شخص", "Add person"),
-  ayKisi: m("Kişi", "الشخص", "Person"),
   ayGorev: m("Görevlendirme", "الانتداب", "Deployment"),
   ayGorevVar: m("Görevlendirme var", "يتطلب انتداباً", "Deployment needed"),
   ayGidis: m("Gidiş", "الذهاب", "Departure"),

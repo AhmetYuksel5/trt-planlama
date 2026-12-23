@@ -1,4 +1,4 @@
-import { olaySonu } from "./aylik";
+import { olayIsleri, olaySonu } from "./aylik";
 import { aySonu, gunEkle } from "./tarih";
 import type { AylikOlay, AylikPlan, Durum, YillikOlay, YillikPlan } from "./veri";
 import { aylikKarsiligi, yillikSonu } from "./yillik";
@@ -33,7 +33,7 @@ export interface TakvimOgesi {
 
 /* Katmanı: özel yayın etiketli ya da açılmış, dış görev (saha), uluslararası gün; kalan olay. */
 const aylikKatmani = (o: AylikOlay): TakvimKatmani =>
-  o.tur === "gun" ? "gun" : o.ozelId || o.etiketler.includes("ozel") ? "ozel" : o.etiketler.includes("disGorev") || o.gorev ? "saha" : "olay";
+  o.tur === "gun" ? "gun" : o.ozelId || o.etiketler.includes("ozel") ? "ozel" : olayIsleri(o).includes("deployment") ? "saha" : "olay";
 
 /** Aralıkla kesişen takvim öğeleri; aylık olayın kapsam süresi (seçim öncesi günler) şeride katılır. */
 export const takvimOgeleri = (d: Pick<Durum, "aylik" | "yillik">, bas: string, bit: string): TakvimOgesi[] => {
@@ -139,7 +139,7 @@ export const eksikler = (d: Pick<Durum, "aylik" | "yillik">, bugun: string, gun 
       const a = o.aylik.olay;
       if (a.tur === "gun" || o.bas > ufuk || o.bit < bugun) continue;
       if (!a.ekip.length) l.push({ oge: o, tur: "ekip", sorumluId: o.aylik.plan.sorumluId });
-      else if (a.etiketler.includes("disGorev") && !(a.gorev?.gidis && a.gorev?.donus)) l.push({ oge: o, tur: "gorev", sorumluId: o.aylik.plan.sorumluId });
+      else if (olayIsleri(a).includes("deployment") && !(a.gorev?.gidis && a.gorev?.donus)) l.push({ oge: o, tur: "gorev", sorumluId: o.aylik.plan.sorumluId });
     } else if (o.yillik && o.bas <= aySonu(gunEkle(aySonu(bugun), 1))) {
       // Yıllıktaki olay ayı gelince aylık planda olmalı; sorumlu aylığın sorumlusu (yoksa yıllığın).
       const ay = (o.bas > bugun ? o.bas : bugun).slice(0, 7);

@@ -1924,6 +1924,13 @@ export const AYLIK_SATIR_TURLERI = ["pkg", "live", "walktalk", "rebroadcast", "n
 export type AylikSatirTuru = (typeof AYLIK_SATIR_TURLERI)[number];
 export const AYLIK_ETIKETLERI = ["inhouseOutput", "inhouseInput", "disGorev", "ozel", "ekonomi", "news", "yeniSabah"] as const;
 export type AylikEtiketi = (typeof AYLIK_ETIKETLERI)[number];
+/*
+ * Olayda yapılacak iş (kullanıcı: DEPLOYMENT kategori değil; muhabirlerin yanında Deployment, Live, Package tikle
+ * seçilsin). Eski kayıtta "disGorev" etiketi: okuma `aylik.ts → olayIsleri`.
+ */
+export const AYLIK_ISLERI = ["deployment", "live", "package"] as const;
+export type AylikIsi = (typeof AYLIK_ISLERI)[number];
+export const AYLIK_KATEGORILERI = AYLIK_ETIKETLERI.filter((e) => e !== "disGorev");
 export const AYLIK_EKIP_GOREVLERI = ["muhabir", "kameraman", "sunucu", "yapimci"] as const;
 export type AylikEkipGorevi = (typeof AYLIK_EKIP_GOREVLERI)[number];
 
@@ -1939,7 +1946,8 @@ export interface AylikGun {
   satirlar: AylikSatir[];
 }
 export interface AylikEkip {
-  gorev: AylikEkipGorevi;
+  /** Yerleşik görev ya da serbest Arapça adı (özel yayının ekibindeki gibi); yazısı `aylik.ts → aylikGorevAdi`. */
+  gorev: AylikEkipGorevi | (string & {});
   kisiId?: string;
   /** Kayıtta olmayan (serbest çalışan…) kişinin Arapça adı. */
   ad?: string;
@@ -1968,6 +1976,7 @@ export interface AylikOlay {
   kapsamBit?: string;
   gunler: AylikGun[];
   ekip: AylikEkip[];
+  isler?: AylikIsi[];
   /** Görevlendirme (kurumda iç/dış ayrımı yok): belgenin sonundaki tablo bundan. */
   gorev?: { gidis?: string; donus?: string };
   not?: string;

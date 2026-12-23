@@ -27,7 +27,7 @@ import { PLAN_GONDER_SABLONU, VARSAYILAN_PLAN_GONDER, type PlanGonderTuru } from
 import { VARSAYILAN_OZEL_GOREV, VARSAYILAN_STOK_GOREV, VARSAYILAN_TAKDIR } from "./takdir";
 import { anaVideoSec, ayniIsinSlugu, ayriPaket, postadakiMukaddimeler, postadakiVideolar, postaninPaketi, postaParcalari, slugAyikla, slugGunu, postaTaramaAcik, videoBaglantisininPaketi, postaVideoEslesmesi, postaVideoIncele, videoBaglantilari, type PostaVideoEslesmesi, type PostaVideoNedeni } from "./postaVideo";
 import { transferCoz } from "./transfer";
-import { metin, yaz, type Anahtar, type Yazi } from "./dil";
+import { metin, yaz, type Yazi } from "./dil";
 import { muhabirEkraniMi, birimAdiDilde, izinBirimi, birimeUygunUnvan, ayniYapi, grupMu, icMuhabirMi, kademeHedefi, birimUnvanlari, birimdenUnvanCikar, birimeUnvanEkle, disMuhabirMi, ekipGorevleri, guncelYapi, tamamla, muhabirYerUnvani, otomatikMuhabirUnvaniMi, sehirMuhabirUnvaniId, unvanListesi, unvandanRol, unvanYoneticiMi, yerUnvaniUygula, varsayilanYapi, type Yapi } from "./yapi";
 import { KISAYOL_EN_COK, kisayolGorebilir } from "./kisayol";
 import { BOLME_EN_COK, ORTAM_EN_COK, bolmeyeGirer, kisininOrtamlari, varsayilanDuzen, yolTemizle } from "./ortam";
@@ -8676,7 +8676,6 @@ export const aylikOlayiGundemeEkle = (ben: Kisi, haftaId: string, olayId: string
 const aylikKalemleriEsitle = (d: Durum, olayId: string, ekle: string[] = []): Durum => {
   const olay = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === olayId);
   const ekipAdi = (e: AylikOlay["ekip"][number]) => (e.kisiId ? kisiAr(kisiBul(d, e.kisiId)) : e.ad?.trim() ?? "");
-  const gorevAdi = (g: AylikOlay["ekip"][number]["gorev"]) => metin(`ayEkip_${g}` as Anahtar, ciktiDili());
   let gundemde = false;
   for (const h of d.haftalik) {
     if (!ekle.includes(h.id) && !h.kalemler.some((k) => k.aylikOlayId === olayId)) continue;
@@ -8686,11 +8685,11 @@ const aylikKalemleriEsitle = (d: Durum, olayId: string, ekle: string[] = []): Du
     for (const k of h.kalemler) {
       if (k.aylikOlayId !== olayId || k.aktarim || kalemKilitli(h, k)) { kalemler.push(k); continue; }
       if (!olay || !k.tarih || !gunler.includes(k.tarih)) { if (k.karar !== "bekliyor") kalemler.push(k); continue; }
-      const a = olaydanKalem(olay, k.tarih, gunler.length, ekipAdi, gorevAdi);
+      const a = olaydanKalem(olay, k.tarih, gunler.length, ekipAdi);
       kalemler.push({ ...k, ...a, baslik: undefined, yer: a.yer, paketBasligi: a.paketBasligi, muhabirTbc: a.muhabirTbc, teams: a.teams, not: a.not });
     }
     const bos = olay ? gunler.filter((g) => !h.kalemler.some((k) => k.aylikOlayId === olayId && k.tarih === g)) : [];
-    for (const g of bos) kalemler.push({ id: kimlik("hk"), tarih: g, ...olaydanKalem(olay!, g, gunler.length, ekipAdi, gorevAdi), aylikOlayId: olayId, karar: "bekliyor" });
+    for (const g of bos) kalemler.push({ id: kimlik("hk"), tarih: g, ...olaydanKalem(olay!, g, gunler.length, ekipAdi), aylikOlayId: olayId, karar: "bekliyor" });
     const ayni = kalemler.length === h.kalemler.length && kalemler.every((k, i) => k === h.kalemler[i]);
     if (!ayni) d = haftaGuncelle(d, h.id, (x) => ({ ...x, kalemler }));
   }
@@ -8728,7 +8727,6 @@ export interface AylikFark {
 }
 const olayAdlari = (d: Durum) => ({
   ekipAdi: (e: AylikOlay["ekip"][number]) => (e.kisiId ? kisiAr(kisiBul(d, e.kisiId)) : e.ad?.trim() ?? ""),
-  gorevAdi: (g: AylikOlay["ekip"][number]["gorev"]) => metin(`ayEkip_${g}` as Anahtar, ciktiDili()),
 });
 const ayniMi = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 export const aylikKalemFarki = (d: Durum, h: HaftalikPlan, k: HaftalikKalem): AylikFark | null => {
@@ -8737,8 +8735,8 @@ export const aylikKalemFarki = (d: Durum, h: HaftalikPlan, k: HaftalikKalem): Ay
   if (!olay) return { alanlar: [], olaySilindi: true };
   const gunler = olayKalemGunleri(olay, h.baslangic, haftaSonu(h.baslangic));
   if (!gunler.includes(k.tarih)) return { alanlar: ["gun"] };
-  const { ekipAdi, gorevAdi } = olayAdlari(d);
-  const a = olaydanKalem(olay, k.tarih, gunler.length, ekipAdi, gorevAdi);
+  const { ekipAdi } = olayAdlari(d);
+  const a = olaydanKalem(olay, k.tarih, gunler.length, ekipAdi);
   const alanlar: AylikFarkAlani[] = [];
   if (!ayniMi(a.metin, k.metin)) alanlar.push("metin");
   if (!ayniMi(a.yer, k.yer)) alanlar.push("yer");
@@ -8776,8 +8774,8 @@ const aylikFarkiYaz = (d: Durum, haftaId: string, kalemId: string): { d: Durum; 
   if (!fark || fark.olaySilindi || fark.alanlar.includes("gun")) return null;
   const olay = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === k.aylikOlayId)!;
   const gunler = olayKalemGunleri(olay, h.baslangic, haftaSonu(h.baslangic));
-  const { ekipAdi, gorevAdi } = olayAdlari(d);
-  const a = olaydanKalem(olay, k.tarih!, gunler.length, ekipAdi, gorevAdi);
+  const { ekipAdi } = olayAdlari(d);
+  const a = olaydanKalem(olay, k.tarih!, gunler.length, ekipAdi);
   const yeni: HaftalikKalem = { ...k, metin: a.metin, yer: a.yer, paketBasligi: a.paketBasligi, teams: a.teams, not: a.not };
   d = kalemGuncelle(d, haftaId, k.id, () => yeni);
   const eskiGelisme = satir(k.baslik?.trim(), k.metin.trim());
@@ -8844,7 +8842,7 @@ export const aylikOlaydanOzel = (ben: Kisi, olayId: string): string | null => {
   if (!ozelId) return null;
   const d = getir();
   // Kapsam satırları, ekip ve görevlendirme yayının içine (aylik.ts → olaydanOzele); tek yazış.
-  const g = olaydanOzele(olay, (e) => (e.kisiId ? kisiAr(kisiBul(d, e.kisiId)) : e.ad ?? ""), (x) => metin(`ayEkip_${x}` as Anahtar, ciktiDili()));
+  const g = olaydanOzele(olay, (e) => (e.kisiId ? kisiAr(kisiBul(d, e.kisiId)) : e.ad ?? ""));
   const nafizeler: CanliYayin[] = g.nafizeler.map((n) => ({ id: kimlik("cy"), planId: "", ozelId, konu: n.konu, aciklama: "", tarih: n.tarih, saatGmt: "", yer: n.yer ?? "", ...(n.muhabirId ? { muhabirId: n.muhabirId } : {}), notlar: "", konuklar: [], ekleyen: { kisiId: ben.id, zaman: simdi() } }));
   // PKG ve Walk & Talk satırı görevlendirilecek iş: o günün yapılacak maddesi (içerik İçerik sekmesinden muhabire verilir).
   const muhabirAdi = (id?: string) => (id ? kisiAr(kisiBul(d, id)) : "TBC");

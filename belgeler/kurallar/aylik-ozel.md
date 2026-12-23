@@ -35,7 +35,7 @@
     düğmesi (türü eklendiği yer belirler), satıra basınca olayın tek düzenleme
     penceresi. Pencere şablonun başlıklarıyla alt alta: künye (kategori kodları
     dahil), önemi, önerilen kapsam (kapsam süresi `kapsamBas`/`kapsamBit`, gün gün
-    satırlar), ekip, görevlendirme, bağlantı ve not; boş isteğe bağlı bölüm "+"
+    satırlar), ekip, bağlantı ve not; boş isteğe bağlı bölüm "+"
     düğmesiyle açılır. Bağlantı birden çok (`AylikOlay.baglantilar`, "+ Bağlantı
     ekle"; ilk sürümün tek `baglanti`'sı `aylik.ts → olayBaglantilari` ile okunur,
     kaydedince listeye geçer); çıktıda "الرابط :" satırının altında her biri
@@ -49,6 +49,15 @@
     plan düzenlenmez, "Hazırlığa al" açar. Üst kısım `PlanBasiKalibi`: ‹ "Aylık ·
     ay" ›, "Sıradaki" kartında Hazırlanıyor/Onaylandı ve onay düğmesi
     (`data-ay-onayla`, `data-ay-geri-al`), altında Plan/Çıktı ve belge araçları.
+  - Ekip özel yayındaki düzenle seçilir (kullanıcı: "tıpkı özel yayındaki ekip seçmedeki gibi"): görev
+    satırları ve kişi kutucukları (`OzelEkip.tsx → EkipSatirDuzeni`, burada görev başına TBC işareti de).
+    Kayıtta kişi kişi durur (`AylikOlay.ekip`), "المراسلون" `muhabir` koduyla, serbest görev adıyla
+    (`aylik.ts → aylikGorevAdi`); çıktıda görev başına tek satır.
+  - DEPLOYMENT kategori değil (kullanıcı): ekibin altında DEPLOYMENT / LIVE / PACKAGE tikle seçilir
+    (`AylikOlay.isler`, `data-ay-is`), listede ve çıktıda ekibin yanında yazar. Deployment seçilince
+    gidiş-dönüş açılır ve olay görevlendirme tablosuna girer. Live ve Package, o türden kapsam satırı
+    yoksa Weekly kaleminin biçimi olur. Eski kaydın `disGorev` etiketi Deployment okunur (`olayIsleri`);
+    yıllık planda da yeni olaya verilmez.
   - DATE TBC (kullanıcı: aylık planda günler bazen kesin değil, takdiri): `AylikOlay.tarihTbc`,
     formda başlangıç ve bitişin yanında; yer, başlangıç, bitiş ve DATE TBC tek satırda dört kolon
     (`.ay-tarih-satiri`, dar ekranda iki). Listede, çıktıda ("(DATE TBC)"), Weekly'nin "Aylık plandan"

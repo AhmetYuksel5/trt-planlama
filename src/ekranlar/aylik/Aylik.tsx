@@ -6,14 +6,15 @@ import { useAdimDurumu } from "../../yol";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { Bos, Icerik, Kart, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { wordIndir } from "../../bilesenler/indir";
-import { aralikYaz, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
-import { ETIKET_KODU, SATIR_KODU, gorevler, kapsamOzeti, olayBaglantilari, olaylar, olaySonu } from "../../aylik";
+import { aralikYaz, metin, tarihYaz, useDil } from "../../dil";
+import { ETIKET_KODU, IS_KODU, SATIR_KODU, aylikGorevAdi, ekipGruplari, gorevler, kapsamOzeti, olayBaglantilari, olayIsleri, olayKategorileri, olaylar, olaySonu } from "../../aylik";
+import { EkipSatirDuzeni, OZEL_MUHABIR_GOREVI, bosEkipSatiri, ekipHazirGorevler, ekipSatiriAc, ekipSatiriKisileri, type EkipSatiri } from "../OzelEkip";
 import { kisiAr } from "../../etiketler";
 import { aylikDurum, aylikDuzenler, aylikOlayKaydet, aylikOlaySil, yillikOlayiAyligaAl, type AylikOlayGirdisi } from "../../eylemler";
 import { PlanSorumlusu } from "../../bilesenler/PlanSorumlusu";
 import { ayinYillikAdaylari, yillikTarihYaz } from "../../yillik";
 import { ayEkle, aySonu, bugun, gunEkle } from "../../tarih";
-import { AYLIK_EKIP_GOREVLERI, AYLIK_ETIKETLERI, AYLIK_SATIR_TURLERI, kisiBul, useVeri, type AylikEkip, type AylikGun, type AylikOlay, type AylikPlan, type Durum, type Kisi } from "../../veri";
+import { AYLIK_EKIP_GOREVLERI, AYLIK_ISLERI, AYLIK_KATEGORILERI, AYLIK_SATIR_TURLERI, kisiBul, useVeri, type AylikEkip, type AylikGun, type AylikOlay, type AylikPlan, type Durum, type Kisi } from "../../veri";
 import { planAdimiYapabilir } from "../../yetki";
 import { AdimYetkilileri } from "../organizasyon/PlanYetkileri";
 import { TakvimdenListe } from "../takvim/Planlarda";
@@ -217,6 +218,7 @@ export function EkleDugme({ metin: m, veri, tikla, birincil = false }: { metin: 
 function OlaySatiri({ o, d, ac, ozet = false, gorev = false }: { o: AylikOlay; d: Durum; ac?: (o: AylikOlay) => void; ozet?: boolean; gorev?: boolean }) {
   const { t, dil, ad } = useDil();
   const gunSayisi = o.gunler.filter((g) => g.satirlar.length).length;
+  const isler = olayIsleri(o);
   const ekip = o.ekip.map((e) => (e.tbc ? "TBC" : e.ad || ad(kisiBul(d, e.kisiId ?? "")) || "TBC"));
   const ic = (
     <>
@@ -227,7 +229,7 @@ function OlaySatiri({ o, d, ac, ozet = false, gorev = false }: { o: AylikOlay; d
         </span>
         {o.tur === "gun" && <Rozet>{t("ayUlusGun")}</Rozet>}
         {o.yillikOlayId && <Rozet title={t("ylYillikten")}>{t("ylYillik")}</Rozet>}
-        {o.etiketler.map((e) => (
+        {olayKategorileri(o).map((e) => (
           <span key={e} className="ay-kod" dir="ltr">
             {ETIKET_KODU[e]}
           </span>
@@ -237,10 +239,15 @@ function OlaySatiri({ o, d, ac, ozet = false, gorev = false }: { o: AylikOlay; d
         <Icerik blok>{[o.yer, o.baslik].filter(Boolean).join(" / ")}</Icerik>
       </b>
       {ozet && (o.anaOzet || kapsamOzeti(o)) && <Icerik blok>{[o.anaOzet, kapsamOzeti(o) && `( ${kapsamOzeti(o)} )`].filter(Boolean).join(" ")}</Icerik>}
-      {(gunSayisi > 0 || ekip.length > 0 || (gorev && o.gorev)) && (
+      {(gunSayisi > 0 || ekip.length > 0 || isler.length > 0 || (gorev && o.gorev)) && (
         <small className="sonuk-yazi ay-satir-alt">
           {gunSayisi > 0 && <span>{t("ayGunSayisi", { n: gunSayisi })}</span>}
           {ekip.length > 0 && <Icerik>{ekip.join(virgul())}</Icerik>}
+          {isler.length > 0 && (
+            <span className="ay-kod" dir="ltr" data-ay-isler-yazi>
+              {isler.map((x) => IS_KODU[x]).join(" / ")}
+            </span>
+          )}
           {gorev && o.gorev && <span>{[o.gorev.gidis && tarihYaz(o.gorev.gidis, dil), o.gorev.donus && tarihYaz(o.gorev.donus, dil)].filter(Boolean).join(" → ")}</span>}
         </small>
       )}
@@ -287,7 +294,9 @@ const ayAdiAr = (ay: string) => tarihYaz(ay + "-01", ciktiDili(), "ay");
 const ayBasligi = (ay: string) => `${metin("ayCiktiBaslik", ciktiDili())} ${ayAdiAr(ay)}`;
 const gunYaz = (bas: string, bit?: string) => (bit && bit > bas ? aralikYaz(bas, bit, ciktiDili()) : tarihYaz(bas, ciktiDili(), "uzun"));
 const ekipAdi = (d: Durum, e: AylikEkip) => (e.tbc ? "TBC" : e.ad || kisiAr(kisiBul(d, e.kisiId ?? "")) || "TBC");
-const ekipEtiketi = (e: AylikEkip) => metin(`ayEkip_${e.gorev}` as Anahtar, ciktiDili());
+/* Belgenin ekip satırları görev başına tek satır (özel yayının belgesindeki gibi); birden çok muhabirde çoğul ad. */
+const ekipYazilari = (d: Durum, o: AylikOlay): string[] =>
+  ekipGruplari(o.ekip).map((g) => `${g.gorev === "muhabir" && g.kisiler.length > 1 ? ct(OZEL_MUHABIR_GOREVI) : aylikGorevAdi(g.gorev)} : ${g.kisiler.map((e) => ekipAdi(d, e)).join(virgul())}`);
 const AYRAC = "—----------------";
 
 /*
@@ -302,11 +311,11 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
   const ana = ol.filter((o) => o.anaKapsam);
   const gorev = gorevler(plan);
   const kodlar = (o: AylikOlay) =>
-    o.etiketler.length > 0 && (
+    olayKategorileri(o).length > 0 && (
       <>
         {" "}
         <span className="ay-kirmizi" dir="ltr">
-          {o.etiketler.map((e) => ETIKET_KODU[e]).join(" / ")}
+          {olayKategorileri(o).map((e) => ETIKET_KODU[e]).join(" / ")}
         </span>
       </>
     );
@@ -373,16 +382,19 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
                   ))}
                 </>
               )}
-              {o.ekip.length > 0 && (
+              {(o.ekip.length > 0 || olayIsleri(o).length > 0) && (
                 <>
                   <p>
                     <b className="ay-alti-cizili">{metin("ayEkipBolum", ciktiDili())}:</b>
                   </p>
-                  {o.ekip.map((e, i) => (
-                    <p key={i}>
-                      {ekipEtiketi(e)} : {ekipAdi(d, e)}
-                    </p>
+                  {ekipYazilari(d, o).map((x) => (
+                    <p key={x}>{x}</p>
                   ))}
+                  {olayIsleri(o).length > 0 && (
+                    <p data-ay-belge-isler>
+                      <b dir="ltr">{olayIsleri(o).map((x) => IS_KODU[x]).join(" / ")}</b>
+                    </p>
+                  )}
                 </>
               )}
               {/* Kullanıcı: bağlantılar başlığın yanında değil, altında satır satır. */}
@@ -429,10 +441,10 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
                     <b>{o.baslik}</b>
                     <br />
                     {gunYaz(o.kapsamBas ?? o.tarih, o.kapsamBit ?? o.bitis)}
-                    {o.ekip.map((e, i) => (
-                      <span key={i}>
+                    {ekipYazilari(d, o).map((x) => (
+                      <span key={x}>
                         <br />
-                        {ekipEtiketi(e)} : {ekipAdi(d, e)}
+                        {x}
                       </span>
                     ))}
                   </td>
@@ -487,31 +499,53 @@ export function DuzenBolumu({ baslik, acik, ac, acMetni, children }: { baslik: s
 
 /*
  * Olayın tek düzenleme penceresi, şablonun başlıklarıyla alt alta: künye,
- * önemi, önerilen kapsam, ekip, görevlendirme, bağlantı ve not. Zorunlu
+ * önemi, önerilen kapsam, ekip (yapılacak iş ve görevlendirme günleri içinde), bağlantı ve not. Zorunlu
  * yalnız ad ve gün; isteğe bağlı bölümler boşken kapalı, küçük olay iki
  * satırda biter. Uluslararası günde yalnız künye, açıklama ve not.
  */
+/*
+ * Ekip özel yayının ekip düzeniyle seçilir (kullanıcı: "tıpkı özel yayındaki gibi"): görev görev satırlar,
+ * kişiler kutucuklardan. Kayıtta kişi kişi durur; yerleşik görevler koduyla, Weekly'deki karşılığı değişmesin.
+ */
+const yerlesikGorev = (yazi: string) => (yazi === OZEL_MUHABIR_GOREVI ? "muhabir" : AYLIK_EKIP_GOREVLERI.find((g) => aylikGorevAdi(g) === yazi.trim()) ?? yazi.trim());
+const ekipSatirlari = (hazir: string[], ekip: AylikEkip[]): EkipSatiri[] =>
+  ekip.length
+    ? ekipGruplari(ekip).map((g, i) => ({
+        ...ekipSatiriAc(hazir, String(i), g.gorev === "muhabir" ? OZEL_MUHABIR_GOREVI : aylikGorevAdi(g.gorev), g.kisiler.filter((e) => !e.tbc && (e.kisiId || e.ad?.trim())).map((e) => ({ kisiId: e.kisiId ?? "", ad: e.kisiId ? "" : (e.ad ?? "") }))),
+        tbc: g.kisiler.some((e) => e.tbc),
+      }))
+    : [bosEkipSatiri(hazir)];
+const satirlardanEkip = (l: EkipSatiri[]): AylikEkip[] =>
+  l.flatMap((x) => {
+    const gorev = yerlesikGorev(x.gorev);
+    if (!gorev) return [];
+    return [...ekipSatiriKisileri(x).map((k): AylikEkip => (k.kisiId ? { gorev, kisiId: k.kisiId } : { gorev, ad: k.ad.trim() })), ...(x.tbc ? [{ gorev, tbc: true as const }] : [])];
+  });
+
 function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; olay?: AylikOlay; yeni?: Partial<AylikOlayGirdisi>; kapat: () => void }) {
-  const { t, dil, ad } = useDil();
-  const v = useVeri();
-  const [f, setF] = useState<AylikOlayGirdisi>(() => olay ?? { baslik: "", tarih: "", etiketler: [], gunler: [], ekip: [], ...yeni });
+  const { t, dil } = useDil();
+  const [f, setF] = useState<AylikOlayGirdisi>(() => {
+    const x: AylikOlayGirdisi = olay ?? { baslik: "", tarih: "", etiketler: [], gunler: [], ekip: [], ...yeni };
+    return { ...x, etiketler: olayKategorileri(x), isler: olayIsleri(x) };
+  });
+  // Kameraman, sunucu, yapımcı aylığın eski görevleri: seçimde kalıyor.
+  const hazir = [...new Set([...ekipHazirGorevler(), ...AYLIK_EKIP_GOREVLERI.filter((g) => g !== "muhabir").map(aylikGorevAdi)])];
+  const [ekip, setEkip] = useState<EkipSatiri[]>(() => ekipSatirlari(hazir, f.ekip));
   const gunMu = f.tur === "gun";
   const [acik, setAcik] = useState(() => ({
     onem: !!(f.onem || f.anaKapsam),
     kapsam: f.gunler.some((g) => g.satirlar.length) || !!f.kapsamBas,
-    ekip: f.ekip.length > 0,
-    gorev: !!f.gorev,
     not: !!(f.not || olayBaglantilari(f).length),
   }));
   const gunler = gunleriKur(f);
   // Boş olsa da bir alan görünsün; eski tek bağlantı da listede gelir.
   const baglantiAlanlari = f.baglantilar ?? (olayBaglantilari(f).length ? olayBaglantilari(f) : [""]);
   const gecerli = !!f.baslik.trim() && !!f.tarih;
-  const kisiler = v.kisiler.filter((k) => !k.pasif).sort((a, b) => ad(a).localeCompare(ad(b)));
   const gunDegis = (tarih: string, satirlar: AylikGun["satirlar"]) => setF((x) => ({ ...x, gunler: gunleriKur(x).map((g) => (g.tarih === tarih ? { ...g, satirlar } : g)) }));
-  const ekipDegis = (i: number, e: Partial<AylikEkip>) => setF((x) => ({ ...x, ekip: x.ekip.map((y, j) => (j === i ? { ...y, ...e } : y)) }));
+  const isSec = (i: (typeof AYLIK_ISLERI)[number], secili: boolean) =>
+    setF((x) => ({ ...x, isler: AYLIK_ISLERI.filter((y) => (y === i ? secili : x.isler?.includes(y))), ...(i === "deployment" && { gorev: secili ? (x.gorev ?? {}) : undefined }) }));
   const kaydet = () => {
-    if (aylikOlayKaydet(ben, { ...f, gunler: gunler.filter((g) => g.satirlar.length) })) {
+    if (aylikOlayKaydet(ben, { ...f, ...(!gunMu && { ekip: satirlardanEkip(ekip) }), gunler: gunler.filter((g) => g.satirlar.length) })) {
       bildir(t("bAyOlayKaydedildi"));
       kapat();
     }
@@ -578,7 +612,7 @@ function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; ol
           <div>
             <span className="alan-adi">{t("ayKategori")}</span>
             <div className="ay-etiketler">
-              {AYLIK_ETIKETLERI.map((e) => (
+              {AYLIK_KATEGORILERI.map((e) => (
                 <label key={e} className="secim">
                   <input type="checkbox" checked={f.etiketler.includes(e)} onChange={(x) => setF({ ...f, etiketler: x.target.checked ? [...f.etiketler, e] : f.etiketler.filter((y) => y !== e) })} />
                   <span dir="ltr">{ETIKET_KODU[e]}</span>
@@ -647,75 +681,28 @@ function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; ol
               ))}
             </DuzenBolumu>
 
-            <DuzenBolumu
-              baslik={t("ayEkipBolum")}
-              acik={acik.ekip}
-              ac={() => {
-                setAcik({ ...acik, ekip: true });
-                setF((x) => ({ ...x, ekip: x.ekip.length ? x.ekip : [{ gorev: "muhabir" }] }));
-              }}
-            >
-              {f.ekip.map((e, i) => (
-                <div key={i} className="ay-kapsam-satiri">
-                  <select value={e.gorev} aria-label={t("ayGorev")} onChange={(x) => ekipDegis(i, { gorev: x.target.value as AylikEkip["gorev"] })}>
-                    {AYLIK_EKIP_GOREVLERI.map((g) => (
-                      <option key={g} value={g}>
-                        {t(`ayEkip_${g}` as Anahtar)}
-                      </option>
-                    ))}
-                  </select>
-                  <select value={e.tbc ? "" : (e.kisiId ?? "")} aria-label={t("ayKisi")} disabled={e.tbc} onChange={(x) => ekipDegis(i, { kisiId: x.target.value || undefined })}>
-                    <option value="">—</option>
-                    {kisiler.map((k) => (
-                      <option key={k.id} value={k.id}>
-                        {ad(k)}
-                      </option>
-                    ))}
-                  </select>
-                  <label className="secim">
-                    <input type="checkbox" data-ay-ekip-tbc checked={!!e.tbc} onChange={(x) => ekipDegis(i, { tbc: x.target.checked || undefined })} />
-                    TBC
+            <DuzenBolumu baslik={t("ayEkipBolum")} acik>
+              <EkipSatirDuzeni satirlar={ekip} setSatirlar={setEkip} hazir={hazir} tbc />
+              <div className="ay-etiketler" role="group" aria-label={t("ayEkipBolum")} data-ay-isler>
+                {AYLIK_ISLERI.map((x) => (
+                  <label key={x} className="secim">
+                    <input type="checkbox" checked={!!f.isler?.includes(x)} onChange={(e) => isSec(x, e.target.checked)} data-ay-is={x} />
+                    <span dir="ltr">{IS_KODU[x]}</span>
                   </label>
-                  <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setF((x) => ({ ...x, ekip: x.ekip.filter((_, j) => j !== i) }))} title={t("cikar")} aria-label={t("cikar")}>
-                    ×
-                  </button>
-                </div>
-              ))}
-              <button type="button" className="dugme dugme-sade dugme-kucuk" data-ay-ekip-ekle onClick={() => setF((x) => ({ ...x, ekip: [...x.ekip, { gorev: "muhabir" }] }))}>
-                <Plus size={14} /> {t("ayEkipEkle")}
-              </button>
-            </DuzenBolumu>
-
-            <DuzenBolumu
-              baslik={t("ayGorev")}
-              acik={acik.gorev}
-              ac={() => {
-                setAcik({ ...acik, gorev: true });
-                setF((x) => ({ ...x, gorev: x.gorev ?? {} }));
-              }}
-            >
-              <div className="satir">
-                <label>
-                  {t("ayGidis")}
-                  <TarihGirdisi data-ay-gidis value={f.gorev?.gidis ?? ""} onChange={(e) => setF({ ...f, gorev: { ...f.gorev, gidis: e.target.value || undefined } })} />
-                </label>
-                <label>
-                  {t("ayDonus")}
-                  <TarihGirdisi value={f.gorev?.donus ?? ""} onChange={(e) => setF({ ...f, gorev: { ...f.gorev, donus: e.target.value || undefined } })} />
-                </label>
-                <button
-                  type="button"
-                  className="dugme dugme-ikincil dugme-kucuk"
-                  onClick={() => {
-                    setF({ ...f, gorev: undefined });
-                    setAcik({ ...acik, gorev: false });
-                  }}
-                  title={t("cikar")}
-                  aria-label={t("cikar")}
-                >
-                  ×
-                </button>
+                ))}
               </div>
+              {f.isler?.includes("deployment") && (
+                <div className="satir">
+                  <label>
+                    {t("ayGidis")}
+                    <TarihGirdisi data-ay-gidis value={f.gorev?.gidis ?? ""} onChange={(e) => setF({ ...f, gorev: { ...f.gorev, gidis: e.target.value || undefined } })} />
+                  </label>
+                  <label>
+                    {t("ayDonus")}
+                    <TarihGirdisi value={f.gorev?.donus ?? ""} onChange={(e) => setF({ ...f, gorev: { ...f.gorev, donus: e.target.value || undefined } })} />
+                  </label>
+                </div>
+              )}
             </DuzenBolumu>
           </>
         )}

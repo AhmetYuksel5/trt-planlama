@@ -2678,7 +2678,8 @@ export const ORNEK = (): Durum => {
             anaKapsam: true,
             anaOzet: "من المخطط أن تبدأ التغطية قبل القمة بيوم",
             kapsamBas: gun(2),
-            etiketler: ["disGorev", "news"],
+            etiketler: ["news"],
+            isler: ["deployment", "live", "package"],
             gunler: [
               { tarih: gun(3), satirlar: [{ id: "as1", tur: "pkg", metin: "ملفات القمة على الطاولة" }, { id: "as2", tur: "live", metin: "", tbc: true }] },
               { tarih: gun(4), satirlar: [{ id: "as3", tur: "live", metin: "البيان الختامي" }] },

@@ -3258,6 +3258,7 @@ input[aria-invalid="true"] {
 .ay-duzen-bolum legend { font-weight: 700; padding-inline: var(--ara-1); }
 .ay-bolum-ac { justify-self: start; }
 .ay-gun { border-top: 1px dashed var(--cizgi); padding-top: var(--ara-2); display: grid; gap: var(--ara-2); min-width: 0; }
+.form .satir > .ekip-tbc { align-self: end; min-block-size: 36px; flex: 0 0 auto; }
 .ay-etiketler { display: flex; flex-wrap: wrap; gap: var(--ara-2) var(--ara-4); }
 .ay-form-alt { display: flex; align-items: center; gap: var(--ara-2); width: 100%; }
 /* Çıktı: şablondaki gri bant, sarı tarih kutusu, kırmızı kod. */
