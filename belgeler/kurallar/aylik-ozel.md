@@ -53,9 +53,9 @@
     satırları ve kişi kutucukları (`OzelEkip.tsx → EkipSatirDuzeni`, burada görev başına TBC işareti de).
     Kayıtta kişi kişi durur (`AylikOlay.ekip`), "المراسلون" `muhabir` koduyla, serbest görev adıyla
     (`aylik.ts → aylikGorevAdi`); çıktıda görev başına tek satır.
-  - DEPLOYMENT kategori değil (kullanıcı): ekibin altında DEPLOYMENT / LIVE / PACKAGE tikle seçilir
+  - DEPLOYMENT kategori değil (kullanıcı): ekibin altında DEPLOYMENT / LIVE / PKG tikle seçilir
     (`AylikOlay.isler`, `data-ay-is`), listede ve çıktıda ekibin yanında yazar. Deployment seçilince
-    gidiş-dönüş açılır ve olay görevlendirme tablosuna girer. Live ve Package, o türden kapsam satırı
+    gidiş-dönüş açılır ve olay görevlendirme tablosuna girer. Live ve PKG, o türden kapsam satırı
     yoksa Weekly kaleminin biçimi olur. Eski kaydın `disGorev` etiketi Deployment okunur (`olayIsleri`);
     yıllık planda da yeni olaya verilmez.
   - DATE TBC (kullanıcı: aylık planda günler bazen kesin değil, takdiri): `AylikOlay.tarihTbc`,

@@ -79,7 +79,7 @@ export const ETIKET_KODU: Record<AylikEtiketi, string> = {
   news: "NEWS",
   yeniSabah: "YENI SABAH",
 };
-export const IS_KODU: Record<AylikIsi, string> = { deployment: "DEPLOYMENT", live: "LIVE", package: "PACKAGE" };
+export const IS_KODU: Record<AylikIsi, string> = { deployment: "DEPLOYMENT", live: "LIVE", package: "PKG" };
 
 /** Olayda yapılacak işler; eski kaydın DEPLOYMENT kategorisi ve görevlendirme günleri de Deployment sayılır. */
 export const olayIsleri = (o: { isler?: AylikIsi[]; etiketler: AylikEtiketi[]; gorev?: AylikOlay["gorev"] }): AylikIsi[] =>

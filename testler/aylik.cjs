@@ -41,6 +41,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator("[data-ay-gidis]").count()) === 0, "Deployment seçilmeden gidiş-dönüş yok");
   await p.check("[data-ay-is='deployment']");
   await p.check("[data-ay-is='live']");
+  ok((await p.locator("[data-ay-isler]").innerText()).split(/\s+/).filter(Boolean).join() === "DEPLOYMENT,LIVE,PKG", "işler: DEPLOYMENT, LIVE, PKG");
   await p.fill("[data-ay-gidis]", gun);
   await p.locator(".ay-duzen button", { hasText: "Bağlantı" }).first().click();
   await p.locator("[data-ay-baglanti]").first().fill("https://ornek.example/bir");

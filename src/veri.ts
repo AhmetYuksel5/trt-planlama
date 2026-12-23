@@ -1925,7 +1925,7 @@ export type AylikSatirTuru = (typeof AYLIK_SATIR_TURLERI)[number];
 export const AYLIK_ETIKETLERI = ["inhouseOutput", "inhouseInput", "disGorev", "ozel", "ekonomi", "news", "yeniSabah"] as const;
 export type AylikEtiketi = (typeof AYLIK_ETIKETLERI)[number];
 /*
- * Olayda yapılacak iş (kullanıcı: DEPLOYMENT kategori değil; muhabirlerin yanında Deployment, Live, Package tikle
+ * Olayda yapılacak iş (kullanıcı: DEPLOYMENT kategori değil; muhabirlerin yanında Deployment, Live, PKG tikle
  * seçilsin). Eski kayıtta "disGorev" etiketi: okuma `aylik.ts → olayIsleri`.
  */
 export const AYLIK_ISLERI = ["deployment", "live", "package"] as const;
