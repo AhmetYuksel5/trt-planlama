@@ -99,13 +99,14 @@ export function BildirimAyari({ ben }: { ben: Kisi }) {
             {TERCIH_OLAYLARI.filter((o) => OLAY_TANIMI[o].hareket || (push && OLAY_TANIMI[o].telefon !== undefined)).map((o) => (
               <div key={o} className="bt-satir" data-bildirim-tercihi={o}>
                 <span>{t(OLAY_TANIMI[o].ad)}</span>
-                <span>
+                {/* Hücre etiket: 22 piksellik kutunun çevresi de basılır (telefonda parmak ıskalıyordu). */}
+                <label className="bt-hucre">
                   {OLAY_TANIMI[o].hareket && (
                     <input type="checkbox" aria-label={`${t(OLAY_TANIMI[o].ad)} · ${t("btZil")}`} checked={tercihAcik(tercih, o, "zil")} onChange={(e) => bildirimTercihiKaydet(ben, o, "zil", e.target.checked)} data-tercih-zil={o} />
                   )}
-                </span>
+                </label>
                 {push && (
-                  <span>
+                  <label className="bt-hucre">
                     {OLAY_TANIMI[o].telefon !== undefined && (
                       <input
                         type="checkbox"
@@ -116,7 +117,7 @@ export function BildirimAyari({ ben }: { ben: Kisi }) {
                         data-tercih-telefon={o}
                       />
                     )}
-                  </span>
+                  </label>
                 )}
               </div>
             ))}

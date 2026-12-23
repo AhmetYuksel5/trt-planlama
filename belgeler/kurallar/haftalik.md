@@ -230,6 +230,17 @@
 
 ### Gün gündemi Next Day'in başlık altıyla eş
 
+- Plan ekranında gün gün gündemin görünümü de Next Day'inki (kullanıcı: "tamamen Next Day'deki aynı düzen ve
+  tasarım"; önceki "Weekly'nin tasarımı kalsın" kararı plan ekranı için kalktı, belge ve çıktı değişmedi):
+  günün her dosyası `nextday/BaslikKarti.tsx`'in kalıbında katlanır kart (`haftalik/DosyaKarti.tsx`; kapalı gelir):
+  sıra no, ad, sayaçlar, "+" menüsü (PKG ekle, başka dosyaya kat, dosya adı, son gelişmeler; telefonda sırala ve
+  çıkar), paylaş, yukarı/aşağı (`dosyaSurukle`), günden çıkar (`haftaDosyaCikar`: paketi ya da Next Day'e geçmiş
+  kaydı olan dosya çıkmaz); içinde Gelişmeler (altında bağlı PKG'leri, nafize), Takip edecek muhabirler (yer, saat,
+  not, TBC, LIVE yerinde), Paket önerileri (kabul edilen önce), Canlı yayınlar, varsa gelen öneriler. Dosyası seçili
+  canlı günün sonunda değil kartında (`GunCanliNafize canliDosyasi`). Satır `KalemKarti satirda`: toplantının kararı
+  metnin altında tek sıra simge (adı ipucunda). Hızlı ekleme satırı yalnız telefonda. Dosyasız kalemler ve günün özel
+  yayını aynı kartta. Gün başlığı ve iki ton kalır.
+
 - Gün gündemi Next Day'in başlık altıyla eş (kullanıcı: Weekly'nin tasarımı kalsın, özellik ve
   yetenekler birebir aynı olsun): kalemde saat (metnin sonunda kalın "12G"), Schedule, Teams
   (`nextday/Formlar.tsx → TeamsAlani`, `ScheduleAlani`, iki form ortak) ve muhabirin o günkü

@@ -2,7 +2,7 @@ import { ct, kalipDilde, virgul } from "./cikti";
 import { ciktiDili, ciktiYani, ciktiYonu } from "./ornekDili";
 import { muhabirAdresi, muhabirAdresleri } from "./muhabirIletisim";
 import { ciktiTarihi, metin } from "./dil";
-import { bicimEki, kisiAr, paketYeri, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
+import { bicimEki, kisiAr, paketYeri, sehirAr, bilinenSehirUlkesi, ulkeAdi } from "./etiketler";
 import { postaKonuCekirdegi } from "./eposta";
 import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
 import { aylar, kalemSatiri, masrafMetni, paketSatiri, postaTablosu, type TabloSatiri } from "./stokTablosu";
@@ -69,7 +69,7 @@ const teslimYaz = (teslim: string | undefined, gun: string | undefined) => (tesl
  * Beyrut'a giden Gazzeli muhabirin postası "من فلسطين" diyordu.
  */
 const paketUlkesi = (d: Durum, p: Paket): string => {
-  const u = oneriBul(d, p.oneriId)?.ulke ?? (p.inhouse || !p.sehir ? undefined : sehirUlkesi(p.sehir, d));
+  const u = oneriBul(d, p.oneriId)?.ulke ?? (p.inhouse || !p.sehir ? undefined : bilinenSehirUlkesi(p.sehir, d));
   return u ? metin(ulkeAdi(u), ciktiDili()) : "";
 };
 /* Konuyu doldurur. Ülkesi belli olmayan işte satır tümüyle düşüp posta konusuz kalmasın: yalnız "من {ulke}" düşer. */

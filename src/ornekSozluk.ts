@@ -733,4 +733,16 @@ export const SOZLUK: readonly (readonly [string, string, string])[] = [
   ["أعلنت المفوضية الوطنية للانتخابات في جنوب السودان تأجيل الانتخابات العامة من 22 ديسمبر 2026 إلى 11 فبراير 2027، بحسب ما نقلته رويترز في 16 نوفمبر. وهي أول انتخابات عامة في تاريخ البلاد وسبق تأجيلها مرتين.", "Reuters'ın 16 Kasım'da aktardığına göre Güney Sudan Ulusal Seçim Komisyonu, genel seçimleri 22 Aralık 2026'dan 11 Şubat 2027'ye erteledi. Ülke tarihindeki ilk genel seçimler daha önce iki kez ertelenmişti.", "South Sudan's National Elections Commission postponed the general election from December 22, 2026, to February 11, 2027, Reuters reported on November 16. It is the first general election in the country's history and has already been postponed twice."],
   ["الانتخابات التشريعية الفلسطينية (مؤجلة)", "Filistin yasama seçimleri (ertelendi)", "Palestinian legislative elections (postponed)"],
   ["أبلغ نائب الرئيس الفلسطيني حسين الشيخ فرنسا في رسالة بتاريخ 8 أكتوبر بتأجيل الانتخابات التشريعية المقررة في 28 نوفمبر 2026، بسبب تدهور الأوضاع وعوائق في القدس الشرقية وغزة. وأفادت تقارير بأن مرسوماً رئاسياً صدر في 10 أكتوبر حدد 11 سبتمبر 2027 موعداً جديداً لإجراء الانتخابات التشريعية والرئاسية معاً، ولم يتأكد ذلك من مصدر رسمي.", "Filistin Devlet Başkan Yardımcısı Hüseyin eş-Şeyh, 8 Ekim tarihli mektupla Fransa'ya, kötüleşen koşullar ve Doğu Kudüs ile Gazze'deki engeller nedeniyle 28 Kasım 2026'da yapılması planlanan yasama seçimlerinin ertelendiğini bildirdi. Haberlere göre 10 Ekim'de çıkarılan bir cumhurbaşkanlığı kararnamesi, yasama ve cumhurbaşkanlığı seçimlerinin birlikte yapılması için 11 Eylül 2027'yi yeni tarih olarak belirledi; bu resmi bir kaynaktan doğrulanmadı.", "Palestinian Vice President Hussein al-Sheikh informed France in a letter dated October 8 that legislative elections scheduled for November 28, 2026, were postponed due to deteriorating conditions and obstacles in East Jerusalem and Gaza. Reports said a presidential decree issued on October 10 set September 11, 2027, as the new date for joint legislative and presidential elections; this has not been confirmed by an official source."],
+  // Yıllık plan örneği (ornek.ts → ornekYillik)
+  ["قطر", "Katar", "Qatar"],
+  ["تغطية ميدانية للقمة", "Zirvenin sahadan takibi", "On-the-ground coverage of the summit"],
+  ["مؤتمر المناخ الإقليمي", "Bölgesel İklim Konferansı", "Regional Climate Conference"],
+  ["مؤتمر سنوي حول التغير المناخي في المنطقة.", "Bölgedeki iklim değişikliği üzerine yıllık konferans.", "Annual conference on climate change in the region."],
+  ["الانتخابات المحلية", "Yerel seçimler", "Local elections"],
+  ["تغطية خاصة قبل الاقتراع وبعده", "Oylamadan önce ve sonra özel yayın", "Special coverage before and after the vote"],
+  ["وتكمن أهميتها في أنها أول انتخابات بعد التعديلات الأخيرة.", "Önemi, son değişikliklerden sonraki ilk seçim olmasında.", "They matter because they are the first elections since the recent amendments."],
+  ["المنتدى الدبلوماسي السنوي", "Yıllık Diplomasi Forumu", "Annual Diplomacy Forum"],
+  ["بطولة كأس الخليج", "Körfez Kupası", "Gulf Cup"],
+  ["قمة الاقتصاد والاستثمار", "Ekonomi ve Yatırım Zirvesi", "Economy and Investment Summit"],
+  ["قمة مجموعة العشرين", "G20 Zirvesi", "G20 Summit"],
 ];

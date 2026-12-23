@@ -47,7 +47,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const grupX = () => p.locator(".dosya-grubu", { has: p.locator("[data-kalem='es-1']") });
 
   // Kalemi düzenle: saat, muhabir ve yeri, Teams, Schedule.
-  await p.locator("[data-kalem='es-1'] .islemler button").first().click();
+  await p.locator("[data-kalem='es-1'] .islemler button[title='Düzenle']").click();
   let form = p.locator(".dosya-grubu .form-kutu").first();
   await form.locator("[data-kalem-saat]").fill("12:00");
   await form.locator("[data-kalem-saat]").press("Tab");
@@ -71,6 +71,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await kart.innerText()).includes("رفح"), "kartta muhabirin yeri");
 
   // Hızlı ekleme satırı: "YER / metin" + Enter.
+  // Next Day'in kartındaki gibi yalnız telefonda.
+  ok(!(await grupX().locator("[data-hf-hizli-ekle]").isVisible()), "masaüstünde hızlı satır yok");
+  const masaustu = p.viewportSize();
+  await p.setViewportSize({ width: 390, height: 844 });
   const hizli = grupX().locator("[data-hf-hizli-ekle]");
   await hizli.fill("القدس / تطور سريع");
   await hizli.press("Enter");
@@ -81,26 +85,32 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await hizli.fill("/");
   ok((await grupX().locator("[data-hizli-secenek]").count()) >= 4, "hızlı ekleme '/' menüsü");
   await hizli.press("Escape");
+  await p.setViewportSize(masaustu);
 
   // Dosyanın muhabiri (yer, not) ve LIVE.
-  await grupX().locator("[data-dosya-muhabir-ac] button").click();
-  const pen = p.locator("dialog[open] [data-dosya-muhabir-formu]");
+  const pen = grupX().locator("[data-dosya-bilgisi]");
+  await pen.locator("[data-dosya-muhabir-ac] button").click();
   await pen.locator("select").first().selectOption(ids.m2);
   await p.waitForTimeout(200);
   await pen.locator("[data-dosya-muhabir-yer]").fill("غزة");
-  await pen.locator("[data-dosya-muhabir-not]").fill("تابع المعبر");
-  await pen.locator("[data-dosya-muhabir-not]").press("Tab");
+  await pen.locator("[data-dosya-muhabir-yer]").press("Tab");
+  await pen.locator(".vardiya-girdi").fill("09:30");
+  await pen.locator(".vardiya-girdi").press("Tab");
+  await pen.locator("[data-dosya-muhabir-not]").click();
+  await p.locator("dialog[open] [data-muhabir-not-metni]").fill("تابع المعبر");
+  await p.locator("dialog[open] [data-muhabir-not-kaydet]").click();
   await pen.locator("[data-live]").check();
   await p.waitForTimeout(300);
   await p.keyboard.press("Escape");
   h = (await oku()).haftalik.find((x) => x.id === ids.hid);
   const db = h.dosyaBilgileri?.find((x) => x.baslikId === ids.x && x.tarih === ids.gun);
-  ok(db?.live && db.muhabirler.some((m) => m.kisiId === ids.m2 && m.yer === "غزة" && m.not === "تابع المعبر"), "dosyanın muhabiri (yer, not) ve LIVE");
-  ok((await grupX().locator("[data-live-satir]").count()) === 1 && (await grupX().locator(`[data-dosya-muhabir="${ids.m2}"]`).count()) === 1, "dosyanın satırları ekranda");
+  ok(db?.live && db.muhabirler.some((m) => m.kisiId === ids.m2 && m.yer === "غزة" && m.saat === "09:30" && m.not === "تابع المعبر"), "dosyanın muhabiri (yer, saat, not) ve LIVE");
+  ok((await grupX().locator("[data-live]").isChecked()) && (await grupX().locator(`[data-dosya-muhabir="${ids.m2}"]`).count()) === 1, "dosyanın satırları ekranda");
 
   // Başka dosyaya kat: Y, X'e.
   const grupY = p.locator(".dosya-grubu", { has: p.locator("[data-kalem='es-2']") });
-  await grupY.locator("[data-dosya-kat] button").click();
+  await grupY.locator("> summary .acilir-kap button").first().click();
+  await grupY.locator("[data-dosya-kat]").click();
   await p.locator(`dialog[open] [data-kat-hedef="${ids.x}"]`).click();
   await p.waitForTimeout(400);
   h = (await oku()).haftalik.find((x) => x.id === ids.hid);

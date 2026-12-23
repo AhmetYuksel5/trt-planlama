@@ -59,6 +59,9 @@ ok(["ekonomi", "program"].every((x) => /^تكليف تقرير \S+ من فلسط
 ok(kayitli("spor") === "خاص أسعار <الخبز>", "elle yazılmış konu duruyor");
 const bosUlke = { kisiler: d.kisiler.filter((k) => k.id !== muh) };
 ok(kayitli("ekonomi", bosUlke) === "تكليف تقرير للاقتصاد | أسعار <الخبز>", "ülke yoksa ayıraç kalır: " + kayitli("ekonomi", bosUlke));
+// Şehri kayıtta tanımsız kalan paket: Türkiye yazılmaz (tanınmayan şehrin ülkesi eskiden Türkiye sayılıyordu).
+const taninmayan = takdirEpostasi({ ...d, geriBildirimSablonlari: [SABLON] }, { ...pk, tur: "ekonomi", sehir: "sehir-kayip-01", yer: "" }).konu;
+ok(!/تركيا/.test(taninmayan) && /\| أسعار/.test(taninmayan), "tanınmayan şehirde konuya ülke yazılmaz: " + taninmayan);
 console.log(`\n${gec} geçti, ${kal} kaldı`);
 await sunucu.close();
 process.exit(kal ? 1 : 0);

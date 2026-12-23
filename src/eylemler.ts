@@ -1810,14 +1810,41 @@ export const haftaDosyasiDegistir = (ben: Kisi, haftaId: string, tarih: string, 
     return { ...h, dosyaBilgileri: bos ? digerleri : [...digerleri, yeni] };
   });
 
-export const haftaDosyaMuhabiri = (ben: Kisi, haftaId: string, tarih: string, baslikId: string, kisiId: string, g: { yer?: string; not?: string } | null) =>
+export const haftaDosyaMuhabiri = (ben: Kisi, haftaId: string, tarih: string, baslikId: string, kisiId: string, g: { yer?: string; saat?: string; not?: string } | null) =>
   haftaDosyasiDegistir(ben, haftaId, tarih, baslikId, (x) => {
     if (!g) return { ...x, muhabirler: x.muhabirler.filter((m) => m.kisiId !== kisiId) };
-    const m = { kisiId, ...(g.yer?.trim() && { yer: g.yer.trim() }), ...(g.not?.trim() && { not: g.not.trim() }) };
+    const m = { kisiId, ...(g.yer?.trim() && { yer: g.yer.trim() }), ...(/^\d{2}:\d{2}$/.test(g.saat ?? "") && { saat: g.saat }), ...(g.not?.trim() && { not: g.not.trim() }) };
     const var_ = x.muhabirler.some((y) => y.kisiId === kisiId);
     // Muhabir atanınca TBC kalkar (Next Day'deki gibi).
     return { ...x, muhabirTbc: undefined, muhabirler: var_ ? x.muhabirler.map((y) => (y.kisiId === kisiId ? m : y)) : [...x.muhabirler, m] };
   });
+
+/*
+ * Dosyayı günden çıkarır (Next Day'in "Plandan çıkar"ı, planBaslikCikar): gelişmeleri, canlı ve nafizeleri, muhabir
+ * bilgisi gider; öneriden gelen yeniden değerlendirmeye döner (kalemSil gibi). Paketi olan ya da bir kaydı Next Day'e
+ * geçmiş dosya çıkmaz.
+ */
+export const haftaDosyaCikarilabilir = (h: HaftalikPlan, tarih: string, baslikId: string) => {
+  const ayni = (x: { tarih?: string; baslikId?: string }) => (x.tarih ?? "") === tarih && x.baslikId === baslikId;
+  return !!baslikId && !h.kalemler.some((k) => ayni(k) && (kalemPaketli(k) || kalemKilitli(h, k))) && ![...(h.canlilar ?? []), ...(h.nafizeler ?? [])].some((x) => ayni(x) && !!x.aktarim);
+};
+export const haftaDosyaCikar = (ben: Kisi, haftaId: string, tarih: string, baslikId: string) => {
+  let d = getir();
+  const h = haftaBul(d, haftaId);
+  if (!h || !haftalikDuzenler(ben, h) || !haftaDosyaCikarilabilir(h, tarih, baslikId)) return false;
+  const ayni = (x: { tarih?: string; baslikId?: string }) => (x.tarih ?? "") === tarih && x.baslikId === baslikId;
+  const oneriler = new Set(h.kalemler.filter((k) => ayni(k) && k.oneriId).map((k) => k.oneriId));
+  d = haftaGuncelle(d, haftaId, (x) => ({
+    ...x,
+    kalemler: x.kalemler.filter((k) => !ayni(k)),
+    ...(x.canlilar && { canlilar: x.canlilar.filter((c) => !ayni(c)) }),
+    ...(x.nafizeler && { nafizeler: x.nafizeler.filter((n) => !ayni(n)) }),
+    ...(x.dosyaBilgileri && { dosyaBilgileri: x.dosyaBilgileri.filter((b) => !ayni(b)) }),
+  }));
+  if (oneriler.size) d = { ...d, oneriler: d.oneriler.map((o) => (oneriler.has(o.id) ? { ...o, durum: "degerlendiriliyor" } : o)) };
+  kaydet(d);
+  return true;
+};
 
 /*
  * Dosyayı aynı günün başka dosyasına katar (Next Day'in "Başka başlığa kat"ı):

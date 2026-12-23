@@ -50,7 +50,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const grup = await p.locator(`section.gun-blogu[data-hf-gun="${kur.g[0]}"] .dosya-grubu[data-hf-dosya]`).evaluateAll((l) => l.map((x) => x.getAttribute("data-hf-dosya")));
   ok(grup[0] === kur.Y && grup[1] === kur.X, "ekranda başlık sırası değişti");
   // X başlığı başka güne → altındaki iki konu birlikte
-  await birak(bas(kur.g[0], kur.X), p.locator(`section.gun-blogu[data-hf-gun="${kur.g[1]}"] h3`));
+  await birak(bas(kur.g[0], kur.X), p.locator(`section.gun-blogu[data-hf-gun="${kur.g[1]}"] > h3`));
   d = await veri();
   ok(kalemi(d, "dk-a").tarih === kur.g[1] && kalemi(d, "dk-b").tarih === kur.g[1] && kalemi(d, "dk-a").baslikId === kur.X, "başlık iki konusuyla başka güne geçti");
   ok(kalemi(d, "dk-c").tarih === kur.g[0], "öbür başlık yerinde");

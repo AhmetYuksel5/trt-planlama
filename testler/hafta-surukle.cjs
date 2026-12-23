@@ -69,10 +69,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // 2. Plan ekranı
   await git(`#/haftalik/${kur.hid}`);
   ok((await p.locator('[data-hf-gun=""]').count()) === 0, "plan ekranında Stok ve programlar bırakma yeri yok");
+  await p.evaluate(() => document.querySelectorAll(".gun-blogu details").forEach((x) => (x.open = true)));
   await birak(satir("kalem", "hk-b"), p.locator(`section.gun-blogu[data-hf-gun="${kur.g[2]}"] h3`));
   d = await veri();
   ok(kalemi(d, "hk-b").tarih === kur.g[2], "plan ekranında kalem başka güne geçti");
-  await birak(satir("kalem", "hk-c"), p.locator(`.dosya-grubu[data-hf-gun="${kur.g[2]}"][data-hf-dosya="${kur.X}"] .alan-etiket`));
+  await birak(satir("kalem", "hk-c"), p.locator(`.dosya-grubu[data-hf-gun="${kur.g[2]}"][data-hf-dosya="${kur.X}"] > summary h3`));
   d = await veri();
   ok(kalemi(d, "hk-c").tarih === kur.g[2] && kalemi(d, "hk-c").baslikId === kur.X, "plan ekranında kalem başka günün dosyasına geçti");
   await birak(satir("ana", "ak-1"), satir("ana", "ak-2"), false);

@@ -65,13 +65,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(h.canlilar?.length === 1 && h.canlilar[0].saat === "15:00" && h.canlilar[0].baslikId === ids.baslikId, "canlı haftaya yazıldı (saat, dosya)");
   ok(h.nafizeler?.length === 2 && h.nafizeler.every((n) => n.tarih === ids.tarih && n.baslikId === ids.baslikId), "iki nafize günün kaydında");
   ok(h.canlilar[0].aktarim === undefined, "hazırlıktaki hafta Next Day'e geçirmez");
-  const gunMetni = await p.locator(`[data-hf-gun-cn="${ids.tarih}"]:not([data-hf-dosya-cn])`).first().innerText();
-  ok(gunMetni.includes("مباشر") && gunMetni.includes("الدوحة / القمة الخليجية / 15:00G"), "plan ekranında canlı günün altında");
+  // Dosyalı canlı dosya kartının "Canlı yayınlar" bölümünde (Next Day'in başlık kartı gibi).
+  await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+  const canliMetni = await p.locator(`[data-dosya-karti="${ids.baslikId}"] [data-dosya-canlilar]`).first().innerText();
+  ok(canliMetni.includes("الدوحة / القمة الخليجية / 15:00G"), "plan ekranında canlı dosya kartının canlı bölümünde");
   // Dosyalı nafize doğrudan dosyanın altında, "الملف:" satırı olmadan (kullanıcı)
   const dosyaCn = p.locator(`[data-hf-gun="${ids.tarih}"][data-hf-dosya="${ids.baslikId}"] [data-hf-dosya-cn="${ids.baslikId}"]`).first();
   const dm = await dosyaCn.innerText().catch(() => "");
   ok(dm.includes("نوافذ") && dm.includes("سامر خليل") && !dm.includes("الملف"), "plan ekranında nafize dosyanın altında, الملف yok");
-  ok(!gunMetni.includes("نوافذ"), "günün sonunda dosyalı nafize tekrar etmez");
+  ok((await p.locator(`section.gun-blogu[data-hf-gun="${ids.tarih}"] > [data-hf-gun-cn]`).count()) === 0, "günün sonunda dosyalı nafize tekrar etmez");
 
   // Çıktı
   await git(`#/haftalik/${ids.hid}/cikti`);

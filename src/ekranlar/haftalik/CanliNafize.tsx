@@ -146,13 +146,17 @@ export function AcikPencere({ h, tarih, acik, kapat }: { h: HaftalikPlan; tarih:
  * dosya verilince yalnız o dosyanın nafizeleri, dosyanın gelişmelerinin altında (kullanıcı: en altta
  * "الملف: …" diye değil, doğrudan dosyanın altında); verilmezse günün sonunda canlılar ve dosyasız nafizeler.
  */
-export function GunCanliNafize({ h, tarih, duzen, klasik, dosya }: { h: HaftalikPlan; tarih: string; duzen?: boolean; klasik?: boolean; dosya?: string }) {
+/*
+ * canliDosyasi: yalnız o dosyanın canlıları, başlıksız (plan ekranında dosya kartının kendi "Canlı yayınlar" bölümü);
+ * plan ekranında (klasik) günün sonunda yalnız dosyasız canlılar kalır.
+ */
+export function GunCanliNafize({ h, tarih, duzen, klasik, dosya, canliDosyasi }: { h: HaftalikPlan; tarih: string; duzen?: boolean; klasik?: boolean; dosya?: string; canliDosyasi?: string }) {
   const { t } = useDil();
   const v = useVeri();
   const ben = useBen();
   const [acik, setAcik] = useState<Acik>();
-  const canlilar = dosya ? [] : gunCanlilari(h, tarih);
-  const nafizeler = gunNafizeleri(h, tarih).filter((n) => (dosya ? n.baslikId === dosya : !n.baslikId));
+  const canlilar = dosya ? [] : gunCanlilari(h, tarih).filter((c) => (canliDosyasi ? c.baslikId === canliDosyasi : !klasik || !c.baslikId));
+  const nafizeler = canliDosyasi ? [] : gunNafizeleri(h, tarih).filter((n) => (dosya ? n.baslikId === dosya : !n.baslikId));
   if (!canlilar.length && !nafizeler.length) return null;
   const yazar = !!ben && haftalikDuzenler(ben, h);
   const dosyaAdi = (id?: string) => (id ? v.basliklar.find((b) => b.id === id)?.ad ?? "" : "");
@@ -214,7 +218,7 @@ export function GunCanliNafize({ h, tarih, duzen, klasik, dosya }: { h: Haftalik
     );
   return (
     <div data-hf-gun-cn={tarih} data-hf-dosya-cn={dosya}>
-      {canlilar.length > 0 && altBaslik(ct("مباشر"), "canli")}
+      {canlilar.length > 0 && !canliDosyasi && altBaslik(ct("مباشر"), "canli")}
       {canlilar.map((c) => kayit(c.id, !!c.aktarim, () => setAcik({ tur: "canli", mevcut: c }), [canliMetni(c)]))}
       {nafizeler.length > 0 && altBaslik(nafizeBasligi(nafizeler.length), "nafize")}
       {nafizeler.map((n) => kayit(n.id, !!n.aktarim, () => setAcik({ tur: "nafize", mevcut: n }), nafizeMetni(n).filter(Boolean) as ReactNode[]))}

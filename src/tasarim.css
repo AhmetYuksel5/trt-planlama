@@ -215,6 +215,8 @@ textarea[lang="ar"] { line-height: var(--satir-arapca); }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; cursor: pointer; color: inherit; }
 input, select, textarea { font: inherit; color: inherit; }
+/* Uzun etiketli satırda kutu sıkışıp incelmesin. */
+input[type="checkbox"], input[type="radio"] { flex: none; }
 h1, h2, h3, h4 { margin: 0; font-weight: 700; }
 p { margin: 0; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
@@ -459,8 +461,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* --- Üst çubuk: kısayollar, prototip etiketi, dil --- */
 
-.ust-kisayollar { display: flex; align-items: center; gap: var(--ara-1); flex: none; }
-.ust-kisayol-satiri { display: flex; align-items: center; gap: var(--ara-1); }
+/*
+ * Kısayollar yer kaldıkça: sığmayan ikinci satıra sarıp görünmez olur (hepsi ★'da). Önce satır hiç daralmıyordu;
+ * 1280 pikselde sabit sekme 20 piksele iniyor, sayfanın adı hiçbir yerde görünmüyordu. Önce kısayollar, sonra sekmeler daralır.
+ */
+.ust-kisayollar { display: flex; align-items: center; gap: var(--ara-1); flex: 0 999 auto; min-width: 36px; }
+.ust-kisayol-satiri { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; justify-content: flex-end; gap: 12px var(--ara-1); flex: 0 1 auto; min-width: 0; block-size: 32px; overflow: hidden; }
 .kisayol-menusu { min-inline-size: 220px; }
 .prototip {
   display: inline-flex; align-items: center; gap: 4px; flex: none; block-size: 26px; padding-inline: var(--ara-2);
@@ -1149,7 +1155,7 @@ a.rozet-plan { text-decoration: none; }
 .toplanti-not-listesi p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .toplanti-not-listesi small { color: var(--sonuk); }
 .toplanti-not-yaz { display: grid; gap: var(--ara-2); justify-items: end; }
-.toplanti-not-yaz textarea { inline-size: 100%; }
+.toplanti-not-yaz > :first-child, .toplanti-not-yaz textarea { inline-size: 100%; }
 /* Weekly gözden geçirme penceresi: kalemler karar gruplarında. */
 .gozden-grup h3 { margin-block: var(--ara-3) var(--ara-2); font-size: var(--punto-orta); }
 .gozden-grup .liste select { inline-size: auto; max-inline-size: 11rem; }
@@ -1712,12 +1718,16 @@ dialog.pencere[open] > .pencere-govde { flex: 1 1 auto; min-block-size: 0; }
 /* Gündem klasik görünümde sağa yaslı (kullanıcı: içerik Arapça): gün bloğunun düzeni, kartları ve düğmeleri sağdan sola. */
 .gun-blogu { direction: rtl; text-align: right; }
 /* Türkçe tarih kendi yönünde ("13 Aralık 2026"; sağdan sola akışta sayı sona kaçıyordu). */
-.gun-blogu h3 span { unicode-bidi: plaintext; }
-.gun-blogu h3 { font-size: var(--punto-orta); margin-bottom: var(--ara-2); display: flex; gap: var(--ara-2); align-items: baseline; }
-.gun-blogu h3 span { color: var(--sonuk); font-weight: 500; font-size: var(--punto-kucuk); }
-.dosya-grubu + .dosya-grubu { margin-top: var(--ara-3); }
-.dosya-grubu > .alan-etiket { margin-bottom: var(--ara-1); }
-.dosya-basi { display: flex; align-items: center; gap: var(--ara-2); flex-wrap: wrap; }
+.gun-blogu > h3 span { unicode-bidi: plaintext; }
+.gun-blogu > h3 { font-size: var(--punto-orta); margin-bottom: var(--ara-2); display: flex; gap: var(--ara-2); align-items: baseline; }
+.gun-blogu > h3 span { color: var(--sonuk); font-weight: 500; font-size: var(--punto-kucuk); }
+/* Günün dosyası Next Day'in başlık kartı (DosyaKarti.tsx); günün sağa yaslılığı kartın içine geçmesin, bölümler Next Day'deki yönde. */
+.gun-blogu .baslik-karti { text-align: start; }
+.kalem-satirda.dusmus { opacity: .75; }
+.kalem-satirda .kalem-satiri { font-size: var(--punto-kucuk); line-height: 1.7; }
+/* Toplantının kararı: metnin altında tek sıra simge, seçili olan dolu. */
+.kalem-kararlar { gap: 2px; margin-block-start: var(--ara-1); padding-block-start: var(--ara-1); border-block-start: 1px solid var(--cizgi); }
+@media (max-width: 760px) { .kalem-kararlar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; } .kalem-kararlar > .dugme { inline-size: 100%; padding: 0; } }
 .dosya-araclari { display: inline-flex; gap: 2px; flex-wrap: wrap; margin-inline-start: auto; }
 .dosya-bilgisi.kayit { padding-block: var(--ara-1); }
 .kalem { border-inline-start: 3px solid var(--cizgi); }
@@ -3533,6 +3543,13 @@ html.yeni-tasarim .dugme-yumusak:hover { background: var(--vurgu-sis); color: va
 html.yeni-tasarim { --cizgi-girdi: #868fa0; }
 html.yeni-tasarim .form input:not([type="checkbox"]):not([type="radio"]), html.yeni-tasarim .form select, html.yeni-tasarim .form textarea, html.yeni-tasarim .girdi, html.yeni-tasarim input[type="checkbox"] { border-color: var(--cizgi-girdi); }
 html.yeni-tasarim .form label, html.yeni-tasarim .alan-etiket { font-weight: 500; }
+/*
+ * Form sınıfı olmayan yazı alanları (yazışma, ekip notu, talimat, toplantı notu, plan sorumlusu) ham tarayıcı biçiminde
+ * kalıyordu: siyah çerçeve, kare köşe. Özgüllük sıfır (:where), kendi stili olan alan etkilenmez.
+ */
+:where(html.yeni-tasarim) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea) {
+  border: 1px solid var(--cizgi-girdi, var(--cizgi)); border-radius: var(--yaricap); background-color: var(--yuzey); padding: 7px var(--ara-3); min-inline-size: 0; box-sizing: border-box;
+}
 html.yeni-tasarim .form input:focus, html.yeni-tasarim .form select:focus, html.yeni-tasarim .form textarea:focus, html.yeni-tasarim .girdi:focus { border-color: var(--vurgu); }
 html.yeni-tasarim .form input:focus, html.yeni-tasarim .form select:focus, html.yeni-tasarim .form textarea:focus, html.yeni-tasarim .girdi:focus { box-shadow: 0 0 0 1px var(--vurgu); }
 html.yeni-tasarim .form-kutu { background: var(--yuzey-2); border-color: transparent; }
@@ -4789,17 +4806,26 @@ html.yeni-tasarim.paper input[type="checkbox"], html.yeni-tasarim.paper input[ty
 html.yeni-tasarim.paper { --lacivert-silik: var(--silik); }
 
 /* Asistan (bilesenler/Asistan.tsx): yüzen düğme ve sağ altta panel; telefonda alttan tam genişlik. */
+/* Alt çubuk yalnız telefonda var; --alt-cubuk masaüstünde de tanımlı, düğme boşuna 64 piksel yukarıda duruyor, satırların üstüne biniyordu. */
 .asistan-ac {
-  position: fixed; inset-block-end: calc(var(--alt-cubuk, 0px) + 20px); inset-inline-end: 20px; z-index: 60;
+  position: fixed; inset-block-end: 20px; inset-inline-end: 20px; z-index: 60;
   inline-size: 52px; block-size: 52px; border-radius: 50%; border: 0; cursor: pointer;
   background: var(--vurgu); color: var(--vurgu-yazi, #fff); box-shadow: var(--golge-acilir); display: grid; place-items: center;
 }
 .asistan-ac:hover { background: var(--vurgu-koyu); }
+/* Bildiri aynı köşede düğmenin altında kalıyordu, "Geri al" basılamıyordu: düğmenin yanında durur. */
+.uygulama:has(.asistan-ac) .bildiri { inset-inline-end: 84px; }
+@media (max-width: 760px) { .uygulama:has(.asistan-ac) .bildiri { inset-inline-end: 72px; } }
+/* Sayfanın sonunda son satır düğmenin altında kalmasın; telefonda yapışık Kaydet/Gönder varken düğme onun üstüne çıkar. */
+.uygulama:has(.asistan-ac) .sayfa { padding-block-end: 84px; }
+@media (max-width: 760px) {
+  .uygulama:has(.form-kutu > .form-alt, .secim-tepsisi, .gundem-sepet-cubugu, .vt-oynatici.mini) .asistan-ac { inset-block-end: calc(var(--alt-cubuk) + env(safe-area-inset-bottom) + 72px); }
+}
 /* Yüzen asistan düğmesi ve paneli baskıya girmez (kullanıcı: Weekly çıktısının altında yuvarlak iz çıkıyordu). */
 @media print { .asistan-ac, .asistan-panel { display: none !important; } }
 .asistan-panel {
-  position: fixed; inset-block-end: calc(var(--alt-cubuk, 0px) + 16px); inset-inline-end: 16px; z-index: 61;
-  inline-size: min(440px, calc(100vw - 32px)); block-size: min(680px, calc(100dvh - var(--alt-cubuk, 0px) - 90px));
+  position: fixed; inset-block-end: 16px; inset-inline-end: 16px; z-index: 61;
+  inline-size: min(440px, calc(100vw - 32px)); block-size: min(680px, calc(100dvh - 90px));
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   background: var(--yuzey); color: var(--murekkep); border: 1px solid var(--cizgi); border-radius: var(--yaricap-kart); box-shadow: var(--golge-acilir);
 }
@@ -4847,8 +4873,9 @@ html.yeni-tasarim.paper { --lacivert-silik: var(--silik); }
 .asistan-yaz textarea { flex: 1; min-inline-size: 0; resize: none; max-block-size: 120px; }
 .asistan-yaz .dinliyor { color: var(--kotu); }
 @media (max-width: 760px) {
-  .asistan-panel { inset-inline: 0; inset-block-end: var(--alt-cubuk, 0px); inline-size: 100%; block-size: min(75dvh, calc(100dvh - var(--alt-cubuk, 0px) - 60px)); border-radius: var(--yaricap-kart) var(--yaricap-kart) 0 0; }
-  .asistan-ac { inset-block-end: calc(var(--alt-cubuk, 0px) + 12px); inset-inline-end: 12px; inline-size: 48px; block-size: 48px; }
+  /* iPhone'da ana ekran çizgisinin payı da: düğme ve panel alt çubuğun üstüne biniyordu. */
+  .asistan-panel { inset-inline: 0; inset-block-end: calc(var(--alt-cubuk) + env(safe-area-inset-bottom)); inline-size: 100%; block-size: min(75dvh, calc(100dvh - var(--alt-cubuk) - env(safe-area-inset-bottom) - 60px)); border-radius: var(--yaricap-kart) var(--yaricap-kart) 0 0; }
+  .asistan-ac { inset-block-end: calc(var(--alt-cubuk) + env(safe-area-inset-bottom) + 12px); inset-inline-end: 12px; inline-size: 48px; block-size: 48px; }
 }
 
 /*
@@ -6280,7 +6307,8 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .bt-satir { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem; align-items: center; min-block-size: 44px; border-block-end: 1px solid var(--cizgi); }
 .bt-telefonlu .bt-satir { grid-template-columns: minmax(0, 1fr) 4.5rem 4.5rem; }
 .bt-satir > span:not(:first-child) { display: flex; justify-content: center; }
-.bt-satir input[type="checkbox"] { inline-size: 22px; block-size: 22px; margin: 11px; }
+.bt-hucre { display: grid; place-items: center; min-block-size: 44px; cursor: pointer; }
+.bt-hucre input[type="checkbox"] { inline-size: 24px; block-size: 24px; margin: 0; }
 .bt-bas { font-size: 0.85em; color: var(--sonuk); min-block-size: 36px; }
 .bt-bas b { color: var(--murekkep); font-size: 1.1em; }
 
@@ -6598,10 +6626,9 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 /* Weekly: gelişmeye bağlı PKG'ler gelişmesinin altında, Next Day başlık modülündeki gibi içerde. */
 .gelisme-grubu { display: grid; gap: 6px; }
 .gelisme-pkg { margin-inline-start: 18px; padding-inline-start: 10px; border-inline-start: 2px solid var(--cizgi); min-inline-size: 0; }
-.gelisme-pkg-ekle { min-block-size: 44px; justify-self: start; margin-inline-start: 18px; }
 .mh-satir[data-hf-gelisme-pkg] > .mh-satir-icerik { padding-inline-start: 18px; }
 @media (max-width: 640px) {
-  .gelisme-pkg, .gelisme-pkg-ekle { margin-inline-start: 8px; }
+  .gelisme-pkg { margin-inline-start: 8px; }
 }
 
 /* Serbest belgede satır tanıma: satırın başında sistemin ne anladığı (yalnız düzenlenirken; baskı temiz kopyadan).

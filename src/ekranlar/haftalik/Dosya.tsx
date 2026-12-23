@@ -1,5 +1,5 @@
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
-import { Combine, Lightbulb, Package, Radio, Sparkles, UserPlus, Users } from "lucide-react";
+import { Combine, Lightbulb, Radio, Sparkles, UserPlus, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Icerik, LiveKutusu, Pencere, TbcKutusu, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { YzSonGelismeler, kaynakAdlari } from "../../bilesenler/YzTakip";
@@ -117,7 +117,7 @@ export function useDosyaPenceresi(ben: Kisi | undefined, hafta: HaftalikPlan, ta
 }
 
 /* Dosyanın öneri adayları: bu haftaya düşen, karar bekleyen ve gündeme girmemiş öneriler ile takipler; önce bu dosyaya ya da bu güne gelenler. */
-const dosyaAdaylari = (d: Durum, h: HaftalikPlan, tarih: string, baslikId: string) => {
+export const dosyaAdaylari = (d: Durum, h: HaftalikPlan, tarih: string, baslikId: string) => {
   const aday = (o: Oneri) =>
     !oneriYeri(d, o) && (oneriSekmesi(d, o) === "karar" || o.durum === "takip") && (oneriHaftada(o, h) || (o.durum === "takip" && !o.arsiv));
   const liste = d.oneriler.filter(aday);
@@ -127,7 +127,7 @@ const dosyaAdaylari = (d: Durum, h: HaftalikPlan, tarih: string, baslikId: strin
 };
 
 /* Dosyanın araç düğmeleri (plan ekranında dosya başlığının yanında, belgede şeritte). */
-export function DosyaAraclari({ ben, hafta, tarih, baslikId, ac, pkg }: { ben: Kisi; hafta: HaftalikPlan; tarih: string; baslikId: string; ac: (a: Acik) => void; pkg?: () => void }) {
+export function DosyaAraclari({ ben, hafta, tarih, baslikId, ac }: { ben: Kisi; hafta: HaftalikPlan; tarih: string; baslikId: string; ac: (a: Acik) => void }) {
   const { t } = useDil();
   const v = useVeri();
   if (!haftalikDuzenler(ben, hafta)) return null;
@@ -136,11 +136,6 @@ export function DosyaAraclari({ ben, hafta, tarih, baslikId, ac, pkg }: { ben: K
   const degerlendirir = yapabilir(ben, "oneriDegerlendir");
   return (
     <span className="dosya-araclari" data-dosya-araclari={baslikId}>
-      {pkg && (
-        <span data-dosya-pkg-ust>
-          <IkonDugme ikon={<Package size={15} />} etiket={t("dosyayaPkgEkle")} onClick={pkg} />
-        </span>
-      )}
       {degerlendirir && dosyanin.length > 0 && (
         <span data-dosya-gelen>
           <IkonDugme ikon={<Lightbulb size={15} />} etiket={`${t("buBasligaGelenOneriler")} · ${dosyanin.length}`} onClick={() => ac("gelen")} />
@@ -220,19 +215,11 @@ function DosyaMuhabirPenceresi({ ben, hafta, tarih, baslikId, kapat }: { ben: Ki
 }
 
 /* Öneri ve takiplerden al: seçilen öneri bu gün ve dosyayla gündeme eklenir (Weekly'nin "Gündeme ekle" formu). */
-function DosyaOneriPenceresi({ ben, hafta, tarih, baslikId, yalnizDosya, kapat }: { ben: Kisi; hafta: HaftalikPlan; tarih: string; baslikId: string; yalnizDosya: boolean; kapat: () => void }) {
+function OneriSatiri({ o, sec }: { o: Oneri; sec: (o: Oneri) => void }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
-  const [secili, setSecili] = useState<Oneri | null>(null);
-  const { dosyanin, gunun, digerleri } = dosyaAdaylari(v, hafta, tarih, baslikId);
-  if (secili)
-    return (
-      <Pencere baslik={t("gundemeEkle")} kapat={() => setSecili(null)}>
-        <GundemeEkle ben={ben} hafta={hafta} oneri={secili} yer={{ tarih, baslikId }} kapat={kapat} />
-      </Pencere>
-    );
-  const kart = (o: Oneri) => (
-    <li key={o.id} className="oneriden-al-satir" data-oneriden-al={o.id}>
+  return (
+    <li className="oneriden-al-satir" data-oneriden-al={o.id}>
       <div className="ad">
         <small>
           {o.muhabirId ? ad(kisiBul(v, o.muhabirId)) : <OneriKaynagi oneri={o} d={v} />}
@@ -248,16 +235,45 @@ function DosyaOneriPenceresi({ ben, hafta, tarih, baslikId, yalnizDosya, kapat }
           </small>
         )}
       </div>
-      <button type="button" className="dugme dugme-kucuk" onClick={() => setSecili(o)} data-oneriden-ekle={o.id}>
+      <button type="button" className="dugme dugme-kucuk" onClick={() => sec(o)} data-oneriden-ekle={o.id}>
         {t("gundemeEkle")}
       </button>
     </li>
   );
+}
+
+/* Dosyaya gelen öneriler, dosya kartının içinde (Next Day başlığının "Bu başlığa gelen öneriler"i gibi). */
+export function DosyaGelenOneriler({ ben, hafta, tarih, baslikId, oneriler }: { ben: Kisi; hafta: HaftalikPlan; tarih: string; baslikId: string; oneriler: Oneri[] }) {
+  const { t } = useDil();
+  const [secili, setSecili] = useState<Oneri | null>(null);
+  return (
+    <>
+      <ul className="liste oneriden-al">{oneriler.map((o) => <OneriSatiri key={o.id} o={o} sec={setSecili} />)}</ul>
+      {secili && (
+        <Pencere baslik={t("gundemeEkle")} kapat={() => setSecili(null)}>
+          <GundemeEkle ben={ben} hafta={hafta} oneri={secili} yer={{ tarih, baslikId }} kapat={() => setSecili(null)} />
+        </Pencere>
+      )}
+    </>
+  );
+}
+
+function DosyaOneriPenceresi({ ben, hafta, tarih, baslikId, yalnizDosya, kapat }: { ben: Kisi; hafta: HaftalikPlan; tarih: string; baslikId: string; yalnizDosya: boolean; kapat: () => void }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const [secili, setSecili] = useState<Oneri | null>(null);
+  const { dosyanin, gunun, digerleri } = dosyaAdaylari(v, hafta, tarih, baslikId);
+  if (secili)
+    return (
+      <Pencere baslik={t("gundemeEkle")} kapat={() => setSecili(null)}>
+        <GundemeEkle ben={ben} hafta={hafta} oneri={secili} yer={{ tarih, baslikId }} kapat={kapat} />
+      </Pencere>
+    );
   const grup = (baslik: Anahtar, l: Oneri[]) =>
     l.length > 0 && (
       <>
         <h3 className="pencere-ara-baslik">{t(baslik)}</h3>
-        <ul className="liste oneriden-al">{l.map(kart)}</ul>
+        <ul className="liste oneriden-al">{l.map((o) => <OneriSatiri key={o.id} o={o} sec={setSecili} />)}</ul>
       </>
     );
   return (

@@ -63,7 +63,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
   const grup = p.locator(".dosya-grubu", { has: p.locator("[data-kalem='bd-gel']") });
   const sira = await grup.evaluate((g) => [...g.querySelectorAll("[data-kalem], [data-pkg-grubu], [data-dosya-bilgisi]")].map((x) => x.getAttribute("data-kalem") || x.getAttribute("data-pkg-grubu") || "muhabir"));
-  ok(sira.join(",") === "bd-gel,muhabir,PKG,bd-ikisi,PKG PROPOSAL,bd-pkg", "plan ekranında gelişme, muhabirler, PKG, PKG PROPOSAL: " + sira.join(","));
+  ok(sira.join(",") === "bd-gel,muhabir,bd-ikisi,bd-pkg", "plan ekranında (Next Day kartı) gelişme, muhabirler, kabul edilen PKG, PKG PROPOSAL: " + sira.join(","));
   await grup.locator("[data-dosya-gelisme-ekle] button").click();
   const form = grup.locator(".form-kutu");
   ok((await form.locator("[data-kalem-strap]").count()) === 0, "gelişme formunda Strap yok");

@@ -46,7 +46,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
   ok((await p.locator('[data-gelisme-pkg-ekle="kg-1"]').count()) === 1, "gelişmenin altında PKG ekle düğmesi");
   for (const strap of ["تقرير أول للتطور", "تقرير ثان للتطور"]) {
-    await p.locator('[data-gelisme-pkg-ekle="kg-1"]').click();
+    await p.locator('[data-gelisme-pkg-ekle="kg-1"] button').click();
     const form = p.locator(".dosya-grubu .form-kutu").first();
     ok((await form.locator("[data-kalem-gelisme]").inputValue()) === "kg-1", "formda gelişmesi seçili: " + strap);
     await form.locator("[data-kalem-strap]").fill(strap);
@@ -63,7 +63,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // Eski birleşik kalemde de düğme (kullanıcı): PKG bölümündeki kartının altında; bağlanınca kalem gruba geçer
   ok((await p.locator('[data-gelisme-pkg-ekle="kb-1"]').count()) === 1, "eski kalemde gelişmeye PKG ekle düğmesi");
-  await p.locator('[data-gelisme-pkg-ekle="kb-1"]').click();
+  await p.locator('[data-gelisme-pkg-ekle="kb-1"] button').click();
   {
     const form = p.locator(".dosya-grubu .form-kutu").first();
     ok((await form.locator("[data-kalem-gelisme]").inputValue()) === "kb-1", "formda eski kalem seçili");

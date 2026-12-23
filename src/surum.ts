@@ -75,7 +75,13 @@ export const yeniSurumuYukle = () => yenile();
 const PARCA_HATASI = /dynamically imported module|Importing a module script failed|error loading dynamically imported|Unable to preload CSS|ChunkLoadError/i;
 export const parcaHatasiMi = (h: unknown) => PARCA_HATASI.test(String((h as Error)?.message ?? h));
 const PARCA_ANAHTARI = "trt-planlama-parca-yenileme";
+/*
+ * Sayfadan çıkılırken yarıda kesilen parça isteği de aynı hatayı veriyor; o an yenilemek kişinin gittiği adresi iptal
+ * ediyordu (sayfa yüklenirken dış bağlantıya basınca aynı sayfada kalınıyordu).
+ */
+let ayrilma = 0;
 export const parcaHatasindaYenile = (): boolean => {
+  if (Date.now() - ayrilma < 3000) return false;
   try {
     const son = Number(sessionStorage.getItem(PARCA_ANAHTARI) || 0);
     if (Date.now() - son < 60_000) return false;
@@ -88,6 +94,7 @@ export const parcaHatasindaYenile = (): boolean => {
 };
 
 export const surumIzle = () => {
+  window.addEventListener("beforeunload", () => (ayrilma = Date.now()));
   // Vite'ın parça yükleme hatası (önyükleme): eski sürüm, bir kez yenilenir (parcaHatasindaYenile).
   window.addEventListener("vite:preloadError", (e) => {
     if (parcaHatasindaYenile()) e.preventDefault();

@@ -55,10 +55,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const grupMetni = await p.locator(".dosya-grubu", { has: p.locator("[data-kalem='kc-1']") }).innerText();
   ok(["التقرير الأول", "التقرير الثاني", "التقرير الثالث"].every((s) => grupMetni.includes(s)), "plan ekranında üç paket aynı dosyada");
 
-  // Dosya başlığının simge satırındaki 📦 da aynı formu açar (alttaki düğme uzun dosyada gözden kaçıyordu)
+  // Dosya başlığının "+" menüsündeki PKG de aynı formu açar (alttaki düğme uzun dosyada gözden kaçıyordu)
   {
     const grup = p.locator(".dosya-grubu", { has: p.locator("[data-kalem='kc-1']") });
-    await grup.locator("[data-dosya-pkg-ust] button").click();
+    await grup.locator("> summary .acilir-kap button").first().click();
+    await grup.locator("[data-dosya-pkg-ust]").click();
     const form = grup.locator(".form-kutu");
     await form.locator("[data-kalem-strap]").fill("التقرير الرابع");
     await form.locator("button", { hasText: "Kaydet" }).click();

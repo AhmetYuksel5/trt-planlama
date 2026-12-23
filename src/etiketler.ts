@@ -302,7 +302,9 @@ export const sehirAdi = (s: Sehir, d: Dil = dilSimdi(), v: Durum | null = anlik(
   const t = sehirTanimi(s, v);
   return t ? t.ad[d]?.trim() || t.ad.ar : s;
 };
-export const sehirUlkesi = (s: Sehir, v: Durum | null = anlik()): Ulke => (yerlesikSehirMi(s) ? SEHIRLER[s] : (sehirTanimi(s, v)?.ulke ?? "turkiye"));
+/** Şehrin ülkesi, tanınmıyorsa yok: kuruma giden metinde (görev postasının konusu) yanlış ülke yazmaktansa hiç yazılmaz. */
+export const bilinenSehirUlkesi = (s: Sehir, v: Durum | null = anlik()): Ulke | undefined => (yerlesikSehirMi(s) ? SEHIRLER[s] : sehirTanimi(s, v)?.ulke);
+export const sehirUlkesi = (s: Sehir, v: Durum | null = anlik()): Ulke => bilinenSehirUlkesi(s, v) ?? "turkiye";
 /** Seçimlerdeki şehirler: yerleşikler, sonra eklenenler. */
 export const sehirListesi = (v: Durum | null = anlik()): Sehir[] => [...(Object.keys(SEHIRLER) as Sehir[]), ...(v?.sehirler ?? []).map((x) => x.id)];
 

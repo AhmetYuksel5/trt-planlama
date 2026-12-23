@@ -62,6 +62,8 @@ const { chromium } = require(process.env.PW);
   await bolme("nd1").locator("[data-parca-ilerlet]").click();
   ok(await bekle("egDil"), "parça dil denetiminde");
   ok((await p.locator('[data-egitim-bolme="ou2"][data-egitim-aktif]').count()) === 1, "dil denetmeninin bölmesi etkin");
+  // Dil denetmeninin ana sayfasında başka metinler de bekliyor; bölme bu paketin sayfasına geçince düğme tek.
+  for (let i = 0; i < 25 && (await bolme("ou2").locator("[data-dd-gonder]").count()) !== 1; i++) await p.waitForTimeout(200);
   await bolme("ou2").locator("[data-dd-gonder]").click();
   ok(await bekle("egVideo"), "parçalar hazır, video sırası");
   await mu.locator("[data-parca-video]").fill("https://ornek.local/video1");

@@ -61,7 +61,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   sorular = [];
   await p.evaluate(() => {});
   const kart = p.locator('[data-kalem="ga-1"]').first();
-  await kart.locator("button", { hasText: "Kabul" }).first().click();
+  await kart.locator('[data-karar-dugme="kabul"]').click();
   await p.waitForTimeout(400);
   ok((await kalemler()).find((k) => k.id === "ga-1").karar === "kabul", "karar verildi");
   await p.locator("[data-geri-al]").first().click();
@@ -82,7 +82,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
   }, [K, hid, id]);
   sorular = [];
-  await kart.locator("button", { hasText: "Kabul" }).first().click(); // kabul → bekliyor (seçili karara basmak kaldırır)
+  await kart.locator('[data-karar-dugme="kabul"]').click(); // kabul → bekliyor (seçili karara basmak kaldırır)
   await p.waitForTimeout(400);
   await postaIsle("ga-1");
   await p.waitForTimeout(300);

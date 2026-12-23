@@ -29,7 +29,8 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator("[data-son-guncellemeler]").count()) === 0, "aynı gün yeniden çıkmaz");
   await gir("pl1", "2000-01-01");
   const n2 = await satir();
-  ok(n2 > n1 && n2 <= 7, `uzun aradan sonra birkaç günün satırları, en çok yedi (${n2})`);
+  // Son gün tek başına yedi satırsa sınır zaten dolu; değilse önceki günlerin satırları da gelir.
+  ok((n1 === 7 ? n2 === 7 : n2 > n1) && n2 <= 7, `uzun aradan sonra birkaç günün satırları, en çok yedi (${n2})`);
   await gir("mu1", null);
   const mu = await p.locator("[data-son-guncellemeler]").innerText().catch(() => "");
   ok(!mu.includes("Dünya masası") && !mu.includes("Toplantı sahnesi"), "muhabire planlama satırı yok");
