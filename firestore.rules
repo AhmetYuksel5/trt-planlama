@@ -64,8 +64,10 @@ service cloud.firestore {
     // anahtarda kaçış (\u…) yok. JSON.parse boşluğu yok sayıyor, kaçışı çözüyor ve aynı anahtarın sonuncusunu
     // alıyor: '"rol" :"yonetici"' ya da '"r\u006fl":"yonetici"' bütün desenlerden (tek değer, tek anahtar) kaçıp
     // programda geçerli oluyordu. Metin içindeki tırnak kaçışlı (\") olduğu için değerlerdeki ': ' sayılmıyor.
+    // Anahtar "{" ya da ","den sonra başlıyor: yalnız oradaki tırnak çiftine bakılır. Önce her tırnağa bakılıyordu,
+    // iki noktayla başlayan metin (": نص") de boşluklu anahtar sayılıp muhabirin önerisi reddediliyordu.
     function jDuz(k) {
-      return !jVar(k, '[^\\\\]"\\s+:') && !jVar(k, '[^\\\\]"\\s*:\\s') && !jVar(k, '[{,\\[]\\s*"[^"]*\\\\u');
+      return !jVar(k, '[{,]\\s*"[^"\\\\]*"\\s+:') && !jVar(k, '[{,]\\s*"[^"\\\\]*"\\s*:\\s') && !jVar(k, '[{,\\[]\\s*"[^"]*\\\\u');
     }
     function jTutarli(k) {
       return jDuz(k) && jAlan(k, "birim") && jAlan(k, "rol") && jAlan(k, "gorev")
@@ -269,20 +271,39 @@ service cloud.firestore {
     // Kısıtlı kişinin yazdığı içerik: durumu yalnız kendi yapabildiği geçişlerle değişir, kaydı yalnız
     // kendi adıyla açar. Yoksa muhabir paketini "tamamlandı", önerisini "plana eklendi" yazıp onayı atlıyor,
     // hareket kaydına başkasının adıyla bildirim yazabiliyordu. Program durumu j'de tutuyor; kural metinden okur.
-    function durumu(k, d) { return jVar(k, '"durum":"' + d + '"'); }
+    // Durum tek seferde metinden çıkarılıp karşılaştırılıyor: her durumu ayrı ayrı aramak kuralın ifade sınırını
+    // (istek başına 1000) dolduruyor, sınıra takılan meşru yazış da reddediliyordu.
+    function durumu(k) { return jParca(k.get("j", ""), '"durum":"[A-Za-z]*"'); }
+    function durum(d) { return '"durum":"' + d + '"'; }
     function tekDurum(k) { return !jVar(k, '"durum":.*"durum":'); }
-    function oneriDurumAyni(n, o) {
-      return durumu(n, "teklif") == durumu(o, "teklif") && durumu(n, "yeni") == durumu(o, "yeni")
-        && durumu(n, "degerlendiriliyor") == durumu(o, "degerlendiriliyor") && durumu(n, "duzeltme") == durumu(o, "duzeltme")
-        && durumu(n, "takip") == durumu(o, "takip") && durumu(n, "planaEklendi") == durumu(o, "planaEklendi")
-        && durumu(n, "reddedildi") == durumu(o, "reddedildi") && durumu(n, "sonra") == durumu(o, "sonra")
-        && durumu(n, "geriCekildi") == durumu(o, "geriCekildi");
+    // Öneri: yenisi "yeni" ya da "takip"; var olanda durum aynı, düzeltip yeniden gönderme, takibi öneriye
+    // çevirme, Planlama dokunmadan geri çekme.
+    function oneriDurumuGecer(n, eski) {
+      let d = durumu(n);
+      let o = eski == null ? "" : durumu(eski.data);
+      return eski == null
+        ? d in [durum("yeni"), durum("takip")]
+        : (d != "" && d == o)
+          || (d == durum("yeni") && o in [durum("duzeltme"), durum("takip")])
+          || (d == durum("geriCekildi") && o == durum("yeni"));
     }
-    function paketDurumAyni(n, o) {
-      return durumu(n, "taslak") == durumu(o, "taslak") && durumu(n, "degerlendiriliyor") == durumu(o, "degerlendiriliyor")
-        && durumu(n, "onaylandi") == durumu(o, "onaylandi") && durumu(n, "uretimde") == durumu(o, "uretimde")
-        && durumu(n, "tamamlandi") == durumu(o, "tamamlandi") && durumu(n, "iptal") == durumu(o, "iptal");
+    /*
+     * Paket: durum aynı; bitişi yalnız iki yerde muhabirin kendisi yazıyor.
+     * 1) Özel yayın paketini işi yapan teslim ediyor (ozelPaketTeslimEdebilir); öbürü işaret ve onayla kapanır.
+     * 2) Üretim yolunda video kontrolü atlanmış (uretim.ts → uretimAkisi): metin durağı son durak, muhabirin video
+     *    bağlantısı paketi teslim eder (eylemler.ts → adimIlerle). Yolu Planlama seçiyor; muhabir değiştiremez
+     *    (yolAyni), yoksa kontrolü kendisi atlatıp paketini bitirebilirdi.
+     */
+    function paketDurumuGecer(n, e) {
+      let d = durumu(n);
+      let o = durumu(e);
+      return (d != "" && d == o)
+        || (d == durum("tamamlandi")
+            && ((o in [durum("onaylandi"), durum("uretimde")] && jVar(n, '"ozelId":"') && jVar(e, '"ozelId":"'))
+                || (o == durum("uretimde") && jVar(e, '"adim":"metin"') && jVar(e, '"yol":[{][^{}]*"video":"atla"')
+                    && jVar(n, '"hazirlaniyor":true') && jVar(n, '"video":"https?:'))));
     }
+    function yolAyni(n, e) { return jParca(n.get("j", ""), '"yol":[{][^{}]*[}]') == jParca(e.get("j", ""), '"yol":[{][^{}]*[}]'); }
     // Yazanın kimliği (k, src/depo/fark.ts → ogeBelgesi): kendisi ya da değişmemiş.
     function yazanGecerli(n, eski) {
       return adGuvenli(n.get("k", "")) && jVar(n, '"kisiId":"' + n.k + '"') && !jVar(n, '"kisiId":.*"kisiId":')
@@ -300,18 +321,8 @@ service cloud.firestore {
             || jParca(n.get("j", ""), '"masraflar":\\[[^\\]]*\\]') == jParca(o.get("j", ""), '"masraflar":\\[[^\\]]*\\]'));
     }
     function kisitliIcerik(alan, n, eski) {
-      return jDuz(n) && ((alan == "oneriler" && tekDurum(n)
-              && (eski == null
-                  // Yeni öneri ya da takip.
-                  ? (durumu(n, "yeni") || durumu(n, "takip"))
-                  : (oneriDurumAyni(n, eski.data)
-                     // Düzeltip yeniden gönderme, takibi öneriye çevirme, Planlama dokunmadan geri çekme.
-                     || (durumu(n, "yeni") && (durumu(eski.data, "duzeltme") || durumu(eski.data, "takip")))
-                     || (durumu(n, "geriCekildi") && durumu(eski.data, "yeni")))))
-        || (alan == "paketler" && eski != null && tekDurum(n) && masrafAyni(n, eski.data)
-              && (paketDurumAyni(n, eski.data)
-                  // Özel yayın paketini işi yapan teslim ediyor (ozelPaketTeslimEdebilir); öbürü işaret ve onayla kapanır.
-                  || (durumu(n, "tamamlandi") && jVar(n, '"ozelId":"') && jVar(eski.data, '"ozelId":"') && (durumu(eski.data, "onaylandi") || durumu(eski.data, "uretimde")))))
+      return jDuz(n) && ((alan == "oneriler" && tekDurum(n) && oneriDurumuGecer(n, eski))
+        || (alan == "paketler" && eski != null && tekDurum(n) && paketDurumuGecer(n, eski.data) && masrafAyni(n, eski.data) && yolAyni(n, eski.data))
         || (alan in ["hareketler", "mesajlar", "mesajTepkileri"] && yazanGecerli(n, eski))
         || alan in ["takipler", "bahsetmeler"]
         // Fikra: muhabir yalnız kendine gelenin cevabını yazar; yenisini açamaz (Planlama gönderir).

@@ -488,10 +488,15 @@
     çevresindeki boşluğu yok sayıyor, anahtardaki `\u` kaçışını çözüyor, aynı anahtarın sonuncusunu alıyor;
     '"rol" :"yonetici"' ya da ikinci bir "kontrolBekliyor" desenlerden kaçıp programda geçerli oluyordu. Anahtarın
     çevresinde boşluk ve anahtarda (ya da dizideki metinde) `\u` reddedilir; kısıtlı içerikte ve doğrudan mesajda da.
+    Yalnız anahtarın yerine (`{` ya da `,` sonrası) bakılır: iki noktayla başlayan metin (": نص") meşrudur.
   - Kısıtlı kişinin yazdığı içerik (`kisitliIcerik`): önerinin durumu yalnız
     yeni/takip açma, düzeltip yeniden gönderme, takibi öneriye çevirme ve
-    geri çekmeyle; paketin durumu değişmez (özel yayın paketinin teslimi
-    hariç); hareket ve mesaj yalnız kendi adıyla (düz `k`, `ogeBelgesi`). Var olan kaydı kendi adına çeviremez: eski yazan da kendisi
+    geri çekmeyle; paketin durumu iki yer dışında değişmez: özel yayın paketinin teslimi ve üretim yolunda video
+    kontrolü atlanmış pakette muhabirin videosu (metin son durak, `adimIlerle` paketi teslim alınmış yazar;
+    kullanıcı: muhabir "تعذّر حفظ التغيير" uyarısı gönderdi, kural bu geçişi tanımıyordu). Yolu muhabir değiştiremez
+    (`yolAyni`). Eylemlerde muhabirin yazdığı bir durum ya da alan değişirse kural da birlikte değişir ve
+    `testler/muhabir-yazisi.mjs` koşulur: muhabirin yapabildiği her işlem kuralla sınanır. Durum metinden bir kez
+    çıkarılıp karşılaştırılır (`durumu`), her durumu ayrı aramak 1000 ifade sınırını dolduruyordu; hareket ve mesaj yalnız kendi adıyla (düz `k`, `ogeBelgesi`). Var olan kaydı kendi adına çeviremez: eski yazan da kendisi
     olmalı (`yazanGecerli`; muhabir listesinde adı geçen başkasının hareketini, mesajını, tepkisini eziyordu).
   - Davetle ilk kayıt (kod incelemesi, `belgeler/kod-inceleme.md`): adres doğrulanmış olmalı (giriş kodu
     adresi hariç); davet edilecek adresle önceden hesap açan daveti üstleniyordu. Şifre belirleme bağlantısı

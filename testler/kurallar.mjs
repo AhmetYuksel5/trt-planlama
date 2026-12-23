@@ -88,6 +88,33 @@ await t("muhabir masraf onayı yazamaz", false, pk("p1", { durum: "onaylandi", m
 await t("planlamacı masrafı onaylar", true, setDoc(doc(db("pl"), "paketler", "p1"), { s: 0, j: JSON.stringify({ id: "p1", muhabirId: "mu", durum: "onaylandi", masraflar: ms, masrafOnayi: { kisiId: "pl", zaman: "z" } }), m: ["mu"] }));
 await t("muhabir onaylı masrafı değiştiremez", false, pk("p1", { durum: "onaylandi", masraflar: [{ ...ms[0], tutar: 400 }], masrafOnayi: { kisiId: "pl", zaman: "z" } }));
 await t("muhabir onaylı pakette başka alanı yazar", true, pk("p1", { durum: "onaylandi", masraflar: ms, masrafOnayi: { kisiId: "pl", zaman: "z" }, video: "https://x" }));
+/*
+ * Üretimde muhabirin videosu (kullanıcı: muhabir "kaydedilemedi" uyarısı gönderdi): yolunda video kontrolü atlanmış
+ * pakette video paketi teslim eder ("tamamlandi", hazırlanıyor); kontrolü olan yolda, videosuz ya da yolu kendisi
+ * değiştirerek bitiremez.
+ */
+const yolu = (video) => ({ sablon: "s", yol: { gorev: "planlama", editoryal: "atla", dil: "atla", grafik: "grafik", video, yukleme: "atla", yayin: "planlama" }, parca: {} });
+const uretimde = (video, ek = {}) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "paketler", "pu"), { s: 0, j: JSON.stringify({ id: "pu", durum: "uretimde", adim: "metin", muhabirId: "mu", uretim: yolu(video), ...ek }), m: ["mu"] }));
+const teslim = (video, ek = {}) => pk("pu", { durum: "tamamlandi", uretim: yolu(video), video: "https://we.tl/t-kurgu", hazirlaniyor: true, ...ek });
+await uretimde("atla");
+await t("kontrolsüz yolda muhabirin videosu paketi teslim eder", true, teslim("atla"));
+await uretimde("atla");
+await t("kontrolsüz yolda videosuz bitiremez", false, teslim("atla", { video: undefined }));
+await t("kontrolsüz yolda hazırlanıyor işareti olmadan bitiremez", false, teslim("atla", { hazirlaniyor: undefined }));
+await uretimde("planlama");
+await t("kontrolü olan yolda muhabir bitiremez", false, teslim("planlama"));
+await t("muhabir yolu değiştirip bitiremez", false, teslim("atla"));
+await t("muhabir yolu değiştiremez", false, pk("pu", { durum: "uretimde", adim: "metin", uretim: yolu("atla") }));
+await t("muhabir üretimdeki paketin metnini yazar", true, pk("pu", { durum: "uretimde", adim: "metin", uretim: yolu("planlama"), metin: "x" }));
+await uretimde("atla", { adim: "newsdesk" });
+await t("görev durağındaki paketi muhabir bitiremez", false, teslim("atla"));
+await t("üretime girmemiş paketi yol ekleyip bitiremez", false, pk("p1", { durum: "tamamlandi", uretim: yolu("atla"), adim: "metin", video: "https://x", hazirlaniyor: true }));
+// İki noktayla başlayan metin (": نص") meşru; boşluklu anahtarla gizlenen alan değil.
+await t("muhabir iki noktayla başlayan metin yazar", true, on("o11", { durum: "yeni", gelisme: ": نص", paketBasligi: " : عنوان" }));
+await t("muhabir boşluklu anahtarla durum gizleyemez", false, setDoc(doc(db("mu"), "oneriler", "o2"), { s: 0, j: '{"id":"o2","durum":"degerlendiriliyor","durum" :"planaEklendi"}', m: ["mu"] }));
+await t("muhabir iki noktadan sonra boşlukla durum gizleyemez", false, setDoc(doc(db("mu"), "oneriler", "o2"), { s: 0, j: '{"id":"o2","durum":"degerlendiriliyor", "durum": "planaEklendi"}', m: ["mu"] }));
+await t("muhabir durumu olmayan öneri yazamaz", false, on("o2", { gelisme: "x" }));
+await t("muhabir satır sonuyla durum gizleyemez", false, setDoc(doc(db("mu"), "oneriler", "o2"), { s: 0, j: '{"id":"o2",\n"durum":"planaEklendi"}', m: ["mu"] }));
 const hr = (id, kisiId, k, jj) => setDoc(doc(db("mu"), "hareketler", id), { s: 0, j: jj ?? JSON.stringify({ id, kisiId, tip: "x" }), m: ["mu"], k });
 await t("muhabir kendi hareketi", true, hr("h1", "mu", "mu"));
 await t("muhabir başkası adına hareket", false, hr("h2", "adm", "adm"));

@@ -169,6 +169,16 @@ echo '{"firestore":{"rules":"firestore.rules"}}' > firebase.json
 npx firebase emulators:exec --only firestore --project demo-trt "node kurallar.mjs"
 ```
 
+Muhabirin yazışları (`testler/muhabir-yazisi.mjs`): programın kendi eylemleri muhabirin gördüğü kayıtla
+çalıştırılır, çıkan yazışlar kurala muhabirin kimliğiyle gönderilir; reddedilen işlem kırmızıdır. Muhabirin
+yapabildiği yeni bir işlem ya da kuralın kısıtlı kişi bölümü değişince koşulur. Kökten, emülatör açıkken
+(`ONCEKI=1` hesaba bağlanmış muhabirle, gerçekteki gibi):
+
+```
+cd /tmp/kt && npx firebase emulators:start --only firestore --project demo-trt &
+KT=/tmp/kt node testler/muhabir-yazisi.mjs && ONCEKI=1 KT=/tmp/kt node testler/muhabir-yazisi.mjs
+```
+
 Giriş kodunun uçtan uca testi (`testler/giris-kodu.mjs`): yönetici kod verir,
 kişi kodla girip şifresini belirler, kullanıcı adıyla yeniden girer, kullanılmış
 kod reddedilir, yeni kodla kayıt yeni hesaba taşınır; e-postayla açılmış hesap giriş
