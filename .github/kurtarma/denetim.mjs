@@ -16,7 +16,9 @@ const veri = {};
 // Öneri, gelişme ve hareket (kullanıcı: plana eklendi görünen öneri planda yok; nerede kaldığı yalnız bunlardan anlaşılır).
 // DENETIM_EK boşsa eskisi gibi yalnız ilk beşi.
 const EK = (process.env.DENETIM_EK || "").split(",").filter(Boolean);
-for (const kol of ["paketler", "planlar", "kisiler", "ozel", "postaMesajlari", ...EK]) {
+// DENETIM_YALNIZ: tek soruya yalnız gereken koleksiyon okunsun (günlük okuma kotası).
+const TEMEL = (process.env.DENETIM_YALNIZ || "paketler,planlar,kisiler,ozel,postaMesajlari").split(",");
+for (const kol of [...TEMEL, ...EK]) {
   const hepsi = await listele(kol);
   veri[kol] = hepsi.filter((d) => !sil(d)).map(oku).filter(Boolean);
   // Ek okumada silinenlerin yalnız kimliği ve zamanı (içerik yok): kayıt silindi mi, hiç yazılmadı mı ayrılsın.
