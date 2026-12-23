@@ -159,6 +159,18 @@ export const nextDayeGider = (k: HaftalikKalem) => isDogurur(k) && k.tur === "ha
 export const sartliBekleyen = (p: { kosul?: string; durum: string }) => !!p.kosul && (p.durum === "taslak" || p.durum === "degerlendiriliyor");
 
 export const kalemPaketli = (k: HaftalikKalem) => (!!k.paketBasligi || !!k.paketIstendi) && k.karar !== "bilgi" && k.bicimler.some((b) => b !== "canli");
+/*
+ * Paketin muhabiri: kalemin, yoksa bağlı olduğu gelişmenin, yoksa dosyanın tek muhabiri. Paketi açan (eylemler.ts →
+ * kalemPaketMuhabiri) ve görev postasını yazan (takdir.ts) aynı kuraldan: posta paketin gideceği kişiye gitsin.
+ */
+export const kalemMuhabiri = (h: Pick<HaftalikPlan, "kalemler" | "dosyaBilgileri">, k: HaftalikKalem): string | undefined => {
+  if (k.inhouse) return undefined;
+  if (k.muhabirler[0]) return k.muhabirler[0];
+  const gelisme = k.gelismeKalemId ? h.kalemler.find((x) => x.id === k.gelismeKalemId) : undefined;
+  if (gelisme?.muhabirler[0]) return gelisme.muhabirler[0];
+  const dosya = k.baslikId ? h.dosyaBilgileri?.find((x) => x.tarih === (k.tarih ?? "") && x.baslikId === k.baslikId) : undefined;
+  return dosya?.muhabirler.length === 1 ? dosya.muhabirler[0].kisiId : undefined;
+};
 /* Gelişme satırı olan kalem: paketsiz, ya da metni olan ve bir gelişmeye bağlanmamış paketli kalem (kendi gelişmesi). */
 export const gelismeKalemi = (k: HaftalikKalem) => !kalemPaketli(k) || ((!!k.metin.trim() || !!k.baslik) && !k.gelismeKalemId);
 /*

@@ -169,7 +169,7 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
               <button type="button" role="menuitem" className="acilir-satir" onClick={() => setOnizleme(true)} data-arac="cikti">
                 <Printer size={16} /> {t("ciktiOnizleme")}
               </button>
-              {/* Kesinleşen haftanın kabul edilen paketleri: dilediğine görevlendirme postası. */}
+              {/* Kabul edilen paketler, toplantıdan önce de: dilediğine görevlendirme postası. */}
               {takdirKalemleri.length > 0 && yapabilir(ben, "haftalikDuzenle") && (
                 <button type="button" role="menuitem" className="acilir-satir" onClick={() => setTakdir(true)} data-arac="kabul-paketler">
                   <MailCheck size={16} /> {t("kabulEdilenPaketler")}

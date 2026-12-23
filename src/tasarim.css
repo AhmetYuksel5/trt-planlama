@@ -1134,8 +1134,9 @@ a.rozet-plan { text-decoration: none; }
 .yalniz-bekleyen .toplanti-kalem:not([data-karar="bekliyor"]):not(.secili) { opacity: .45; }
 /* Toplantıda kalemin posta zarfı: belge sağdan sola, satırın sonu (sol) boş kalıyor. */
 .toplanti-kalem:has(.kalem-posta) { position: relative; padding-inline-end: 40px; }
+.toplanti-kalem .kalem-posta { position: absolute; inset-inline-end: 4px; inset-block-start: 4px; }
 .kalem-posta {
-  position: absolute; inset-inline-end: 4px; inset-block-start: 4px; inline-size: 32px; block-size: 32px;
+  flex: none; inline-size: 32px; block-size: 32px;
   display: grid; place-items: center; border: 1px solid var(--cizgi); border-radius: var(--yaricap);
   background: var(--yuzey); color: var(--vurgu); cursor: pointer;
 }
@@ -6063,6 +6064,7 @@ details[open] > summary .or-ac { opacity: 0.6; }
 .e-live { background: var(--kotu); color: #fff; }
 .mh-blok { display: block; }
 .mh-karar { display: flex; flex-wrap: wrap; gap: 4px; direction: ltr; justify-content: flex-end; margin-top: 4px; }
+.mh-karar:empty { display: none; }
 .mh-ib { width: 34px; height: 34px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--yuzey); color: var(--sonuk); cursor: pointer; padding: 0; }
 .mh-ib:hover { border-color: var(--vurgu); color: var(--vurgu); }
 .mh-arti { color: var(--vurgu); border-style: dashed; }

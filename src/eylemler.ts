@@ -12,7 +12,7 @@ import { adimAdi, adimTuru, paketAkisi, parcaliMi, parcalarHazir, akisDamgasi, d
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
-import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemOneriId, kalemPaketBekler } from "./haftalik";
+import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemMuhabiri, kalemOneriId, kalemPaketBekler } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
 import { izlemede } from "./izleme";
@@ -1594,9 +1594,26 @@ export const haftalikTakdirBildirildi = (ben: Kisi, haftaId: string, kalemId: st
 
 /* --- Haftalık plan --- */
 
+/*
+ * Görev postası gitmiş kalemin muhabiri değişirse iz düşer: posta eski muhabirdeydi, yenisi "gönderildi" görünüp
+ * postasız kalırdı. Muhabir kalemde, bağlı gelişmede ya da dosyada değişebildiği için tek yerde bakılıyor.
+ */
+const eskiPostaIziniDus = (eski: HaftalikPlan, yeni: HaftalikPlan): HaftalikPlan => {
+  const dusen = new Set(
+    yeni.kalemler
+      .filter((k) => {
+        if (!k.takdirBildirimi || kalemKilitli(yeni, k)) return false;
+        const o = eski.kalemler.find((x) => x.id === k.id);
+        return !!o && o.takdirBildirimi === k.takdirBildirimi && kalemMuhabiri(eski, o) !== kalemMuhabiri(yeni, k);
+      })
+      .map((k) => k.id),
+  );
+  return dusen.size ? { ...yeni, kalemler: yeni.kalemler.map((k) => (dusen.has(k.id) ? { ...k, takdirBildirimi: undefined } : k)) } : yeni;
+};
+
 const haftaGuncelle = (d: Durum, id: string, f: (h: HaftalikPlan) => HaftalikPlan): Durum => ({
   ...d,
-  haftalik: d.haftalik.map((h) => (h.id === id ? f(h) : h)),
+  haftalik: d.haftalik.map((h) => (h.id === id ? eskiPostaIziniDus(h, f(h)) : h)),
 });
 
 const kalemGuncelle = (d: Durum, haftaId: string, kalemId: string, f: (k: HaftalikKalem) => HaftalikKalem): Durum =>
@@ -2509,14 +2526,12 @@ export const haftalikAktarimlariniTamamla = (): boolean => {
 const kalemPaketMuhabiri = (d: Durum, haftaId: string, k: HaftalikKalem): { muhabirId?: string; tbc: boolean } | null => {
   // In-house PKG muhabirsiz geçer (TBC değil): görevlendiren Output.
   if (k.inhouse) return { tbc: false };
-  if (k.muhabirler[0]) return { muhabirId: k.muhabirler[0], tbc: false };
   const h = haftaBul(d, haftaId);
   // Gelişmeye bağlı PKG'nin muhabiri yoksa gelişmeninki (kullanıcı: gelişmenin içinde görevlendirilen paket muhabire
   // iş olarak düşmüyordu; dosyada birden çok muhabir varken paket TBC açılıyordu).
-  const gelisme = k.gelismeKalemId ? h?.kalemler.find((x) => x.id === k.gelismeKalemId) : undefined;
-  if (gelisme?.muhabirler[0]) return { muhabirId: gelisme.muhabirler[0], tbc: false };
+  const muhabirId = h ? kalemMuhabiri(h, k) : k.muhabirler[0];
+  if (muhabirId) return { muhabirId, tbc: false };
   const dosya = h && k.baslikId ? haftaDosyasi(h, k.tarih ?? "", k.baslikId) : undefined;
-  if (dosya?.muhabirler.length === 1) return { muhabirId: dosya.muhabirler[0].kisiId, tbc: false };
   return k.muhabirTbc || dosya?.muhabirTbc || dosya?.muhabirler.length || kalemStrapPaketi(d, k) ? { tbc: true } : null;
 };
 

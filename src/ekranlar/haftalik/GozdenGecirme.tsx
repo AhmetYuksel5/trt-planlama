@@ -1,3 +1,4 @@
+import { postaliyiBirakir } from "./Takdir";
 import { Check, ClipboardCopy } from "lucide-react";
 import { useState } from "react";
 import { KalemTeslimGunu, KararRozeti } from "../../bilesenler/Haftalik";
@@ -152,7 +153,7 @@ function GozdenSatiri({ ben, hafta, kalem, gunsuz, eksik }: { ben: Kisi; hafta: 
         {eksik && <Rozet ton="kotu">{t(eksik)}</Rozet>}
       </div>
       {kararVerebilir(ben, hafta) ? (
-        <select className="girdi" value={kalem.karar} aria-label={t("krKarar")} onChange={(e) => kalemKarar(ben, hafta.id, kalem.id, e.target.value as Karar, kalem.kosul, kalem.kosulSon)} data-gozden-karar>
+        <select className="girdi" value={kalem.karar} aria-label={t("krKarar")} onChange={(e) => postaliyiBirakir(kalem, t, e.target.value as Karar) && kalemKarar(ben, hafta.id, kalem.id, e.target.value as Karar, kalem.kosul, kalem.kosulSon)} data-gozden-karar>
           {kalem.karar === "bekliyor" && (
             <option value="bekliyor" disabled>
               {t(KARAR_ADI.bekliyor)}

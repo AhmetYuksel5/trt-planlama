@@ -631,7 +631,7 @@
   `-metin`), değişiklik yalnız o postaya, şablon değişmez; "Şablona dön" (`data-takdir-sifirla`) geri
   alır; gidince izde (`takdirBildirimi.konu`/`metin`) gönderilen hal. Weekly'nin penceresinde de.
   Test `testler/takdir.cjs`.
-  Weekly'de de (kullanıcı: kesinleşen haftanın ⋯ menüsünde "Kabul edilen
+  Weekly'de de (kullanıcı: ⋯ menüsünde "Kabul edilen
   paketler", dilediğine posta; gönderilmeyen Next Day hazırlanırken karşıma
   çıksın; `haftalik/Takdir.tsx → HaftalikTakdirPenceresi`): kabul edilen
   (şartlı değil), muhabiri belli, yalnız canlı olmayan kalemler gün sırasıyla
@@ -643,8 +643,14 @@
   Weekly paketi "Sıradaki" kartında "Weekly · n paketin postası gitmedi"
   (`bildirilmemisHaftalik`, `data-haftalik-takdir`), basınca planın bildirim
   sayfası. Reddedilene posta yok; muhabir önerisinin sayfasında görür.
-  Test `testler/haftalik-takdir.cjs`. Kesinleşmiş haftanın toplantı
-  görünümünde de (kullanıcı: geri bildirim orada da olsun, e-posta ikonu,
+  Test `testler/haftalik-takdir.cjs`. Toplantıdan önce de (kullanıcı: toplantıdan önce onaylanan paketlerin
+  postası gönderilebilsin): günü olan pakete "Kabul" verilmesi yeter, haftanın kesinleşmesi beklenmez. Paketsiz
+  gelişme ve günsüz (Stok) kalem kesinleşince. Zarf kalemin kartında (klasik ve Modern), pencere ⋯'de; paket yine
+  kesinleşmede doğar, izi taşır. Gelişmeye bağlı PKG'nin muhabiri, önerisi ve metni gelişmesinden
+  (`haftalik.ts → kalemMuhabiri`, paketi açanla aynı kural; `takdir.ts → postaKalemi`), o gelişme ayrıca listelenmez.
+  Postası gitmiş kalemin kabulü geri alınırken, reddedilirken ya da silinirken sorulur (`postaliyiBirakir`); muhabiri
+  değişirse iz düşer, zarf yeniden açılır (`eylemler.ts → eskiPostaIziniDus`). Test `testler/haftalik-erken-posta.cjs`.
+  Toplantı görünümünde de (kullanıcı: geri bildirim orada da olsun, e-posta ikonu,
   basınca onaylansın gitsin): kabul edilen paketin satırının solunda zarf
   (`haftalik/Takdir.tsx → KalemPostaDugmesi`, `.kalem-posta`; belge sağdan
   sola, satırın sonu boş): onay sorulur, tek posta aynı şablonla gider,

@@ -4082,6 +4082,7 @@ const M = {
   tkHepsi: m("Hepsini seç", "تحديد الكل", "Select all"),
   tkHicbiri: m("Seçimi kaldır", "إلغاء التحديد", "Clear selection"),
   tkGonder: m("Gönder ({n})", "إرسال ({n})", "Send ({n})"),
+  tkPostaGittiOnay: m("Muhabire görev postası gönderildi. Devam edilsin mi?", "أُرسل بريد التكليف إلى المراسل. هل تريد المتابعة؟", "The assignment email was already sent to the correspondent. Continue?"),
   tkGonderOnay: m("{n} muhabire PKG geri bildirimi gönderilsin mi?", "هل يُرسل بريد التكليف إلى {n} من المراسلين؟", "Send the assignment email to {n} correspondents?"),
   htHatirlatma: m("Hatırlatma", "تذكير", "Reminder"),
   htNot: m("Not (isteğe bağlı)", "ملاحظة (اختيارية)", "Note (optional)"),

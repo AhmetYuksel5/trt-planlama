@@ -28,7 +28,7 @@ import { GelismeProgrami, GelismeTeamSatirlari, IkonDugme } from "../nextday/Bol
 import { DosyaAraclari, DosyaBilgisi, HizliKalem, useDosyaPenceresi } from "../haftalik/Dosya";
 import { YzKisaltSerit } from "../../bilesenler/YzKisalt";
 import { KararNotlari } from "../haftalik/Kalem";
-import { KalemPostaDugmesi } from "../haftalik/Takdir";
+import { KalemPostaDugmesi, postaliyiBirakir } from "../haftalik/Takdir";
 import { GunCanliNafize, GunEkleDugmeleri, gunCanlilari, gunNafizeleri } from "../haftalik/CanliNafize";
 import { BelgeSatiri, CiktiAraclari, EkleCubugu, EkleDugmesi, SatirSeridi, YerindeMetin, onayla } from "./Parcalar";
 
@@ -164,13 +164,13 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
                       etiket={t(x.ad)}
                       ton={k.karar === x.karar ? "secili" : ""}
                       // Seçili karara yeniden basmak kararı kaldırır (plan ekranındaki gibi); şartlı kabul önce koşulun formu.
-                      onClick={() => (k.karar === x.karar ? kalemKarar(ben, hafta.id, k.id, "bekliyor") : x.karar === "sartli" ? setKosulAcik(true) : kalemKarar(ben, hafta.id, k.id, x.karar))}
+                      onClick={() => (k.karar === x.karar ? postaliyiBirakir(k, t) && kalemKarar(ben, hafta.id, k.id, "bekliyor") : x.karar === "sartli" ? setKosulAcik(true) : postaliyiBirakir(k, t, x.karar) && kalemKarar(ben, hafta.id, k.id, x.karar))}
                     />
                   ))}
                 {notYazar && <IkonDugme ikon={<MessageSquarePlus size={15} />} etiket={t("kararNotuEkTalep")} onClick={() => setNotAcik(true)} />}
               </>
             }
-            cikar={onayla(t("silinsinMi"), () => kalemSil(ben, hafta.id, k.id))}
+            cikar={onayla(t(k.takdirBildirimi ? "tkPostaGittiOnay" : "silinsinMi"), () => kalemSil(ben, hafta.id, k.id))}
           />
         )
         )
@@ -188,8 +188,8 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
           onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && ts.sec(k.id),
         })}
       >
-        {/* Kesinleşen haftada kabul edilen paketin görevlendirme postası satırın solunda. */}
-        {ts && hafta.durum === "kesinlesti" && <KalemPostaDugmesi hafta={hafta} kalem={k} />}
+        {/* Kabul edilen paketin görevlendirme postası satırın solunda; toplantıda kabulle birlikte de. */}
+        {ts && <KalemPostaDugmesi hafta={hafta} kalem={k} />}
         {asil && kalemMasaEtiketi(k, v) && (
           <p className="alt-baslik" data-kalem-masa>
             {kalemMasaEtiketi(k, v)}

@@ -9,7 +9,7 @@ import { aylar, kalemSatiri, masrafMetni, paketSatiri, postaTablosu, type TabloS
 import { paketinMasasi } from "./yetki";
 import { disMuhabirMi, icMuhabirMi } from "./yapi";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Oneri, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
-import { gundemde, kalemKesin, kalemTeslimGunu } from "./haftalik";
+import { gundemde, kalemKesin, kalemMuhabiri, kalemPaketli, kalemTeslimGunu, kararGerekir } from "./haftalik";
 
 /*
  * Takdir bildirimi (kullanıcı: plan onaylanınca kabul edilen paketin
@@ -273,17 +273,35 @@ export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildi
  * yalnız canlı değil. Muhabir kalemin ilki: doğan paketin muhabiri de o.
  * Reddedilenlere posta yok; muhabir önerisinin sayfasında görüyor.
  */
-// Günü olan kalem Weekly kesinleşince, günsüz kalem Stok kesinleşince (kalemKesin).
 /*
- * Görev postası gidecek kalemler: kesinleşmiş, kabul edilmiş, muhabiri belli. Doğan paketlerinin hepsi iptal
+ * Görev postası gidecek kalemler: kabul edilmiş, muhabiri belli. Günü olan paket toplantıdan önce de (kullanıcı:
+ * toplantıdan önce onaylanan paketin postası gönderilebilsin): kabul yeter, haftanın kesinleşmesi beklenmez. Paketsiz
+ * gelişme ve günsüz (Stok) kalem kesinleşince. Doğan paketlerinin hepsi iptal
  * edilmiş kalem düşer (kullanıcı: üretimden iptal edilen paket görev postası listesinde kalıyordu).
+ * Gelişmesine bağlı PKG'si olan gelişme listede yok: iş o PKG'nin, muhabire iki posta gitmesin.
  */
 export const haftalikTakdirKalemleri = (h: HaftalikPlan, d: Pick<Durum, "paketler">): HaftalikKalem[] =>
-  h.kalemler.filter((k) => {
-    if (!(kalemKesin(h, k) && gundemde(k) && k.karar === "kabul" && !!k.muhabirler[0] && !k.muhabirTbc && (k.tur !== "haber" || !k.bicimler.length || k.bicimler.some((b) => b !== "canli")))) return false;
-    const pk = d.paketler.filter((p) => p.haftalikKalemId === k.id);
-    return !pk.length || pk.some((p) => p.durum !== "iptal");
-  });
+  h.kalemler
+    .filter((k) => {
+      if (!((kalemKesin(h, k) || kararGerekir(k)) && gundemde(k) && k.karar === "kabul" && !k.muhabirTbc && (k.tur !== "haber" || !k.bicimler.length || k.bicimler.some((b) => b !== "canli")))) return false;
+      if (!postaKalemi(h, k).muhabirler[0]) return false;
+      if (!kalemPaketli(k) && h.kalemler.some((x) => x.gelismeKalemId === k.id && kalemPaketli(x))) return false;
+      const pk = d.paketler.filter((p) => p.haftalikKalemId === k.id);
+      return !pk.length || pk.some((p) => p.durum !== "iptal");
+    })
+    .map((k) => postaKalemi(h, k));
+
+/*
+ * Kalemin postadaki hali: gelişmeye bağlı PKG'nin muhabiri, önerisi ve metni gelişmede yazılı (paket de oradan doğuyor);
+ * posta boş muhabirle ve ayrıntısız gitmesin.
+ */
+const postaKalemi = (h: HaftalikPlan, k: HaftalikKalem): HaftalikKalem => {
+  if (!kalemPaketli(k)) return k;
+  const m = kalemMuhabiri(h, k);
+  const gelisme = k.gelismeKalemId ? h.kalemler.find((x) => x.id === k.gelismeKalemId) : undefined;
+  if ((k.muhabirler[0] || !m) && !gelisme) return k;
+  return { ...k, muhabirler: k.muhabirler[0] || !m ? k.muhabirler : [m], oneriId: k.oneriId ?? gelisme?.oneriId, metin: k.metin.trim() ? k.metin : (gelisme?.metin ?? "") };
+};
 
 /** Postası gitti mi: kalemde ya da doğan pakette (Next Day'den gönderilmiş de olabilir). */
 export const kalemBildirimi = (d: Pick<Durum, "paketler">, k: HaftalikKalem) =>
@@ -312,9 +330,11 @@ const kalemAlanlari = (d: Durum, k: HaftalikKalem, gonderen?: Kisi): Record<stri
 };
 
 export const kalemTakdirEpostasi = (d: Durum, k: HaftalikKalem, gonderen?: Kisi, s?: GeriBildirimSablonu): TakdirEpostasi => {
+  const hafta = d.haftalik.find((h) => h.kalemler.some((x) => x.id === k.id));
+  if (hafta) k = postaKalemi(hafta, k);
   // Günsüz (Stok ve programlar) kalem kurumun stok görevlendirmesiyle (kullanıcı); günü olan PKG geri bildirimiyle.
   // Günü olan Ekonomi, Spor ve Programlar kalemi stok görevlendirmesinin şablonuyla, tablo yerine bilgi satırları.
-  if (!k.tarih) return stokGorevEpostasi(d, k, d.haftalik.find((h) => h.kalemler.some((x) => x.id === k.id))?.id, gonderen, s);
+  if (!k.tarih) return stokGorevEpostasi(d, k, hafta?.id, gonderen, s);
   const masraf = paketMasrafi(d, d.paketler.find((p) => p.haftalikKalemId === k.id && p.durum !== "iptal"), k.oneriId);
   const a = { ...kalemAlanlari(d, k, gonderen), masraf };
   // Masa önerinin son halinden (stokGorevEpostasi'ndaki kural).

@@ -8,6 +8,7 @@ import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, 
 import { Icerik, Pencere, Rozet, TbcKutusu, TurRozeti, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { BICIM_ADI, INHOUSE, TBC, TUR_ADI, kisiAr, muhabirUnvani, satir, sehirAdi, sehirAr } from "../../etiketler";
+import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
 import { kalemKarar, kalemKararNotu, kalemKaydet, kalemSil, type KalemGirdisi } from "../../eylemler";
 import { gundemde, haftaGunleri, kalemIcerigiVar, kalemKilitli, haftaninDosyalari, teslimGunuSorulur, kalemPaketParcalari } from "../../haftalik";
 import { BICIMLER, SECILEN_TURLER, baslikBul, kisiBul, oneriBul, paketBul, planBul, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Karar, type Kisi } from "../../veri";
@@ -506,6 +507,8 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
           )}
         </div>
         <div className="islemler">
+          {/* Kabul edilen paketin görev postası kartından (kullanıcı: toplantıdan önce de gönderilebilsin). */}
+          <KalemPostaDugmesi hafta={hafta} kalem={kalem} />
           {satirda && oneri && <OneriyiAc oneriId={oneri.id} kisa />}
           {pkgEkle && duzenler && (
             <span data-gelisme-pkg-ekle={kalem.id}>
@@ -520,7 +523,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
                 ikon={<Trash2 size={15} />}
                 etiket={t("sil")}
                 ton="kotu-yazi"
-                onClick={() => confirm(t("silinsinMi")) && kalemSil(ben, hafta.id, kalem.id)}
+                onClick={() => (kalem.takdirBildirimi ? postaliyiBirakir(kalem, t) : confirm(t("silinsinMi"))) && kalemSil(ben, hafta.id, kalem.id)}
               />
             </>
           )}
@@ -557,7 +560,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
                   data-karar-dugme={k.karar}
                   // Şartlı kabul koşulsuz verilmiyor: önce koşulun formu.
                   // Ret sebebi sorulur (kullanıcı).
-                  onClick={() => (!secili && k.karar === "sartli" ? setKosulFormu(true) : !secili && k.karar === "ret" ? setRetFormu(true) : kalemKarar(ben, hafta.id, kalem.id, secili ? "bekliyor" : k.karar))}
+                  onClick={() => (!secili && k.karar === "sartli" ? setKosulFormu(true) : !secili && k.karar === "ret" ? setRetFormu(true) : postaliyiBirakir(kalem, t, secili ? "bekliyor" : k.karar) && kalemKarar(ben, hafta.id, kalem.id, secili ? "bekliyor" : k.karar))}
                 >
                   <Ikon size={satirda ? 15 : 14} /> {!satirda && t(k.ad)}
                   {kisayol && <kbd>{i + 1}</kbd>}
@@ -661,6 +664,7 @@ export function RetFormu({ ben, hafta, kalem, kapat }: { ben: Kisi; hafta: Hafta
   const { t } = useDil();
   const [sebep, setSebep] = useState(kalem.kararNotu ?? "");
   const kaydet = () => {
+    if (!postaliyiBirakir(kalem, t, "ret")) return;
     if (sebep.trim() !== (kalem.kararNotu ?? "")) kalemKararNotu(ben, hafta.id, kalem.id, { kararNotu: sebep, ekTalep: kalem.ekTalep ?? "" });
     if (kalemKarar(ben, hafta.id, kalem.id, "ret")) kapat();
   };
@@ -707,7 +711,7 @@ export function KararSecici({ ben, hafta, kalem, hazirla, adli = false }: { ben:
               const hedef = kalem ?? hazirla?.();
               if (!hedef) return bildir(t("sttKaydedilemedi"));
               if (!secili && (k.karar === "sartli" || k.karar === "ret")) setAcik({ tur: k.karar, kalem: hedef });
-              else if (kalemKarar(ben, hafta.id, hedef.id, secili ? "bekliyor" : k.karar)) bildir(t("bKaydedildi"));
+              else if (postaliyiBirakir(hedef, t, secili ? "bekliyor" : k.karar) && kalemKarar(ben, hafta.id, hedef.id, secili ? "bekliyor" : k.karar)) bildir(t("bKaydedildi"));
             }}
           >
             <Ikon size={14} />
@@ -739,7 +743,7 @@ export function KosulFormu({ ben, hafta, kalem, kapat }: { ben: Kisi; hafta: Haf
         {t("kosulSon")}
         <TarihGirdisi value={son} onChange={(e) => setSon(e.target.value)} min={bugun()} data-kosul-son />
       </label>
-      <FormAlt kapat={kapat} devre={!kosul.trim()} kaydet={() => kalemKarar(ben, hafta.id, kalem.id, "sartli", kosul, son || undefined) && kapat()} />
+      <FormAlt kapat={kapat} devre={!kosul.trim()} kaydet={() => postaliyiBirakir(kalem, t, "sartli") && kalemKarar(ben, hafta.id, kalem.id, "sartli", kosul, son || undefined) && kapat()} />
     </div>
   );
 }

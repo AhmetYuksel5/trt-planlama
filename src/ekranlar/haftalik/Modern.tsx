@@ -14,6 +14,7 @@ import { haftalikDuzenler, kararVerebilir, toplantiNotuGorur, yapabilir } from "
 import { nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
 import { AcikPencere, gunCanlilari, gunNafizeleri, type Acik as CnAcik } from "./CanliNafize";
 import { useDosyaPenceresi } from "./Dosya";
+import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
 import { KalemFormu, KararNotlari, KararNotuFormu, KararSecici } from "./Kalem";
 import { AnaDosyalar, AyliktanBolumu, GelenOneriler, GundemeEkle, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
 import { gunOzelNafizeleri, gunOzelPaketleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
@@ -295,7 +296,7 @@ function MhDosya({
         {ekle}
         {ikon(<Pencil size={15} />, t("duzenle"), () => setForm({ tur: "duzen", kalem: k }))}
         {karar && ikon(<MessageSquare size={15} />, t("kararNotu"), () => setForm({ tur: "not", kalem: k }))}
-        {ikon(<Trash2 size={15} />, t("sil"), () => confirm(t("silinsinMi")) && kalemSil(ben, hafta.id, k.id))}
+        {ikon(<Trash2 size={15} />, t("sil"), () => (k.takdirBildirimi ? postaliyiBirakir(k, t) : confirm(t("silinsinMi"))) && kalemSil(ben, hafta.id, k.id))}
       </>
     ) : null;
   // Telefonda satırın işlevleri yalnız dokunulan (etkin) satırda (kullanıcı: kartın yarısı düğmeydi).
@@ -320,11 +321,11 @@ function MhDosya({
             "e-pkg",
             <>
               {satir(kalemPaketParcalari(v, k).yer, kalemStrapYazisi(k), k.inhouse ? kalemPaketParcalari(v, k).muhabir : muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(v, id))), k.muhabirTbc))}
-              {karar && hafta.durum !== "hazirlik" && (
-                <span className="mh-karar">
-                  <KararSecici ben={ben} hafta={hafta} kalem={k} adli={telefon} />
-                </span>
-              )}
+              {/* Karar hazırlıkta da (diğer görünümlerdeki gibi); kabul edilenin görev postası yanında. */}
+              <span className="mh-karar">
+                {karar && <KararSecici ben={ben} hafta={hafta} kalem={k} adli={telefon} />}
+                <KalemPostaDugmesi hafta={hafta} kalem={k} />
+              </span>
               <KararNotlari kalem={k} />
               {/* Öneriden gelen PKG: diğer görünümlerdeki çip (kullanıcı: Modern'de de görünsün). */}
               {k.oneriId && (

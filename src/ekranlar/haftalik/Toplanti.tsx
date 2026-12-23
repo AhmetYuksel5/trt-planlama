@@ -1,3 +1,4 @@
+import { postaliyiBirakir } from "./Takdir";
 import { BekleyenListesi } from "../../bilesenler/BekleyenListesi";
 import { useEkranKaydi } from "../../asistan/ekran";
 import { Check, ChevronDown, ChevronUp, Pencil, Trash2 } from "lucide-react";
@@ -94,7 +95,7 @@ export default function HaftalikToplanti({ ben, hafta }: { ben: Kisi; hafta: Haf
       } else if (secili && karar && TUS_KARAR[e.key]) {
         e.preventDefault();
         const yeni = TUS_KARAR[e.key];
-        if (!kalemKarar(ben, hafta.id, secili.id, yeni)) return;
+        if (!postaliyiBirakir(secili, t, yeni) || !kalemKarar(ben, hafta.id, secili.id, yeni)) return;
         // Kararla belgedeki sıradaki kaleme; "Karar bekleyen"de sıradaki karar bekleyene.
         if (yeni !== "bekliyor") sec(liste.slice(i + 1).find((id) => suzgec === "hepsi" || sira.find((k) => k.id === id)?.karar === "bekliyor"));
       } else if (secili && karar && (e.key === "2" || e.key === "4")) {

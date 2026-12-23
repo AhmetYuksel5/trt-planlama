@@ -1,7 +1,7 @@
 import { Mail, MailCheck } from "lucide-react";
 import { useState } from "react";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
-import { saatYaz, useDil } from "../../dil";
+import { saatYaz, useDil, type Anahtar } from "../../dil";
 import { haftalikTakdirBildirildi, kalemProgramiSec, oneriProgramiSec } from "../../eylemler";
 import { kalemAdi } from "../../haftalik";
 import { GERCEK } from "../../kip";
@@ -9,7 +9,7 @@ import { useBen } from "../../oturum";
 import { postaGonder } from "../../posta-kapi";
 import { muhabirAdresleri } from "../../muhabirIletisim";
 import { haftalikTakdirKalemleri, kalemBildirimi, kalemTakdirEpostasi, postaGovdesi, postaProgrami, ekonomiCcEksik, takdirAdresi, type TakdirEpostasi } from "../../takdir";
-import { getir, kisiBul, oneriBul, useVeri, type Durum, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
+import { getir, kisiBul, oneriBul, useVeri, type Durum, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { yapabilir } from "../../yetki";
 import { TakdirListesi, type TakdirSatiri } from "../nextday/Takdir";
 
@@ -124,15 +124,22 @@ export function ZarfDugmesi({
   );
 }
 
-/* Kesinleşmiş haftanın kabul edilen kalemi. */
+/*
+ * Postası gitmiş paketin kabulü geri alınıyor ya da kaydı siliniyor: muhabir görevi almış, sessizce düşmesin.
+ * Kabulde kalan karar sormaz.
+ */
+export const postaliyiBirakir = (k: Pick<HaftalikKalem, "takdirBildirimi">, t: (a: Anahtar) => string, karar?: Karar) => !k.takdirBildirimi || karar === "kabul" || confirm(t("tkPostaGittiOnay"));
+
+/* Kabul edilen kalem: kesinleşmiş haftada, günü olan pakette toplantıdan önce de. */
 export function KalemPostaDugmesi({ hafta, kalem }: { hafta: HaftalikPlan; kalem: HaftalikKalem }) {
   const v = useVeri();
   const ben = useBen();
-  if (!ben || !yapabilir(ben, "haftalikDuzenle") || !haftalikTakdirKalemleri(hafta, v).some((k) => k.id === kalem.id)) return null;
+  const posta = haftalikTakdirKalemleri(hafta, v).find((k) => k.id === kalem.id);
+  if (!ben || !yapabilir(ben, "haftalikDuzenle") || !posta) return null;
   return (
     <ZarfDugmesi
       gitti={kalemBildirimi(v, kalem)}
-      muhabirId={kalem.muhabirler[0]}
+      muhabirId={posta.muhabirler[0]}
       eposta={(d, g) => kalemTakdirEpostasi(d, d.haftalik.find((h) => h.id === hafta.id)?.kalemler.find((x) => x.id === kalem.id) ?? kalem, g)}
       isaretle={(b, e) => haftalikTakdirBildirildi(b, hafta.id, kalem.id, e)}
     />

@@ -379,7 +379,8 @@
 - Karar hazırlıkta da verilir (kullanıcı: gün gündemine eklenen paket toplantıdan önce de onaylanabilsin;
   `yetki.ts → kararVerebilir` haftanın durumuna bakmaz, yalnız Plan yetkilerinin `hfKarar`'ı): karar
   kalemde durur, toplantıda yerinde gelir ve değiştirilebilir, kesinleşmede işlenir (paket o zaman
-  doğar). Plan ekranında, belgede ve stok tablosunda aynı. "Kalanları kabul et" yalnız toplantıda.
+  doğar). Plan ekranında (Modern dahil), belgede ve stok tablosunda aynı. Kabul edilen günlü paketin görev postası da
+  toplantıdan önce gönderilir (posta-cagri.md). "Kalanları kabul et" yalnız toplantıda.
   Test `testler/haftalik-hazirlik-karar.cjs`.
 
 ### Şartlı kabul
