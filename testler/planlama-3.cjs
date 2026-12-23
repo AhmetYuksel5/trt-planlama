@@ -107,7 +107,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok(oz && pkgMadde.length === pkgSay && !(oz.paketOnerileri ?? []).length && d2.canliYayinlar.filter((c) => c.ozelId === oz.id).length === canliSay, `PKG o günün yapılacak maddesi (eski paket önerisi yok), LIVE nafize (canlı yayın) oldu (${pkgSay}/${canliSay})`);
   ok(pkgMadde.every((h) => olay.gunler.some((g) => g.tarih === h.gun)), "PKG maddeleri kendi günlerinde");
   ok(d2.canliYayinlar.filter((c) => c.ozelId === oz.id).every((n) => olay.gunler.some((g) => g.tarih === n.tarih)), "nafizeler kendi günlerinde");
-  ok(oz.hazirlik.length >= olay.ekip.length + 1 && oz.hazirlik.some((h) => h.metin.startsWith("DEPLOYMENT")), "ekip ve görevlendirme yapılacaklarda");
+  ok(oz.hazirlik.length >= olay.ekip.length + 1 && oz.hazirlik.some((h) => h.metin.includes("DEPLOYMENT")), "ekip ve görevlendirme yapılacaklarda");
 
   // 4. Çok günlü olay Weekly'de gün gün
   const h = d2.haftalik.find((x) => x.durum !== "kesinlesti" && olay.gunler.filter((g) => g.tarih >= x.baslangic).length > 1);

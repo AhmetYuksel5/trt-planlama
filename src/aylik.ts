@@ -3,7 +3,7 @@ import { metin, type Anahtar } from "./dil";
 import { haftaSonu } from "./haftalik";
 import { gunEkle } from "./tarih";
 import { ciktiDili } from "./ornekDili";
-import { AYLIK_EKIP_GOREVLERI, AYLIK_ISLERI, type AylikEkip, type AylikEtiketi, type AylikIsi, type AylikOlay, type AylikPlan, type AylikSatirTuru, type Bicim, type Durum, type HaftalikPlan, type IcerikTuru, type TeamUyesi } from "./veri";
+import { AYLIK_EKIP_GOREVLERI, AYLIK_GOREV_TURLERI, AYLIK_ISLERI, type AylikGorevTuru, type AylikEkip, type AylikEtiketi, type AylikIsi, type AylikOlay, type AylikPlan, type AylikSatirTuru, type Bicim, type Durum, type HaftalikPlan, type IcerikTuru, type TeamUyesi } from "./veri";
 
 /*
  * Aylık planın okuma kuralları. Saklanmaz, kayıttan hesaplanır: olayların
@@ -84,6 +84,10 @@ export const IS_KODU: Record<AylikIsi, string> = { deployment: "DEPLOYMENT", liv
 /** Olayda yapılacak işler; eski kaydın DEPLOYMENT kategorisi ve görevlendirme günleri de Deployment sayılır. */
 export const olayIsleri = (o: { isler?: AylikIsi[]; etiketler: AylikEtiketi[]; gorev?: AylikOlay["gorev"] }): AylikIsi[] =>
   AYLIK_ISLERI.filter((i) => o.isler?.includes(i) || (i === "deployment" && (!!o.gorev || o.etiketler.includes("disGorev"))));
+export const GOREV_KODU: Record<AylikGorevTuru, string> = { dis: "EXTERNAL DEPLOYMENT", ic: "INTERNAL DEPLOYMENT" };
+/** Görevlendirmenin kodu türüyle; türü seçilmemiş eski kayıtta yalnız DEPLOYMENT. */
+export const gorevKodu = (o: Pick<AylikOlay, "gorev">) => (o.gorev?.tur ? GOREV_KODU[o.gorev.tur] : IS_KODU.deployment);
+export const isKodlari = (o: AylikOlay): string[] => olayIsleri(o).map((i) => (i === "deployment" ? gorevKodu(o) : IS_KODU[i]));
 /** Kategoriler; eski kayıttaki DEPLOYMENT dışında (o artık iş). */
 export const olayKategorileri = (o: { etiketler: AylikEtiketi[] }) => o.etiketler.filter((e) => e !== "disGorev");
 
@@ -109,6 +113,10 @@ export const kapsamOzeti = (o: AylikOlay): string => [...new Set([...o.gunler.fl
 
 /** Belgenin sonundaki görevlendirme tablosu, gidiş sırasıyla. */
 export const gorevler = (p: AylikPlan | undefined) => olaylar(p).filter((o) => olayIsleri(o).includes("deployment")).sort((a, b) => (a.gorev?.gidis ?? a.tarih).localeCompare(b.gorev?.gidis ?? b.tarih));
+
+/** Görevlendirmeler türe göre: önce yurt dışı, sonra yurt içi, en sonda türü seçilmemiş eski kayıtlar; boş küme yok. */
+export const gorevKumeleri = (p: AylikPlan | undefined): { tur?: AylikGorevTuru; olaylar: AylikOlay[] }[] =>
+  [...AYLIK_GOREV_TURLERI, undefined].map((tur) => ({ tur, olaylar: gorevler(p).filter((o) => o.gorev?.tur === tur) })).filter((k) => k.olaylar.length);
 
 /** Weekly kaleminin biçimleri olayın satırlarından (PKG → pkg, LIVE → canli, Walk & Talk). */
 export const olayBicimleri = (o: AylikOlay, gunler = o.gunler) => {
@@ -145,7 +153,7 @@ export function olaydanOzele(o: AylikOlay, ekipAdi: (e: AylikEkip) => string): O
       else g.hazirlik.push({ metin: [SATIR_KODU[s.tur], metin].filter(Boolean).join(" · "), gun: gun.tarih });
     }
   for (const e of o.ekip) g.hazirlik.push({ metin: `${aylikGorevAdi(e.gorev)}: ${e.tbc ? "TBC" : ekipAdi(e)}` });
-  if (o.gorev?.gidis || o.gorev?.donus) g.hazirlik.push({ metin: `DEPLOYMENT: ${o.gorev.gidis ?? "?"} – ${o.gorev.donus ?? "?"}` });
+  if (o.gorev?.gidis || o.gorev?.donus) g.hazirlik.push({ metin: `${gorevKodu(o)}: ${o.gorev.gidis ?? "?"} – ${o.gorev.donus ?? "?"}` });
   return g;
 }
 
@@ -195,13 +203,13 @@ export function olaydanKalem(o: AylikOlay, gun: string, gunSayisi: number, ekipA
   const muhabirler = o.ekip.filter((e) => e.gorev === "muhabir" && e.kisiId).map((e) => e.kisiId!);
   const bicimler = olayBicimleri(o, gunler) as Bicim[];
   // Görevlendirme günleri nota yalnız kayıtlı kişi yoksa yazılır (varsa muhabir hareketinde); o satır yoksa DEPLOYMENT kodu.
-  const gorevGunleri = (o.gorev?.gidis || o.gorev?.donus) && !o.ekip.some((e) => e.kisiId) ? `DEPLOYMENT: ${o.gorev.gidis ?? "?"} – ${o.gorev.donus ?? "?"}` : "";
+  const gorevGunleri = (o.gorev?.gidis || o.gorev?.donus) && !o.ekip.some((e) => e.kisiId) ? `${gorevKodu(o)}: ${o.gorev.gidis ?? "?"} – ${o.gorev.donus ?? "?"}` : "";
   const notlar = [
     // Takdiri günler Weekly'de de belli olsun (kullanıcı).
     o.tarihTbc ? "DATE TBC" : "",
     o.not?.trim(),
     ...satirlar.filter((x) => !["pkg", "live", "walktalk"].includes(x.tur)).map((x) => [SATIR_KODU[x.tur], x.metin.trim()].filter(Boolean).join(" · ")),
-    [...(olayIsleri(o).includes("deployment") && !gorevGunleri ? [IS_KODU.deployment] : []), ...olayKategorileri(o).filter((e) => e !== "ekonomi").map((e) => ETIKET_KODU[e])].join(" · "),
+    [...(olayIsleri(o).includes("deployment") && !gorevGunleri ? [gorevKodu(o)] : []), ...olayKategorileri(o).filter((e) => e !== "ekonomi").map((e) => ETIKET_KODU[e])].join(" · "),
     // Kurumun tablosundaki gibi 20.12.2026.
     o.kapsamBas || o.kapsamBit ? `${ct("مدة التغطية")}: ${[o.kapsamBas, o.kapsamBit].filter((x): x is string => !!x).map((x) => x.split("-").reverse().join(".")).join(" – ")}` : "",
     ...olayBaglantilari(o),

@@ -1929,6 +1929,8 @@ export type AylikEtiketi = (typeof AYLIK_ETIKETLERI)[number];
  * seçilsin). Eski kayıtta "disGorev" etiketi: okuma `aylik.ts → olayIsleri`.
  */
 export const AYLIK_ISLERI = ["deployment", "live", "package"] as const;
+export const AYLIK_GOREV_TURLERI = ["dis", "ic"] as const;
+export type AylikGorevTuru = (typeof AYLIK_GOREV_TURLERI)[number];
 export type AylikIsi = (typeof AYLIK_ISLERI)[number];
 export const AYLIK_KATEGORILERI = AYLIK_ETIKETLERI.filter((e) => e !== "disGorev");
 export const AYLIK_EKIP_GOREVLERI = ["muhabir", "kameraman", "sunucu", "yapimci"] as const;
@@ -1977,8 +1979,8 @@ export interface AylikOlay {
   gunler: AylikGun[];
   ekip: AylikEkip[];
   isler?: AylikIsi[];
-  /** Görevlendirme (kurumda iç/dış ayrımı yok): belgenin sonundaki tablo bundan. */
-  gorev?: { gidis?: string; donus?: string };
+  /** Görevlendirme, yurt dışı ya da yurt içi (kullanıcı: External / Internal ayrımı); eski kayıtta türü yok. Belgenin sonundaki tablo bundan. */
+  gorev?: { tur?: AylikGorevTuru; gidis?: string; donus?: string };
   not?: string;
   /** Eski tek bağlantı; okuma `aylik.ts → olayBaglantilari`, kaydederken listeye geçer. */
   baglanti?: string;

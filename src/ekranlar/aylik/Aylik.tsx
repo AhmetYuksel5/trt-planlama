@@ -7,14 +7,14 @@ import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { Bos, Icerik, Kart, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { wordIndir } from "../../bilesenler/indir";
 import { aralikYaz, metin, tarihYaz, useDil } from "../../dil";
-import { ETIKET_KODU, IS_KODU, SATIR_KODU, aylikGorevAdi, ekipGruplari, gorevler, kapsamOzeti, olayBaglantilari, olayIsleri, olayKategorileri, olaylar, olaySonu } from "../../aylik";
+import { ETIKET_KODU, GOREV_KODU, IS_KODU, SATIR_KODU, aylikGorevAdi, ekipGruplari, gorevKumeleri, gorevler, isKodlari, kapsamOzeti, olayBaglantilari, olayIsleri, olayKategorileri, olaylar, olaySonu } from "../../aylik";
 import { EkipSatirDuzeni, OZEL_MUHABIR_GOREVI, bosEkipSatiri, ekipHazirGorevler, ekipSatiriAc, ekipSatiriKisileri, type EkipSatiri } from "../OzelEkip";
 import { kisiAr } from "../../etiketler";
 import { aylikDurum, aylikDuzenler, aylikOlayKaydet, aylikOlaySil, yillikOlayiAyligaAl, type AylikOlayGirdisi } from "../../eylemler";
 import { PlanSorumlusu } from "../../bilesenler/PlanSorumlusu";
 import { ayinYillikAdaylari, yillikTarihYaz } from "../../yillik";
 import { ayEkle, aySonu, bugun, gunEkle } from "../../tarih";
-import { AYLIK_EKIP_GOREVLERI, AYLIK_ISLERI, AYLIK_KATEGORILERI, AYLIK_SATIR_TURLERI, kisiBul, useVeri, type AylikEkip, type AylikGun, type AylikOlay, type AylikPlan, type Durum, type Kisi } from "../../veri";
+import { AYLIK_EKIP_GOREVLERI, AYLIK_GOREV_TURLERI, AYLIK_ISLERI, AYLIK_KATEGORILERI, AYLIK_SATIR_TURLERI, kisiBul, useVeri, type AylikEkip, type AylikGorevTuru, type AylikGun, type AylikIsi, type AylikOlay, type AylikPlan, type Durum, type Kisi } from "../../veri";
 import { planAdimiYapabilir } from "../../yetki";
 import { AdimYetkilileri } from "../organizasyon/PlanYetkileri";
 import { TakvimdenListe } from "../takvim/Planlarda";
@@ -142,8 +142,13 @@ export function Aylik({ ben, planId }: { ben: Kisi; planId?: string }) {
             ))}
           </AyBolumu>
           <AyBolumu no={3} baslik={t("ayGorevler")} sayi={gorev.length}>
-            {gorev.map((o) => (
-              <OlaySatiri key={o.id} o={o} d={v} ac={ac} gorev />
+            {gorevKumeleri(plan).map((k) => (
+              <div key={k.tur ?? "eski"} className="ay-gun-grubu" data-ay-gorev-kumesi={k.tur ?? ""}>
+                <h3 className="ay-gun-baslik">{t(k.tur ? `ayGorev_${k.tur}` : "ayGorevTuru")}</h3>
+                {k.olaylar.map((o) => (
+                  <OlaySatiri key={o.id} o={o} d={v} ac={ac} gorev />
+                ))}
+              </div>
             ))}
           </AyBolumu>
           {yillikAdaylari.length > 0 && (
@@ -218,7 +223,7 @@ export function EkleDugme({ metin: m, veri, tikla, birincil = false }: { metin: 
 function OlaySatiri({ o, d, ac, ozet = false, gorev = false }: { o: AylikOlay; d: Durum; ac?: (o: AylikOlay) => void; ozet?: boolean; gorev?: boolean }) {
   const { t, dil, ad } = useDil();
   const gunSayisi = o.gunler.filter((g) => g.satirlar.length).length;
-  const isler = olayIsleri(o);
+  const isler = isKodlari(o);
   const ekip = o.ekip.map((e) => (e.tbc ? "TBC" : e.ad || ad(kisiBul(d, e.kisiId ?? "")) || "TBC"));
   const ic = (
     <>
@@ -245,7 +250,7 @@ function OlaySatiri({ o, d, ac, ozet = false, gorev = false }: { o: AylikOlay; d
           {ekip.length > 0 && <Icerik>{ekip.join(virgul())}</Icerik>}
           {isler.length > 0 && (
             <span className="ay-kod" dir="ltr" data-ay-isler-yazi>
-              {isler.map((x) => IS_KODU[x]).join(" / ")}
+              {isler.join(" / ")}
             </span>
           )}
           {gorev && o.gorev && <span>{[o.gorev.gidis && tarihYaz(o.gorev.gidis, dil), o.gorev.donus && tarihYaz(o.gorev.donus, dil)].filter(Boolean).join(" → ")}</span>}
@@ -309,7 +314,6 @@ const AYRAC = "—----------------";
 export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum; belgeRef?: RefObject<HTMLElement | null> }) {
   const ol = olaylar(plan);
   const ana = ol.filter((o) => o.anaKapsam);
-  const gorev = gorevler(plan);
   const kodlar = (o: AylikOlay) =>
     olayKategorileri(o).length > 0 && (
       <>
@@ -392,7 +396,7 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
                   ))}
                   {olayIsleri(o).length > 0 && (
                     <p data-ay-belge-isler>
-                      <b dir="ltr">{olayIsleri(o).map((x) => IS_KODU[x]).join(" / ")}</b>
+                      <b dir="ltr">{isKodlari(o).join(" / ")}</b>
                     </p>
                   )}
                 </>
@@ -419,13 +423,13 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
           );
         })}
       </section>
-      {gorev.length > 0 && (
-        <section>
+      {gorevKumeleri(plan).map((k) => (
+        <section key={k.tur ?? "eski"} data-ay-gorev-tablosu={k.tur ?? ""}>
           <table className="ay-tablo">
             <thead>
               <tr>
                 <th colSpan={3}>
-                  **{metin("ayCiktiGorevler", ciktiDili()).replace("{ay}", ayAdiAr(plan.ay))}
+                  **{metin(k.tur ? `ayCiktiGorev_${k.tur}` : "ayCiktiGorevler", ciktiDili()).replace("{ay}", ayAdiAr(plan.ay))}
                 </th>
               </tr>
               <tr>
@@ -435,7 +439,7 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
               </tr>
             </thead>
             <tbody>
-              {gorev.map((o) => (
+              {k.olaylar.map((o) => (
                 <tr key={o.id}>
                   <td>
                     <b>{o.baslik}</b>
@@ -463,7 +467,7 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
             </tbody>
           </table>
         </section>
-      )}
+      ))}
     </article>
   );
 }
@@ -542,8 +546,8 @@ function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; ol
   const baglantiAlanlari = f.baglantilar ?? (olayBaglantilari(f).length ? olayBaglantilari(f) : [""]);
   const gecerli = !!f.baslik.trim() && !!f.tarih;
   const gunDegis = (tarih: string, satirlar: AylikGun["satirlar"]) => setF((x) => ({ ...x, gunler: gunleriKur(x).map((g) => (g.tarih === tarih ? { ...g, satirlar } : g)) }));
-  const isSec = (i: (typeof AYLIK_ISLERI)[number], secili: boolean) =>
-    setF((x) => ({ ...x, isler: AYLIK_ISLERI.filter((y) => (y === i ? secili : x.isler?.includes(y))), ...(i === "deployment" && { gorev: secili ? (x.gorev ?? {}) : undefined }) }));
+  const isSec = (i: AylikIsi, secili: boolean, tur?: AylikGorevTuru) =>
+    setF((x) => ({ ...x, isler: AYLIK_ISLERI.filter((y) => (y === i ? secili : x.isler?.includes(y))), ...(i === "deployment" && { gorev: secili ? { ...x.gorev, ...(tur && { tur }) } : undefined }) }));
   const kaydet = () => {
     if (aylikOlayKaydet(ben, { ...f, ...(!gunMu && { ekip: satirlardanEkip(ekip) }), gunler: gunler.filter((g) => g.satirlar.length) })) {
       bildir(t("bAyOlayKaydedildi"));
@@ -684,7 +688,14 @@ function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; ol
             <DuzenBolumu baslik={t("ayEkipBolum")} acik>
               <EkipSatirDuzeni satirlar={ekip} setSatirlar={setEkip} hazir={hazir} tbc />
               <div className="ay-etiketler" role="group" aria-label={t("ayEkipBolum")} data-ay-isler>
-                {AYLIK_ISLERI.map((x) => (
+                {/* Yurt dışı ve yurt içi birbirinin yerine geçer; türsüz DEPLOYMENT yalnız eski kayıtta, türü seçilene kadar. */}
+                {AYLIK_GOREV_TURLERI.map((x) => (
+                  <label key={x} className="secim">
+                    <input type="checkbox" checked={f.gorev?.tur === x} onChange={(e) => isSec("deployment", e.target.checked, x)} data-ay-is={`deployment-${x}`} />
+                    <span dir="ltr">{GOREV_KODU[x]}</span>
+                  </label>
+                ))}
+                {AYLIK_ISLERI.filter((x) => x !== "deployment" || (f.isler?.includes(x) && !f.gorev?.tur)).map((x) => (
                   <label key={x} className="secim">
                     <input type="checkbox" checked={!!f.isler?.includes(x)} onChange={(e) => isSec(x, e.target.checked)} data-ay-is={x} />
                     <span dir="ltr">{IS_KODU[x]}</span>

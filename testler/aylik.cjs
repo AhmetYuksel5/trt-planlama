@@ -39,9 +39,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await ikinci.locator("[data-ozel-ekip-gorev]").fill("المخرج");
   await ikinci.locator("[data-ozel-ekip-kisi-ad]").fill("مخرج تجريبي");
   ok((await p.locator("[data-ay-gidis]").count()) === 0, "Deployment seçilmeden gidiş-dönüş yok");
-  await p.check("[data-ay-is='deployment']");
+  await p.check("[data-ay-is='deployment-dis']");
+  await p.check("[data-ay-is='deployment-ic']");
+  ok(!(await p.isChecked("[data-ay-is='deployment-dis']")), "yurt içi seçilince yurt dışı kalkıyor");
+  await p.check("[data-ay-is='deployment-dis']");
   await p.check("[data-ay-is='live']");
-  ok((await p.locator("[data-ay-isler]").innerText()).split(/\s+/).filter(Boolean).join() === "DEPLOYMENT,LIVE,PKG", "işler: DEPLOYMENT, LIVE, PKG");
+  ok((await p.locator("[data-ay-isler]").innerText()).replace(/\s+/g, " ").trim() === "EXTERNAL DEPLOYMENT INTERNAL DEPLOYMENT LIVE PKG", "işler: External / Internal Deployment, Live, PKG");
   await p.fill("[data-ay-gidis]", gun);
   await p.locator(".ay-duzen button", { hasText: "Bağlantı" }).first().click();
   await p.locator("[data-ay-baglanti]").first().fill("https://ornek.example/bir");
@@ -51,7 +54,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.waitForTimeout(300);
   let d = await veri();
   const yeni = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.baslik === "مؤتمر المناخ");
-  ok(yeni && yeni.tarih === gun && yeni.gunler[0]?.satirlar[0]?.tur === "pkg" && yeni.ekip.some((e) => e.gorev === "muhabir" && e.tbc) && yeni.ekip.some((e) => e.gorev === "muhabir" && e.kisiId) && yeni.ekip.some((e) => e.gorev === "المخرج" && e.ad === "مخرج تجريبي") && yeni.isler.join() === "deployment,live" && yeni.gorev?.gidis === gun, "olay tek pencerede kaydedildi (kapsam, ekip TBC, görevlendirme) " + JSON.stringify(yeni));
+  ok(yeni && yeni.tarih === gun && yeni.gunler[0]?.satirlar[0]?.tur === "pkg" && yeni.ekip.some((e) => e.gorev === "muhabir" && e.tbc) && yeni.ekip.some((e) => e.gorev === "muhabir" && e.kisiId) && yeni.ekip.some((e) => e.gorev === "المخرج" && e.ad === "مخرج تجريبي") && yeni.isler.join() === "deployment,live" && yeni.gorev?.gidis === gun && yeni.gorev.tur === "dis", "olay tek pencerede kaydedildi (kapsam, ekip TBC, görevlendirme) " + JSON.stringify(yeni));
   ok((await p.locator("[data-ay-bolum='3'] [data-ay-olay]").count()) === 3, "görevlendirme 3. bölümde");
   ok(JSON.stringify(yeni?.baglantilar) === JSON.stringify(["https://ornek.example/bir", "https://ornek.example/iki"]), "iki bağlantı kaydedildi");
   await p.click("[data-ay-ekle='gun']");
@@ -63,10 +66,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(d.aylik.flatMap((a) => a.olaylar ?? []).some((o) => o.baslik === "يوم تجريبي" && o.tur === "gun"), "uluslararası gün kaydedildi");
   await p.click("[data-ay-gorunum='cikti']");
   ok((await p.locator("[data-ay-belge-olay]").count()) === 6, "çıktıda bütün olaylar");
-  ok((await p.locator(`[data-ay-belge-olay="${yeni.id}"] [data-ay-belge-isler]`).innerText()).trim() === "DEPLOYMENT / LIVE", "çıktıda işler ekibin altında");
+  ok((await p.locator(`[data-ay-belge-olay="${yeni.id}"] [data-ay-belge-isler]`).innerText()).trim() === "EXTERNAL DEPLOYMENT / LIVE", "çıktıda işler ekibin altında");
   ok((await p.locator(`[data-ay-belge-olay="${yeni.id}"]`).innerText()).includes("المخرج : مخرج تجريبي"), "çıktıda serbest görev");
   ok((await p.locator(".ay-belge h1").innerText()).includes("الخطة الشهرية المتوقعة"), "belge başlığı kurumun Arapçasıyla");
-  ok((await p.locator(".ay-tablo").count()) === 1, "tek görevlendirme tablosu");
+  ok((await p.locator("[data-ay-gorev-tablosu]").evaluateAll((l) => l.map((x) => x.getAttribute("data-ay-gorev-tablosu")).join())) === "dis,ic", "yurt dışı ve yurt içi tabloları ayrı");
   ok((await p.locator(".ay-baglanti").allInnerTexts()).join("|") === "https://ornek.example/bir|https://ornek.example/iki", "çıktıda bağlantılar alt alta, ayrı satırda");
   await p.click("[data-ay-gorunum='plan']");
   // Weekly: bu haftaya düşen olay gündeme alınır

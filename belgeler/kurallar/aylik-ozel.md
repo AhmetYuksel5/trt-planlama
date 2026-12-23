@@ -30,7 +30,7 @@
     (PKG / LIVE / WALK & TALK…). Bölümler: 1. ana kapsamlar (ayrı kayıt değil,
     `anaKapsam` işaretli olay; özet cümlesiyle), 2. öne çıkan olaylar ve
     etkinlikler (gün gün; olay ya da uluslararası gün, `AylikOlay.tur`), 3.
-    görevlendirmeler (olayın `gorev`'inden türer; kurumda iç/dış ayrımı yok).
+    görevlendirmeler (olayın `gorev`'inden türer; yurt dışı ve yurt içi ayrı).
   - "Plan" görünümü çalışma ekranı: üç numaralı bölüm, her birinin kendi "Ekle"
     düğmesi (türü eklendiği yer belirler), satıra basınca olayın tek düzenleme
     penceresi. Pencere şablonun başlıklarıyla alt alta: künye (kategori kodları
@@ -53,11 +53,14 @@
     satırları ve kişi kutucukları (`OzelEkip.tsx → EkipSatirDuzeni`, burada görev başına TBC işareti de).
     Kayıtta kişi kişi durur (`AylikOlay.ekip`), "المراسلون" `muhabir` koduyla, serbest görev adıyla
     (`aylik.ts → aylikGorevAdi`); çıktıda görev başına tek satır.
-  - DEPLOYMENT kategori değil (kullanıcı): ekibin altında DEPLOYMENT / LIVE / PKG tikle seçilir
+  - DEPLOYMENT kategori değil (kullanıcı): ekibin altında EXTERNAL DEPLOYMENT / INTERNAL DEPLOYMENT / LIVE / PKG tikle seçilir
     (`AylikOlay.isler`, `data-ay-is`), listede ve çıktıda ekibin yanında yazar. Deployment seçilince
     gidiş-dönüş açılır ve olay görevlendirme tablosuna girer. Live ve PKG, o türden kapsam satırı
     yoksa Weekly kaleminin biçimi olur. Eski kaydın `disGorev` etiketi Deployment okunur (`olayIsleri`);
     yıllık planda da yeni olaya verilmez.
+  - Görevlendirme yurt dışı ve yurt içi (kullanıcı: External / Internal ayrımı): `AylikOlay.gorev.tur`
+    ("dis" | "ic"), biri öbürünün yerine geçer. 3. bölüm ve çıktının tabloları türe göre ayrı
+    (`gorevKumeleri`). Türü olmayan eski kayıt DEPLOYMENT yazar, türü seçilince değişir; yerden tahmin edilmez.
   - DATE TBC (kullanıcı: aylık planda günler bazen kesin değil, takdiri): `AylikOlay.tarihTbc`,
     formda başlangıç ve bitişin yanında; yer, başlangıç, bitiş ve DATE TBC tek satırda dört kolon
     (`.ay-tarih-satiri`, dar ekranda iki). Listede, çıktıda ("(DATE TBC)"), Weekly'nin "Aylık plandan"
