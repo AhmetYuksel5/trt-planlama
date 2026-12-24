@@ -8601,6 +8601,9 @@ const aylikOlayYaz = (d: Durum, ben: Kisi, g: AylikOlayGirdisi): [Durum, string]
 };
 
 /* Onaylı ay planı düzenlenmez ("Hazırlığa al" açar); ekran düğmeyi gizliyordu ama eylem sormuyordu. */
+/* Olayın kaydını engelleyen onaylı ay: olayın günü o aya düşüyor ya da olay o ayda duruyor. Ekran sebebi buradan söyler (kullanıcı: kaydedilmiyor, nedeni yazmıyordu). */
+export const aylikKilitliPlan = (d: Pick<Durum, "aylik">, g: { id?: string; tarih?: string }): AylikPlan | undefined =>
+  d.aylik.find((a) => a.durum === "onayli" && ((!!g.tarih && a.ay === olayAyi(g.tarih)) || (!!g.id && !!a.olaylar?.some((o) => o.id === g.id))));
 const ayKilitli = (d: Durum, ay: string) => d.aylik.some((a) => a.ay === ay && a.durum === "onayli");
 const olayinAyiKilitli = (d: Durum, olayId?: string) => !!olayId && d.aylik.some((a) => a.durum === "onayli" && a.olaylar?.some((o) => o.id === olayId));
 
@@ -8608,8 +8611,8 @@ export const aylikOlayKaydet = (ben: Kisi, g: AylikOlayGirdisi): string | null =
   if (!aylikDuzenler(ben) || !g.baslik.trim() || !g.tarih) return null;
   if (ayKilitli(getir(), olayAyi(g.tarih)) || olayinAyiKilitli(getir(), g.id)) return null;
   const [y, id] = aylikOlayYaz(getir(), ben, g);
-  kaydet(aylikKalemleriEsitle(y, id));
-  return id;
+  // Yazılmadıysa (kayıt eşitlenmedi, izleme) pencere kapanıp yazılanlar gitmesin.
+  return kaydet(aylikKalemleriEsitle(y, id)) ? id : null;
 };
 
 export const aylikOlaySil = (ben: Kisi, olayId: string) => {
@@ -8659,8 +8662,7 @@ export const yillikOlayKaydet = (ben: Kisi, g: YillikOlayGirdisi): string | null
   let yillik = (d.yillik ?? []).map((p) => (p.olaylar.some((o) => o.id === id) && p.yil !== yil ? { ...p, olaylar: p.olaylar.filter((o) => o.id !== id) } : p));
   if (!yillik.some((p) => p.yil === yil)) yillik = [...yillik, { id: kimlik("yp"), yil, durum: "hazirlik", olaylar: [] } satisfies YillikPlan];
   yillik = yillik.map((p) => (p.yil !== yil ? p : { ...p, olaylar: p.olaylar.some((o) => o.id === id) ? p.olaylar.map((o) => (o.id === id ? temiz : o)) : [...p.olaylar, temiz] }));
-  kaydet(hareketYaz({ ...d, yillik }, { kisiId: ben.id, tip: "yillikOlayKaydedildi", veri: { yil, baslik: temiz.baslik } }));
-  return id;
+  return kaydet(hareketYaz({ ...d, yillik }, { kisiId: ben.id, tip: "yillikOlayKaydedildi", veri: { yil, baslik: temiz.baslik } })) ? id : null;
 };
 
 /* Silinen yıllık olayın aylıktaki hali kalır (aylıkta işlenmiş olabilir), yalnız bağı düşer. */

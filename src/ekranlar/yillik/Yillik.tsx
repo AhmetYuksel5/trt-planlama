@@ -338,6 +338,7 @@ function OlayDuzenle({ ben, yil, olay, yeni, kapat }: { ben: Kisi; yil: string; 
     </select>
   );
   const kaydet = () => {
+    if (!gecerli) return bildir(t(f.baslik.trim() ? "ayGunGerekli" : "ayAdGerekli"));
     if (yillikOlayKaydet(ben, { ...f, baglantilar: baglantilar.filter((b) => b.trim()) })) {
       bildir(t("bAyOlayKaydedildi"));
       kapat();
@@ -360,7 +361,7 @@ function OlayDuzenle({ ben, yil, olay, yeni, kapat }: { ben: Kisi; yil: string; 
           <button type="button" className="dugme dugme-ikincil" onClick={kapat}>
             {t("iptal")}
           </button>
-          <button type="button" className="dugme" data-yl-kaydet disabled={!gecerli} onClick={kaydet}>
+          <button type="button" className="dugme" data-yl-kaydet onClick={kaydet}>
             {t("kaydet")}
           </button>
         </div>

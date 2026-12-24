@@ -10,7 +10,7 @@ import { aralikYaz, metin, tarihYaz, useDil } from "../../dil";
 import { ETIKET_KODU, GOREV_KODU, IS_KODU, SATIR_KODU, aylikGorevAdi, ekipGruplari, gorevKumeleri, gorevler, isKodlari, kapsamOzeti, olayBaglantilari, olayIsleri, olayKategorileri, olaylar, olaySonu } from "../../aylik";
 import { EkipSatirDuzeni, OZEL_MUHABIR_GOREVI, bosEkipSatiri, ekipHazirGorevler, ekipSatiriAc, ekipSatiriKisileri, type EkipSatiri } from "../OzelEkip";
 import { kisiAr } from "../../etiketler";
-import { aylikDurum, aylikDuzenler, aylikOlayKaydet, aylikOlaySil, yillikOlayiAyligaAl, type AylikOlayGirdisi } from "../../eylemler";
+import { aylikDurum, aylikDuzenler, aylikKilitliPlan, aylikOlayKaydet, aylikOlaySil, yillikOlayiAyligaAl, type AylikOlayGirdisi } from "../../eylemler";
 import { PlanSorumlusu } from "../../bilesenler/PlanSorumlusu";
 import { ayinYillikAdaylari, yillikTarihYaz } from "../../yillik";
 import { ayEkle, aySonu, bugun, gunEkle } from "../../tarih";
@@ -528,6 +528,7 @@ const satirlardanEkip = (l: EkipSatiri[]): AylikEkip[] =>
 
 function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; olay?: AylikOlay; yeni?: Partial<AylikOlayGirdisi>; kapat: () => void }) {
   const { t, dil } = useDil();
+  const v = useVeri();
   const [f, setF] = useState<AylikOlayGirdisi>(() => {
     const x: AylikOlayGirdisi = olay ?? { baslik: "", tarih: "", etiketler: [], gunler: [], ekip: [], ...yeni };
     return { ...x, etiketler: olayKategorileri(x), isler: olayIsleri(x) };
@@ -548,7 +549,12 @@ function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; ol
   const gunDegis = (tarih: string, satirlar: AylikGun["satirlar"]) => setF((x) => ({ ...x, gunler: gunleriKur(x).map((g) => (g.tarih === tarih ? { ...g, satirlar } : g)) }));
   const isSec = (i: AylikIsi, secili: boolean, tur?: AylikGorevTuru) =>
     setF((x) => ({ ...x, isler: AYLIK_ISLERI.filter((y) => (y === i ? secili : x.isler?.includes(y))), ...(i === "deployment" && { gorev: secili ? { ...x.gorev, ...(tur && { tur }) } : undefined }) }));
+  // Günü onaylı aya düşen olay kaydedilmez; sebep gün seçilir seçilmez yazılı, onaylayan buradan hazırlığa alır.
+  const kilitli = aylikKilitliPlan(v, { id: olay?.id, tarih: f.tarih });
+  const kilitMetni = kilitli && t("ayKilitli", { ay: tarihYaz(kilitli.ay + "-01", dil, "ay") });
   const kaydet = () => {
+    if (!gecerli) return bildir(t(f.baslik.trim() ? "ayGunGerekli" : "ayAdGerekli"));
+    if (kilitMetni) return bildir(kilitMetni);
     if (aylikOlayKaydet(ben, { ...f, ...(!gunMu && { ekip: satirlardanEkip(ekip) }), gunler: gunler.filter((g) => g.satirlar.length) })) {
       bildir(t("bAyOlayKaydedildi"));
       kapat();
@@ -572,7 +578,7 @@ function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; ol
           <button type="button" className="dugme dugme-ikincil" onClick={kapat}>
             {t("iptal")}
           </button>
-          <button type="button" className="dugme" data-ay-kaydet disabled={!gecerli} onClick={kaydet}>
+          <button type="button" className="dugme" data-ay-kaydet onClick={kaydet}>
             {t("kaydet")}
           </button>
         </div>
@@ -609,6 +615,16 @@ function OlayDuzenle({ ben, ay, olay, yeni, kapat }: { ben: Kisi; ay: string; ol
               </label>
             )}
           </div>
+          {kilitli && (
+            <p className="uyari-yazi ay-kilitli" data-ay-kilitli={kilitli.ay}>
+              {kilitMetni}
+              {planAdimiYapabilir(ben, "ayOnay") && (
+                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => aylikDurum(ben, kilitli.id, "hazirlik") && bildir(t("bAyHazirliga"))} data-ay-kilit-ac>
+                  <Undo2 size={14} /> {t("hazirligaGeriAl")}
+                </button>
+              )}
+            </p>
+          )}
           <label>
             {t("ayAciklama")}
             <textarea {...icerikAlani} value={f.aciklama ?? ""} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />

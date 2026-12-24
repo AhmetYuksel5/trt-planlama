@@ -61,6 +61,11 @@
   - Görevlendirme yurt dışı ve yurt içi (kullanıcı: External / Internal ayrımı): `AylikOlay.gorev.tur`
     ("dis" | "ic"), biri öbürünün yerine geçer. 3. bölüm ve çıktının tabloları türe göre ayrı
     (`gorevKumeleri`). Türü olmayan eski kayıt DEPLOYMENT yazar, türü seçilince değişir; yerden tahmin edilmez.
+  - Kaydedilemeyen olayın sebebi yazılı (kullanıcı: hatanın sebebi yazmıyordu): günü onaylı aya düşen olayda
+    pencerede "… planı onaylı" (`eylemler.ts → aylikKilitliPlan`, `data-ay-kilitli`), onay yetkilisine yanında
+    "Hazırlığa geri al" (`data-ay-kilit-ac`; pencere açık kalır, sonra kaydedilir). Kaydet hep basılır: adı ya da günü
+    eksikse onu söyler. Kayıt yazılmadıysa pencere kapanmaz. Takvimden aylığa almada da. Sunucunun
+    reddi sebebiyle (yetki, günlük sınır, bağlantı; `App.tsx`, `trt-kayit-hatasi`). Test `testler/aylik-onayli-ay.cjs`.
   - DATE TBC (kullanıcı: aylık planda günler bazen kesin değil, takdiri): `AylikOlay.tarihTbc`,
     formda başlangıç ve bitişin yanında; yer, başlangıç, bitiş ve DATE TBC tek satırda dört kolon
     (`.ay-tarih-satiri`, dar ekranda iki). Listede, çıktıda ("(DATE TBC)"), Weekly'nin "Aylık plandan"

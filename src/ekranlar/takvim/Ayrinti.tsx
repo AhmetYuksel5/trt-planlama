@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Icerik, KisiHucre, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { aralikYaz, gecenSure, saatYaz, tarihYaz, useDil } from "../../dil";
 import { TUR_ADI, bolgeAdi, faaliyetDurumAdi, faaliyetTuruAdi, hatirlatmaAdi, oncelikAdi, potansiyelAdi, tekrarAdi } from "../../etiketler";
-import { faaliyetAylikaEkle, faaliyetDegistir, faaliyetHaftalikaBagla, faaliyetNextDayeEkle, faaliyetOzeleEkle, faaliyetSil } from "../../eylemler";
+import { aylikKilitliPlan, faaliyetAylikaEkle, faaliyetDegistir, faaliyetHaftalikaBagla, faaliyetNextDayeEkle, faaliyetOzeleEkle, faaliyetSil } from "../../eylemler";
 import { haftaSonu } from "../../haftalik";
 import { useBen } from "../../oturum";
 import { faaliyetBolgesi, faaliyetKolu, hatirlatmaZamani, olusumAc, olusumBaglantilari, olusumHaftalari, olusumPlanlari, type Olusum } from "../../takvim";
@@ -485,10 +485,13 @@ function HaftalikAktarim({ o, ben, haftaId, geri }: { o: Olusum; ben: Kisi; haft
 }
 
 function AylikAktarim({ o, ben, geri }: { o: Olusum; ben: Kisi; geri: () => void }) {
-  const { t } = useDil();
+  const { t, dil } = useDil();
+  const v = useVeri();
   const f = o.f;
   const [tur, setTur] = useState<IcerikTuru>(faaliyetKolu(f));
   const kaydet = () => {
+    const kilitli = aylikKilitliPlan(v, { tarih: o.bas });
+    if (kilitli) return bildir(t("ayKilitli", { ay: tarihYaz(kilitli.ay + "-01", dil, "ay") }));
     if (faaliyetAylikaEkle(ben, f.id, o.bas, tur)) {
       bildir(t("planaEklendiAy"));
       geri();

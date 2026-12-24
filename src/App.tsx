@@ -174,7 +174,12 @@ export default function App() {
   }, []);
   // Ortak kayda yazılamadıysa (bağlantı, yetki) kişi bilsin; iş ekranda kaldı ama kayda gitmedi.
   useEffect(() => {
-    const f = () => bildir(t("kayitHatasi"));
+    // Sebep yazılı (kullanıcı: "hatanın sebebi yazmıyor, sadece kaydedilemiyor"): Firestore'un hata kodundan.
+    const f = (e: Event) => {
+      const kod = String((e as CustomEvent).detail ?? "").replace("firestore/", "");
+      const neden = { "permission-denied": "kayitHatasiYetki", unauthenticated: "kayitHatasiYetki", "resource-exhausted": "kayitHatasiKota", unavailable: "kayitHatasiBaglanti", "deadline-exceeded": "kayitHatasiBaglanti", "invalid-argument": "kayitHatasiBuyuk" } as const;
+      bildir(t(neden[kod as keyof typeof neden] ?? "kayitHatasi", { kod }));
+    };
     window.addEventListener("trt-kayit-hatasi", f);
     return () => window.removeEventListener("trt-kayit-hatasi", f);
   }, [t]);
