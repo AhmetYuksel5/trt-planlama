@@ -1870,6 +1870,11 @@ export interface HaftalikPlan {
   canlilar?: HaftaCanli[];
   nafizeler?: HaftaNafize[];
   dosyaBilgileri?: HaftaDosyasi[];
+  /*
+   * Plandan çıkarılan gelişmelerin önerileri (kullanıcı: çıkarılan gelişmenin önerisi reddedilmesin, açık
+   * kalsın): kesinleşme gündeme alınmamış açık önerileri reddederken bunlara dokunmaz.
+   */
+  acikKalanlar?: string[];
   olusturan: string;
   olusturma: string;
 }

@@ -16,6 +16,7 @@ import { satiraNabiz } from "../../bilesenler/Etkilesim";
 import { Avatar, Bos, Icerik, Pencere, Rozet, TurRozeti, icerikAlani } from "../../bilesenler/Parcalar";
 import { metin, tarihYaz, useDil } from "../../dil";
 import { baslikEkle, canliSil, gelismeKaydet, kisiPlanAdi, ekipCikar, ekipEkle, ekipGuncelle, gelismeBasligaTasi, gelismeSil, hazirPaketCikar, hazirPaketEkle, oncekiOnayla, paketMetniDuzenlenebilir, stokPaketiSil, stokPaketiSilinebilir, planBaslikEkle, planGorevlendirmeCikar, planGorevlendirmeEkle, type OncekiHedef, gelismeInhouse } from "../../eylemler";
+import { GelismeHaftaNotu } from "../haftalik/Kalem";
 import { bicimEki, gelismeBicimEki, paketNotEki, adParcalari, ekipAdi, planAdiYaz, HAREKET_TURU_ADI, kisiAr, muhabirUnvani, paketYeri, satir, sehirAr } from "../../etiketler";
 import { baskaPlandaHazir, hazirSecilebilir } from "../../akis";
 import { useBen } from "../../oturum";
@@ -746,6 +747,7 @@ export function GelismeListesi({
                     {g.not}
                   </p>
                 )}
+                <GelismeHaftaNotu g={g} />
                 <small>
                   {g.onerenId && <span>{ad(kisiBul(v, g.onerenId))} · </span>}
                   <span>

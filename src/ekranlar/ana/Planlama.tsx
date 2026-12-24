@@ -29,7 +29,7 @@ import { gunAdi, saatYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { isDurumu } from "../../eylemler";
 import { kisininGorevleri, kisininIsleri } from "../../gorevler";
 import { BIRIM_ADI, TEMEL_GOREV_ADI, HAFTA_DURUM_ADI, HAFTA_DURUM_TONU, PLAN_DURUM_ADI, PLAN_DURUM_TONU, kisiAr, satir, sehirAdi } from "../../etiketler";
-import { gundemde, kalemAdi } from "../../haftalik";
+import { gundemde, kalemAdi, kararSayisi } from "../../haftalik";
 import { bugun, gunEkle, planlananHafta, yerelGun } from "../../tarih";
 import { oneriArsivde } from "../../oneriPlanlari";
 import { muhabirler, useVeri, type Durum, type Kisi } from "../../veri";
@@ -405,7 +405,7 @@ function DevamEdenPlanlar({ d }: { d: Durum }) {
     satirlar.push({
       ad: t("haftalik"),
       alt: `${tarihYaz(hafta.baslangic, dil, "kisa")} – ${tarihYaz(gunEkle(hafta.baslangic, 6), dil, "kisa")}`,
-      oran: oran(hafta.kalemler.filter((k) => k.karar !== "bekliyor").length, hafta.kalemler.length),
+      oran: oran(kararSayisi(hafta).verilen, kararSayisi(hafta).toplam),
       renk: "renk-haftalik",
       href: `#/haftalik/${hafta.id}`,
       rozet: { ad: HAFTA_DURUM_ADI[hafta.durum], ton: HAFTA_DURUM_TONU[hafta.durum] },

@@ -83,7 +83,7 @@ import { BICIM_ADI, HAREKET_TURU_ADI, IS_DURUM_ADI, KANAL_ADI, KARAR_ADI, KISI_D
 import { etiketUret, hatirlatmaKonusu, postaKonuCekirdegi } from "../eposta";
 import { cagriHatirlatmasiGonder, hatirlatmaAlicilari } from "../hatirlatmaGonder";
 import { isKisinin, isListesi } from "../gorevler";
-import { haftaninDosyalari, haftaSonu } from "../haftalik";
+import { haftaninDosyalari, haftaSonu, kararAlir } from "../haftalik";
 import { GERCEK } from "../kip";
 import { kisiBugunDurumu, muhabirAdresi, muhabirAdresleri } from "../muhabirIletisim";
 import { acikGundemde, acikGunPlanlari, oneriHaftada, oneriYeri } from "../oneriPlanlari";
@@ -1319,6 +1319,8 @@ const YAZMA: Record<string, Yurutucu> = {
     const h = haftaBul(d, s(g.haftaId, 100));
     const k = h?.kalemler.find((x) => x.id === s(g.kalemId, 100));
     if (!h || !k) return hata("bulunamadi");
+    // Gelişme karar almaz; asistan sebebi söyleyebilsin.
+    if (!kararAlir(k)) return hata("gelismeKararAlmaz");
     const kararlar = sec(dil, KARARLAR.map((x) => [x, KARAR_ADI[x]]));
     return form({
       baslik: "asTKalemKarar",

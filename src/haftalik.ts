@@ -116,13 +116,41 @@ const paketIstenen = (k: HaftalikKalem) => (!!k.paketBasligi?.trim() || !!k.pake
 export const pkgNotu = (k: HaftalikKalem) =>
   !!k.tarih && !k.oneriId && !k.takdirBildirimi && paketIstenen(k) && (!k.paketBasligi?.trim() || (!k.muhabirler.length && !k.inhouse && !k.gelismeKalemId));
 /*
+ * Kabul ve ret yalnız paket önerisinin (kullanıcı: yalnız gelişme olarak eklenen içerik toplantıda kabul edilmez,
+ * gerekirse plandan çıkarılır, not alır). Paketsiz takibe alınmış öneri de paket önerisidir, kararı geri alınabilsin.
+ * Günsüz kalem Stok toplantısının, orada kural ayrı.
+ */
+export const kararAlir = (k: HaftalikKalem) => !k.tarih || !!k.takdirBildirimi || paketIstenen(k);
+/** Toplantının önünde kararı beklenen kalem; sayaçlar, süzgeç ve etiket aynı kuraldan. */
+export const karariBekler = (k: HaftalikKalem) => gundemde(k) && k.karar === "bekliyor" && kararGerekir(k);
+/** Plan ekranlarında kararıyla sayılan kalemler: ilerleme ve kabul sayıları gelişmeleri katmaz. */
+export const kararKalemleri = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter((k) => gundemde(k) && kararAlir(k));
+/** Kararı verilenlerin oranı için pay ve payda; TBC notu karar almadıkça beklemez, sayılmaz. */
+export const kararSayisi = (h: Pick<HaftalikPlan, "kalemler">) => {
+  const l = kararKalemleri(h).filter((k) => k.karar !== "bekliyor" || kararGerekir(k));
+  return { verilen: l.filter((k) => k.karar !== "bekliyor").length, toplam: l.length };
+};
+/*
  * Karar gerektirmeyen kalemin kendiliğinden kararı: paketsiz gelişme kabul, "PKG … TBC" notu Next Day'e. Kesinleştirmede
  * verilir; kesinleşmiş haftaya sonradan eklenen ya da düzeltilen kalemde de (kullanıcı: Weekly'de TBC bırakılan paket
  * Next Day'e hiç gelmiyordu, Weekly'de değiştirilen de yansımıyordu: kalem "bekliyor"da takılıyordu).
  */
 export const kendiligindenKarar = (k: HaftalikKalem): "kabul" | "nextday" | null =>
-  k.karar === "bekliyor" && !!k.tarih && gundemde(k) && !kararGerekir(k) ? (pkgNotu(k) ? "nextday" : "kabul") : null;
-export const kararBekleyenler = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter((k) => gundemde(k) && k.karar === "bekliyor" && kararGerekir(k));
+  !k.tarih || !gundemde(k)
+    ? null
+    : !kararAlir(k)
+      ? // Gelişmeye eskiden verilmiş şartlı ya da "Next Day'de" kararı da düz geçiş; "plandan kaldır" durur.
+        k.karar === "bekliyor" || k.karar === "sartli" || k.karar === "nextday"
+        ? "kabul"
+        : null
+      : k.karar === "bekliyor" && !kararGerekir(k)
+        ? pkgNotu(k)
+          ? "nextday"
+          : "kabul"
+        : null;
+/** Kalemin kesinleşmedeki kararı: verilmemişse kendiliğinden alacağı. */
+export const sonKarar = (k: HaftalikKalem) => kendiligindenKarar(k) ?? k.karar;
+export const kararBekleyenler = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter(karariBekler);
 
 /* "Kalanları kabul et" ön incelemedeki kalemi almaz: kararı inceleyenin görüşü gelince, tek tek verilir. */
 export const topluKabulAdaylari = (h: HaftalikPlan) => kararBekleyenler(h);
@@ -134,7 +162,8 @@ export const topluKabulAdaylari = (h: HaftalikPlan) => kararBekleyenler(h);
  */
 // `stok`: Stok sayfasının kesinleşmesi (günsüz kalemler); yoksa Weekly'ninki (günü olanlar).
 export const kesinlesmeOzeti = (d: Durum, h: HaftalikPlan, stok = false) => {
-  const kalemler = h.kalemler.filter((k) => !k.tarih === stok);
+  // Kararsız gelişme kesinleşince geçecek: sayıda kendiliğinden alacağı kararla.
+  const kalemler = h.kalemler.filter((k) => !k.tarih === stok).map((k) => ({ ...k, karar: sonKarar(k) }));
   const kabul = kalemler.filter((k) => gundemde(k) && isDogurur(k));
   const kalemli = new Set(h.kalemler.map((k) => k.oneriId).filter(Boolean));
   return {
@@ -146,7 +175,7 @@ export const kesinlesmeOzeti = (d: Durum, h: HaftalikPlan, stok = false) => {
     // Stok teklifi (haber dışı, günsüz) Weekly'nin kesinleşmesinde açık kalır, kararı Stok'ta (eylemler.ts → haftalikKesinlestir).
     acik: stok
       ? 0
-      : d.oneriler.filter((o) => o.hafta === h.baslangic && !kalemli.has(o.id) && !(o.tur !== "haber" && !o.hedefTarih) && (o.durum === "yeni" || o.durum === "degerlendiriliyor" || o.durum === "duzeltme")).length,
+      : d.oneriler.filter((o) => o.hafta === h.baslangic && !kalemli.has(o.id) && !h.acikKalanlar?.includes(o.id) && !(o.tur !== "haber" && !o.hedefTarih) && (o.durum === "yeni" || o.durum === "degerlendiriliyor" || o.durum === "duzeltme")).length,
   };
 };
 
@@ -209,6 +238,16 @@ export const bicimSatiri = (k: HaftalikKalem) => kalanBicimler(k).map((b) => BIC
  */
 export const kalemOneriId = (d: Pick<Durum, "haftalik">, k: Pick<HaftalikKalem, "oneriId" | "gelismeKalemId">): string | undefined =>
   k.oneriId ?? (k.gelismeKalemId ? d.haftalik.flatMap((h) => h.kalemler).find((x) => x.id === k.gelismeKalemId)?.oneriId : undefined);
+
+/*
+ * Next Day gelişmesinin Weekly'deki notu (kullanıcı: not Next Day'deki gelişmeye de taşınsın, çıktıya girmesin).
+ * Kopyalanmaz, kaleminden okunur: Weekly'de sonradan düzeltilen not burada da güncel; muhabir haftalığı okuyamadığı
+ * için iç not onun okuyabildiği gelişme kaydına da düşmez. Paketli kalemin notu paketinde.
+ */
+export const gelismeninKalemi = (d: Pick<Durum, "haftalik">, g: { haftalikKalemId?: string }): HaftalikKalem | undefined => {
+  const k = g.haftalikKalemId ? d.haftalik.flatMap((h) => h.kalemler).find((x) => x.id === g.haftalikKalemId) : undefined;
+  return k && !kararAlir(k) ? k : undefined;
+};
 
 /* Kalemden paket doğacak mı: kendisi paketli ya da ona bağlı, reddedilmemiş PKG kalemi var (önerinin paketBekleniyor işareti). */
 export const kalemPaketBekler = (h: Pick<HaftalikPlan, "kalemler">, k: HaftalikKalem) =>

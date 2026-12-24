@@ -14,7 +14,7 @@ import {
   PLAN_DURUM_ADI,
   PLAN_DURUM_TONU,
 } from "../etiketler";
-import { gundemde, haftaSonu, kararBekleyenler } from "../haftalik";
+import { gundemde, haftaSonu, kararBekleyenler, kararKalemleri, kararSayisi } from "../haftalik";
 import { bugun, gunEkle } from "../tarih";
 import {
   HAFTA_DURUMLARI,
@@ -142,7 +142,7 @@ function GunlukPencere({ d, plan, kapat }: { d: Durum; plan: NextDayPlan; kapat:
 function HaftalikPencere({ hafta, kapat }: { hafta: HaftalikPlan; kapat: () => void }) {
   const { t, dil } = useDil();
   const gundem = hafta.kalemler.filter(gundemde);
-  const say = (k: (typeof gundem)[number]["karar"]) => gundem.filter((x) => x.karar === k).length;
+  const say = (k: (typeof gundem)[number]["karar"]) => kararKalemleri(hafta).filter((x) => x.karar === k).length;
   return (
     <Pencere
       baslik={`${t("haftalik")} · ${aralikYaz(hafta.baslangic, haftaSonu(hafta.baslangic), dil)}`}
@@ -292,7 +292,7 @@ export default function PanelPlanlari() {
           key={h.id}
           ad={aralikYaz(h.baslangic, haftaSonu(h.baslangic), dil)}
           alt={t("haftaOzetSatiri", { kalem: gundem.length, bekleyen: h.durum === "kesinlesti" ? 0 : kararBekleyenler(h).length, dosya: h.anaKonular.length })}
-          oran={gundem.filter((k) => k.karar !== "bekliyor").length / Math.max(1, gundem.length)}
+          oran={kararSayisi(h).verilen / Math.max(1, kararSayisi(h).toplam)}
           rozet={<Rozet ton={HAFTA_DURUM_TONU[h.durum]}>{t(HAFTA_DURUM_ADI[h.durum])}</Rozet>}
           ac={() => setSecim({ tur: "haftalik", hafta: h })}
         />

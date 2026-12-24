@@ -2,20 +2,20 @@ import { ct } from "../../cikti";
 import { CalendarRange, ChevronDown, History, Lightbulb, MessageSquare, NotebookPen, Pencil, Plane, Plus, Trash2, Tv, X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icerik, Pencere } from "../../bilesenler/Parcalar";
-import { dosyaDuzeni, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
+import { KararRozeti, dosyaDuzeni, kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
 import { HareketGecmisi } from "../../bilesenler/Hareket";
 import { ToplantiNotlari } from "./Toplanti";
 import { gunAdi, kisaGunAdi, tarihYaz, useDil } from "../../dil";
 import { haftaCanliNafizeSil, kalemSil } from "../../eylemler";
 import { kisiAr, muhabirYeri, satir, sehirAr } from "../../etiketler";
-import { gundemde, haftaGunleri, haftaSonu, kalemKilitli, kalemPaketParcalari } from "../../haftalik";
+import { gundemde, haftaGunleri, kararAlir, haftaSonu, kalemKilitli, kalemPaketParcalari } from "../../haftalik";
 import { kisiBul, sahaGorevi, useVeri, type HaftaCanli, type HaftaNafize, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararVerebilir, toplantiNotuGorur, yapabilir } from "../../yetki";
 import { nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
 import { AcikPencere, gunCanlilari, gunNafizeleri, type Acik as CnAcik } from "./CanliNafize";
 import { useDosyaPenceresi } from "./Dosya";
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
-import { KalemFormu, KararNotlari, KararNotuFormu, KararSecici } from "./Kalem";
+import { GelismeCikar, KalemFormu, KararNotlari, KararNotuFormu, KararSecici, gelismeCikarabilir, notAdi } from "./Kalem";
 import { AnaDosyalar, AyliktanBolumu, GelenOneriler, GundemeEkle, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
 import { gunOzelNafizeleri, gunOzelPaketleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { OzelNafizeKaydi } from "../OzelCikti";
@@ -291,7 +291,17 @@ function MhDosya({
     </button>
   );
   const kalemIslem = (k: HaftalikKalem, ekle?: ReactNode) =>
-    duzenler && !kalemKilitli(hafta, k) ? (
+    // Gelişme: kararı yok, notu ve "Plandan çıkar"ı var; karar verebilen de çıkarır.
+    !kararAlir(k) ? (
+      gelismeCikarabilir(ben, hafta, k) ? (
+        <>
+          {ekle}
+          {duzenler && ikon(<Pencil size={15} />, t("duzenle"), () => setForm({ tur: "duzen", kalem: k }))}
+          {ikon(<MessageSquare size={15} />, t(notAdi(k)), () => setForm({ tur: "not", kalem: k }), "data-karar-notu-ac")}
+          <GelismeCikar ben={ben} hafta={hafta} kalem={k} simge />
+        </>
+      ) : null
+    ) : duzenler && !kalemKilitli(hafta, k) ? (
       <>
         {ekle}
         {ikon(<Pencil size={15} />, t("duzenle"), () => setForm({ tur: "duzen", kalem: k }))}
@@ -370,10 +380,10 @@ function MhDosya({
             "e-gel",
             <>
               {satir(k.yer || (k.baslik ? undefined : ""), k.baslik ? `${k.baslik} / ${k.metin}` : k.metin)}
-              {(karar || k.karar !== "bekliyor") && hafta.durum !== "hazirlik" && (
-                <span className="mh-karar">{karar ? <KararSecici ben={ben} hafta={hafta} kalem={k} adli={telefon} /> : null}</span>
-              )}
-              <KararNotlari kalem={k} />
+              {/* Kendi paketi olan kalemin kararı ve notu PKG satırında; burada yalnız gelişmenin notu. */}
+              {!kararAlir(k) && k.karar === "ret" && <KararRozeti kalem={k} />}
+              {!kararAlir(k) ? <KararNotlari kalem={k} gelisme /> : !kalemPaketli(k) && <span className="mh-karar">{karar && <KararSecici ben={ben} hafta={hafta} kalem={k} adli={telefon} />}</span>}
+              {kararAlir(k) && !kalemPaketli(k) && <KararNotlari kalem={k} />}
               {k.oneriId && (
                 <span className="mh-oneri">
                   <OneriyiAc oneriId={k.oneriId} />

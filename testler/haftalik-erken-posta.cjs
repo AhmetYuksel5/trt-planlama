@@ -95,7 +95,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   if (process.env.OUT) await p.screenshot({ path: `${process.env.OUT}/erken-posta-modern-genis.png`, fullPage: true });
   await p.evaluate(() => { localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-tasarim", "yeni"); });
 
-  // Muhabir değişince (burada bağlı gelişme silinince) iz düşer: yeni muhabir "gönderildi" görünüp postasız kalmasın.
+  // Bağlı gelişme plandan çıkınca muhabiri pakete geçer: görev aynı kişide, gönderildi izi durur.
   await p.evaluate(([k, hid]) => {
     const d = JSON.parse(localStorage.getItem(k));
     const h = d.haftalik.find((x) => x.id === hid);
@@ -106,9 +106,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   }, [K, ids.hid]);
   await git("#/haftalik/" + ids.hid);
   ok((await kart("kl-b2").locator("[data-kalem-posta-gitti]").count()) === 1, "iz varken gönderildi işareti");
-  await kart("kl-g2").locator('.islemler .kotu-yazi').first().click();
+  await kart("kl-g2").locator("[data-gelisme-cikar]").click();
   await p.waitForTimeout(400);
-  ok(!(await kalem("kl-g2")) && !(await kalem("kl-b2")).takdirBildirimi, "muhabiri değişen paketin izi düştü");
+  const b2 = await kalem("kl-b2");
+  ok(!(await kalem("kl-g2")) && b2.muhabirler[0] === ids.m2id && !!b2.takdirBildirimi, "gelişme çıktı, paketin muhabiri ve posta izi duruyor");
 
   // Kesinleşince iz doğan pakette; ikinci posta istenmez.
   await p.evaluate(([k, hid]) => {

@@ -1,7 +1,7 @@
 import { OneriyiAc } from "../oneri/OneriyiAc";
 import { ciktiDili } from "../../ornekDili";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
-import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Package, Pencil, Trash2, X } from "lucide-react";
+import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Package, Pencil, Trash2, Undo2, X } from "lucide-react";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
 import { useState } from "react";
 import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, gelismeKalemi, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
@@ -10,7 +10,7 @@ import { gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { BICIM_ADI, INHOUSE, TBC, TUR_ADI, kisiAr, muhabirUnvani, satir, sehirAdi, sehirAr } from "../../etiketler";
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
 import { kalemKarar, kalemKararNotu, kalemKaydet, kalemSil, type KalemGirdisi } from "../../eylemler";
-import { gundemde, haftaGunleri, kalemIcerigiVar, kalemKilitli, haftaninDosyalari, teslimGunuSorulur, kalemPaketParcalari } from "../../haftalik";
+import { gelismeninKalemi, gundemde, haftaGunleri, kararAlir, kalemIcerigiVar, kalemKilitli, haftaninDosyalari, teslimGunuSorulur, kalemPaketParcalari } from "../../haftalik";
 import { BICIMLER, SECILEN_TURLER, baslikBul, kisiBul, oneriBul, paketBul, planBul, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, sartGorur } from "../../yetki";
 import { useBen } from "../../oturum";
@@ -406,7 +406,10 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
   // Next Day'e ya da pakete geçmiş kalem kesinleşmiş haftada kilitli; sonradan eklenen düzenlenir, karar alır.
   const kilitli = kalemKilitli(hafta, kalem);
   const duzenler = haftalikDuzenler(ben, hafta) && !kilitli;
-  const karar = kararVerebilir(ben, hafta) && gundemde(kalem) && !kilitli;
+  // Gelişmede kabul ve ret yok (kullanıcı): plandan çıkar ve not; karar yalnız paket önerisinde.
+  const kararli = kararAlir(kalem);
+  const karar = kararVerebilir(ben, hafta) && gundemde(kalem) && !kilitli && kararli;
+  const cikarir = !kararli && gelismeCikarabilir(ben, hafta, kalem);
   const notYazar = kararNotuYazabilir(ben, hafta) && gundemde(kalem);
   const plan = planBul(v, kalem.aktarim?.planId);
   const paket = paketBul(v, kalem.aktarim?.paketId);
@@ -498,7 +501,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
               {kalem.not}
             </p>
           )}
-          <KararNotlari kalem={kalem} />
+          <KararNotlari kalem={kalem} gelisme={!kararli} />
           {(plan || paket) && (
             <small className="iyi-yazi">
               {plan && <a href={`#/nextday/${plan.id}`}>{t("aktarildi", { tarih: tarihYaz(plan.tarih, dil, "kisa") })}</a>}
@@ -519,12 +522,15 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
             <>
               <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => setDuzenle(true)} />
               <YzKisaltSerit metin={kalem.metin} kaydet={(m) => kalemKaydet(ben, hafta.id, kalemGirdisi(kalem, { metin: m }))} />
-              <IkonDugme
-                ikon={<Trash2 size={15} />}
-                etiket={t("sil")}
-                ton="kotu-yazi"
-                onClick={() => (kalem.takdirBildirimi ? postaliyiBirakir(kalem, t) : confirm(t("silinsinMi"))) && kalemSil(ben, hafta.id, kalem.id)}
-              />
+              {/* Gelişmede silmek "Plandan çıkar"ın kendisi: iki düğme olmasın. */}
+              {kararli && (
+                <IkonDugme
+                  ikon={<Trash2 size={15} />}
+                  etiket={t("sil")}
+                  ton="kotu-yazi"
+                  onClick={() => (kalem.takdirBildirimi ? postaliyiBirakir(kalem, t) : confirm(t("silinsinMi"))) && kalemSil(ben, hafta.id, kalem.id)}
+                />
+              )}
             </>
           )}
           {/* Paylaş herkese (okuyan da paylaşır); düzenle ve sil yetkiliye. */}
@@ -544,7 +550,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
         </div>
       </div>
       <Gorusler kalem={kalem} d={v} />
-      {(karar || notYazar) && (
+      {(karar || cikarir || notYazar) && (
         <div className={`dugmeler ${satirda ? "kalem-kararlar" : "ara-ust"}`}>
           {karar &&
             KARAR_DUGMELERI.map((k, i) => {
@@ -567,9 +573,11 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
                 </button>
               );
             })}
+          {cikarir && <GelismeCikar ben={ben} hafta={hafta} kalem={kalem} simge={satirda} tus={kisayol ? "4" : undefined} />}
           {notYazar && !notFormu && (
-            <button className={`dugme dugme-sade dugme-kucuk${satirda ? " dugme-ikon" : ""}`} onClick={() => setNotFormu(true)} title={satirda ? t("kararNotuEkTalep") : undefined} aria-label={satirda ? t("kararNotuEkTalep") : undefined} data-karar-notu-ac>
-              <MessageSquarePlus size={satirda ? 15 : 14} /> {!satirda && t("kararNotuEkTalep")}
+            <button className={`dugme dugme-sade dugme-kucuk${satirda ? " dugme-ikon" : ""}`} onClick={() => setNotFormu(true)} title={satirda ? t(notAdi(kalem)) : undefined} aria-label={satirda ? t(notAdi(kalem)) : undefined} data-karar-notu-ac>
+              <MessageSquarePlus size={satirda ? 15 : 14} /> {!satirda && t(notAdi(kalem))}
+              {kisayol && !kararli && <kbd>N</kbd>}
             </button>
           )}
         </div>
@@ -581,8 +589,43 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
   );
 }
 
-/* Toplantının karar notu ve ek talebi; kartta, kalemin altında. */
-export function KararNotlari({ kalem: k }: { kalem: Pick<HaftalikKalem, "kararNotu" | "ekTalep" | "kosul" | "kosulSon"> & { muhabirId?: string; muhabirler?: string[] } }) {
+/** Gelişmenin notu düz "Not"; paketinki karar notu ve ek talep. */
+export const notAdi = (k: HaftalikKalem): Anahtar => (kararAlir(k) ? "kararNotuEkTalep" : "not");
+
+/** Gelişmeyi plandan çıkarabilen: haftayı düzenleyen ya da toplantıda karar veren (eylemler.ts → kalemSil ile aynı). */
+export const gelismeCikarabilir = (ben: Kisi, hafta: HaftalikPlan, k: HaftalikKalem) =>
+  !kararAlir(k) && gundemde(k) && !kalemKilitli(hafta, k) && (haftalikDuzenler(ben, hafta) || kararVerebilir(ben, hafta));
+
+/* Onay sorusu sonucu söyler: bağlı paket planda kalır, öneri açık önerilere döner. */
+export const gelismeCikarSor = (ben: Kisi, hafta: HaftalikPlan, k: HaftalikKalem, t: (a: Anahtar) => string) => {
+  const pkg = hafta.kalemler.some((x) => x.gelismeKalemId === k.id);
+  return confirm([t("gcOnay"), pkg && t("gcPkgKalir"), k.oneriId && !pkg && t("gcOneriAcik")].filter(Boolean).join("\n")) && kalemSil(ben, hafta.id, k.id);
+};
+
+/*
+ * Gelişmenin tek kararı: plandan çıkar. Karar kalkmadan önce "Plandan kaldır" denmiş gelişmede o kararı geri
+ * almak da burada (rozeti yanında durur, kesinleşince düşer).
+ */
+export function GelismeCikar({ ben, hafta, kalem, simge = false, tus, cikti }: { ben: Kisi; hafta: HaftalikPlan; kalem: HaftalikKalem; simge?: boolean; tus?: string; cikti?: () => void }) {
+  const { t } = useDil();
+  const sinif = `dugme dugme-kucuk dugme-sade${simge ? " dugme-ikon" : ""}`;
+  return (
+    <>
+      {kalem.karar === "ret" && kararVerebilir(ben, hafta) && (
+        <button type="button" className={sinif} onClick={() => kalemKarar(ben, hafta.id, kalem.id, "bekliyor")} title={t("geriAl")} aria-label={t("geriAl")} data-gelisme-geri>
+          <Undo2 size={15} /> {!simge && t("geriAl")}
+        </button>
+      )}
+      <button type="button" className={`${sinif} kotu-yazi`} onClick={() => gelismeCikarSor(ben, hafta, kalem, t) && cikti?.()} title={t("gcCikar")} aria-label={t("gcCikar")} data-gelisme-cikar={kalem.id}>
+        <Trash2 size={15} /> {!simge && t("gcCikar")}
+        {tus && <kbd>{tus}</kbd>}
+      </button>
+    </>
+  );
+}
+
+/* Toplantının karar notu ve ek talebi; kartta, kalemin altında. `gelisme`: karar almayan gelişmenin notu, adı "Not". */
+export function KararNotlari({ kalem: k, gelisme = false }: { gelisme?: boolean; kalem: Pick<HaftalikKalem, "kararNotu" | "ekTalep" | "kosul" | "kosulSon"> & { muhabirId?: string; muhabirler?: string[] } }) {
   const { t, dil } = useDil();
   const ben = useBen();
   // Şartlı kabulün koşulu haber merkezinin iç işi: muhabire asla görünmez (yetki.ts → sartGorur).
@@ -599,7 +642,7 @@ export function KararNotlari({ kalem: k }: { kalem: Pick<HaftalikKalem, "kararNo
       )}
       {kalem.kararNotu && (
         <p>
-          <b>{t("kararNotu")}:</b> <span dir="auto">{kalem.kararNotu}</span>
+          <b>{t(gelisme ? "not" : "kararNotu")}:</b> <span dir="auto">{kalem.kararNotu}</span>
         </p>
       )}
       {kalem.ekTalep && (
@@ -609,6 +652,12 @@ export function KararNotlari({ kalem: k }: { kalem: Pick<HaftalikKalem, "kararNo
       )}
     </div>
   );
+}
+
+/** Next Day gelişmesinin altında Weekly'deki notu; yalnız ekranda (haftalik.ts → gelismeninKalemi). */
+export function GelismeHaftaNotu({ g }: { g: { haftalikKalemId?: string } }) {
+  const k = gelismeninKalemi(useVeri(), g);
+  return k ? <KararNotlari kalem={k} gelisme /> : null;
 }
 
 /* Toplantıda karar verilirken hızlı not: kalemin bütün formunu açmadan. */
@@ -644,13 +693,16 @@ export function KararNotuFormu({ ben, hafta, kalem, kapat }: { ben: Kisi; hafta:
   return (
     <div className="form form-kutu ara-ust" data-karar-notu-formu>
       <label>
-        {t("kararNotu")}
+        {t(kararAlir(kalem) ? "kararNotu" : "not")}
         <AnmaGirdisi cokSatir rows={2} deger={f.kararNotu} degistir={(x) => setF({ ...f, kararNotu: x })} data-karar-notu />
       </label>
-      <label>
-        {t("ekTalep")}
-        <AnmaGirdisi cokSatir rows={2} deger={f.ekTalep} degistir={(x) => setF({ ...f, ekTalep: x })} data-ek-talep />
-      </label>
+      {/* Ek talep paketin işi; gelişmede yalnız eskiden yazılmışsa durur. */}
+      {(kararAlir(kalem) || kalem.ekTalep) && (
+        <label>
+          {t("ekTalep")}
+          <AnmaGirdisi cokSatir rows={2} deger={f.ekTalep} degistir={(x) => setF({ ...f, ekTalep: x })} data-ek-talep />
+        </label>
+      )}
       <FormAlt kapat={kapat} kaydet={() => kalemKararNotu(ben, hafta.id, kalem.id, f) && (bildir(t("bKaydedildi")), kapat())} />
     </div>
   );

@@ -23,7 +23,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const hid = await p.evaluate(() => {
     const k = "trt-planlama-v25", d = JSON.parse(localStorage.getItem(k));
     const h = [...d.haftalik].sort((a, c) => c.baslangic.localeCompare(a.baslangic))[0];
-    h.durum = "toplantida"; h.kalemler.forEach((x) => { x.karar = "bekliyor"; delete x.onInceleme; delete x.kosul; });
+    h.durum = "toplantida";
+    // Karar yalnız paket önerisinde (gelişme haftalik-yalniz-gelisme.cjs'de): kalemlerin hepsi muhabirli PKG.
+    const mu = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif).id;
+    h.kalemler.forEach((x) => { if (!x.bicimler.some((b) => b !== "canli")) x.bicimler = ["pkg"]; x.paketBasligi ||= "تقرير " + x.id; if (!x.muhabirler.length) x.muhabirler = [mu]; });
+    h.kalemler.forEach((x) => { x.karar = "bekliyor"; delete x.onInceleme; delete x.kosul; });
     localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
     return h.id;
   });
@@ -50,8 +54,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator("[data-ret-sebep]").fill("الموضوع مكرر");
   await p.locator("[data-ret-formu] .dugme:not(.dugme-ikincil)").last().click(); await p.waitForTimeout(300);
   ok((await kalem(ids[2])).karar === "ret" && (await kalem(ids[2])).kararNotu === "الموضوع مكرر", "ret ve sebebi karar notunda");
-  await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.waitForTimeout(200);
-  ok((await secili()) === ids[0], "↑ ile geri");
+  // Kabul edilen PKG belgede öne geçer: önceki kalem o anki sıradan okunur.
+  const simdiki = await p.locator("[data-toplanti-kalem]").evaluateAll((l) => l.map((x) => x.getAttribute("data-toplanti-kalem")));
+  const yeri = simdiki.indexOf(await secili());
+  await p.keyboard.press("ArrowUp"); await p.waitForTimeout(200);
+  ok((await secili()) === simdiki[Math.max(yeri - 1, 0)], "↑ ile geri");
+  await p.locator(`[data-toplanti-kalem="${ids[0]}"]`).click(); await p.waitForTimeout(200);
   await p.keyboard.press("0"); await p.waitForTimeout(300);
   ok((await kalem(ids[0])).karar === "bekliyor" && (await secili()) === ids[0], "0 → karar kalktı, yerinde kaldı");
   ok((await p.locator("[data-toplanti-ayrinti] kbd").count()) === 5, "karar düğmelerinde kısayol rakamı (5: Next Day'de karar ver)");

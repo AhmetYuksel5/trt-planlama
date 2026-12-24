@@ -2,6 +2,7 @@ import { Clock, Download, ExternalLink, Film, Link2, Loader2, Package, Play, Sea
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HAK_ESIGI, aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, aktarimPaketi, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
 import { asamaListesi } from "../akis";
+import Logo from "../bilesenler/Logo";
 import { Avatar, Bos, Icerik } from "../bilesenler/Parcalar";
 import { KARELI, MxfCerceve, aktarimDosyasiOynar, boyutYaz, paketDosyasi } from "../bilesenler/TransferKarti";
 import { gecenSure, useDil, type Anahtar } from "../dil";
@@ -239,53 +240,69 @@ const gmt = (iso: string) => {
 };
 
 /*
- * Kapak Reuters düzeninde, Planners Flow renkleriyle (kullanıcı: ajansların küçük resmi gibi, üstünde yapımın
- * temel bilgileri olsun; AP ve AFP taslaklarından Reuters'ı seçti). Sol üstte biçim, sağ üstte süre (logo
- * yeşili); altta bant, başında yeşil çizgi: yer, başlık, muhabir · geliş (GMT) · kod · servis ·
- * aşama ya da "n gün kaldı". Zemin ve bant sitenin açık renklerinde (kullanıcı: siyah kapak güzel durmuyor);
- * küçük resim yoksa açık yeşil-petrol zemin. Oynat düğmesi bandın üstündeki alanın ortasında (ızgaranın
- * ilk satırı): bandın üstüne binmesin. Listedeki karoda yalnız biçim, süre ve yer: başlık ve künye yanında.
+ * Kapak Reuters'ın açılış karesi gibi (kullanıcı örnek kareyi gönderdi): koyudan ışığa geçen zemin, başta
+ * kod ve slug, altında başlık, "Yer: …, Süre: …" satırları, dipte logo. Renkler markanın: lacivert ve petrolden
+ * logo yeşiline, köşede açık ışık. Büyük kapakta servisin küçük resmi yok: bütün kapaklar tek düzende, yazı hep
+ * okunur. Küçük karoda resim varsa o (video gözle tanınsın), yoksa aynı zemin; yalnız kod, yer ve süre.
+ * Yazı kapağın genişliğiyle büyür (kapsayıcı birimi): panelde, telefonda ve salonun kartında aynı oran.
  */
 export function Kapak({ o, kucuk = false, children }: { o: VitrinOgesi; kucuk?: boolean; children?: ReactNode }) {
   const { t, ad } = useDil();
   const v = useVeri();
   const [resimYok, setResimYok] = useState(false);
-  const resim = kucukResim(o);
+  const resim = kucuk ? kucukResim(o) : undefined;
   const resimVar = !!resim && !resimYok;
-  const yer = yerAdi(o);
-  const muhabir = kisiBul(v, o.paket.muhabirId);
-  const tamam = o.paket.durum === "tamamlandi";
-  const asama = tamam ? t("vtTamamlandi") : paketKimde(v, o.paket).asama || t("vtUretimde");
+  const p = o.paket;
+  const muhabir = kisiBul(v, p.muhabirId);
+  const bicim = BICIM_KODU[p.bicim ?? "pkg"] ?? "PKG";
+  const sure = p.sure?.trim();
+  const asama = p.durum === "tamamlandi" ? t("vtTamamlandi") : paketKimde(v, p).asama || t("vtUretimde");
+  const satir = (etiket: string, deger: ReactNode, sinif = "") => (
+    <span className={`vt-k-satir ${sinif}`}>
+      {etiket}: <b>{deger}</b>
+    </span>
+  );
   return (
     <span className={`vt-kapak${kucuk ? " kucuk" : ""}${resimVar ? "" : " levha"}`} data-vt-kapak={resimVar ? "resim" : "levha"}>
       {resimVar && <img src={resim} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setResimYok(true)} />}
-      <span className="vt-bicim">{BICIM_KODU[o.paket.bicim ?? "pkg"] ?? "PKG"}</span>
-      {o.paket.sure?.trim() && <span className="vt-sure">{o.paket.sure.trim()}</span>}
-      <span className="vt-bant">
-        <Icerik className="vt-bant-yer">{yer}</Icerik>
-        {!kucuk && (
-          <>
-            <Icerik className="vt-bant-baslik">{o.paket.baslik}</Icerik>
-            <span className="vt-bant-kunye">
-              {muhabir && (
-                <b>
-                  <bdi>{ad(muhabir)}</bdi>
-                </b>
-              )}
-              <span>{gmt(o.zaman)}</span>
-              {o.paket.kod && <span>{o.paket.kod}</span>}
-              <span>{servisAdi(o, t)}</span>
-              {o.kalan !== undefined && o.kalan <= 2 ? (
-                <span className="uyari" data-vitrin-kalan={o.kalan}>
-                  <Clock size={11} /> {t("vtKalan", { n: o.kalan })}
-                </span>
-              ) : (
-                <span>{asama}</span>
-              )}
+      {kucuk ? (
+        <span className="vt-k-yazi">
+          <span className="vt-k-kod" dir="ltr">
+            {p.slug?.trim() || p.kod || bicim}
+          </span>
+          <Icerik className="vt-k-yer">{yerAdi(o)}</Icerik>
+          {sure && (
+            <span className="vt-k-sure" dir="ltr">
+              {sure}
             </span>
-          </>
-        )}
-      </span>
+          )}
+        </span>
+      ) : (
+        <span className="vt-k-yazi">
+          <span className="vt-k-kod">
+            <bdi dir="ltr">{[p.kod, bicim].filter(Boolean).join(" · ")}</bdi>
+          </span>
+          {p.slug?.trim() && (
+            <span className="vt-k-kod">
+              <bdi dir="ltr">{p.slug.trim()}</bdi>
+            </span>
+          )}
+          <Icerik className="vt-k-baslik">{p.baslik}</Icerik>
+          {satir(t("yer"), <Icerik>{yerAdi(o)}</Icerik>)}
+          {muhabir && satir(t("muhabir"), <bdi>{ad(muhabir)}</bdi>)}
+          {sure && satir(t("sure"), <bdi dir="ltr">{sure}</bdi>)}
+          {satir(t("vtGelis"), <bdi dir="ltr">{gmt(o.zaman)}</bdi>)}
+          {o.kalan !== undefined && o.kalan <= 2
+            ? satir(
+                servisAdi(o, t),
+                <span className="uyari" data-vitrin-kalan={o.kalan}>
+                  {t("vtKalan", { n: o.kalan })}
+                </span>,
+              )
+            : satir(t("asama"), asama)}
+        </span>
+      )}
+      {!kucuk && <Logo koyu />}
       {children}
     </span>
   );

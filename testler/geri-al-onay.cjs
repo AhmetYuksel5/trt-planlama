@@ -24,7 +24,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const h = d.haftalik.find((x) => x.durum !== "kesinlesti") || d.haftalik[0];
     h.durum = "toplantida";
     const k1 = h.kalemler.find((x) => x.baslikId && x.tarih);
-    h.kalemler = [{ ...k1, id: "ga-1", karar: "bekliyor" }];
+    h.kalemler = [{ ...k1, id: "ga-1", karar: "bekliyor", bicimler: ["pkg"], paketBasligi: k1.paketBasligi || "تقرير للتجربة" }];
     localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
     return h.id;
   }, K);

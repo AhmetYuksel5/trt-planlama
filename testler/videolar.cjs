@@ -101,6 +101,10 @@ const gir = async (p, kim, yol) => {
   ok(["vt-yt", "vt-drive", "vt-we"].every((x) => kartlar.includes(x)) && !kartlar.some((x) => ["vt-we-eski", "vt-uzun", "vt-iptal", "vt-teslim"].includes(x)), "yalnız geçerli videolar: " + kartlar.join());
   ok((await p.locator('[data-vt-grup="siliniyor"] [data-vitrin-paket="vt-we"] [data-vitrin-kalan="1"]').count()) === 1, "WeTransfer'de 1 gün kaldı, silinecekler grubunda");
   ok((await p.locator('[data-vitrin-paket="vt-we"] [data-vt-kapak="levha"]').innerText()).includes("قرطبة"), "küçük resimsiz videoda künye levhası (yer)");
+  // Büyük kapak Reuters'ın açılış karesi gibi: kod, başlık, "Yer: …" satırları, logo (kullanıcı).
+  const buyuk = p.locator(".vt-kapak:not(.kucuk)").first();
+  ok((await buyuk.locator(".vt-k-kod").count()) >= 1 && (await buyuk.locator(".vt-k-satir").count()) >= 3 && (await buyuk.locator(".logo").count()) === 1, "büyük kapakta kod, künye satırları ve logo");
+  ok(await buyuk.evaluate((k) => { const y = k.querySelector(".vt-k-yazi").getBoundingClientRect(), l = k.querySelector(".logo").getBoundingClientRect(); return y.bottom <= l.top + 1; }), "künye logoya binmiyor");
   ok((await p.locator('[data-vitrin-paket="vt-youtube"]').count()) === 0, "YouTube bağlantılı paket Videolar'da yok");
   ok((await p.locator("[data-vitrin] video, [data-vitrin] iframe").count()) === 0, "listede oynatıcı yüklenmez");
   ok((await p.locator(`[data-vt-panel] [data-vt-oynat="${kartlar[0]}"]`).count()) === 1, "panel ilk videonun kapağıyla durur, oynamaz");

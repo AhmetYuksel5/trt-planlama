@@ -13,7 +13,7 @@ import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { OneriyiAc } from "../oneri/OneriyiAc";
 import { useBen } from "../../oturum";
 import { takdirEpostasi, takdirPaketleri } from "../../takdir";
-import { KararNotlari } from "../haftalik/Kalem";
+import { GelismeHaftaNotu, KararNotlari } from "../haftalik/Kalem";
 import { ZarfDugmesi } from "../haftalik/Takdir";
 import { ArrowRightLeft, ExternalLink, Package, PackageCheck, Printer, Combine, Search, GripVertical, Trash2, House } from "lucide-react";
 // Kurumun logosu yalnız baskı tasarımlarında; kurumun düz çıktısı ve Word'de yok.
@@ -803,6 +803,7 @@ export function NextDayBelgesi({
             </mark>
           </Satir>
         )}
+        {(d || toplanti) && <GelismeHaftaNotu g={g} />}
       </BelgeSatiri>
       {planBaslikId &&
         pkgGruplari(altPaketler).map(([ad, grup]) => (

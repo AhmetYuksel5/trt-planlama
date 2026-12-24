@@ -638,14 +638,13 @@
   - Gruplar (`vitrin.ts → VITRIN_GRUPLARI`; kullanıcı: en güncel en üstte, silinmeye yakın olanlar en altta):
     Bugün, Dün, Önceki günler, en sonda "Yakında silinecek" (2 gün ve altı, `SILINIYOR_GUN`). Süzgeç çipleri Tümü, İzlenmedi, Siliniyor, Üretimde, Tamamlandı ve
     arama (başlık, açıklama, muhabir, yer).
-  - Kapak (`Kapak`) Reuters düzeninde, Planners Flow renkleriyle (kullanıcı: ajansların küçük resmi
-    gibi, üstünde yapımın temel bilgileri; AP, AFP, Reuters taslaklarından Reuters'ı seçti): sol üstte
-    biçim (`BICIM_KODU`, yarı saydam beyaz), sağ üstte süre (`Paket.sure`, logo yeşili); altta koyu petrol
-    bant, sağda yeşil çizgi: yer (açık yeşil; `Paket.yer`, yoksa şehrin Arapça adı), başlık, muhabir ·
-    geliş GMT · kod · servis · aşama ya da "n gün kaldı" (2 ve altı sarı). Zemin markanın koyu petrolü
-    (kullanıcı: siyah güzel durmuyor, açık renk de fazla açık, koyu bir ağırlığı olsun): küçük resim yoksa
-    petrolden mürekkebe geçiş, ince çizgili. Oynat düğmesi logo yeşili daire, bandın üstündeki alanın
-    ortasında (kullanıcı: aşağıda kalıp banda biniyordu). Listedeki karoda yalnız biçim, süre ve yer.
+  - Kapak (`Kapak`) Reuters'ın açılış karesi gibi, markanın renkleriyle (kullanıcı örnek kareyi gönderdi: ondan
+    ilhamla, bizim renklerimizle): lacivert ve petrolden logo yeşiline geçen zemin, köşede açık ışık. Başta kod · biçim
+    ve slug (açık yeşil), altında başlık (en çok iki satır), "Yer / Muhabir / Süre / Geliş (GMT) / Aşama" satırları
+    (2 gün ve altı kalmışsa aşama yerine servis ve "n gün kaldı", sarı), dipte logo. Oynat düğmesi ışığın önünde.
+    Arapçada ayna. Büyük kapakta servisin küçük resmi yok (hepsi tek düzende); küçük karoda (liste, yönetim salonu)
+    resim varsa resim, yoksa aynı zemin, yazı yalnız kod, yer ve süre (dar karoda kod da yok). Yazı kapağın
+    genişliğiyle büyür (`cqw`).
   - Basınca pencere açılmaz. Masaüstünde (1100 px ve üstü) liste ve yanında yapışık panel
     (`data-vt-panel`): seçili yoksa ilk videonun kapağı, basınca orada oynar. Telefonda satır yerinde
     oynatıcıya döner (`IzlemeAlani satirIci`, `data-vt-izleme`): oynatıcı öğe boyunca üst çubuğun altında

@@ -1,6 +1,6 @@
 import { gunAdi, saatYaz, tarihYaz, useDil } from "../dil";
 import { KARAR_ADI, KARAR_TONU, TBC } from "../etiketler";
-import { bicimSatiri, kabulMu, kalemAdi, teslimGunuSorulur, kalemTeslimGunu } from "../haftalik";
+import { bicimSatiri, kabulMu, kararAlir, kalemAdi, teslimGunuSorulur, kalemTeslimGunu } from "../haftalik";
 import { yerelGun } from "../tarih";
 import { masaEtiketi } from "../masaEtiketi";
 import { kisiBul, useVeri, type Durum, type HaftalikKalem } from "../veri";
@@ -15,6 +15,8 @@ import { Avatar, Bos, Icerik, Rozet, TurRozeti } from "./Parcalar";
 export function KararRozeti({ kalem }: { kalem: HaftalikKalem }) {
   const { t } = useDil();
   if (kalem.onInceleme?.durum === "reddedildi") return <Rozet ton="kotu">{t("onIncelemedeReddedildi")}</Rozet>;
+  // Gelişme karar almaz; eskiden "plandan kaldır" denmişse kesinleşmede düşeceği yazılı kalır.
+  if (!kararAlir(kalem) && kalem.karar !== "ret") return null;
   return <Rozet ton={KARAR_TONU[kalem.karar]}>{t(KARAR_ADI[kalem.karar])}</Rozet>;
 }
 

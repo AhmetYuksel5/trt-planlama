@@ -82,7 +82,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Telefon düzeni (kullanıcı: Modern'in mobili kullanışsızdı; iki tasarımcının bulguları).
   ok((await p.locator('[data-mh-kutu="takip"]').count()) === 0, "telefonda da takip kutucuğu yok (başlıktaki Takip kalıyor)");
   ok((await p.locator(".mh-dosya.kapali").count()) > 0 && (await p.locator(".mh-satir-islem").count()) === 0, "Tüm hafta'da kartlar kapalı, düğme yok");
-  await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); d.haftalik.find((h) => h.id === "hf-gelecek").durum = "toplantida"; localStorage.setItem(k, JSON.stringify(d)); }, "trt-planlama-v25");
+  await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); const h = d.haftalik.find((h) => h.id === "hf-gelecek"); h.durum = "toplantida"; const g2 = new Date(Date.parse(h.baslangic) + 864e5).toISOString().slice(0, 10); const x = h.kalemler.find((y) => y.tarih === g2) || h.kalemler[0]; h.kalemler.push({ ...x, id: "mh-pkg", tarih: g2, karar: "bekliyor", metin: "", bicimler: ["pkg"], paketBasligi: "تقرير للقرار", oneriId: undefined, aktarim: undefined }); localStorage.setItem(k, JSON.stringify(d)); }, "trt-planlama-v25");
   await git("#/haftalik/hf-gelecek");
   await p.locator("[data-mh-gun]").nth(2).click(); await p.waitForTimeout(600);
   ok((await p.locator(".mh-dosya.kapali").count()) === 0 && (await p.locator(".mh-satir-islem").count()) === 0 && (await p.locator(".mh-eksik").count()) === 0, "gün seçili: kartlar açık, satır düğmeleri ve eksik sırası gizli");

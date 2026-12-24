@@ -19,10 +19,10 @@ import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirYeri, paketMuhabir
 import { NafizeBilgileri, nafizeBasligi } from "../nextday/Nafize";
 import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, type KalemGirdisi } from "../../eylemler";
-import { gundemde, haftaGunleri, kalemKilitli, haftaSonu, kalemPaketParcalari } from "../../haftalik";
+import { gundemde, haftaGunleri, kararAlir, karariBekler, kalemKilitli, haftaSonu, kalemPaketParcalari } from "../../haftalik";
 import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
-import { KalemFormu, KararNotuFormu, KosulFormu, kalemGirdisi, yerOlay } from "../haftalik/Kalem";
+import { KalemFormu, KararNotuFormu, KosulFormu, gelismeCikarSor, kalemGirdisi, notAdi, yerOlay } from "../haftalik/Kalem";
 import { AnaKonuFormu } from "../haftalik/Plan";
 import { GelismeProgrami, GelismeTeamSatirlari, IkonDugme } from "../nextday/Bolumler";
 import { DosyaAraclari, DosyaBilgisi, HizliKalem, useDosyaPenceresi } from "../haftalik/Dosya";
@@ -116,7 +116,9 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
   const yaz = (g: Partial<KalemGirdisi>) => ben && kalemKaydet(ben, hafta.id, kalemGirdisi(k, g));
   // Toplantının notları (şartlı kabulün koşulu dahil) planın çıktısında asla yok (kullanıcı); yalnız kalemin notu.
   const notlar = [k.not ?? ""].filter(Boolean);
-  const bekliyor = k.karar === "bekliyor";
+  const bekliyor = karariBekler(k);
+  // Gelişmede kabul ve ret yok: plandan çıkar ve not (haftalik.ts → kararAlir).
+  const kararli = kararAlir(k);
   const tsBag = useContext(ToplantiSecimi);
   const ts = asil ? tsBag : null;
   const [kosulAcik, setKosulAcik] = useState(false);
@@ -139,7 +141,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
         !asil ? (
           duzen && ben && <SatirSeridi duzenle={() => duzen.ac({ tur: "kalem", mevcut: k })} ek={<>{pkgDugme}<OneriyiAc oneriId={k.oneriId} kisa /><YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} /></>} />
         ) : !duzen && d?.ben && notYazar ? (
-          <SatirSeridi ek={<IkonDugme ikon={<MessageSquarePlus size={15} />} etiket={t("kararNotuEkTalep")} onClick={() => setNotAcik(true)} />} />
+          <SatirSeridi ek={<IkonDugme ikon={<MessageSquarePlus size={15} />} etiket={t(notAdi(k))} onClick={() => setNotAcik(true)} />} />
         ) : (
         duzen &&
         ben && (
@@ -157,6 +159,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
                 <YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} />
                 <KararRozeti kalem={k} />
                 {duzen.karar &&
+                  kararli &&
                   KARARLAR.map((x) => (
                     <IkonDugme
                       key={x.karar}
@@ -167,10 +170,10 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
                       onClick={() => (k.karar === x.karar ? postaliyiBirakir(k, t) && kalemKarar(ben, hafta.id, k.id, "bekliyor") : x.karar === "sartli" ? setKosulAcik(true) : postaliyiBirakir(k, t, x.karar) && kalemKarar(ben, hafta.id, k.id, x.karar))}
                     />
                   ))}
-                {notYazar && <IkonDugme ikon={<MessageSquarePlus size={15} />} etiket={t("kararNotuEkTalep")} onClick={() => setNotAcik(true)} />}
+                {notYazar && <IkonDugme ikon={<MessageSquarePlus size={15} />} etiket={t(notAdi(k))} onClick={() => setNotAcik(true)} />}
               </>
             }
-            cikar={onayla(t(k.takdirBildirimi ? "tkPostaGittiOnay" : "silinsinMi"), () => kalemSil(ben, hafta.id, k.id))}
+            cikar={!kararli ? () => void gelismeCikarSor(ben, hafta, k, t) : onayla(t(k.takdirBildirimi ? "tkPostaGittiOnay" : "silinsinMi"), () => kalemSil(ben, hafta.id, k.id))}
           />
         )
         )
@@ -180,7 +183,8 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
         className={`cikti-kalem${ts ? " toplanti-kalem" : ""}${ts?.secili === k.id ? " secili" : ""}`}
         {...(ts && {
           "data-toplanti-kalem": k.id,
-          "data-karar": k.karar,
+          // Süzgeç ve sıradaki karar bundan: gelişme ve TBC notu "bekliyor" sayılmaz.
+          "data-karar": kararli && (k.karar !== "bekliyor" || bekliyor) ? k.karar : "yok",
           role: "button",
           tabIndex: 0,
           "aria-current": ts.secili === k.id || undefined,
@@ -288,7 +292,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
           )
         )}
         {/* Toplantının karar notu ve ek talebi kurumun çıktısında yok; yalnız düzenlerken ekranda. */}
-        {asil && (duzen || ts) && <KararNotlari kalem={k} />}
+        {asil && (duzen || ts) && <KararNotlari kalem={k} gelisme={!kararli} />}
         {/* Ön inceleme görüşleri ve teslim günü plan ekranının kartında da; çıktıda yok. */}
         {asil && duzen && (
           <>
@@ -305,7 +309,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
         )}
       </div>
       {notAcik && d?.ben && (
-        <Pencere baslik={t("kararNotuEkTalep")} kapat={() => setNotAcik(false)}>
+        <Pencere baslik={t(notAdi(k))} kapat={() => setNotAcik(false)}>
           <KararNotuFormu ben={d.ben} hafta={hafta} kalem={k} kapat={() => setNotAcik(false)} />
         </Pencere>
       )}

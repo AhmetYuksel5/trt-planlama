@@ -12,7 +12,7 @@ import { adimAdi, adimTuru, paketAkisi, parcaliMi, parcalarHazir, akisDamgasi, d
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
-import { gundemde, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemMuhabiri, kalemOneriId, kalemPaketBekler } from "./haftalik";
+import { gundemde, kararAlir, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemMuhabiri, kalemOneriId, kalemPaketBekler } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
 import { izlemede } from "./izleme";
@@ -1986,7 +1986,7 @@ export const kalemKaydet = (ben: Kisi, haftaId: string, g: KalemGirdisi, sonra?:
     const id = g.id;
     const eski = h.kalemler.find((k) => k.id === id);
     if (!eski || kalemKilitli(h, eski)) return null;
-    let yd = kalemGuncelle(d, haftaId, id, (k) => ({ ...k, ...alanlar }));
+    let yd = kalemGuncelle(d, haftaId, id, (k) => kararSifirla(k, { ...k, ...alanlar }));
     if (eski.tur !== g.tur) yd = masaYay(yd, eski.oneriId, g.tur, id);
     kaydet(kesinse(anma(yd, notlar(eski)), id));
     return id;
@@ -2002,6 +2002,12 @@ export const kalemKaydet = (ben: Kisi, haftaId: string, g: KalemGirdisi, sonra?:
  * kilitli dosya bilgisi değişmez. Kesinleşmiş haftaya satırdan giren kalem kalemKaydet'teki gibi kendi kararını
  * alıp Next Day'e geçer (yoksa "bekliyor"da takılırdı).
  */
+/*
+ * Gelişme pakete (ya da paket gelişmeye) dönünce kararı sıfırlanır: gelişmenin "kabul"ü pakete geçerse paket kimse
+ * karar vermeden kabul edilmiş oluyor, kesinleşince muhabire görev gidiyordu.
+ */
+const kararSifirla = (eski: HaftalikKalem, yeni: HaftalikKalem): HaftalikKalem =>
+  yeni.karar !== "bekliyor" && kararAlir(eski) !== kararAlir(yeni) ? { ...yeni, karar: "bekliyor", kosul: undefined, kosulSon: undefined, retNedeni: undefined } : yeni;
 export const serbestHaftaEsitle = (ben: Kisi, haftaId: string, islemler: HaftaIslemi[]) => {
   let d = getir();
   const h0 = haftaBul(d, haftaId);
@@ -2044,12 +2050,11 @@ export const serbestHaftaEsitle = (ben: Kisi, haftaId: string, islemler: HaftaIs
       const tarih = x.alanlar.tarih;
       if (tarih && (tarih < h.baslangic || tarih > haftaSonu(h.baslangic))) continue;
       d = haftayaDosya(d, haftaId, x.alanlar.baslikId);
-      d = kalemGuncelle(d, haftaId, x.id, (y) => ({ ...y, ...x.alanlar }));
+      d = kalemGuncelle(d, haftaId, x.id, (y) => kararSifirla(y, { ...y, ...x.alanlar }));
     } else if (x.tur === "kalemSil") {
       const k = h.kalemler.find((y) => y.id === x.id);
       if (!k || kalemKilitli(h, k)) continue;
-      d = haftaGuncelle(d, haftaId, (y) => ({ ...y, kalemler: y.kalemler.filter((z) => z.id !== x.id) }));
-      if (k.oneriId) d = { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, durum: "degerlendiriliyor" } : o)) };
+      d = kalemiCikar(d, haftaId, k);
     } else if (x.tur === "muhabirEkle" || x.tur === "muhabirYer") {
       const m = { kisiId: x.kisiId, ...(x.yer?.trim() && { yer: x.yer.trim() }) };
       dosyaDegistir(x.tarih, x.baslikId, (f) => ({
@@ -2159,13 +2164,40 @@ export const anaKonuYerine = (ben: Kisi, haftaId: string, id: string, hedef: str
   });
 
 /** Kalem silinince öneri yeniden değerlendirmeye dönüyor; önerinin kendisi kalıyor. */
+/*
+ * Kalemi haftadan çıkarır. Ona bağlı PKG'ler planda kalır (kullanıcı); muhabirini ve önerisini gelişmeden
+ * aldıkları için ikisi onlara geçer. Öneri tek kalemde durur (kesinleşme kalemi önerisinden buluyor): ilk PKG
+ * alır, öbürleri ona bağlanır (kalemOneriId). Öneri kimseye geçmediyse yeniden açık.
+ */
+const kalemiCikar = (d: Durum, haftaId: string, k: HaftalikKalem): Durum => {
+  const bagli = (haftaBul(d, haftaId)?.kalemler ?? []).filter((x) => x.gelismeKalemId === k.id);
+  const alan = k.oneriId ? bagli.find((x) => !x.oneriId && x.karar !== "ret") : undefined;
+  const m = k.muhabirler[0];
+  const geri = !!k.oneriId && !alan;
+  d = haftaGuncelle(d, haftaId, (h) => ({
+    ...h,
+    ...(geri && !kararAlir(k) && { acikKalanlar: [...new Set([...(h.acikKalanlar ?? []), k.oneriId!])] }),
+    kalemler: h.kalemler
+      .filter((x) => x.id !== k.id)
+      .map((x) =>
+        x.gelismeKalemId !== k.id
+          ? x
+          : {
+              ...x,
+              ...(m && !x.muhabirler.length && !x.inhouse && !x.muhabirTbc && { muhabirler: [m], ...(k.muhabirYerleri?.[m] && { muhabirYerleri: { [m]: k.muhabirYerleri[m] } }) }),
+              ...(alan && (x.id === alan.id ? { oneriId: k.oneriId } : { gelismeKalemId: alan.id })),
+            },
+      ),
+  }));
+  return geri ? { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, durum: "degerlendiriliyor" } : o)) } : d;
+};
 export const kalemSil = (ben: Kisi, haftaId: string, kalemId: string) => {
   let d = getir();
   const h = haftaBul(d, haftaId);
   const k = h?.kalemler.find((x) => x.id === kalemId);
-  if (!h || !k || !haftalikDuzenler(ben, h) || kalemKilitli(h, k)) return false;
-  d = haftaGuncelle(d, haftaId, (x) => ({ ...x, kalemler: x.kalemler.filter((y) => y.id !== kalemId) }));
-  if (k.oneriId) d = { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, durum: "degerlendiriliyor" } : o)) };
+  // Gelişmeyi toplantıda karar veren de çıkarır: ret düğmesi yok, çıkarmak onun yerine.
+  if (!h || !k || !(haftalikDuzenler(ben, h) || (!kararAlir(k) && kararVerebilir(ben, h))) || kalemKilitli(h, k)) return false;
+  d = kalemiCikar(d, haftaId, k);
   kaydet(d);
   return true;
 };
@@ -2227,6 +2259,8 @@ export const kalemKarar = (ben: Kisi, haftaId: string, kalemId: string, karar: K
   const h = haftaBul(d, haftaId);
   const k = h?.kalemler.find((x) => x.id === kalemId);
   if (!h || !k || !gundemde(k) || !kararVerebilir(ben, h) || kalemKilitli(h, k)) return false;
+  // Gelişme karar almaz (haftalik.ts → kararAlir); yalnız eskiden verilmiş kararı kaldırılabilir.
+  if (!kararAlir(k) && karar !== "bekliyor") return false;
   if (karar === "sartli" && !kosul?.trim()) return false;
   let yd = kalemGuncelle(d, haftaId, kalemId, (x) => ({
     ...x,
@@ -2830,7 +2864,9 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
    * kalemi bağlandığı kalemin gelişmesine (kimliği plandan ve kalemden, gelişme sonra aktarılsa da aynı).
    * Metni olan eski (bağsız) paketli kalem eskisi gibi başlığın PKG'sinde: kayıtlar ve görünüm çevrilmez.
    */
-  const gelismeId = k.gelismeKalemId ? turet(plan.id, k.gelismeKalemId) : undefined;
+  // Gelişmesi plandan çıkarılmış paket (kalemiCikar) olmayan gelişmeye bağlanmaz, başlığın PKG'sinde durur.
+  const gelismesi = k.gelismeKalemId ? haftaBul(d, haftaId)?.kalemler.find((x) => x.id === k.gelismeKalemId) : undefined;
+  const gelismeId = gelismesi && gelismeKalemi(gelismesi) ? turet(plan.id, gelismesi.id) : undefined;
   [d, paketId] = kalemPaketiAc(d, kisiId, haftaId, k, plan, pbId, gelismeId);
   if (plan.durum === "devralindi") d = devirdekiPaket(d, kisiId, paketId);
   d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { planId: plan.id, paketId } }));
@@ -2955,7 +2991,7 @@ export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = tru
       // Paketli kalemin paketi o günün planı açılınca doğuyor: o güne dek muhabirin ekranı "paketsiz" demesin.
       if (k) return k.karar === "ret" ? { ...o, durum: "reddedildi", gerekce: k.kararNotu || k.onInceleme?.gerekce || o.gerekce, retNedeni: k.retNedeni ?? o.retNedeni } : { ...o, durum: "planaEklendi", ...(kalemPaketBekler(h, k) && !d.paketler.some((p) => p.oneriId === o.id && p.durum !== "iptal") && { paketBekleniyor: true as const }) };
       // Düzeltmesi beklenen öneri de kapanıyor: hafta kesinleşti, yeniden gönderilecek gündem kalmadı.
-      return acikReddet && (o.durum === "yeni" || o.durum === "degerlendiriliyor" || o.durum === "duzeltme") ? { ...o, durum: "reddedildi" } : o;
+      return acikReddet && !h.acikKalanlar?.includes(o.id) && (o.durum === "yeni" || o.durum === "degerlendiriliyor" || o.durum === "duzeltme") ? { ...o, durum: "reddedildi" } : o;
     }),
   };
   d = haftaninCanliNafizeleriniAktar(d, ben.id, haftaId);

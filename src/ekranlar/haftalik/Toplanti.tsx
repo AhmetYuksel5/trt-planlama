@@ -8,7 +8,7 @@ import { GeriBag } from "../../bilesenler/GeriBag";
 import { Avatar, Kart, Pencere, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, saatYaz, tarihYaz, useDil } from "../../dil";
 import { kalemKarar, toplantiNotuDuzenle, toplantiNotuEkle, toplantiNotuSil, toplantiNotuSilebilir } from "../../eylemler";
-import { gundemde, haftaSonu, kalemAdi, kararBekleyenler } from "../../haftalik";
+import { gundemde, haftaSonu, kalemAdi, kararAlir, kararBekleyenler, kararSayisi, karariBekler } from "../../haftalik";
 import { useSekmeAdi } from "../../sekmeAdi";
 import { yerelGun } from "../../tarih";
 import { kisiBul, useVeri, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
@@ -56,8 +56,16 @@ export default function HaftalikToplanti({ ben, hafta }: { ben: Kisi; hafta: Haf
   const dar = useMedya("(max-width: 1099px)");
   const [pencere, setPencere] = useState(false);
   const sira = toplantiSirasi(hafta);
-  const [seciliId, setSeciliId] = useState<string | undefined>(() => (sira.find((k) => k.karar === "bekliyor") ?? sira[0])?.id);
+  const [seciliId, setSeciliId] = useState<string | undefined>(() => (sira.find(karariBekler) ?? sira[0])?.id);
   const secili = sira.find((k) => k.id === seciliId);
+  // Seçili gelişme plandan çıkınca seçim boşta kalmasın: listede yerini alan kaleme geçer.
+  const seciliSira = useRef(0);
+  useEffect(() => {
+    const i = sira.findIndex((k) => k.id === seciliId);
+    if (i >= 0) seciliSira.current = i;
+    else if (sira.length) setSeciliId(sira[Math.min(seciliSira.current, sira.length - 1)].id);
+    if (i < 0) setPencere(false);
+  }, [sira, seciliId]);
   useEkranKaydi(secili ? `toplantıda seçili Weekly kalemi ${secili.id} (hafta ${hafta.id}) «${(secili.paketBasligi || secili.metin).slice(0, 100)}»` : undefined);
   const karar = kararVerebilir(ben, hafta);
   const bekleyen = kararBekleyenler(hafta).length;
@@ -92,12 +100,17 @@ export default function HaftalikToplanti({ ben, hafta }: { ben: Kisi; hafta: Haf
       } else if (e.key === "ArrowUp" || e.key === "k") {
         e.preventDefault();
         sec(liste[Math.max(i - 1, 0)]);
+      } else if (secili && !kararAlir(secili)) {
+        // Gelişme seçiliyken karar tuşları yok: 4 plandan çıkarır (onayla), N not açar.
+        if (e.key !== "4" && e.key !== "n" && e.key !== "N") return;
+        e.preventDefault();
+        ayrinti.current?.querySelector<HTMLButtonElement>(e.key === "4" ? "[data-gelisme-cikar]" : "[data-karar-notu-ac]")?.click();
       } else if (secili && karar && TUS_KARAR[e.key]) {
         e.preventDefault();
         const yeni = TUS_KARAR[e.key];
         if (!postaliyiBirakir(secili, t, yeni) || !kalemKarar(ben, hafta.id, secili.id, yeni)) return;
         // Kararla belgedeki sıradaki kaleme; "Karar bekleyen"de sıradaki karar bekleyene.
-        if (yeni !== "bekliyor") sec(liste.slice(i + 1).find((id) => suzgec === "hepsi" || sira.find((k) => k.id === id)?.karar === "bekliyor"));
+        if (yeni !== "bekliyor") sec(liste.slice(i + 1).find((id) => suzgec === "hepsi" || sira.some((k) => k.id === id && karariBekler(k))));
       } else if (secili && karar && (e.key === "2" || e.key === "4")) {
         e.preventDefault();
         ayrinti.current?.querySelector<HTMLButtonElement>(`[data-karar-dugme='${e.key === "2" ? "sartli" : "ret"}']`)?.click();
@@ -110,7 +123,8 @@ export default function HaftalikToplanti({ ben, hafta }: { ben: Kisi; hafta: Haf
     return () => window.removeEventListener("keydown", dinle);
   });
 
-  const karariVerilen = sira.length - sira.filter((k) => k.karar === "bekliyor").length;
+  // İlerleme yalnız paket önerilerinden: gelişme karar beklemez.
+  const { verilen: karariVerilen, toplam } = kararSayisi(hafta);
   const komsu = (yon: 1 | -1) => {
     const liste = belgeSirasi();
     const i = secili ? liste.indexOf(secili.id) : -1;
@@ -133,12 +147,12 @@ export default function HaftalikToplanti({ ben, hafta }: { ben: Kisi; hafta: Haf
         <h1 className="toplanti-baslik">
           {t("mHaftalik")} · {aralikYaz(bas, haftaSonu(bas), dil)}
         </h1>
-        <span className="toplanti-ilerleme" data-toplanti-ilerleme title={t("kararVerilen", { n: karariVerilen, m: sira.length })}>
+        <span className="toplanti-ilerleme" data-toplanti-ilerleme title={t("kararVerilen", { n: karariVerilen, m: toplam })}>
           <span className="toplanti-cubuk">
-            <span style={{ inlineSize: `${sira.length ? (karariVerilen / sira.length) * 100 : 0}%` }} />
+            <span style={{ inlineSize: `${toplam ? (karariVerilen / toplam) * 100 : 0}%` }} />
           </span>
           <b>
-            {karariVerilen}/{sira.length}
+            {karariVerilen}/{toplam}
           </b>
         </span>
         <div className="nd-gorunum" role="group" aria-label={t("krKarar")}>

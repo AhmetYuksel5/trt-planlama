@@ -5430,7 +5430,7 @@ html.yeni-tasarim .salon-sayfasi .menu[class*="masa-"] { --masa-menu: var(--sl-a
 .sl-kapak:focus-visible, .sl-icerik-govde:focus-visible { outline: 2px solid var(--sl-altin); outline-offset: -2px; }
 /* Kapak Videolar'ınki (Kapak): kartı doldurur, köşeyi kart verir; üzerine gelince oynat büyür. */
 .sl-kapak > .vt-kapak { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
-.sl-kapak:hover .vt-oynat { transform: scale(1.06); background: #2fa88d; }
+.sl-kapak:hover .vt-oynat { transform: scale(1.06); background: #13566a; }
 .sl-icerik-govde { display: grid; gap: 8px; padding: 12px 14px 14px; }
 .salon .sl-icerik-govde .icerik-blok { text-align: right; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-block-size: 3.2em; }
 .sl-icerik-govde small { display: flex; justify-content: space-between; gap: 8px; color: var(--silik); font-size: var(--punto-mini); }
@@ -6372,36 +6372,44 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .vt-asama.tamam { background: color-mix(in srgb, var(--iyi) 12%, transparent); color: var(--iyi); }
 
 /*
- * Kapak: Reuters düzeni, Planners Flow'un koyu petrolü (kullanıcı: açık renk fazla açık, siyah da güzel değil) (logo yeşili #389480, koyusu #237a68, petrol #0e4250,
- * mürekkep #0f1d2b). Izgara: üst satır oynat düğmesinin alanı, alt satır bilgi bandı; düğme banda binmez.
+ * Kapak: Reuters'ın açılış karesinin düzeni, markanın renkleriyle (lacivert #0f1f3a, petrol #0e4250, logo yeşili
+ * #389480, ışık #b9f0dc). Işık yazının karşı köşesinde: yazı hep koyu zeminde, oynat düğmesi ışığın önünde.
  */
-.vt-kapak { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; aspect-ratio: 16 / 9; border-radius: var(--yaricap); overflow: hidden; color: #fff; isolation: isolate; background: radial-gradient(110% 90% at 85% 0%, rgb(56 148 128 / 0.35) 0%, transparent 55%), linear-gradient(160deg, #13566a 0%, #0e4250 45%, #0f1d2b 100%); }
-.vt-kapak.levha::before { content: ""; position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 12px); }
-.vt-kapak img { position: absolute; inset: 0; z-index: -1; display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
-.vt-bicim, .vt-sure { position: absolute; inset-block-start: 8px; z-index: 1; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.05em; line-height: 1.6; direction: ltr; color: #fff; }
-.vt-bicim { inset-inline-start: 8px; background: rgb(255 255 255 / 0.16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); backdrop-filter: blur(4px); text-transform: uppercase; }
-.vt-sure { inset-inline-end: 8px; background: #389480; font-variant-numeric: tabular-nums; }
-/* Bant içeriği Arapça: sağa dayalı, yeşil çizgi sağda; Türkçe künye satırı da sağa yaslı. */
-.vt-bant { grid-row: 2; grid-column: 1; position: relative; z-index: 1; display: grid; gap: 1px; padding: 8px 16px 9px 12px; background: rgb(9 38 48 / 0.88); border-block-start: 1px solid rgb(255 255 255 / 0.08); box-shadow: inset -4px 0 0 #389480; text-align: right; }
-.vt-bant > .icerik { display: block; }
-.vt-kapak .icerik.vt-bant-yer { font-size: 12.5px; font-weight: 800; color: #7fd1bd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vt-kapak .icerik.vt-bant-baslik { font-size: 16px; font-weight: 700; line-height: 1.45; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vt-bant-kunye { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; font-size: 11px; font-weight: 600; color: rgb(255 255 255 / 0.72); }
-.vt-bant-kunye b { color: #fff; }
-.vt-bant-kunye .uyari { display: inline-flex; align-items: center; gap: 3px; color: #fbbf24; }
-.vt-kapak.kucuk .vt-bicim, .vt-kapak.kucuk .vt-sure { inset-block-start: 4px; padding: 0 5px; font-size: 9px; }
-.vt-kapak.kucuk .vt-bicim { inset-inline-start: 4px; }
-.vt-kapak.kucuk .vt-sure { inset-inline-end: 4px; }
-.vt-kapak.kucuk .vt-bant { padding: 1px 7px 2px 5px; box-shadow: inset -3px 0 0 #389480; }
-.vt-kapak.kucuk .icerik.vt-bant-yer { font-size: 11px; }
+.vt-kapak {
+  --x: 100%;
+  container-type: inline-size; position: relative; display: block; aspect-ratio: 16 / 9; border-radius: var(--yaricap); overflow: hidden; color: #fff; isolation: isolate;
+  background:
+    radial-gradient(38% 52% at var(--x) 82%, #c9f5e4 0%, rgb(127 209 189 / 0.85) 32%, transparent 100%),
+    radial-gradient(78% 105% at var(--x) 78%, #389480 0%, rgb(56 148 128 / 0.75) 38%, transparent 100%),
+    radial-gradient(70% 60% at 40% 0%, rgb(29 60 120 / 0.55) 0%, transparent 100%),
+    linear-gradient(165deg, #1a2c4d 0%, #0f1f3a 45%, #0d3543 100%);
+}
+[dir="rtl"] .vt-kapak { --x: 0%; }
+.vt-kapak img:not(.logo) { position: absolute; inset: 0; z-index: -1; display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+/* Resmin üstünde de yazı okunsun: alttan koyu petrol perde. */
+.vt-kapak:not(.levha)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(9 26 40 / 0.88) 0%, rgb(9 26 40 / 0.15) 65%); }
+.vt-k-yazi { position: absolute; inset-block-start: 5.5cqw; inset-inline-start: 6cqw; inline-size: 68cqw; display: grid; justify-items: start; text-align: start; line-height: 1.35; }
+.vt-k-kod { max-inline-size: 100%; font-size: clamp(12px, 4cqw, 26px); font-weight: 600; letter-spacing: 0.02em; color: #7fe0c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vt-kapak .icerik.vt-k-baslik { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-block: 0.6cqw 1cqw; font-size: clamp(14px, 4cqw, 26px); font-weight: 700; line-height: 1.4; color: #fff; text-align: start; }
+.vt-k-satir { max-inline-size: 100%; font-size: clamp(11px, 2.7cqw, 17px); color: rgb(255 255 255 / 0.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vt-k-satir b { font-weight: 600; color: #fff; }
+.vt-kapak .icerik { display: inline; }
+.vt-k-satir .uyari { color: #fbbf24; }
+.vt-kapak .logo { position: absolute; inset-block-end: 4.5cqw; inset-inline-start: 6cqw; inline-size: 24cqw; block-size: auto; }
+.vt-kapak.kucuk .vt-k-yazi { inset-block: auto 5cqw; inset-inline-start: 6cqw; inline-size: 88cqw; line-height: 1.3; }
+.vt-kapak.kucuk .vt-k-kod { font-size: clamp(10px, 5cqw, 15px); }
+.vt-kapak .icerik.vt-k-yer { font-size: clamp(12px, 5.5cqw, 17px); font-weight: 700; color: #fff; }
+/* Listedeki dar karoda kod sığmıyor, kesik duruyordu: orada yalnız yer ve süre; kod yanındaki satırda aranır. */
+@container (max-width: 170px) { .vt-kapak.kucuk .vt-k-kod { display: none; } }
+.vt-k-sure { font-size: clamp(10px, 4.4cqw, 13px); font-variant-numeric: tabular-nums; color: rgb(255 255 255 / 0.85); }
 /* Oynat: petrol daire, beyaz üçgen; ızgaranın üst satırının ortasında. */
-.vt-oynat, .vt-oynat-kucuk { grid-row: 1; grid-column: 1; place-self: center; z-index: 1; display: grid; place-items: center; border-radius: 50%; background: #389480; color: #fff; box-shadow: 0 0 0 5px rgb(56 148 128 / 0.25), 0 8px 22px rgb(0 0 0 / 0.35); transition: transform 0.15s, background 0.15s; }
+.vt-oynat, .vt-oynat-kucuk { position: absolute; inset-inline-end: 9cqw; inset-block-end: 9cqw; z-index: 1; display: grid; place-items: center; border-radius: 50%; background: #0f1f3a; color: #fff; box-shadow: 0 0 0 5px rgb(255 255 255 / 0.28), 0 8px 22px rgb(0 0 0 / 0.3); transition: transform 0.15s, background 0.15s; }
 .vt-oynat { inline-size: 56px; block-size: 56px; }
 /* Üçgen sağı gösterir, yönden bağımsız: boşluk fiziksel solda ki görsel ortada dursun. */
 .vt-oynat svg { inline-size: 24px; block-size: 24px; margin-left: 3px; fill: currentColor; }
-.vt-oynat-kucuk { inline-size: 26px; block-size: 26px; box-shadow: 0 0 0 3px rgb(56 148 128 / 0.3); }
+.vt-oynat-kucuk { inline-size: 26px; block-size: 26px; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.28); }
 .vt-oynat-kucuk svg { inline-size: 12px; block-size: 12px; margin-left: 2px; fill: currentColor; }
-.vt-satir:hover .vt-oynat-kucuk, .vt-kapak-dugme:hover .vt-oynat { background: #2fa88d; }
+.vt-satir:hover .vt-oynat-kucuk, .vt-kapak-dugme:hover .vt-oynat { background: #13566a; }
 .vt-kapak-dugme { display: block; inline-size: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .vt-kapak-dugme:hover .vt-oynat { transform: scale(1.06); }
 .vt-kapak-dugme .vt-kapak, .vt-oynatici .vt-kapak { border-radius: 0; block-size: 100%; }

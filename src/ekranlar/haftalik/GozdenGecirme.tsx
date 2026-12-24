@@ -6,10 +6,10 @@ import { Icerik, Pencere, Rozet, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, useDil } from "../../dil";
 import { KARAR_ADI } from "../../etiketler";
 import { haftalikKesinlestir, kalemKarar, stokKesinlestir } from "../../eylemler";
-import { gundemde, gunsuzHaberler, haftaSonu, kalemAdi, kesinlesmeOzeti, planlamaciEksikleri, stokKararBekleyenler } from "../../haftalik";
+import { gundemde, gunsuzHaberler, haftaSonu, kalemAdi, kararAlir, sonKarar, kesinlesmeOzeti, planlamaciEksikleri, stokKararBekleyenler } from "../../haftalik";
 import { kisiBul, useVeri, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { kararVerebilir, toplantiNotuGorur } from "../../yetki";
-import { KararNotlari } from "./Kalem";
+import { GelismeCikar, KararNotlari, gelismeCikarabilir } from "./Kalem";
 
 /*
  * Toplantıdan sonra, kesinleştirmeden önce son bakış (kullanıcı: toplantıda
@@ -39,7 +39,11 @@ export function GozdenGecirme({ ben, hafta, kapat, stok, bitti }: { ben: Kisi; h
   // listeliyordu; düğme sessizce reddediyordu (kullanıcı: "kesinleştir deyince tepki vermiyor"): bekleyenler başta, karar burada verilir.
   const bekleyen = stok ? stokKararBekleyenler(h) : [];
   const engel = gunsuz.size + eksik.size + bekleyen.length;
-  const gruplar = SIRA.map((k) => [k, gundem.filter((x) => x.karar === k)] as const).filter(([, l]) => l.length);
+  // Kararsız "PKG … TBC" notu alacağı kararın grubunda; önce hiç görünmüyordu.
+  const gruplar = SIRA.map((k) => [k, gundem.filter((x) => kararAlir(x) && sonKarar(x) === k)] as const).filter(([, l]) => l.length);
+  // Gelişmeler karar almaz, kesinleşince olduğu gibi geçer: ayrı grupta, notlarıyla.
+  const gelismeler = gundem.filter((x) => !kararAlir(x));
+  const notSatirlari = (x: HaftalikKalem) => [x.kosul && `${t("kosul")}: ${x.kosul}`, x.kararNotu && `${t(kararAlir(x) ? "kararNotu" : "not")}: ${x.kararNotu}`, x.ekTalep && `${t("ekTalep")}: ${x.ekTalep}`].filter(Boolean).map((s) => `  ${s}`);
   const aralik = aralikYaz(h.baslangic, haftaSonu(h.baslangic), dil);
 
   const tutanak = () =>
@@ -48,8 +52,9 @@ export function GozdenGecirme({ ben, hafta, kapat, stok, bitti }: { ben: Kisi; h
       ...gruplar.flatMap(([k, l]) => [
         "",
         `${t(KARAR_ADI[k])} (${l.length})`,
-        ...l.map((x) => [`- ${kalemAdi(x)}`, ...[x.kosul && `${t("kosul")}: ${x.kosul}`, x.kararNotu && `${t("kararNotu")}: ${x.kararNotu}`, x.ekTalep && `${t("ekTalep")}: ${x.ekTalep}`].filter(Boolean).map((s) => `  ${s}`)].join("\n")),
+        ...l.map((x) => [`- ${kalemAdi(x)}`, ...notSatirlari(x)].join("\n")),
       ]),
+      ...(gelismeler.length ? ["", `${t("gelismeler")} (${gelismeler.length})`, ...gelismeler.map((x) => [`- ${kalemAdi(x)}${x.karar === "ret" ? ` (${t(KARAR_ADI.ret)})` : ""}`, ...notSatirlari(x)].join("\n"))] : []),
       // Toplantının genel notları tutanağın sonunda (yalnız görebilene).
       ...(notlar.length ? ["", t("toplantiNotlari"), ...notlar.map((n) => `- ${ad(kisiBul(v, n.kisiId))}: ${n.metin}`)] : []),
     ].join("\n");
@@ -130,6 +135,18 @@ export function GozdenGecirme({ ben, hafta, kapat, stok, bitti }: { ben: Kisi; h
           </ul>
         </section>
       ))}
+      {gelismeler.length > 0 && (
+        <section className="gozden-grup" data-gozden-grup="gelisme">
+          <h3>
+            {t("gelismeler")} · {gelismeler.length}
+          </h3>
+          <ul className="liste">
+            {gelismeler.map((x) => (
+              <GozdenSatiri key={x.id} ben={ben} hafta={h} kalem={x} gunsuz={false} />
+            ))}
+          </ul>
+        </section>
+      )}
       {oz.acik > 0 && (
         <label className="secim" data-acik-reddet>
           <input type="checkbox" checked={acikReddet} onChange={(e) => setAcikReddet(e.target.checked)} /> {t("acikOnerilerReddet", { n: oz.acik })}
@@ -147,12 +164,17 @@ function GozdenSatiri({ ben, hafta, kalem, gunsuz, eksik }: { ben: Kisi; hafta: 
     <li data-gozden-kalem={kalem.id}>
       <div className="ad">
         <Icerik blok>{kalemAdi(kalem)}</Icerik>
-        <KararNotlari kalem={kalem} />
+        <KararNotlari kalem={kalem} gelisme={!kararAlir(kalem)} />
         <KalemTeslimGunu kalem={kalem} kucuk />
         {gunsuz && <Rozet ton="kotu">{t("hfGunYok")}</Rozet>}
         {eksik && <Rozet ton="kotu">{t(eksik)}</Rozet>}
       </div>
-      {kararVerebilir(ben, hafta) ? (
+      {!kararAlir(kalem) ? (
+        <span className="dugmeler">
+          <KararRozeti kalem={kalem} />
+          {gelismeCikarabilir(ben, hafta, kalem) && <GelismeCikar ben={ben} hafta={hafta} kalem={kalem} simge />}
+        </span>
+      ) : kararVerebilir(ben, hafta) ? (
         <select className="girdi" value={kalem.karar} aria-label={t("krKarar")} onChange={(e) => postaliyiBirakir(kalem, t, e.target.value as Karar) && kalemKarar(ben, hafta.id, kalem.id, e.target.value as Karar, kalem.kosul, kalem.kosulSon)} data-gozden-karar>
           {kalem.karar === "bekliyor" && (
             <option value="bekliyor" disabled>

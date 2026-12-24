@@ -5,7 +5,7 @@ import { Bos, Kart, Rozet, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, tarihYaz, useDil } from "../../dil";
 import { HAFTA_DURUM_ADI, HAFTA_DURUM_TONU } from "../../etiketler";
 import { haftalikOlustur } from "../../eylemler";
-import { gundemde, haftaSonu, kararBekleyenler } from "../../haftalik";
+import { gundemde, haftaSonu, kararBekleyenler, kararKalemleri } from "../../haftalik";
 import { bugun, haftaBasi, planlananHafta } from "../../tarih";
 import { useVeri, type Kisi } from "../../veri";
 import { yapabilir } from "../../yetki";
@@ -104,7 +104,7 @@ export default function HaftalikListe({ ben }: { ben: Kisi }) {
                       </td>
                       <td data-etiket={t("gundemKalemi")}>{gundem.length}</td>
                       <td data-etiket={t("kararBekleyen")}>{h.durum === "kesinlesti" ? "—" : kararBekleyenler(h).length}</td>
-                      <td data-etiket={t("krKabul")}>{gundem.filter((k) => k.karar === "kabul").length}</td>
+                      <td data-etiket={t("krKabul")}>{kararKalemleri(h).filter((k) => k.karar === "kabul").length}</td>
                       <td className="dar eylem">
                         <a className="dugme dugme-sade dugme-kucuk" href={`#/haftalik/${h.id}/cikti`} onClick={(e) => e.stopPropagation()} title={t("ciktiOnizleme")}>
                           <Printer size={15} /> {t("cikti")}

@@ -383,6 +383,24 @@
   toplantıdan önce gönderilir (posta-cagri.md). "Kalanları kabul et" yalnız toplantıda.
   Test `testler/haftalik-hazirlik-karar.cjs`.
 
+### Yalnız gelişme karar almaz
+
+- Kabul ve ret yalnız paket önerisinin (kullanıcı: yalnız gelişme olarak eklenen içerik toplantıda kabul edilmez;
+  gerekirse plandan tamamen çıkarılır, not alır; `haftalik.ts → kararAlir`: günsüz, Strap'li ya da "Paket iste"li,
+  postası gitmiş kalem). Gelişmede her görünümde (plan, belge, Modern, toplantı, gözden geçirme) iki düğme:
+  "Plandan çıkar" (`GelismeCikar`, `data-gelisme-cikar`; haftayı düzenleyen ya da karar veren) ve "Not". Karar
+  rozeti yok; eskiden "Plandan kaldır" denmişse rozeti ve "Geri al" (`data-gelisme-geri`) durur, kesinleşince düşer.
+  Kendi paketi olan kalemin kararı PKG satırında. `kalemKarar` gelişmede yalnız kararı kaldırır.
+- Çıkarma (`eylemler.ts → kalemiCikar`; çöp düğmesi ve serbest belge de): bağlı PKG'ler planda kalır, muhabir ve
+  öneri onlara geçer (öneri ilk PKG'ye, öbürleri ona bağlı). Öneri kimseye geçmediyse yeniden açık;
+  `HaftalikPlan.acikKalanlar` sayesinde kesinleşmenin açık önerileri reddi ona dokunmaz.
+- Not (`kararNotu`) yalnız ekranda; Next Day'deki gelişmenin altında Weekly kaleminden okunur, kopyalanmaz
+  (`gelismeninKalemi`, `GelismeHaftaNotu`): muhabir gelişme kaydını okuyabiliyor, iç not ona düşmesin. Çıktıda yok.
+- Gelişme pakete (ya da paket gelişmeye) dönünce karar sıfırlanır (`kararSifirla`): gelişmenin kabulü pakete geçmesin.
+- Sayılar (toplantı ilerlemesi, ana sayfa, panel, liste) yalnız paket önerilerinden (`kararSayisi`,
+  `kararKalemleri`). Gözden geçirmede ve tutanakta ayrı "Gelişmeler" grubu. Toplantıda gelişme seçiliyken 1, 2, 3, 5
+  çalışmaz, 4 çıkarır, N not. Test `testler/haftalik-yalniz-gelisme.cjs`.
+
 ### Şartlı kabul
 
 - Şartlı kabul (kullanıcı: toplantıda paket bazen o an onaylanmıyor,

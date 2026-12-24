@@ -32,6 +32,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     h.durum = "toplantida";
     h.kalemler.forEach((x) => { x.karar = "kabul"; delete x.onInceleme; });
     const ms = d.kisiler.filter((x) => x.birim === "muhabir").slice(0, 2).map((x) => x.id);
+    // Karar yalnız paket önerisinde: gözden geçirmede kararı değişecek kabul edilmiş bir PKG.
+    h.kalemler.push({ bicimler: ["pkg"], karar: "kabul", id: "sk-kabul", tarih: plan.tarih, baslikId: d.basliklar[0].id, yer: "", metin: "تطور مقبول", paketBasligi: "تقرير مقبول", tur: "haber", muhabirler: [ms[1]] });
     const ortak = { bicimler: ["pkg"], karar: "bekliyor" };
     h.kalemler.push({ ...ortak, id: "sk-haber", tarih: plan.tarih, baslikId: d.basliklar[0].id, yer: "", metin: "زيارة مرتقبة لوفد رسمي", paketBasligi: "زيارة مشروطة", tur: "haber", muhabirler: [ms[0]] });
     h.kalemler.push({ ...ortak, id: "sk-feature", tarih: plan.tarih, baslikId: d.basliklar[0].id, bicimler: ["feature"], yer: "", metin: "قصة إنسانية عن صانع فخار", paketBasligi: "صانع الفخار", tur: "feature", muhabirler: [ms[1]] });
