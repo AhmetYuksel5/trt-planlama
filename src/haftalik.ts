@@ -185,6 +185,12 @@ export const ciktida = (k: HaftalikKalem) => gundemde(k) && isDogurur(k);
 export const nextDayeGider = (k: HaftalikKalem) => isDogurur(k) && k.tur === "haber" && !!k.tarih;
 
 /** Planlama'nın kararını bekleyen şartlı paket: taslakta, koşullu, iptal edilmemiş. */
+/*
+ * Kalem kabul mü: şartlı kabul edilip şartı karşılanan (paketi onaylanan) da kabuldür (kullanıcı: şart karşılanınca
+ * doğrudan kabul olsun). Karar kalemde "şartlı" kalmış olabilir (eski kayıt, haftalığı yazamayan birinin kabulü).
+ */
+export const kalemKabulMu = (d: Pick<Durum, "paketler">, k: HaftalikKalem) =>
+  k.karar === "kabul" || (k.karar === "sartli" && d.paketler.some((p) => p.haftalikKalemId === k.id && (p.durum === "onaylandi" || p.durum === "uretimde")));
 export const sartliBekleyen = (p: { kosul?: string; durum: string }) => !!p.kosul && (p.durum === "taslak" || p.durum === "degerlendiriliyor");
 
 export const kalemPaketli = (k: HaftalikKalem) => (!!k.paketBasligi || !!k.paketIstendi) && k.karar !== "bilgi" && k.bicimler.some((b) => b !== "canli");

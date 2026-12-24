@@ -1,4 +1,4 @@
-import { Check, ChevronDown, X } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { UZUN_DAKIKA, cagriDurumu, oneriAkisi, kararKuyrugu, uretimdekiler, type KuyrukOgesi } from "../../anaPano";
 import { GunCizgisi } from "../../bilesenler/GunCizgisi";
@@ -13,7 +13,7 @@ import { gecenSure, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { postaKonuBasligi } from "../../eposta";
 import { HAFTA_DURUM_ADI, KISI_DURUM_ADI, PLAN_DURUM_ADI } from "../../etiketler";
 import { icYol } from "../../bahsetme";
-import { bahsetmeGoruldu, paketReddet } from "../../eylemler";
+import { bahsetmeGoruldu } from "../../eylemler";
 import { kisiBugunDurumu } from "../../muhabirIletisim";
 import { masrafToplami, masrafYaz } from "../../paketMetni";
 import { kararlariGetir } from "../../planlamaKararlari";
@@ -23,7 +23,7 @@ import { gorunenFaaliyetler, yaklasanlar } from "../../takvim";
 import { kisiBul, muhabirler, useVeri, type Kisi, type PostaMesaji } from "../../veri";
 import { birimAdi } from "../../yapi";
 import { OneriAyrinti } from "../oneri/OneriGovde";
-import { sartliKabulEt } from "../../bilesenler/GorevlendirmeKarti";
+import { SartDugmeleri } from "../../bilesenler/GorevlendirmeKarti";
 
 /*
  * Planlama'nın masaüstü ana sayfası (kullanıcı: sabit sayfa, bütün alan
@@ -231,12 +231,7 @@ function SatirGovdesi({ ben, x, kapat }: { ben: Kisi; x: KuyrukOgesi; kapat: () 
         <>
           <p dir="auto">{p.kosul}</p>
           <div className="dugmeler">
-            <button className="dugme dugme-kucuk dugme-iyi" onClick={() => confirm(t("paketKabulOnay")) && sartliKabulEt(ben, p, t)} data-sartli-kabul>
-              <Check size={14} /> {t("kabulEt")}
-            </button>
-            <button className="dugme dugme-kucuk dugme-kotu" onClick={() => confirm(t("paketRetOnay")) && paketReddet(ben, p.id)} data-sartli-ret>
-              <X size={14} /> {t("reddet")}
-            </button>
+            <SartDugmeleri ben={ben} p={p} />
           </div>
         </>
       )}

@@ -3905,6 +3905,12 @@ input.saat-girdisi:not(.vardiya-girdi) { max-inline-size: 7rem; }
 .st-izgara td.st-duzen textarea { inline-size: 100%; min-block-size: 100%; border: 0; padding: 6px 8px; font: inherit; font-family: var(--yazi-arapca); background: transparent; resize: vertical; }
 .st-izgara td.st-duzen textarea:focus { outline: none; }
 .st-tarih { display: flex; gap: var(--ara-1); padding: var(--ara-1); align-items: center; }
+.st-sart { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-block-start: var(--ara-1); }
+.st-sart small { color: var(--sonuk); line-height: 1.5; }
+.st-sart .st-dugmeler { margin-block-start: var(--ara-1); }
+/* Durum sütunu dar: düğme hücreden taşmasın, simgesiz ve gerekirse iki satır. */
+.st-izgara .st-sart .dugme { padding-inline: var(--ara-2); max-inline-size: 100%; white-space: normal; text-align: center; }
+.st-izgara .st-sart .dugme svg { display: none; }
 .st-dugmeler { display: flex; gap: var(--ara-1); flex-wrap: wrap; margin-block-start: var(--ara-2); }
 .st-kartlar { display: grid; border: 1px solid var(--cizgi); border-block-start: 0; }
 .st-kartlar > .st-renk-beyaz { --ton: var(--st-beyaz); --ton-koyu: var(--st-beyaz-koyu); }

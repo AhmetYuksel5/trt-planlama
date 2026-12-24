@@ -71,6 +71,7 @@ import {
 } from "../eylemler";
 import { hazirSecilebilir, stokDurumu } from "../akis";
 import { paketSablonu, sablonAdi, uretimSablonlari } from "../uretim";
+import { planlamaAdresleri } from "../geriBildirim";
 import { ekonomiAdresleri, ekonomiCcEksik, ekonomiGoreviYazisi, gorevPostasi, masrafiYaz, paketMasrafi, postaGovdesi, takdirEpostasi, takdirPaketleri } from "../takdir";
 import { asistanPencereIste } from "./pencere";
 import { demoHaberleri, etiketAdi, olaylariKur, sakliHaberler } from "../gundem";
@@ -198,9 +199,11 @@ const icinde = (x: string, l: Secenek[]) => (l.some((o) => o.deger === x) ? x : 
  * Onay kartında alıcılar: özette Kime ve sabit CC (Ekonomi'ninki), kalan CC düzenlenir alanda (kullanıcı: şablonun
  * genel CC'sindeki Newsdesk'i kartta çıkaramıyordu). `ccCikar`: kişi "Newsdesk'i çıkar" derse modelin verdiği sözler.
  */
-const aliciOzeti = (e: { kime: string[]; zorunluCc?: string[] }) => `${e.kime.join(", ") || "—"}${e.zorunluCc?.length ? ` · CC 🔒 ${e.zorunluCc.join(", ")}` : ""}`;
+// Planlama her görev postasında sabit (kullanıcı), Ekonomi görevinde Ekonomi de.
+const sabitCc = (e: { zorunluCc?: string[] }) => [...planlamaAdresleri(getir()), ...(e.zorunluCc ?? [])];
+const aliciOzeti = (e: { kime: string[]; zorunluCc?: string[] }) => `${e.kime.join(", ") || "—"}${sabitCc(e).length ? ` · CC 🔒 ${sabitCc(e).join(", ")}` : ""}`;
 const serbestCc = (e: { cc: string[]; zorunluCc?: string[] }, cikar = "") => {
-  const sabit = new Set((e.zorunluCc ?? []).map((a) => a.toLowerCase()));
+  const sabit = new Set(sabitCc(e).map((a) => a.toLowerCase()));
   const sozler = cikar.toLowerCase().split(/[,;\s]+/).filter((x) => x.length > 2);
   return e.cc.filter((a) => !sabit.has(a.toLowerCase()) && !sozler.some((x) => a.toLowerCase().includes(x)));
 };
@@ -1792,7 +1795,7 @@ const YAZMA: Record<string, Yurutucu> = {
         const konu = degismedi ? e.konu : vs(v, "konu");
         const metin_ = degismedi ? e.metin : vs(v, "metin");
         // Başka içerik seçildiyse ve CC'ye dokunulmadıysa onun CC'si.
-        const cc = ccBirlestir(id !== paketId && vs(v, "cc") === ccIlk ? serbestCc(e).join(", ") : vs(v, "cc"), e.zorunluCc);
+        const cc = ccBirlestir(id !== paketId && vs(v, "cc") === ccIlk ? serbestCc(e).join(", ") : vs(v, "cc"), sabitCc(e));
         let gidenler = { kime: e.kime, cc };
         let grup = "";
         if (GERCEK) {
@@ -1842,7 +1845,7 @@ const YAZMA: Record<string, Yurutucu> = {
     return form({
       baslik: "asTGorevPostasi",
       dugme: "asGonder",
-      ozet: ilk?.zorunluCc?.length ? `CC 🔒 ${ilk.zorunluCc.join(", ")}` : undefined,
+      ozet: ilk && sabitCc(ilk).length ? `CC 🔒 ${sabitCc(ilk).join(", ")}` : undefined,
       // Paket belliyse seçim değişmez: konu ve metin o paketin şablonu.
       alanlar: [A.secim("paketId", "asAPaket", ilk ? secenekler.filter((o) => o.deger === paketId) : secenekler), ...(ilk ? [A.yazi("kime", "asAKime", true, false), A.yazi("cc", "postaCc", false, false), A.yazi("konu", "asAKonu", true, false), A.yazi("metin", "asAMetin", true)] : [])],
       degerler: { paketId, ...(ilk && { kime: kimeIlk.join(", "), cc: ccBirlestir([...serbestCc(ilk, s(g.ccCikar, 200)), ...ekCc].join(" ")).join(", "), konu: s(g.konu, 300) || ilk.konu, metin: metinIlk }) },
@@ -1857,7 +1860,7 @@ const YAZMA: Record<string, Yurutucu> = {
         const metin_ = vs(v, "metin") || e.metin;
         // Kendi yazdırdığı metne stok tablosu eklenmez (yeri metinde duruyorsa durur).
         const govde = serbestMetin && !metin_.includes("{tablo}") ? { metin: metin_, html: undefined } : postaGovdesi({ ...e, metin: metin_ });
-        const cc = ccBirlestir(ilk ? vs(v, "cc") : serbestCc(e).join(", "), e.zorunluCc).filter((a) => !kime.some((x) => x.toLowerCase() === a.toLowerCase()));
+        const cc = ccBirlestir(ilk ? vs(v, "cc") : serbestCc(e).join(", "), sabitCc(e)).filter((a) => !kime.some((x) => x.toLowerCase() === a.toLowerCase()));
         let gidenler = { kime, cc };
         let grup = "";
         if (GERCEK) {

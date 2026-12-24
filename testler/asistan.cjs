@@ -146,6 +146,9 @@ const SAHTE = () => {
     const et = "HP-" + h.baslangic.replace(/-/g, "");
     const ms = d.kisiler.filter((x) => x.birim === "muhabir" && (x.eposta || x.kurumEposta)).slice(0, 2).map((x) => x.id);
     if (!d.cagrilar.some((c) => c.etiket === et)) d.cagrilar.unshift({ id: "c-as-hat", tur: "haftalik", tarih: h.baslangic, metin: "نص الطلب", sonSaat: "", olusturan: "pl1", zaman: new Date().toISOString(), kime: "planning@ornek.local", bcc: ms, etiket: et });
+    // Karar yalnız paket önerisinde (haftalik.ts → kararAlir): son haftada bir tane olsun.
+    const sonHafta = d.haftalik[d.haftalik.length - 1];
+    sonHafta.kalemler.push({ id: "as-pkg", tarih: sonHafta.baslangic, tur: "haber", metin: "", yer: "", paketBasligi: "تقرير للاختبار", bicimler: ["pkg"], muhabirler: [], karar: "bekliyor" });
     localStorage.setItem(k, JSON.stringify(d));
     localStorage.setItem(k + "-iz", String(Date.now()));
   }, K);
@@ -191,7 +194,7 @@ const SAHTE = () => {
     ["toplantiNotuEkle", {}],
     ["haftalikPlanAc", {}],
     ["kalemEkle", {}],
-    ["kalemKarar", { haftaId: hf?.id, kalemId: kalem?.id }],
+    ["kalemKarar", { haftaId: hf?.id, kalemId: "as-pkg" }],
     ["haftalikAkisi", { haftaId: hf?.id }],
     ["paketGorevVer", { muhabirId: muh.id }],
     ["ozelIcerikGorevlendir", { ozelId: oz?.id, muhabirId: muh.id }],

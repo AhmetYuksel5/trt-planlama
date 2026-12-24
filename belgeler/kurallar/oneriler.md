@@ -444,7 +444,9 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
   Şablonlar (onaylandı, reddedildi, sonra; `{muhabir} {header} {strap}
   {plan} {gerekce} {not}`) Ayarlar › "Muhabire geri bildirim"de
   (`Durum.geriBildirimSablonlari`, boşsa varsayılanlar; yetki
-  `geriBildirimSablonuDuzenler`).
+  `geriBildirimSablonuDuzenler`). Planlama CC'de sabit (kullanıcı): kutunun üstünde kilitli, taslağa kendiliğinden
+  eklenir (`geriBildirim.ts → planlamaAdresleri`: son çağrının Kime'si); posta Outlook'ta açıldığından kapının grup
+  CC'si buraya hiç gelmiyordu. Görev postalarında da aynı adres sabit (posta-cagri.md).
 
 ## Plana eklendinin tek doğru kaynağı plandaki kayıt
 

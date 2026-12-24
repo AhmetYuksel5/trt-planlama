@@ -31,7 +31,7 @@ import { gfxBekliyor } from "../uretim";
 import { TamamlamaGeriAlDugmesi, tamamlandiBildir } from "../bilesenler/TamamlamaGeriAl";
 import { MuhabirSecici } from "./nextday/Formlar";
 import { GorevKunyesi } from "../bilesenler/PaketGorevi";
-import { sartliKabulEt } from "../bilesenler/GorevlendirmeKarti";
+import { SartDugmeleri } from "../bilesenler/GorevlendirmeKarti";
 import { IptalSatiri, PaketIslemleri } from "../bilesenler/PaketIslemleri";
 import { MuhabirDurumSeridi } from "../bilesenler/MuhabirDurumSeridi";
 import { NewsdeskGorusleri, NewsdeskRedDugmesi, NewsdeskSatirlari, StogaDondurDugmesi } from "../bilesenler/NewsdeskIslemleri";
@@ -281,10 +281,14 @@ function EylemIcerigi({ ben, paket }: { ben: Kisi; paket: Paket }) {
               <Hourglass size={15} /> {t("degerlendirmeyeAl")}
             </button>
           )}
-          <button className="dugme dugme-iyi" onClick={() => confirm(t("paketKabulOnay")) && (paket.kosul ? sartliKabulEt(ben, paket, t) : paketDurum(ben, paket.id, "onaylandi"))} data-paket-kabul>
-            <CircleCheck size={15} /> {t("kabulEt")}
-          </button>
-          {paketReddedilebilir(ben, paket) && (
+          {paket.kosul ? (
+            <SartDugmeleri ben={ben} p={paket} />
+          ) : (
+            <button className="dugme dugme-iyi" onClick={() => confirm(t("paketKabulOnay")) && paketDurum(ben, paket.id, "onaylandi")} data-paket-kabul>
+              <CircleCheck size={15} /> {t("kabulEt")}
+            </button>
+          )}
+          {!paket.kosul && paketReddedilebilir(ben, paket) && (
             <button className="dugme dugme-kotu" onClick={() => confirm(t("paketRetOnay")) && paketReddet(ben, paket.id)} data-paket-reddet>
               <Ban size={15} /> {t("reddet")}
             </button>

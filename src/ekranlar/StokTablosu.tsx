@@ -10,7 +10,7 @@ import { metin, useDil, type Anahtar, type Dil } from "../dil";
 import { BICIM_ADI, TUR_ADI } from "../etiketler";
 import { kac as kacis } from "../eposta";
 import { oneriGundemeEkle, sahaPaketiKaydet, tabloHucresiDuzenlenir, tabloHucresiKaydet, type TabloAlani } from "../eylemler";
-import { haftaSonu, kalemKilitli, stokPlanDurumu } from "../haftalik";
+import { haftaSonu, kalemKilitli, sartliBekleyen, stokPlanDurumu } from "../haftalik";
 import { KararSecici } from "./haftalik/Kalem";
 import { oneriSekmesi } from "../oneriSekmeleri";
 import { acikSoru } from "../masaSorusu";
@@ -42,6 +42,7 @@ import { XLSX_TURU, xlsxYaz } from "../xlsx";
 import { kararVerebilir, sahaGuncellemeIsteyebilir, sahaPaketiDuzenleyebilir, uretimYoluBelirleyebilir, yapabilir } from "../yetki";
 import { SahaEtiketi, SahaIstekRozeti, SahaPaketPenceresi } from "./oneri/SahaKutusu";
 import { KalemPostaDugmesi } from "./haftalik/Takdir";
+import { SartDugmeleri } from "../bilesenler/GorevlendirmeKarti";
 import { useTelefon } from "./takvim/ortak";
 import { OneriAyrinti } from "./oneri/OneriGovde";
 import { HaftaMasrafi, MasrafHucresi, MasrafKatlanir } from "./MasrafDefteri";
@@ -275,6 +276,19 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
     return d && <span className="st-dugmeler">{d}</span>;
   };
 
+  /*
+   * Şartlı kabul edilip kesinleşmiş işin kararı burada (kullanıcı: şart karşılanınca seçenek orada hazır olsun):
+   * şartın kendisi ve düğmeleri satır seçilmeden de görünür; kalem kilitli olduğundan karar düğmeleri çıkmıyordu.
+   */
+  const sartKutusu = (s: TabloSatiri) =>
+    s.paket && sartliBekleyen(s.paket) && yapabilir(ben, "paketDegerlendir") ? (
+      <div className="st-sart" data-st-sart={s.paket.id}>
+        <small dir="auto">{s.paket.kosul}</small>
+        <span className="st-dugmeler">
+          <SartDugmeleri ben={ben} p={s.paket} />
+        </span>
+      </div>
+    ) : null;
   const dugmeler = (s: TabloSatiri) => (
     <span className="st-dugmeler">
       {kararDugmeleri(s)}
@@ -352,7 +366,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
         !bosYaz ? null : (
         <p className="soluk st-bos">{t("kayitYok")}</p>
       )) : telefon ? (
-        <TabloKartlari satirlar={satirlar} secili={secili} setSecili={setSecili} dugmeler={dugmeler} sahaIstegi={sahaIstegi} karar={toplanti ? toplantiKarari : undefined} />
+        <TabloKartlari satirlar={satirlar} secili={secili} setSecili={setSecili} dugmeler={dugmeler} sahaIstegi={sahaIstegi} sart={sartKutusu} karar={toplanti ? toplantiKarari : undefined} />
       ) : (
         <div className="st-kaydirma">
           <table className="st-izgara">
@@ -433,6 +447,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                       {!s.sahaAlt && (
                         <>
                           <SatirDurumu s={s} />
+                          {sartKutusu(s)}
                           {acik ? dugmeler(s) : toplanti && toplantiKarari(s)}
                         </>
                       )}
@@ -557,6 +572,7 @@ function TabloKartlari({
   setSecili,
   dugmeler,
   sahaIstegi,
+  sart,
   karar,
 }: {
   satirlar: TabloSatiri[];
@@ -564,6 +580,7 @@ function TabloKartlari({
   setSecili: (id: string | null) => void;
   dugmeler: (s: TabloSatiri) => React.ReactNode;
   sahaIstegi: (s: TabloSatiri) => React.ReactNode;
+  sart: (s: TabloSatiri) => React.ReactNode;
   karar?: (s: TabloSatiri) => React.ReactNode;
 }) {
   const { dil } = useDil();
@@ -628,6 +645,7 @@ function TabloKartlari({
                 </span>
               </div>
               <MasrafKatlanir s={s} ad={sutunAdi("masraf")} />
+              {sart(s)}
               {!acik && karar?.(s)}
               {acik && (
                 <>

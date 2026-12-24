@@ -114,7 +114,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/paketler");
   ok((await p.locator("[data-sartli-paket]").count()) === 2, "Paketler'de 'Şartlı kabul bekleyenler' iki paket");
   ok((await p.locator(`[data-sartli-paket="${pk.id}"] [data-kosul-son="var"]`).count()) === 1 && (await p.locator("[data-sartli-paket]").first().getAttribute("data-sartli-paket")) === pk.id, "son günü olan pakete geçti, listede önce");
-  await p.locator(`[data-sartli-paket="${pk.id}"] [data-sartli-kabul]`).click(); await p.waitForTimeout(400);
+  await p.locator(`[data-sartli-paket="${pk.id}"] [data-sartli-kabul]`).click(); await p.waitForTimeout(900);
+  ok((await p.locator("dialog[open] [data-posta-yeni]").count()) === 1, "kabulle birlikte görevlendirme postası açıldı");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   await p.locator(`[data-sartli-paket="${pf.id}"] [data-sartli-ret]`).click(); await p.waitForTimeout(400);
   d = await veri();
   const pk2 = d.paketler.find((x) => x.id === pk.id), pf2 = d.paketler.find((x) => x.id === pf.id);

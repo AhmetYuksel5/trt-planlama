@@ -1,6 +1,7 @@
-import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
-import { saatYaz, tarihYaz, useDil } from "../dil";
-import { gorevPostasiGitti, gorevPostasiGonderebilir, paketDurum } from "../eylemler";
+import { Check, X } from "lucide-react";
+import { Suspense, lazy, useState, type ReactNode } from "react";
+import { saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
+import { gorevPostasiGitti, gorevPostasiGonderebilir, paketDurum, paketReddet } from "../eylemler";
 import { gorevBilgisi } from "../gorevBilgisi";
 import { muhabirAdresi } from "../muhabirIletisim";
 import { gorevPostasi, gorevPostasiTuru, postaGovdesi } from "../takdir";
@@ -129,27 +130,18 @@ export function GorevlendirmePenceresi({ paket, kapat }: { paket: Paket; kapat: 
  * açılır (takdir.ts → gorevPostasi), gönderilince iz pakette; gitmişse düğme
  * yeşil, saati ipucunda, yeniden gönderim sorulur.
  */
-let acilacakPaket: string | null = null;
-/** Şartlı kabulün bildirimindeki düğme: paketin sayfasına gidip postayı açar. */
-export const gorevPostasinaGit = (paketId: string) => {
-  acilacakPaket = paketId;
-  location.hash = `#/paketler/${paketId}`;
-};
+export const GOREV_POSTASI_OLAYI = "gorev-postasi-ac";
+/** Postayı olduğu yerde açar (GorevPostasiPenceresi, App'te): kabul edilen satır listeden düştüğü için pencere satırda duramaz. */
+export const gorevPostasiAc = (paketId: string) => dispatchEvent(new CustomEvent(GOREV_POSTASI_OLAYI, { detail: paketId }));
 
 /*
  * Görevlendirme postası (paket sayfasının işlem menüsünde "Bildir"): kime
- * gideceği, şablonu, izi ve penceresi. Şartlı kabulün bildiriminden gelince
- * (gorevPostasinaGit) sayfa açılır açılmaz pencere açık gelir.
+ * gideceği, şablonu, izi ve penceresi. `bitti` verilirse pencere açık başlar, kapanınca haber verir.
  */
-export function useGorevPostasi(ben: Kisi, paket: Paket) {
+export function useGorevPostasi(ben: Kisi, paket: Paket, bitti?: () => void) {
   const { t, dil } = useDil();
   const v = useVeri();
-  const [acik, setAcik] = useState(() => acilacakPaket === paket.id);
-  // İşaret çizim işlendikten sonra düşer: pencere tembel indiği için ilk çizim atılıp yeniden yapılabiliyor,
-  // ilk çizimde silinseydi ikincisi pencereyi kapalı açıyordu.
-  useEffect(() => {
-    if (acilacakPaket === paket.id) acilacakPaket = null;
-  }, [paket.id]);
+  const [acik, setAcik] = useState(!!bitti);
   const muhabir = kisiBul(v, paket.muhabirId);
   const gorunur = !!muhabir && gorevPostasiGonderebilir(ben, paket);
   const adres = muhabir ? muhabirAdresi(muhabir) : "";
@@ -177,17 +169,32 @@ export function useGorevPostasi(ben: Kisi, paket: Paket) {
       ...(e.vurgular && { govde: (x: string) => postaGovdesi({ ...e, metin: x }) }),
       ...(geriBildirimSablonuDuzenler(ben) ? { duzenleFormu: <TakdirFormu ben={ben} tur={tur} /> } : {}),
     };
-    pencere = <IsPostasiPenceresi ben={ben} kisi={muhabir} konu={paket.baslik} sablonlar={[sablon]} secili={sablon.id} kapat={() => setAcik(false)} />;
+    pencere = <IsPostasiPenceresi ben={ben} kisi={muhabir} konu={paket.baslik} sablonlar={[sablon]} secili={sablon.id} kapat={() => (setAcik(false), bitti?.())} />;
   }
   return { gorunur, adres, iz, ac, ipucu, pencere };
 }
 
 /*
- * Şartlı kabul bekleyen paketin kabulü (kullanıcı: görevlendirme postası şart
- * kabul edildikten sonra atılsın): kabulün bildiriminde postaya götüren düğme.
+ * Şartlı işin iki düğmesi, durduğu her yerde aynı (kullanıcı: şart karşılanınca görevlendirme postası için seçenek
+ * orada hazır olsun, doğrudan kabul olsun): "Şart karşılandı" paketi kabul eder ve postayı dolu açar.
  */
-export const sartliKabulEt = (ben: Kisi, p: Paket, t: (k: "gpSartliKabul" | "gpDugme") => string) => {
-  if (!paketDurum(ben, p.id, "onaylandi")) return;
+const sartKarsilandi = (ben: Kisi, p: Paket, t: (k: Anahtar) => string) => {
+  if (!confirm(t("sartKarsilandiOnay")) || !paketDurum(ben, p.id, "onaylandi")) return;
   const yeni = paketBul(getir(), p.id);
-  if (yeni && gorevPostasiGonderebilir(ben, yeni)) bildir(t("gpSartliKabul"), { ad: t("gpDugme"), f: () => gorevPostasinaGit(p.id) });
+  if (!yeni || yeni.takdirBildirimi || !gorevPostasiGonderebilir(ben, yeni)) return bildir(t("gpSartliKabul"));
+  if (!muhabirAdresi(kisiBul(getir(), yeni.muhabirId))) return bildir(`${t("gpSartliKabul")}. ${t("gpAdresYok")}`);
+  gorevPostasiAc(p.id);
 };
+export function SartDugmeleri({ ben, p }: { ben: Kisi; p: Paket }) {
+  const { t } = useDil();
+  return (
+    <>
+      <button type="button" className="dugme dugme-kucuk dugme-iyi" onClick={(e) => (e.stopPropagation(), sartKarsilandi(ben, p, t))} data-sartli-kabul={p.id}>
+        <Check size={14} /> {t("sartKarsilandi")}
+      </button>
+      <button type="button" className="dugme dugme-kucuk dugme-kotu" onClick={(e) => (e.stopPropagation(), confirm(t("paketRetOnay")) && paketReddet(ben, p.id))} data-sartli-ret={p.id}>
+        <X size={14} /> {t("reddet")}
+      </button>
+    </>
+  );
+}

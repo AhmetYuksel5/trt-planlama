@@ -2,7 +2,8 @@ import { kalipDilde } from "./cikti";
 import { ciktiDili } from "./ornekDili";
 import { muhabirAdresi } from "./muhabirIletisim";
 import { ciktiTarihi } from "./dil";
-import type { GidenEposta } from "./eposta";
+import { ORNEK_PLANLAMA_ADRESI, type GidenEposta } from "./eposta";
+import { GERCEK } from "./kip";
 import { kisiAr } from "./etiketler";
 import { kisiBul, planBul, type Durum, type GeriBildirimSablonu, type Oneri } from "./veri";
 
@@ -71,6 +72,18 @@ export const adresler = (metin: string) =>
     .map((x) => x.trim())
     .filter((x) => x.includes("@"));
 
+/*
+ * Planlama'nın adresi: son çağrının Kime'si (duyuru da oradan). Geri bildirim ve görev postalarının CC'sinde sabit
+ * (kullanıcı: planlama CC'de otomatik kalsın): kapı yalnız gönderenin kendi grubunu ekliyor, Outlook'ta açılan geri
+ * bildirim kapıdan hiç geçmiyordu. Gerçek kipte örnek adres yazılmaz.
+ */
+export const planlamaAdresleri = (d: Pick<Durum, "cagrilar">): string[] => {
+  const son = [...(d.cagrilar ?? [])].filter((c) => c.kime?.includes("@")).sort((a, b) => b.zaman.localeCompare(a.zaman))[0];
+  return adresler(son?.kime ?? "")
+    .map((a) => a.toLowerCase())
+    .filter((a) => !GERCEK || a !== ORNEK_PLANLAMA_ADRESI);
+};
+
 /** Şablondaki alanları önerinin bilgisiyle dolduruyor; boş kalan satırlar (not, gerekçe yoksa) metinde iz bırakmıyor. */
 export const sablonDoldur = (metin: string, d: Durum, o: Oneri, not = "") => {
   const plan = planBul(d, o.planId);
@@ -90,7 +103,7 @@ export const sablonDoldur = (metin: string, d: Durum, o: Oneri, not = "") => {
 
 export const geriBildirimEpostasi = (s: GeriBildirimSablonu, d: Durum, o: Oneri, not = ""): GidenEposta => ({
   kime: muhabirAdresi(kisiBul(d, o.muhabirId)),
-  cc: adresler(s.cc),
+  cc: adresler([...planlamaAdresleri(d), s.cc].join(" ")).filter((a, i, l) => l.findIndex((x) => x.toLowerCase() === a.toLowerCase()) === i),
   bcc: adresler(s.bcc),
   konu: sablonDoldur(s.konu, d, o),
   govde: sablonDoldur(s.govde, d, o, not),

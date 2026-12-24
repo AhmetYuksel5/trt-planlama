@@ -1,4 +1,5 @@
 import { postaTaramaAcik } from "../../postaVideo";
+import { planlamaAdresleri } from "../../geriBildirim";
 import { ekonomiAdresleri, ekonomiGoreviYazisi } from "../../takdir";
 import { TransferKartlari } from "../../bilesenler/TransferKarti";
 import { postaAdresi } from "../../girisKodu";
@@ -745,8 +746,12 @@ function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { 
   // Ekonomi görevinin CC'si çıkarılamaz (kullanıcı: olmazsa olmaz); şablonsuz yazılan görev postasında metinden anlaşılır.
   const zorunlu = sablonlar.find((x) => x.id === secilen)?.zorunluCc ?? (!ilk?.yanitlanan && !ilk?.konuKimligi && ekonomiGoreviYazisi(v, kime, konu, metin) ? ekonomiAdresleri(v) : undefined);
   const zorunluKume = new Set((zorunlu ?? []).map(kucuk));
-  const elleCc = cc0.filter((a) => !zorunluKume.has(kucuk(a)));
-  const cc = [...(zorunlu ?? []), ...elleCc];
+  // Görev postasında Planlama da çıkarılamaz (kullanıcı: CC'de sabit kalsın); gönderenin grubu başka olabilir.
+  const planlama = secilen ? planlamaAdresleri(v).filter((a) => sablonlar.find((x) => x.id === secilen)?.cc?.some((x) => kucuk(x) === a)) : [];
+  const kilitliCc = tekil([...(grup ? [grup] : []), ...planlama, ...(zorunlu ?? [])]);
+  const kilitliKume = new Set(kilitliCc.map(kucuk));
+  const elleCc = cc0.filter((a) => !kilitliKume.has(kucuk(a)));
+  const cc = tekil([...planlama, ...(zorunlu ?? []), ...elleCc]);
   // Toplu postada alıcılar BCC'de (muhabirler birbirinin adresini görmesin), Kime boş: kapı grubu Kime'ye yazar.
   const hazir = (kime.length > 0 || bcc.length > 0) && !!konu.trim() && !!metin.trim() && !gonderiliyor;
   const gonder = async () => {
@@ -786,7 +791,7 @@ function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { 
         </div>
         <div>
           <div className="alan-etiket">{t("postaCc")}</div>
-          <AdresGirdisi etiket="cc" kilitli={tekil([...(grup ? [grup] : []), ...(zorunlu ?? [])])} kilitliIpucu={(a) => t(zorunluKume.has(kucuk(a)) ? "postaEkonomiSabit" : "postaGrupSabit")} adresler={elleCc} degistir={setCc} />
+          <AdresGirdisi etiket="cc" kilitli={kilitliCc} kilitliIpucu={(a) => t(zorunluKume.has(kucuk(a)) ? "postaEkonomiSabit" : planlama.includes(kucuk(a)) ? "postaPlanlamaSabit" : "postaGrupSabit")} adresler={elleCc} degistir={setCc} />
         </div>
         {bccAcik ? (
           <div>

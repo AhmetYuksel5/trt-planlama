@@ -5230,6 +5230,11 @@ export const paketDurum = (ben: Kisi, id: string, yeni: "degerlendiriliyor" | "o
     }
     return yeni === "iptal" ? { ...kalan, durum: yeni, adim: undefined } : yeni === "onaylandi" ? kunyeYaz({ ...x, durum: yeni }, "gorevlendiren", ben.id, simdi()) : { ...x, durum: yeni };
   });
+  // Şartı karşılanan işin haftalıktaki kararı da kabul olur (kullanıcı); haftalığı yazamayanın (Newsdesk) kabulü yalnız paketi değiştirir.
+  if (yeni === "onaylandi" && p.kosul && p.haftalikKalemId && yapabilir(ben, "haftalikDuzenle")) {
+    const h = d.haftalik.find((x) => x.kalemler.some((k) => k.id === p.haftalikKalemId && k.karar === "sartli"));
+    if (h) d = kalemGuncelle(d, h.id, p.haftalikKalemId, (k) => ({ ...k, karar: "kabul", kosul: undefined, kosulSon: undefined }));
+  }
   if (yeni === "onaylandi" && p.planlamaciGorevi) {
     kaydet(hareketYaz(d, { kisiId: ben.id, tip: "paketGorevVerildi", paketId: id, veri: { kime: p.muhabirId ?? "", muhabir: p.muhabirId ?? "", tarih: p.sonTarih ?? "", sahip: p.tur } }));
     return true;

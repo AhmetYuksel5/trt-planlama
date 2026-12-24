@@ -1,10 +1,10 @@
-import { Mail, MailCheck } from "lucide-react";
+import { Lock, Mail, MailCheck } from "lucide-react";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { useState } from "react";
 import { Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { saatYaz, tarihYaz, useDil } from "../../dil";
 import { geriBildirimKaydet } from "../../eylemler";
-import { geriBildirimEpostasi, kararSablonu, sablonDoldur, sablonlar } from "../../geriBildirim";
+import { adresler, geriBildirimEpostasi, kararSablonu, planlamaAdresleri, sablonDoldur, sablonlar } from "../../geriBildirim";
 import { oneriPlanaGore } from "../../oneriPlanlari";
 import { yerelGun } from "../../tarih";
 import { kisiBul, useVeri, type Kisi, type Oneri } from "../../veri";
@@ -60,7 +60,9 @@ function GeriBildirimPenceresi({ ben, oneri: o, kapat }: { ben: Kisi; oneri: One
   // Şablon seçildikçe metin şablondan; kişi elle değiştirirse o kalıyor (not alanı yine altta ekleniyor).
   const konu = duzen?.konu ?? sablonDoldur(sablon.konu, v, o);
   const govde = duzen?.govde ?? sablonDoldur(sablon.govde, v, o, not);
-  const cc = duzen?.cc ?? sablon.cc;
+  // Planlama CC'de sabit (kullanıcı): kutuda yazmaz, üstünde kilitli durur; posta onu kendisi ekler (geriBildirimEpostasi).
+  const planlama = planlamaAdresleri(v);
+  const cc = duzen?.cc ?? adresler(sablon.cc).filter((a) => !planlama.includes(a.toLowerCase())).join(", ");
   const bcc = duzen?.bcc ?? sablon.bcc;
   const eposta = { ...geriBildirimEpostasi({ ...sablon, cc, bcc }, v, o, not), konu, govde };
   const muhabir = kisiBul(v, o.muhabirId);
@@ -94,6 +96,12 @@ function GeriBildirimPenceresi({ ben, oneri: o, kapat }: { ben: Kisi; oneri: One
         <div className="satir">
           <label>
             {t("gbCc")}
+            {planlama.map((a) => (
+              <span key={a} className="posta-cip kilitli" title={`${a} · ${t("postaPlanlamaSabit")}`} data-gb-cc-sabit={a}>
+                <Lock size={12} aria-hidden="true" />
+                <bdi>{a}</bdi>
+              </span>
+            ))}
             <input dir="ltr" value={cc} onChange={(e) => degistir("cc", e.target.value)} data-gb-cc />
           </label>
           <label>

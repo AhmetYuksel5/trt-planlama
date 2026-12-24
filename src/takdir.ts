@@ -4,12 +4,12 @@ import { muhabirAdresi, muhabirAdresleri } from "./muhabirIletisim";
 import { ciktiTarihi, metin } from "./dil";
 import { bicimEki, kisiAr, paketYeri, sehirAr, bilinenSehirUlkesi, ulkeAdi } from "./etiketler";
 import { postaKonuCekirdegi } from "./eposta";
-import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_SABLONU, adresler } from "./geriBildirim";
+import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_SABLONU, adresler, planlamaAdresleri } from "./geriBildirim";
 import { aylar, kalemSatiri, masrafMetni, paketSatiri, postaTablosu, type TabloSatiri } from "./stokTablosu";
 import { paketinMasasi } from "./yetki";
 import { disMuhabirMi, icMuhabirMi } from "./yapi";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Oneri, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
-import { gundemde, kalemKesin, kalemMuhabiri, kalemPaketli, kalemTeslimGunu, kararGerekir, paketIsi } from "./haftalik";
+import { gundemde, kalemKabulMu, kalemKesin, kalemMuhabiri, kalemPaketli, kalemTeslimGunu, kararGerekir, paketIsi } from "./haftalik";
 
 /*
  * Takdir bildirimi (kullanıcı: plan onaylanınca kabul edilen paketin
@@ -122,14 +122,14 @@ const birlesik = (...l: string[]) => {
 export const takdirKolAyari = (s: GeriBildirimSablonu, tur: IcerikTuru): TakdirKolAyari | undefined =>
   tur === "ozel" ? undefined : (s.kollar?.[tur] ?? s.kolAdresleri?.[tur]);
 /*
- * Postanın CC/BCC'si: şablonun genel adresleri ve masanın (kol, program) adresleri. Masanın adresleri
+ * Postanın CC/BCC'si: Planlama (her zaman; geriBildirim.ts → planlamaAdresleri), şablonun genel adresleri ve masanın (kol, program) adresleri. Masanın adresleri
  * hangi görevlendirme şablonuna (PKG geri bildirimi, Stok görevlendirmesi) girildiyse hepsinde geçerli
  * (kullanıcı: programın CC'si kayıtlı olduğu halde postaya eklenmemişti; adres şablonun değil masanın).
  */
-export const takdirAdresleri = (d: Pick<Durum, "geriBildirimSablonlari">, s: GeriBildirimSablonu, tur: IcerikTuru, programId?: string) => {
+export const takdirAdresleri = (d: Pick<Durum, "geriBildirimSablonlari" | "cagrilar">, s: GeriBildirimSablonu, tur: IcerikTuru, programId?: string) => {
   const ayarlar = [s, takdirSablonu(d), stokGorevSablonu(d)].flatMap((x) => [takdirKolAyari(x, tur), programId ? x.programlar?.[programId] : undefined]);
   if (tur === "program") ayarlar.push(eskiProgramKopyalari(d));
-  return { cc: birlesik(s.cc, ...ayarlar.map((x) => x?.cc ?? "")), bcc: birlesik(s.bcc, ...ayarlar.map((x) => x?.bcc ?? "")) };
+  return { cc: birlesik(...planlamaAdresleri(d), s.cc, ...ayarlar.map((x) => x?.cc ?? "")), bcc: birlesik(s.bcc, ...ayarlar.map((x) => x?.bcc ?? "")) };
 };
 
 /*
@@ -283,7 +283,7 @@ export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildi
 export const haftalikTakdirKalemleri = (h: HaftalikPlan, d: Pick<Durum, "paketler" | "oneriler">): HaftalikKalem[] =>
   h.kalemler
     .filter((k) => {
-      if (!((kalemKesin(h, k) || kararGerekir(k)) && gundemde(k) && k.karar === "kabul" && !k.muhabirTbc && paketIsi(d, h, k))) return false;
+      if (!((kalemKesin(h, k) || kararGerekir(k)) && gundemde(k) && kalemKabulMu(d, k) && !k.muhabirTbc && paketIsi(d, h, k))) return false;
       if (!postaKalemi(h, k).muhabirler[0]) return false;
       if (!kalemPaketli(k) && h.kalemler.some((x) => x.gelismeKalemId === k.id && kalemPaketli(x))) return false;
       const pk = d.paketler.filter((p) => p.haftalikKalemId === k.id);
@@ -401,7 +401,7 @@ export const ozelGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBi
   a.masraf = masraf;
   return ekonomiCcli(d, {
     kime: muhabirAdresleri(kisiBul(d, p.muhabirId)),
-    cc: adresler(s.cc),
+    cc: birlesik(...planlamaAdresleri(d), s.cc),
     bcc: adresler(s.bcc),
     konu: takdirDoldur(s.konu, a).replace(/\s*\n\s*/g, " "),
     metin: masrafiYaz(takdirDoldur(s.govde, a), masraf),

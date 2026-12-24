@@ -70,12 +70,12 @@ export interface TakdirSatiri {
  * işaretli gelmez, "gönderildi" yazar; adresi olmayan seçilemez.
  */
 // `sablonTuru`: "Şablonu düzenle"nin açtığı şablon (Stok sekmesinde stok görevlendirmesi).
-export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir" }: { ben: Kisi; satirlar: TakdirSatiri[]; yetkili: boolean; sablonTuru?: GorevPostasiTuru }) {
+export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir", onizle }: { ben: Kisi; satirlar: TakdirSatiri[]; yetkili: boolean; sablonTuru?: GorevPostasiTuru; /** Önizlemesi açık başlayan satır. */ onizle?: string }) {
   const { t, dil, ad } = useDil();
   const v = useVeri();
   const adresi = (muhabirId?: string) => takdirAdresi(kisiBul(v, muhabirId));
   const [secili, setSecili] = useState<Set<string>>(() => new Set(satirlar.filter((p) => !p.gitti && adresi(p.muhabirId)).map((p) => p.id)));
-  const [acik, setAcik] = useState<string | null>(null);
+  const [acik, setAcik] = useState<string | null>(onizle ?? null);
   const [mesgul, setMesgul] = useState(false);
   // Şablon gönderdiği ekranda düzenlenir (kullanıcı: Ayarlar'a gitmeden, varsayılanın üstüne);
   // önizleme ve gönderim kayıttan okuduğu için kaydedilen hemen geçerli.

@@ -550,7 +550,9 @@
   kol sekmede noktalı. Önizlemenin başında postanın başlığı gibi Kime, CC (boşsa —) ve varsa BCC (kullanıcı:
   metnin görüldüğü yerde üstte CC de görünsün; `Takdir.tsx → PostaKopyalari`). Kapının kendiliğinden
   eklediği grup adresi de CC'nin başında kilitli ve soluk (kullanıcı; `posta/grupAdresi.ts → useGrupAdresi`,
-  posta kimliğinden bir kez okunur; demoda yok).
+  posta kimliğinden bir kez okunur; demoda yok). Planlama'nın adresi her görev postasının CC'sinde sabit (kullanıcı;
+  `geriBildirim.ts → planlamaAdresleri`, `takdirAdresleri`, özel yayın dahil): kapı yalnız gönderenin kendi grubunu
+  ekliyor. Yazılan posta penceresinde kilitli, asistanın kartında 🔒; aynı adres bir kez.
 - Ekonomi, Spor ve Programlar görevi stok görevlendirmesinin şablonuyla (kullanıcı: stok görevlendirme
   mailini beğeniyorum, üçünde de aynı şablon; stok dışında kullanılmayan tablonun yerine öbür bilgiler):
   paket sayfası, Next Day, günü olan Weekly kalemi, belge görünümündeki zarf ve asistan. Masa: masanın takibi,

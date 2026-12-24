@@ -28,11 +28,12 @@ const programSecimi = (d: Durum, haftaId: string, k: HaftalikKalem): Pick<Takdir
   return { programSec: (ben, id) => (o ? oneriProgramiSec(ben, o.id, id) : kalemProgramiSec(ben, haftaId, k.id, id)) };
 };
 
-// `stok`: Stok sayfasından (kesinleştirmenin ardından) yalnız "Stok ve programlar" listesi.
-export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok }: { ben: Kisi; hafta: HaftalikPlan; kapat: () => void; stok?: boolean }) {
+// `stok`: Stok sayfasından (kesinleştirmenin ardından) yalnız "Stok ve programlar" listesi. `yalniz`: tek kalemin
+// postası, önizlemesi açık (şartı yeni karşılanan iş; GorevPostasiPenceresi).
+export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok, yalniz }: { ben: Kisi; hafta: HaftalikPlan; kapat: () => void; stok?: boolean; yalniz?: string }) {
   const { t } = useDil();
   const v = useVeri();
-  const kalemler = [...haftalikTakdirKalemleri(hafta, v)].sort((a, b) => (a.tarih ?? "9").localeCompare(b.tarih ?? "9"));
+  const kalemler = haftalikTakdirKalemleri(hafta, v).filter((k) => !yalniz || k.id === yalniz).sort((a, b) => (a.tarih ?? "9").localeCompare(b.tarih ?? "9"));
   // İki ayrı liste (kullanıcı): günlük haberler Next Day'e gidiyor, "Stok ve programlar"ın
   // günsüz paketleri stoka ve masalara; görev postaları toplantıdan sonra ayrı ayrı gönderiliyor.
   const gruplar = { gunluk: kalemler.filter((k) => k.tarih), stok: kalemler.filter((k) => !k.tarih) };
@@ -47,7 +48,7 @@ export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok }: { ben: Kisi
     ...programSecimi(v, hafta.id, k),
   }));
   return (
-    <Pencere baslik={t("kabulEdilenPaketler")} kapat={kapat} genis>
+    <Pencere baslik={t(yalniz ? "gpDugme" : "kabulEdilenPaketler")} kapat={kapat} genis>
       {!stok && <div className="sekmeler" role="tablist" aria-label={t("kabulEdilenPaketler")}>
         {(["gunluk", "stok"] as const).map((x) => (
           <button key={x} type="button" role="tab" aria-selected={sekme === x} className={sekme === x ? "acik" : ""} onClick={() => setSekme(x)} data-takdir-sekme={x}>
@@ -56,7 +57,7 @@ export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok }: { ben: Kisi
         ))}
       </div>}
       {/* Seçim listenin ilk halinden kuruluyor; sekme değişince liste yeniden kurulsun. */}
-      <TakdirListesi key={sekme} ben={ben} satirlar={satirlar} yetkili={yapabilir(ben, "haftalikDuzenle")} sablonTuru={sekme === "stok" ? "stok" : "takdir"} />
+      <TakdirListesi key={sekme} ben={ben} satirlar={satirlar} yetkili={yapabilir(ben, "haftalikDuzenle")} sablonTuru={sekme === "stok" ? "stok" : "takdir"} onizle={yalniz} />
     </Pencere>
   );
 }

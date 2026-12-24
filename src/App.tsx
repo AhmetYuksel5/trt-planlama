@@ -76,6 +76,7 @@ const IsiKatmani = lazy(() => import("./bilesenler/IsiKatmani").then((m) => ({ d
 const Basliklar = lazy(() => import("./ekranlar/Basliklar"));
 const BaslikSayfasi = lazy(() => import("./ekranlar/Basliklar").then((m) => ({ default: m.BaslikSayfasi })));
 const MasaSayfasi = lazy(() => import("./ekranlar/program/ProgramMasasi").then((m) => ({ default: m.MasaSayfasi })));
+const GorevPostasiPenceresi = lazy(() => import("./ekranlar/GorevPostasiPenceresi").then((m) => ({ default: m.GorevPostasiPenceresi })));
 const PaketKartiPenceresi = lazy(() => import("./ekranlar/PaketKartiPenceresi").then((m) => ({ default: m.PaketKartiPenceresi })));
 const Harita = lazy(() => import("./ekranlar/harita/Harita"));
 const Sahne = lazy(() => import("./ekranlar/harita/Sahne"));
@@ -668,6 +669,7 @@ export default function App() {
       {bekle}
       <Suspense fallback={null}>
         <PaketKartiPenceresi ben={ben} />
+        <GorevPostasiPenceresi ben={ben} />
       </Suspense>
       {driveHafta && v.gorselAdresi && (
         <Suspense fallback={null}>

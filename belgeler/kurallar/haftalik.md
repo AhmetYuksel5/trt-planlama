@@ -422,8 +422,12 @@
   ve paketin muhabiri görmez: paket sayfası, görevlendirme kartı). Next Day onayı şartlı paketi kabul saymaz
   (`planDurum`, onay sorusunun sayısı da). Kararı Planlama verir: Paketler ve
   Stok'ta "Şartlı kabul bekleyenler" (`PaketGorevi.tsx → SartliPaketler`,
-  `sartliBekleyen`; Kabul et `paketDurum`, Reddet `paketReddet`), paket
-  sayfasında da. Koşul planın metninde ve çıktısında yok (`paketNotEki` yalnız
+  `sartliBekleyen`), Stok › Teklifler'de kesinleşmiş haftanın şartlı satırında (şart yazılı, satır seçilmeden;
+  `StokTablosu → sartKutusu`), ana sayfada ve paket sayfasında aynı iki düğme (`GorevlendirmeKarti.tsx → SartDugmeleri`;
+  kullanıcı: şart karşılanınca doğrudan kabul olsun, görevlendirme postası orada hazır olsun): "Şart karşılandı" paketi
+  ve haftalıktaki kararı kabul yapar, posta olduğu yerde dolu açılır (`GorevPostasiPenceresi`, App'te tek; stok işinde
+  öbür stok görevlendirmeleriyle aynı tablolu posta). Kapatılırsa iş "Görevlendirme ve postalar" listesinde bekler
+  (`haftalik.ts → kalemKabulMu`). Test `testler/stok-sartli.cjs`. Koşul planın metninde ve çıktısında yok (`paketNotEki` yalnız
   paketin notları; Weekly belgesinde sarı not yalnız kalemin notu). Test `testler/sartli-kabul.cjs`.
 
 ### Toplantı görünümü

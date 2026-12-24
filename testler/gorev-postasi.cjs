@@ -62,7 +62,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await menu();
   ok((await p.locator("[data-gorev-postasi]").getAttribute("data-gorev-postasi")) === "gitti", "düğme gitti");
 
-  // 2. Şartlı paket: kabul edilene dek düğme yok; kabulün bildiriminden postaya
+  // 2. Şartlı paket: kabul edilene dek düğme yok; "Şart karşılandı" postayı açar
   await git(`#/paketler/${ids.s}`);
   if (await p.locator("[data-paket-islemler]").count()) await menu();
   ok((await p.locator("[data-gorev-postasi]").count()) === 0, "şartlı (taslak) pakette düğme yok");
@@ -70,10 +70,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const kabul = p.locator("[data-sartli-kabul]").first();
   ok((await kabul.count()) === 1, "şartlı kabul bekleyenlerde paket");
   await kabul.click(); await p.waitForTimeout(500);
-  const eylem = p.locator(".bildiri .bildiri-eylem");
-  ok((await eylem.innerText()).includes("Görevlendirme postası"), "kabulün bildiriminde postaya götüren düğme");
-  await eylem.click(); await p.waitForTimeout(1200);
-  ok(p.url().includes(`#/paketler/${ids.s}`), "paketin sayfasına gitti");
+  // Şart karşılanınca posta olduğu yerde açılır (kullanıcı: seçenek orada hazır olsun), paketin sayfasına gidilmez.
+  await p.waitForTimeout(900);
+  ok(p.url().includes("#/paketler") && !p.url().includes(ids.s), "sayfa değişmedi");
   ok((await p.locator('dialog[open] [data-posta-sablon="gorev-stok"][aria-pressed="true"]').count()) === 1, "posta penceresi şablonla açık");
 
   // 4. Spor masasının görev paketi (kullanıcı: Spor'a stoktan gönderdiğimiz görevlendirmeyle aynı; birimin görüşü postada).
