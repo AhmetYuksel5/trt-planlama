@@ -91,7 +91,7 @@ const PersonelListe = lazy(() => import("./ekranlar/Personel").then((m) => ({ de
 import { Bos, bildir } from "./bilesenler/Parcalar";
 import { useDil } from "./dil";
 import { gercekKipKurulu } from "./firebase-ayar";
-import { GERCEK, firebaseYukle, useGercekDurum, baglantiCanliMi, useSunucuyaEsit } from "./kip";
+import { GERCEK, YALNIZ_DEMO, firebaseYukle, useGercekDurum, baglantiCanliMi, useSunucuyaEsit } from "./kip";
 import { sistemIsiyle } from "./karakutu";
 import { aktarimBilgisiGetir, aktarimOnizlenebilir } from "./aktarimKapi";
 import { videosuzDosyalar } from "./transfer";
@@ -154,7 +154,7 @@ const GUN_YOKLAMA = 10 * 60 * 1000;
  * E-postadan dönüş: eski giriş bağlantısı (baglanti), şifre belirleme ve
  * doğrulama (sifre; depo/firebase.ts → sifreDonusu). İkisi de giriş ekranını açar.
  */
-const BAGLANTI_DONUSU = ["baglanti", "sifre"].includes(new URLSearchParams(location.search).get("giris") ?? "");
+const BAGLANTI_DONUSU = !YALNIZ_DEMO && ["baglanti", "sifre"].includes(new URLSearchParams(location.search).get("giris") ?? "");
 
 export default function App() {
   const { t } = useDil();
@@ -335,11 +335,11 @@ export default function App() {
   // Tanıtım: adres çıplak açılınca (demoda; gerçek kipte kalmış kişi doğrudan sisteme) ya da `#/tanitim`.
   if (!GOMULU && !BAGLANTI_DONUSU && (yol.sayfa === "tanitim" || (!GERCEK && location.hash.length <= 1))) return <Tanitim />;
   // Kayıt bağlantısı (hesap yöneticisinin paylaştığı); demo açıkken de, bölmede değil.
-  if (yol.sayfa === "kayit" && !GOMULU && !BAGLANTI_DONUSU) return <KayitSayfasi kod={yol.id ?? ""} />;
+  if (yol.sayfa === "kayit" && !YALNIZ_DEMO && !GOMULU && !BAGLANTI_DONUSU) return <KayitSayfasi kod={yol.id ?? ""} />;
   // Giriş kodu (yöneticinin verdiği, e-postasız hesap): kayıt bağlantısı gibi demo açıkken de.
-  if (yol.sayfa === "kod" && !GOMULU && !BAGLANTI_DONUSU) return <KodlaGiris kod={yol.id ?? ""} />;
+  if (yol.sayfa === "kod" && !YALNIZ_DEMO && !GOMULU && !BAGLANTI_DONUSU) return <KodlaGiris kod={yol.id ?? ""} />;
   // Gerçek giriş (tanıtımdaki "Giriş") ve e-posta bağlantısının dönüşü; bölmede açılmıyor.
-  if (yol.sayfa === "gercek-giris" || BAGLANTI_DONUSU)
+  if ((yol.sayfa === "gercek-giris" && !YALNIZ_DEMO) || BAGLANTI_DONUSU)
     return GOMULU ? (
       <GomuluKabuk>
         <BolmeUyarisi tur="oturumYok" />

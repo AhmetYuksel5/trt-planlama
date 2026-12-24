@@ -25,12 +25,13 @@ const surumDosyasi = (): Plugin => ({
   },
 });
 
-export default defineConfig({
+// "yalniz-demo": kuruma verilen paket (demo-paket.mjs, belgeler/demo-paket.md); docs/ üretimini etkilemez.
+export default defineConfig(({ mode }) => ({
   plugins: [react(), surumDosyasi()],
-  define: { __SURUM__: JSON.stringify(SURUM) },
+  define: { __SURUM__: JSON.stringify(SURUM), __YALNIZ_DEMO__: JSON.stringify(mode === "yalniz-demo") },
   base: "./",
   build: {
     outDir: "docs",
     emptyOutDir: true,
   },
-});
+}));

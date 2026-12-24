@@ -20,7 +20,7 @@ import { createPortal } from "react-dom";
 import { useBildirimSesi } from "./Ses";
 import { bildirimleriOku } from "../eylemler";
 import { useDil } from "../dil";
-import { GERCEK, demoyuAc, girisiAc } from "../kip";
+import { GERCEK, YALNIZ_DEMO, demoyuAc, girisiAc } from "../kip";
 import { oturumdanCik } from "../oturum";
 import { SISTEM, useVeri, type Kisi } from "../veri";
 import { UstKisayollar } from "../ekranlar/ortam/Kisayollar";
@@ -397,7 +397,7 @@ export default function UstCubuk({
               <button className="acilir-satir" onClick={demoyuAc} data-menu-demo>
                 <FlaskConical size={16} /> {t("demoyuDene")}
               </button>
-            ) : (
+            ) : YALNIZ_DEMO ? null : (
               <button className="acilir-satir" onClick={girisiAc} data-menu-giris>
                 <LogIn size={16} className="yon" /> {t("ggBaslik")}
               </button>

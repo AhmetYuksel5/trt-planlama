@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { katmanBaglantisi, useGeriKapatir } from "../yol";
 import { useDil } from "../dil";
 import { KisayolKutulari } from "../ekranlar/ortam/Kisayollar";
-import { GERCEK, demoyuAc, girisiAc } from "../kip";
+import { GERCEK, YALNIZ_DEMO, demoyuAc, girisiAc } from "../kip";
 import { oturumdanCik } from "../oturum";
 import type { Kisi } from "../veri";
 import DilSecici from "./DilSecici";
@@ -190,7 +190,7 @@ export default function MobilMenu({
         <button type="button" className="dugme dugme-ikincil ara-ust-2 tam-genislik" onClick={demoyuAc} data-mobil-demo>
           <FlaskConical size={16} /> {t("demoyuDene")}
         </button>
-      ) : (
+      ) : YALNIZ_DEMO ? null : (
         <button type="button" className="dugme dugme-ikincil ara-ust-2 tam-genislik" onClick={girisiAc} data-mobil-giris>
           <LogIn size={16} className="yon" /> {t("ggBaslik")}
         </button>

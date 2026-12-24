@@ -57,7 +57,8 @@ export type YzSonuc<T> = { tamam: true; veri: T } | { tamam: false; hata: string
 
 /* Kapının adresi; deneme için bu tarayıcıda değiştirilebiliyor (firebase-ayar.ts'teki gibi). */
 const DENEME = "trt-planlama-yz";
-const ADRES = "https://yz.plannersflow.net";
+declare const __YALNIZ_DEMO__: boolean;
+const ADRES = typeof __YALNIZ_DEMO__ !== "undefined" && __YALNIZ_DEMO__ ? "" : "https://yz.plannersflow.net";
 const adres = () => {
   try {
     return localStorage.getItem(DENEME) || ADRES;

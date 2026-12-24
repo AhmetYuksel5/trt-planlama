@@ -20,7 +20,15 @@ const SAKLA = "trt-planlama-kip";
 
 export type Kip = "demo" | "gercek";
 
+/*
+ * Kuruma verilen paket yalnız demodur (kullanıcı: önce kurumun sistemine yükleyip deneyeceğiz): gerçek giriş yok,
+ * Firebase parçası derlemeye hiç girmiyor, paket bizim veritabanımıza bağlanamaz. Derlemede sabit (demo-paket.mjs).
+ */
+declare const __YALNIZ_DEMO__: boolean;
+export const YALNIZ_DEMO = typeof __YALNIZ_DEMO__ !== "undefined" && __YALNIZ_DEMO__;
+
 const oku = (): Kip => {
+  if (YALNIZ_DEMO) return "demo";
   try {
     return localStorage.getItem(SAKLA) === "gercek" ? "gercek" : "demo";
   } catch {
@@ -32,6 +40,7 @@ export const KIP: Kip = oku();
 export const GERCEK = KIP === "gercek";
 
 const kipeGec = (kip: Kip, hash: string) => {
+  if (YALNIZ_DEMO) return void (location.hash = hash);
   try {
     localStorage.setItem(SAKLA, kip);
   } catch {
@@ -43,7 +52,9 @@ const kipeGec = (kip: Kip, hash: string) => {
 };
 
 /** Firebase katmanı ayrı parça: yalnız gerçek kipte ve giriş ekranında indiriliyor. */
-export const firebaseYukle = () => import("./depo/firebase");
+type FirebaseParcasi = typeof import("./depo/firebase");
+export const firebaseYukle: () => Promise<FirebaseParcasi> =
+  typeof __YALNIZ_DEMO__ !== "undefined" && __YALNIZ_DEMO__ ? () => Promise.reject(new Error("yalniz-demo")) : () => import("./depo/firebase");
 
 export const gercegeGec = () => kipeGec("gercek", "#/");
 export const demoyaDon = () => kipeGec("demo", "#/");
@@ -52,7 +63,7 @@ export const tanitimaDon = () => kipeGec("demo", "");
 
 /** Tanıtımın düğmeleri. Gerçek kipten demoya geçmek Firebase oturumunu kapatmıyor; "Giriş" geri getiriyor. */
 export const demoyuAc = () => (GERCEK ? demoyaDon() : (location.hash = "#/"));
-export const girisiAc = () => (location.hash = GERCEK ? "#/" : "#/gercek-giris");
+export const girisiAc = () => (location.hash = GERCEK || YALNIZ_DEMO ? "#/" : "#/gercek-giris");
 
 /** Uygulamanın içinden tanıtım: kip değişmiyor, adresi `#/tanitim`. */
 export const tanitimiAc = () => {

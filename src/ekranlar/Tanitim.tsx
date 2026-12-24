@@ -24,7 +24,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import DilSecici from "../bilesenler/DilSecici";
 import Logo from "../bilesenler/Logo";
 import { useDil, type Anahtar } from "../dil";
-import { demoyuAc, girisiAc } from "../kip";
+import { YALNIZ_DEMO, demoyuAc, girisiAc } from "../kip";
 import { birimAdi, kisiBirimleri, varsayilanYapi } from "../yapi";
 
 /**
@@ -82,9 +82,11 @@ function Dugmeler({ buyuk = false }: { buyuk?: boolean }) {
       <button type="button" className={`dugme${buyuk ? "" : " dugme-kucuk"}`} onClick={demoyuAc} data-tanitim-demo>
         <FlaskConical size={16} /> {t(buyuk ? "demoyuDene" : "demo")}
       </button>
-      <button type="button" className={`dugme dugme-ikincil${buyuk ? "" : " dugme-kucuk"}`} onClick={girisiAc} data-tanitim-giris>
-        <LogIn size={16} className="yon" /> {t("ggGirisYap")}
-      </button>
+      {!YALNIZ_DEMO && (
+        <button type="button" className={`dugme dugme-ikincil${buyuk ? "" : " dugme-kucuk"}`} onClick={girisiAc} data-tanitim-giris>
+          <LogIn size={16} className="yon" /> {t("ggGirisYap")}
+        </button>
+      )}
     </div>
   );
 }
@@ -216,9 +218,11 @@ export default function Tanitim() {
           <button type="button" className="dugme" onClick={demoyuAc}>
             <FlaskConical size={16} /> {t("demoyuDene")} <ArrowRight size={16} className="yon" />
           </button>
-          <button type="button" className="dugme dugme-ikincil" onClick={girisiAc}>
-            <LogIn size={16} className="yon" /> {t("ggGirisYap")}
-          </button>
+          {!YALNIZ_DEMO && (
+            <button type="button" className="dugme dugme-ikincil" onClick={girisiAc}>
+              <LogIn size={16} className="yon" /> {t("ggGirisYap")}
+            </button>
+          )}
         </div>
       </section>
 

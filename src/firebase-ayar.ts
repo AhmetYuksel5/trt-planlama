@@ -18,13 +18,18 @@ export interface FirebaseAyari {
   emulator?: { auth: string; firestoreHost: string; firestorePort: number };
 }
 
-const AYAR: FirebaseAyari = {
-  apiKey: "AIzaSyB2HmZgg1J_kXqszuBuRAUA7vAZ_X3OyHM",
-  authDomain: "planners-flow-2026.firebaseapp.com",
-  projectId: "planners-flow-2026",
-  appId: "1:293900578655:web:7bde04c1c93d314f1990ea",
-  kurucu: "adminplannersflow@gmail.com",
-};
+// Kuruma verilen demo paketinde (kip.ts → YALNIZ_DEMO) yapılandırma boş: paket bizim sistemimizin adresini taşımaz.
+declare const __YALNIZ_DEMO__: boolean;
+const AYAR: FirebaseAyari =
+  typeof __YALNIZ_DEMO__ !== "undefined" && __YALNIZ_DEMO__
+    ? { apiKey: "", authDomain: "", projectId: "", appId: "", kurucu: "" }
+    : {
+        apiKey: "AIzaSyB2HmZgg1J_kXqszuBuRAUA7vAZ_X3OyHM",
+        authDomain: "planners-flow-2026.firebaseapp.com",
+        projectId: "planners-flow-2026",
+        appId: "1:293900578655:web:7bde04c1c93d314f1990ea",
+        kurucu: "adminplannersflow@gmail.com",
+      };
 
 /*
  * Deneme için tarayıcıda üzerine yazılabiliyor (yerel emülatör). Yalnız o

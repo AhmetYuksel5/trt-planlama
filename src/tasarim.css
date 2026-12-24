@@ -2752,6 +2752,8 @@ tr.soluk > td { color: var(--sonuk); background: var(--yuzey-2); }
 .tanitim-kahraman p { color: var(--lacivert-yazi); font-size: var(--punto-orta); line-height: 1.65; margin: 0 0 var(--ara-6); }
 .tanitim-kahraman small { display: block; margin-top: var(--ara-4); color: var(--lacivert-silik); font-size: var(--punto-kucuk); }
 .tanitim-kahraman .dugme { height: 44px; padding: 0 var(--ara-5); font-size: var(--punto); }
+/* Birincil düğme zeminin laciverti: koyu bölümde kutusu görünmüyordu. */
+.tanitim-kahraman .dugme:not(.dugme-ikincil) { background: #fff; color: var(--lacivert); border-color: #fff; }
 .tanitim-kahraman .dugme-ikincil { background: transparent; color: #fff; border-color: var(--lacivert-silik); }
 .tanitim-kahraman .dugme-ikincil:hover { background: var(--lacivert-2); }
 
