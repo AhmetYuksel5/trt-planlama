@@ -21,6 +21,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-oturum", "mu1"); localStorage.setItem("trt-planlama-dil", "tr"); });
   await git("#/oneriler/yeni");
 
+  // Form sonradan inen parça: sabit süre yük altında yetmiyordu, alan çıkana dek beklenir.
+  await p.locator("[data-oneri-strap]").waitFor({ timeout: 15000 });
   // 1. Kutu formun başında; Ek bilgiler'de saha yok.
   const ilk = await p.evaluate(() => {
     const kutu = document.querySelector("[data-saha-kutusu]");

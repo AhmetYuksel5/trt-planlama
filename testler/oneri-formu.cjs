@@ -16,6 +16,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   await kim("mu1");
   await git("#/oneriler/yeni");
+  // Form sonradan inen parça: sabit süre yük altında yetmiyordu, alan çıkana dek beklenir.
+  await p.locator("[data-oneri-strap]").waitFor({ timeout: 15000 });
   ok((await p.locator("[data-oneri-header]").count()) === 0, "muhabir formunda Header kutusu yok");
   for (const a of ["strap", "gelisme", "isleme", "gorsel"]) ok((await p.locator(`[data-oneri-${a}]`).count()) === 1, `alan var: ${a}`);
   const etiketler = await p.locator(".sayacli-bas bdi").allInnerTexts();

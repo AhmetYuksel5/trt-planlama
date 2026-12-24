@@ -15,6 +15,15 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
     await p.goto(B); await p.waitForTimeout(600); await p.goto(B + "surum.json");
     await p.evaluate((dil) => { localStorage.setItem("trt-planlama-oturum", "pl1"); localStorage.setItem("trt-planlama-dil", dil); }, dil);
     await p.goto(B + "#/oneri-raporu"); await p.waitForTimeout(1500);
+    // Örnek önerilerin günü bugüne göre: haftanın bazı günlerinde kapanan son hafta boş kalıyordu. Öneriler o haftaya alınır.
+    const hafta = await p.locator("select.girdi.yazdirma-gizle").first().inputValue();
+    await p.evaluate((hafta) => {
+      const k = "trt-planlama-v25", d = JSON.parse(localStorage.getItem(k));
+      const g = new Date(hafta + "T09:00:00Z"); g.setUTCDate(g.getUTCDate() - 3);
+      d.oneriler = d.oneriler.map((o) => ({ ...o, zaman: g.toISOString() }));
+      localStorage.setItem(k, JSON.stringify(d));
+    }, hafta);
+    await p.goto("about:blank"); await p.goto(B + "#/oneri-raporu"); await p.waitForTimeout(1500);
     const e = `${dil}/${w}`;
     ok((await p.locator("[data-or-ozet] .or-serit-sayi").count()) === 4, `${e}: özet dört sayı`);
     ok(!(await p.locator("[data-or-ozet]").innerText()).match(/Karar bekleyen|بانتظار القرار/), `${e}: özette karar bekleyen yok`);
