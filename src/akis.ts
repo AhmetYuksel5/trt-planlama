@@ -326,6 +326,8 @@ export const stokDurumu = (p: Paket): StokDurumu | null => {
   if (!(p.stok || p.ozelId) || p.durum === "iptal" || p.durum === "taslak" || p.durum === "degerlendiriliyor") return null;
   if (p.yayinlandi) return "yayinlandi";
   if (p.durum === "tamamlandi") return "stokta";
+  // Onaylı ama görevi verilmemiş özel yayın paketi kimsenin elinde değil (kullanıcı: Üretimde görünüyordu); yayının sayfasında bekler.
+  if (p.ozelGorevBekliyor) return null;
   // Özel yayın paketi "Üretime al"la değil kendi görevlendirmesiyle ilerliyor: onaylıysa üretimde sayılır.
   // Plansız görev de muhabire verildiği an üretimde (kendi görevlendirmesi var).
   return p.durum === "uretimde" || p.ozelId || p.gorev ? "uretimde" : "bekliyor";

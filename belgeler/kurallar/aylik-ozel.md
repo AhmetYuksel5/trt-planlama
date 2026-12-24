@@ -360,7 +360,10 @@
   bekleyen değil) sistemin açılış işiyle yeni içerik olur
   (`eylemler.ts → ozelEskiPaketleriCevir`: masası "Özel yayın", görevi veren
   son atama ya da onay hareketinden, işi in-house'ta hazırlayana, yayın günü
-  son tarih yayının aralığına çekilerek; günün planına bağlanır). Görevi
+  son tarih yayının aralığına çekilerek; günün planına bağlanır). Ekim'de biten yayının görevi hiç işaretlenmemiş 10
+  paketi tek seferlik işle içerik olup "yapıldı, yayınlandı" kapandı (kullanıcı onayıyla; `ekimOzelPaketleriniKapat`,
+  yalnız Ekim'de açılmış paket ve bitmiş yayın, bildirimsiz; test `testler/ozel-ekim-kapat.cjs`). Görevi verilmemiş
+  özel yayın paketi Stok'un Üretim'inde sayılmaz (`akis.ts → stokDurumu`). Görevi
   verilmemiş ya da onaylanmamış olan eski akışta kalır (stok ekibinin
   listesi `OzelTalepAlani` yalnız onları gösterir), görevi verilince
   sonraki açılışta çevrilir; bitmiş olan geçmiş kayıt. Önerisi eski listede

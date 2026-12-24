@@ -10500,6 +10500,39 @@ export const ozelEskiPaketleriCevir = (): number => {
 };
 
 /*
+ * Ekim'de biten özel yayının görevi hiç işaretlenmemiş eski düzen paketleri (kullanıcı: Üretimde duran çok eski
+ * paketler yeni düzene geçsin, hepsi kullanıldı, kapat). `ozelEskiPaketleriCevir` görevi verilmemişi atladığı için eski
+ * düzende açık kalmışlardı. Yayının öbür paketleri gibi içerik olur, tamamlanır, yayının son günüyle yayınlanmış sayılır.
+ * Tek seferlik: hem yayın hem paket o döneme ait olmalı. Muhabire bildirim gitmez (hareket yazılmaz), görevin zamanı
+ * paketin açıldığı an ki bugünün sayılarına karışmasın.
+ */
+const EKIM_SONU = "2026-11-01";
+export const ekimOzelPaketleriniKapat = (): number => {
+  let d = getir();
+  let n = 0;
+  for (const p of d.paketler) {
+    if (!eskiOzelPaket(p) || p.durum !== "onaylandi" || !p.ozelGorevBekliyor || !p.muhabirId || p.olusturma >= EKIM_SONU) continue;
+    const o = ozelBul(d, p.ozelId!);
+    const son = o && (o.bitis && o.bitis > o.tarih ? o.bitis : o.tarih);
+    if (!o || !son || son >= EKIM_SONU || son >= bugun()) continue;
+    const gun = !p.sonTarih || p.sonTarih < o.tarih ? o.tarih : p.sonTarih > son ? son : p.sonTarih;
+    d = paketGuncelle(d, p.id, ({ ozelGorevBekliyor: _b, ozelBasladi: _o, stok: _s, isaret: _i, ...x }) => ({
+      ...x,
+      tur: "ozel",
+      gorev: { veren: SISTEM, zaman: p.olusturma },
+      yayinGunu: gun,
+      sonTarih: x.sonTarih ?? gun,
+      durum: "tamamlandi",
+      adim: undefined,
+      yayinlandi: { ozelId: o.id, tarih: son },
+    }));
+    n++;
+  }
+  if (n) kaydet(ozelKayitlariEsitle(d));
+  return n;
+};
+
+/*
  * Eski "diğer talepler" yapılacak madde oluyor (sistemin açılış işi): son
  * tarih maddenin günü, birim ve iz yerinde; iptal edilen taşınmıyor.
  */
