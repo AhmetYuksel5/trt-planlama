@@ -83,6 +83,14 @@
     Haftalıkta "Gündeme ekle": haftanın günü ve dosya
     (`haftalik/Plan.tsx → GundemeEkle`).
 
+## Haftalıktan önceki işler
+
+- "Öneri" penceresinde (iki görünümde de) günün önerilerinin üstünde, kola göre gruplarda haftalıktan önce
+  teslim Feature, Ekonomi, Program ve Spor (kullanıcı; `Plan.tsx → GelenOneriler`, `oneriPlanlari.ts →
+  gunlukTeklifler`, `data-oneri-grup="gunluk-<kol>"`): planın gününe tam denk gelmeyen ya da yalnız teslimi
+  olan iş hiçbir günde görünmüyordu. Açık planların hepsinde durur, birine eklenince ya da karar alınca düşer;
+  "Öneri" düğmesinin sayısına girer. Kural stok-paket.md'de. Test `testler/masa-gunluk.cjs`.
+
 ## Next Day'in iki görünümü
 
 - Next Day'in iki görünümü (deneme; `nextday/Plan.tsx → PlanEkrani`): plan

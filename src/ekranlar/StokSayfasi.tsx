@@ -46,7 +46,6 @@ import {
   stokPaketGunu,
   stokPaketKisisi,
   stokTeklifiMi,
-  gunlugeDuserMi,
   stoktaMi,
   stoktaGun,
   teklifHaftasi,
@@ -58,6 +57,7 @@ import {
   type StokSirasi,
   type UretimAlani,
 } from "../stokSayfasi";
+import { gunlugeDuserMi } from "../oneriPlanlari";
 import { bugun, gunEkle, haftaBasi } from "../tarih";
 import { eskiOzelPaket, kisiBul, ozelIcerikMi, useVeri, type HaftalikPlan, type Kisi, type Paket } from "../veri";
 import { PaketMetniFormu } from "./nextday/BaslikKarti";

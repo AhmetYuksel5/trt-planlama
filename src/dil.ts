@@ -952,6 +952,8 @@ const M = {
   onayla: m("Onayla", "اعتماد", "Approve"),
   buBasligaGelenOneriler: m("Bu başlığa gelen öneriler", "المقترحات الواردة لهذا العنوان", "Proposals for this heading"),
   takipler: m("Takipler", "متابعات", "Follow-ups"),
+  buGununOnerileri: m("Bu günün önerileri", "مقترحات هذا اليوم", "Proposals for this day"),
+  haftaliktanOnceki: m("Haftalıktan önce teslim", "التسليم قبل الخطة الأسبوعية", "Due before the weekly"),
   buPlanaGelenOneriler: m("Bu plan için gelen öneriler", "المقترحات الواردة لهذه الخطة", "Proposals for this plan"),
   retGerekcesi: m("Ret gerekçesi (muhabire iletilir)", "سبب الرفض (يُرسل إلى المراسل)", "Reason for rejection (sent to the reporter)"),
   reddet: m("Reddet", "رفض", "Reject"),

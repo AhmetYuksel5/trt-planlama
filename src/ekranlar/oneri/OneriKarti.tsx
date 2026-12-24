@@ -139,8 +139,11 @@ function SahaPaketOzeti({ oneri: o }: { oneri: Oneri }) {
 export function useKisaGun() {
   const { t, dil } = useDil();
   return (o: Oneri) => {
-    // Günü olmayan haftalık öneri: haftanın günü girildiyse o gün, değilse "zamana bağlı değil".
-    if (o.hafta && !o.hedefTarih) return o.haftaGunu ? tarihYaz(o.haftaGunu, dil, "kisa") : t("zamanaBagliDegil");
+    // Günü olmayan haftalık öneri: haftanın günü girildiyse o gün, değilse teslimi, o da yoksa "zamana bağlı değil".
+    if (o.hafta && !o.hedefTarih && o.haftaGunu) return tarihYaz(o.haftaGunu, dil, "kisa");
+    // Olay günü olmayanın teslimi yazılır: günlüğe mi haftalığa mı düştüğü teslim gününden okunuyor.
+    if (!o.hedefTarih && o.teslimTahmini) return `${t("teslim")} ${tarihYaz(o.teslimTahmini, dil, "kisa")}`;
+    if (o.hafta && !o.hedefTarih) return t("zamanaBagliDegil");
     const a = oneriAraligi(o);
     if (!a) return "";
     return a[0] === a[1] ? tarihYaz(a[0], dil, "kisa") : `${tarihYaz(a[0], dil, "kisa")} – ${tarihYaz(a[1], dil, "kisa")}`;

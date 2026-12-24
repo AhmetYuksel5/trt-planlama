@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { CiktiOnizleme } from "./Cikti";
 import { PlanTakipleri, takipOnerileri } from "../Takipler";
-import { oneriBuGunun, oneriYeri } from "../../oneriPlanlari";
+import { gunlukTeklifler, oneriBuGunun, oneriYeri } from "../../oneriPlanlari";
 import { Suspense, lazy, useState, type ReactNode } from "react";
 import {
   Bos,
@@ -47,7 +47,7 @@ import { kayipBasliklar, type KayipGrup } from "../../kayipKayitlar";
 import { bildirilmemisHaftalik, takdirPaketleri } from "../../takdir";
 import { git, useAdimDurumu } from "../../yol";
 import { ndBaslikSecenekleri } from "../../baslikSecimi";
-import { PLAN_DURUM_ADI, PLAN_DURUM_TONU } from "../../etiketler";
+import { PLAN_DURUM_ADI, PLAN_DURUM_TONU, TUR_ADI } from "../../etiketler";
 import {
   PLAN_DURUMLARI,
   baslikBul,
@@ -639,7 +639,7 @@ function PlanBasi({
   const icerik = planIcerikDuzenler(ben, plan);
   const operasyon = planOperasyonDuzenler(ben, plan);
   const [onizleme, setOnizleme] = useState(false);
-  const bugunun = v.oneriler.filter((o) => oneriBuGunun(o, plan.tarih) && o.durum !== "takip");
+  const bugunun = [...v.oneriler.filter((o) => oneriBuGunun(o, plan.tarih) && o.durum !== "takip"), ...gunlukTeklifler(v, plan)];
   const bekleyen = bugunun.filter((o) => o.durum === "yeni" || o.durum === "degerlendiriliyor").length;
   const takip = takipOnerileri(ben, v).length;
   const faaliyet = plandakiFaaliyetler(v, ben, plan.tarih, plan.tarih).length;
@@ -1177,6 +1177,9 @@ function GelenOneriler({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) {
     .filter((o) => oneriBuGunun(o, plan.tarih) && o.durum !== "takip")
     .sort((a, b) => sira(v, a) - sira(v, b) || b.zaman.localeCompare(a.zaman))
     .sort(talimatOnce);
+  // Haftalıktan önceye düşen feature, ekonomi, program ve spor: Stok'ta değil, planlamacı burada karara bağlar.
+  const gunluk = gunlukTeklifler(v, plan);
+  const gunlukKollar = [...new Set(gunluk.map((o) => o.tur))];
 
   return (
     <>
@@ -1203,7 +1206,16 @@ function GelenOneriler({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) {
       <OneriListesi
         ben={ben}
         d={v}
-        oneriler={oneriler}
+        oneriler={[...gunluk, ...oneriler]}
+        gruplar={
+          gunluk.length
+            ? [
+                // Üstte: günün uzun listesinin altında kalsa yine gözden kaçardı.
+                ...gunlukKollar.map((k) => ({ anahtar: `gunluk-${k}`, baslik: `${t("haftaliktanOnceki")} · ${t(TUR_ADI[k])}`, oneriler: gunluk.filter((o) => o.tur === k) })),
+                ...(oneriler.length ? [{ anahtar: "gun", baslik: t("buGununOnerileri"), oneriler }] : []),
+              ]
+            : undefined
+        }
         gorunum={gorunum}
         pencere={pencere}
         setPencere={setPencere}

@@ -1,5 +1,6 @@
-import { haftaSonu } from "./haftalik";
-import { bugun, gunEkle, yerelGun } from "./tarih";
+import { haftaSonu, stokPlanDurumu } from "./haftalik";
+import { bugun, gunEkle, haftaBasi, planlananHafta, yerelGun } from "./tarih";
+import { MASA_KOLLARI } from "./veri";
 import type { Durum, Gelisme, HaftalikKalem, HaftalikPlan, NextDayPlan, Oneri, Paket } from "./veri";
 
 /*
@@ -298,6 +299,44 @@ export const paketinOneriAdaylari = (d: Durum, p: Paket): Oneri[] =>
     : d.oneriler.filter((o) => o.muhabirId === p.muhabirId && paketBaglanabilirOneri(d, o) && oneriBasliklari(o).some((b) => esBasliklar(b, p.baslik)));
 
 /*
+ * Hazırlanan haftalıktan önceye düşen iş günlüğündür (kullanıcı: haftalığın sınırına giren feature, ekonomi,
+ * program, spor Stok tablosuna düşüyor, ondan önceki günlere düşenlerin yeri belli değildi; günlüğe düşsün,
+ * planlamacı oradan organize etsin). Günü teslimi, yoksa olay günü, o da yoksa yazıldığı haftanın son günü.
+ * Saha görevli öneri Stok'ta kalır, talimatın kendi yolu var, Weekly kalemi olan iş kalemin yolunda.
+ * Karar almış masa önerisi de (muhabirin, olay günlü) Stok'a geri dönmez; karar almış feature'ın paketini
+ * Stok izlediği için o tabloda kalır.
+ */
+const GUNLUK_DURUMLAR: readonly Oneri["durum"][] = ["yeni", "degerlendiriliyor", "sonra", "duzeltme"];
+export const isGunu = (o: Oneri): string | undefined => o.teslimTahmini ?? o.hedefTarih ?? o.haftaGunu ?? (o.hafta ? haftaSonu(o.hafta) : undefined);
+const kararBekler = (o: Oneri) => GUNLUK_DURUMLAR.includes(o.durum) && !o.planId && !o.paketId;
+export const gunlugeDuserMi = (o: Oneri, b: string = bugun()): boolean => {
+  const g = isGunu(o);
+  if (o.tur === "haber" || o.saha || o.talimatVeren || !g || g >= planlananHafta(b)) return false;
+  // Günü geçen kararsız teklif burada değil: devreden teklif açık haftanın Stok'una geçer (devredenTeklif).
+  return (kararBekler(o) && g >= b) || (MASA_KOLLARI.includes(o.tur) && !!o.muhabirId && !!o.hedefTarih);
+};
+
+/*
+ * Next Day'in "Öneri" penceresinde günün önerilerinden ayrı duran işler: günlüğe düşen, kararı bekleyen ve o
+ * planın gününe yazılmamış olanlar. Yalnız günü tutan öneri listelenince iki planın arasındaki güne düşen ya da
+ * yalnız teslim günü olan iş hiçbir planda görünmüyordu. Stok'u kesinleşmiş haftaya sonradan gelen olay günlü
+ * iş de burada (stokTablosu.ts onu Stok'tan çıkarır).
+ */
+export const gunlukTeklifler = (d: Pick<Durum, "oneriler" | "haftalik">, plan: Pick<NextDayPlan, "tarih" | "durum">, b: string = bugun()): Oneri[] => {
+  if (plan.durum === "devralindi" || plan.tarih < b) return [];
+  const gundemde = new Set(d.haftalik.flatMap((h) => h.kalemler.map((k) => k.oneriId)));
+  const stokKesin = new Set(d.haftalik.filter((h) => stokPlanDurumu(h) === "kesinlesti").map((h) => h.baslangic));
+  return d.oneriler
+    .filter((o) => {
+      const g = isGunu(o);
+      if (o.tur === "haber" || !g || g < b || !kararBekler(o) || gundemde.has(o.id) || oneriBuGunun(o, plan.tarih)) return false;
+      if (o.yon === "muhabire" || o.kopyaKaynagi || oneriArsivde(o, b)) return false;
+      return gunlugeDuserMi(o, b) || (!o.saha && !o.talimatVeren && !!o.hedefTarih && stokKesin.has(haftaBasi(g)));
+    })
+    .sort((x, y) => isGunu(x)!.localeCompare(isGunu(y)!) || y.zaman.localeCompare(x.zaman));
+};
+
+/*
  * Etiketin gösterdiği planlar: etiket "Weekly" diyorsa öneri o planın
  * listesinde olmalı. Etiket ayrı kuraldan hesaplanınca (eski haftalık
  * öneride planı olmasa da) listede bulunmayan öneri "Weekly" görünüyordu;
@@ -307,7 +346,7 @@ export const oneriEtiketPlanlari = (d: Durum, o: Oneri): { nextday: NextDayPlan[
   const yer = oneriYeri(d, o);
   if (yer) return { nextday: yer.planda && yer.plan ? [yer.plan] : [], haftalik: yer.hafta ? [yer.hafta] : [] };
   return {
-    nextday: acikGunPlanlari(d).filter((p) => oneriBuGunun(o, p.tarih)),
+    nextday: acikGunPlanlari(d).filter((p) => oneriBuGunun(o, p.tarih) || (o.tur !== "haber" && gunlukTeklifler({ oneriler: [o], haftalik: d.haftalik }, p).length > 0)),
     haftalik: d.haftalik.filter((h) => h.durum !== "kesinlesti" && haftaninOnerisi(o, h)),
   };
 };

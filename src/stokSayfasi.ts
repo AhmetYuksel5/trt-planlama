@@ -2,8 +2,8 @@ import { stokDurumu } from "./akis";
 import { bitmisMi, bitmisTarihi, surenPaketGunu } from "./bitmisPaket";
 import { oneriHaftada, oneriPlanGunu } from "./oneriPlanlari";
 import { oneriSekmesi } from "./oneriSekmeleri";
-import { bugun, gunEkle, gunFarki, haftaBasi, planlananHafta } from "./tarih";
-import { MASA_KOLLARI, ozelIcerikMi, type Durum, type HaftalikKalem, type IcerikTuru, type Kisi, type NextDayPlan, type Oneri, type Paket } from "./veri";
+import { gunEkle, gunFarki, haftaBasi, planlananHafta } from "./tarih";
+import { ozelIcerikMi, type Durum, type HaftalikKalem, type IcerikTuru, type Kisi, type NextDayPlan, type Oneri, type Paket } from "./veri";
 import { planIcerikDuzenler } from "./yetki";
 
 /*
@@ -38,18 +38,6 @@ export const teklifHaftasi = (d: Pick<Durum, "haftalik">, b: string): string => 
 export const stokKolu = (tur: IcerikTuru) => tur !== "haber";
 /* Saha görevli öneri kolu ne olursa olsun Stok'un teklifi (kullanıcı: görevlendirme olarak gönderilen öneri doğrudan Stok'a düşsün). */
 export const stokTeklifiMi = (o: Oneri) => stokKolu(o.tur) || !!o.saha;
-/*
- * Teslimi yakın masa önerisi günlüğe düşer (kullanıcı: Spor, Ekonomi, Programlar önerileri Stok'a düşüyor, bu
- * mantıklı; ama teslimi gelecek haftaya kalmıyorsa Next Day'e düşsün): masa kolunda, muhabirin, olay günü
- * olan, saha görevi olmayan öneri; teslimi (yoksa olay günü) bu haftanın son gününe dek. Next Day'in
- * adaylarında zaten (oneriPlanlari.ts → gelismeOneriAdaylari); Stok'ta görünmez. Weekly kalemi olan iş
- * kalemin yolunda (stokTablosu.ts → tabloSatirlari önce kalemi sorar).
- */
-export const gunlugeDuserMi = (o: Oneri, gun = bugun()): boolean => {
-  const teslim = o.teslimTahmini ?? o.hedefTarih;
-  return MASA_KOLLARI.includes(o.tur) && !o.saha && !!o.muhabirId && !o.talimatVeren && !!o.hedefTarih && !!teslim && teslim < gunEkle(haftaBasi(gun), 7);
-};
-
 /* Stok sayfasında görünen paket: haber kolunun eski stok paketleri (günsüz haber, Next Day'de hazıra alınan, plansız görev) burada değil. */
 export const stokSayfasinda = (p: Paket) => stokKolu(p.tur) || !!p.ozelId;
 
