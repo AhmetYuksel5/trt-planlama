@@ -85,7 +85,7 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   yazılan aynı); kayıtsızda WhatsApp adı ve son dört hane (`maskeliNumara`). Süzgeç: grup (Ayarlar'da izlenen gruplar, adı botun listesinden, ve mesajı gelen gruplar; kullanıcı: gruplar
   Ayarlar'da seçiliyordu ama sayfada yoktu), kişi
   (ya da kayıtsızlar), tür, "işe yarar" (`isimeYarar`; varsayılan açık: selam, teşekkür, kısa yanıt ve sesli
-  mesaj gizli), arama. Görünüm akış (gün gün) ya da kişiye göre. Bağlantıda aktarım kartı.
+  mesaj gizli), arama. Görünüm haberler (varsayılan; tür ve "işe yarar" orada yok), mesajlar (gün gün) ya da kişiye göre. Bağlantıda aktarım kartı.
 - Botun nabzından uyarı (`nabizUyarisi`, kurulum belgesinin sahadaki eşikleri): 45 dakikadır nabız yoksa
   "çalışmıyor", 30 dakikadır kopuksa "kopuk", oturum kapalıysa "yeniden eşleştir", canlı mesaj yoksa uyarı.
 - Ayarlar › WhatsApp (`ekranlar/WhatsAppAyari.tsx`, yalnız tam yönetici): durum, bot hesabı, gruplar ve
@@ -114,12 +114,20 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   ekler, adını değiştirir, izlenen gruplardan seçer, siler. Hat silinince gruplar izlenmeye devam eder.
   Bot hatları okumaz.
 - Her hattın kendi bağlantısı `#/takipler/hatlar/<hatId>`; akışın üstünde "Tümü" + hat sekmeleri.
-- Hattın sunumu (kullanıcı: tasarım taslaklarından A ile B birleşsin; `WhatsAppSayfasi.tsx → HatAkisi`):
-  üstte "Canlı" ve son güncelleme saati; en yeni gelişme ajans bülteni gibi büyük kart (son bir saatteyse
-  kırmızı "Son gelişme" ve ne kadar önce, "şehir — muhabir" satırı, büyük başlık, metin, medya, grup);
-  öncekiler canlı akış gibi zaman çizgisinde gün gün (saat solda, nokta ve çizgi, başlık, metin, muhabir ·
-  şehir · grup). Saat farkıyla ileride görünen zamanda göreli süre yazılmaz.
-- Hatta gönderiler mesaj satırı değil gelişme kartı (`waGelismeleri`): yalnız gelen ve işe yarar
-  mesajlar; aynı kişinin aynı gruba 15 dakika içindeki art arda gönderileri tek kart; ilk cümle
-  (140 karaktere kadar) başlık, kalanı gövde; muhabir, şehri, grup, saat aralığı, görsel/video sayısı,
-  bağlantıdaki aktarım kartları. Gün gün, en yeni üstte.
+- Sunum haber sitesi (kullanıcı 24 Aralık 2026: orası haber kaynaklarımdan biri, forum gibi olmasın; aynı haberler,
+  aynı temadakiler, ülkeye göre ayrılmış, kullanıma hazır). Kurallar `waHaber.ts` (saf, saklanmaz), ekran
+  `ekranlar/whatsapp/HaberSitesi.tsx`; Tümü'nde ve her hatta varsayılan görünüm. Yanında "Mesajlar" ve "Kişiye göre".
+  - Parça: gönderenin haber metni (en az altı sözcük; selam, kısa soru, rica ve dosya bildirimi haber değil). 15
+    dakika içindeki fotoğrafı (metinden önce gelen de), bağlantısı ve "وأضاف…" devamı aynı parçada. Yıldız, simge,
+    selam ve "عاجل" metinden ayıklanır; "عاجل" son dakika işareti olur. Haberi olmayan dosya atılmaz, altta
+    "Habersiz dosya ve bağlantılar"da. Kayıtlı ama muhabir olmayanın mesajı haber sayılmaz, kayıtsızınki sayılır.
+  - Haber: aynı olayı yazan parçalar Gündem'in olay kuralıyla (`olaylariKur`) tek haberde. Ülke metindeki yerden,
+    yoksa konudan, yoksa muhabirin ülkesinden (Avrupa, BM geneli haberde son adım atlanır, "Diğer"). Tema haritanın
+    olay türü, yoksa ekonomi ve siyaset sözcükleri.
+  - Ön sayfa: künye, "Ülkeye göre / Konuya göre", bölüm adları ve sayıları; manşet ve dört haber (tazelik, ağırlık,
+    muhabir sayısı, son dakika: `haberPuani`), yanında "Son haberler"; altta ülke ya da konu sütunları, üsttekiler
+    sütunda yinelenmez. Sayfa Arapça gazete gibi sağdan akar (yön tasarim.css'te).
+  - Haber penceresi: gelişmeler gönderenleriyle, dosyalar, ilgili haberler. "Plana ekle" hazır yer ve metinle, aynı
+    konudaki başlık önerilir, gelişme muhabirin adına (`planIcerikDuzenler`); "Öneriye çevir" muhabirin adına,
+    kanal WhatsApp; "Metni kopyala" "yer / metin". Açık planda varsa "Planda" yazar.
+  - Test `testler/wa-haber.cjs`.

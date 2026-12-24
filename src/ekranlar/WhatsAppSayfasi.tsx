@@ -1,23 +1,25 @@
 import { AlertTriangle, CheckCheck, FileText, Image, Loader2, MapPin, MessageCircle, Mic, Radio, Search, UserRound, Video } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BaglantiliMetin } from "../bilesenler/BaglantiliMetin";
 import { Avatar, Bos, Icerik, Kart, NotKutu, Rozet } from "../bilesenler/Parcalar";
 import { TransferKartlari } from "../bilesenler/TransferKarti";
-import { gecenSure, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
+import { saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { GERCEK } from "../kip";
 import { bugun, gunEkle, yerelGun } from "../tarih";
 import { useVeri, type Kisi } from "../veri";
 import { useWaDurum, useWaMesajlari, waAyarOku } from "../waVeri";
-import { WA_TURLERI, maskeliNumara, nabizUyarisi, numaraAnahtari, numaraHaritasi, waGelismeleri, waSuz, type NabizUyarisi, type WaAyar, type WaGelisme, type WaTur, type WhatsAppMesaji } from "../whatsapp";
+import { WA_TURLERI, maskeliNumara, nabizUyarisi, numaraAnahtari, numaraHaritasi, waSuz, type NabizUyarisi, type WaAyar, type WaTur, type WhatsAppMesaji } from "../whatsapp";
 import { useAdimDurumu } from "../yol";
 import { SayfaBasi } from "./ana/Planlama";
-import { sehirAdi } from "../etiketler";
+import { haberAra, waHaberleri } from "../waHaber";
+import { HaberSitesi } from "./whatsapp/HaberSitesi";
 
 /*
  * WhatsApp sayfası (kullanıcı: gruplarda kimin ne gönderdiği önemli). Bot yalnız seçilen grupları ve kayıtlı
  * kişilerin özel mesajlarını yazıyor (whatsapp.ts); burada gönderen numarasıyla kişiye eşlenir, kayıtsızda
  * WhatsApp adı ve numaranın son dört hanesi. Süzgeçler: grup, kişi, tür, "işe yarar" (varsayılan açık:
- * selam, teşekkür, sesli mesaj gizlenir), arama. Görünüm akış ya da kişiye göre. İlk açılışta son 2 gün;
+ * selam, teşekkür, sesli mesaj gizlenir), arama. Görünüm haber sitesi (varsayılan, HaberSitesi.tsx), mesajlar ya
+ * da kişiye göre. İlk açılışta son 2 gün;
  * "Daha eski günler" 7, sonra 30 (okuma kotası: geçmiş bir kerede yüklenmez).
  */
 const GUNLER = [2, 7, 30];
@@ -29,7 +31,7 @@ const UYARI_ADI: Record<NabizUyarisi, Anahtar> = { calismiyor: "waUyariCalismiyo
  * `gomulu`: Muhabir takipleri › Muhabir hatları içinde (kullanıcı: WhatsApp bölümü kalksın); sayfa başı orada,
  * hat bağlantıları `taban`dan.
  */
-export default function WhatsAppSayfasi({ hatId, gomulu = false, taban = "#/takipler/hatlar" }: { hatId?: string; gomulu?: boolean; taban?: string }) {
+export default function WhatsAppSayfasi({ ben, hatId, gomulu = false, taban = "#/takipler/hatlar" }: { ben: Kisi; hatId?: string; gomulu?: boolean; taban?: string }) {
   const { t, dil, ad } = useDil();
   const v = useVeri();
   const [gunSirasi, setGunSirasi] = useState(0);
@@ -44,16 +46,22 @@ export default function WhatsAppSayfasi({ hatId, gomulu = false, taban = "#/taki
   const [kisi, setKisi] = useAdimDurumu("wa:kisi", "");
   const [tur, setTur] = useAdimDurumu<WaTur | "">("wa:tur", "");
   const [isimeYarar, setIsimeYarar] = useAdimDurumu("wa:yarar", true);
-  const [gorunum, setGorunum] = useAdimDurumu<"akis" | "kisi">("wa:gorunum", "akis");
+  const [gorunum, setGorunum] = useAdimDurumu<"haber" | "akis" | "kisi">("wa:gorunum", "haber");
   const [aranan, setAranan] = useState("");
-  const kisiler = numaraHaritasi(v.kisiler);
+  const kisiler = useMemo(() => numaraHaritasi(v.kisiler), [v.kisiler]);
   const uyari = GERCEK && durum !== undefined ? nabizUyarisi(durum?.nabiz) : null;
 
-  // Muhabir hattı seçiliyse yalnız onun grupları; liste gelişme kartı olarak (waGelismeleri).
+  // Muhabir hattı seçiliyse yalnız onun grupları.
   const hatlar = ayar?.hatlar ?? [];
   const hat = hatlar.find((h) => h.id === hatId);
   const tum = (mesajlar ?? []).filter((m) => !hat || hat.gruplar.includes(m.sohbet));
   const liste = waSuz(tum, { grup, kisi, tur, isimeYarar, ara: aranan }, kisiler);
+  // Haberde tür ve "işe yarar" sorulmaz: ne haber, ne değil kuralı kendisi ayırıyor; arama haberin tamamında.
+  const site = useMemo(() => {
+    if (gorunum !== "haber" || !mesajlar) return null;
+    const secilen = mesajlar.filter((m) => !hat || hat.gruplar.includes(m.sohbet));
+    return waHaberleri(waSuz(secilen, { grup, kisi, tur: "", isimeYarar: false, ara: "" }, kisiler), v, kisiler);
+  }, [gorunum, mesajlar, hat, grup, kisi, kisiler, v.sehirler]);
   /*
    * Grup süzgeci: Ayarlar'da izlenen gruplar (adı botun listesinden) ve mesajı gelen gruplar (kullanıcı: gruplar
    * Ayarlar'da görünüp seçiliyordu ama sayfada yoktu; liste yalnız gelen mesajlardan çıkıyordu).
@@ -116,32 +124,36 @@ export default function WhatsAppSayfasi({ hatId, gomulu = false, taban = "#/taki
             ))}
             <option value="kayitsiz">{t("waKayitsizlar")}</option>
           </select>
-          <select className="girdi" value={tur} onChange={(e) => setTur(e.target.value as WaTur | "")} aria-label={t("tur")} data-wa-tur-sec>
-            <option value="">{t("waTumTurler")}</option>
-            {WA_TURLERI.map((x) => (
-              <option key={x} value={x}>
-                {t(TUR_ADI[x])}
-              </option>
-            ))}
-          </select>
-          <button type="button" className={`cip cip-dugme${isimeYarar ? " secili" : ""}`} aria-pressed={isimeYarar} onClick={() => setIsimeYarar(!isimeYarar)} data-wa-yarar>
-            <CheckCheck size={14} /> {t("waIsimeYarar")}
-          </button>
+          {gorunum !== "haber" && (
+            <>
+              <select className="girdi" value={tur} onChange={(e) => setTur(e.target.value as WaTur | "")} aria-label={t("tur")} data-wa-tur-sec>
+                <option value="">{t("waTumTurler")}</option>
+                {WA_TURLERI.map((x) => (
+                  <option key={x} value={x}>
+                    {t(TUR_ADI[x])}
+                  </option>
+                ))}
+              </select>
+              <button type="button" className={`cip cip-dugme${isimeYarar ? " secili" : ""}`} aria-pressed={isimeYarar} onClick={() => setIsimeYarar(!isimeYarar)} data-wa-yarar>
+                <CheckCheck size={14} /> {t("waIsimeYarar")}
+              </button>
+            </>
+          )}
           <span className="bosluk-esnek" />
-          {!hat && <div className="sekmeler kucuk" role="tablist">
-            {(["akis", "kisi"] as const).map((g) => (
+          <div className="sekmeler kucuk" role="tablist">
+            {(["haber", "akis", "kisi"] as const).map((g) => (
               <button key={g} type="button" role="tab" aria-selected={gorunum === g} className={gorunum === g ? "acik" : ""} onClick={() => setGorunum(g)} data-wa-gorunum={g}>
-                {t(g === "akis" ? "waAkis" : "waKisiyeGore")}
+                {t(g === "haber" ? "whHaberler" : g === "akis" ? "waAkis" : "waKisiyeGore")}
               </button>
             ))}
-          </div>}
+          </div>
         </div>
         {!mesajlar ? (
           <Loader2 size={18} className="donen" />
+        ) : site ? (
+          <HaberSitesi ben={ben} haberler={haberAra(site.haberler, aranan)} medyalar={aranan ? [] : site.medyalar} kisiler={kisiler} />
         ) : liste.length === 0 ? (
           <Bos metin={t("waYok")} />
-        ) : hat ? (
-          <HatAkisi gelismeler={waGelismeleri(liste)} kisiler={kisiler} gunAdi={gunAdi} />
         ) : gorunum === "akis" ? (
           gunlere(liste).map(([g, l]) => (
             <section key={g} className="wa-gun" data-wa-gun={g}>
@@ -198,152 +210,6 @@ function KisiyeGore({ liste, kisiler }: { liste: WhatsAppMesaji[]; kisiler: Map<
           );
         })}
     </div>
-  );
-}
-
-/*
- * Gelişme kartı (kullanıcı: güzel bir tasarımla, haber gibi): muhabir, şehri, grup ve saat; ilk cümle başlık,
- * kalanı gövde; görsel ve video sayısı; bağlantıdaki transferler. Art arda gönderiler tek kartta.
- */
-/*
- * Hattın sunumu (kullanıcı: A ve B taslaklarını birleştir): en yeni gelişme ajans bülteni gibi büyük kart
- * ("şehir — muhabir" satırı, ne kadar önce, büyük başlık), öncekiler canlı akış gibi zaman çizgisinde, gün gün.
- */
-function HatAkisi({ gelismeler, kisiler, gunAdi }: { gelismeler: WaGelisme[]; kisiler: Map<string, Kisi>; gunAdi: (g: string) => string }) {
-  const { t } = useDil();
-  if (!gelismeler.length) return null;
-  const [ilk, ...kalan] = gelismeler;
-  const gunler: [string, WaGelisme[]][] = [];
-  for (const x of kalan) {
-    const g = yerelGun(x.son);
-    const son = gunler[gunler.length - 1];
-    if (son?.[0] === g) son[1].push(x);
-    else gunler.push([g, [x]]);
-  }
-  const kisi = (x: WaGelisme) => kisiler.get(numaraAnahtari(x.numara));
-  return (
-    <div className="wa-hat-akisi" data-wa-hat-akisi>
-      <div className="wa-canli-serit">
-        <span className="wa-canli">
-          <span aria-hidden="true" /> {t("waCanli")}
-        </span>
-        <small className="soluk">{t("waSonGuncelleme", { s: saatYaz(ilk.son) })}</small>
-      </div>
-      <GelismeKarti g={ilk} kisi={kisi(ilk)} onde />
-      {gunler.map(([g, l]) => (
-        <section key={g} className="wa-gun" data-wa-gun={g}>
-          <h3 className="oneri-gun-basi">
-            {gunAdi(g)} <em>{l.length}</em>
-          </h3>
-          <ol className="wa-zaman-cizgisi">
-            {l.map((x) => (
-              <li key={x.id}>
-                <GelismeKarti g={x} kisi={kisi(x)} />
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))}
-    </div>
-  );
-}
-
-/* Gelişme: `onde` en yenisi (büyük kart), değilse zaman çizgisinin satırı (saat solda, nokta ve çizgi). */
-function GelismeKarti({ g, kisi, onde = false }: { g: WaGelisme; kisi?: Kisi; onde?: boolean }) {
-  const { t, ad } = useDil();
-  const v = useVeri();
-  const tumMetin = g.mesajlar.map((m) => m.metin ?? "").join("\n");
-  const sehir = kisi?.sehir && sehirAdi(kisi.sehir, undefined, v);
-  // Saat farkıyla ileride görünen zamanda göreli süre yazılmaz ("… sonra" anlamsız).
-  const fark = Date.now() - Date.parse(g.son);
-  const yeni = fark >= 0 && fark < 60 * 60_000;
-  const kim = kisi ? (
-    <a href={`#/muhabirler/${kisi.id}`} data-wa-gonderen={kisi.id}>
-      <bdi>{ad(kisi)}</bdi>
-    </a>
-  ) : (
-    <span data-wa-gonderen="kayitsiz">
-      <bdi>{g.ad || maskeliNumara(g.numara)}</bdi>
-    </span>
-  );
-  const medya = Object.keys(g.medya).length > 0 && (
-    <div className="wa-gelisme-medya">
-      {(Object.entries(g.medya) as [WaTur, number][]).map(([tr, n]) => (
-        <span key={tr} className="cip cip-kucuk" data-wa-medya={tr}>
-          {TUR_IKONU[tr]} {t(TUR_ADI[tr])}
-          {n > 1 ? ` ×${n}` : ""}
-        </span>
-      ))}
-    </div>
-  );
-  const govde = g.govde && (
-    <Icerik blok className="wa-gelisme-govde">
-      <BaglantiliMetin>{g.govde}</BaglantiliMetin>
-    </Icerik>
-  );
-  if (onde)
-    return (
-      <article className="wa-gelisme wa-onde" data-wa-gelisme={g.id} data-wa-onde>
-        <div className="wa-onde-ust">
-          <span className={`wa-onde-rozet${yeni ? " yeni" : ""}`}>{t("waSonGelisme")}</span>
-          {fark >= 0 && <span className={yeni ? "wa-yeni-zaman" : "soluk"}>{gecenSure(g.son)}</span>}
-          <time className="wa-gelisme-saat">{saatYaz(g.bas) + (g.son !== g.bas ? `–${saatYaz(g.son)}` : "")}</time>
-        </div>
-        <p className="wa-satirbasi">
-          {sehir && (
-            <>
-              <bdi>{sehir}</bdi> —{" "}
-            </>
-          )}
-          {kim}
-        </p>
-        {g.baslik && (
-          <h3 className="wa-gelisme-baslik">
-            <Icerik>{g.baslik}</Icerik>
-          </h3>
-        )}
-        {govde}
-        {medya}
-        {tumMetin.trim() && <TransferKartlari metin={tumMetin} zaman={g.bas} />}
-        {g.sohbetAdi && (
-          <small className="soluk wa-grup-adi">
-            <bdi>{g.sohbetAdi}</bdi>
-          </small>
-        )}
-      </article>
-    );
-  return (
-    <article className="wa-gelisme wa-zaman-satiri" data-wa-gelisme={g.id}>
-      <time className="wa-zaman-saat">{saatYaz(g.bas)}</time>
-      <span className="wa-zaman-ray" aria-hidden="true">
-        <span />
-      </span>
-      <div className="wa-zaman-icerik">
-        {g.baslik && (
-          <h4 className="wa-gelisme-baslik">
-            <Icerik>{g.baslik}</Icerik>
-          </h4>
-        )}
-        {govde}
-        <small className="soluk wa-zaman-alt">
-          {kim}
-          {sehir && (
-            <>
-              {" · "}
-              <bdi>{sehir}</bdi>
-            </>
-          )}
-          {g.sohbetAdi && (
-            <>
-              {" · "}
-              <bdi>{g.sohbetAdi}</bdi>
-            </>
-          )}
-        </small>
-        {medya}
-        {tumMetin.trim() && <TransferKartlari metin={tumMetin} zaman={g.bas} />}
-      </div>
-    </article>
   );
 }
 

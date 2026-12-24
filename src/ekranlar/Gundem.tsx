@@ -1039,6 +1039,7 @@ export function OneriyeCevir({
   ben,
   kapat,
   gonderildi,
+  muhabirId,
 }: {
   baslik: string;
   kaynaklar: string[];
@@ -1048,6 +1049,8 @@ export function OneriyeCevir({
   ben: Kisi;
   kapat: () => void;
   gonderildi?: () => void;
+  /** Haberi WhatsApp'tan yazan kayıtlı muhabir: öneri medya kaynağıyla değil onun adına girer. */
+  muhabirId?: string;
 }) {
   const { t } = useDil();
   const ar = /[؀-ۿ]/.test(baslik);
@@ -1059,14 +1062,13 @@ export function OneriyeCevir({
   });
   const gonder = () => {
     const id = oneriGonder(ben, {
-      kaynakTuru: "medya",
-      kaynakAdi: [...new Set(kaynaklar)].join("، "),
+      ...(muhabirId ? { muhabirId } : { kaynakTuru: "medya" as const, kaynakAdi: [...new Set(kaynaklar)].join("، ") }),
       ulke: g.ulke,
       haberBasligi: g.haberBasligi.trim(),
       gelisme: g.gelisme.trim() || g.haberBasligi.trim(),
       tur: "haber",
       sahaGerekli: saha,
-      kanal: "sistem",
+      kanal: muhabirId ? "whatsapp" : "sistem",
       hedefTarih: g.hedefTarih,
     });
     if (!id) return bildir(t("gdOneriOlmadi"));

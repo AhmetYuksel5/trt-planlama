@@ -58,7 +58,7 @@ export default function Takipler({ ben, sekme, hatId }: { ben: Kisi; sekme?: str
         <SayfaBasi ikon={<Binoculars size={26} />} baslik={t("mMuhabirTakipleri")} />
         {sekmeler}
         <Suspense fallback={null}>
-          <WhatsAppSayfasi gomulu taban="#/takipler/hatlar" hatId={hatId} />
+          <WhatsAppSayfasi ben={ben} gomulu taban="#/takipler/hatlar" hatId={hatId} />
         </Suspense>
       </>
     );

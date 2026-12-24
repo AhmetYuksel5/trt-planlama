@@ -1,7 +1,5 @@
-// Muhabir hatları (whatsapp.ts waGelismeleri; kullanıcı: seçilen grupları konuya göre bir bağlantıda
-// toplamak, muhabir gönderileri WhatsApp mesajı gibi değil gelişme haber gibi). Hat sekmeleri, hattın
-// yalnız kendi grupları, art arda gönderiler tek kart, ilk cümle başlık; Ayarlar'da hat ekleme, grup seçme,
-// silme. 390 pikselde taşma yok (tr, ar).
+// Muhabir hatları (kullanıcı: seçilen grupları konuya göre bir bağlantıda toplamak). Hat sekmeleri, hattın yalnız
+// kendi gruplarının haberleri (haber sitesi: wa-haber.cjs), Ayarlar'da hat ekleme, grup seçme, silme. 390 pikselde taşma yok (tr, ar).
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
 let gec = 0, kal = 0;
@@ -24,23 +22,17 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await p.waitForFunction(() => !!localStorage.getItem("trt-planlama-v25"), null, { timeout: 10000 });
   await gir("pl1", "#/whatsapp");
   ok((await p.locator("[data-wa-hatlar] a").count()) === 3, "Tümü + iki demo hat");
-  ok((await p.locator("[data-wa-gelisme]").count()) === 0, "Tümü'nde mesaj akışı");
+  const ulkeler = () => p.locator("[data-wh-haber]").evaluateAll((l) => [...new Set(l.map((x) => x.dataset.ulke))].sort());
+  const tumu = await ulkeler();
+  ok(tumu.includes("fransa") && tumu.includes("suriye"), "Tümü'nde bütün grupların haberleri: " + tumu.join());
   await p.click('[data-wa-hat="h-suriye"]');
   await p.waitForTimeout(400);
   ok(p.url().endsWith("#/takipler/hatlar/h-suriye"), "hattın kendi bağlantısı (Muhabir takipleri içinde): " + p.url());
-  const kartlar = p.locator("[data-wa-gelisme]");
-  ok((await kartlar.count()) > 0, "gelişme kartları");
-  ok((await p.locator("[data-wa-mesaj]").count()) === 0, "hatta mesaj satırı yok");
-  ok((await p.locator(".wa-gelisme-baslik").count()) > 0, "ilk cümle başlık");
-  const grupAdlari = await p.locator("[data-wa-gelisme]").allInnerTexts();
-  ok(grupAdlari.every((x) => x.includes("مراسلو سوريا")), "yalnız hattın grubu: " + grupAdlari.join(" | "));
-  ok((await p.locator('[data-wa-gelisme] [data-wa-gonderen]:not([data-wa-gonderen="kayitsiz"])').count()) > 0, "muhabire bağlantı");
+  ok((await ulkeler()).join() === "suriye", "yalnız hattın grubu: " + (await ulkeler()).join());
+  await p.click('[data-wa-gorunum="akis"]');
+  await p.waitForTimeout(200);
+  ok((await p.locator("[data-wa-mesaj]").count()) > 0 && (await p.locator("[data-wa-mesaj]").allInnerTexts()).every((x) => x.includes("مراسلو سوريا")), "hattın mesajları da yalnız kendi grubundan");
   ok((await p.locator("[data-wa-hat='h-suriye'][aria-current='page']").count()) === 1, "seçili hat işaretli");
-  // A + B birleşimi: en yeni gelişme büyük kartta, öncekiler zaman çizgisinde.
-  ok((await p.locator("[data-wa-onde]").count()) === 1, "en yeni gelişme büyük kartta");
-  ok((await p.locator(".wa-zaman-satiri").count()) === (await kartlar.count()) - 1, "öncekiler zaman çizgisinde");
-  ok((await p.locator(".wa-canli").count()) === 1, "canlı şeridi");
-
   // Ayarlar: hat ekle, grup seç, sil.
   await gir("yo3", "#/ayarlar");
   const kart = p.locator("details.kart").filter({ has: p.locator("[data-wa-ayar]") });
@@ -57,8 +49,10 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await p.waitForTimeout(300);
   await gir("pl1", "#/whatsapp/" + id);
   ok((await p.locator("[data-wa-hatlar] a").count()) === 4, "yeni hat sekmesi");
-  const g2 = await p.locator("[data-wa-gelisme]").allInnerTexts();
-  ok(g2.length > 0 && g2.every((x) => x.includes("فريق أوروبا")), "yeni hatta seçilen grup: " + g2.join(" | "));
+  await p.click('[data-wa-gorunum="akis"]');
+  await p.waitForTimeout(200);
+  const g2 = await p.locator("[data-wa-mesaj]").allInnerTexts();
+  ok(g2.length > 0 && g2.every((x) => x.includes("فريق أوروبا")), "yeni hatta seçilen grup: " + g2.length);
   await gir("yo3", "#/ayarlar");
   {
   const kart2 = p.locator("details.kart").filter({ has: p.locator("[data-wa-ayar]") });
