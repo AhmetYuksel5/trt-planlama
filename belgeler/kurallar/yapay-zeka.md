@@ -16,6 +16,7 @@
 -   **Asistan**
 -   **İmla denetimi**
 -   **Arapça düzelt**
+-   **Doğal yazım**
 -   Ayarlar'da her özelliğe yöneticinin yönergesi
 -   **Dağıtım:** .github/workflows/yz-yayin.yml. Gizli değerler
 -   **Testler:** cd worker && npm test
@@ -238,6 +239,18 @@
   - Demoda kapıya gidilmez, imla demosunun sabit hemze listesiyle (`imla.ts → demoDuzelt`).
   - Ayarlar › Yapay zeka'da açılmadan görünmez. Test `testler/yz-duzelt.cjs`, kapıda
     `worker/test/duzelt.test.ts`.
+
+### **Doğal yazım**
+
+- **Doğal yazım** (kullanıcı: Wikipedia'nın "Signs of AI writing" kalıpları Arapçaya ve Türkçeye uyarlanıp sistemdeki
+  yapay zekaya eklensin): kural tek yerde, `worker/src/uslup.ts → dogalYazim(...diller)`; genel kural ve yalnız
+  yazılacak dilin kalıpları gider. Metin üreten her özellik onu okur: Kısalt, Biçimle, Son gelişmeler (Arapça),
+  Haber değeri (isteyenin dili; önemi değerlendirmek orada işin kendisi, yalnız süsü istenmez), asistan (Arapça ve
+  kişinin dili). Yeni metin üreten özelliğe de eklenir.
+  - "Arapça düzelt"e yalnız "yazanda olmayan kalıbı ekleme" girer, yazanın dili kalır; imla ve Arapça ad almaz.
+  - Yasak sözcük listesi değil: bilgi, ad, sayı, alıntı ve adı verilen kaynak üslup uğruna düşmez. Yöneticinin
+    yönergesi arkasında, çelişirse o geçerli. Asistan kişinin yazdığına ve hazır posta şablonuna dokunmaz.
+  - Test `worker/test/uslup.test.ts`.
 
 ### Ayarlar'da her özelliğe yöneticinin yönergesi
 

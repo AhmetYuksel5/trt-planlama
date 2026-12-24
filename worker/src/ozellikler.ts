@@ -1,5 +1,6 @@
 import type { Ozellik, OzellikAyari } from "./ayar.ts";
 import { satirDuzeltmeleri, type ImlaDuzeltmesi } from "./imla.ts";
+import { dogalYazim } from "./uslup.ts";
 
 /*
  * Her özelliğin sağlayıcıya giden yönergesi, girdisinin ve yanıtının
@@ -111,6 +112,7 @@ export const istekKur = (ozellik: Ozellik, girdi: unknown, ayar?: OzellikAyari):
             "Rewrite the news development you are given as a single short line for the daily news agenda, in Modern Standard Arabic news style.",
             "Keep the facts, names and numbers that matter; do not add information, opinion or attribution that is not in the text.",
             "Aim for at most 20 words. Do not start with a city or place name, the place is written separately.",
+            ...dogalYazim("ar"),
             "Reply with the line only: no quotes, no labels, no explanation.",
           ],
           ayar,
@@ -134,6 +136,7 @@ export const istekKur = (ozellik: Ozellik, girdi: unknown, ayar?: OzellikAyari):
             "You are an Arabic language editor at an Arabic-language TV newsroom. The text is a colleague's note or message to another colleague.",
             "Correct it with the lightest touch: spelling (hamza, taa marbuta, alif maqsura), grammar, agreement, prepositions, punctuation, and only those sentences that are broken or unclear.",
             "Above all keep it natural: keep the writer's own words, phrasing, register and voice. Do not make it more formal, literary or news-agency style, do not replace words that are already correct with fancier ones, and leave correct sentences exactly as they are.",
+            "Do not bring in stock phrases the writer did not use (يلعب دورًا محوريًا، مما يعكس، علاوة على ذلك، تجدر الإشارة), em dashes or emoji; do not turn a plain verb into تم or قام بـ + masdar. If the writer used them correctly, leave them.",
             "Keep the meaning, the facts, the tone and the length; do not summarise, do not add information, greetings or opinions.",
             "Keep names, numbers, times, @mentions, links and Latin-script words exactly as they are, and keep the line breaks.",
             "If part of the text is not Arabic, leave that part unchanged.",
@@ -181,7 +184,8 @@ export const istekKur = (ozellik: Ozellik, girdi: unknown, ayar?: OzellikAyari):
             '- "gelisme": the development as one agenda line, at most 25 words, news style. Do not start with a city or place name; the place is written separately.',
             `- "bicim": the best format, one of: ${BICIMLER.join(", ")} (${BICIM_TARIFI}). Keep the proposal's format unless it clearly does not fit.`,
             "All text values are in Modern Standard Arabic. Keep facts, names and numbers; do not invent anything that is not in the proposal.",
-            "examples shows how the planning desk edited earlier proposals; follow that style.",
+            ...dogalYazim("ar"),
+            "examples shows how the planning desk edited earlier proposals; follow that style, also where it differs from the style notes above.",
             "Reply with the JSON object only.",
           ],
           ayar,
@@ -215,6 +219,7 @@ export const istekKur = (ozellik: Ozellik, girdi: unknown, ayar?: OzellikAyari):
             "Use only what your sources say; no speculation, no opinion. Prefer reliable news agencies and outlets.",
             "our_coverage lists lines the desk has already written on this story; do not repeat them, focus on what happened since.",
             "If nothing significant happened in that period, say so in one sentence.",
+            ...dogalYazim("ar"),
             "Reply with the paragraph only: no heading, no list, no links, no source names in brackets.",
           ],
           ayar,
@@ -245,6 +250,9 @@ export const istekKur = (ozellik: Ozellik, girdi: unknown, ayar?: OzellikAyari):
             'Return a JSON object: {"kriterler": [{"ad": criterion name copied exactly, "puan": integer 1-5, "gerekce": one short sentence}], "genel": "yuksek" | "orta" | "dusuk", "ozet": two sentences at most}.',
             "Score every criterion in the given order.",
             `Write "gerekce" and "ozet" in ${DIL_ADI[dil]}.`,
+            // Görüş değerlendirme metni: önemi anlatmak burada işin kendisi, yalnız süsü istenmiyor.
+            "The style notes below are about wording. Assessing importance and impact is your task here; do it with concrete reasons.",
+            ...dogalYazim(dil),
             "Reply with the JSON object only.",
           ],
           ayar,
