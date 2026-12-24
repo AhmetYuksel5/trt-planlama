@@ -63,6 +63,51 @@ const { chromium } = require(process.env.PW);
   await p.goto(B + "#/nextday/" + planId);
   await p.waitForTimeout(1000);
   ok((await p.locator("[data-haftalik-takdir]").count()) === 0, "gönderilince hatırlatma kalktı");
+
+  // Kesinleşince gelişme kendiliğinden kabul sayılır; paketi olmayana ne posta ne paket (kullanıcı).
+  const h2 = await p.evaluate((K) => {
+    const d = JSON.parse(localStorage.getItem(K));
+    const h = d.haftalik.find((x) => x.id === "hf-gelecek");
+    h.durum = "toplantida";
+    const tarih = new Date(Date.parse(h.baslangic) + 3 * 864e5).toISOString().slice(0, 10);
+    const m = d.kisiler.find((x) => x.birim === "muhabir" && x.eposta && !x.pasif && !x.hesapsiz);
+    const o = d.oneriler.filter((x) => x.paketBasligi && x.muhabirId && !x.planId).slice(0, 3);
+    o[0].bicim = "pkg"; o[1].bicim = "pkg"; delete o[2].bicim;
+    const t = { tarih, tur: "haber", yer: "", bicimler: [], muhabirler: [m.id], baslikId: d.basliklar[0].id, karar: "bekliyor" };
+    h.kalemler = [
+      { ...t, id: "tg-gelisme", metin: "تطور بلا تقرير" },
+      { ...t, id: "tg-canli", metin: "تطور مباشر", bicimler: ["canli"] },
+      { ...t, id: "tg-oneri", metin: "تطور من مقترح", oneriId: o[0].id },
+      { ...t, id: "tg-baglanan", metin: "تطور له تقرير", oneriId: o[1].id },
+      { ...t, id: "tg-bagli", metin: "", paketBasligi: "تقرير مرتبط", bicimler: ["pkg"], muhabirler: [], gelismeKalemId: "tg-baglanan", karar: "kabul" },
+      { ...t, id: "tg-ekonomi", tur: "ekonomi", metin: "تطور اقتصادي" },
+      { ...t, id: "tg-eski", metin: "مقترح قديم بلا صيغة", oneriId: o[2].id },
+      { ...t, id: "tg-pkg", metin: "", paketBasligi: "تقرير", bicimler: ["pkg"], karar: "kabul" },
+    ];
+    localStorage.setItem(K, JSON.stringify(d)); localStorage.setItem(K + "-iz", String(Date.now()));
+    localStorage.setItem("trt-planlama-oturum", "yo3");
+    return h.id;
+  }, K);
+  const git = async (y) => { await p.goto("about:blank"); await p.goto(B + y); await p.waitForTimeout(1200); };
+  await git("#/haftalik/" + h2);
+  await p.locator("[data-gozden-ac]").click(); await p.waitForTimeout(400);
+  await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(800);
+  const s = await p.evaluate(([K, id]) => {
+    const d = JSON.parse(localStorage.getItem(K));
+    const h = d.haftalik.find((x) => x.id === id);
+    localStorage.setItem("trt-planlama-oturum", "pl1");
+    return { durum: h.durum, gelisme: h.kalemler.find((k) => k.id === "tg-gelisme").karar, paketli: h.kalemler.filter((k) => d.paketler.some((x) => x.haftalikKalemId === k.id)).map((k) => k.id).sort().join() };
+  }, [K, h2]);
+  ok(s.durum === "kesinlesti" && s.gelisme === "kabul", "hafta kesinleşti, gelişme kendiliğinden kabul");
+  const beklenen = "tg-bagli,tg-eski,tg-pkg";
+  ok(s.paketli === beklenen, "paket yalnız paketli kalemlere açıldı: " + s.paketli);
+  await git("#/haftalik/" + h2);
+  await p.locator('button[aria-label="Diğer işlemler"]').first().click();
+  await p.locator('[data-arac="kabul-paketler"]').click(); await p.waitForTimeout(400);
+  const l2 = (await p.locator("dialog [data-takdir-paket]").evaluateAll((l) => l.map((e) => e.getAttribute("data-takdir-paket")))).sort().join();
+  ok(l2 === beklenen, "listede yalnız paketler: " + l2);
+  await p.keyboard.press("Escape");
+  ok((await p.locator('[data-kalem="tg-gelisme"] [data-kalem-posta]').count()) === 0 && (await p.locator('[data-kalem="tg-pkg"] [data-kalem-posta]').count()) >= 1, "zarf yalnız pakette");
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);
   process.exit(kal ? 1 : 0);

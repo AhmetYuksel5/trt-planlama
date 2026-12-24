@@ -12,7 +12,7 @@ import { adimAdi, adimTuru, paketAkisi, parcaliMi, parcalarHazir, akisDamgasi, d
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
-import { gundemde, kararAlir, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemMuhabiri, kalemOneriId, kalemPaketBekler } from "./haftalik";
+import { gundemde, kararAlir, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, paketIsi, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemMuhabiri, kalemOneriId, kalemPaketBekler } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
 import { izlemede } from "./izleme";
@@ -2294,7 +2294,7 @@ const sonradanKarar = (d: Durum, ben: Kisi, haftaId: string, kalemId: string): D
   if (k.tur === "haber" && k.tarih) {
     const plan = d.planlar.find((p) => p.tarih === k.tarih);
     if (plan && haftaAktarimaAcik(plan)) d = haftaliktanAktar(d, ben.id, haftaId, k, plan);
-  } else if (paketDogurur(k)) d = haftaliktanPaket(d, ben, haftaId, k);
+  } else if (paketDogurur(k) && paketIsi(d, haftaBul(d, haftaId), k)) d = haftaliktanPaket(d, ben, haftaId, k);
   return k.oneriId ? { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, durum: "planaEklendi" } : o)) } : d;
 };
 
@@ -2573,7 +2573,7 @@ const kalemPaketMuhabiri = (d: Durum, haftaId: string, k: HaftalikKalem): { muha
 
 const kalemPaketAcar = (d: Durum, haftaId: string, k: HaftalikKalem) => {
   const bicim = k.bicimler.length ? k.bicimler.find((b) => b !== "canli") : "pkg";
-  return !!kalemPaketMuhabiri(d, haftaId, k) && !!bicim && paketDogurur(k) && (!!kalemStrapPaketi(d, k) || !!k.takdirBildirimi);
+  return paketIsi(d, haftaBul(d, haftaId), k) && !!kalemPaketMuhabiri(d, haftaId, k) && !!bicim && paketDogurur(k) && (!!kalemStrapPaketi(d, k) || !!k.takdirBildirimi);
 };
 
 /*
@@ -2974,7 +2974,7 @@ export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = tru
       // Plan henüz yoksa sistem açınca çekiyor (yarinPlaniniAc). Onaylı plana da giriyor (önce kayboluyordu); devredilmiş gün geçmişte kaldı.
       if (plan && haftaAktarimaAcik(plan)) d = haftaliktanAktar(d, ben.id, haftaId, k, plan);
       else if (!plan) d = erkenKalemPaketi(d, ben.id, haftaId, k);
-    } else if (paketDogurur(k)) {
+    } else if (paketDogurur(k) && paketIsi(d, h, k)) {
       d = haftaliktanPaket(d, ben, haftaId, k);
     }
   }

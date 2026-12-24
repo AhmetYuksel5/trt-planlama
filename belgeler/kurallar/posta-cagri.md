@@ -644,8 +644,10 @@
   (`bildirilmemisHaftalik`, `data-haftalik-takdir`), basınca planın bildirim
   sayfası. Reddedilene posta yok; muhabir önerisinin sayfasında görür.
   Test `testler/haftalik-takdir.cjs`. Toplantıdan önce de (kullanıcı: toplantıdan önce onaylanan paketlerin
-  postası gönderilebilsin): günü olan pakete "Kabul" verilmesi yeter, haftanın kesinleşmesi beklenmez. Paketsiz
-  gelişme ve günsüz (Stok) kalem kesinleşince. Zarf kalemin kartında (klasik ve Modern), pencere ⋯'de; paket yine
+  postası gönderilebilsin): günü olan pakete "Kabul" verilmesi yeter, haftanın kesinleşmesi beklenmez. Günsüz
+  (Stok) kalem kesinleşince. Paketsiz gelişme (Ekonomi gibi masanınki ve yalnız canlı da) listede ve zarfta yok, ona
+  paket de açılmaz (kullanıcı: paketle ilgisi olmayanlara çıkıyordu; gelişme kesinleşince kendiliğinden kabul sayılıyor):
+  posta ve paket açma aynı kuraldan, `haftalik.ts → paketIsi`; biçimsiz eski öneri Strap'iyle paket sayılır. Zarf kalemin kartında (klasik ve Modern), pencere ⋯'de; paket yine
   kesinleşmede doğar, izi taşır. Gelişmeye bağlı PKG'nin muhabiri, önerisi ve metni gelişmesinden
   (`haftalik.ts → kalemMuhabiri`, paketi açanla aynı kural; `takdir.ts → postaKalemi`), o gelişme ayrıca listelenmez.
   Postası gitmiş kalemin kabulü geri alınırken, reddedilirken ya da silinirken sorulur (`postaliyiBirakir`); muhabiri

@@ -9,7 +9,7 @@ import { aylar, kalemSatiri, masrafMetni, paketSatiri, postaTablosu, type TabloS
 import { paketinMasasi } from "./yetki";
 import { disMuhabirMi, icMuhabirMi } from "./yapi";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Oneri, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
-import { gundemde, kalemKesin, kalemMuhabiri, kalemPaketli, kalemTeslimGunu, kararGerekir } from "./haftalik";
+import { gundemde, kalemKesin, kalemMuhabiri, kalemPaketli, kalemTeslimGunu, kararGerekir, paketIsi } from "./haftalik";
 
 /*
  * Takdir bildirimi (kullanıcı: plan onaylanınca kabul edilen paketin
@@ -275,15 +275,15 @@ export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildi
  */
 /*
  * Görev postası gidecek kalemler: kabul edilmiş, muhabiri belli. Günü olan paket toplantıdan önce de (kullanıcı:
- * toplantıdan önce onaylanan paketin postası gönderilebilsin): kabul yeter, haftanın kesinleşmesi beklenmez. Paketsiz
- * gelişme ve günsüz (Stok) kalem kesinleşince. Doğan paketlerinin hepsi iptal
+ * toplantıdan önce onaylanan paketin postası gönderilebilsin): kabul yeter, haftanın kesinleşmesi beklenmez. Günsüz
+ * (Stok) kalem kesinleşince. Paketsiz gelişmeye posta yok (haftalik.ts → paketIsi). Doğan paketlerinin hepsi iptal
  * edilmiş kalem düşer (kullanıcı: üretimden iptal edilen paket görev postası listesinde kalıyordu).
  * Gelişmesine bağlı PKG'si olan gelişme listede yok: iş o PKG'nin, muhabire iki posta gitmesin.
  */
-export const haftalikTakdirKalemleri = (h: HaftalikPlan, d: Pick<Durum, "paketler">): HaftalikKalem[] =>
+export const haftalikTakdirKalemleri = (h: HaftalikPlan, d: Pick<Durum, "paketler" | "oneriler">): HaftalikKalem[] =>
   h.kalemler
     .filter((k) => {
-      if (!((kalemKesin(h, k) || kararGerekir(k)) && gundemde(k) && k.karar === "kabul" && !k.muhabirTbc && (k.tur !== "haber" || !k.bicimler.length || k.bicimler.some((b) => b !== "canli")))) return false;
+      if (!((kalemKesin(h, k) || kararGerekir(k)) && gundemde(k) && k.karar === "kabul" && !k.muhabirTbc && paketIsi(d, h, k))) return false;
       if (!postaKalemi(h, k).muhabirler[0]) return false;
       if (!kalemPaketli(k) && h.kalemler.some((x) => x.gelismeKalemId === k.id && kalemPaketli(x))) return false;
       const pk = d.paketler.filter((p) => p.haftalikKalemId === k.id);

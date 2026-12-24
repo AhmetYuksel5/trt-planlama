@@ -253,6 +253,20 @@ export const gelismeninKalemi = (d: Pick<Durum, "haftalik">, g: { haftalikKalemI
 export const kalemPaketBekler = (h: Pick<HaftalikPlan, "kalemler">, k: HaftalikKalem) =>
   k.karar !== "ret" && (kalemPaketli(k) || h.kalemler.some((x) => x.gelismeKalemId === k.id && x.karar !== "ret" && kalemPaketli(x)));
 
+/*
+ * Kalemin işi paket mi (kullanıcı: toplantıdan sonra paketle ilgisi olmayan gelişmelere de "Kabul edilen paketler" ve
+ * görev postası çıkıyordu): gelişme kesinleşince kendiliğinden kabul sayılıyor, kabul olması paket olduğunu göstermez.
+ * Görev postası (takdir.ts) ve kesinleşmede paket açma (eylemler.ts) aynı kuraldan. Günsüz kalem Stok'un, hep paket.
+ * Biçimi hiç yazılmamış eski öneri Strap'iyle paket sayılır; ona bağlı PKG varsa iş o PKG'nin.
+ */
+export const paketIsi = (d: Pick<Durum, "oneriler">, h: Pick<HaftalikPlan, "kalemler"> | undefined, k: HaftalikKalem): boolean => {
+  if (!k.tarih || k.takdirBildirimi || k.bicimler.some((b) => b !== "canli")) return true;
+  if (k.bicimler.length) return false;
+  if (k.paketBasligi?.trim() || k.paketIstendi) return true;
+  const o = k.oneriId ? d.oneriler.find((x) => x.id === k.oneriId) : undefined;
+  return !!o && !o.bicim && !!o.paketBasligi?.trim() && !h?.kalemler.some((x) => x.gelismeKalemId === k.id && kalemPaketli(x));
+};
+
 /* Weekly PKG satırının parçaları, klasikteki gibi: yer (kalemin, yoksa ilk muhabirin yeri ya da şehri), Strap (yoksa TBC), muhabir (tek muhabirde). */
 export const kalemPaketParcalari = (d: Durum, k: HaftalikKalem) => ({
   // In-house PKG: yer INHOUSE, muhabir yerinde (varsa) hazırlayanın adı (Paket.inhouse ile aynı).
