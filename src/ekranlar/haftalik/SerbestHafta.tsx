@@ -8,7 +8,7 @@ import { kalemKilitli, haftaSonu } from "../../haftalik";
 import { arSade } from "../../planAktar";
 import { satirdanKalemGirdisi } from "../../serbestHaftaBag";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
-import { belgeCipleri, gunDugumu, haftaBelgedeOlmayanlar, haftaIcerigi, haftaKalemEkleri, baslikDugumu, haftaTakipBasligi, kalemDugumleri } from "../../serbestBelge";
+import { belgeCipleri, gunDugumu, haftaBelgedeOlmayanlar, haftaIcerigi, haftaKalemEkleri, haftaOzelEkleri, cipDugumu, baslikDugumu, haftaTakipBasligi, kalemDugumleri } from "../../serbestBelge";
 import { getir, haftaBul, kisiBul, sahaGorevi, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler } from "../../yetki";
 import { AracCubugu, CipBag, Duzenleyici, KayitliIcerik, SerbestIcerik, TANIMA, ilkDurum, useSerbestBelge, type CipBaglami, type CipCizimi } from "../serbest/Cekirdek";
@@ -150,6 +150,7 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
   const liderRef = useRef(lider);
   liderRef.current = lider;
   const eksikSure = useRef(new Map<string, number>());
+  const ozelSure = useRef(new Map<string, number>());
 
   /*
    * Sonradan eklenen kalem (öneriden "Gündeme ekle", Aylık, klasik görünüm) belgeye kendiliğinden girer:
@@ -218,6 +219,33 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
               : [ek.dosyaAdi && takipYeri >= 0 ? takipYeri : gunSonu, [...dosyaBasligi, ...satirlar]];
         editor.chain().insertContentAt(yer, dugumler).setMeta("kaynakKorunsun", true).run();
         ydoc.transact(() => alinan.set(ek.kalemId, true));
+      }
+      // Günün özel yayın bloğu: belgedeki alınmış sayılır, elle silinen geri gelmez; yeni planlanan gününe girer.
+      const cipler = belgeCipleri(editor.getJSON() as never).filter((x) => x.tur === "hoz");
+      const yeniCip = cipler.filter((x) => !alinan.has(`hoz:${x.kayitId}`));
+      if (yeniCip.length) ydoc.transact(() => yeniCip.forEach((x) => alinan.set(`hoz:${x.kayitId}`, true)));
+      const ozelEksik = haftaOzelEkleri(v, hafta, new Set(alinan.keys()));
+      for (const g of [...ozelSure.current.keys()]) if (!ozelEksik.includes(g)) ozelSure.current.delete(g);
+      for (const g of ozelEksik) if (!ozelSure.current.has(g)) ozelSure.current.set(g, simdi);
+      for (const g of ozelEksik.filter((x) => simdi - ozelSure.current.get(x)! >= GEC_EKLEME)) {
+        const doc = editor.state.doc;
+        let gunYeri = -1;
+        let yer = -1;
+        // Klasikteki sıra: günün dosyalarından sonra, متابعات'tan önce.
+        doc.forEach((n, pos) => {
+          if (yer >= 0 || n.type.name !== "heading") return;
+          const sev = Number(n.attrs.level);
+          if (gunYeri < 0) {
+            if (sev === 4 && n.attrs.gun === g) gunYeri = pos;
+          } else if (sev <= 2 || sev === 4 || n.textContent.trim() === takip.trim()) yer = pos;
+        });
+        const blok = cipDugumu("hoz", g);
+        editor
+          .chain()
+          .insertContentAt(yer >= 0 ? yer : doc.content.size, gunYeri < 0 ? [gunDugumu(g, "haftalik"), blok] : [blok])
+          .setMeta("kaynakKorunsun", true)
+          .run();
+        ydoc.transact(() => alinan.set(`hoz:${g}`, true));
       }
     };
     const z = window.setInterval(ekle, 1000);

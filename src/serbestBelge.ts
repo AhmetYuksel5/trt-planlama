@@ -318,6 +318,9 @@ export const dosyaDugumleri = (d: Durum, h: HaftalikPlan, tarih: string, dosya: 
   return n;
 };
 
+/* O gün plandaki bir özel yayının yayın günü mü. */
+const ozelliGun = (d: Durum, g: string) => !!d.ozel?.some((o) => ozelPlanda(o) && yayinGunleri(o, d).includes(g));
+
 /*
  * Weekly'nin ilk içeriği, klasik belgeyle birebir (kullanıcı): haftanın ana dosyaları (başlık ve durum özeti),
  * sonra gün gün gündem: gün başlığı, dosyalar (kalemin ilk görünüşüne göre; kalemsiz ama muhabiri, LIVE'ı ya da
@@ -341,7 +344,7 @@ export const haftaIcerigi = (d: Durum, h: HaftalikPlan): { belge: PmDugum; kalem
     const gunun = kalemler.filter((k) => k.tarih === g);
     const dosyalar = [...new Set([...gunun.map((x) => x.baslikId ?? ""), ...(h.dosyaBilgileri ?? []).filter((x) => x.tarih === g).map((x) => x.baslikId), ...(h.nafizeler ?? []).filter((x) => x.tarih === g && x.baslikId).map((x) => x.baslikId!)])].filter(Boolean);
     for (const dosya of dosyalar) n.push(...dosyaDugumleri(d, h, g, dosya, gunun.filter((x) => x.baslikId === dosya)));
-    if (d.ozel?.some((o) => ozelPlanda(o) && yayinGunleri(o, d).includes(g))) n.push(cipDugumu("hoz", g));
+    if (ozelliGun(d, g)) n.push(cipDugumu("hoz", g));
     const dosyasiz = gunun.filter((x) => !x.baslikId);
     if (dosyasiz.length) {
       n.push(baslikDugumu(haftaTakipBasligi()));
@@ -361,6 +364,12 @@ export const haftaKalemEkleri = (d: Durum, h: HaftalikPlan, alinan: ReadonlySet<
   h.kalemler
     .filter((k) => belgelikKalem(h, k) && !alinan.has(k.id))
     .map((k) => ({ kalemId: k.id, gun: k.tarih!, dosyaAdi: k.baslikId ? baslikBul(d, k.baslikId)?.ad : undefined }));
+
+/*
+ * Belge açıldıktan sonra plana eklenen özel yayının günü (kullanıcı: gün gün planlanan paketler haftalıkta olmalı):
+ * blok yalnız belge kurulurken konuyordu, sonradan planlanan yayın Serbest'te hiç çıkmıyordu.
+ */
+export const haftaOzelEkleri = (d: Durum, h: HaftalikPlan, alinan: ReadonlySet<string>) => haftaGunleri(h.baslangic).filter((g) => !alinan.has(`hoz:${g}`) && ozelliGun(d, g));
 
 /* Belgede olmayan kalemler (silinmiş ya da alınmamış): listede "Belgeye ekle". */
 export const haftaBelgedeOlmayanlar = (h: HaftalikPlan, cipler: { tur: CipTuru; kayitId: string }[]) =>

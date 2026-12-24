@@ -221,7 +221,6 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
               .filter((x) => x.trim())
               .map((x, i) => (
                 <p key={i} className="cikti-aciklama">
-                  {i === 0 && o.sehir && <b>{o.sehir} / </b>}
                   {x}
                 </p>
               ))}
@@ -370,8 +369,6 @@ export function OzelBelgesi({ o, belgeRef, gun, nafizesiz }: { o: OzelYayin; bel
           .filter((x) => x.trim())
           .map((x, i) => (
             <p key={i} className="iki-yana" data-bolum={i === 0 ? "genel" : undefined}>
-              {/* Yayının şehri ilk satırın başında, gelişme gibi (kullanıcı). */}
-              {i === 0 && o.sehir && <b data-ozel-sehir-yazi>{o.sehir} / </b>}
               {x}
             </p>
           ))}

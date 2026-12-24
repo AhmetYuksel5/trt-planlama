@@ -3118,7 +3118,6 @@ const M = {
   yeniDosya: m("Yeni dosya", "ملف جديد", "New file"),
   dosyaIpucu: m("Örn. Türkiye gündemi", "مثال: الأجندة التركية", "e.g. Turkish agenda"),
   kalemMetniIpucu: m("Olay ve önemi…", "الحدث وأهميته…", "The event and why it matters…"),
-  oySehir: m("Şehir", "المدينة", "City"),
   ozelYayiniAc: m("Özel yayını aç", "فتح التغطية الخاصة", "Open special coverage"),
   bicimSatiri: m("Biçim", "الشكل", "Format"),
   muhabirEkle: m("+ Muhabir ekle", "+ إضافة مراسل", "+ Add reporter"),

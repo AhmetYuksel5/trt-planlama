@@ -17,12 +17,12 @@ import { useDosyaPenceresi } from "./Dosya";
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
 import { GelismeCikar, KalemFormu, KararNotlari, KararNotuFormu, KararSecici, gelismeCikarabilir, notAdi } from "./Kalem";
 import { AnaDosyalar, AyliktanBolumu, GelenOneriler, GundemeEkle, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
-import { gunOzelNafizeleri, gunOzelPaketleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
-import { OzelNafizeKaydi } from "../OzelCikti";
+import { gunOzelGruplari, gunOzelNafizeleri, gunOzelPaketleri, gunOzelPaketYeri, gunOzelYayinlari } from "../belge/HaftalikBelge";
+import { OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
 import { NafizeBilgileri } from "../nextday/Nafize";
-import { ozelGunPlani } from "../../ozel";
-import { paketMuhabirYeri, paketYeri, pkgGruplari } from "../../etiketler";
+import { ozelGunPlani, ozelGunProgrami } from "../../ozel";
+import { paketMuhabirYeri } from "../../etiketler";
 import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "./haftaSurukle";
 import { BolumAcik } from "../nextday/Bolumler";
 import { useTelefon } from "../takvim/ortak";
@@ -497,7 +497,7 @@ function MhDosya({
 
 /*
  * O güne düşen özel yayın da dosya kartı biçiminde (kullanıcı: sağda başlık, ortada satırlar, solda düğmeler):
- * yayının adı dosya adı yerinde; satırlar günün planı ("ŞEHİR / plan"), ekip, içerikler (PKG grupları) ve
+ * yayının adı dosya adı yerinde; satırlar günün planı (yazıldığı gibi), ekip, içerikler (PKG grupları) ve
  * nafizeler (özel yayın çıktısındaki biçim). Salt okunur; değişiklik özel yayının sayfasında, soldaki düğme oraya.
  */
 function MhOzel({ ozelId, tarih }: { ozelId: string; tarih: string }) {
@@ -508,7 +508,7 @@ function MhOzel({ ozelId, tarih }: { ozelId: string; tarih: string }) {
   const nafizeler = gunOzelNafizeleri(v, o.id, tarih);
   const paketler = gunOzelPaketleri(v, o.id, tarih);
   const plan = ozelGunPlani(o, tarih).split(/\n+/).filter((x) => x.trim());
-  const sehir = o.sehir?.trim() || nafizeler.find((n) => n.yer?.trim())?.yer?.trim() || (paketler[0] ? paketYeri(paketler[0]) : "");
+  const program = ozelGunProgrami(o, tarih);
   const ekip = ozelEkipSatirlari(v, o);
   const muhabirler = ozelEkipMuhabirleri(o);
   const ac = (
@@ -540,7 +540,7 @@ function MhOzel({ ozelId, tarih }: { ozelId: string; tarih: string }) {
         "e-gel",
         plan.map((x, i) => (
           <span key={i} className="mh-blok">
-            {i === 0 ? satir(sehir || undefined, x) : x}
+            {x}
           </span>
         )),
         { "data-gun-ozel-plan": "" },
@@ -559,14 +559,15 @@ function MhOzel({ ozelId, tarih }: { ozelId: string; tarih: string }) {
         { "data-gun-ozel-ekip": "" },
       ),
     );
-  for (const [ad, grup] of pkgGruplari(paketler))
+  if (program.length) satirlar.push(satirEl("schedule", t("schedule"), "e-gel", <OzelScheduleSatirlari gunler={[{ satirlar: program }]} />, { "data-gun-ozel-schedule": "" }));
+  for (const [ad, grup] of gunOzelGruplari(paketler))
     for (const p of grup)
       satirlar.push(
         satirEl(
           `p-${p.id}`,
           ad,
           "e-pkg",
-          satir(paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))),
+          satir(gunOzelPaketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))),
           { "data-gun-ozel-pkg": p.id },
         ),
       );

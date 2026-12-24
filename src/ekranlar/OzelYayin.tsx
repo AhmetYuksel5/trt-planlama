@@ -10,7 +10,7 @@ import { AnmaGirdisi } from "../bilesenler/Anma";
 import { Avatar, Bos, Icerik, Ilerleme, Kart, PaketDurumRozeti, Pencere, Rozet, TbcKutusu, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { aralikYaz, gunAdi, gunAy, metin, saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { ozelGorevEpostasi } from "../takdir";
-import { BICIM_KODU, GOREVLENDIRME_DURUM_ADI, HAREKET_TURU_ADI, TUR_ADI, kisiAr, sehirAr, sehirListesi } from "../etiketler";
+import { BICIM_KODU, GOREVLENDIRME_DURUM_ADI, HAREKET_TURU_ADI, TUR_ADI, kisiAr } from "../etiketler";
 import {
   aylikOlaydanOzel,
   konukKaydet,
@@ -339,6 +339,7 @@ function KunyePenceresi({ ben, o, kapat }: { ben: Kisi; o?: OzelYayin; kapat: ()
     tarih: o?.tarih ?? bugun(),
     bitis: o?.bitis ?? "",
     aciklama: o?.aciklama ?? "",
+    // Metnin önüne yazılmıyor, alanı da yok (kullanıcı: girişte ne yazdıysa o); eski kayıttaki değer korunur.
     sehir: o?.sehir ?? "",
   });
   const kaydet = () => {
@@ -367,16 +368,6 @@ function KunyePenceresi({ ben, o, kapat }: { ben: Kisi; o?: OzelYayin; kapat: ()
             <TarihGirdisi value={f.bitis ?? ""} min={f.tarih} onChange={(e) => setF({ ...f, bitis: e.target.value })} />
           </label>
         </div>
-        {/* Şehir Arapça serbest metin; kayıtlı şehirler öneri (listede olmayan yer de yazılır). */}
-        <label>
-          {t("oySehir")}
-          <input {...icerikAlani} value={f.sehir} onChange={(e) => setF({ ...f, sehir: e.target.value })} list="ozel-sehirler" data-ozel-sehir />
-          <datalist id="ozel-sehirler">
-            {sehirListesi().map((s) => (
-              <option key={s} value={sehirAr(s)} />
-            ))}
-          </datalist>
-        </label>
         <label>
           {t("oyAciklama")}
           <textarea {...icerikAlani} rows={5} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} data-ozel-aciklama />

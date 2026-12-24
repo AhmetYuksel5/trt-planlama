@@ -1,5 +1,5 @@
 // Aktif özel yayın Next Day'de Weekly'deki gibi (kullanıcı: Weekly'de görünüyor ama Next Day'e yalnız canlı
-// olarak geliyordu): yayının günü planda yayının adıyla başlık (içeriği olmasa da); altında "ŞEHİR / günün
+// olarak geliyordu): yayının günü planda yayının adıyla başlık (içeriği olmasa da); altında "günün
 // planı" ve ekip (özel yayından okunur), nafize genel "مباشر"da değil başlıkta, özel yayın planının
 // biçiminde ("0900G / yer", المذيع, الضيف…; LIVE satırında değil). Askıya alınca kalkar, aktif
 // edilince geri gelir.
@@ -40,10 +40,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const cy = d.canliYayinlar.find((x) => x.id === "cy-n");
   ok(cy.planId === plan.id && cy.planBaslikId === pbId, "nafize yayının başlığında (genel مباشر değil)");
 
-  // Belge görünümü ve çıktı: ŞEHİR / günün planı
+  // Belge görünümü ve çıktı: günün planı yazıldığı gibi
   await git("#/nextday/" + plan.id);
   const oz = p.locator(`[data-nd-ozel-ozet="oz-n"]`).first();
-  ok((await oz.count()) === 1 && (await oz.innerText()).includes("تغطية مباشرة لأعمال القمة") && (await oz.innerText()).includes("الرياض"), "belgede başlığın altında ŞEHİR / günün planı");
+  ok((await oz.count()) === 1 && (await oz.innerText()).includes("تغطية مباشرة لأعمال القمة") && !(await oz.innerText()).includes("الرياض / تغطية"), "belgede başlığın altında günün planı, önünde yer yok");
   await git("#/nextday/" + plan.id + "/cikti");
   const ct = await p.locator(".cikti").first().innerText();
   ok(ct.includes("تغطية القمة الطارئة") && ct.includes("تغطية مباشرة لأعمال القمة") && ct.includes("نافذة القمة"), "çıktıda yayının başlığı, günün planı ve nafizesi");

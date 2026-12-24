@@ -1,11 +1,10 @@
 import { Tv } from "lucide-react";
 import { Icerik } from "../bilesenler/Parcalar";
 import { metin, useDil, type Anahtar } from "../dil";
-import { paketYeri } from "../etiketler";
 import { ciktiDili } from "../ornekDili";
 import { ozelGunPlani, ozelGunProgrami, ozelNafizeleri } from "../ozel";
 import { useBen } from "../oturum";
-import { ozelIcerikMi, useVeri, type NextDayPlan } from "../veri";
+import { useVeri, type NextDayPlan } from "../veri";
 import { BelgeSatiri, SatirSeridi } from "./belge/Parcalar";
 import { IkonDugme } from "./nextday/Bolumler";
 import { NafizeBilgileri, nafizeBasligi } from "./nextday/Nafize";
@@ -16,7 +15,7 @@ import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "./Oze
 /*
  * Next Day'de özel yayının başlığı (kullanıcı: aktif özel yayın Weekly'de görünüyor ama Next Day'e yalnız
  * canlı olarak geliyordu). Başlık `<plan>-oz-<yayın>` (eylemler.ts → ozelBasliklariEsitle); altında
- * Weekly'nin gün bölümündeki gibi "ŞEHİR / günün planı" ve ekip, kaydı kopyalanmadan özel yayından
+ * Weekly'nin gün bölümündeki gibi günün planı (yazıldığı gibi, önüne yer eklenmez) ve ekip, kaydı kopyalanmadan özel yayından
  * okunur: yayında yapılan düzeltme plana hemen yansır. İçerikler planın kendi kaydı. Nafizeler özel yayın
  * planındaki biçimde (kullanıcı; `OzelNafizeKaydi`), başlığın LIVE satırında canlı biçiminde değil.
  */
@@ -37,10 +36,7 @@ export function OzelGunOzeti({ plan, pbId, klasik, duzen }: { plan: Pick<NextDay
   const nafizeler = ozelNafizeleri(v, o.id)
     .filter((x) => x.tarih === tarih)
     .sort((a, b) => (a.saatGmt || "99").localeCompare(b.saatGmt || "99"));
-  const paketler = v.paketler.filter((p) => p.ozelId === o.id && ozelIcerikMi(p) && p.durum !== "iptal" && p.yayinGunu === tarih);
   const satirlar = ozelGunPlani(o, tarih).split(/\n+/).filter((x) => x.trim());
-  // Şehir Weekly'deki gibi: yayının künyesi, yoksa o günün ilk nafizesinin, yoksa ilk içeriğinin yeri.
-  const sehir = o.sehir?.trim() || nafizeler.find((n) => n.yer?.trim())?.yer?.trim() || (paketler[0] ? paketYeri(paketler[0]) : "");
   const ekip = ozelEkipSatirlari(v, o);
   const muhabirler = ozelEkipMuhabirleri(o);
   const program = ozelGunProgrami(o, tarih);
@@ -51,7 +47,6 @@ export function OzelGunOzeti({ plan, pbId, klasik, duzen }: { plan: Pick<NextDay
       {satirlar.map((x, i) => (
         <p key={i} data-nd-ozel-plan>
           <Sar>
-            {i === 0 && sehir && <b>{sehir} / </b>}
             {x}
           </Sar>
         </p>

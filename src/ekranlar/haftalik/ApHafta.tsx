@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Pencere } from "../../bilesenler/Parcalar";
 import { aralikYaz, useDil } from "../../dil";
-import { BICIM_ADI } from "../../etiketler";
-import { gundemde } from "../../haftalik";
+import { BICIM_ADI, kisiAr, paketMuhabirYeri, paketYeri } from "../../etiketler";
+import { gundemde, haftaGunleri } from "../../haftalik";
+import { ozelGunPlani } from "../../ozel";
 import { bugun, gunEkle } from "../../tarih";
-import { baslikBul, useVeri, type Bicim, type HaftalikPlan, type Kisi } from "../../veri";
+import { baslikBul, kisiBul, useVeri, type Bicim, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler } from "../../yetki";
+import { gunOzelGruplari, gunOzelNafizeleri, gunOzelPaketleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { ApPlan, type ApKart, type ApOge, type ApTur } from "../ap/ApPlan";
 import { KalemFormu } from "./Kalem";
 
@@ -24,7 +26,39 @@ export default function ApHafta({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan
   const [form, setForm] = useState<string | null>(null);
   const b = bugun();
   const adres = `${location.origin}${location.pathname}#/haftalik/${hafta.id}`;
-  const kartlar: ApKart[] = hafta.kalemler
+  /*
+   * Günün özel yayını da kart (kullanıcı: gün gün planlanan paketler haftalıkta planlandığı gibi): açıklama günün
+   * planı, maddeler içerikler ve nafizeler plandaki sırayla. Düzenleme yayının kendi sayfasında.
+   */
+  const ozeller: ApKart[] = haftaGunleri(hafta.baslangic).flatMap((g) =>
+    gunOzelYayinlari(v, g).map((o): ApKart => {
+      const paketler = gunOzelGruplari(gunOzelPaketleri(v, o.id, g));
+      const nafizeler = gunOzelNafizeleri(v, o.id, g);
+      const ogeler: ApOge[] = [
+        ...paketler.flatMap(([ad, l]) =>
+          l.map((p): ApOge => ({
+            tur: "pkg",
+            ...(ad !== "PKG" && { ad }),
+            baslik: [paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))].filter(Boolean).join(" / "),
+            saat: p.yayinSaati,
+          })),
+        ),
+        ...nafizeler.map((n): ApOge => ({ tur: "nafize", baslik: [n.yer, n.konu].filter(Boolean).join(" / ") || o.ad, saat: n.saatGmt })),
+      ];
+      return {
+        id: `oz-${o.id}-${g}`,
+        gun: g,
+        baslik: o.ad,
+        aciklama: ozelGunPlani(o, g) || undefined,
+        oncelik: nafizeler.length ? 1 : paketler.length ? 2 : 3,
+        ogeler,
+        gecmis: g < b,
+        adres: `${location.origin}${location.pathname}#/ozel/${o.id}`,
+        ...(duzenler && { duzenle: () => (location.hash = `#/ozel/${o.id}`) }),
+      };
+    }),
+  );
+  const kalemler: ApKart[] = hafta.kalemler
     .filter(gundemde)
     .map((k, sira) => ({ k, sira }))
     .sort((x, y) => (x.k.tarih ?? "9").localeCompare(y.k.tarih ?? "9") || x.sira - y.sira)
@@ -51,6 +85,7 @@ export default function ApHafta({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan
         ...(duzenler && { duzenle: () => setForm(k.id) }),
       };
     });
+  const kartlar = [...kalemler, ...ozeller].sort((x, y) => (x.gun ?? "9").localeCompare(y.gun ?? "9"));
   const kalem = hafta.kalemler.find((x) => x.id === form);
   return (
     <div className="ap-sayfa ap-haftalik-sayfa" data-ap-haftalik>

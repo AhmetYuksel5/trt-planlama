@@ -1,7 +1,7 @@
 import { OneriyiAc } from "../oneri/OneriyiAc";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { BOS, OzelBelgesi, OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
-import { ozelGunPlani, ozelGunProgrami, ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
+import { ozelGunPlani, ozelGunProgrami, ozelIcerikleri, ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
@@ -20,7 +20,7 @@ import { NafizeBilgileri, nafizeBasligi } from "../nextday/Nafize";
 import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, type KalemGirdisi } from "../../eylemler";
 import { gundemde, haftaGunleri, kararAlir, karariBekler, kalemKilitli, haftaSonu, kalemPaketParcalari } from "../../haftalik";
-import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
+import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi, type Paket } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
 import { KalemFormu, KararNotuFormu, KosulFormu, gelismeCikarSor, kalemGirdisi, notAdi, yerOlay } from "../haftalik/Kalem";
 import { AnaKonuFormu } from "../haftalik/Plan";
@@ -429,15 +429,24 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
  */
 /*
  * Weekly'nin gün bölümünde o güne düşen özel yayınlar (kullanıcı: bir bütün olarak, planın biçeminde): yayının
- * adı dosya başlığı; altında "ŞEHİR / günün planı" (gelişme gibi; günün planı yoksa yayının genel planı,
- * `ozelGunPlani`; şehir yayında ayrı alan olmadığı için o günün ilk nafizesinin, yoksa ilk içeriğinin yeri);
+ * adı dosya başlığı; altında günün planı yazıldığı gibi, önüne yer eklenmez (kullanıcı; günün planı yoksa yayının genel planı,
+ * `ozelGunPlani`);
  * varsa ekip (الفريق, muhabirler son satır); varsa içerikler "PKG" / "PKG PROPOSAL" ile "YER / strap /
  * muhabir"; varsa nafizeler. متابعات'ın üstünde, salt okunur. Alttaki "التغطيات الخاصة" ayrıca bütün olarak.
  */
 export const gunOzelYayinlari = (v: ReturnType<typeof useVeri>, g: string) =>
   v.ozel.filter((o) => ozelPlanda(o) && yayinGunleri(o, v).includes(g));
 export const gunOzelPaketleri = (v: ReturnType<typeof useVeri>, ozelId: string, g: string) =>
-  v.paketler.filter((p) => p.ozelId === ozelId && ozelIcerikMi(p) && p.durum !== "iptal" && p.yayinGunu === g);
+  ozelIcerikleri(v, ozelId)
+    .filter((p) => p.yayinGunu === g)
+    .sort((a, b) => (a.yayinSaati || "99").localeCompare(b.yayinSaati || "99"));
+/* Günün içerikleri özel yayında planlandığı türle: videowall "PKG" sayılmaz, yayının belgesindeki gibi ayrı. */
+export const gunOzelGruplari = (paketler: Paket[]): [string, Paket[]][] => {
+  const duvar = paketler.filter((p) => p.bicim === "videowall");
+  return [...pkgGruplari(paketler.filter((p) => p.bicim !== "videowall")), ...(duvar.length ? [["VIDEOWALLS", duvar] as [string, Paket[]]] : [])];
+};
+/* "0900G - YER": yayın saati girilmişse yerin önünde (yayının gün belgesindeki gibi). */
+export const gunOzelPaketYeri = (p: Paket) => [p.yayinSaati && `${p.yayinSaati.replace(":", "")}G`, paketYeri(p)].filter(Boolean).join(" - ");
 export const gunOzelNafizeleri = (v: ReturnType<typeof useVeri>, ozelId: string, g: string) => ozelNafizeleri(v, ozelId).filter((c) => c.tarih === g);
 
 /* `klasik`: plan ekranının dosya kartının içi (başlık kartın başlık satırında, belgenin kâğıt biçimi yok). */
@@ -451,24 +460,16 @@ export function GunOzelIcerikleri({ tarih, ozelId, klasik }: { tarih: string; oz
         const nafizeler = gunOzelNafizeleri(v, o.id, tarih);
         const paketler = gunOzelPaketleri(v, o.id, tarih);
         const plan = ozelGunPlani(o, tarih).split(/\n+/).filter((x) => x.trim());
-        const sehir = o.sehir?.trim() || nafizeler.find((n) => n.yer?.trim())?.yer?.trim() || (paketler[0] ? paketYeri(paketler[0]) : "");
         const ekip = ozelEkipSatirlari(v, o);
         const muhabirler = ozelEkipMuhabirleri(o);
         return (
           <div key={o.id} className={klasik ? "gun-ozel-icerik" : "cikti-baslik"} data-gun-ozel={o.id} data-gun-ozel-tarih={tarih}>
             {!klasik && <h3>{o.ad}</h3>}
-            {/* İlk satır gündemin gelişmesi gibi: şehir kalın, "/" ile metin (Satir). */}
-            {plan.map((x, i) =>
-              i === 0 && sehir ? (
-                <div key={i} data-gun-ozel-plan>
-                  <Satir yer={sehir}>{x}</Satir>
-                </div>
-              ) : (
-                <p key={i} data-gun-ozel-plan>
-                  {x}
-                </p>
-              ),
-            )}
+            {plan.map((x, i) => (
+              <p key={i} data-gun-ozel-plan>
+                {x}
+              </p>
+            ))}
             {(ekip.length > 0 || muhabirler.length > 0) && (
               <div data-gun-ozel-ekip>
                 {/* Ekip ve nafize başlığından önce bir boş satır, başlıkla ilk satır arasında yok (kullanıcı). */}
@@ -489,13 +490,13 @@ export function GunOzelIcerikleri({ tarih, ozelId, klasik }: { tarih: string; oz
                 <OzelScheduleSatirlari gunler={[{ satirlar: ozelGunProgrami(o, tarih) }]} />
               </div>
             )}
-            {pkgGruplari(paketler).map(([ad, grup]) => (
+            {gunOzelGruplari(paketler).map(([ad, grup]) => (
               <Fragment key={ad}>
                 <p className="alt-baslik" data-gun-ozel-pkg={ad}>
                   <bdi>{ad}</bdi>
                 </p>
                 {grup.map((p) => (
-                  <Satir key={p.id} yer={paketYeri(p)}>
+                  <Satir key={p.id} yer={gunOzelPaketYeri(p)}>
                     {p.baslik}
                     {paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi)) && (
                       <>
