@@ -4,8 +4,9 @@ import { stokDurumu } from "./akis";
 import { metin } from "./dil";
 import { INHOUSE, TUR_ADI, kisiAr, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
 import { masaBirimleri, masaEtiketi } from "./masaEtiketi";
-import { devredenTeklif, gunlugeDuserMi, oneriHaftada } from "./oneriPlanlari";
-import { stokKolu, stokTeklifiMi } from "./stokSayfasi";
+import { devredenTeklif, gunlugeDuserMi, oneriHaftada, oneriPlanKaydi } from "./oneriPlanlari";
+import { stokArsivAlani, stokKolu, stokTeklifiMi, stoktaMi, uretimAlani } from "./stokSayfasi";
+import { paketinMasasi } from "./yetki";
 import { muhabirOnerisi, stokPlanDurumu } from "./haftalik";
 import { MASA_KOLLARI } from "./veri";
 import { sahaPaketiDolu } from "./saha";
@@ -406,8 +407,59 @@ export const sonradanMi = (s: TabloSatiri, plan?: Pick<HaftalikPlan, "id" | "dur
   // Kesinleşmeden sonra bu haftaya açılan kalem de sonradandır (HaftalikKalem.sonradan): karar alınca çıktıya karışmasın.
   !!plan && stokPlanDurumu(plan) === "kesinlesti" && (s.haftaId !== plan.id || !!s.kalem?.sonradan);
 
+/*
+ * Görevlendirilmiş işin takip edildiği yer (kullanıcı: görevlendirilmesi yapılmış içerik Teklifler'in tablosunda
+ * görünmesin, zaten Üretim'den takip ediliyor; tabloda yalnız yeni teklifler). İş tablodan ancak başka bir yerde
+ * göründüğü kesinse çıkar: null dönen satır (şartlı kabul, "Next Day'de karar", karşılığı olmayan paket) tabloda
+ * kalır, hiçbir yerde görünmeyen iş kalmasın. Önerinin yeniden verilen paketi varsa iptal edilen eskisine bakılmaz.
+ */
+export const GOREVLI_YERLERI = ["uretim", "stokta", "programlar", "nextday", "arsiv"] as const;
+export type GorevliYeri = (typeof GOREVLI_YERLERI)[number];
+export const gorevliYeri = (d: Durum, s: TabloSatiri): GorevliYeri | null => {
+  const o = s.oneri;
+  const canli = (x: Paket) => x.durum !== "iptal";
+  const p =
+    s.paket && canli(s.paket)
+      ? s.paket
+      : d.paketler.find((x) => canli(x) && ((!!o && x.oneriId === o.id) || (!!s.kalem && x.haftalikKalemId === s.kalem.id)));
+  if (!p) return !s.kalem && !s.paket && o?.durum === "planaEklendi" && oneriPlanKaydi(d, o) ? "nextday" : null;
+  const planda = !!p.planId && d.planlar.some((x) => x.id === p.planId);
+  // Kararı verilmemiş paket görevlendirme değil; Next Day planındaysa kararı orada.
+  if (p.durum === "taslak" || p.durum === "degerlendiriliyor") return planda ? "nextday" : null;
+  if (uretimAlani(p)) return "uretim";
+  if (stoktaMi(p)) return "stokta";
+  if (stokArsivAlani(p)) return "arsiv";
+  if (paketinMasasi(p)) return "programlar";
+  return planda ? "nextday" : null;
+};
+
+/*
+ * Tablonun bölümleri tek kuraldan (ekran, sayı ve çıktı ayrışmasın). Görevli satır listelenmez, yalnız sayılır;
+ * saha görevinin paket satırları önerisiyle birlikte gider.
+ */
+export const tabloBolumleri = (d: Durum, satirlar: TabloSatiri[], plan?: Pick<HaftalikPlan, "id" | "durum" | "stokDurum">) => {
+  const gorevli: { s: TabloSatiri; yer: GorevliYeri }[] = [];
+  const gorevliAnalar = new Set<string>();
+  for (const s of satirlar) {
+    const yer = s.sahaAlt ? null : gorevliYeri(d, s);
+    if (yer) {
+      gorevli.push({ s, yer });
+      gorevliAnalar.add(s.id);
+    }
+  }
+  const kalan = satirlar.filter((s) => !gorevliAnalar.has(s.sahaAlt?.ana ?? s.id));
+  return {
+    aktif: kalan.filter((s) => !s.dusuk && !sonradanMi(s, plan)),
+    sonradan: kalan.filter((s) => !s.dusuk && sonradanMi(s, plan)),
+    kaldirilan: kalan.filter((s) => s.dusuk),
+    gorevli,
+    // Kesinleşmiş haftanın çıktısı toplantının sonucu: kabul edilip paketi doğan satırlar onda durur, yoksa boş çıkardı.
+    cikti: ciktiSatirlari(!!plan && stokPlanDurumu(plan) === "kesinlesti" ? satirlar : kalan, plan),
+  };
+};
+
 /** Çıktıya giren satırlar: kaldırılan, reddedilen ve kesinleşmeden sonra gelen girmez. */
-export const ciktiSatirlari = (satirlar: TabloSatiri[], plan?: Pick<HaftalikPlan, "id" | "durum" | "stokDurum">) => {
+const ciktiSatirlari = (satirlar: TabloSatiri[], plan?: Pick<HaftalikPlan, "id" | "durum" | "stokDurum">) => {
   // Reddedilen saha paketi de girmez; önerinin ortak masraf hücresi kalan paketlerle yayılır.
   const l = satirlar.filter((s) => !s.dusuk && !s.sahaRet && !sonradanMi(s, plan));
   return l.map((s) => (s.sahaAdet ? { ...s, sahaAdet: l.filter((x) => x.sahaAlt?.ana === s.id).length } : s));

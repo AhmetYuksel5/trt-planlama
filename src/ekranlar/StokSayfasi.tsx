@@ -66,7 +66,7 @@ import { planAdimiYapabilir, gorevTalebiKarariVerebilir, teslimGunuBelirleyebili
 import { useAdimDurumu } from "../yol";
 import { SayfaBasi } from "./ana/Planlama";
 import { StokTablosu } from "./StokTablosu";
-import { tabloSatirlari } from "../stokTablosu";
+import { tabloBolumleri, tabloSatirlari } from "../stokTablosu";
 import { OzelIcerikKarti } from "./OzelYayin";
 import { ALAN_ADI, IcerikKarti, MASA_ADI } from "./program/ProgramMasasi";
 
@@ -454,11 +454,14 @@ function Teklifler({ ben }: { ben: Kisi; sira: StokSirasi; siraSecimi: ReactNode
   const [hafta, setHafta] = useAdimDurumu("stok:hafta", () => teklifHaftasi(v, B));
   const plan = v.haftalik.find((h) => h.baslangic === hafta);
   const acabilir = yapabilir(ben, "haftalikDuzenle");
+  // Başlıktaki sayı listelenen teklifler kadar: görevlendirilmiş ve kaldırılan sayılmaz.
+  const bolumler = tabloBolumleri(v, tabloSatirlari(v, hafta), plan);
+  const sayi = [...bolumler.aktif, ...bolumler.sonradan].filter((s) => !s.sahaAlt).length;
   const haftaAc = () => {
     if (haftalikOlustur(ben, hafta)) bildir(t("bKaydedildi"));
   };
   return (
-    <Kart baslik={t("skTeklifler")} ikon={<Lightbulb size={18} />} ek={String(tabloSatirlari(v, hafta).filter((s) => !s.sahaAlt).length)}>
+    <Kart baslik={t("skTeklifler")} ikon={<Lightbulb size={18} />} ek={String(sayi)}>
       <div className="stok-hafta" data-stok-hafta={hafta}>
         <span className="prg-hafta">
           <button

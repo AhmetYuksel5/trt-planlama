@@ -77,30 +77,21 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   ok((await p.locator("[data-stok-gorevlendirme]").count()) === 1, "kesinleşmiş haftada Görevlendirme düğmesi");
 
-  // Satırın kontrol listesi (kullanıcı: bu hafta ne yapıldı; feature, ekonomi, program aynı merdiven):
-  // Kabul ✓; Görev postası yan bilgi (kullanıcı: kabul görevlendirmedir, posta sıradaki adım gibi durmasın), sırada Üretimde.
+  // Kabul edilen iş tablodan çıkar, Üretim'den takip edilir (kullanıcı; stok-gorevli.cjs).
   const satir1 = p.locator('[data-tablo-satir="o-o-sk-1"]');
-  ok((await satir1.locator('[data-st-adim="kabul"][data-tamam]').count()) === 1 && (await satir1.locator('[data-st-adim="posta"][data-tamam]').count()) === 0, "kontrol listesi: Kabul işaretli, posta gitmedi");
-  ok((await satir1.locator('[data-st-adim="posta"].yan:not(.sirada)').count()) === 1 && (await satir1.locator('[data-st-adim="uretim"].sirada').count()) === 1, "posta yan bilgi, sırada Üretimde");
+  ok((await satir1.count()) === 0 && (await p.locator('[data-st-gorevli-yer="uretim"]').count()) === 1, "kabul edilen iş tabloda değil, Üretim'e bağlantısı var");
   const pk1 = d.paketler.find((x) => x.oneriId === "o-sk-1");
-  await p.evaluate(({ k, id }) => {
-    const d = JSON.parse(localStorage.getItem(k));
-    d.paketler.find((x) => x.id === id).takdirBildirimi = { zaman: new Date().toISOString(), kisiId: "pl1" };
-    localStorage.setItem(k, JSON.stringify(d));
-  }, { k: K, id: pk1.id });
-  await git("#/stok/teklifler");
-  ok((await satir1.locator('[data-st-adim="posta"][data-tamam]').count()) === 1 && (await satir1.locator('[data-st-adim="uretim"].sirada').count()) === 1, "posta gidince işaretli, sırada Üretimde");
   // Paket sayfası: kabul edilen içerik planlama aşamasında görünmez (kullanıcı: kabul görevlendirmedir).
   await git("#/paketler/" + pk1.id + "/yapim");
   ok((await p.locator('[data-asama-kutu="planlama"][data-asama-durum="simdi"], [data-asama-kutu="sade-planda"][data-asama-durum="simdi"]').count()) === 0 && (await p.locator('[data-asama-durum="simdi"]').count()) === 1, "paket sayfasında kabul edilen içerik planlamada değil");
-  await git("#/stok/teklifler");
-  await satir1.locator("td").nth(2).click(); await p.waitForTimeout(300);
-  ok((await satir1.locator("[data-uretime-al]").count()) === 1, "Planlama'ya satırda Üretime al");
-  await satir1.locator("[data-uretime-al]").click(); await p.waitForTimeout(400);
+  await git("#/stok/uretim");
+  await p.locator('[data-stok-uretim-alan="alinacak"]').click(); await p.waitForTimeout(300);
+  const kart1 = p.locator(`[data-stok-paket="${pk1.id}"]`);
+  ok((await kart1.locator("[data-uretime-al]").count()) === 1, "Planlama'ya Üretim kartında Üretime al");
+  await kart1.locator("[data-uretime-al]").click(); await p.waitForTimeout(400);
   await p.locator("[data-uretim-gonder]").click(); await p.waitForTimeout(500);
   d = await durum();
   ok(d.paketler.find((x) => x.id === pk1.id).durum === "uretimde", "Planlama üretime aldı");
-  ok((await satir1.locator('[data-st-adim="uretim"][data-tamam]').count()) === 1, "kontrol listesinde Üretimde işaretli");
 
   // Üretimdeki paket iptal edilince (kullanıcı: tekliflerde ve görev postasında duruyordu): satır "İptal edildi",
   // kaldırılanlara iner; kalem görev postası listesinden düşer.
@@ -145,8 +136,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const k3 = h.kalemler.find((k) => k.oneriId === "o-sk-3");
   const p3 = d.paketler.find((x) => x.oneriId === "o-sk-3");
   ok(k3?.karar === "kabul" && !!p3 && k3.aktarim?.paketId === p3.id && d.oneriler.find((o) => o.id === "o-sk-3").durum === "planaEklendi", "kabul: paket hemen doğdu, öneri plana eklendi");
-  r3 = await satirSec("o-o-sk-3");
-  ok((await r3.locator("[data-tablo-karar]").count()) === 0, "paketi doğmuş satırda karar düğmesi yok (kilitli)");
+  ok((await p.locator('[data-tablo-satir="o-o-sk-3"]').count()) === 0, "sonradan kabul edilen de tablodan çıktı");
   // Sonradan kabul edilen işin görevlendirme postası da kesinleşmiş haftanın "Görevlendirme" penceresinde (kullanıcı sordu).
   await p.locator("[data-stok-gorevlendirme]").click(); await p.waitForTimeout(400);
   ok((await p.locator(`[data-takdir-paket="${k3.id}"]`).count()) === 1, "sonradan kabul edilen iş görevlendirme listesinde");

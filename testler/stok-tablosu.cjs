@@ -161,7 +161,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 8. Kartın sayısı tablonun satırları; kart görünümü ve kapsam seçimi yok (kullanıcı: yalnız tablo)
   const sayi = Number(await p.locator('[data-stok-kutu="teklifler"]').locator("xpath=ancestor::main").locator(".kart-bas .ek").first().innerText().catch(() => "-1"));
-  ok(sayi === (await p.locator("[data-tablo-satir]").count()), "kartın sayısı tablodaki satırlar: " + sayi);
+  // Kaldırılanlar kapalı grupta ve teklif sayılmaz (tabloBolumleri).
+  ok(sayi === (await p.locator("[data-tablo-satir]:not([data-st-saha-paket])").count()) - (await p.locator("[data-st-kaldirilanlar] [data-tablo-satir]:not([data-st-saha-paket])").count()), "kartın sayısı tablodaki teklifler: " + sayi);
   ok((await p.locator("[data-stok-gorunum-sec], [data-stok-kapsam]").count()) === 0, "görünüm ve kapsam seçimi yok");
 
   // 10. Telefon: kartlar, yatay taşma yok

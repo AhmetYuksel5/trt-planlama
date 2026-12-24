@@ -16,7 +16,6 @@ import { oneriSekmesi } from "../oneriSekmeleri";
 import { acikSoru } from "../masaSorusu";
 import {
   TABLO_SUTUNLARI,
-  ciktiSatirlari,
   grupBasiMi,
   TABLO_RENKLERI,
   TON_RENGI,
@@ -25,8 +24,10 @@ import {
   masrafKalemleri,
   masrafYayilimi,
   tabloBasligi,
+  GOREVLI_YERLERI,
+  tabloBolumleri,
   tabloSatirlari,
-  sonradanMi,
+  type GorevliYeri,
   satirAdimlari,
   tabloTarihi,
   type AdimAdi,
@@ -106,6 +107,8 @@ function Adimlar({ adimlar }: { adimlar: SatirAdimi[] }) {
   );
 }
 
+const YER_ADI: Record<GorevliYeri, Anahtar> = { uretim: "skUretim", stokta: "skStokta", programlar: "stAlanMasa", nextday: "mNextday", arsiv: "pmArsiv" };
+
 const DURUM_TONU: Partial<Record<TabloDurumu, string>> = {
   yeni: "vurgu",
   duzeltme: "uyari",
@@ -177,16 +180,15 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
   const telefon = useTelefon();
   const B = bugun();
   const satirlar = tabloSatirlari(v, hafta, hepsi);
-  const aktif = satirlar.filter((s) => !s.dusuk && !sonradanMi(s, plan));
-  const sonradan = satirlar.filter((s) => !s.dusuk && sonradanMi(s, plan));
-  const kaldirilan = satirlar.filter((s) => s.dusuk);
+  // Görevlendirilmiş iş listelenmez, takip edildiği yere bağlantısıyla sayılır (kullanıcı; stokTablosu.ts → gorevliYeri).
+  const { aktif, sonradan, kaldirilan, gorevli, cikti: ciktilik } = tabloBolumleri(v, satirlar, plan);
   const baslik = tabloBasligi(hafta, haftaSonu(hafta));
   const [secili, setSecili] = useState<string | null>(null);
   const [duzen, setDuzen] = useState<{ id: string; c: TabloSutunu } | null>(null);
   const [pencere, setPencere] = useState<{ tur: "ayrinti"; s: TabloSatiri } | { tur: "sahaIstek"; oneriId: string; indeks: number } | null>(null);
   const [baski, setBaski] = useState(false);
 
-  const cikti = () => ciktiSatirlari(satirlar, plan);
+  const cikti = () => ciktilik;
   const kopyala = async () => {
     const c = cikti();
     bildir(t((await zenginKopyala(tabloHtml(baslik, c), tabloMetni(baslik, c))) ? "bKopyalandi" : "kopyalanamadi"));
@@ -455,7 +457,20 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
           {ciz(sonradan, false)}
         </details>
       )}
-      <HaftaMasrafi {...haftaMasrafi([...aktif, ...sonradan])} />
+      {gorevli.length > 0 && (
+        <p className="st-gorevli" data-st-gorevli={gorevli.length}>
+          <span>{t("stGorevli", { n: gorevli.length })}</span>
+          {GOREVLI_YERLERI.map((y) => [y, gorevli.filter((x) => x.yer === y).length] as const)
+            .filter(([, n]) => n > 0)
+            .map(([y, n]) => (
+              <a key={y} href={y === "nextday" ? "#/nextday" : `#/stok/${y}`} data-st-gorevli-yer={y}>
+                {t(YER_ADI[y])} <em>{n}</em>
+              </a>
+            ))}
+        </p>
+      )}
+      {/* Haftanın masrafı görevlendirilmiş işi de sayar: onaylanan masraf haftanın toplamından düşmesin. */}
+      <HaftaMasrafi {...haftaMasrafi([...aktif, ...sonradan, ...gorevli.map((x) => x.s)])} />
       {kaldirilan.length > 0 && (
         <details className="st-kaldirilan" data-st-kaldirilanlar>
           <summary>{t("stKaldirilanlar", { n: kaldirilan.length })}</summary>

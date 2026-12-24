@@ -61,7 +61,7 @@
   oradan organize etsin; `oneriPlanlari.ts → gunlugeDuserMi`; günü `isGunu`: teslim, yoksa olay günü, yoksa
   haftasının son günü): "Öneri" penceresinin üstünde, kola göre gruplarda (`gunlukTeklifler`, nextday.md).
   Saha görevli, talimatlı ve Weekly kalemi olan değil. Kararsız kalıp günü geçen devreden teklif olarak açık
-  haftanın Stok'una geçer (haftalik.md). Karar almış feature'ın paketi tabloda kalır, üretimi oradan izlenir.
+  haftanın Stok'una geçer (haftalik.md). Karar almış feature'ın paketi Üretim'den izlenir (aşağıda, Görevlendirilmiş iş tabloda yok).
   Test `testler/masa-gunluk.cjs`. Haftalık planlamacı onu Weekly'de bir güne koyarsa ya da işi kendisi eklerse
   (Stok tablosundan da çıkar: günü verilmiş her stok kolu işi, feature dahil, planda; kullanıcı:
   plana alınan bir daha stokta görünmesin, günsüz kalan stokta tartışılmaya devam eder)
@@ -122,6 +122,14 @@
   (`stokTablosu.ts → jihaTur`). Satır rengi yayın yerinden: haber ve feature
   beyaz, القصة وما فيها mor, صباح جديد mavi, iktisat sarı, spor yeşil. Kaldırılan (reddedilen)
   satır tabloda durmaz (kullanıcı): en altta kapalı "Kaldırılanlar (n)" grubunda, karar oradan geri alınır.
+- Görevlendirilmiş iş tabloda yok, yalnız yeni teklifler (kullanıcı: zaten Üretim'de görünüyor, oradan takip
+  ediliyor; `stokTablosu.ts → gorevliYeri`, `tabloBolumleri`; ekran, sayı ve çıktı aynı kuraldan). İş ancak başka
+  yerde göründüğü kesinse çıkar: Üretim (alınacak ve üretimde), Stokta, Programlar (masanın paketi), Next Day
+  (plana giren), Arşiv. Görevi verilmemiş olan kalır (şartlı kabul, "Next Day'de karar", kabul edilip hafta
+  kesinleşmemiş kalem) ve karşılığı hiçbir yerde görünmeyen paket kalır. Tablonun altında "Görevlendirilen n iş"
+  yerlerine bağlantıyla (`data-st-gorevli`). Paketi iptal edilen satır kaldırılanlarda; yerine yenisi verildiyse
+  görevlidir. Çıktı: açık haftada ekrandaki teklifler; kesinleşmiş haftada toplantının kabul ettikleri durur (yoksa
+  haftanın belgesi boşalırdı). Haftanın ek masrafı görevlendirilmişi de sayar. Test `testler/stok-gorevli.cjs`.
 - Haftalık metnin çıktısında "Stok ve programlar" plan ekranındaki gibi bu tablonun
   satırlarıyla (kural haftalik.md, Çıktı); tablonun kendi baskısı, Excel'i ve kopyası ayrıca.
 
@@ -262,10 +270,10 @@
   günü (doğmuş paketin, kalemin, önerinin tahmini; yoksa günü) haftanın içindeyse satır o
   haftanın, öneri başka haftaya gönderilmiş ya da kalemi başka haftanın Weekly'sinde olsa da
   (satırın kararı ve düzeltmesi kalemin kendi Weekly'si, `TabloSatiri.haftaId`); tarihi hiç
-  olmayan satır önerinin ya da kalemin haftasında. Satır tablodan düşmez, durumu ilerler (yeni → gündemde → karar → üretimde →
-  stokta → yayınlandı; kaldırılan çizili, çıktıya girmez). Kurumun dokuz sütunu sırasıyla
-  (`TABLO_SUTUNLARI`, başlıklar her dilde Arapça), sonda ekranda Durum. Paketi doğmuş satırda Durum
-  bir kontrol listesi (kullanıcı: bu hafta ne yapıldığına dönüp bakılsın; önce aynı durum feature'da
+  olmayan satır önerinin ya da kalemin haftasında. Görevlendirilince tablodan çıkar (yukarıda, Teklifler);
+  kaldırılan çizili, çıktıya girmez. Kurumun dokuz sütunu sırasıyla
+  (`TABLO_SUTUNLARI`, başlıklar her dilde Arapça), sonda ekranda Durum. Paketi doğmuş ama tabloda kalan
+  satırda Durum bir kontrol listesi (önce aynı durum feature'da
   "Üretime alınacak", masada "Kabul" yazıyordu): Kabul → Görev postası → Üretimde → Hazır → Yayında
   (`stokTablosu.ts → satirAdimlari`; feature, ekonomi, program aynı; tarih paketin doğuşu, postanın izi,
   üretime alınma hareketi ya da görevin zamanı, yayın), sıradaki adım vurgulu (`data-st-adim`,
