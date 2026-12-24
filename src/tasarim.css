@@ -6644,13 +6644,9 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .pk-suren { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2) var(--ara-3); padding: var(--ara-2) var(--ara-3); border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--yuzey-2); }
 .pk-suren .dugme { margin-inline-start: auto; min-block-size: var(--dokunma); }
 
-/* Weekly: gelişmeye bağlı PKG'ler gelişmesinin altında, Next Day başlık modülündeki gibi içerde. */
+/* Weekly plan ekranı: gelişmeye bağlı PKG'ler gelişmesinin altında. Belge ve çıktıda girinti yok (kullanıcı), PKG başlığıyla. */
 .gelisme-grubu { display: grid; gap: 6px; }
-.gelisme-pkg { margin-inline-start: 18px; padding-inline-start: 10px; border-inline-start: 2px solid var(--cizgi); min-inline-size: 0; }
 .mh-satir[data-hf-gelisme-pkg] > .mh-satir-icerik { padding-inline-start: 18px; }
-@media (max-width: 640px) {
-  .gelisme-pkg { margin-inline-start: 8px; }
-}
 
 /* Serbest belgede satır tanıma: satırın başında sistemin ne anladığı (yalnız düzenlenirken; baskı temiz kopyadan).
    Varsayılan gizli, belgede basılı tutunca görünür (Cekirdek.tsx → Duzenleyici, .sb-etiket-goster). */

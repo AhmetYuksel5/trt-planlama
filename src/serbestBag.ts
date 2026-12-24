@@ -165,6 +165,7 @@ export const haftaEtiketBagi = {
   masa: (kalemId: string) => `e:hs:${kalemId}`,
   pkg: (kalemId: string) => `e:hp:${kalemId}`,
   grup: (tarih: string, dosya: string, ad: string) => `e:hg:${tarih}~${dosya}:${ad === "PKG" ? "k" : "o"}`,
+  gelismeGrubu: (kalemId: string, ad: string) => `e:hj:${kalemId}:${ad === "PKG" ? "k" : "o"}`,
   kalemMuhabir: (kalemId: string) => `e:hk:${kalemId}`,
   dosyaMuhabir: (tarih: string, dosya: string) => `e:hd:${tarih}~${dosya}`,
 };

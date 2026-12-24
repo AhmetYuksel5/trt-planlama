@@ -292,7 +292,11 @@ export const dosyaDugumleri = (d: Durum, h: HaftalikPlan, tarih: string, dosya: 
   const { gruplar, bagsiz } = dosyaDuzeni(ks);
   for (const g of gruplar) {
     n.push(...kalemDugumleri(d, g.gelisme, kaynak, "gelisme"));
-    for (const p of g.paketler) n.push(...kalemDugumleri(d, p, kaynak, "pkg"));
+    // Bağlı PKG'ler de klasikteki gibi "PKG" / "PKG PROPOSAL" başlığıyla.
+    for (const [ad, grup] of pkgGruplari(g.paketler.map((p) => ({ p, durum: p.karar === "kabul" ? "onaylandi" : "taslak" })))) {
+      n.push(etiketDugumu({ bag: haftaEtiketBagi.gelismeGrubu(g.gelisme.id, ad), metin: ad, kalin: true }));
+      for (const { p } of grup) n.push(...kalemDugumleri(d, p, kaynak, "pkg"));
+    }
   }
   if ((h.nafizeler ?? []).some((x) => x.tarih === tarih && x.baslikId === dosya)) n.push(cipDugumu("hcn", `${tarih}~${dosya}`, kaynak));
   const bilgi = (h.dosyaBilgileri ?? []).find((x) => x.tarih === tarih && x.baslikId === dosya);

@@ -82,6 +82,16 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Belge sayfada baskı kopyasıyla iki kez çiziliyor; ilk kopya sayılır.
   const belge = p.locator("article.cikti").first();
   ok((await belge.locator('[data-hf-gelisme-pkg="kg-1"]').count()) === 2, "belgede iki PKG gelişmenin altında");
+  // Çıktıda girinti yok, bağlı PKG "PKG" / "PKG PROPOSAL" başlığıyla (kullanıcı).
+  const cz = await belge.evaluate((el) => {
+    const kutu = [...el.querySelectorAll('[data-hf-gelisme-pkg="kg-1"]')];
+    const baslik = kutu[0].previousElementSibling;
+    const h3 = kutu[0].closest(".cikti-baslik").querySelector("h3");
+    const sag = (x) => Math.round(x.getBoundingClientRect().right);
+    return { baslik: baslik.textContent.trim(), kutuSag: sag(kutu[0].querySelector("[data-kalem-pkg]")), baslikSag: sag(baslik), kenar: getComputedStyle(kutu[0]).borderInlineStartWidth };
+  });
+  ok(cz.baslik === "PKG PROPOSAL", "bağlı PKG'nin başlığı: " + cz.baslik);
+  ok(cz.kenar === "0px" && Math.abs(cz.kutuSag - cz.baslikSag) <= 1, `girinti yok (${cz.kutuSag}, ${cz.baslikSag}, ${cz.kenar})`);
   const surukle = (id) => p.locator(`[data-hf-sur="kalem"][data-hf-sur-id="${id}"]`).first();
   await surukle("kp-1").dragTo(surukle("kg-1"), { sourcePosition: { x: 4, y: 4 } });
   await p.waitForTimeout(500);

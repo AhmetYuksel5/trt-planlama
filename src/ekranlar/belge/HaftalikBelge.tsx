@@ -392,10 +392,18 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
         gruplar.map(({ gelisme: k, paketler: altinda }, i) => (
           <Fragment key={k.id}>
             <Kalem k={k} hafta={hafta} duzen={duzen} ilk={i === 0} son={i === gruplar.length - 1} parca="gelisme" />
-            {altinda.map((p, j) => (
-              <div key={`p-${p.id}`} className="gelisme-pkg" data-hf-gelisme-pkg={k.id}>
-                <Kalem k={p} hafta={hafta} duzen={duzen} ilk={j === 0} son={j === altinda.length - 1} parca="pkg" />
-              </div>
+            {/* Next Day'in gelişmesi gibi: girinti yok, PKG / PKG PROPOSAL başlığıyla (kullanıcı: muhabirin altında içeride duruyordu). */}
+            {pkgGruplari(altinda.map((p) => ({ p, durum: p.karar === "kabul" ? "onaylandi" : "taslak" }))).map(([ad, grup]) => (
+              <Fragment key={ad}>
+                <p className="alt-baslik" data-kalem-pkg-etiketi data-pkg-grubu={ad} data-gelisme-pkg>
+                  <bdi>{ad}</bdi>
+                </p>
+                {grup.map(({ p }, j) => (
+                  <div key={p.id} data-hf-gelisme-pkg={k.id}>
+                    <Kalem k={p} hafta={hafta} duzen={duzen} ilk={j === 0} son={j === grup.length - 1} parca="pkg" />
+                  </div>
+                ))}
+              </Fragment>
             ))}
           </Fragment>
         ))}

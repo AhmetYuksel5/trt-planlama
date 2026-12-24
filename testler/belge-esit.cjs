@@ -92,7 +92,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const d = JSON.parse(localStorage.getItem(k));
     const h = d.haftalik.find((x) => x.durum === "hazirlik") ?? d.haftalik[0];
     h.durum = "toplantida";
-    h.kalemler = [{ id: "hk-be", tarih: h.baslangic, metin: "بند للاختبار", yer: "أنقرة", tur: "haber", bicimler: [], muhabirler: [], karar: "kabul" }];
+    // Kabul ve ret yalnız paket önerisinde (haftalik.ts → kararAlir).
+    h.kalemler = [{ id: "hk-be", tarih: h.baslangic, metin: "بند للاختبار", yer: "أنقرة", tur: "haber", bicimler: ["pkg"], paketBasligi: "تقرير للاختبار", muhabirler: [], karar: "kabul" }];
     localStorage.setItem(k, JSON.stringify(d));
     localStorage.setItem(k + "-iz", String(Date.now()));
     return h.id;

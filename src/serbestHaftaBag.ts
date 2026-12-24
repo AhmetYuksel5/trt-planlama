@@ -91,7 +91,7 @@ export const dosyaMuhabirSatiri = (d: Durum, tarih: string, dosya: string, kisiI
 
 /*
  * Weekly belgesinin türetilmiş satırları, klasikteki gibi (belge/HaftalikBelge.tsx → Kalem, DosyaBolumu; Dosya.tsx →
- * DosyaBilgisi): kalemin masası, dosyasız PKG'nin PKG / PKG PROPOSAL'ı, dosyanın bağsız PKG gruplarının etiketi,
+ * DosyaBilgisi): kalemin masası, dosyasız PKG'nin PKG / PKG PROPOSAL'ı, gelişmenin bağlı ve dosyanın bağsız PKG gruplarının etiketi,
  * kalemin muhabir unvanı, dosyanın muhabir unvanı. `pbId` alanı burada "gün~dosya" bölümü.
  */
 export const haftaEtiketleri = (d: Durum, h: HaftalikPlan): Etiket[] => {
@@ -126,7 +126,13 @@ export const haftaEtiketleri = (d: Durum, h: HaftalikPlan): Etiket[] => {
   for (const b of h.dosyaBilgileri ?? []) if (!dosyalar.has(`${b.tarih}~${b.baslikId}`)) dosyalar.set(`${b.tarih}~${b.baslikId}`, []);
   for (const [bolum, dks] of dosyalar) {
     const [tarih, dosya] = bolum.split("~");
-    for (const [ad, grup] of pkgGruplari(dosyaDuzeni(dks).bagsiz.map((k) => ({ k, durum: k.karar === "kabul" ? "onaylandi" : "taslak" })))) {
+    const { gruplar, bagsiz } = dosyaDuzeni(dks);
+    for (const g of gruplar)
+      for (const [ad, grup] of pkgGruplari(g.paketler.map((k) => ({ k, durum: k.karar === "kabul" ? "onaylandi" : "taslak" })))) {
+        const ids = new Set(grup.map((x) => `kp:${x.k.id}`));
+        l.push({ bag: haftaEtiketBagi.gelismeGrubu(g.gelisme.id, ad), metin: ad, kalin: true, pbId: bolum, capa: (x) => ids.has(x) });
+      }
+    for (const [ad, grup] of pkgGruplari(bagsiz.map((k) => ({ k, durum: k.karar === "kabul" ? "onaylandi" : "taslak" })))) {
       const ids = new Set(grup.map((x) => `kp:${x.k.id}`));
       l.push({ bag: haftaEtiketBagi.grup(tarih, dosya, ad), metin: ad, kalin: true, pbId: bolum, capa: (x) => ids.has(x) });
     }

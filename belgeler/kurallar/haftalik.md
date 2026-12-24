@@ -152,6 +152,9 @@
   PKG'ler girintili (`data-hf-gelisme-pkg`) ve "Gelişmeye PKG ekle" (`data-gelisme-pkg-ekle`; eski
   birleşik kalemde de, kullanıcı: PKG bölümündeki kartının altında, bağ kurulunca kalem gruba geçer;
   belgede gelişme satırının şeridinde 📦);
+  belgede ve çıktıda bağlı PKG'ler girintisiz, gelişmenin (ve muhabirinin) altında kendi "PKG" / "PKG PROPOSAL"
+  başlığıyla, Next Day'deki gibi (kullanıcı: muhabirin altında içeriye girmiş duruyordu; serbest belgede
+  `haftaEtiketBagi.gelismeGrubu`);
   belgede (`HaftalikBelge → DosyaBolumu`) ve modern kartta (`Modern.tsx`, gelişme satırının hemen
   altında) aynı sıra; Weekly serbest belgesinin ilk içeriği de bu sırayla (`serbestBelge.ts →
   haftaIcerigi`). Bağ üç yoldan: gelişmenin altındaki düğme, kalem formunda "Gelişmesi" seçimi
