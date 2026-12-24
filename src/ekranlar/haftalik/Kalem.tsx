@@ -1,9 +1,9 @@
 import { OneriyiAc } from "../oneri/OneriyiAc";
 import { ciktiDili } from "../../ornekDili";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
-import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Package, Pencil, Trash2, Undo2, X } from "lucide-react";
+import { Ban, CalendarClock, Check, CircleCheck, Eye, Hourglass, MessageSquarePlus, Package, Pencil, Trash2, Undo2, X } from "lucide-react";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, gelismeKalemi, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
 import { Icerik, Pencere, Rozet, TbcKutusu, TurRozeti, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
@@ -22,7 +22,8 @@ import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { oneriMasaKolu } from "../../masaEtiketi";
 import { YzKisalt, YzKisaltSerit } from "../../bilesenler/YzKisalt";
 import { KisiCipi } from "../../bilesenler/KisiCipi";
-import { PaylasMenusu } from "../../bilesenler/Paylas";
+import { IslemMenusu } from "../../bilesenler/IslemMenusu";
+import { PaylasMenusu, PaylasSatirlari } from "../../bilesenler/Paylas";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { bugun } from "../../tarih";
 import { useYeniTasarim } from "../../tasarimSecimi";
@@ -393,7 +394,7 @@ const KARAR_DUGMELERI: { karar: Karar; ad: Anahtar; ikon: typeof Check; sinif: s
   { karar: "nextday", ad: "krNextday", ikon: CalendarClock, sinif: "dugme-ikincil" },
 ];
 
-// satirda: dosya kartının bölümünde Next Day'in kayıt satırı gibi: karar düğmeleri simge, öneri ve PKG ekle işlemlerde.
+// satirda: dosya kartının bölümünde Next Day'in kayıt satırı gibi: bütün işlemler tek satır simge, seyrekleri "⋯" menüsünde.
 // kisayol: toplantı görünümünde karar düğmelerinde klavye rakamı (1 kabul, 2 şartlı, 3 bilgi, 4 ret).
 export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = false, satirda = false, pkgEkle }: { ben: Kisi; hafta: HaftalikPlan; kalem: HaftalikKalem; dosyaGoster?: boolean; kisayol?: boolean; satirda?: boolean; pkgEkle?: () => void }) {
   const { t, ad, dil } = useDil();
@@ -416,6 +417,23 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
   const dosya = baslikBul(v, kalem.baslikId);
   const oneri = oneriBul(v, kalem.oneriId);
   if (duzenle) return <KalemFormu ben={ben} hafta={hafta} mevcut={kalem} kapat={() => setDuzenle(false)} />;
+  const paylasilan = {
+    baslik: dosya?.ad || kalem.baslik || kalem.paketBasligi || kalem.metin,
+    satirlar: [
+      [kalem.tarih && tarihYaz(kalem.tarih, dil, "uzun"), kalem.saat && `${kalem.saat} GMT`].filter(Boolean).join(" ") || undefined,
+      kalem.yer ? `${kalem.yer} / ${kalem.metin}` : kalem.metin,
+      kalem.paketBasligi && `PKG: ${kalem.paketBasligi}`,
+      kalem.bicimler.length ? kalem.bicimler.map((b) => t(BICIM_ADI(b))).join(" · ") : undefined,
+    ],
+  };
+  const kararVer = (k: Karar) => {
+    const secili = kalem.karar === k;
+    // Şartlı kabul koşulsuz verilmiyor: önce koşulun formu. Ret sebebi sorulur (kullanıcı).
+    if (!secili && k === "sartli") return setKosulFormu(true);
+    if (!secili && k === "ret") return setRetFormu(true);
+    const yeniKarar: Karar = secili ? "bekliyor" : k;
+    if (postaliyiBirakir(kalem, t, yeniKarar)) kalemKarar(ben, hafta.id, kalem.id, yeniKarar);
+  };
   return (
     <div {...haftaSuruklenir("kalem", kalem.id, duzenler && gundemde(kalem) && !kisayol)} className={`kayit ${satirda ? "kalem-satirda" : "kalem"} ${gundemde(kalem) ? "" : "dusmus"}`} data-karar={kalem.karar} data-kalem={kalem.id}>
       <div className="kayit-bas">
@@ -443,7 +461,8 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
           {kalemPaketli(kalem) && (
             <div data-kalem-pkg>
               <Icerik blok className="kalem-satiri">
-                <b>{kalemPkgEtiketi(kalem)} · </b>
+                {/* Next Day'in paket satırı gibi: bölüm paketlerin, durumu rozette (kullanıcı); önek yalnız karışık listede. */}
+                {!satirda && <b>{kalemPkgEtiketi(kalem)} · </b>}
                 {satir(kalemPaketParcalari(v, kalem).yer, kalemStrapYazisi(kalem), kalemPaketParcalari(v, kalem).muhabir)}
               </Icerik>
               {kalem.muhabirler.length > 1 && (
@@ -489,7 +508,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
           )}
           <small>
             {yeni && kalem.muhabirler.map((id) => <KisiCipi key={id} ben={ben} kisi={kisiBul(v, id)} konu={kalem.paketBasligi || kalem.metin} sade />)}
-            <TurRozeti tur={kalem.tur} />
+            {(!satirda || (kalem.tur !== "haber" && !kalemMasaEtiketi(kalem, v))) && <TurRozeti tur={kalem.tur} />}
             {bicimSatiri(kalem) && <bdi dir="ltr">{bicimSatiri(kalem)}</bdi>}
             <KararRozeti kalem={kalem} />
             <KalemTeslimGunu kalem={kalem} />
@@ -522,6 +541,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
             <>
               <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => setDuzenle(true)} />
               <YzKisaltSerit metin={kalem.metin} kaydet={(m) => kalemKaydet(ben, hafta.id, kalemGirdisi(kalem, { metin: m }))} />
+              {satirda && karar && <SatirKararlari kalem={kalem} ver={kararVer} />}
               {/* Gelişmede silmek "Plandan çıkar"ın kendisi: iki düğme olmasın. */}
               {kararli && (
                 <IkonDugme
@@ -533,50 +553,52 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
               )}
             </>
           )}
+          {!duzenler && satirda && karar && <SatirKararlari kalem={kalem} ver={kararVer} />}
+          {satirda && cikarir && <GelismeCikar ben={ben} hafta={hafta} kalem={kalem} simge />}
           {/* Paylaş herkese (okuyan da paylaşır); düzenle ve sil yetkiliye. */}
-          <PaylasMenusu
-            dugmeSinifi="dugme dugme-sade dugme-ikon"
-            dosyaAdi="kalem"
-            icerik={{
-              baslik: dosya?.ad || kalem.baslik || kalem.paketBasligi || kalem.metin,
-              satirlar: [
-                [kalem.tarih && tarihYaz(kalem.tarih, dil, "uzun"), kalem.saat && `${kalem.saat} GMT`].filter(Boolean).join(" ") || undefined,
-                kalem.yer ? `${kalem.yer} / ${kalem.metin}` : kalem.metin,
-                kalem.paketBasligi && `PKG: ${kalem.paketBasligi}`,
-                kalem.bicimler.length ? kalem.bicimler.map((b) => t(BICIM_ADI(b))).join(" · ") : undefined,
-              ],
-            }}
-          />
+          {satirda ? (
+            <IslemMenusu etiket={t("digerIslemler")} dugmeSinifi="dugme dugme-sade dugme-ikon" katman>
+              {karar && kalem.karar !== "bekliyor" && (
+                <button type="button" role="menuitem" className="acilir-satir" onClick={() => kararVer(kalem.karar)} data-karar-geri>
+                  <Undo2 size={16} /> {t("geriAl")}: {t(KARAR_DUGMELERI.find((k) => k.karar === kalem.karar)!.ad)}
+                </button>
+              )}
+              {karar &&
+                KARAR_DUGMELERI.filter((k) => ["sartli", "bilgi", "nextday"].includes(k.karar) && k.karar !== kalem.karar).map((k) => (
+                  <button key={k.karar} type="button" role="menuitem" className="acilir-satir" onClick={() => kararVer(k.karar)} data-karar-dugme={k.karar}>
+                    <k.ikon size={16} /> {t(k.ad)}
+                  </button>
+                ))}
+              {notYazar && (
+                <button type="button" role="menuitem" className="acilir-satir" onClick={() => setNotFormu(true)} data-karar-notu-ac>
+                  <MessageSquarePlus size={16} /> {t(notAdi(kalem))}
+                </button>
+              )}
+              <PaylasSatirlari dosyaAdi="kalem" icerik={paylasilan} />
+            </IslemMenusu>
+          ) : (
+            <PaylasMenusu dugmeSinifi="dugme dugme-sade dugme-ikon" dosyaAdi="kalem" icerik={paylasilan} />
+          )}
         </div>
       </div>
       <Gorusler kalem={kalem} d={v} />
-      {(karar || cikarir || notYazar) && (
-        <div className={`dugmeler ${satirda ? "kalem-kararlar" : "ara-ust"}`}>
+      {!satirda && (karar || cikarir || notYazar) && (
+        <div className="dugmeler ara-ust">
           {karar &&
             KARAR_DUGMELERI.map((k, i) => {
               const Ikon = k.ikon;
-              const secili = kalem?.karar === k.karar;
+              const secili = kalem.karar === k.karar;
               return (
-                <button
-                  key={k.karar}
-                  className={`dugme dugme-kucuk ${satirda ? "dugme-ikon " : ""}${secili ? k.sinif : "dugme-sade"}`}
-                  aria-pressed={secili}
-                  title={satirda ? t(k.ad) : undefined}
-                  aria-label={satirda ? t(k.ad) : undefined}
-                  data-karar-dugme={k.karar}
-                  // Şartlı kabul koşulsuz verilmiyor: önce koşulun formu.
-                  // Ret sebebi sorulur (kullanıcı).
-                  onClick={() => (!secili && k.karar === "sartli" ? setKosulFormu(true) : !secili && k.karar === "ret" ? setRetFormu(true) : postaliyiBirakir(kalem, t, secili ? "bekliyor" : k.karar) && kalemKarar(ben, hafta.id, kalem.id, secili ? "bekliyor" : k.karar))}
-                >
-                  <Ikon size={satirda ? 15 : 14} /> {!satirda && t(k.ad)}
+                <button key={k.karar} className={`dugme dugme-kucuk ${secili ? k.sinif : "dugme-sade"}`} aria-pressed={secili} data-karar-dugme={k.karar} onClick={() => kararVer(k.karar)}>
+                  <Ikon size={14} /> {t(k.ad)}
                   {kisayol && <kbd>{i + 1}</kbd>}
                 </button>
               );
             })}
-          {cikarir && <GelismeCikar ben={ben} hafta={hafta} kalem={kalem} simge={satirda} tus={kisayol ? "4" : undefined} />}
+          {cikarir && <GelismeCikar ben={ben} hafta={hafta} kalem={kalem} tus={kisayol ? "4" : undefined} />}
           {notYazar && !notFormu && (
-            <button className={`dugme dugme-sade dugme-kucuk${satirda ? " dugme-ikon" : ""}`} onClick={() => setNotFormu(true)} title={satirda ? t(notAdi(kalem)) : undefined} aria-label={satirda ? t(notAdi(kalem)) : undefined} data-karar-notu-ac>
-              <MessageSquarePlus size={satirda ? 15 : 14} /> {!satirda && t(notAdi(kalem))}
+            <button className="dugme dugme-sade dugme-kucuk" onClick={() => setNotFormu(true)} data-karar-notu-ac>
+              <MessageSquarePlus size={14} /> {t(notAdi(kalem))}
               {kisayol && !kararli && <kbd>N</kbd>}
             </button>
           )}
@@ -586,6 +608,25 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
       {retFormu && <RetFormu ben={ben} hafta={hafta} kalem={kalem} kapat={() => setRetFormu(false)} />}
       {notFormu && <KararNotuFormu ben={ben} hafta={hafta} kalem={kalem} kapat={() => setNotFormu(false)} />}
     </div>
+  );
+}
+
+/*
+ * Next Day'in paket satırındaki kararlar (kullanıcı: iki sıra simge karmaşaydı): kabul ve ret; verilen kararın
+ * düğmesi çizilmez, geri alması ve seyrek kararlar "⋯" menüsünde.
+ */
+function SatirKararlari({ kalem, ver }: { kalem: HaftalikKalem; ver: (k: Karar) => void }) {
+  const { t } = useDil();
+  const dugme = (karar: Karar, ad: Anahtar, ikon: ReactNode) => (
+    <button type="button" className="dugme dugme-sade dugme-ikon" onClick={() => ver(karar)} title={t(ad)} aria-label={t(ad)} data-karar-dugme={karar}>
+      {ikon}
+    </button>
+  );
+  return (
+    <>
+      {kalem.karar !== "kabul" && dugme("kabul", "krKabul", <CircleCheck size={15} />)}
+      {kalem.karar !== "ret" && dugme("ret", "krRet", <Ban size={15} />)}
+    </>
   );
 }
 

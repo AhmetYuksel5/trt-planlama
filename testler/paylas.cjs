@@ -69,11 +69,12 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await p.evaluate(() => localStorage.setItem("trt-planlama-hf-gorunum", "klasik"));
   await p.goto(B + "#/haftalik/" + h.id);
   await p.waitForTimeout(1000);
-  const kalem = p.locator("[data-kalem] [data-paylas]").first();
-  ok((await kalem.count()) === 1, "Weekly kaleminde Paylaş");
+  // Paylaş kalemin "⋯" menüsünde (satır Next Day'deki gibi sade).
+  const kalem = p.locator("[data-kalem] .islemler .acilir-kap").last();
+  ok((await kalem.count()) === 1, "Weekly kaleminde işlem menüsü");
   if (await kalem.count()) {
     // Kalem kapalı dosya grubunda olabilir: düğmeye betikle basılır, menü üst katmanda açılır.
-    await kalem.locator("button").evaluate((x) => x.click());
+    await kalem.locator("button").first().evaluate((x) => x.click());
     await p.waitForTimeout(200);
     await p.locator("[data-paylas-metin]").evaluate((x) => x.click());
     await p.waitForTimeout(200);

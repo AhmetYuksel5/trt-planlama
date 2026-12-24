@@ -240,8 +240,11 @@
   çıkar), paylaş, yukarı/aşağı (`dosyaSurukle`), günden çıkar (`haftaDosyaCikar`: paketi ya da Next Day'e geçmiş
   kaydı olan dosya çıkmaz); içinde Gelişmeler (altında bağlı PKG'leri, nafize), Takip edecek muhabirler (yer, saat,
   not, TBC, LIVE yerinde), Paket önerileri (kabul edilen önce), Canlı yayınlar, varsa gelen öneriler. Dosyası seçili
-  canlı günün sonunda değil kartında (`GunCanliNafize canliDosyasi`). Satır `KalemKarti satirda`: toplantının kararı
-  metnin altında tek sıra simge (adı ipucunda). Hızlı ekleme satırı yalnız telefonda. Dosyasız kalemler ve günün özel
+  canlı günün sonunda değil kartında (`GunCanliNafize canliDosyasi`). Satır `KalemKarti satirda` Next Day'in paket
+  satırıyla aynı (kullanıcı: iki sıra simge ve etiketler karmaşaydı): işlemler tek satır simge (posta, öneri, düzenle,
+  kabul, ret, sil), verilen kararın düğmesi çizilmez; geri alması (`data-karar-geri`), şartlı, paketsiz takip, "Next
+  Day'de karar ver", not ve paylaş "⋯" menüsünde (`SatirKararlari`). "PKG PROPOSAL ·" öneki ve "Haber / güncel" etiketi
+  yok, durum rozette; çıktıda başlık kalır. Hızlı ekleme satırı yalnız telefonda. Dosyasız kalemler ve günün özel
   yayını aynı kartta. Gün başlığı ve iki ton kalır.
 
 - Gün gündemi Next Day'in başlık altıyla eş (kullanıcı: Weekly'nin tasarımı kalsın, özellik ve

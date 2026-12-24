@@ -69,7 +69,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // Postası gitmişin kabulü sorulmadan geri alınmaz.
   kabulEt = false; sorular = [];
-  await kart("kl-erken").locator('[data-karar-dugme="kabul"]').click();
+  await kart("kl-erken").locator('.islemler [aria-label="Diğer işlemler"]').click();
+  await kart("kl-erken").locator("[data-karar-geri]").click();
   await p.waitForTimeout(300);
   ok(sorular.length === 1 && (await kalem("kl-erken")).karar === "kabul", "vazgeçince karar yerinde");
   kabulEt = true;

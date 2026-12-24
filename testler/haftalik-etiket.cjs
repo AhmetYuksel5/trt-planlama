@@ -46,7 +46,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((x) => (x.open = true)));
   const kart = p.locator('[data-kalem="he-test"]').first();
   ok((await kart.locator("[data-kalem-masa]").count()) === 1, "plan ekranının kaleminde masa adı");
-  ok((await kart.locator("[data-kalem-pkg]").innerText()).includes("PKG PROPOSAL"), "plan ekranında PKG PROPOSAL");
+  ok(!(await kart.innerText()).includes("PKG PROPOSAL") && (await kart.innerText()).includes("Karar bekliyor"), "plan ekranında Next Day gibi: önek yok, durumu rozette");
 
   // 2. Kabul edilince PKG
   await kur({ karar: "kabul", tur: "ekonomi" });

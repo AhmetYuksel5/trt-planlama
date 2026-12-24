@@ -82,7 +82,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
   }, [K, hid, id]);
   sorular = [];
-  await kart.locator('[data-karar-dugme="kabul"]').click(); // kabul → bekliyor (seçili karara basmak kaldırır)
+  await kart.locator('.islemler [aria-label="Diğer işlemler"]').click(); await kart.locator('[data-karar-geri]').click(); // kabul → bekliyor (⋯ menüsünden)
   await p.waitForTimeout(400);
   await postaIsle("ga-1");
   await p.waitForTimeout(300);

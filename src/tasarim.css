@@ -1731,9 +1731,8 @@ dialog.pencere[open] > .pencere-govde { flex: 1 1 auto; min-block-size: 0; }
 .gun-blogu .baslik-karti { text-align: start; }
 .kalem-satirda.dusmus { opacity: .75; }
 .kalem-satirda .kalem-satiri { font-size: var(--punto-kucuk); line-height: 1.7; }
-/* Toplantının kararı: metnin altında tek sıra simge, seçili olan dolu. */
-.kalem-kararlar { gap: 2px; margin-block-start: var(--ara-1); padding-block-start: var(--ara-1); border-block-start: 1px solid var(--cizgi); }
-@media (max-width: 760px) { .kalem-kararlar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; } .kalem-kararlar > .dugme { inline-size: 100%; padding: 0; } }
+/* Paketler Next Day'deki aralıkla; her biri formuyla kendi kutusunda olduğundan kart aralığı kuralı tutmuyor. */
+[data-dosya-paketler] > div + div:not(.ara-ust-2) { margin-block-start: var(--ara-2); }
 .dosya-araclari { display: inline-flex; gap: 2px; flex-wrap: wrap; margin-inline-start: auto; }
 .dosya-bilgisi.kayit { padding-block: var(--ara-1); }
 .kalem { border-inline-start: 3px solid var(--cizgi); }

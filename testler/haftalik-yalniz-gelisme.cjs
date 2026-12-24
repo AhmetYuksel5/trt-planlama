@@ -49,12 +49,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await planAc();
   const g1 = p.locator('[data-kalem="yg-1"]').first();
   ok((await g1.count()) === 1 && (await g1.locator("[data-karar-dugme],[data-tablo-karar]").count()) === 0, "plan ekranı: gelişmede karar düğmesi yok");
-  ok((await g1.locator("[data-gelisme-cikar]").count()) === 1 && (await g1.locator("[data-karar-notu-ac]").count()) === 1, "gelişmede plandan çıkar ve not var");
+  ok((await g1.locator("[data-gelisme-cikar]").count()) === 1, "gelişmede plandan çıkar var");
   ok(!(await g1.innerText()).includes("Karar bekliyor"), "gelişmede karar etiketi yok");
-  ok((await p.locator('[data-kalem="yp-1"]').first().locator("[data-karar-dugme],[data-tablo-karar]").count()) >= 4, "paket önerisinde karar düğmeleri yerinde");
+  ok((await p.locator('[data-kalem="yp-1"]').first().locator('.islemler [data-karar-dugme="kabul"], .islemler [data-karar-dugme="ret"]').count()) === 2, "paket önerisinde kabul ve ret tek satırda (Next Day gibi)");
+  ok((await p.locator('[data-kalem="yp-1"]').first().innerText()).includes("PKG PROPOSAL") === false, "satırda önek yok, durumu rozette");
   await g1.scrollIntoViewIfNeeded(); await resim("plan");
   // Not.
-  await g1.locator("[data-karar-notu-ac]").click(); await p.waitForTimeout(300);
+  await g1.locator('.islemler [aria-label="Diğer işlemler"]').click(); await g1.locator("[data-karar-notu-ac]").click(); await p.waitForTimeout(300);
   ok((await p.locator("[data-ek-talep]").count()) === 0, "gelişmenin notunda ek talep alanı yok");
   await p.locator("textarea[data-karar-notu], [data-karar-notu] textarea").first().fill("ملاحظة الاجتماع");
   await p.locator("[data-karar-notu-formu] .form-alt button").last().click(); await p.waitForTimeout(400);

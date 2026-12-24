@@ -42,7 +42,8 @@ h1{font-size:20pt;margin:0 0 12pt}p{margin:0 0 6pt;font-size:12pt;white-space:pr
 </style></head><body><h1 dir="auto">${kacis(p.baslik)}</h1>${govde}</body></html>`;
 };
 
-export function PaylasMenusu({ icerik, dugmeSinifi = "dugme dugme-ikincil dugme-ikon", yazili = false, dosyaAdi = "paylas" }: { icerik: Paylasilan; dugmeSinifi?: string; yazili?: boolean; dosyaAdi?: string }) {
+/* Menünün maddeleri: kendi düğmesiyle (PaylasMenusu) ya da bir kaydın "⋯" menüsünün içinde. */
+export function PaylasSatirlari({ icerik, dosyaAdi = "paylas" }: { icerik: Paylasilan; dosyaAdi?: string }) {
   const { t } = useDil();
   const metin = paylasMetni(icerik);
   const telefon = telefondaMi();
@@ -79,6 +80,31 @@ export function PaylasMenusu({ icerik, dugmeSinifi = "dugme dugme-ikincil dugme-
   };
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(metin)}`;
   return (
+    <>
+      <a role="menuitem" className="acilir-satir" href={whatsapp} target="_blank" rel="noopener noreferrer" data-paylas-whatsapp>
+        <MessageCircle size={16} /> {t("pyWhatsapp")}
+      </a>
+      <button type="button" role="menuitem" className="acilir-satir" onClick={eposta} data-paylas-eposta>
+        <Mail size={16} /> {t("pyEposta")}
+      </button>
+      <button type="button" role="menuitem" className="acilir-satir" onClick={pdf} data-paylas-pdf>
+        <FileDown size={16} /> {t("pyPdf")}
+      </button>
+      <button type="button" role="menuitem" className="acilir-satir" onClick={kopyala} data-paylas-metin>
+        <Copy size={16} /> {t("pyMetin")}
+      </button>
+      {typeof navigator !== "undefined" && "share" in navigator && (
+        <button type="button" role="menuitem" className="acilir-satir" onClick={sistem} data-paylas-sistem>
+          <Smartphone size={16} /> {t("pyDiger")}
+        </button>
+      )}
+    </>
+  );
+}
+
+export function PaylasMenusu({ icerik, dugmeSinifi = "dugme dugme-ikincil dugme-ikon", yazili = false, dosyaAdi = "paylas" }: { icerik: Paylasilan; dugmeSinifi?: string; yazili?: boolean; dosyaAdi?: string }) {
+  const { t } = useDil();
+  return (
     <span data-paylas>
       <IslemMenusu
         etiket={t("apPaylas")}
@@ -91,23 +117,7 @@ export function PaylasMenusu({ icerik, dugmeSinifi = "dugme dugme-ikincil dugme-
         }
         katman
       >
-        <a role="menuitem" className="acilir-satir" href={whatsapp} target="_blank" rel="noopener noreferrer" data-paylas-whatsapp>
-          <MessageCircle size={16} /> {t("pyWhatsapp")}
-        </a>
-        <button type="button" role="menuitem" className="acilir-satir" onClick={eposta} data-paylas-eposta>
-          <Mail size={16} /> {t("pyEposta")}
-        </button>
-        <button type="button" role="menuitem" className="acilir-satir" onClick={pdf} data-paylas-pdf>
-          <FileDown size={16} /> {t("pyPdf")}
-        </button>
-        <button type="button" role="menuitem" className="acilir-satir" onClick={kopyala} data-paylas-metin>
-          <Copy size={16} /> {t("pyMetin")}
-        </button>
-        {typeof navigator !== "undefined" && "share" in navigator && (
-          <button type="button" role="menuitem" className="acilir-satir" onClick={sistem} data-paylas-sistem>
-            <Smartphone size={16} /> {t("pyDiger")}
-          </button>
-        )}
+        <PaylasSatirlari icerik={icerik} dosyaAdi={dosyaAdi} />
       </IslemMenusu>
     </span>
   );

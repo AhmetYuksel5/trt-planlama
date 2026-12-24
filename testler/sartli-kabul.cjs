@@ -46,7 +46,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((x) => (x.open = true)));
   for (const [id, kosul] of [["sk-haber", "إذا تأكدت الزيارة"], ["sk-feature", "إذا وافقت العائلة"]]) {
     const kart = p.locator(`[data-kalem="${id}"]`);
-    await kart.locator("[data-karar-dugme='sartli']").click(); await p.waitForTimeout(200);
+    await kart.locator('.islemler [aria-label="Diğer işlemler"]').click(); await kart.locator("[data-karar-dugme='sartli']").click(); await p.waitForTimeout(200);
     const form = kart.locator("[data-kosul-formu]");
     ok((await form.count()) === 1 && (await form.locator(".form-alt button").last().isDisabled()), `${id}: koşul formu açıldı, boşken kaydedilemiyor`);
     await form.locator("[data-kosul-girdi]").fill(kosul);
