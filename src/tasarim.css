@@ -1338,6 +1338,10 @@ a.cip { color: var(--murekkep); padding: 3px var(--ara-2); }
 .not-kutu.uyari { background: var(--uyari-sis); color: var(--uyari); }
 /* Formun içinde kısa durum satırı (eş öneri): engellemez, gösterir. */
 .uyari-satiri { margin: 0; padding: var(--ara-2) var(--ara-3); border-radius: var(--yaricap); background: var(--uyari-sis); color: var(--uyari); overflow-wrap: anywhere; }
+.plansiz-uyari { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ara-2); margin-block: var(--ara-2); padding: var(--ara-2) var(--ara-3); border-radius: var(--yaricap); background: var(--uyari-sis); color: var(--uyari); font-weight: 600; }
+.plansiz-liste > li { flex-wrap: wrap; }
+.plansiz-form { flex: 1 0 100%; min-inline-size: 0; }
+@media (max-width: 760px) { .plansiz-uyari .dugme, .plansiz-liste .dugme { min-block-size: 44px; } }
 .uyari-satiri a { color: inherit; font-weight: 600; }
 .uyari-satiri .dugme-metin { border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
 /* Öneriler sayfasının üstündeki küçük çipler (eş öneri, birim görüşü): liste açık durunca sayfa kalabalıklaşıyordu. */

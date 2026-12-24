@@ -1,3 +1,4 @@
+import { PlansizUyarisi } from "./PaketPlanaEkle";
 import { ChevronRight, ClipboardList, FolderOpen, Mail } from "lucide-react";
 import { useState } from "react";
 import { bitmisGorunum, bitmisTarihi } from "../bitmisPaket";
@@ -82,6 +83,7 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
         </div>
       )}
 
+      <PlansizUyarisi ben={ben} paket={paket} />
       {/* Teslimin reddi ve stoka dönüş paketin sonucu: muhabir de bilmeli, süreç değil. */}
       <NewsdeskSatirlari ben={ben} paket={paket} />
       <YayinHazirligi ben={ben} paket={paket} />

@@ -50,7 +50,9 @@ export default function PlanaEkle({ ben, oneri, planId, baslikId, kapat }: { ben
       return ayni.length > 1 ? kalacakPlan(v, ayni) : ayni[0];
     });
   // Haftanın gündemi: önerinin günleri bu haftaya düşüyor ve henüz gündemde değil.
-  const hafta = planId ? undefined : v.haftalik.find((h) => oneriHaftada(oneri, h) && haftalikDuzenler(ben, h) && !h.kalemler.some((k) => k.oneriId === oneri.id));
+  // Görevi verilmiş öneri Weekly gündemine girmez (oneriGundemeEkle almaz): yalnız Next Day.
+  const gorevli = oneriBekleyenGorevPaketi(v, oneri);
+  const hafta = planId || gorevli ? undefined : v.haftalik.find((h) => oneriHaftada(oneri, h) && haftalikDuzenler(ben, h) && !h.kalemler.some((k) => k.oneriId === oneri.id));
   /*
    * Haftalık öneride de o haftanın açık Next Day planları seçilebilir (kullanıcı: "Başka plana da ekle"
    * kopyası asılın haftasını taşıyordu, form yalnız Weekly gündemini sunuyordu; Next Day'e eklenmek
@@ -61,7 +63,7 @@ export default function PlanaEkle({ ben, oneri, planId, baslikId, kapat }: { ben
     ? []
     : haftalikOneri
       ? acikGunPlanlari(v).filter((p) => p.tarih >= oneri.hafta! && p.tarih <= gunEkle(oneri.hafta!, 6))
-      : acikGunPlanlari(v).filter((p) => oneriGunde(oneri, p.tarih));
+      : acikGunPlanlari(v).filter((p) => oneriGunde(oneri, p.tarih) || p.tarih === gorevli?.sonTarih);
   const planlar = (
     planId
       ? v.planlar.filter((p) => p.id === planId)
@@ -91,7 +93,10 @@ export default function PlanaEkle({ ben, oneri, planId, baslikId, kapat }: { ben
 function NextDayeEkle({ ben, oneri, planlar, baslikId: istenen, kapat }: { ben: Kisi; oneri: Oneri; planlar: NextDayPlan[]; baslikId?: string; kapat: () => void }) {
   const { t, dil } = useDil();
   const v = useVeri();
-  const ilkPlan = planlar.find((p) => oneriGunde(oneri, p.tarih)) ?? planlar.find((p) => p.tarih === gunEkle(bugun(), 1)) ?? planlar[0];
+  // Doğrudan görevlendirilmiş öneri: görev paketi planın başlığına onaylı PKG olarak girer, yeni paket sorulmaz.
+  const gorevli = oneriBekleyenGorevPaketi(v, oneri);
+  // Birkaç güne yayılan öneride önce görevin verildiği gün.
+  const ilkPlan = planlar.find((p) => p.tarih === gorevli?.sonTarih) ?? planlar.find((p) => oneriGunde(oneri, p.tarih)) ?? planlar.find((p) => p.tarih === gunEkle(bugun(), 1)) ?? planlar[0];
   const [pId, setPId] = useState(ilkPlan?.id ?? "");
   const gunAdi = (p: NextDayPlan) => (p.tarih === bugun() ? `${t("bugun")} · ` : p.tarih === gunEkle(bugun(), 1) ? `${t("yarin")} · ` : "");
   const plan = planlar.find((p) => p.id === pId);
@@ -132,8 +137,6 @@ function NextDayeEkle({ ben, oneri, planlar, baslikId: istenen, kapat }: { ben: 
   const [gorsel, setGorsel] = useState(false);
   // Önerinin ek masrafı teklifle birlikte onaylanır (kullanıcı); kaldırılırsa pakete geçmez.
   const [masraf, setMasraf] = useState(true);
-  // Doğrudan görevlendirilmiş öneri: görev paketi planın başlığına onaylı PKG olarak girer, yeni paket sorulmaz.
-  const gorevli = oneriBekleyenGorevPaketi(v, oneri);
 
   if (!plan) return <p className="bos-kucuk">{t("duzenlenebilirPlanYok")}</p>;
   const secenekler = secenek(plan);

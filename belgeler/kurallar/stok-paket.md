@@ -14,6 +14,7 @@
 -   Sıra
 -   Rapor önerileri tablosu
 - Plansız paket görevi
+- Plansız kalmış haber görevi
 - Künye
 - Onaylı paketin kapanışı
 -   Toplantıda paket başına karar
@@ -48,6 +49,8 @@
     verilen günün Next Day planına girer (`gorevleriPlanaBagla`; plan
     açılmadıysa sistemin açılış işi bağlar). Stok sayfasının "Görevlendir"i
     Feature görevi verir, stoka düşer (`GorevlendirDugmesi tur`).
+  - Öneriden görevlendirilen haber paketi plana kendiliğinden girmez, planlamacı ekler ("Plansız kalmış haber
+    görevi", aşağıda).
   - Eski kuralla stoka düşmüş haber paketleri Stok sayfasından çıkar,
     Paketler'de ve arşivde kalır.
 - Program, ekonomi ve spor işinin yolu (kullanıcı; `haftalik.ts → planlamaciMasaIsi`):
@@ -347,6 +350,21 @@ sekme: Günlük ve Stok ve programlar (günsüz kalemler; `data-takdir-sekme`). 
     listesinde de (`depo/fark.ts → erisimListesi`, `talepte`; talebin
     hareketi de). Paket sayfasında künye (`GorevKunyesi`). Test
     `testler/paket-gorevi.cjs`.
+
+## Plansız kalmış haber görevi
+
+- Haber görevi stoka düşmediği için planda da yoksa hiçbir listede görünmüyordu (kullanıcı: öneriden görevlendirilen
+  haber paketi stokta üretimde bile yok). Kural `plansizGorev.ts → plansizHaberGorevi`: haber kolu, görevli, plansız,
+  masanın takibinde değil, Weekly'den doğmamış (onu sistem bağlar), hiçbir planın hazırında ya da yayınlanmış değil.
+  - Paket sayfasında "Henüz planda değil" ve "Plana ekle" (`PaketPlanaEkle.tsx → PlansizUyarisi`; planı düzenleyene,
+    muhabire değil). Önerisi bekliyorsa önerinin formuyla (`PlanaEkle`, gelişmesi de girer), değilse plan ve başlık
+    (`eylemler.ts → gorevPaketiniPlanaEkle`, hareket `gorevPlanaEklendi`).
+  - Next Day'in "Sıradaki" kartında o güne verilmiş olanlar "Bu günün görevli n paketi planda değil"
+    (`PlansizGorevler`, `gununPlansizGorevleri`; taslakta ve toplantıda): pencerede satır satır "Plana ekle".
+  - Yapılmış olan Hazır paketler'e: `akis.ts → hazirSecilebilir` onu da sayar ("Stoktan seç", paket sayfası, Sıradaki);
+    plandan çıkarılınca yeniden seçilebilir. "Yapılmış paket ekle"yle girilen kayıt bu listeye girmez.
+  - Görevi verilmiş öneri arşive düşse de plana girer (`oneriPlanaEkle`); formda önce görevin günü seçili gelir, Weekly
+    seçeneği çıkmaz. Test `testler/plansiz-plana.cjs`.
 
 ## Künye
 

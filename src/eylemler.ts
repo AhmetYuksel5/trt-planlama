@@ -41,6 +41,7 @@ import { TBC, kisiAr, satir, sehirAdi, sehirAr, sehirListesi, sehirUlkesi } from
 import { gecisOnizlemesi, gecisUygula } from "./gecis";
 import { kayipPlanlar } from "./kayipPlanlar";
 import { teklifHaftasi } from "./stokTablosu";
+import { plansizHaberGorevi } from "./plansizGorev";
 import { DEVREDEN_DURUMLAR, oneriBekleyenGorevPaketi, oneriPlanKaydi, baglanabilirKayitlar, acikGundemde, oneriArsivde, oneriGeriHedefleri, oneriHaftada, oneriPaketBasligi, oneriPlanaGore, oneriSonGunu, oneriSonrakiGunu, oneriYeri, TAKIP_SILME_GUNU, takibinOnerisi, plandanDonmus, ayniIcerik, oneriIcerigi, type OneriGeriHedefi } from "./oneriPlanlari";
 import { donemAnahtari, gorevListesi, isListesi } from "./gorevler";
 import { kullanimIziKur, type KullanimCihazi, type KullanimKanali } from "./kullanim";
@@ -924,7 +925,8 @@ export const oneriPlanaEkle = (
   // Doğrudan görevlendirilmiş öneri "plana eklendi"de bekliyor (plansız kabul); plana girince görev paketi o başlığa yerleşir.
   const gorevli = oneriBekleyenGorevPaketi(d, o);
   if (gorevli && oneriPlanKaydi(d, o)) return false;
-  if (!plandaKarara(o)) return false;
+  // Görevi verilmiş iş öneri arşive düşse de plana girer: karar verilmiş, yalnız yeri belli değildi.
+  if (gorevli ? ["reddedildi", "geriCekildi", "duzeltme"].includes(o.durum) : !plandaKarara(o)) return false;
   // Haftalık gündemdeki öneri Next Day'e ayrıca girmez: kesinleşince haftalıktan aktarılıyor, iki kez düşerdi.
   // Kesinleşmiş haftanın kalemi yalnız kayıt: Next Day'den çıkarılan öneri yeniden eklenebiliyor.
   if ((o.durum === "planaEklendi" && !gorevli) || d.haftalik.some((h) => h.durum !== "kesinlesti" && h.kalemler.some((k) => k.oneriId === o.id))) return false;
@@ -5642,6 +5644,28 @@ export const gorevleriPlanaBagla = (): number => {
   const [d, n] = gorevleriBagla(getir());
   if (n) kaydet(d);
   return n;
+};
+
+/*
+ * Plansız kalmış haber görevi planın başlığına onaylı PKG olarak (kullanıcı; plansizGorev.ts). Önerisi bekliyorsa
+ * önerinin yolundan: gelişmesi de girsin, öneri plana bağlansın. Durum, muhabir ve görev değişmez.
+ */
+export const gorevPaketiniPlanaEkle = (ben: Kisi, paketId: string, g: { planId: string; baslikId?: string; yeniBaslik?: string }): boolean => {
+  let d = getir();
+  const p = paketBul(d, paketId);
+  const plan = planBul(d, g.planId);
+  if (!p || !plan || !yapabilir(ben, "planDuzenle") || !planIcerikDuzenler(ben, plan) || p.durum === "tamamlandi" || !plansizHaberGorevi(d, p)) return false;
+  const o = oneriBul(d, p.oneriId);
+  if (o && oneriBekleyenGorevPaketi(d, o)?.id === p.id && !oneriPlanKaydi(d, o)) return oneriPlanaEkle(ben, o.id, { ...g, paketOlustur: true });
+  let baslikId = g.baslikId;
+  if (!baslikId && g.yeniBaslik?.trim()) [baslikId, d] = dosyaAc(d, g.yeniBaslik);
+  if (!baslikId) return false;
+  const pb = plan.basliklar.find((b) => b.baslikId === baslikId) ?? { id: kimlik("pb"), baslikId, muhabirler: [] };
+  const yeniPb = !p.muhabirId || pb.muhabirler.some((m) => m.kisiId === p.muhabirId) ? pb : { ...pb, muhabirler: [...pb.muhabirler, { kisiId: p.muhabirId }] };
+  d = planGuncelle(d, plan.id, (x) => ({ ...x, basliklar: x.basliklar.some((b) => b.id === pb.id) ? x.basliklar.map((b) => (b.id === pb.id ? yeniPb : b)) : [...x.basliklar, yeniPb] }));
+  d = paketGuncelle(d, p.id, (x) => ({ ...x, stok: undefined, planId: plan.id, planBaslikId: pb.id }));
+  kaydet(hareketYaz(d, { kisiId: ben.id, tip: "gorevPlanaEklendi", paketId: p.id, planId: plan.id }));
+  return true;
 };
 
 export const paketGorevVer = (ben: Kisi, g: PaketGorevGirdisi): string | null => {

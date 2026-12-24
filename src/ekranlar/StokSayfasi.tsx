@@ -1,3 +1,4 @@
+import { HazirPlanSecici } from "./PaketPlanaEkle";
 import { useYeniIlerleme } from "../ozelIlerleme";
 import { Archive, CalendarRange, Check, MailCheck, Send, ChevronLeft, ChevronRight, CirclePlay, Clapperboard, Layers, Lightbulb, Pencil, Plus, Search, Tv, Undo2 } from "lucide-react";
 import { MesajRozeti } from "../bilesenler/MesajRozeti";
@@ -12,8 +13,8 @@ import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import type { PostaSablonu } from "./posta/Posta";
 import { aralikYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { paketSablonu } from "../uretim";
-import { BICIM_ADI, HAFTA_DURUM_ADI, HAFTA_DURUM_TONU, PLAN_DURUM_ADI, PLAN_DURUM_TONU, paketYeri } from "../etiketler";
-import { stokToplantiDurumu, haftalikOlustur, hazirPaketEkle, paketMetniDuzenlenebilir, uretimiBaslat, stogaGeriAl, stogaGeriAlinabilir } from "../eylemler";
+import { BICIM_ADI, HAFTA_DURUM_ADI, HAFTA_DURUM_TONU, paketYeri } from "../etiketler";
+import { stokToplantiDurumu, haftalikOlustur, paketMetniDuzenlenebilir, uretimiBaslat, stogaGeriAl, stogaGeriAlinabilir } from "../eylemler";
 import { haftaSonu, stokKararBekleyenler, stokPlanDurumu } from "../haftalik";
 import { haftalikTakdirKalemleri } from "../takdir";
 import { GozdenGecirme } from "./haftalik/GozdenGecirme";
@@ -38,7 +39,6 @@ import {
   STOK_BOLUMLERI,
   URETIM_ALANLARI,
   arsivTarihi,
-  eklenebilirPlanlar,
   grupla,
   paketIsSirasi,
   haftaTeklifleri,
@@ -729,35 +729,10 @@ function Stokta({ ben, sira, siraSecimi }: { ben: Kisi; sira: StokSirasi; siraSe
 
 /* Stoktaki paketi açık bir Next Day planının hazır paketlerine koyma (planın kendi "Stoktan seç"iyle aynı eylem). */
 function PlanaEklePenceresi({ ben, paket, kapat }: { ben: Kisi; paket: Paket; kapat: () => void }) {
-  const { t, dil } = useDil();
-  const v = useVeri();
-  const planlar = eklenebilirPlanlar(v, ben, bugun());
-  const sec = (planId: string) => {
-    if (hazirPaketEkle(ben, planId, paket.id)) {
-      bildir(t("skPlanaEklendi"));
-      kapat();
-    }
-  };
+  const { t } = useDil();
   return (
     <Pencere baslik={t("planaEkle")} alt={<Icerik>{paket.baslik}</Icerik>} kapat={kapat}>
-      {planlar.length === 0 ? (
-        <Bos metin={t("skAcikPlanYok")} />
-      ) : (
-        <ul className="liste" data-stok-planlar>
-          {planlar.map((p) => (
-            <li key={p.id}>
-              <div className="ad">
-                <b>{t("skNextDay", { tarih: tarihYaz(p.tarih, dil, "tam") })}</b>
-                <small>{t("skHazirSayisi", { n: p.hazirPaketler.length })}</small>
-              </div>
-              <Rozet ton={PLAN_DURUM_TONU[p.durum]}>{t(PLAN_DURUM_ADI[p.durum])}</Rozet>
-              <button type="button" className="dugme dugme-kucuk" onClick={() => sec(p.id)} data-stok-plan={p.id}>
-                {t("sec")}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <HazirPlanSecici ben={ben} paket={paket} kapat={kapat} />
     </Pencere>
   );
 }

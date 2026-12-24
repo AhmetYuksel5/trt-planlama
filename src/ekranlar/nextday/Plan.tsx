@@ -75,6 +75,7 @@ import {
 import { OneriListesi } from "../oneri/OneriGovde";
 import { ElleOneriFormu } from "../oneri/OneriFormu";
 import PlanaEkle from "../oneri/PlanaEkle";
+import { PlansizGorevler } from "../PaketPlanaEkle";
 import { plandakiFaaliyetler } from "../../takvim";
 import { TakvimdenListe } from "../takvim/Planlarda";
 import BaslikKarti from "./BaslikKarti";
@@ -783,6 +784,7 @@ export function useSiradakiIs(ben: Kisi, plan: NextDayPlan): { metin: ReactNode;
     dugmeler = (
       <>
         {haftalik}
+        <PlansizGorevler ben={ben} plan={plan} />
         {a.toplantiyaGoturur && (
           <button type="button" className="dugme dugme-yumusak" onClick={a.toplantiyaGotur}>
             <Send size={16} className="yon" /> {t("toplantiyaGotur")}
@@ -802,6 +804,7 @@ export function useSiradakiIs(ben: Kisi, plan: NextDayPlan): { metin: ReactNode;
     dugmeler = (
       <>
         {haftalik}
+        <PlansizGorevler ben={ben} plan={plan} />
         {/* Toplantı sürerken asıl çalışma yeri toplantı görünümü (Weekly'deki gibi). */}
         <a className="dugme dugme-yumusak" href={`#/nextday/${plan.id}/toplanti`} data-toplanti-ac>
           <Presentation size={16} /> {t("toplantiGorunumu")}

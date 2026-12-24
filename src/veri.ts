@@ -2696,6 +2696,7 @@ export const HAREKET_TIPLERI = [
   "stokYayinlandi",
   "stogaGeriAlindi",
   "paketStogaAlindi",
+  "gorevPlanaEklendi",
   "paketStogaDondu",
   "paketTeslimSaati",
   "paketMuhabirAtandi",

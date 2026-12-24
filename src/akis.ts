@@ -341,7 +341,10 @@ export const stokDurumu = (p: Paket): StokDurumu | null => {
 export const baskaPlandaHazir = (d: { planlar: { id: string; hazirPaketler: string[] }[] }, id: string, planId: string) =>
   d.planlar.some((x) => x.id !== planId && x.hazirPaketler.includes(id));
 
-export const hazirSecilebilir = (p: Paket) => stokDurumu(p) === "stokta" || (masaPaketi(p) && p.durum === "tamamlandi" && !p.yayinlandi && !p.yayinlanmadi);
+/* Plana hiç girmeden yapılmış haber görevi: haber stoka düşmediği için seçilecek yeri yoktu (plansizGorev.ts). */
+const bitmisPlansizHaber = (p: Paket) => p.tur === "haber" && !!p.gorev && p.durum === "tamamlandi" && !p.planId && !p.ozelId && !p.masaTakibi && !p.haftalikKalemId && !p.yayinlandi;
+
+export const hazirSecilebilir = (p: Paket) => stokDurumu(p) === "stokta" || bitmisPlansizHaber(p) || (masaPaketi(p) && p.durum === "tamamlandi" && !p.yayinlandi && !p.yayinlanmadi);
 
 /** Teslim zamanı geçmiş ve henüz bitmemiş iş. */
 export const geciktiMi = (p: Paket, an = Date.now()) =>
