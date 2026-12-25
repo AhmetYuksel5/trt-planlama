@@ -31,7 +31,7 @@ import { gfxBekliyor } from "../uretim";
 import { TamamlamaGeriAlDugmesi, tamamlandiBildir } from "../bilesenler/TamamlamaGeriAl";
 import { MuhabirSecici } from "./nextday/Formlar";
 import { GorevKunyesi } from "../bilesenler/PaketGorevi";
-import { SartDugmeleri } from "../bilesenler/GorevlendirmeKarti";
+import { SartDugmeleri, tbcKesinlestir } from "../bilesenler/GorevlendirmeKarti";
 import { IptalSatiri, PaketIslemleri } from "../bilesenler/PaketIslemleri";
 import { MuhabirDurumSeridi } from "../bilesenler/MuhabirDurumSeridi";
 import { NewsdeskGorusleri, NewsdeskRedDugmesi, NewsdeskSatirlari, StogaDondurDugmesi } from "../bilesenler/NewsdeskIslemleri";
@@ -283,6 +283,10 @@ function EylemIcerigi({ ben, paket }: { ben: Kisi; paket: Paket }) {
           )}
           {paket.kosul ? (
             <SartDugmeleri ben={ben} p={paket} />
+          ) : paket.yapimTbc ? (
+            <button type="button" className="dugme dugme-iyi" onClick={() => tbcKesinlestir(ben, paket.id, t)} data-tbc-kesinlesti={paket.id}>
+              <CircleCheck size={15} /> {t("tbcKesinlesti")}
+            </button>
           ) : (
             <button className="dugme dugme-iyi" onClick={() => confirm(t("paketKabulOnay")) && paketDurum(ben, paket.id, "onaylandi")} data-paket-kabul>
               <CircleCheck size={15} /> {t("kabulEt")}

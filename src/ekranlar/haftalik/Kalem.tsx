@@ -5,18 +5,18 @@ import { Ban, CalendarClock, Check, CircleCheck, Eye, Hourglass, MessageSquarePl
 import { AnmaGirdisi } from "../../bilesenler/Anma";
 import { useState, type ReactNode } from "react";
 import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, gelismeKalemi, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
-import { Icerik, Pencere, Rozet, TbcKutusu, TurRozeti, bildir, icerikAlani } from "../../bilesenler/Parcalar";
+import { Icerik, Pencere, Rozet, TbcKutusu, TbcliSatir, TurRozeti, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { BICIM_ADI, INHOUSE, TBC, TUR_ADI, kisiAr, muhabirUnvani, satir, sehirAdi, sehirAr } from "../../etiketler";
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
 import { kalemKarar, kalemKararNotu, kalemKaydet, kalemSil, type KalemGirdisi } from "../../eylemler";
-import { gelismeninKalemi, gundemde, haftaGunleri, kararAlir, kalemIcerigiVar, kalemKilitli, haftaninDosyalari, teslimGunuSorulur, kalemPaketParcalari } from "../../haftalik";
+import { gelismeninKalemi, gundemde, haftaGunleri, kararAlir, kalemIcerigiVar, kalemKilitli, haftaninDosyalari, teslimGunuSorulur, kalemPaketParcalari, kalemYapimTbc } from "../../haftalik";
 import { BICIMLER, SECILEN_TURLER, baslikBul, kisiBul, oneriBul, paketBul, planBul, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, sartGorur } from "../../yetki";
 import { useBen } from "../../oturum";
 import { GelismeProgrami, GelismeTeamSatirlari, IkonDugme } from "../nextday/Bolumler";
 import { vardiyaYaz } from "../../tarih";
-import { FormAlt, FormAyrintilari, INHOUSE_SECIMI, MuhabirSecici, ScheduleAlani, TeamsAlani } from "../nextday/Formlar";
+import { FormAlt, FormAyrintilari, INHOUSE_SECIMI, MuhabirSecici, TBC_SECIMI, ScheduleAlani, TeamsAlani } from "../nextday/Formlar";
 import { useTelefon } from "../takvim/ortak";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { oneriMasaKolu } from "../../masaEtiketi";
@@ -96,6 +96,7 @@ export function KalemFormu({
     paketBasligi: mevcut?.paketBasligi ?? "",
     muhabirler: mevcut?.muhabirler ?? ilk?.muhabirler ?? ([] as string[]),
     muhabirTbc: !!mevcut?.muhabirTbc,
+    yapimTbc: !!mevcut?.yapimTbc,
     inhouse: !!mevcut?.inhouse,
     muhabirAdi: mevcut?.inhouse ? mevcut.muhabirAdi ?? "" : "",
     kararNotu: mevcut?.kararNotu ?? "",
@@ -134,6 +135,7 @@ export function KalemFormu({
       paketIstendi: paketIstenir,
       // In-house yalnız paketli kalemde; PKG kaldırılınca düşer.
       inhouse: paketIstenir && f.inhouse,
+      yapimTbc: paketIstenir && f.yapimTbc,
       program: schedule ? program : [],
       id: mevcut?.id,
       baslikId: f.baslikId === YENI_DOSYA ? undefined : f.baslikId,
@@ -290,15 +292,15 @@ export function KalemFormu({
             </span>
           ) : (
             <MuhabirSecici
-              deger=""
+              tbc={!f.muhabirler.length}
+              deger={f.muhabirTbc ? TBC_SECIMI : ""}
               degistir={(id) =>
-                id === INHOUSE_SECIMI ? setF({ ...f, inhouse: true, muhabirler: [], muhabirTbc: false }) : id && !f.muhabirler.includes(id) && setF({ ...f, muhabirler: [...f.muhabirler, id], muhabirTbc: false })
+                id === TBC_SECIMI || !id ? setF({ ...f, muhabirTbc: !!id }) : id === INHOUSE_SECIMI ? setF({ ...f, inhouse: true, muhabirler: [], muhabirTbc: false }) : !f.muhabirler.includes(id) && setF({ ...f, muhabirler: [...f.muhabirler, id], muhabirTbc: false })
               }
               bosEtiket={t("muhabirEkle")}
               inhouse={paketIstenir}
             />
           )}
-          {!f.inhouse && !f.muhabirler.length && <TbcKutusu secili={f.muhabirTbc} degistir={(x) => setF({ ...f, muhabirTbc: x })} />}
         </div>
       </div>
       {/*
@@ -317,6 +319,7 @@ export function KalemFormu({
             {t("onerilenPaketBasligi")} {!pkg && <span className="ipucu">{t("varsa")}</span>}
             <input {...icerikAlani} value={f.paketBasligi} onChange={(e) => setF({ ...f, paketBasligi: e.target.value })} data-kalem-strap />
           </label>
+          <TbcKutusu secili={f.yapimTbc} degistir={(x) => setF({ ...f, yapimTbc: x })} />
           {gelismeAdaylari.length > 0 && (
             <label>
               {t("kalemGelismesi")}
@@ -463,7 +466,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
               <Icerik blok className="kalem-satiri">
                 {/* Next Day'in paket satırı gibi: bölüm paketlerin, durumu rozette (kullanıcı); önek yalnız karışık listede. */}
                 {!satirda && <b>{kalemPkgEtiketi(kalem)} · </b>}
-                {satir(kalemPaketParcalari(v, kalem).yer, kalemStrapYazisi(kalem), kalemPaketParcalari(v, kalem).muhabir)}
+                <TbcliSatir metin={satir(kalemPaketParcalari(v, kalem).yer, kalemStrapYazisi(kalem), kalemPaketParcalari(v, kalem).muhabir)} tbc={kalemYapimTbc(v, kalem)} />
               </Icerik>
               {kalem.muhabirler.length > 1 && (
                 <>

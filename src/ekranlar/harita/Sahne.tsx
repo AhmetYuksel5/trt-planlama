@@ -343,7 +343,7 @@ export default function Sahne({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) {
                     <>
                       <dt>{t("shMuhabir")}</dt>
                       <dd>
-                        <Icerik>{muhabir ? kisiAdiDilde(muhabir.ad, "ar") : s.oge.paket?.muhabirTbc ? "TBC" : "—"}</Icerik>
+                        <Icerik>{muhabir ? `${kisiAdiDilde(muhabir.ad, "ar")}${s.oge.paket?.yapimTbc ? " TBC" : ""}` : s.oge.paket?.muhabirTbc || s.oge.paket?.yapimTbc ? "TBC" : "—"}</Icerik>
                       </dd>
                     </>
                   )}
@@ -596,7 +596,7 @@ export function Kumanda({ ben, plan }: { ben: Kisi; plan: NextDayPlan }) {
       {s.karar && s.oge?.karar === "bekliyor" && (
         <div className="sh-k-karar">
           <button className="dugme dugme-iyi" onClick={s.kabul} data-kumanda-karar="kabul">
-            <CircleCheck size={18} /> {t("kabulEt")}
+            <CircleCheck size={18} /> {t(s.oge.paket?.yapimTbc ? "tbcKesinlesti" : "kabulEt")}
           </button>
           <button className="dugme dugme-kotu" onClick={s.ret} data-kumanda-karar="ret">
             <Ban size={18} /> {t("reddet")}

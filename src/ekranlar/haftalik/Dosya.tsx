@@ -1,7 +1,7 @@
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { Combine, Lightbulb, Radio, Sparkles, UserPlus, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Icerik, LiveKutusu, Pencere, TbcKutusu, bildir, icerikAlani } from "../../bilesenler/Parcalar";
+import { Icerik, LiveKutusu, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { YzSonGelismeler, kaynakAdlari } from "../../bilesenler/YzTakip";
 import { OneriKaynagi } from "../../bilesenler/Tablolar";
 import { metin, tarihYaz, useDil, type Anahtar } from "../../dil";
@@ -14,7 +14,7 @@ import { oneriSekmesi } from "../../oneriSekmeleri";
 import { baslikBul, kisiBul, useVeri, type Durum, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
 import { haftalikDuzenler, yapabilir } from "../../yetki";
 import { IkonDugme } from "../nextday/Bolumler";
-import { MuhabirSecici } from "../nextday/Formlar";
+import { MuhabirSecici, TBC_SECIMI } from "../nextday/Formlar";
 import { DosyaCanliNafize } from "./CanliNafize";
 import { GundemeEkle } from "./Plan";
 
@@ -205,8 +205,12 @@ function DosyaMuhabirPenceresi({ ben, hafta, tarih, baslikId, kapat }: { ben: Ki
           </div>
         ))}
         <div className="satir">
-          <MuhabirSecici deger="" degistir={(id) => id && haftaDosyaMuhabiri(ben, hafta.id, tarih, baslikId, id, {})} bosEtiket={t("muhabirAta")} />
-          {!x.muhabirler.length && <TbcKutusu secili={!!x.muhabirTbc} degistir={(b) => degis((y) => ({ ...y, muhabirTbc: b ? true : undefined }))} />}
+          <MuhabirSecici
+            tbc={!x.muhabirler.length}
+            deger={x.muhabirTbc ? TBC_SECIMI : ""}
+            degistir={(id) => (id && id !== TBC_SECIMI ? haftaDosyaMuhabiri(ben, hafta.id, tarih, baslikId, id, {}) : degis((y) => ({ ...y, muhabirTbc: id ? true : undefined })))}
+            bosEtiket={t("muhabirAta")}
+          />
           <LiveKutusu secili={!!x.live} degistir={(b) => degis((y) => ({ ...y, live: b ? true : undefined }))} />
         </div>
       </div>

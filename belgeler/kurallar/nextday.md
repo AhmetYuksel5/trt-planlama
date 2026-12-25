@@ -481,14 +481,30 @@
 
 ### Muhabir henüz belli değilse TBC
 
-- Muhabir henüz belli değilse "TBC" (`TbcKutusu`, muhabir seçiminin
-  yanında): Next Day'de başlığın muhabirleri (`PlanBasligi.muhabirTbc`,
-  `eylemler.ts → planMuhabirTbc`; belgede muhabir ata penceresinde de) ve
-  PKG formu (`Paket.muhabirTbc`), Weekly'de kalem formu
-  (`HaftalikKalem.muhabirTbc`). Çıktıda adın yerinde "TBC"
-  (`etiketler.ts → muhabirYeri`); muhabir atanınca kalkar. Sahte kişi
-  değil işaret: paketin muhabiri akışta görev ve bildirim alıyor.
-  Weekly'den Next Day'e geçen kalemde TBC başlığa ve pakete taşınır.
+- Muhabirin belli olmadığı muhabir listesinden seçilir: "TBC (muhabir belli değil)" (`Formlar.tsx → MuhabirSecici tbc`,
+  `TBC_SECIMI`): Next Day'de başlığın muhabirleri (`PlanBasligi.muhabirTbc`, `planMuhabirTbc`) ve PKG formu
+  (`Paket.muhabirTbc`), Weekly'de kalem formu ve dosyanın muhabirleri. Çıktıda adın yerinde ince "TBC"; muhabir
+  atanınca kalkar. Sahte kişi değil işaret: paketin muhabiri akışta görev ve bildirim alıyor. Weekly'den Next Day'e
+  geçen kalemde başlığa ve pakete taşınır.
+
+### Paketin yapılması belli değilse TBC
+
+- TBC kutusu (`TbcKutusu`, paket başlığının altında) paketin yapılıp yapılmayacağının belli olmadığını söyler, muhabir
+  belli olabilir (kullanıcı 25 Aralık 2026: ikisi ayrı şey). Kayıt `Paket.yapimTbc`, Weekly'de `HaftalikKalem.yapimTbc`;
+  doğan pakete taşınır, sonra ikisi birlikte değişir (`kalemTbcEsitle`).
+- Her çıktıda "YER / başlık / ad **TBC**" (`etiketler.ts → muhabirParcasi`, `MuhabirParcasi`, düz satırda `TbcliSatir`,
+  serbest belgede `tbcKalin`; satırdan okuma `paketYazisi`). Muhabir de belli değilse tek kalın TBC. Rozeti "TBC".
+- Görev yok: plan onayı ve toplu kabul onu kabul saymaz, "PKG PROPOSAL"da durur; Weekly'de kabul edilse de paketi
+  değerlendirmede doğar, posta listelerine girmez, üretime ve Newsdesk'e düşmez. Kararı verilmemiş TBC kalem haftayı
+  bekletmez, Next Day'e gider.
+- "Kesinleşti" (paket sayfası, plan satırı, toplantı, Weekly satırı) ya da formda kutuyu kaldırmak: planı onaylı ya da
+  Weekly'de kabullüyse o an kabul, görev muhabire ve görev postası dolu açılır (`tbcKesinlestir`, `tbcKalkti`); plan
+  onaylanmamışsa kutu kalkınca planın onayını bekler.
+- Kabul edilmiş, üretime girmemiş paket yeniden TBC olabilir (İşlemler › "TBC olarak işaretle", metin formu;
+  `paketTbcYaz`, `yetki.ts → paketTbcDegisebilir`): görev geri çekilir, muhabire bildirilir (`paketTbcOldu`).
+- Planının günü geçen TBC paket açılış işinde yapılmadı olarak kapanır (`gecenTbcPaketleriKapat`; neden "haber",
+  bildirimsiz, muhabirin sayılarına girmez). Plansız stok ve masa işi bekler. Özel yayının paketlerinde bu işaret yok.
+- Test `testler/paket-tbc.cjs`.
 
 ### In-house paket
 
@@ -496,7 +512,7 @@
   yapıyor, Planlama yalnız plana ekliyor; her planda): muhabir seçicinin sonunda "In-house (Output)"
   (`Formlar.tsx → MuhabirSecici inhouse`, değer `INHOUSE_SECIMI`, `data-inhouse-secenek`): Next Day PKG
   formu, özel yayın içerik formu, Weekly kalem formu (yalnız PKG'li kalemde). Seçilince şehir kutusu ve
-  TBC kalkar, "Hazırlayan (isteğe bağlı)" ad kutusu (`data-inhouse-adi`). Kayıtta `Paket.inhouse`
+  muhabir TBC'si kalkar, "Hazırlayan (isteğe bağlı)" ad kutusu (`data-inhouse-adi`). Kayıtta `Paket.inhouse`
   (Weekly'de `HaftalikKalem.inhouse`, Next Day'e geçen pakete taşınır), ad `muhabirAdi`; muhabir yok:
   görev, bildirim, görev postası gitmez, muhabir ataması (`paketMuhabirAtayabilir`) yok, performans ve
   muhasebeye girmez (muhabirId'ye bakıyorlar). Çıktıda (Next Day, Weekly, özel yayın, Word, posta,

@@ -1,5 +1,6 @@
+import { tbcKesinlestir } from "../bilesenler/GorevlendirmeKarti";
 import { PlansizUyarisi } from "./PaketPlanaEkle";
-import { ChevronRight, ClipboardList, FolderOpen, Mail } from "lucide-react";
+import { CircleCheck, ChevronRight, ClipboardList, FolderOpen, Mail } from "lucide-react";
 import { useState } from "react";
 import { bitmisGorunum, bitmisTarihi } from "../bitmisPaket";
 import { BICIM_ADI, TUR_ADI, sehirAdi } from "../etiketler";
@@ -8,7 +9,7 @@ import { paketKunyesi, type KunyeSatiri } from "../kunye";
 import { yerelGun } from "../tarih";
 import { SERVIS_ADI, transferCoz } from "../transfer";
 import { anaVideoYap, paketAciklamasiniPostadanAl, paketVideosunuPostadanAl } from "../eylemler";
-import { postaGorebilir, yapabilir } from "../yetki";
+import { postaGorebilir, yapabilir, paketTbcDegisebilir } from "../yetki";
 import { postadakiMukaddimeler, postadakiVideolar } from "../postaVideo";
 import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
 import { muhabirEkraniMi } from "../yapi";
@@ -79,6 +80,11 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
             <span className="sonuk-yazi">
               {t("teslim")}: {tarihYaz(gun, dil, "kisa")}
             </span>
+          )}
+          {paket.yapimTbc && paketTbcDegisebilir(ben, v, paket) && (
+            <button type="button" className="dugme dugme-iyi dugme-kucuk" onClick={() => tbcKesinlestir(ben, paket.id, t)} data-tbc-kesinlesti={paket.id}>
+              <CircleCheck size={15} /> {t("tbcKesinlesti")}
+            </button>
           )}
         </div>
       )}

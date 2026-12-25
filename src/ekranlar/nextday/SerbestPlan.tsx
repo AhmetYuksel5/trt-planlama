@@ -5,7 +5,7 @@ import { GeriBag } from "../../bilesenler/GeriBag";
 import GeriAlDugmesi from "../../bilesenler/GeriAl";
 import { PlanBasiKalibi } from "../../bilesenler/PlanBasi";
 import { PlanGonderDugmesi } from "../../bilesenler/PlanGonder";
-import { Bos, PaketDurumRozeti, Pencere } from "../../bilesenler/Parcalar";
+import { TbcliSatir, Bos, PaketDurumRozeti, Pencere } from "../../bilesenler/Parcalar";
 import { ciktiTarihi, kisaGunAdi, metin, sureYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { ekipAdi, hareketTuruBelge, kisiAr, paketMuhabirYeri, paketYeri } from "../../etiketler";
 import { serbestBaslikBagla } from "../../eylemler";
@@ -359,12 +359,11 @@ function EkipBolumu({ plan, temiz }: { plan: NextDayPlan; temiz?: boolean }) {
 /* PKG satırının okunuşu: "YER / Strap / muhabir"; çıktıdaki satır gibi (biçim kodu yok). */
 function PaketOkunusu({ p }: { p: Paket }) {
   const v = useVeri();
-  const muhabir = paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)));
   return (
     <>
       <b>{paketYeri(p)} / </b>
       {p.baslik}
-      {muhabir && ` / ${muhabir}`}
+      <TbcliSatir metin={paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id))).replace(/^(?=.)/, " / ")} tbc={p.yapimTbc} />
     </>
   );
 }

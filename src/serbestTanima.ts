@@ -76,7 +76,9 @@ export const tanimaSozlugu = (d: Durum): Sozluk => {
 };
 
 /* "Ad 06G" → ad; kurumun yazımında muhabir adının arkasında saat olabiliyor. */
-const saatsiz = (s: string) => {
+const saatsiz = (ham: string) => {
+  // "ad TBC" (paketin yapılması kesin değil): işaret adın parçası değil.
+  const s = ham.trim().replace(/(\S)\s+TBC$/i, "$1");
   const m = s.trim().match(/^(.*?)\s*(\d{1,4}\s*G)?$/i);
   return (m?.[2] && saatOku(m[2]) ? m[1] : s).trim();
 };

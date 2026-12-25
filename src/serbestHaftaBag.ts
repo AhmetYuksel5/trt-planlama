@@ -158,7 +158,7 @@ export const satirdanKalemGirdisi = (
   bloklar: { tur: string; seviye?: number; gun?: string; metin: string; bag?: string | null }[],
   tanimlar: SatirTanimi[],
   i: number,
-): { tarih: string; dosyaAdi?: string; dosyaId?: string; yer?: string; strap: string; muhabirler: string[]; tbc: boolean; gelismeKalemId?: string } | null => {
+): { tarih: string; dosyaAdi?: string; dosyaId?: string; yer?: string; strap: string; muhabirler: string[]; tbc: boolean; yapimTbc?: true; gelismeKalemId?: string } | null => {
   const y = paketYazisi(bloklar[i].metin);
   if (!y.strap) return null;
   let tarih: string | undefined;
@@ -199,6 +199,7 @@ export const satirdanKalemGirdisi = (
     strap: arSade(y.strap) === arSade(TBC) ? "" : y.strap,
     muhabirler: y.muhabir && !tbc ? [...new Set(t?.kisiIdleri ?? [])] : [],
     tbc,
+    ...(y.yapimTbc && { yapimTbc: true as const }),
     ...(dosyaAdi && gelismeKalemId && { gelismeKalemId }),
   };
 };

@@ -7674,3 +7674,6 @@ html .wh .manset .wh-ozet { font-size: 1.1rem; -webkit-line-clamp: 5; }
 .wa-hat-ayari .cip { min-block-size: var(--dokunma); }
 .wa-hat-ayari .dugme-ikon { inline-size: var(--dokunma); block-size: var(--dokunma); }
 .duyuru-yedek summary { min-block-size: var(--dokunma); display: flex; align-items: center; cursor: pointer; opacity: .8; }
+
+/* Paketin yapılması kesin değil: adın yanında koyu TBC (kullanıcı). */
+.yapim-tbc { font-weight: 800; }

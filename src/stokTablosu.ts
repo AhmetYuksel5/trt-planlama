@@ -7,7 +7,7 @@ import { masaBirimleri, masaEtiketi } from "./masaEtiketi";
 import { devredenTeklif, gunlugeDuserMi, oneriHaftada, oneriPlanKaydi } from "./oneriPlanlari";
 import { stokArsivAlani, stokKolu, stokTeklifiMi, stoktaMi, uretimAlani } from "./stokSayfasi";
 import { paketinMasasi } from "./yetki";
-import { muhabirOnerisi, stokPlanDurumu } from "./haftalik";
+import { kalemYapimTbc, muhabirOnerisi, stokPlanDurumu } from "./haftalik";
 import { MASA_KOLLARI } from "./veri";
 import { sahaPaketiDolu } from "./saha";
 import { bugun, gunEkle, haftaBasi, planlananHafta, yerelGun } from "./tarih";
@@ -292,7 +292,7 @@ const satirKur = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, 
     haftaId: k ? haftaId : undefined,
     paket: p,
     muhabirId,
-    muhabir: muhabirId ? kisiAr(kisiBul(d, muhabirId)) : p?.inhouse ? p.muhabirAdi || INHOUSE : p?.muhabirAdi ? p.muhabirAdi : k?.muhabirTbc ? "TBC" : (o?.kaynakAdi ?? ""),
+    muhabir: [muhabirId ? kisiAr(kisiBul(d, muhabirId)) : p?.inhouse ? p.muhabirAdi || INHOUSE : p?.muhabirAdi ? p.muhabirAdi : k?.muhabirTbc ? "TBC" : (o?.kaynakAdi ?? ""), (k ? kalemYapimTbc(d, k) : p?.yapimTbc) && !(k?.muhabirTbc && !muhabirId) && "TBC"].filter(Boolean).join(" "),
     ulke: ulkeMetni(d, o, k, muhabirId),
     // Kalem doğduktan sonra kalemin metni geçerli (Weekly ile tablo ayrışmasın).
     strap: (k?.paketBasligi || o?.paketBasligi || o?.haberBasligi || k?.metin || "").trim(),

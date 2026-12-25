@@ -27,7 +27,7 @@ import {
   LiveKutusu,
   PaketDurumRozeti,
   Pencere,
-  TbcKutusu,
+  MuhabirParcasi,
   bildir,
   icerikAlani,
 } from "../../bilesenler/Parcalar";
@@ -41,7 +41,7 @@ import {
   gelismeBicimEki,
   paketNotEki,
   muhabirUnvani,
-  paketMuhabirYeri,
+  muhabirParcasi,
   paketYeri,
   pkgGruplari,
   sehirAr,
@@ -104,6 +104,7 @@ import {
   GelismeFormu,
   GorevlendirmeFormu,
   MuhabirSecici,
+  TBC_SECIMI,
   PaketFormu,
 } from "../nextday/Formlar";
 import {
@@ -533,13 +534,7 @@ export function NextDayBelgesi({
                                     ) : (
                                       p.baslik
                                     )}
-{paketMuhabirYeri(p, kisiAdi) && (
-                                      <>
-                                        {" "}
-                                        /{" "}
-                                        <b>{paketMuhabirYeri(p, kisiAdi)}</b>
-                                      </>
-                                    )}
+<MuhabirParcasi x={muhabirParcasi(p, kisiAdi)} />
                                     <MasaEki d={v} p={p} />
                                     {bicimEki(p.bicim) && (
                                       <b data-bicim-eki> {bicimEki(p.bicim)}</b>
@@ -613,13 +608,7 @@ export function NextDayBelgesi({
               ) : (
                 p.baslik
               )}
-{paketMuhabirYeri(p, kisiAdi) && (
-                <>
-                  {" "}
-                  /{" "}
-                  <b>{paketMuhabirYeri(p, kisiAdi)}</b>
-                </>
-              )}
+<MuhabirParcasi x={muhabirParcasi(p, kisiAdi)} />
               <MasaEki d={v} p={p} />
               {bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}
               {paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}
@@ -832,11 +821,7 @@ export function NextDayBelgesi({
         >
           <Satir yer={paketYeri(p)}>
             {p.baslik}
-            {paketMuhabirYeri(p, kisiAdi) && (
-              <>
-                {" "}/ <b>{paketMuhabirYeri(p, kisiAdi)}</b>
-              </>
-            )}
+            <MuhabirParcasi x={muhabirParcasi(p, kisiAdi)} />
             <MasaEki d={v} p={p} />
             {bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}
             {paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}
@@ -2493,21 +2478,12 @@ export function NdPencereIcerik({
         t("muhabirAta"),
         <div className="form">
           <MuhabirSecici
-            deger=""
+            tbc={!plan.basliklar.find((b) => b.id === p.pbId)?.muhabirler.length}
+            deger={plan.basliklar.find((b) => b.id === p.pbId)?.muhabirTbc ? TBC_SECIMI : ""}
             degistir={(id) =>
-              id &&
-              planMuhabir(ben, plan.id, p.pbId, id, true, p.sonra) &&
-              kapat()
+              (id === TBC_SECIMI || !id ? planMuhabirTbc(ben, plan.id, p.pbId, !!id) : planMuhabir(ben, plan.id, p.pbId, id, true, p.sonra)) && kapat()
             }
           />
-          {!plan.basliklar.find((b) => b.id === p.pbId)?.muhabirler.length && (
-            <TbcKutusu
-              secili={!!plan.basliklar.find((b) => b.id === p.pbId)?.muhabirTbc}
-              degistir={(x) =>
-                planMuhabirTbc(ben, plan.id, p.pbId, x) && kapat()
-              }
-            />
-          )}
           <LiveKutusu
             secili={!!plan.basliklar.find((b) => b.id === p.pbId)?.live}
             degistir={(x) => planBaslikLive(ben, plan.id, p.pbId, x) && kapat()}

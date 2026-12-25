@@ -1,12 +1,12 @@
-import { Ban, ClipboardCheck, CalendarClock, ChevronDown, Mail, MailCheck, SlidersHorizontal, UserRoundPen, VideoOff } from "lucide-react";
+import { Ban, CircleHelp, ClipboardCheck, CalendarClock, ChevronDown, Mail, MailCheck, SlidersHorizontal, UserRoundPen, VideoOff } from "lucide-react";
 import { useState } from "react";
 import { surenPaketGunu } from "../bitmisPaket";
 import { saatYaz, tarihYaz, useDil } from "../dil";
 import { paketTbcMi } from "../etiketler";
 import { adimKoyabilir, talimatAdimlari, talimatListesi } from "../talimat";
-import { paketIptalEt, talimatAdimEkle, videoYanlisPaket, yanlisVideoAdaylari } from "../eylemler";
+import { paketIptalEt, paketTbcYaz, talimatAdimEkle, videoYanlisPaket, yanlisVideoAdaylari } from "../eylemler";
 import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
-import { paketGorebilir, paketIptalEdilebilir, paketMuhabirAtayabilir, teslimGunuBelirleyebilir, yapabilir } from "../yetki";
+import { paketGorebilir, paketIptalEdilebilir, paketMuhabirAtayabilir, paketTbcDegisebilir, teslimGunuBelirleyebilir, yapabilir } from "../yetki";
 import { useGorevPostasi } from "./GorevlendirmeKarti";
 import { IslemMenusu } from "./IslemMenusu";
 import { MuhabirAtaPenceresi } from "./NewsdeskIslemleri";
@@ -40,9 +40,11 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
   // Süren talimatı olan kişi yaptığı paketi oradan bağlar (kullanıcı: planlamacı yaptıklarını talimata bağlayabilsin).
   const talimatlar = talimatListesi(v, ben, "suren").filter((x) => adimKoyabilir(x, ben) && !talimatAdimlari(x).some((a) => a.bag?.tur === "paket" && a.bag.id === paket.id));
   const kapat = () => setAcik(null);
+  // Kabul edilmiş paket yeniden belirsizleşebilir (kullanıcı: muhabir belli, paketin yapılması değil); TBC'yi kaldırmak "Kesinleşti"yle.
+  const tbcOlur = paket.durum === "onaylandi" && !paket.yapimTbc && paketTbcDegisebilir(ben, v, paket);
   return (
     <>
-      {(talimatlar.length > 0 || muhabirAta || posta.gorunur || teslim || videoYanlis || iptal) && (
+      {(talimatlar.length > 0 || tbcOlur || muhabirAta || posta.gorunur || teslim || videoYanlis || iptal) && (
         <span className="paket-islemleri" data-paket-islemler>
           <IslemMenusu
             etiket={t("piIslemler")}
@@ -57,6 +59,11 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
             {muhabirAta && (
               <button type="button" role="menuitem" className="acilir-satir" onClick={() => setAcik("muhabir")} data-paket-muhabir-ata={paket.id}>
                 <UserRoundPen size={16} /> {t(tbc ? "nkMuhabirAta" : "nkMuhabirDegistir")}
+              </button>
+            )}
+            {tbcOlur && (
+              <button type="button" role="menuitem" className="acilir-satir" onClick={() => confirm(t("tbcYapOnay")) && paketTbcYaz(ben, paket.id, true) && bildir(t("bKaydedildi"))} data-paket-tbc-yap={paket.id}>
+                <CircleHelp size={16} /> {t("tbcYap")}
               </button>
             )}
             {posta.gorunur && (

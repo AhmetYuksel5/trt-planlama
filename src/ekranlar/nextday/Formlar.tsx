@@ -4,6 +4,7 @@ import { SaatGirdisi, TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { YzKisalt } from "../../bilesenler/YzKisalt";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTelefon } from "../takvim/ortak";
+import { kesinlesenPostasi } from "../../bilesenler/GorevlendirmeKarti";
 import { Icerik, Pencere, TbcKutusu, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { Lightbulb, Plus } from "lucide-react";
 import { metin, tarihYaz, useDil } from "../../dil";
@@ -147,7 +148,9 @@ export function OneriBicimSecici({ deger, degistir, takipli = true }: { deger: O
 const DIGER_PERSONEL = "__diger_personel";
 const MUHABIRLERE_DON = "__muhabirlere_don";
 export const INHOUSE_SECIMI = "__inhouse";
-export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = false, elle, diger = ic, inhouse = false }: { deger: string; degistir: (id: string) => void; bosEtiket?: string; ic?: boolean; output?: boolean; elle?: string; diger?: boolean; inhouse?: boolean }) {
+/* `tbc`: "TBC (muhabir belli değil)" seçeneği (kullanıcı: muhabirin belli olmadığı listeden seçilsin; TBC kutusu paketin). */
+export const TBC_SECIMI = "__tbc";
+export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = false, elle, diger = ic, inhouse = false, tbc = false }: { deger: string; degistir: (id: string) => void; bosEtiket?: string; ic?: boolean; output?: boolean; elle?: string; diger?: boolean; inhouse?: boolean; tbc?: boolean }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const sirali = (l: Kisi[]) => [...l].sort((a, b) => ad(a).localeCompare(ad(b)));
@@ -223,6 +226,11 @@ export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = 
       }}
     >
       <option value="">{bosEtiket ?? t("seciniz")}</option>
+      {tbc && (
+        <option value={TBC_SECIMI} data-tbc-secenek>
+          {t("tbcSecenek")}
+        </option>
+      )}
       {icler.length || outputlar.length ? (
         <>
           <optgroup label={t("orgKokDis")}>{dis.map(secenek)}</optgroup>
@@ -681,6 +689,7 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
     sahaGerekli: mevcut?.sahaGerekli ?? false,
     slug: mevcut?.slug ?? "",
     muhabirTbc: !!mevcut?.muhabirTbc,
+    yapimTbc: !!mevcut?.yapimTbc,
     not: mevcut ? (mevcut.notlar ?? []).find((n) => n.id === formNotuKimligi(mevcut.id))?.metin ?? "" : "",
     gelismeId: mevcut ? mevcut.gelismeId ?? "" : gelismeId ?? "",
     inhouse: !!mevcut?.inhouse,
@@ -691,9 +700,10 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
   const gelismeler = planBaslikId ? v.gelismeler.filter((g) => g.planId === plan.id && g.planBaslikId === planBaslikId) : [];
   /* Muhabir seçilince şehir onun şehrine geliyor; çıktıdaki "ŞEHİR /" çoğu zaman muhabirin yeri. TBC kalkıyor. */
   const muhabirSec = (id: string) => {
+    if (id === TBC_SECIMI) return setF({ ...f, inhouse: false, muhabirId: "", muhabirTbc: true });
     if (id === INHOUSE_SECIMI) return setF({ ...f, inhouse: true, muhabirId: "", muhabirTbc: false });
     const k = v.kisiler.find((x) => x.id === id);
-    setF({ ...f, inhouse: false, muhabirId: id, sehir: k?.sehir ?? f.sehir, muhabirTbc: id ? false : f.muhabirTbc });
+    setF({ ...f, inhouse: false, muhabirId: id, sehir: k?.sehir ?? f.sehir, muhabirTbc: false });
   };
   const yer = f.diger && !f.inhouse ? f.yer.trim() : "";
   const telefon = useTelefon();
@@ -716,29 +726,29 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
       sahaGerekli: f.sahaGerekli,
       slug: f.slug.trim() || undefined,
       muhabirTbc: f.muhabirTbc,
+      yapimTbc: f.yapimTbc,
       gelismeId: gelismeler.some((g) => g.id === f.gelismeId) ? f.gelismeId : undefined,
       not: f.not,
       // In-house'tan muhabire dönünce adı da kalkar; öbür pakette elle yazılmış ad (Newsdesk) korunur.
       ...(f.inhouse ? { inhouse: true, muhabirAdi: f.inhouseAdi } : mevcut?.inhouse ? { inhouse: false, muhabirAdi: undefined } : {}),
     }, sonra);
     if (id) bildir(t(mevcut ? "bKaydedildi" : "bPaketEklendi"));
+    // TBC kalkınca kesinleşen paketin görev postası dolu açılır (kullanıcı).
+    if (id && mevcut?.yapimTbc && !f.yapimTbc) kesinlesenPostasi(ben, id, t);
     if (id && !mevcut) kaydedildi?.(id);
     kapat();
   };
-  // TBC muhabir sütununda, seçimin altında: satırın öbür alanlarını kaydırmasın.
   const muhabirAlani = (
         <div className="muhabir-sutunu">
           <label>
             {t("muhabir")}
-            <MuhabirSecici deger={f.inhouse ? INHOUSE_SECIMI : f.muhabirId} degistir={muhabirSec} bosEtiket={t("atanmadi")} inhouse />
+            <MuhabirSecici deger={f.inhouse ? INHOUSE_SECIMI : f.muhabirTbc ? TBC_SECIMI : f.muhabirId} degistir={muhabirSec} bosEtiket={t("atanmadi")} inhouse tbc />
           </label>
-          {f.inhouse ? (
+          {f.inhouse && (
             <label>
               {t("inhouseHazirlayan")}
               <input {...icerikAlani} value={f.inhouseAdi} onChange={(e) => setF({ ...f, inhouseAdi: e.target.value })} data-inhouse-adi />
             </label>
-          ) : (
-            !f.muhabirId && <TbcKutusu secili={f.muhabirTbc} degistir={(x) => setF({ ...f, muhabirTbc: x })} />
           )}
         </div>
   );
@@ -785,6 +795,8 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
         {t("paketBasligi")}
         <input {...icerikAlani} value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} data-paket-strap />
       </label>
+      {/* Paketin TBC'si başlığının altında: muhabirin altında dururken muhabir belli değil diye okunuyordu. */}
+      <TbcKutusu secili={f.yapimTbc} degistir={(x) => setF({ ...f, yapimTbc: x })} />
       {telefon ? (
         muhabirAlani
       ) : (

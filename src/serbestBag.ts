@@ -111,11 +111,15 @@ export const kodlariAyikla = (s: string) => {
   }
   return x;
 };
-export const paketYazisi = (s: string): { yer?: string; strap: string; muhabir: string } => {
+/* "ad TBC": paketin yapılması kesin değil (yapimTbc); tek başına "TBC" muhabirin belli olmadığı. */
+export const paketYazisi = (s: string): { yer?: string; strap: string; muhabir: string; yapimTbc?: true } => {
   const x = kodlariAyikla(s);
   if (!x) return { strap: "", muhabir: "" };
   const p = x.split("/").map((y) => y.trim());
-  return p.length > 1 ? { yer: p[0] || undefined, strap: p[1], muhabir: p.slice(2).join(" / ") } : { strap: p[0], muhabir: "" };
+  if (p.length < 2) return { strap: p[0], muhabir: "" };
+  const m = p.slice(2).join(" / ");
+  const tbc = /^(.*\S)\s+TBC$/i.exec(m);
+  return { yer: p[0] || undefined, strap: p[1], muhabir: tbc ? tbc[1] : m, ...(tbc && { yapimTbc: true as const }) };
 };
 /* Değerlendirmede: satırdan düzenlenir. Sonrası (onay, üretim) paketin kendi yerinden; satırda kayıt kazanır. */
 export const paketAcik = (p: Paket) => p.durum === "taslak" || p.durum === "degerlendiriliyor";

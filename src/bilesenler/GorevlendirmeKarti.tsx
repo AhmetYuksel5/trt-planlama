@@ -180,10 +180,19 @@ export function useGorevPostasi(ben: Kisi, paket: Paket, bitti?: () => void) {
  */
 const sartKarsilandi = (ben: Kisi, p: Paket, t: (k: Anahtar) => string) => {
   if (!confirm(t("sartKarsilandiOnay")) || !paketDurum(ben, p.id, "onaylandi")) return;
-  const yeni = paketBul(getir(), p.id);
-  if (!yeni || yeni.takdirBildirimi || !gorevPostasiGonderebilir(ben, yeni)) return bildir(t("gpSartliKabul"));
+  kesinlesenPostasi(ben, p.id, t);
+};
+/* Kabul edilen (şartı karşılanan, TBC'si kalkan) paketin görev postası dolu açılır; gönderilemiyorsa nedeni. Paket hâlâ planın onayını bekliyorsa bir şey yapmaz. */
+export const kesinlesenPostasi = (ben: Kisi, id: string, t: (k: Anahtar) => string) => {
+  const yeni = paketBul(getir(), id);
+  if (!yeni || !["onaylandi", "uretimde"].includes(yeni.durum)) return;
+  if (yeni.takdirBildirimi || !gorevPostasiGonderebilir(ben, yeni)) return bildir(t("gpSartliKabul"));
   if (!muhabirAdresi(kisiBul(getir(), yeni.muhabirId))) return bildir(`${t("gpSartliKabul")}. ${t("gpAdresYok")}`);
-  gorevPostasiAc(p.id);
+  gorevPostasiAc(id);
+};
+/** TBC paketi kesinleştirir: kabul, görev ve posta tek adımda. */
+export const tbcKesinlestir = (ben: Kisi, id: string, t: (k: Anahtar) => string) => {
+  if (confirm(t("tbcKesinlestiOnay")) && paketDurum(ben, id, "onaylandi")) kesinlesenPostasi(ben, id, t);
 };
 export function SartDugmeleri({ ben, p }: { ben: Kisi; p: Paket }) {
   const { t } = useDil();

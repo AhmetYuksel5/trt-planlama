@@ -187,6 +187,7 @@ export const satirdanPaket = (ben: Kisi, plan: NextDayPlan, doc: PmNode, tanimla
     yer: y.yer && !sehirKodu(d, y.yer) ? y.yer : undefined,
     muhabirId,
     muhabirTbc: y.muhabir === TBC,
+    yapimTbc: !!y.yapimTbc,
     aciklama: "",
     tur: "haber",
     sahaGerekli: false,

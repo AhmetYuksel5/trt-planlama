@@ -319,6 +319,10 @@ const newsdeskMi = (k: Kisi | undefined) => !!k && !k.pasif && (yapabilir(k, "op
 export const paketKararVerebilir = (k: Kisi | undefined, d: Pick<Durum, "planlar">, p: Paket) =>
   yapabilir(k, "paketDegerlendir") || (yapabilir(k, "operasyon") && !!p.planId && d.planlar.some((x) => x.id === p.planId && newsdeskteMi(x)));
 
+/* Paketin TBC'si (yapılması kesin değil): karar veren, üretime girmemiş pakette. Özel yayının paketi kendi akışında. */
+export const paketTbcDegisebilir = (k: Kisi | undefined, d: Pick<Durum, "planlar">, p: Paket) =>
+  !!k && !p.ozelId && !p.isaret && !p.uretim && ["taslak", "degerlendiriliyor", "onaylandi"].includes(p.durum) && paketKararVerebilir(k, d, p);
+
 /*
  * Muhabir atama (kullanıcı: Newsdesk'e gelen paketin muhabirini Newsdesk de
  * atayabilsin; TBC paket ya da muhabir değişikliği). Özel yayın ve masa

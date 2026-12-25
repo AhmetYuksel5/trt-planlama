@@ -197,7 +197,7 @@ function PaketKarari({ ben, paket: p, karar, kabul, ret }: { ben: Kisi; paket: P
         {karar && bekliyor && (
           <>
             <button type="button" className="dugme dugme-iyi dugme-kucuk" onClick={kabul} data-karar-dugme="kabul">
-              <CircleCheck size={14} /> {t("kabulEt")} <kbd>1</kbd>
+              <CircleCheck size={14} /> {t(p.yapimTbc ? "tbcKesinlesti" : "kabulEt")} <kbd>1</kbd>
             </button>
             <button type="button" className="dugme dugme-kotu dugme-kucuk" onClick={ret} data-karar-dugme="ret">
               <Ban size={14} /> {t("reddet")} <kbd>4</kbd>

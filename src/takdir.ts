@@ -9,7 +9,7 @@ import { aylar, kalemSatiri, masrafMetni, paketSatiri, postaTablosu, type TabloS
 import { paketinMasasi } from "./yetki";
 import { disMuhabirMi, icMuhabirMi } from "./yapi";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Oneri, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
-import { gundemde, kalemKabulMu, kalemKesin, kalemMuhabiri, kalemPaketli, kalemTeslimGunu, kararGerekir, paketIsi } from "./haftalik";
+import { gundemde, kalemKabulMu, kalemYapimTbc, kalemKesin, kalemMuhabiri, kalemPaketli, kalemTeslimGunu, kararGerekir, paketIsi } from "./haftalik";
 
 /*
  * Takdir bildirimi (kullanıcı: plan onaylanınca kabul edilen paketin
@@ -283,7 +283,7 @@ export const takdirEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, s: GeriBildi
 export const haftalikTakdirKalemleri = (h: HaftalikPlan, d: Pick<Durum, "paketler" | "oneriler">): HaftalikKalem[] =>
   h.kalemler
     .filter((k) => {
-      if (!((kalemKesin(h, k) || kararGerekir(k)) && gundemde(k) && kalemKabulMu(d, k) && !k.muhabirTbc && paketIsi(d, h, k))) return false;
+      if (!((kalemKesin(h, k) || kararGerekir(k)) && gundemde(k) && kalemKabulMu(d, k) && !k.muhabirTbc && !kalemYapimTbc(d, k) && paketIsi(d, h, k))) return false;
       if (!postaKalemi(h, k).muhabirler[0]) return false;
       if (!kalemPaketli(k) && h.kalemler.some((x) => x.gelismeKalemId === k.id && kalemPaketli(x))) return false;
       const pk = d.paketler.filter((p) => p.haftalikKalemId === k.id);

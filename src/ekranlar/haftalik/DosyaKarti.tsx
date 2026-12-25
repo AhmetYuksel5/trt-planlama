@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, Combine, Lightbulb, Newspaper, Package, Pencil, Plu
 import { useRef, useState, type ReactNode } from "react";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { KisiCipi } from "../../bilesenler/KisiCipi";
-import { Avatar, Icerik, LiveKutusu, Pencere, Rozet, TbcKutusu, bildir, icerikAlani } from "../../bilesenler/Parcalar";
+import { Avatar, Icerik, LiveKutusu, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { PaylasMenusu } from "../../bilesenler/Paylas";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { dosyaDuzeni, kalemPaketli } from "../../bilesenler/Haftalik";
@@ -17,7 +17,7 @@ import { haftalikDuzenler, yapabilir } from "../../yetki";
 import { useYz } from "../../yz";
 import { MuhabirNotuFormu } from "../nextday/BaslikKarti";
 import { EkleDugmesi, IkonDugme } from "../nextday/Bolumler";
-import { MuhabirSecici } from "../nextday/Formlar";
+import { MuhabirSecici, TBC_SECIMI } from "../nextday/Formlar";
 import { BaslikAdiPenceresi } from "../nextday/SatirIslemleri";
 import { DosyaGelenOneriler, HizliKalem, dosyaAdaylari, useDosyaPenceresi } from "./Dosya";
 import { GunCanliNafize, gunCanlilari, gunNafizeleri } from "./CanliNafize";
@@ -397,9 +397,11 @@ function DosyaMuhabirleri({ ben, hafta, tarih, baslikId, muhabirler, konu }: { b
         (ekle ? (
           <div className="form ara-ust-2">
             <MuhabirSecici
-              deger=""
+              tbc={!x.muhabirler.length}
+              deger={x.muhabirTbc ? TBC_SECIMI : ""}
               degistir={(id) => {
-                if (id) haftaDosyaMuhabiri(ben, hafta.id, tarih, baslikId, id, {});
+                if (id === TBC_SECIMI || !id) degis((y) => ({ ...y, muhabirTbc: id ? true : undefined }));
+                else haftaDosyaMuhabiri(ben, hafta.id, tarih, baslikId, id, {});
                 setEkle(false);
               }}
             />
@@ -407,7 +409,6 @@ function DosyaMuhabirleri({ ben, hafta, tarih, baslikId, muhabirler, konu }: { b
         ) : (
           <div className="ara-ust-2 muhabir-eylem" data-dosya-muhabir-ac>
             <EkleDugmesi metin={t("muhabirAta")} onClick={() => setEkle(true)} />
-            {!x.muhabirler.length && <TbcKutusu secili={!!x.muhabirTbc} degistir={(b) => degis((y) => ({ ...y, muhabirTbc: b ? true : undefined }))} />}
             <LiveKutusu secili={!!x.live} degistir={(b) => degis((y) => ({ ...y, live: b ? true : undefined }))} />
           </div>
         ))}

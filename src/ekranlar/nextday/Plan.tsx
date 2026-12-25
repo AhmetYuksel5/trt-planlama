@@ -1018,8 +1018,9 @@ export function usePlanAkisi(ben: Kisi, plan: NextDayPlan) {
     (p) =>
       p.planId === plan.id &&
       (p.durum === "taslak" || p.durum === "degerlendiriliyor") &&
-      // Şartlı kabul edilen paket onayla kabul sayılmıyor; kararı Planlama'nın.
-      !p.kosul,
+      // Şartlı kabul edilen ve TBC paket onayla kabul sayılmıyor; kararı Planlama'nın.
+      !p.kosul &&
+      !p.yapimTbc,
   );
   const gorevli = new Set(kararsiz.map((p) => p.muhabirId).filter(Boolean))
     .size;

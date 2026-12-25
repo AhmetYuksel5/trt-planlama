@@ -57,7 +57,8 @@ function ayHesabi(d: Durum, k: Kisi, ayi: string, isler: ReturnType<typeof muhab
   }
   let verilen = 0, yapilmayan = 0;
   for (const p of d.paketler) {
-    if (p.muhabirId !== k.id || p.ozelGorevBekliyor) continue;
+    // TBC kalıp günü geçen paket muhabire hiç görev olmadı.
+    if (p.muhabirId !== k.id || p.ozelGorevBekliyor || p.yapimTbc) continue;
     if (ayGunu(p.gorevZamani ?? p.olusturma) === ayi && (["onaylandi", "uretimde", "tamamlandi"].includes(p.durum) || p.yapilmadi)) verilen++;
     // Haberin kendisi düştüyse (ziyaret iptal…) muhabirin yapmadığı iş sayılmaz.
     if (p.yapilmadi && (!p.yapilmadi.neden || p.yapilmadi.neden === "muhabir") && ayGunu(p.yapilmadi.zaman) === ayi) yapilmayan++;

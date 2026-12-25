@@ -1,5 +1,5 @@
 import { ciktiGunu, metin } from "./dil";
-import { bicimSatiri, dosyaDuzeni, gundemde, haftaGunleri, kalemPaketli } from "./haftalik";
+import { bicimSatiri, dosyaDuzeni, gundemde, haftaGunleri, kalemPaketli, kalemYapimTbc } from "./haftalik";
 import { TBC, kisiAr, muhabirUnvani, paketMuhabirYeri, paketYeri, pkgGruplari, sehirAr } from "./etiketler";
 import { ozelPlanda, yayinGunleri } from "./ozel";
 import { vardiyaYaz } from "./tarih";
@@ -69,7 +69,13 @@ export const paketSatirMetni = (d: Durum, p: Paket) => {
 };
 export const paketDugumu = (d: Durum, p: Paket, kaynak?: BlokKaynagi): PmDugum => {
   const n = paragraf(paketSatirMetni(d, p), kaynak);
-  return { ...n, attrs: { ...(n.attrs ?? {}), bag: `p:${p.id}` } };
+  return { ...(p.yapimTbc ? tbcKalin(n) : n), attrs: { ...(n.attrs ?? {}), bag: `p:${p.id}` } };
+};
+/* Paketin TBC'si satırın sonunda kalın (klasikteki gibi). */
+const tbcKalin = (n: PmDugum): PmDugum => {
+  const son = n.content?.at(-1);
+  if (!son?.text?.endsWith(TBC) || son.marks) return n;
+  return { ...n, content: [...n.content!.slice(0, -1), { ...son, text: son.text.slice(0, -TBC.length) }, { type: "text", text: TBC, marks: [{ type: "bold" }] }] };
 };
 export const belgeJson = (content: PmDugum[]): PmDugum => ({ type: "doc", content: content.length ? content : [{ type: "paragraph" }] });
 
@@ -255,7 +261,7 @@ export const kalemDugumleri = (d: Durum, k: HaftalikKalem, kaynak?: BlokKaynagi,
   if (masa) n.push(etiketDugumu({ bag: haftaEtiketBagi.masa(k.id), metin: masa, kalin: true }));
   if (parca !== "pkg" && (k.metin.trim() || k.baslik?.trim())) n.push(satirDugumu(kalemGelismeMetni(k), `kg:${k.id}`, kaynak));
   if (!parca && paketli) n.push(etiketDugumu({ bag: haftaEtiketBagi.pkg(k.id), metin: k.karar === "kabul" ? "PKG" : "PKG PROPOSAL", kalin: true }));
-  if (parca !== "gelisme" && paketli) n.push(satirDugumu(kalemPaketMetni(d, k), `kp:${k.id}`, kaynak));
+  if (parca !== "gelisme" && paketli) n.push(kalemYapimTbc(d, k) ? tbcKalin(satirDugumu(kalemPaketMetni(d, k), `kp:${k.id}`, kaynak)) : satirDugumu(kalemPaketMetni(d, k), `kp:${k.id}`, kaynak));
   if (asil) {
     const unvan = (metin: string) => n.push(etiketDugumu({ bag: haftaEtiketBagi.kalemMuhabir(k.id), metin, kalin: true }));
     if (!paketli && !k.muhabirler.length && k.muhabirTbc) {

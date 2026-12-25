@@ -225,6 +225,7 @@ import {
   paketSilinebilir,
   planOperasyonDuzenler,
   paketKararVerebilir,
+  paketTbcDegisebilir,
   paketIptalEdilebilir,
   paketTeslimSaatiDegisebilir,
   paketMuhabirAtayabilir,
@@ -882,12 +883,12 @@ export const planMetni = (o: Oneri) => o.gelisme.trim() || o.haberBasligi;
  * Onaylı ya da devredilmiş plana sonradan eklenen paket (kullanıcı: muhabire görev olarak düşmüyordu): plan onayının
  * toplu kararı o an çalışmış, sonradan gelen "taslak/değerlendiriliyor" paketi biri tek tek kabul etmedikçe muhabire
  * gitmiyordu. Onaylı planda paket onaylı açılır ve muhabire görev bildirimi gider (planDurum'un onay kalıbı);
- * devredilmiş planda üretime de alınır (devir kalıbı). Şartlı paket ve Weekly'nin "Next Day'de karar"ı bekler.
+ * devredilmiş planda üretime de alınır (devir kalıbı). Şartlı paket, TBC paket ve Weekly'nin "Next Day'de karar"ı bekler.
  */
 const plandakiKarar = (d: Durum, ben: Kisi, paketId: string | undefined): Durum => {
   const p = paketBul(d, paketId);
   const plan = planBul(d, p?.planId);
-  if (!p || !plan || p.kosul || (plan.durum !== "onayli" && plan.durum !== "devralindi") || (p.durum !== "taslak" && p.durum !== "degerlendiriliyor")) return d;
+  if (!p || !plan || p.kosul || p.yapimTbc || (plan.durum !== "onayli" && plan.durum !== "devralindi") || (p.durum !== "taslak" && p.durum !== "degerlendiriliyor")) return d;
   d = paketGuncelle(d, p.id, (x) => kunyeYaz({ ...x, durum: "onaylandi" }, "gorevlendiren", ben.id, simdi()));
   d = hareketYaz(d, { kisiId: ben.id, tip: "paketOnaylandi", paketId: p.id, planId: plan.id, veri: p.muhabirId ? { kime: p.muhabirId } : {} });
   return devirdekiPaket(d, ben.id, p.id);
@@ -1769,6 +1770,8 @@ export interface KalemGirdisi {
   paketIstendi?: boolean;
   muhabirler: string[];
   muhabirTbc?: boolean;
+  /** Paketin yapılması kesin değil (HaftalikKalem.yapimTbc); verilmezse kalemdeki değer kalır. */
+  yapimTbc?: boolean;
   /* In-house PKG (HaftalikKalem.inhouse); verilmezse kalemdeki değer kalır. */
   inhouse?: boolean;
   muhabirAdi?: string;
@@ -1945,6 +1948,7 @@ export const kalemKaydet = (ben: Kisi, haftaId: string, g: KalemGirdisi, sonra?:
     muhabirler: g.inhouse ? [] : g.muhabirler,
     // TBC yalnız muhabir seçilmemişken: atanınca belirsizlik kalmadı.
     muhabirTbc: g.muhabirTbc && !g.inhouse && !g.muhabirler.length ? (true as const) : undefined,
+    ...(g.yapimTbc !== undefined && { yapimTbc: g.yapimTbc && g.bicimler.some((b) => b !== "canli") ? (true as const) : undefined }),
     ...(g.inhouse !== undefined && {
       inhouse: g.inhouse && g.bicimler.some((b) => b !== "canli") ? (true as const) : undefined,
       muhabirAdi: g.inhouse ? g.muhabirAdi?.trim() || undefined : undefined,
@@ -2388,10 +2392,13 @@ const toplantidan = (k: HaftalikKalem) => ({ ...(k.kararNotu ? { kararNotu: k.ka
 const sartliMi = (k: HaftalikKalem) => k.karar === "sartli";
 /* "Next Day'de karar ver": paket değerlendirmede, PKG PROPOSAL; kabul, ret ya da paketsiz bırakmak o günün planında. */
 const ndKarari = (k: HaftalikKalem) => k.karar === "nextday";
-const kalemPaketDurumu = (k: HaftalikKalem) =>
-  sartliMi(k) ? { durum: "taslak" as const, kosul: k.kosul || "—", ...(k.kosulSon ? { kosulSon: k.kosulSon } : {}) } : ndKarari(k) ? { durum: "degerlendiriliyor" as const } : { durum: "onaylandi" as const };
+/* TBC kalemin paketi kabul edilse de PKG PROPOSAL'da bekler: yapılıp yapılmayacağı belli değil (Paket.yapimTbc). */
+const kalemPaketDurumu = (k: HaftalikKalem) => ({ ...kararinDurumu(k), ...(k.yapimTbc ? { yapimTbc: true as const } : {}) });
+const kararinDurumu = (k: HaftalikKalem) =>
+  sartliMi(k) ? { durum: "taslak" as const, kosul: k.kosul || "—", ...(k.kosulSon ? { kosulSon: k.kosulSon } : {}) } : ndKarari(k) || k.yapimTbc ? { durum: "degerlendiriliyor" as const } : { durum: "onaylandi" as const };
 /* Görev yalnız kabulle gidiyor: şartlı ve Next Day'e bırakılan karar beklerken künyeye görevlendiren yazılmaz. */
-const kalemGoreviVar = (k: HaftalikKalem) => k.karar === "kabul";
+const kalemGoreviVar = (k: HaftalikKalem) => k.karar === "kabul" && !k.yapimTbc;
+const tbcKabul = (k: HaftalikKalem) => k.karar === "kabul" && !!k.yapimTbc;
 
 const planAktarimaAcik = (p: NextDayPlan) => p.durum === "taslak" || p.durum === "toplantida" || p.durum === "onayli";
 /*
@@ -2631,7 +2638,7 @@ const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKal
   d = { ...d, paketler: [kalemGoreviVar(k) ? kunyeYaz(paket, "gorevlendiren", kisiId, simdi()) : paket, ...d.paketler.filter((x) => x.id !== paketId)] };
   // Paket ancak günlük plan açılınca da doğabiliyor (kesinleşmeden sonra); muhabir o an haberdar oluyor. Kimlik plandan: iki tarayıcı tek bildirim.
   // Next Day'e bırakılan paket için bildirim yok: görev o günün planında verilecek.
-  if (muhabirId && !ndKarari(k))
+  if (muhabirId && !ndKarari(k) && !tbcKabul(k))
     d = sartliMi(k)
       ? // Şartlı kabul muhabire gitmez (kullanıcı: haber merkezinin iç işi; yetki.ts → sartGorur).
         hareketYaz(d, { kisiId, tip: "paketSartliKabul", paketId, haftaId, ...(plan && { planId: plan.id }), veri: { not: k.kosul ?? "" } }, `po-${turet(kok, k.id)}`)
@@ -2932,7 +2939,7 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
   d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { paketId } }));
   d = oneriyePaketYaz(d, k, paketId);
   // Günü olmayan "Next Day'de karar ver": paket Paketler › Karar bekleyen'de; muhabire henüz bir şey gitmez.
-  if (ndKarari(k)) return d;
+  if (ndKarari(k) || tbcKabul(k)) return d;
   // Şartlıda kararı Planlama veriyor (Paketler'deki "Şartlı kabul bekleyenler"); muhabire bir şey gitmez (yetki.ts → sartGorur).
   if (sartliMi(k)) return hareketYaz(d, { kisiId: ben.id, tip: "paketSartliKabul", paketId, haftaId, veri: { not: k.kosul ?? "" } });
   if (planlamaci && son.gorev)
@@ -3391,8 +3398,8 @@ export const planDurum = (ben: Kisi, planId: string, yeni: PlanDurum) => {
     const sade = <T extends { onceki?: true }>(x: T): T => (x.onceki ? { ...x, onceki: undefined } : x);
     d = planGuncelle(d, planId, (p) => ({ ...p, ekip: p.ekip.map(sade), oncekiHareketler: undefined, basliklar: p.basliklar.map((b) => ({ ...b, muhabirler: b.muhabirler.map(sade) })) }));
     d = { ...d, gelismeler: d.gelismeler.map((g) => (g.planId === planId ? sade(g) : g)), canliYayinlar: d.canliYayinlar.map((c) => (c.planId === planId ? sade(c) : c)) };
-    // Şartlı paket hariç: koşulu Planlama'nın teyidini bekliyor, plan onayı onu kendiliğinden görev yapmasın.
-    for (const p of paketler.filter((x) => (x.durum === "taslak" || x.durum === "degerlendiriliyor") && !x.kosul)) {
+    // Şartlı ve TBC paket hariç: kararı Planlama'nın teyidini bekliyor, plan onayı onu kendiliğinden görev yapmasın.
+    for (const p of paketler.filter((x) => (x.durum === "taslak" || x.durum === "degerlendiriliyor") && !x.kosul && !x.yapimTbc)) {
       // Kararsız paket onayla kabul sayılıyor: muhabire görev planı onaylayandan.
       d = paketGuncelle(d, p.id, (x) => kunyeYaz({ ...x, durum: "onaylandi" }, "gorevlendiren", ben.id, simdi()));
       d = hareketYaz(d, { kisiId: ben.id, tip: "paketOnaylandi", paketId: p.id, planId, veri: { toplanti: "1" } });
@@ -4519,6 +4526,8 @@ export interface PaketGirdisi {
   sahaGerekli: boolean;
   slug?: string;
   muhabirTbc?: boolean;
+  /** Paketin yapılması kesin değil (Paket.yapimTbc); verilmezse paketteki değer kalır. */
+  yapimTbc?: boolean;
   gelismeId?: string;
   /** Formda girilen not; paketin notlarından biri olur, planda satırın sonunda parantez içinde (paketNotEki). */
   not?: string;
@@ -4547,7 +4556,7 @@ export const paketKaydet = (ben: Kisi, g: PaketGirdisi, sonra?: string): string 
   g = { ...g, muhabirTbc: g.muhabirTbc && !g.muhabirId ? true : undefined, ...(g.slug !== undefined && { slug: g.slug.trim().toLocaleUpperCase("en") || undefined }) };
   // In-house'ta muhabir yok, görev gitmez (kullanıcı: görevlendiren Output); ad elle, boş olabilir.
   if (g.inhouse) g = { ...g, muhabirId: undefined, muhabirTbc: undefined, muhabirAdi: g.muhabirAdi?.trim() || undefined };
-  const { not: formNotu, inhouse: ih, ...govde } = g;
+  const { not: formNotu, inhouse: ih, yapimTbc, ...govde } = g;
   const alanlar = { ...govde, ...(ih !== undefined && { inhouse: ih ? (true as const) : undefined }) };
   if (g.id) {
     const id = g.id;
@@ -4556,6 +4565,7 @@ export const paketKaydet = (ben: Kisi, g: PaketGirdisi, sonra?: string): string 
     d = paketGuncelle(d, id, (p) => ({ ...p, ...alanlar, muhabirTbc: g.muhabirTbc || undefined, id, notlar: formNotuyla(p.notlar ?? [], id, formNotu, ben) }));
     // Kullanıcı: masa türü değiştirince muhabir bilsin; önceki türe göre çekime çıkmasın. Yalnız tür ya da
     // kol değişince ve işi alan muhabir başkasıysa; başlık, not düzeltmesi muhabiri meşgul etmez.
+    if (yapimTbc !== undefined && yapimTbc !== !!eski.yapimTbc) d = yapimTbc ? tbcIsaretle(d, ben, id) : tbcKalkti(d, ben, id);
     const yeni = paketBul(d, id)!;
     const bicimDegisti = !!yeni.bicim && yeni.bicim !== eski.bicim;
     const kolDegisti = yeni.tur !== eski.tur;
@@ -4575,7 +4585,7 @@ export const paketKaydet = (ben: Kisi, g: PaketGirdisi, sonra?: string): string 
   let kod: string;
   [kod, d] = yeniKod(d);
   const id = kimlik("p");
-  const paket: Paket = { ...alanlar, muhabirTbc: g.muhabirTbc || undefined, id, kod, durum: "taslak", notlar: formNotuyla([], id, formNotu, ben), olusturma: simdi(), guncelleme: simdi() };
+  const paket: Paket = { ...alanlar, muhabirTbc: g.muhabirTbc || undefined, ...(yapimTbc && { yapimTbc: true as const }), id, kod, durum: "taslak", notlar: formNotuyla([], id, formNotu, ben), olusturma: simdi(), guncelleme: simdi() };
   d = { ...d, paketler: arkasina([paket, ...d.paketler], kimlikOf, id, sonra) };
   d = hareketYaz(d, { kisiId: ben.id, tip: "paketOlusturuldu", paketId: id, planId: plan.id });
   kaydet(plandakiKarar(d, ben, id));
@@ -5210,6 +5220,92 @@ export const paketTeslimGunu = (ben: Kisi, id: string, tarih: string): boolean =
   return true;
 };
 
+/* Paketin kabulü: görev muhabire, görevlendiren kabul eden; planlamacının masa işinde görev masanın takibine. */
+const paketiKabulEt = (d: Durum, ben: Kisi, p: Paket): Durum => {
+  d = paketGuncelle(d, p.id, ({ planlamaciGorevi, yapimTbc: _t, ...x }) => {
+    if (!planlamaciGorevi) return kunyeYaz({ ...x, durum: "onaylandi" }, "gorevlendiren", ben.id, simdi());
+    // Planlamacının program/ekonomi/spor işi: şartı onaylayan görevi verir, paket masanın takibine geçer.
+    const { stok: _s, ...y } = x;
+    const z = simdi();
+    return kunyeYaz({ ...y, durum: "onaylandi", gorev: { veren: ben.id, zaman: z }, gorevZamani: z, masaTakibi: x.tur as BirimId }, "gorevlendiren", ben.id, z);
+  });
+  // Şartı karşılanan işin haftalıktaki kararı da kabul olur (kullanıcı); haftalığı yazamayanın (Newsdesk) kabulü yalnız paketi değiştirir.
+  if ((p.kosul || p.yapimTbc) && p.haftalikKalemId && yapabilir(ben, "haftalikDuzenle")) {
+    const h = d.haftalik.find((x) => x.kalemler.some((k) => k.id === p.haftalikKalemId));
+    if (h) d = kalemGuncelle(d, h.id, p.haftalikKalemId, (k) => ({ ...k, yapimTbc: undefined, ...(k.karar === "sartli" && { karar: "kabul" as const, kosul: undefined, kosulSon: undefined }) }));
+  }
+  if (p.planlamaciGorevi) return hareketYaz(d, { kisiId: ben.id, tip: "paketGorevVerildi", paketId: p.id, veri: { kime: p.muhabirId ?? "", muhabir: p.muhabirId ?? "", tarih: p.sonTarih ?? "", sahip: p.tur } });
+  return hareketYaz(d, { kisiId: ben.id, tip: "paketOnaylandi", paketId: p.id, planId: p.planId, ...(p.yapimTbc && p.muhabirId && { veri: { kime: p.muhabirId } }) });
+};
+
+/*
+ * Paketin TBC'si (kullanıcı: muhabir belli olsa da paketin yapılıp yapılmayacağı belli olmayabilir). İşaretlenince
+ * kabul edilmiş paket PKG PROPOSAL'a döner, görevi duymuş muhabir kesin olmadığını duyar. Weekly'den gelen paketin
+ * kalemi de aynı işareti taşır ki iki plan aynı yazsın.
+ */
+const kalemTbcEsitle = (d: Durum, ben: Kisi, p: Paket, tbc: boolean): Durum => {
+  const h = p.haftalikKalemId && yapabilir(ben, "haftalikDuzenle") ? d.haftalik.find((x) => x.kalemler.some((k) => k.id === p.haftalikKalemId)) : undefined;
+  return h ? kalemGuncelle(d, h.id, p.haftalikKalemId!, (k) => ({ ...k, yapimTbc: tbc ? (true as const) : undefined })) : d;
+};
+const tbcIsaretle = (d: Durum, ben: Kisi, id: string): Durum => {
+  const p = paketBul(d, id)!;
+  const kabullu = p.durum === "onaylandi";
+  d = paketGuncelle(d, id, ({ gorevZamani: _z, gorev: _g, masaTakibi, ...x }) => ({
+    ...x,
+    yapimTbc: true as const,
+    ...(kabullu ? { durum: "degerlendiriliyor" as const } : {}),
+    // Kabulde görevi masanın takibine yeniden geçsin.
+    ...(masaTakibi ? { planlamaciGorevi: true as const } : {}),
+    guncelleme: simdi(),
+  }));
+  if (kabullu) d = hareketYaz(d, { kisiId: ben.id, tip: "paketTbcOldu", paketId: id, planId: p.planId, ...(p.muhabirId && { veri: { kime: p.muhabirId } }) });
+  return kalemTbcEsitle(d, ben, p, true);
+};
+/* Kalkınca paket kesinleşir: planı onaylanmışsa ya da Weekly'de kabul edilmişse görev o an; değilse planın onayıyla. */
+const tbcKalkti = (d: Durum, ben: Kisi, id: string): Durum => {
+  const p = paketBul(d, id)!;
+  d = kalemTbcEsitle(d, ben, p, false);
+  const kalem = d.haftalik.flatMap((h) => h.kalemler).find((k) => k.id === p.haftalikKalemId);
+  const plan = planBul(d, p.planId);
+  const kesin = !p.kosul && (kalem?.karar === "kabul" || plan?.durum === "onayli" || plan?.durum === "devralindi");
+  return kesin ? devirdekiPaket(paketiKabulEt(d, ben, p), ben.id, id) : paketGuncelle(d, id, (x) => ({ ...x, yapimTbc: undefined, guncelleme: simdi() }));
+};
+/** Paketi henüz doğmamış Weekly kaleminin TBC'si kalkar (paketi varsa paketDurum kalemi de temizler). */
+export const kalemTbcKaldir = (ben: Kisi, haftaId: string, kalemId: string): boolean => {
+  const d = getir();
+  const h = haftaBul(d, haftaId);
+  if (!h || !yapabilir(ben, "haftalikDuzenle") || !h.kalemler.some((k) => k.id === kalemId && k.yapimTbc)) return false;
+  kaydet(kalemGuncelle(d, haftaId, kalemId, (k) => ({ ...k, yapimTbc: undefined })));
+  return true;
+};
+export const paketTbcYaz = (ben: Kisi, id: string, tbc: boolean): boolean => {
+  const d = getir();
+  const p = paketBul(d, id);
+  if (!p || !!p.yapimTbc === tbc || !paketTbcDegisebilir(ben, d, p)) return false;
+  kaydet(tbc ? tbcIsaretle(d, ben, id) : tbcKalkti(d, ben, id));
+  return true;
+};
+
+/*
+ * Günü geçen TBC paket kimse karar vermeden ortada kalmasın (kullanıcı onayladı): yapılmadı olarak kapanır, sebep
+ * haberin kendisi; muhabirin performansına ve muhasebeye girmez. Plansız stok ve masa işinin günü yok, bekler.
+ * Sistemin açılış işi, bildirim gitmez.
+ */
+export const gecenTbcPaketleriKapat = (): number => {
+  let d = getir();
+  const B = bugun();
+  const gun = new Map(d.planlar.map((p) => [p.id, p.tarih]));
+  const l = d.paketler.filter((p) => {
+    const g = p.planId ? gun.get(p.planId) : p.tur === "haber" ? p.sonTarih : undefined;
+    return !!p.yapimTbc && (p.durum === "taslak" || p.durum === "degerlendiriliyor") && !!g && g < B;
+  });
+  if (!l.length) return 0;
+  const z = simdi();
+  for (const p of l) d = paketGuncelle(d, p.id, (x) => ({ ...x, durum: "iptal", adim: undefined, yapilmadi: { sebep: TBC, zaman: z, kisiId: SISTEM, onaylayan: SISTEM, neden: "haber" }, guncelleme: z }));
+  kaydet(d);
+  return l.length;
+};
+
 export const paketDurum = (ben: Kisi, id: string, yeni: "degerlendiriliyor" | "onaylandi" | "iptal") => {
   let d = getir();
   const p = paketBul(d, id);
@@ -5218,31 +5314,20 @@ export const paketDurum = (ben: Kisi, id: string, yeni: "degerlendiriliyor" | "o
   if (yeni !== "iptal" && !["taslak", "degerlendiriliyor"].includes(p.durum)) return false;
   // Özel yayının içeriği yalnız özel yayından geri alınır (ozelIcerikGeriAl: yayının başlığını da toplar).
   if (yeni === "iptal" && ozelIcerikMi(p)) return false;
+  if (yeni === "onaylandi") {
+    d = paketiKabulEt(d, ben, p);
+    // TBC paket onaylı ya da devredilmiş planda beklemiş olabilir; devirdekiler üretime.
+    kaydet(p.yapimTbc ? devirdekiPaket(d, ben.id, id) : d);
+    return true;
+  }
   // İptalde bekleyen işaret de gidiyor: kuyrukta kalıp onaylanınca iptal paketi "tamamlandı"ya çeviriyordu.
   d = paketGuncelle(d, id, (x) => {
     const { isaret: _i, ...kalan } = x;
-    // Toplantıda "Kabul et": muhabire görev o an gidiyor, görevlendiren kabul eden.
-    if (yeni === "onaylandi" && x.planlamaciGorevi) {
-      // Planlamacının program/ekonomi/spor işi: şartı onaylayan görevi verir, paket masanın takibine geçer.
-      const { planlamaciGorevi: _p, stok: _s, ...y } = x;
-      const z = simdi();
-      return kunyeYaz({ ...y, durum: yeni, gorev: { veren: ben.id, zaman: z }, gorevZamani: z, masaTakibi: x.tur as BirimId }, "gorevlendiren", ben.id, z);
-    }
-    return yeni === "iptal" ? { ...kalan, durum: yeni, adim: undefined } : yeni === "onaylandi" ? kunyeYaz({ ...x, durum: yeni }, "gorevlendiren", ben.id, simdi()) : { ...x, durum: yeni };
+    return yeni === "iptal" ? { ...kalan, durum: yeni, adim: undefined } : { ...x, durum: yeni };
   });
-  // Şartı karşılanan işin haftalıktaki kararı da kabul olur (kullanıcı); haftalığı yazamayanın (Newsdesk) kabulü yalnız paketi değiştirir.
-  if (yeni === "onaylandi" && p.kosul && p.haftalikKalemId && yapabilir(ben, "haftalikDuzenle")) {
-    const h = d.haftalik.find((x) => x.kalemler.some((k) => k.id === p.haftalikKalemId && k.karar === "sartli"));
-    if (h) d = kalemGuncelle(d, h.id, p.haftalikKalemId, (k) => ({ ...k, karar: "kabul", kosul: undefined, kosulSon: undefined }));
-  }
-  if (yeni === "onaylandi" && p.planlamaciGorevi) {
-    kaydet(hareketYaz(d, { kisiId: ben.id, tip: "paketGorevVerildi", paketId: id, veri: { kime: p.muhabirId ?? "", muhabir: p.muhabirId ?? "", tarih: p.sonTarih ?? "", sahip: p.tur } }));
-    return true;
-  }
-  const tip = yeni === "degerlendiriliyor" ? "paketDegerlendirmede" : yeni === "onaylandi" ? "paketOnaylandi" : "paketIptal";
   // Görevi duymuş muhabir (onaylı ya da üretimdeki paket) iptali de duysun.
   const duyurulur = yeni === "iptal" && !!p.muhabirId && ["onaylandi", "uretimde"].includes(p.durum);
-  kaydet(hareketYaz(d, { kisiId: ben.id, tip, paketId: id, planId: p.planId, ...(duyurulur && { veri: { kime: p.muhabirId! } }) }));
+  kaydet(hareketYaz(d, { kisiId: ben.id, tip: yeni === "iptal" ? "paketIptal" : "paketDegerlendirmede", paketId: id, planId: p.planId, ...(duyurulur && { veri: { kime: p.muhabirId! } }) }));
   return true;
 };
 

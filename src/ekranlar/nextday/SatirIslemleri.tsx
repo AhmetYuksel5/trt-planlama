@@ -1,6 +1,7 @@
 import { Ban, Check, CircleCheck, Hourglass, Lightbulb, Link2, X } from "lucide-react";
 import { useState } from "react";
 import { Icerik, Pencere, bildir, icerikAlani, talimatOnce } from "../../bilesenler/Parcalar";
+import { tbcKesinlestir } from "../../bilesenler/GorevlendirmeKarti";
 import { OneriAvatari, OneriKaynagi } from "../../bilesenler/Tablolar";
 import { YzSonGelismeler, kaynakAdlari } from "../../bilesenler/YzTakip";
 import { useDil } from "../../dil";
@@ -29,7 +30,12 @@ export function PaketKararDugmeleri({ ben, paket: p }: { ben: Kisi | null | unde
   return (
     <>
       {p.durum === "taslak" && <IkonDugme ikon={<Hourglass size={15} />} etiket={t("degerlendirmeyeAl")} onClick={() => paketDurum(ben, p.id, "degerlendiriliyor")} />}
-      {acik && <IkonDugme ikon={<CircleCheck size={15} />} etiket={t("kabulEt")} onClick={() => confirm(t("paketKabulOnay")) && paketDurum(ben, p.id, "onaylandi")} />}
+      {/* TBC pakette kabul, paketin kesinleşmesi: görev o an, postası dolu açılır. */}
+      {acik && (
+        <span data-tbc-kesinlesti={p.yapimTbc ? p.id : undefined}>
+          <IkonDugme ikon={<CircleCheck size={15} />} etiket={t(p.yapimTbc ? "tbcKesinlesti" : "kabulEt")} onClick={() => (p.yapimTbc ? tbcKesinlestir(ben, p.id, t) : confirm(t("paketKabulOnay")) && paketDurum(ben, p.id, "onaylandi"))} />
+        </span>
+      )}
       {acik && <IkonDugme ikon={<Ban size={15} />} etiket={t("reddet")} onClick={() => confirm(t("paketRetOnay")) && paketReddet(ben, p.id)} />}
       {/* Onaylı paket silinmez, plandan kaldırılır: iptal, kaydı kalır, muhabir duyar (yetki.ts → paketSilinebilir). Özel yayının içeriği özel yayından. */}
       {!acik && p.durum !== "tamamlandi" && p.durum !== "iptal" && !ozelIcerikMi(p) && (

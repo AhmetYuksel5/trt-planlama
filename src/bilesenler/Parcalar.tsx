@@ -4,7 +4,7 @@ import { icerikYonu, ornekDili } from "../ornekDili";
 import { ArrowRight, CalendarRange, Check, ChevronDown, Construction, Flag, Inbox, Info, Lock, PenLine, X } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { SADE_ASAMA_ADI, adimAdi, type UretimAdimi, geciktiMi, paketYolu, sadeAkis, sadeSira, stokDurumu } from "../akis";
-import { useDil } from "../dil";
+import { useDil, type Anahtar } from "../dil";
 import { BICIM_ACIKLAMA, BICIM_ADI, INHOUSE, PAKET_DURUM_ADI, STOK_DURUM_ADI, STOK_DURUM_TONU, TBC, TUR_ADI } from "../etiketler";
 import type { OneriBicimi, IcerikTuru, Kisi, Oneri, Paket } from "../veri";
 import { pencereAdimi } from "../yol";
@@ -435,7 +435,14 @@ export function PaketDurumRozeti({ paket }: { paket: Paket }) {
   if (paket.durum === "iptal" && paket.reddedildi) return <Rozet ton="kotu">{t("pdReddedildi")}</Rozet>;
   if (paket.newsdeskRed) return <Rozet ton="kotu">{t("nkRedRozet")}</Rozet>;
   if (paket.durum === "iptal" && paket.devredildi) return <Rozet>{t("pdDevredildi")}</Rozet>;
+  if (paket.durum === "iptal" && paket.yapilmadi && paket.yapimTbc) return <Rozet>{`${TBC} · ${t("yapilmadi")}`}</Rozet>;
   if (paket.durum === "iptal" && paket.yapilmadi) return paket.yapilmadi.neden === "ertelendi" ? <Rozet ton="uyari">{t("ynErtelendi")}</Rozet> : <Rozet ton="kotu">{t(paket.yapilmadi.neden === "haber" ? "ynHaber" : "yapilmadi")}</Rozet>;
+  if (paket.yapimTbc && (paket.durum === "taslak" || paket.durum === "degerlendiriliyor"))
+    return (
+      <Rozet ton="uyari" title={t("yapimTbcAdi")}>
+        {TBC}
+      </Rozet>
+    );
   if (paket.isaret && paket.durum === "onaylandi") return <Rozet ton="uyari">{t("isaretOnayBekliyor")}</Rozet>;
   // Teslim alınmış, yayına hazırlanan paket: iç aşama, muhabire "Teslim alındı" (kullanıcı).
   if (paket.durum === "tamamlandi" && paket.hazirlaniyor) return <Rozet ton={(!!ben && muhabirEkraniMi(ben)) ? "iyi" : "uyari"}>{t((!!ben && muhabirEkraniMi(ben)) ? "thTeslimAlindi" : "thHazirlaniyor")}</Rozet>;
@@ -546,15 +553,37 @@ export function LiveKutusu({ secili, degistir }: { secili: boolean; degistir: (x
 }
 
 /*
- * Muhabir henüz belli değilken plana "TBC" yazdıran kutucuk; muhabir
- * seçiminin yanında. Muhabir atanınca eylem işareti kaldırıyor.
+ * Paketin TBC'si: yapılıp yapılmayacağı belli değil (Paket.yapimTbc). Muhabirin belli olmadığı muhabir listesindeki
+ * "TBC" seçeneğinden (Formlar.tsx → TBC_SECIMI; kullanıcı: ikisi ayrı şey). Özel yayında yayın günü için, kendi adıyla.
  */
-export function TbcKutusu({ secili, degistir }: { secili: boolean; degistir: (x: boolean) => void }) {
+export function TbcKutusu({ secili, degistir, ad = "yapimTbcAdi" }: { secili: boolean; degistir: (x: boolean) => void; ad?: Anahtar }) {
   const { t } = useDil();
   return (
-    <label className="secim tbc-kutusu" title={t("tbcAdi")}>
-      <input type="checkbox" checked={secili} onChange={(e) => degistir(e.target.checked)} aria-label={t("tbcAdi")} data-tbc />
+    <label className="secim tbc-kutusu" title={t(ad)}>
+      <input type="checkbox" checked={secili} onChange={(e) => degistir(e.target.checked)} aria-label={t(ad)} data-tbc />
       {TBC}
     </label>
+  );
+}
+
+/* Çıktı satırının sonu: " / ad", paketin yapılması kesin değilse yanında kalın TBC; yalnız muhabir belli değilse TBC ince. */
+export function MuhabirParcasi({ x }: { x: { ad: string; ince: boolean; tbc: boolean } }) {
+  if (!x.ad && !x.tbc) return null;
+  return (
+    <>
+      {" "}/ {x.ad && (x.ince ? <span data-muhabir-tbc>{x.ad}</span> : <b>{x.ad}</b>)}
+      {x.ad && x.tbc && " "}
+      {x.tbc && <b className="yapim-tbc" data-yapim-tbc>{TBC}</b>}
+    </>
+  );
+}
+/* Düz yazılan paket satırında ("YER / strap / ad TBC") paketin TBC'si kalın. */
+export function TbcliSatir({ metin, tbc }: { metin: string; tbc?: boolean }) {
+  if (!tbc || !metin.endsWith(TBC)) return <>{metin}</>;
+  return (
+    <>
+      {metin.slice(0, -TBC.length)}
+      <b className="yapim-tbc" data-yapim-tbc>{TBC}</b>
+    </>
   );
 }

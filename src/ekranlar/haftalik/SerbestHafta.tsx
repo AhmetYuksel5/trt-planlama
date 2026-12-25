@@ -100,6 +100,7 @@ export default function SerbestHafta({ ben, hafta }: { ben: Kisi; hafta: Haftali
         ...(g.strap ? { paketBasligi: g.strap } : { paketIstendi: true }),
         muhabirler: g.muhabirler,
         ...(g.tbc && { muhabirTbc: true }),
+        ...(g.yapimTbc && { yapimTbc: true }),
         ...(g.gelismeKalemId && { gelismeKalemId: g.gelismeKalemId }),
       });
       if (!id) return bildir(t("sbPkgStrapYok"));

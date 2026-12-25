@@ -1,9 +1,10 @@
-import { Mail, MailCheck } from "lucide-react";
+import { CircleCheck, Mail, MailCheck } from "lucide-react";
 import { useState } from "react";
+import { tbcKesinlestir } from "../../bilesenler/GorevlendirmeKarti";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { saatYaz, useDil, type Anahtar } from "../../dil";
-import { haftalikTakdirBildirildi, kalemProgramiSec, oneriProgramiSec } from "../../eylemler";
-import { kalemAdi } from "../../haftalik";
+import { haftalikTakdirBildirildi, kalemTbcKaldir, kalemProgramiSec, oneriProgramiSec } from "../../eylemler";
+import { kalemAdi, kalemYapimTbc } from "../../haftalik";
 import { GERCEK } from "../../kip";
 import { useBen } from "../../oturum";
 import { postaGonder } from "../../posta-kapi";
@@ -131,11 +132,26 @@ export function ZarfDugmesi({
  */
 export const postaliyiBirakir = (k: Pick<HaftalikKalem, "takdirBildirimi">, t: (a: Anahtar) => string, karar?: Karar) => !k.takdirBildirimi || karar === "kabul" || confirm(t("tkPostaGittiOnay"));
 
+/* Paketi doğmuşsa paket kesinleşir (görev ve posta), doğmamışsa yalnız kalemin işareti kalkar; posta düğmesi yerine gelir. */
+const kalemTbcKesinlestir = (ben: Kisi, haftaId: string, kalemId: string, t: (a: Anahtar) => string) => {
+  const p = getir().paketler.find((x) => x.haftalikKalemId === kalemId && x.yapimTbc && (x.durum === "taslak" || x.durum === "degerlendiriliyor"));
+  if (p) return tbcKesinlestir(ben, p.id, t);
+  if (kalemTbcKaldir(ben, haftaId, kalemId)) bildir(t("bKaydedildi"));
+};
+
 /* Kabul edilen kalem: kesinleşmiş haftada, günü olan pakette toplantıdan önce de. */
 export function KalemPostaDugmesi({ hafta, kalem }: { hafta: HaftalikPlan; kalem: HaftalikKalem }) {
   const v = useVeri();
   const ben = useBen();
+  const { t } = useDil();
   const posta = haftalikTakdirKalemleri(hafta, v).find((k) => k.id === kalem.id);
+  // Kabul edilmiş TBC paket (kullanıcı: kesinleşince görev düşsün, posta hazır gelsin): postanın yerinde "Kesinleşti".
+  if (ben && kalem.karar === "kabul" && kalemYapimTbc(v, kalem) && yapabilir(ben, "haftalikDuzenle"))
+    return (
+      <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => kalemTbcKesinlestir(ben, hafta.id, kalem.id, t)} data-kalem-tbc-kesinlesti={kalem.id}>
+        <CircleCheck size={14} /> {t("tbcKesinlesti")}
+      </button>
+    );
   if (!ben || !yapabilir(ben, "haftalikDuzenle") || !posta) return null;
   return (
     <ZarfDugmesi

@@ -1761,7 +1761,7 @@ function BaglaPenceresi({ ben, o, adaylar, kapat }: { ben: Kisi; o: OzelYayin; a
           {t("oyYayinGunu")}
           <span className="tbc-satiri">
             {!tbc && <TarihGirdisi value={gun} min={o.tarih} max={o.bitis || o.tarih} required onChange={(e) => setGun(e.target.value)} />}
-            <TbcKutusu secili={tbc} degistir={setTbc} />
+            <TbcKutusu ad="yayinGunuTbcAdi" secili={tbc} degistir={setTbc} />
           </span>
         </label>
         <FormAlt kapat={kapat} kaydet={kaydet} devre={!hazir} />
@@ -1817,7 +1817,7 @@ function IcerikPenceresi({ ben, o, gun, saat = "", kapat }: { ben: Kisi; o: Ozel
             <span className="tbc-satiri">
               {!f.tbc && <TarihGirdisi value={f.yayinGunu} min={o.tarih} max={o.bitis || o.tarih} required onChange={(e) => setF({ ...f, yayinGunu: e.target.value })} data-ozel-yayin-gunu />}
               <span data-ozel-yayin-tbc>
-                <TbcKutusu secili={f.tbc} degistir={(x) => setF({ ...f, tbc: x })} />
+                <TbcKutusu ad="yayinGunuTbcAdi" secili={f.tbc} degistir={(x) => setF({ ...f, tbc: x })} />
               </span>
             </span>
           </label>

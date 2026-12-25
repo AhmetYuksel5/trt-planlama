@@ -36,7 +36,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await secici.selectOption("__inhouse"); await p.waitForTimeout(200);
   ok((await f.locator("[data-inhouse-adi]").count()) === 1, "In-house seçilince hazırlayan kutusu");
   ok((await f.locator("[data-paket-sehir]").count()) === 0, "In-house'ta şehir kutusu yok");
-  ok((await f.locator(".tbc-kutusu, [data-tbc]").count()) === 0 || !(await f.innerText()).includes("TBC"), "In-house'ta TBC kutusu yok");
+  ok(!(await f.locator("[data-tbc]").isChecked()), "TBC paketin işareti, In-house'ta kapalı durur");
   await f.locator("[data-paket-strap]").fill("تقرير داخلي عن الحفل");
   await f.locator("[data-inhouse-adi]").fill("سامي");
   await f.getByRole("button", { name: /^Kaydet$/ }).click(); await p.waitForTimeout(600);

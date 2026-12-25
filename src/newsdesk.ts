@@ -37,6 +37,8 @@ export const yayinGrubu = (p: Paket, planId: string): YayinGrubu | null => {
   if (p.planId !== planId || p.durum === "iptal" || p.stok) return null;
   if (p.newsdeskRed) return "red";
   if (p.durum === "tamamlandi") return "teslim";
+  // Yapılması kesin olmayan paket Newsdesk'e iş değil; kesinleşince düşer.
+  if (p.yapimTbc) return null;
   if (paketTbcMi(p)) return "tbc";
   return "suruyor";
 };

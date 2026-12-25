@@ -363,12 +363,21 @@ export const TBC = "TBC";
 export const paketMuhabirAdi = (p: { muhabirId?: string; muhabirAdi?: string }, kisiAdi: (id: string) => string) =>
   p.muhabirId ? kisiAdi(p.muhabirId) : (p.muhabirAdi ?? "");
 export const muhabirYeri = (adlar: string[], tbc?: boolean) => adlar.filter(Boolean).join(virgul()) || (tbc ? TBC : metin("atanmadi", ciktiDili()));
+type MuhabirliPaket = { muhabirId?: string; muhabirAdi?: string; muhabirTbc?: boolean; inhouse?: boolean; yapimTbc?: boolean };
 /*
  * Paket satırının muhabir yeri: in-house pakette hazırlayanın adı, ad yoksa boş (satır "INHOUSE / başlık";
- * "atanmadı" ya da TBC yazmaz, muhabiri olmaması eksik değil). Öbür pakette muhabirYeri.
+ * "atanmadı" ya da TBC yazmaz, muhabiri olmaması eksik değil). Öbür pakette muhabirYeri. `tbc`: paketin yapılması
+ * kesin değil, adın yanında kalın TBC (kullanıcı); muhabir de belli değilse tek TBC. `ince`: ad yerindeki TBC yalnız
+ * muhabirin belli olmadığını söyler, kalın yazılmaz.
  */
-export const paketMuhabirYeri = (p: { muhabirId?: string; muhabirAdi?: string; muhabirTbc?: boolean; inhouse?: boolean }, kisiAdi: (id: string) => string, tbc = !!p.muhabirTbc) =>
-  p.inhouse ? (p.muhabirAdi ?? "") : muhabirYeri([paketMuhabirAdi(p, kisiAdi)], tbc);
+export const muhabirParcasi = (p: MuhabirliPaket, kisiAdi: (id: string) => string, muhabirTbc = !!p.muhabirTbc): { ad: string; ince: boolean; tbc: boolean } => {
+  const ad = paketMuhabirAdi(p, kisiAdi);
+  const tbc = !!p.yapimTbc;
+  if (ad || p.inhouse || tbc) return { ad, ince: false, tbc };
+  return { ad: muhabirYeri([], muhabirTbc), ince: muhabirTbc, tbc };
+};
+export const parcaMetni = (x: { ad: string; tbc: boolean }) => [x.ad, x.tbc && TBC].filter(Boolean).join(" ");
+export const paketMuhabirYeri = (p: MuhabirliPaket, kisiAdi: (id: string) => string, tbc?: boolean) => parcaMetni(muhabirParcasi(p, kisiAdi, tbc));
 /* Muhabiri olmayan paket TBC sayılır; in-house sayılmaz (Newsdesk ve paket işlemlerinde "muhabir ata" uyarısı). */
 export const paketTbcMi = (p: { muhabirId?: string; muhabirAdi?: string; muhabirTbc?: boolean; inhouse?: boolean }) => !p.inhouse && (!!p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi));
 

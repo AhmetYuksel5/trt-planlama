@@ -8,21 +8,21 @@ import { KisiCipi } from "../../bilesenler/KisiCipi";
 import { useYeniTasarim } from "../../tasarimSecimi";
 import { ArrowDown, ArrowUp, Combine, Search, Lightbulb, Pencil, Plus, Radio, Trash2, Users, X, Newspaper, Package, PackageCheck, Send, StickyNote, Mail } from "lucide-react";
 import { useState } from "react";
-import { Avatar, HaftalikRozeti, Icerik, OncelikRozeti, PaketDurumRozeti, Pencere, Rozet, LiveKutusu, TbcKutusu, bildir, icerikAlani, oncelikliOnce } from "../../bilesenler/Parcalar";
+import { Avatar, HaftalikRozeti, Icerik, OncelikRozeti, PaketDurumRozeti, Pencere, Rozet, LiveKutusu, TbcKutusu, TbcliSatir, bildir, icerikAlani, oncelikliOnce } from "../../bilesenler/Parcalar";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { PaylasMenusu } from "../../bilesenler/Paylas";
 import { gecenSure, saatYaz, useDil } from "../../dil";
 import { postadakiMukaddimeler, postadakiSluglar, postaTaramaAcik } from "../../postaVideo";
-import { gelismeKaydet, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, paketMetniDuzenlenebilir, paketSil, paketStogaAl, paketStogaAlinabilir, planMuhabirTbc, planBaslikLive, planBaslikCikar, planBaslikTasi, planBaslikYerine, planMuhabir, planMuhabirGuncelle } from "../../eylemler";
+import { gelismeKaydet, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, paketMetniDuzenlenebilir, paketSil, paketTbcYaz, paketStogaAl, paketStogaAlinabilir, planMuhabirTbc, planBaslikLive, planBaslikCikar, planBaslikTasi, planBaslikYerine, planMuhabir, planMuhabirGuncelle } from "../../eylemler";
 import { TBC, bicimEki, paketNotEki, kisiAr, paketMuhabirYeri, paketYeri, satir, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
 import { useBen } from "../../oturum";
 import { vardiyaYaz } from "../../tarih";
 import { useYz } from "../../yz";
 import { baslikBul, kisiBul, ozelIcerikMi, useVeri, type Kisi, type NextDayPlan, type Paket, type PlanBasligi, type Sehir } from "../../veri";
-import { paketSilinebilir, postaGorebilir, yapabilir } from "../../yetki";
+import { paketSilinebilir, paketTbcDegisebilir, postaGorebilir, yapabilir } from "../../yetki";
 import { CanliListesi, EkleDugmesi, GelismeListesi, IkonDugme, OncekiDugmesi, oncekiSinif } from "./Bolumler";
 import { BaslikAdiPenceresi, BaslikaKatPenceresi, BaslikOnerileri, PaketKararDugmeleri, PaketOneriBagi, SonGelismelerPenceresi, baslikOnerileri } from "./SatirIslemleri";
-import { MuhabirSecici, PaketFormu } from "./Formlar";
+import { MuhabirSecici, PaketFormu, TBC_SECIMI } from "./Formlar";
 import { PaketPlanNotlari } from "./PaketPlanNotlari";
 import { paketHedefi, paketSuruklenir } from "./paketSurukle";
 import { suruklenir } from "./planSurukle";
@@ -298,9 +298,11 @@ export default function BaslikKarti({
             (muhabirEkle ? (
               <div className="form ara-ust-2">
                 <MuhabirSecici
-                  deger=""
+                  tbc={!pb.muhabirler.length}
+                  deger={pb.muhabirTbc ? TBC_SECIMI : ""}
                   degistir={(id) => {
-                    if (ben && id) planMuhabir(ben, plan.id, pb.id, id, true);
+                    if (ben && (id === TBC_SECIMI || (!id && pb.muhabirTbc))) planMuhabirTbc(ben, plan.id, pb.id, !!id);
+                    else if (ben && id) planMuhabir(ben, plan.id, pb.id, id, true);
                     setMuhabirEkle(false);
                   }}
                 />
@@ -308,7 +310,6 @@ export default function BaslikKarti({
             ) : (
               <div className="ara-ust-2 muhabir-eylem">
                 <EkleDugmesi metin={t("muhabirAta")} onClick={() => setMuhabirEkle(true)} />
-                {pb.muhabirler.length === 0 && <TbcKutusu secili={!!pb.muhabirTbc} degistir={(x) => ben && planMuhabirTbc(ben, plan.id, pb.id, x)} />}
                 <LiveKutusu secili={!!pb.live} degistir={(x) => ben && planBaslikLive(ben, plan.id, pb.id, x)} />
               </div>
             ))}
@@ -371,7 +372,7 @@ const DIGER_YER = "__diger";
 export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Paket; kapat: () => void }) {
   const { t } = useDil();
   const v = useVeri();
-  const [f, setF] = useState({ baslik: p.baslik, aciklama: p.aciklama ?? "", slug: p.slug ?? "", sehir: p.sehir, diger: !!p.yer, yer: p.yer ?? "" });
+  const [f, setF] = useState({ baslik: p.baslik, aciklama: p.aciklama ?? "", slug: p.slug ?? "", sehir: p.sehir, diger: !!p.yer, yer: p.yer ?? "", tbc: !!p.yapimTbc });
   const eksik = !f.baslik.trim() || (f.diger && !f.yer.trim());
   const slugVar = !!(p.stok || ozelIcerikMi(p));
   /*
@@ -464,11 +465,12 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
           <input id={`pm-slug-${p.id}`} dir="ltr" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value.toLocaleUpperCase("en") })} data-paket-metni-slug />
         </>
       )}
+      {paketTbcDegisebilir(ben, v, p) && <TbcKutusu secili={f.tbc} degistir={(tbc) => setF({ ...f, tbc })} />}
       <div className="form-alt">
         <button type="button" className="dugme dugme-ikincil" onClick={kapat}>
           {t("iptal")}
         </button>
-        <button type="button" className="dugme" disabled={eksik} onClick={() => paketMetniDuzenle(ben, p.id, { baslik: f.baslik, aciklama: f.aciklama, ...(slugVar && { slug: f.slug }), sehir: f.sehir, yer: f.diger ? f.yer : null }) && kapat()} data-paket-metni-kaydet>
+        <button type="button" className="dugme" disabled={eksik} onClick={() => (!f.tbc || p.yapimTbc || confirm(t("tbcYapOnay"))) && paketMetniDuzenle(ben, p.id, { baslik: f.baslik, aciklama: f.aciklama, ...(slugVar && { slug: f.slug }), sehir: f.sehir, yer: f.diger ? f.yer : null }) && (f.tbc !== !!p.yapimTbc && paketTbcYaz(ben, p.id, f.tbc), kapat())} data-paket-metni-kaydet>
           {t("kaydet")}
         </button>
       </div>
@@ -552,7 +554,7 @@ export function PaketSatiri({ plan, planBaslikId, p, icerik, acik, ac }: { plan:
                 <div className="kayit-bas">
                   <div>
                     <a href={`#/paketler/${p.id}`} className="kalin-bag">
-                      <Icerik blok>{satir(paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id))))}<MasaEki d={v} p={p} />{bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}{paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}</Icerik>
+                      <Icerik blok><TbcliSatir metin={satir(paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id))))} tbc={p.yapimTbc} /><MasaEki d={v} p={p} />{bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}{paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}</Icerik>
                     </a>
                     {p.slug && (
                       <span dir="ltr" className="slug" data-paket-kodu>

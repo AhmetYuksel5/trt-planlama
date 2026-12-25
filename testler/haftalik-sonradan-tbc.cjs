@@ -62,7 +62,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await kaydet(form);
   form = await formAc();
   await form.locator("textarea").first().fill("تطور لاحق بلا تقرير");
-  await form.locator("[data-tbc]").first().check();
+  await form.locator("select:has([data-tbc-secenek])").first().selectOption("__tbc");
   await kaydet(form);
   d = await oku();
   const yp = metinle(d, "تطور لاحق يحتاج تقريرا");

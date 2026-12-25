@@ -1,14 +1,14 @@
 import { ct } from "../../cikti";
 import { CalendarRange, ChevronDown, History, Lightbulb, MessageSquare, NotebookPen, Pencil, Plane, Plus, Trash2, Tv, X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Icerik, Pencere } from "../../bilesenler/Parcalar";
+import { Icerik, TbcliSatir, Pencere } from "../../bilesenler/Parcalar";
 import { KararRozeti, dosyaDuzeni, kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
 import { HareketGecmisi } from "../../bilesenler/Hareket";
 import { ToplantiNotlari } from "./Toplanti";
 import { gunAdi, kisaGunAdi, tarihYaz, useDil } from "../../dil";
 import { haftaCanliNafizeSil, kalemSil } from "../../eylemler";
 import { kisiAr, muhabirYeri, satir, sehirAr } from "../../etiketler";
-import { gundemde, haftaGunleri, kararAlir, haftaSonu, kalemKilitli, kalemPaketParcalari } from "../../haftalik";
+import { gundemde, haftaGunleri, kararAlir, haftaSonu, kalemKilitli, kalemPaketParcalari, kalemYapimTbc } from "../../haftalik";
 import { kisiBul, sahaGorevi, useVeri, type HaftaCanli, type HaftaNafize, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararVerebilir, toplantiNotuGorur, yapabilir } from "../../yetki";
 import { nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
@@ -330,7 +330,7 @@ function MhDosya({
             kalemPkgEtiketi(k),
             "e-pkg",
             <>
-              {satir(kalemPaketParcalari(v, k).yer, kalemStrapYazisi(k), k.inhouse ? kalemPaketParcalari(v, k).muhabir : muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(v, id))), k.muhabirTbc))}
+              <TbcliSatir metin={satir(kalemPaketParcalari(v, k).yer, kalemStrapYazisi(k), k.muhabirler.length > 1 ? `${muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(v, id))))}${kalemYapimTbc(v, k) ? " TBC" : ""}` : kalemPaketParcalari(v, k).muhabir)} tbc={kalemYapimTbc(v, k)} />
               {/* Karar hazırlıkta da (diğer görünümlerdeki gibi); kabul edilenin görev postası yanında. */}
               <span className="mh-karar">
                 {karar && <KararSecici ben={ben} hafta={hafta} kalem={k} adli={telefon} />}

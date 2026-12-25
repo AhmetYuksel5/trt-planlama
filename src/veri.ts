@@ -1470,6 +1470,12 @@ export interface Paket {
    */
   muhabirTbc?: true;
   /*
+   * Paketin yapılıp yapılmayacağı belli değil (kullanıcı: "TBC" tiki bunu söylesin, muhabir belli olabilir): planda
+   * "YER / strap / ad TBC", PKG PROPOSAL'da durur; görev, posta ve üretim yok, plan onayı kabul saymaz. Kesinleşince
+   * kalkar. Günü geçerse paket yapılmadı olarak kapanır, işaret kalır ki muhabirin sayılarına girmesin.
+   */
+  yapimTbc?: true;
+  /*
    * Listede olmayan muhabir, elle yazılan ad (kullanıcı: paketi başka bir arkadaş yapmışsa ona da
    * gelebilsin). Kişi kaydı yok: görev, bildirim, ödeme almaz; çıktıda ve listelerde adıyla görünür.
    */
@@ -1751,6 +1757,8 @@ export interface HaftalikKalem {
   muhabirler: string[];
   /** Muhabir henüz belli değil (TBC); Next Day'e geçen pakete de taşınıyor. */
   muhabirTbc?: true;
+  /** Paketin yapılıp yapılmayacağı belli değil (Paket.yapimTbc); Next Day'e geçen pakete taşınır. */
+  yapimTbc?: true;
   /*
    * In-house PKG (Paket.inhouse): muhabir yok, görev postası yok, yer "INHOUSE"; Next Day'e geçen pakete
    * taşınır. Hazırlayanın adı bilinirse `muhabirAdi`.
@@ -2706,6 +2714,7 @@ export const HAREKET_TIPLERI = [
   "paketTeslimSaati",
   "paketMuhabirAtandi",
   "paketMuhabirdenAlindi",
+  "paketTbcOldu",
   "paketNewsdeskReddetti",
   "newsdeskReddiGeriAlindi",
   "stokPaketiSilindi",
