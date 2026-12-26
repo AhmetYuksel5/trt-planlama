@@ -224,7 +224,9 @@ export default function BaslikKarti({
           <OzelGunOzeti plan={plan} pbId={pb.id} klasik />
           <GelismeListesi plan={plan} gelismeler={gelismeler} duzenler={operasyon} planBaslikId={pb.id} gelismeAlti={gelismeAlti} hedef={(g) => paketHedefi(ben ?? undefined, pb.id, g.id, icerik)} paketEkle={icerik ? (g) => setPaketForm(`yeni:${g.id}`) : undefined} />
           <NafizeListesi plan={plan} pbId={pb.id} />
-          {operasyon && ben && <HizliGelisme ben={ben} planId={plan.id} pbId={pb.id} />}
+          {operasyon && ben && (
+            <HizliGelisme iz={pb.id} ekle={(yer, govde) => !!gelismeKaydet(ben, { planId: plan.id, planBaslikId: pb.id, yer, metin: govde, kaynakTuru: "ajans", kaynakAdi: "", tarih: "" })} />
+          )}
         </section>
 
         <section className="alt-alan">
@@ -504,26 +506,25 @@ export function MuhabirNotuFormu({ ilk, kaydet, kapat }: { ilk: string; kaydet: 
  * aşağıdaydı (mobil denetim, akış önerisi; Yeni görünümün hızlı satırıyla
  * aynı kural).
  */
-function HizliGelisme({ ben, planId, pbId }: { ben: Kisi; planId: string; pbId: string }) {
+export function HizliGelisme({ ekle, iz }: { ekle: (yer: string | undefined, metin: string) => boolean; iz: string }) {
   const { t } = useDil();
   const [yazi, setYazi] = useState("");
-  const ekle = () => {
+  const gonder = () => {
     const ham = yazi.trim();
     if (!ham) return;
     const i = ham.indexOf(" / ");
     const yer = i > 0 && i < 30 ? ham.slice(0, i).trim() : undefined;
     const govde = yer ? ham.slice(i + 3).trim() : ham;
-    if (!govde) return;
-    if (gelismeKaydet(ben, { planId, planBaslikId: pbId, yer, metin: govde, kaynakTuru: "ajans", kaynakAdi: "", tarih: "" })) setYazi("");
+    if (govde && ekle(yer, govde)) setYazi("");
   };
   return (
     <form
       className="hizli-gelisme yalniz-telefon"
       onSubmit={(e) => {
         e.preventDefault();
-        ekle();
+        gonder();
       }}
-      data-hizli-gelisme={pbId}
+      data-hizli-gelisme={iz}
     >
       <input {...icerikAlani} value={yazi} onChange={(e) => setYazi(e.target.value)} placeholder={ct("بغداد / …")} aria-label={t("gelismeEkle")} enterKeyHint="send" />
       <button type="submit" className="dugme dugme-ikincil dugme-ikon" aria-label={t("gelismeEkle")} title={t("gelismeEkle")} aria-disabled={!yazi.trim() || undefined}>

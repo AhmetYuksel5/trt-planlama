@@ -905,7 +905,7 @@ export function GelismeTeamSatirlari({ g, v }: { g: Pick<Gelisme, "teams">; v: D
 }
 
 /* Gelişmeyi özel takip eden muhabir, çıktıdaki gibi: önce unvan (المراسل / المراسلة), altında "YER / ad". */
-export function GelismeMuhabirSatirlari({ g, v, satirla }: { g: Gelisme; v: Durum; satirla?: (yer: string, ad: string, i: number) => ReactNode }) {
+export function GelismeMuhabirSatirlari({ g, v, satirla }: { g: Pick<Gelisme, "muhabirler">; v: Durum; satirla?: (yer: string, ad: string, i: number) => ReactNode }) {
   const ml = gelismeMuhabirleri(g);
   if (!ml.length) return null;
   const kisiler = ml.map((m) => kisiBul(v, m.kisiId));

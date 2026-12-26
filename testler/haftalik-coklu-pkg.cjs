@@ -43,7 +43,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await grup.locator("[data-dosya-pkg-ekle] button").click();
     const form = grup.locator(".form-kutu");
     ok(await form.locator("button", { hasText: "Kaydet" }).isDisabled().catch(() => true), "Strap boşken kaydedilmez");
-    await form.locator("[data-kalem-strap]").fill(strap);
+    await form.locator("[data-paket-strap]").fill(strap);
     await form.locator("button", { hasText: "Kaydet" }).click();
     await p.waitForTimeout(400);
   }
@@ -61,7 +61,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await grup.locator("> summary .acilir-kap button").first().click();
     await grup.locator("[data-dosya-pkg-ust]").click();
     const form = grup.locator(".form-kutu");
-    await form.locator("[data-kalem-strap]").fill("التقرير الرابع");
+    await form.locator("[data-paket-strap]").fill("التقرير الرابع");
     await form.locator("button", { hasText: "Kaydet" }).click();
     await p.waitForTimeout(400);
     const hh = (await oku()).haftalik.find((x) => x.id === ids.hid);
@@ -82,7 +82,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await dugme.evaluate((el) => el.click());
   await p.waitForTimeout(300);
   const pencere = p.locator("dialog[open]");
-  await pencere.locator("[data-kalem-strap]").fill("التقرير الخامس");
+  await pencere.locator("[data-paket-strap]").fill("التقرير الخامس");
   await pencere.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
   await p.waitForTimeout(400);
   h = (await oku()).haftalik.find((x) => x.id === ids.hid);

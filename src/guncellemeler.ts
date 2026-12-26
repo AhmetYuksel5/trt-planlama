@@ -17,6 +17,8 @@ export interface Guncelleme {
 const g = (tarih: string, kime: Guncelleme["kime"], tr: string, ar: string, en: string): Guncelleme => ({ tarih, kime, metin: { tr, ar, en } });
 
 export const GUNCELLEMELER: Guncelleme[] = [
+  g("2026-12-27", "planlama", "Dünya masası sokak haritasında, muhabir hatlarının haberleriyle", "مكتب العالم على خريطة الشوارع مع أخبار خطوط المراسلين", "World desk on a street map, with correspondent lines"),
+  g("2026-12-27", "planlama", "Weekly'nin gün gün formları artık Next Day'le aynı", "نماذج أيام Weekly صارت مطابقة لنماذج Next Day", "Weekly day forms now match Next Day"),
   g("2026-12-26", "planlama", "Aylık plandaki olaylar yıllık planda da görünüyor", "أحداث الخطة الشهرية تظهر أيضًا في السنوية", "Monthly plan events now also appear in annual"),
   g("2026-12-25", "planlama", "TBC kutusu artık paketin kesin olmadığını gösteriyor", "مربع TBC يعني الآن أن التقرير غير مؤكد", "TBC box now means the package is unconfirmed"),
   g("2026-12-24", "planlama", "Muhabir hatları artık haber sitesi gibi, ülkeye göre", "خطوط المراسلين صارت كموقع إخباري مبوّب حسب الدولة", "Correspondent lines now read like a news site"),

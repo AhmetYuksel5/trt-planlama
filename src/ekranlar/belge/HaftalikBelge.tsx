@@ -17,12 +17,11 @@ import { MuhabirParcasi, Pencere } from "../../bilesenler/Parcalar";
 import { aralikYaz, ciktiGunu, metin, sureYaz, useDil, type Anahtar } from "../../dil";
 import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirParcasi, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
 import { NafizeBilgileri, nafizeBasligi } from "../nextday/Nafize";
-import { vardiyaYaz } from "../../tarih";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, type KalemGirdisi } from "../../eylemler";
 import { gundemde, haftaGunleri, kararAlir, karariBekler, kalemKilitli, haftaSonu, kalemPaketParcalari, kalemMuhabirParcasi } from "../../haftalik";
 import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi, type Paket } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
-import { KalemFormu, KararNotuFormu, KosulFormu, gelismeCikarSor, kalemGirdisi, notAdi, yerOlay } from "../haftalik/Kalem";
+import { GelismeEkleri, KalemFormu, KararNotuFormu, KosulFormu, gelismeCikarSor, kalemGirdisi, notAdi, yerOlay } from "../haftalik/Kalem";
 import { AnaKonuFormu } from "../haftalik/Plan";
 import { GelismeProgrami, GelismeTeamSatirlari, IkonDugme } from "../nextday/Bolumler";
 import { DosyaAraclari, DosyaBilgisi, HizliKalem, useDosyaPenceresi } from "../haftalik/Dosya";
@@ -206,14 +205,14 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
             yer={(k.yer || k.baslik) && <YerindeMetin acik deger={yerOlay(k.yer, k.baslik)} etiket={t("yer")} kaydet={(x) => yaz({ yer: x, baslik: "" })} />}
           >
             <YerindeMetin acik cokSatir bicimli deger={k.metin} etiket={t("metin")} kaydet={(x) => x && yaz({ metin: x })} />
-            {k.saat && <b data-gelisme-saat-eki> {vardiyaYaz(k.saat)}</b>}
+            <GelismeEkleri kalem={k} />
           </Satir>
         ) : (
           <Satir yer={k.yer} olay={k.baslik}>
             {/* Satır sonu ve satır başındaki "YER /" kalın: Next Day gelişmesiyle aynı biçim (BicimliMetin). */}
             <BicimliMetin metin={k.metin} />
             {/* Saat Next Day'in gelişmesi gibi metnin sonunda kalın "12G". */}
-            {k.saat && <b data-gelisme-saat-eki> {vardiyaYaz(k.saat)}</b>}
+            <GelismeEkleri kalem={k} />
           </Satir>
         )}
         {/* Schedule paragrafın hemen altında (Next Day'deki gibi). */}

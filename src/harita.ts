@@ -5,6 +5,7 @@ import { muhabirDurumu } from "./muhabirDurumu";
 import { gunEkle } from "./tarih";
 import { yaklasanlar } from "./takvim";
 import { aralikta as ajandaAraliginda } from "./ajanda";
+import { KASABALAR, MEKANLAR, type MekanKaydi } from "./mekanlar";
 import { SEHIRLER, type AjandaKaydi, type Gelisme, type NextDayPlan, type Durum, type Faaliyet, type FaaliyetTuru, type Kisi, type OneriDurum, type Paket, type Sehir, type Ulke, type YerlesikSehir } from "./veri";
 
 /*
@@ -119,7 +120,12 @@ export interface Yer {
   sehir?: Sehir;
   /** Konum ülkenin ortasından (kayda eklenen şehrin konumu yok). */
   yaklasik?: true;
+  /** Şehrin içindeki mekân (hastane, meydan, sınır kapısı) ise şehri. */
+  icinde?: Yer;
 }
+
+/** Yazıda "YER /": mekânın değil şehrinin adı, kurumun biçimi. */
+export const yerSehri = (y: Yer): Yer => y.icinde ?? y;
 
 export const sehirYeri = (d: Pick<Durum, "sehirler">, s: Sehir): Yer => {
   if (s in SEHIR_KONUM) {
@@ -149,34 +155,82 @@ const yerAdlari = (): YerAdi[] => {
   }
   for (const k of EK_YERLER)
     l.push({ yer: { anahtar: k.id === "kudus2" ? "kudus" : k.id, ad: { ar: k.id === "kudus2" ? metin("s_kudus", "ar") : k.ar, tr: k.tr, en: k.en[0] }, konum: k.konum, ulke: k.ulke, ...(k.id === "kudus2" && { sehir: "kudus" }) }, adlar: [k.ar, ...k.en], kasaba: k.id !== "kudus2" });
+  for (const k of KASABALAR) l.push({ yer: { anahtar: k.id, ad: { ar: k.ad, tr: k.tr, en: k.en[0] ?? k.tr }, konum: k.konum, ulke: k.ulke }, adlar: [...k.ar, ...k.en], kasaba: true });
   return (adListesi = l);
+};
+const listedekiYer = (anahtar: string): Yer | undefined => yerAdlari().find((y) => y.yer.anahtar === anahtar)?.yer;
+
+/* --- Mekân: şehrin hangi bölgesi --- */
+
+const MEKAN_KM = 60;
+/* Sözcük başka anlamda: "الحد الأقصى" (azami), örgüt ve harekât adları. */
+const DEGIL = /(?:لل|بال|ال)?حد الاقصي|(?:(?:مستشفي|كتائب) )?شهداء الاقصي|طوفان الاقصي/g;
+const KURUM_ONCESI = /(?:^|\s)(?:في|امام|داخل|خارج|الي|من|قرب|محيط|قباله|at|in|inside|outside|near|to|from)\s+(?:the\s+)?$/;
+const mekanYeri = (m: MekanKaydi): Yer => {
+  const icinde = listedekiYer(m.sehir)!;
+  return { anahtar: `m:${m.id}`, ad: { ar: m.ar[0], tr: m.tr, en: m.tr }, konum: m.konum, ulke: icinde.ulke, icinde };
+};
+/** Metindeki mekân, en uzun adlı olan. Haberin şehri biliniyorsa mekân o şehirde (60 km) olmalı: "إسطنبول … الأزهر" Kahire değil. */
+export const mekanBul = (metin: string, sehir?: Yer): Yer | undefined => {
+  const uygun = MEKANLAR.flatMap((m) => {
+    const yer = mekanYeri(m);
+    if (sehir ? km(sehir.konum, m.konum) > MEKAN_KM && sehir.anahtar !== m.sehir : m.tip === "sehirli") return [];
+    const n = m.id === "aksahastane" ? metin : metin.replace(DEGIL, " ");
+    const ad = [...m.ar, ...m.en, m.tr.toLowerCase()].filter((a) => icerir(n, a)).sort((a, b) => b.length - a.length)[0];
+    if (!ad) return [];
+    if (m.tip === "kurum") {
+      const s = normal(ad);
+      const i = n.indexOf(s);
+      if (!KURUM_ONCESI.test(n.slice(0, i)) && !/[بل]$/.test(n.slice(0, i))) return [];
+    }
+    return [{ yer, boy: ad.length }];
+  });
+  return uygun.sort((a, b) => b.boy - a.boy)[0]?.yer;
+};
+
+/* Kısa biçim; mekân varsa o, yoksa şehir. */
+const mekanla = (sehir: Yer | undefined, basliklar: string[], ozetler: string[]): Yer | undefined => {
+  for (const l of [basliklar, ozetler])
+    for (const m of l) {
+      const y = mekanBul(m, sehir);
+      if (y) return y;
+    }
+  return sehir;
 };
 
 export type OlayYeri = { tur: "yer"; yer: Yer } | { tur: "ulke"; ulke: Ulke } | null;
 
 /*
  * Olayın yeri metinden: başlıklarda geçen yer adı, en çok başlıkta geçen;
- * eşitse kasaba (daha belirli), sonra ilk geçen. Başlıkta yoksa özetlere
- * bakılır. Hiç yoksa konunun ülkesi (ülke düzeyi). Kesin değil: yer metinden.
+ * eşitse kasaba (daha belirli), sonra "في / in" ile geçen ("Gaza talks in Cairo" Kahire'de), sonra ilk geçen. Başlıkta yoksa özetlere
+ * bakılır. Şehrin içindeki mekân geçiyorsa (mekanlar.ts) nokta oraya konur. Hiç
+ * yoksa konunun ülkesi (ülke düzeyi). Kesin değil: yer metinden.
  */
+const yerinde = (m: string, ad: string) => {
+  const s = normal(ad);
+  const i = m.indexOf(s);
+  return i > 0 && /(?:^|\s)(?:في|in|at)\s+$/.test(m.slice(0, i).replace(/ال$/, "")) || (i > 0 && /(?:^|\s)ب$/.test(m.slice(0, i)));
+};
 export const olayYeri = (o: Olay, d: Pick<Durum, "sehirler"> = {}): OlayYeri => {
   const basliklar = o.haberler.map((h) => normal(h.baslik));
   const ozetler = o.haberler.map((h) => normal(h.ozet ?? ""));
   const say = (metinler: string[]) => {
-    const sonuc: { y: YerAdi; n: number; i: number }[] = [];
+    const sonuc: { y: YerAdi; n: number; i: number; icinde: boolean }[] = [];
     yerAdlari().forEach((y, i) => {
       const n = metinler.filter((m) => y.adlar.some((a) => a && icerir(m, a))).length;
-      if (n) sonuc.push({ y, n, i });
+      if (n) sonuc.push({ y, n, i, icinde: metinler.some((m) => y.adlar.some((a) => a && yerinde(m, a))) });
     });
-    return sonuc.sort((a, b) => b.n - a.n || Number(b.y.kasaba) - Number(a.y.kasaba) || a.i - b.i);
+    return sonuc.sort((a, b) => b.n - a.n || Number(b.y.kasaba) - Number(a.y.kasaba) || Number(b.icinde) - Number(a.icinde) || a.i - b.i);
   };
-  const bulunan = say(basliklar)[0] ?? say(ozetler)[0];
+  const yalin = (l: string[]) => l.map((m) => m.replace(DEGIL, " "));
+  const bulunan = say(yalin(basliklar))[0] ?? say(yalin(ozetler))[0];
   // Kayda eklenen şehir de aranır (Arapça adıyla): muhabirin şehri haberde geçebilir.
   if (!bulunan) {
     const ek = (d.sehirler ?? []).find((s) => s.ad.ar && basliklar.some((m) => icerir(m, s.ad.ar)));
     if (ek) return { tur: "yer", yer: sehirYeri(d, ek.id) };
   }
-  if (bulunan) return { tur: "yer", yer: bulunan.y.yer };
+  const yer = mekanla(bulunan?.y.yer, basliklar, ozetler);
+  if (yer) return { tur: "yer", yer };
   const ulke = o.konular.flatMap((k) => konuBul(k)?.ulkeler ?? [])[0];
   return ulke ? { tur: "ulke", ulke } : null;
 };
@@ -349,11 +403,15 @@ export const haritaOlaylari = (
   muhabirler: MuhabirNoktasi[],
   isler: HaritaIsi[],
   planda: (o: Olay) => { tarih: string; ad: string } | null,
+  /** Metinden yer çıkmayan olayın ülkesi (muhabirin hattından gelen haberde yazan muhabirin ülkesi). */
+  ulkesi: (o: Olay) => Ulke | undefined = () => undefined,
 ): HaritaOlayi[] => {
   const l: HaritaOlayi[] = [];
   for (const o of olaylar) {
     if (Date.parse(o.son) < simdi - saat * 3600_000 || Date.parse(o.son) > simdi + 3600_000) continue;
-    const y = olayYeri(o, d);
+    const u = olayYeri(o, d);
+    const muhabirin = u ? undefined : ulkesi(o);
+    const y: OlayYeri = u ?? (muhabirin ? { tur: "ulke", ulke: muhabirin } : null);
     if (!y) continue;
     const yer = y.tur === "yer" ? y.yer : undefined;
     const ulke = y.tur === "yer" ? y.yer.ulke : y.ulke;
@@ -776,4 +834,41 @@ export const akisOzeti = (l: AkisOlayi[]) => {
     beklenen: durum("beklenen"),
     enYogun: [...sehir.values()].sort((a, b) => b.n - a.n).slice(0, 5),
   };
+};
+
+/* --- Yer arama (haritadaki arama kutusu) --- */
+
+export interface YerSonucu {
+  anahtar: string;
+  ad: Yer["ad"];
+  konum: Konum;
+  tur: "ulke" | "sehir" | "mekan";
+  ulke: Ulke;
+}
+/** Ülke, şehir, kasaba ve mekân, üç dilde; baştan uyan önce. */
+export const yerAra = (q: string, d: Pick<Durum, "sehirler">, enCok = 7): YerSonucu[] => {
+  const n = normal(q.trim());
+  if (n.length < 2) return [];
+  const l: { s: YerSonucu; adlar: string[] }[] = [
+    ...(Object.keys(ULKE_HARITA) as Ulke[]).map((u) => {
+      const ad = { ar: metin(`u_${u}`, "ar"), tr: metin(`u_${u}`, "tr"), en: metin(`u_${u}`, "en") };
+      return { s: { anahtar: `u:${u}`, ad, konum: ULKE_HARITA[u].orta, tur: "ulke" as const, ulke: u }, adlar: [ad.ar, ad.tr, ad.en] };
+    }),
+    ...yerAdlari().map((y) => ({ s: { anahtar: y.yer.anahtar, ad: y.yer.ad, konum: y.yer.konum, tur: "sehir" as const, ulke: y.yer.ulke }, adlar: [y.yer.ad.ar, y.yer.ad.tr, ...y.adlar] })),
+    ...(d.sehirler ?? []).map((x) => sehirYeri(d, x.id)).filter((y) => !y.yaklasik).map((y) => ({ s: { anahtar: y.anahtar, ad: y.ad, konum: y.konum, tur: "sehir" as const, ulke: y.ulke }, adlar: Object.values(y.ad) })),
+    ...MEKANLAR.map((m) => {
+      const y = mekanYeri(m);
+      return { s: { anahtar: y.anahtar, ad: y.ad, konum: y.konum, tur: "mekan" as const, ulke: y.ulke }, adlar: [...m.ar, m.tr, ...m.en] };
+    }),
+  ];
+  const gorulen = new Set<string>();
+  return l
+    .map((x) => {
+      const i = Math.min(...x.adlar.map((a) => { const k = normal(a).replace(/^ال/, ""); const j = k.indexOf(n.replace(/^ال/, "")); return j < 0 ? 9 : j === 0 ? 0 : k[j - 1] === " " || k[j - 1] === "-" ? 1 : 9; }));
+      return { s: x.s, i };
+    })
+    .filter((x) => x.i < 9 && !gorulen.has(x.s.anahtar) && gorulen.add(x.s.anahtar))
+    .sort((a, b) => a.i - b.i)
+    .slice(0, enCok)
+    .map((x) => x.s);
 };

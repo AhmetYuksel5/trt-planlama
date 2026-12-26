@@ -11,6 +11,8 @@ async function ac(b, kisi, { gen = 1400, dil = "tr", saat = 24 } = {}) {
   const p = await b.newPage({ viewport: { width: gen, height: gen < 500 ? 844 : 900 } });
   p.hatalar = [];
   p.on("pageerror", (e) => p.hatalar.push(e.message));
+  // Sokak servisi ve yer araması testte dışarı çıkmaz.
+  await p.route(/openfreemap|nominatim/, (r) => r.abort());
   await p.goto(B + "surum.json");
   await p.evaluate(([k, d, s]) => { localStorage.clear(); localStorage.setItem("trt-planlama-oturum", k); localStorage.setItem("trt-planlama-dil", d); localStorage.setItem("trt-planlama-harita", JSON.stringify({ saat: s })); }, [kisi, dil, saat]);
   await p.goto("about:blank");
@@ -62,29 +64,37 @@ const olaySayisi = (p) => p.locator("[data-hr-olay]").count();
 
   // 4. Ülke: seçici ve haritada ülkeye basmak ülke kartını açar, harita ülkeye yakınlaşır.
   await p.click("[data-hr-onayar='dunya']");
-  await p.waitForTimeout(900);
-  const once = await p.locator("[data-hr-svg]").getAttribute("viewBox");
+  await p.waitForTimeout(2000);
+  const once = await p.locator("[data-hr-gl]").getAttribute("data-hr-zoom");
   await p.selectOption("[data-hr-ulke-sec]", "sudan");
-  await p.waitForTimeout(1000);
+  await p.waitForTimeout(2000);
   ok((await p.locator("[data-hr-ulke-karti='sudan']").count()) === 1, "seçiciyle Sudan kartı");
   ok((await p.locator("[data-hr-tur-sayi]").count()) > 0, "kartta türlere göre sayılar");
   ok((await p.locator("[data-hr-ulke-karti] [data-hr-olay]").count()) > 0, "kartta ülkenin olayları");
-  const sonra = await p.locator("[data-hr-svg]").getAttribute("viewBox");
-  ok(+sonra.split(" ")[2] < +once.split(" ")[2], "harita ülkeye yakınlaştı");
-  ok((await p.locator("path.secili-ulke").count()) >= 1, "seçili ülke vurgulu");
+  const sonra = await p.locator("[data-hr-gl]").getAttribute("data-hr-zoom");
+  ok(+sonra > +once, "harita ülkeye yakınlaştı");
   await p.click("[data-hr-geri]");
   await p.click("[data-hr-onayar='bolge']");
-  await p.waitForTimeout(900);
-  await p.locator("[data-hr-ulke-yolu='irak']").first().click({ position: { x: 20, y: 20 }, force: true }).catch(() => {});
+  await p.waitForTimeout(2000);
+  // Haritanın ortasının altı: Bölge görünümünde Mısır ile Sudan, işaretsiz bir nokta.
+  await p.evaluate(() => {
+    const c = document.querySelector("[data-hr-gl] canvas").getBoundingClientRect();
+    for (let dy = 0; dy < 160; dy += 12) for (let dx = -80; dx < 80; dx += 16) {
+      const [x, y] = [c.x + c.width / 2 + dx, c.y + c.height / 2 + dy];
+      if (document.elementFromPoint(x, y)?.tagName === "CANVAS") return void (window.__nokta = [x, y]);
+    }
+  });
+  const nokta = await p.evaluate(() => window.__nokta);
+  await p.mouse.click(nokta[0], nokta[1]);
   await p.waitForTimeout(900);
   const kart = await p.locator("[data-hr-ulke-karti]").getAttribute("data-hr-ulke-karti").catch(() => null);
   ok(!!kart, `haritada ülkeye basınca kart (${kart})`);
   ok(p.hatalar.length === 0, "sayfa hatası yok: " + p.hatalar.join(" | "));
   await p.close();
 
-  // 5. Gündemi görmeyen planlamacı: olay yok, yaklaşan var (takvimden).
+  // 5. Gündemi görmeyen planlamacı: olaylar yalnız muhabir hatlarından, yaklaşan takvimden.
   p = await ac(b, "pl1");
-  ok((await p.locator("[data-hr-liste='olay']").count()) === 0, "gündemi görmeyende olay akışı yok");
+  ok((await p.locator("[data-hr-katman='olay']").count()) === 0, "gündemi görmeyende gündem katmanı yok");
   await p.click("[data-hr-liste='yaklasan']");
   await p.waitForTimeout(300);
   const ykPl = await p.$$eval("[data-hr-yaklasan]", (a) => a.map((x) => x.innerText));

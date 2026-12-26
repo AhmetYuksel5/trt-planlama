@@ -95,11 +95,11 @@ export function FormAlt({ kapat, kaydet, devre = false, kaydetMetni }: { kapat: 
 }
 
 /** Haber türü seçici: adı terim, tanımı seçenek metninde. */
-export function BicimSecici({ deger, degistir }: { deger: Bicim; degistir: (b: Bicim) => void }) {
+export function BicimSecici({ deger, degistir, secenekler = BICIMLER }: { deger: Bicim; degistir: (b: Bicim) => void; secenekler?: readonly Bicim[] }) {
   const { t } = useDil();
   return (
     <select value={deger} onChange={(e) => degistir(e.target.value as Bicim)} data-paket-bicim>
-      {BICIMLER.map((b) => (
+      {secenekler.map((b) => (
         <option key={b} value={b}>
           {t(BICIM_ADI(b))}
         </option>
@@ -261,10 +261,8 @@ export function MuhabirSecici({ deger, degistir, bosEtiket, ic = true, output = 
 
 /* `sonra`: belgede "altına ekle" denen satır; yeni kayıt onun arkasına giriyor. */
 export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { plan: NextDayPlan; planBaslikId?: string; mevcut?: Gelisme; sonra?: string; kapat: () => void }) {
-  const { t, ad } = useDil();
-  const v = useVeri();
   const ben = useBen();
-  const [f, setF] = useState({
+  const [f, setF] = useState<GelismeFormAlanlari>({
     yer: mevcut?.yer ?? "",
     metin: mevcut?.metin ?? "",
     onerenId: mevcut?.onerenId ?? "",
@@ -281,8 +279,6 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
     program: mevcut?.program?.length ? mevcut.program : [{ saat: "", olay: "" }],
   });
   const program = f.schedule ? f.program.map((x) => ({ saat: x.saat, olay: x.olay.trim() })).filter((x) => x.olay) : [];
-  const telefon = useTelefon();
-  const ref = useFormaKay(telefon);
   const kaydet = () => {
     if (!ben || !f.metin.trim()) return;
     gelismeKaydet(ben, {
@@ -307,28 +303,87 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
     }, sonra);
     kapat();
   };
+  return (
+    <GelismeAlanlari
+      f={f}
+      degistir={(g) => setF((x) => ({ ...x, ...g }))}
+      ust={!mevcut && planBaslikId ? <OneridenAl plan={plan} planBaslikId={planBaslikId} eklendi={kapat} /> : undefined}
+      kapat={kapat}
+      kaydet={kaydet}
+      devre={!f.metin.trim()}
+    />
+  );
+}
+
+/*
+ * Gelişme formunun alanları: Next Day'in gelişmesi ve Weekly'nin gün gün gelişmesi aynı formu çiziyor
+ * (kullanıcı: ikisi tamamen aynı olsun; ayrı yazılmış iki form her değişiklikte ayrışıyordu). Kayıt çağıranda.
+ */
+export interface GelismeFormAlanlari {
+  yer: string;
+  metin: string;
+  onerenId: string;
+  tarih: string;
+  saat: string;
+  ulaySot: boolean;
+  inhouse: boolean;
+  muhabirler: { kisiId: string; yer?: string }[];
+  teams: Team[];
+  not: string;
+  schedule: boolean;
+  program: ProgramSatiri[];
+}
+export function GelismeAlanlari({
+  f,
+  degistir,
+  bas,
+  ust,
+  tarihAlani,
+  notAlani,
+  ek,
+  tbc,
+  kapat,
+  kaydet,
+  devre,
+}: {
+  f: GelismeFormAlanlari;
+  degistir: (g: Partial<GelismeFormAlanlari>) => void;
+  /** Weekly'de kart dışından açılan formun gün, dosya ve PKG seçimi. */
+  bas?: ReactNode;
+  ust?: ReactNode;
+  /** Weekly'de tarih haftanın günlerinden seçilir. */
+  tarihAlani?: ReactNode;
+  notAlani?: ReactNode;
+  ek?: ReactNode;
+  /** Weekly'nin "muhabir belli değil" kalmış kalemi: seçici TBC'yi gösterir, kaldırılabilir. */
+  tbc?: { secili: boolean; degistir: (x: boolean) => void };
+  kapat: () => void;
+  kaydet: () => void;
+  devre: boolean;
+}) {
+  const { t, ad } = useDil();
+  const v = useVeri();
+  const telefon = useTelefon();
+  const ref = useFormaKay(telefon);
   const yerAlani = (
     <label>
       {t("yer")}
-      <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", ciktiDili())} />
+      <input {...icerikAlani} value={f.yer} onChange={(e) => degistir({ yer: e.target.value })} placeholder={metin("yerIpucu", ciktiDili())} />
     </label>
   );
   const metinAlani = (
     <>
       <label>
         {t("gelismeMetni")}
-        <textarea {...icerikAlani} value={f.metin} onChange={(e) => setF({ ...f, metin: e.target.value })} data-gelisme-metni />
+        <textarea {...icerikAlani} value={f.metin} onChange={(e) => degistir({ metin: e.target.value })} data-gelisme-metni />
       </label>
-      <YzKisalt metin={f.metin} degistir={(m) => setF((x) => ({ ...x, metin: m }))} />
+      <YzKisalt metin={f.metin} degistir={(m) => degistir({ metin: m })} />
     </>
   );
   return (
     <div className="form form-kutu" ref={ref}>
-      {!mevcut && planBaslikId && (
-        <div className="form-ust-uc">
-          <OneridenAl plan={plan} planBaslikId={planBaslikId} eklendi={kapat} />
-        </div>
-      )}
+      {bas}
+      {ust && <div className="form-ust-uc">{ust}</div>}
       {telefon ? (
         <>
           {metinAlani}
@@ -344,21 +399,21 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
       <div className="satir">
         <label>
           {t("tarih")}
-          <TarihGirdisi value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} data-gelisme-tarih />
+          {tarihAlani ?? <TarihGirdisi value={f.tarih} onChange={(e) => degistir({ tarih: e.target.value })} data-gelisme-tarih />}
         </label>
         <label>
           {t("saat")}
-          <SaatGirdisi value={f.saat} onChange={(e) => setF({ ...f, saat: e.target.value })} data-gelisme-saat />
+          <SaatGirdisi value={f.saat} onChange={(e) => degistir({ saat: e.target.value })} data-gelisme-saat />
         </label>
         <label className="onay-satiri">
-          <input type="checkbox" checked={f.ulaySot} onChange={(e) => setF({ ...f, ulaySot: e.target.checked })} data-gelisme-ulaysot /> {t("bc_ulaySot")}
+          <input type="checkbox" checked={f.ulaySot} onChange={(e) => degistir({ ulaySot: e.target.checked })} data-gelisme-ulaysot /> {t("bc_ulaySot")}
         </label>
         <label className="onay-satiri">
-          <input type="checkbox" checked={f.inhouse} onChange={(e) => setF({ ...f, inhouse: e.target.checked })} data-gelisme-inhouse /> {t("gelismeInhouse")}
+          <input type="checkbox" checked={f.inhouse} onChange={(e) => degistir({ inhouse: e.target.checked })} data-gelisme-inhouse /> {t("gelismeInhouse")}
         </label>
         <label>
           {t("onerenMuhabir")}
-          <MuhabirSecici deger={f.onerenId} degistir={(id) => setF({ ...f, onerenId: id })} bosEtiket={t("yok")} ic={false} />
+          <MuhabirSecici deger={f.onerenId} degistir={(id) => degistir({ onerenId: id })} bosEtiket={t("yok")} ic={false} />
         </label>
       </div>
       <div className="form">
@@ -374,26 +429,35 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
                   value={m.yer ?? ""}
                   placeholder={sehirAr(kisiBul(v, m.kisiId)?.sehir)}
                   aria-label={t("yer")}
-                  onChange={(e) => setF((x) => ({ ...x, muhabirler: x.muhabirler.map((y) => (y.kisiId === m.kisiId ? { ...y, yer: e.target.value } : y)) }))}
+                  onChange={(e) => degistir({ muhabirler: f.muhabirler.map((y) => (y.kisiId === m.kisiId ? { ...y, yer: e.target.value } : y)) })}
                 />
-                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => setF((x) => ({ ...x, muhabirler: x.muhabirler.filter((y) => y.kisiId !== m.kisiId) }))} title={t("cikar")} aria-label={t("cikar")}>
+                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => degistir({ muhabirler: f.muhabirler.filter((y) => y.kisiId !== m.kisiId) })} title={t("cikar")} aria-label={t("cikar")}>
                   ×
                 </button>
               </div>
             ))}
           </div>
         )}
-        <MuhabirSecici deger="" degistir={(id) => id && setF((x) => (x.muhabirler.some((y) => y.kisiId === id) ? x : { ...x, muhabirler: [...x.muhabirler, { kisiId: id }] }))} bosEtiket={t("muhabirAta")} />
+        <MuhabirSecici
+          tbc={!!tbc && !f.muhabirler.length}
+          deger={tbc?.secili && !f.muhabirler.length ? TBC_SECIMI : ""}
+          degistir={(id) => {
+            if (id === TBC_SECIMI || (!id && tbc)) tbc?.degistir(!!id);
+            else if (id && !f.muhabirler.some((y) => y.kisiId === id)) degistir({ muhabirler: [...f.muhabirler, { kisiId: id }] });
+          }}
+          bosEtiket={t("muhabirAta")}
+        />
       </div>
-      <TeamsAlani teams={f.teams} degistir={(teams) => setF((y) => ({ ...y, teams }))} />
+      <TeamsAlani teams={f.teams} degistir={(teams) => degistir({ teams })} />
       {/* Weekly kaleminden gelen sarı not (aylık olayın konuk, grafik, kategori…); yeni gelişmede de yazılabilir. */}
       <label>
         {t("kalemNotu")}
-        <textarea {...icerikAlani} value={f.not} onChange={(e) => setF((y) => ({ ...y, not: e.target.value }))} data-gelisme-not-alani />
+        {notAlani ?? <textarea {...icerikAlani} value={f.not} onChange={(e) => degistir({ not: e.target.value })} data-gelisme-not-alani />}
       </label>
-      <ScheduleAlani acik={f.schedule} program={f.program} degistir={(schedule, program) => setF((y) => ({ ...y, schedule, program }))} />
+      <ScheduleAlani acik={f.schedule} program={f.program} degistir={(schedule, program) => degistir({ schedule, program })} />
       </FormAyrintilari>
-      <FormAlt kapat={kapat} kaydet={kaydet} devre={!f.metin.trim()} />
+      {ek}
+      <FormAlt kapat={kapat} kaydet={kaydet} devre={devre} />
     </div>
   );
 }
@@ -588,7 +652,6 @@ export function OneridenAl({ plan, planBaslikId, eklendi }: { plan: NextDayPlan;
 }
 
 export function CanliFormu({ plan, planBaslikId, mevcut, kapat }: { plan: NextDayPlan; planBaslikId?: string; mevcut?: CanliYayin; kapat: () => void }) {
-  const { t } = useDil();
   const ben = useBen();
   const [f, setF] = useState({
     konu: mevcut?.konu ?? "",
@@ -605,30 +668,46 @@ export function CanliFormu({ plan, planBaslikId, mevcut, kapat }: { plan: NextDa
     canliKaydet(ben, { id: mevcut?.id, planId: plan.id, planBaslikId, ...f, saatGmt: saat, muhabirId: f.muhabirId || undefined });
     kapat();
   };
+  return <CanliAlanlari f={f} degistir={(g) => setF((x) => ({ ...x, ...g }))} kapat={kapat} kaydet={kaydet} devre={!f.konu.trim() || saat === null} />;
+}
+
+/* Canlı yayın formunun alanları: Next Day ve Weekly ortak (GelismeAlanlari gibi). */
+export interface CanliFormAlanlari {
+  konu: string;
+  aciklama: string;
+  yer: string;
+  tarih: string;
+  saatGmt: string;
+  muhabirId: string;
+  notlar: string;
+}
+export function CanliAlanlari({ f, degistir, tarihAlani, ek, kapat, kaydet, devre }: { f: CanliFormAlanlari; degistir: (g: Partial<CanliFormAlanlari>) => void; tarihAlani?: ReactNode; ek?: ReactNode; kapat: () => void; kaydet: () => void; devre: boolean }) {
+  const { t } = useDil();
+  const saat = saatCoz(f.saatGmt);
   return (
     <div className="form form-kutu">
       <div className="satir">
         <label>
           {t("etkinlikAdi")}
-          <input {...icerikAlani} value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} />
+          <input {...icerikAlani} data-canli-konu value={f.konu} onChange={(e) => degistir({ konu: e.target.value })} />
         </label>
         <label>
           {t("yer")}
-          <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={metin("yerIpucu", ciktiDili())} />
+          <input {...icerikAlani} data-canli-yer value={f.yer} onChange={(e) => degistir({ yer: e.target.value })} placeholder={metin("yerIpucu", ciktiDili())} />
         </label>
       </div>
       <div className="satir">
         <label>
           {t("tarih")}
-          <TarihGirdisi value={f.tarih} onChange={(e) => setF({ ...f, tarih: e.target.value })} />
+          {tarihAlani ?? <TarihGirdisi value={f.tarih} onChange={(e) => degistir({ tarih: e.target.value })} />}
         </label>
         <label>
           {t("saatGmt")}
           {/* Düz yazı: kurum "14G", "1430" diye yazıyor; saat kutusu dakikasız saati boş sayıyordu. */}
           <input
             value={f.saatGmt}
-            onChange={(e) => setF({ ...f, saatGmt: e.target.value })}
-            onBlur={() => saat && setF({ ...f, saatGmt: saat })}
+            onChange={(e) => degistir({ saatGmt: e.target.value })}
+            onBlur={() => saat && degistir({ saatGmt: saat })}
             placeholder={metin("saatYerTutucu", "tr")}
             aria-invalid={saat === null || undefined}
             data-canli-saat
@@ -636,18 +715,19 @@ export function CanliFormu({ plan, planBaslikId, mevcut, kapat }: { plan: NextDa
         </label>
         <label>
           {t("muhabir")}
-          <MuhabirSecici deger={f.muhabirId} degistir={(id) => setF({ ...f, muhabirId: id })} bosEtiket={t("yok")} />
+          <MuhabirSecici deger={f.muhabirId} degistir={(id) => degistir({ muhabirId: id })} bosEtiket={t("yok")} />
         </label>
       </div>
       <label>
         {t("aciklama")}
-        <input {...icerikAlani} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
+        <input {...icerikAlani} value={f.aciklama} onChange={(e) => degistir({ aciklama: e.target.value })} />
       </label>
       <label>
         {t("yayinNotlari")}
-        <input {...icerikAlani} value={f.notlar} onChange={(e) => setF({ ...f, notlar: e.target.value })} />
+        <input {...icerikAlani} value={f.notlar} onChange={(e) => degistir({ notlar: e.target.value })} />
       </label>
-      <FormAlt kapat={kapat} kaydet={kaydet} devre={!f.konu.trim() || saat === null} />
+      {ek}
+      <FormAlt kapat={kapat} kaydet={kaydet} devre={devre} />
     </div>
   );
 }
@@ -698,16 +778,7 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
   // Paketin yeri: başlığın PKG'si ya da başlığın içindeki daha özel konunun (gelişmenin) hemen altı.
   // Başlıksız (متابعات) paketin altına girebileceği gelişme yok: takip gelişmesinin altı çizilmiyor.
   const gelismeler = planBaslikId ? v.gelismeler.filter((g) => g.planId === plan.id && g.planBaslikId === planBaslikId) : [];
-  /* Muhabir seçilince şehir onun şehrine geliyor; çıktıdaki "ŞEHİR /" çoğu zaman muhabirin yeri. TBC kalkıyor. */
-  const muhabirSec = (id: string) => {
-    if (id === TBC_SECIMI) return setF({ ...f, inhouse: false, muhabirId: "", muhabirTbc: true });
-    if (id === INHOUSE_SECIMI) return setF({ ...f, inhouse: true, muhabirId: "", muhabirTbc: false });
-    const k = v.kisiler.find((x) => x.id === id);
-    setF({ ...f, inhouse: false, muhabirId: id, sehir: k?.sehir ?? f.sehir, muhabirTbc: false });
-  };
   const yer = f.diger && !f.inhouse ? f.yer.trim() : "";
-  const telefon = useTelefon();
-  const ref = useFormaKay(telefon);
   const kaydet = () => {
     if (!ben || !f.baslik.trim() || (f.diger && !f.inhouse && !yer)) return;
     const id = paketKaydet(ben, {
@@ -738,6 +809,85 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
     if (id && !mevcut) kaydedildi?.(id);
     kapat();
   };
+  return (
+    <PaketAlanlari
+      f={f}
+      degistir={(g) => setF((x) => ({ ...x, ...g }))}
+      gelismeler={gelismeler.map((g) => ({ id: g.id, ad: g.metin }))}
+      gelismeBelli={!!gelismeId}
+      kapat={kapat}
+      kaydet={kaydet}
+      devre={!f.baslik.trim() || (f.diger && !yer)}
+    />
+  );
+}
+
+/* PKG formunun alanları: Next Day ve Weekly ortak (GelismeAlanlari gibi). */
+export interface PaketFormAlanlari {
+  baslik: string;
+  sehir: Sehir;
+  diger: boolean;
+  yer: string;
+  muhabirId: string;
+  aciklama: string;
+  tur: IcerikTuru;
+  bicim: Bicim;
+  teslimGun: string;
+  teslimSaat: string;
+  yayin: string;
+  sahaGerekli: boolean;
+  slug: string;
+  muhabirTbc: boolean;
+  yapimTbc: boolean;
+  not: string;
+  gelismeId: string;
+  inhouse: boolean;
+  inhouseAdi: string;
+}
+export function PaketAlanlari({
+  f,
+  degistir,
+  gelismeler,
+  gelismeBelli = false,
+  ust,
+  ekMuhabirler,
+  notAlani,
+  teslimAlani,
+  bicimler,
+  ek,
+  kapat,
+  kaydet,
+  devre,
+}: {
+  f: PaketFormAlanlari;
+  degistir: (g: Partial<PaketFormAlanlari>) => void;
+  /** "Planda yeri": paketin altına girebileceği gelişmeler. */
+  gelismeler: { id: string; ad: string }[];
+  /** Gelişmenin kendi "PKG ekle"sinden açıldı: yeri belli, ayrıntılar bu yüzden açılmaz. */
+  gelismeBelli?: boolean;
+  ust?: ReactNode;
+  /** Weekly'nin birden çok muhabirli eski kalemi: öbürleri seçicinin altında. */
+  ekMuhabirler?: ReactNode;
+  notAlani?: ReactNode;
+  /** Weekly'nin günsüz (stok) kaleminde teslim günü ayrı alan. */
+  teslimAlani?: ReactNode;
+  bicimler?: readonly Bicim[];
+  ek?: ReactNode;
+  kapat: () => void;
+  kaydet: () => void;
+  devre: boolean;
+}) {
+  const { t } = useDil();
+  const v = useVeri();
+  const telefon = useTelefon();
+  const ref = useFormaKay(telefon);
+  /* Muhabir seçilince şehir onun şehrine geliyor; çıktıdaki "ŞEHİR /" çoğu zaman muhabirin yeri. TBC kalkıyor. */
+  const muhabirSec = (id: string) => {
+    if (id === TBC_SECIMI) return degistir({ inhouse: false, muhabirId: "", muhabirTbc: true });
+    if (id === INHOUSE_SECIMI) return degistir({ inhouse: true, muhabirId: "", muhabirTbc: false });
+    const k = v.kisiler.find((x) => x.id === id);
+    degistir({ inhouse: false, muhabirId: id, sehir: k?.sehir ?? f.sehir, muhabirTbc: false });
+  };
   const muhabirAlani = (
         <div className="muhabir-sutunu">
           <label>
@@ -747,9 +897,10 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
           {f.inhouse && (
             <label>
               {t("inhouseHazirlayan")}
-              <input {...icerikAlani} value={f.inhouseAdi} onChange={(e) => setF({ ...f, inhouseAdi: e.target.value })} data-inhouse-adi />
+              <input {...icerikAlani} value={f.inhouseAdi} onChange={(e) => degistir({ inhouseAdi: e.target.value })} data-inhouse-adi />
             </label>
           )}
+          {ekMuhabirler}
         </div>
   );
   const ozellikAlanlari = (
@@ -757,7 +908,7 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
         {!f.inhouse && (
         <label>
           {t("sehirUlke")}
-          <select value={f.diger ? DIGER : f.sehir} onChange={(e) => setF(e.target.value === DIGER ? { ...f, diger: true } : { ...f, diger: false, sehir: e.target.value as Sehir })} data-paket-sehir>
+          <select value={f.diger ? DIGER : f.sehir} onChange={(e) => degistir(e.target.value === DIGER ? { diger: true } : { diger: false, sehir: e.target.value as Sehir })} data-paket-sehir>
             {sehirListesi().map((s) => (
               <option key={s} value={s}>
                 {sehirAdi(s)}
@@ -770,12 +921,12 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
         {f.diger && !f.inhouse && (
           <label>
             {t("sehirDigerAdi")}
-            <input {...icerikAlani} value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={ct("الدوحة")} autoFocus data-paket-yer />
+            <input {...icerikAlani} value={f.yer} onChange={(e) => degistir({ yer: e.target.value })} placeholder={ct("الدوحة")} autoFocus data-paket-yer />
           </label>
         )}
         <label>
           {t("tur")}
-          <select value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value as IcerikTuru })}>
+          <select value={f.tur} onChange={(e) => degistir({ tur: e.target.value as IcerikTuru })} data-paket-tur>
             {SECILEN_TURLER.map((x) => (
               <option key={x} value={x}>
                 {t(TUR_ADI[x])}
@@ -785,18 +936,19 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
         </label>
         <label>
           {t("haberTuru")}
-          <BicimSecici deger={f.bicim} degistir={(b) => setF({ ...f, bicim: b })} />
+          <BicimSecici secenekler={bicimler} deger={f.bicim} degistir={(b) => degistir({ bicim: b })} />
         </label>
     </>
   );
   return (
     <div className="form form-kutu" ref={ref}>
+      {ust}
       <label>
         {t("paketBasligi")}
-        <input {...icerikAlani} value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} data-paket-strap />
+        <input {...icerikAlani} value={f.baslik} onChange={(e) => degistir({ baslik: e.target.value })} data-paket-strap />
       </label>
       {/* Paketin TBC'si başlığının altında: muhabirin altında dururken muhabir belli değil diye okunuyordu. */}
-      <TbcKutusu secili={f.yapimTbc} degistir={(x) => setF({ ...f, yapimTbc: x })} />
+      <TbcKutusu secili={f.yapimTbc} degistir={(x) => degistir({ yapimTbc: x })} />
       {telefon ? (
         muhabirAlani
       ) : (
@@ -805,20 +957,20 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
           {ozellikAlanlari}
         </div>
       )}
-      <FormAyrintilari telefon={telefon} acik={!!(f.diger || f.aciklama || f.not || f.teslimSaat || f.yayin || f.slug || f.sahaGerekli || (f.gelismeId && !gelismeId))}>
+      <FormAyrintilari telefon={telefon} acik={!!(f.diger || f.aciklama || f.not || f.teslimSaat || f.yayin || f.slug || f.sahaGerekli || (f.gelismeId && !gelismeBelli))}>
         {telefon && <div className="satir">{ozellikAlanlari}</div>}
       <label>
         {t("kisaAciklama")}
-        <textarea {...icerikAlani} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
+        <textarea {...icerikAlani} value={f.aciklama} onChange={(e) => degistir({ aciklama: e.target.value })} />
       </label>
       {gelismeler.length > 0 && (
         <label>
           {t("paketinYeri")}
-          <select value={f.gelismeId} onChange={(e) => setF({ ...f, gelismeId: e.target.value })} data-paket-gelisme>
+          <select value={f.gelismeId} onChange={(e) => degistir({ gelismeId: e.target.value })} data-paket-gelisme>
             <option value="">{t("baslikPkgAltinda")}</option>
             {gelismeler.map((g) => (
               <option key={g.id} value={g.id}>
-                {g.metin.length > 70 ? `${g.metin.slice(0, 70)}…` : g.metin}
+                {g.ad.length > 70 ? `${g.ad.slice(0, 70)}…` : g.ad}
               </option>
             ))}
           </select>
@@ -826,31 +978,34 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
       )}
       <label>
         {t("not")}
-        <input dir="auto" value={f.not} onChange={(e) => setF({ ...f, not: e.target.value })} data-paket-form-notu />
+        {notAlani ?? <input dir="auto" value={f.not} onChange={(e) => degistir({ not: e.target.value })} data-paket-form-notu />}
       </label>
       <div className="satir">
+        {teslimAlani ?? (
         <label>
           {t("teslim")}
           <span className="tarih-saat-girdisi">
-            <TarihGirdisi value={f.teslimGun} onChange={(e) => setF({ ...f, teslimGun: e.target.value })} data-paket-teslim-gun />
-            <SaatGirdisi value={f.teslimSaat} onChange={(e) => setF({ ...f, teslimSaat: e.target.value })} aria-label={t("saat")} data-paket-teslim-saat />
+            <TarihGirdisi value={f.teslimGun} onChange={(e) => degistir({ teslimGun: e.target.value })} data-paket-teslim-gun />
+            <SaatGirdisi value={f.teslimSaat} onChange={(e) => degistir({ teslimSaat: e.target.value })} aria-label={t("saat")} data-paket-teslim-saat />
           </span>
         </label>
+        )}
         <label>
           {t("yayinSaati")}
-          <SaatGirdisi value={f.yayin} onChange={(e) => setF({ ...f, yayin: e.target.value })} />
+          <SaatGirdisi value={f.yayin} onChange={(e) => degistir({ yayin: e.target.value })} />
         </label>
         <label>
           {t("slug")}
-          <input value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value.toLocaleUpperCase("en") })} placeholder="GAZA-HEALTH-PKG-OH" dir="ltr" />
+          <input value={f.slug} onChange={(e) => degistir({ slug: e.target.value.toLocaleUpperCase("en") })} placeholder="GAZA-HEALTH-PKG-OH" dir="ltr" />
         </label>
       </div>
       <label className="secim">
-        <input type="checkbox" checked={f.sahaGerekli} onChange={(e) => setF({ ...f, sahaGerekli: e.target.checked })} />
+        <input type="checkbox" checked={f.sahaGerekli} onChange={(e) => degistir({ sahaGerekli: e.target.checked })} />
         {t("sahaGerekli")}
       </label>
       </FormAyrintilari>
-      <FormAlt kapat={kapat} kaydet={kaydet} devre={!f.baslik.trim() || (f.diger && !yer)} />
+      {ek}
+      <FormAlt kapat={kapat} kaydet={kaydet} devre={devre} />
     </div>
   );
 }

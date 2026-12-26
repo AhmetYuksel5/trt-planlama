@@ -89,27 +89,19 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator('[data-toplanti-kalem="yp-1"]').first().click(); await p.keyboard.press("1"); await p.waitForTimeout(300);
   ok((await kalem("yp-1")).karar === "kabul", "paket önerisi klavyeyle kabul edildi");
 
-  // Gelişme pakete dönünce kararı sıfırlanır (düzenleyen planlamacı; yukarısı karar veren yönetici).
+  // Karttaki gelişme formu Next Day'inki: PKG kutusu yok, paket satırın PKG simgesinden (düzenleyen planlamacı).
   await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "pl1"));
   await planAc();
   await p.locator('[data-kalem="yg-kabul"]').first().getByRole("button", { name: "Düzenle" }).first().click(); await p.waitForTimeout(400);
-  const pkgAc = p.locator("[data-kalem-pkg-dugmesi]").first();
-  if (await pkgAc.count()) { await pkgAc.click(); await p.waitForTimeout(200); }
-  const strap = p.locator("[data-kalem-strap]").first();
-  ok((await strap.count()) === 1, "kalem formunda PKG açılıyor");
-  if (await strap.count()) {
-    await strap.fill("تقرير جديد");
-    await p.locator(".form-alt button:not(.dugme-ikincil)").last().click(); await p.waitForTimeout(500);
-    const x = await kalem("yg-kabul");
-    ok(x.paketBasligi === "تقرير جديد" && x.karar === "bekliyor", "gelişme pakete dönünce karar yeniden bekliyor: " + x.karar);
-  }
+  ok((await p.locator("[data-kalem-pkg-dugmesi]").count()) === 0 && (await p.locator('[data-kalem-formu="gelisme"]').count()) === 1, "kartta gelişme formu, PKG kutusuz");
+  await p.locator("[data-kalem-formu] .form-alt button").first().click();
 
   // Gözden geçirme ve kesinleşme.
   await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); for (const h of d.haftalik) for (const x of h.kalemler) if (["yp-2", "yg-kabul"].includes(x.id)) x.karar = "kabul"; localStorage.setItem(k, JSON.stringify(d)); }, K);
   await git("#/haftalik/" + id.hid);
   await p.locator("[data-gozden-ac]").first().click(); await p.waitForTimeout(400);
   const gr = p.locator('[data-gozden-grup="gelisme"]');
-  ok((await gr.locator("[data-gozden-kalem]").count()) === 1 && (await gr.innerText()).includes("ملاحظة الاجتماع"), "gözden geçirmede Gelişmeler grubu, notuyla");
+  ok((await gr.locator("[data-gozden-kalem]").count()) === 2 && (await gr.innerText()).includes("ملاحظة الاجتماع"), "gözden geçirmede Gelişmeler grubu, notuyla");
   ok((await gr.locator("select").count()) === 0, "gelişmede karar seçimi yok");
   await resim("gozden");
   await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(800);

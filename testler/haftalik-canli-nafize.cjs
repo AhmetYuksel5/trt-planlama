@@ -42,10 +42,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator(`[data-hf-canli-ekle="${ids.tarih}"] button`).first().click();
   let f = p.locator("dialog[open] [data-hf-canli-formu]");
   ok(await f.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().isDisabled(), "konusuz kaydedilmez");
-  await f.locator("[data-hf-canli-konu]").fill("القمة الخليجية");
-  await f.locator("[data-hf-canli-yer]").fill("الدوحة");
-  await f.locator("[data-hf-canli-saat]").fill("1500");
-  await f.locator("[data-hf-canli-saat]").blur();
+  await f.locator("[data-canli-konu]").fill("القمة الخليجية");
+  await f.locator("[data-canli-yer]").fill("الدوحة");
+  await f.locator("[data-canli-saat]").fill("1500");
+  await f.locator("[data-canli-saat]").blur();
   await f.locator("[data-hf-canli-dosya]").selectOption(ids.baslikId);
   await f.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
   await p.waitForTimeout(400);
@@ -68,7 +68,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Dosyalı canlı dosya kartının "Canlı yayınlar" bölümünde (Next Day'in başlık kartı gibi).
   await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
   const canliMetni = await p.locator(`[data-dosya-karti="${ids.baslikId}"] [data-dosya-canlilar]`).first().innerText();
-  ok(canliMetni.includes("الدوحة / القمة الخليجية / 15:00G"), "plan ekranında canlı dosya kartının canlı bölümünde");
+  ok(canliMetni.includes("الدوحة / القمة الخليجية / 15G"), "plan ekranında canlı dosya kartının canlı bölümünde");
   // Dosyalı nafize doğrudan dosyanın altında, "الملف:" satırı olmadan (kullanıcı)
   const dosyaCn = p.locator(`[data-hf-gun="${ids.tarih}"][data-hf-dosya="${ids.baslikId}"] [data-hf-dosya-cn="${ids.baslikId}"]`).first();
   const dm = await dosyaCn.innerText().catch(() => "");
@@ -80,7 +80,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const cikti = await p.locator(`article.cikti [data-hf-gun-cn="${ids.tarih}"]:not([data-hf-dosya-cn])`).first().innerText();
   const ciktiDosya = await p.locator(`article.cikti [data-hf-dosya="${ids.baslikId}"] [data-hf-dosya-cn]`).first().innerText().catch(() => "");
   ok(ciktiDosya.includes("سامر خليل") && !ciktiDosya.includes("الملف"), "çıktıda nafize dosyanın altında");
-  ok(cikti.includes("الدوحة / القمة الخليجية / 15:00G"), "çıktıda canlı satırı");
+  ok(cikti.includes("الدوحة / القمة الخليجية / 15G"), "çıktıda canlı satırı");
   ok(/التوقيت: 09:00G/.test(ciktiDosya) && /المكان: استوديو 2/.test(ciktiDosya) && /المذيع: سامر خليل/.test(ciktiDosya) && /الضيف: محمد علي/.test(ciktiDosya), "çıktıda nafize biçimi (Next Day'inki)");
 
   // Belgede düzenleme düğmeleri

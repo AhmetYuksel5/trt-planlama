@@ -60,10 +60,16 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   // Öneri işareti eski tasarımda da var (kullanıcı: plandaki kaydın önerisi her görünümde); kişi çipi yok.
   ok((await p.locator(".baslik-karti [data-kisi-cipi]").count()) === 0 && (await p.locator("[data-plan-oneri]").count()) > 0, "anahtar kapalıyken kişi çipi yok, öneri işareti var");
 
-  // Weekly kaleminde kişi çipi.
+  // Weekly'nin PKG satırında kişi çipi (gelişmenin muhabiri Next Day'deki gibi satırda yazıyla).
   const h = d.haftalik.find((x) => x.kalemler.some((k) => k.muhabirler.length));
+  await p.evaluate(([k, id]) => {
+    const x = JSON.parse(localStorage.getItem(k));
+    x.haftalik.find((y) => y.id === id).kalemler.find((y) => y.tarih && y.muhabirler.length).paketIstendi = true;
+    localStorage.setItem(k, JSON.stringify(x));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+  }, ["trt-planlama-v25", h.id]);
   await gir("pl2", "#/haftalik/" + h.id);
-  ok((await p.locator("[data-kalem] [data-kisi-cipi]").count()) > 0, "Weekly kaleminde kişi çipi");
+  ok((await p.locator(".dosya-grubu [data-kisi-cipi]").count()) > 0, "Weekly dosya kartında kişi çipi");
 
   // Muhabirin "Şimdi"si: sırası bizde olan öneri; izin kaydı rozeti değiştiriyor.
   const muh = d.oneriler.find((o) => o.id === bek.oneriId).muhabirId;

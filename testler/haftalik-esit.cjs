@@ -49,10 +49,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Kalemi düzenle: saat, muhabir ve yeri, Teams, Schedule.
   await p.locator("[data-kalem='es-1'] .islemler button[title='Düzenle']").click();
   let form = p.locator(".dosya-grubu .form-kutu").first();
-  await form.locator("[data-kalem-saat]").fill("12:00");
-  await form.locator("[data-kalem-saat]").press("Tab");
-  await form.locator("select").filter({ has: p.locator(`option[value="${ids.m1}"]`) }).first().selectOption(ids.m1);
-  await form.locator(`[data-kalem-muhabir-yer="${ids.m1}"]`).fill("رفح");
+  await form.locator("[data-gelisme-saat]").fill("12:00");
+  await form.locator("[data-gelisme-saat]").press("Tab");
+  await form.locator("select").filter({ has: p.locator("option", { hasText: "Muhabir ata" }) }).first().selectOption(ids.m1);
+  await form.locator("[data-gelisme-muhabirleri] input").first().fill("رفح");
   await form.locator("[data-teams-ad]").fill("فريق تجريبي");
   await form.locator("[data-teams-ekle]").click();
   await form.locator("[data-schedule-kutusu]").check();
@@ -72,19 +72,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // Hızlı ekleme satırı: "YER / metin" + Enter.
   // Next Day'in kartındaki gibi yalnız telefonda.
-  ok(!(await grupX().locator("[data-hf-hizli-ekle]").isVisible()), "masaüstünde hızlı satır yok");
+  ok(!(await grupX().locator("[data-hizli-gelisme] input").isVisible()), "masaüstünde hızlı satır yok");
   const masaustu = p.viewportSize();
   await p.setViewportSize({ width: 390, height: 844 });
-  const hizli = grupX().locator("[data-hf-hizli-ekle]");
+  const hizli = grupX().locator("[data-hizli-gelisme] input");
   await hizli.fill("القدس / تطور سريع");
   await hizli.press("Enter");
   await p.waitForTimeout(400);
   h = (await oku()).haftalik.find((x) => x.id === ids.hid);
   ok(h.kalemler.some((k) => k.metin === "تطور سريع" && k.yer === "القدس" && k.baslikId === ids.x && k.tarih === ids.gun), "hızlı ekleme kalem açtı");
-  // "/" menüsü
-  await hizli.fill("/");
-  ok((await grupX().locator("[data-hizli-secenek]").count()) >= 4, "hızlı ekleme '/' menüsü");
-  await hizli.press("Escape");
   await p.setViewportSize(masaustu);
 
   // Dosyanın muhabiri (yer, not) ve LIVE.

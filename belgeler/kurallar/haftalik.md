@@ -240,18 +240,31 @@
   çıkar), paylaş, yukarı/aşağı (`dosyaSurukle`), günden çıkar (`haftaDosyaCikar`: paketi ya da Next Day'e geçmiş
   kaydı olan dosya çıkmaz); içinde Gelişmeler (altında bağlı PKG'leri, nafize), Takip edecek muhabirler (yer, saat,
   not, TBC, LIVE yerinde), Paket önerileri (kabul edilen önce), Canlı yayınlar, varsa gelen öneriler. Dosyası seçili
-  canlı günün sonunda değil kartında (`GunCanliNafize canliDosyasi`). Satır `KalemKarti satirda` Next Day'in paket
+  canlı günün sonunda değil kartında (`DosyaCanlilari`). Satır `KalemKarti satirda` Next Day'in paket
   satırıyla aynı (kullanıcı: iki sıra simge ve etiketler karmaşaydı): işlemler tek satır simge (posta, öneri, düzenle,
   kabul, ret, sil), verilen kararın düğmesi çizilmez; geri alması (`data-karar-geri`), şartlı, paketsiz takip, "Next
   Day'de karar ver", not ve paylaş "⋯" menüsünde (`SatirKararlari`). "PKG PROPOSAL ·" öneki ve "Haber / güncel" etiketi
-  yok, durum rozette; çıktıda başlık kalır. Hızlı ekleme satırı yalnız telefonda. Dosyasız kalemler ve günün özel
+  yok, durum rozette; çıktıda başlık kalır. Telefonda hızlı gelişme satırı Next Day'inki (`HizliGelisme`), düğmelerin altında. Dosyasız kalemler ve günün özel
   yayını aynı kartta. Gün başlığı ve iki ton kalır.
+
+- Kartın satırları ve formları da Next Day'inkiyle aynı (kullanıcı: "tamamen aynı hale getir"). Formlar ayrı yazılmaz,
+  ortak bileşenden çizilir: `nextday/Formlar.tsx → GelismeAlanlari`, `PaketAlanlari`, `CanliAlanlari`; Next Day'in
+  `GelismeFormu`/`PaketFormu`/`CanliFormu`'su ile Weekly'nin `KalemFormu`'su ve `HaftaCanliFormu`'su yalnız kaydı
+  bilir. Next Day formuna alan eklenince Weekly'de de çıkar; kalemde karşılığı yoksa eklenir ve `haftaliktanAktar` /
+  `kalemPaketiAc` / `kesinlestir` yoluyla taşınır. Bu yüzden kalemde `onerenId`, `ulaySot`, `inhouseTakip`
+  (gelişmenin in-house'u; `inhouse` paketinki), `teslim`, `yayinSaati`, `slug`, `sahaGerekli`, canlıda `aciklama`,
+  `notlar`. ULAY+SOT gelişmesinin muhabiri başlığa değil gelişmesine geçer (muhasebe oradan sayar).
+  Karttan açılan form (`kart`) yalnız Next Day'in alanları; PKG kutusu yok, paket satırın PKG simgesinden. Günün
+  "Kalem ekle"si, takvim, belge ve Modern aynı formu gün, dosya ve PKG seçimiyle açar. Paketin muhabiri ve türü tek;
+  birden çok muhabirli ya da biçimli eski kalem dokunulmadıkça aynen kalır. Şehir elle seçilmedikçe kaleme yer
+  yazılmaz. Strap boş bırakılabilir ("PKG TBC" notu). Canlı kartın içinde düzenlenir (`DosyaCanlilari`). Weekly'ye
+  özgü kalan: "Karar bekliyor" rozeti, pakette şartlı kabul ve öbür kararlar, not, taşı ve paylaş "⋯" menüsünde.
+  Test `testler/haftalik-nextday-ayni.cjs` iki formun alanlarını ve sırasını karşılaştırır.
 
 - Gün gündemi Next Day'in başlık altıyla eş (kullanıcı: Weekly'nin tasarımı kalsın, özellik ve
   yetenekler birebir aynı olsun): kalemde saat (metnin sonunda kalın "12G"), Schedule, Teams
   (`nextday/Formlar.tsx → TeamsAlani`, `ScheduleAlani`, iki form ortak) ve muhabirin o günkü
-  yeri (`HaftalikKalem.saat`, `program`, `teams`, `muhabirYerleri`; formda muhabir çipinde yer, Saat
-  Yer'in yanında, Teams ve Schedule "Diğer ayrıntılar"da; düzeltmede verilmeyen alan kalır). Kaynak
+  yeri (`HaftalikKalem.saat`, `program`, `teams`, `muhabirYerleri`; düzeltmede verilmeyen alan kalır). Kaynak
   türü ve adı formlarda yok (kullanıcı: kullanılmıyor; eski kayıttaki `kaynakTuru`/`kaynakAdi` veride
   kalır, görünmez; önerinin kaynağı ayrı, o kalır). Günün
   dosyası Next Day başlığı gibi (`haftalik/Dosya.tsx`): başlığın muhabirleri yer ve muhabire notla,

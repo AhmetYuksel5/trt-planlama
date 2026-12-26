@@ -1,8 +1,10 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type PointerEvent as RPointerEvent,
   type ReactNode,
 } from "react";
@@ -11,8 +13,9 @@ import {
   BookOpen,
   Lightbulb,
   Map as MapIcon,
-  Minus,
-  Plus,
+  MessageCircle,
+  Search,
+  X,
   Send,
   Layers,
   Swords,
@@ -35,16 +38,17 @@ import {
   ISO_ULKE,
   OLAY_TURLERI,
   ULKE_HARITA,
-  olayYasi,
   ulkeOzeti,
   yaklasanOlaylar,
   type YaklasanOlay,
   dugumler,
+  yerAra,
+  yerSehri,
+  olayArsivle,
   haritaIsleri,
   haritaMuhabirleri,
   haritaOlaylari,
   olayGidisi,
-  sicakUlkeler,
   ulkeOlaylari,
   type Aralik,
   type Dugum,
@@ -52,6 +56,8 @@ import {
   type HaritaOlayi,
   type Konum,
   type OlayTuru,
+  type Yer,
+  type YerSonucu,
 } from "../../harita";
 import { bugun } from "../../tarih";
 import { olayArsiviKat } from "../../olayArsivi";
@@ -59,7 +65,7 @@ import { gorunenFaaliyetler } from "../../takvim";
 import { ajandaListesi } from "../../ajanda";
 import { GERCEK } from "../../kip";
 import { useVeri, type Kisi, type Ulke } from "../../veri";
-import { fikraGonderebilir, gundemGorebilir } from "../../yetki";
+import { fikraGonderebilir, gundemGorebilir, sayfaGorebilir } from "../../yetki";
 import { SayfaBasi } from "../ana/Planlama";
 import {
   bizdeki,
@@ -69,16 +75,12 @@ import {
   useGundemHaberleri,
 } from "../Gundem";
 import Akis from "./Kure";
-import {
-  GENISLIK,
-  ONAYAR,
-  ulkeYollari,
-  yansit,
-  type Kutu,
-  type Onayar,
-  type UlkeYolu,
-  ulkeKutusu,
-} from "./cizim";
+import { GENISLIK, aralikKutusu, ulkeSiniri, ulkeYollari, yansit, type Kutu, type UlkeYolu } from "./cizim";
+import { ArananIsareti, BOLGELER, DugumIsareti, KumeIsareti, UlkeIsareti, YakinlikDugmeleri, adlariYerlestir, firsatlar, kumeKutusu, kumele, sicakIsolar, type Bolge, type Hedef, type MasaOzellikleri } from "./isaretler";
+import { HAT_ADRESI, gundemHali, hatHaberleri, hatUlkesi, hattanHaber, hattanMi } from "../../haritaKaynak";
+import { mekanAra, olayMekani } from "../../sahneYeri";
+import { useWaMesajlari } from "../../waVeri";
+import { numaraHaritasi } from "../../whatsapp";
 
 /*
  * Olay türünün simgesi (kullanıcı: çatışma, toplantı, gösteri, faaliyet haritada belirli şekillerde):
@@ -108,7 +110,7 @@ type Pencere = (typeof PENCERELER)[number];
  * harita.ts'te; bu dosya yalnız çiziyor ve seçimi tutuyor.
  */
 
-type Katmanlar = { olay: boolean; muhabir: boolean; plan: boolean; yaklasan: boolean };
+type Katmanlar = { olay: boolean; hat: boolean; muhabir: boolean; plan: boolean; yaklasan: boolean };
 type Secim =
   | { tur: "dugum"; anahtar: string }
   | { tur: "olay"; id: string }
@@ -118,7 +120,7 @@ type Secim =
 const TERCIH = "trt-planlama-harita";
 const tercihOku = (): { katman: Katmanlar; aralik: Aralik; saat: Pencere } => {
   const v = {
-    katman: { olay: true, muhabir: true, plan: true, yaklasan: true },
+    katman: { olay: true, hat: true, muhabir: true, plan: true, yaklasan: true },
     aralik: "bugun" as Aralik,
     saat: 24 as Pencere,
   };
@@ -142,12 +144,26 @@ const tercihYaz = (x: ReturnType<typeof tercihOku>) => {
 };
 
 const SON_DAKIKA = 60 * 60_000;
+/* Sayfa açık durdukça haber akışı bu aralıkla tazelenir (Gündem'in tazeleme süresi). */
+const TAZELE = 10 * 60_000;
+/* Listede olmayan mekân aramasında bir açılışta bakılan olay sayısı (sahneYeri.ts: saniyede bir istek). */
+const MEKAN_ARAMA = 15;
 
 export default function Harita({ ben }: { ben: Kisi }) {
-  const { t } = useDil();
+  const { t, dil } = useDil();
   const v = useVeri();
-  const olayGorur = gundemGorebilir(v, ben);
-  const { haberler } = useGundemHaberleri(olayGorur);
+  const gundemGorur = gundemGorebilir(v, ben);
+  // Muhabir hatları ikinci kaynak: WhatsApp sayfasını görebilene (haritaKaynak.ts).
+  const hatGorur = sayfaGorebilir(ben, "whatsapp");
+  const olayGorur = gundemGorur || hatGorur;
+  const { haberler, tara } = useGundemHaberleri(gundemGorur);
+  const taraRef = useRef(tara);
+  taraRef.current = tara;
+  useEffect(() => {
+    if (!gundemGorur) return;
+    const i = setInterval(() => document.visibilityState === "visible" && void taraRef.current(), TAZELE);
+    return () => clearInterval(i);
+  }, [gundemGorur]);
   const ilk = useMemo(tercihOku, []);
   const [katman, setKatman] = useState<Katmanlar>(ilk.katman);
   const [aralik, setAralik] = useState<Aralik>(ilk.aralik);
@@ -157,36 +173,57 @@ export default function Harita({ ben }: { ben: Kisi }) {
   const [liste, setListe] = useState<"olay" | "masa" | "yaklasan">(
     olayGorur ? "olay" : "masa",
   );
-  const [kutu, setKutu] = useState<Kutu>(ONAYAR.bolge);
   // Görünüm: harita (olay, muhabir, plan) ya da akış (küre, video yayları; Kure.tsx).
   const [gorunum, setGorunum] = useState<"harita" | "akis">("harita");
-  const ucus = useRef<(k: Kutu) => void>(() => {});
+  const kamera = useRef<(h: Hedef) => void>(() => {});
+  const [aranan, setAranan] = useState<{ konum: Konum; ad: string }>();
 
   const b = bugun();
-  const simdi = useMemo(() => Date.now(), [haberler, v]);
+  const kisiler = useMemo(() => numaraHaritasi(v.kisiler), [v.kisiler]);
+  // Hat mesajları canlı dinlenir; en çok bir hafta (daha gerisi okuma kotasını yer).
+  const mesajlar = useWaMesajlari(saat === 24 ? 2 : 7, hatGorur && katman.hat);
+  const hatlar = useMemo(() => (hatGorur && katman.hat && mesajlar ? hatHaberleri(mesajlar, kisiler, dil) : []), [hatGorur, katman.hat, mesajlar, kisiler, dil]);
+  const simdi = useMemo(() => Date.now(), [haberler, hatlar, v]);
   // Bu haftanın olayları 30 günlük arşive katılır: olay haritada zamana bağlı kalır (olayArsivi.ts).
-  const olaylar = useMemo(
-    () => (olayGorur ? olayArsiviKat(olaylariKur(haberler), Date.now(), !GERCEK) : []),
-    [olayGorur, haberler],
-  );
+  const arsiv = useMemo(() => (gundemGorur ? olayArsiviKat(olaylariKur(haberler), Date.now(), !GERCEK) : []), [gundemGorur, haberler]);
+  // Hattan gelen haber gündemdekiyle aynı olaya girer; arşive yazılmaz.
+  const olaylar = useMemo(() => {
+    if (!hatlar.length) return katman.olay ? arsiv : [];
+    const l = olaylariKur([...(gundemGorur ? haberler : []), ...hatlar]);
+    return olayArsivle(arsiv, l, Date.now()).filter((o) => katman.olay || o.haberler.some(hattanHaber));
+  }, [arsiv, hatlar, haberler, gundemGorur, katman.olay]);
   // Önümüzdeki 7 gün: takvimdeki faaliyetler (görebildikleri) ve gündemi görenin ajandası, yerinde.
   const yaklasan = useMemo(
     () =>
       katman.yaklasan
-        ? yaklasanOlaylar(v, gorunenFaaliyetler(v, ben), olayGorur ? ajandaListesi(v, !GERCEK, b) : [], b, 7)
+        ? yaklasanOlaylar(v, gorunenFaaliyetler(v, ben), gundemGorur ? ajandaListesi(v, !GERCEK, b) : [], b, 7)
         : [],
-    [v, ben, b, katman.yaklasan, olayGorur],
+    [v, ben, b, katman.yaklasan, gundemGorur],
   );
   const muhabirler = useMemo(() => haritaMuhabirleri(v, b), [v, b]);
   const isler = useMemo(() => haritaIsleri(v, b, aralik), [v, b, aralik]);
-  const hOlaylar = useMemo(
-    () =>
-      haritaOlaylari(v, olaylar, simdi, saat, muhabirler, isler, (o) =>
-        bizdeki(v, o),
-      ),
-    [v, olaylar, simdi, saat, muhabirler, isler],
+  const yalinOlaylar = useMemo(
+    () => haritaOlaylari(v, olaylar, simdi, saat, muhabirler, isler, (o) => bizdeki(v, o), hatUlkesi(kisiler)),
+    [v, olaylar, simdi, saat, muhabirler, isler, kisiler],
   );
-  const gOlaylar = olayGorur && katman.olay ? hOlaylar : [];
+  // Listede olmayan mekân ("ملعب …", "قرية …") bulundukça nokta oraya geçer.
+  const [mekanlar, setMekanlar] = useState<Record<string, Yer>>({});
+  const aranacak = yalinOlaylar.filter((o) => !o.yer?.icinde).slice(0, MEKAN_ARAMA).map((o) => o.olay.id).join("|");
+  useEffect(() => {
+    let iptal = false;
+    void (async () => {
+      for (const id of aranacak.split("|").filter(Boolean)) {
+        const o = yalinOlaylar.find((x) => x.olay.id === id);
+        const y = o && !iptal && (await olayMekani(o));
+        if (iptal) return;
+        if (y) setMekanlar((m) => (m[id]?.anahtar === y.anahtar ? m : { ...m, [id]: y }));
+      }
+    })();
+    return () => {
+      iptal = true;
+    };
+  }, [aranacak]);
+  const gOlaylar = useMemo(() => yalinOlaylar.map((o) => (mekanlar[o.olay.id] ? { ...o, yer: mekanlar[o.olay.id] } : o)), [yalinOlaylar, mekanlar]);
   const dug = useMemo(
     () =>
       dugumler(
@@ -204,37 +241,31 @@ export default function Harita({ ben }: { ben: Kisi }) {
     )
     .sort((a, b) => b.olay.son.localeCompare(a.olay.son))[0];
 
-  const odak = (konum: Konum, dar = false) => {
-    const [x, y] = yansit(konum);
-    const w = Math.min(kutu[2], dar ? 34 : 300);
-    const h = w * (kutu[3] / kutu[2]);
-    ucus.current([x - w / 2, y - h / 2, w, h]);
-  };
-  const levantta = (k: Konum) =>
-    k[0] > 33.5 && k[0] < 37.5 && k[1] > 30.5 && k[1] < 34.7;
   const olayAc = (o: HaritaOlayi) => {
     setSecim({ tur: "olay", id: o.olay.id });
-    const k = o.yer?.konum ?? ULKE_HARITA[o.ulke].orta;
-    odak(k, !!o.yer && levantta(k));
+    kamera.current({ nokta: o.yer?.konum ?? ULKE_HARITA[o.ulke].orta, yakinlik: !o.yer ? 4.8 : o.yer.icinde ? 14.4 : 10.5 });
   };
-  // Ülke kartı: harita ülkenin (en büyük parçasının) kutusuna yakınlaşır.
+  // Ülke kartı: harita ülkenin (en büyük parçasının) sınırlarına yakınlaşır.
   const ulkeAc = (u: Ulke) => {
     setSecim({ tur: "ulke", ulke: u });
-    const k = ulkeKutusu(ULKE_HARITA[u].iso);
-    if (!k) return odak(ULKE_HARITA[u].orta);
-    const pay = Math.max(k[2], k[3]) * 0.25 + 4;
-    const w = Math.max(28, k[2] + pay * 2, (k[3] + pay * 2) * (kutu[2] / kutu[3]));
-    const h = w * (kutu[3] / kutu[2]);
-    ucus.current([k[0] + k[2] / 2 - w / 2, k[1] + k[3] / 2 - h / 2, w, h]);
+    void ulkeSiniri(ULKE_HARITA[u].iso).then((k) => kamera.current(k ? { kutu: k, enYakin: 8.5 } : { nokta: ULKE_HARITA[u].orta, yakinlik: 5 }));
   };
   const dugumAc = (d: Dugum) => {
     setSecim({ tur: "dugum", anahtar: d.yer.anahtar });
-    odak(d.yer.konum, levantta(d.yer.konum));
+    kamera.current({ nokta: d.yer.konum, yakinlik: d.yer.yaklasik ? 5 : d.yer.icinde ? 14.4 : 10.5 });
+  };
+  const yereGit = (y: YerSonucu | { ad: string; konum: Konum }) => {
+    if ("tur" in y && y.tur === "ulke") {
+      setAranan(undefined);
+      return ulkeAc(y.ulke);
+    }
+    setAranan({ konum: y.konum, ad: typeof y.ad === "string" ? y.ad : y.ad.ar });
+    kamera.current({ nokta: y.konum, yakinlik: "tur" in y && y.tur === "sehir" ? 11 : 14 });
   };
 
   const secOlay =
     secim?.tur === "olay"
-      ? hOlaylar.find((o) => o.olay.id === secim.id)
+      ? gOlaylar.find((o) => o.olay.id === secim.id)
       : undefined;
   const secDugum =
     secim?.tur === "dugum"
@@ -380,12 +411,13 @@ export default function Harita({ ben }: { ben: Kisi }) {
         <>
           <div className="hr-cubuk">
             <div className="hr-katmanlar">
-              {olayGorur && katDugme("olay", "hrKatOlaylar")}
+              {gundemGorur && katDugme("olay", "hrKatOlaylar")}
+              {hatGorur && katDugme("hat", "hrKatHatlar")}
               {katDugme("muhabir", "hrKatMuhabirler")}
               {katDugme("plan", "hrKatPlan")}
               {katDugme("yaklasan", "hrKatYaklasan")}
             </div>
-            {olayGorur && katman.olay && (
+            {((gundemGorur && katman.olay) || (hatGorur && katman.hat)) && (
               <div className="hr-dilim kucuk" role="group">
                 {PENCERELER.map((n) => (
                   <button
@@ -400,6 +432,7 @@ export default function Harita({ ben }: { ben: Kisi }) {
                 ))}
               </div>
             )}
+            <YerArama git={yereGit} temizle={() => setAranan(undefined)} />
             <UlkeSecici
               secili={secim?.tur === "ulke" ? secim.ulke : undefined}
               ulkeler={ulkeSayilari(gOlaylar, yaklasan, katman.muhabir ? muhabirler.map((m) => m.yer.ulke) : [], katman.plan ? isler.map((i) => i.yer.ulke) : [])}
@@ -418,15 +451,14 @@ export default function Harita({ ben }: { ben: Kisi }) {
                   <Icerik>{sonDakika.olay.baslik}</Icerik>
                 </button>
               )}
-              <HaritaCizimi
-                kutu={kutu}
-                setKutu={setKutu}
-                ucus={ucus}
+              <HaritaAlani
+                kamera={kamera}
                 dug={dug}
                 olaylar={gOlaylar}
                 muhabirGoster={katman.muhabir}
-                secim={secim}
+                secili={secim?.tur === "dugum" ? secim.anahtar : secOlay?.yer?.anahtar}
                 seciliUlke={secim?.tur === "ulke" ? secim.ulke : undefined}
+                aranan={aranan}
                 dugumAc={dugumAc}
                 olayAc={olayAc}
                 ulkeAc={ulkeAc}
@@ -443,45 +475,93 @@ export default function Harita({ ben }: { ben: Kisi }) {
 
 /* --- Harita --- */
 
-function HaritaCizimi({
-  kutu,
-  setKutu,
-  ucus,
-  dug,
-  olaylar,
-  muhabirGoster,
-  secim,
-  seciliUlke,
-  dugumAc,
-  olayAc,
-  ulkeAc,
-  simdi,
-}: {
-  kutu: Kutu;
-  setKutu: (k: Kutu) => void;
-  ucus: React.MutableRefObject<(k: Kutu) => void>;
-  dug: Dugum[];
-  olaylar: HaritaOlayi[];
-  muhabirGoster: boolean;
-  secim: Secim;
-  seciliUlke?: Ulke;
-  dugumAc: (d: Dugum) => void;
-  olayAc: (o: HaritaOlayi) => void;
-  ulkeAc: (u: Ulke) => void;
-  simdi: number;
-}) {
-  const { t, dil } = useDil();
+/*
+ * Sokak haritası (MapLibre) sonradan iner; inmezse ya da ekran kartı yetmezse aynı işaretler sokaksız çizimde.
+ */
+function HaritaAlani(p: MasaOzellikleri) {
+  const { t } = useDil();
+  const [Sokak, setSokak] = useState<ComponentType<MasaOzellikleri & { cokus: () => void }> | "yok" | null>(null);
+  const [lejant, setLejant] = useState(false);
+  useEffect(() => {
+    import("./MasaHaritasi").then(
+      (m) => setSokak(() => m.default),
+      () => setSokak("yok"),
+    );
+  }, []);
+  const cokus = useCallback(() => setSokak("yok"), []);
+  return (
+    <div className="hr-harita">
+      {Sokak === "yok" ? <SokaksizCizim {...p} /> : Sokak && <Sokak {...p} cokus={cokus} />}
+      <div className="hr-onayar" role="group">
+        {(Object.keys(BOLGELER) as Bolge[]).map((o) => (
+          <button key={o} type="button" onClick={() => p.kamera.current({ kutu: [...BOLGELER[o]] })} data-hr-onayar={o}>
+            {t(`hrBolge_${o}`)}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="hr-lejant-dugme" onClick={() => setLejant(!lejant)} aria-expanded={lejant} aria-label={t("hrLejant")} title={t("hrLejant")}>
+        <Layers size={16} />
+      </button>
+      <div className={`hr-lejant${lejant ? " acik" : ""}`}>
+        <span>
+          <i className="hr-l-olay agir" />
+          {t("hrDerece_agir")}
+        </span>
+        <span>
+          <i className="hr-l-olay gelisen" />
+          {t("hrDerece_gelisen")}
+        </span>
+        <span>
+          <i className="hr-l-olay izlenen" />
+          {t("hrDerece_izlenen")}
+        </span>
+        <span>
+          <i className="hr-l-hat" />
+          {t("hrLejantHat")}
+        </span>
+        <span>
+          <i className="hr-l-plan" />
+          {t("hrKapsam_plan")}
+        </span>
+        <span>
+          <i className="hr-l-muhabir" />
+          {t("hrLejantMuhabir")}
+        </span>
+        <span>
+          <i className="hr-l-firsat" />
+          {t("hrLejantFirsat")}
+        </span>
+        <span>
+          <i className="hr-l-yaklasan" />
+          {t("hrLejantYaklasan")}
+        </span>
+        <span>
+          <i className="hr-l-eski" />
+          {t("hrLejantEski")}
+        </span>
+        {OLAY_TURLERI.filter((x) => x !== "diger").map((x) => (
+          <span key={x} data-hr-lejant-tur={x}>
+            <TurSimgesi tur={x} size={13} />
+            {t(`hrTur_${x}`)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SokaksizCizim({ kamera, dug, olaylar, muhabirGoster, secili, seciliUlke, aranan, dugumAc, olayAc, ulkeAc, simdi }: MasaOzellikleri) {
+  const { t } = useDil();
   const kap = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [boy, setBoy] = useState<[number, number]>([800, 600]);
   const [yollar, setYollar] = useState<UlkeYolu[] | null>(null);
   const [hata, setHata] = useState(false);
-  const [lejant, setLejant] = useState(false);
+  const [kutu, setKutu] = useState<Kutu>(() => aralikKutusu(...BOLGELER.bolge));
   const kutuRef = useRef(kutu);
   kutuRef.current = kutu;
   const anim = useRef(0);
   const surukledi = useRef(false);
-
   useEffect(() => {
     let iptal = false;
     ulkeYollari().then(
@@ -510,8 +590,20 @@ function HaritaCizimi({
     return [k[0] + (k[2] - w) / 2, k[1] + (k[3] - h) / 2, w, h];
   };
 
+  const hedefKutusu = (h: Hedef): Kutu => {
+    if ("kutu" in h) {
+      const k = aralikKutusu(...h.kutu);
+      const w = Math.max(28, k[2] * 1.15, k[3] * 1.15 * (W / H));
+      return [k[0] + k[2] / 2 - w / 2, k[1] + k[3] / 2 - (w * H) / W / 2, w, (w * H) / W];
+    }
+    const [x, y] = yansit(h.nokta);
+    const w = Math.max(28, (GENISLIK * W) / (512 * 2 ** h.yakinlik));
+    return [x - w / 2, y - (w * H) / W / 2, w, (w * H) / W];
+  };
+
   // Uçuş: önce biraz uzaklaşıp sonra yaklaşan yumuşak geçiş; kullanıcı dokununca durur.
-  ucus.current = (hedef: Kutu) => {
+  kamera.current = (h: Hedef) => {
+    const hedef = hedefKutusu(h);
     cancelAnimationFrame(anim.current);
     const bas = kutuRef.current;
     const t0 = performance.now();
@@ -633,332 +725,29 @@ function HaritaCizimi({
     if (!surukledi.current) f();
   };
 
-  const secili =
-    secim?.tur === "dugum"
-      ? secim.anahtar
-      : secim?.tur === "olay"
-        ? olaylar.find((o) => o.olay.id === secim.id)?.yer?.anahtar
-        : undefined;
-  // Ekran pikselinde kümeleme: 34 pikselden yakın düğümler tek işaret.
-  const kumeler = useMemo(() => {
-    const agirlik = (d: Dugum) =>
-      d.olaylar.length * 3 + d.isler.length + d.muhabirler.length + d.yaklasanlar.length;
-    const sirali = [...dug].sort((a, b) => agirlik(b) - agirlik(a));
-    const l: { x: number; y: number; uyeler: Dugum[] }[] = [];
-    for (const d of sirali) {
-      const [x, y] = yansit(d.yer.konum);
-      const px = (x - ox) / s;
-      const py = (y - oy) / s;
-      // Seçili yer kümeye girmez: açılan panelin yeri haritada görünsün.
-      const k =
-        d.yer.anahtar === secili
-          ? undefined
-          : l.find(
-              (c) =>
-                c.uyeler[0].yer.anahtar !== secili &&
-                Math.hypot(c.x - px, c.y - py) < 34,
-            );
-      if (k) k.uyeler.push(d);
-      else l.push({ x: px, y: py, uyeler: [d] });
-    }
-    return l;
-  }, [dug, ox, oy, s, secili]);
-
-  const sicak = useMemo(() => {
-    const m = sicakUlkeler(olaylar);
-    return new Map([...m].map(([u, n]) => [ULKE_HARITA[u].iso, n]));
-  }, [olaylar]);
+  const kumeler = useMemo(
+    () =>
+      kumele(
+        dug,
+        (k) => {
+          const [x, y] = yansit(k);
+          return [(x - ox) / s, (y - oy) / s];
+        },
+        secili,
+      ),
+    [dug, ox, oy, s, secili],
+  );
+  const adlar = useMemo(() => adlariYerlestir(kumeler), [kumeler]);
+  const sicak = useMemo(() => sicakIsolar(olaylar), [olaylar]);
   const ulkeDuzeyi = useMemo(() => ulkeOlaylari(olaylar), [olaylar]);
-
-  const u = (px: number) => px * s;
-  const etiketler: [number, number, number, number][] = [];
-  const yerVar = (x: number, y: number, w: number, h: number) =>
-    !etiketler.some(
-      ([a, b, c, d]) => x < a + c && x + w > a && y < b + d && y + h > b,
-    );
-
-  const isaretler: ReactNode[] = [];
-  const cizgiler: ReactNode[] = [];
-  // Fırsat çizgisi: yakındaki muhabirden plansız olaya kesik çizgi.
-  if (muhabirGoster)
-    for (const o of olaylar)
-      if (
-        o.kapsam === "firsat" &&
-        o.yakin &&
-        o.yer &&
-        o.yakin.yer.anahtar !== o.yer.anahtar
-      ) {
-        const [ax, ay] = yansit(o.yakin.yer.konum);
-        const [bx, by] = yansit(o.yer.konum);
-        const mx = (ax + bx) / 2;
-        const my = (ay + by) / 2 - Math.hypot(bx - ax, by - ay) * 0.18;
-        cizgiler.push(
-          <path
-            key={`f-${o.olay.id}`}
-            d={`M${ax},${ay} Q${mx},${my} ${bx},${by}`}
-            className="hr-firsat"
-            style={{ strokeWidth: u(1.5), strokeDasharray: `${u(5)} ${u(4)}` }}
-          />,
-        );
-      }
-
-  for (const k of kumeler) {
-    const x = k.x * s + ox;
-    const y = k.y * s + oy;
-    if (k.uyeler.length > 1) {
-      const n =
-        k.uyeler.reduce((a, d) => a + d.olaylar.length + d.isler.length + d.yaklasanlar.length, 0) ||
-        k.uyeler.length;
-      const agir = k.uyeler.some((d) =>
-        d.olaylar.some((o) => o.derece === "agir"),
-      );
-      isaretler.push(
-        <g
-          key={`k-${k.uyeler[0].yer.anahtar}`}
-          className="hr-kume"
-          role="button"
-          tabIndex={0}
-          aria-label={t("hrKume").replace("{n}", String(k.uyeler.length))}
-          data-hr-kume={k.uyeler.length}
-          onClick={tikla(() => {
-            const ps = k.uyeler.map((d) => yansit(d.yer.konum));
-            const xs = ps.map((p) => p[0]);
-            const ys = ps.map((p) => p[1]);
-            const pay = Math.max(
-              6,
-              (Math.max(...xs) - Math.min(...xs)) * 0.6,
-              (Math.max(...ys) - Math.min(...ys)) * 0.6,
-            );
-            const w = Math.min(
-              kutu[2] / 2.2,
-              Math.max(
-                Math.max(...xs) - Math.min(...xs),
-                (Math.max(...ys) - Math.min(...ys)) * (kutu[2] / kutu[3]),
-              ) +
-                pay * 2,
-            );
-            const h = w * (kutu[3] / kutu[2]);
-            ucus.current([
-              (Math.min(...xs) + Math.max(...xs)) / 2 - w / 2,
-              (Math.min(...ys) + Math.max(...ys)) / 2 - h / 2,
-              w,
-              h,
-            ]);
-          })}
-        >
-          <circle cx={x} cy={y} r={u(15)} className={agir ? "agir" : ""} />
-          <text x={x} y={y + u(4.5)} fontSize={u(13)}>
-            {n}
-          </text>
-        </g>,
-      );
-      continue;
-    }
-    const d = k.uyeler[0];
-    const enAgir = d.olaylar[0];
-    const ilkYaklasan = d.yaklasanlar[0];
-    const r = enAgir ? 8.5 + Math.min(enAgir.olay.kaynaklar.length, 8) * 0.8 : 9.5;
-    const parts: ReactNode[] = [];
-    // Türün simgesi işaretin içinde (kullanıcı: çatışma, toplantı, gösteri, faaliyet ayrı biçimde).
-    const simge = (tur: OlayTuru, boy: number, sinif: string) => {
-      const S = TUR_SIMGE[tur];
-      const w = u(boy);
-      return <S key={`s-${sinif}`} x={x - w / 2} y={y - w / 2} width={w} height={w} strokeWidth={2.4} className={`hr-isaret-simge ${sinif}`} aria-hidden />;
-    };
-    if (enAgir) {
-      const yas = olayYasi(enAgir.olay, simdi);
-      if (simdi - Date.parse(enAgir.olay.son) < SON_DAKIKA)
-        parts.push(
-          <circle
-            key="n"
-            cx={x}
-            cy={y}
-            r={u(r)}
-            className={`hr-nabiz ${enAgir.derece}`}
-          />,
-        );
-      if (d.isler.length || enAgir.kapsam === "plan")
-        parts.push(
-          <circle
-            key="p"
-            cx={x}
-            cy={y}
-            r={u(r + 4)}
-            className="hr-plan-halka"
-            style={{ strokeWidth: u(2) }}
-          />,
-        );
-      // Yaşlanan olay solar: bir günden, üç günden, bir haftadan eski.
-      parts.push(
-        <g key="o" className={`hr-olay-g yas-${yas}`} data-hr-yas={yas} data-hr-tur={enAgir.tur}>
-          <circle
-            cx={x}
-            cy={y}
-            r={u(r)}
-            className={`hr-olay ${enAgir.derece}`}
-            style={{ strokeWidth: u(enAgir.derece === "izlenen" ? 2 : 1.5) }}
-          />
-          {simge(enAgir.tur, r * 1.2, enAgir.derece)}
-        </g>,
-      );
-    } else if (d.isler.length) {
-      parts.push(
-        <circle
-          key="i"
-          cx={x}
-          cy={y}
-          r={u(r)}
-          className="hr-is"
-          style={{ strokeWidth: u(1.6) }}
-        />,
-      );
-      parts.push(
-        <text
-          key="it"
-          x={x}
-          y={y + u(4)}
-          fontSize={u(11)}
-          className="hr-is-sayi"
-        >
-          {d.isler.length}
-        </text>,
-      );
-    } else if (ilkYaklasan) {
-      // Yalnız yaklaşan: kesik halka, türün simgesi ve tarihi.
-      parts.push(
-        <g key="y" className="hr-yaklasan" data-hr-yaklasan-isaret={ilkYaklasan.id}>
-          <circle cx={x} cy={y} r={u(r)} style={{ strokeWidth: u(1.6), strokeDasharray: `${u(3)} ${u(2.2)}` }} />
-          {simge(ilkYaklasan.tur, r * 1.1, "yaklasan")}
-        </g>,
-      );
-    }
-    // Olayı ya da işi olan yerde yaklaşan da varsa dışta kesik halka.
-    if (ilkYaklasan && (enAgir || d.isler.length))
-      parts.push(
-        <circle
-          key="yh"
-          cx={x}
-          cy={y}
-          r={u(r + (d.isler.length || enAgir?.kapsam === "plan" ? 8 : 4))}
-          className="hr-yaklasan-halka"
-          style={{ strokeWidth: u(1.4), strokeDasharray: `${u(3)} ${u(2.5)}` }}
-        />,
-      );
-    if (d.muhabirler.length) {
-      const m =
-        d.muhabirler.find((x) => x.hal === "sirada") ??
-        d.muhabirler.find((x) => x.hal === "gorevde") ??
-        d.muhabirler[0];
-      const yalniz = !enAgir && !d.isler.length;
-      const mx = yalniz ? x : x + u(r * 0.75);
-      const my = yalniz ? y : y + u(r * 0.75);
-      const e = u(yalniz ? 5.5 : 4.5);
-      parts.push(
-        <rect
-          key="m"
-          x={mx - e}
-          y={my - e}
-          width={e * 2}
-          height={e * 2}
-          transform={`rotate(45 ${mx} ${my})`}
-          className={`hr-muhabir ${m.hal}`}
-          style={{ strokeWidth: u(1.5) }}
-        />,
-      );
-    }
-    if (secili === d.yer.anahtar)
-      parts.push(
-        <circle
-          key="s"
-          cx={x}
-          cy={y}
-          r={u(r + 8)}
-          className="hr-secili"
-          style={{ strokeWidth: u(2) }}
-        />,
-      );
-    // Ad: önce sola, sonra sağa; ikisine de sığmazsa yazılmaz.
-    const ad = d.yer.ad.ar;
-    const gw = ad.length * 7.2 + 6;
-    const sx = k.x - r - 6 - gw;
-    const sag = k.x + r + 6;
-    let etx: number | null = null;
-    let anchor: "end" | "start" = "end";
-    if (yerVar(sx, k.y - 9, gw, 18)) {
-      etx = k.x - r - 6;
-      etiketler.push([sx, k.y - 9, gw, 18]);
-    } else if (yerVar(sag, k.y - 9, gw, 18)) {
-      etx = sag;
-      anchor = "start";
-      etiketler.push([sag, k.y - 9, gw, 18]);
-    }
-    if (etx !== null)
-      parts.push(
-        <text
-          key="a"
-          x={etx * s + ox}
-          y={y + u(4.5)}
-          textAnchor={anchor}
-          fontSize={u(13)}
-          className="hr-ad"
-          style={{ strokeWidth: u(3) }}
-        >
-          {ad}
-        </text>,
-      );
-    isaretler.push(
-      <g
-        key={d.yer.anahtar}
-        className="hr-dugum"
-        role="button"
-        tabIndex={0}
-        aria-label={dil === "ar" ? d.yer.ad.ar : d.yer.ad[dil]}
-        data-hr-dugum={d.yer.anahtar}
-        onClick={tikla(() =>
-          d.olaylar.length === 1 && !d.isler.length && !d.muhabirler.length
-            ? olayAc(d.olaylar[0])
-            : dugumAc(d),
-        )}
-        onKeyDown={(e) => e.key === "Enter" && dugumAc(d)}
-      >
-        {parts}
-        {/* Dokunma alanı: işaret küçük olsa da 44 piksel. */}
-        <circle cx={x} cy={y} r={u(22)} className="hr-dokun" />
-      </g>,
-    );
-  }
-
-  // Ülke düzeyindeki olaylar: ülkenin ortasında kesik halka ve sayı.
-  for (const [ulke, l] of ulkeDuzeyi) {
-    const [x, y] = yansit(ULKE_HARITA[ulke].orta);
-    isaretler.push(
-      <g
-        key={`u-${ulke}`}
-        className="hr-ulke-olay"
-        role="button"
-        tabIndex={0}
-        aria-label={t("hrUlkeDuzeyindeOlay").replace("{n}", String(l.length))}
-        data-hr-ulke={ulke}
-        onClick={tikla(() => ulkeAc(ulke))}
-      >
-        <circle
-          cx={x}
-          cy={y}
-          r={u(11)}
-          style={{ strokeWidth: u(1.5), strokeDasharray: `${u(3)} ${u(2.5)}` }}
-        />
-        <text x={x} y={y + u(4)} fontSize={u(11)}>
-          {l.length}
-        </text>
-        <circle cx={x} cy={y} r={u(22)} className="hr-dokun" />
-      </g>,
-    );
-  }
-
-  const ayar = (o: Onayar) => ucus.current(ONAYAR[o]);
+  // İşaret ekran pikselinde çizilir, burada harita birimine ölçeklenir.
+  const yerinde = (k: Konum) => {
+    const [x, y] = yansit(k);
+    return { transform: `translate(${x} ${y}) scale(${s})` };
+  };
 
   return (
-    <div className="hr-harita" ref={kap}>
+    <div className="hr-gl-kap" ref={kap}>
       {hata ? (
         <Bos metin={t("hrHaritaYuklenmedi")} />
       ) : (
@@ -974,111 +763,46 @@ function HaritaCizimi({
           data-hr-svg
           data-hr-hazir={yollar ? "1" : undefined}
         >
-          <rect
-            x={kutu[0] - kutu[2]}
-            y={kutu[1] - kutu[3]}
-            width={kutu[2] * 3}
-            height={kutu[3] * 3}
-            className="hr-deniz"
-          />
+          <rect x={kutu[0] - kutu[2]} y={kutu[1] - kutu[3]} width={kutu[2] * 3} height={kutu[3] * 3} className="hr-deniz" />
           <g className="hr-ulkeler">
             {/* Kayıttaki ülkeye basınca ülke kartı (kullanıcı: bir ülkeye bakınca oradaki olaylar). */}
             {yollar?.map((y) => {
               const ulke = ISO_ULKE.get(y.iso);
               const sinif = [sicak.has(y.iso) ? `sicak${sicak.get(y.iso)}` : "", ulke ? "secilebilir" : "", ulke && ulke === seciliUlke ? "secili-ulke" : ""].filter(Boolean).join(" ");
-              return (
-                <path
-                  key={y.iso + y.d.length}
-                  d={y.d}
-                  className={sinif || undefined}
-                  {...(ulke && { onClick: tikla(() => ulkeAc(ulke)), "data-hr-ulke-yolu": ulke })}
-                />
-              );
+              return <path key={y.iso + y.d.length} d={y.d} className={sinif || undefined} {...(ulke && { onClick: tikla(() => ulkeAc(ulke)), "data-hr-ulke-yolu": ulke })} />;
             })}
           </g>
-          {cizgiler}
-          {isaretler}
+          {muhabirGoster &&
+            firsatlar(olaylar).map((f) => {
+              const [ax, ay] = yansit(f.a);
+              const [bx, by] = yansit(f.b);
+              return <path key={f.id} d={`M${ax},${ay} Q${(ax + bx) / 2},${(ay + by) / 2 - Math.hypot(bx - ax, by - ay) * 0.18} ${bx},${by}`} className="hr-firsat" style={{ strokeWidth: 1.5 * s, strokeDasharray: `${5 * s} ${4 * s}` }} />;
+            })}
+          {kumeler.map((k) => {
+            const d = k.uyeler[0];
+            return (
+              <g key={d.yer.anahtar} {...yerinde(d.yer.konum)}>
+                {k.uyeler.length > 1 ? (
+                  <KumeIsareti k={k} ac={tikla(() => kamera.current(kumeKutusu(k)))} />
+                ) : (
+                  <DugumIsareti d={d} secili={secili === d.yer.anahtar} taraf={adlar.get(d.yer.anahtar)} simdi={simdi} ac={tikla(() => (d.olaylar.length === 1 && !d.isler.length && !d.muhabirler.length ? olayAc(d.olaylar[0]) : dugumAc(d)))} />
+                )}
+              </g>
+            );
+          })}
+          {[...ulkeDuzeyi].map(([u, l]) => (
+            <g key={`u-${u}`} {...yerinde(ULKE_HARITA[u].orta)}>
+              <UlkeIsareti ulke={u} n={l.length} ac={tikla(() => ulkeAc(u))} />
+            </g>
+          ))}
+          {aranan && (
+            <g {...yerinde(aranan.konum)}>
+              <ArananIsareti ad={aranan.ad} />
+            </g>
+          )}
         </svg>
       )}
-      <div className="hr-onayar" role="group">
-        {(["dunya", "bolge", "levant"] as const).map((o) => (
-          <button key={o} onClick={() => ayar(o)} data-hr-onayar={o}>
-            {t(
-              o === "dunya"
-                ? "hrDunya"
-                : o === "bolge"
-                  ? "hrBolge"
-                  : "hrLevant",
-            )}
-          </button>
-        ))}
-      </div>
-      <div className="hr-yakinlik">
-        <button
-          onClick={() => yakinlas(0.7)}
-          aria-label={t("hrYakinlas")}
-          title={t("hrYakinlas")}
-          data-hr-yakinlas
-        >
-          <Plus size={16} />
-        </button>
-        <button
-          onClick={() => yakinlas(1 / 0.7)}
-          aria-label={t("hrUzaklas")}
-          title={t("hrUzaklas")}
-        >
-          <Minus size={16} />
-        </button>
-        <button
-          className="hr-lejant-dugme"
-          onClick={() => setLejant(!lejant)}
-          aria-expanded={lejant}
-          aria-label={t("hrLejant")}
-          title={t("hrLejant")}
-        >
-          <Layers size={16} />
-        </button>
-      </div>
-      <div className={`hr-lejant${lejant ? " acik" : ""}`}>
-        <span>
-          <i className="hr-l-olay agir" />
-          {t("hrDerece_agir")}
-        </span>
-        <span>
-          <i className="hr-l-olay gelisen" />
-          {t("hrDerece_gelisen")}
-        </span>
-        <span>
-          <i className="hr-l-olay izlenen" />
-          {t("hrDerece_izlenen")}
-        </span>
-        <span>
-          <i className="hr-l-plan" />
-          {t("hrKapsam_plan")}
-        </span>
-        <span>
-          <i className="hr-l-muhabir" />
-          {t("hrLejantMuhabir")}
-        </span>
-        <span>
-          <i className="hr-l-firsat" />
-          {t("hrLejantFirsat")}
-        </span>
-        <span>
-          <i className="hr-l-yaklasan" />
-          {t("hrLejantYaklasan")}
-        </span>
-        <span>
-          <i className="hr-l-eski" />
-          {t("hrLejantEski")}
-        </span>
-        {OLAY_TURLERI.filter((x) => x !== "diger").map((x) => (
-          <span key={x} data-hr-lejant-tur={x}>
-            <TurSimgesi tur={x} size={13} />
-            {t(`hrTur_${x}`)}
-          </span>
-        ))}
-      </div>
+      <YakinlikDugmeleri yap={(yon) => yakinlas(yon > 0 ? 0.6 : 1 / 0.6)} />
     </div>
   );
 }
@@ -1108,7 +832,7 @@ function OlayBasligi({ o, blok = true }: { o: HaritaOlayi; blok?: boolean }) {
   return (
     <Icerik blok={blok} className="hr-satir-baslik">
       {o.yer && arapcaMi(o.olay.baslik) && (
-        <b className="hr-yer">{o.yer.ad.ar} / </b>
+        <b className="hr-yer">{yerSehri(o.yer).ad.ar} / </b>
       )}
       {o.olay.baslik}
     </Icerik>
@@ -1131,11 +855,16 @@ function OlaySatiri({ o, ac }: { o: HaritaOlayi; ac: () => void }) {
           {t(`hrTur_${o.tur}`)} ·{" "}
           {t("hrKaynak").replace("{n}", String(o.olay.kaynaklar.length))}
           {!o.yer && ` · ${t("hrUlkeDuzeyi")}`}
-          {o.yer && !arapcaMi(o.olay.baslik) && (
+          {o.yer && (o.yer.icinde || !arapcaMi(o.olay.baslik)) && (
             <>
               {" · "}
               <Icerik>{o.yer.ad.ar}</Icerik>
             </>
+          )}
+          {hattanMi(o) && (
+            <span className="hr-hat-cip" data-hr-hat-cip>
+              <MessageCircle size={12} aria-hidden /> {t("hrHattan")}
+            </span>
           )}
           <span className="hr-saat">{olayZamani(o.olay.son, dil)}</span>
           <span className="hr-bosluk" />
@@ -1154,15 +883,16 @@ function OlayListesi({
   ac: (o: HaritaOlayi) => void;
 }) {
   const { t } = useDil();
-  const [suz, setSuz] = useState<OlayTuru | "firsat" | "">("");
+  const [suz, setSuz] = useState<OlayTuru | "firsat" | "hat" | "">("");
   const haber = olaylar.reduce((a, o) => a + o.olay.haberler.length, 0);
   const turler = OLAY_TURLERI
     .map((x) => [x, olaylar.filter((o) => o.tur === x).length] as const)
     .filter(([, n]) => n);
   const firsat = olaylar.filter((o) => o.kapsam === "firsat").length;
   const gor = olaylar.filter(
-    (o) => !suz || (suz === "firsat" ? o.kapsam === "firsat" : o.tur === suz),
+    (o) => !suz || (suz === "firsat" ? o.kapsam === "firsat" : suz === "hat" ? hattanMi(o) : o.tur === suz),
   );
+  const hattan = olaylar.filter(hattanMi).length;
   return (
     <>
       <div className="hr-liste-basi">
@@ -1185,6 +915,11 @@ function OlayListesi({
               <TurSimgesi tur={x} size={13} /> {t(`hrTur_${x}`)} <em>{n}</em>
             </button>
           ))}
+          {hattan > 0 && (
+            <button className={suz === "hat" ? "acik" : ""} onClick={() => setSuz(suz === "hat" ? "" : "hat")} data-hr-suz="hat">
+              <MessageCircle size={13} aria-hidden /> {t("hrKatHatlar")} <em>{hattan}</em>
+            </button>
+          )}
           {firsat > 0 && (
             <button
               className={`firsat${suz === "firsat" ? " acik" : ""}`}
@@ -1386,6 +1121,8 @@ function OlayPaneli({
   const son = gidis.slice(-2).reduce((a, b) => a + b, 0);
   const once = gidis.slice(-4, -2).reduce((a, b) => a + b, 0);
   const gorsel = o.olay.haberler.find((h) => h.gorsel)?.gorsel;
+  // Muhabire giden bağlantı ve okuma penceresi yalnız gündemin haberini açar; grup mesajının adresi yok.
+  const gundem = gundemHali(o.olay);
   return (
     <div className="hr-panel" data-hr-panel="olay">
       <PanelBasi
@@ -1400,8 +1137,8 @@ function OlayPaneli({
         }
       />
       <p className="hr-yer-satiri">
-        {o.yer ? t("hrYerMetinden") : t("hrYerUlke")} ·{" "}
-        <Icerik>{o.yer ? o.yer.ad.ar : t(ulkeAdi(o.ulke))}</Icerik>
+        {t(!o.yer ? "hrYerUlke" : o.yer.icinde ? "hrYerMekan" : "hrYerMetinden")} ·{" "}
+        <Icerik>{!o.yer ? t(ulkeAdi(o.ulke)) : o.yer.icinde ? `${o.yer.icinde.ad.ar} / ${o.yer.ad.ar}` : o.yer.ad.ar}</Icerik>
       </p>
       {gorsel && <HaberGorseli adres={gorsel} />}
       {gidis.some(Boolean) && (
@@ -1430,9 +1167,11 @@ function OlayPaneli({
         <ul className="hr-kaynaklar">
           {o.olay.haberler.slice(0, 6).map((h) => (
             <li key={h.baglanti}>
-              <a href={h.baglanti} target="_blank" rel="noopener noreferrer">
+              <a {...(hattanHaber(h) ? { href: HAT_ADRESI, "data-hr-hat-haberi": true } : { href: h.baglanti, target: "_blank", rel: "noopener noreferrer" })}>
                 <Icerik blok>{h.baslik}</Icerik>
+                {hattanHaber(h) && h.ozet && <Icerik blok className="hr-hat-metni">{h.ozet}</Icerik>}
                 <span>
+                  {hattanHaber(h) && <MessageCircle size={12} aria-label={t("hrHattan")} />}{" "}
                   {h.kaynak} · {saatYaz(h.zaman, dil)}
                 </span>
               </a>
@@ -1464,7 +1203,7 @@ function OlayPaneli({
         )}
       </section>
       <div className="hr-eylemler">
-        {fikraGonderebilir(ben) && (
+        {gundem && fikraGonderebilir(ben) && (
           <button
             className="dugme"
             onClick={() => setFikra(true)}
@@ -1480,22 +1219,20 @@ function OlayPaneli({
         >
           <Lightbulb size={15} /> {t("gdOneriyeCevir")}
         </button>
-        <button
-          className="dugme dugme-ikincil"
-          onClick={() => setOku(true)}
-          data-hr-oku
-        >
-          <BookOpen size={15} /> {t("hrOku")}
-        </button>
+        {gundem && (
+          <button className="dugme dugme-ikincil" onClick={() => setOku(true)} data-hr-oku>
+            <BookOpen size={15} /> {t("hrOku")}
+          </button>
+        )}
       </div>
-      {oku && (
-        <OkumaPenceresi o={o.olay} ben={ben} kapat={() => setOku(false)} />
+      {oku && gundem && (
+        <OkumaPenceresi o={gundem} ben={ben} kapat={() => setOku(false)} />
       )}
-      {fikra && (
+      {fikra && gundem && (
         <FikraGonderPenceresi
           baslik={o.olay.baslik}
-          kaynak={o.olay.haberler[0].kaynak}
-          adres={o.olay.haberler[0].baglanti}
+          kaynak={gundem.haberler[0].kaynak}
+          adres={gundem.haberler[0].baglanti}
           ulkeler={olayUlkeleri(o.olay)}
           kapat={() => setFikra(false)}
         />
@@ -1706,5 +1443,73 @@ function UlkeKarti({
         </section>
       )}
     </div>
+  );
+}
+
+/* Yer arama: listedekiler yazarken çıkar, listede olmayan Enter ile haritada aranır (yalnız yazılan ad gider). */
+function YerArama({ git, temizle }: { git: (y: YerSonucu | { ad: string; konum: Konum }) => void; temizle: () => void }) {
+  const { t, dil } = useDil();
+  const v = useVeri();
+  const [q, setQ] = useState("");
+  const [acik, setAcik] = useState(false);
+  const [durum, setDurum] = useState<"" | "ariyor" | "yok">("");
+  const sonuc = useMemo(() => yerAra(q, v), [q, v.sehirler]);
+  const sec = (y: YerSonucu | { ad: string; konum: Konum }) => {
+    setQ(typeof y.ad === "string" ? y.ad : y.ad[dil]);
+    setAcik(false);
+    git(y);
+  };
+  return (
+    <form
+      className="hr-yer-ara"
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (sonuc[0]) return sec(sonuc[0]);
+        if (q.trim().length < 2) return;
+        setDurum("ariyor");
+        void mekanAra(q.trim()).then((y) => {
+          setDurum(y ? "" : "yok");
+          if (y) sec(y);
+        });
+      }}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setAcik(false)}
+      data-hr-yer-ara
+    >
+      <Search size={15} aria-hidden />
+      <input
+        type="search"
+        dir="auto"
+        value={q}
+        placeholder={t("hrYerAra")}
+        aria-label={t("hrYerAra")}
+        enterKeyHint="search"
+        onFocus={() => setAcik(true)}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setAcik(true);
+          setDurum("");
+          if (!e.target.value) temizle();
+        }}
+      />
+      {q && (
+        <button type="button" onClick={() => (setQ(""), setDurum(""), temizle())} aria-label={t("temizle")} title={t("temizle")}>
+          <X size={14} />
+        </button>
+      )}
+      {acik && q.trim().length > 1 && (sonuc.length > 0 || durum) && (
+        <ul>
+          {sonuc.map((y) => (
+            <li key={y.anahtar}>
+              <button type="button" onClick={() => sec(y)} data-hr-yer-sonuc={y.anahtar}>
+                <span dir="auto">{y.ad[dil]}</span>
+                <small>{y.tur === "ulke" ? "" : t(ulkeAdi(y.ulke))}</small>
+              </button>
+            </li>
+          ))}
+          {!sonuc.length && durum && <li className="hr-yer-bos">{t(durum === "yok" ? "hrYerYok" : "hrYerAraniyor")}</li>}
+        </ul>
+      )}
+    </form>
   );
 }

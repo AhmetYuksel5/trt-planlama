@@ -13,43 +13,65 @@
   menüsünde Yayın planları grubunun sonunda, eski menüde Planlama grubunda).
   Sayfa izni `SAYFA_IZNI.harita`: Planlama, Newsdesk, Newsgathering, Yönetim.
   Muhabir giremez.
-- Parça ayrı yüklenir (`App.tsx → lazy`): harita çizimi (d3-geo, topojson-client)
-  ve ülke verisi (world-atlas `countries-50m.json`, ayrı dosya, ~240 KB gzip)
-  yalnız bu sayfa açılınca iner. Ücretli harita servisi, anahtar, dış istek yok.
-- Kural `src/harita.ts` (saf); ekran `src/ekranlar/harita/Harita.tsx`, çizim
-  `cizim.ts`. Hiçbir şey saklanmaz: olaylar gündem akışından, muhabir ve iş
+- Parça ayrı yüklenir (`App.tsx → lazy`): harita (MapLibre), ülke verisi
+  (world-atlas `countries-50m.json`, ayrı dosya, ~240 KB gzip) yalnız bu sayfa
+  açılınca iner. Sokaklar OpenFreeMap'ten (ücretsiz, anahtarsız); servis cevap
+  vermezse ülkeler kalır.
+- Kural `src/harita.ts` (saf); ekran `src/ekranlar/harita/Harita.tsx`, harita
+  `MasaHaritasi.tsx`, işaretler `isaretler.tsx`. Hiçbir şey saklanmaz: olaylar gündem akışından, muhabir ve iş
   kayıttan, her açılışta hesaplanır.
 
-## Çizim
+## Harita
 
-- Sabit izdüşüm (Natural Earth, dünya 1600 birim). Yakınlaşma izdüşümü değil
-  SVG viewBox'ı değiştirir; işaretlerin boyu ekran pikselinde sabit (birim =
-  piksel × ölçek). Antarktika çizilmez.
-- Ön ayarlar Dünya / Bölge (varsayılan; -18..62 boylam, 5..56 enlem) / Levant.
-  Tekerlek, sürükleme, iki parmak, +/− düğmeleri. Seçime ve kümeye uçuş
-  (önce hafif uzaklaşıp yaklaşan geçiş, 650 ms).
-- Kümeleme ekran pikselinde: 34 pikselden yakın düğümler tek işaret (sayı =
-  olay + iş). Kümeye basınca üyelerin kutusuna yakınlaşır. Seçili yer kümeye
-  girmez (açılan panelin yeri görünsün). Levant'taki yere seçimle 34 birim
-  genişliğe inilir; Gazze ile Han Yunus ancak orada ayrışıyor.
+- Sunumun haritası (kullanıcı: "bizim sunum haritasındaki gibi yap"): ortak taban
+  `haritaTabani.ts` (lacivert palet, ülkeler, OpenFreeMap sokakları); toplantı
+  sahnesi ve masa aynı tabanı kurar, renk ya da katman orada değişir. Masada ek
+  olarak olayın yoğunlaştığı ülke boyanır, ülke ve şehir adları Arapça yazar.
+- Elle gezilir (kullanıcı: bölgeye yakınlaşmak kolay olsun): sürükle, tekerlek, iki
+  parmak, çift dokunuş, Shift ile kutu, +/−. Döndürme ve eğme kapalı. Hazır
+  bölgeler `isaretler.tsx → BOLGELER` (Dünya, Bölge varsayılan, Levant, Körfez,
+  Kuzey Afrika, Avrupa). Uçuş en çok 1,7 saniye (sahnenin 6–7 saniyesi izleyene).
+- "Yer ara": ülke, şehir, kasaba ve mekân üç dilde (`harita.ts → yerAra`), yazarken
+  çıkar; listede yoksa Enter ile OpenStreetMap'te (`sahneYeri.ts → mekanAra`).
+  Bulunan yere iğne konur.
+- İşaretler haritanın kabının içindeki SVG'de, konumları her karede elle; küme ve
+  adlar kamera durunca. 34 pikselden yakın düğümler tek işaret (sayı = olay + iş),
+  basınca üyelerin kutusuna yakınlaşır; seçili yer kümeye girmez. Bir yerde birden
+  çok olay varsa işaretin köşesinde sayısı.
+- Ekran kartı yoksa (`cokus`) aynı işaretler sokaksız SVG çizimde (`SokaksizCizim`).
 - Adlar Arapça, önce sola sonra sağa denenir; ikisine de sığmazsa yazılmaz.
 - Her işaretin 44 piksellik görünmez dokunma alanı var. Dokununca tarayıcının odak çerçevesi çizilmez
   (telefonda işaretin kutusunu siyah bir yumurtaya çevirip adı örtüyordu); klavyede ince mavi halka.
 
+## Yer: şehrin hangi bölgesi
+
+- Kullanıcı: "bir gösteri şehrin hangi bölgesinde olduysa orada işaretlensin". `olayYeri` önce şehri bulur, sonra
+  haberde geçen mekânı (`mekanlar.ts`: ~110 hastane, meydan, kamp, sınır kapısı, havalimanı, kurum; ~105 kasaba).
+  Konumlar OpenStreetMap'ten bir kez alınıp gözden geçirildi, ağsız kullanılır.
+- Mekân haberin şehrine 60 km'den uzaksa sayılmaz ("إسطنبول … الأزهر" İstanbul'da kalır). `sehirli` mekân ("ساحة
+  التحرير") şehri yazılmadan sayılmaz; `kurum` ("البيت الأبيض") yalnız "في، أمام، قرب" gibi sözden sonra yerdir.
+- Listede olmayan mekân ("ملعب …"), köy ("بلدة …") ve İngilizce "X Square/Hospital" sonradan aranır
+  (`sahneYeri.ts → olayMekani`): bir açılışta ilk 15 olay, saniyede bir istek, sonuç (bulunamayan da) tarayıcıda
+  saklanır, dışarı yalnız yerin adı gider.
+- Başka anlamı olan ad yalın yazılmaz (`mekanlar.ts` başındaki liste); "الحد الأقصى", "طوفان الأقصى" Kudüs değildir.
+- Panelde yerin nereden bilindiği: mekân, şehir ya da ülke düzeyi. "YER /" yazısında mekânın değil şehrinin adı
+  (`yerSehri`).
+
 ## Katmanlar (açılıp kapanır, seçim tarayıcıda `trt-planlama-harita`)
 
 1. **Olaylar** (yalnız gündemi görebilene: `gundemGorebilir`; görmeyenin
-   haber taraması da yapılmaz, `useGundemHaberleri(etkin)`).
+   haber taraması da yapılmaz, `useGundemHaberleri(etkin)`; sayfa açıkken on dakikada bir tazelenir).
    - Kaynak gündem takibinin olayları (`olaylariKur`) ve olay arşivi (aşağıda,
      Zaman); pencere 24 saat, 3, 7 ya da 30 gün.
    - Yer metinden (`olayYeri`): başlıklarda geçen yer adı (yerleşik şehirler ve
-     `EK_YERLER` kasabaları, Arapça ve İngilizce, `icerir` sözcük sınırıyla);
-     en çok başlıkta geçen, eşitse kasaba (daha belirli), sonra ilk geçen.
+     `EK_YERLER` ile `KASABALAR`, Arapça ve İngilizce, `icerir` sözcük sınırıyla);
+     en çok başlıkta geçen, eşitse kasaba (daha belirli), sonra "في / in" ile
+     geçen ("Gaza talks in Cairo" Kahire'de), sonra ilk geçen.
      Başlıkta yoksa özet, sonra kayda eklenen şehir. Hiç yoksa konunun ülkesi:
      ülke düzeyi, nokta konmaz, ülkenin ortasında kesik halka ve sayı.
    - Başka anlamı olan adlar listeye yazılmaz ("صور" resimler, "الأبيض" beyaz).
    - Derece `olayDerecesi` (gündemin ağırlığı: ≥11 ağır, ≥6 gelişen, gerisi
-     izlenen); renk ağır kırmızı, gelişen mürekkep, izlenen içi boş. Büyüklük
+     izlenen); renk ağır kırmızı, gelişen beyaz, izlenen içi boş. Büyüklük
      kaynak sayısı. Son bir saatteki olay nabız atar.
    - Tür `olayTuru` (`metinTuru`) sözcüklerle, sırayla: afet, gösteri, çatışma,
      insani, toplantı, faaliyet, diğer (kullanıcı: çatışma, toplantı, gösteri,
@@ -61,9 +83,15 @@
    - Ülke boyama `sicakUlkeler`: puan (ağır 3, gelişen 2, izlenen 1) ≥3 hafif,
      ≥6 koyu; tek izlenen olay boyamaz.
    - Son dakika şeridi: son bir saatte gelen ağır ya da gelişen en yeni olay.
+   - **Muhabir hatları** ikinci kaynak (kullanıcı: WhatsApp'taki muhabir takiplerini de haber kaynaklarına ekle;
+     `haritaKaynak.ts`), ayrı katman düğmesi; WhatsApp sayfasını görebilene (gündemi görmeyen planlamacıda da).
+     Neyin haber olduğu haber sitesinin kuralı (`haberParcalari`). Aynı olayı gündem de yazdıysa tek olayda
+     birleşir. İşaretin köşesinde yeşil nokta, listede "Muhabir hattından" çipi ve süzgeci. Yeri metinden çıkmayan
+     haber yazan muhabirin ülkesinde. Kaynak satırı `#/takipler/hatlar`'a açılır; "Oku" ve "Muhabire at" yalnız
+     gündem haberi varsa. Grup yazışması olay arşivine yazılmaz. En çok 7 gün okunur.
 2. **Muhabirler**: aktif muhabir kendi şehrinde eşkenar dörtgen. Hal:
    izinde (`kisiBugunDurumu`), sıra onda (`muhabirDurumu.sende`, amber),
-   görevde (onaylı ya da üretimde paketi var, lacivert), boşta (içi boş).
+   görevde (onaylı ya da üretimde paketi var, mavi), boşta (içi boş).
 3. **Plan**: aralık Bugün / Yarın · Next Day / Bu hafta · Weekly.
    - Paket: onaylı, üretimde, teslim; günü planının günü, yoksa son tarih, yoksa
      teslim günü; yeri paketin şehri.
@@ -101,10 +129,10 @@
 
 ## Ülke kartı
 
-- Kayıttaki ülkenin yoluna basınca (`ISO_ULKE`) ya da üst çubuktaki ülke
+- Uzak görünümde kayıttaki ülkeye basınca (`ISO_ULKE`; sokak ölçeğinde ülke seçilmez) ya da üst çubuktaki ülke
   seçicisiyle (haritada bir şeyi olan ülkeler, olay sayısına göre) ülke kartı
   açılır; harita ülkenin en büyük parçasının kutusuna yakınlaşır
-  (`cizim.ts → ulkeKutusu`), ülke vurgulanır.
+  (`cizim.ts → ulkeSiniri`), ülke vurgulanır.
 - Kart (`ulkeOzeti`): türlere göre sayılar, muhabirlerimiz (hal), işlerimiz,
   yaklaşanlar, olaylar (şehirdekiler ve ülke düzeyindekiler), son 30 günde
   tamamlanan paketlerimiz (en çok beş).

@@ -8,19 +8,19 @@ import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { dosyaDuzeni, kalemPaketli } from "../../bilesenler/Haftalik";
 import { useDil } from "../../dil";
 import { TBC, kisiAr, satir, sehirAr } from "../../etiketler";
-import { dosyaSurukle, haftaDosyaCikar, haftaDosyaCikarilabilir, haftaDosyaMuhabiri, haftaDosyasi, haftaDosyasiDegistir, haftaDosyasiKilitli } from "../../eylemler";
+import { dosyaSurukle, haftaDosyaCikar, haftaDosyaCikarilabilir, haftaDosyaMuhabiri, haftaDosyasi, haftaDosyasiDegistir, haftaDosyasiKilitli, kalemKaydet } from "../../eylemler";
 import { gundemde } from "../../haftalik";
 import { vardiyaYaz } from "../../tarih";
 import { useYeniTasarim } from "../../tasarimSecimi";
 import { baslikBul, kisiBul, useVeri, type HaftalikKalem, type HaftalikPlan, type Kisi, type PlanMuhabiri } from "../../veri";
 import { haftalikDuzenler, yapabilir } from "../../yetki";
 import { useYz } from "../../yz";
-import { MuhabirNotuFormu } from "../nextday/BaslikKarti";
+import { HizliGelisme, MuhabirNotuFormu } from "../nextday/BaslikKarti";
 import { EkleDugmesi, IkonDugme } from "../nextday/Bolumler";
 import { MuhabirSecici, TBC_SECIMI } from "../nextday/Formlar";
 import { BaslikAdiPenceresi } from "../nextday/SatirIslemleri";
-import { DosyaGelenOneriler, HizliKalem, dosyaAdaylari, useDosyaPenceresi } from "./Dosya";
-import { GunCanliNafize, gunCanlilari, gunNafizeleri } from "./CanliNafize";
+import { DosyaGelenOneriler, dosyaAdaylari, useDosyaPenceresi } from "./Dosya";
+import { DosyaCanlilari, GunCanliNafize, gunCanlilari, gunNafizeleri } from "./CanliNafize";
 import { haftaSuruklenir, hfYer } from "./haftaSurukle";
 import { KalemFormu, KalemKarti } from "./Kalem";
 
@@ -61,6 +61,12 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
     setForm("");
     setPkgGelismesi("");
   };
+  const oneridenAl = !!baslikId && degerlendirir && (
+    <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => ac("oneri")} disabled={!adaySayisi} data-dosya-oneriden-al>
+      <Lightbulb size={14} /> {t("onerilerdenAl")}
+      {adaySayisi > 0 && <em className="dugme-sayi">{adaySayisi}</em>}
+    </button>
+  );
   const kalemFormu = (gelismeId?: string) => (
     <KalemFormu
       ben={ben}
@@ -71,6 +77,8 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
       pkg={form === "pkg"}
       gelisme={form === "gelisme"}
       gelismeKalemId={gelismeId}
+      kart
+      oneridenAl={oneridenAl}
       kapat={kapat}
     />
   );
@@ -215,22 +223,18 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
                 kalemFormu()
               ) : (
                 <>
-                  {/* Telefonda tek satırlık hızlı gelişme, Next Day'deki gibi; masaüstünde düğmeler. */}
-                  <div className="yalniz-telefon">
-                    <HizliKalem ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} sonra={son} kalemAc={(pkg) => setForm(pkg ? "pkg" : baslikId ? "gelisme" : "kalem")} ac={ac} />
-                  </div>
                   <div className="ara-ust-2 ekle-yanyana">
                     <span data-dosya-gelisme-ekle>
                       <EkleDugmesi metin={t("gelismeEkle")} onClick={() => setForm(baslikId ? "gelisme" : "kalem")} />
                     </span>
-                    {baslikId && degerlendirir && adaySayisi > 0 && (
-                      <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => ac("oneri")} data-dosya-oneriden-al>
-                        <Lightbulb size={14} /> {t("onerilerdenAl")} <em className="dugme-sayi">{adaySayisi}</em>
-                      </button>
-                    )}
+                    {oneridenAl}
                   </div>
                 </>
               ))}
+            {/* Telefonda tek satırlık hızlı gelişme, Next Day'deki gibi. */}
+            {duzenler && (
+              <HizliGelisme iz={baslikId} ekle={(yer, govde) => !!kalemKaydet(ben, hafta.id, { tarih, baslikId: baslikId || undefined, yer, metin: govde, tur: "haber", bicimler: [], muhabirler: [] }, son)} />
+            )}
           </section>
 
           {baslikId && <DosyaMuhabirleri ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} muhabirler={muhabirler} konu={ad ?? ""} />}
@@ -268,18 +272,7 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
               <h4>
                 <Radio size={14} /> {t("canliYayinlar")}
               </h4>
-              {!gunCanlilari(hafta, tarih).some((c) => c.baslikId === baslikId) && <p className="bos-kucuk">{t("kayitYok")}</p>}
-              <GunCanliNafize h={hafta} tarih={tarih} klasik canliDosyasi={baslikId} />
-              {duzenler && (
-                <div className="ara-ust-2 ekle-yanyana">
-                  <span data-dosya-canli-ekle>
-                    <EkleDugmesi metin={t("canliEkle")} onClick={() => ac("canli")} />
-                  </span>
-                  <span data-dosya-nafize-ekle>
-                    <EkleDugmesi metin={t("nafizeEkle")} onClick={() => ac("nafize")} />
-                  </span>
-                </div>
-              )}
+              <DosyaCanlilari ben={ben} h={hafta} tarih={tarih} baslikId={baslikId} duzenler={duzenler} nafizeAc={() => ac("nafize")} />
             </section>
           )}
 

@@ -44,13 +44,6 @@ export interface UlkeYolu {
 
 let yuklenen: Promise<UlkeYolu[]> | null = null;
 
-/*
- * Ülkenin kutusu (ülke kartı açılınca harita ülkeye yakınlaşır). Uzak adası olan ülkede (Fransa, ABD)
- * kutu dünyayı kaplamasın diye çok parçalı ülkede en büyük parçanın kutusu.
- */
-const ULKE_KUTU = new Map<string, Kutu>();
-export const ulkeKutusu = (iso: string): Kutu | undefined => ULKE_KUTU.get(iso);
-
 /** Ülke yolları bir kez hesaplanır; Antarktika yok (haber haritasında boş yer kaplıyor). */
 export const ulkeYollari = (): Promise<UlkeYolu[]> =>
   (yuklenen ??= fetch(dunyaAdresi)
@@ -70,14 +63,32 @@ export const ulkeYollari = (): Promise<UlkeYolu[]> =>
       throw e;
     }));
 
-/** Ülkeler coğrafi koordinatta (sahnenin sokak haritası): aynı dosya, kimlik özellikte. */
+let cografi: Promise<FeatureCollection<Geometry, { iso: string }>> | null = null;
+/** Ülkeler coğrafi koordinatta (sokak haritası): aynı dosya, kimlik özellikte. */
 export const ulkeGeojson = (): Promise<FeatureCollection<Geometry, { iso: string }>> =>
-  fetch(dunyaAdresi)
+  (cografi ??= fetch(dunyaAdresi)
     .then((r) => r.json() as Promise<Topology<{ countries: GeometryCollection }>>)
     .then((t) => {
       const fc = feature(t, t.objects.countries) as FeatureCollection<Geometry>;
-      return { type: "FeatureCollection", features: fc.features.filter((f) => f.id !== "010").map((f) => ({ ...f, properties: { iso: String(f.id ?? "") } })) };
-    });
+      return { type: "FeatureCollection", features: fc.features.filter((f) => f.id !== "010").map((f) => ({ ...f, properties: { iso: String(f.id ?? "") } })) } as FeatureCollection<Geometry, { iso: string }>;
+    })
+    .catch((e) => {
+      cografi = null;
+      throw e;
+    }));
+
+/** Ülkenin boylam-enlem kutusu; uzak adası olan ülkede (Fransa, ABD) en büyük parçasınınki, yoksa kutu dünyayı kaplıyor. */
+export const ulkeSiniri = async (iso: string): Promise<[number, number, number, number] | undefined> => {
+  const g = (await ulkeGeojson().catch(() => null))?.features.find((f) => f.properties.iso === iso)?.geometry;
+  const parcalar = g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : [];
+  return parcalar
+    .map((p): [number, number, number, number] => {
+      const lo = p[0].map((k) => k[0]);
+      const la = p[0].map((k) => k[1]);
+      return [Math.min(...lo), Math.min(...la), Math.max(...lo), Math.max(...la)];
+    })
+    .sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]))[0];
+};
 
 /*
  * İki kutu arasında kamera yolu (van Wijk ve Nuij, "Smooth and efficient zooming and panning"): uzaklaşma,

@@ -35,7 +35,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator(`[data-gun-pkg-ekle="${ids.gun}"] button`).first().click();
   let form = p.locator(".gun-blogu .form-kutu").first();
   await form.locator("[data-kalem-dosya]").selectOption(ids.baslikId);
-  await form.locator("[data-kalem-strap]").fill("تقرير اليوم");
+  await form.locator("[data-paket-strap]").fill("تقرير اليوم");
   await form.locator("button", { hasText: "Kaydet" }).click();
   await p.waitForTimeout(400);
   let h = (await oku()).haftalik.find((x) => x.id === ids.hid);
@@ -46,7 +46,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const grup = p.locator(".dosya-grubu", { has: p.locator("[data-kalem='dz-1']") });
   await grup.locator("[data-dosya-pkg-ekle] button").click();
   form = grup.locator(".form-kutu");
-  await form.locator("[data-kalem-strap]").fill("تقرير بلا ملف");
+  await form.locator("[data-paket-strap]").fill("تقرير بلا ملف");
   await form.locator("button", { hasText: "Kaydet" }).click();
   await p.waitForTimeout(400);
   h = (await oku()).haftalik.find((x) => x.id === ids.hid);
@@ -58,8 +58,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   form = p.locator(".gun-blogu .form-kutu").first();
   if (await form.count()) {
     // Kalem formu "Yalnız gelişme" ile açılır; Strap "Paket iste"yle (kullanıcı).
-    await form.locator("[data-kalem-paket-iste]").check();
-    await form.locator("[data-kalem-strap]").fill("تقرير ثالث");
+    await form.locator("[data-kalem-paket-iste]").click();
+    await form.locator("[data-paket-strap]").fill("تقرير ثالث");
     ok(!(await form.locator("button", { hasText: "Kaydet" }).isDisabled()), "kalem formunda Strap yeterli");
     await form.locator("button", { hasText: "Vazgeç" }).click().catch(() => {});
   } else ok(false, "kalem formu açılmadı");
@@ -72,7 +72,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.waitForTimeout(300);
   const pen = p.locator("dialog[open]");
   await pen.locator("[data-kalem-dosya]").selectOption(ids.baslikId);
-  await pen.locator("[data-kalem-strap]").fill("تقرير من الوثيقة");
+  await pen.locator("[data-paket-strap]").fill("تقرير من الوثيقة");
   await pen.locator(".form-alt button.dugme:not(.dugme-ikincil)").last().click();
   await p.waitForTimeout(400);
   h = (await oku()).haftalik.find((x) => x.id === ids.hid);

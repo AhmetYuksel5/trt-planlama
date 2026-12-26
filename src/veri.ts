@@ -1834,6 +1834,20 @@ export interface HaftalikKalem {
   muhabirYerleri?: Record<string, string>;
   kaynakTuru?: KaynakTuru;
   kaynakAdi?: string;
+  /*
+   * Next Day formlarının kalan alanları (kullanıcı: Weekly'nin gün günü Next Day'le tamamen aynı): gelişmenin
+   * öneren muhabiri, ULAY+SOT ve in-house takibi; paketin teslimi, yayın saati, slug'ı ve saha işareti.
+   * `inhouse` paketin in-house'u olduğu için gelişmeninki ayrı adla.
+   */
+  onerenId?: string;
+  ulaySot?: true;
+  inhouseTakip?: true;
+  /** ISO; doğan paketin teslimi. */
+  teslim?: string;
+  /** "SS:DD", kalemin gününde. */
+  yayinSaati?: string;
+  slug?: string;
+  sahaGerekli?: true;
 }
 
 /*
@@ -1896,6 +1910,8 @@ export interface HaftaCanli {
   /** GMT "SS:DD"; boşsa çıktıda TBC. */
   saat?: string;
   muhabirId?: string;
+  aciklama?: string;
+  notlar?: string;
   /** Next Day'e geçince o plan: sonraki düzeltme oraya gitmez, kalem kilitlenir. */
   aktarim?: { planId: string };
 }

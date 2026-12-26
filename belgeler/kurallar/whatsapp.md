@@ -131,3 +131,5 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
     konudaki başlık önerilir, gelişme muhabirin adına (`planIcerikDuzenler`); "Öneriye çevir" muhabirin adına,
     kanal WhatsApp; "Metni kopyala" "yer / metin". Açık planda varsa "Planda" yazar.
   - Test `testler/wa-haber.cjs`.
+
+- Hatlardan gelen haber Dünya masasında da (kural harita.md › Muhabir hatları, `src/haritaKaynak.ts`).

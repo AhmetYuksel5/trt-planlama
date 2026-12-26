@@ -45,7 +45,7 @@ import { plansizHaberGorevi } from "./plansizGorev";
 import { DEVREDEN_DURUMLAR, oneriBekleyenGorevPaketi, oneriPlanKaydi, baglanabilirKayitlar, acikGundemde, oneriArsivde, oneriGeriHedefleri, oneriHaftada, oneriPaketBasligi, oneriPlanaGore, oneriSonGunu, oneriSonrakiGunu, oneriYeri, TAKIP_SILME_GUNU, takibinOnerisi, plandanDonmus, ayniIcerik, oneriIcerigi, type OneriGeriHedefi } from "./oneriPlanlari";
 import { donemAnahtari, gorevListesi, isListesi } from "./gorevler";
 import { kullanimIziKur, type KullanimCihazi, type KullanimKanali } from "./kullanim";
-import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, simdi, yerelGirdi, yerelGun } from "./tarih";
+import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, simdi, yerelGirdi, yerelGun, zaman } from "./tarih";
 import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
 import { ozelGunPlanDisi, ozelGunPlani, ozelGunProgrami, ozelOnayli, ozelPaketAsamasi, yayinGunleri } from "./ozel";
@@ -1790,6 +1790,13 @@ export interface KalemGirdisi {
   muhabirYerleri?: Record<string, string>;
   kaynakTuru?: KaynakTuru;
   kaynakAdi?: string;
+  onerenId?: string;
+  ulaySot?: boolean;
+  inhouseTakip?: boolean;
+  teslim?: string;
+  yayinSaati?: string;
+  slug?: string;
+  sahaGerekli?: boolean;
 }
 
 /*
@@ -1972,6 +1979,13 @@ export const kalemKaydet = (ben: Kisi, haftaId: string, g: KalemGirdisi, sonra?:
     ...(g.kaynakTuru !== undefined && { kaynakTuru: g.kaynakTuru || undefined }),
     ...(g.kaynakAdi !== undefined && { kaynakAdi: g.kaynakAdi.trim() || undefined }),
     ...(g.gelismeKalemId !== undefined && { gelismeKalemId: g.gelismeKalemId || undefined }),
+    ...(g.onerenId !== undefined && { onerenId: g.onerenId || undefined }),
+    ...(g.ulaySot !== undefined && { ulaySot: g.ulaySot ? (true as const) : undefined }),
+    ...(g.inhouseTakip !== undefined && { inhouseTakip: g.inhouseTakip ? (true as const) : undefined }),
+    ...(g.teslim !== undefined && { teslim: g.teslim || undefined }),
+    ...(g.yayinSaati !== undefined && { yayinSaati: /^\d{2}:\d{2}$/.test(g.yayinSaati) ? g.yayinSaati : undefined }),
+    ...(g.slug !== undefined && { slug: g.slug.trim() || undefined }),
+    ...(g.sahaGerekli !== undefined && { sahaGerekli: g.sahaGerekli ? (true as const) : undefined }),
   };
   // Kalemin notları (sarı not, karar notu, ek talep) tek metin gibi: anılan yeni kişiye bildirim.
   const notlar = (k: { not?: string; kararNotu?: string; ekTalep?: string }) => [k.not, k.kararNotu, k.ekTalep].filter(Boolean).join("\n");
@@ -2382,6 +2396,13 @@ const kalemStrapPaketi = (d: Durum, k: HaftalikKalem) =>
 /* Kalemde elle yazılan yer muhabirin şehri değilse pakete taşınıyor (muhabir başka yerden yapıyor). */
 const kalemPaketYeri = (k: HaftalikKalem, sehir: Sehir) => (k.yer?.trim() && k.yer.trim() !== sehirAr(sehir) ? { yer: k.yer.trim() } : {});
 
+/* Weekly'nin paket formunda (Next Day'inkiyle aynı) yazılan teslim, yayın saati ve slug doğan pakete. */
+const paketFormundan = (k: HaftalikKalem): Partial<Paket> => ({
+  ...(k.teslim ? { teslim: k.teslim } : {}),
+  ...(k.yayinSaati && k.tarih ? { yayin: zaman(k.tarih, k.yayinSaati) } : {}),
+  ...(k.slug ? { slug: k.slug } : {}),
+});
+
 const toplantidan = (k: HaftalikKalem) => ({ ...(k.kararNotu ? { kararNotu: k.kararNotu } : {}), ...(k.ekTalep ? { ekTalep: k.ekTalep } : {}) });
 
 /*
@@ -2435,7 +2456,7 @@ const haftaCanliNafizeAktar = (d: Durum, kisiId: string, haftaId: string, plan: 
       ...d,
       canliYayinlar: [
         ...d.canliYayinlar,
-        { id, planId: plan.id, planBaslikId: pbId, konu: c.konu, aciklama: "", tarih: plan.tarih, saatGmt: c.saat ?? "", yer: c.yer, muhabirId: c.muhabirId, notlar: "", ekleyen: { kisiId, zaman: simdi() } },
+        { id, planId: plan.id, planBaslikId: pbId, konu: c.konu, aciklama: c.aciklama ?? "", tarih: plan.tarih, saatGmt: c.saat ?? "", yer: c.yer, muhabirId: c.muhabirId, notlar: c.notlar ?? "", ekleyen: { kisiId, zaman: simdi() } },
       ],
     };
   }
@@ -2470,7 +2491,7 @@ export const haftaCanliKaydet = (ben: Kisi, haftaId: string, c: Omit<HaftaCanli,
   const h = haftaBul(d, haftaId);
   if (!h || !haftalikDuzenler(ben, h) || !c.konu.trim() || !haftaGunleri(h.baslangic).includes(c.tarih)) return false;
   if (yeniDosya?.trim()) [c.baslikId, d] = dosyaAc(d, yeniDosya);
-  const temiz = { ...c, konu: c.konu.trim(), yer: c.yer.trim(), saat: c.saat || undefined, baslikId: c.baslikId || undefined, muhabirId: c.muhabirId || undefined };
+  const temiz = { ...c, konu: c.konu.trim(), yer: c.yer.trim(), saat: c.saat || undefined, baslikId: c.baslikId || undefined, muhabirId: c.muhabirId || undefined, aciklama: c.aciklama?.trim() || undefined, notlar: c.notlar?.trim() || undefined };
   if (c.id) {
     const eski = h.canlilar?.find((x) => x.id === c.id);
     if (!eski || eski.aktarim) return false;
@@ -2619,11 +2640,12 @@ const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKal
     ...(!muhabirId && kim.tbc ? { muhabirTbc: true as const } : {}),
     ...(k.inhouse ? { inhouse: true as const, ...(k.muhabirAdi ? { muhabirAdi: k.muhabirAdi } : {}) } : {}),
     ...toplantidan(k),
+    ...paketFormundan(k),
     aciklama: k.metin,
     tur: k.tur,
     bicim,
     ...kalemPaketDurumu(k),
-    sahaGerekli: false,
+    sahaGerekli: !!k.sahaGerekli,
     // PKG kaleminin önerisi bağlandığı gelişme kaleminde (kalemOneriId).
     oneriId: kalemOneriId(d, k),
     haftalikKalemId: k.id,
@@ -2804,10 +2826,10 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
     // Kimlikler plandan ve kalemden: aktarım iki tarayıcıda aynı anda olursa aynı kayıtlar yazılsın.
     const pb = var_ ?? { id: turet(plan.id, baslikId), baslikId, muhabirler: [] };
     pbId = pb.id;
-    // Dosyanın muhabirleri (yer ve notuyla), sonra kalemin muhabirleri (kalemde yazılan yerle).
+    // Dosyanın muhabirleri (yer ve notuyla), sonra kalemin muhabirleri (kalemde yazılan yerle); ULAY+SOT'unki gelişmesinde.
     const hafta = haftaBul(d, haftaId);
     const dosya = hafta && haftaDosyasi(hafta, k.tarih ?? "", baslikId);
-    const gelen = [...(dosya?.muhabirler ?? []), ...k.muhabirler.map((kisiId) => ({ kisiId, ...(k.muhabirYerleri?.[kisiId] && { yer: k.muhabirYerleri[kisiId] }) }))];
+    const gelen = [...(dosya?.muhabirler ?? []), ...(k.ulaySot ? [] : k.muhabirler).map((kisiId) => ({ kisiId, ...(k.muhabirYerleri?.[kisiId] && { yer: k.muhabirYerleri[kisiId] }) }))];
     const muhabirler = [...pb.muhabirler];
     for (const m of gelen) if (!muhabirler.some((x) => x.kisiId === m.kisiId)) muhabirler.push(m);
     // Kalemin ya da dosyanın TBC'si muhabirsiz başlığa geçiyor; başlıkta muhabir varsa belirsizlik yok.
@@ -2833,9 +2855,12 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
     kaynakTuru: k.kaynakTuru ?? (oneri ? (oneri.kaynakTuru ?? (oneri.muhabirId ? "muhabir" : "diger")) : "diger"),
     kaynakAdi: k.kaynakAdi ?? oneri?.kaynakAdi ?? "",
     tarih: simdi(),
-    onerenId: oneri?.muhabirId,
+    onerenId: k.onerenId ?? oneri?.muhabirId,
     oneriId: k.oneriId,
     haftalikKalemId: k.id,
+    // ULAY+SOT işi gelişmenin muhabirine sayılır (muhasebe.ts); kalemin muhabiri yalnız başlığa geçince iş kimseye düşmüyordu.
+    ...(k.ulaySot && { ulaySot: true as const, ...(k.muhabirler.length && { muhabirler: k.muhabirler.map((id) => ({ kisiId: id, ...(k.muhabirYerleri?.[id] && { yer: k.muhabirYerleri[id] }) })) }) }),
+    ...(k.inhouseTakip && { inhouse: true as const }),
     ...(k.saat && { saat: k.saat }),
     ...(k.program?.length && { program: k.program }),
     ...(k.teams?.length && { teams: k.teams }),
@@ -2907,6 +2932,7 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
     ...(!muhabirId && kim.tbc ? { muhabirTbc: true as const } : {}),
     ...(k.inhouse ? { inhouse: true as const, ...(k.muhabirAdi ? { muhabirAdi: k.muhabirAdi } : {}) } : {}),
     ...toplantidan(k),
+    ...paketFormundan(k),
     aciklama: k.metin,
     tur: k.tur,
     bicim: k.bicimler[0],
@@ -2915,7 +2941,7 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
     // ikisi de yoksa önerinin teslim tahmini.
     ...oneriTeslimi(d, kalemOneriId(d, k)),
     ...((k.teslimGunu ?? k.tarih ?? kalemTeslimGunu(d, k)) && { sonTarih: k.teslimGunu ?? k.tarih ?? kalemTeslimGunu(d, k) }),
-    sahaGerekli: false,
+    sahaGerekli: !!k.sahaGerekli,
     // Masa kolları (ekonomi, program, spor) kendi birimine gidiyor; feature bitince stokta bekliyor. Günsüz haber buraya gelmez (gunsuzHaberler).
     stok: !MASA_KOLLARI.includes(k.tur) && k.tur !== "haber" ? true : undefined,
     oneriId: kalemOneriId(d, k),

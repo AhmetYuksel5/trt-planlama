@@ -77,9 +77,11 @@ const demoMesajlari = (kisiler: Kisi[]): WhatsAppMesaji[] => {
   ];
 };
 
-export function useWaMesajlari(gun: number): WhatsAppMesaji[] | null {
+/** `etkin` kapalıyken okumaz (Dünya masasında sayfayı göremeyen ya da katmanı kapatan). */
+export function useWaMesajlari(gun: number, etkin = true): WhatsAppMesaji[] | null {
   const [l, setL] = useState<WhatsAppMesaji[] | null>(null);
   useEffect(() => {
+    if (!etkin) return setL(null);
     if (window.__waMesajlari) return setL(window.__waMesajlari);
     if (!GERCEK) return setL(demoMesajlari(getir().kisiler));
     let birak: (() => void) | undefined;
@@ -91,7 +93,7 @@ export function useWaMesajlari(gun: number): WhatsAppMesaji[] | null {
       iptal = true;
       birak?.();
     };
-  }, [gun]);
+  }, [gun, etkin]);
   return l;
 }
 

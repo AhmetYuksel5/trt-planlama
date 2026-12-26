@@ -58,10 +58,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const kaydet = async (form) => { await form.locator(".form-alt button.dugme:not(.dugme-ikincil), button.dugme:has-text('Kaydet')").last().click(); await p.waitForTimeout(600); };
   let form = await formAc();
   await form.locator("textarea").first().fill("تطور لاحق يحتاج تقريرا");
-  await form.locator("[data-kalem-paket-iste]").check();
+  await form.locator("[data-kalem-paket-iste]").click();
   await kaydet(form);
   form = await formAc();
   await form.locator("textarea").first().fill("تطور لاحق بلا تقرير");
+  await p.evaluate(() => document.querySelectorAll("[data-form-ayrintilari]").forEach((x) => (x.open = true)));
   await form.locator("select:has([data-tbc-secenek])").first().selectOption("__tbc");
   await kaydet(form);
   d = await oku();

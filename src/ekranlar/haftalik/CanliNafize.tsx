@@ -2,17 +2,18 @@ import { ct } from "../../cikti";
 import { Pencil, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Icerik, Pencere, icerikAlani } from "../../bilesenler/Parcalar";
-import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { useDil } from "../../dil";
 import { haftaCanliKaydet, haftaCanliNafizeSil, haftaNafizeKaydet, haftaNafizeleriEkle } from "../../eylemler";
 import { kisiAr, satir } from "../../etiketler";
 import { haftaninDosyalari } from "../../haftalik";
 import { useBen } from "../../oturum";
-import { kisiBul, useVeri, type HaftaCanli, type HaftaNafize, type HaftalikPlan } from "../../veri";
+import { kisiBul, useVeri, type HaftaCanli, type HaftaNafize, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler } from "../../yetki";
 import { BelgeSatiri, SatirSeridi } from "../belge/Parcalar";
 import { EkleDugmesi, IkonDugme } from "../nextday/Bolumler";
-import { FormAlt, MuhabirSecici } from "../nextday/Formlar";
+import { saatCoz, vardiyaYaz } from "../../tarih";
+import { CanliAlanlari, type CanliFormAlanlari } from "../nextday/Formlar";
+import { GunSecici } from "./Kalem";
 import { NafizeFormu, YENI_DOSYA, nafizeBasligi, nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
 
 /*
@@ -28,60 +29,119 @@ function useDosyalar(h: HaftalikPlan) {
   return haftaninDosyalari(h).map((id) => ({ id, ad: v.basliklar.find((b) => b.id === id)?.ad ?? "" }));
 }
 
-function CanliPenceresi({ h, tarih, mevcut, dosya, kapat }: { h: HaftalikPlan; tarih: string; mevcut?: HaftaCanli; dosya?: string; kapat: () => void }) {
+/*
+ * Canlı yayın formu Next Day'inkiyle aynı (kullanıcı); dosyanın kartında kartın içinde açılır, dosya sorulmaz.
+ * Günün kendi düğmesinden ve belgeden pencerede, dosya seçimiyle.
+ */
+export function HaftaCanliFormu({ h, tarih, mevcut, dosya, kapat }: { h: HaftalikPlan; tarih: string; mevcut?: HaftaCanli; dosya?: string; kapat: () => void }) {
   const { t } = useDil();
   const ben = useBen();
   const dosyalar = useDosyalar(h);
-  const [f, setF] = useState({ konu: mevcut?.konu ?? "", yer: mevcut?.yer ?? "", saat: mevcut?.saat ?? "", muhabirId: mevcut?.muhabirId ?? "", baslikId: mevcut?.baslikId ?? dosya ?? "", yeniAd: "" });
-  const eksik = !f.konu.trim() || (f.baslikId === YENI_DOSYA && !f.yeniAd.trim());
+  const [f, setF] = useState<CanliFormAlanlari>({ konu: mevcut?.konu ?? "", aciklama: mevcut?.aciklama ?? "", yer: mevcut?.yer ?? "", tarih: mevcut?.tarih ?? tarih, saatGmt: mevcut?.saat ?? "", muhabirId: mevcut?.muhabirId ?? "", notlar: mevcut?.notlar ?? "" });
+  const [baslikId, setBaslikId] = useState(mevcut?.baslikId ?? dosya ?? "");
+  const [yeniAd, setYeniAd] = useState("");
+  const saat = saatCoz(f.saatGmt);
+  const eksik = !f.konu.trim() || saat === null || (baslikId === YENI_DOSYA && !yeniAd.trim());
   const kaydet = () => {
     if (!ben || eksik) return;
-    const yeni = f.baslikId === YENI_DOSYA;
-    haftaCanliKaydet(ben, h.id, { id: mevcut?.id, tarih, konu: f.konu, yer: f.yer, saat: f.saat, muhabirId: f.muhabirId, baslikId: yeni ? undefined : f.baslikId }, yeni ? f.yeniAd : undefined);
+    const yeni = baslikId === YENI_DOSYA;
+    haftaCanliKaydet(ben, h.id, { id: mevcut?.id, tarih: f.tarih, konu: f.konu, yer: f.yer, saat: saat || undefined, muhabirId: f.muhabirId, aciklama: f.aciklama, notlar: f.notlar, baslikId: yeni ? undefined : baslikId }, yeni ? yeniAd : undefined);
     kapat();
   };
   return (
-    <Pencere baslik={t("canliEkle")} kapat={kapat}>
-      <div className="form" data-hf-canli-formu>
-        <label>
-          {t("konu")}
-          <input {...icerikAlani} className="girdi" value={f.konu} onChange={(e) => setF({ ...f, konu: e.target.value })} placeholder={ct("القمة الخليجية")} data-hf-canli-konu />
-        </label>
-        <div className="satir">
-          <label>
-            {t("yer")}
-            <input {...icerikAlani} className="girdi" value={f.yer} onChange={(e) => setF({ ...f, yer: e.target.value })} placeholder={ct("الدوحة")} data-hf-canli-yer />
-          </label>
-          <label>
-            {t("saatGmt")}
-            <SaatGirdisi value={f.saat} onChange={(e) => setF({ ...f, saat: e.target.value })} data-hf-canli-saat />
-          </label>
-        </div>
-        <label>
-          {t("muhabir")}
-          <MuhabirSecici deger={f.muhabirId} degistir={(id) => setF({ ...f, muhabirId: id })} bosEtiket="—" />
-        </label>
-        <label>
-          {t("dosya")}
-          <select className="girdi" value={f.baslikId} onChange={(e) => setF({ ...f, baslikId: e.target.value })} data-hf-canli-dosya>
-            <option value="">—</option>
-            {dosyalar.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.ad}
-              </option>
-            ))}
-            <option value={YENI_DOSYA}>+ {t("yeniDosya")}</option>
-          </select>
-        </label>
-        {f.baslikId === YENI_DOSYA && (
-          <label>
-            {t("yeniDosya")}
-            <input {...icerikAlani} className="girdi" value={f.yeniAd} onChange={(e) => setF({ ...f, yeniAd: e.target.value })} />
-          </label>
-        )}
-        <FormAlt kapat={kapat} kaydet={kaydet} devre={eksik} />
-      </div>
+    <div data-hf-canli-formu>
+      <CanliAlanlari
+        f={f}
+        degistir={(g) => setF((x) => ({ ...x, ...g }))}
+        tarihAlani={<GunSecici hafta={h} deger={f.tarih} degistir={(x) => setF((y) => ({ ...y, tarih: x }))} />}
+        ek={
+          !dosya && (
+            <>
+              <label>
+                {t("dosya")}
+                <select value={baslikId} onChange={(e) => setBaslikId(e.target.value)} data-hf-canli-dosya>
+                  <option value="">—</option>
+                  {dosyalar.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.ad}
+                    </option>
+                  ))}
+                  <option value={YENI_DOSYA}>+ {t("yeniDosya")}</option>
+                </select>
+              </label>
+              {baslikId === YENI_DOSYA && (
+                <label>
+                  {t("yeniDosya")}
+                  <input {...icerikAlani} value={yeniAd} onChange={(e) => setYeniAd(e.target.value)} />
+                </label>
+              )}
+            </>
+          )
+        }
+        kapat={kapat}
+        kaydet={kaydet}
+        devre={eksik}
+      />
+    </div>
+  );
+}
+
+function CanliPenceresi(p: { h: HaftalikPlan; tarih: string; mevcut?: HaftaCanli; dosya?: string; kapat: () => void }) {
+  const { t } = useDil();
+  return (
+    <Pencere baslik={t("canliEkle")} kapat={p.kapat}>
+      <HaftaCanliFormu {...p} />
     </Pencere>
+  );
+}
+
+/* Dosyanın kartındaki canlılar: satırı ve formu Next Day'in CanliListesi gibi. */
+export function DosyaCanlilari({ ben, h, tarih, baslikId, duzenler, nafizeAc }: { ben: Kisi; h: HaftalikPlan; tarih: string; baslikId: string; duzenler: boolean; nafizeAc: () => void }) {
+  const { t } = useDil();
+  const [form, setForm] = useState("");
+  const canlilar = gunCanlilari(h, tarih).filter((c) => c.baslikId === baslikId);
+  return (
+    <>
+      {canlilar.length === 0 && form !== "yeni" && <p className="bos-kucuk">{t("kayitYok")}</p>}
+      {canlilar.map((c) => (form === c.id ? <HaftaCanliFormu key={c.id} h={h} tarih={tarih} mevcut={c} dosya={baslikId} kapat={() => setForm("")} /> : <CanliSatiri key={c.id} ben={ben} h={h} c={c} duzenler={duzenler} duzenle={() => setForm(c.id)} />))}
+      {duzenler && form === "yeni" && <HaftaCanliFormu h={h} tarih={tarih} dosya={baslikId} kapat={() => setForm("")} />}
+      {duzenler && !form && (
+        <div className="ara-ust-2 ekle-yanyana">
+          <span data-dosya-canli-ekle>
+            <EkleDugmesi metin={t("canliEkle")} onClick={() => setForm("yeni")} />
+          </span>
+          <span data-dosya-nafize-ekle>
+            <EkleDugmesi metin={t("nafizeEkle")} onClick={nafizeAc} />
+          </span>
+        </div>
+      )}
+    </>
+  );
+}
+
+function CanliSatiri({ ben, h, c, duzenler, duzenle }: { ben?: Kisi; h: HaftalikPlan; c: HaftaCanli; duzenler: boolean; duzenle: () => void }) {
+  const { t, ad } = useDil();
+  const v = useVeri();
+  return (
+    <div className="kayit" data-hf-cn={c.id} data-aktarildi={!!c.aktarim || undefined}>
+      <div className="kayit-bas">
+        <div>
+          <b>
+            <Icerik blok>{satir(c.yer, c.konu, c.saat ? vardiyaYaz(c.saat) : "TBC")}</Icerik>
+          </b>
+          <Icerik blok className="kayit-metin">
+            {[c.aciklama, c.notlar].filter(Boolean).join(" · ")}
+          </Icerik>
+          <small>{c.muhabirId && <span>{ad(kisiBul(v, c.muhabirId))}</span>}</small>
+        </div>
+        {duzenler && !c.aktarim && (
+          <div className="islemler">
+            <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={duzenle} />
+            <IkonDugme ikon={<Trash2 size={15} />} etiket={t("sil")} onClick={() => ben && confirm(t("silinsinMi")) && haftaCanliNafizeSil(ben, h.id, c.id)} />
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -146,24 +206,21 @@ export function AcikPencere({ h, tarih, acik, kapat }: { h: HaftalikPlan; tarih:
  * dosya verilince yalnız o dosyanın nafizeleri, dosyanın gelişmelerinin altında (kullanıcı: en altta
  * "الملف: …" diye değil, doğrudan dosyanın altında); verilmezse günün sonunda canlılar ve dosyasız nafizeler.
  */
-/*
- * canliDosyasi: yalnız o dosyanın canlıları, başlıksız (plan ekranında dosya kartının kendi "Canlı yayınlar" bölümü);
- * plan ekranında (klasik) günün sonunda yalnız dosyasız canlılar kalır.
- */
-export function GunCanliNafize({ h, tarih, duzen, klasik, dosya, canliDosyasi }: { h: HaftalikPlan; tarih: string; duzen?: boolean; klasik?: boolean; dosya?: string; canliDosyasi?: string }) {
+/* Plan ekranında (klasik) günün sonunda yalnız dosyasız canlılar; dosyanınki kartında (DosyaCanlilari). */
+export function GunCanliNafize({ h, tarih, duzen, klasik, dosya }: { h: HaftalikPlan; tarih: string; duzen?: boolean; klasik?: boolean; dosya?: string }) {
   const { t } = useDil();
   const v = useVeri();
   const ben = useBen();
   const [acik, setAcik] = useState<Acik>();
-  const canlilar = dosya ? [] : gunCanlilari(h, tarih).filter((c) => (canliDosyasi ? c.baslikId === canliDosyasi : !klasik || !c.baslikId));
-  const nafizeler = canliDosyasi ? [] : gunNafizeleri(h, tarih).filter((n) => (dosya ? n.baslikId === dosya : !n.baslikId));
+  const canlilar = dosya ? [] : gunCanlilari(h, tarih).filter((c) => !klasik || !c.baslikId);
+  const nafizeler = gunNafizeleri(h, tarih).filter((n) => (dosya ? n.baslikId === dosya : !n.baslikId));
   if (!canlilar.length && !nafizeler.length) return null;
   const yazar = !!ben && haftalikDuzenler(ben, h);
   const dosyaAdi = (id?: string) => (id ? v.basliklar.find((b) => b.id === id)?.ad ?? "" : "");
   const sil = (id: string) => ben && confirm(t("silinsinMi")) && haftaCanliNafizeSil(ben, h.id, id);
   const canliMetni = (c: HaftaCanli) => (
     <>
-      {satir(c.yer, c.konu)} / <b>{c.saat ? `${c.saat}G` : "TBC"}</b>
+      {satir(c.yer, c.konu)} / <b>{c.saat ? vardiyaYaz(c.saat) : "TBC"}</b>
       {c.muhabirId && <> / {kisiAr(kisiBul(v, c.muhabirId))}</>}
     </>
   );
@@ -218,8 +275,8 @@ export function GunCanliNafize({ h, tarih, duzen, klasik, dosya, canliDosyasi }:
     );
   return (
     <div data-hf-gun-cn={tarih} data-hf-dosya-cn={dosya}>
-      {canlilar.length > 0 && !canliDosyasi && altBaslik(ct("مباشر"), "canli")}
-      {canlilar.map((c) => kayit(c.id, !!c.aktarim, () => setAcik({ tur: "canli", mevcut: c }), [canliMetni(c)]))}
+      {canlilar.length > 0 && altBaslik(ct("مباشر"), "canli")}
+      {canlilar.map((c) => klasik ? <CanliSatiri key={c.id} ben={ben ?? undefined} h={h} c={c} duzenler={yazar} duzenle={() => setAcik({ tur: "canli", mevcut: c })} /> : kayit(c.id, !!c.aktarim, () => setAcik({ tur: "canli", mevcut: c }), [canliMetni(c)]))}
       {nafizeler.length > 0 && altBaslik(nafizeBasligi(nafizeler.length), "nafize")}
       {nafizeler.map((n) => kayit(n.id, !!n.aktarim, () => setAcik({ tur: "nafize", mevcut: n }), nafizeMetni(n).filter(Boolean) as ReactNode[]))}
       {acik && <AcikPencere h={h} tarih={tarih} acik={acik} kapat={() => setAcik(undefined)} />}

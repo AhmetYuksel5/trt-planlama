@@ -66,7 +66,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(sira.join(",") === "bd-gel,muhabir,bd-ikisi,bd-pkg", "plan ekranında (Next Day kartı) gelişme, muhabirler, kabul edilen PKG, PKG PROPOSAL: " + sira.join(","));
   await grup.locator("[data-dosya-gelisme-ekle] button").click();
   const form = grup.locator(".form-kutu");
-  ok((await form.locator("[data-kalem-strap]").count()) === 0, "gelişme formunda Strap yok");
+  ok((await form.locator("[data-paket-strap]").count()) === 0, "gelişme formunda Strap yok");
   await form.locator("textarea").first().fill("تطور الملف الثالث");
   await form.locator("button", { hasText: "Kaydet" }).click();
   await p.waitForTimeout(400);

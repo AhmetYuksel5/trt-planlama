@@ -36,34 +36,29 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await git("#/haftalik/" + ids.hid);
     await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
     await p.locator(`section.gun-blogu[data-hf-gun="${ids.gun}"] .ekle-yanyana button`, { hasText: "Kalem ekle" }).first().click();
+    // Telefonda form açılınca yumuşak kayar; kayarken basılan kutuyu ıskalar.
+    await p.waitForTimeout(700);
     return p.locator(".gun-blogu .form-kutu").first();
   };
   const kaydet = async (form) => { await form.locator(".form-alt button.dugme:not(.dugme-ikincil), button.dugme:has-text('Kaydet')").last().click(); await p.waitForTimeout(600); };
-  const muhabirSec = (form, id) => form.locator("select").filter({ has: p.locator("option", { hasText: "Muhabir ekle" }) }).first().selectOption(id);
+  const muhabirSec = (form, id) => form.locator("select").filter({ has: p.locator("option", { hasText: /Muhabir ata|Atanmadı/ }) }).first().selectOption(id);
 
   let form = await formAc();
   const yazi = await form.innerText();
-  ok((await form.locator("[data-kalem-baglam]").count()) === 1 && (await form.locator("[data-kalem-gun]").count()) === 0, "yeni kalemde gün yalnız yazı, seçim yok");
+  ok((await form.locator("[data-kalem-baglam]").count()) === 1 && (await form.locator("[data-gelisme-metni]").count()) === 1, "yeni kalem Next Day'in gelişme formu");
   ok(!yazi.includes("Olayın adı") && !yazi.includes("Kaynak"), "olayın adı ve kaynak alanı yok");
-  ok(!(await form.locator("[data-kalem-paket-iste]").isChecked()) && (await form.locator("[data-kalem-strap]").count()) === 0, "PKG kapalı gelir, Strap yok");
-  ok((await form.locator("[data-kalem-masa-sec]").count()) === 0 && !yazi.includes("Long PKG") && !/\bLive\b/i.test(yazi), "PKG'siz satırda masa ve biçim yok");
-  // Muhabir metnin hemen altında: metin kutusu ile muhabir seçimi arasında PKG ya da biçim yok.
-  const sira = await form.evaluate((el) => {
-    const t = el.querySelector("textarea").getBoundingClientRect().top;
-    const m = [...el.querySelectorAll("select")].find((s) => [...s.options].some((o) => o.text.includes("Muhabir ekle"))).getBoundingClientRect().top;
-    const pk = el.querySelector("[data-kalem-paket-iste]").getBoundingClientRect().top;
-    return t < m && m < pk;
-  });
-  ok(sira, "sıra: metin, muhabir, PKG");
-  // PKG'yi açıp masa seçip kapatınca satır haber kalır.
+  ok(!(await form.locator("[data-kalem-paket-iste]").isChecked()) && (await form.locator("[data-paket-strap]").count()) === 0, "PKG kapalı gelir, Strap yok");
+  ok((await form.locator("[data-paket-tur]").count()) === 0 && !yazi.includes("Long PKG") && !/\bLive\b/i.test(yazi), "PKG'siz satırda masa ve biçim yok");
+    // PKG'yi açıp masa seçip kapatınca satır haber kalır.
   await form.locator("textarea").first().fill("تطور بلا تقرير");
-  await form.locator("[data-kalem-paket-iste]").check();
-  ok((await form.locator("[data-kalem-strap]").count()) === 1 && (await form.locator("[data-kalem-masa-sec]").count()) === 1, "PKG açılınca Strap ve masa");
-  ok(!/\bLive\b/i.test(await form.locator("[data-kalem-pkg-alani]").innerText()), "biçimlerde LIVE yok");
-  await form.locator("[data-kalem-masa-sec]").selectOption("ekonomi");
-  await form.locator("[data-kalem-paket-iste]").uncheck();
+  await form.locator("[data-kalem-paket-iste]").click();
+  ok((await form.locator("[data-paket-strap]").count()) === 1 && (await form.locator("[data-paket-tur]").count()) === 1, "PKG açılınca Strap ve masa");
+  ok(!/\bLive\b/i.test(await form.locator("[data-paket-bicim]").innerText()), "biçimlerde LIVE yok");
+  await p.evaluate(() => document.querySelectorAll("[data-form-ayrintilari]").forEach((x) => (x.open = true)));
+  await form.locator("[data-paket-tur]").selectOption("ekonomi");
+  await form.locator("[data-kalem-paket-iste]").click();
   // Teams: görev elle, kişi listeden (telefonda "Diğer ayrıntılar"da).
-  await form.locator("[data-form-ayrintilari] > summary").click();
+  await p.evaluate(() => document.querySelectorAll("[data-form-ayrintilari]").forEach((x) => (x.open = true)));
   await form.locator("[data-teams-gorev]").fill("مصور");
   await form.locator("[data-teams-sec]").selectOption(ids.ek);
   ok((await form.locator("[data-teams-uye]").innerText()).includes("مصور"), "Teams satırında görev");
@@ -76,13 +71,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // "PKG … TBC" notu: Strap'siz, muhabirsiz.
   form = await formAc();
   await form.locator("textarea").first().fill("تطور يحتاج تقريرا");
-  await form.locator("[data-kalem-paket-iste]").check();
+  await form.locator("[data-kalem-paket-iste]").click();
   await kaydet(form);
   // Strap'li ve muhabirli PKG: görevlendirme, karar bekler.
   form = await formAc();
   await form.locator("textarea").first().fill("تطور مع تقرير جاهز");
-  await form.locator("[data-kalem-paket-iste]").check();
-  await form.locator("[data-kalem-strap]").fill("تقرير عن الموضوع");
+  await form.locator("[data-kalem-paket-iste]").click();
+  await form.locator("[data-paket-strap]").fill("تقرير عن الموضوع");
   await muhabirSec(form, ids.mu);
   await kaydet(form);
   d = await oku();

@@ -34,7 +34,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Dosyaya PKG ekle
   const grup = p.locator(".dosya-grubu", { has: p.locator("[data-kalem='ga-1']") });
   await grup.locator("[data-dosya-pkg-ekle] button").click();
-  await grup.locator(".form-kutu [data-kalem-strap]").fill("تقرير للتجربة");
+  await grup.locator(".form-kutu [data-paket-strap]").fill("تقرير للتجربة");
   await grup.locator(".form-kutu button", { hasText: "Kaydet" }).click();
   await p.waitForTimeout(400);
   ok((await kalemler()).length === 2, "PKG kalemi eklendi");
@@ -93,7 +93,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // Postası gitmiş kalemi silecek geri alma bunu söyler
   await grup.locator("[data-dosya-pkg-ekle] button").click();
-  await grup.locator(".form-kutu [data-kalem-strap]").fill("تقرير ثان");
+  await grup.locator(".form-kutu [data-paket-strap]").fill("تقرير ثان");
   await grup.locator(".form-kutu button", { hasText: "Kaydet" }).click();
   await p.waitForTimeout(400);
   const yeniId = (await kalemler()).find((k) => k.paketBasligi === "تقرير ثان").id;

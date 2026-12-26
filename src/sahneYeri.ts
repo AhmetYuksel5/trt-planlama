@@ -1,5 +1,5 @@
 import { icerir, normal } from "./gundem";
-import { ULKE_HARITA, km, metinTuru, metinYeri, ulkeYeri, type Konum, type SahneOgesi } from "./harita";
+import { ULKE_HARITA, km, mekanBul, metinTuru, metinYeri, ulkeYeri, type HaritaOlayi, type Konum, type SahneOgesi, type Yer } from "./harita";
 import type { Durum, Ulke } from "./veri";
 import { metin } from "./dil";
 
@@ -112,6 +112,55 @@ const ara = (anahtar: string, q: Record<string, string>, uygun: (y: NominatimYer
   return is;
 };
 
+/* Şehrin çevresinde mekân adı. Arama gevşek eşleşiyor: adında aranan söz geçmeyen sonuç başka bir yer. */
+const sehirdeAra = (aday: string, [lo, la]: Konum, uzaklik = 45) => {
+  const soz = normal(aday).split(/\s+/).slice(1);
+  return ara(
+    `m:${lo.toFixed(1)},${la.toFixed(1)}:${normal(aday)}`,
+    { q: aday, bounded: "1", viewbox: [lo - 0.4, la + 0.4, lo + 0.4, la - 0.4].map((n) => n.toFixed(2)).join(",") },
+    (y) => km([lo, la], [+y.lon, +y.lat]) < uzaklik && soz.every((s) => icerir(normal(`${y.name ?? ""} ${Object.values(y.namedetails ?? {}).join(" ")}`), s)),
+  );
+};
+
+/* "بلدة عيترون", "قرية …": şehri yazılmamış haberde köyün kendisi; ülkesinde aranır. */
+const KOY = /(?:^|\s)[وبلف]?(?:ال)?(?:بلده|قريه|مدينه|قضاء)\s+/;
+const koyAdi = (m: string): string | undefined => {
+  const s = m.replace(/[^\p{L}\p{N}\p{M}\s]+/gu, " | ").split(/\s+/).filter(Boolean);
+  const i = s.findIndex((x) => KOY.test(`${normal(x)} `));
+  const ad = i >= 0 ? s[i + 1] : undefined;
+  return ad && ad !== "|" && !DURAK.has(normal(ad)) && ad.length > 2 ? ad : undefined;
+};
+/* İngilizce başlıkta mekân: "Shifa Hospital", "Republic Square". */
+const EN_MEKAN = /\b((?:[A-Z][\w'’-]+\s+){1,3})(Square|Hospital|Airport|Port|University|Stadium|Camp|Mosque|Church|Bridge|Prison|Crossing|Park)\b/;
+
+/**
+ * Dünya masasında olayın mekânı, hazır listede yoksa: başlığındaki mekân ya da köy adı bir kez aranır, sonuç
+ * (bulunamayan da) saklanır. Dışarı yalnız yerin adı gider.
+ */
+export const olayMekani = async (o: HaritaOlayi): Promise<Yer | undefined> => {
+  for (const { baslik } of o.olay.haberler.slice(0, 3)) {
+    if (o.yer && !o.yer.yaklasik) {
+      const adaylar = [...mekanAdaylari(baslik), ...(EN_MEKAN.exec(baslik)?.[0] ? [EN_MEKAN.exec(baslik)![0]] : [])];
+      for (const aday of adaylar) {
+        const b = await sehirdeAra(aday, o.yer.konum);
+        if (b) return { anahtar: `n:${b.konum.map((x) => x.toFixed(3)).join(",")}`, ad: { ar: b.ad, tr: b.ad, en: b.en ?? b.ad }, konum: b.konum, ulke: o.ulke, icinde: o.yer };
+      }
+    } else if (!o.yer) {
+      const koy = koyAdi(baslik);
+      const ulke = metin(`u_${o.ulke}`, "en");
+      const b = koy && (await ara(`k:${o.ulke}:${normal(koy)}`, { q: `${koy}, ${ulke}`, featureType: "settlement" }, (y) => icerir(normal(`${y.name ?? ""} ${Object.values(y.namedetails ?? {}).join(" ")}`), normal(koy))));
+      if (b) return { anahtar: `n:${b.konum.map((x) => x.toFixed(3)).join(",")}`, ad: { ar: koy, tr: b.en ?? koy, en: b.en ?? koy }, konum: b.konum, ulke: o.ulke };
+    }
+  }
+  return undefined;
+};
+
+/** Haritadaki arama kutusu: yazılan ad, dünyanın her yerinde. */
+export const mekanAra = async (q: string): Promise<{ ad: string; konum: Konum } | null> => {
+  const b = await ara(`a:${normal(q)}`, { q }, () => true);
+  return b && { ad: b.ad, konum: b.konum };
+};
+
 /** Kayıttan bilinen odak: hemen gösterilir, arama beklenmez. */
 export const kayittakiOdak = (o: SahneOgesi): Odak | undefined => {
   const y = o.yer;
@@ -152,15 +201,11 @@ export const odakBul = async (o: SahneOgesi, d: Pick<Durum, "sehirler">): Promis
   }
   if (odak?.duzey !== "sehir") return odak;
   const sehir = odak;
-  const [lo, la] = sehir.konum;
+  // Önce hazır liste (mekanlar.ts): aramasız ve gözden geçirilmiş.
+  const hazir = o.yer && mekanBul(normal(o.baslik), o.yer);
+  if (hazir) return { konum: hazir.konum, duzey: "mekan", ad: hazir.ad.ar, en: hazir.ad.en, sehirEn: sehir.en, ulkeEn: sehir.ulkeEn, iso: sehir.iso };
   for (const aday of mekanAdaylari(o.baslik)) {
-    const soz = normal(aday).split(/\s+/).slice(1);
-    const b = await ara(
-      `m:${lo.toFixed(1)},${la.toFixed(1)}:${normal(aday)}`,
-      { q: aday, bounded: "1", viewbox: [lo - 0.4, la + 0.4, lo + 0.4, la - 0.4].map((n) => n.toFixed(2)).join(",") },
-      // Arama gevşek eşleşiyor: adında aranan söz geçmeyen sonuç başka bir yer.
-      (y) => km(sehir.konum, [+y.lon, +y.lat]) < 45 && soz.every((s) => icerir(normal(`${y.name ?? ""} ${Object.values(y.namedetails ?? {}).join(" ")}`), s)),
-    );
+    const b = await sehirdeAra(aday, sehir.konum);
     if (b) return { konum: b.konum, duzey: "mekan", ad: aday, en: b.en, sehirEn: sehir.en, ulkeEn: sehir.ulkeEn, iso: sehir.iso };
   }
   return sehir;

@@ -48,8 +48,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   for (const strap of ["تقرير أول للتطور", "تقرير ثان للتطور"]) {
     await p.locator('[data-gelisme-pkg-ekle="kg-1"] button').click();
     const form = p.locator(".dosya-grubu .form-kutu").first();
-    ok((await form.locator("[data-kalem-gelisme]").inputValue()) === "kg-1", "formda gelişmesi seçili: " + strap);
-    await form.locator("[data-kalem-strap]").fill(strap);
+    ok((await form.locator("[data-paket-gelisme]").inputValue()) === "kg-1", "formda gelişmesi seçili: " + strap);
+    await form.locator("[data-paket-strap]").fill(strap);
     await form.locator("button", { hasText: "Kaydet" }).click();
     await p.waitForTimeout(400);
   }
@@ -66,8 +66,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator('[data-gelisme-pkg-ekle="kb-1"] button').click();
   {
     const form = p.locator(".dosya-grubu .form-kutu").first();
-    ok((await form.locator("[data-kalem-gelisme]").inputValue()) === "kb-1", "formda eski kalem seçili");
-    await form.locator("[data-kalem-strap]").fill("تقرير للتطور القديم");
+    ok((await form.locator("[data-paket-gelisme]").inputValue()) === "kb-1", "formda eski kalem seçili");
+    await form.locator("[data-paket-strap]").fill("تقرير للتطور القديم");
     await form.locator("button", { hasText: "Kaydet" }).click();
     await p.waitForTimeout(400);
   }
@@ -105,9 +105,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/haftalik/" + ids.hid);
   await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
   await p.locator('[data-kalem="kp-1"] [data-kalem-duzenle], [data-kalem="kp-1"] button[aria-label="Düzenle"]').first().click().catch(() => {});
-  const duzenForm = p.locator(".form-kutu:has([data-kalem-gelisme])").first();
+  const duzenForm = p.locator(".form-kutu:has([data-paket-gelisme])").first();
   if (await duzenForm.count()) {
-    await duzenForm.locator("[data-kalem-gelisme]").selectOption("");
+    await duzenForm.locator("[data-paket-gelisme]").selectOption("");
     await duzenForm.locator("button", { hasText: "Kaydet" }).click();
     await p.waitForTimeout(400);
     ok(!kalemi(await oku(), "kp-1").gelismeKalemId, "formdan bağ kaldırıldı");

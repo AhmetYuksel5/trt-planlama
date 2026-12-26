@@ -1,5 +1,5 @@
 import { imza, benzer, icerir, normal, olaylariKur, siniflandir, type Haber, type Olay } from "./gundem";
-import { metinTuru, olayYeri, type OlayTuru, type Yer } from "./harita";
+import { metinTuru, olayYeri, yerSehri, type OlayTuru, type Yer } from "./harita";
 import { sehirUlkesi } from "./etiketler";
 import { baglantiAyikla, type Durum, type Kisi, type Ulke } from "./veri";
 import { BIRLESTIRME_DK, ilkCumle, isimeYarar, numaraAnahtari, type WaTur, type WhatsAppMesaji } from "./whatsapp";
@@ -131,7 +131,7 @@ export const haberParcalari = (l: WhatsAppMesaji[]): { parcalar: HaberParcasi[];
 };
 
 /* Avrupa ya da BM geneli haber: yazan muhabirin ülkesine yazılmaz (Beyrut'taki muhabirin faiz haberi Lübnan değil). */
-const ULKE_USTU = /أوروب|الأمم المتحدة|مجلس الأمن|حلف الناتو|الناتو|مجموعة السبع/;
+export const ULKE_USTU = /أوروب|الأمم المتحدة|مجلس الأمن|حلف الناتو|الناتو|مجموعة السبع/;
 
 const EKONOMI = ["اقتصاد", "الاقتصاد", "أسعار", "الأسعار", "الوقود", "كهرباء", "الكهرباء", "نفط", "النفط", "البنك المركزي", "العملة", "الدولار", "تضخم", "التضخم", "تجارة", "استثمار", "الموازنة", "رواتب", "الرواتب", "economy", "inflation"];
 const SIYASET = ["الحكومة", "حكومة", "الرئيس", "الوزراء", "وزير", "البرلمان", "المجلس", "تصريحات", "العقوبات", "اتفاق", "قانون", "المعارضة", "government", "president", "minister", "sanctions"];
@@ -167,7 +167,7 @@ export const waHaberleri = (l: WhatsAppMesaji[], d: Pick<Durum, "sehirler">, kis
       ozet: ana.govde || ps.find((p) => p !== ana)?.baslik || "",
       parcalar: ps,
       numaralar: [...new Set(ps.map((p) => p.numara))],
-      ...(yer?.tur === "yer" && { yer: yer.yer }),
+      ...(yer?.tur === "yer" && { yer: yerSehri(yer.yer) }),
       ulke: yer?.tur === "yer" ? yer.yer.ulke : (yer?.ulke ?? (muhabir && !ULKE_USTU.test(`${ana.baslik} ${ana.govde}`) ? (sehirUlkesi(muhabir.sehir) as Ulke) : undefined)),
       konular: o.konular,
       tema: haberTemasi(ps.map((p) => `${p.baslik} ${p.govde}`).join(" ")),
