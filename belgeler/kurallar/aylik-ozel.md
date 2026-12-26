@@ -128,6 +128,10 @@
     Yıllık sayfada düğme yalnız bu ay ve gelecek ay için; aylık sayfada o aya düşen, alınmamış yıllık
     olaylar "Yıllık plandan" kartında (`ayinYillikAdaylari`). Birkaç aya yayılan olay bir kez alınır.
     Yıllık olay silinirse aylıktaki hali kalır, yalnız bağı düşer.
+  - Aylıktan yıllığa (kullanıcı 26 Aralık 2026: Ocak aylıkta planlanmış, yıllıkta görünmüyordu): yıllık sayfa ve
+    çıktısı aylık planların olaylarını da gösterir (`yillik.ts → yilinOlaylari`). Kopya yazılmaz, her açılışta
+    aylıktan okunur; "Aylıkta" rozetli satır aylık planı açar, orada düzenlenir. Aylığa alınmış olay aylıktaki adı
+    ve günüyle. İki plana ayrı ayrı yazılmış aynı adlı, aynı aydaki olay bir kez (`aylikKarsiligi`).
 - Plan sorumlusu (kullanıcı: plan başına tek kişi; aylık ve yıllığı yapan takvimden de sorumlu):
   `AylikPlan.sorumluId`, `YillikPlan.sorumluId`, sayfanın başında seçilir (`PlanSorumlusu`,
   `planSorumlusuAta`; plan yoksa açılır). Yönetici takviminin kartında ve eksik kalanlarda adı yazar

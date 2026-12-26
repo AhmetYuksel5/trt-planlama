@@ -8785,7 +8785,7 @@ export const yillikDurum = (ben: Kisi, planId: string, durum: YillikPlan["durum"
 export const yillikOlayiAyligaAl = (ben: Kisi, olayId: string, ay: string): string | null => {
   const d = getir();
   const o = (d.yillik ?? []).flatMap((p) => p.olaylar).find((x) => x.id === olayId);
-  if (!aylikDuzenler(ben) || !o || !ayaDuser(o, ay) || aylikKarsiligi(d, olayId) || ayKilitli(d, ay)) return null;
+  if (!aylikDuzenler(ben) || !o || !ayaDuser(o, ay) || aylikKarsiligi(d, o) || ayKilitli(d, ay)) return null;
   const [y, id] = aylikOlayYaz(d, ben, yillikOlaydanAylik(o, ay));
   kaydet(hareketYaz(y, { kisiId: ben.id, tip: "yillikOlayAyligaAlindi", veri: { ay, baslik: o.baslik } }));
   return id;

@@ -47,7 +47,7 @@ export const takvimOgeleri = (d: Pick<Durum, "aylik" | "yillik">, bas: string, b
     }
   for (const plan of d.yillik ?? [])
     for (const o of plan.olaylar) {
-      if (aylikKarsiligi(d, o.id)) continue;
+      if (aylikKarsiligi(d, o)) continue;
       const s = yillikSonu(o);
       if (o.tarih > bit || s < bas) continue;
       l.push({ id: o.id, kaynak: "yillik", baslik: o.baslik, yer: o.yer, bas: o.tarih, bit: s, serit: s > o.tarih, ana: !!o.anaKapsam, tbc: !!(o.tarihTbc || o.yalnizAy), yalnizAy: !!o.yalnizAy, katman: "yillik", yillik: { plan, olay: o } });

@@ -25,6 +25,29 @@ const ay = `${yil}-${String(bugun.getMonth() + 1).padStart(2, "0")}`;
     ok((await p.locator('[data-yl-ayliga="yo-iklim"]').count()) === 1, `${dil}: bu aya düşen olayda "Aylığa al"`);
     ok((await p.locator('[data-plan-sorumlusu="pl1"]').count()) === 1, `${dil}: plan sorumlusu görünüyor`);
 
+    // Aylığa doğrudan yazılan olay yıllıkta da (kullanıcı: Ocak aylıkta planlanmış, yıllıkta yoktu); kopya değil, aylıktan okunur.
+    await p.evaluate(([k, y]) => {
+      const d = JSON.parse(localStorage.getItem(k));
+      const olay = (id, baslik, tarih) => ({ id, baslik, tarih, etiketler: [], gunler: [], ekip: [] });
+      d.aylik = d.aylik.filter((a) => a.ay !== `${y}-01`);
+      d.aylik.push({ id: "ap-ocak", ay: `${y}-01`, durum: "onayli", kalemler: [], olaylar: [olay("ao-ocak", "قمة يناير", `${y}-01-14`), olay("ao-ayni", "حدث مكرر", `${y}-01-20`)] });
+      const yp = d.yillik.find((x) => x.yil === String(y)) ?? (d.yillik.push({ id: "yp-t", yil: String(y), durum: "hazirlik", olaylar: [] }), d.yillik.at(-1));
+      yp.olaylar.push({ id: "yo-ayni", baslik: "حدث مكرر", tarih: `${y}-01-01`, yalnizAy: true, etiketler: [] });
+      localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
+    }, [K, yil]);
+    await git("#/yillik");
+    const ocak = p.locator(`[data-yl-grup="${yil}-01"]`);
+    ok((await ocak.locator('[data-yl-olay="ao-ocak"] [data-yl-aylikta]').count()) === 1, `${dil}: aylıkta yazılan Ocak olayı yıllıkta, "Aylıkta" rozetiyle`);
+    ok((await ocak.locator("[data-yl-olay]", { hasText: "حدث مكرر" }).count()) === 1, `${dil}: iki planda ayrı yazılmış aynı olay bir kez`);
+    ok((await p.locator('[data-yl-aylik-ac="ao-ocak"]').first().getAttribute("href")) === "#/aylik/ap-ocak", `${dil}: basınca aylık plan açılır`);
+    ok((await p.locator(`[data-yl-ay="${yil}-01"] .sayi-hap`).innerText()) === String(await ocak.locator("[data-yl-olay]").count()), `${dil}: yıl şeridinde Ocak sayısı`);
+    await p.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); d.aylik.find((a) => a.id === "ap-ocak").olaylar[0].baslik = "قمة يناير المعدلة"; localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now())); }, K);
+    await git("#/yillik");
+    ok((await p.locator('[data-yl-olay="ao-ocak"]').first().innerText()).includes("المعدلة"), `${dil}: aylıkta değişen yıllıkta da değişir`);
+    await p.locator('[data-yl-gorunum="cikti"]').click();
+    ok((await p.locator('[data-yl-belge-olay="ao-ocak"]').count()) === 1, `${dil}: yıllık çıktısında da`);
+    await p.locator('[data-yl-gorunum="plan"]').click();
+
     // Aylık sayfasında aday, oradan al.
     await git("#/aylik");
     ok((await p.locator('[data-ay-yillik-olay="yo-iklim"]').count()) === 1, `${dil}: aylıkta "Yıllık plandan" adayı`);

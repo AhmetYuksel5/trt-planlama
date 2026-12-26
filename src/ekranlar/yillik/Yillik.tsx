@@ -11,10 +11,10 @@ import { ayAdi, metin, useDil } from "../../dil";
 import { ETIKET_KODU } from "../../aylik";
 import { aylikDuzenler, yillikDurum, yillikDuzenler, yillikOlayKaydet, yillikOlaySil, yillikOlayiAyligaAl, type YillikOlayGirdisi } from "../../eylemler";
 import { ayEkle, bugun } from "../../tarih";
-import { AYLIK_ETIKETLERI, useVeri, type Durum, type Kisi, type YillikOlay, type YillikPlan } from "../../veri";
+import { AYLIK_ETIKETLERI, useVeri, type Durum, type Kisi, type YillikOlay } from "../../veri";
 import { planAdimiYapabilir } from "../../yetki";
 import { useAdimDurumu } from "../../yol";
-import { ayaDuser, aylikKarsiligi, yilPlani, yillikOlaylari, yillikTarihYaz } from "../../yillik";
+import { ayaDuser, yilPlani, yilinOlaylari, yillikTarihYaz, type YilOlayi } from "../../yillik";
 import { AdimYetkilileri } from "../organizasyon/PlanYetkileri";
 import { AyBolumu, DuzenBolumu, EkleDugme } from "../aylik/Aylik";
 
@@ -36,7 +36,9 @@ export function Yillik({ ben, planId }: { ben: Kisi; planId?: string }) {
   const plan = yilPlani(v, yil);
   const duzenler = yillikDuzenler(ben) && plan?.durum !== "onayli";
   const onaylar = planAdimiYapabilir(ben, "ayOnay");
-  const ol = yillikOlaylari(plan);
+  // Aylık planların olayları da burada (yillik.ts → yilinOlaylari); onlar aylıkta düzenlenir.
+  const ol = yilinOlaylari(v, yil);
+  const kendi = plan?.olaylar.length ?? 0;
   const ana = ol.filter((o) => o.anaKapsam);
   const ac = duzenler ? (o: YillikOlay) => setForm({ olay: o }) : undefined;
   const kaydir = (n: number) => setYil(String(Number(yil) + n));
@@ -59,7 +61,7 @@ export function Yillik({ ben, planId }: { ben: Kisi; planId?: string }) {
         }
         adimlar={adimlariKur(["hazirlik", "onayli"] as const, plan?.durum === "onayli" ? "onayli" : "hazirlik", (d) => ({ ad: t(d === "onayli" ? "ayOnayli" : "hazirlaniyor") }))}
         metin={
-          plan?.durum === "hazirlik" && !onaylar && ol.length > 0 ? (
+          plan?.durum === "hazirlik" && !onaylar && kendi > 0 ? (
             <>
               {t("ayOnayYetkili")} <AdimYetkilileri adim="ayOnay" />
             </>
@@ -67,7 +69,7 @@ export function Yillik({ ben, planId }: { ben: Kisi; planId?: string }) {
         }
         dugmeler={
           <>
-            {plan && plan.durum === "hazirlik" && onaylar && ol.length > 0 && (
+            {plan && plan.durum === "hazirlik" && onaylar && kendi > 0 && (
               <button className="dugme" data-yl-onayla onClick={() => confirm(t("ylOnayOnay")) && yillikDurum(ben, plan.id, "onayli") && bildir(t("bYlOnaylandi"))}>
                 <Check size={16} /> {t("ylOnayla")}
               </button>
@@ -95,9 +97,9 @@ export function Yillik({ ben, planId }: { ben: Kisi; planId?: string }) {
       />
 
       {gorunum === "cikti" ? (
-        plan && ol.length ? (
+        ol.length ? (
           <div className="cikti-sarici ara-ust-2">
-            <YillikBelgesi plan={plan} belgeRef={belge} />
+            <YillikBelgesi yil={yil} olaylar={ol} belgeRef={belge} />
           </div>
         ) : (
           <Bos metin={t("ylBos")} ikon={<CalendarFold size={28} />} />
@@ -165,12 +167,10 @@ const alinacakAy = (o: YillikOlay) => {
   return ayaDuser(o, ay) && ay <= ayEkle(buAy + "-01", 1).slice(0, 7) ? ay : null;
 };
 
-function OlaySatiri({ o, d, ben, ac, ozet = false }: { o: YillikOlay; d: Durum; ben: Kisi; ac?: (o: YillikOlay) => void; ozet?: boolean }) {
+function OlaySatiri({ o, d, ben, ac, ozet = false }: { o: YilOlayi; d: Durum; ben: Kisi; ac?: (o: YillikOlay) => void; ozet?: boolean }) {
   const { t, dil } = useDil();
-  const karsilik = aylikKarsiligi(d, o.id);
-  const ayPlani = karsilik && d.aylik.find((a) => a.olaylar?.some((x) => x.id === karsilik.id));
   const ay = alinacakAy(o);
-  const alir = !karsilik && ay && aylikDuzenler(ben) && !d.aylik.some((a) => a.ay === ay && a.durum === "onayli");
+  const alir = !o.aylikta && ay && aylikDuzenler(ben) && !d.aylik.some((a) => a.ay === ay && a.durum === "onayli");
   const govde = (
     <>
       <div className="ay-satir-ust">
@@ -192,16 +192,20 @@ function OlaySatiri({ o, d, ben, ac, ozet = false }: { o: YillikOlay; d: Durum; 
   );
   return (
     <div className="yl-satir" data-yl-olay={o.id}>
-      {ac ? (
+      {o.aylikta ? (
+        <a className="ay-satir tiklanir" href={`#/aylik/${o.aylikta.planId}`} data-yl-aylik-ac={o.id}>
+          {govde}
+        </a>
+      ) : ac ? (
         <button type="button" className="ay-satir tiklanir" onClick={() => ac(o)}>
           {govde}
         </button>
       ) : (
         <div className="ay-satir">{govde}</div>
       )}
-      {karsilik && ayPlani ? (
-        <a className="yl-aylikta" href={`#/aylik/${ayPlani.id}`} data-yl-aylikta={o.id}>
-          <Rozet ton="iyi">{t("ylAylikta", { ay: ayAdi(ayPlani.ay + "-01") })}</Rozet>
+      {o.aylikta ? (
+        <a className="yl-aylikta" href={`#/aylik/${o.aylikta.planId}`} data-yl-aylikta={o.id}>
+          <Rozet ton="iyi">{t("ylAylikta", { ay: ayAdi(o.aylikta.ay + "-01") })}</Rozet>
         </a>
       ) : alir ? (
         <button type="button" className="dugme dugme-ikincil dugme-kucuk" data-yl-ayliga={o.id} onClick={() => yillikOlayiAyligaAl(ben, o.id, ay) && bildir(t("bYlAyligaAlindi"))}>
@@ -246,16 +250,15 @@ const AYRAC = "—----------------";
  * 1. ana kapsamlar (gri bantta "yer / zaman / olay", özet); 2. ay ay olaylar (ay başlığı, gri bantta
  * "yer / olay" ve kategori kodu, sarı zaman kutusu, açıklama, ** önemi, not).
  */
-export function YillikBelgesi({ plan, belgeRef }: { plan: YillikPlan; belgeRef?: RefObject<HTMLElement | null> }) {
-  const ol = yillikOlaylari(plan);
+export function YillikBelgesi({ yil, olaylar: ol, belgeRef }: { yil: string; olaylar: YillikOlay[]; belgeRef?: RefObject<HTMLElement | null> }) {
   const ana = ol.filter((o) => o.anaKapsam);
   const zaman = (o: YillikOlay) => yillikTarihYaz(o, ciktiDili()) + (o.tarihTbc ? " (DATE TBC)" : "");
   return (
     <article ref={belgeRef} className="cikti ay-belge" dir={ciktiYonu()} lang={ciktiDili()} data-yl-belge>
-      <h1>{yilBasligi(plan.yil)}</h1>
+      <h1>{yilBasligi(yil)}</h1>
       {ana.length > 0 && (
         <section>
-          <h2>**{metin("ylCiktiAna", ciktiDili()).replace("{yil}", plan.yil)}</h2>
+          <h2>**{metin("ylCiktiAna", ciktiDili()).replace("{yil}", yil)}</h2>
           {ana.map((o) => (
             <div key={o.id} className="ay-kayit">
               <p className="ay-bant">-{[o.yer, zaman(o), o.baslik].filter(Boolean).join(" / ")}</p>
@@ -266,7 +269,7 @@ export function YillikBelgesi({ plan, belgeRef }: { plan: YillikPlan; belgeRef?:
         </section>
       )}
       {AYLAR.map((a) => {
-        const ay = `${plan.yil}-${a}`;
+        const ay = `${yil}-${a}`;
         const l = ol.filter((o) => o.tarih.slice(0, 7) === ay);
         if (!l.length) return null;
         return (

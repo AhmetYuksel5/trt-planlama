@@ -1,4 +1,6 @@
 import { aralikYaz, ayAdi, tarihYaz, type Dil } from "./dil";
+import { olayBaglantilari } from "./aylik";
+import { normal } from "./gundem";
 import { aySonu } from "./tarih";
 import type { AylikOlay, Durum, YillikOlay, YillikPlan } from "./veri";
 
@@ -22,13 +24,46 @@ export const yillikSonu = (o: Pick<YillikOlay, "tarih" | "bitis" | "yalnizAy">) 
 /** Olayın "YYYY-MM" ayına düşüp düşmediği (birkaç aya yayılan olay her ayına düşer). */
 export const ayaDuser = (o: YillikOlay, ay: string) => o.tarih <= aySonu(ay + "-01") && yillikSonu(o) >= ay + "-01";
 
-/** Aylığa alınmış hali: aylık plandaki bağlı olay. */
-export const aylikKarsiligi = (d: Pick<Durum, "aylik">, olayId: string): AylikOlay | undefined =>
-  d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.yillikOlayId === olayId);
+/**
+ * Aylık plandaki karşılığı: yıllıktan alınmış (bağlı) olay; yoksa aynı aya elle, aynı adla yazılmış olan
+ * (iki planda ayrı girilen olay iki kez görünmesin).
+ */
+export const aylikKarsiligi = (d: Pick<Durum, "aylik">, y: YillikOlay): AylikOlay | undefined => {
+  const l = d.aylik.flatMap((a) => a.olaylar ?? []);
+  const ad = (s: string) => normal(s).replace(/\s+/g, " ").trim();
+  return l.find((o) => o.yillikOlayId === y.id) ?? l.find((o) => !o.yillikOlayId && ad(o.baslik) === ad(y.baslik) && ayaDuser(y, o.tarih.slice(0, 7)));
+};
+
+/** Yıllık planda görünen olay; `aylikta` varsa aylık plandaki hali (orada düzenlenir). */
+export type YilOlayi = YillikOlay & { aylikta?: { planId: string; ay: string } };
+
+/*
+ * Yılın bütün olayları (kullanıcı: aylıkta Ocak planlanmış, yıllıkta görünmüyordu): yıllığa yazılanlar ve aylık
+ * planların olayları. Aylıktaki olay kopyalanmaz, her açılışta oradan okunur; aylıkta değişen burada da değişir.
+ * Aylığa alınmış yıllık olay aylıktaki adıyla ve kesinleşmiş günüyle; günü aylıkta da belli değilse ya da birkaç aya
+ * yayılıyorsa yıllıktaki zamanıyla.
+ */
+export const yilinOlaylari = (d: Pick<Durum, "aylik" | "yillik">, yil: string): YilOlayi[] => {
+  const planlar = d.aylik.flatMap((a) => (a.olaylar ?? []).map((o) => [o, { planId: a.id, ay: a.ay }] as const));
+  const alinan = new Set<string>();
+  const gorunen = (o: AylikOlay): Omit<YillikOlay, "id"> => ({
+    baslik: o.baslik, yer: o.yer, tarih: o.tarih, bitis: o.bitis, tarihTbc: o.tarihTbc, aciklama: o.aciklama, onem: o.onem, anaKapsam: o.anaKapsam, anaOzet: o.anaOzet,
+    etiketler: o.etiketler, baglantilar: olayBaglantilari(o), not: o.not,
+  });
+  const l = (d.yillik ?? []).flatMap((p) => p.olaylar).map((y): YilOlayi => {
+    const k = aylikKarsiligi(d, y);
+    if (!k) return y;
+    alinan.add(k.id);
+    const kendiZamani = (y.yalnizAy && k.tarihTbc) || yillikSonu(y).slice(0, 7) !== y.tarih.slice(0, 7);
+    return { ...gorunen(k), id: y.id, ...(kendiZamani && { tarih: y.tarih, bitis: y.bitis, yalnizAy: y.yalnizAy, tarihTbc: y.tarihTbc }), aylikta: planlar.find(([o]) => o === k)![1] };
+  });
+  for (const [o, aylikta] of planlar) if (!alinan.has(o.id)) l.push({ ...gorunen(o), id: o.id, aylikta });
+  return l.filter((o) => o.tarih.slice(0, 4) === yil).sort((a, b) => a.tarih.localeCompare(b.tarih) || a.baslik.localeCompare(b.baslik));
+};
 
 /** Bir ayın aylık planına aday yıllık olaylar: o aya düşen, henüz aylığa alınmamış. */
 export const ayinYillikAdaylari = (d: Pick<Durum, "yillik" | "aylik">, ay: string): YillikOlay[] =>
-  (d.yillik ?? []).flatMap((p) => yillikOlaylari(p)).filter((o) => ayaDuser(o, ay) && !aylikKarsiligi(d, o.id));
+  (d.yillik ?? []).flatMap((p) => yillikOlaylari(p)).filter((o) => ayaDuser(o, ay) && !aylikKarsiligi(d, o));
 
 /** Ekranda ve çıktıda tarihi: yalnız ayı belliyse ay adı (ya da ay aralığı), değilse gün ya da aralık. */
 export const yillikTarihYaz = (o: Pick<YillikOlay, "tarih" | "bitis" | "yalnizAy">, d?: Dil) => {
