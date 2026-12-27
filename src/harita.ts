@@ -1,3 +1,4 @@
+import { oneriYapildi } from "./oneriPlanlari";
 import { icerir, konuBul, normal, type Olay } from "./gundem";
 import { metin } from "./dil";
 import { kisiBugunDurumu } from "./muhabirIletisim";
@@ -353,7 +354,7 @@ export const haritaIsleri = (d: Durum, b: string, a: Aralik): HaritaIsi[] => {
   }
   // Karar bekleyen öneri: günü yok, her aralıkta; yeri muhabirinin şehri.
   for (const o of d.oneriler)
-    if (["yeni", "degerlendiriliyor", "duzeltme"].includes(o.durum) && o.muhabirId) {
+    if (["yeni", "degerlendiriliyor", "duzeltme"].includes(o.durum) && o.muhabirId && !oneriYapildi(d, o)) {
       const m = d.kisiler.find((k) => k.id === o.muhabirId);
       if (m?.sehir) l.push({ tur: "oneri", id: o.id, baslik: o.paketBasligi || o.haberBasligi, yer: sehirYeri(d, m.sehir), muhabirId: m.id, href: `#/oneriler/${o.id}`, oneriDurum: o.durum });
     }

@@ -1,5 +1,5 @@
 import { acikSoru } from "./masaSorusu";
-import { oneriArsivde, oneriPlanGunu, oneriYeri } from "./oneriPlanlari";
+import { oneriArsivde, oneriPlanGunu, oneriYapildi, oneriYeri, yapilanArsivde } from "./oneriPlanlari";
 import { bugun, gunEkle } from "./tarih";
 import type { Durum, Oneri } from "./veri";
 
@@ -19,6 +19,8 @@ export const ONERI_SEKMELERI = ["karar", "teklif", "baskasinda", "planda", "arsi
 export type OneriSekmesi = (typeof ONERI_SEKMELERI)[number];
 
 export const oneriSekmesi = (d: Durum, o: Oneri, b: string = bugun()): OneriSekmesi | null => {
+  // İşi yapılmış öneri karar beklemez (oneriPlanlari.ts → oneriYapildi).
+  if (oneriYapildi(d, o)) return yapilanArsivde(o, b) ? "arsiv" : "planda";
   if (oneriArsivde(o, b)) return "arsiv";
   if (o.durum === "takip") return null;
   if (o.durum === "planaEklendi" || oneriYeri(d, o)) return "planda";

@@ -6,7 +6,7 @@ import { OneriAvatari, OneriKaynagi } from "../../bilesenler/Tablolar";
 import { YzSonGelismeler, kaynakAdlari } from "../../bilesenler/YzTakip";
 import { useDil } from "../../dil";
 import { baslikDuzenle, canliSonuc, gelismeKaydet, oneriPlandakineBagla, paketDurum, paketReddet, planBaslikBirlestir } from "../../eylemler";
-import { oneriGunde, paketinOneriAdaylari } from "../../oneriPlanlari";
+import { oneriYapildi, oneriGunde, paketinOneriAdaylari } from "../../oneriPlanlari";
 import { baslikBul, ozelIcerikMi, useVeri, type CanliYayin, type Durum, type Kisi, type NextDayPlan, type Paket, type PlanBasligi } from "../../veri";
 import { canliSonucIsaretleyebilir, paketKararVerebilir, yapabilir } from "../../yetki";
 import PlanaEkle from "../oneri/PlanaEkle";
@@ -108,7 +108,7 @@ export function CanliSonucDugmeleri({ ben, canli: c }: { ben: Kisi | null | unde
 
 /** Başlığın gününe düşen, karar bekleyen öneriler ("Bu başlığa gelen öneriler"). */
 export const baslikOnerileri = (v: Durum, plan: NextDayPlan, pb: PlanBasligi) =>
-  v.oneriler.filter((o) => o.baslikId === pb.baslikId && oneriGunde(o, plan.tarih) && (o.durum === "yeni" || o.durum === "degerlendiriliyor")).sort(talimatOnce);
+  v.oneriler.filter((o) => o.baslikId === pb.baslikId && oneriGunde(o, plan.tarih) && (o.durum === "yeni" || o.durum === "degerlendiriliyor") && !oneriYapildi(v, o)).sort(talimatOnce);
 
 export function BaslikOnerileri({ ben, plan, pb }: { ben: Kisi | null | undefined; plan: NextDayPlan; pb: PlanBasligi }) {
   const { t } = useDil();

@@ -43,7 +43,7 @@ import { gecisOnizlemesi, gecisUygula } from "./gecis";
 import { kayipPlanlar } from "./kayipPlanlar";
 import { teklifHaftasi } from "./stokTablosu";
 import { plansizHaberGorevi } from "./plansizGorev";
-import { DEVREDEN_DURUMLAR, oneriBekleyenGorevPaketi, oneriPlanKaydi, baglanabilirKayitlar, acikGundemde, oneriArsivde, oneriGeriHedefleri, oneriHaftada, oneriPaketBasligi, oneriPlanaGore, oneriSonGunu, oneriSonrakiGunu, oneriYeri, TAKIP_SILME_GUNU, takibinOnerisi, plandanDonmus, ayniIcerik, oneriIcerigi, type OneriGeriHedefi } from "./oneriPlanlari";
+import { oneriYapildi, DEVREDEN_DURUMLAR, oneriBekleyenGorevPaketi, oneriPlanKaydi, baglanabilirKayitlar, acikGundemde, oneriArsivde, oneriGeriHedefleri, oneriHaftada, oneriPaketBasligi, oneriPlanaGore, oneriSonGunu, oneriSonrakiGunu, oneriYeri, TAKIP_SILME_GUNU, takibinOnerisi, plandanDonmus, ayniIcerik, oneriIcerigi, type OneriGeriHedefi } from "./oneriPlanlari";
 import { donemAnahtari, gorevListesi, isListesi } from "./gorevler";
 import { kullanimIziKur, type KullanimCihazi, type KullanimKanali } from "./kullanim";
 import { bugun, gecerliGun, girdidenIso, gunEkle, gunFarki, haftaBasi, saatCoz, simdi, yerelGirdi, yerelGun, zaman } from "./tarih";
@@ -3245,7 +3245,7 @@ export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = tru
       // Paketli kalemin paketi o günün planı açılınca doğuyor: o güne dek muhabirin ekranı "paketsiz" demesin.
       if (k) return k.karar === "ret" ? { ...o, durum: "reddedildi", gerekce: k.kararNotu || k.onInceleme?.gerekce || o.gerekce, retNedeni: k.retNedeni ?? o.retNedeni } : { ...o, durum: "planaEklendi", ...(kalemPaketBekler(h, k) && !d.paketler.some((p) => p.oneriId === o.id && p.durum !== "iptal") && { paketBekleniyor: true as const }) };
       // Düzeltmesi beklenen öneri de kapanıyor: hafta kesinleşti, yeniden gönderilecek gündem kalmadı.
-      return acikReddet && !h.acikKalanlar?.includes(o.id) && (o.durum === "yeni" || o.durum === "degerlendiriliyor" || o.durum === "duzeltme") ? { ...o, durum: "reddedildi" } : o;
+      return acikReddet && !h.acikKalanlar?.includes(o.id) && (o.durum === "yeni" || o.durum === "degerlendiriliyor" || o.durum === "duzeltme") && !oneriYapildi(d, o) ? { ...o, durum: "reddedildi" } : o;
     }),
   };
   d = haftaninCanliNafizeleriniAktar(d, ben.id, haftaId);
@@ -6118,7 +6118,7 @@ const gorevPaketi = (d: Durum, ben: Kisi, g: PaketGorevGirdisi, ek: Partial<Pake
 /**
  * Sonradan yapılmış paket (Paket.sonradan): muhabirin bildirdiği, akıştan geçmemiş iş. Hemen tamamlanmış,
  * plansız, stoksuz (haber kolu), görev zamanı yok; günü verilen gün (bugün ya da geçmiş). Öneriyle
- * bağı yalnız işarette: öneri durumu değişmez, "plana eklendi" sayılmaz.
+ * bağı yalnız işarette: öneri durumu değişmez, "plana eklendi" sayılmaz; açık öneri "Yapıldı" okunur (oneriYapildi).
  */
 export const yapilmisPaketEkle = (ben: Kisi, oneriId: string, g: { tarih: string; bicim: Bicim; baslik: string; not?: string }) => {
   let d = getir();

@@ -31,7 +31,7 @@ import { kisininGorevleri, kisininIsleri } from "../../gorevler";
 import { BIRIM_ADI, TEMEL_GOREV_ADI, HAFTA_DURUM_ADI, HAFTA_DURUM_TONU, PLAN_DURUM_ADI, PLAN_DURUM_TONU, kisiAr, satir, sehirAdi } from "../../etiketler";
 import { gundemde, kalemAdi, kararSayisi } from "../../haftalik";
 import { bugun, gunEkle, planlananHafta, yerelGun } from "../../tarih";
-import { oneriArsivde } from "../../oneriPlanlari";
+import { oneriYapildi, oneriArsivde } from "../../oneriPlanlari";
 import { muhabirler, useVeri, type Durum, type Kisi } from "../../veri";
 import { YaklasanFaaliyetlerAlani } from "../takvim/Planlarda";
 import { CalismaAlani, type Alan } from "./Calisma";
@@ -102,7 +102,7 @@ function PlanlamaSayaclari() {
         ikon={<Lightbulb size={22} />}
         renk="renk-nextday"
         etiket={t("sYeniOneri")}
-        deger={v.oneriler.filter((o) => o.durum === "yeni" && !oneriArsivde(o)).length}
+        deger={v.oneriler.filter((o) => o.durum === "yeni" && !oneriArsivde(o) && !oneriYapildi(v, o)).length}
         alt={t("sBugunGelen", { n: v.oneriler.filter((o) => yerelGun(o.zaman) === B).length })}
       />
       <Sayac href="#/paketler" ikon={<Package size={22} />} renk="renk-haftalik" etiket={t("sPlanlanan")} deger={planliPaketler.length} alt={t("sBugunYarin")} />

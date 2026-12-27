@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { CiktiOnizleme } from "./Cikti";
 import { PlanTakipleri, takipOnerileri } from "../Takipler";
-import { gunlukTeklifler, oneriBuGunun, oneriYeri } from "../../oneriPlanlari";
+import { oneriYapildi, gunlukTeklifler, oneriBuGunun, oneriYeri } from "../../oneriPlanlari";
 import { Suspense, lazy, useState, type ReactNode } from "react";
 import {
   Bos,
@@ -640,7 +640,7 @@ function PlanBasi({
   const operasyon = planOperasyonDuzenler(ben, plan);
   const [onizleme, setOnizleme] = useState(false);
   const bugunun = [...v.oneriler.filter((o) => oneriBuGunun(o, plan.tarih) && o.durum !== "takip"), ...gunlukTeklifler(v, plan)];
-  const bekleyen = bugunun.filter((o) => o.durum === "yeni" || o.durum === "degerlendiriliyor").length;
+  const bekleyen = bugunun.filter((o) => (o.durum === "yeni" || o.durum === "degerlendiriliyor") && !oneriYapildi(v, o)).length;
   const takip = takipOnerileri(ben, v).length;
   const faaliyet = plandakiFaaliyetler(v, ben, plan.tarih, plan.tarih).length;
   // Sayı "bekleyen/toplam": kırmızı yalnız karar bekleyen varken, gerisi sönük (önce yalnız toplam yazıyordu, acil olan anlaşılmıyordu).

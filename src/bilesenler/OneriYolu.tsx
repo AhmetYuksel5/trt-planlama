@@ -43,14 +43,14 @@ export function OneriYolu({ oneri: o, d, ince = false, kapat }: { oneri: Oneri; 
   const yeni = useYeniTasarim();
   if (!yeni || !ben || kisitliKisi(ben)) return null;
   const y = oneriYolu(d, o);
-  const adi = (a: YolAdimi) => t(a === "plan" && y.gundem ? "oyGundem" : ADIM_ADI[a]);
+  const adi = (a: YolAdimi) => t(a === "sonuc" && y.yapildi ? "oyYapildi" : a === "plan" && y.gundem ? "oyGundem" : ADIM_ADI[a]);
   const simdi = y.adimlar.find((a) => a.durum === "simdi");
   const kimKisi = y.kimde?.kisiId ? d.kisiler.find((k) => k.id === y.kimde!.kisiId) : undefined;
   const kimAdi = kimKisi ? ad(kimKisi) : y.kimde?.birim ? birimAdi(y.kimde.birim) : "";
   const sure = gecenSure(y.beri, dil);
 
   if (ince) {
-    const ozet = [simdi ? adi(simdi.adim) : t(y.bitti ? "oyBitti" : "oyGeldi"), kimAdi, sure].filter(Boolean).join(" · ");
+    const ozet = [simdi ? adi(simdi.adim) : t(y.yapildi ? "oyYapildi" : y.bitti ? "oyBitti" : "oyGeldi"), kimAdi, sure].filter(Boolean).join(" · ");
     // Dokunmatikte ipucu görünmüyor (M-39): şeridin yerine aynı özet meta metni olarak (CSS seçer).
     return (
       <>
@@ -90,7 +90,7 @@ export function OneriYolu({ oneri: o, d, ince = false, kapat }: { oneri: Oneri; 
       </ol>
       <div className="oy-kimde sonuk" data-yol-kimde>
         {y.bitti ? (
-          <>{t("oyBitti")} · {sure}</>
+          <>{t(y.yapildi ? "oyYapildi" : "oyBitti")} · {sure}</>
         ) : kimKisi ? (
           <>
             {t("oyKimde")} <KisiCipi ben={ben} kisi={kimKisi} konu={o.paketBasligi || o.haberBasligi} yanit={kimKisi.id === o.muhabirId ? oneriPostaYaniti(d, o) : undefined} /> · {sure}

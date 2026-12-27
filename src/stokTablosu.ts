@@ -4,7 +4,7 @@ import { stokDurumu } from "./akis";
 import { metin } from "./dil";
 import { INHOUSE, TUR_ADI, kisiAr, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
 import { masaBirimleri, masaEtiketi } from "./masaEtiketi";
-import { devredenTeklif, gunlugeDuserMi, oneriHaftada, oneriPlanKaydi } from "./oneriPlanlari";
+import { oneriYapildi, devredenTeklif, gunlugeDuserMi, oneriHaftada, oneriPlanKaydi } from "./oneriPlanlari";
 import { stokArsivAlani, stokKolu, stokTeklifiMi, stoktaMi, uretimAlani } from "./stokSayfasi";
 import { paketinMasasi } from "./yetki";
 import { kalemYapimTbc, muhabirOnerisi, stokPlanDurumu } from "./haftalik";
@@ -359,6 +359,8 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
     if (!hepsi && bag?.k.tarih) continue;
     // Haftalığı kesinleşmiş haftaya düşen, olay günü olan ve haftalığa girmemiş öneri günlüktür: Next Day'in
     // adaylarında (gelismeOneriAdaylari), stokta değil (kullanıcı: haftalığa girmeyen günlük öneri günlüğe düşmeli).
+    // İşi yapılmış teklif karar beklemez, devretmez.
+    if (!hepsi && !bag && oneriYapildi(d, o)) continue;
     const s = satirKur(d, o, bag?.k, bag?.h.id);
     if (bag) goruldu.add(bag.k.id);
     // Devreden teklif günü geçmiş ya da kesinleşmiş haftasından açık haftaya geçer (devir).

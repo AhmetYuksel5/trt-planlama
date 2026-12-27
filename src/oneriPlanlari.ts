@@ -45,7 +45,7 @@ export const gelismeOneriAdaylari = (d: Pick<Durum, "oneriler" | "haftalik" | "p
   const gundemde = new Set(d.haftalik.flatMap((h) => h.kalemler.map((k) => k.oneriId)));
   const adaylar = d.oneriler
     // Saha görevli öneri Stok'tan takip edilir (kullanıcı): Next Day'in adaylarında yok.
-    .filter((o) => !!o.muhabirId && !o.talimatVeren && !o.saha && ["yeni", "degerlendiriliyor", "sonra", "takip"].includes(o.durum) && !(o.hafta && !o.hedefTarih) && !gundemde.has(o.id) && !oneriArsivde(o, bugun()))
+    .filter((o) => !!o.muhabirId && !o.talimatVeren && !o.saha && ["yeni", "degerlendiriliyor", "sonra", "takip"].includes(o.durum) && !(o.hafta && !o.hedefTarih) && !gundemde.has(o.id) && !oneriArsivde(o, bugun()) && !oneriYapildi(d, o))
     .sort((a, b) => b.zaman.localeCompare(a.zaman));
   return { buGun: adaylar.filter((o) => oneriBuGunun(o, plan.tarih)), digerleri: adaylar.filter((o) => !oneriBuGunun(o, plan.tarih)) };
 };
@@ -114,7 +114,7 @@ const gunKapali = (d: Pick<Durum, "planlar">, g: string, b: string) =>
   g <= b || d.planlar.some((p) => p.tarih === g && (p.durum === "onayli" || p.durum === "devralindi"));
 export const oneriKacti = (d: Durum, o: Oneri, b: string = bugun()) => {
   if (!o.hedefTarih || !KACAN_DURUMLAR.includes(o.durum) || o.planId || o.paketId || o.arsiv || o.kopyaKaynagi) return false;
-  if (oneriYeri(d, o)) return false;
+  if (oneriYeri(d, o) || oneriYapildi(d, o)) return false;
   return gunKapali(d, oneriAraligi(o)![1], b);
 };
 export const oneriSonrakiGunu = (d: Pick<Durum, "planlar">, o: Oneri, b: string = bugun()) => {
@@ -322,7 +322,7 @@ export const gunlugeDuserMi = (o: Oneri, b: string = bugun()): boolean => {
  * yalnız teslim günü olan iş hiçbir planda görünmüyordu. Stok'u kesinleşmiş haftaya sonradan gelen olay günlü
  * iş de burada (stokTablosu.ts onu Stok'tan çıkarır).
  */
-export const gunlukTeklifler = (d: Pick<Durum, "oneriler" | "haftalik">, plan: Pick<NextDayPlan, "tarih" | "durum">, b: string = bugun()): Oneri[] => {
+export const gunlukTeklifler = (d: Pick<Durum, "oneriler" | "haftalik" | "paketler">, plan: Pick<NextDayPlan, "tarih" | "durum">, b: string = bugun()): Oneri[] => {
   if (plan.durum === "devralindi" || plan.tarih < b) return [];
   const gundemde = new Set(d.haftalik.flatMap((h) => h.kalemler.map((k) => k.oneriId)));
   const stokKesin = new Set(d.haftalik.filter((h) => stokPlanDurumu(h) === "kesinlesti").map((h) => h.baslangic));
@@ -330,7 +330,7 @@ export const gunlukTeklifler = (d: Pick<Durum, "oneriler" | "haftalik">, plan: P
     .filter((o) => {
       const g = isGunu(o);
       if (o.tur === "haber" || !g || g < b || !kararBekler(o) || gundemde.has(o.id) || oneriBuGunun(o, plan.tarih)) return false;
-      if (o.yon === "muhabire" || o.kopyaKaynagi || oneriArsivde(o, b)) return false;
+      if (o.yon === "muhabire" || o.kopyaKaynagi || oneriArsivde(o, b) || oneriYapildi(d, o)) return false;
       return gunlugeDuserMi(o, b) || (!o.saha && !o.talimatVeren && !!o.hedefTarih && stokKesin.has(haftaBasi(g)));
     })
     .sort((x, y) => isGunu(x)!.localeCompare(isGunu(y)!) || y.zaman.localeCompare(x.zaman));
@@ -346,7 +346,7 @@ export const oneriEtiketPlanlari = (d: Durum, o: Oneri): { nextday: NextDayPlan[
   const yer = oneriYeri(d, o);
   if (yer) return { nextday: yer.planda && yer.plan ? [yer.plan] : [], haftalik: yer.hafta ? [yer.hafta] : [] };
   return {
-    nextday: acikGunPlanlari(d).filter((p) => oneriBuGunun(o, p.tarih) || (o.tur !== "haber" && gunlukTeklifler({ oneriler: [o], haftalik: d.haftalik }, p).length > 0)),
+    nextday: acikGunPlanlari(d).filter((p) => oneriBuGunun(o, p.tarih) || (o.tur !== "haber" && gunlukTeklifler({ oneriler: [o], haftalik: d.haftalik, paketler: d.paketler }, p).length > 0)),
     haftalik: d.haftalik.filter((h) => h.durum !== "kesinlesti" && haftaninOnerisi(o, h)),
   };
 };
@@ -413,6 +413,24 @@ export const oneriArsivde = (o: Oneri, b: string = bugun()): boolean => {
 };
 
 /*
+ * Önerinin işi yapılmış (kullanıcı: Newsdesk'in görevlendirdiği işi "yapılmış paket" olarak ekliyor, sayfası hâlâ
+ * "Plana ekle" diyordu): açık öneriye sonradan yapılmış, tamamlanmış paket bağlı (Paket.sonradan). Saklanmaz,
+ * paketten okunur: eski kayıtlar da düzelir, paketin tamamlanması geri alınınca öneri yeniden karar bekler.
+ * Takip sürer (konu bitmedi), karara bağlanmış önerinin durumu kendi kararı.
+ */
+const YAPILABILIR: readonly Oneri["durum"][] = ["yeni", "degerlendiriliyor", "sonra", "duzeltme", "teklif"];
+const yapilanlar = new WeakMap<Paket[], Map<string, Paket>>();
+export const oneriYapilmisPaketi = (d: Pick<Durum, "paketler">, o: Pick<Oneri, "id" | "durum">): Paket | undefined => {
+  if (!YAPILABILIR.includes(o.durum)) return undefined;
+  let m = yapilanlar.get(d.paketler);
+  if (!m) yapilanlar.set(d.paketler, (m = new Map(d.paketler.filter((p) => p.sonradan?.oneriId && p.durum === "tamamlandi").map((p) => [p.sonradan!.oneriId!, p]))));
+  return m.get(o.id);
+};
+export const oneriYapildi = (d: Pick<Durum, "paketler">, o: Pick<Oneri, "id" | "durum">) => !!oneriYapilmisPaketi(d, o);
+/** Yapılan iş de günü geçince arşive iner; devreden teklif kuralı (Stok'ta bekler) ona uygulanmaz. */
+export const yapilanArsivde = (o: Oneri, b: string = bugun()) => !!o.arsiv || gunEkle(oneriSonGunu(o), ARSIV_GUNU) < b;
+
+/*
  * Muhabirin Önerilerim'indeki bölüm (saf; kısıtlı muhabir planı okuyamadığı
  * için yalnız önerisinden ve paketlerinden). Güncel: günü (son günü) 2 gün
  * içindeyse "yakında", daha uzaksa "ileride". Arşiv: plana girmiş olan
@@ -427,6 +445,7 @@ export const YAKIN_GUN = 2;
 const ACIK_PAKET = new Set(["taslak", "degerlendiriliyor", "onaylandi", "uretimde"]);
 
 export const muhabirBolumu = (d: Pick<Durum, "paketler">, o: Oneri, b: string = bugun()): MuhabirBolumu => {
+  if (oneriYapildi(d, o)) return "tamamlanan";
   const paketler = d.paketler.filter((p) => p.oneriId === o.id);
   const acikPaket = o.durum === "planaEklendi" && paketler.some((p) => p.durum !== "taslak" && p.durum !== "degerlendiriliyor" && ACIK_PAKET.has(p.durum));
   if (!oneriArsivde(o, b) || acikPaket) return oneriSonGunu(o) <= gunEkle(b, YAKIN_GUN) ? "yakinda" : "ileride";

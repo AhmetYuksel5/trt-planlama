@@ -1,6 +1,6 @@
 import { gorunenSahip } from "./akis";
 import { acikSoru } from "./masaSorusu";
-import { oneriPlanKaydi, oneriYeri } from "./oneriPlanlari";
+import { oneriYapilmisPaketi, oneriPlanKaydi, oneriYeri } from "./oneriPlanlari";
 import { paketSonucu } from "./paketSonucu";
 import type { BirimId, Durum, NextDayPlan, Oneri, Paket } from "./veri";
 
@@ -32,6 +32,8 @@ export interface OneriYolu {
   /** O adımın başladığı an: öneriye ya da paketine düşen son hareket, yoksa önerinin gelişi. */
   beri: string;
   bitti: boolean;
+  /** Akıştan geçmeden yapıldı (sonradan eklenen paket): son adım "Yapıldı". */
+  yapildi: boolean;
 }
 
 const KARAR = new Set<Oneri["durum"]>(["yeni", "degerlendiriliyor", "sonra", "takip"]);
@@ -47,6 +49,7 @@ export function oneriYolu(d: Durum, o: Oneri): OneriYolu {
   const kayit = yer?.planda ? oneriPlanKaydi(d, o) : null;
   const p = o.durum === "teklif" ? undefined : oneriPaketi(d, o);
   const planda = !!yer || !!p || o.durum === "planaEklendi";
+  const yapilan = oneriYapilmisPaketi(d, o);
   const sonuc = p && paketSonucu(p);
   const adimlar: OneriYolu["adimlar"] = [{ adim: "geldi", durum: "gecti" }];
   let kimde: OneriYolu["kimde"];
@@ -55,6 +58,11 @@ export function oneriYolu(d: Durum, o: Oneri): OneriYolu {
 
   if (o.durum === "reddedildi" || o.durum === "geriCekildi") {
     ekle("degerlendirme", "ret");
+    bitti = true;
+  } else if (yapilan && !planda) {
+    // Plansız yapıldı (sonradan eklenen paket): plan adımı yok.
+    ekle("degerlendirme", "gecti");
+    ekle("sonuc", "gecti");
     bitti = true;
   } else if (!planda) {
     ekle("degerlendirme", "simdi");
@@ -112,7 +120,8 @@ export function oneriYolu(d: Durum, o: Oneri): OneriYolu {
     plan: kayit?.plan ?? (p?.planId ? d.planlar.find((x) => x.id === p.planId) : undefined),
     planBaslikId: p?.planBaslikId ?? d.gelismeler.find((g) => g.oneriId === o.id && g.planId === kayit?.plan.id)?.planBaslikId ?? d.canliYayinlar.find((c) => c.oneriId === o.id && c.planId === kayit?.plan.id)?.planBaslikId,
     hafta: yer?.hafta?.id,
-    paket: p,
+    paket: p ?? yapilan,
+    yapildi: !!yapilan && !planda,
     kimde: bitti ? undefined : kimde,
     beri,
     bitti,

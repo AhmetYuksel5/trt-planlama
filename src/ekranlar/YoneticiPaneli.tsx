@@ -10,7 +10,7 @@ import { KISI_DURUM_ADI, PLAN_DURUM_ADI, PLAN_DURUM_TONU, ulkeAdi } from "../eti
 import { talimatVer } from "../eylemler";
 import { rapor } from "../rapor";
 import { bugun, gunEkle, yerelGun } from "../tarih";
-import { oneriArsivde } from "../oneriPlanlari";
+import { oneriYapildi, oneriArsivde } from "../oneriPlanlari";
 import { ULKELER, muhabirler, paketBul, useVeri, type Birim, type Durum, type Kisi, type Oneri, type Paket, type Ulke } from "../veri";
 import { isEkleyebilir, kapsam, paketKapsamda, talimatVerebilir } from "../yetki";
 import { GorevVerFormu, VerdigimGorevler } from "./GorevVer";
@@ -65,10 +65,10 @@ export const birimDurumu = (d: Durum, b: Birim, paketler: Paket[], t: (k: Anahta
         bekleyen:
           d.planlar.filter((p) => p.durum === "toplantida").length +
           d.haftalik.filter((h) => h.durum === "toplantida").length +
-          d.oneriler.filter((o) => o.talimatVeren && (o.durum === "yeni" || o.durum === "degerlendiriliyor") && !oneriArsivde(o)).length,
+          d.oneriler.filter((o) => o.talimatVeren && (o.durum === "yeni" || o.durum === "degerlendiriliyor") && !oneriArsivde(o) && !oneriYapildi(d, o)).length,
         sayilar: [
           ["sYarinPlan", yarinPlan ? <Rozet ton={PLAN_DURUM_TONU[yarinPlan.durum]}>{t(PLAN_DURUM_ADI[yarinPlan.durum])}</Rozet> : "—"],
-          ["bkBekleyenOneri", d.oneriler.filter((o) => (o.durum === "yeni" || o.durum === "degerlendiriliyor") && !oneriArsivde(o)).length],
+          ["bkBekleyenOneri", d.oneriler.filter((o) => (o.durum === "yeni" || o.durum === "degerlendiriliyor") && !oneriArsivde(o) && !oneriYapildi(d, o)).length],
           ["bkDegerlendirmede", paketler.filter((p) => p.durum === "degerlendiriliyor").length],
         ],
       };

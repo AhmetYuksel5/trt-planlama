@@ -1,3 +1,4 @@
+import { oneriYapildi } from "./oneriPlanlari";
 import { BICIM_KODU, INHOUSE, TBC, kisiAr, muhabirParcasi, parcaMetni, satir, sehirAr } from "./etiketler";
 import { gunEkle } from "./tarih";
 import { MASA_KOLLARI, kisiBul, type Durum, type HaftaDurum, type HaftalikKalem, type HaftalikPlan, type Oneri } from "./veri";
@@ -176,7 +177,7 @@ export const kesinlesmeOzeti = (d: Durum, h: HaftalikPlan, stok = false) => {
     // Stok teklifi (haber dışı, günsüz) Weekly'nin kesinleşmesinde açık kalır, kararı Stok'ta (eylemler.ts → haftalikKesinlestir).
     acik: stok
       ? 0
-      : d.oneriler.filter((o) => o.hafta === h.baslangic && !kalemli.has(o.id) && !h.acikKalanlar?.includes(o.id) && !(o.tur !== "haber" && !o.hedefTarih) && (o.durum === "yeni" || o.durum === "degerlendiriliyor" || o.durum === "duzeltme")).length,
+      : d.oneriler.filter((o) => o.hafta === h.baslangic && !kalemli.has(o.id) && !h.acikKalanlar?.includes(o.id) && !(o.tur !== "haber" && !o.hedefTarih) && (o.durum === "yeni" || o.durum === "degerlendiriliyor" || o.durum === "duzeltme") && !oneriYapildi(d, o)).length,
   };
 };
 

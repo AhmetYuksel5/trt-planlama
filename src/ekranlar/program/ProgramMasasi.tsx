@@ -2,7 +2,7 @@ import { ct } from "../../cikti";
 import { Archive, CalendarRange, ChevronLeft, ChevronRight, Clapperboard, FileText, Lightbulb, Pencil, Plus, Search, Trash2, Tv, X } from "lucide-react";
 import { MesajRozeti } from "../../bilesenler/MesajRozeti";
 import { OneriDurumRozeti } from "../../bilesenler/Tablolar";
-import { oneriArsivde } from "../../oneriPlanlari";
+import { oneriYapildi, oneriArsivde } from "../../oneriPlanlari";
 import { UretimeAlDugmesi } from "../../bilesenler/UretimBalonu";
 import { useState, type ReactNode } from "react";
 import { GorevlendirDugmesi } from "../../bilesenler/PaketGorevi";
@@ -403,7 +403,7 @@ function Oneriler({ ben, birim }: { ben: Kisi; birim: MasaBirimi }) {
   const bekleyen = masaTalepleri(v, birim).filter(talepBekliyor);
   // Masanın Planlama'ya gönderdiği öneriler (arşive düşene dek); karar Planlama'da.
   const onerilerimiz = v.oneriler.filter((o) => o.masa === birim && !oneriArsivde(o));
-  const kararda = onerilerimiz.filter((o) => o.durum === "yeni" || o.durum === "degerlendiriliyor").length;
+  const kararda = onerilerimiz.filter((o) => (o.durum === "yeni" || o.durum === "degerlendiriliyor") && !oneriYapildi(v, o)).length;
   const sekmeler: { s: OneriSekmesi; ad: Anahtar; n?: number }[] = [
     { s: "planlamadan", ad: "pmPlanlamadan", n: acikSorular.length },
     { s: "bizim", ad: "pmBizim", n: bekleyen.length + kararda },

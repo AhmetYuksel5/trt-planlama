@@ -7,7 +7,7 @@ import { geciktiMi, gorunenSahip, stokDurumu } from "../akis";
 import { aralikYaz, saatYaz, tarihYaz, useDil } from "../dil";
 import { BICIM_ADI, KANAL_ADI, KAYNAK_ADI, ONERI_DURUM_ADI, ONERI_ETIKET_ADI, ONERI_DURUM_TONU, STOK_DURUM_ADI, sehirAdi, ulkeAdi } from "../etiketler";
 import { bugun, yerelGun } from "../tarih";
-import { oneriAraligi, oneriEtiketPlanlari, oneriEtiketleri, oneriYeri } from "../oneriPlanlari";
+import { oneriYapildi, oneriAraligi, oneriEtiketPlanlari, oneriEtiketleri, oneriYeri } from "../oneriPlanlari";
 import { haftaSonu } from "../haftalik";
 import { git, paketiAc } from "../yol";
 import { kisiBul, useVeri, type Durum, type KaynakTuru, type Oneri, type Paket } from "../veri";
@@ -159,6 +159,13 @@ function StokYeri({ p, d }: { p: Paket; d: Durum }) {
 export function OneriDurumRozeti({ oneri, planaGizle = false }: { oneri: Oneri; planaGizle?: boolean }) {
   const { t } = useDil();
   const v = useVeri();
+  // Akıştan geçmeden yapılan iş (sonradan eklenen paket): "Yeni" değil, "Yapıldı" (kullanıcı).
+  if (oneriYapildi(v, oneri))
+    return (
+      <span data-oneri-yapildi>
+        <Rozet ton="iyi">{t("oyYapildi")}</Rozet>
+      </span>
+    );
   // Plana giren önerinin haberi bitince öneri de "tamamlandı" görünsün; "plana eklendi"de kalıyordu.
   if (oneri.durum === "planaEklendi" && v.paketler.some((p) => p.oneriId === oneri.id && p.durum === "tamamlandi"))
     return (

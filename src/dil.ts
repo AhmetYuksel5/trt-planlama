@@ -4415,6 +4415,7 @@ const M = {
   oyMuhabirde: m("Muhabirde", "لدى المراسل", "With reporter"),
   oySonuc: m("Sonuç", "النتيجة", "Result"),
   oyKimde: m("Şimdi:", "الآن لدى:", "Now with:"),
+  oyYapildi: m("Yapıldı", "أُنجز", "Done"),
   oyBitti: m("Yol bitti", "اكتمل المسار", "Done"),
   kcAcikIsler: m("{o} öneri · {t} takip · {p} iş", "{o} مقترح · {t} متابعة · {p} مهمة", "{o} proposals · {t} follow-ups · {p} jobs"),
   pmArsivAlt: m("{n} kapanan iş", "{n} عمل مغلق", "{n} closed items"),

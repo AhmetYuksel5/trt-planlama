@@ -575,7 +575,11 @@ sekme: Günlük ve Stok ve programlar (günsüz kalemler; `data-takdir-sekme`). 
 - Kayıt (`eylemler.ts → yapilmisPaketEkle`, `Paket.sonradan`): hemen tamamlanmış, plansız, haber
   kolu (stoğa düşmez), görev zamanı yok, `sonTarih` ve `muhabirTeslimi` verilen gün; hareket
   `yapilmisPaketEklendi`. Öneriyle bağ `oneriId`'de değil `sonradan.oneriId`'de: öneri "plana
-  eklendi" olmaz, durumu değişmez; öneri penceresinde "Bu öneri için sonradan eklenen paket".
+  eklendi" olmaz, kayıttaki durumu değişmez; öneri penceresinde "Bu öneri için sonradan eklenen paket".
+- Açık öneri (takip değil) bundan sonra "Yapıldı" okunur (kullanıcı: ekledikten sonra sayfası hâlâ "Plana ekle"
+  diyordu; `oneriPlanlari.ts → oneriYapildi`, paketten hesaplanır, eski kayıtlar da): rozet ve yolun son adımı
+  "Yapıldı", "Plana ekle" ve "Reddet" yok, karar bekleyenlerde, sayaçlarda, Stok tablosunda ve plan adaylarında
+  sayılmaz, muhabirde "tamamlanan". Paketin tamamlanması geri alınırsa öneri yeniden karar bekler.
 - Sayılır: muhasebe, Haberlerim, paket listeleri ("Sonradan eklendi" rozeti, `PaketDurumRozeti`).
   Sayılmaz: performans ve rapor ölçümleri (`performans.ts → olcumler`), Planlama panelinin "son 7
   gün tamamlanan" sayacı. Test `testler/yapilmis-paket.cjs`.

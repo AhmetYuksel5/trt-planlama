@@ -1,5 +1,5 @@
 import { geciktiMi } from "./akis";
-import { oneriArsivde } from "./oneriPlanlari";
+import { oneriYapildi, oneriArsivde } from "./oneriPlanlari";
 import { gunEkle, gunFarki, yerelGun } from "./tarih";
 import { gorunenFaaliyetler, olusumBaglantilari, aralikOlusumlari, etkin } from "./takvim";
 import { masaPaketi, type Durum, type Kisi, type NextDayPlan } from "./veri";
@@ -84,7 +84,7 @@ export function gununNotu(d: Durum, ben: Kisi, b: string, an = Date.now()): Gunu
    * için etkilenmez.
    */
   const bas = d.sayimBaslangici ?? "";
-  const acik = d.oneriler.filter((o) => !oneriArsivde(o, b) && yerelGun(o.zaman) >= bas);
+  const acik = d.oneriler.filter((o) => !oneriArsivde(o, b) && !oneriYapildi(d, o) && yerelGun(o.zaman) >= bas);
   const yarin = gunEkle(b, 1);
 
   // Günü bugün ya da yarın, karar verilmemiş: akşam toplantısından önce bakılmazsa haber kaçar.

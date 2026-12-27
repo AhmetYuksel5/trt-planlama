@@ -56,6 +56,30 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(d.hareketler.some((h) => h.tip === "yapilmisPaketEklendi" && h.paketId === pk?.id), "hareket kaydı");
   ok((await p.locator(`[data-sonradan-paket="${pk?.id}"]`).count()) === 1, "öneri penceresinde sonradan eklenen paket satırı");
 
+  // Açık öneri: yapılmış paket eklenince sayfası "Yapıldı", karar düğmeleri yok; paket geri alınınca yeniden karar bekler.
+  const oa = await p.evaluate((k) => {
+    const x = JSON.parse(localStorage.getItem(k)), y = x.oneriler.find((z) => z.muhabirId === "mu1" && z.tur === "haber");
+    const b = new Date(); const g = new Date(b.getTime() + 86400000).toISOString().slice(0, 10);
+    x.oneriler.unshift({ ...y, id: "o-yap", durum: "yeni", hedefTarih: g, bitisTarih: undefined, hafta: undefined, planId: undefined, paketId: undefined, planTarihi: undefined, takipId: undefined, bicim: "pkg", arsiv: undefined, zaman: b.toISOString(), haberBasligi: "اقتراح للتجربة" });
+    localStorage.setItem(k, JSON.stringify(x)); localStorage.setItem(k + "-iz", String(Date.now()));
+    return "o-yap";
+  }, K);
+  await gir("pl1", "#/oneriler/" + oa);
+  ok((await p.locator("[data-oneri-plana-ekle]").count()) === 1 && (await p.locator("[data-oneri-reddet]").count()) === 1, "açık öneride karar düğmeleri var");
+  await menu();
+  await p.click("[data-oneri-yapilmis]");
+  await p.locator("[data-yapilmis-baslik]").fill("تقرير منجز للاقتراح");
+  await p.locator("[data-yapilmis-kaydet]").click(); await p.waitForTimeout(500);
+  ok((await p.locator("[data-oneri-plana-ekle], [data-oneri-reddet]").count()) === 0, "yapılınca plana ekle ve reddet yok");
+  ok((await p.locator("[data-oneri-yapildi]").count()) >= 1 && (await p.locator('[data-yol-adim="sonuc"][data-yol-durum="gecti"]').innerText()) === "Yapıldı" && (await p.locator('[data-yol-adim="plan"]').count()) === 0, "rozet ve yol 'Yapıldı'");
+  await gir("pl1", "#/oneriler");
+  ok(!(await p.locator("main").innerText()).includes("اقتراح للتجربة"), "karar bekleyenlerde yok");
+  await p.locator('[data-oneri-sekme="planda"]').click(); await p.waitForTimeout(300);
+  ok((await p.locator('[data-oneri="o-yap"]').first().innerText()).includes("Yapıldı"), "kartında 'Yapıldı'");
+  await p.evaluate((k) => { const x = JSON.parse(localStorage.getItem(k)); x.paketler.find((y) => y.sonradan?.oneriId === "o-yap").durum = "iptal"; localStorage.setItem(k, JSON.stringify(x)); localStorage.setItem(k + "-iz", String(Date.now())); }, K);
+  await gir("pl1", "#/oneriler/" + oa);
+  ok((await p.locator("[data-oneri-plana-ekle]").count()) === 1, "paket kalkınca öneri yeniden karar bekliyor");
+
   // Plan ve stok sayfalarında yok
   await gir("pl1", "#/nextday/nd-bugun");
   ok((await p.locator(`[data-paket="${pk.id}"], [data-plan-paket="${pk.id}"]`).count()) === 0, "Next Day'de yok");

@@ -32,7 +32,7 @@ import {
   takipSatiriEkle,
 } from "../../eylemler";
 import { MASA_HAREKETLERI } from "../../masaSorusu";
-import { oneriBekleyenGorevPaketi, oneriPlanKaydi, acikGundemde, baglanabilirKayitlar, esAsili, esOneriler, oneriArsivde, oneriGeriHedefleri, oneriSonrakiGunu, oneriYeri, type OneriGeriHedefi } from "../../oneriPlanlari";
+import { oneriYapildi, oneriBekleyenGorevPaketi, oneriPlanKaydi, acikGundemde, baglanabilirKayitlar, esAsili, esOneriler, oneriArsivde, oneriGeriHedefleri, oneriSonrakiGunu, oneriYeri, type OneriGeriHedefi } from "../../oneriPlanlari";
 import { bugun, haftaBasi, yerelGun } from "../../tarih";
 import { temizle } from "../../temizlik";
 import { KisiIletisim } from "../../bilesenler/KisiCipi";
@@ -226,16 +226,18 @@ export function OneriAyrinti({
   const muhabirde = o.durum === "duzeltme";
   // Açık haftanın gündemindeki önerinin kararı toplantıda: ret, düzeltme ve takip önce "Gündemden çıkar" ister.
   const gundemde = acikGundemde(v, o);
-  const degerlendirir = yapabilir(ben, "oneriDegerlendir") && !["planaEklendi", "teklif", "geriCekildi", "reddedildi"].includes(o.durum) && !yer;
+  // İşi yapılmış öneri (sonradan eklenen paket) karar beklemez: plana ekle ve reddet yok, sayfa "Yapıldı" der.
+  const yapildi = oneriYapildi(v, o);
+  const degerlendirir = yapabilir(ben, "oneriDegerlendir") && !["planaEklendi", "teklif", "geriCekildi", "reddedildi"].includes(o.durum) && !yer && !yapildi;
   // Doğrudan görevlendirilmiş öneri ("plana eklendi" ama planda kaydı yok) yine plana eklenir; görev paketi onaylı PKG olarak girer.
   const gorevli = yapabilir(ben, "oneriDegerlendir") && !!oneriBekleyenGorevPaketi(v, o) && !oneriPlanKaydi(v, o);
   // Muhabire gönderilen teklif doğrudan plana ya da gündeme girer (kullanıcı); ret, düzeltme ve takip onda yok.
-  const teklifEklenir = o.durum === "teklif" && yapabilir(ben, "oneriDegerlendir") && !yer;
+  const teklifEklenir = o.durum === "teklif" && yapabilir(ben, "oneriDegerlendir") && !yer && !yapildi;
   const ekler = ((degerlendirir || teklifEklenir) && !muhabirde && (!!ekleFormu || !!o.hedefTarih || (!!haftaPlani && !haftaPlani.kalemler.some((k) => k.oneriId === o.id)))) || (gorevli && (!!ekleFormu || !!o.hedefTarih));
   const reddeder = degerlendirir && !gundemde && !talimat;
   const duzeltir = degerlendirir && !gundemde && oneriDuzeltmeyeGider(ben, o);
   const takibeAlir = ertelenebilir && degerlendirir && !gundemde && !talimat && !muhabirde && !!o.muhabirId && o.durum !== "takip";
-  const paketEklenir = oneriyePaketEklenebilir(ben, v, o);
+  const paketEklenir = !yapildi && oneriyePaketEklenebilir(ben, v, o);
 
   const onayla = (soru: Anahtar, f: () => boolean, bitti: Anahtar) => {
     if (confirm(t(soru)) && f()) bildir(t(bitti));

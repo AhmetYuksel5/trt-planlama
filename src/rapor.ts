@@ -1,3 +1,4 @@
+import { oneriYapildi } from "./oneriPlanlari";
 import { geciktiMi, paketSahibi } from "./akis";
 import { olcumler, type Performans } from "./performans";
 import { bugun, gunEkle, yerelGun } from "./tarih";
@@ -68,7 +69,7 @@ export const rapor = (d: Durum, gun: Donem, kollar: readonly IcerikTuru[]): Rapo
       gelen: oneriler.length,
       planaEklenen: oneriler.filter((o) => o.durum === "planaEklendi").length,
       reddedilen: oneriler.filter((o) => o.durum === "reddedildi").length,
-      bekleyen: oneriler.filter((o) => o.durum === "yeni" || o.durum === "degerlendiriliyor" || o.durum === "sonra").length,
+      bekleyen: oneriler.filter((o) => (o.durum === "yeni" || o.durum === "degerlendiriliyor" || o.durum === "sonra") && !oneriYapildi(d, o)).length,
       talimat: oneriler.filter((o) => o.talimatVeren).length,
       elle: oneriler.filter((o) => o.giren).length,
       kanallar: [...kanallar.entries()].sort((a, b) => b[1] - a[1]),
