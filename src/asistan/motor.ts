@@ -18,6 +18,8 @@ import { ARAC_YURUTUCULERI, eksikAlanlar, onayYaniti, type AracBaglami, type Ara
  */
 
 type Blok =
+  | { type: "thinking"; thinking: string; signature: string }
+  | { type: "redacted_thinking"; data: string }
   | { type: "text"; text: string }
   | { type: "tool_use"; id: string; name: string; input: Record<string, unknown> }
   | { type: "tool_result"; tool_use_id: string; content: string; is_error?: boolean };
@@ -207,7 +209,8 @@ const dongu = async (o: Oturum) => {
       degis({ mesgul: false, gorunen: [...hal.gorunen, { tur: "hata", metin: hataMetni(o.dil, y.hata, y.ayrinti) }] });
       return;
     }
-    const icerik = y.icerik.filter((b) => b.type === "text" || b.type === "tool_use");
+    // Düşünme de saklanır: araç sonucu dönünce model kaldığı yerden sürdürür (kapı eski sorununkini atar).
+    const icerik = y.icerik.filter((b) => b.type === "text" || b.type === "tool_use" || b.type === "thinking" || b.type === "redacted_thinking");
     const yazi = icerik.flatMap((b) => (b.type === "text" && b.text.trim() ? [b.text.trim()] : [])).join("\n\n");
     const araclar = icerik.filter((b): b is AracIstegi => b.type === "tool_use");
     degis({

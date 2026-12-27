@@ -99,7 +99,8 @@ Ekranın düğmeyi göstermediği durumda araç form açmadan nedenini döner (`
   `uretimeBaslat`, `pkgGeriBildirimi`, `oneriDuzenle` (kısalt ve biçimle: metni model
   yazar), `aylikOlayEkle`, `ozelNafizeEkle`, `ozelMaddeEkle`, `ozelOnayla`.
 - Açılış: boş panelde kişiyi bekleyen işlerin çipleri (ana sayfayla aynı sayılar).
-- Düşünme: uzun istek ya da iki turdan çok araç kullanımında effort medium.
+- Düşünme: effort medium; uzun istek, çok tur ya da yorum isteyen araçta high (kurallar/yapay-zeka.md).
+- Plan incelemesi (`planIncele`), geçmiş arama (`gecmisAra`), `aylikOzeti`, `yillikOzeti`.
 
 ### Sonraki adımlar
 

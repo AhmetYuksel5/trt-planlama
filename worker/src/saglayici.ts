@@ -13,10 +13,13 @@ import type { Istek, Kaynak } from "./ozellikler.ts";
 export type Sonuc = { tamam: true; metin: string; kaynaklar?: Kaynak[] } | { tamam: false; hata: "anahtar" | "sinir" | "red" | "saglayici" | "bos" | "arama"; ayrinti?: string };
 
 /* Sunucu tarafı yedek (red olursa aynı çağrıda başka modelle sürdürme) yalnız bu modellerde var. */
-const YEDEKLI = new Set(["claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"]);
+const YEDEKLI = new Set(["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-6", "claude-sonnet-5-5"]);
 
 /* Çaba (effort) ayarını tanıyan modeller; eskilerinde istek hatayla dönüyor. */
 const EFORLU = /^claude-((fable|mythos|opus|sonnet|haiku)-5|opus-4-[5-8]|sonnet-4-6)/;
+
+/* Düşünmesi geri gönderilebilen modeller: aynı sorunun araç turlarında modele döner. */
+const DUSUNEN = /^claude-(fable|mythos|opus|sonnet|haiku)-5/;
 
 const durumHatasi = (s: number): Sonuc => ({ tamam: false, hata: s === 401 || s === 403 ? "anahtar" : s === 429 ? "sinir" : "saglayici" });
 
@@ -75,9 +78,19 @@ const claude = async (s: Saglayici, istek: Istek, fetchFn: typeof fetch): Promis
  * metin ve araç istekleri olduğu gibi tarayıcıya döner. Şimdilik yalnız Claude: OpenAI uyumlu uçta
  * işlev çağrısı biçimi ayrı, sonraki adım (belgeler/asistan.md).
  */
+export type AsistanParcasi =
+  | { type: "text"; text: string }
+  | { type: "tool_use"; id: string; name: string; input: unknown }
+  | { type: "thinking"; thinking: string; signature: string }
+  | { type: "redacted_thinking"; data: string };
 export type AsistanSonucu =
-  | { tamam: true; icerik: ({ type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: unknown })[]; dur: string }
+  | { tamam: true; icerik: AsistanParcasi[]; dur: string }
   | { tamam: false; hata: "anahtar" | "sinir" | "red" | "saglayici" | "sure" | "desteklenmiyor"; ayrinti?: string };
+
+const dusuncesiz = (l: Anthropic.Beta.BetaMessageParam[]): Anthropic.Beta.BetaMessageParam[] =>
+  l
+    .map((m) => (typeof m.content === "string" ? m : { ...m, content: m.content.filter((b) => b.type !== "thinking" && b.type !== "redacted_thinking") }))
+    .filter((m) => m.content.length);
 
 const sonunuOnbellekle = (l: Anthropic.Beta.BetaMessageParam[]): Anthropic.Beta.BetaMessageParam[] =>
   l.map((m, i) => {
@@ -96,24 +109,40 @@ export const asistanCagir = async (
 ): Promise<AsistanSonucu> => {
   if (s.tur !== "anthropic") return { tamam: false, hata: "desteklenmiyor" };
   const client = claudeIstemcisi(s.anahtar!, s.calismaAlani, fetchFn, 150_000);
-  try {
-    const r = await client.beta.messages.create({
+  const dusuneBilir = DUSUNEN.test(s.model);
+  const yedek = YEDEKLI.has(s.model);
+  const iste = (dusunen: boolean) =>
+    client.beta.messages.create({
       model: s.model,
-      max_tokens: 8000,
+      // Düşünme de bu sınırın içinde: derin düşünmede yanıta yer kalsın.
+      max_tokens: 16_000,
       // Aynı sorunun araç turlarında yönerge ve önceki turlar da önbellekten: dakikalık sınır dolmasın, yanıt gecikmesin.
       system: [{ type: "text", text: sistem, cache_control: { type: "ephemeral" } }],
-      messages: sonunuOnbellekle(mesajlar),
+      messages: sonunuOnbellekle(dusunen ? mesajlar : dusuncesiz(mesajlar)),
       // Araç listesi uzun ve her turda aynı: önbelleğe (sistem metni bugünü ve sayfayı taşıdığı için değişiyor, onun önünde biter).
       tools: araclar.map((a, i) => (i === araclar.length - 1 ? { ...a, cache_control: { type: "ephemeral" as const } } : a)),
-      ...(EFORLU.test(s.model) ? { output_config: { effort: derin ? ("medium" as const) : ("low" as const) } } : {}),
-      ...(YEDEKLI.has(s.model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+      ...(EFORLU.test(s.model) ? { output_config: { effort: derin ? ("high" as const) : ("medium" as const) } } : {}),
+      /*
+       * Düşünme bloğu onu doğuran konuşmaya bağlı. Kapı uzun konuşmada eski araç sonuçlarını kısaltıyor
+       * (asistan.ts); o durumda istek reddedilmesin, yalnız o düşünme düşsün.
+       */
+      ...(dusunen ? { thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } } as never } : {}),
+      ...(yedek ? { fallbacks: "default" as const } : {}),
+      ...(yedek || dusunen ? { betas: [...(yedek ? ["server-side-fallback-2026-07-01"] : []), ...(dusunen ? ["thinking-binding-controls-2026-08-01"] : [])] } : {}),
+    });
+  try {
+    // Model düşünme ayarını ya da geri giden düşünmeyi kabul etmezse onlarsız yeniden: kişi hata görmesin.
+    const r = await iste(dusuneBilir).catch((e) => {
+      if (dusuneBilir && e instanceof Anthropic.BadRequestError && /thinking|signature|beta/i.test(e.message)) return iste(false);
+      throw e;
     });
     if (r.stop_reason === "refusal") return { tamam: false, hata: "red" };
-    type Parca = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: unknown };
-    const icerik: Parca[] = [];
+    const icerik: AsistanParcasi[] = [];
     for (const b of r.content) {
       if (b.type === "text") icerik.push({ type: "text", text: b.text });
       else if (b.type === "tool_use") icerik.push({ type: "tool_use", id: b.id, name: b.name, input: b.input });
+      else if (dusuneBilir && b.type === "thinking") icerik.push({ type: "thinking", thinking: b.thinking, signature: b.signature });
+      else if (dusuneBilir && b.type === "redacted_thinking") icerik.push({ type: "redacted_thinking", data: b.data });
     }
     return { tamam: true, icerik, dur: r.stop_reason ?? "" };
   } catch (e) {

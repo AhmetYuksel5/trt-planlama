@@ -384,7 +384,7 @@ function SaglayiciPenceresi({ mevcut, kapat, kaydet }: { mevcut?: YzSaglayici; k
                 ))}
               </select>
             ) : (
-              <input dir="ltr" value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} placeholder={f.tur === "anthropic" ? "claude-opus-5-5" : ""} data-yz-model />
+              <input dir="ltr" value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} placeholder={f.tur === "anthropic" ? "claude-opus-5-6" : ""} data-yz-model />
             )}
           </label>
           <div className="yz-satir ara-ust">

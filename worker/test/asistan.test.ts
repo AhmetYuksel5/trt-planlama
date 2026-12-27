@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { asistanCagir } from "../src/saglayici.ts";
 import { ARAC_ADLARI, ARAC_TURU_CARPANI, ARACLAR, asistanIstegiCoz, derinMi, sistemYonergesi, EN_COK_KARAKTER } from "../src/asistan.ts";
 
 /* Asistanın kapı tarafı (belgeler/asistan.md): konuşma denetimi, araç listesi, yönerge. Ağ yok. */
@@ -80,6 +81,27 @@ test("uzun ya da çok turlu istekte derin düşünme", () => {
   assert.equal(derinMi([{ role: "user", content: "kısa" }, ...tur(1), ...tur(2)]), true);
 });
 
+test("yorum isteyen araç okununca kısa soruda da derin düşünülür", () => {
+  const l = (name: string) => [{ role: "user", content: "planı incele" }, { role: "assistant", content: [{ type: "tool_use", id: "t", name, input: {} }] }, { role: "user", content: [{ type: "tool_result", tool_use_id: "t", content: "{}" }] }];
+  assert.equal(derinMi(l("planIncele")), true);
+  assert.equal(derinMi(l("planOzeti")), false);
+});
+
+test("düşünme yalnız süren sorunun araç turlarında geri gider", () => {
+  const dusunce = (i: number) => ({ type: "thinking", thinking: "", signature: `imza${i}` });
+  const tur = (i: number, soru: string) => [
+    { role: "user", content: soru },
+    { role: "assistant", content: [dusunce(i), { type: "tool_use", id: `t${i}`, name: "planOzeti", input: {} }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: `t${i}`, content: "{}" }] },
+  ];
+  const ilk = [...tur(1, "birinci"), { role: "assistant", content: [dusunce(9)] }];
+  const r = asistanIstegiCoz({ mesajlar: [...ilk, ...tur(2, "ikinci")], baglam })!;
+  const imzalar = r.mesajlar.flatMap((m) => (typeof m.content === "string" ? [] : m.content.flatMap((b) => (b.type === "thinking" ? [b.signature] : []))));
+  assert.deepEqual(imzalar, ["imza2"]);
+  assert.ok(r.mesajlar.every((m) => m.content.length));
+  assert.equal(r.yeni, false);
+});
+
 test("asistan: araç turu sınırının çarpanı motorun tur sınırıyla aynı", () => {
   const kaynak = readFileSync(new URL("../../src/asistan/motor.ts", import.meta.url), "utf8");
   assert.equal(Number(kaynak.match(/const EN_COK_TUR = (\d+)/)?.[1]), ARAC_TURU_CARPANI);
@@ -129,4 +151,44 @@ test("kesilen metinde yarım simge kalmıyor", () => {
   assert.ok(!/[\uD800-\uDFFF]/.test(r.mesajlar[0].content as string));
   const t = asistanIstegiCoz({ mesajlar: [{ role: "user", content: "🔴 acil 🔴" }], baglam })!;
   assert.equal(t.mesajlar[0].content, "🔴 acil 🔴");
+});
+
+/* Sağlayıcının yerine: gelen istekleri saklar, sırayla verilen yanıtları döner. */
+const sahte = (yanitlar: [number, unknown][]) => {
+  const istekler: { govde: Record<string, any>; beta: string }[] = [];
+  const f = (async (_u: unknown, o: RequestInit) => {
+    istekler.push({ govde: JSON.parse(String(o.body)), beta: new Headers(o.headers).get("anthropic-beta") ?? "" });
+    const [durum, g] = yanitlar[istekler.length - 1];
+    return new Response(JSON.stringify(g), { status: durum, headers: { "content-type": "application/json" } });
+  }) as unknown as typeof fetch;
+  return { f, istekler };
+};
+const saglayici = (model: string) => ({ tur: "anthropic", model, anahtar: "x" }) as never;
+const iyi = { id: "m", type: "message", role: "assistant", stop_reason: "tool_use", usage: {}, content: [{ type: "thinking", thinking: "", signature: "imza" }, { type: "tool_use", id: "t", name: "planOzeti", input: {} }] };
+const konusma = [{ role: "user", content: "a" }, { role: "assistant", content: iyi.content }, { role: "user", content: [{ type: "tool_result", tool_use_id: "t", content: "{}" }] }] as never;
+
+test("asistan: düşünme geri gider ve döner, çaba derinliğe göre", async () => {
+  const { f, istekler } = sahte([[200, iyi], [200, iyi]]);
+  const r = await asistanCagir(saglayici("claude-opus-5-6"), "s", konusma, [], f, true);
+  await asistanCagir(saglayici("claude-opus-5-6"), "s", konusma, [], f);
+  assert.ok(r.tamam && r.icerik.some((b) => b.type === "thinking" && b.signature === "imza"));
+  assert.deepEqual(istekler.map((x) => x.govde.output_config.effort), ["high", "medium"]);
+  assert.equal(istekler[0].govde.messages[1].content[0].signature, "imza");
+  assert.equal(istekler[0].govde.thinking.block_binding.prefix_mismatch_behavior, "drop_block");
+  assert.match(istekler[0].beta, /thinking-binding-controls/);
+});
+
+test("asistan: düşünme reddedilirse onsuz yeniden gider", async () => {
+  const { f, istekler } = sahte([[400, { type: "error", error: { type: "invalid_request_error", message: "messages.1.content.0: Invalid signature in thinking block" } }], [200, iyi]]);
+  const r = await asistanCagir(saglayici("claude-opus-5-6"), "s", konusma, [], f);
+  assert.ok(r.tamam);
+  assert.equal(istekler.length, 2);
+  assert.ok(!JSON.stringify(istekler[1].govde).includes("thinking"));
+});
+
+test("asistan: eski modelde düşünme ayarı yok", async () => {
+  const { f, istekler } = sahte([[200, iyi]]);
+  await asistanCagir(saglayici("claude-sonnet-4-5"), "s", [{ role: "user", content: "a" }], [], f, true);
+  assert.equal(istekler[0].govde.thinking, undefined);
+  assert.equal(istekler[0].govde.output_config, undefined);
 });

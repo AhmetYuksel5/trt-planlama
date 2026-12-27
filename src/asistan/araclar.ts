@@ -80,6 +80,10 @@ import { firebaseYukle } from "../kip";
 import { gununNotu } from "../gununNotu";
 import { muhabirRaporu } from "../muhabirRaporu";
 import { kayitAra, sozcuklerUyar } from "../arama";
+import { GECMIS_TURLERI, gecmisAra, type GecmisTuru } from "../gecmisArama";
+import { incelenecekPlan, planInceleme } from "../planInceleme";
+import { aylikGorevAdi, gorevKodu, isKodlari, olayBaglantilari, olaylar } from "../aylik";
+import { ayaDuser, yilinOlaylari } from "../yillik";
 import { BICIM_ADI, HAREKET_TURU_ADI, IS_DURUM_ADI, KANAL_ADI, KARAR_ADI, KISI_DURUM_ADI, PAKET_DURUM_ADI, PLAN_DURUM_ADI, TUR_ADI, faaliyetTuruAdi, kisiAr, oncelikAdi, sehirAdi, sehirListesi, sehirUlkesi } from "../etiketler";
 import { etiketUret, hatirlatmaKonusu, postaKonuCekirdegi } from "../eposta";
 import { cagriHatirlatmasiGonder, hatirlatmaAlicilari } from "../hatirlatmaGonder";
@@ -558,6 +562,108 @@ const OKUMA: Record<string, Yurutucu> = {
         durumAdi: metin(PLAN_DURUM_ADI[p.durum], dil),
       },
     };
+  },
+
+  /* Planın incelenmesi (planInceleme.ts): bulguyu kod çıkarır, model önemine göre anlatır. */
+  planIncele: async (g, b) => {
+    const { ben, dil } = b;
+    if (!sayfaGorebilir(ben, "nextday")) return hata("yetki");
+    const d = getir();
+    const tarih = gun(g.tarih) || gunEkle(bugun(), 1);
+    const adi = (id: string) => { const k = kisiBul(d, id); return k ? kisiAdi(k, dil) : ""; };
+    const p = incelenecekPlan(d, s(g.planId, 100), tarih);
+    if (!p) return { sonuc: { tarih, plan: null, acikPlanlar: acikGunPlanlari(d).map((x) => ({ planId: x.id, tarih: x.tarih })) } };
+    const bulgular = planInceleme(d, ben, p).map(({ muhabirId, metin: m, ...x }) => ({ ...x, ...(m && { metin: kisa(m, 160) }), ...(muhabirId && { muhabirId, muhabir: adi(muhabirId) }) }));
+    // Hatlardaki önemli haber planda mı: yalnız gelecek plan için, hatları görebilene. Okunamazsa inceleme yine döner.
+    const hat = p.tarih >= bugun() && sayfaGorebilir(ben, "whatsapp") ? await hatVerisi({ saat: 36 }, b, { varsayilanSaat: 36 }).catch(() => ({ hata: "okunamadi" })) : undefined;
+    const okunan = hat && !("hata" in hat) ? (hat as HatOkuma) : undefined;
+    const hatlar = okunan
+        ? donemHaberleri(okunan.v, okunan.suz)
+            .filter((x) => !x.planda)
+            .sort((x, y) => y.puan - x.puan)
+            .slice(0, 6)
+            .map((x) => hatOzeti(okunan, x, 120))
+        : undefined;
+    return {
+      sonuc: kirp(
+        {
+          planId: p.id,
+          tarih: p.tarih,
+          durumAdi: metin(PLAN_DURUM_ADI[p.durum], dil),
+          duzenleyebilir: planIcerikDuzenler(ben, p),
+          sayilar: { baslik: p.basliklar.length, paket: d.paketler.filter((x) => x.planId === p.id && x.durum !== "iptal").length, canli: d.canliYayinlar.filter((x) => x.planId === p.id).length },
+          bulguSayisi: bulgular.length,
+          bulgular,
+          ...(hatlar && { hatlardaOlupPlandaOlmayan: hatlar, ...(okunan?.ust.uyarilar && { hatUyarilari: okunan.ust.uyarilar }) }),
+          ...(hat && !okunan && { hatlarOkunamadi: true }),
+        },
+        ["bulgular", "hatlardaOlupPlandaOlmayan"],
+      ),
+    };
+  },
+
+  gecmisAra: (g, { ben, dil }) => {
+    const d = getir();
+    const adi = (id: string) => { const k = kisiBul(d, id); return k ? kisiAdi(k, dil) : ""; };
+    const dizi = (x: unknown) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === "string").map((y) => y.slice(0, 120)).slice(0, 8) : []);
+    const suz = {
+      sozcukler: dizi(g.sozcukler),
+      turler: dizi(g.turler).filter((x): x is GecmisTuru => (GECMIS_TURLERI as readonly string[]).includes(x)),
+      muhabirId: s(g.muhabirId, 100) || undefined,
+      baslangic: gun(g.baslangic) || undefined,
+      bitis: gun(g.bitis) || undefined,
+    };
+    if (!suz.sozcukler.length && !suz.muhabirId && !suz.baslangic && !suz.bitis) return hata("girdi");
+    const tum = gecmisAra(d, ben, suz);
+    const atla = Math.max(0, Math.floor(Number(g.atla) || 0));
+    const kayitlar = sigdir(tum.slice(atla, atla + 40).map(({ muhabirAdi, ...x }) => ({ ...x, metin: kisa(x.metin, 160), ...((x.muhabirId || muhabirAdi) && { muhabir: x.muhabirId ? adi(x.muhabirId) : muhabirAdi }) })));
+    const turSayilari: Record<string, number> = {};
+    for (const x of tum) turSayilari[x.tur] = (turSayilari[x.tur] ?? 0) + 1;
+    const kalan = tum.length - atla - kayitlar.length;
+    return { sonuc: { toplam: tum.length, turSayilari, kayitlar, ...(kalan > 0 && { kalan, sonrakiAtla: atla + kayitlar.length }) } };
+  },
+
+  aylikOzeti: (g, { ben, dil }) => {
+    if (!sayfaGorebilir(ben, "aylik")) return hata("yetki");
+    const d = getir();
+    const ay = /^\d{4}-\d{2}$/.test(s(g.ay)) ? s(g.ay) : bugun().slice(0, 7);
+    const adi = (id: string) => { const k = kisiBul(d, id); return k ? kisiAdi(k, dil) : ""; };
+    const planlar = d.aylik.map((x) => ({ aylikId: x.id, ay: x.ay, olay: x.olaylar?.length ?? 0 })).sort((a, b) => b.ay.localeCompare(a.ay)).slice(0, 12);
+    const p = d.aylik.find((x) => x.ay === ay);
+    if (!p) return { sonuc: { ay, plan: null, planlar } };
+    const l = olaylar(p).map((o) => ({
+      olayId: o.id,
+      baslik: o.baslik,
+      ...(o.tur === "gun" && { tur: "uluslararası gün" }),
+      yer: o.yer ?? "",
+      tarih: o.tarih,
+      ...(o.bitis && { bitis: o.bitis }),
+      ...(o.tarihTbc && { tarihTbc: true }),
+      ...(o.anaKapsam && { anaKapsam: true }),
+      isler: isKodlari(o),
+      ...(o.aciklama && { aciklama: kisa(o.aciklama, 200) }),
+      ...(o.gunler.length && { gunGun: o.gunler.map((x) => ({ tarih: x.tarih, satirlar: x.satirlar.map((y) => `${y.tur}${y.metin ? `: ${kisa(y.metin, 80)}` : ""}${y.tbc ? " (TBC)" : ""}`) })) }),
+      ...(o.ekip.length && { ekip: o.ekip.map((e) => `${aylikGorevAdi(e.gorev)}: ${e.tbc ? "TBC" : e.kisiId ? adi(e.kisiId) : (e.ad ?? "")}`) }),
+      ...(o.gorev && { gorevlendirme: [gorevKodu(o), o.gorev.gidis, o.gorev.donus].filter(Boolean).join(" ") }),
+      ...(o.ozelId && { ozelId: o.ozelId }),
+      ...(olayBaglantilari(o).length && { baglanti: olayBaglantilari(o)[0] }),
+    }));
+    const sigan = sigdir(l);
+    return { sonuc: { aylikId: p.id, ay, durum: p.durum, toplam: l.length, olaylar: sigan, ...(sigan.length < l.length && { gosterilmeyen: l.slice(sigan.length).map((x) => `${x.tarih} ${kisa(x.baslik, 70)}`).slice(0, 25) }), planlar } };
+  },
+
+  yillikOzeti: (g, { ben }) => {
+    if (!sayfaGorebilir(ben, "yillik")) return hata("yetki");
+    const d = getir();
+    const ay = /^\d{4}-\d{2}$/.test(s(g.ay)) ? s(g.ay) : "";
+    const yil = ay ? ay.slice(0, 4) : /^\d{4}$/.test(s(g.yil)) ? s(g.yil) : bugun().slice(0, 4);
+    const l = yilinOlaylari(d, yil)
+      .filter((o) => !ay || ayaDuser(o, ay))
+      .map((o) => ({ olayId: o.id, baslik: kisa(o.baslik, 120), yer: o.yer ?? "", tarih: o.yalnizAy ? o.tarih.slice(0, 7) : o.tarih, ...(o.bitis && { bitis: o.bitis }), ...(o.tarihTbc && { tarihTbc: true }), ...(o.anaKapsam && { anaKapsam: true }), ...(o.aylikta && { aylikta: o.aylikta.ay }), ...(ay && o.aciklama && { aciklama: kisa(o.aciklama, 240) }) }));
+    const atla = Math.max(0, Math.floor(Number(g.atla) || 0));
+    const sigan = sigdir(l.slice(atla));
+    const kalan = l.length - atla - sigan.length;
+    return { sonuc: { yil, ...(ay && { ay }), toplam: l.length, olaylar: sigan, ...(kalan > 0 && { kalan, sonrakiAtla: atla + sigan.length }) } };
   },
 
   haftalikOzeti: (g, { dil }) => {

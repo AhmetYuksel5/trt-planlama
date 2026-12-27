@@ -181,8 +181,26 @@
   `uretimeBaslat` (şablonla), `pkgGeriBildirimi` (kurumun şablonu, paket başına posta), `oneriDuzenle`
   (kısalt/biçimle: metni model yazar, kişi formda görür), `aylikOlayEkle`, `ozelNafizeEkle`,
   `ozelMaddeEkle`, `ozelOnayla`. Boş panelde "seni bekleyenler" çipleri (`Asistan.tsx → Bekleyenler`,
-  sayılar `planlamaKararlari.ts`'ten; basınca soru olarak gider). Uzun ya da çok turlu istekte effort
-  medium (`worker/src/asistan.ts → derinMi`), max_tokens 8000. Test `testler/asistan-guclu.cjs`.
+  sayılar `planlamaKararlari.ts`'ten; basınca soru olarak gider). Çaba aşağıda, Düşünme. Test `testler/asistan-guclu.cjs`.
+
+  **Düşünme** (kullanıcı: asistan daha akıllı olsun): effort medium; uzun istekte, iki araç turundan sonra ve yorum
+  isteyen araç okununca (`worker/src/asistan.ts → derinMi`, `YORUM_ARACLARI`) high; max_tokens 16 000. Modelin düşünme
+  blokları (`thinking`, metni boş, imzalı) konuşmada saklanır ve aynı sorunun araç turlarında geri gider: önce
+  atılıyordu, model her turda baştan düşünüyordu. Önceki sorununkileri kapı atar (yönerge değişti), panelde görünmez.
+  Model düşünme ayarını reddederse istek onsuz yeniden gider (`saglayici.ts → asistanCagir`). Gerçek modelle buradan
+  denenemiyor (anahtar kapıda); kapı testleri sahte sağlayıcıyla.
+
+  **Plan incelemesi** (kullanıcı: "planı incele" deyince eksikler, çift girilen iş, izindeki muhabir): okuma aracı
+  `planIncele`; bulguları kod çıkarır (`src/planInceleme.ts`, saf; ağırlık yuksek/orta/bilgi, her bulgu kimliğiyle),
+  model önemine göre en çok beş altısını anlatır. Çift paketin dayanağı (`ciftDayanagi`): aynı öneri, notta öbürünün
+  kodu, ya da benzer strap; yalnız strap benzerse "orta", model kesin demez. İzin yalnız izin kaydından (kişideki
+  alan bugünü anlatır). In-house muhabirsiz sayılmaz. Yetkisi olana hatlarda olup planda olmayan haberler de gelir.
+
+  **Geçmiş arama** (kullanıcı: "bunu daha önce kim yaptı, ne zaman yayınlandı"): `gecmisAra` (`src/gecmisArama.ts`,
+  saf): paket, öneri, gelişme, canlı, Weekly, aylık, yıllık, özel yayın, takvim; kavram listesi, eş yazım "|" ile,
+  kavramların yarısı tutan döner, uyumu ve yenisi önde; Arapça önek atılır, sözcük başı eşleşir. Taşınan gelişme yalnız
+  ilk gününde. Kişinin göremediği sayfa ve kayıt aranmaz. `aylikOzeti`, `yillikOzeti` planın kendisini okur.
+  Test `testler/asistan-inceleme.cjs`.
 
   **Muhabir hatları** (kullanıcı: asistan hatları çok iyi takip edebilsin, analiz edebilsin): dört okuma aracı,
   WhatsApp sayfasını görebilene. `hatHaberleri` (dönemdeki haberler, planda mı, gündemde kaç kaynak; `yeni: true` son
