@@ -547,7 +547,9 @@ sekme: Günlük ve Stok ve programlar (günsüz kalemler; `data-takdir-sekme`). 
   `paketMetniDuzenlenebilir`: plan düzenleyen, onaylı, özel yayın değil,
   planı devralınmamış; plan ekranında paketin kalemi, paket sayfasında
   kart). Durum, muhabir, akış ve onay değişmez; paket formu yalnız
-  taslakta açık kalır.
+  taslakta açık kalır. Stok paketinde (`stok`) üretim sürerken ve yayına kadar da açık (kullanıcı: yayına
+  çıkacak başlık, açıklama, yer ve slug üretimde düzenlenemiyordu); haber paketi üretime geçince kilitli.
+  Test `testler/stok-uretim-metni.cjs`.
 
 ### Paket iptal edilince
 

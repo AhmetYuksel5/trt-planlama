@@ -294,7 +294,7 @@ function PaketGruplari({ gruplar, sira, kart }: { gruplar: StokGrubu<Paket>[]; s
   );
 }
 
-/* Özel yayın içeriğinin strap'i, yeri, açıklaması ve kodu Stok'tan da düzeltilir (kullanıcı). */
+/* Stok paketinin ve özel yayın içeriğinin strap'i, yeri, açıklaması ve kodu karttan düzeltilir, üretim sürerken de (kullanıcı). */
 export function OzelMetniDugmesi({ ben, p }: { ben: Kisi; p: Paket }) {
   const { t } = useDil();
   const v = useVeri();

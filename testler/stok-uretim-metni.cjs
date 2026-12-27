@@ -1,0 +1,44 @@
+// Üretimdeki stok paketinin strap'i, açıklaması ve kodu karttan düzenlenir (kullanıcı); üretimdeki haber paketininki kilitli.
+const { chromium } = require(process.env.PW || "playwright");
+const B = "http://localhost:4173/", K = "trt-planlama-v25";
+let gec = 0, kal = 0;
+const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log("✗ " + m)));
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+  p.setDefaultTimeout(8000);
+  const hatalar = []; p.on("pageerror", (e) => hatalar.push(String(e)));
+  const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(1200); };
+  const paket = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)).paketler.find((x) => x.id === "su-feature"), K);
+  await p.goto(B);
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
+  await git("#/stok/uretim");
+  await p.evaluate((k) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const m = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif), z = new Date().toISOString();
+    const o = { sehir: m.sehir, muhabirId: m.id, aciklama: "", bicim: "pkg", sahaGerekli: false, durum: "uretimde", adim: "metin", sonTarih: "2030-01-05", notlar: [], olusturma: z, guncelleme: z };
+    d.paketler.push({ ...o, id: "su-feature", kod: "SU-1", baslik: "تقرير قيد الإنتاج", tur: "feature", stok: true }, { ...o, id: "su-haber", kod: "SU-2", baslik: "خبر قيد الإنتاج", tur: "haber" });
+    localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
+  }, K);
+  const kart = async (id) => { await git("#/stok/uretim"); await p.evaluate((x) => { const a = document.createElement("a"); a.href = "#/paketler/" + x; document.body.append(a); a.click(); a.remove(); }, id); await p.waitForTimeout(500); return p.locator(`[data-paket-karti-pencere="${id}"]`); };
+  let k = await kart("su-haber");
+  ok((await k.count()) === 1 && (await k.locator("[data-ozel-metni]").count()) === 0, "üretimdeki haber paketinde kalem yok");
+  k = await kart("su-feature");
+  await k.locator("[data-ozel-metni]").click();
+  const f = p.locator('[data-paket-metni="su-feature"]');
+  await f.locator("[data-paket-metni-strap]").fill("عنوان جديد");
+  await f.locator("[data-paket-metni-aciklama]").fill("وصف جديد");
+  await f.locator("[data-paket-metni-slug]").fill("yeni-slug");
+  ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, "390 pikselde taşma yok");
+  await f.locator("[data-paket-metni-kaydet]").click(); await p.waitForTimeout(400);
+  const x = await paket();
+  ok(x.baslik === "عنوان جديد" && x.aciklama === "وصف جديد" && x.slug === "YENI-SLUG", "strap, açıklama ve slug yazıldı");
+  ok(x.durum === "uretimde" && x.adim === "metin", "üretim aşaması değişmedi");
+  await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "nd1"));
+  k = await kart("su-feature");
+  ok((await p.locator("[data-ozel-metni]").count()) === 0, "planı düzenleyemeyende kalem yok");
+  ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
+  await b.close();
+  console.log(`\n${gec} geçti, ${kal} kaldı`);
+  process.exit(kal ? 1 : 0);
+})();
