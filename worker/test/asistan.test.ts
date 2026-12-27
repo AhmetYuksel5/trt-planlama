@@ -108,3 +108,25 @@ test("muhabir hatları: araçlar okuma, yönerge dayanak istiyor, analizden sonr
   ];
   assert.ok(derinMi(analiz) && !derinMi([{ role: "user", content: "hatlar?" }]));
 });
+
+test("yarım kalan araç isteği konuşmayı kilitlemiyor", () => {
+  const istek = { role: "assistant", content: [{ type: "tool_use", id: "a", name: "hatAnalizi", input: {} }, { type: "tool_use", id: "b", name: "hatHaberleri", input: {} }] };
+  // Sayfa araç çalışırken yenilendi: sonuç yok, kişi yeniden yazdı.
+  const r = asistanIstegiCoz({ mesajlar: [{ role: "user", content: "analiz et" }, istek, { role: "user", content: "orada mısın" }], baglam })!;
+  const son = r.mesajlar[2].content as { type: string; tool_use_id?: string; text?: string }[];
+  assert.deepEqual(son.map((x) => x.tool_use_id ?? x.text), ["a", "b", "orada mısın"]);
+  assert.equal(r.mesajlar.length, 3);
+  // Biri gelmiş, biri eksik.
+  const y = asistanIstegiCoz({ mesajlar: [{ role: "user", content: "x" }, istek, { role: "user", content: [{ type: "tool_result", tool_use_id: "b", content: "{}" }] }], baglam })!;
+  assert.deepEqual((y.mesajlar[2].content as { tool_use_id: string }[]).map((x) => x.tool_use_id).sort(), ["a", "b"]);
+  // Karşılığı olmayan sonuç atılır.
+  const z = asistanIstegiCoz({ mesajlar: [{ role: "user", content: "x" }, { role: "assistant", content: "y" }, { role: "user", content: [{ type: "tool_result", tool_use_id: "yok", content: "{}" }, { type: "text", text: "devam" }] }], baglam })!;
+  assert.equal((z.mesajlar[2].content as unknown[]).length, 1);
+});
+
+test("kesilen metinde yarım simge kalmıyor", () => {
+  const r = asistanIstegiCoz({ mesajlar: [{ role: "user", content: "a".repeat(7999) + "🔴 son" }], baglam })!;
+  assert.ok(!/[\uD800-\uDFFF]/.test(r.mesajlar[0].content as string));
+  const t = asistanIstegiCoz({ mesajlar: [{ role: "user", content: "🔴 acil 🔴" }], baglam })!;
+  assert.equal(t.mesajlar[0].content, "🔴 acil 🔴");
+});

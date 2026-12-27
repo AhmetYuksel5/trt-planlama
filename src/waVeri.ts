@@ -102,18 +102,22 @@ export function useWaMesajlari(gun: number, etkin = true): WhatsAppMesaji[] | nu
  * sorular aynı mesajlardan yanıtlanır ve arada gelen mesaj da görünür. `eksik`: sunucu yanıt vermedi, yalnız önbellek.
  */
 const BEKLEME = 10 * 60_000;
-let acikOkuma: { gun: number; l: WhatsAppMesaji[]; hazir: Promise<boolean>; birak: () => void; kapat: ReturnType<typeof setTimeout> } | null = null;
+let acikOkuma: { gun: number; l: WhatsAppMesaji[]; hazir: Promise<boolean>; birak: () => void; bozuk?: boolean; kapat: ReturnType<typeof setTimeout> } | null = null;
+/* İlk okuma binlerce mesaj olabilir. Süre dolunca dinleyici kapanmaz: okuma sürer, sonraki soru hazır bulur. */
+const OKUMA_SURESI = 25_000;
 export const waMesajlariOku = async (gun: number): Promise<{ mesajlar: WhatsAppMesaji[]; eksik: boolean }> => {
   if (window.__waMesajlari) return { mesajlar: window.__waMesajlari, eksik: false };
   if (!GERCEK) return { mesajlar: demoMesajlari(getir().kisiler), eksik: false };
-  if (!acikOkuma || acikOkuma.gun < gun) {
+  if (!acikOkuma || acikOkuma.gun < gun || acikOkuma.bozuk) {
     acikOkuma?.birak();
     clearTimeout(acikOkuma?.kapat);
     const f = await firebaseYukle();
-    const yeni = { gun, l: [] as WhatsAppMesaji[], hazir: Promise.resolve(false), birak: () => {}, kapat: undefined as unknown as ReturnType<typeof setTimeout> };
+    const yeni = { gun, l: [] as WhatsAppMesaji[], hazir: Promise.resolve(false), birak: () => {}, bozuk: false, kapat: undefined as unknown as ReturnType<typeof setTimeout> };
     yeni.hazir = new Promise<boolean>((bit) => {
-      yeni.birak = f.waMesajlariDinle(gun, (l) => (yeni.l = l), bit);
-      setTimeout(() => bit(false), 12_000);
+      yeni.birak = f.waMesajlariDinle(gun, (l) => (yeni.l = l), (geldi) => {
+        if (!geldi) yeni.bozuk = true;
+        bit(geldi);
+      });
     });
     acikOkuma = yeni;
   }
@@ -123,13 +127,7 @@ export const waMesajlariOku = async (gun: number): Promise<{ mesajlar: WhatsAppM
     o.birak();
     if (acikOkuma === o) acikOkuma = null;
   }, BEKLEME);
-  const geldi = await o.hazir;
-  // Yanıt gelmediyse sonraki soru yeniden denesin.
-  if (!geldi && acikOkuma === o) {
-    clearTimeout(o.kapat);
-    o.birak();
-    acikOkuma = null;
-  }
+  const geldi = await Promise.race([o.hazir, new Promise<boolean>((bit) => setTimeout(() => bit(false), OKUMA_SURESI))]);
   return { mesajlar: o.l, eksik: !geldi };
 };
 

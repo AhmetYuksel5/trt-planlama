@@ -77,7 +77,14 @@ const claude = async (s: Saglayici, istek: Istek, fetchFn: typeof fetch): Promis
  */
 export type AsistanSonucu =
   | { tamam: true; icerik: ({ type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: unknown })[]; dur: string }
-  | { tamam: false; hata: "anahtar" | "sinir" | "red" | "saglayici" | "desteklenmiyor"; ayrinti?: string };
+  | { tamam: false; hata: "anahtar" | "sinir" | "red" | "saglayici" | "sure" | "desteklenmiyor"; ayrinti?: string };
+
+const sonunuOnbellekle = (l: Anthropic.Beta.BetaMessageParam[]): Anthropic.Beta.BetaMessageParam[] =>
+  l.map((m, i) => {
+    if (i !== l.length - 1) return m;
+    const c = typeof m.content === "string" ? [{ type: "text" as const, text: m.content }] : m.content;
+    return { ...m, content: c.map((b, j) => (j === c.length - 1 ? ({ ...b, cache_control: { type: "ephemeral" as const } } as typeof b) : b)) };
+  });
 
 export const asistanCagir = async (
   s: Saglayici,
@@ -88,13 +95,14 @@ export const asistanCagir = async (
   derin = false,
 ): Promise<AsistanSonucu> => {
   if (s.tur !== "anthropic") return { tamam: false, hata: "desteklenmiyor" };
-  const client = claudeIstemcisi(s.anahtar!, s.calismaAlani, fetchFn, 90_000);
+  const client = claudeIstemcisi(s.anahtar!, s.calismaAlani, fetchFn, 150_000);
   try {
     const r = await client.beta.messages.create({
       model: s.model,
       max_tokens: 8000,
-      system: sistem,
-      messages: mesajlar,
+      // Aynı sorunun araç turlarında yönerge ve önceki turlar da önbellekten: dakikalık sınır dolmasın, yanıt gecikmesin.
+      system: [{ type: "text", text: sistem, cache_control: { type: "ephemeral" } }],
+      messages: sonunuOnbellekle(mesajlar),
       // Araç listesi uzun ve her turda aynı: önbelleğe (sistem metni bugünü ve sayfayı taşıdığı için değişiyor, onun önünde biter).
       tools: araclar.map((a, i) => (i === araclar.length - 1 ? { ...a, cache_control: { type: "ephemeral" as const } } : a)),
       ...(EFORLU.test(s.model) ? { output_config: { effort: derin ? ("medium" as const) : ("low" as const) } } : {}),
@@ -111,7 +119,8 @@ export const asistanCagir = async (
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { tamam: false, hata: "anahtar" };
     if (e instanceof Anthropic.RateLimitError) return { tamam: false, hata: "sinir" };
-    if (e instanceof Anthropic.APIError) return { tamam: false, hata: "saglayici", ayrinti: `${e.status ?? ""} ${e.message}`.trim().slice(0, 300) };
+    if (e instanceof Anthropic.APIConnectionTimeoutError) return { tamam: false, hata: "sure" };
+    if (e instanceof Anthropic.APIError) return { tamam: false, hata: (e.status ?? 0) === 529 ? "sinir" : "saglayici", ayrinti: `${e.status ?? ""} ${e.message}`.trim().slice(0, 300) };
     return { tamam: false, hata: "saglayici", ayrinti: "baglanti" };
   }
 };

@@ -45,7 +45,7 @@ const sor = async (saat) => {
   if (!(await p.locator("[data-asistan-panel]").count())) await p.click("[data-asistan-ac]");
   await p.fill("[data-asistan-yazi]", String(saat));
   await p.press("[data-asistan-yazi]", "Enter");
-  await p.waitForFunction(() => window.__sonuc, null, { timeout: 25000 });
+  await p.waitForFunction(() => window.__sonuc, null, { timeout: 45000 });
   return JSON.parse(await p.evaluate(() => window.__sonuc));
 };
 // Dar pencere önce: Dünya masası son iki günü dinler.

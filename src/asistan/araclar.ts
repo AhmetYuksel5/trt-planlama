@@ -420,7 +420,7 @@ const hatVerisi = async (g: Girdi, { ben, dil }: AracBaglami, o: { varsayilanSaa
   };
   const nabiz = nabizUyarisi(durum?.nabiz);
   const uyarilar = [
-    okunan.eksik && "Sunucudan yanıt gelmedi; yalnız bu tarayıcıdaki mesajlar okundu, son mesajlar eksik olabilir.",
+    okunan.eksik && "Sunucudan yanıt gelmedi ya da okuma sürüyor (bir dakika sonra yeniden sorulabilir); yalnız bu tarayıcıdaki mesajlar okundu, son mesajlar eksik olabilir.",
     nabiz && `WhatsApp bağlantısında sorun var (${nabiz}); son mesajlar gelmemiş olabilir${durum?.nabiz?.sonCanli ? `, son bağlantı ${yerelZaman(durum.nabiz.sonCanli)}` : ""}.`,
     kesik && `Mesajlar en çok ${HAT_EN_COK_GUN} gün saklanıyor; dönem o sınırdan başlatıldı.`,
     !okunan.mesajlar.length && "Hiç mesaj yok.",
@@ -846,11 +846,19 @@ const OKUMA: Record<string, Yurutucu> = {
 
   hatHaberi: async (g, b) => {
     const id = s(g.haberId, 200);
-    const o = await hatVerisi({ saat: HAT_EN_COK_GUN * 24 }, b, { varsayilanSaat: 720 });
+    // Önce son hafta, bulunmazsa saklanan bütün mesajlar: her haber için otuz gün okumak hem yavaş hem kota yiyordu.
+    let o = await hatVerisi({ saat: 6 * 24 }, b, { varsayilanSaat: 144 });
     if ("hata" in o) return hatHatasi(o as { hata: string });
-    const tum = donemHaberleri(o.v, o.suz);
     // Okunan dönem genişleyince haberin ilk parçası değişebilir: kimlik parçalarından herhangi biri olabilir.
-    const x = tum.find((y) => y.h.id === id) ?? tum.find((y) => y.h.parcalar.some((p) => p.id === id));
+    const bulunan = (l: HatHaberi[]) => l.find((y) => y.h.id === id) ?? l.find((y) => y.h.parcalar.some((p) => p.id === id));
+    let tum = donemHaberleri(o.v, o.suz);
+    let x = bulunan(tum);
+    if (!x) {
+      o = await hatVerisi({ saat: HAT_EN_COK_GUN * 24 }, b, { varsayilanSaat: 720 });
+      if ("hata" in o) return hatHatasi(o as { hata: string });
+      tum = donemHaberleri(o.v, o.suz);
+      x = bulunan(tum);
+    }
     if (!x) return hata("bulunamadi");
     const parcalar = [...x.h.parcalar].reverse().map((p) => {
       const govde = p.govde && !p.metin.startsWith(p.govde) && !p.metin.includes(p.govde) ? `${p.metin}\n${p.govde}` : p.metin;

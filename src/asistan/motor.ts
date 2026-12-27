@@ -118,8 +118,12 @@ interface Oturum {
 
 const sonucMetni = (s: AracSonucu) => JSON.stringify(s).slice(0, 12000);
 
+/* Neden yazılır (kullanıcı: "ulaşamıyor"): yoğunluk, süre ve bağlantı ayrı şeyler, yapılacak da farklı. */
+const HATA_ADI: Record<string, Anahtar> = { gunlukSinir: "asSinir", kapali: "asKapali", kota: "kapiKota", sinir: "asYogun", sure: "asSure", red: "asRed", baglanti: "asBaglanti", oturum: "asOturum", bos: "asBos" };
+/* Geçici hata: bir kez kendiliğinden yeniden denenir (yoğunlukta dakikalık sınır boşalsın diye daha geç). */
+const TEKRAR: Record<string, number> = { sinir: 20_000, baglanti: 2_000, saglayici: 3_000 };
 const hataMetni = (dil: Dil, h: string, ayrinti?: string) =>
-  `${metin(h === "gunlukSinir" ? "asSinir" : h === "kapali" ? "asKapali" : h === "kota" ? "kapiKota" : "asHata", dil)}${ayrinti ? ` (${ayrinti})` : ""}`;
+  `${metin(HATA_ADI[h] ?? "asHata", dil)}${ayrinti || !HATA_ADI[h] ? ` (${ayrinti ?? h})` : ""}`;
 
 // Onay bekleyen işlerin kendisi bellekte (işlev saklanamıyor); sıra kartın satırlarıyla aynı.
 let bekleyenFormlar: Form[] = [];
@@ -192,7 +196,13 @@ const dongu = async (o: Oturum) => {
     return;
   }
   for (let tur = 0; tur < EN_COK_TUR; tur++) {
-    const y = await m(hal.mesajlar, o.baglam).catch(() => ({ hata: "baglanti" }) as ModelYaniti);
+    const sor = () => m(hal.mesajlar, o.baglam).catch(() => ({ hata: "baglanti" }) as ModelYaniti);
+    let y = await sor();
+    // Geçersiz istek (4xx) yeniden denense de aynı yanıtı alır.
+    if ("hata" in y && TEKRAR[y.hata] && !/^4\d\d/.test(y.ayrinti ?? "")) {
+      await new Promise((r) => setTimeout(r, window.__asistanModeli ? 50 : TEKRAR[(y as { hata: string }).hata]));
+      y = await sor();
+    }
     if ("hata" in y) {
       degis({ mesgul: false, gorunen: [...hal.gorunen, { tur: "hata", metin: hataMetni(o.dil, y.hata, y.ayrinti) }] });
       return;
@@ -205,7 +215,8 @@ const dongu = async (o: Oturum) => {
       gorunen: yazi ? [...hal.gorunen, { tur: "asistan", metin: yazi }] : hal.gorunen,
     });
     if (!araclar.length) {
-      degis({ mesgul: false });
+      // Uzun düşünüp yanıt yazmadan bitirdiyse panel sessiz kalmasın.
+      degis({ mesgul: false, ...(!yazi && { gorunen: [...hal.gorunen, { tur: "hata", metin: metin("asBos", o.dil) }] }) });
       return;
     }
     const sonuclar = await araclariCalistir(araclar, o);

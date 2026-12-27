@@ -194,7 +194,10 @@
   aşıyorsa karşılaştırma yok. Bot kopuksa ya da sunucu yanıt vermediyse sonuçta `uyarilar`: mesaj gelmemesi haber
   yok demek değil. Mesajdaki telefon ve e-posta modele gitmez (`kisiselsiz`), kayıtsız gönderenin yalnız adı gider.
   Sonuç 12 000 karaktere sığdırılır, kalanı `atla` ile. Planda ve gündem eşlemesi ülkesi farklı olayı saymaz.
-  Kapı sınırı aşan konuşmada önce eski araç sonuçlarını kısaltır, kişinin sorusu kalır. Boş panelde iki çip. Haberi
+  Kapı sınırı aşan konuşmada önce eski araç sonuçlarını kısaltır, kişinin sorusu kalır. Araç çalışırken ya da onay
+  beklerken sayfa yenilenirse yarım kalan araç isteğini kapı tamamlar (`eslestir`): yoksa sağlayıcı sonraki her iletiyi
+  reddediyordu. Hata panelde nedeniyle yazar (yoğun, süre, bağlantı, oturum, kod); geçici hata bir kez kendiliğinden
+  yeniden denenir (`motor.ts → TEKRAR`). İlk mesaj okuması 25 saniyede bitmezse arkada sürer, sonraki soru hazır bulur. Boş panelde iki çip. Haberi
   plana `gelismeEkle` muhabirin adına ekler (`muhabirId`). Test `testler/asistan-hat.cjs`.
   Weekly kalemi Next Day gelişmesinin alanlarıyla (`kalemEkle`: saat, Teams virgülle, Schedule satır
   satır "SS:DD olay") ve günün dosyasına muhabir, yer, not, TBC, LIVE (`haftaDosyaMuhabiri`).

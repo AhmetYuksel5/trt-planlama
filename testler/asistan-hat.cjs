@@ -10,6 +10,11 @@ const SAHTE = () => {
     const son = mesajlar[mesajlar.length - 1];
     const ilk = mesajlar.filter((m) => m.role === "user" && typeof m.content === "string").pop()?.content ?? "";
     const sonuclar = Array.isArray(son.content) ? son.content.filter((b) => b.type === "tool_result") : [];
+    if (ilk.startsWith("hata ")) {
+      window.__deneme = (window.__deneme ?? 0) + 1;
+      const [, kod, kacinci, ayrinti] = ilk.split(" ");
+      if (window.__deneme <= Number(kacinci)) return { hata: kod, ...(ayrinti && { ayrinti }) };
+    }
     if (ilk.startsWith("arac ") && !sonuclar.length) {
       const { ad, girdi } = JSON.parse(ilk.slice(5));
       return { icerik: [{ type: "tool_use", id: "t" + Math.random().toString(36).slice(2), name: ad, input: girdi }] };
@@ -144,6 +149,13 @@ const SAHTE = () => {
     ok(!s.bozuk && s._boy < 12000 && s._boy > 2000 && Date.now() - t0 < 6000, `${ad}: çok mesajda sonuç sığıyor (${s._boy} karakter, ${Date.now() - t0} ms)`);
   }
   ok(s.kalan > 0 && s.sonrakiAtla > 0, "kalanı ve nereden süreceği yazılı");
+
+  // Hatanın nedeni yazılır, geçici olan bir kez kendiliğinden yeniden denenir (kullanıcı: "ulaşamıyor").
+  const hata = async (m) => { await p.evaluate(() => (window.__deneme = 0)); await yaz(m); return p.locator("[data-asistan-ileti]").last().innerText(); };
+  ok((await hata("hata saglayici 1")).startsWith("SORU"), "geçici hata yeniden denenince yanıt geldi");
+  ok((await hata("hata sinir 9")).includes("yoğun"), "yoğunluk adıyla yazıyor");
+  ok((await hata("hata saglayici 9 400")).includes("400") && (await p.evaluate(() => window.__deneme)) === 1, "geçersiz istek yeniden denenmiyor, ayrıntısı yazıyor");
+  ok((await hata("hata girdi 9")).includes("girdi"), "bilinmeyen hatanın kodu yazıyor");
 
   // İzni olmayan birim okuyamaz.
   const baskasi = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).kisiler.find((x) => x.birim === "ekonomi" && !x.pasif && !x.yonetici)?.id, K);
