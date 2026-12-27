@@ -9,6 +9,7 @@ import { useYeniTasarim } from "../../tasarimSecimi";
 import { ArrowDown, ArrowUp, Combine, Search, Lightbulb, Pencil, Plus, Radio, Trash2, Users, X, Newspaper, Package, PackageCheck, Send, StickyNote, Mail } from "lucide-react";
 import { useState } from "react";
 import { Avatar, HaftalikRozeti, Icerik, OncelikRozeti, PaketDurumRozeti, Pencere, Rozet, LiveKutusu, TbcKutusu, TbcliSatir, bildir, icerikAlani, oncelikliOnce } from "../../bilesenler/Parcalar";
+import { PaketNotlari } from "../../bilesenler/PaketNotlari";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { PaylasMenusu } from "../../bilesenler/Paylas";
 import { gecenSure, saatYaz, useDil } from "../../dil";
@@ -477,6 +478,7 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
           <input id={`pm-slug-${p.id}`} dir="ltr" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value.toLocaleUpperCase("en") })} data-paket-metni-slug />
         </>
       )}
+      <PaketNotlari ben={ben} paket={p} />
       {paketTbcDegisebilir(ben, v, p) && <TbcKutusu secili={f.tbc} degistir={(tbc) => setF({ ...f, tbc })} />}
       <div className="form-alt">
         <button type="button" className="dugme dugme-ikincil" onClick={kapat}>

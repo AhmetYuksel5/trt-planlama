@@ -4679,6 +4679,9 @@ button.ap-olay { background: none; border: 0; padding: 0; font: inherit; cursor:
 .gk-satir dt { color: var(--sonuk); font-size: var(--punto-mini); }
 .gk-satir dd { margin: 0; min-inline-size: 0; overflow-wrap: anywhere; }
 .gk-metin { white-space: pre-wrap; }
+.paket-notlari ul { list-style: none; margin: 0; padding: 0; }
+.paket-notlari li { display: flex; align-items: center; gap: var(--ara-2); }
+.paket-notlari li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .gk-notlar { margin: 0; padding-inline-start: 1.1em; display: grid; gap: var(--ara-1); }
 .gk-posta { display: grid; gap: var(--ara-1); margin-block-start: var(--ara-1); padding: var(--ara-2); background: var(--yuzey-2); border-radius: 6px; }
 @media (max-width: 760px) {

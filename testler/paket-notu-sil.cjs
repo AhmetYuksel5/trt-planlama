@@ -1,0 +1,48 @@
+// Onaylı paketin planda satır sonunda basılan notu kalemle açılan formdan silinir (kullanıcı: hiçbir yerden silinemiyordu).
+const { chromium } = require(process.env.PW || "playwright");
+const B = "http://localhost:4173/", K = "trt-planlama-v25";
+let gec = 0, kal = 0;
+const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log("✗ " + m)));
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+  p.setDefaultTimeout(8000);
+  const hatalar = []; p.on("pageerror", (e) => hatalar.push(String(e))); p.on("dialog", (x) => x.accept());
+  const git = async (h) => { await p.goto("about:blank"); await p.goto(B + h); await p.waitForTimeout(1200); await p.locator("details:not([open]) > summary").evaluateAll((s) => s.forEach((x) => x.click())); await p.waitForTimeout(300); };
+  await p.goto(B);
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
+  await git("#/nextday/yarin");
+  const id = await p.evaluate((k) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const plan = [...d.planlar].sort((x, y) => y.tarih.localeCompare(x.tarih))[0];
+    const x = d.paketler.find((y) => y.planId === plan.id && y.planBaslikId && !y.ozelId && ["taslak", "degerlendiriliyor", "onaylandi"].includes(y.durum));
+    const z = new Date().toISOString();
+    x.durum = "onaylandi";
+    x.notlar = [{ id: "nf-" + x.id, kisiId: "pl2", zaman: z, metin: "أُجّل من خطة أمس" }, { id: "n-kalan", kisiId: "pl2", zaman: z, metin: "ملاحظة باقية" }];
+    localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
+    return x.id;
+  }, K);
+  await git("#/nextday/yarin");
+  const satir = p.locator(`.kayit:has(a[href="#/paketler/${id}"])`).first();
+  ok((await satir.locator("[data-paket-notu]").innerText()).includes("أُجّل من خطة أمس"), "not planda satırın sonunda");
+  await satir.locator('button[aria-label="Düzenle"]').click();
+  const form = p.locator(`[data-paket-metni="${id}"]`);
+  ok((await form.locator("[data-paket-notlari] li").count()) === 2, "formda iki not");
+  const kutu = await form.locator(`[data-paket-notu-sil="nf-${id}"]`).boundingBox();
+  ok(kutu.width >= 44 && kutu.height >= 44, "silme düğmesi 44 piksel");
+  await form.scrollIntoViewIfNeeded(); await p.screenshot({ path: "/tmp/pns.png" });
+  await form.locator(`[data-paket-notu-sil="nf-${id}"]`).click(); await p.waitForTimeout(400);
+  ok((await form.locator("[data-paket-notlari] li").count()) === 1, "not formdan gitti");
+  ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, "390 pikselde taşma yok");
+  await form.locator("[data-paket-metni-kaydet]").click(); await p.waitForTimeout(400);
+  const yazi = await satir.locator("[data-paket-notu]").innerText();
+  ok(!yazi.includes("أُجّل") && yazi.includes("ملاحظة باقية"), "planda yalnız öbür not kaldı");
+  const d = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), K);
+  ok(d.hareketler.some((h) => h.tip === "notSilindi" && h.paketId === id) && d.paketler.find((x) => x.id === id).durum === "onaylandi", "hareket yazıldı, paketin durumu aynı");
+  await git("#/nextday/yarin/cikti");
+  ok(!(await p.locator("article.cikti").first().innerText()).includes("أُجّل من خطة أمس"), "çıktıda yok");
+  ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
+  await b.close();
+  console.log(`\n${gec} geçti, ${kal} kaldı`);
+  process.exit(kal ? 1 : 0);
+})();

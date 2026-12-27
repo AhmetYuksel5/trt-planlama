@@ -2711,6 +2711,7 @@ export const HAREKET_TIPLERI = [
   "klipKodu",
   "tamamlandi",
   "notEklendi",
+  "notSilindi",
   "nitelikPuanlandi",
   "profilGuncellendi",
   "yanitOneriYok",

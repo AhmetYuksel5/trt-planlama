@@ -148,6 +148,7 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   klipKodu: "hrKlipKodu",
   tamamlandi: "hrTamamlandi",
   notEklendi: "hrNotEklendi",
+  notSilindi: "hrNotSilindi",
   nitelikPuanlandi: "hrNitelik",
   yanitOneriYok: "hrYanitOneriYok",
   postaOneriyeBaglandi: "hrPostaOneriyeBaglandi",

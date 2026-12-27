@@ -7028,6 +7028,24 @@ export const notEkle = (ben: Kisi, paketId: string, metin: string) => {
   return true;
 };
 
+/*
+ * Paketin notunu silmek (kullanıcı: planda satırın sonuna basılan not hiçbir yerden silinemiyordu): yazan ya da planı
+ * düzenleyen, paketin aşaması ne olursa olsun; devralınmış planda yalnız kendi notu.
+ */
+export const paketNotuSilinebilir = (ben: Kisi, d: Durum, paketId: string, not: { kisiId: string }): boolean => {
+  const p = paketBul(d, paketId);
+  return !!p && paketGorebilir(ben, p, d) && (not.kisiId === ben.id || (yapabilir(ben, "planDuzenle") && planBul(d, p.planId)?.durum !== "devralindi"));
+};
+
+export const paketNotuSil = (ben: Kisi, paketId: string, notId: string) => {
+  const d = getir();
+  const p = paketBul(d, paketId);
+  const not = p?.notlar?.find((n) => n.id === notId);
+  if (!p || !not || !paketNotuSilinebilir(ben, d, paketId, not)) return false;
+  kaydet(hareketYaz(paketGuncelle(d, paketId, (x) => ({ ...x, notlar: x.notlar.filter((n) => n.id !== notId), guncelleme: simdi() })), { kisiId: ben.id, tip: "notSilindi", paketId, planId: p.planId }));
+  return true;
+};
+
 /* --- Yöneticinin müdahalesi: öncelik ve not; işi o an yürüten birime bildirim düşer --- */
 
 export const oncelikDegistir = (ben: Kisi, paketId: string, oncelikli: boolean) => {

@@ -18,6 +18,7 @@ const TakdirFormu = (p: Parameters<typeof TakdirFormuAgir>[0]) => (
 );
 import type { PostaSablonu } from "../ekranlar/posta/Posta";
 import { IsPostasiPenceresi } from "./IsPostasi";
+import { PaketNotuSil } from "./PaketNotlari";
 import { Icerik, Pencere, bildir } from "./Parcalar";
 
 export function GorevlendirmePenceresi({ paket, kapat }: { paket: Paket; kapat: () => void }) {
@@ -95,6 +96,7 @@ export function GorevlendirmePenceresi({ paket, kapat }: { paket: Paket; kapat: 
                     {" "}
                     · {ad(kisiBul(v, n.kisiId))} · {an(n.zaman)}
                   </small>
+                  <PaketNotuSil ben={ben} paketId={paket.id} not={n} />
                 </li>
               ))}
             </ul>,

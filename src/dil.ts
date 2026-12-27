@@ -2146,6 +2146,7 @@ const M = {
   hrKlipKodu: m("{kisi} videoyu yükledi; klip kodu {kod}", "رفع {kisi} الفيديو؛ رمز المقطع {kod}", "{kisi} uploaded the video; clip code {kod}"),
   hrTamamlandi: m("{kisi} son kontrolü yaptı; iNews'e aktarıldı, iş tamamlandı", "أجرى {kisi} التدقيق الأخير؛ نُقل إلى iNews واكتمل العمل", "{kisi} did the final check; in iNews, job complete"),
   hrNotEklendi: m("{kisi} not ekledi", "أضاف {kisi} ملاحظة", "{kisi} added a note"),
+  hrNotSilindi: m("{kisi} notu sildi", "حذف {kisi} الملاحظة", "{kisi} deleted the note"),
   tfDosyalar: m("Dosyalar", "ملفات", "Files"),
   tfKlasor: m("Klasör", "مجلد", "Folder"),
   tfAc: m("Aç", "فتح", "Open"),

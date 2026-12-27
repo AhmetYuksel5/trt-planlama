@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTelefon } from "../takvim/ortak";
 import { kesinlesenPostasi } from "../../bilesenler/GorevlendirmeKarti";
 import { Icerik, Pencere, TbcKutusu, bildir, icerikAlani } from "../../bilesenler/Parcalar";
+import { PaketNotlari } from "../../bilesenler/PaketNotlari";
 import { Lightbulb, Plus } from "lucide-react";
 import { metin, tarihYaz, useDil } from "../../dil";
 import { canliKaydet, gelismeKaydet, hareketEkibiKaydet, hareketEkibiSil, oneriPaketsizGirer, oneriPlanaEkle, paketKaydet, formNotuKimligi } from "../../eylemler";
@@ -769,6 +770,7 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
       degistir={(g) => setF((x) => ({ ...x, ...g }))}
       gelismeler={gelismeler.map((g) => ({ id: g.id, ad: g.metin }))}
       gelismeBelli={!!gelismeId}
+      ek={mevcut && <PaketNotlari ben={ben} paket={mevcut} formNotuHaric />}
       kapat={kapat}
       kaydet={kaydet}
       devre={!f.baslik.trim() || (f.diger && !yer)}

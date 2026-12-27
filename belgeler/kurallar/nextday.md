@@ -742,6 +742,9 @@
   not, yönetici notu, durak notu)
   planda paket satırının sonunda parantez içinde (`etiketler.ts →
   paketNotEki`; PKG, başlıksız ve hazır paket; plan ekranı, belge, çıktı).
+  Not silinir (kullanıcı: onaylı paketin planda basılan notu hiçbir yerden silinemiyordu): kalemle açılan formlarda
+  ve paket sayfasının görevlendirme kartında notun yanında × (`bilesenler/PaketNotlari.tsx`, `eylemler.ts →
+  paketNotuSil`): yazan ya da planı düzenleyen, her aşamada. Test `testler/paket-notu-sil.cjs`.
 
 ### Önerinin فكرة المعالجة ve المعالجة البصرية metni
 
