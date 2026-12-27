@@ -26,6 +26,7 @@
 -   Başlıkta LIVE kutusu
 -   Canlı yayın satırı
 -   Başlığa bağlı canlı yayın
+-   Kutular ve aralarındaki bağ
 -   Gelişmeye özel muhabir
 -   Gelişmeye isteğe bağlı Teams
 -   Başlığın altındaki paketler iki alt başlıkta
@@ -542,10 +543,31 @@
   üstteki "مباشر" bölümünde ve başlığın altında "LIVE" alt başlığıyla, iki
   yerde de.
 
+### Kutular ve aralarındaki bağ
+
+- Başlığın kutuları ayrı ayrı doldurulur, sonra sürükleyip birleştirilir (kullanıcı: "modüler"; `src/planBag.ts` kural,
+  `nextday/Kutular.tsx` ekran, Weekly dosyasıyla ortak: `planBagi`, `haftaBagi`):
+  - Gelişme formu yalnız gelişme: yer, metin, tarih, saat, ULAY+SOT, in-house, not. Muhabir, Teams, Schedule ve
+    "Öneren muhabir" formda yok (öneren öneriden gelir, kayıtta kalır); form kaydı bu alanlara dokunmaz.
+  - Muhabir kutusu: muhabirler ve Teams (`TeamsKutusu`). Canlı kutusu: canlılar ve Schedule (`ProgramKutusu`).
+    Bağsız ekip ve Schedule `PlanBasligi.teams`/`program` (Weekly'de `HaftaDosyasi`).
+  - Bağ gelişmenin eski alanlarında (`muhabirler`, `teams`, `program`), canlıda `CanliYayin.gelismeId`
+    (`HaftaCanli.gelismeKalemId`): eski kayıt çevrilmeden bağlı görünür. Muhabir kutusunda kalır, birden çok gelişmeye
+    bağlanır; ekip üyesi ve Schedule tek yerde. Kutudaki satır bağlandığı gelişmeyi gösterir (`.bag-etiketi`).
+  - Gelişmenin üstüne (`data-bag-gelisme`) bırakınca bağlanır, gelişmenin altındaki satır (`.bag-satiri`) dışarı
+    bırakılınca bağı kalkar; kayıt silinmez (`planBagTasi`, `haftaBagTasi`). Düğmesi: kutudaki satırda "Gelişmeye bağla"
+    (`BaglaDugmesi`), gelişmenin satırında tek pencere (`GelismeBagDugmesi`; belge, Modern ve başlıksız gelişmede de).
+  - Çıktıda bağlı muhabir ve canlı yalnız gelişmenin altında, başlıkta tekrar etmez (`bagsizMuhabirler`,
+    `canliGelismesi`); sıra: Schedule, muhabir (saatiyle), TEAMS, LIVE, not, PKG. Bağsızlar başlığın altında. Genel
+    "مباشر" bütün canlıları yazmaya devam eder.
+  - Kutuda muhabirin yeri ya da saati değişince bağlı gelişmelere de yazılır; kutudan çıkarılan gelişmelerden de çıkar.
+    Gelişme başka başlığa (Weekly'de güne, dosyaya) gidince bağlı canlısı ve muhabiri de gider; silinince bağlıları
+    kutuya döner. Yarının planı, başlık birleştirme ve Weekly'den aktarım bağları taşır.
+  Test `testler/kutu-bagi.cjs`.
+
 ### Gelişmeye özel muhabir
 
-- Gelişmeye özel muhabir (`Gelisme.muhabirler`, gelişme formunda "Bu gelişmeyi
-  takip eden muhabirler", her muhabire o günkü yer): başlığın içindeki ayrı
+- Gelişmeye özel muhabir (`Gelisme.muhabirler`, muhabir kutusundan bağlanır, her muhabire o günkü yer): başlığın içindeki ayrı
   konuyu takip eden muhabir plan ekranında, belgede ve çıktıda o paragrafın
   hemen altında, kurumun biçimiyle: unvan satırı "المراسل" (kişide `kadin`
   işaretliyse "المراسلة", birden çoksa çoğul; `etiketler.ts →
@@ -556,7 +578,7 @@
 
 ### Gelişmeye isteğe bağlı Teams
 
-- Gelişmeye isteğe bağlı "Teams" (`Gelisme.teams`, `TeamUyesi`, gelişme formunda):
+- Gelişmeye isteğe bağlı "Teams" (`Gelisme.teams`, `TeamUyesi`, muhabir kutusundan):
   görev elle yazılır (kullanıcı: kamera, montaj…; öneri listesi kayıtlarda
   kullanılanlar ve yaygın olanlar, çıktıda aynı yazılsın diye), kişi kayıtlı
   personelden seçilir (dış muhabir değil), kayıtta yoksa ad elle yazılır
@@ -662,7 +684,7 @@
 ### Gelişmeye isteğe bağlı Schedule
 
 - Gelişmeye isteğe bağlı "Schedule" (`Gelisme.program`, saat + olay
-  satırları; gelişme formunda kutu işaretlenince açılır): ziyaret, zirve
+  satırları; canlı kutusundan ya da gelişmenin "Bağla" penceresinden): ziyaret, zirve
   gibi olayın saat saat programı. Plan ekranında, belgede ve çıktıda
   paragrafın hemen altında kalın "SCHEDULE" satırı, sonra "SAAT / olay" (saat kalın), saat
   sırasıyla (`veri.ts → gelismeProgrami`, `Bolumler.tsx → GelismeProgrami`).

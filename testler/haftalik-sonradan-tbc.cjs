@@ -48,7 +48,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const pe = d.paketler.find((x) => x.haftalikKalemId === "tk-eski");
   ok(pe && pe.durum === "degerlendiriliyor" && pe.baslik === "TBC" && pe.muhabirTbc, "PKG PROPOSAL, Strap ve muhabir TBC");
 
-  // 2. Kesinleşmiş haftaya planlamacı PKG TBC ve TBC'li gelişme ekler; ikisi de hemen plana geçer
+  // 2. Kesinleşmiş haftaya planlamacı PKG TBC ve gelişme ekler; ikisi de hemen plana geçer
   const formAc = async () => {
     await git("#/haftalik/" + ids.hid);
     await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
@@ -62,8 +62,6 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await kaydet(form);
   form = await formAc();
   await form.locator("textarea").first().fill("تطور لاحق بلا تقرير");
-  await p.evaluate(() => document.querySelectorAll("[data-form-ayrintilari]").forEach((x) => (x.open = true)));
-  await form.locator("select:has([data-tbc-secenek])").first().selectOption("__tbc");
   await kaydet(form);
   d = await oku();
   const yp = metinle(d, "تطور لاحق يحتاج تقريرا");

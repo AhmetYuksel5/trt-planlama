@@ -1,3 +1,4 @@
+import { dosyaBagsizMuhabirleri } from "./planBag";
 import { TBC, kisiAr, muhabirUnvani, pkgGruplari, sehirAr } from "./etiketler";
 import { metin } from "./dil";
 import { masaEtiketi } from "./masaEtiketi";
@@ -137,7 +138,7 @@ export const haftaEtiketleri = (d: Durum, h: HaftalikPlan): Etiket[] => {
       l.push({ bag: haftaEtiketBagi.grup(tarih, dosya, ad), metin: ad, kalin: true, pbId: bolum, capa: (x) => ids.has(x) });
     }
     const bilgi = (h.dosyaBilgileri ?? []).find((x) => x.tarih === tarih && x.baslikId === dosya);
-    const kendi = bilgi?.muhabirler.map((m) => m.kisiId) ?? [];
+    const kendi = bilgi ? dosyaBagsizMuhabirleri(h, bilgi).map((m) => m.kisiId) : [];
     const paketliler = dks.filter((k) => k.karar !== "ret" && kalemPaketli(k));
     const hepsi = [...new Set([...kendi, ...paketliler.flatMap((k) => k.muhabirler)])];
     // Dosyanın satırları: kendi muhabirleri ("hm:") ve tek muhabirli PKG'lerin kişisi (çok muhabirlinin satırları kalemde de var).

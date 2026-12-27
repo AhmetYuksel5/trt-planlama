@@ -1,11 +1,12 @@
-import { BICIM_KODU, kisiAr, pkgGruplari, sehirAdi, sehirAr, sehirListesi } from "./etiketler";
+import { bagsizMuhabirler, canliGelismesi } from "./planBag";
+import { BICIM_KODU, kisiAr, muhabirUnvani, pkgGruplari, sehirAdi, sehirAr, sehirListesi } from "./etiketler";
 import { metin } from "./dil";
 import { ciktiDili } from "./ornekDili";
 import { arSade } from "./planAktar";
 import { vardiyaYaz } from "./tarih";
 import { paragraf, type PmDugum } from "./serbestBelge";
 import { planBeklenenleri } from "./beklenenSira";
-import { kisiBul, type Durum, type Gelisme, type NextDayPlan, type Paket } from "./veri";
+import { gelismeMuhabirleri, kisiBul, type Durum, type Gelisme, type NextDayPlan, type Paket } from "./veri";
 
 /**
  * Serbest belgenin satırları ile plan kaydı arasındaki bağ (2. aşama; kullanıcı: serbest yazım planın öbür
@@ -162,6 +163,8 @@ export const etiketBagi = {
   canli: (pbId: string) => `e:l:${pbId}`,
   pkg: (pbId: string, gelismeId: string | undefined, ad: string) => `e:pg:${pbId}:${gelismeId ?? "-"}:${ad === "PKG" ? "k" : "o"}`,
   slug: (paketId: string) => `e:sl:${paketId}`,
+  gelismeMuhabir: (gelismeId: string) => `e:gm:${gelismeId}`,
+  gelismeCanli: (gelismeId: string) => `e:gl:${gelismeId}`,
   beklenen: "e:bh",
 };
 /* Weekly'nin türetilmiş satırları (klasikteki alt başlıklar): masa, PKG / PKG PROPOSAL, kalemin ve dosyanın muhabir unvanı. */
@@ -195,10 +198,21 @@ export const planEtiketleri = (d: Durum, plan: NextDayPlan, muhabirSayisi?: (pbI
   };
   for (const pb of plan.basliklar) {
     const gelismeler = d.gelismeler.filter((g) => g.planId === plan.id && g.planBaslikId === pb.id);
-    for (const g of gelismeler) gruplar(pb.id, g.id, paketler.filter((p) => p.planBaslikId === pb.id && p.gelismeId === g.id));
-    const n = muhabirSayisi ? muhabirSayisi(pb.id) : pb.muhabirler.length;
-    if (n) l.push({ bag: etiketBagi.muhabir(pb.id), metin: metin(n > 1 ? "ciktiMuhabirler" : "ciktiMuhabir", dil), kalin: true, pbId: pb.id, capa: (k) => k.startsWith(`m:${pb.id}:`) });
-    const c = new Set(canlilar.filter((x) => x.planBaslikId === pb.id).map((x) => `c:canli:${x.id}`));
+    for (const g of gelismeler) {
+      // Gelişmeye bağlı muhabir ve canlının etiketi, gelişmenin satırından sonra aranır (aynı kişi iki gelişmede olabilir).
+      const ml = gelismeMuhabirleri(g);
+      const mk = new Set(ml.map((m) => `m:${pb.id}:${m.kisiId}`));
+      if (ml.length) l.push({ bag: etiketBagi.gelismeMuhabir(g.id), metin: muhabirUnvani(ml.map((m) => kisiBul(d, m.kisiId))), kalin: true, pbId: pb.id, capa: (k) => mk.has(k), sonrasinda: `g:${g.id}` });
+      const gc = new Set(canlilar.filter((x) => canliGelismesi([g], x) === g.id).map((x) => `c:canli:${x.id}`));
+      if (gc.size) l.push({ bag: etiketBagi.gelismeCanli(g.id), metin: "LIVE", kalin: true, pbId: pb.id, capa: (k) => gc.has(k), sonrasinda: `g:${g.id}` });
+      gruplar(pb.id, g.id, paketler.filter((p) => p.planBaslikId === pb.id && p.gelismeId === g.id));
+    }
+    // Gelişmeye bağlananların satırı gelişmenin altında, başlığın etiketi yalnız bağsızların üstünde.
+    const bagsiz = bagsizMuhabirler(gelismeler, pb);
+    const bagliSatir = new Set(gelismeler.flatMap((g) => gelismeMuhabirleri(g).map((m) => `m:${pb.id}:${m.kisiId}`)));
+    const n = bagsiz.length && muhabirSayisi ? Math.max(1, muhabirSayisi(pb.id) - (pb.muhabirler.length - bagsiz.length)) : bagsiz.length;
+    if (n) l.push({ bag: etiketBagi.muhabir(pb.id), metin: metin(n > 1 ? "ciktiMuhabirler" : "ciktiMuhabir", dil), kalin: true, pbId: pb.id, capa: (k) => k.startsWith(`m:${pb.id}:`) && !bagliSatir.has(k) });
+    const c = new Set(canlilar.filter((x) => x.planBaslikId === pb.id && !canliGelismesi(gelismeler, x)).map((x) => `c:canli:${x.id}`));
     if (c.size) l.push({ bag: etiketBagi.canli(pb.id), metin: "LIVE", kalin: true, pbId: pb.id, capa: (k) => c.has(k) });
     gruplar(pb.id, undefined, paketler.filter((p) => p.planBaslikId === pb.id && !gelismeler.some((g) => g.id === p.gelismeId)));
   }

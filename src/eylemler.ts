@@ -1,3 +1,4 @@
+import { bagsizMuhabirler, baslikGelismeleri, dosyaBos, dosyaGelismeleri, programKat, programTemiz, teamAnahtari, teamKat, type BagTuru } from "./planBag";
 import { youtubeMu } from "./vitrin";
 import { ciktiDili } from "./ornekDili";
 import { parcaTuru } from "./paketMetni";
@@ -164,6 +165,8 @@ import {
   paketBicimi,
   baslikBul,
   gelismeMuhabirleri,
+  type GelismeMuhabiri,
+  type TeamUyesi,
   TAKIP_BICIMI,
   oneriSinirIcinde,
   oneriEnAzIcinde,
@@ -1262,7 +1265,7 @@ const plandanCikarilmis = (
         ...p,
         basliklar: p.basliklar
           .map((b) => (pbIdler.has(b.id) && muhabirId && !isVar(b.id, muhabirId) ? { ...b, muhabirler: b.muhabirler.filter((m) => m.kisiId !== muhabirId) } : b))
-          .filter((b) => !pbIdler.has(b.id) || b.muhabirler.length > 0 || isVar(b.id)),
+          .filter((b) => !pbIdler.has(b.id) || b.muhabirler.length > 0 || !!b.teams?.length || !!b.program?.length || isVar(b.id)),
       }));
   }
   if (yer.hafta && yer.kalem && !haftadan) {
@@ -1834,19 +1837,156 @@ export const haftaDosyasiDegistir = (ben: Kisi, haftaId: string, tarih: string, 
   haftaIcerik(ben, haftaId, (h) => {
     if (!baslikId || haftaDosyasiKilitli(h, tarih, baslikId)) return null;
     const yeni = f(haftaDosyasi(h, tarih, baslikId));
-    const bos = !yeni.muhabirler.length && !yeni.muhabirTbc && !yeni.live;
+    const bos = dosyaBos(yeni);
     const digerleri = (h.dosyaBilgileri ?? []).filter((x) => !(x.tarih === tarih && x.baslikId === baslikId));
     return { ...h, dosyaBilgileri: bos ? digerleri : [...digerleri, yeni] };
   });
 
+/* Çıkarılan muhabir bağlı olduğu gelişmelerden de çıkar; yeri değişince gelişmedeki yeri de (çıktı orada yazıyor). */
 export const haftaDosyaMuhabiri = (ben: Kisi, haftaId: string, tarih: string, baslikId: string, kisiId: string, g: { yer?: string; saat?: string; not?: string } | null) =>
-  haftaDosyasiDegistir(ben, haftaId, tarih, baslikId, (x) => {
-    if (!g) return { ...x, muhabirler: x.muhabirler.filter((m) => m.kisiId !== kisiId) };
-    const m = { kisiId, ...(g.yer?.trim() && { yer: g.yer.trim() }), ...(/^\d{2}:\d{2}$/.test(g.saat ?? "") && { saat: g.saat }), ...(g.not?.trim() && { not: g.not.trim() }) };
+  haftaIcerik(ben, haftaId, (h) => {
+    if (!baslikId || haftaDosyasiKilitli(h, tarih, baslikId)) return null;
+    const x = haftaDosyasi(h, tarih, baslikId);
+    const m = { kisiId, ...(g?.yer?.trim() && { yer: g.yer.trim() }), ...(/^\d{2}:\d{2}$/.test(g?.saat ?? "") && { saat: g!.saat }), ...(g?.not?.trim() && { not: g.not.trim() }) };
     const var_ = x.muhabirler.some((y) => y.kisiId === kisiId);
     // Muhabir atanınca TBC kalkar (Next Day'deki gibi).
-    return { ...x, muhabirTbc: undefined, muhabirler: var_ ? x.muhabirler.map((y) => (y.kisiId === kisiId ? m : y)) : [...x.muhabirler, m] };
+    const yeni: HaftaDosyasi = !g
+      ? { ...x, muhabirler: x.muhabirler.filter((y) => y.kisiId !== kisiId) }
+      : { ...x, muhabirTbc: undefined, muhabirler: var_ ? x.muhabirler.map((y) => (y.kisiId === kisiId ? m : y)) : [...x.muhabirler, m] };
+    const bagli = new Set(dosyaGelismeleri(h, tarih, baslikId).filter((k) => k.muhabirler.includes(kisiId) && !kalemKilitli(h, k)).map((k) => k.id));
+    const y = dosyaYaz(h, yeni);
+    return bagli.size && (!g || var_ || "yer" in g) ? { ...y, kalemler: y.kalemler.map((k) => (bagli.has(k.id) ? (g ? kalemMuhabirYeri(k, kisiId, m.yer) : kalemdenMuhabir(k, kisiId)) : k)) } : y;
   });
+const dosyaYaz = (h: HaftalikPlan, yeni: HaftaDosyasi): HaftalikPlan => {
+  const digerleri = (h.dosyaBilgileri ?? []).filter((x) => !(x.tarih === yeni.tarih && x.baslikId === yeni.baslikId));
+  return { ...h, dosyaBilgileri: dosyaBos(yeni) ? digerleri : [...digerleri, yeni] };
+};
+const kalemMuhabirYeri = (k: HaftalikKalem, kisiId: string, yer?: string): HaftalikKalem => {
+  const { [kisiId]: _, ...yerler } = k.muhabirYerleri ?? {};
+  const y = yer?.trim() ? { ...yerler, [kisiId]: yer.trim() } : yerler;
+  return { ...k, muhabirYerleri: Object.keys(y).length ? y : undefined };
+};
+const kalemdenMuhabir = (k: HaftalikKalem, kisiId: string): HaftalikKalem => ({ ...kalemMuhabirYeri(k, kisiId), muhabirler: k.muhabirler.filter((x) => x !== kisiId) });
+
+/*
+ * Weekly'de kutular arası bağ (planBag.ts; Next Day'deki planBagTasi'nın eşi): dosyanın kutusundaki muhabir, ekip
+ * üyesi, Schedule ya da canlı gelişmeye bağlanır, başka gelişmeye geçer ya da bağı kalkıp kutuya döner. Kayıt silinmez.
+ */
+export interface HaftaBagYeri {
+  tarih: string;
+  baslikId: string;
+  gelismeId?: string;
+}
+export const haftaBagTasi = (ben: Kisi, haftaId: string, tur: BagTuru, id: string, kaynak: HaftaBagYeri, hedef: HaftaBagYeri) =>
+  haftaIcerik(ben, haftaId, (h) => {
+    const kalem = (gid?: string) => (gid ? h.kalemler.find((k) => k.id === gid && !kalemPaketli(k)) : undefined);
+    const kg = kalem(kaynak.gelismeId);
+    const hg = kalem(hedef.gelismeId);
+    if ((kaynak.gelismeId && !kg) || (hedef.gelismeId && !hg) || (kg && kalemKilitli(h, kg)) || (hg && kalemKilitli(h, hg))) return null;
+    const yer = hg ? { tarih: hg.tarih ?? "", baslikId: hg.baslikId ?? "" } : { tarih: hedef.tarih, baslikId: hedef.baslikId };
+    const ayniYer = yer.tarih === kaynak.tarih && yer.baslikId === kaynak.baslikId;
+    if (ayniYer && kg === hg && !(tur === "canli")) return null;
+    // Dosyasız gelişmenin kutusu yok: yalnız oradan bir dosyaya ya da gelişmeye taşınır.
+    if (!hg && !yer.baslikId) return null;
+    const kilitli = (t: string, b: string) => !!b && haftaDosyasiKilitli(h, t, b);
+    let y = h;
+    const kalemYaz = (gid: string, f: (k: HaftalikKalem) => HaftalikKalem) => (y = { ...y, kalemler: y.kalemler.map((k) => (k.id === gid ? f(k) : k)) });
+    const dosya = (t: string, b: string, f: (x: HaftaDosyasi) => HaftaDosyasi) => (y = dosyaYaz(y, f(haftaDosyasi(y, t, b))));
+    if (tur === "canli") {
+      const c = h.canlilar?.find((x) => x.id === id);
+      if (!c || c.aktarim || !yer.baslikId || (c.gelismeKalemId === hg?.id && ayniYer)) return null;
+      const { gelismeKalemId: _, ...yalin } = c;
+      return { ...h, canlilar: h.canlilar!.map((x) => (x.id === id ? { ...yalin, tarih: yer.tarih, baslikId: yer.baslikId, ...(hg && { gelismeKalemId: hg.id }) } : x)) };
+    }
+    const kaynakta = haftaDosyasi(h, kaynak.tarih, kaynak.baslikId);
+    // Kutunun kendisi değişecekse dosyanın kilidine bakılır (Next Day'e geçmiş dosyanın bilgisi oraya gitmezdi).
+    if ((!kg && !(tur === "muhabir" && ayniYer) && kilitli(kaynak.tarih, kaynak.baslikId)) || (!hg && kilitli(yer.tarih, yer.baslikId))) return null;
+    if (tur === "muhabir") {
+      const m = kaynakta.muhabirler.find((x) => x.kisiId === id) ?? [kg, ...dosyaGelismeleri(h, kaynak.tarih, kaynak.baslikId)].filter((k) => k?.muhabirler.includes(id)).map((k) => ({ kisiId: id, ...(k!.muhabirYerleri?.[id] && { yer: k!.muhabirYerleri[id] }) }))[0];
+      if (!m) return null;
+      if (kg) kalemYaz(kg.id, (k) => kalemdenMuhabir(k, id));
+      if (hg) kalemYaz(hg.id, (k) => (k.muhabirler.includes(id) ? k : kalemMuhabirYeri({ ...k, muhabirTbc: undefined, muhabirler: [...k.muhabirler, id] }, id, m.yer)));
+      if (yer.baslikId && !kilitli(yer.tarih, yer.baslikId)) dosya(yer.tarih, yer.baslikId, (x) => (x.muhabirler.some((z) => z.kisiId === id) ? x : { ...x, muhabirTbc: undefined, muhabirler: [...x.muhabirler, m] }));
+      // Başka dosyaya geçtiyse eski kutusundan çıkar; orada başka gelişmeye bağlıysa kalır.
+      if (!ayniYer && kaynak.baslikId && !kilitli(kaynak.tarih, kaynak.baslikId) && !dosyaGelismeleri(y, kaynak.tarih, kaynak.baslikId).some((k) => k.muhabirler.includes(id))) dosya(kaynak.tarih, kaynak.baslikId, (x) => ({ ...x, muhabirler: x.muhabirler.filter((z) => z.kisiId !== id) }));
+      return y;
+    }
+    if (tur === "team") {
+      const t = (kg ? kg.teams : kaynakta.teams)?.find((x) => teamAnahtari(x) === id);
+      if (!t) return null;
+      const cikar_ = (l?: TeamUyesi[]) => teamKat(l?.filter((x) => teamAnahtari(x) !== id));
+      if (kg) kalemYaz(kg.id, (k) => ({ ...k, teams: cikar_(k.teams) }));
+      else dosya(kaynak.tarih, kaynak.baslikId, (x) => ({ ...x, teams: cikar_(x.teams) }));
+      if (hg) kalemYaz(hg.id, (k) => ({ ...k, teams: teamKat(k.teams, [t]) }));
+      else dosya(yer.tarih, yer.baslikId, (x) => ({ ...x, teams: teamKat(x.teams, [t]) }));
+      return y;
+    }
+    const p = programTemiz(kg ? kg.program : kaynakta.program);
+    if (!p) return null;
+    if (kg) kalemYaz(kg.id, (k) => ({ ...k, program: undefined }));
+    else dosya(kaynak.tarih, kaynak.baslikId, (x) => ({ ...x, program: undefined }));
+    if (hg) kalemYaz(hg.id, (k) => ({ ...k, program: programKat(k.program, p) }));
+    else dosya(yer.tarih, yer.baslikId, (x) => ({ ...x, program: programKat(x.program, p) }));
+    return y;
+  });
+
+/** Gelişmenin bağlarının tek kayıtta yazılması ("Bağla" penceresi). Bağı kalkan ekip üyesi ve Schedule dosyanın kutusuna döner. */
+export const haftaGelismeBagYaz = (ben: Kisi, haftaId: string, kalemId: string, g: GelismeBagi) =>
+  haftaIcerik(ben, haftaId, (h) => {
+    const k = h.kalemler.find((x) => x.id === kalemId);
+    if (!k || kalemPaketli(k) || kalemKilitli(h, k)) return null;
+    const yerler = Object.fromEntries(g.muhabirler.filter((m) => m.yer?.trim()).map((m) => [m.kisiId, m.yer!.trim()]));
+    const program = programTemiz(g.program);
+    const yeni: HaftalikKalem = {
+      ...k,
+      muhabirler: g.muhabirler.map((m) => m.kisiId),
+      muhabirYerleri: Object.keys(yerler).length ? yerler : undefined,
+      muhabirTbc: !g.muhabirler.length && (g.muhabirTbc ?? k.muhabirTbc) ? true : undefined,
+      teams: teamKat(g.teams),
+      program,
+    };
+    const y = { ...h, kalemler: h.kalemler.map((x) => (x.id === kalemId ? yeni : x)) };
+    const tarih = k.tarih ?? "";
+    if (!k.baslikId) return y;
+    const canlilar = h.canlilar?.map((c) => {
+      if (c.aktarim || c.tarih !== tarih || c.baslikId !== k.baslikId || g.canlilar.includes(c.id) === (c.gelismeKalemId === kalemId)) return c;
+      const { gelismeKalemId: _, ...yalin } = c;
+      return g.canlilar.includes(c.id) ? { ...yalin, gelismeKalemId: kalemId } : yalin;
+    });
+    const son = { ...y, ...(canlilar && { canlilar }) };
+    if (haftaDosyasiKilitli(h, tarih, k.baslikId)) return son;
+    const x = haftaDosyasi(h, tarih, k.baslikId);
+    const kutu = kutudanBag({ muhabirler: x.muhabirler, teams: x.teams, program: x.program }, { muhabirler: k.muhabirler.map((kisiId) => ({ kisiId, ...(k.muhabirYerleri?.[kisiId] && { yer: k.muhabirYerleri[kisiId] }) })), teams: k.teams, program: k.program }, g);
+    return dosyaYaz(son, { ...x, ...kutu, ...(kutu.muhabirler.length && { muhabirTbc: undefined }) });
+  });
+
+/** Dosyanın kendi ekibi ve Schedule'u (kutudan ekleme, düzeltme, silme). */
+export const haftaDosyaEkip = (ben: Kisi, haftaId: string, tarih: string, baslikId: string, g: { teams?: TeamUyesi[]; program?: ProgramSatiri[] }) =>
+  haftaDosyasiDegistir(ben, haftaId, tarih, baslikId, (x) => ({ ...x, ...("teams" in g && { teams: teamKat(g.teams) }), ...("program" in g && { program: programTemiz(g.program) }) }));
+
+/** Bir gelişmeye bağlanacakların tamamı ("Bağla" penceresinin kaydı). */
+export interface GelismeBagi {
+  muhabirler: GelismeMuhabiri[];
+  teams: TeamUyesi[];
+  program: ProgramSatiri[];
+  canlilar: string[];
+  /** Weekly gelişmesinin "muhabir belli değil"i; verilmezse kayıttaki kalır. */
+  muhabirTbc?: boolean;
+}
+/* Pencereden sonra kutunun hali: gelişmeye alınan ekip kutudan çıkar, gelişmeden çıkarılan kutuya döner; muhabir hep kutuda. */
+const kutudanBag = (kutu: { muhabirler: PlanMuhabiri[]; teams?: TeamUyesi[]; program?: ProgramSatiri[] }, eski: { muhabirler: GelismeMuhabiri[]; teams?: TeamUyesi[]; program?: ProgramSatiri[] }, g: GelismeBagi) => {
+  const alinan = new Set(g.teams.map(teamAnahtari));
+  const muhabirler = [...kutu.muhabirler];
+  for (const m of [...eski.muhabirler, ...g.muhabirler]) if (!muhabirler.some((x) => x.kisiId === m.kisiId)) muhabirler.push(m);
+  const yeniProgram = programTemiz(g.program);
+  return {
+    muhabirler,
+    teams: teamKat(kutu.teams?.filter((x) => !alinan.has(teamAnahtari(x))), eski.teams?.filter((x) => !alinan.has(teamAnahtari(x)))),
+    // Kutudaki Schedule satırı pencerede gelişmeye alındıysa kutuda kalmaz; gelişmenin Schedule'u kapatıldıysa kutuya döner.
+    program: programKat(kutu.program?.filter((x) => !yeniProgram?.some((y) => y.saat === x.saat && y.olay === x.olay.trim())), yeniProgram ? undefined : eski.program),
+  };
+};
+
 
 /*
  * Dosyayı günden çıkarır (Next Day'in "Plandan çıkar"ı, planBaslikCikar): gelişmeleri, canlı ve nafizeleri, muhabir
@@ -1889,6 +2029,8 @@ export const haftaDosyaKat = (ben: Kisi, haftaId: string, tarih: string, kaynak:
       ...hd,
       muhabirler: [...hd.muhabirler, ...k.muhabirler.filter((m) => !hd.muhabirler.some((y) => y.kisiId === m.kisiId))],
       ...((hd.live || k.live) && { live: true as const }),
+      teams: teamKat(hd.teams, k.teams),
+      program: programKat(hd.program, k.program),
     };
     if (birlesik.muhabirler.length) delete birlesik.muhabirTbc;
     else if (hd.muhabirTbc || k.muhabirTbc) birlesik.muhabirTbc = true;
@@ -1904,7 +2046,7 @@ export const haftaDosyaKat = (ben: Kisi, haftaId: string, tarih: string, kaynak:
       kalemler: h.kalemler.map((x) => (ayni(x) && !x.aktarim?.planId ? { ...x, baslikId: hedef } : x)),
       canlilar: h.canlilar?.map((x) => (ayni(x) && !x.aktarim ? { ...x, baslikId: hedef } : x)),
       nafizeler: h.nafizeler?.map((x) => (ayni(x) && !x.aktarim ? { ...x, baslikId: hedef } : x)),
-      dosyaBilgileri: kilit ? h.dosyaBilgileri : birlesik.muhabirler.length || birlesik.muhabirTbc || birlesik.live ? [...dosyalar, birlesik] : dosyalar,
+      dosyaBilgileri: kilit ? h.dosyaBilgileri : dosyaBos(birlesik) ? dosyalar : [...dosyalar, birlesik],
       dosyalar: h.dosyalar?.includes(hedef) ? h.dosyalar : [...(h.dosyalar ?? []), hedef],
     };
   });
@@ -2035,7 +2177,7 @@ export const serbestHaftaEsitle = (ben: Kisi, haftaId: string, islemler: HaftaIs
     d = haftaGuncelle(d, haftaId, (h) => {
       if (!baslikId || haftaDosyasiKilitli(h, tarih, baslikId)) return h;
       const yeni = f(haftaDosyasi(h, tarih, baslikId));
-      const bos = !yeni.muhabirler.length && !yeni.muhabirTbc && !yeni.live;
+      const bos = dosyaBos(yeni);
       const digerleri = (h.dosyaBilgileri ?? []).filter((x) => !(x.tarih === tarih && x.baslikId === baslikId));
       return { ...h, dosyaBilgileri: bos ? digerleri : [...digerleri, yeni] };
     });
@@ -2144,8 +2286,28 @@ export const kalemSurukle = (ben: Kisi, haftaId: string, kalemId: string, hedef:
     ks = bagla ? arkasina(ks.filter((z) => z.id !== kalemId).concat(yeni), kimlikOf, kalemId, bagla) : y ? yerineKoy(ks, kimlikOf, kalemId, y.id) : yer ? [...ks.filter((z) => z.id !== kalemId), yeni] : ks;
     return { ...x, kalemler: ks };
   });
+  if (yer && !kalemPaketli(k)) d = haftaGuncelle(d, haftaId, (x) => gelismeninBaglariTasi(x, k, tarih ?? "", baslikId));
   kaydet(d);
   return true;
+};
+/*
+ * Gelişme başka güne ya da dosyaya gidince bağlı canlısı ve muhabiri de (planBag.ts): muhabir eski dosyanın kutusunda
+ * kalsa orada bağsız, dosyanın muhabiri gibi yazılırdı. Eski dosyada başka gelişmeye bağlıysa orada da kalır.
+ */
+const gelismeninBaglariTasi = (h: HaftalikPlan, k: HaftalikKalem, tarih: string, baslikId: string | undefined): HaftalikPlan => {
+  h = {
+    ...h,
+    ...(h.canlilar && { canlilar: h.canlilar.map((c) => { if (c.gelismeKalemId !== k.id || c.aktarim) return c; const { gelismeKalemId: _, ...yalin } = c; return baslikId && tarih ? { ...c, tarih, baslikId } : yalin; }) }),
+  };
+  const eskiTarih = k.tarih ?? "";
+  if (!k.baslikId || !k.muhabirler.length || haftaDosyasiKilitli(h, eskiTarih, k.baslikId)) return h;
+  const eski = haftaDosyasi(h, eskiTarih, k.baslikId);
+  const giden = eski.muhabirler.filter((m) => k.muhabirler.includes(m.kisiId) && !dosyaGelismeleri(h, eskiTarih, k.baslikId!).some((x) => x.muhabirler.includes(m.kisiId)));
+  if (!giden.length) return h;
+  h = dosyaYaz(h, { ...eski, muhabirler: eski.muhabirler.filter((m) => !giden.includes(m)) });
+  if (!baslikId || haftaDosyasiKilitli(h, tarih, baslikId)) return h;
+  const yeni = haftaDosyasi(h, tarih, baslikId);
+  return dosyaYaz(h, { ...yeni, muhabirTbc: undefined, muhabirler: [...yeni.muhabirler, ...giden.filter((m) => !yeni.muhabirler.some((x) => x.kisiId === m.kisiId))] });
 };
 
 /**
@@ -2168,10 +2330,25 @@ export const dosyaSurukle = (ben: Kisi, haftaId: string, kaynak: { tarih: string
   d = haftaGuncelle(d, haftaId, (x) => {
     const kalan = x.kalemler.filter((k) => !ids.has(k.id));
     const i = hedef.onceBaslikId ? kalan.findIndex((k) => k.tarih === hedef.tarih && k.baslikId === hedef.onceBaslikId && gundemde(k)) : -1;
-    return { ...x, kalemler: i < 0 ? [...kalan, ...yeni] : [...kalan.slice(0, i), ...yeni, ...kalan.slice(i)] };
+    return dosyaBilgisiTasi({ ...x, kalemler: i < 0 ? [...kalan, ...yeni] : [...kalan.slice(0, i), ...yeni, ...kalan.slice(i)] }, kaynak.baslikId, kaynak.tarih, hedef.tarih);
   });
   kaydet(d);
   return true;
+};
+
+/* Dosya başka güne geçince kutuları da gider (muhabir, ekip, Schedule, canlı, nafize): eski günde boş dosya ve kopuk bağ kalmasın. */
+const dosyaBilgisiTasi = (h: HaftalikPlan, baslikId: string, eski: string, yeni: string): HaftalikPlan => {
+  if (eski === yeni || haftaDosyasiKilitli(h, eski, baslikId) || haftaDosyasiKilitli(h, yeni, baslikId)) return h;
+  const k = haftaDosyasi(h, eski, baslikId);
+  const y = haftaDosyasi(h, yeni, baslikId);
+  const muhabirler = [...y.muhabirler, ...k.muhabirler.filter((m) => !y.muhabirler.some((x) => x.kisiId === m.kisiId))];
+  const tasi = <T extends { tarih: string; baslikId?: string; aktarim?: unknown }>(l?: T[]) => l?.map((x) => (x.tarih === eski && x.baslikId === baslikId && !x.aktarim ? { ...x, tarih: yeni } : x));
+  h = dosyaYaz(h, { tarih: eski, baslikId, muhabirler: [] });
+  return {
+    ...dosyaYaz(h, { ...y, muhabirler, muhabirTbc: !muhabirler.length && (k.muhabirTbc || y.muhabirTbc) ? true : undefined, ...((k.live || y.live) && { live: true as const }), teams: teamKat(y.teams, k.teams), program: programKat(y.program, k.program) }),
+    ...(h.canlilar && { canlilar: tasi(h.canlilar) }),
+    ...(h.nafizeler && { nafizeler: tasi(h.nafizeler) }),
+  };
 };
 
 /** Ana dosya başka ana dosyanın üstüne bırakılınca onun yerine geçer. */
@@ -2207,6 +2384,16 @@ const kalemiCikar = (d: Durum, haftaId: string, k: HaftalikKalem): Durum => {
             },
       ),
   }));
+  // Next Day'deki gelismeSil gibi: elle eklenen gelişmenin bağlı muhabiri, ekibi ve Schedule'u dosyanın kutusuna döner.
+  if (k.baslikId && !k.oneriId && !kalemPaketli(k) && (k.muhabirler.length || k.teams?.length || k.program?.length))
+    d = haftaGuncelle(d, haftaId, (h) => {
+      if (haftaDosyasiKilitli(h, k.tarih ?? "", k.baslikId!)) return h;
+      const x = haftaDosyasi(h, k.tarih ?? "", k.baslikId!);
+      return dosyaYaz(h, {
+        ...x,
+        ...kutudanBag(x, { muhabirler: k.muhabirler.map((kisiId) => ({ kisiId, ...(k.muhabirYerleri?.[kisiId] && { yer: k.muhabirYerleri[kisiId] }) })), teams: k.teams, program: k.program }, { muhabirler: [], teams: [], program: [], canlilar: [] }),
+      });
+    });
   return geri ? { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, durum: "degerlendiriliyor" } : o)) } : d;
 };
 export const kalemSil = (ben: Kisi, haftaId: string, kalemId: string) => {
@@ -2449,14 +2636,22 @@ const haftaCanliNafizeAktar = (d: Durum, kisiId: string, haftaId: string, plan: 
   if (!canlilar.length && !nafizeler.length) return d;
   for (const c of canlilar) {
     let pbId: string | undefined;
-    if (c.baslikId) [d, pbId] = planBasligiSagla(d, plan, c.baslikId);
+    if (c.baslikId) {
+      [d, pbId] = planBasligiSagla(d, plan, c.baslikId);
+      // Yalnız canlısı olan dosyanın ekibi ve Schedule'u da geçsin: onları taşıyan kalem yok.
+      const dosya = haftaDosyasi(h, c.tarih, c.baslikId);
+      const hedefPb = pbId;
+      const pb = planBul(d, plan.id)!.basliklar.find((b) => b.id === hedefPb)!;
+      const ek = dosyaEkibi(d, pb, dosya);
+      if (ek.teams || ek.program) d = planGuncelle(d, plan.id, (p) => ({ ...p, basliklar: p.basliklar.map((b) => (b.id === hedefPb ? { ...b, ...ek } : b)) }));
+    }
     const id = `cy-${turet(plan.id, c.id)}`;
     if (d.canliYayinlar.some((x) => x.id === id)) continue;
     d = {
       ...d,
       canliYayinlar: [
         ...d.canliYayinlar,
-        { id, planId: plan.id, planBaslikId: pbId, konu: c.konu, aciklama: c.aciklama ?? "", tarih: plan.tarih, saatGmt: c.saat ?? "", yer: c.yer, muhabirId: c.muhabirId, notlar: c.notlar ?? "", ekleyen: { kisiId, zaman: simdi() } },
+        { id, planId: plan.id, planBaslikId: pbId, ...(c.gelismeKalemId && { gelismeId: turet(plan.id, c.gelismeKalemId) }), konu: c.konu, aciklama: c.aciklama ?? "", tarih: plan.tarih, saatGmt: c.saat ?? "", yer: c.yer, muhabirId: c.muhabirId, notlar: c.notlar ?? "", ekleyen: { kisiId, zaman: simdi() } },
       ],
     };
   }
@@ -2495,7 +2690,7 @@ export const haftaCanliKaydet = (ben: Kisi, haftaId: string, c: Omit<HaftaCanli,
   if (c.id) {
     const eski = h.canlilar?.find((x) => x.id === c.id);
     if (!eski || eski.aktarim) return false;
-    d = haftaGuncelle(d, haftaId, (x) => ({ ...x, canlilar: (x.canlilar ?? []).map((y) => (y.id === c.id ? { ...temiz, id: y.id } : y)) }));
+    d = haftaGuncelle(d, haftaId, (x) => ({ ...x, canlilar: (x.canlilar ?? []).map((y) => (y.id === c.id ? { ...temiz, ...(y.gelismeKalemId && { gelismeKalemId: y.gelismeKalemId }), id: y.id } : y)) }));
   } else d = haftaGuncelle(d, haftaId, (x) => ({ ...x, canlilar: [...(x.canlilar ?? []), { ...temiz, id: kimlik("hc") }] }));
   if (temiz.baslikId) d = haftayaDosya(d, haftaId, temiz.baslikId);
   kaydet(haftaninCanliNafizeleriniAktar(d, ben.id, haftaId));
@@ -2811,6 +3006,21 @@ const paketBekleyenOnerileriIsaretle = (d: Durum): Durum => {
   return { ...d, oneriler: d.oneriler.map((o) => (bekleyen.has(o.id) && o.durum === "planaEklendi" && !o.paketBekleniyor ? { ...o, paketBekleniyor: true } : o)) };
 };
 
+/*
+ * Dosyanın gelişmeye bağlanmamış ekibi ve Schedule'u başlığa. Dosyanın her kalemi ayrı aktarıldığı için yinelenir:
+ * başlıkta ya da gelişmelerinden birinde olan (Next Day'de bağlanmış) ikinci kez eklenmez.
+ */
+const dosyaEkibi = (d: Durum, pb: PlanBasligi, dosya: HaftaDosyasi | undefined): Partial<PlanBasligi> => {
+  if (!dosya?.teams?.length && !dosya?.program?.length) return {};
+  const gl = baslikGelismeleri(d, pb.id);
+  const ekipte = new Set(gl.flatMap((g) => (g.teams ?? []).map(teamAnahtari)));
+  const satirda = new Set(gl.flatMap((g) => (g.program ?? []).map((x) => `${x.saat}|${x.olay.trim()}`)));
+  return {
+    teams: teamKat(pb.teams, dosya.teams?.filter((x) => !ekipte.has(teamAnahtari(x)))),
+    program: programKat(pb.program, dosya.program?.filter((x) => !satirda.has(`${x.saat}|${x.olay.trim()}`))),
+  };
+};
+
 const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem, plan: NextDayPlan): Durum => {
   let pbId: string | undefined;
   /*
@@ -2826,10 +3036,10 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
     // Kimlikler plandan ve kalemden: aktarım iki tarayıcıda aynı anda olursa aynı kayıtlar yazılsın.
     const pb = var_ ?? { id: turet(plan.id, baslikId), baslikId, muhabirler: [] };
     pbId = pb.id;
-    // Dosyanın muhabirleri (yer ve notuyla), sonra kalemin muhabirleri (kalemde yazılan yerle); ULAY+SOT'unki gelişmesinde.
+    // Dosyanın muhabirleri (yer ve notuyla), sonra kalemin muhabirleri (kalemde yazılan yerle); gelişmeninki gelişmesine de bağlı.
     const hafta = haftaBul(d, haftaId);
     const dosya = hafta && haftaDosyasi(hafta, k.tarih ?? "", baslikId);
-    const gelen = [...(dosya?.muhabirler ?? []), ...(k.ulaySot ? [] : k.muhabirler).map((kisiId) => ({ kisiId, ...(k.muhabirYerleri?.[kisiId] && { yer: k.muhabirYerleri[kisiId] }) }))];
+    const gelen = [...(dosya?.muhabirler ?? []), ...k.muhabirler.map((kisiId) => ({ kisiId, ...(k.muhabirYerleri?.[kisiId] && { yer: k.muhabirYerleri[kisiId] }) }))];
     const muhabirler = [...pb.muhabirler];
     for (const m of gelen) if (!muhabirler.some((x) => x.kisiId === m.kisiId)) muhabirler.push(m);
     // Kalemin ya da dosyanın TBC'si muhabirsiz başlığa geçiyor; başlıkta muhabir varsa belirsizlik yok.
@@ -2838,6 +3048,7 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
       muhabirler,
       ...((k.muhabirTbc || dosya?.muhabirTbc) && !muhabirler.length ? { muhabirTbc: true as const } : {}),
       ...(dosya?.live && { live: true as const }),
+      ...dosyaEkibi(d, pb, dosya),
     };
     if (muhabirler.length) delete yeniPb.muhabirTbc;
     d = planGuncelle(d, plan.id, (p) => ({ ...p, basliklar: var_ ? p.basliklar.map((b) => (b.id === pb.id ? yeniPb : b)) : [...p.basliklar, yeniPb] }));
@@ -2846,6 +3057,8 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
   // Kalem bir öneriden geldiyse gelişmenin kaynağı o önerinin kaynağı (muhabir, ajans, resmî duyuru…).
   const oneri = oneriBul(d, k.oneriId);
   const gelismeMetni = satir(k.baslik?.trim(), k.metin.trim());
+  const kaynakHafta = haftaBul(d, haftaId);
+  const dosyaMuhabiri = (id: string) => (kaynakHafta && k.baslikId ? haftaDosyasi(kaynakHafta, k.tarih ?? "", k.baslikId).muhabirler.find((m) => m.kisiId === id) : undefined);
   const gelisme: Gelisme = {
     id: turet(plan.id, k.id),
     planId: plan.id,
@@ -2858,8 +3071,16 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
     onerenId: k.onerenId ?? oneri?.muhabirId,
     oneriId: k.oneriId,
     haftalikKalemId: k.id,
-    // ULAY+SOT işi gelişmenin muhabirine sayılır (muhasebe.ts); kalemin muhabiri yalnız başlığa geçince iş kimseye düşmüyordu.
-    ...(k.ulaySot && { ulaySot: true as const, ...(k.muhabirler.length && { muhabirler: k.muhabirler.map((id) => ({ kisiId: id, ...(k.muhabirYerleri?.[id] && { yer: k.muhabirYerleri[id] }) })) }) }),
+    ...(k.ulaySot && { ulaySot: true as const }),
+    // Weekly'de gelişmeye bağlanan muhabir Next Day'de de ona bağlı (planBag.ts); paketli kalemin muhabiri paketin.
+    ...(!!k.muhabirler.length &&
+      (k.ulaySot || !kalemPaketli(k)) && {
+        muhabirler: k.muhabirler.map((id) => {
+          const m = dosyaMuhabiri(id);
+          const yer = k.muhabirYerleri?.[id] ?? m?.yer;
+          return { kisiId: id, ...(yer && { yer }), ...(m?.saat && { saat: m.saat }) };
+        }),
+      }),
     ...(k.inhouseTakip && { inhouse: true as const }),
     ...(k.saat && { saat: k.saat }),
     ...(k.program?.length && { program: k.program }),
@@ -3307,7 +3528,7 @@ export const yarinPlaniniAc = (): string | null => {
     const ek = ozelEki(b);
     const yeniId = ek ? `${id}-oz-${ek}` : turet(id, b.id);
     pbEsle.set(b.id, yeniId);
-    return { id: yeniId, baslikId: b.baslikId, muhabirler: (b.muhabirler ?? []).map((m) => ({ ...m, onceki: true as const, devir: true as const })), devir: true as const };
+    return { id: yeniId, baslikId: b.baslikId, ...(b.teams?.length && { teams: b.teams }), ...(b.program?.length && { program: b.program }), muhabirler: (b.muhabirler ?? []).map((m) => ({ ...m, onceki: true as const, devir: true as const })), devir: true as const };
   });
   // Bitmiş hareket taşınmıyor; plan gününde süren hareket taşınıyor. O gün başlayan kayıtlı hareket de giriyor (sayfadan önceden girilen).
   const tasinan = (kaynak?.gorevlendirmeler ?? []).filter((gid) => {
@@ -3335,7 +3556,7 @@ export const yarinPlaniniAc = (): string | null => {
         .filter((c) => c.planId === kaynak.id && c.tarih >= tarih && !c.ozelId)
         .filter((c) => !c.planBaslikId || pbEsle.has(c.planBaslikId))
         // Gelişmedeki gibi öneri ve Weekly bağı kaynakta kalıyor: taşınan canlı öneriyi her gün "bugünün planında" tutuyordu.
-        .map(({ oneriId: _o, haftalikKalemId: _h, ...c }) => ({ ...c, id: turet(id, c.id), planId: id, planBaslikId: c.planBaslikId ? pbEsle.get(c.planBaslikId) : undefined, onceki: true, devir: true }))
+        .map(({ oneriId: _o, haftalikKalemId: _h, gelismeId, ...c }) => ({ ...c, ...(gelismeId && { gelismeId: turet(id, gelismeId) }), id: turet(id, c.id), planId: id, planBaslikId: c.planBaslikId ? pbEsle.get(c.planBaslikId) : undefined, onceki: true, devir: true }))
     : [];
   /*
    * Gelişme metniyle taşınıyor; öneri ve haftalık kalem bağı kaynak kayıtta
@@ -4212,7 +4433,7 @@ export const planBaslikBirlestir = (ben: Kisi, planId: string, kaynakId: string,
   const muhabirler = [...hedef.muhabirler, ...kaynak.muhabirler.filter((m) => !hedef.muhabirler.some((x) => x.kisiId === m.kisiId))];
   d = planGuncelle(d, planId, (p) => ({
     ...p,
-    basliklar: p.basliklar.filter((b) => b.id !== kaynakId).map((b) => (b.id === hedefId ? { ...b, muhabirler } : b)),
+    basliklar: p.basliklar.filter((b) => b.id !== kaynakId).map((b) => (b.id === hedefId ? { ...b, muhabirler, teams: teamKat(hedef.teams, kaynak.teams), program: programKat(hedef.program, kaynak.program) } : b)),
     ...(p.nafizeler && { nafizeler: p.nafizeler.map((n) => (n.planBaslikId === kaynakId ? { ...n, planBaslikId: hedefId } : n)) }),
   }));
   const ad = (id: string) => d.basliklar.find((b) => b.id === id)?.ad ?? "";
@@ -4265,8 +4486,24 @@ const pbGuncelle = (p: NextDayPlan, pbId: string, f: (m: PlanMuhabiri[]) => Plan
   basliklar: p.basliklar.map((b) => (b.id === pbId ? { ...b, muhabirler: f(b.muhabirler) } : b)),
 });
 
-export const planMuhabir = (ben: Kisi, planId: string, pbId: string, kisiId: string, var_: boolean, sonra?: string) =>
-  planIcerik(ben, planId, (p) => {
+/* Başlıktan çıkan muhabir o başlığın gelişmelerinden de çıkar (bağı kutudaki kaydına ait; planBag.ts). */
+const gelismelerdenMuhabir = (d: Durum, pbId: string, kisiId: string, f: (m: GelismeMuhabiri) => GelismeMuhabiri | null): Durum => {
+  const bagli = (g: Gelisme) => g.planBaslikId === pbId && gelismeMuhabirleri(g).some((m) => m.kisiId === kisiId);
+  if (!d.gelismeler.some(bagli)) return d;
+  return {
+    ...d,
+    gelismeler: d.gelismeler.map((g) => {
+      if (!bagli(g)) return g;
+      const l = gelismeMuhabirleri(g).flatMap((m) => (m.kisiId === kisiId ? (f(m) ?? []) : m));
+      return { ...g, muhabirler: l.length ? l : undefined };
+    }),
+  };
+};
+export const planMuhabir = (ben: Kisi, planId: string, pbId: string, kisiId: string, var_: boolean, sonra?: string) => {
+  const d = getir();
+  const plan = planBul(d, planId);
+  if (!plan || !planIcerikDuzenler(ben, plan)) return false;
+  let yd = planGuncelle(d, planId, (p) => {
     const yeni = pbGuncelle(p, pbId, (m) =>
       var_
         ? m.some((x) => x.kisiId === kisiId)
@@ -4277,6 +4514,11 @@ export const planMuhabir = (ben: Kisi, planId: string, pbId: string, kisiId: str
     // Muhabir atanınca TBC kalkıyor: belirsizlik kalmadı.
     return var_ ? { ...yeni, basliklar: yeni.basliklar.map((b) => (b.id === pbId && b.muhabirTbc ? { ...b, muhabirTbc: undefined } : b)) } : yeni;
   });
+  if (!var_) yd = gelismelerdenMuhabir(yd, pbId, kisiId, () => null);
+  kaydet(yd);
+  return true;
+};
+
 
 /*
  * Sürükle-bırak: başlığın muhabiri başka başlığa geçer (yeri, saati ve notu
@@ -4284,8 +4526,10 @@ export const planMuhabir = (ben: Kisi, planId: string, pbId: string, kisiId: str
  * zaten varsa yalnız kaynaktan çıkar. Hedefin TBC'si kalkar.
  */
 export const planMuhabirSurukle = (ben: Kisi, planId: string, kisiId: string, kaynakPbId: string, hedefPbId: string, yerine?: string) =>
-  planIcerik(ben, planId, (p) => {
+  planIcerik(ben, planId, (p, d) => {
     const kaynak = p.basliklar.find((b) => b.id === kaynakPbId);
+    // Eski başlığında gelişmeye bağlı muhabir orada kalır: başka başlığa sürüklemek o işi silmesin.
+    const bagli = kaynakPbId !== hedefPbId && baslikGelismeleri(d, kaynakPbId).some((g) => gelismeMuhabirleri(g).some((x) => x.kisiId === kisiId));
     const m = kaynak?.muhabirler.find((x) => x.kisiId === kisiId);
     const hedef = p.basliklar.find((b) => b.id === hedefPbId);
     if (!kaynak || !m || !hedef) return p;
@@ -4297,7 +4541,7 @@ export const planMuhabirSurukle = (ben: Kisi, planId: string, kisiId: string, ka
     return {
       ...p,
       basliklar: p.basliklar.map((b) => {
-        if (b.id === kaynakPbId) return { ...b, muhabirler: b.muhabirler.filter((x) => x.kisiId !== kisiId) };
+        if (b.id === kaynakPbId) return bagli ? b : { ...b, muhabirler: b.muhabirler.filter((x) => x.kisiId !== kisiId) };
         if (b.id !== hedefPbId || b.muhabirler.some((x) => x.kisiId === kisiId)) return b;
         const i = yerine ? b.muhabirler.findIndex((x) => x.kisiId === yerine) : -1;
         const muhabirler = i < 0 ? [...b.muhabirler, tasinan] : [...b.muhabirler.slice(0, i), tasinan, ...b.muhabirler.slice(i)];
@@ -4323,10 +4567,117 @@ export const planBaslikLive = (ben: Kisi, planId: string, pbId: string, acik: bo
   });
 
 export const planMuhabirTasi = (ben: Kisi, planId: string, pbId: string, kisiId: string, yon: -1 | 1) =>
-  planIcerik(ben, planId, (p) => pbGuncelle(p, pbId, (m) => komsuylaDegis(m, (x) => x.kisiId === kisiId, () => true, yon) ?? m));
+  planIcerik(ben, planId, (p, d) =>
+    pbGuncelle(p, pbId, (m) => {
+      // Belgede başlığın altında yalnız bağsızlar yazılı: komşu onlardan seçilir, yoksa ok bir şey yapmıyor görünürdü.
+      const yazili = new Set(bagsizMuhabirler(baslikGelismeleri(d, pbId), { muhabirler: m }).map((x) => x.kisiId));
+      return komsuylaDegis(m, (x) => x.kisiId === kisiId, (x) => yazili.has(x.kisiId), yon) ?? m;
+    }),
+  );
 
-export const planMuhabirGuncelle = (ben: Kisi, planId: string, pbId: string, kisiId: string, g: { yer?: string; saat?: string; not?: string }) =>
-  planIcerik(ben, planId, (p) => pbGuncelle(p, pbId, (m) => m.map((x) => (x.kisiId === kisiId ? { ...x, ...g, onceki: undefined, devir: undefined } : x))));
+/* Yalnız gelişmede yazılı (eski kayıt) muhabir de düzenlenince başlığın kaydına girer; yer ve saat bağlı gelişmelere de yazılır. */
+export const planMuhabirGuncelle = (ben: Kisi, planId: string, pbId: string, kisiId: string, g: { yer?: string; saat?: string; not?: string }) => {
+  const d = getir();
+  const plan = planBul(d, planId);
+  if (!plan || !planIcerikDuzenler(ben, plan)) return false;
+  const bagli = baslikGelismeleri(d, pbId).flatMap(gelismeMuhabirleri).find((m) => m.kisiId === kisiId);
+  let yd = planGuncelle(d, planId, (p) =>
+    pbGuncelle(p, pbId, (m) => (m.some((x) => x.kisiId === kisiId) ? m.map((x) => (x.kisiId === kisiId ? { ...x, ...g, onceki: undefined, devir: undefined } : x)) : bagli ? [...m, { ...bagli, ...g }] : m)),
+  );
+  if ("yer" in g || "saat" in g) yd = gelismelerdenMuhabir(yd, pbId, kisiId, (m) => gmTemiz({ ...m, ...("yer" in g && { yer: g.yer }), ...("saat" in g && { saat: g.saat }) }));
+  kaydet(yd);
+  return true;
+};
+const gmTemiz = (m: GelismeMuhabiri): GelismeMuhabiri => ({ kisiId: m.kisiId, ...(m.yer?.trim() && { yer: m.yer.trim() }), ...(m.saat && { saat: m.saat }) });
+
+/*
+ * Kutular arası bağ (planBag.ts; kullanıcı: tut, sürükle, birleştir): muhabir, ekip üyesi, Schedule ya da canlı
+ * gelişmeye bağlanır, başka gelişmeye geçer ya da gelişmeden çıkıp başlığın kutusuna döner. Kayıt hiç silinmez.
+ */
+export interface BagYeri {
+  pbId?: string;
+  gelismeId?: string;
+}
+export const planBagTasi = (ben: Kisi, planId: string, tur: BagTuru, id: string, kaynak: BagYeri, hedef: BagYeri) => {
+  let d = getir();
+  const plan = planBul(d, planId);
+  if (!plan || !planOperasyonDuzenler(ben, plan)) return false;
+  const gBul = (gid?: string) => (gid ? d.gelismeler.find((g) => g.id === gid && g.planId === planId) : undefined);
+  const kg = gBul(kaynak.gelismeId);
+  const hg = gBul(hedef.gelismeId);
+  if ((kaynak.gelismeId && !kg) || (hedef.gelismeId && !hg)) return false;
+  const pbId = hg ? hg.planBaslikId : hedef.pbId;
+  const kaynakPb = kg ? kg.planBaslikId : kaynak.pbId;
+  const pbBul = (x?: string) => (x ? planBul(d, planId)!.basliklar.find((b) => b.id === x) : undefined);
+  // Başlıksız gelişmenin (متابعات) kutusu yok: oradan ancak bir başlığa ya da gelişmeye taşınır.
+  if (!hg && !pbBul(pbId)) return false;
+  const gYaz = (gid: string, f: (g: Gelisme) => Gelisme) => (d = { ...d, gelismeler: d.gelismeler.map((g) => (g.id === gid ? { ...f(g), onceki: undefined, devir: undefined } : g)) });
+  const pbYaz = (x: string, f: (b: PlanBasligi) => PlanBasligi) => (d = planGuncelle(d, planId, (p) => ({ ...p, basliklar: p.basliklar.map((b) => (b.id === x ? f(b) : b)) })));
+  if (tur === "canli") {
+    const c = d.canliYayinlar.find((x) => x.id === id && x.planId === planId);
+    if (!c || !pbId || (c.gelismeId === hg?.id && c.planBaslikId === pbId)) return false;
+    d = { ...d, canliYayinlar: d.canliYayinlar.map((x) => (x.id === id ? { ...x, planBaslikId: pbId, gelismeId: hg?.id, onceki: undefined, devir: undefined } : x)) };
+    kaydet(d);
+    return true;
+  }
+  if (kg === hg && kaynakPb === pbId) return false;
+  if (tur === "muhabir") {
+    const eski = pbBul(kaynakPb)?.muhabirler.find((m) => m.kisiId === id);
+    const m: PlanMuhabiri | undefined = eski ? { ...eski, onceki: undefined, devir: undefined } : [...(kg ? [kg] : []), ...(kaynakPb ? baslikGelismeleri(d, kaynakPb) : [])].flatMap(gelismeMuhabirleri).find((x) => x.kisiId === id);
+    if (!m) return false;
+    const cikarilmis = (g: Gelisme) => bosIse(gelismeMuhabirleri(g).filter((x) => x.kisiId !== id));
+    if (kg) gYaz(kg.id, (g) => ({ ...g, muhabirler: cikarilmis(g) }));
+    if (hg) gYaz(hg.id, (g) => ({ ...g, muhabirler: [...(cikarilmis(g) ?? []), gmTemiz(m)] }));
+    if (pbId) pbYaz(pbId, (b) => ({ ...b, muhabirTbc: undefined, muhabirler: b.muhabirler.some((x) => x.kisiId === id) ? b.muhabirler : [...b.muhabirler, m] }));
+    // Başka başlığa geçtiyse eskisinden çıkar; orada başka gelişmeye bağlıysa kalır.
+    if (kaynakPb && kaynakPb !== pbId && !baslikGelismeleri(d, kaynakPb).some((g) => gelismeMuhabirleri(g).some((x) => x.kisiId === id))) pbYaz(kaynakPb, (b) => ({ ...b, muhabirler: b.muhabirler.filter((x) => x.kisiId !== id) }));
+  } else if (tur === "team") {
+    const t = (kg ? kg.teams : pbBul(kaynakPb)?.teams)?.find((x) => teamAnahtari(x) === id);
+    if (!t) return false;
+    const cikarilmis = (l?: TeamUyesi[]) => teamKat(l?.filter((x) => teamAnahtari(x) !== id));
+    if (kg) gYaz(kg.id, (g) => ({ ...g, teams: cikarilmis(g.teams) }));
+    else pbYaz(kaynakPb!, (b) => ({ ...b, teams: cikarilmis(b.teams) }));
+    if (hg) gYaz(hg.id, (g) => ({ ...g, teams: teamKat(g.teams, [t]) }));
+    else pbYaz(pbId!, (b) => ({ ...b, teams: teamKat(b.teams, [t]) }));
+  } else {
+    const p = programTemiz(kg ? kg.program : pbBul(kaynakPb)?.program);
+    if (!p) return false;
+    if (kg) gYaz(kg.id, (g) => ({ ...g, program: undefined }));
+    else pbYaz(kaynakPb!, (b) => ({ ...b, program: undefined }));
+    if (hg) gYaz(hg.id, (g) => ({ ...g, program: programKat(g.program, p) }));
+    else pbYaz(pbId!, (b) => ({ ...b, program: programKat(b.program, p) }));
+  }
+  kaydet(d);
+  return true;
+};
+
+/** Gelişmenin bağlarının tek kayıtta yazılması ("Bağla" penceresi); çıkarılan ekip ve Schedule başlığın kutusuna döner. */
+export const gelismeBagYaz = (ben: Kisi, id: string, b: GelismeBagi) => {
+  let d = getir();
+  const g = d.gelismeler.find((x) => x.id === id);
+  const plan = planBul(d, g?.planId);
+  if (!g || !plan || !planOperasyonDuzenler(ben, plan)) return false;
+  const pb = plan.basliklar.find((x) => x.id === g.planBaslikId);
+  const yeni: Gelisme = { ...g, muhabirler: bosIse(b.muhabirler.map(gmTemiz)), teams: teamKat(b.teams), program: programTemiz(b.program), onceki: undefined, devir: undefined };
+  d = { ...d, gelismeler: d.gelismeler.map((x) => (x.id === id ? yeni : x)) };
+  if (pb) {
+    const kutu = kutudanBag(pb, { muhabirler: gelismeMuhabirleri(g), teams: g.teams, program: g.program }, b);
+    d = planGuncelle(d, plan.id, (p) => ({ ...p, basliklar: p.basliklar.map((x) => (x.id === pb.id ? { ...x, ...kutu, ...(kutu.muhabirler.length && { muhabirTbc: undefined }) } : x)) }));
+    d = {
+      ...d,
+      canliYayinlar: d.canliYayinlar.map((c) => (c.planId !== plan.id || c.planBaslikId !== pb.id || b.canlilar.includes(c.id) === (c.gelismeId === id) ? c : { ...c, gelismeId: b.canlilar.includes(c.id) ? id : undefined })),
+    };
+  }
+  kaydet(d);
+  return true;
+};
+
+/** Başlığın kendi ekibi ve Schedule'u (kutudan ekleme, düzeltme, silme). */
+export const planBaslikEkip = (ben: Kisi, planId: string, pbId: string, g: { teams?: TeamUyesi[]; program?: ProgramSatiri[] }) =>
+  planIcerik(ben, planId, (p) => ({
+    ...p,
+    basliklar: p.basliklar.map((b) => (b.id === pbId ? { ...b, ...("teams" in g && { teams: teamKat(g.teams) }), ...("program" in g && { program: programTemiz(g.program) }) } : b)),
+  }));
 
 export type OncekiHedef = { ekip: string } | { hareket: string } | { muhabir: [string, string] } | { gelisme: string } | { canli: string };
 
@@ -4422,6 +4773,30 @@ const gelismeBasligaUygula = (d: Durum, plan: NextDayPlan, g: Gelisme, hedefPbId
   if (hedefPbId && !hedef) return null;
   const yeni: Gelisme = { ...g, planBaslikId: hedefPbId, onceki: undefined, devir: undefined };
   d = { ...d, gelismeler: [...d.gelismeler.filter((x) => x.id !== id), yeni] };
+  // Bağlı canlılar da onunla gider; başlıksız متابعات'te bağ yok, canlı eski başlığında kalır.
+  d = { ...d, canliYayinlar: d.canliYayinlar.map((c) => (c.gelismeId === id && c.planId === plan.id ? (hedefPbId ? { ...c, planBaslikId: hedefPbId } : { ...c, gelismeId: undefined }) : c)) };
+  /*
+   * Bağlı muhabir yeni başlığın kutusuna girer; eski başlıkta başka gelişmeye bağlı değilse oradan çıkar
+   * (yoksa gelişmesi gitmiş muhabir eski başlığın altında yazılı kalırdı). Paketi oradaysa kalır.
+   */
+  if (g.planBaslikId) {
+    const eskiPb = g.planBaslikId;
+    const bagli = gelismeMuhabirleri(g).map((m) => m.kisiId);
+    const kalir = (k: string) =>
+      baslikGelismeleri(d, eskiPb).some((x) => gelismeMuhabirleri(x).some((m) => m.kisiId === k)) || d.paketler.some((p) => p.planId === plan.id && p.planBaslikId === eskiPb && p.gelismeId !== id && p.durum !== "iptal" && p.muhabirId === k);
+    if (bagli.length) {
+      const kayitlar = plan.basliklar.find((b) => b.id === eskiPb)?.muhabirler ?? [];
+      d = planGuncelle(d, plan.id, (pl) => ({
+        ...pl,
+        basliklar: pl.basliklar.map((b) => {
+          if (b.id === eskiPb) return { ...b, muhabirler: b.muhabirler.filter((m) => !bagli.includes(m.kisiId) || kalir(m.kisiId)) };
+          if (!hedef || b.id !== hedef.id) return b;
+          const eklenen = bagli.filter((k) => !b.muhabirler.some((m) => m.kisiId === k)).map((k) => kayitlar.find((m) => m.kisiId === k) ?? gelismeMuhabirleri(g).find((m) => m.kisiId === k)!);
+          return eklenen.length ? { ...b, muhabirTbc: undefined, muhabirler: [...b.muhabirler, ...eklenen] } : b;
+        }),
+      }));
+    }
+  }
   // Gelişmenin altındaki PKG onunla gider; başlıksız متابعات'te gelişme altı yok, paket başlıksız haber olur.
   d = { ...d, paketler: d.paketler.map((p) => (p.gelismeId === id && p.planId === plan.id ? { ...p, planBaslikId: hedefPbId, gelismeId: hedefPbId ? id : undefined } : p)) };
   /*
@@ -4442,7 +4817,7 @@ const gelismeBasligaUygula = (d: Durum, plan: NextDayPlan, g: Gelisme, hedefPbId
       const kaldi =
         d.gelismeler.some((x) => x.planId === plan.id && x.planBaslikId === eskiPb && x.oneriId && x.oneriId !== g.oneriId && oneriBul(d, x.oneriId)?.muhabirId === m) ||
         d.paketler.some((p) => p.planId === plan.id && p.planBaslikId === eskiPb && p.durum !== "iptal" && p.muhabirId === m);
-      const eski = plan.basliklar.find((b) => b.id === eskiPb);
+      const eski = planBul(d, plan.id)!.basliklar.find((b) => b.id === eskiPb);
       const pm = eski?.muhabirler.find((x) => x.kisiId === m);
       d = planGuncelle(d, plan.id, (pl) => ({
         ...pl,
@@ -4494,7 +4869,15 @@ export const gelismeSil = (ben: Kisi, id: string) => {
   if (!g || !plan || !planOperasyonDuzenler(ben, plan) || !oneriBagiSilinir(ben, g.oneriId)) return false;
   // Altındaki PKG silinmez, başlığın PKG'sine iner.
   const paketler = d.paketler.some((p) => p.gelismeId === id) ? d.paketler.map((p) => (p.gelismeId === id ? { ...p, gelismeId: undefined } : p)) : d.paketler;
-  kaydet(oneriBaglariniTazele({ ...d, paketler, gelismeler: d.gelismeler.filter((x) => x.id !== id) }, [g.oneriId], ben));
+  // Bağlı muhabir, ekip, Schedule ve canlı da silinmez: başlığın kutusuna döner (planBag.ts).
+  const pb = plan.basliklar.find((x) => x.id === g.planBaslikId);
+  let yd: Durum = { ...d, paketler, gelismeler: d.gelismeler.filter((x) => x.id !== id), canliYayinlar: d.canliYayinlar.some((c) => c.gelismeId === id) ? d.canliYayinlar.map((c) => (c.gelismeId === id ? { ...c, gelismeId: undefined } : c)) : d.canliYayinlar };
+  // Öneriden gelen gelişmenin muhabiri öneriyle birlikte çıkar (oneriBaglariniTazele'nin işi), kutuya eklenmez.
+  if (pb && !g.oneriId && (g.muhabirler?.length || g.teams?.length || g.program?.length)) {
+    const kutu = kutudanBag(pb, { muhabirler: gelismeMuhabirleri(g), teams: g.teams, program: g.program }, { muhabirler: [], teams: [], program: [], canlilar: [] });
+    yd = planGuncelle(yd, plan.id, (p) => ({ ...p, basliklar: p.basliklar.map((b) => (b.id === pb.id ? { ...b, ...kutu } : b)) }));
+  }
+  kaydet(oneriBaglariniTazele(yd, [g.oneriId], ben));
   return true;
 };
 
@@ -4519,7 +4902,7 @@ export const canliBasligaBagla = (ben: Kisi, id: string, pbId?: string) => {
   const plan = planBul(d, c?.planId);
   if (!c || !plan || !planOperasyonDuzenler(ben, plan) || (c.planBaslikId ?? "") === (pbId ?? "")) return false;
   if (pbId && !plan.basliklar.some((b) => b.id === pbId)) return false;
-  kaydet({ ...d, canliYayinlar: d.canliYayinlar.map((x) => (x.id === id ? { ...x, planBaslikId: pbId, onceki: undefined, devir: undefined } : x)) });
+  kaydet({ ...d, canliYayinlar: d.canliYayinlar.map((x) => (x.id === id ? { ...x, planBaslikId: pbId, gelismeId: undefined, onceki: undefined, devir: undefined } : x)) });
   return true;
 };
 
@@ -10372,7 +10755,7 @@ const ozelBaslikTemizle = (d: Durum, planId: string | undefined, pbId: string | 
   if (!plan || !pbId || pbId !== `${plan.id}-oz-${ozelId}`) return d;
   // Planlamacının başlığa eklediği muhabir, LIVE ve nafize de başlığı tutar: yoksa başlıkla birlikte gidiyor (nafize başlıksız kalıyordu).
   const pb = plan.basliklar.find((b) => b.id === pbId);
-  const dolu = d.paketler.some((x) => x.planBaslikId === pbId && x.durum !== "iptal") || d.gelismeler.some((x) => x.planBaslikId === pbId) || d.canliYayinlar.some((x) => x.planBaslikId === pbId) || !!pb?.muhabirler?.length || !!pb?.live || !!pb?.muhabirTbc || (plan.nafizeler ?? []).some((n) => n.planBaslikId === pbId);
+  const dolu = d.paketler.some((x) => x.planBaslikId === pbId && x.durum !== "iptal") || d.gelismeler.some((x) => x.planBaslikId === pbId) || d.canliYayinlar.some((x) => x.planBaslikId === pbId) || !!pb?.muhabirler?.length || !!pb?.teams?.length || !!pb?.program?.length || !!pb?.live || !!pb?.muhabirTbc || (plan.nafizeler ?? []).some((n) => n.planBaslikId === pbId);
   return dolu ? d : planGuncelle(d, plan.id, (x) => ({ ...x, basliklar: x.basliklar.filter((b) => b.id !== pbId) }));
 };
 

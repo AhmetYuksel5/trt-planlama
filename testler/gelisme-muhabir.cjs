@@ -1,4 +1,4 @@
-// Gelişmeye özel muhabir: formda seçilen muhabir plan ekranında, belgede ve çıktıda paragrafın altında
+// Gelişmeye özel muhabir: pencerede bağlanan muhabir plan ekranında, belgede ve çıktıda paragrafın altında
 const { chromium } = require(process.env.PW);
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -7,18 +7,14 @@ const { chromium } = require(process.env.PW);
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-oturum", "pl1"); });
   await p.goto("about:blank"); await p.goto(B + "#/nextday/yarin"); await p.waitForTimeout(1200);
   await p.locator("details:not([open]) > summary").evaluateAll((s) => s.forEach((x) => x.click())); await p.waitForTimeout(300);
-  // İlk gelişmenin düzenle kalemi
-  const kalem = p.locator("[data-gelisme] button[aria-label=\"Düzenle\"]").first(); console.log("kalem", await p.locator("[data-gelisme] button[aria-label=\"Düzenle\"]").count());
-  await kalem.click(); await p.waitForTimeout(300);
-  const sec = p.locator("[data-gelisme-muhabirleri]").locator("xpath=..").locator("select").last();
-  const form = p.locator(".form-kutu", { hasText: "Bu gelişmeyi takip eden muhabirler" }).first();
-  console.log("form", await form.count(), await p.locator(".form-kutu").count(), (await p.locator(".form-kutu").first().innerText().catch(()=>"")).slice(0,200));
-  const secici = form.locator("span", { hasText: "Bu gelişmeyi takip eden muhabirler" }).locator("xpath=..").locator("select");
+  // Muhabir formdan değil, gelişmenin "Bağla" penceresinden (nextday/Kutular.tsx).
+  await p.locator("[data-gelisme-bag-dugme] button").first().click(); await p.waitForTimeout(300);
+  const form = p.locator("[data-gelisme-bag-formu]");
+  const secici = form.locator("select").filter({ has: p.locator("option", { hasText: "Muhabir ata" }) });
   const deger = await secici.locator("option").nth(1).getAttribute("value");
   await secici.selectOption(deger); await p.waitForTimeout(200);
-  await form.locator("[data-gelisme-muhabirleri] input").first().fill("أنقرة");
-  console.log("formda seçili", await form.locator("[data-gelisme-muhabirleri] button").count());
-  await form.locator("> .form-alt button, button.dugme:not(.dugme-ikincil)").last().click(); await p.waitForTimeout(400);
+  await form.locator(`[data-bag-muhabir="${deger}"] input:not([type=checkbox])`).fill("أنقرة");
+  await form.locator(".form-alt button:not(.dugme-ikincil)").click(); await p.waitForTimeout(400);
   const e = await p.locator("[data-gelisme-muhabir]").count();
   await p.goto(B + "#/nextday/yarin/cikti"); await p.waitForTimeout(1000);
   const c = await p.locator("[data-gelisme-muhabir]").count();

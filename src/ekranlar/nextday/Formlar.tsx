@@ -13,6 +13,7 @@ import { gelismeOneriAdaylari, oneriPaketBasligi } from "../../oneriPlanlari";
 import { BICIM_ADI, BIRIM_ADI, HAREKET_TURU_ADI, TUR_ADI, sehirAdi, sehirAr, sehirListesi, sehirUlkesi, ulkeAdi } from "../../etiketler";
 import { EkipSatirDuzeni, bosEkipSatiri, ekipHazirGorevler, ekipSatiriAc, ekipSatiriKisileri, type EkipSatiri } from "../OzelEkip";
 import type { SunucuSatiri } from "./Nafize";
+import { tekMuhabir } from "../../haftalik";
 import { useBen } from "../../oturum";
 import { bugun, girdidenIso, gunEkle, saatCoz, yerelGirdi, zaman } from "../../tarih";
 import {
@@ -265,20 +266,14 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
   const [f, setF] = useState<GelismeFormAlanlari>({
     yer: mevcut?.yer ?? "",
     metin: mevcut?.metin ?? "",
-    onerenId: mevcut?.onerenId ?? "",
     // Gün varsayılan olarak ertesi gün (kullanıcı: Next Day'de ertesi günün planı yapılır): yarının planında
     // planın günü, bugünün ya da geçmiş günün planında yarın. Saat isteğe bağlı, ayrı alanda.
     tarih: mevcut ? yerelGirdi(mevcut.tarih).slice(0, 10) : plan.tarih > bugun() ? plan.tarih : gunEkle(bugun(), 1),
     saat: mevcut?.saat ?? "",
     ulaySot: !!mevcut?.ulaySot,
     inhouse: !!mevcut?.inhouse,
-    muhabirler: mevcut ? gelismeMuhabirleri(mevcut) : [],
-    teams: mevcut?.teams ?? [],
     not: mevcut?.not ?? "",
-    schedule: !!mevcut?.program?.length,
-    program: mevcut?.program?.length ? mevcut.program : [{ saat: "", olay: "" }],
   });
-  const program = f.schedule ? f.program.map((x) => ({ saat: x.saat, olay: x.olay.trim() })).filter((x) => x.olay) : [];
   const kaydet = () => {
     if (!ben || !f.metin.trim()) return;
     gelismeKaydet(ben, {
@@ -294,12 +289,9 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
       saat: f.saat || undefined,
       ulaySot: f.ulaySot || undefined,
       inhouse: f.inhouse || undefined,
-      onerenId: f.onerenId || undefined,
+      // Muhabir, Teams ve Schedule formda değil (kutulardan bağlanır, Kutular.tsx); verilmeyen alan kayıtta kalır.
       oneriId: mevcut?.oneriId,
-      muhabirler: f.muhabirler.length ? f.muhabirler.map((m) => (m.yer?.trim() ? { kisiId: m.kisiId, yer: m.yer.trim() } : { kisiId: m.kisiId })) : undefined,
-      teams: f.teams.length ? f.teams : undefined,
       not: f.not.trim() || undefined,
-      program: program.length ? program : undefined,
     }, sonra);
     kapat();
   };
@@ -318,20 +310,16 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
 /*
  * Gelişme formunun alanları: Next Day'in gelişmesi ve Weekly'nin gün gün gelişmesi aynı formu çiziyor
  * (kullanıcı: ikisi tamamen aynı olsun; ayrı yazılmış iki form her değişiklikte ayrışıyordu). Kayıt çağıranda.
+ * Yalnız gelişmenin kendisi: muhabir ve Teams muhabir kutusunda, Schedule canlı kutusunda, sonra bağlanır (kullanıcı).
  */
 export interface GelismeFormAlanlari {
   yer: string;
   metin: string;
-  onerenId: string;
   tarih: string;
   saat: string;
   ulaySot: boolean;
   inhouse: boolean;
-  muhabirler: { kisiId: string; yer?: string }[];
-  teams: Team[];
   not: string;
-  schedule: boolean;
-  program: ProgramSatiri[];
 }
 export function GelismeAlanlari({
   f,
@@ -341,7 +329,6 @@ export function GelismeAlanlari({
   tarihAlani,
   notAlani,
   ek,
-  tbc,
   kapat,
   kaydet,
   devre,
@@ -355,14 +342,11 @@ export function GelismeAlanlari({
   tarihAlani?: ReactNode;
   notAlani?: ReactNode;
   ek?: ReactNode;
-  /** Weekly'nin "muhabir belli değil" kalmış kalemi: seçici TBC'yi gösterir, kaldırılabilir. */
-  tbc?: { secili: boolean; degistir: (x: boolean) => void };
   kapat: () => void;
   kaydet: () => void;
   devre: boolean;
 }) {
-  const { t, ad } = useDil();
-  const v = useVeri();
+  const { t } = useDil();
   const telefon = useTelefon();
   const ref = useFormaKay(telefon);
   const yerAlani = (
@@ -395,7 +379,7 @@ export function GelismeAlanlari({
           {metinAlani}
         </>
       )}
-      <FormAyrintilari telefon={telefon} acik={!!(f.onerenId || f.muhabirler.length || f.teams.length || f.schedule || f.not)}>
+      <FormAyrintilari telefon={telefon} acik={!!(f.saat || f.ulaySot || f.inhouse || f.not)}>
       <div className="satir">
         <label>
           {t("tarih")}
@@ -411,50 +395,12 @@ export function GelismeAlanlari({
         <label className="onay-satiri">
           <input type="checkbox" checked={f.inhouse} onChange={(e) => degistir({ inhouse: e.target.checked })} data-gelisme-inhouse /> {t("gelismeInhouse")}
         </label>
-        <label>
-          {t("onerenMuhabir")}
-          <MuhabirSecici deger={f.onerenId} degistir={(id) => degistir({ onerenId: id })} bosEtiket={t("yok")} ic={false} />
-        </label>
       </div>
-      <div className="form">
-        <span>{t("gelismeMuhabirleri")}</span>
-        {f.muhabirler.length > 0 && (
-          <div className="form" data-gelisme-muhabirleri>
-            {f.muhabirler.map((m) => (
-              <div key={m.kisiId} className="satir">
-                <span>{ad(kisiBul(v, m.kisiId))}</span>
-                {/* Muhabirin o günkü yeri: şehrinden başka yerdeyse burada yazılıyor. */}
-                <input
-                  {...icerikAlani}
-                  value={m.yer ?? ""}
-                  placeholder={sehirAr(kisiBul(v, m.kisiId)?.sehir)}
-                  aria-label={t("yer")}
-                  onChange={(e) => degistir({ muhabirler: f.muhabirler.map((y) => (y.kisiId === m.kisiId ? { ...y, yer: e.target.value } : y)) })}
-                />
-                <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => degistir({ muhabirler: f.muhabirler.filter((y) => y.kisiId !== m.kisiId) })} title={t("cikar")} aria-label={t("cikar")}>
-                  ×
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-        <MuhabirSecici
-          tbc={!!tbc && !f.muhabirler.length}
-          deger={tbc?.secili && !f.muhabirler.length ? TBC_SECIMI : ""}
-          degistir={(id) => {
-            if (id === TBC_SECIMI || (!id && tbc)) tbc?.degistir(!!id);
-            else if (id && !f.muhabirler.some((y) => y.kisiId === id)) degistir({ muhabirler: [...f.muhabirler, { kisiId: id }] });
-          }}
-          bosEtiket={t("muhabirAta")}
-        />
-      </div>
-      <TeamsAlani teams={f.teams} degistir={(teams) => degistir({ teams })} />
       {/* Weekly kaleminden gelen sarı not (aylık olayın konuk, grafik, kategori…); yeni gelişmede de yazılabilir. */}
       <label>
         {t("kalemNotu")}
         {notAlani ?? <textarea {...icerikAlani} value={f.not} onChange={(e) => degistir({ not: e.target.value })} data-gelisme-not-alani />}
       </label>
-      <ScheduleAlani acik={f.schedule} program={f.program} degistir={(schedule, program) => degistir({ schedule, program })} />
       </FormAyrintilari>
       {ek}
       <FormAlt kapat={kapat} kaydet={kaydet} devre={devre} />
@@ -489,9 +435,12 @@ export function TeamsAlani({ teams, degistir }: { teams: Team[]; degistir: (t: T
       <span>{t("gelismeTeams")}</span>
       {teams.map((x, i) => (
         <div key={i} className="satir" data-teams-uye>
+          {/* Tek parça: ayrı yazılınca Arapça görev ile ad yer değiştiriyordu. */}
           <span>
-            {x.gorev && <Icerik>{x.gorev}: </Icerik>}
-            {"ad" in x ? <Icerik>{x.ad}</Icerik> : ad(kisiBul(v, x.kisiId))}
+            <Icerik>
+              {x.gorev && `${x.gorev}: `}
+              {"ad" in x ? x.ad : ad(kisiBul(v, x.kisiId))}
+            </Icerik>
           </span>
           <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => degistir(teams.filter((_, j) => j !== i))} title={t("cikar")} aria-label={t("cikar")}>
             ×
@@ -544,16 +493,21 @@ export function TeamsAlani({ teams, degistir }: { teams: Team[]; degistir: (t: T
   );
 }
 
-export function ScheduleAlani({ acik, program, degistir }: { acik: boolean; program: ProgramSatiri[]; degistir: (acik: boolean, program: ProgramSatiri[]) => void }) {
+export function ScheduleAlani({ acik, program, degistir, kutusuz = false }: { acik: boolean; kutusuz?: boolean; program: ProgramSatiri[]; degistir: (acik: boolean, program: ProgramSatiri[]) => void }) {
   const { t } = useDil();
   const satirlar = program.length ? program : [{ saat: "", olay: "" }];
   const degis = (i: number, alan: "saat" | "olay", deger: string) => degistir(acik, satirlar.map((y, j) => (j === i ? { ...y, [alan]: deger } : y)));
   return (
     <>
-      <label className="secim">
-        <input type="checkbox" data-schedule-kutusu checked={acik} onChange={(e) => degistir(e.target.checked, satirlar)} />
-        {t("schedule")}
-      </label>
+      {/* Kutunun kendi formunda işaret yok: form zaten Schedule için açıldı. */}
+      {kutusuz ? (
+        <b>{t("schedule")}</b>
+      ) : (
+        <label className="secim">
+          <input type="checkbox" data-schedule-kutusu checked={acik} onChange={(e) => degistir(e.target.checked, satirlar)} />
+          {t("schedule")}
+        </label>
+      )}
       {acik && (
         <div className="form" data-program>
           {satirlar.map((x, i) => (
@@ -750,7 +704,7 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
     const gm = g ? gelismeMuhabirleri(g)[0]?.kisiId : undefined;
     if (gm) return gm;
     const pb = plan.basliklar.find((b) => b.id === planBaslikId);
-    return pb?.muhabirler.length === 1 ? pb.muhabirler[0].kisiId : "";
+    return (pb && tekMuhabir(pb.muhabirler.map((m) => m.kisiId), v.gelismeler.filter((x) => x.planBaslikId === pb.id).flatMap((x) => gelismeMuhabirleri(x).map((m) => m.kisiId)))) ?? "";
   })();
   const [f, setF] = useState({
     baslik: mevcut?.baslik ?? "",

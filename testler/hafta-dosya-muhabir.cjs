@@ -34,7 +34,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const bilgi = p.locator(`[data-dosya-bilgisi="${kur.X}"]`).first();
     ok((await bilgi.locator('[data-dosya-muhabir="mu1"]').count()) === 1, `${yol}: kalemin muhabiri dosyanın muhabirlerinde`);
     ok((await bilgi.locator("[data-dosya-muhabir-unvani]").count()) === 1, `${yol}: المراسل başlığı`);
-    ok((await bilgi.locator('[data-dosya-muhabir="mu2"]').count()) === 0, `${yol}: paketsiz gelişmenin muhabiri dosya listesinde tekrar etmez`);
+    // Belgede tekrar etmez; plan ekranının kutusunda bağlı olduğu gelişmenin etiketiyle durur (nextday/Kutular.tsx).
+    const m2 = bilgi.locator('[data-dosya-muhabir="mu2"]');
+    if (yol.endsWith("/belge")) ok((await m2.count()) === 0, `${yol}: paketsiz gelişmenin muhabiri dosya listesinde tekrar etmez`);
+    else ok((await m2.locator('[data-bag-etiketi="dm-b"]').count()) === 1, `${yol}: gelişmenin muhabiri kutuda, bağıyla`);
   }
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();

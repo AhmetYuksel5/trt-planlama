@@ -1,3 +1,4 @@
+import { bagsizMuhabirler, canliGelismesi, dosyaBagsizMuhabirleri } from "./planBag";
 import { ciktiGunu, metin } from "./dil";
 import { bicimSatiri, dosyaDuzeni, gundemde, haftaGunleri, kalemPaketli, kalemYapimTbc } from "./haftalik";
 import { TBC, kisiAr, muhabirUnvani, paketMuhabirYeri, paketYeri, pkgGruplari, sehirAr } from "./etiketler";
@@ -7,7 +8,7 @@ import { ciktiDili } from "./ornekDili";
 import { etiketBagi, etiketDugumu, haftaEtiketBagi, muhabirSatiri } from "./serbestBag";
 import { masaEtiketi } from "./masaEtiketi";
 import { planBeklenenleri, planCanliSirasi } from "./beklenenSira";
-import { baslikBul, kisiBul, type Durum, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type NextDayPlan, type Paket, type SerbestBelge, type SerbestBlok } from "./veri";
+import { gelismeMuhabirleri, baslikBul, kisiBul, type Durum, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type NextDayPlan, type Paket, type SerbestBelge, type SerbestBlok } from "./veri";
 
 /**
  * Next Day'in serbest belgesinin okuma kuralları (saf; yjs'e bağlı değil, ana pakete girer).
@@ -154,15 +155,23 @@ export const yapidanIcerik = (d: Durum, plan: NextDayPlan): { belge: PmDugum; ha
     for (const g of gelismeler) {
       n.push(gelismeDugumu(g, !!ad));
       kalemi(g);
+      // Gelişmeye bağlanan muhabir ve canlı onun altında (planBag.ts), klasik belgedeki gibi.
+      const ml = ad ? gelismeMuhabirleri(g) : [];
+      if (ml.length) n.push(etiketDugumu({ bag: etiketBagi.gelismeMuhabir(g.id), metin: muhabirUnvani(ml.map((m) => kisiBul(d, m.kisiId))), kalin: true }));
+      for (const m of ml) n.push(muhabirSatiri(d, m.kisiId, m.yer, `m:${pb.id}:${m.kisiId}`, m.saat));
+      const gCanli = canlilar.filter((x) => !x.ozelId && canliGelismesi([g], x) === g.id);
+      if (gCanli.length) n.push(etiketDugumu({ bag: etiketBagi.gelismeCanli(g.id), metin: "LIVE", kalin: true }));
+      for (const c of gCanli) n.push(cipDugumu("canli", c.id, eski(c)));
       // Gelişmeye bağlı PKG gelişmenin hemen altında (klasikteki gibi).
       pkgGrubu(pb.id, g.id, paketler.filter((x) => x.planBaslikId === pb.id && x.gelismeId === g.id));
     }
     // Başlığın muhabirleri kurumun yazımıyla "YER / ad" (yer yoksa kişinin şehri), etiketiyle.
-    if (ad && pb.muhabirler.length) {
-      n.push(etiketDugumu({ bag: etiketBagi.muhabir(pb.id), metin: metin(pb.muhabirler.length > 1 ? "ciktiMuhabirler" : "ciktiMuhabir", dil), kalin: true }));
-      for (const m of pb.muhabirler) n.push(muhabirSatiri(d, m.kisiId, m.yer, `m:${pb.id}:${m.kisiId}`, m.saat, eski(m) as "onceki" | undefined));
+    const bagsiz = bagsizMuhabirler(gelismeler, pb);
+    if (ad && bagsiz.length) {
+      n.push(etiketDugumu({ bag: etiketBagi.muhabir(pb.id), metin: metin(bagsiz.length > 1 ? "ciktiMuhabirler" : "ciktiMuhabir", dil), kalin: true }));
+      for (const m of bagsiz) n.push(muhabirSatiri(d, m.kisiId, m.yer, `m:${pb.id}:${m.kisiId}`, m.saat, eski(m) as "onceki" | undefined));
     }
-    const pbCanli = canlilar.filter((x) => x.planBaslikId === pb.id && !x.ozelId);
+    const pbCanli = canlilar.filter((x) => x.planBaslikId === pb.id && !x.ozelId && !canliGelismesi(gelismeler, x));
     if (pbCanli.length) n.push(etiketDugumu({ bag: etiketBagi.canli(pb.id), metin: "LIVE", kalin: true }));
     for (const c of pbCanli) n.push(cipDugumu("canli", c.id, eski(c)));
     pkgGrubu(pb.id, undefined, paketler.filter((x) => x.planBaslikId === pb.id && !gelismeler.some((g) => g.id === x.gelismeId)));
@@ -306,7 +315,7 @@ export const dosyaDugumleri = (d: Durum, h: HaftalikPlan, tarih: string, dosya: 
   }
   if ((h.nafizeler ?? []).some((x) => x.tarih === tarih && x.baslikId === dosya)) n.push(cipDugumu("hcn", `${tarih}~${dosya}`, kaynak));
   const bilgi = (h.dosyaBilgileri ?? []).find((x) => x.tarih === tarih && x.baslikId === dosya);
-  const kendi = bilgi?.muhabirler ?? [];
+  const kendi = bilgi ? dosyaBagsizMuhabirleri(h, bilgi) : [];
   const m: PmDugum[] = [];
   for (const x of kendi) m.push(dosyaMuhabirDugumu(d, tarih, dosya, x.kisiId, x.yer, kaynak));
   const gorulen = new Set(kendi.map((x) => x.kisiId));

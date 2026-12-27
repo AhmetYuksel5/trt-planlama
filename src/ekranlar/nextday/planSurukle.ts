@@ -1,6 +1,7 @@
 import type { DragEvent, PointerEvent } from "react";
-import { beklenenSiraKaydet, canliBasligaBagla, canliSiraTasi, gelismeSurukle, planBaslikYerine, planMuhabirSurukle } from "../../eylemler";
+import { beklenenSiraKaydet, canliBasligaBagla, planBagTasi, canliSiraTasi, gelismeSurukle, planBaslikYerine, planMuhabirSurukle } from "../../eylemler";
 import { yerineTasi } from "../../beklenenSira";
+import type { BagTuru } from "../../planBag";
 import type { Kisi, NextDayPlan } from "../../veri";
 
 /*
@@ -22,15 +23,24 @@ import type { Kisi, NextDayPlan } from "../../veri";
  * (kullanıcı): varsayılan başlıkların sırası, sürükleyince planın elle sırası
  * (`beklenenSiraKaydet`); yalnız bölüm içinde, başka yere bırakılmaz.
  *
+ * Kutular arası bağ (kullanıcı: ayrı ayrı doldurulan kutular sürükleyip birleştirilsin; src/planBag.ts): muhabir,
+ * ekip üyesi, Schedule ve canlı gelişmenin üstüne (`data-bag-gelisme`) bırakılınca ona bağlanır; gelişmenin altındaki
+ * bağlı satır dışarı bırakılınca bağı kalkar, başka gelişmeye bırakılınca ona geçer.
+ *
  * Hedefler DOM'dan: başlık `[data-plan-baslik]` (klasik) ya da
  * `[data-nd-baslik]` (belge), متابعات `[data-sur-takip]`, مباشر `[data-sur-canli]`.
  */
-export type SurTuru = "gelisme" | "muhabir" | "canli" | "baslik" | "beklenen";
+export type SurTuru = "gelisme" | "baslik" | "beklenen" | BagTuru;
+const BAGLANIR = new Set<SurTuru>(["muhabir", "team", "program", "canli"]);
 export const OGE_TURU = "application/x-plan-oge";
 interface Oge {
   tur: SurTuru;
   id: string;
   pb?: string;
+  /** Bağlı olduğu gelişme (gelişmenin altındaki ya da kutudaki bağlı satır). */
+  g?: string;
+  /** Kutudan tutuldu: kutunun içine bırakmak bağını kaldırmaz. */
+  kutuda?: boolean;
 }
 let suruklenen: Oge | null = null;
 // Sürüklenen satırın listesi: canlı aynı listedeki satırın üstüne bırakılınca sırası değişir.
@@ -45,13 +55,17 @@ const vurguKaldir = () =>
   document.querySelectorAll(`.${VURGU}, .${ARA_UST}, .${ARA_ALT}`).forEach((x) => x.classList.remove(VURGU, ARA_UST, ARA_ALT));
 
 /** Satıra: sürüklenebilir yapar (yalnız düzenleyende). */
-export const suruklenir = (tur: SurTuru, id: string, pb: string | undefined, etkin: boolean) =>
-  etkin ? { draggable: true, "data-sur": tur, "data-sur-id": id, "data-sur-pb": pb ?? "" } : {};
+export const suruklenir = (tur: SurTuru, id: string, pb: string | undefined, etkin: boolean, g?: string, kutuda?: boolean) =>
+  etkin ? { draggable: true, "data-sur": tur, "data-sur-id": id, "data-sur-pb": pb ?? "", ...(g && { "data-sur-g": g }), ...(kutuda && { "data-sur-kutuda": "" }) } : {};
 
 interface Hedef {
   el: HTMLElement;
   pb?: string;
   yerine?: string;
+  /** Bağlanacağı gelişme. */
+  gelisme?: string;
+  /** Bağı kalkıp başlığın kutusuna döner. */
+  coz?: boolean;
   /** Başlık sıralamasında hedefin hangi kenarına geçeceği. */
   kenar?: string;
 }
@@ -85,6 +99,20 @@ const hedefBul = (hedef: HTMLElement, o: Oge, plan?: NextDayPlan): Hedef | null 
     return { el: b, yerine: id, kenar: i < j ? ARA_ALT : ARA_UST };
   }
   const ayni = hedef.closest<HTMLElement>(`[data-sur="${o.tur}"]`);
+  if (BAGLANIR.has(o.tur) && !(o.tur === "canli" && ayni && ayni.parentElement === kaynakListe)) {
+    const kap = hedef.closest<HTMLElement>("[data-bag-gelisme]");
+    if (kap) {
+      const g = kap.dataset.bagGelisme;
+      // Başlıksız gelişmeye (متابعات) canlı bağlanmaz: canlı başlığın altında yazılır.
+      return !g || g === o.g || (o.tur === "canli" && !baslikOf(kap)) ? null : { el: kap, gelisme: g };
+    }
+    if (o.g || o.tur === "team" || o.tur === "program") {
+      const b = baslikOf(hedef);
+      const pb = b && pbOf(b);
+      if (b && pb) return pb === o.pb && (!o.g || o.kutuda) ? null : { el: b.querySelector<HTMLElement>(`[data-bag-kutu="${o.tur}"]`) ?? b, pb, coz: true };
+      if (o.tur !== "canli") return null;
+    }
+  }
   if (ayni && o.tur === "canli" && ayni.parentElement === kaynakListe) {
     // Aynı listedeki canlılar arasında öncelik (kullanıcı): hedefin yerine geçer; kenarı ekrandaki sıradan.
     // مباشر başlığa bağlı canlıları da gösteriyor; aralarında sıralamak bağı değiştirmez.
@@ -126,7 +154,7 @@ export const planSurukleKabi = (ben: Kisi | null | undefined, plan: NextDayPlan)
       e.preventDefault();
       return;
     }
-    suruklenen = { tur: el.dataset.sur as SurTuru, id: el.dataset.surId ?? "", pb: el.dataset.surPb || undefined };
+    suruklenen = { tur: el.dataset.sur as SurTuru, id: el.dataset.surId ?? "", pb: el.dataset.surPb || undefined, g: el.dataset.surG, kutuda: el.dataset.surKutuda !== undefined };
     kaynakListe = el.parentElement;
     e.dataTransfer.setData(OGE_TURU, suruklenen.id);
     e.dataTransfer.effectAllowed = "move";
@@ -165,7 +193,8 @@ export const planSurukleKabi = (ben: Kisi | null | undefined, plan: NextDayPlan)
     suruklenen = null;
     document.querySelectorAll(".baslik-tasiniyor").forEach((x) => x.classList.remove("baslik-tasiniyor"));
     if (!h) return;
-    if (o.tur === "baslik") {
+    if (h.gelisme || h.coz) planBagTasi(ben, plan.id, o.tur as BagTuru, o.id, { pbId: o.pb, gelismeId: o.g }, { pbId: h.pb, gelismeId: h.gelisme });
+    else if (o.tur === "baslik") {
       if (h.yerine) planBaslikYerine(ben, plan.id, o.id, h.yerine);
     } else if (o.tur === "beklenen") {
       if (h.yerine) beklenenSiraKaydet(ben, plan.id, yerineTasi(beklenenIdleri(h.el), o.id, h.yerine));

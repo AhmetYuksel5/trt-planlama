@@ -1,3 +1,6 @@
+import { vardiyaYaz } from "../../tarih";
+import { haftaCanliGelismesi, kalemMuhabirSaati, teamAnahtari, type BagTuru } from "../../planBag";
+import { GelismeBagDugmesi } from "../nextday/Kutular";
 import { OneriyiAc } from "../oneri/OneriyiAc";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { BOS, OzelBelgesi, OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
@@ -21,9 +24,9 @@ import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kale
 import { gundemde, haftaGunleri, kararAlir, karariBekler, kalemKilitli, haftaSonu, kalemPaketParcalari, kalemMuhabirParcasi } from "../../haftalik";
 import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi, type Paket } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
-import { GelismeEkleri, KalemFormu, KararNotuFormu, KosulFormu, gelismeCikarSor, kalemGirdisi, notAdi, yerOlay } from "../haftalik/Kalem";
+import { GelismeEkleri, KalemFormu, KararNotuFormu, KosulFormu, gelismeCikarSor, kalemBagDuzeni, kalemGirdisi, notAdi, yerOlay } from "../haftalik/Kalem";
 import { AnaKonuFormu } from "../haftalik/Plan";
-import { GelismeProgrami, GelismeTeamSatirlari, IkonDugme } from "../nextday/Bolumler";
+import { GelismeProgrami, IkonDugme, gelismeTeamAdlari } from "../nextday/Bolumler";
 import { DosyaAraclari, DosyaBilgisi, HizliKalem, useDosyaPenceresi } from "../haftalik/Dosya";
 import { YzKisaltSerit } from "../../bilesenler/YzKisalt";
 import { KararNotlari } from "../haftalik/Kalem";
@@ -115,6 +118,16 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
   const yaz = (g: Partial<KalemGirdisi>) => ben && kalemKaydet(ben, hafta.id, kalemGirdisi(k, g));
   // Toplantının notları (şartlı kabulün koşulu dahil) planın çıktısında asla yok (kullanıcı); yalnız kalemin notu.
   const notlar = [k.not ?? ""].filter(Boolean);
+  const bagliCanlilar = metinGoster && !paketli ? (hafta.canlilar ?? []).filter((x) => haftaCanliGelismesi(hafta, x) === k.id) : [];
+  // Gelişmeye bağlı satır düzenlerken tutulup dışarı ya da başka gelişmeye sürüklenir (haftaSurukle.ts); çıktıda sarmal yok.
+  const bagSatiri = (tur: BagTuru, id: string, icerik: ReactNode) =>
+    duzen && ben && !paketli ? (
+      <div key={`${tur}${id}`} className="bag-satiri" {...haftaSuruklenir(tur, id, true, { tarih: k.tarih ?? "", baslikId: k.baslikId ?? "", gelismeId: k.id })}>
+        {icerik}
+      </div>
+    ) : (
+      <Fragment key={`${tur}${id}`}>{icerik}</Fragment>
+    );
   const bekliyor = karariBekler(k);
   // Gelişmede kabul ve ret yok: plandan çıkar ve not (haftalik.ts → kararAlir).
   const kararli = kararAlir(k);
@@ -135,7 +148,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
     <BelgeSatiri
       duzen={!!duzen}
       soluk={bekliyor && !tsBag}
-      ozellik={haftaSuruklenir("kalem", k.id, !!duzen && !!ben)}
+      ozellik={{ ...haftaSuruklenir("kalem", k.id, !!duzen && !!ben), ...(paketli ? {} : ({ "data-bag-gelisme": k.id } as object)) }}
       serit={
         !asil ? (
           duzen && ben && <SatirSeridi duzenle={() => duzen.ac({ tur: "kalem", mevcut: k })} ek={<>{pkgDugme}<OneriyiAc oneriId={k.oneriId} kisa /><YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} /></>} />
@@ -152,6 +165,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
             duzenle={() => duzen.ac({ tur: "kalem", mevcut: k })}
             ek={
               <>
+                {!paketli && <GelismeBagDugmesi bag={kalemBagDuzeni(ben, hafta, k, true)} id={k.id} />}
                 {pkgDugme}
                 {/* Öneriden gelen kalem: Next Day'in belge görünümündeki gibi 💡. */}
                 <OneriyiAc oneriId={k.oneriId} kisa />
@@ -216,7 +230,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
           </Satir>
         )}
         {/* Schedule paragrafın hemen altında (Next Day'deki gibi). */}
-        {metinGoster && <GelismeProgrami g={k} />}
+        {metinGoster && bagSatiri("program", "program", <GelismeProgrami g={k} />)}
         {/*
           Muhabirler Next Day'deki gibi (kullanıcı: ikinci muhabir satırın yanına
           yazılıyordu): pakette tek muhabir "YER / strap / ad"; birden çoksa paket
@@ -247,16 +261,41 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
               <p className="alt-baslik" data-kalem-muhabir-unvani>
                 {muhabirUnvani(k.muhabirler.map((id) => kisiBul(v, id)))}
               </p>
-              {k.muhabirler.map((id) => (
-                <Satir key={id} yer={k.muhabirYerleri?.[id] || sehirAr(kisiBul(v, id)?.sehir)}>
-                  {kisiAdi(id)}
-                </Satir>
-              ))}
+              {k.muhabirler.map((id) =>
+                bagSatiri(
+                  "muhabir",
+                  id,
+                  <Satir yer={k.muhabirYerleri?.[id] || sehirAr(kisiBul(v, id)?.sehir)}>
+                    {kisiAdi(id)}
+                    {!paketli && kalemMuhabirSaati(hafta, k, id) && <b> {vardiyaYaz(kalemMuhabirSaati(hafta, k, id)!)}</b>}
+                  </Satir>,
+                ),
+              )}
             </>
           )
         )}
         {/* Teams muhabirlerin altında (Next Day'deki gibi). */}
-        {metinGoster && <GelismeTeamSatirlari g={k} v={v} />}
+        {metinGoster && !!k.teams?.length && (
+          <Satir>
+            <b data-gelisme-teams>TEAMS</b>
+          </Satir>
+        )}
+        {metinGoster && (k.teams ?? []).map((x) => bagSatiri("team", teamAnahtari(x), <Satir>{gelismeTeamAdlari({ teams: [x] }, v)[0]}</Satir>))}
+        {/* Gelişmeye bağlanan canlı da altında (Next Day'deki gibi); günün "مباشر"ında da yazılı. */}
+        {bagliCanlilar.length > 0 && (
+          <Satir>
+            <b data-gelisme-live>LIVE</b>
+          </Satir>
+        )}
+        {bagliCanlilar.map((x) =>
+          bagSatiri(
+            "canli",
+            x.id,
+            <Satir yer={x.yer}>
+              {x.konu} / <b>{x.saat ? vardiyaYaz(x.saat) : "TBC"}</b>
+            </Satir>,
+          ),
+        )}
         {asil && bicimSatiri(k) && (
           <p>
             <b>

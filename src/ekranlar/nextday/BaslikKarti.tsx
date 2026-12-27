@@ -20,6 +20,7 @@ import { vardiyaYaz } from "../../tarih";
 import { useYz } from "../../yz";
 import { baslikBul, kisiBul, ozelIcerikMi, useVeri, type Kisi, type NextDayPlan, type Paket, type PlanBasligi, type Sehir } from "../../veri";
 import { paketSilinebilir, paketTbcDegisebilir, postaGorebilir, yapabilir } from "../../yetki";
+import { BagEtiketi, BaglaDugmesi, ProgramKutusu, TeamsKutusu, planBagi } from "./Kutular";
 import { CanliListesi, EkleDugmesi, GelismeListesi, IkonDugme, OncekiDugmesi, oncekiSinif } from "./Bolumler";
 import { BaslikAdiPenceresi, BaslikaKatPenceresi, BaslikOnerileri, PaketKararDugmeleri, PaketOneriBagi, SonGelismelerPenceresi, baslikOnerileri } from "./SatirIslemleri";
 import { MuhabirSecici, PaketFormu, TBC_SECIMI } from "./Formlar";
@@ -91,6 +92,11 @@ export default function BaslikKarti({
     </>
   );
 
+  // Kutular ayrı doldurulur, satırlar gelişmeye sürüklenip bağlanır (Kutular.tsx).
+  const bag = planBagi(ben ?? undefined, v, plan, pb, operasyon);
+  const muhabirler = bag.kutu!.muhabirler;
+  const muhabirGelismeleri = (id: string) => bag.gelismeler.filter((g) => g.muhabirler.some((m) => m.kisiId === id)).map((g) => g.id);
+
   const pkgHedef = paketHedefi(ben ?? undefined, pb.id, undefined, icerik);
   return (
     <>
@@ -136,7 +142,7 @@ export default function BaslikKarti({
           {(
             [
               [Newspaper, gelismeler.length, t("gelismeler")],
-              [Users, pb.muhabirler.length, t("muhabirler")],
+              [Users, muhabirler.length, t("muhabirler")],
               [Package, paketler.filter((p) => p.durum !== "iptal").length, t("mPaketler")],
               [Radio, canlilar.length, t("canliYayinlar")],
             ] as const
@@ -222,19 +228,19 @@ export default function BaslikKarti({
             <Newspaper size={14} /> {t("gelismeler")}
           </h4>
           <OzelGunOzeti plan={plan} pbId={pb.id} klasik />
-          <GelismeListesi plan={plan} gelismeler={gelismeler} duzenler={operasyon} planBaslikId={pb.id} gelismeAlti={gelismeAlti} hedef={(g) => paketHedefi(ben ?? undefined, pb.id, g.id, icerik)} paketEkle={icerik ? (g) => setPaketForm(`yeni:${g.id}`) : undefined} />
+          <GelismeListesi plan={plan} gelismeler={gelismeler} bag={bag} duzenler={operasyon} planBaslikId={pb.id} gelismeAlti={gelismeAlti} hedef={(g) => paketHedefi(ben ?? undefined, pb.id, g.id, icerik)} paketEkle={icerik ? (g) => setPaketForm(`yeni:${g.id}`) : undefined} />
           <NafizeListesi plan={plan} pbId={pb.id} />
           {operasyon && ben && (
             <HizliGelisme iz={pb.id} ekle={(yer, govde) => !!gelismeKaydet(ben, { planId: plan.id, planBaslikId: pb.id, yer, metin: govde, kaynakTuru: "ajans", kaynakAdi: "", tarih: "" })} />
           )}
         </section>
 
-        <section className="alt-alan">
+        <section className="alt-alan" data-bag-kutu="muhabir">
           <h4>
             <Users size={14} /> {t("takipEdenMuhabirler")}
           </h4>
           <div className="cipler">
-            {pb.muhabirler.map((m) => {
+            {muhabirler.map((m) => {
               const k = kisiBul(v, m.kisiId);
               return (
                 <span key={m.kisiId} {...suruklenir("muhabir", m.kisiId, pb.id, icerik && !!ben)} className={oncekiSinif(m.onceki, "cip")} title={m.onceki ? t("oncekiGunden") : undefined}>
@@ -267,6 +273,8 @@ export default function BaslikKarti({
                   ) : (
                     m.saat && <Rozet>{vardiyaYaz(m.saat)}</Rozet>
                   )}
+                  <BagEtiketi bag={bag} idler={muhabirGelismeleri(m.kisiId)} />
+                  <BaglaDugmesi bag={bag} tur="muhabir" id={m.kisiId} ad={kisiAr(k)} idler={muhabirGelismeleri(m.kisiId)} />
                   {icerik && m.onceki && <OncekiDugmesi planId={plan.id} hedef={{ muhabir: [pb.id, m.kisiId] }} />}
                   {icerik && (
                     // Not varsa simge dolu ve ipucunda notun kendisi: planlamacı açmadan görsün.
@@ -283,7 +291,7 @@ export default function BaslikKarti({
               );
             })}
           </div>
-          {pb.muhabirler.length === 0 &&
+          {muhabirler.length === 0 &&
             (pb.muhabirTbc ? (
               <Rozet ton="uyari" title={t("tbcAdi")}>
                 {TBC}
@@ -300,7 +308,7 @@ export default function BaslikKarti({
             (muhabirEkle ? (
               <div className="form ara-ust-2">
                 <MuhabirSecici
-                  tbc={!pb.muhabirler.length}
+                  tbc={!muhabirler.length}
                   deger={pb.muhabirTbc ? TBC_SECIMI : ""}
                   degistir={(id) => {
                     if (ben && (id === TBC_SECIMI || (!id && pb.muhabirTbc))) planMuhabirTbc(ben, plan.id, pb.id, !!id);
@@ -315,6 +323,7 @@ export default function BaslikKarti({
                 <LiveKutusu secili={!!pb.live} degistir={(x) => ben && planBaslikLive(ben, plan.id, pb.id, x)} />
               </div>
             ))}
+          <TeamsKutusu bag={bag} />
         </section>
 
         <section className="alt-alan" data-pkg-bolum={pb.id}>
@@ -331,11 +340,12 @@ export default function BaslikKarti({
           )}
         </section>
 
-        <section className="alt-alan">
+        <section className="alt-alan" data-bag-kutu="canli">
           <h4>
             <Radio size={14} /> {t("canliYayinlar")}
           </h4>
-          <CanliListesi plan={plan} canlilar={canlilar} duzenler={operasyon} planBaslikId={pb.id} />
+          <CanliListesi plan={plan} canlilar={canlilar} duzenler={operasyon} planBaslikId={pb.id} bag={bag} />
+          <ProgramKutusu bag={bag} />
         </section>
 
         {icerik && oneriler.length > 0 && (
@@ -353,7 +363,7 @@ export default function BaslikKarti({
     {notKisi && ben && (
       <Pencere baslik={t("muhabireNot")} alt={kisiAr(kisiBul(v, notKisi))} kapat={() => setNotKisi(null)}>
         <MuhabirNotuFormu
-          ilk={pb.muhabirler.find((m) => m.kisiId === notKisi)?.not ?? ""}
+          ilk={muhabirler.find((m) => m.kisiId === notKisi)?.not ?? ""}
           kaydet={(not) => {
             planMuhabirGuncelle(ben, plan.id, pb.id, notKisi, { not: not.trim() || undefined });
             setNotKisi(null);

@@ -1,3 +1,4 @@
+import { GelismeBagDugmesi } from "../nextday/Kutular";
 import { ct } from "../../cikti";
 import { CalendarRange, ChevronDown, History, Lightbulb, MessageSquare, NotebookPen, Pencil, Plane, Plus, Trash2, Tv, X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -15,7 +16,7 @@ import { nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
 import { AcikPencere, gunCanlilari, gunNafizeleri, type Acik as CnAcik } from "./CanliNafize";
 import { useDosyaPenceresi } from "./Dosya";
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
-import { GelismeCikar, KalemFormu, KararNotlari, KararNotuFormu, KararSecici, gelismeCikarabilir, notAdi } from "./Kalem";
+import { GelismeCikar, KalemFormu, KararNotlari, KararNotuFormu, KararSecici, gelismeCikarabilir, kalemBagDuzeni, notAdi } from "./Kalem";
 import { AnaDosyalar, AyliktanBolumu, GelenOneriler, GundemeEkle, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
 import { gunOzelGruplari, gunOzelNafizeleri, gunOzelPaketleri, gunOzelPaketYeri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
@@ -296,6 +297,7 @@ function MhDosya({
       gelismeCikarabilir(ben, hafta, k) ? (
         <>
           {ekle}
+          {duzenler && <GelismeBagDugmesi bag={kalemBagDuzeni(ben, hafta, k, true)} id={k.id} />}
           {duzenler && ikon(<Pencil size={15} />, t("duzenle"), () => setForm({ tur: "duzen", kalem: k }))}
           {ikon(<MessageSquare size={15} />, t(notAdi(k)), () => setForm({ tur: "not", kalem: k }), "data-karar-notu-ac")}
           <GelismeCikar ben={ben} hafta={hafta} kalem={k} simge />

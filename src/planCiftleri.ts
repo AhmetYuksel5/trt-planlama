@@ -1,3 +1,4 @@
+import { programKat, teamKat } from "./planBag";
 import { PLAN_DURUMLARI, type Durum, type NextDayPlan } from "./veri";
 
 /*
@@ -72,6 +73,7 @@ export const planCiftleriniBirlestir = (d: Durum): { yeni: Durum; birlesimler: P
         pbEsle.set(pb.id, basliklar[i].id);
         const eksik = pb.muhabirler.filter((m) => !basliklar[i].muhabirler.some((x) => x.kisiId === m.kisiId));
         if (eksik.length) basliklar[i] = { ...basliklar[i], muhabirler: [...basliklar[i].muhabirler, ...eksik] };
+        if (pb.teams?.length || pb.program?.length) basliklar[i] = { ...basliklar[i], teams: teamKat(basliklar[i].teams, pb.teams), program: programKat(basliklar[i].program, pb.program) };
       }
       const ekip = [...k.ekip, ...o.ekip.filter((e) => !k.ekip.some((x) => x.kisiId === e.kisiId && x.gorev === e.gorev))];
       const gorevlendirmeler = [...new Set([...k.gorevlendirmeler, ...o.gorevlendirmeler])];

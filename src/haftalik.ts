@@ -205,7 +205,17 @@ export const kalemMuhabiri = (h: Pick<HaftalikPlan, "kalemler" | "dosyaBilgileri
   const gelisme = k.gelismeKalemId ? h.kalemler.find((x) => x.id === k.gelismeKalemId) : undefined;
   if (gelisme?.muhabirler[0]) return gelisme.muhabirler[0];
   const dosya = k.baslikId ? h.dosyaBilgileri?.find((x) => x.tarih === (k.tarih ?? "") && x.baslikId === k.baslikId) : undefined;
-  return dosya?.muhabirler.length === 1 ? dosya.muhabirler[0].kisiId : undefined;
+  if (!dosya) return undefined;
+  const bagli = h.kalemler.filter((x) => (x.tarih ?? "") === dosya.tarih && x.baslikId === dosya.baslikId && gundemde(x) && x.karar !== "ret" && !kalemPaketli(x)).flatMap((x) => x.muhabirler);
+  return tekMuhabir(dosya.muhabirler.map((m) => m.kisiId), bagli);
+};
+/*
+ * Başlığın tek muhabiri: kutuda tek kişi ya da gelişmeye bağlanmamış tek kişi. Bağlananlar da kutuda durduğu için
+ * (planBag.ts) yalnız kutudakileri saymak, bir gelişmeye muhabir bağlanınca başlığın kendi muhabirini belirsiz yapardı.
+ */
+export const tekMuhabir = (kutudaki: string[], bagli: string[]): string | undefined => {
+  const bagsiz = kutudaki.filter((k) => !bagli.includes(k));
+  return kutudaki.length === 1 ? kutudaki[0] : bagsiz.length === 1 ? bagsiz[0] : undefined;
 };
 /* Gelişme satırı olan kalem: paketsiz, ya da metni olan ve bir gelişmeye bağlanmamış paketli kalem (kendi gelişmesi). */
 export const gelismeKalemi = (k: HaftalikKalem) => !kalemPaketli(k) || ((!!k.metin.trim() || !!k.baslik) && !k.gelismeKalemId);

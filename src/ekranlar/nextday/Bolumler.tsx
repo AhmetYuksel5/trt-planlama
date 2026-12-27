@@ -10,6 +10,7 @@ import { CanliKunyesi } from "../../bilesenler/Kunye";
 import { ndBaslikSecenekleri } from "../../baslikSecimi";
 import { ekipAdayi, ekipGorevAdi, ekipGorevListesi, gorevAdi } from "../../yapi";
 import { PaketMetniFormu, PaketSatiri } from "./BaslikKarti";
+import { BagEtiketi, BaglaDugmesi, BagliSatirlar, GelismeBagDugmesi, planBagi, type BagDuzeni } from "./Kutular";
 import { ArrowRightLeft, Check, ChevronDown, Package, Pencil, Plus, Trash2, X, House } from "lucide-react";
 import { Fragment, createContext, useContext, useState, type ReactNode, type HTMLAttributes, type MouseEvent } from "react";
 import { satiraNabiz } from "../../bilesenler/Etkilesim";
@@ -17,12 +18,12 @@ import { Avatar, Bos, Icerik, Pencere, Rozet, TurRozeti, icerikAlani } from "../
 import { metin, tarihYaz, useDil } from "../../dil";
 import { baslikEkle, canliSil, gelismeKaydet, kisiPlanAdi, ekipCikar, ekipEkle, ekipGuncelle, gelismeBasligaTasi, gelismeSil, hazirPaketCikar, hazirPaketEkle, oncekiOnayla, paketMetniDuzenlenebilir, stokPaketiSil, stokPaketiSilinebilir, planBaslikEkle, planGorevlendirmeCikar, planGorevlendirmeEkle, type OncekiHedef, gelismeInhouse } from "../../eylemler";
 import { GelismeHaftaNotu } from "../haftalik/Kalem";
-import { bicimEki, gelismeBicimEki, paketNotEki, adParcalari, ekipAdi, planAdiYaz, HAREKET_TURU_ADI, kisiAr, muhabirUnvani, paketYeri, satir, sehirAr } from "../../etiketler";
+import { bicimEki, gelismeBicimEki, paketNotEki, adParcalari, ekipAdi, planAdiYaz, HAREKET_TURU_ADI, kisiAr, paketYeri, satir, sehirAr } from "../../etiketler";
 import { baskaPlandaHazir, hazirSecilebilir } from "../../akis";
 import { useBen } from "../../oturum";
 import { vardiyaYaz, yerelGun } from "../../tarih";
 import { planCanliSirasi } from "../../beklenenSira";
-import { gelismeMuhabirleri, gelismeProgrami, kisiBul, ozelIcerikMi, paketBul, useVeri, type CanliYayin, type Durum, type EkipGoreviId, type Gelisme, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type PlanAdi } from "../../veri";
+import { gelismeProgrami, kisiBul, ozelIcerikMi, paketBul, useVeri, type CanliYayin, type Durum, type EkipGoreviId, type Gelisme, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type PlanAdi } from "../../veri";
 import { OneriyiAc, useOneriSimgesi } from "../oneri/OneriyiAc";
 import { useTelefon } from "../takvim/ortak";
 import { NafizeEkleDugmesi } from "./Nafize";
@@ -449,12 +450,13 @@ export function HareketBolumu({ plan, duzenler }: { plan: NextDayPlan; duzenler:
 
 /* --- 3. Canlı yayınlar ve etkinlikler (başlığa bağlı olmayanlar) --- */
 
-export function CanliListesi({ plan, canlilar, duzenler, planBaslikId }: { plan: NextDayPlan; canlilar: CanliYayin[]; duzenler: boolean; planBaslikId?: string }) {
+export function CanliListesi({ plan, canlilar, duzenler, planBaslikId, bag }: { plan: NextDayPlan; canlilar: CanliYayin[]; duzenler: boolean; planBaslikId?: string; bag?: BagDuzeni }) {
   const oneriSimgesi = useOneriSimgesi();
   const { t, ad, dil } = useDil();
   const v = useVeri();
   const ben = useBen();
   const [form, setForm] = useState<string>("");
+  const bagi = (id: string) => bag?.canlilar.flatMap((c) => (c.id === id && c.gelismeId ? [c.gelismeId] : [])) ?? [];
   return (
     <>
       {canlilar.length === 0 && form !== "yeni" && <Bos kucuk metin={t("kayitYok")} />}
@@ -485,6 +487,7 @@ export function CanliListesi({ plan, canlilar, duzenler, planBaslikId }: { plan:
                       </Rozet>
                     )}
                   </small>
+                  {bag && <BagEtiketi bag={bag} idler={bagi(c.id)} />}
                   <CanliKunyesi c={c} />
                 </div>
                 {/* Yapıldı mı (Newsdesk; muhasebe yapılanı sayar): plan kilitli olsa da işaretlenir. */}
@@ -496,6 +499,11 @@ export function CanliListesi({ plan, canlilar, duzenler, planBaslikId }: { plan:
                 {(duzenler || (oneriSimgesi && c.oneriId)) && (
                   <div className="islemler">
                     <OneriyiAc oneriId={c.oneriId} kisa />
+                    {bag && !c.ozelId && (
+                      <span className="bagla-dugmesi">
+                        <BaglaDugmesi bag={bag} tur="canli" id={c.id} ad={satir(c.yer, c.konu)} idler={bagi(c.id)} />
+                      </span>
+                    )}
                     {duzenler && c.onceki && <OncekiDugmesi planId={plan.id} hedef={{ canli: c.id }} />}
                     {duzenler && <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => setForm(c.id)} />}
                     {/* Özel yayının nafizesi yalnız özel yayından silinir (tek kayıt). */}
@@ -697,6 +705,7 @@ export function GelismeListesi({
   gelismeAlti,
   paketEkle,
   hedef,
+  bag: verilenBag,
 }: {
   plan: NextDayPlan;
   gelismeler: Gelisme[];
@@ -706,6 +715,8 @@ export function GelismeListesi({
   paketEkle?: (g: Gelisme) => void;
   /** PKG bırakma alanı (paketSurukle.ts): gelişme ve altındaki paketler. */
   hedef?: (g: Gelisme) => HTMLAttributes<HTMLDivElement>;
+  /** Kutuların bağı (Kutular.tsx); başlıksız takiplerde verilmez, burada kurulur. */
+  bag?: BagDuzeni;
 }) {
   const { t, ad, dil } = useDil();
   const v = useVeri();
@@ -713,6 +724,7 @@ export function GelismeListesi({
   const [form, setForm] = useState("");
   const [tasinan, setTasinan] = useState<Gelisme | null>(null);
   const oneriSimgesi = useOneriSimgesi();
+  const bag = verilenBag ?? planBagi(ben ?? undefined, v, plan, plan.basliklar.find((b) => b.id === planBaslikId), duzenler);
   return (
     <>
       {tasinan && <BaslikaTasiPenceresi plan={plan} gelisme={tasinan} kapat={() => setTasinan(null)} />}
@@ -722,7 +734,7 @@ export function GelismeListesi({
           <GelismeFormu key={g.id} plan={plan} planBaslikId={planBaslikId} mevcut={g} kapat={() => setForm("")} />
         ) : (
           <Fragment key={g.id}>
-          <div {...hedef?.(g)} {...suruklenir("gelisme", g.id, planBaslikId, duzenler && !!ben)} data-gelisme={g.id} className={oncekiSinif(g.onceki, "kayit")} title={g.onceki ? t("oncekiGunden") : undefined}>
+          <div {...hedef?.(g)} {...suruklenir("gelisme", g.id, planBaslikId, duzenler && !!ben)} data-gelisme={g.id} data-bag-gelisme={g.id} className={oncekiSinif(g.onceki, "kayit")} title={g.onceki ? t("oncekiGunden") : undefined}>
             <div className="kayit-bas">
               <div>
                 <Icerik blok className="kayit-metin">
@@ -739,9 +751,9 @@ export function GelismeListesi({
                   {g.ulaySot && <b data-gelisme-ulaysot-eki> ULAY+SOT</b>}
                   {g.inhouse && <b data-gelisme-inhouse-eki> INHOUSE</b>}
                 </Icerik>
-                <GelismeProgrami g={g} />
-                <GelismeMuhabirSatirlari g={g} v={v} />
-                <GelismeTeamSatirlari g={g} v={v} />
+                {bag.gelismeler.filter((x) => x.id === g.id).map((x) => (
+                  <BagliSatirlar key={x.id} bag={bag} g={x} />
+                ))}
                 {g.not && (
                   <p className="kalem-notu" dir="auto" data-gelisme-not>
                     {g.not}
@@ -758,6 +770,7 @@ export function GelismeListesi({
               {(duzenler || paketEkle || (oneriSimgesi && g.oneriId)) && (
                 <div className="islemler">
                   <OneriyiAc oneriId={g.oneriId} kisa />
+                  {duzenler && <GelismeBagDugmesi bag={bag} id={g.id} />}
                   {paketEkle && <IkonDugme ikon={<Package size={15} />} etiket={t("gelismeyePkgEkle")} onClick={() => paketEkle(g)} />}
                   {duzenler && (
                     <>
@@ -777,7 +790,7 @@ export function GelismeListesi({
               )}
             </div>
           </div>
-          {gelismeAlti && <div {...hedef?.(g)} className="gelisme-alti">{gelismeAlti(g)}</div>}
+          {gelismeAlti && <div {...hedef?.(g)} data-bag-gelisme={g.id} className="gelisme-alti">{gelismeAlti(g)}</div>}
           </Fragment>
         ),
       )}
@@ -900,25 +913,6 @@ export function GelismeTeamSatirlari({ g, v }: { g: Pick<Gelisme, "teams">; v: D
           {a}
         </Icerik>
       ))}
-    </>
-  );
-}
-
-/* Gelişmeyi özel takip eden muhabir, çıktıdaki gibi: önce unvan (المراسل / المراسلة), altında "YER / ad". */
-export function GelismeMuhabirSatirlari({ g, v, satirla }: { g: Pick<Gelisme, "muhabirler">; v: Durum; satirla?: (yer: string, ad: string, i: number) => ReactNode }) {
-  const ml = gelismeMuhabirleri(g);
-  if (!ml.length) return null;
-  const kisiler = ml.map((m) => kisiBul(v, m.kisiId));
-  return (
-    <>
-      <Icerik blok>
-        <b data-gelisme-muhabir>{muhabirUnvani(kisiler)}</b>
-      </Icerik>
-      {ml.map((m, i) => {
-        const yer = m.yer || sehirAr(kisiler[i]?.sehir);
-        const ad = kisiAr(kisiler[i]) || "?";
-        return satirla ? satirla(yer, ad, i) : <Icerik key={m.kisiId} blok>{satir(yer, ad)}</Icerik>;
-      })}
     </>
   );
 }

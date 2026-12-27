@@ -46,13 +46,17 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
   const grupX = () => p.locator(".dosya-grubu", { has: p.locator("[data-kalem='es-1']") });
 
-  // Kalemi düzenle: saat, muhabir ve yeri, Teams, Schedule.
+  // Kalemi düzenle: saat formda; muhabir ve yeri, Teams, Schedule gelişmenin "Bağla" penceresinde.
   await p.locator("[data-kalem='es-1'] .islemler button[title='Düzenle']").click();
   let form = p.locator(".dosya-grubu .form-kutu").first();
   await form.locator("[data-gelisme-saat]").fill("12:00");
   await form.locator("[data-gelisme-saat]").press("Tab");
+  await form.locator("button", { hasText: "Kaydet" }).click();
+  await p.waitForTimeout(300);
+  await p.locator("[data-gelisme-bag-dugme='es-1'] button").first().click();
+  form = p.locator("[data-gelisme-bag-formu='es-1']");
   await form.locator("select").filter({ has: p.locator("option", { hasText: "Muhabir ata" }) }).first().selectOption(ids.m1);
-  await form.locator("[data-gelisme-muhabirleri] input").first().fill("رفح");
+  await form.locator(`[data-bag-muhabir="${ids.m1}"] input:not([type=checkbox])`).fill("رفح");
   await form.locator("[data-teams-ad]").fill("فريق تجريبي");
   await form.locator("[data-teams-ekle]").click();
   await form.locator("[data-schedule-kutusu]").check();
@@ -88,11 +92,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await pen.locator("[data-dosya-muhabir-ac] button").click();
   await pen.locator("select").first().selectOption(ids.m2);
   await p.waitForTimeout(200);
-  await pen.locator("[data-dosya-muhabir-yer]").fill("غزة");
-  await pen.locator("[data-dosya-muhabir-yer]").press("Tab");
-  await pen.locator(".vardiya-girdi").fill("09:30");
-  await pen.locator(".vardiya-girdi").press("Tab");
-  await pen.locator("[data-dosya-muhabir-not]").click();
+  // Kutuda gelişmeye bağlı muhabir de var; yeni atananın satırı.
+  const cip = pen.locator(`[data-dosya-muhabir="${ids.m2}"]`);
+  await cip.locator("[data-dosya-muhabir-yer]").fill("غزة");
+  await cip.locator("[data-dosya-muhabir-yer]").press("Tab");
+  await cip.locator(".vardiya-girdi").fill("09:30");
+  await cip.locator(".vardiya-girdi").press("Tab");
+  await cip.locator("[data-dosya-muhabir-not]").click();
   await p.locator("dialog[open] [data-muhabir-not-metni]").fill("تابع المعبر");
   await p.locator("dialog[open] [data-muhabir-not-kaydet]").click();
   await pen.locator("[data-live]").check();

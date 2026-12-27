@@ -14,7 +14,7 @@ import { gelismeninKalemi, kalemMuhabiri, gundemde, haftaGunleri, kararAlir, kal
 import { BICIMLER, baslikBul, kisiBul, oneriBul, paketBul, planBul, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, sartGorur } from "../../yetki";
 import { useBen } from "../../oturum";
-import { GelismeMuhabirSatirlari, GelismeProgrami, GelismeTeamSatirlari, IkonDugme } from "../nextday/Bolumler";
+import { GelismeProgrami, GelismeTeamSatirlari, IkonDugme } from "../nextday/Bolumler";
 import { bugun, girdidenIso, vardiyaYaz, yerelGirdi } from "../../tarih";
 import { FormAlt, GelismeAlanlari, PaketAlanlari, type GelismeFormAlanlari, type PaketFormAlanlari } from "../nextday/Formlar";
 import { oneriMasaKolu } from "../../masaEtiketi";
@@ -24,6 +24,7 @@ import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { PaylasMenusu, PaylasSatirlari } from "../../bilesenler/Paylas";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { useYeniTasarim } from "../../tasarimSecimi";
+import { BagliSatirlar, GelismeBagDugmesi, haftaBagi, kalemBagi } from "../nextday/Kutular";
 import { haftaSuruklenir } from "./haftaSurukle";
 
 /*
@@ -101,17 +102,20 @@ export function KalemFormu({
   const [g, setG] = useState<GelismeFormAlanlari>({
     yer: ilkYer,
     metin: mevcut?.metin ?? ilk?.metin ?? "",
-    onerenId: mevcut?.onerenId ?? "",
     tarih: "",
     saat: mevcut?.saat ?? "",
     ulaySot: !!mevcut?.ulaySot,
     inhouse: !!mevcut?.inhouseTakip,
-    muhabirler: ilkMuhabirler.map((kisiId) => ({ kisiId, ...(mevcut?.muhabirYerleri?.[kisiId] && { yer: mevcut.muhabirYerleri[kisiId] }) })),
-    teams: mevcut?.teams ?? [],
     not: mevcut?.not ?? "",
-    schedule: !!mevcut?.program?.length,
-    program: mevcut?.program ?? [],
   });
+  /*
+   * Gelişmenin muhabiri formda değil, muhabir kutusundan bağlanır (nextday/Kutular.tsx). Burada yalnız hazır gelen
+   * (öneri, takvim) ya da PKG'den gelişmeye çevrilen kalemin muhabiri taşınır; yoksa kayıttaki son hali geçerli:
+   * form açıkken kutudan bağlanan muhabir kaydederken silinmesin.
+   */
+  const [gMuhabirler, setGMuhabirler] = useState<{ kisiId: string; yer?: string }[] | null>(mevcut ? null : ilkMuhabirler.map((kisiId) => ({ kisiId })));
+  const kayittaki = mevcut && (hafta.kalemler.find((x) => x.id === mevcut.id) ?? mevcut);
+  const gelismeMuhabirleri = gMuhabirler ?? (kayittaki?.muhabirler ?? []).map((kisiId) => ({ kisiId, yer: kayittaki?.muhabirYerleri?.[kisiId] }));
   const [gTbc, setGTbc] = useState(!!mevcut?.muhabirTbc);
   /*
    * Paketin muhabiri Next Day'deki gibi tek; yeni pakette gelişmenin ya da dosyanın tek muhabiri önden dolu
@@ -184,11 +188,8 @@ export function KalemFormu({
       kararNotu: genel.kararNotu,
       ekTalep: genel.ekTalep,
       teslimGunu: genel.teslimGunu,
-      // Paket formunda görünmeyen gelişme alanları (saat, Schedule, Teams, ekip) kayıttaki gibi gider: eski birleşik kalemde kaybolmasın.
+      // Schedule, Teams ve öneren verilmez: kayıttaki gibi kalır (kutulardan bağlanır).
       saat: g.saat,
-      program: g.schedule ? g.program : [],
-      teams: g.teams,
-      onerenId: g.onerenId,
       ulaySot: g.ulaySot,
       inhouseTakip: g.inhouse,
       ...(paketli
@@ -213,9 +214,9 @@ export function KalemFormu({
             yer: g.yer,
             // Paketsiz satırda masa yok (kullanıcı: masa yalnız paketi kimin yapacağıyla ilgili); gelişme haber olarak Next Day'e geçer.
             tur: "haber" as const,
-            muhabirler: g.muhabirler.map((m) => m.kisiId),
-            muhabirYerleri: Object.fromEntries(g.muhabirler.filter((m) => m.yer?.trim()).map((m) => [m.kisiId, m.yer!])),
-            muhabirTbc: gTbc,
+            muhabirler: gelismeMuhabirleri.map((m) => m.kisiId),
+            muhabirYerleri: Object.fromEntries(gelismeMuhabirleri.filter((m) => m.yer?.trim()).map((m) => [m.kisiId, m.yer!])),
+            muhabirTbc: gTbc && !gelismeMuhabirleri.length,
             yapimTbc: false,
             inhouse: false,
             not: g.not,
@@ -239,18 +240,19 @@ export function KalemFormu({
         ...y,
         aciklama: g.metin,
         not: g.not,
-        muhabirId: g.muhabirler[0]?.kisiId ?? y.muhabirId,
-        muhabirTbc: gTbc && !g.muhabirler.length,
-        sehir: yerS ?? kisiBul(v, g.muhabirler[0]?.kisiId)?.sehir ?? y.sehir,
+        muhabirId: gelismeMuhabirleri[0]?.kisiId ?? y.muhabirId,
+        muhabirTbc: gTbc && !gelismeMuhabirleri.length,
+        sehir: yerS ?? kisiBul(v, gelismeMuhabirleri[0]?.kisiId)?.sehir ?? y.sehir,
         diger: !!g.yer.trim() && !yerS,
         yer: yerS ? "" : g.yer.trim(),
         tur: y.tur === "haber" ? (oneriMasaKolu(v, mevcut?.oneriId) ?? y.tur) : y.tur,
       }));
       setSehirYazisi(yerS ? g.yer.trim() : "");
-      setEkMuhabirler(g.muhabirler.slice(1).map((m) => m.kisiId));
+      setEkMuhabirler(gelismeMuhabirleri.slice(1).map((m) => m.kisiId));
     } else {
       const ml = [...new Set([p.muhabirId, ...ekMuhabirler].filter(Boolean))];
-      setG((y) => ({ ...y, metin: p.aciklama, not: p.not, yer: p.diger ? p.yer : sehirYazisi, muhabirler: ml.map((kisiId) => y.muhabirler.find((m) => m.kisiId === kisiId) ?? { kisiId }) }));
+      setG((y) => ({ ...y, metin: p.aciklama, not: p.not, yer: p.diger ? p.yer : sehirYazisi }));
+      setGMuhabirler(ml.map((kisiId) => gelismeMuhabirleri.find((m) => m.kisiId === kisiId) ?? { kisiId }));
       setGTbc(p.muhabirTbc);
     }
     setGenel({ ...genel, paketIste: x });
@@ -337,6 +339,8 @@ export function KalemFormu({
         </div>
       )}
       {mevcut && !kart && yeniDosya}
+      {/* Kartın dışındaki pencerede kutular yok: bağlar buradan. */}
+      {mevcut && !kart && kayittaki && !paketli && !kalemPaketli(kayittaki) && <GelismeBagDugmesi bag={kalemBagDuzeni(ben, hafta, kayittaki, true)} id={mevcut.id} />}
       {/* Toplantının söyledikleri: hazırlıkta yok, toplantıda ya da önceden yazılmışsa var. */}
       {((hafta.durum === "toplantida" && !kart) || genel.kararNotu || genel.ekTalep) && (
         <>
@@ -404,7 +408,6 @@ export function KalemFormu({
           ust={!mevcut && oneridenAl}
           tarihAlani={gunSec}
           notAlani={<AnmaGirdisi cokSatir deger={g.not} degistir={(not) => setG((y) => ({ ...y, not }))} />}
-          tbc={mevcut?.muhabirTbc || !kart ? { secili: gTbc, degistir: setGTbc } : undefined}
           bas={ust}
           ek={ek}
           kapat={kapat}
@@ -487,6 +490,9 @@ const KARAR_DUGMELERI: { karar: Karar; ad: Anahtar; ikon: typeof Check; sinif: s
   { karar: "nextday", ad: "krNextday", ikon: CalendarClock, sinif: "dugme-ikincil" },
 ];
 
+/* Tek kalemin bağ düzeni: dosyanın kutularıyla, dosyasızda yalnız kendisi. */
+export const kalemBagDuzeni = (ben: Kisi | undefined, hafta: HaftalikPlan, k: HaftalikKalem, duzenler: boolean) => haftaBagi(ben, hafta, k.tarih ?? "", k.baslikId ?? "", duzenler, k);
+
 // satirda: dosya kartının bölümünde Next Day'in kayıt satırı gibi: bütün işlemler tek satır simge, seyrekleri "⋯" menüsünde.
 // kisayol: toplantı görünümünde karar düğmelerinde klavye rakamı (1 kabul, 2 şartlı, 3 bilgi, 4 ret).
 export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = false, satirda = false, pkgEkle }: { ben: Kisi; hafta: HaftalikPlan; kalem: HaftalikKalem; dosyaGoster?: boolean; kisayol?: boolean; satirda?: boolean; pkgEkle?: () => void }) {
@@ -510,6 +516,8 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
   const paket = paketBul(v, kalem.aktarim?.paketId);
   const dosya = baslikBul(v, kalem.baslikId);
   const oneri = oneriBul(v, kalem.oneriId);
+  // Gelişmenin muhabiri, ekibi, Schedule'u ve canlısı kutulardan bağlanır (nextday/Kutular.tsx); dosyasızda pencereden yazılır.
+  const bag = kalemPaketli(kalem) ? undefined : kalemBagDuzeni(ben, hafta, kalem, duzenler && !kisayol);
   if (duzenle) return <KalemFormu ben={ben} hafta={hafta} mevcut={kalem} kart={satirda} pkg={satirda && kalemPaketli(kalem)} kapat={() => setDuzenle(false)} />;
   const kalemNotu = kalem.not && (
     <p className="kalem-notu" dir="auto">
@@ -554,7 +562,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
               <GelismeEkleri kalem={kalem} />
             </Icerik>
           )}
-          <GelismeProgrami g={kalem} />
+          {bag ? <BagliSatirlar bag={bag} g={kalemBagi(hafta, kalem)} /> : <GelismeProgrami g={kalem} />}
           {/* Paket önerisi Next Day'deki gibi: "YER / strap / muhabir". */}
           {/* Birden çok muhabirde paket satırı "YER / strap", muhabirler altta unvanla (çıktıdaki gibi). */}
           {kalemPaketli(kalem) && (
@@ -585,8 +593,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
               </Rozet>
             </small>
           )}
-          {satirda && !kalemPaketli(kalem) && <GelismeMuhabirSatirlari g={{ muhabirler: kalem.muhabirler.map((kisiId) => ({ kisiId, yer: kalem.muhabirYerleri?.[kisiId] })) }} v={v} />}
-          {!satirda && !kalemPaketli(kalem) && kalem.muhabirler.length > 0 && (
+          {!satirda && !bag && !kalemPaketli(kalem) && kalem.muhabirler.length > 0 && (
             <small>
               {kalem.muhabirler.map((id) => {
                 const k = kisiBul(v, id);
@@ -598,7 +605,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
               })}
             </small>
           )}
-          <GelismeTeamSatirlari g={kalem} v={v} />
+          {!bag && <GelismeTeamSatirlari g={kalem} v={v} />}
           {/* Konu (olayın adı) belgedeki gibi altta, Next Day'in paket satırı gibi. */}
           {kalem.baslik && (
             <Icerik blok className="kalem-satiri">
@@ -641,6 +648,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
           {/* Kabul edilen paketin görev postası kartından (kullanıcı: toplantıdan önce de gönderilebilsin). */}
           <KalemPostaDugmesi hafta={hafta} kalem={kalem} />
           {satirda && oneri && <OneriyiAc oneriId={oneri.id} kisa />}
+          {bag && duzenler && <GelismeBagDugmesi bag={bag} id={kalem.id} />}
           {pkgEkle && duzenler && (
             <span data-gelisme-pkg-ekle={kalem.id}>
               <IkonDugme ikon={<Package size={15} />} etiket={t("gelismeyePkgEkle")} onClick={pkgEkle} />

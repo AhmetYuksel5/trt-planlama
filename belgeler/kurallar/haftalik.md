@@ -215,7 +215,7 @@
   "Gelişme ekle" (`data-dosya-gelisme-ekle`, `KalemFormu gelisme`: Strap sorulmaz) ve "Bu dosyaya
   PKG ekle" ayrı. Gün gündeminin kalemi Next Day'e geçerken paket yalnız Strap'li kalemden doğar
   (`eylemler.ts → haftaliktanAktar`, `kalemStrapPaketi`: kalemin ya da önerinin Strap'i; önce
-  muhabirli gelişme dosya adıyla paket açıyordu); gelişme gelişme olarak geçer, muhabiri başlığa.
+  muhabirli gelişme dosya adıyla paket açıyordu); gelişme gelişme olarak geçer, muhabirine bağlı.
   Stok ve programlar kalemi (günsüz) eskisi gibi paket. Test `testler/haftalik-baslik-duzeni.cjs`.
   Muhabirine görevlendirme postası gitmiş kalem Strap'siz de paketle geçer (kullanıcı: muhabir
   Weekly'de paket için görevlendirildi, Next Day'de paket çıkmadı; "Kabul edilen paketler" Strap'siz
@@ -253,7 +253,8 @@
   bilir. Next Day formuna alan eklenince Weekly'de de çıkar; kalemde karşılığı yoksa eklenir ve `haftaliktanAktar` /
   `kalemPaketiAc` / `kesinlestir` yoluyla taşınır. Bu yüzden kalemde `onerenId`, `ulaySot`, `inhouseTakip`
   (gelişmenin in-house'u; `inhouse` paketinki), `teslim`, `yayinSaati`, `slug`, `sahaGerekli`, canlıda `aciklama`,
-  `notlar`. ULAY+SOT gelişmesinin muhabiri başlığa değil gelişmesine geçer (muhasebe oradan sayar).
+  `notlar`. Gelişmenin muhabiri, Teams'i, Schedule'u ve canlısı formda değil kutulardan bağlanır (nextday.md › Kutular ve
+  aralarındaki bağ); bağlar kesinleşince Next Day'e de geçer. Dosya başka güne sürüklenince kutuları da gider.
   Karttan açılan form (`kart`) yalnız Next Day'in alanları; PKG kutusu yok, paket satırın PKG simgesinden. Günün
   "Kalem ekle"si, takvim, belge ve Modern aynı formu gün, dosya ve PKG seçimiyle açar. Paketin muhabiri ve türü tek;
   birden çok muhabirli ya da biçimli eski kalem dokunulmadıkça aynen kalır. Şehir elle seçilmedikçe kaleme yer
@@ -276,7 +277,8 @@
   (`haftaDosyaKat`: kalemler, canlı ve nafizeler, muhabirler; geçmiş kayıt kalır); dosyanın altında
   hızlı ekleme satırı (`HizliKalem`: "YER / metin" + Enter, "/" menüsü). Kalemsiz ama bilgisi olan
   dosya da görünür. Kesinleşince (`haftaliktanAktar`) dosyanın muhabirleri, TBC ve LIVE başlığa,
-  kalemin muhabiri yeriyle başlığa, saat, Schedule ve Teams gelişmeye geçer. Test
+  bağsız Teams ve Schedule başlığa; gelişmenin muhabiri yeriyle hem başlığın kutusuna hem gelişmesine, saat, Schedule
+  ve Teams gelişmeye geçer. Test
   `testler/haftalik-esit.cjs`.
 
 ### Günün canlı yayını ve nafizesi

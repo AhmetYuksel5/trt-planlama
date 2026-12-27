@@ -59,10 +59,16 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await form.locator("[data-kalem-paket-iste]").click();
   // Teams: görev elle, kişi listeden (telefonda "Diğer ayrıntılar"da).
   await p.evaluate(() => document.querySelectorAll("[data-form-ayrintilari]").forEach((x) => (x.open = true)));
-  await form.locator("[data-teams-gorev]").fill("مصور");
-  await form.locator("[data-teams-sec]").selectOption(ids.ek);
-  ok((await form.locator("[data-teams-uye]").innerText()).includes("مصور"), "Teams satırında görev");
   await kaydet(form);
+  // Teams formda değil, gelişmenin "Bağla" penceresinde.
+  const k0id = (await oku()).haftalik.find((x) => x.id === ids.hid).kalemler.find((x) => x.metin === "تطور بلا تقرير").id;
+  await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+  await p.locator(`[data-gelisme-bag-dugme="${k0id}"] button`).first().click();
+  const bf = p.locator(`[data-gelisme-bag-formu="${k0id}"]`);
+  await bf.locator("[data-teams-gorev]").fill("مصور");
+  await bf.locator("[data-teams-sec]").selectOption(ids.ek);
+  ok((await bf.locator("[data-teams-uye]").innerText()).includes("مصور"), "Teams satırında görev");
+  await bf.locator("button", { hasText: "Kaydet" }).click(); await p.waitForTimeout(300);
   let d = await oku();
   let k0 = d.haftalik.find((x) => x.id === ids.hid).kalemler.find((x) => x.metin === "تطور بلا تقرير");
   ok(k0 && k0.tur === "haber" && !k0.paketIstendi && !k0.bicimler.length, "PKG'siz satır haber, paketsiz");

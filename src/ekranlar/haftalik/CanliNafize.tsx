@@ -13,6 +13,8 @@ import { BelgeSatiri, SatirSeridi } from "../belge/Parcalar";
 import { EkleDugmesi, IkonDugme } from "../nextday/Bolumler";
 import { saatCoz, vardiyaYaz } from "../../tarih";
 import { CanliAlanlari, type CanliFormAlanlari } from "../nextday/Formlar";
+import { BagEtiketi, BaglaDugmesi, type BagDuzeni } from "../nextday/Kutular";
+import { haftaSuruklenir } from "./haftaSurukle";
 import { GunSecici } from "./Kalem";
 import { NafizeFormu, YENI_DOSYA, nafizeBasligi, nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
 
@@ -96,14 +98,14 @@ function CanliPenceresi(p: { h: HaftalikPlan; tarih: string; mevcut?: HaftaCanli
 }
 
 /* Dosyanın kartındaki canlılar: satırı ve formu Next Day'in CanliListesi gibi. */
-export function DosyaCanlilari({ ben, h, tarih, baslikId, duzenler, nafizeAc }: { ben: Kisi; h: HaftalikPlan; tarih: string; baslikId: string; duzenler: boolean; nafizeAc: () => void }) {
+export function DosyaCanlilari({ ben, h, tarih, baslikId, duzenler, nafizeAc, bag }: { bag?: BagDuzeni; ben: Kisi; h: HaftalikPlan; tarih: string; baslikId: string; duzenler: boolean; nafizeAc: () => void }) {
   const { t } = useDil();
   const [form, setForm] = useState("");
   const canlilar = gunCanlilari(h, tarih).filter((c) => c.baslikId === baslikId);
   return (
     <>
       {canlilar.length === 0 && form !== "yeni" && <p className="bos-kucuk">{t("kayitYok")}</p>}
-      {canlilar.map((c) => (form === c.id ? <HaftaCanliFormu key={c.id} h={h} tarih={tarih} mevcut={c} dosya={baslikId} kapat={() => setForm("")} /> : <CanliSatiri key={c.id} ben={ben} h={h} c={c} duzenler={duzenler} duzenle={() => setForm(c.id)} />))}
+      {canlilar.map((c) => (form === c.id ? <HaftaCanliFormu key={c.id} h={h} tarih={tarih} mevcut={c} dosya={baslikId} kapat={() => setForm("")} /> : <CanliSatiri key={c.id} ben={ben} h={h} c={c} duzenler={duzenler} duzenle={() => setForm(c.id)} bag={bag} />))}
       {duzenler && form === "yeni" && <HaftaCanliFormu h={h} tarih={tarih} dosya={baslikId} kapat={() => setForm("")} />}
       {duzenler && !form && (
         <div className="ara-ust-2 ekle-yanyana">
@@ -119,11 +121,12 @@ export function DosyaCanlilari({ ben, h, tarih, baslikId, duzenler, nafizeAc }: 
   );
 }
 
-function CanliSatiri({ ben, h, c, duzenler, duzenle }: { ben?: Kisi; h: HaftalikPlan; c: HaftaCanli; duzenler: boolean; duzenle: () => void }) {
+function CanliSatiri({ ben, h, c, duzenler, duzenle, bag }: { bag?: BagDuzeni; ben?: Kisi; h: HaftalikPlan; c: HaftaCanli; duzenler: boolean; duzenle: () => void }) {
   const { t, ad } = useDil();
   const v = useVeri();
+  const bagi = bag?.canlilar.flatMap((x) => (x.id === c.id && x.gelismeId ? [x.gelismeId] : [])) ?? [];
   return (
-    <div className="kayit" data-hf-cn={c.id} data-aktarildi={!!c.aktarim || undefined}>
+    <div className="kayit" {...(c.baslikId ? haftaSuruklenir("canli", c.id, duzenler && !c.aktarim && !!bag, { tarih: c.tarih, baslikId: c.baslikId, kutuda: true }) : {})} data-hf-cn={c.id} data-aktarildi={!!c.aktarim || undefined}>
       <div className="kayit-bas">
         <div>
           <b>
@@ -133,9 +136,15 @@ function CanliSatiri({ ben, h, c, duzenler, duzenle }: { ben?: Kisi; h: Haftalik
             {[c.aciklama, c.notlar].filter(Boolean).join(" · ")}
           </Icerik>
           <small>{c.muhabirId && <span>{ad(kisiBul(v, c.muhabirId))}</span>}</small>
+          {bag && <BagEtiketi bag={bag} idler={bagi} />}
         </div>
         {duzenler && !c.aktarim && (
           <div className="islemler">
+            {bag && (
+              <span className="bagla-dugmesi">
+                <BaglaDugmesi bag={bag} tur="canli" id={c.id} ad={satir(c.yer, c.konu)} idler={bagi} />
+              </span>
+            )}
             <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={duzenle} />
             <IkonDugme ikon={<Trash2 size={15} />} etiket={t("sil")} onClick={() => ben && confirm(t("silinsinMi")) && haftaCanliNafizeSil(ben, h.id, c.id)} />
           </div>

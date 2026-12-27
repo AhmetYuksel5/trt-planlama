@@ -387,6 +387,12 @@ export interface PlanBasligi {
   muhabirTbc?: true;
   /** Canlı yayın alınabilir: planda muhabirlerin altında "LIVE". Saati belli canlı yayın (CanliYayin) ayrı. */
   live?: true;
+  /*
+   * Hiçbir gelişmeye bağlanmamış ekip ve Schedule (kullanıcı: her kutu kendi yerinde doldurulsun, sonra sürükleyip
+   * gelişmeyle birleştirilsin). Bağlananlar gelişmenin kendisinde (Gelisme.teams, program); planBag.ts.
+   */
+  teams?: TeamUyesi[];
+  program?: ProgramSatiri[];
   /** Önceki plandan taşındı; o gün yeni eklenen başlıkta yok. */
   devir?: true;
 }
@@ -505,6 +511,12 @@ export type KaynakTuru = (typeof KAYNAK_TURLERI)[number];
  * başlığın altında; bağlı değilse çıktının sonundaki "takipler"
  * (متابعات) bölümünde duruyor.
  */
+/** Gelişmeye bağlanan muhabir; yer ve saat başlıktaki kaydından kopyalanır (planBag.ts). */
+export interface GelismeMuhabiri {
+  kisiId: string;
+  yer?: string;
+  saat?: string;
+}
 export interface Gelisme {
   id: string;
   planId: string;
@@ -521,7 +533,7 @@ export interface Gelisme {
   /** Muhabirin takibinden (متابعة) eklendiyse o takip; aynı takip aynı plana iki kez girmesin. */
   takipId?: string;
   /** Başlığın içindeki bu konuyu özel takip eden muhabirler ve o günkü yerleri; başlığın genel muhabirlerinden ayrı, paragrafın altında yazılır. Eski kayıtta düz kimlik (gelismeMuhabirleri). */
-  muhabirler?: (string | { kisiId: string; yer?: string })[];
+  muhabirler?: (string | GelismeMuhabiri)[];
   /**
    * İsteğe bağlı "Teams": gelişmede çalışan ekip; kayıtlı personel (kisiId) ya da kayıtta olmayan için elle yazılan ad,
    * elle yazılan görevle (kullanıcı: kamera, montaj…). Muhabirlerin altında "görev: ad" yazılır.
@@ -559,6 +571,8 @@ export interface CanliYayin {
   planId: string;
   /** Boşsa planın genel "canlı yayınlar ve etkinlikler" bölümünde durur. */
   planBaslikId?: string;
+  /** Bağlandığı gelişme (planBag.ts): çıktıda onun altında. Gelişme başka başlıktaysa bağ yok sayılır. */
+  gelismeId?: string;
   konu: string;
   aciklama: string;
   tarih: string;
@@ -1861,6 +1875,9 @@ export interface HaftaDosyasi {
   muhabirler: PlanMuhabiri[];
   muhabirTbc?: true;
   live?: true;
+  /** Gelişmeye bağlanmamış ekip ve Schedule (PlanBasligi'ndeki gibi). */
+  teams?: TeamUyesi[];
+  program?: ProgramSatiri[];
 }
 
 export interface HaftalikPlan {
@@ -1905,6 +1922,8 @@ export interface HaftaCanli {
   id: string;
   tarih: string;
   baslikId?: string;
+  /** Bağlandığı gelişme kalemi (CanliYayin.gelismeId'ye geçer). */
+  gelismeKalemId?: string;
   konu: string;
   yer: string;
   /** GMT "SS:DD"; boşsa çıktıda TBC. */
@@ -3333,5 +3352,5 @@ export interface ProgramSatiri {
 /* Saat sırasıyla: planlamacı satırları sonradan araya ekleyebiliyor; saatsiz satır sonda. */
 export const gelismeProgrami = (g: Pick<Gelisme, "program">): ProgramSatiri[] =>
   [...(g.program ?? [])].filter((x) => x.olay.trim()).sort((a, b) => (a.saat || "99").localeCompare(b.saat || "99"));
-export const gelismeMuhabirleri = (g: Pick<Gelisme, "muhabirler">): { kisiId: string; yer?: string }[] =>
+export const gelismeMuhabirleri = (g: Pick<Gelisme, "muhabirler">): GelismeMuhabiri[] =>
   (g.muhabirler ?? []).map((m) => (typeof m === "string" ? { kisiId: m } : m));

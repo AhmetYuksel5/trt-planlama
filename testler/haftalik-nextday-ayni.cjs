@@ -44,7 +44,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
       await p.locator(sec + " button", { hasText: dugme }).first().click();
       l.push(await alanlar(sec));
     }
-    ok(l[0].length > 5 && JSON.stringify(l[0]) === JSON.stringify(l[1]), `${dugme}: alanlar ve sırası aynı (${l[0].length})` + (JSON.stringify(l[0]) === JSON.stringify(l[1]) ? "" : JSON.stringify(l)));
+    ok(l[0].length > (dugme === "Gelişme ekle" ? 4 : 5) && JSON.stringify(l[0]) === JSON.stringify(l[1]), `${dugme}: alanlar ve sırası aynı (${l[0].length})` + (JSON.stringify(l[0]) === JSON.stringify(l[1]) ? "" : JSON.stringify(l)));
   }
   // Canlı: kartın içinde, açıklamasıyla.
   let f = p.locator(HF + " [data-hf-canli-formu]");
@@ -58,6 +58,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await f.locator("[data-gelisme-metni]").fill("تطور جديد");
   await f.locator("[data-gelisme-ulaysot]").check();
   await f.locator("[data-gelisme-inhouse]").check();
+  await f.locator("button", { hasText: "Kaydet" }).click(); await p.waitForTimeout(300);
+  // Muhabir formda değil, gelişmenin "Bağla" penceresinde.
+  const yeniId = (await oku()).haftalik.find((x) => x.id === id.h).kalemler.find((k) => k.metin === "تطور جديد").id;
+  await p.locator(`[data-gelisme-bag-dugme="${yeniId}"] button`).first().click();
+  f = p.locator(`[data-gelisme-bag-formu="${yeniId}"]`);
   await f.locator("select").filter({ has: p.locator("option", { hasText: "Muhabir ata" }) }).selectOption(id.m[2]);
   await f.locator("button", { hasText: "Kaydet" }).click(); await p.waitForTimeout(300);
   // Paket: teslim saati, yayın, slug, saha.

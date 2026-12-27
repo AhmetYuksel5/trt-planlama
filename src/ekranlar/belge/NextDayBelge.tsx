@@ -1,3 +1,5 @@
+import { bagsizMuhabirler, baslikGelismeleri, canliGelismesi, kutuMuhabirleri, teamAnahtari, type BagTuru } from "../../planBag";
+import { GelismeBagDugmesi, ProgramKutusu, TeamsKutusu, planBagi } from "../nextday/Kutular";
 import { OzelGunOzeti, ozelBasligininYayini } from "../OzelGunOzeti";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
@@ -142,6 +144,7 @@ export type NdPencere =
   | { tur: "gelisme"; planBaslikId?: string; mevcut?: Gelisme; sonra?: string }
   | { tur: "gelismeTasi"; gelisme: Gelisme }
   | { tur: "muhabirEkle"; pbId: string; sonra?: string }
+  | { tur: "kutu"; pbId: string }
   | { tur: "muhabir"; pbId: string; kisiId: string }
   | { tur: "paket"; pbId: string; mevcut?: Paket; sonra?: string; gelismeId?: string }
   | { tur: "paketMetni"; paket: Paket }
@@ -619,6 +622,46 @@ export function NextDayBelgesi({
     </section>
   );
 
+  const bagliCanlilar = (g: Gelisme) => canlilar.filter((x) => !x.ozelId && canliGelismesi([g], x) === g.id);
+  /* Gelişmenin altındaki bağlı satır: yalnız düzenlerken sarmalı, çıktı ve Word sade kalır. */
+  const bagSatiri = (tur: BagTuru, id: string, g: Gelisme, pbId: string | undefined, icerik: ReactNode) =>
+    op && ben ? (
+      <div key={`${tur}${id}`} className="bag-satiri" {...suruklenir(tur, id, pbId, true, g.id)}>
+        {icerik}
+      </div>
+    ) : (
+      <Fragment key={`${tur}${id}`}>{icerik}</Fragment>
+    );
+  /* Başlığın gelişmeye bağlanmamış ekibi ve Schedule'u, muhabirlerinin altında (gelişmedekiyle aynı biçim). */
+  const baslikEkibi = (pb: NextDayPlan["basliklar"][number]) => {
+    const satirEl = (tur: BagTuru, id: string, icerik: ReactNode) => (
+      <BelgeSatiri key={`${tur}${id}`} duzen={op} ozellik={suruklenir(tur, id, pb.id, op && !!ben)} serit={<SatirSeridi duzenle={() => ac({ tur: "kutu", pbId: pb.id })} />}>
+        {icerik}
+      </BelgeSatiri>
+    );
+    return (
+      <>
+        {!!pb.teams?.length && (
+          <p className="alt-baslik" data-baslik-teams>
+            <bdi>TEAMS</bdi>
+          </p>
+        )}
+        {(pb.teams ?? []).map((x) => satirEl("team", teamAnahtari(x), <Satir>{gelismeTeamAdlari({ teams: [x] }, v)[0]}</Satir>))}
+        {gelismeProgrami(pb).length > 0 &&
+          satirEl("program", "program", <>
+            <p className="alt-baslik" data-baslik-schedule>
+              <bdi>{c("schedule")}</bdi>
+            </p>
+            {gelismeProgrami(pb).map((x, i) => (
+              <Satir key={i} yer={x.saat || undefined}>
+                {x.olay}
+              </Satir>
+            ))}
+          </>)}
+      </>
+    );
+  };
+
   /* Gelişme satırı: başlığın altında da takiplerde de aynı; başlıkta yer yoksa öneren muhabirin şehri. */
   const gelismeSatiri = (
     g: Gelisme,
@@ -636,13 +679,13 @@ export function NextDayBelgesi({
       : [];
     // Belgede gelişme (ve altındaki PKG'ler) paket bırakma alanı; çıktıda ve Word'de yalnız Fragment.
     const Kap = ic && ben && planBaslikId ? "div" : Fragment;
-    const kapOz = Kap === "div" ? { className: "pkg-hedef", "data-pkg-hedef": g.id, ...paketHedefi(ben, planBaslikId!, g.id, true) } : {};
+    const kapOz = Kap === "div" ? { className: "pkg-hedef", "data-pkg-hedef": g.id, "data-bag-gelisme": g.id, ...paketHedefi(ben, planBaslikId!, g.id, true) } : {};
     return (
       <Kap key={g.id} {...kapOz}>
       <BelgeSatiri
         duzen={op}
         onceki={g.onceki}
-        ozellik={suruklenir("gelisme", g.id, planBaslikId, op && !!ben)}
+        ozellik={{ ...suruklenir("gelisme", g.id, planBaslikId, op && !!ben), ...({ "data-bag-gelisme": g.id } as object) }}
         serit={
           <SatirSeridi
             yukari={yukari(i, () => ben && gelismeTasi(ben, g.id, -1))}
@@ -662,6 +705,7 @@ export function NextDayBelgesi({
             ek={
               <>
                 <OneriyiAc oneriId={g.oneriId} kisa />
+                {op && <GelismeBagDugmesi bag={planBagi(ben, v, plan, plan.basliklar.find((b) => b.id === planBaslikId), true)} id={g.id} />}
                 {ic && planBaslikId && (
                   <IkonDugme
                     ikon={<Package size={15} />}
@@ -741,9 +785,9 @@ export function NextDayBelgesi({
           {/* In-house takip edilebilir: sonda kalın, ayrı başlık yok (kullanıcı). */}
           {g.inhouse && <b data-gelisme-inhouse-eki> INHOUSE</b>}
         </Satir>
-        {/* Schedule paragrafın hemen altında, saat sırasıyla; muhabirden önce, gelişmenin parçası. */}
-        {gelismeProgrami(g).length > 0 && (
-          <>
+        {/* Gelişmeye bağlı olanlar (planBag.ts): Schedule, muhabir, Teams, canlı; düzenlerken her satır tutulup taşınır. */}
+        {gelismeProgrami(g).length > 0 &&
+          bagSatiri("program", "program", g, planBaslikId, <>
             <Satir>
               <b data-schedule>{c("schedule")}</b>
             </Satir>
@@ -752,38 +796,49 @@ export function NextDayBelgesi({
                 {x.olay}
               </Satir>
             ))}
-          </>
-        )}
-        {/* Başlığın içindeki konuyu özel takip eden muhabir paragrafın hemen altında; başlığın genel muhabirleri ayrı. */}
+          </>)}
         {gelismeMuhabirleri(g).length > 0 && (
-          <>
-            <Satir>
-              <b data-gelisme-muhabir>
-                {muhabirUnvani(
-                  gelismeMuhabirleri(g).map((m) => kisiBul(v, m.kisiId)),
-                )}
-              </b>
-            </Satir>
-            {gelismeMuhabirleri(g).map((m) => (
-              <Satir
-                key={m.kisiId}
-                yer={m.yer || sehirAr(kisiBul(v, m.kisiId)?.sehir)}
-              >
-                {kisiAdi(m.kisiId)}
-              </Satir>
-            ))}
-          </>
+          <Satir>
+            <b data-gelisme-muhabir>
+              {muhabirUnvani(
+                gelismeMuhabirleri(g).map((m) => kisiBul(v, m.kisiId)),
+              )}
+            </b>
+          </Satir>
         )}
-        {gelismeTeamAdlari(g, v).length > 0 && (
-          <>
-            <Satir>
-              <b data-gelisme-teams>TEAMS</b>
-            </Satir>
-            {gelismeTeamAdlari(g, v).map((a, i) => (
-              <Satir key={i}>{a}</Satir>
-            ))}
-          </>
+        {gelismeMuhabirleri(g).map((m) =>
+          bagSatiri("muhabir", m.kisiId, g, planBaslikId,
+            <Satir yer={m.yer || sehirAr(kisiBul(v, m.kisiId)?.sehir)}>
+              {ic && planBaslikId ? (
+                <button type="button" className="belge-kisi" title={t("duzenle")} onClick={() => ac({ tur: "muhabir", pbId: planBaslikId, kisiId: m.kisiId })}>
+                  {kisiAdi(m.kisiId)}
+                </button>
+              ) : (
+                kisiAdi(m.kisiId)
+              )}
+              {m.saat && <b> {vardiyaYaz(m.saat)}</b>}
+            </Satir>,
+          ),
         )}
+        {!!g.teams?.length && (
+          <Satir>
+            <b data-gelisme-teams>TEAMS</b>
+          </Satir>
+        )}
+        {(g.teams ?? []).map((x) => bagSatiri("team", teamAnahtari(x), g, planBaslikId, <Satir>{gelismeTeamAdlari({ teams: [x] }, v)[0]}</Satir>))}
+        {planBaslikId && bagliCanlilar(g).length > 0 && (
+          <Satir>
+            <b data-gelisme-live>LIVE</b>
+          </Satir>
+        )}
+        {planBaslikId &&
+          bagliCanlilar(g).map((x) =>
+            bagSatiri("canli", x.id, g, planBaslikId,
+              <Satir yer={x.yer}>
+                <span data-baslik-canli>{x.konu}</span> / <b>{x.saatGmt ? vardiyaYaz(x.saatGmt) : "TBC"}</b>
+              </Satir>,
+            ),
+          )}
         {/* Weekly'deki sarı not gibi (HaftalikBelge): kalemden gelen not. */}
         {g.not && (
           <Satir>
@@ -881,15 +936,17 @@ export function NextDayBelgesi({
                     );
                     // Başlığa bağlı canlı yayın üstteki "مباشر"da ve başlığın altında da; okuyan haberle birlikte görsün.
                     // Özel yayının nafizesi LIVE satırında değil, özetinde yayının biçiminde (OzelGunOzeti; kullanıcı).
+                    // Gelişmeye bağlanan muhabir ve canlı o gelişmenin altında; başlıkta tekrar etmez (planBag.ts).
+                    const pbMuhabirler = bagsizMuhabirler(gelismeler, pb);
                     const pbCanli = canlilar.filter(
-                      (x) => x.planBaslikId === pb.id && !x.ozelId,
+                      (x) => x.planBaslikId === pb.id && !x.ozelId && !canliGelismesi(gelismeler, x),
                     );
                     const pbOzelNafize = canlilar.some((x) => x.planBaslikId === pb.id && x.ozelId);
                     // Çıktıda boş başlık görünmüyor; belgede görünüyor ki içine eklenebilsin.
                     if (
                       !d &&
                       !gelismeler.length &&
-                      !pb.muhabirler.length &&
+                      !pb.muhabirler.length && !pb.teams?.length && !pb.program?.length &&
                       !pb.muhabirTbc &&
                       !pb.live &&
                       !pbCanli.length &&
@@ -963,16 +1020,16 @@ export function NextDayBelgesi({
                           gelismeSatiri(g, j, gelismeler, pb.id),
                         )}
                         <NafizeBelgede plan={plan} pbId={pb.id} duzen={ic} />
-                        {pb.muhabirler.length > 0 && (
+                        {pbMuhabirler.length > 0 && (
                           <>
                             <p className="alt-baslik">
                               {c(
-                                pb.muhabirler.length > 1
+                                pbMuhabirler.length > 1
                                   ? "ciktiMuhabirler"
                                   : "ciktiMuhabir",
                               )}
                             </p>
-                            {pb.muhabirler.map((m, j) => (
+                            {pbMuhabirler.map((m, j) => (
                               <BelgeSatiri
                                 key={m.kisiId}
                                 duzen={ic}
@@ -994,7 +1051,7 @@ export function NextDayBelgesi({
                                     )}
                                     asagi={asagi(
                                       j,
-                                      pb.muhabirler.length,
+                                      pbMuhabirler.length,
                                       () =>
                                         ben &&
                                         planMuhabirTasi(
@@ -1098,6 +1155,7 @@ export function NextDayBelgesi({
                             </BelgeSatiri>
                           </>
                         )}
+                        {baslikEkibi(pb)}
                         {pbCanli.length > 0 && (
                           <>
                             <p className="alt-baslik">
@@ -1183,6 +1241,7 @@ export function NextDayBelgesi({
                         )}
                             {op && <EkleDugmesi metin={t("canliEkle")} onClick={() => ac({ tur: "canli", pbId: pb.id })} />}
 <NafizeEkleDugmesi plan={plan} planBaslikId={pb.id} />
+{op && <EkleDugmesi metin={t("teamsScheduleEkle")} onClick={() => ac({ tur: "kutu", pbId: pb.id })} />}
                             {ic && (
                               <EkleDugmesi
                                 metin={t("muhabirAta")}
@@ -1779,15 +1838,17 @@ export function NextDayBelgesi({
                 );
                 // Başlığa bağlı canlı yayın üstteki "مباشر"da ve başlığın altında da; okuyan haberle birlikte görsün.
                 // Özel yayının nafizesi LIVE satırında değil, özetinde yayının biçiminde (OzelGunOzeti; kullanıcı).
-                const pbCanli = canlilar.filter(
-                  (x) => x.planBaslikId === pb.id && !x.ozelId,
-                );
+                // Gelişmeye bağlanan muhabir ve canlı o gelişmenin altında; başlıkta tekrar etmez (planBag.ts).
+                    const pbMuhabirler = bagsizMuhabirler(gelismeler, pb);
+                    const pbCanli = canlilar.filter(
+                      (x) => x.planBaslikId === pb.id && !x.ozelId && !canliGelismesi(gelismeler, x),
+                    );
                 const pbOzelNafize = canlilar.some((x) => x.planBaslikId === pb.id && x.ozelId);
                 // Çıktıda boş başlık görünmüyor; belgede görünüyor ki içine eklenebilsin.
                 if (
                   !d &&
                   !gelismeler.length &&
-                  !pb.muhabirler.length &&
+                  !pb.muhabirler.length && !pb.teams?.length && !pb.program?.length &&
                   !pb.muhabirTbc &&
                   !pb.live &&
                   !pbCanli.length &&
@@ -1855,16 +1916,16 @@ export function NextDayBelgesi({
                       gelismeSatiri(g, j, gelismeler, pb.id),
                     )}
                     <NafizeBelgede plan={plan} pbId={pb.id} duzen={ic} />
-                    {pb.muhabirler.length > 0 && (
+                    {pbMuhabirler.length > 0 && (
                       <>
                         <p className="alt-baslik">
                           {c(
-                            pb.muhabirler.length > 1
+                            pbMuhabirler.length > 1
                               ? "ciktiMuhabirler"
                               : "ciktiMuhabir",
                           )}
                         </p>
-                        {pb.muhabirler.map((m, j) => (
+                        {pbMuhabirler.map((m, j) => (
                           <BelgeSatiri
                             key={m.kisiId}
                             duzen={ic}
@@ -1886,7 +1947,7 @@ export function NextDayBelgesi({
                                 )}
                                 asagi={asagi(
                                   j,
-                                  pb.muhabirler.length,
+                                  pbMuhabirler.length,
                                   () =>
                                     ben &&
                                     planMuhabirTasi(
@@ -1990,6 +2051,7 @@ export function NextDayBelgesi({
                         </BelgeSatiri>
                       </>
                     )}
+                    {baslikEkibi(pb)}
                     {pbCanli.length > 0 && (
                       <>
                         <p className="alt-baslik">
@@ -2069,6 +2131,7 @@ export function NextDayBelgesi({
                         )}
                         {op && <EkleDugmesi metin={t("canliEkle")} onClick={() => ac({ tur: "canli", pbId: pb.id })} />}
 <NafizeEkleDugmesi plan={plan} planBaslikId={pb.id} />
+{op && <EkleDugmesi metin={t("teamsScheduleEkle")} onClick={() => ac({ tur: "kutu", pbId: pb.id })} />}
                         {ic && (
                           <EkleDugmesi
                             metin={t("muhabirAta")}
@@ -2313,9 +2376,10 @@ function MuhabirAyari({
   kapat: () => void;
 }) {
   const { t } = useDil();
-  const m = plan.basliklar
-    .find((b) => b.id === pbId)
-    ?.muhabirler.find((x) => x.kisiId === kisiId);
+  const v = useVeri();
+  // Yalnız gelişmede yazılı muhabir (eski kayıt) de düzenlenir: kutunun listesinden.
+  const pb = plan.basliklar.find((b) => b.id === pbId);
+  const m = pb && kutuMuhabirleri(baslikGelismeleri(v, pbId), pb).find((x) => x.kisiId === kisiId);
   const [f, setF] = useState({
     saat: m?.saat ?? "",
     yer: m?.yer ?? "",
@@ -2490,6 +2554,17 @@ export function NdPencereIcerik({
           />
         </div>,
       );
+    case "kutu": {
+      // Başlığın ekibi ve Schedule'u: plan ekranının kutuları (nextday/Kutular.tsx).
+      const bag = planBagi(ben, v, plan, plan.basliklar.find((b) => b.id === p.pbId), true);
+      return pencere(
+        t("teamsScheduleEkle"),
+        <div className="form">
+          <TeamsKutusu bag={bag} />
+          <ProgramKutusu bag={bag} />
+        </div>,
+      );
+    }
     case "muhabir":
       return pencere(
         kisiAr(kisiBul(v, p.kisiId)),

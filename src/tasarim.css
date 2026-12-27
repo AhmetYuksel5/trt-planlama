@@ -6653,6 +6653,28 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 
 /* Weekly plan ekranı: gelişmeye bağlı PKG'ler gelişmesinin altında. Belge ve çıktıda girinti yok (kullanıcı), PKG başlığıyla. */
 .gelisme-grubu { display: grid; gap: 6px; }
+/* Kutular arası bağ (nextday/Kutular.tsx): bağlı satır tutulur, kutudaki satır bağlandığı gelişmeyi gösterir. */
+.bag-satiri { display: block; }
+.bag-satiri[draggable="true"], .cip[draggable="true"], .kayit[draggable="true"] { cursor: grab; }
+.bag-satiri[draggable="true"]:hover { background: var(--vurgu-sis); border-radius: var(--yaricap-kucuk, 4px); }
+.bag-etiketi { display: inline-flex; align-items: center; gap: 4px; max-inline-size: 14em; color: var(--vurgu); font-size: var(--punto-mini); }
+.bag-etiketi > svg { flex: none; }
+.bag-etiketi .icerik, .bag-etiketi > :last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bagla-dugmesi { display: inline-grid; }
+.bagla-dugmesi button { display: grid; place-items: center; inline-size: 32px; block-size: 32px; border: 0; background: none; color: var(--silik); border-radius: 50%; cursor: pointer; }
+.bagla-dugmesi button:hover { background: var(--vurgu-sis); color: var(--vurgu); }
+.cip button[data-bagla]:hover { background: var(--vurgu-sis); color: var(--vurgu); }
+/* Muhabirin satırı yer, saat ve bağıyla uzuyor: kutusunun dışına taşmasın, bağı altta kendi satırında. */
+[data-bag-kutu] .cip { flex-wrap: wrap; max-inline-size: 100%; border-radius: var(--yaricap); padding-inline: var(--ara-2); }
+[data-bag-kutu="muhabir"] > .cipler > .cip > .bag-etiketi { order: 9; flex: 1 0 100%; max-inline-size: 100%; }
+[data-bag-kutu="program"] { display: grid; gap: var(--ara-2); margin-block-start: var(--ara-3); }
+.kutu-alt-baslik { display: block; margin-block-end: var(--ara-1); font-size: var(--punto-kucuk); color: var(--silik); }
+[data-gelisme-bag-formu] .satir, [data-bag-kutu] [data-teams-uye], [data-program] .satir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); }
+[data-gelisme-bag-formu] .satir > :is(input:not([type="checkbox"]), select), [data-gelisme-bag-formu] .satir > .secim, [data-gelisme-bag-formu] .satir > span:first-child, [data-program] .satir > input:last-of-type { flex: 1 1 10em; min-inline-size: 0; }
+[data-program] .satir > button, [data-teams-uye] > button { flex: none; }
+@media (max-width: 760px) {
+  .bagla-dugmesi button { inline-size: 44px; block-size: 44px; }
+}
 .mh-satir[data-hf-gelisme-pkg] > .mh-satir-icerik { padding-inline-start: 18px; }
 
 /* Serbest belgede satır tanıma: satırın başında sistemin ne anladığı (yalnız düzenlenirken; baskı temiz kopyadan).

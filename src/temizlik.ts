@@ -181,7 +181,7 @@ export const temizle = (d: Durum, s: TemizlikSecimi): { yeni: Durum; sayilar: Te
         if (!p.basliklar.some((b) => etkilenen.has(b.id))) return p;
         const basliklar = p.basliklar
           .map((b) => (etkilenen.has(b.id) && b.muhabirler.some((m) => silinenMuhabir.has(m.kisiId) && !isVar(b.id, m.kisiId)) ? { ...b, muhabirler: b.muhabirler.filter((m) => !silinenMuhabir.has(m.kisiId) || isVar(b.id, m.kisiId)) } : b))
-          .filter((b) => !etkilenen.has(b.id) || b.muhabirler.length > 0 || b.live || b.muhabirTbc || isVar(b.id));
+          .filter((b) => !etkilenen.has(b.id) || b.muhabirler.length > 0 || !!b.teams?.length || !!b.program?.length || b.live || b.muhabirTbc || isVar(b.id));
         return { ...p, basliklar };
       }),
     };

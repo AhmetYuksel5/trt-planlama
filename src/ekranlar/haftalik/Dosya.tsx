@@ -1,3 +1,5 @@
+import { dosyaBagsizMuhabirleri, teamAnahtari } from "../../planBag";
+import { ProgramKutusu, TeamsKutusu, haftaBagi } from "../nextday/Kutular";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { Combine, Lightbulb, Radio, Sparkles, UserPlus, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -13,7 +15,7 @@ import { oneriHaftada, oneriYeri } from "../../oneriPlanlari";
 import { oneriSekmesi } from "../../oneriSekmeleri";
 import { baslikBul, kisiBul, useVeri, type Durum, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
 import { haftalikDuzenler, yapabilir } from "../../yetki";
-import { IkonDugme } from "../nextday/Bolumler";
+import { GelismeProgrami, IkonDugme, gelismeTeamAdlari } from "../nextday/Bolumler";
 import { MuhabirSecici, TBC_SECIMI } from "../nextday/Formlar";
 import { DosyaCanliNafize } from "./CanliNafize";
 import { GundemeEkle } from "./Plan";
@@ -55,8 +57,10 @@ export function DosyaBilgisi({ hafta, tarih, baslikId, belge }: { hafta: Haftali
   const kalemden = hafta.kalemler
     .filter((k) => (k.tarih ?? "") === tarih && k.baslikId === baslikId && gundemde(k) && k.karar !== "ret" && kalemPaketli(k))
     .flatMap((k) => k.muhabirler);
-  const x = { ...d, muhabirler: [...d.muhabirler, ...[...new Set(kalemden)].filter((id) => !d.muhabirler.some((m) => m.kisiId === id)).map((kisiId) => ({ kisiId, yer: undefined as string | undefined, not: undefined as string | undefined }))] };
-  if (!x.muhabirler.length && !x.muhabirTbc && !x.live) return null;
+  // Gelişmeye bağlanan muhabir o gelişmenin altında yazılı (planBag.ts), burada tekrar etmez.
+  const kendi = dosyaBagsizMuhabirleri(hafta, d);
+  const x = { ...d, muhabirler: [...kendi, ...[...new Set(kalemden)].filter((id) => !d.muhabirler.some((m) => m.kisiId === id)).map((kisiId) => ({ kisiId, yer: undefined as string | undefined, not: undefined as string | undefined }))] };
+  if (!x.muhabirler.length && !(x.muhabirTbc && !d.muhabirler.length) && !x.live && !x.teams?.length && !x.program?.length) return null;
   return (
     <div className={belge ? "dosya-bilgisi" : "kayit dosya-bilgisi"} data-dosya-bilgisi={baslikId}>
       {x.muhabirler.length > 0 && (
@@ -79,12 +83,23 @@ export function DosyaBilgisi({ hafta, tarih, baslikId, belge }: { hafta: Haftali
           ))}
         </>
       )}
-      {!x.muhabirler.length && x.muhabirTbc && (
+      {!x.muhabirler.length && !d.muhabirler.length && x.muhabirTbc && (
         <>
           <Satir belge={belge} className="alt-baslik">{c("ciktiMuhabir")}</Satir>
           <Satir belge={belge} data-tbc-satir>{TBC}</Satir>
         </>
       )}
+      {!!x.teams?.length && (
+        <>
+          <Satir belge={belge} className="alt-baslik" data-baslik-teams>
+            <bdi>TEAMS</bdi>
+          </Satir>
+          {x.teams.map((y) => (
+            <Satir belge={belge} key={teamAnahtari(y)}>{gelismeTeamAdlari({ teams: [y] }, v)[0]}</Satir>
+          ))}
+        </>
+      )}
+      <GelismeProgrami g={x} />
       {x.live && (
         <Satir belge={belge}>
           <b data-live-satir>LIVE</b>
@@ -176,6 +191,7 @@ function DosyaMuhabirPenceresi({ ben, hafta, tarih, baslikId, kapat }: { ben: Ki
   const { t, ad } = useDil();
   const v = useVeri();
   const x = haftaDosyasi(hafta, tarih, baslikId);
+  const bag = haftaBagi(ben, hafta, tarih, baslikId, true);
   const degis = (f: Parameters<typeof haftaDosyasiDegistir>[4]) => haftaDosyasiDegistir(ben, hafta.id, tarih, baslikId, f);
   return (
     <Pencere baslik={t("muhabirAta")} alt={<Icerik>{baslikBul(v, baslikId)?.ad}</Icerik>} kapat={kapat}>
@@ -213,6 +229,8 @@ function DosyaMuhabirPenceresi({ ben, hafta, tarih, baslikId, kapat }: { ben: Ki
           />
           <LiveKutusu secili={!!x.live} degistir={(b) => degis((y) => ({ ...y, live: b ? true : undefined }))} />
         </div>
+        <TeamsKutusu bag={bag} />
+        <ProgramKutusu bag={bag} />
       </div>
     </Pencere>
   );
