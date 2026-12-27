@@ -11648,6 +11648,66 @@ export const tabloHucresiKaydet = (ben: Kisi, alan: TabloAlani, deger: string, h
   });
 };
 
+/*
+ * Görevlendirme postasının tablosundan düzeltme (kullanıcı: maildeki tabloda yapılan değişiklik paketin aslında da
+ * olsun). Posta kesinleşmeden sonra gidiyor: kalem kilitli, paket doğmuş, tablonun kendi düzeltmesi
+ * (tabloHucresiKaydet) o anda kapalı. Burada aynı bilgi durduğu her kayda birlikte yazılır (öneri, kalem, paket);
+ * yoksa tablo bir şey, paket sayfası başka şey söylerdi. Yetki postayı gönderenin; posta gittiyse ya da paket
+ * bittiyse değişmez.
+ */
+const gorevTablosuKaydi = (d: Durum, ben: Kisi, haftaId: string, kalemId: string) => {
+  const h = haftaBul(d, haftaId);
+  const k = h?.kalemler.find((x) => x.id === kalemId);
+  if (!k || k.tarih || k.takdirBildirimi || !yapabilir(ben, "haftalikDuzenle")) return null;
+  const p = d.paketler.find((x) => x.haftalikKalemId === kalemId && x.durum !== "iptal");
+  if (p?.durum === "tamamlandi" || p?.takdirBildirimi) return null;
+  const o = oneriBul(d, k.oneriId);
+  return { p, o: o && oneriDuzenleyebilir(ben, o, d) ? o : undefined, onerili: !!k.oneriId };
+};
+export const gorevTablosuDuzenlenir = (ben: Kisi, haftaId: string, kalemId: string, alan: TabloAlani): boolean => {
+  const d = getir();
+  const x = gorevTablosuKaydi(d, ben, haftaId, kalemId);
+  if (!x || (x.onerili && !x.o)) return false;
+  if (alan === "teslim") return !x.p || teslimGunuBelirleyebilir(ben, x.p);
+  if (alan === "gorsel") return !!x.o;
+  // Kalemli masraf (çekim, ulaşım…) serbest metne çevrilmez; kalemler önerinin penceresinde.
+  if (alan === "masraf") return !!x.o && !x.o.masraflar?.length && !x.p?.masraflar?.length;
+  if (alan === "program") return !x.p?.programBolumu && (d.programlar ?? []).some((p) => !p.pasif);
+  return true;
+};
+export const gorevTablosuKaydet = (ben: Kisi, haftaId: string, kalemId: string, alan: TabloAlani, deger: string): boolean => {
+  if (!gorevTablosuDuzenlenir(ben, haftaId, kalemId, alan)) return false;
+  let d = getir();
+  const { p, o } = gorevTablosuKaydi(d, ben, haftaId, kalemId)!;
+  const yeni = deger.trim();
+  const bos = yeni || undefined;
+  if (alan === "teslim") {
+    if (!gecerliGun(yeni) || yeni < bugun()) return false;
+    // Doğmuş pakette kendi eylemi: muhabire yeni gün bildirilir.
+    if (p && !paketTeslimGunu(ben, p.id, yeni)) return false;
+    kaydet(kalemGuncelle(getir(), haftaId, kalemId, (x) => ({ ...x, teslimGunu: yeni })));
+    return true;
+  }
+  if (alan === "strap" && !yeni) return false;
+  if (alan === "program" && yeni && !(d.programlar ?? []).some((x) => x.id === yeni)) return false;
+  const sinir = alan === "strap" ? ONERI_SINIRI.paketBasligi : alan === "isleme" ? ONERI_SINIRI.islemeFikri : alan === "gorsel" ? ONERI_SINIRI.gorselIsleme : 120;
+  if (yeni.length > sinir) return false;
+  if (o) {
+    const g: Partial<Oneri> = alan === "strap" ? { paketBasligi: yeni } : alan === "isleme" ? { islemeFikri: bos } : alan === "gorsel" ? { gorselIsleme: bos } : alan === "masraf" ? { ekMasraf: bos } : { programId: bos };
+    const ilkHali = o.ilkHali ?? { haberBasligi: o.haberBasligi, gelisme: o.gelisme, ...(o.paketBasligi && { paketBasligi: o.paketBasligi }) };
+    d = { ...d, oneriler: d.oneriler.map((x) => (x.id === o.id ? { ...x, ilkHali, ...g } : x)) };
+    d = hareketYaz(d, { kisiId: ben.id, tip: "oneriDuzenlendi", oneriId: o.id, veri: { onceki: o.haberBasligi } });
+  }
+  // Önerisi olmayan işin işlemesi kalemin metni (satirKur), paketinki açıklaması.
+  const kg: Partial<HaftalikKalem> = alan === "strap" ? { paketBasligi: yeni } : !o && alan === "isleme" ? { metin: yeni } : !o && alan === "program" ? { programId: bos } : {};
+  if (Object.keys(kg).length) d = kalemGuncelle(d, haftaId, kalemId, (x) => ({ ...x, ...kg }));
+  const pg: Partial<Paket> =
+    !p ? {} : alan === "strap" ? { baslik: yeni } : alan === "isleme" ? (o ? (p.planIsleme && { planIsleme: bos }) || {} : { aciklama: yeni }) : alan === "gorsel" && p.planGorsel ? { planGorsel: bos } : {};
+  if (p && Object.keys(pg).length) d = paketGuncelle(d, p.id, (x) => ({ ...x, ...pg, guncelleme: simdi() }));
+  kaydet(d);
+  return true;
+};
+
 /* --- Next Day serbest belgesi (serbestBelge.ts, ekranlar/nextday/SerbestPlan.tsx) --- */
 
 /*

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { tbcKesinlestir } from "../../bilesenler/GorevlendirmeKarti";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { saatYaz, useDil, type Anahtar } from "../../dil";
-import { haftalikTakdirBildirildi, kalemTbcKaldir, kalemProgramiSec, oneriProgramiSec } from "../../eylemler";
+import { gorevTablosuDuzenlenir, gorevTablosuKaydet, haftalikTakdirBildirildi, kalemTbcKaldir, kalemProgramiSec, oneriProgramiSec } from "../../eylemler";
 import { kalemAdi, kalemYapimTbc } from "../../haftalik";
 import { GERCEK } from "../../kip";
 import { useBen } from "../../oturum";
@@ -47,6 +47,8 @@ export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok, yalniz }: { b
     eposta: (d, gonderen) => kalemTakdirEpostasi(d, d.haftalik.find((h) => h.id === hafta.id)?.kalemler.find((x) => x.id === k.id) ?? k, gonderen),
     isaretle: (b, e) => haftalikTakdirBildirildi(b, hafta.id, k.id, e),
     ...programSecimi(v, hafta.id, k),
+    // Günsüz (stok) işin postasında tablo var: hücresinden düzeltilen, paketin kaydına yazılır.
+    ...(!k.tarih && { yazici: { duzenlenir: (a) => gorevTablosuDuzenlenir(ben, hafta.id, k.id, a), kaydet: (a, x) => gorevTablosuKaydet(ben, hafta.id, k.id, a, x) } }),
   }));
   return (
     <Pencere baslik={t(yalniz ? "gpDugme" : "kabulEdilenPaketler")} kapat={kapat} genis>

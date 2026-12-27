@@ -1,3 +1,4 @@
+import { TABLO_YERI, belgeBicimli, belgeHtml, belgeMetni, metindenBelge, type PostaBelgesi, type PostaVurgusu } from "./postaBicim";
 import { ct, kalipDilde, virgul } from "./cikti";
 import { ciktiDili, ciktiYani, ciktiYonu } from "./ornekDili";
 import { muhabirAdresi, muhabirAdresleri } from "./muhabirIletisim";
@@ -205,32 +206,27 @@ export interface TakdirEpostasi {
   metin: string;
   tablo?: { html: string; metin: string };
   /** HTML gövdede biçimlenen parçalar (kurumun postasında yayın yeri renkli); basta: yalnız satır başındaki etiket. */
-  vurgular?: { metin: string; stil: string; basta?: boolean }[];
+  vurgular?: PostaVurgusu[];
+  /** Gönderirken pencerede biçimlenmiş gövde; varsa metnin yerine o gider. */
+  icerik?: PostaBelgesi;
+  /** Stok görevlendirmesinin tablodaki satırı: pencerede tablo metnin içinde çizilir ve düzeltilir. */
+  satir?: TabloSatiri;
+  /** Metne ve konuya kayıttan giren bilgiler; tabloda değişince elle düzeltilmiş metinde de yenilenir. */
+  degerler?: string[];
 }
 
-/* Gönderilecek gövde: "{tablo}" satırı düz metinde tablonun metni, HTML'de kendisi (kullanıcı: kurumun postası tablolu). */
-const TABLO_YERI = "{tablo}";
-const kacHtml = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-export const postaGovdesi = (e: Pick<TakdirEpostasi, "metin" | "tablo" | "vurgular">): { metin: string; html?: string } => {
-  if (!e.tablo && !e.vurgular?.length) return { metin: e.metin };
-  const satirlar = e.metin.split("\n");
-  // Metinde yeri silinmişse tablo sona.
-  const yer = !e.tablo || satirlar.some((x) => x.trim() === TABLO_YERI);
-  const metin = !e.tablo ? e.metin : yer ? satirlar.map((x) => (x.trim() === TABLO_YERI ? e.tablo!.metin : x)).join("\n") : `${e.metin}\n\n${e.tablo.metin}`;
-  // Kurumun postasındaki vurgular: "ملاحظة:" kırmızı, "حصراً" sarı.
-  const vurgu = (x: string) =>
-    (e.vurgular ?? []).reduce(
-      (h, v) => {
-        const [aranan, bicimli] = [kacHtml(v.metin), `<span style="${v.stil}">${kacHtml(v.metin)}</span>`];
-        if (!aranan) return h;
-        if (v.basta) return h.startsWith(aranan) ? bicimli + h.slice(aranan.length) : h;
-        return h.split(aranan).join(bicimli);
-      },
-      kacHtml(x).replace(/^ملاحظة:/, '<span style="color:#c00000">ملاحظة:</span>').replace(/حصراً/g, '<span style="background:#ffff00">حصراً</span>'),
-    );
-  const govde = satirlar.map((x) => (e.tablo && x.trim() === TABLO_YERI ? e.tablo.html : `<div>${vurgu(x) || "&nbsp;"}</div>`)).join("");
-  const html = `<div dir="${ciktiYonu()}" style="direction:${ciktiYonu()};text-align:${ciktiYani()};font-family:Arial,sans-serif;font-size:12pt;">${govde}${yer ? "" : e.tablo!.html}</div>`;
-  return { metin, html };
+/*
+ * Gönderilecek gövde: "{tablo}" satırı düz metinde tablonun metni, HTML'de kendisi (kullanıcı: kurumun postası tablolu).
+ * Pencerede biçimlenmiş gövde (`icerik`) varsa o, yoksa şablonun metni kurumun vurgularıyla (postaBicim.ts).
+ */
+export const postaGovdesi = (e: Pick<TakdirEpostasi, "metin" | "tablo" | "vurgular" | "icerik">): { metin: string; html?: string } => {
+  if (!e.tablo && !e.vurgular?.length && !(e.icerik && belgeBicimli(e.icerik))) return { metin: e.metin };
+  const belge = e.icerik ?? metindenBelge(e.metin, e.vurgular ?? [], !!e.tablo);
+  const metin = belgeMetni(belge);
+  return {
+    metin: e.tablo ? metin.split("\n").map((x) => (x.trim() === TABLO_YERI ? e.tablo!.metin : x)).join("\n") : metin,
+    html: `<div dir="${ciktiYonu()}" style="direction:${ciktiYonu()};text-align:${ciktiYani()};font-family:Arial,sans-serif;font-size:12pt;">${belgeHtml(belge, e.tablo?.html)}</div>`,
+  };
 };
 
 /*
@@ -579,7 +575,7 @@ const stokGorevi = (d: Durum, satir: TabloSatiri, m: Kisi | undefined, tur: Icer
     konu: konuDoldur(sablon.konu, a),
     // Kendi metninde tablonun yeri olmayan şablonda bilgiler kapanıştan önce.
     metin: bilgiler && !sablon.govde.includes(TABLO_YERI) ? kapanisOnune(metin, bilgiler) : metin,
-    ...(!bilgi && { tablo: postaTablosu(satir) }),
+    ...(!bilgi && { tablo: postaTablosu(satir), satir, degerler: [a.teslim, a.jiha, a.strap] }),
     vurgular: [...(bilgi ? BILGI_ETIKETLERI.map((x) => ({ metin: `${ct(x)}:`, stil: "font-weight:bold", basta: true })) : []), { metin: a.jiha, stil: JIHA_STILI(tur, satir.renk, tur === "program" || !!program) }],
   }, tur === "ekonomi" || ekonomi);
 };

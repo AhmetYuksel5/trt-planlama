@@ -1,6 +1,8 @@
+import { PostaMetni } from "../../bilesenler/PostaMetni";
+import { belgeMetni, metindenBelge, metniUygula, type PostaBelgesi, type PostaVurgusu } from "../../postaBicim";
 import { postaTaramaAcik } from "../../postaVideo";
 import { planlamaAdresleri } from "../../geriBildirim";
-import { ekonomiAdresleri, ekonomiGoreviYazisi } from "../../takdir";
+import { postaGovdesi, ekonomiAdresleri, ekonomiGoreviYazisi } from "../../takdir";
 import { TransferKartlari } from "../../bilesenler/TransferKarti";
 import { postaAdresi } from "../../girisKodu";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
@@ -726,7 +728,9 @@ export interface PostaSablonu {
   gitti?: (e: { konu: string; metin: string }) => void;
   duzenleFormu?: ReactNode;
   /** Metindeki {tablo} yerine stok görevlendirmesinin tablosu (takdir.ts → postaGovdesi): düz metin ve HTML. */
-  govde?: (metin: string) => { metin: string; html?: string };
+  govde?: (metin: string, icerik?: PostaBelgesi) => { metin: string; html?: string };
+  /** Şablonun kurum vurguları (yayın yeri, ملاحظة…): yazı alanında gideceği renkte. */
+  vurgular?: PostaVurgusu[];
 }
 
 function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { ben: Kisi; grup: string; kapat: () => void; acildi: (konuKimligi: string) => void; ilk?: { kime: string[]; konu: string; bcc?: string[]; yanitlanan?: string; konuKimligi?: string }; sablonlar?: PostaSablonu[]; secili?: string }) {
@@ -741,6 +745,9 @@ function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { 
   const [bccAcik, setBccAcik] = useState(!!ilk?.bcc?.length || !!ilkSablon?.bcc?.length);
   const [konu, setKonu] = useState(ilkSablon?.konu ?? ilk?.konu ?? "");
   const [metin, setMetin] = useState(ilkSablon?.metin ?? "");
+  // Biçimlenmiş gövde (kalın, renk, fon); şablon seçilince ve metin dışarıdan değişince düz metinden yeniden kurulur.
+  const [icerik, setIcerik] = useState<PostaBelgesi>();
+  const vurgular = sablonlar.find((x) => x.id === secilen)?.vurgular;
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const v = useVeri();
   // Ekonomi görevinin CC'si çıkarılamaz (kullanıcı: olmazsa olmaz); şablonsuz yazılan görev postasında metinden anlaşılır.
@@ -759,7 +766,7 @@ function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { 
     if (zorunlu && !zorunlu.length) return bildir(t("tkEkonomiCcYok"));
     setGonderiliyor(true);
     let alicilar = { kime, cc: tekil([...cc, ...(grup ? [grup] : [])]).filter((a) => !kime.includes(a)) };
-    const g = sablonlar.find((x) => x.id === secilen)?.govde?.(metin.trim()) ?? { metin: metin.trim() };
+    const g = sablonlar.find((x) => x.id === secilen)?.govde?.(metin.trim(), icerik) ?? postaGovdesi({ metin: metin.trim(), icerik });
     if (GERCEK) {
       const r = await postaGonder({ kime, cc, bcc, konu: konu.trim(), metin: g.metin, ...(g.html && { html: g.html }), ...(ilk?.yanitlanan && { yanitlanan: ilk.yanitlanan }) });
       setGonderiliyor(false);
@@ -820,6 +827,7 @@ function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { 
                     setSecilen(x.id);
                     setKonu(x.konu);
                     setMetin(x.metin);
+                    setIcerik(undefined);
                     if (x.cc?.length) setCc((l) => tekil([...l, ...x.cc!]));
                     if (x.bcc?.length) {
                       setBcc((l) => tekil([...l, ...x.bcc!]));
@@ -839,11 +847,28 @@ function YeniPosta({ ben, grup, kapat, acildi, ilk, sablonlar = [], secili }: { 
             ))}
           </div>
         )}
-        <label>
-          {t("postaMetin")}
-          <textarea {...icerikAlani} rows={6} value={metin} onChange={(e) => setMetin(e.target.value)} data-posta-yeni-metin />
-          <YzDuzelt metin={metin} degistir={setMetin} />
-        </label>
+        <div>
+          <div className="alan-etiket">{t("postaMetin")}</div>
+          <PostaMetni
+            metin={metin}
+            icerik={icerik}
+            vurgular={vurgular}
+            degistir={(m, b) => {
+              setMetin(m);
+              setIcerik(b);
+            }}
+            etiket={t("postaMetin")}
+            veri={{ "data-posta-yeni-metin": "" }}
+          />
+          <YzDuzelt
+            metin={metin}
+            degistir={(m) => {
+              const b = metniUygula(icerik ?? metindenBelge(metin, vurgular), m, vurgular);
+              setMetin(belgeMetni(b));
+              setIcerik(b);
+            }}
+          />
+        </div>
       </div>
       {duzenlenen && (
         <Pencere baslik={`${t("postaSablonDuzenle")} · ${duzenlenen.ad}`} kapat={() => setDuzenlenen(null)}>

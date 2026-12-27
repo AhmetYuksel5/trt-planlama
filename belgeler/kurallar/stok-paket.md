@@ -111,6 +111,7 @@
 
 ### Teklifler
 
+- Kesinleştirdikten sonra tablonun bilgileri görev postasının içindeki tablodan düzeltilir (posta-cagri.md › Mailin tablosundan düzeltme).
 - Teklifler: yalnız tablo (kullanıcı: kart ve liste görünümü kalktı; haftalık
   plan ve önerileri stoktan ayrı): Rapor önerileri tablosu (aşağıda), haftası
   `teklifHaftasi` (Perşembe toplantısının gelecek haftası, `planlananHafta`;

@@ -56,7 +56,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const satirlar = await p.locator("dialog [data-takdir-paket]").evaluateAll((l) => l.map((e) => e.getAttribute("data-takdir-paket")).sort());
   ok(satirlar.join() === "kl-bagli,kl-erken", "pencerede yalnız kabul edilen paketler: " + satirlar);
   await p.locator('dialog [data-takdir-paket="kl-bagli"] [data-takdir-onizle]').click();
-  ok((await p.locator("dialog [data-takdir-posta-metin]").inputValue()).includes("تفاصيل التطور"), "bağlı paketin postasında gelişmenin metni");
+  ok((await p.locator("dialog [data-takdir-posta-metin]").evaluate((x) => [...x.children].map((c) => (c.tagName === "P" ? c.innerText.replace(/\n$/, "") : "{tablo}")).join("\n"))).includes("تفاصيل التطور"), "bağlı paketin postasında gelişmenin metni");
   await p.keyboard.press("Escape");
 
   await git("#/haftalik/" + ids.hid);

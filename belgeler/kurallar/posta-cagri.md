@@ -579,9 +579,21 @@
   "لاتوجد" (`stokTablosu.ts → postaTablosu`); posta HTML (`postaGovdesi`: "{tablo}" satırı tablo, düz
   metinde sütun: değer; kurumun postasındaki biçimler: "ملاحظة:" kırmızı, "حصراً" sarı, metindeki yayın
   yeri haber, feature ve ekonomide kırmızı yazı, sporda yeşil, programda sarı, sabah programında
-  (tablodaki mavi satır) camgöbeği vurgu; `TakdirEpostasi.vurgular`), önizlemede metnin altında postanın
-  gidecek HTML görünümü. Adresler depoda yok,
+  (tablodaki mavi satır) camgöbeği vurgu; `TakdirEpostasi.vurgular`), tablo ve biçimler yazı alanının
+  içinde, gideceği haliyle (aşağıda, Biçimli gövde). Adresler depoda yok,
   Ayarlar'dan girilir. Test `testler/takdir-kol.cjs`.
+- Biçimli gövde (kullanıcı: mailde kalın, renk, fon gibi temel biçimler; işler karışmasın): görev postalarında ve
+  Posta'nın yeni yazışmasında metin düz kâğıtta yazılır (`bilesenler/PostaMetni.tsx`, TipTap yalnız o an yüklenir).
+  Araçlar bilerek altı tane: kalın, italik, altı çizili, yazı rengi, fon, biçimi temizle; renkler sabit beşer.
+  Belge biçimi ve postanın HTML'i `postaBicim.ts` (saf): yapıştırılan yabancı biçim ve renk postaya geçmez, HTML
+  yalnız biçim ya da tablo varsa gider. Şablon düz metin kalır, biçim o postaya özel.
+- Mailin tablosundan düzeltme (kullanıcı: tablodaki değişiklik paketin aslına da işlesin): stok görevlendirmesinde
+  tablo metnin içinde (`ekranlar/PostaTablosu.tsx`), hücreye basınca alanı açılır, `eylemler.ts →
+  gorevTablosuKaydet` öneriyi, kalemi ve paketi birlikte yazar (strap, işleme, görsel, teslim, masraf, program);
+  ayrı kopya yok, tablo kayıttan yeniden çizilir. Kesinleşince Teklifler tablosu kilitli olsa da postası
+  gitmemiş işte burası açık; posta gidince ya da paket bitince kapanır. Muhabir ve ülke buradan değişmez (posta o
+  kişiye); kalem kalem yazılmış masraf da öneriden. Elle düzeltilmiş metindeki strap, teslim günü ve yayın yeri
+  de tabloyla değişir, verilmiş biçim kalır. Tablo metinle silinmez. Test `testler/posta-bicim.cjs`.
 - Masraf her görev postasında (kullanıcı: masraf belirtilen paketin masraf miktarı postada her türlü
   yazılsın; `takdir.ts → masrafiYaz`): PKG geri bildirimi (Next Day ve Weekly'nin günlü kalemi), özel
   yayın, Ekonomi, Spor ve Programlar görevi (bilgi satırlarının içinde). Metin tablonunkiyle aynı (`stokTablosu.ts → masrafMetni`: kalem kalem, birden

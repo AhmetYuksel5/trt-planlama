@@ -82,13 +82,13 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const li = p.locator(`[data-takdir-paket="tk-${id}"]`);
     return {
       konu: await li.locator("[data-takdir-posta-konu]").inputValue(),
-      metin: await li.locator("[data-takdir-posta-metin]").inputValue(),
+      metin: await li.locator("[data-takdir-posta-metin]").evaluate((x) => [...x.children].map((c) => (c.tagName === "P" ? c.innerText.replace(/\n$/, "") : "{tablo}")).join("\n")),
       kopya: await li.locator("[data-takdir-kopyalar]").innerText().catch(() => ""),
       tablo: await li.locator("[data-takdir-tablo] td").count(),
       renk: await li.locator("[data-takdir-tablo] td").first().evaluate((x) => getComputedStyle(x).backgroundColor).catch(() => ""),
       tabloMetni: await li.locator("[data-takdir-tablo]").innerText().catch(() => ""),
       // Gidecek HTML'de biçimli parçalar: metin → arka plan / yazı rengi.
-      vurgu: await li.locator("[data-takdir-tablo] span[style]").evaluateAll((l) => l.map((x) => [x.textContent, x.style.color, x.style.backgroundColor])).catch(() => []),
+      vurgu: await li.locator("[data-takdir-posta-metin] span[style]").evaluateAll((l) => l.map((x) => [x.textContent, x.style.color, x.style.backgroundColor])).catch(() => []),
     };
   };
   const pr = await onizle("program");

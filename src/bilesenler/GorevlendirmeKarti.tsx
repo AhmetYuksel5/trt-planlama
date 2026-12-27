@@ -166,7 +166,7 @@ export function useGorevPostasi(ben: Kisi, paket: Paket, bitti?: () => void) {
       zorunluCc: e.zorunluCc,
       gitti: (x) => gorevPostasiGitti(ben, paket.id, x),
       // Ekonomi, Spor ve Programlar görevi stok görevlendirmesinin biçimleriyle (takdir.ts → masaGorevEpostasi).
-      ...(e.vurgular && { govde: (x: string) => postaGovdesi({ ...e, metin: x }) }),
+      ...(e.vurgular && { vurgular: e.vurgular, govde: (x, icerik) => postaGovdesi({ ...e, metin: x, icerik }) }),
       ...(geriBildirimSablonuDuzenler(ben) ? { duzenleFormu: <TakdirFormu ben={ben} tur={tur} /> } : {}),
     };
     pencere = <IsPostasiPenceresi ben={ben} kisi={muhabir} konu={paket.baslik} sablonlar={[sablon]} secili={sablon.id} kapat={() => (setAcik(false), bitti?.())} />;

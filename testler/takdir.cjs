@@ -38,7 +38,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(await sec("tk2").isDisabled(), "adressiz paket seçilemez");
   await p.locator('[data-takdir-paket="tk1"] [data-takdir-onizle]').click();
   const alan = (x) => p.locator(`[data-takdir-paket="tk1"] [data-takdir-posta-${x}]`);
-  const on = (await alan("konu").inputValue()) + "\n" + (await alan("metin").inputValue());
+  const on = (await alan("konu").inputValue()) + "\n" + (await alan("metin").innerText());
   ok(/^تكليف تقرير للأخبار من \S+ \| عنوان التقرير الأول/.test(on), "konu: تكليف تقرير للأخبار من ülke | strap");
   ok(on.includes("مرحبًا") && on.includes("نرجو منك") && !on.includes("الزميل"), "metin cinsiyetsiz hitap ve نرجو منك");
   ok(!on.includes("ملاحظة"), "notsuz pakette ملاحظة satırı yok");
@@ -47,7 +47,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await alan("metin").fill(on.split("\n").slice(1).join("\n") + "\nسطر مضاف للمراسل");
   ok((await p.locator('[data-takdir-paket="tk1"] [data-takdir-sifirla]').count()) === 1, "düzenlenen postada Şablona dön");
   await p.locator('[data-takdir-paket="tk1"] [data-takdir-sifirla]').click();
-  ok(!(await alan("metin").inputValue()).includes("سطر مضاف"), "Şablona dön metni geri aldı");
+  ok(!(await alan("metin").innerText()).includes("سطر مضاف"), "Şablona dön metni geri aldı");
   await alan("konu").fill("تكليف خاص بالمراسل");
   await alan("metin").fill("نص معدّل يدويًا");
   await p.locator("[data-takdir-gonder]").click();

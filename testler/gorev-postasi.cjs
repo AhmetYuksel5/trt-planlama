@@ -44,7 +44,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const dlg = p.locator("dialog[open]").last();
   ok((await dlg.locator('[data-posta-sablon="gorev-stok"][aria-pressed="true"]').count()) === 1, "stok görevlendirmesinin şablonu seçili açıldı");
   const konu = await dlg.locator("[data-posta-yeni-konu]").inputValue();
-  const metin = await dlg.locator("[data-posta-yeni-metin]").inputValue();
+  const metin = await dlg.locator("[data-posta-yeni-metin]").evaluate((x) => [...x.children].map((c) => (c.tagName === "P" ? c.innerText.replace(/\n$/, "") : "{tablo}")).join("\n"));
   ok(konu.startsWith("تكليف تقرير لبرنامج") && konu.includes("تقرير البرنامج للتجربة"), "konu stok şablonundan, programın adıyla: " + konu);
   ok(/^(الزميل العزيز|الزميلة العزيزة) /.test(metin) && metin.includes("موعد التسليم 25 نوفمبر 2026") && (!ids.program || metin.includes(`لبرنامج ${ids.program}`)), "metin: hitap, program ve teslim");
   ok(!metin.includes("{tablo}") && metin.includes("عنوان التقرير: تقرير البرنامج للتجربة") && metin.includes("التفاصيل:") && metin.includes("المكان:"), "tablo yok, yerinde bilgi satırları");
@@ -94,7 +94,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const sd = p.locator("dialog[open]").last();
   ok((await sd.locator('[data-posta-sablon="gorev-stok"][aria-pressed="true"]').count()) === 1, "Spor görevinde stok görevlendirmesi şablonu");
   const sk = await sd.locator("[data-posta-yeni-konu]").inputValue();
-  const sm = await sd.locator("[data-posta-yeni-metin]").inputValue();
+  const sm = await sd.locator("[data-posta-yeni-metin]").evaluate((x) => [...x.children].map((c) => (c.tagName === "P" ? c.innerText.replace(/\n$/, "") : "{tablo}")).join("\n"));
   ok(sk.startsWith("تكليف تقرير للرياضة من ") && sk.includes("مباراة نهائي الكأس للتجربة"), "konu stok görevlendirmesi gibi, للرياضة: " + sk);
   ok(!sm.includes("{tablo}") && sm.includes("عنوان التقرير: مباراة نهائي الكأس للتجربة"), "Spor'da da tablo yerine bilgi satırları");
   ok(sm.includes("رأي القسم:\nنوصي بالتركيز على الجماهير") && sm.indexOf("رأي القسم") < sm.lastIndexOf("تحياتي"), "birimin görüşü kapanıştan önce");
@@ -115,7 +115,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator("[data-gorev-postasi]").click(); await p.waitForTimeout(400);
   const ed = p.locator("dialog[open]").last();
   const ek = await ed.locator("[data-posta-yeni-konu]").inputValue();
-  const em = await ed.locator("[data-posta-yeni-metin]").inputValue();
+  const em = await ed.locator("[data-posta-yeni-metin]").evaluate((x) => [...x.children].map((c) => (c.tagName === "P" ? c.innerText.replace(/\n$/, "") : "{tablo}")).join("\n"));
   ok(/^تكليف تقرير للاقتصاد من \S+ \| أسعار الخبز للتجربة$/.test(ek), "Ekonomi konusu: " + ek);
   ok(em.includes("المقترح أدناه للاقتصاد") && em.includes("التفاصيل: ارتفاع أسعار الطحين") && !em.includes("{tablo}"), "Ekonomi metni bilgi satırlarıyla");
   ok((await ed.locator('[data-posta-kilitli="ekonomi@ornek.test"]').count()) === 1, "Ekonomi'nin CC'si");

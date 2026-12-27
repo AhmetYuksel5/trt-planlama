@@ -521,10 +521,11 @@ export const TON_RENGI: Record<TabloRengi, string> = { beyaz: "#ffffff", mor: "#
  * Görevlendirme postasındaki tablo (kullanıcı: kurumun stok postası; satır, sıra numarası ve başlık
  * satırı olmadan, tablodaki renginde, sağdan sola). Metin karşılığı düz metinli posta için.
  */
-const POSTA_SUTUNLARI = TABLO_SUTUNLARI.filter(([c]) => c !== "n");
+export const POSTA_SUTUNLARI = TABLO_SUTUNLARI.filter(([c]) => c !== "n");
+/* Masrafı olmayan satırda kurumun postası "لاتوجد" yazıyor. */
+export const postaSatiri = (s: TabloSatiri): TabloSatiri => (s.masraf.trim() ? s : { ...s, masraf: ct("لاتوجد") });
 export const postaTablosu = (satir: TabloSatiri): { html: string; metin: string } => {
-  // Masrafı olmayan satırda kurumun postası "لاتوجد" yazıyor.
-  const s = satir.masraf.trim() ? satir : { ...satir, masraf: ct("لاتوجد") };
+  const s = postaSatiri(satir);
   const kacis = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const hucre = `border:1px solid #000;padding:4px 6px;vertical-align:middle;text-align:${ciktiYani()};white-space:pre-wrap;font-family:Arial,sans-serif;font-size:11pt;background:${TON_RENGI[s.renk]};`;
   const html = `<table dir="${ciktiYonu()}" style="border-collapse:collapse;direction:${ciktiYonu()};"><tr>${POSTA_SUTUNLARI.map(([c]) => `<td style="${hucre}${c === "teslim" ? "text-align:center;" : ""}">${kacis(hucreMetni(s, c, 1))}</td>`).join("")}</tr></table>`;

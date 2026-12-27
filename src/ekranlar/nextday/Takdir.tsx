@@ -1,3 +1,6 @@
+import { PostaMetni } from "../../bilesenler/PostaMetni";
+import { belgeMetni, belgedeDegistir, metindenBelge, metniUygula, type PostaBelgesi } from "../../postaBicim";
+import { PostaTablosu, type HucreYazici } from "../PostaTablosu";
 import { ciktiDili } from "../../ornekDili";
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Loader2, Lock, MailCheck, Pencil, Send } from "lucide-react";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
@@ -62,6 +65,8 @@ export interface TakdirSatiri {
   isaretle: (ben: Kisi, e?: TakdirEpostasi) => boolean;
   /** Masa program, program belli değil: postanın CC'si ve metni için program sorulur (seçim öneriye yazılır). */
   programSec?: (ben: Kisi, programId: string) => boolean;
+  /** Stok görevlendirmesinin tablosundan paketin aslını düzelten (PostaTablosu.tsx). */
+  yazici?: HucreYazici;
 }
 
 /*
@@ -85,8 +90,29 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir", o
    * Postanın elle düzeltilmiş konu ve metni (kullanıcı: görevlendirmede şablondan gelen metin
    * o postaya özel değişebilsin). Yalnız bu postaya; şablon değişmez. Gönderim ve izin metni bunu alır.
    */
-  const [elle, setElle] = useState<Record<string, { konu: string; metin: string }>>({});
+  const [elle, setElle] = useState<Record<string, { konu?: string; metin?: string; icerik?: PostaBelgesi }>>({});
   const postasi = (p: TakdirSatiri, d: Durum): TakdirEpostasi => ({ ...p.eposta(d, ben), ...elle[p.id] });
+  /*
+   * Tablodan düzeltince konu ve metin de kayıttan yenilenir. Elle düzeltilmiş metin yenilenmez, yalnız içindeki eski
+   * bilgi (teslim günü, yayın yeri, strap) yenisiyle değişir: tabloda bir gün, metinde başka gün yazmasın.
+   */
+  const yazici = (p: TakdirSatiri): HucreYazici | undefined =>
+    p.yazici && {
+      duzenlenir: p.yazici.duzenlenir,
+      kaydet: (alan, deger) => {
+        const once = p.eposta(getir(), ben).degerler ?? [];
+        if (!p.yazici!.kaydet(alan, deger)) return false;
+        const sonra = p.eposta(getir(), ben).degerler ?? [];
+        setElle((x) => {
+          const y = x[p.id];
+          if (!y) return x;
+          const degis = <T,>(ilk: T, f: (a: T, eski: string, yeni: string) => T) => once.reduce((a, eski, i) => (eski && eski !== sonra[i] ? f(a, eski, sonra[i] ?? "") : a), ilk);
+          const icerik = y.icerik && degis(y.icerik, belgedeDegistir);
+          return { ...x, [p.id]: { ...y, ...(y.konu !== undefined && { konu: degis(y.konu, (a, e, n) => a.split(e).join(n)) }), ...(icerik && { icerik, metin: belgeMetni(icerik) }) } };
+        });
+        return true;
+      },
+    };
   const secilebilir = satirlar.filter((p) => adresi(p.muhabirId));
   const gidecek = satirlar.filter((p) => secili.has(p.id) && adresi(p.muhabirId));
 
@@ -144,11 +170,7 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir", o
           const e = acik === p.id ? postasi(p, v) : null;
           // Gönderilmemiş ve yetkiliyse önizleme yazı alanı; şablondan gelen metin bu postaya özel değişir.
           const duzenlenir = yetkili && !p.gitti && !!adres && !mesgul;
-          const yaz = (alan: "konu" | "metin", deger: string) =>
-            setElle((x) => {
-              const once = x[p.id] ?? { konu: e?.konu ?? "", metin: e?.metin ?? "" };
-              return { ...x, [p.id]: { ...once, [alan]: deger } };
-            });
+          const yaz = (g: { konu?: string; metin?: string; icerik?: PostaBelgesi }) => setElle((x) => ({ ...x, [p.id]: { ...x[p.id], ...g } }));
           return (
             <li key={p.id} data-takdir-paket={p.id}>
               <label className="takdir-sec">
@@ -187,21 +209,26 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir", o
                       {...icerikAlani}
                       className="girdi takdir-konu"
                       value={e.konu}
-                      onChange={(x) => yaz("konu", x.target.value)}
+                      onChange={(x) => yaz({ konu: x.target.value })}
                       aria-label={t("konu")}
                       data-takdir-posta-konu
                     />
-                    <textarea
-                      {...icerikAlani}
-                      className="girdi takdir-metin"
-                      rows={Math.min(18, Math.max(6, e.metin.split("\n").length + 1))}
-                      value={e.metin}
-                      onChange={(x) => yaz("metin", x.target.value)}
-                      aria-label={t("postaMetin")}
-                      data-takdir-posta-metin
+                    <PostaMetni
+                      metin={e.metin}
+                      icerik={e.icerik}
+                      vurgular={e.tablo || e.vurgular ? (e.vurgular ?? []) : undefined}
+                      degistir={(metin, icerik) => yaz({ metin, icerik })}
+                      tablo={e.satir && <PostaTablosu satir={e.satir} yazici={yazici(p)} />}
+                      etiket={t("postaMetin")}
+                      veri={{ "data-takdir-posta-metin": "" }}
                     />
-                    <YzDuzelt metin={e.metin} degistir={(m) => yaz("metin", m)} />
-                    <PostaTablosu e={e} />
+                    <YzDuzelt
+                      metin={e.metin}
+                      degistir={(m) => {
+                        const icerik = metniUygula(e.icerik ?? metindenBelge(e.metin, e.vurgular, !!e.tablo), m, e.vurgular);
+                        yaz({ metin: belgeMetni(icerik), icerik });
+                      }}
+                    />
                     {elle[p.id] && (
                       <div className="takdir-duzen-alt">
                         <Rozet ton="bilgi">{t("tkDuzenlendi")}</Rozet>
@@ -227,8 +254,8 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir", o
                     <div className="takdir-onizleme" data-takdir-onizleme>
                       <PostaKopyalari e={e} grup={grup} />
                       <Icerik blok className="takdir-konu">{e.konu}</Icerik>
-                      <Icerik blok className="takdir-metin">{e.metin}</Icerik>
-                      <PostaTablosu e={e} />
+                      {/* Gidecek hali; şablon metni kurumun vurguları ve tablosuyla. */}
+                      <PostaMetni metin={e.metin} vurgular={e.vurgular} degistir={() => undefined} tablo={e.satir && <PostaTablosu satir={e.satir} />} etiket={t("postaMetin")} devre />
                     </div>
                   )
                 )}
@@ -306,13 +333,4 @@ function PostaKopyalari({ e, grup }: { e: TakdirEpostasi; grup: string }) {
       {e.bcc.length > 0 && satir(t("postaBcc"), e.bcc, "data-takdir-onizleme-bcc")}
     </div>
   );
-}
-
-/*
- * Stok görevlendirmesinin gidecek hali (kullanıcı: kurumun postası tablolu ve renkli): metnin altında
- * HTML görünüm; "{tablo}" satırında tablo, yayın yeri, ملاحظة ve حصراً biçimli. Kaçışlı HTML (takdir.ts → postaGovdesi).
- */
-function PostaTablosu({ e }: { e: TakdirEpostasi }) {
-  if (!e.tablo) return null;
-  return <div className="takdir-tablo" data-takdir-tablo dangerouslySetInnerHTML={{ __html: postaGovdesi(e).html ?? "" }} />;
 }

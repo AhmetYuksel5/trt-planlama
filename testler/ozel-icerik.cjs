@@ -68,9 +68,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const pf = p.locator("[data-posta-yeni]");
   await pf.waitFor();
   ok((await pf.locator('[data-posta-sablon="ozel-gorev"]').count()) === 1, "posta penceresinde şablon seçeneği");
-  ok((await pf.locator("[data-posta-yeni-metin]").inputValue()) === "", "şablon seçilmeden gövde boş");
+  ok((await pf.locator("[data-posta-yeni-metin]").evaluate((x) => [...x.children].map((c) => (c.tagName === "P" ? c.innerText.replace(/\n$/, "") : "{tablo}")).join("\n"))) === "", "şablon seçilmeden gövde boş");
   await pf.locator('[data-posta-sablon="ozel-gorev"]').click();
-  ok((await pf.locator("[data-posta-yeni-konu]").inputValue()).includes("تغطية تجريبية") && (await pf.locator("[data-posta-yeni-metin]").inputValue()).length > 20, "şablon konu ve gövdeyi doldurdu");
+  ok((await pf.locator("[data-posta-yeni-konu]").inputValue()).includes("تغطية تجريبية") && (await pf.locator("[data-posta-yeni-metin]").evaluate((x) => [...x.children].map((c) => (c.tagName === "P" ? c.innerText.replace(/\n$/, "") : "{tablo}")).join("\n"))).length > 20, "şablon konu ve gövdeyi doldurdu");
   // Şablonu buradan düzenle: pencere Ayarlar'daki formu açar.
   await pf.locator('[data-posta-sablon-duzenle="ozel-gorev"]').click();
   ok((await p.locator('[data-takdir-sablonu="ozel"]').count()) === 1, "şablonu düzenleme formu posta penceresinden");
