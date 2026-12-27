@@ -54,7 +54,7 @@ const ACIL = /^[\s"'«#|:.\-–—]*(خبر\s+)?(عاجل|breaking|son dakika)[\
 // Kişinin aynı habere eklediği cümle: yeni haber değil, öncekinin devamı.
 const DEVAM = /^(و(أ|ا)?(ضاف|شار|وضح|كد)|وقال|وتابع|وذكر|وبحسب|وأفاد|كما |من جهته|من جانبه|من جهتها|يذكر أن|يُذكر أن|يشار إلى)/;
 // Haber değil iş konuşması: soru, rica, dosya bildirimi.
-const KOORDINASYON = /(هل يمكن|هل من|ممكن|الرجاء|أرجو|ارجو|يرجى|برجاء|من فضلك|تم رفع|تم إرسال|تم ارسال|المادة جاهزة|رابط المادة|أرسلت|ارسلت|سأرسل|جدول الغد|شكرا|شكراً|تمام)/;
+export const KOORDINASYON = /(هل يمكن|هل من|ممكن|الرجاء|أرجو|ارجو|يرجى|برجاء|من فضلك|تم رفع|تم إرسال|تم ارسال|المادة جاهزة|رابط المادة|أرسلت|ارسلت|سأرسل|جدول الغد|شكرا|شكراً|تمام)/;
 const EMOJI = /^[\s\p{Extended_Pictographic}\uFE0F\u200D\u200E\u200F•▪▫◾◽🔴🔹-]+/u;
 
 /* WhatsApp'ın biçim işaretleri (*kalın*, _eğik_), başlangıçtaki simge, selam ve "عاجل" haberin metni değil. */
@@ -77,7 +77,7 @@ export const haberMetni = (ham: string): { metin: string; acil: boolean } => {
   return { metin: m, acil };
 };
 
-const baglantisiz = (m: string) => m.replace(/https?:\/\/\S+/g, " ").trim();
+export const baglantisiz = (m: string) => m.replace(/https?:\/\/\S+/g, " ").trim();
 const sozcuk = (m: string) => m.split(/\s+/).filter(Boolean).length;
 
 /** Metin haber mi: bağlantı dışında en az altı sözcük; kısa soru, rica ve dosya bildirimi değil. */

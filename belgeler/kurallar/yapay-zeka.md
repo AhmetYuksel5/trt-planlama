@@ -183,6 +183,19 @@
   `ozelMaddeEkle`, `ozelOnayla`. Boş panelde "seni bekleyenler" çipleri (`Asistan.tsx → Bekleyenler`,
   sayılar `planlamaKararlari.ts`'ten; basınca soru olarak gider). Uzun ya da çok turlu istekte effort
   medium (`worker/src/asistan.ts → derinMi`), max_tokens 8000. Test `testler/asistan-guclu.cjs`.
+
+  **Muhabir hatları** (kullanıcı: asistan hatları çok iyi takip edebilsin, analiz edebilsin): dört okuma aracı,
+  WhatsApp sayfasını görebilene. `hatHaberleri` (dönemdeki haberler, planda mı, gündemde kaç kaynak; `yeni: true` son
+  bakıştan beri, işaret tarayıcıda, on dakika içindeki sorular aynı andan sayar), `hatHaberi` (bütün gelişmeleri,
+  plana hazır metin), `hatAnalizi` (sayılar önceki eşit dönemle; ülke, tema, muhabir, planda olmayan, gündemde
+  olmayan, dönemde yazmayan muhabir, altı saat yanıtsız görünen soru), `hatMesajlari` (ham mesaj). Sayıları kod
+  hesaplar (`src/waAnaliz.ts`, haberin tanımı `waHaber.ts`), model yorumlar: yönerge dayanağını (muhabir, saat)
+  yazmayı, tek kaynağı söylemeyi, veride olmayan artışı söylememeyi ister. Önceki dönem 30 günlük saklama sınırını
+  aşıyorsa karşılaştırma yok. Bot kopuksa ya da sunucu yanıt vermediyse sonuçta `uyarilar`: mesaj gelmemesi haber
+  yok demek değil. Mesajdaki telefon ve e-posta modele gitmez (`kisiselsiz`), kayıtsız gönderenin yalnız adı gider.
+  Sonuç 12 000 karaktere sığdırılır, kalanı `atla` ile. Planda ve gündem eşlemesi ülkesi farklı olayı saymaz.
+  Kapı sınırı aşan konuşmada önce eski araç sonuçlarını kısaltır, kişinin sorusu kalır. Boş panelde iki çip. Haberi
+  plana `gelismeEkle` muhabirin adına ekler (`muhabirId`). Test `testler/asistan-hat.cjs`.
   Weekly kalemi Next Day gelişmesinin alanlarıyla (`kalemEkle`: saat, Teams virgülle, Schedule satır
   satır "SS:DD olay") ve günün dosyasına muhabir, yer, not, TBC, LIVE (`haftaDosyaMuhabiri`).
   Kişi adı eşleştirme (kullanıcı: sesle "Neciye" dedi, "Veciye" demek istiyordu; hem yazarak hem sesle

@@ -97,6 +97,55 @@ export function useWaMesajlari(gun: number, etkin = true): WhatsAppMesaji[] | nu
   return l;
 }
 
+/*
+ * Asistanın okuması (waAnaliz.ts): dinleyici soru sorulunca açılır, on dakika sorulmayınca kapanır; arka arkaya
+ * sorular aynı mesajlardan yanıtlanır ve arada gelen mesaj da görünür. `eksik`: sunucu yanıt vermedi, yalnız önbellek.
+ */
+const BEKLEME = 10 * 60_000;
+let acikOkuma: { gun: number; l: WhatsAppMesaji[]; hazir: Promise<boolean>; birak: () => void; kapat: ReturnType<typeof setTimeout> } | null = null;
+export const waMesajlariOku = async (gun: number): Promise<{ mesajlar: WhatsAppMesaji[]; eksik: boolean }> => {
+  if (window.__waMesajlari) return { mesajlar: window.__waMesajlari, eksik: false };
+  if (!GERCEK) return { mesajlar: demoMesajlari(getir().kisiler), eksik: false };
+  if (!acikOkuma || acikOkuma.gun < gun) {
+    acikOkuma?.birak();
+    clearTimeout(acikOkuma?.kapat);
+    const f = await firebaseYukle();
+    const yeni = { gun, l: [] as WhatsAppMesaji[], hazir: Promise.resolve(false), birak: () => {}, kapat: undefined as unknown as ReturnType<typeof setTimeout> };
+    yeni.hazir = new Promise<boolean>((bit) => {
+      yeni.birak = f.waMesajlariDinle(gun, (l) => (yeni.l = l), bit);
+      setTimeout(() => bit(false), 12_000);
+    });
+    acikOkuma = yeni;
+  }
+  const o = acikOkuma;
+  clearTimeout(o.kapat);
+  o.kapat = setTimeout(() => {
+    o.birak();
+    if (acikOkuma === o) acikOkuma = null;
+  }, BEKLEME);
+  const geldi = await o.hazir;
+  // Yanıt gelmediyse sonraki soru yeniden denesin.
+  if (!geldi && acikOkuma === o) {
+    clearTimeout(o.kapat);
+    o.birak();
+    acikOkuma = null;
+  }
+  return { mesajlar: o.l, eksik: !geldi };
+};
+
+/** Botun durumu bir kez: mesaj gelmiyorsa asistan "haber yok" demesin. */
+export const waDurumOku = async (): Promise<WaDurum | null> => {
+  if (!GERCEK) return { nabiz: { ts: new Date().toISOString(), durum: "bagli", sonCanli: new Date().toISOString() }, gruplar: GRUPLAR };
+  const f = await firebaseYukle();
+  return new Promise((bit) => {
+    const birak = f.waDurumDinle((d) => {
+      bit(d);
+      setTimeout(() => birak(), 0);
+    });
+    setTimeout(() => bit(null), 6000);
+  });
+};
+
 /* undefined: yükleniyor; null: bot hiç yazmamış. */
 export function useWaDurum(): WaDurum | null | undefined {
   const [d, setD] = useState<WaDurum | null | undefined>(undefined);

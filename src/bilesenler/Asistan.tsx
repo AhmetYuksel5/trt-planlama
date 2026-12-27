@@ -13,7 +13,7 @@ import type { Anahtar } from "../dil";
 import { useAsistanPenceresi } from "../asistan/pencere";
 import { ImlaPenceresi } from "./YzImla";
 import { PlanGonderPenceresi } from "./PlanGonder";
-import { kisitliKisi } from "../yetki";
+import { kisitliKisi, sayfaGorebilir } from "../yetki";
 import { git } from "../yol";
 import { useYz } from "../yz";
 
@@ -325,7 +325,8 @@ function Bekleyenler({ d, ben, sor }: { d: Durum; ben: Kisi; sor: (m: string) =>
   const { t } = useDil();
   const k = kararlariGetir(d, ben);
   const l = CIPLER.map((c) => ({ ...c, n: c.sayi(k) })).filter((c) => c.n > 0);
-  if (!l.length) return null;
+  const hat = sayfaGorebilir(ben, "whatsapp");
+  if (!l.length && !hat) return null;
   return (
     <div className="asistan-cipler" data-asistan-bekleyenler>
       {l.map((c) => (
@@ -333,6 +334,13 @@ function Bekleyenler({ d, ben, sor }: { d: Durum; ben: Kisi; sor: (m: string) =>
           {t(c.ad, { n: c.n })}
         </button>
       ))}
+      {/* Muhabir hatları (kullanıcı: asistan hatları takip etsin, analiz etsin); sayı yazmaz, sayım mesaj okutur. */}
+      {hat &&
+        (["asCipHatYeni", "asCipHatAnaliz"] as const).map((a) => (
+          <button key={a} type="button" className="asistan-cip" onClick={() => sor(t(`${a}Soru`))} data-asistan-cip={a}>
+            {t(a)}
+          </button>
+        ))}
     </div>
   );
 }

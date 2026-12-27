@@ -132,4 +132,8 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
     kanal WhatsApp; "Metni kopyala" "yer / metin". Açık planda varsa "Planda" yazar.
   - Test `testler/wa-haber.cjs`.
 
+- Mesaj önbelleği: tarayıcı yalnız yeni mesajı okur; önbelleğin nereye kadar geri gittiği `trt-planlama-wa-kapsam`'da.
+  Kısa pencereyle açan ekrandan (Dünya masası, 2 gün) sonra uzun pencere istenince aradaki günler sunucudan
+  tamamlanır; işaret yokken pencere baştan okunur (`depo/firebase.ts → waMesajlariDinle`).
+- Asistan hatları okur ve analiz eder (yapay-zeka.md › Muhabir hatları).
 - Hatlardan gelen haber Dünya masasında da (kural harita.md › Muhabir hatları, `src/haritaKaynak.ts`).

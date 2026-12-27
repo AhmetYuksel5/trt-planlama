@@ -1655,8 +1655,20 @@ const basvuruOku = async (e: string) => kayitBilgisiCoz((await getDoc(doc(db, "k
  * Önce bu tarayıcının Firestore önbelleğinden (ücretsiz), sunucudan yalnız önbellekteki en yeniden sonrası:
  * her açılışta son günlerin bütün mesajlarını yeniden okumak kotayı yerdi. Pencere dışına düşen (bot silmiş
  * olsa da önbellekte kalan) mesaj süzülür.
+ *
+ * Önbelleğin nereye kadar geri gittiği ayrıca saklanır (`WA_KAPSAM`): iki günlük pencereyle açan ekrandan (Dünya
+ * masası) sonra yedi günlük istenince önbellekteki en yeni mesajdan sonrası okunuyor, aradaki günler hiç gelmiyordu.
+ * `tamam`: önbellek değil sunucunun yanıtı da geldi (asistan eksik veriyle cevap vermesin).
  */
-export const waMesajlariDinle = (gun: number, cb: (l: import("../whatsapp").WhatsAppMesaji[]) => void): (() => void) => {
+const WA_KAPSAM = "trt-planlama-wa-kapsam";
+const waKapsam = () => {
+  try {
+    return Number(localStorage.getItem(WA_KAPSAM)) || Infinity;
+  } catch {
+    return Infinity;
+  }
+};
+export const waMesajlariDinle = (gun: number, cb: (l: import("../whatsapp").WhatsAppMesaji[]) => void, tamam?: (geldi: boolean) => void): (() => void) => {
   const col = collection(db, "whatsappMesajlari");
   const sinir = Timestamp.fromMillis(Date.now() - gun * 86_400_000);
   const harita = new Map<string, { m: import("../whatsapp").WhatsAppMesaji; z: number }>();
@@ -1681,8 +1693,34 @@ export const waMesajlariDinle = (gun: number, cb: (l: import("../whatsapp").What
     for (const d of o?.docs ?? []) son = Math.max(son, al(d.id, d.data()));
     if (durdu) return;
     yay();
+    const kapsam = harita.size ? waKapsam() : Infinity;
+    // Kapsamı bilinmeyen önbelleğe güvenilmez: pencere baştan okunur (bir kez).
+    if (kapsam === Infinity) son = sinir.toMillis();
+    let bosluk = kapsam === Infinity || kapsam <= sinir.toMillis();
+    const bitti = () => {
+      if (!bosluk) return;
+      try {
+        localStorage.setItem(WA_KAPSAM, String(Math.min(sinir.toMillis(), kapsam)));
+      } catch {
+        /* kapalı: sonraki açılışta yeniden okunur */
+      }
+      tamam?.(true);
+    };
+    let sunucu = false;
+    if (!bosluk)
+      void getDocs(query(col, where("z", ">=", sinir), where("z", "<", Timestamp.fromMillis(kapsam))))
+        .then((eski) => {
+          if (durdu || eski.metadata.fromCache) return;
+          okumaSay("whatsappMesajlari", eski.size);
+          for (const d of eski.docs) al(d.id, d.data());
+          bosluk = true;
+          yay();
+          if (sunucu) bitti();
+        })
+        .catch(() => tamam?.(false));
     dinle = onSnapshot(
       query(col, where("z", ">", Timestamp.fromMillis(son))),
+      { includeMetadataChanges: true },
       (snap) => {
         if (!snap.metadata.fromCache) okumaSay("whatsappMesajlari", snap.docChanges().length);
         for (const c of snap.docChanges()) {
@@ -1690,8 +1728,15 @@ export const waMesajlariDinle = (gun: number, cb: (l: import("../whatsapp").What
           else al(c.doc.id, c.doc.data());
         }
         yay();
+        if (!snap.metadata.fromCache && !sunucu) {
+          sunucu = true;
+          bitti();
+        }
       },
-      () => yay(),
+      () => {
+        yay();
+        tamam?.(false);
+      },
     );
   })();
   return () => {

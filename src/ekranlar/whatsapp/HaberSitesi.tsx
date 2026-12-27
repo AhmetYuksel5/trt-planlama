@@ -1,3 +1,4 @@
+import { useEkranKaydi } from "../../asistan/ekran";
 import { CalendarPlus, ChevronRight, Copy, FileText, Image, Lightbulb, Newspaper, Video } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { BaglantiliMetin } from "../../bilesenler/BaglantiliMetin";
@@ -241,6 +242,8 @@ function HaberPenceresi({ ben, h, o, haberler, kapat }: { ben: Kisi; h: WaHaberi
   const [is, setIs] = useState<"" | "plan" | "oneri">("");
   const planlar = o.v.planlar.filter((p) => p.tarih >= bugun() && planIcerikDuzenler(ben, p));
   const metin = planMetniHazir(h);
+  // Asistan "bu haberi analiz et", "bunu plana ekle"yi anlasın.
+  useEkranKaydi(`muhabir hattı haberi ${h.id} «${h.baslik.slice(0, 120)}» (hatHaberi ile okunur)`);
   const yer = h.yer?.ad.ar ?? "";
   const ilgili = ilgiliHaberler(h, haberler);
   const yazan = o.kisiler.get(numaraAnahtari((h.parcalar.find((p) => p.baslik === h.baslik) ?? h.parcalar[0]).numara));

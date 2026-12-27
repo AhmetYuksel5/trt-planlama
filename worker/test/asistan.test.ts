@@ -84,3 +84,27 @@ test("asistan: araç turu sınırının çarpanı motorun tur sınırıyla aynı
   const kaynak = readFileSync(new URL("../../src/asistan/motor.ts", import.meta.url), "utf8");
   assert.equal(Number(kaynak.match(/const EN_COK_TUR = (\d+)/)?.[1]), ARAC_TURU_CARPANI);
 });
+
+test("sınırı aşan konuşmada önce eski araç sonuçları kısalır, kişinin sorusu kalır", () => {
+  const sonuc = (i: number) => ({ role: "user", content: [{ type: "tool_result", tool_use_id: `t${i}`, content: "ا".repeat(11_500) }] });
+  const istek = (i: number) => ({ role: "assistant", content: [{ type: "tool_use", id: `t${i}`, name: "hatHaberi", input: { haberId: "x" } }] });
+  const mesajlar = [{ role: "user", content: "hatları analiz et" }, ...[1, 2, 3, 4, 5, 6, 7].flatMap((i) => [istek(i), sonuc(i)])];
+  const r = asistanIstegiCoz({ mesajlar, baglam })!;
+  assert.equal(r.mesajlar[0].content, "hatları analiz et");
+  assert.equal(r.mesajlar.length, mesajlar.length);
+  const boy = (m: (typeof r.mesajlar)[number]) => (m.content as { content: string }[])[0].content.length;
+  assert.ok(boy(r.mesajlar[2]) < 1200 && boy(r.mesajlar[r.mesajlar.length - 1]) === 11_500);
+  assert.ok(r.mesajlar.reduce((a, m) => a + JSON.stringify(m.content).length, 0) <= EN_COK_KARAKTER + 100);
+});
+
+test("muhabir hatları: araçlar okuma, yönerge dayanak istiyor, analizden sonra derin düşünülür", () => {
+  for (const ad of ["hatHaberleri", "hatHaberi", "hatAnalizi", "hatMesajlari"]) assert.ok(!ARACLAR.find((x) => x.name === ad)!.description.startsWith("YAZMA"), ad);
+  const y = sistemYonergesi(baglam);
+  assert.ok(y.includes("muhabire göre") && y.includes("uyarilar"));
+  const analiz = [
+    { role: "user", content: "hatlar?" },
+    { role: "assistant", content: [{ type: "tool_use", id: "a", name: "hatAnalizi", input: {} }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "a", content: "{}" }] },
+  ];
+  assert.ok(derinMi(analiz) && !derinMi([{ role: "user", content: "hatlar?" }]));
+});
