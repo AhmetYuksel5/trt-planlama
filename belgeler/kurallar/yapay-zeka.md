@@ -202,6 +202,23 @@
   ilk gününde. Kişinin göremediği sayfa ve kayıt aranmaz. `aylikOzeti`, `yillikOzeti` planın kendisini okur.
   Test `testler/asistan-inceleme.cjs`.
 
+  **Hafıza** (kullanıcı: asistana hafıza eklensin; `src/asistanHafizasi.ts`): kişi "hatırla", "bundan sonra" deyince
+  `hafizayaAl`, "unut" deyince `hafizadanSil`. Okuma tarafında, onay kartı açmaz (kurumun kaydı değil, kişinin tercihi):
+  panelde "Hafızaya alındı: …" satırı kalır, Ayarlar › Asistanın hatırladıkları'nda tek tek silinir. Kişi başına 25 kayıt,
+  280 karakter; dolunca eskisi düşmez, sorulur. Her soruda `baglam.hafiza` ile yönergeye girer (kapıda en çok 8000 karakter),
+  tercih sayılır: yetkiyi ve onayı değiştirmez. Kayıt `Durum.asistanHafizasi` (kişi → liste); gerçek kipte yalnız kişinin
+  kendisi okur ve yazar, tam yönetici de okuyamaz (`firestore.rules`), bu yüzden `depo/firebase.ts` yöneticide de bu alanı
+  yalnız kendi belgesinden dinler (koleksiyon dinlense kural reddi bütün dinlemeyi durdururdu). Dışarıdan metin okunan
+  soruda (`motor.ts → DIS_KAYNAK`: internet, posta, gündem, hatlar) hafızaya yazılmaz (`disKaynak`): sayfaya saklanmış
+  "şunu hatırla" kalıcı olmasın. Dış metin getiren yeni araç bu kümeye eklenir.
+
+  **İnternet araması** (kullanıcı): `internetteAra` → kapı `/asistan-ara` (`worker/src/asistan.ts → aramaIstegi`, asistanın
+  sağlayıcısı ve izni, bütün web). Ayrı çağrı: ham sayfalar asıl konuşmaya girmez, bulgu ve en çok 10 kaynak döner. Günlük
+  arama sınırı asistanın soru sınırı kadar, ayrı sayaç (arama ayrıca ücretli). Kaynaklar panelde modelin atfından bağımsız
+  "Kaynaklar (n)" satırında; yanıttaki `[ad](https://…)` ve çıplak adres bağlantı olur, yalnız http(s) (`AsistanMetni.tsx →
+  webAdresi`). Soruya personel adı, yayınlanmamış plan yazılmaz (araç tanımında). Test `testler/asistan-hafiza.cjs`
+  (`window.__asistanAramasi`), kapıda `asistan.test.ts`, `worker.test.ts`.
+
   **Muhabir hatları** (kullanıcı: asistan hatları çok iyi takip edebilsin, analiz edebilsin): dört okuma aracı,
   WhatsApp sayfasını görebilene. `hatHaberleri` (dönemdeki haberler, planda mı, gündemde kaç kaynak; `yeni: true` son
   bakıştan beri, işaret tarayıcıda, on dakika içindeki sorular aynı andan sayar), `hatHaberi` (bütün gelişmeleri,

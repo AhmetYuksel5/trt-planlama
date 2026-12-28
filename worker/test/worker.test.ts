@@ -459,6 +459,30 @@ test("son gelişmeler (Claude): arama aracı ve site listesi gider, pause_turn s
   assert.equal(govdeler[1].messages[1].role, "assistant", "yarım dönüş konuşmaya eklendi");
 });
 
+test("asistanın internet araması: kısıtlıya kapalı, bulgu ve kaynak döner, kendi günlük sınırı", async () => {
+  const t = kur();
+  const a = structuredClone(AYAR) as any;
+  a.saglayicilar[0].aktif = true;
+  a.ozellikler.asistan = { acik: true, saglayici: "claude", birimler: [], gunlukSinir: 1 };
+  t.depo.set("ayar", JSON.stringify(a));
+  assert.equal((await t.cagir("/asistan-ara", "mb", { soru: "x" })).status, 403);
+  assert.equal((await t.cagir("/asistan-ara", "pl", {})).status, 400);
+  const asil = t.d.fetch;
+  const govdeler: any[] = [];
+  t.d.fetch = (async (g: RequestInfo | URL, init?: RequestInit) => {
+    const req = new Request(g as RequestInfo, init);
+    if (!req.url.includes("anthropic")) return asil(g, init);
+    govdeler.push(await req.json());
+    const alinti = { type: "web_search_result_location", url: "https://aa.com.tr/a", title: "AA", cited_text: "…", encrypted_index: "e" };
+    return Response.json({ id: "m", type: "message", role: "assistant", model: "claude-opus-5-5", content: [{ type: "text", text: "- قمة ([aa](https://aa.com.tr/a))", citations: [alinti, alinti] }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } });
+  }) as typeof fetch;
+  const r = await t.cagir("/asistan-ara", "pl", { soru: "قمة" });
+  assert.deepEqual(await r.json(), { metin: "- قمة", kaynaklar: [{ url: "https://aa.com.tr/a", baslik: "AA" }] });
+  assert.deepEqual(govdeler[0].tools, [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }]);
+  assert.equal((await t.cagir("/asistan-ara", "pl", { soru: "قمة" })).status, 429);
+  assert.equal(govdeler.length, 1);
+});
+
 test("beklenmeyen hata (KV yazışı reddedildi) izin başlığıyla ve nedeniyle döner", async () => {
   const t = kur();
   t.env.YZ.put = async () => {

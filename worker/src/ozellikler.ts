@@ -344,6 +344,15 @@ const baglantisiz = (m: string) =>
     .replace(/[ \t]+\n/g, "\n")
     .trim();
 
+/** İnternet aramasının metni ve tekilleştirilmiş, yalnız web adresli kaynakları (takip metni ve asistan). */
+export const aramaSonucu = (metin: string, kaynaklar: Kaynak[], enCok: number): TakipSonucu | null => {
+  const m = baglantisiz(metin);
+  if (!m) return null;
+  const goruldu = new Set<string>();
+  const temiz = kaynaklar.filter((k) => /^https?:\/\//.test(k.url) && !goruldu.has(k.url) && goruldu.add(k.url)).slice(0, 10);
+  return { metin: m.slice(0, enCok), kaynaklar: temiz.map((k) => ({ url: k.url.slice(0, 500), baslik: yazi(k.baslik, 200) })) };
+};
+
 /** Sağlayıcının metninden tarayıcıya gidecek sonuç; beklenen biçimde değilse null ("bos"). */
 export const sonucCoz = (ozellik: Ozellik, metin: string, kaynaklar: Kaynak[] = [], girdi?: unknown): string | BicimSonucu | DegerSonucu | TakipSonucu | { duzeltmeler: ImlaDuzeltmesi[] } | null => {
   if (ozellik === "kisalt" || ozellik === "duzelt") return metin.trim() || null;
@@ -365,13 +374,7 @@ export const sonucCoz = (ozellik: Ozellik, metin: string, kaynaklar: Kaynak[] = 
     });
     return { duzeltmeler: duzeltmeler.slice(0, 500) };
   }
-  if (ozellik === "takipMetni") {
-    const m = baglantisiz(metin);
-    if (!m) return null;
-    const goruldu = new Set<string>();
-    const temiz = kaynaklar.filter((k) => /^https?:\/\//.test(k.url) && !goruldu.has(k.url) && goruldu.add(k.url)).slice(0, 10);
-    return { metin: m.slice(0, 3000), kaynaklar: temiz.map((k) => ({ url: k.url.slice(0, 500), baslik: yazi(k.baslik, 200) })) };
-  }
+  if (ozellik === "takipMetni") return aramaSonucu(metin, kaynaklar, 3000);
   const j = nesne(metin);
   if (!j) return null;
   if (ozellik === "bicimle") {

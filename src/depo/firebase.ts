@@ -799,10 +799,10 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
      * açılış başına ~400 okuma); ücretsiz planın günlük 50.000 okuması posta açılmadan doluyordu. Tam yönetici
      * hepsini okuyor: kayıt temizliği herkesin başlık kısayoluna, hesap geçişi eski kimliğin ayarlarına bakıyor.
      */
-    if (kendi.hesapYoneticisi) for (const alan of HARITA_ALANLARI) haritaDinle(alan);
-    else
-      for (const alan of HARITA_ALANLARI) {
-        if (alan === "anaSayfa") haritaDinle(alan, `${belgeKimligi(uid)}:`);
+    for (const alan of HARITA_ALANLARI) {
+        // Asistanın hafızası yalnız kişinin (kural): yönetici koleksiyonu dinlerse reddedilir.
+        if (kendi.hesapYoneticisi && alan !== "asistanHafizasi") haritaDinle(alan);
+        else if (alan === "anaSayfa") haritaDinle(alan, `${belgeKimligi(uid)}:`);
         else {
           onbellek[alan] = new Map();
           belgeDinle(alan, uid, () => haritaKur(alan));

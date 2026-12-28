@@ -4,14 +4,34 @@ import { Fragment, type ReactNode } from "react";
  * Asistanın yanıtı (kullanıcı: "**…**" yıldızlarıyla görünüyordu): model Markdown yazıyor.
  * Küçük ve güvenli çevirici: HTML enjekte edilmez, yalnız React düğümleri. Tanınanlar
  * kalın (**x**, __x__), eğik (*x*, _x_), kod (`x`), madde (- , * , • , 1. ) ve başlık
- * satırı (#…). Tanınmayan işaret düz metin kalır.
+ * satırı (#…), web bağlantısı ([ad](https://…) ve çıplak adres; internet aramasının kaynakları). Tanınmayan işaret düz metin kalır.
  */
 
-const SATIR_ICI = /(\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\s][^*\n]*\*|(?<![\p{L}\p{N}])_[^_\s][^_\n]*_(?![\p{L}\p{N}]))/u;
+/* Yalnız gerçek web adresi bağlantı olur: model metni "javascript:" gibi bir adres taşıyamasın. */
+export const webAdresi = (x: string) => {
+  try {
+    return /^https?:$/.test(new URL(x).protocol);
+  } catch {
+    return false;
+  }
+};
+const BAG = /^\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)$/;
+
+const SATIR_ICI = /(\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>()"'«»“”]+[^\s<>()"'«»“”.,;:!?،؛؟]|\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\s][^*\n]*\*|(?<![\p{L}\p{N}])_[^_\s][^_\n]*_(?![\p{L}\p{N}]))/u;
 
 export const satirIci = (s: string): ReactNode[] =>
   s.split(SATIR_ICI).map((p, i) => {
     if (i % 2 === 0) return p;
+    const bag = p.match(BAG);
+    const adres = bag?.[2] ?? (/^https?:\/\//.test(p) ? p : "");
+    if (adres)
+      return webAdresi(adres) ? (
+        <a key={i} href={adres} target="_blank" rel="noopener noreferrer">
+          {bag?.[1] ?? new URL(adres).hostname.replace(/^www\./, "")}
+        </a>
+      ) : (
+        p
+      );
     if (p.startsWith("**") || p.startsWith("__")) return <b key={i}>{satirIci(p.slice(2, -2))}</b>;
     if (p.startsWith("`")) return <code key={i}>{p.slice(1, -1)}</code>;
     return <i key={i}>{satirIci(p.slice(1, -1))}</i>;

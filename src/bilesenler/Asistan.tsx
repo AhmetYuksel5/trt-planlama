@@ -141,11 +141,11 @@ export default function Asistan({ ben }: { ben: Kisi }) {
                 <OnayKarti key={i} g={g} aktif={g.durum === "bekliyor" && !!hal.bekleyen} mesgul={hal.mesgul} onayla={(evet) => void asistanaYaz("", oturum, evet)} />
               ) : (
                 <div key={i} className={`asistan-ileti ${g.tur}`} dir="auto" data-asistan-ileti={g.tur}>
-                  {g.tur === "asistan" ? <AsistanMetni metin={g.metin} /> : g.metin}
+                  {g.tur === "asistan" ? <AsistanMetni metin={g.metin} /> : g.kaynaklar ? <Kaynaklar ad={g.metin} l={g.kaynaklar} /> : g.metin}
                 </div>
               ),
             )}
-            {hal.mesgul && <div className="asistan-ileti asistan yaziyor" aria-live="polite">…</div>}
+            {hal.mesgul && <div className="asistan-ileti asistan yaziyor" aria-live="polite">{hal.surec ? t(hal.surec) : "…"}</div>}
           </div>
           <form
             className="asistan-yaz"
@@ -182,6 +182,22 @@ export default function Asistan({ ben }: { ben: Kisi }) {
         </section>
       )}
     </>
+  );
+}
+
+/* İnternet aramasının okuduğu sayfalar: modelin atfına kalmadan, kişi haberi kaynağından doğrulayabilsin. */
+function Kaynaklar({ ad, l }: { ad: string; l: NonNullable<Gorunen["kaynaklar"]> }) {
+  return (
+    <details className="asistan-kaynaklar" data-asistan-kaynaklar>
+      <summary>{ad}</summary>
+      <ul>
+        {l.map((k) => (
+          <li key={k.url} dir="auto">
+            <a href={k.url} target="_blank" rel="noopener noreferrer">{k.baslik || k.url}</a> <small className="sonuk">{new URL(k.url).hostname.replace(/^www\./, "")}</small>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

@@ -17,6 +17,7 @@ export interface Guncelleme {
 const g = (tarih: string, kime: Guncelleme["kime"], tr: string, ar: string, en: string): Guncelleme => ({ tarih, kime, metin: { tr, ar, en } });
 
 export const GUNCELLEMELER: Guncelleme[] = [
+  g("2026-12-28", "planlama", "Asistan tercihlerinizi hatırlıyor, internette kaynak göstererek arıyor", "المساعد يتذكر تفضيلاتك ويبحث في الإنترنت مع ذكر المصادر", "Assistant remembers preferences, searches the web with sources"),
   g("2026-12-28", "planlama", "Gelişme ve pakette kalın, kırmızı, sarı fosforlu yazı", "نص غامق وأحمر وتظليل أصفر في التطور والتقرير", "Bold, red and yellow highlight in plan boxes"),
   g("2026-12-27", "planlama", "Asistan planı inceliyor, geçmişte arıyor, daha derin düşünüyor", "المساعد يراجع الخطة ويبحث في الأرشيف ويفكر بعمق", "Assistant reviews plans, searches history, thinks deeper"),
   g("2026-12-27", "planlama", "Stok mailindeki tablodan paket düzeltiliyor, metin biçimleniyor", "جدول بريد المخزون يعدّل التقرير نفسه، مع تنسيق النص", "Edit packages from the stock email table, format text"),

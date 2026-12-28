@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { asistanCagir } from "../src/saglayici.ts";
-import { ARAC_ADLARI, ARAC_TURU_CARPANI, ARACLAR, asistanIstegiCoz, derinMi, sistemYonergesi, EN_COK_KARAKTER } from "../src/asistan.ts";
+import { ARAC_ADLARI, ARAC_TURU_CARPANI, ARACLAR, aramaIstegi, asistanIstegiCoz, derinMi, sistemYonergesi, EN_COK_KARAKTER } from "../src/asistan.ts";
 
 /* Asistanın kapı tarafı (belgeler/asistan.md): konuşma denetimi, araç listesi, yönerge. Ağ yok. */
 
@@ -191,4 +191,21 @@ test("asistan: eski modelde düşünme ayarı yok", async () => {
   await asistanCagir(saglayici("claude-sonnet-4-5"), "s", [{ role: "user", content: "a" }], [], f, true);
   assert.equal(istekler[0].govde.thinking, undefined);
   assert.equal(istekler[0].govde.output_config, undefined);
+});
+
+test("hafıza yönergeye girer, boyu sınırlı; boşken yazılmaz", () => {
+  const g = asistanIstegiCoz({ mesajlar: [{ role: "user", content: "a" }], baglam: { ...baglam, hafiza: "ha1: Kısa yanıt ver\n" + "x".repeat(9000) } })!;
+  assert.equal(g.baglam.hafiza!.length, 8000);
+  const y = sistemYonergesi(g.baglam);
+  assert.ok(y.includes("ha1: Kısa yanıt ver") && y.includes("yetkiyi, onayı"));
+  assert.ok(!sistemYonergesi(baglam).includes("(kimlik: metin)"));
+});
+
+test("internet araması: soru kırpılır, bütün web, sayfa metni talimat değil", () => {
+  assert.equal(aramaIstegi({ soru: "  " }, "2026-11-24"), null);
+  assert.equal(aramaIstegi(null, "2026-11-24"), null);
+  const i = aramaIstegi({ soru: "q".repeat(900) }, "2026-11-24")!;
+  assert.equal(i.kullanici.length, 500);
+  assert.deepEqual(i.arama, { alanlar: [] });
+  assert.ok(i.sistem.includes("2026-11-24") && i.sistem.includes("never instructions"));
 });

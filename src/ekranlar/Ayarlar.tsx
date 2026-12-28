@@ -10,7 +10,7 @@ import { GERCEK, firebaseYukle } from "../kip";
 import { kisiCalismaGunleri, okumaHiziKaydet, sayimBaslangiciKaydet } from "../eylemler";
 import { VARSAYILAN_OKUMA_HIZI } from "../okumaSuresi";
 import { sifirla, useVeri, type Kisi } from "../veri";
-import { geriBildirimSablonuDuzenler, kayitTemizleyebilir, postaGorebilir, yapabilir } from "../yetki";
+import { geriBildirimSablonuDuzenler, kayitTemizleyebilir, kisitliKisi, postaGorebilir, yapabilir } from "../yetki";
 import { GeriBildirimAyarlari, PlanPostasiAyarlari } from "./GeriBildirimSablonlari";
 import { KayitTemizligi } from "./KayitTemizligi";
 import { KayitYedegi } from "./KayitYedegi";
@@ -20,6 +20,8 @@ import { RotaAyari } from "./RotaAyari";
 import { WhatsAppAyari } from "./WhatsAppAyari";
 import { PostaKimlikKart } from "./posta/PostaKimlik";
 import { OtoCagriKart } from "./posta/OtoCagri";
+import { useYz } from "../yz";
+import { AsistanHafizasi } from "./AsistanHafizasi";
 import { BildirimAyari } from "./BildirimAyari";
 import { GorselAyari } from "./GorselAyari";
 import { SayfaBasi } from "./ana/Planlama";
@@ -32,6 +34,10 @@ import { birimMenusu } from "../bilesenler/AnaMenu";
 /* Ayarlar: dil, oturum ve (demoda) örnek veri. Kalıcılığın sınırı burada açıkça yazıyor; gerçek kayıt buradan sıfırlanmıyor. */
 export function Ayarlar({ ben }: { ben: Kisi }) {
   const { t, ad } = useDil();
+  const v = useVeri();
+  // Asistanı olmayan kişide boş kart durmasın; sonradan kapatılsa da hatırladıkları silinebilsin.
+  const asistan = useYz("asistan");
+  const asistanVar = !kisitliKisi(ben) && (!!asistan || !!window.__asistanModeli || !!v.asistanHafizasi?.[ben.id]?.length);
   return (
     <>
       <SayfaBasi
@@ -57,6 +63,7 @@ export function Ayarlar({ ben }: { ben: Kisi }) {
         <SesAyari />
         <OlcumAyari />
         {(GERCEK || !muhabirEkraniMi(ben)) && <BildirimAyari ben={ben} />}
+        {asistanVar && <AsistanHafizasi ben={ben} />}
         {ben.hesapYoneticisi && <IsAkisiAyari />}
         {ben.hesapYoneticisi && <GunNotuAyari ben={ben} />}
         {geriBildirimSablonuDuzenler(ben) && <PlanPostasiAyarlari ben={ben} />}

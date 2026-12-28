@@ -439,16 +439,21 @@ service cloud.firestore {
       return n != null && e != null && n.data.get("sayac", 0) < e.data.get("sayac", 0) - 20;
     }
 
+    // Asistanın hafızası kişinin kendisinin: yönetici de okuyamaz.
+    match /asistanHafizasi/{belge} {
+      allow read, write: if etkin() && belge == request.auth.uid;
+    }
+
     // Öbür bütün kayıt: etkin personel okur ve yazar. Kısıtlı kişi (muhabir) yalnız erişim listesinde (m)
     // adı geçen belgeyi okur; yalnız kendi işinin koleksiyonlarına, listesinde adı kalan belgeyi yazar
     // (src/depo/fark.ts → erisimListesi). Kişiye bağlı ayarlarda (bildirim okundu, ana sayfa, görünüm,
     // workspace) yalnız kendi belgesi; genel ayarı okur, yazamaz.
     match /{alan}/{belge} {
-      allow read: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar", "karakutu", "kurtarma", "olcum"]) && !kisitli();
+      allow read: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar", "asistanHafizasi", "karakutu", "kurtarma", "olcum"]) && !kisitli();
       // Gündem paylaşımı genel ayar belgesinde; herkes sayacı yazıyor, paylaşımı yalnız tam yönetici
       // değiştirir (yoksa her personel kendini ekleyip kapıdan akış okuyabilirdi). Öneri görsellerinin
       // adresi de (gorselAdresi): başkası değiştirse muhabirlerin görselleri kendi sunucusuna giderdi.
-      allow write: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar", "karakutu", "whatsappMesajlari", "kurtarma", "olcum"]) && !kisitli()
+      allow write: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar", "asistanHafizasi", "karakutu", "whatsappMesajlari", "kurtarma", "olcum"]) && !kisitli()
         && !(alan == "ayar" && belge in ["whatsapp", "whatsappDurum"])
         && !(alan == "planlar" && planYenidenKurulur(request.resource, resource))
         && !(alan == "ayar" && belge == "genel" && sayacGeriler(request.resource, resource))

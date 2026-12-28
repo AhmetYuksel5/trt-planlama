@@ -152,6 +152,14 @@ await t("muhabir başkasının kullanım izi", false, setDoc(doc(db("mu"), "kull
 await t("kişi kendi bildirim tercihi", true, setDoc(doc(db("mu"), "bildirimTercihleri", "mu"), { j: JSON.stringify({ "videoGeldi:zil": false }) }));
 await t("başkasının bildirim tercihi yazılmaz", false, setDoc(doc(db("mu"), "bildirimTercihleri", "adm"), { j: "{}" }));
 await t("başkasının bildirim tercihi okunmaz", false, getDoc(doc(db("mu"), "bildirimTercihleri", "adm")));
+// Asistanın hafızası (asistanHafizasi.ts): yalnız kişinin kendisi; tam yönetici de okuyamaz.
+await t("kişi kendi asistan hafızasını yazar", true, setDoc(doc(db("pl"), "asistanHafizasi", "pl"), { j: "[]", s: 0 }));
+await t("kişi kendi asistan hafızasını okur", true, getDoc(doc(db("pl"), "asistanHafizasi", "pl")));
+await t("yönetici başkasının asistan hafızasını okuyamaz", false, getDoc(doc(db("adm"), "asistanHafizasi", "pl")));
+await t("yönetici başkasının asistan hafızasını yazamaz", false, setDoc(doc(db("adm"), "asistanHafizasi", "pl"), { j: "[]" }));
+await t("asistan hafızaları listelenemez", false, getDocs(collection(db("adm"), "asistanHafizasi")));
+await t("yönetici kendi asistan hafızasını yazar", true, setDoc(doc(db("adm"), "asistanHafizasi", "adm"), { j: "[]", s: 0 }));
+await t("kişi kendi asistan hafızasını siler", true, deleteDoc(doc(db("pl"), "asistanHafizasi", "pl")));
 // 3. Davet ve önceki kimlik
 const dv = (adres, kisiId) => setDoc(doc(db("dv"), "davetler", adres), { eposta: adres, durum: "bekliyor", birim: "muhabir", hesapYoneticisi: false, yetkiler: [], kisiId });
 await t("davet etkin muhabiri gösterir", false, dv("a@x.test", "mu2"));

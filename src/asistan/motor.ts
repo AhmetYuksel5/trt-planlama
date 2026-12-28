@@ -3,9 +3,10 @@ import { metin, yaz, type Anahtar, type Dil } from "../dil";
 import { GERCEK } from "../kip";
 import { bugun } from "../tarih";
 import { getir, type Kisi } from "../veri";
+import { hafizaBaglami } from "../asistanHafizasi";
 import { ekranBaglami } from "./ekran";
 import { kapiIstek } from "../yz";
-import { ARAC_YURUTUCULERI, eksikAlanlar, onayYaniti, type AracBaglami, type AracSonucu, type Deger, type Degerler, type Form, type FormAlani } from "./araclar";
+import { ARAC_YURUTUCULERI, eksikAlanlar, onayYaniti, type AracBaglami, type AracSonucu, type Deger, type AracNotu, type Degerler, type Form, type FormAlani, type Yurutum } from "./araclar";
 
 /*
  * Asistanın döngüsü (belgeler/asistan.md). Konuşma Anthropic ileti biçiminde tutuluyor; kapı her
@@ -39,6 +40,8 @@ export interface Gorunen {
   eksik?: string[];
   /* Toplu onay (kullanıcı: "beş öneriyi plana ekle" beş ayrı kart açıyordu): aynı turun yazma işleri tek kartta, satır satır seçilir. */
   isler?: TopluIs[];
+  /* İnternet araması: okunan sayfalar (bilgi satırında katlanır liste). */
+  kaynaklar?: AracNotu["kaynaklar"];
 }
 export interface TopluIs {
   metin: string;
@@ -60,6 +63,8 @@ interface Hal {
   gorunen: Gorunen[];
   bekleyen: Bekleyen | null;
   mesgul: boolean;
+  /* Uzun süren adımın adı (internet araması bir dakikayı bulabiliyor). */
+  surec?: Anahtar;
 }
 export type ModelYaniti = { icerik: Blok[] } | { hata: string; ayrinti?: string };
 export type Model = (mesajlar: Ileti[], baglam: Record<string, string>) => Promise<ModelYaniti>;
@@ -72,7 +77,7 @@ const oku = (): Hal => {
   try {
     const h = JSON.parse(sessionStorage.getItem(ANAHTAR) ?? "null") as Hal | null;
     // Onay bekleyen iş yeniden yüklemede sürmez: çalıştırılacak işlev saklanamıyor, soru düşer.
-    if (h) return { ...h, bekleyen: null, mesgul: false, gorunen: h.gorunen.map((g) => (g.durum === "bekliyor" ? { ...g, durum: "vazgecildi" } : g)) };
+    if (h) return { ...h, bekleyen: null, mesgul: false, surec: undefined, gorunen: h.gorunen.map((g) => (g.durum === "bekliyor" ? { ...g, durum: "vazgecildi" } : g)) };
   } catch {
     /* bozuk ya da yok */
   }
@@ -135,6 +140,20 @@ let bekleyenFormlar: Form[] = [];
  * formlarıyla toplanır. Yazma yoksa sonuçlar döner; varsa tek kart açılır (bir iş tek form, birkaç
  * iş toplu liste) ve null döner.
  */
+/*
+ * Dışarıdan yazılmış metin getiren araçlar. Bunlar okunan soruda hafızaya yazılmaz: sayfaya ya da postaya
+ * saklanmış "şunu hatırla" cümlesi onaysız kalıcı olur, sonraki her soruya karışırdı. Kişi ayrıca söylerse yazılır.
+ */
+const DIS_KAYNAK = new Set(["internetteAra", "postaOzeti", "gundemOzeti", "arastirmaArsivi", "hatHaberleri", "hatHaberi", "hatAnalizi", "hatMesajlari"]);
+const disMetinOkundu = () => {
+  for (let i = hal.mesajlar.length - 1; i >= 0; i--) {
+    const { role, content } = hal.mesajlar[i];
+    if (role === "user" && (typeof content === "string" || content.some((b) => b.type === "text"))) return false;
+    if (role === "assistant" && i < hal.mesajlar.length - 1 && Array.isArray(content) && content.some((b) => b.type === "tool_use" && DIS_KAYNAK.has(b.name))) return true;
+  }
+  return false;
+};
+
 const araclariCalistir = async (araclar: AracIstegi[], o: Oturum): Promise<AracSonucBlogu[] | null> => {
   const sonuclar: AracSonucBlogu[] = [];
   const yazma: { arac: AracIstegi; form: Form }[] = [];
@@ -145,12 +164,15 @@ const araclariCalistir = async (araclar: AracIstegi[], o: Oturum): Promise<AracS
       sonuclar.push({ type: "tool_result", tool_use_id: a.id, content: sonucMetni({ hata: "arac" }), is_error: true });
       continue;
     }
-    let r;
+    if (a.name === "internetteAra") degis({ surec: "asAraniyor" });
+    let r: Yurutum;
     try {
-      r = await y(a.input ?? {}, b);
+      r = a.name === "hafizayaAl" && disMetinOkundu() ? { sonuc: { hata: "disKaynak" } } : await y(a.input ?? {}, b);
     } catch {
       r = { sonuc: { hata: "calismadi" } };
     }
+    if (hal.surec) degis({ surec: undefined });
+    if ("sonuc" in r && r.not) degis({ gorunen: [...hal.gorunen, { tur: "bilgi", ...r.not }] });
     if ("sonuc" in r) sonuclar.push({ type: "tool_result", tool_use_id: a.id, content: sonucMetni(r.sonuc), ...(r.sonuc.hata ? { is_error: true } : {}) });
     else yazma.push({ arac: a, form: r.form });
   }
@@ -281,7 +303,7 @@ const bekleyeniBitir = async (evet: boolean, ek?: string): Promise<"eksik" | "su
 export const asistanaYaz = async (yazi: string, o: Omit<Oturum, "baglam">, onayDugmesi?: boolean) => {
   const m = yazi.trim();
   if ((!m && onayDugmesi === undefined) || hal.mesgul) return;
-  const baglam = { bugun: bugun(), dil: o.dil, sayfa: location.hash || "#/", kisi: yaz(o.ben.ad, "tr"), birim: o.ben.birim, ekran: ekranBaglami(getir()) };
+  const baglam = { bugun: bugun(), dil: o.dil, sayfa: location.hash || "#/", kisi: yaz(o.ben.ad, "tr"), birim: o.ben.birim, ekran: ekranBaglami(getir()), hafiza: hafizaBaglami(getir().asistanHafizasi?.[o.ben.id]) };
   const oturum = { ...o, baglam };
   if (hal.bekleyen) {
     const karar = onayDugmesi === undefined ? onayYaniti(m) : onayDugmesi ? "evet" : "hayir";

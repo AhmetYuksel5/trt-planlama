@@ -2,12 +2,12 @@ import { oylariOku, oyYaz } from "./anket.ts";
 import { aboneCikar, aboneEkle, aboneleriOku, telefonAcik, tercihAyikla, tercihYaz, ayarOku as bildirimAyarOku, ayarYaz as bildirimAyarYaz, denemeYuku, gonder as bildirimGonder, kisiOlayiMi, kisiOlayYuku, mesajYuku, pushAdresiUygun, type KisiAdi, vapidAl, yeniOneriYuku } from "./bildirim.ts";
 import { ayarBirlestir, bosAyar, gorunur, OZELLIKLER, ozellikSaglayicisi, type Ayar, type Ozellik } from "./ayar.ts";
 import { googleAnahtarlari, oturumuDogrula, type AnahtarBul, type Kimlik } from "./dogrula.ts";
-import { istekKur, sonucCoz } from "./ozellikler.ts";
+import { aramaSonucu, istekKur, sonucCoz } from "./ozellikler.ts";
 import { makaleCoz, yonlendirmeCoz, type Makale } from "./makale.ts";
 import { aktarimBaglantisi, aktarimBilgisi, aktarimParcasi, paketteAktarimVar, parcaGecerli } from "./aktarim.ts";
 import { akisAdresiGecerli, akisCoz, telegramCoz, telegramKanali, type AkisOgesi } from "./rss.ts";
 import { asistanCagir, cagir, modelleriGetir } from "./saglayici.ts";
-import { ARAC_TURU_CARPANI, ARACLAR, asistanIstegiCoz, derinMi, sistemYonergesi } from "./asistan.ts";
+import { ARAC_TURU_CARPANI, ARACLAR, aramaIstegi, asistanIstegiCoz, derinMi, sistemYonergesi } from "./asistan.ts";
 import { cfBaglan, ekIndirOtomatik, grubaUygun, guvenliHtml, postalariCekOtomatik, postaGonderOtomatik, mesajKimligiGecerli, type EwsAyar, type EwsMesaj, type GidenPosta } from "./ews.ts";
 import { bosOtoCagri, gecmiseEkle, gununKalemi, istanbulGunu, istanbulSaati, otoCagriBirlestir, otoCagriNormal, otoCagriGorunur, type OtoCagriAyar, type OtoCagriKaydi, type OtoCagriTuru } from "./oto-cagri.ts";
 import { coz, sifrele, sifreliMi } from "./gizli.ts";
@@ -450,6 +450,27 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
       await env.YZ.put(tAnahtar, String((await sayiOku(env, tAnahtar)) + 1), { expirationTtl: 30 * 86400 });
     }
     return yanit({ icerik: s.icerik, dur: s.dur, kalan: Math.max(0, sinir - kullanilan - (g.yeni ? 1 : 0)) });
+  }
+
+  /*
+   * Asistanın internet araması (asistan.ts → aramaIstegi): asistanla aynı sağlayıcı ve izin. Ayrı günlük sayaç,
+   * asistanın soru sınırı kadar: arama ayrıca ücretli, araç turu sınırı (×12) onun için çok geniş. Sayaç
+   * çağrıdan önce artar: hatayla dönen arama da ücretlenebiliyor.
+   */
+  if (req.method === "POST" && yol === "/asistan-ara") {
+    if (kisi.kisitli) return yanit({ hata: "kapali" }, 403);
+    const saglayici = ozellikSaglayicisi(ayar, "asistan", kisi.birim, kisi.yonetici);
+    if (!saglayici) return yanit({ hata: "kapali" }, 403);
+    const istek = aramaIstegi(await req.json().catch(() => null), bugun);
+    if (!istek) return yanit({ hata: "girdi" }, 400);
+    const aAnahtar = kullanimAnahtari(bugun, kisi.kimlik.uid, "asistan-ara");
+    const aramalar = Number((await d.onbellek?.get(aAnahtar).catch(() => null)) ?? 0) || 0;
+    if (aramalar >= ayar.ozellikler.asistan.gunlukSinir) return yanit({ hata: "gunlukSinir", kalan: 0 }, 429);
+    await d.onbellek?.put(aAnahtar, String(aramalar + 1), IKI_GUN).catch(() => {});
+    const s = await cagir(saglayici, istek, d.fetch);
+    if (!s.tamam) return yanit({ hata: s.hata, ...(s.ayrinti ? { ayrinti: s.ayrinti } : {}) }, 502);
+    const sonuc = aramaSonucu(s.metin, s.kaynaklar ?? [], 6000);
+    return sonuc ? yanit(sonuc) : yanit({ hata: "bos" }, 502);
   }
 
   /*

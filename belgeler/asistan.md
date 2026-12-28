@@ -102,6 +102,9 @@ Ekranın düğmeyi göstermediği durumda araç form açmadan nedenini döner (`
 - Düşünme: effort medium; uzun istek, çok tur ya da yorum isteyen araçta high (kurallar/yapay-zeka.md).
 - Plan incelemesi (`planIncele`), geçmiş arama (`gecmisAra`), `aylikOzeti`, `yillikOzeti`.
 
+- Hafıza (`hafizayaAl`, `hafizadanSil`) ve kaynak gösteren internet araması (`internetteAra`,
+  kapıda `/asistan-ara`): kurallar/yapay-zeka.md.
+
 ### Sonraki adımlar
 
 - Muhasebe ve Organizasyon işleri.

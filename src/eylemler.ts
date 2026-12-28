@@ -4,6 +4,7 @@ import { youtubeMu } from "./vitrin";
 import { ciktiDili } from "./ornekDili";
 import { parcaTuru } from "./paketMetni";
 import { kisiyeBildir, mesajBildir, oneriBildir, telefonTercihiniKapiyaYaz, type KisiOlayi } from "./bildirim";
+import { HAFIZA_BOY, HAFIZA_EN_COK, hafizaMetni } from "./asistanHafizasi";
 import { telefonTercihi, type BildirimKanali, type TercihOlayi } from "./bildirimTercihi";
 import { girisAdi, postaAdresi } from "./girisKodu";
 import { SECIM_ONEKI, staffingEkibi, staffingOrnegi, staffingPostasi, staffingSecimAnahtari } from "./staffing";
@@ -8113,6 +8114,33 @@ export const kisayollariKaydet = (ben: Kisi, liste: string[] | null) => {
   return true;
 };
 
+/* --- Asistanın hafızası (asistanHafizasi.ts) --- */
+
+/** Kişisel tercih: hareket yazılmıyor. Aynı metin ikinci kez girmez; dolunca eskisi sessizce düşmez, kişi siler. */
+export const asistanHafizayaAl = (ben: Kisi, ham: string): { id: string } | { hata: "bos" | "uzun" | "dolu" | "yazilamadi" } => {
+  const yazi = hafizaMetni(ham);
+  if (!yazi) return { hata: "bos" };
+  if (yazi.length > HAFIZA_BOY) return { hata: "uzun" };
+  const d = getir();
+  const l = d.asistanHafizasi?.[ben.id] ?? [];
+  const ayni = l.find((x) => x.metin === yazi);
+  if (ayni) return { id: ayni.id };
+  if (l.length >= HAFIZA_EN_COK) return { hata: "dolu" };
+  const kayit = { id: kimlik("ha"), metin: yazi, zaman: new Date().toISOString() };
+  return kaydet({ ...d, asistanHafizasi: { ...(d.asistanHafizasi ?? {}), [ben.id]: [...l, kayit] } }) ? { id: kayit.id } : { hata: "yazilamadi" };
+};
+
+export const asistanHafizadanSil = (ben: Kisi, id: string) => {
+  const d = getir();
+  const l = d.asistanHafizasi?.[ben.id] ?? [];
+  if (!l.some((x) => x.id === id)) return false;
+  const kalan = l.filter((x) => x.id !== id);
+  const yeni = { ...d.asistanHafizasi };
+  if (kalan.length) yeni[ben.id] = kalan;
+  else delete yeni[ben.id];
+  return kaydet({ ...d, asistanHafizasi: yeni });
+};
+
 /* --- Gerçek kip: hesaplar --- */
 
 /**
@@ -8474,6 +8502,7 @@ export const kisiSil = (ben: Kisi, kisiId: string) => {
         mesajOkunan: anahtarlariAt(d.mesajOkunan, kendi),
         kullanim: anahtarlariAt(d.kullanim, kendi),
         bildirimTercihleri: anahtarlariAt(d.bildirimTercihleri, kendi),
+        asistanHafizasi: anahtarlariAt(d.asistanHafizasi, kendi),
       },
       { kisiId: ben.id, tip: "kisiSilindi", veri: { ad } },
     ),

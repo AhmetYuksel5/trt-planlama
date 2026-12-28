@@ -2935,6 +2935,8 @@ export interface Durum {
   oneriGorunumu?: Record<string, OneriGorunumu>;
   /** Kişinin bildirim tercihleri (kişi → olay:kanal; bildirimTercihi.ts); yoksa varsayılan. */
   bildirimTercihleri?: Record<string, import("./bildirimTercihi").BildirimTercihi>;
+  /** Asistanın hatırladıkları (kişi → kayıtlar; asistanHafizasi.ts); herkes yalnız kendininkini okur. */
+  asistanHafizasi?: Record<string, import("./asistanHafizasi").HafizaKaydi[]>;
   /** Kişinin workspace'leri (kişi → sekme sırasıyla); ana sayfa düzeni gibi kişisel. */
   ortamlar?: Record<string, Ortam[]>;
   /** Kişinin üst çubuktaki kısayolları (kişi → sıralı yol); yoksa birimin varsayılanı. */
