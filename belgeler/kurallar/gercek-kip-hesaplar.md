@@ -470,7 +470,7 @@
   `surum.ts → eskiSurumMu`); plan kurulmadan sunucuya sorulur (`firebase.ts → sunucudaPlanVar`); bu tarayıcının
   görmediği plan sunucuda varsa sunucudaki kalır; kural duran planın `olusturma`sını değiştirtmez, kod sayacını
   20'den çok geriletmez (`firestore.rules → planYenidenKurulur`, `sayacGeriler`), eski sekmenin toplu yazışı
-  bütünüyle reddedilir. Test `testler/kurallar.mjs`. Hangi kaydın bozulduğu iki yedekten çıkarılır
+  bütünüyle reddedilir. Test `testler/kurallar.mjs`, olayın kendisi `testler/gercek-bayat-sekme.mjs` (emülatör). Hangi kaydın bozulduğu iki yedekten çıkarılır
   (`.github/kurtarma/bayat.mjs`, kurtarma.yml "bayat").
   Zaman sorgusunda `removed` silme sayılmaz (`diziDinle → isle(alan,
   true)`): kendi yazışımız sunucuya varana dek `z` bekleyen sunucu zamanı,
