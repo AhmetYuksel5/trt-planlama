@@ -42,7 +42,7 @@ jobs:
       - name: Bağımlılık
         run: cd .github/kurtarma && npm init -y >/dev/null && npm i -q google-auth-library@9 >/dev/null
       - name: Yedekleri indir
-        if: github.event.inputs.uygula == 'bayat'
+        if: github.event.inputs.uygula == 'bayat' || startsWith(github.event.inputs.uygula, 'onar-28aralik')
         env:
           GH_TOKEN: ${{ github.token }}
           YEDEKLER: ${{ github.event.inputs.yedekler }}
@@ -66,6 +66,7 @@ jobs:
             kasa|kasa-evet) node .github/kurtarma/kasa.mjs ;;
             oku|oku-tara) node .github/kurtarma/oku.mjs ;;
             denetim|denetim-oneri|denetim-cagri|denetim-plan) node .github/kurtarma/denetim.mjs ;;
+            onar-28aralik|onar-28aralik-evet) node .github/kurtarma/onar-28aralik.mjs ;;
             bayat) node .github/kurtarma/bayat.mjs ;;
             gunsuz) PAKET=pmwvujct9r0ol node .github/kurtarma/gunsuz.mjs ;;
             postadan|postadan-evet) node .github/kurtarma/postadan.mjs ;;

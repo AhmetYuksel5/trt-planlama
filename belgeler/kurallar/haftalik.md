@@ -642,3 +642,7 @@
 - Modern Weekly'de satırın işlem sütunu 208 piksel (`.mh-satir`): en kalabalık satırın beş düğmesi 170
   pikselde sütundan taşıp yanına biniyordu (kullanıcı); yine sığmazsa alta iner. Öneriden gelen gelişme ve
   PKG satırında öneri çipi (`OneriyiAc`, oneriler.md). Test `testler/oneri-simgesi.cjs`.
+
+- Aktarımda başlık: planda aynı dosya yoksa aynı adlı başlık kullanılır (`eylemler.ts → plandakiBaslik`; kullanıcı:
+  havuzda aynı adla birkaç dosya birikmiş, planda "الأجندة التركية" iki kez açılıyordu). Test
+  `testler/ayni-adli-baslik.cjs`.

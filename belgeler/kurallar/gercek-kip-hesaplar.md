@@ -464,6 +464,14 @@
   dinlenenlerden biri bile önbellekten geliyorsa değil): eşitlik bir kez
   olunca sürüyor, uyuyup bağlantısız uyanan dizüstü yarının planını bayat
   görüntüyle kurup düzenlenmiş planı eziyordu.
+  Bu yetmedi (kullanıcı, 28.12.2026: kesinleşmiş plan 11 Aralık şablonuyla yeniden kuruldu; onay, ekip gitti, eski
+  başlık ve gelişmeler girdi): iki haftadır açık, düzeltmeyi almamış eski sürüm sekme uyanınca. Dört kapı:
+  uyanınca (zamanlayıcı atlamışsa) sistem işleri iki dakika bekler ve eski sürümde hiç çalışmaz (`App.tsx → uyandi`,
+  `surum.ts → eskiSurumMu`); plan kurulmadan sunucuya sorulur (`firebase.ts → sunucudaPlanVar`); bu tarayıcının
+  görmediği plan sunucuda varsa sunucudaki kalır; kural duran planın `olusturma`sını değiştirtmez, kod sayacını
+  20'den çok geriletmez (`firestore.rules → planYenidenKurulur`, `sayacGeriler`), eski sekmenin toplu yazışı
+  bütünüyle reddedilir. Test `testler/kurallar.mjs`. Hangi kaydın bozulduğu iki yedekten çıkarılır
+  (`.github/kurtarma/bayat.mjs`, kurtarma.yml "bayat").
   Zaman sorgusunda `removed` silme sayılmaz (`diziDinle → isle(alan,
   true)`): kendi yazışımız sunucuya varana dek `z` bekleyen sunucu zamanı,
   belge sorgudan bir an çıkıyor; silinmiş sayılınca kayıt ekrandan kalkıp

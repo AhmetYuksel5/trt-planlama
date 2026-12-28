@@ -425,6 +425,20 @@ service cloud.firestore {
       allow write: if belge == "whatsapp" && hesapYoneticisi();
     }
 
+    /*
+     * Günlerce açık kalmış sekme (kullanıcı, 28.12.2026: kesinleşmiş plan 11 Aralık'ın şablonuyla yeniden yazıldı, onayı ve
+     * ekibi gitti). Eski sürüm düzeltmeyi almadığı için kapı burada: duran planın açılış anı değişmez, yani plan yeniden
+     * kurulamaz; paket kodu sayacı çok gerileyemez. Toplu yazış bütünüyle reddedilir, o sekmenin öbür bayat yazdıkları da.
+     * Pay: aynı anda paket açan iki tarayıcı birkaç sayı geride olabilir.
+     */
+    function planYenidenKurulur(n, e) {
+      return n != null && e != null && n.data.get("silindi", false) != true && e.data.get("silindi", false) != true
+        && jParca(n.data.get("j", ""), '"olusturma":"[^"]*"') != jParca(e.data.get("j", ""), '"olusturma":"[^"]*"');
+    }
+    function sayacGeriler(n, e) {
+      return n != null && e != null && n.data.get("sayac", 0) < e.data.get("sayac", 0) - 20;
+    }
+
     // Öbür bütün kayıt: etkin personel okur ve yazar. Kısıtlı kişi (muhabir) yalnız erişim listesinde (m)
     // adı geçen belgeyi okur; yalnız kendi işinin koleksiyonlarına, listesinde adı kalan belgeyi yazar
     // (src/depo/fark.ts → erisimListesi). Kişiye bağlı ayarlarda (bildirim okundu, ana sayfa, görünüm,
@@ -436,6 +450,8 @@ service cloud.firestore {
       // adresi de (gorselAdresi): başkası değiştirse muhabirlerin görselleri kendi sunucusuna giderdi.
       allow write: if etkin() && !(alan in ["kisiler", "davetler", "girisKodlari", "kullaniciAdlari", "kayitBaglantilari", "kayitBasvurulari", "yapilar", "yapiTaslaklari", "muhasebeTanimlari", "muhasebeAnlasmalari", "muhasebeKapanislari", "dogrudanMesajlar", "karakutu", "whatsappMesajlari", "kurtarma", "olcum"]) && !kisitli()
         && !(alan == "ayar" && belge in ["whatsapp", "whatsappDurum"])
+        && !(alan == "planlar" && planYenidenKurulur(request.resource, resource))
+        && !(alan == "ayar" && belge == "genel" && sayacGeriler(request.resource, resource))
         && (!(alan == "ayar" && belge == "genel") || hesapYoneticisi()
             || (request.resource.data.get("gundemPaylasim", null) == (resource == null ? null : resource.data.get("gundemPaylasim", null))
                 && request.resource.data.get("gorselAdresi", null) == (resource == null ? null : resource.data.get("gorselAdresi", null))));

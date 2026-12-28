@@ -293,6 +293,18 @@ await t("muhabir mesajları okuyamaz", false, getDoc(doc(db("mu"), "whatsappMesa
 await t("muhabir grup ayarını okuyamaz", false, getDoc(doc(db("mu"), "ayar", "whatsapp")));
 await t("personel genel ayarı yazmaya devam eder", true, setDoc(doc(db("pl"), "ayar", "gecici"), { j: "{}" }));
 
+// Bayat sekme (kullanıcı: kesinleşmiş plan eski şablonla yeniden yazıldı)
+const plan = (o) => ({ s: 0, j: JSON.stringify({ id: "nd-x", tarih: "2026-12-28", durum: "onayli", ekip: [], olusturan: "sistem", olusturma: "2026-12-26T22:18:15.543Z", ...o }), z: serverTimestamp() });
+await t("plan açılır", true, setDoc(doc(db("pl"), "planlar", "nd-x"), plan({ durum: "taslak" })));
+await t("plan düzenlenir, onaylanır", true, setDoc(doc(db("pl"), "planlar", "nd-x"), plan({ ekip: [{ kisiId: "pl", gorev: "x" }] })));
+await t("duran plan yeniden kurulamaz", false, setDoc(doc(db("adm"), "planlar", "nd-x"), plan({ durum: "taslak", olusturma: "2026-12-27T19:43:33.283Z" })));
+await t("plan silinir", true, setDoc(doc(db("pl"), "planlar", "nd-x"), { silindi: true, z: serverTimestamp() }));
+await t("silinen plan yeniden açılır", true, setDoc(doc(db("pl"), "planlar", "nd-x"), plan({ olusturma: "2026-12-27T19:43:33.283Z" })));
+await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "ayar", "genel"), { sayac: 523 }));
+await t("sayaç artar", true, setDoc(doc(db("pl"), "ayar", "genel"), { sayac: 524 }));
+await t("sayaç aynı anda açan tarayıcıda birkaç geri olabilir", true, setDoc(doc(db("pl"), "ayar", "genel"), { sayac: 520 }));
+await t("sayaç çok gerileyemez", false, setDoc(doc(db("adm"), "ayar", "genel"), { sayac: 379 }));
+
 console.log(`\n${gec} geçti, ${kal} kaldı`);
 await env.cleanup();
 process.exit(kal ? 1 : 0);

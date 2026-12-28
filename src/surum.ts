@@ -31,6 +31,9 @@ export const useYeniSurum = () =>
     () => yeni,
   );
 
+/** Yeni sürüm yayında, bu sekme eski: sistem işleri çalışmaz (App.tsx), yenilenince çalışır. */
+export const eskiSurumMu = () => yeni;
+
 /** Yarım iş: yenileme onu silerdi. Kaydedilmiş taslaklar (posta, parça metni) zaten tarayıcıda. */
 export const yarimIsVar = () => {
   if (document.querySelector("dialog[open]")) return true;

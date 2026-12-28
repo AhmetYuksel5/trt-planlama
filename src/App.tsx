@@ -92,6 +92,8 @@ const PersonelListe = lazy(() => import("./ekranlar/Personel").then((m) => ({ de
 import { Bos, bildir } from "./bilesenler/Parcalar";
 import { useDil } from "./dil";
 import { gercekKipKurulu } from "./firebase-ayar";
+import { bugun, gunEkle } from "./tarih";
+import { eskiSurumMu, surumDenetle } from "./surum";
 import { GERCEK, YALNIZ_DEMO, firebaseYukle, useGercekDurum, baglantiCanliMi, useSunucuyaEsit } from "./kip";
 import { sistemIsiyle } from "./karakutu";
 import { aktarimBilgisiGetir, aktarimOnizlenebilir } from "./aktarimKapi";
@@ -107,6 +109,7 @@ import {
   useVeri,
   yarinPlani,
   yazisDinleyicileri,
+  getir,
 } from "./veri";
 // veri.ts eylemler.ts'ten önce yüklenmeli: açılışta örnek veriyi kurarken eposta.ts'e dayanıyor (döngü).
 import { MASA_ADI, MASA_IKONU } from "./ekranlar/program/masaAdlari";
@@ -114,7 +117,7 @@ import { NewsdeskSayfasi } from "./ekranlar/ana/Newsdesk";
 import { NEWSDESK_BOLUMLERI, type NewsdeskBolumu } from "./newsdesk";
 import { MASA_YOLU, PROGRAM_BOLUMLERI, type MasaBirimi, type ProgramBolumu } from "./programMasasi";
 import { rotaAktarabilir, rotaDoneminiAktar } from "./rotaAktar";
-import { ekimOzelPaketleriniKapat, gecenTbcPaketleriKapat, demoStaffingPostasi, demoTakvimAdaylari, dilDenetmenleriniTasi, eskiOnerileriCevir, eskiTakipleriSil, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, muhabirUnvanlariniEsitle, ozelNafizeleriCevir, ozelCanlilariniBagla, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, onerileriPlanlaEsitle, planCiftleriniTopla, yarinPlaniniAc, yonetimiAgacaTasi, kullanimYaz, aktarimDogrulayiciKur, oneriRaporuHazirla, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle, aylikBicimFarklariniEsitle, eskiTalimatlariCevir, talimatHatirlatmalariniYaz, yazismaVideolariniIsle } from "./eylemler";
+import { gunPlaniKimligi, ekimOzelPaketleriniKapat, gecenTbcPaketleriKapat, demoStaffingPostasi, demoTakvimAdaylari, dilDenetmenleriniTasi, eskiOnerileriCevir, eskiTakipleriSil, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, muhabirUnvanlariniEsitle, ozelNafizeleriCevir, ozelCanlilariniBagla, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, onerileriPlanlaEsitle, planCiftleriniTopla, yarinPlaniniAc, yonetimiAgacaTasi, kullanimYaz, aktarimDogrulayiciKur, oneriRaporuHazirla, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle, aylikBicimFarklariniEsitle, eskiTalimatlariCevir, talimatHatirlatmalariniYaz, yazismaVideolariniIsle } from "./eylemler";
 import { izlemede } from "./izleme";
 import { cihazAlgila, kanalAlgila } from "./kullanim";
 import { otoCagriEsitle, otoHataYeni } from "./otoCagri";
@@ -150,6 +153,7 @@ import { GOMULU, useYol } from "./yol";
  */
 /* Gün dönümünü yakalamak için arada bir: uygulama gece açık kalsa da sabah yarının planı hazır. */
 const GUN_YOKLAMA = 10 * 60 * 1000;
+const UYANMA_PAYI = 2 * 60 * 1000;
 
 /*
  * E-postadan dönüş: eski giriş bağlantısı (baglanti), şifre belirleme ve
@@ -205,7 +209,38 @@ export default function App() {
   const kisiTasir = !GERCEK || (!!ben && hesapYetkisi(ben, "kisiDuzenle"));
   useEffect(() => {
     if (GOMULU || !sistemHazir || !sistemYazar) return;
+    /*
+     * Uyuyan bilgisayarın sekmesi uyanınca kaydı günlerce eski, bağlantısı bir an canlı görünüyor; sistem işleri o an
+     * çalışıp kesinleşmiş planı eski şablonla yeniden kurmuştu (kullanıcı). Zamanlayıcı atlamışsa bu tur geçilir, kayıt
+     * tazelensin diye iki dakika beklenir; sekme eski sürümse hiç çalışmaz.
+     */
+    let sonTur = Date.now();
+    let bekle = 0;
+    let erken: ReturnType<typeof setTimeout> | undefined;
+    const uyandi = () => {
+      const an = Date.now();
+      const ara = an - sonTur;
+      sonTur = an;
+      if (ara > GUN_YOKLAMA * 1.5) {
+        bekle = an + UYANMA_PAYI;
+        void surumDenetle();
+        clearTimeout(erken);
+        erken = setTimeout(yokla, UYANMA_PAYI + 1000);
+      }
+      return an < bekle;
+    };
+    // Gerçek kipte plan ancak sunucuda da yoksa kurulur.
+    const planiAc = () => {
+      if (!GERCEK) return yarinPlaniniAc();
+      const tarih = gunEkle(bugun(), 1);
+      if (getir().planlar.some((p) => p.tarih === tarih)) return;
+      void firebaseYukle()
+        .then((f) => f.sunucudaPlanVar(gunPlaniKimligi(tarih)))
+        .then((var_) => !var_ && !eskiSurumMu() && sistemIsiyle("yarinPlaniniAc", yarinPlaniniAc))
+        .catch((hata) => console.error("yarinPlaniniAc", hata));
+    };
     const yokla = () => {
+      if (GERCEK && (uyandi() || eskiSurumMu())) return;
       // İzlemede yazış kapalı; plan, yöneticinin kendi sekmesinde ya da başkasınınkinde açılır.
       if (izlemede()) return;
       // Bağlantı kopukken sistem yazmaz: önbellekteki görüntü bayat olabilir (kip.ts → baglantiCanliMi).
@@ -217,7 +252,7 @@ export default function App() {
        * sayfa çalışıyor; hata konsolda.
        */
       // Adları nesnenin anahtarında: kara kutu sistemin işini adıyla yazıyor (karakutu.ts → sistemIsiyle); fonksiyon adı derlemede kısalıyor.
-      const isler: Record<string, () => unknown> = { ozelNafizeleriCevir, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ekimOzelPaketleriniKapat, gecenTbcPaketleriKapat, ozelCanlilariniBagla, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, planCiftleriniTopla, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, yarinPlaniniAc, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, eskiOnerileriCevir, eskiTakipleriSil, onerileriPlanlaEsitle, muhabirUnvanlariniEsitle, dilDenetmenleriniTasi, yonetimiAgacaTasi, demoTakvimAdaylari, demoStaffingPostasi, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle, aylikBicimFarklariniEsitle, eskiTalimatlariCevir, talimatHatirlatmalariniYaz, yazismaVideolariniIsle };
+      const isler: Record<string, () => unknown> = { ozelNafizeleriCevir, ozelTalepleriMaddeyeCevir, ozelEskiPaketleriCevir, ekimOzelPaketleriniKapat, gecenTbcPaketleriKapat, ozelCanlilariniBagla, ozelYayinlananlariIsaretle, yetimOzelKayitlariniTemizle, planCiftleriniTopla, haftalikPaketBasliklariniDuzelt, masaPaketleriniStoktanAyir, yarinPlaniniAc: planiAc, haftalikAktarimlariniTamamla, kayipBasliklariOnar, kapanmisPaketleriOnar, eskiOnerileriCevir, eskiTakipleriSil, onerileriPlanlaEsitle, muhabirUnvanlariniEsitle, dilDenetmenleriniTasi, yonetimiAgacaTasi, demoTakvimAdaylari, demoStaffingPostasi, kunyeleriDoldur, stokPaketleriniHazirlaraAl, hazirYayinlariniEsitle, kesinlesmisRetleriCikar, masaGorevleriniTakibeAl, gorevDuragindaKalanlariGecir, geriAlinanGorevleriTemizle, gorevleriPlanaBagla, yuklemeDuraklariniKapat, sonucHatirlat, fikralariTemizle, aylikBicimFarklariniEsitle, eskiTalimatlariCevir, talimatHatirlatmalariniYaz, yazismaVideolariniIsle };
       for (const [ad, is] of Object.entries(isler)) {
         if (!kisiTasir && (is === dilDenetmenleriniTasi || is === yonetimiAgacaTasi)) continue;
         try {
@@ -236,7 +271,7 @@ export default function App() {
     };
     yokla();
     const z = setInterval(yokla, GUN_YOKLAMA);
-    return () => clearInterval(z);
+    return () => (clearInterval(z), clearTimeout(erken));
   }, [sistemHazir, sistemYazar, kisiTasir]);
 
   /*

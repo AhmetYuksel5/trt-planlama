@@ -2621,8 +2621,17 @@ const haftaAktarimaAcik = (p: NextDayPlan) => planAktarimaAcik(p) || (p.durum ==
  * Kimlikler plandan ve kayıttan: iki tarayıcı aynı anda geçirirse aynı belge
  * yazılır. Geçen kayıt haftada işaretlenir, ikinci kez geçmez.
  */
+/*
+ * Plandaki başlık: aynı dosya, yoksa aynı adlısı. Havuzda aynı adla birkaç dosya birikmiş; Weekly birini, plan
+ * öbürünü kullanınca planda aynı başlık iki kez açılıyordu (kullanıcı: "الأجندة التركية").
+ */
+const plandakiBaslik = (d: Durum, plan: NextDayPlan | undefined, baslikId: string): PlanBasligi | undefined => {
+  const sade = (id: string) => (baslikBul(d, id)?.ad ?? "").replace(/\s+/g, " ").trim();
+  const ad = sade(baslikId);
+  return plan?.basliklar.find((b) => b.baslikId === baslikId) ?? (ad ? plan?.basliklar.find((b) => sade(b.baslikId) === ad) : undefined);
+};
 const planBasligiSagla = (d: Durum, plan: NextDayPlan, baslikId: string): [Durum, string] => {
-  const var_ = planBul(d, plan.id)?.basliklar.find((b) => b.baslikId === baslikId);
+  const var_ = plandakiBaslik(d, planBul(d, plan.id), baslikId);
   if (var_) return [d, var_.id];
   const pb = { id: turet(plan.id, baslikId), baslikId, muhabirler: [] };
   return [planGuncelle(d, plan.id, (p) => ({ ...p, basliklar: [...p.basliklar, pb] })), pb.id];
@@ -3032,7 +3041,7 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
   let baslikId = k.baslikId ?? kaynakOneri?.baslikId;
   if (!baslikId && kaynakOneri?.haberBasligi.trim()) [baslikId, d] = dosyaAc(d, kaynakOneri.haberBasligi, kaynakOneri.ulke);
   if (baslikId) {
-    const var_ = plan.basliklar.find((b) => b.baslikId === baslikId);
+    const var_ = plandakiBaslik(d, plan, baslikId);
     // Kimlikler plandan ve kalemden: aktarım iki tarayıcıda aynı anda olursa aynı kayıtlar yazılsın.
     const pb = var_ ?? { id: turet(plan.id, baslikId), baslikId, muhabirler: [] };
     pbId = pb.id;

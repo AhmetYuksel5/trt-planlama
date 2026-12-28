@@ -967,6 +967,9 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
       runTransaction(db, async (tx) => {
         const snap = await tx.get(ref);
         const v = snap.exists() ? (snap.data() as OgeBelgesi & { silindi?: boolean }) : undefined;
+        // Bu tarayıcının görmediği plan sunucuda duruyor (iki tarayıcı aynı anda açtı ya da bu sekme bayat): sunucudaki
+        // kalır. Birleştirince onayı, ekibi yeni açılan taslağınkiyle eziliyordu.
+        if (i.koleksiyon === "planlar" && v && !v.silindi && !eskiOge) return;
         let veri = i.veri;
         if (v && !v.silindi) {
           const sunucu = JSON.parse(v.j) as { id: string; basliklar?: PlanBasligi[] };
@@ -1018,6 +1021,19 @@ const kayitBagla = (kendi: OgeBelgesi, hazir: (kisitli: boolean) => void): (() =
     postaGeldi = false;
     iptal.forEach((f) => f());
   };
+};
+
+/*
+ * Günün planı sunucuda var mı (önbelleğe bakmadan). Sistem yarının planını kurmadan önce sorar: uyuyan sekme
+ * uyanınca kaydı bayat, bağlantısı bir an canlı görünüyor, var olan planı "yok" sanıyordu. Sorulamazsa var sayılır.
+ */
+export const sunucudaPlanVar = async (planId: string): Promise<boolean> => {
+  try {
+    const s = await getDocFromServer(doc(db, "planlar", belgeKimligi(planId)));
+    return s.exists() && s.data().silindi !== true;
+  } catch {
+    return true;
+  }
 };
 
 /* --- Kullanım ölçümü (olcum.ts) --- */
