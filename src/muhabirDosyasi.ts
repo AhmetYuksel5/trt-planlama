@@ -1,4 +1,4 @@
-import { oneriArsivde } from "./oneriPlanlari";
+import { botTakibi, oneriArsivde } from "./oneriPlanlari";
 import { oneriYolu, type OneriYolu } from "./oneriYolu";
 import { paketSonucu } from "./paketSonucu";
 import { bugun, gunEkle } from "./tarih";
@@ -44,7 +44,7 @@ export function muhabirDosyasi(d: Durum, kisiId: string, b: string = bugun()): M
   const takipler: Oneri[] = [];
   const oneriPaketleri = new Set<string>();
   for (const o of d.oneriler) {
-    if (o.muhabirId !== kisiId || o.durum === "reddedildi" || o.durum === "geriCekildi" || oneriArsivde(o, b)) continue;
+    if (o.muhabirId !== kisiId || botTakibi(o) || o.durum === "reddedildi" || o.durum === "geriCekildi" || oneriArsivde(o, b)) continue;
     if (o.durum === "takip") {
       takipler.push(o);
       continue;

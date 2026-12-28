@@ -1,5 +1,5 @@
 import { postaAdresi } from "./girisKodu";
-import { oneriArsivde } from "./oneriPlanlari";
+import { botTakibi, oneriArsivde } from "./oneriPlanlari";
 import { bugun } from "./tarih";
 import type { Durum, Kisi, KisiDurum, Oneri } from "./veri";
 
@@ -46,7 +46,7 @@ export const kisiOzeti = (d: Pick<Durum, "oneriler" | "paketler">, kisiId: strin
   let oneri = 0;
   let takip = 0;
   for (const o of d.oneriler) {
-    if (o.muhabirId !== kisiId || o.durum === "reddedildi" || o.durum === "geriCekildi" || oneriArsivde(o, b)) continue;
+    if (o.muhabirId !== kisiId || botTakibi(o) || o.durum === "reddedildi" || o.durum === "geriCekildi" || oneriArsivde(o, b)) continue;
     if (o.durum === "takip") takip++;
     else oneri++;
   }

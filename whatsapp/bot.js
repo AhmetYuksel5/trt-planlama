@@ -135,7 +135,7 @@ async function eskiKayitlariDuzelt(){
   duzeltCalisiyor = true;
   try {
     const r = await depo.lidKayitlariniDuzelt((lid) => lidPn[String(lid || '').split('@')[0].split(':')[0]] || '', TELAFI_GUN);
-    if (r.duzelen) log('Eski kayitlar duzeltildi: ' + r.duzelen + ' mesaj numarasiyla yeniden yazildi, ' + r.takip + ' takibe eklendi.');
+    if (r.duzelen) log('Eski kayitlar duzeltildi: ' + r.duzelen + ' mesaj numarasiyla yeniden yazildi.');
   } catch(e){ log('[HATA] Eski kayitlar duzeltilemedi:', (e && e.code) || (e && e.message) || e); }
   finally { duzeltCalisiyor = false; }
 }
@@ -245,8 +245,6 @@ async function mesajIsle(m){
     islenen.add(k.id); if (islenen.size > 5000) islenen.clear();
     if (!yazildi && grup) teshis('atla:' + sohbet, '   [UYARI] Grup mesaji suzgecte kaldi (grup izlenmiyor ya da gonderen kayitli degil), grup ••' + sohbet.split('@')[0].slice(-4));
     if (yazildi) log('-> Kaydedildi:', grup ? '[' + kayit.sohbetAdi + ']' : '[ozel]', kayit.tur, '••' + digits(kayit.numara).slice(-4));
-    // Muhabirin isine yarar gonderisi gunluk takibine (cikis.js → takipYaz); yalniz yazilan (izinli) mesajda.
-    if (yazildi) { const tk = await depo.takipYaz(kayit).catch(e => { log('[HATA] Takip yazilamadi:', (e && e.code) || (e && e.message) || e); return null; }); if (tk) log('   takibe eklendi'); }
   } catch(e){ log('[HATA] Mesaj yazilamadi:', (e && e.code) || (e && e.message) || e); }
 }
 

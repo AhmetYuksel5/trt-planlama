@@ -93,18 +93,13 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
 - Demo kurgusal (`waVeri.ts → demoMesajlari`: üç grup, örnek muhabirlerin sıfırlı numaraları, bir kayıtsız,
   bir giden); ayar tarayıcıda. Test `testler/whatsapp.cjs`.
 
-## Muhabir takibi (bot yazar)
+## Muhabir takibine yazılmaz
 
-- Kullanıcı kararı: muhabirin izlenen gruptaki ya da özel sohbetteki gönderisi o muhabirin günlük takibine
-  düşer; takibi bot kendisi yazar (uygulama açık olmasa da). Yalnız muhabirler: `WaAyar.muhabirler`
-  (numara özeti → kişi kimliği) ve `muhabirIdleri`, `waNumaralariEsitle` kişilerle eşitler.
-- Belge `oneriler/wa-takip-<kisiId>-<İstanbul günü>`: `durum takip`, `kanal whatsapp`, `bicim takip`,
-  başlık ilk satırdan; her gönderi `{zaman, metin}` satırı olarak eklenir (aynı metin ikinci kez girmez).
-  Selam/teşekkür gibi işe yaramayanlar yazılmaz (`cikis.js → isimeYarar`). Planlamacı takibi başka duruma
-  taşıdıysa bot o güne `-2`…`-5` ekli yeni belge açar, taşınanı değiştirmez.
-- Kural (`firestore.rules → waTakipGecerli`): bot yalnız `wa-takip-*` okur/yazar; `m` tek kişi ve
-  `muhabirIdleri`'nde, `j` içinde id, muhabirId, durum takip, kanal whatsapp zorunlu; silinmiş ya da
-  durumu değişmiş belgeyi güncelleyemez. Test `testler/whatsapp-bot.mjs` (emülatör).
+- Kullanıcı kararı (28 Aralık 2026): Muhabir takipleri yalnız muhabirin sisteme kendi yazdığı takiplerden oluşur;
+  WhatsApp gönderisi yalnız Muhabir hatları'nda. Bot önerilere yazmaz, kural da vermez (güncellenmemiş bot açamasın).
+- Eskiden botun açtığı `oneriler/wa-takip-*` takipleri listelere, plan ve Weekly pencerelerine, sayılara girmez
+  (`oneriPlanlari.ts → botTakibi`), son gelişmesinden iki gün sonra takip kuralıyla silinir. Planlamacının öneriye
+  çevirdiği ya da plana aldığı olağan öneridir. Test `testler/takip-whatsapp.cjs`, kural `testler/whatsapp-bot.mjs`.
 
 ## Muhabir hatları
 

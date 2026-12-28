@@ -1,3 +1,4 @@
+import { botTakibi } from "./oneriPlanlari";
 import { surenPaketGunu } from "./bitmisPaket";
 import { muhabirIsleri as muhasebeIsleri } from "./muhasebe";
 import { kabulMu } from "./oneriRaporu";
@@ -258,7 +259,7 @@ export const haberKaynagi = (o: Oneri): HaberKaynagi =>
 
 export function haberKaynaklari(d: Durum, kisiId: string, b: string = bugun(), gunSayisi = 90): Record<HaberKaynagi, number> {
   const r: Record<HaberKaynagi, number> = { kendi: 0, takip: 0, talimat: 0, bizden: 0 };
-  for (const o of d.oneriler) if (o.muhabirId === kisiId && yakin(o.zaman, b, gunSayisi)) r[haberKaynagi(o)]++;
+  for (const o of d.oneriler) if (o.muhabirId === kisiId && !botTakibi(o) && yakin(o.zaman, b, gunSayisi)) r[haberKaynagi(o)]++;
   return r;
 }
 

@@ -45,7 +45,7 @@ export const gelismeOneriAdaylari = (d: Pick<Durum, "oneriler" | "haftalik" | "p
   const gundemde = new Set(d.haftalik.flatMap((h) => h.kalemler.map((k) => k.oneriId)));
   const adaylar = d.oneriler
     // Saha görevli öneri Stok'tan takip edilir (kullanıcı): Next Day'in adaylarında yok.
-    .filter((o) => !!o.muhabirId && !o.talimatVeren && !o.saha && ["yeni", "degerlendiriliyor", "sonra", "takip"].includes(o.durum) && !(o.hafta && !o.hedefTarih) && !gundemde.has(o.id) && !oneriArsivde(o, bugun()) && !oneriYapildi(d, o))
+    .filter((o) => !!o.muhabirId && !botTakibi(o) && !o.talimatVeren && !o.saha && ["yeni", "degerlendiriliyor", "sonra", "takip"].includes(o.durum) && !(o.hafta && !o.hedefTarih) && !gundemde.has(o.id) && !oneriArsivde(o, bugun()) && !oneriYapildi(d, o))
     .sort((a, b) => b.zaman.localeCompare(a.zaman));
   return { buGun: adaylar.filter((o) => oneriBuGunun(o, plan.tarih)), digerleri: adaylar.filter((o) => !oneriBuGunun(o, plan.tarih)) };
 };
@@ -124,6 +124,13 @@ export const oneriSonrakiGunu = (d: Pick<Durum, "planlar">, o: Oneri, b: string 
   for (let i = 0; i < 60 && gunKapali(d, g, b); i++) g = gunEkle(g, 1);
   return g;
 };
+
+/*
+ * WhatsApp botunun eskiden muhabir adına açtığı takip (kullanıcı, 28.12.2026: Muhabir takipleri yalnız muhabirin sisteme
+ * yazdıklarından oluşsun, WhatsApp zaten Muhabir hatları'nda). Bot artık yazamıyor (firestore.rules); kalanlar listelere
+ * ve sayılara girmez, TAKIP_SILME_GUNU dolunca silinir. Öneriye çevrilmiş ya da plana alınmışı olağan öneridir.
+ */
+export const botTakibi = (o: Pick<Oneri, "id" | "durum">) => o.durum === "takip" && o.id.startsWith("wa-takip-");
 
 /*
  * Takip öneriye dönüşmüşse (aynı muhabirin aynı Header'lı, takipten sonra

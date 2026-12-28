@@ -32,7 +32,7 @@ import { bugun, yerelGun } from "../../tarih";
 import { eskiOzelPaket, planBul, useVeri, type Gelisme, type Kisi, type Oneri, type Paket } from "../../veri";
 import { ulaySotIsleri } from "../../muhasebe";
 import { ozelGorevleri } from "../../ozel";
-import {
+import { botTakibi,
   muhabirBolumu,
   oneriArsivde,
   oneriSonGunu,
@@ -418,7 +418,7 @@ export function MuhabirCerceve({ ben, bolum, ana, children }: { ben: Kisi; bolum
   const bugunku = isler.filter((y) => y.grup === "geciken" || y.grup === "bugun").length;
   const oneriler = v.oneriler.filter((o) => o.muhabirId === ben.id && o.durum !== "takip" && oneriGorebilir(ben, o) && !oneriArsivde(o, B));
   const bekleyen = oneriler.filter((o) => o.durum === "duzeltme" || (o.durum === "teklif" && !o.teklifKabul)).length;
-  const takip = v.oneriler.filter((o) => o.muhabirId === ben.id && o.durum === "takip").length;
+  const takip = v.oneriler.filter((o) => o.muhabirId === ben.id && o.durum === "takip" && !botTakibi(o)).length;
   const haber = v.paketler.filter((p) => p.muhabirId === ben.id && p.durum === "tamamlandi" && paketGorebilir(ben, p, v)).length;
   const gorev = v.gorevlendirmeler.filter((g) => g.kisiId === ben.id && g.durum !== "bitti").length;
   const bilgi: Record<MuhabirBolum, { alt: string; say: number }> = {

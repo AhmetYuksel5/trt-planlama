@@ -11,7 +11,7 @@ import { TBC, kisiAr, muhabirUnvani, sehirAr } from "../../etiketler";
 import { haftaDosyaKat, haftaDosyaMuhabiri, haftaDosyasi, haftaDosyasiDegistir, haftaDosyasiKilitli, kalemKaydet } from "../../eylemler";
 import { gundemde } from "../../haftalik";
 import { kalemPaketli } from "../../bilesenler/Haftalik";
-import { oneriHaftada, oneriYeri } from "../../oneriPlanlari";
+import { botTakibi, oneriHaftada, oneriYeri } from "../../oneriPlanlari";
 import { oneriSekmesi } from "../../oneriSekmeleri";
 import { baslikBul, kisiBul, useVeri, type Durum, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
 import { haftalikDuzenler, yapabilir } from "../../yetki";
@@ -134,7 +134,7 @@ export function useDosyaPenceresi(ben: Kisi | undefined, hafta: HaftalikPlan, ta
 /* Dosyanın öneri adayları: bu haftaya düşen, karar bekleyen ve gündeme girmemiş öneriler ile takipler; önce bu dosyaya ya da bu güne gelenler. */
 export const dosyaAdaylari = (d: Durum, h: HaftalikPlan, tarih: string, baslikId: string) => {
   const aday = (o: Oneri) =>
-    !oneriYeri(d, o) && (oneriSekmesi(d, o) === "karar" || o.durum === "takip") && (oneriHaftada(o, h) || (o.durum === "takip" && !o.arsiv));
+    !botTakibi(o) && !oneriYeri(d, o) && (oneriSekmesi(d, o) === "karar" || o.durum === "takip") && (oneriHaftada(o, h) || (o.durum === "takip" && !o.arsiv));
   const liste = d.oneriler.filter(aday);
   const dosyanin = liste.filter((o) => !!baslikId && o.baslikId === baslikId);
   const gunun = liste.filter((o) => !dosyanin.includes(o) && !!tarih && (o.hedefTarih === tarih || (!!o.bitisTarih && o.hedefTarih! <= tarih && tarih <= o.bitisTarih)));

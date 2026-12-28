@@ -2,7 +2,7 @@ import { asamaListesi, gorunenSahip } from "./akis";
 import { sartliBekleyen } from "./haftalik";
 import { masaninSorulari, SORU_MASALARI } from "./masaSorusu";
 import { oneriSekmesi } from "./oneriSekmeleri";
-import { oneriArsivde, takibinOnerisi } from "./oneriPlanlari";
+import { botTakibi, oneriArsivde, takibinOnerisi } from "./oneriPlanlari";
 import { surenPaketGunu } from "./bitmisPaket";
 import { paketSekmesi } from "./paketSekmeleri";
 import { stoktaMi, uretimAlani } from "./stokSayfasi";
@@ -60,7 +60,7 @@ export function oneriAkisi(d: Durum, ben: Kisi, b: string): OneriAkisi {
     // Muhabire gönderilen teklif de karar beklemiyor, cevabı muhabirde: ana sayfada "başkasında" sayılır.
     if (s === "baskasinda" || s === "teklif") baskasinda++;
     // Takiplerim'in kuralı (Takipler.tsx → takipOnerileri): öneriye dönüşmüş takip sayılmaz.
-    if (o.durum === "takip" && !oneriArsivde(o, b) && !takibinOnerisi(d, o)) takip++;
+    if (o.durum === "takip" && !botTakibi(o) && !oneriArsivde(o, b) && !takibinOnerisi(d, o)) takip++;
   }
   // Paketler sayfasının gördüğü paketler (paketGorebilir), sekmesinin kuralıyla.
   const gorunen = d.paketler.filter((p) => paketGorebilir(ben, p, d));
