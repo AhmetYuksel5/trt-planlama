@@ -1,3 +1,4 @@
+import { DriveCercevesi } from "./DriveCercevesi";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Cloud, Download, ExternalLink, File, Folder, Loader2, Play, X } from "lucide-react";
 import { tarihYaz, useDil } from "../dil";
@@ -36,7 +37,9 @@ export function TransferKarti({ t: tr, zaman, hemen = false }: { t: Transfer; za
       {acik && weTransfer && <WeTransferDosyalari url={tr.url} />}
       {acik && onizlenir && (
         <div className="transfer-onizleme" data-transfer-onizleme>
-          {tr.cerceve ? (
+          {tr.cerceve && tr.servis === "drive" && !tr.klasor ? (
+            <DriveCercevesi src={tr.cerceve} baslik={ad} />
+          ) : tr.cerceve ? (
             <iframe src={tr.cerceve} title={ad} allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer" />
           ) : tr.medya === "ses" ? (
             <audio src={tr.dogrudan} controls autoPlay />

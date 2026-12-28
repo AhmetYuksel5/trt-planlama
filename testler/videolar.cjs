@@ -225,7 +225,10 @@ const gir = async (p, kim, yol) => {
   await t.click('[data-vitrin-paket="vt-drive"]');
   await t.waitForTimeout(400);
   const drv = await t.evaluate(() => { const r = document.querySelector('[data-vt-izleme="vt-drive"] .vt-oynatici-yer').getBoundingClientRect(); const f = document.querySelector('[data-vt-izleme="vt-drive"] iframe').getBoundingClientRect(); return [r.width, r.height, f.height]; });
-  ok(drv[1] >= drv[0] * 9 / 16 + 60 && Math.abs(drv[2] - drv[1]) <= 1, "Drive kutusu çubuk payıyla: " + drv.map(Math.round).join(" / "));
+  ok(drv[1] >= drv[0] * 9 / 16 + 100 && Math.abs(drv[2] - (drv[1] - 44)) <= 1, "Drive kutusu çubuk payı ve çarpı satırıyla: " + drv.map(Math.round).join(" / "));
+  // Drive'ın telefon görünümü dar kutuda düğmelerini taşırıyor: çerçeve 640'ta açılıp küçülür; çarpı videonun üstüne binmez (kullanıcı).
+  const dc = await t.evaluate(() => { const f = document.querySelector('[data-vt-izleme="vt-drive"] iframe'), k = document.querySelector('[data-vt-izleme="vt-drive"] [data-vt-kapat]').getBoundingClientRect(), r = f.getBoundingClientRect(); return { en: f.offsetWidth, kutu: f.parentElement.clientWidth, gorunen: Math.round(r.width), bindi: k.bottom > r.top + 1 }; });
+  ok(dc.en === 640 && dc.gorunen === dc.kutu && !dc.bindi, "Drive sığdırılıyor, çarpı ayrı satırda: " + JSON.stringify(dc));
   await t.goBack();
   await t.waitForTimeout(400);
 

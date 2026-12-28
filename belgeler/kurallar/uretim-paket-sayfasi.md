@@ -593,11 +593,11 @@
 ## Videolar sayfası
 
 - Videoya basınca doğrudan oynar (kullanıcı: ikinci dokunuş istemesin; Videolar, paket sayfası, salon aynı
-  oynatıcı): doğrudan oynayan video (WeTransfer, Dropbox, doğrudan dosya, Drive) önce sesli başlatılır;
+  oynatıcı): doğrudan oynayan video (WeTransfer, Dropbox, doğrudan dosya) önce sesli başlatılır;
   bağlantı kapıdan geç gelince tarayıcı basışın iznini düşürüp sesli oynatmayı reddediyor, o zaman sessiz
-  başlar ve videonun üstünde "Sesi aç" (`Videolar.tsx → KendiligindenVideo`, `data-vt-ses-ac`). Drive önce
-  doğrudan video (`uc?export=download`); büyük dosyada ya da paylaşım kapalıyken Drive sayfa döndürür, o zaman
-  Drive'ın oynatıcısı (orada oynat'a ayrıca basılır; `DriveOynatici`). Test `testler/video-otomatik.cjs`.
+  başlar ve videonun üstünde "Sesi aç" (`Videolar.tsx → KendiligindenVideo`, `data-vt-ses-ac`). Drive kendi
+  oynatıcısında (orada oynat'a ayrıca basılır): Google dosyayı başka siteye vermiyor (403), doğrudan
+  `<video>` denemesi hiç tutmuyordu, kaldırıldı. Test `testler/video-otomatik.cjs`.
 
 - Videolar (`#/videolar`, menüde Paketler grubunda; kullanıcı: gelen paketlerin videoları bir video sitesi gibi,
   başlık, kısa açıklama ve yapanla; ekstra bir şey değil, elimizdekinin başka gösterimi; süresi biten
@@ -653,7 +653,9 @@
     oynatıcıyı kapatır (`pencereAdimi`). Ayrıntı: başlık, künye, "Paketi aç", kaynağın bağlantısı,
     üç satır + "devamı" açıklama, paketin yolu (`asamaListesi`).
   - Oynatıcı (`Oynatici`): Drive çerçevesi (kutusu 16:9 artı
-    72 px: Drive kendi üst çubuğunu ve denetimlerini ekliyor, 16:9'da denetimler kesiliyordu; `.drive`), Dropbox videosu
+    72 px: Drive kendi üst çubuğunu ve denetimlerini ekliyor, 16:9'da denetimler kesiliyordu; `.drive`). Drive'ın telefon görünümü dar kutuda düğmelerini taşırıyor (kullanıcı):
+    çerçeve en az 640 px açılıp kutuya küçültülür (`bilesenler/DriveCercevesi.tsx`, aktarım kartında da); telefonda
+    çarpı videonun üstünde ayrı satırda (`.kapatli`), Drive'ın köşe düğmesine binmez, Dropbox videosu
     doğrudan; WeTransfer kapıdan (`WeTransferOynatici`: yüklenirken soluk levha ve "Hazırlanıyor",
     oynayan ilk dosya kendiliğinden, birden çok dosyada üstte çipler, ham MXF'te film şeridi,
     "Videoyu oynat" (tarayıcıda çevrilen önizleme, posta-cagri.md) ve "İndir" boyutuyla; silinmişte "Kaynakta aç"); demoda ve dış muhabirde ve tanınmayan bağlantıda

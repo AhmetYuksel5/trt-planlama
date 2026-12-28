@@ -779,7 +779,8 @@ html body .hatirlatma-onizleme .hatirlatma-baslik { color: var(--kotu); font-wei
 .transfer-resim img { display: block; inline-size: 100%; max-block-size: 220px; object-fit: cover; }
 .transfer-oynat { position: absolute; inset: 0; margin: auto; color: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6)); }
 .transfer-onizleme { border-radius: 6px; overflow: hidden; background: #000; }
-.transfer-onizleme iframe, .transfer-onizleme video { display: block; inline-size: 100%; aspect-ratio: 16 / 9; border: 0; }
+.transfer-onizleme > .drive-cerceve { aspect-ratio: 16 / 9; block-size: auto; }
+.transfer-onizleme > iframe, .transfer-onizleme video { display: block; inline-size: 100%; aspect-ratio: 16 / 9; border: 0; }
 .transfer-onizleme audio { display: block; inline-size: 100%; }
 .transfer-onizleme img { display: block; inline-size: 100%; max-block-size: 420px; object-fit: contain; }
 /* WeTransfer aktarımının dosyaları (TransferKarti.tsx → WeTransferDosyalari). */
@@ -6437,6 +6438,13 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 /* Drive: 16:9 artı çubuklarının payı; yüzde dolgu genişliğe göre, mini şerit yine sabit konumlu. */
 .vt-oynatici-yer.drive { aspect-ratio: auto; position: relative; block-size: 0; padding-block-end: calc(56.25% + 72px); }
 .vt-oynatici-yer.drive > .vt-oynatici:not(.mini) { position: absolute; inset: 0; }
+/* Telefonda Drive'ın köşesinde kendi düğmesi var, çarpı üstüne biniyordu (kullanıcı): çarpı videonun üstünde ayrı satırda. */
+.vt-oynatici-yer.drive.kapatli { padding-block-end: calc(56.25% + 104px); }
+.vt-oynatici-yer.drive.kapatli > .vt-oynatici:not(.mini) { padding-block-start: 44px; }
+.vt-oynatici-yer.drive.kapatli > .vt-oynatici:not(.mini) .vt-kapat { inset-block-start: 0; inset-inline-end: 0; background: none; }
+.drive-cerceve { position: relative; inline-size: 100%; block-size: 100%; overflow: hidden; background: #000; }
+/* Fiziksel sol: küçültme sol üstten, Arapça arayüzde de. */
+.drive-cerceve > iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; transform-origin: 0 0; }
 .vt-oynatici { position: relative; block-size: 100%; background: #000; }
 .vt-oynatici-medya { block-size: 100%; position: relative; }
 /* Sessiz başlayan videonun ses düğmesi (Videolar.tsx → KendiligindenVideo): videonun üstünde, sol üstte. */

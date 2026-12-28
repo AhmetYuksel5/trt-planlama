@@ -1,3 +1,4 @@
+import { DriveCercevesi } from "../bilesenler/DriveCercevesi";
 import { Clock, Download, ExternalLink, Film, Link2, Loader2, Package, Play, Search, Volume2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HAK_ESIGI, aktarimBaglantisiGetir, aktarimBilgisiGetir, aktarimOnizlenebilir, aktarimPaketi, type AktarimBilgisi, type AktarimDosyasi } from "../aktarimKapi";
@@ -393,7 +394,7 @@ function IzlemeAlani({ o, oynuyor, satirIci = false, oynat, kapat }: { o: Vitrin
   return (
     <section ref={kutu} className={`vt-izleme${satirIci ? " satir-ici" : ""}`} data-vt-izleme={o.paket.id}>
       {/* Drive'ın oynatıcısı videonun üstüne ve altına kendi çubuklarını koyuyor: 16:9 kutuda denetimler kesiliyordu (kullanıcı). */}
-      <div className={`vt-oynatici-yer${oynuyor && o.transfer?.servis === "drive" ? " drive" : ""}`}>
+      <div className={`vt-oynatici-yer${oynuyor && o.transfer?.servis === "drive" ? ` drive${satirIci ? " kapatli" : ""}` : ""}`}>
         <div className={`vt-oynatici${mini && oynuyor ? " mini" : ""}`} data-vitrin-oynatici={oynuyor ? o.paket.id : undefined}>
           <div className="vt-oynatici-medya">
             {oynuyor ? (
@@ -516,13 +517,13 @@ function Oynatici({ o, oynadi }: { o: VitrinOgesi; oynadi: (boyut?: number) => v
     ilk.current = true;
     oynadi(boyut);
   };
-  // Çerçevede oynayanın "başladı" anı okunamıyor: çerçeve açıldığında sayılır (Drive'da çerçeveye düşünce DriveOynatici sayar).
-  const cerceve = !!tr?.cerceve && tr.servis !== "drive";
+  // Çerçevede oynayanın "başladı" anı okunamıyor: çerçeve açıldığında sayılır.
+  const cerceve = !!tr?.cerceve;
   useEffect(() => {
     if (cerceve) bir();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cerceve]);
-  if (tr?.servis === "drive" && !tr.klasor && tr.cerceve) return <DriveOynatici o={o} cerceve={tr.cerceve} bir={bir} />;
+  if (tr?.servis === "drive" && !tr.klasor && tr.cerceve) return <DriveCercevesi src={tr.cerceve} baslik={o.paket.baslik} />;
   if (tr?.cerceve) return <iframe src={tr.cerceve} title={o.paket.baslik} allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer" />;
   if (tr?.dogrudan && tr.medya === "video") return <KendiligindenVideo src={tr.dogrudan} onPlaying={() => bir()} />;
   if (tr?.servis === "wetransfer" || tr?.servis === "swisstransfer") return <WeTransferOynatici o={o} oynadi={bir} />;
@@ -579,21 +580,6 @@ function KendiligindenVideo({ src, onPlaying, onError, veri }: { src: string; on
       )}
     </>
   );
-}
-
-/*
- * Drive: önce dosya doğrudan video olarak (kendiliğinden oynar); dosya büyükse ya da paylaşım kapalıysa Drive
- * indirme yerine bir sayfa döndürüyor, o zaman Drive'ın oynatıcısı (orada oynat'a ayrıca basılır).
- */
-function DriveOynatici({ o, cerceve, bir }: { o: VitrinOgesi; cerceve: string; bir: (boyut?: number) => void }) {
-  const [olmadi, setOlmadi] = useState(false);
-  const id = /\/file\/d\/([^/]+)/.exec(cerceve)?.[1];
-  useEffect(() => {
-    if (olmadi || !id) bir();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [olmadi]);
-  if (olmadi || !id) return <iframe src={cerceve} title={o.paket.baslik} allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer" />;
-  return <KendiligindenVideo src={`https://drive.google.com/uc?export=download&id=${id}`} onPlaying={() => bir()} onError={() => setOlmadi(true)} />;
 }
 
 function KaynaktaAc({ o, metin, n }: { o: VitrinOgesi; metin?: Anahtar; n?: number }) {
