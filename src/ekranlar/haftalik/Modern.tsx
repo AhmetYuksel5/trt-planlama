@@ -332,7 +332,7 @@ function MhDosya({
             kalemPkgEtiketi(k),
             "e-pkg",
             <>
-              <TbcliSatir metin={satir(kalemPaketParcalari(v, k).yer, kalemStrapYazisi(k), k.muhabirler.length > 1 ? `${muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(v, id))))}${kalemYapimTbc(v, k) ? " TBC" : ""}` : kalemPaketParcalari(v, k).muhabir)} tbc={kalemYapimTbc(v, k)} />
+              <TbcliSatir metin={satir(kalemPaketParcalari(v, k).yer, kalemStrapYazisi(k), k.muhabirler.length > 1 ? `${muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(v, id))))}${kalemYapimTbc(v, k) ? " TBC" : ""}` : kalemPaketParcalari(v, k).muhabir)} strap={kalemStrapYazisi(k)} vurgu={k.strapVurgu} tbc={kalemYapimTbc(v, k)} />
               {/* Karar hazırlıkta da (diğer görünümlerdeki gibi); kabul edilenin görev postası yanında. */}
               <span className="mh-karar">
                 {karar && <KararSecici ben={ben} hafta={hafta} kalem={k} adli={telefon} />}

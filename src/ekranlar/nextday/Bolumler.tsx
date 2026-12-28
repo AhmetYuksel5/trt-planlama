@@ -1,5 +1,5 @@
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
-import { BicimliMetin } from "../../bilesenler/BicimliMetin";
+import { BicimliMetin, GelismeSonu, VurguluMetin } from "../../bilesenler/BicimliMetin";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { gelismeMasaEtiketi } from "../../masaEtiketi";
 import { suruklenir } from "./planSurukle";
@@ -549,10 +549,10 @@ function HazirSatiri({ p, d }: { p: Paket; d: Durum }) {
   return (
     <>
       <a href={`#/paketler/${p.id}`} className="kalin-bag">
-        <Icerik blok>{satir(paketYeri(p), p.baslik, kisiAr(kisiBul(d, p.muhabirId)))}{bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}{paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}</Icerik>
+        <Icerik blok><VurguluMetin metin={satir(paketYeri(p), p.baslik, kisiAr(kisiBul(d, p.muhabirId)))} vurgu={p.vurgu} kayma={paketYeri(p) ? paketYeri(p).length + 3 : 0} />{bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}{paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}</Icerik>
       </a>
       <Icerik blok className="kayit-metin">
-        {p.aciklama}
+        <BicimliMetin yersiz metin={p.aciklama ?? ""} vurgu={p.aciklamaVurgu} />
       </Icerik>
       <small>
         <TurRozeti tur={p.tur} />
@@ -739,17 +739,14 @@ export function GelismeListesi({
               <div>
                 <Icerik blok className="kayit-metin">
                   {(g.yer || g.onerenId) && <b>{g.yer || sehirAr(kisiBul(v, g.onerenId)?.sehir)} / </b>}
-                  <BicimliMetin metin={g.metin} />
+                  <BicimliMetin metin={g.metin} vurgu={g.vurgu} />
                   {gelismeMasaEtiketi(v, g) && (
                     <>
                       {" - "}
                       <b data-plan-masa={g.id}>{gelismeMasaEtiketi(v, g)}</b>
                     </>
                   )}
-                  {gelismeBicimEki(v, g) && <b data-bicim-eki> {gelismeBicimEki(v, g)}</b>}
-                  {g.saat && <b data-gelisme-saat-eki> {vardiyaYaz(g.saat)}</b>}
-                  {g.ulaySot && <b data-gelisme-ulaysot-eki> ULAY+SOT</b>}
-                  {g.inhouse && <b data-gelisme-inhouse-eki> INHOUSE</b>}
+                  <GelismeSonu saat={g.saat && vardiyaYaz(g.saat)} bicim={gelismeBicimEki(v, g)} ulaySot={g.ulaySot} inhouse={g.inhouse} />
                 </Icerik>
                 {bag.gelismeler.filter((x) => x.id === g.id).map((x) => (
                   <BagliSatirlar key={x.id} bag={bag} g={x} />

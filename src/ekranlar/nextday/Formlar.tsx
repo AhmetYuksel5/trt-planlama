@@ -1,3 +1,5 @@
+import { VurguluAlan } from "../../bilesenler/VurguluAlan";
+import { vurguTasi, type MetinVurgusu } from "../../metinVurgu";
 import { ct } from "../../cikti";
 import { ciktiDili } from "../../ornekDili";
 import { SaatGirdisi, TarihGirdisi } from "../../bilesenler/TarihSaat";
@@ -267,6 +269,7 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
   const [f, setF] = useState<GelismeFormAlanlari>({
     yer: mevcut?.yer ?? "",
     metin: mevcut?.metin ?? "",
+    vurgu: mevcut?.vurgu ?? [],
     // Gün varsayılan olarak ertesi gün (kullanıcı: Next Day'de ertesi günün planı yapılır): yarının planında
     // planın günü, bugünün ya da geçmiş günün planında yarın. Saat isteğe bağlı, ayrı alanda.
     tarih: mevcut ? yerelGirdi(mevcut.tarih).slice(0, 10) : plan.tarih > bugun() ? plan.tarih : gunEkle(bugun(), 1),
@@ -283,6 +286,7 @@ export function GelismeFormu({ plan, planBaslikId, mevcut, sonra, kapat }: { pla
       planBaslikId,
       yer: f.yer.trim() || undefined,
       metin: f.metin.trim(),
+      vurgu: vurguTasi(f.metin, f.vurgu, f.metin.trim()),
       // Kaynak formdan kalktı (kullanıcı: kullanılmıyor); eski kayıttaki veride kalır, görünmez.
       kaynakTuru: mevcut?.kaynakTuru ?? "diger",
       kaynakAdi: mevcut?.kaynakAdi ?? "",
@@ -321,6 +325,7 @@ export interface GelismeFormAlanlari {
   ulaySot: boolean;
   inhouse: boolean;
   not: string;
+  vurgu: MetinVurgusu[];
 }
 export function GelismeAlanlari({
   f,
@@ -360,9 +365,9 @@ export function GelismeAlanlari({
     <>
       <label>
         {t("gelismeMetni")}
-        <textarea {...icerikAlani} value={f.metin} onChange={(e) => degistir({ metin: e.target.value })} data-gelisme-metni />
+        <VurguluAlan deger={f.metin} vurgu={f.vurgu} degistir={(m, vurgu) => degistir({ metin: m, vurgu })} veri={{ "data-gelisme-metni": "" }} />
       </label>
-      <YzKisalt metin={f.metin} degistir={(m) => degistir({ metin: m })} />
+      <YzKisalt metin={f.metin} degistir={(m) => degistir({ metin: m, vurgu: vurguTasi(f.metin, f.vurgu, m) })} />
     </>
   );
   return (
@@ -709,6 +714,8 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
   })();
   const [f, setF] = useState({
     baslik: mevcut?.baslik ?? "",
+    vurgu: mevcut?.vurgu ?? [],
+    aciklamaVurgu: mevcut?.aciklamaVurgu ?? [],
     sehir: (mevcut?.sehir ?? (ilkMuhabir && v.kisiler.find((k) => k.id === ilkMuhabir)?.sehir) ?? "istanbul") as Sehir,
     // "Diğer": listede olmayan yer elle; şehir alanı muhabirinki kalıyor (ülke ve süzgeçler ondan).
     diger: !!mevcut?.yer,
@@ -741,6 +748,8 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
       planId: plan.id,
       planBaslikId,
       baslik: f.baslik.trim(),
+      vurgu: vurguTasi(f.baslik, f.vurgu, f.baslik.trim()),
+      aciklamaVurgu: vurguTasi(f.aciklama, f.aciklamaVurgu, f.aciklama.trim()),
       sehir: f.sehir,
       yer: yer || undefined,
       muhabirId: f.muhabirId || undefined,
@@ -781,6 +790,8 @@ export function PaketFormu({ plan, planBaslikId, mevcut, sonra, gelismeId, kapat
 /* PKG formunun alanları: Next Day ve Weekly ortak (GelismeAlanlari gibi). */
 export interface PaketFormAlanlari {
   baslik: string;
+  vurgu: MetinVurgusu[];
+  aciklamaVurgu: MetinVurgusu[];
   sehir: Sehir;
   diger: boolean;
   yer: string;
@@ -901,7 +912,7 @@ export function PaketAlanlari({
       {ust}
       <label>
         {t("paketBasligi")}
-        <input {...icerikAlani} value={f.baslik} onChange={(e) => degistir({ baslik: e.target.value })} data-paket-strap />
+        <VurguluAlan tekSatir deger={f.baslik} vurgu={f.vurgu} degistir={(baslik, vurgu) => degistir({ baslik, vurgu })} veri={{ "data-paket-strap": "" }} />
       </label>
       {/* Paketin TBC'si başlığının altında: muhabirin altında dururken muhabir belli değil diye okunuyordu. */}
       <TbcKutusu secili={f.yapimTbc} degistir={(x) => degistir({ yapimTbc: x })} />
@@ -917,7 +928,7 @@ export function PaketAlanlari({
         {telefon && <div className="satir">{ozellikAlanlari}</div>}
       <label>
         {t("kisaAciklama")}
-        <textarea {...icerikAlani} value={f.aciklama} onChange={(e) => degistir({ aciklama: e.target.value })} />
+        <VurguluAlan deger={f.aciklama} vurgu={f.aciklamaVurgu} degistir={(aciklama, aciklamaVurgu) => degistir({ aciklama, aciklamaVurgu })} veri={{ "data-paket-aciklama": "" }} />
       </label>
       {gelismeler.length > 0 && (
         <label>

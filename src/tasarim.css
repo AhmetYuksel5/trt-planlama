@@ -7765,3 +7765,22 @@ html .wh .manset .wh-ozet { font-size: 1.1rem; -webkit-line-clamp: 5; }
 @media (max-width: 760px) {
   .posta-arac-dugme, .posta-palet button { min-inline-size: 44px; inline-size: 44px; block-size: 44px; }
 }
+
+/* Biçimli yazı kutusu (bilesenler/VurguluAlan.tsx): biçim varken yazı saydam, arkadaki eş metin renkli. */
+.vurgulu-alan { display: grid; gap: 4px; min-inline-size: 0; }
+.vurgulu-kap { position: relative; display: block; min-inline-size: 0; }
+.vurgulu-kap > input, .vurgulu-kap > textarea { inline-size: 100%; display: block; }
+.vurgulu-alan.bicimli .vurgulu-kap > :is(input, textarea) { position: relative; z-index: 1; background: transparent; color: transparent; caret-color: var(--murekkep); scrollbar-width: none; }
+.vurgulu-arka { position: absolute; inset-block-start: 0; left: 0; box-sizing: border-box; overflow: hidden; white-space: pre-wrap; overflow-wrap: break-word; border: 0 solid transparent; border-radius: var(--yaricap); background: var(--yuzey); color: var(--murekkep); pointer-events: none; }
+.vurgulu-arka.tek { white-space: pre; }
+/* Kalın çizgiyle: harfin eni değişmesin, saydam yazı ve imleçle üst üste dursun. */
+.vurgulu-arka .v-kalin { -webkit-text-stroke: 0.6px currentColor; }
+.vurgulu-arka .v-sari { background: #ffff00; color: #111; }
+.vurgulu-arka .v-kirmizi { color: #c00000; }
+.vurgulu-arac { order: -1; display: flex; gap: 2px; justify-self: end; margin-block-start: -4px; }
+.v-dugme { display: grid; place-items: center; inline-size: 32px; block-size: 28px; border: 0; border-radius: 6px; background: none; color: var(--murekkep); cursor: pointer; }
+.v-dugme:hover { background: var(--yuzey-2); }
+.v-dugme.v-kirmizi { color: #c00000; }
+.v-dugme.v-sari svg { background: #ffff00; color: #111; border-radius: 3px; }
+@media (max-width: 760px) { .v-dugme { inline-size: var(--dokunma); block-size: var(--dokunma); } }
+[data-vurgu] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

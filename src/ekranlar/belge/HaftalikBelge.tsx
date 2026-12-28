@@ -6,7 +6,7 @@ import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { BOS, OzelBelgesi, OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
 import { ozelGunPlani, ozelGunProgrami, ozelIcerikleri, ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
-import { BicimliMetin } from "../../bilesenler/BicimliMetin";
+import { BicimliMetin, VurguluMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
 import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "../haftalik/haftaSurukle";
 import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Package, Printer } from "lucide-react";
@@ -218,13 +218,13 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
             // Olayın adı ayrı alan değil (kullanıcı): eski kaydın adı Yer'de "YER / OLAY" olarak düzenlenir.
             yer={(k.yer || k.baslik) && <YerindeMetin acik deger={yerOlay(k.yer, k.baslik)} etiket={t("yer")} kaydet={(x) => yaz({ yer: x, baslik: "" })} />}
           >
-            <YerindeMetin acik cokSatir bicimli deger={k.metin} etiket={t("metin")} kaydet={(x) => x && yaz({ metin: x })} />
+            <YerindeMetin acik cokSatir bicimli vurgu={k.vurgu} deger={k.metin} etiket={t("metin")} kaydet={(x) => x && yaz({ metin: x })} />
             <GelismeEkleri kalem={k} />
           </Satir>
         ) : (
           <Satir yer={k.yer} olay={k.baslik}>
             {/* Satır sonu ve satır başındaki "YER /" kalın: Next Day gelişmesiyle aynı biçim (BicimliMetin). */}
-            <BicimliMetin metin={k.metin} />
+            <BicimliMetin metin={k.metin} vurgu={k.vurgu} />
             {/* Saat Next Day'in gelişmesi gibi metnin sonunda kalın "12G". */}
             <GelismeEkleri kalem={k} />
           </Satir>
@@ -245,7 +245,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
               </p>
             )}
             <p data-kalem-pkg>
-              {kalemPaketParcalari(v, k).yer} / {kalemStrapYazisi(k)}
+              {kalemPaketParcalari(v, k).yer} / <VurguluMetin metin={kalemStrapYazisi(k)} vurgu={k.strapVurgu} />
               <MuhabirParcasi x={kalemMuhabirParcasi(v, k)} />
             </p>
           </>

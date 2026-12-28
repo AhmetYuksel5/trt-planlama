@@ -1,3 +1,5 @@
+import { VurguluMetin } from "./BicimliMetin";
+import type { MetinVurgusu } from "../metinVurgu";
 import { muhabirEkraniMi } from "../yapi";
 import { useBen } from "../oturum";
 import { icerikYonu, ornekDili } from "../ornekDili";
@@ -578,11 +580,13 @@ export function MuhabirParcasi({ x }: { x: { ad: string; ince: boolean; tbc: boo
   );
 }
 /* Düz yazılan paket satırında ("YER / strap / ad TBC") paketin TBC'si kalın. */
-export function TbcliSatir({ metin, tbc }: { metin: string; tbc?: boolean }) {
-  if (!tbc || !metin.endsWith(TBC)) return <>{metin}</>;
+/* `strap` ve `vurgu`: satırın içindeki Strap'in biçimleri (metinVurgu.ts). */
+export function TbcliSatir({ metin, tbc, strap, vurgu }: { metin: string; tbc?: boolean; strap?: string; vurgu?: MetinVurgusu[] }) {
+  const yaz = (x: string) => <VurguluMetin metin={x} vurgu={vurgu} kayma={strap ? Math.max(0, x.indexOf(strap)) : 0} />;
+  if (!tbc || !metin.endsWith(TBC)) return yaz(metin);
   return (
     <>
-      {metin.slice(0, -TBC.length)}
+      {yaz(metin.slice(0, -TBC.length))}
       <b className="yapim-tbc" data-yapim-tbc>{TBC}</b>
     </>
   );

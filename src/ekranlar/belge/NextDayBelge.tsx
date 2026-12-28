@@ -2,7 +2,7 @@ import { bagsizMuhabirler, baslikGelismeleri, canliGelismesi, kutuMuhabirleri, t
 import { GelismeBagDugmesi, ProgramKutusu, TeamsKutusu, planBagi } from "../nextday/Kutular";
 import { OzelGunOzeti, ozelBasligininYayini } from "../OzelGunOzeti";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
-import { BicimliMetin } from "../../bilesenler/BicimliMetin";
+import { BicimliMetin, GelismeSonu, VurguluMetin } from "../../bilesenler/BicimliMetin";
 import { Sicra } from "../../bilesenler/Etkilesim";
 import { useYz } from "../../yz";
 import { gelismeMasaEtiketi } from "../../masaEtiketi";
@@ -526,7 +526,7 @@ export function NextDayBelgesi({
                                     {ic && acikPaket ? (
                                       <YerindeMetin
                                         acik
-                                        deger={p.baslik}
+                                        deger={p.baslik} vurgu={p.vurgu}
                                         etiket={t("paketBasligi")}
                                         kaydet={(x) =>
                                           x &&
@@ -535,7 +535,7 @@ export function NextDayBelgesi({
                                         }
                                       />
                                     ) : (
-                                      p.baslik
+                                      <VurguluMetin metin={p.baslik} vurgu={p.vurgu} />
                                     )}
 <MuhabirParcasi x={muhabirParcasi(p, kisiAdi)} />
                                     <MasaEki d={v} p={p} />
@@ -601,7 +601,7 @@ export function NextDayBelgesi({
               {ic && ben && (acikPaket || metinDuzenlenir) ? (
                 <YerindeMetin
                   acik
-                  deger={p.baslik}
+                  deger={p.baslik} vurgu={p.vurgu}
                   etiket={t("paketBasligi")}
                   kaydet={(x) =>
                     x &&
@@ -609,7 +609,7 @@ export function NextDayBelgesi({
                   }
                 />
               ) : (
-                p.baslik
+                <VurguluMetin metin={p.baslik} vurgu={p.vurgu} />
               )}
 <MuhabirParcasi x={muhabirParcasi(p, kisiAdi)} />
               <MasaEki d={v} p={p} />
@@ -762,12 +762,13 @@ export function NextDayBelgesi({
               acik
               cokSatir
               deger={g.metin}
+              vurgu={g.vurgu}
               etiket={t("gelismeMetni")}
               kaydet={(x) => x && ben && gelismeKaydet(ben, { ...g, metin: x })}
               bicimli
             />
           ) : (
-            <BicimliMetin metin={g.metin} />
+            <BicimliMetin metin={g.metin} vurgu={g.vurgu} />
           )}
           {gelismeMasaEtiketi(v, g) && (
             <>
@@ -775,15 +776,8 @@ export function NextDayBelgesi({
               <b data-plan-masa={g.id}>{gelismeMasaEtiketi(v, g)}</b>
             </>
           )}
-          {gelismeBicimEki(v, g) && (
-            <b data-bicim-eki> {gelismeBicimEki(v, g)}</b>
-          )}
-          {/* Saat girildiyse metnin sonunda kalın "12G" (kullanıcı); girilmediyse hiçbir şey. */}
-          {g.saat && <b data-gelisme-saat-eki> {vardiyaYaz(g.saat)}</b>}
-          {/* ULAY+SOT gelişmenin kendisi (paket değil): sonda kalın (kullanıcı). */}
-          {g.ulaySot && <b data-gelisme-ulaysot-eki> ULAY+SOT</b>}
-          {/* In-house takip edilebilir: sonda kalın, ayrı başlık yok (kullanıcı). */}
-          {g.inhouse && <b data-gelisme-inhouse-eki> INHOUSE</b>}
+          {/* Saat metnin sonunda, ULAY+SOT altında kalın (kullanıcı; BicimliMetin.tsx → GelismeSonu). */}
+          <GelismeSonu saat={g.saat && vardiyaYaz(g.saat)} bicim={gelismeBicimEki(v, g)} ulaySot={g.ulaySot} inhouse={g.inhouse} />
         </Satir>
         {/* Gelişmeye bağlı olanlar (planBag.ts): Schedule, muhabir, Teams, canlı; düzenlerken her satır tutulup taşınır. */}
         {gelismeProgrami(g).length > 0 &&
@@ -875,7 +869,7 @@ export function NextDayBelgesi({
           serit={<SatirSeridi ek={<PaketBaglantisi id={p.id} />} />}
         >
           <Satir yer={paketYeri(p)}>
-            {p.baslik}
+            <VurguluMetin metin={p.baslik} vurgu={p.vurgu} />
             <MuhabirParcasi x={muhabirParcasi(p, kisiAdi)} />
             <MasaEki d={v} p={p} />
             {bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}
@@ -1541,12 +1535,12 @@ export function NextDayBelgesi({
                     >
                       <div className="cikti-paket">
                         <Satir yer={paketYeri(h)}>
-                          {h.baslik} / <b>{kisiAdi(h.muhabirId)}</b>
+                          <VurguluMetin metin={h.baslik} vurgu={h.vurgu} /> / <b>{kisiAdi(h.muhabirId)}</b>
                           {paketNotEki(h) && (
                             <span data-paket-notu>{paketNotEki(h)}</span>
                           )}
                         </Satir>
-                        <p className="cikti-aciklama">{h.aciklama}</p>
+                        <p className="cikti-aciklama"><BicimliMetin yersiz metin={h.aciklama ?? ""} vurgu={h.aciklamaVurgu} /></p>
                         {h.slug && (
                           <p className="cikti-slug">
                             <bdi>{h.slug}</bdi>
@@ -1798,12 +1792,12 @@ export function NextDayBelgesi({
                 >
                   <div className="cikti-paket">
                     <Satir yer={paketYeri(h)}>
-                      {h.baslik} / <b>{kisiAdi(h.muhabirId)}</b>
+                      <VurguluMetin metin={h.baslik} vurgu={h.vurgu} /> / <b>{kisiAdi(h.muhabirId)}</b>
                       {paketNotEki(h) && (
                         <span data-paket-notu>{paketNotEki(h)}</span>
                       )}
                     </Satir>
-                    <p className="cikti-aciklama">{h.aciklama}</p>
+                    <p className="cikti-aciklama"><BicimliMetin yersiz metin={h.aciklama ?? ""} vurgu={h.aciklamaVurgu} /></p>
                     {h.slug && (
                       <p className="cikti-slug">
                         <bdi>{h.slug}</bdi>

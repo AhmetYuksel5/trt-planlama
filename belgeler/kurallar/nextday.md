@@ -980,12 +980,14 @@
 
 - Gelişmeye ULAY+SOT (kullanıcı: başlıklı paket değil, gelişmenin kendisi; `Gelisme.ulaySot`):
   gelişme formunda saatin yanında kutu (`data-gelisme-ulaysot`). Planda, belgede ve çıktıda metnin
-  sonunda, saatten sonra kalın "ULAY+SOT". O günün işi: ertesi güne devredilen kopyaya taşınmaz.
+  altında, kendi satırında kalın "ULAY+SOT" (kullanıcı: "07G ULAY+SOT" yan yana o saatte yapılacak gibi
+  okunuyordu; önerinin türü ULAY, SOT ya da ikisiyse o da altta; saat metnin sonunda kalır;
+  `BicimliMetin.tsx → GelismeSonu`, plan, belge, çıktı ve Weekly). O günün işi: ertesi güne devredilen kopyaya taşınmaz.
   Gelişmenin muhabirlerine (yoksa öneren muhabire) iş sayılır: muhasebe.md.
 - Gelişmede "In-house takip edilebilir" (kullanıcı: tek tik, sade; yalnız etiket, liste ya da bildirim
   yok; `Gelisme.inhouse`): gelişme formunda kutu (`data-gelisme-inhouse`), satırın işlemlerinde aç/kapa
   (`data-gelisme-inhouse-dugme`, `eylemler.ts → gelismeInhouse`, gelişmeyi düzenleyen). Planda ve çıktıda
-  (Word, posta dahil) metnin sonunda kalın "INHOUSE", ULAY+SOT'tan sonra; ayrı başlık yok. Haberin
+  (Word, posta dahil) metnin sonunda, saatten sonra kalın "INHOUSE"; ayrı başlık yok. Haberin
   özelliği: yarının planına işaretiyle taşınır. Test `testler/gelisme-inhouse.cjs`.
 
 - Gelişme metninin biçimi (kullanıcı; `bilesenler/BicimliMetin.tsx`): formda Enter'la geçilen satır
@@ -993,6 +995,13 @@
   işaretine kadar olan kısım "/" ile kalın (yer satır başında; iki kelimelik yer de bütün: "جنوب لبنان /");
   satırın ilerisindeki "/", bağlantıdaki (https://) ve "5/6" gibi bitişik eğik çizgi kalın olmaz. Belgede düzenlenebilir metin (`YerindeMetin bicimli`) düzenlerken düz.
   Test `testler/gelisme-bicim.cjs`.
+- Kutucuklarda biçim (kullanıcı: kalın, kırmızı, sarı fosforlu; üç araç): gelişme metni, paketin Strap'i ve
+  açıklaması, Weekly kalemi (`bilesenler/VurguluAlan.tsx`, `data-vurgu-arac`). Metin düz kalır (arama, imla,
+  asistan onu okur); biçim yanında ayrı alan (`vurgu`, `aciklamaVurgu`, kalemde `strapVurgu`; kural
+  `metinVurgu.ts`): yeri ve sözüyle, metin başka yerden değişince söz en yakın geçtiği yerde bulunur, yoksa düşer.
+  Seçim yoksa imlecin satırı. Kutu olağan yazı kutusu, renkler arkasındaki eş metinde. Weekly'den gelişmeye ve pakete
+  geçer. Hazır paketin açıklaması çıktıda da alt alta (`BicimliMetin yersiz`). Serbest belgenin kendi araçları var,
+  bunlar oraya geçmez. Test `testler/metin-vurgu.cjs`.
 - Gelişme formunda gün varsayılan olarak ertesi gün (kullanıcı: Next Day'de ertesi günün planı yapılır):
   yarının planında planın günü, bugünün ya da geçmiş günün planında yarın (`Formlar.tsx`). Test
   `testler/gelisme-saat.cjs`.

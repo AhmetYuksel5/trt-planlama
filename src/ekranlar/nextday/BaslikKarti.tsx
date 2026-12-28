@@ -1,3 +1,4 @@
+import { VurguluAlan } from "../../bilesenler/VurguluAlan";
 import { OzelGunOzeti } from "../OzelGunOzeti";
 import { ct } from "../../cikti";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
@@ -385,7 +386,7 @@ const DIGER_YER = "__diger";
 export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Paket; kapat: () => void }) {
   const { t } = useDil();
   const v = useVeri();
-  const [f, setF] = useState({ baslik: p.baslik, aciklama: p.aciklama ?? "", slug: p.slug ?? "", sehir: p.sehir, diger: !!p.yer, yer: p.yer ?? "", tbc: !!p.yapimTbc });
+  const [f, setF] = useState({ baslik: p.baslik, vurgu: p.vurgu ?? [], aciklama: p.aciklama ?? "", aciklamaVurgu: p.aciklamaVurgu ?? [], slug: p.slug ?? "", sehir: p.sehir, diger: !!p.yer, yer: p.yer ?? "", tbc: !!p.yapimTbc });
   const eksik = !f.baslik.trim() || (f.diger && !f.yer.trim());
   const slugVar = !!(p.stok || ozelIcerikMi(p));
   /*
@@ -415,7 +416,7 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
     <div className="form form-kutu" data-paket-metni={p.id}>
       <label>
         {t("onerilenPaketBasligi")}
-        <input {...icerikAlani} value={f.baslik} onChange={(e) => setF({ ...f, baslik: e.target.value })} data-paket-metni-strap />
+        <VurguluAlan tekSatir deger={f.baslik} vurgu={f.vurgu} degistir={(baslik, vurgu) => setF({ ...f, baslik, vurgu })} veri={{ "data-paket-metni-strap": "" }} />
       </label>
       {/* Yer de düzeltilir (kullanıcı): çıktıdaki "YER /"; listede yoksa "Diğer" ve elle. */}
       <label>
@@ -453,7 +454,7 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
           ))}
         </ul>
       )}
-      <textarea id={`pm-aciklama-${p.id}`} {...icerikAlani} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} data-paket-metni-aciklama />
+      <VurguluAlan id={`pm-aciklama-${p.id}`} deger={f.aciklama} vurgu={f.aciklamaVurgu} degistir={(aciklama, aciklamaVurgu) => setF({ ...f, aciklama, aciklamaVurgu })} veri={{ "data-paket-metni-aciklama": "" }} />
       {/* Stoktaki ve özel yayın paketinin kodu (slug) hazır paketler satırında basılıyor; orada da düzeltilsin. */}
       {slugVar && (
         <>
@@ -484,7 +485,7 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
         <button type="button" className="dugme dugme-ikincil" onClick={kapat}>
           {t("iptal")}
         </button>
-        <button type="button" className="dugme" disabled={eksik} onClick={() => (!f.tbc || p.yapimTbc || confirm(t("tbcYapOnay"))) && paketMetniDuzenle(ben, p.id, { baslik: f.baslik, aciklama: f.aciklama, ...(slugVar && { slug: f.slug }), sehir: f.sehir, yer: f.diger ? f.yer : null }) && (f.tbc !== !!p.yapimTbc && paketTbcYaz(ben, p.id, f.tbc), kapat())} data-paket-metni-kaydet>
+        <button type="button" className="dugme" disabled={eksik} onClick={() => (!f.tbc || p.yapimTbc || confirm(t("tbcYapOnay"))) && paketMetniDuzenle(ben, p.id, { baslik: f.baslik, vurgu: f.vurgu, aciklama: f.aciklama, aciklamaVurgu: f.aciklamaVurgu, ...(slugVar && { slug: f.slug }), sehir: f.sehir, yer: f.diger ? f.yer : null }) && (f.tbc !== !!p.yapimTbc && paketTbcYaz(ben, p.id, f.tbc), kapat())} data-paket-metni-kaydet>
           {t("kaydet")}
         </button>
       </div>
@@ -567,7 +568,7 @@ export function PaketSatiri({ plan, planBaslikId, p, icerik, acik, ac }: { plan:
                 <div className="kayit-bas">
                   <div>
                     <a href={`#/paketler/${p.id}`} className="kalin-bag">
-                      <Icerik blok><TbcliSatir metin={satir(paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id))))} tbc={p.yapimTbc} /><MasaEki d={v} p={p} />{bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}{paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}</Icerik>
+                      <Icerik blok><TbcliSatir metin={satir(paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id))))} strap={p.baslik} vurgu={p.vurgu} tbc={p.yapimTbc} /><MasaEki d={v} p={p} />{bicimEki(p.bicim) && <b data-bicim-eki> {bicimEki(p.bicim)}</b>}{paketNotEki(p) && <span data-paket-notu>{paketNotEki(p)}</span>}</Icerik>
                     </a>
                     {p.slug && (
                       <span dir="ltr" className="slug" data-paket-kodu>

@@ -1,6 +1,6 @@
 import { OneriyiAc } from "../oneri/OneriyiAc";
 import { ciktiDili } from "../../ornekDili";
-import { BicimliMetin } from "../../bilesenler/BicimliMetin";
+import { BicimliMetin, GelismeSonu } from "../../bilesenler/BicimliMetin";
 import { ArrowRightLeft, Ban, CalendarClock, Check, CircleCheck, Eye, Hourglass, House, MessageSquarePlus, Package, Pencil, Trash2, Undo2, X } from "lucide-react";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
 import { useState, type ReactNode } from "react";
@@ -107,6 +107,7 @@ export function KalemFormu({
     ulaySot: !!mevcut?.ulaySot,
     inhouse: !!mevcut?.inhouseTakip,
     not: mevcut?.not ?? "",
+    vurgu: mevcut?.vurgu ?? [],
   });
   /*
    * Gelişmenin muhabiri formda değil, muhabir kutusundan bağlanır (nextday/Kutular.tsx). Burada yalnız hazır gelen
@@ -127,6 +128,8 @@ export function KalemFormu({
   const yerSehri = sehirListesi().find((s) => sehirAr(s) === paketYeriYazisi);
   const [p, setP] = useState<PaketFormAlanlari>({
     baslik: mevcut?.paketBasligi ?? "",
+    vurgu: mevcut?.strapVurgu ?? [],
+    aciklamaVurgu: mevcut?.vurgu ?? [],
     sehir: yerSehri ?? kisiBul(v, paketMuhabiri)?.sehir ?? "istanbul",
     diger: !!paketYeriYazisi && !yerSehri,
     yer: yerSehri ? "" : paketYeriYazisi,
@@ -174,7 +177,7 @@ export function KalemFormu({
   const canli = eskiBicimler.filter((b) => b === "canli");
   // Eski kalemin birden çok biçimi tür değiştirilmedikçe kalır (Next Day'de tek tür seçiliyor).
   const paketBicimleri: Bicim[] = !bicimSecildi && eskiBicimler.some((b) => b !== "canli") ? eskiBicimler : [p.bicim, ...canli];
-  const icerik = { metin: paketli ? p.aciklama : g.metin, bicimler: paketli ? paketBicimleri : canli, paketBasligi: paketli ? p.baslik : "" };
+  const icerik = { metin: paketli ? p.aciklama : g.metin, bicimler: paketli ? paketBicimleri : canli, paketBasligi: paketli ? p.baslik : "", vurgu: paketli ? p.aciklamaVurgu : g.vurgu, strapVurgu: paketli ? p.vurgu : [] };
   const kaydet = () => {
     const paketMuhabirleri = [...new Set([p.muhabirId, ...ekMuhabirler].filter(Boolean))];
     const id = kalemKaydet(ben, hafta.id, {
@@ -251,7 +254,7 @@ export function KalemFormu({
       setEkMuhabirler(gelismeMuhabirleri.slice(1).map((m) => m.kisiId));
     } else {
       const ml = [...new Set([p.muhabirId, ...ekMuhabirler].filter(Boolean))];
-      setG((y) => ({ ...y, metin: p.aciklama, not: p.not, yer: p.diger ? p.yer : sehirYazisi }));
+      setG((y) => ({ ...y, metin: p.aciklama, vurgu: p.aciklamaVurgu, not: p.not, yer: p.diger ? p.yer : sehirYazisi }));
       setGMuhabirler(ml.map((kisiId) => gelismeMuhabirleri.find((m) => m.kisiId === kisiId) ?? { kisiId }));
       setGTbc(p.muhabirTbc);
     }
@@ -558,7 +561,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
           {kalem.metin.trim() && (
             <Icerik blok className="kalem-satiri">
               {kalem.yer && <b>{kalem.yer} / </b>}
-              <BicimliMetin metin={kalem.metin} />
+              <BicimliMetin metin={kalem.metin} vurgu={kalem.vurgu} />
               <GelismeEkleri kalem={kalem} />
             </Icerik>
           )}
@@ -570,7 +573,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
               <Icerik blok className="kalem-satiri">
                 {/* Next Day'in paket satırı gibi: bölüm paketlerin, durumu rozette (kullanıcı); önek yalnız karışık listede. */}
                 {!satirda && <b>{kalemPkgEtiketi(kalem)} · </b>}
-                <TbcliSatir metin={satir(kalemPaketParcalari(v, kalem).yer, kalemStrapYazisi(kalem), kalemPaketParcalari(v, kalem).muhabir)} tbc={kalemYapimTbc(v, kalem)} />
+                <TbcliSatir metin={satir(kalemPaketParcalari(v, kalem).yer, kalemStrapYazisi(kalem), kalemPaketParcalari(v, kalem).muhabir)} strap={kalemStrapYazisi(kalem)} vurgu={kalem.strapVurgu} tbc={kalemYapimTbc(v, kalem)} />
               </Icerik>
               {kalem.muhabirler.length > 1 && (
                 <>
@@ -743,9 +746,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
 export function GelismeEkleri({ kalem: k }: { kalem: Pick<HaftalikKalem, "saat" | "ulaySot" | "inhouseTakip"> }) {
   return (
     <>
-      {k.saat && <b data-gelisme-saat-eki> {vardiyaYaz(k.saat)}</b>}
-      {k.ulaySot && <b data-gelisme-ulaysot-eki> ULAY+SOT</b>}
-      {k.inhouseTakip && <b data-gelisme-inhouse-eki> INHOUSE</b>}
+      <GelismeSonu saat={k.saat && vardiyaYaz(k.saat)} ulaySot={k.ulaySot} inhouse={k.inhouseTakip} />
     </>
   );
 }

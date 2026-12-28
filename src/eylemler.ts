@@ -1,3 +1,4 @@
+import { vurguYaz, type MetinVurgusu } from "./metinVurgu";
 import { bagsizMuhabirler, baslikGelismeleri, dosyaBos, dosyaGelismeleri, programKat, programTemiz, teamAnahtari, teamKat, type BagTuru } from "./planBag";
 import { youtubeMu } from "./vitrin";
 import { ciktiDili } from "./ornekDili";
@@ -1796,6 +1797,9 @@ export interface KalemGirdisi {
   onerenId?: string;
   ulaySot?: boolean;
   inhouseTakip?: boolean;
+  /* Metnin ve Strap'in biçimleri; verilmezse eskisi yeni metne taşınır (metinVurgu.ts → vurguYaz). */
+  vurgu?: MetinVurgusu[];
+  strapVurgu?: MetinVurgusu[];
   teslim?: string;
   yayinSaati?: string;
   slug?: string;
@@ -2146,13 +2150,13 @@ export const kalemKaydet = (ben: Kisi, haftaId: string, g: KalemGirdisi, sonra?:
     const id = g.id;
     const eski = h.kalemler.find((k) => k.id === id);
     if (!eski || kalemKilitli(h, eski)) return null;
-    let yd = kalemGuncelle(d, haftaId, id, (k) => kararSifirla(k, { ...k, ...alanlar }));
+    let yd = kalemGuncelle(d, haftaId, id, (k) => kararSifirla(k, { ...k, ...alanlar, vurgu: vurguYaz(k.metin, k.vurgu, alanlar.metin, g.vurgu), strapVurgu: vurguYaz(k.paketBasligi ?? "", k.strapVurgu, alanlar.paketBasligi ?? "", g.strapVurgu) }));
     if (eski.tur !== g.tur) yd = masaYay(yd, eski.oneriId, g.tur, id);
     kaydet(kesinse(anma(yd, notlar(eski)), id));
     return id;
   }
   const id = kimlik("hk");
-  kaydet(kesinse(anma(haftaGuncelle(d, haftaId, (x) => ({ ...x, kalemler: arkasina([...x.kalemler, { id, ...alanlar, karar: "bekliyor" as const }], kimlikOf, id, sonra) }))), id));
+  kaydet(kesinse(anma(haftaGuncelle(d, haftaId, (x) => ({ ...x, kalemler: arkasina([...x.kalemler, { id, ...alanlar, vurgu: vurguYaz(alanlar.metin, undefined, alanlar.metin, g.vurgu), strapVurgu: vurguYaz(alanlar.paketBasligi ?? "", undefined, alanlar.paketBasligi ?? "", g.strapVurgu), karar: "bekliyor" as const }], kimlikOf, id, sonra) }))), id));
   return id;
 };
 
@@ -2846,6 +2850,8 @@ const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKal
     ...toplantidan(k),
     ...paketFormundan(k),
     aciklama: k.metin,
+    ...(k.vurgu && { aciklamaVurgu: k.vurgu }),
+    ...(k.strapVurgu && { vurgu: k.strapVurgu }),
     tur: k.tur,
     bicim,
     ...kalemPaketDurumu(k),
@@ -3074,6 +3080,7 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
     planBaslikId: pbId,
     yer: k.yer,
     metin: gelismeMetni,
+    ...(k.vurgu && { vurgu: vurguYaz(k.metin, k.vurgu, gelismeMetni) }),
     kaynakTuru: k.kaynakTuru ?? (oneri ? (oneri.kaynakTuru ?? (oneri.muhabirId ? "muhabir" : "diger")) : "diger"),
     kaynakAdi: k.kaynakAdi ?? oneri?.kaynakAdi ?? "",
     tarih: simdi(),
@@ -3164,6 +3171,8 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
     ...toplantidan(k),
     ...paketFormundan(k),
     aciklama: k.metin,
+    ...(k.vurgu && { aciklamaVurgu: k.vurgu }),
+    ...(k.strapVurgu && { vurgu: k.strapVurgu }),
     tur: k.tur,
     bicim: k.bicimler[0],
     ...kalemPaketDurumu(k),
@@ -4728,10 +4737,10 @@ export const gelismeKaydet = (ben: Kisi, g: Omit<Gelisme, "id"> & { id?: string 
   if (g.id) {
     // Yetki bu plana göre soruldu; kayıt başka planınsa (kilitli, devredilmiş plan) bu yoldan değişmesin.
     if (d.gelismeler.find((x) => x.id === g.id)?.planId !== plan.id) return false;
-    kaydet({ ...d, gelismeler: d.gelismeler.map((x) => (x.id === g.id ? { ...x, ...g, id: x.id, onceki: undefined, devir: undefined } : x)) });
+    kaydet({ ...d, gelismeler: d.gelismeler.map((x) => (x.id === g.id ? { ...x, ...g, id: x.id, vurgu: vurguYaz(x.metin, x.vurgu, g.metin, g.vurgu), onceki: undefined, devir: undefined } : x)) });
   } else {
     const id = kimlik("g");
-    kaydet({ ...d, gelismeler: arkasina([...d.gelismeler, { ...g, id }], kimlikOf, id, sonra) });
+    kaydet({ ...d, gelismeler: arkasina([...d.gelismeler, { ...g, id, vurgu: vurguYaz(g.metin, undefined, g.metin, g.vurgu) }], kimlikOf, id, sonra) });
   }
   return true;
 };
@@ -4947,6 +4956,8 @@ export interface PaketGirdisi {
   /** Paketin yapılması kesin değil (Paket.yapimTbc); verilmezse paketteki değer kalır. */
   yapimTbc?: boolean;
   gelismeId?: string;
+  vurgu?: MetinVurgusu[];
+  aciklamaVurgu?: MetinVurgusu[];
   /** Formda girilen not; paketin notlarından biri olur, planda satırın sonunda parantez içinde (paketNotEki). */
   not?: string;
   /* In-house (Paket.inhouse): verilmezse paketteki değer kalır; true'da muhabir ve TBC kalkar, ad `muhabirAdi`. */
@@ -4980,7 +4991,7 @@ export const paketKaydet = (ben: Kisi, g: PaketGirdisi, sonra?: string): string 
     const id = g.id;
     const eski = d.paketler.find((x) => x.id === id);
     if (eski?.planId !== plan.id) return null;
-    d = paketGuncelle(d, id, (p) => ({ ...p, ...alanlar, muhabirTbc: g.muhabirTbc || undefined, id, notlar: formNotuyla(p.notlar ?? [], id, formNotu, ben) }));
+    d = paketGuncelle(d, id, (p) => ({ ...p, ...alanlar, vurgu: vurguYaz(p.baslik, p.vurgu, g.baslik, g.vurgu), aciklamaVurgu: vurguYaz(p.aciklama ?? "", p.aciklamaVurgu, g.aciklama, g.aciklamaVurgu), muhabirTbc: g.muhabirTbc || undefined, id, notlar: formNotuyla(p.notlar ?? [], id, formNotu, ben) }));
     // Kullanıcı: masa türü değiştirince muhabir bilsin; önceki türe göre çekime çıkmasın. Yalnız tür ya da
     // kol değişince ve işi alan muhabir başkasıysa; başlık, not düzeltmesi muhabiri meşgul etmez.
     if (yapimTbc !== undefined && yapimTbc !== !!eski.yapimTbc) d = yapimTbc ? tbcIsaretle(d, ben, id) : tbcKalkti(d, ben, id);
@@ -5003,7 +5014,7 @@ export const paketKaydet = (ben: Kisi, g: PaketGirdisi, sonra?: string): string 
   let kod: string;
   [kod, d] = yeniKod(d);
   const id = kimlik("p");
-  const paket: Paket = { ...alanlar, muhabirTbc: g.muhabirTbc || undefined, ...(yapimTbc && { yapimTbc: true as const }), id, kod, durum: "taslak", notlar: formNotuyla([], id, formNotu, ben), olusturma: simdi(), guncelleme: simdi() };
+  const paket: Paket = { ...alanlar, vurgu: vurguYaz(g.baslik, undefined, g.baslik, g.vurgu), aciklamaVurgu: vurguYaz(g.aciklama, undefined, g.aciklama, g.aciklamaVurgu), muhabirTbc: g.muhabirTbc || undefined, ...(yapimTbc && { yapimTbc: true as const }), id, kod, durum: "taslak", notlar: formNotuyla([], id, formNotu, ben), olusturma: simdi(), guncelleme: simdi() };
   d = { ...d, paketler: arkasina([paket, ...d.paketler], kimlikOf, id, sonra) };
   d = hareketYaz(d, { kisiId: ben.id, tip: "paketOlusturuldu", paketId: id, planId: plan.id });
   kaydet(plandakiKarar(d, ben, id));
@@ -5597,17 +5608,18 @@ export const paketMetniDuzenlenebilir = (ben: Kisi | undefined, d: Durum, p: Pak
  * Onaylı paketin metni ve yeri (kullanıcı: önceden belirlenmiş paketin yeri sonradan düzeltilemiyordu):
  * Strap, açıklama, kod ve çıktıdaki "YER /" (şehir ya da listede olmayan yer elle, `yer`).
  */
-export const paketMetniDuzenle = (ben: Kisi, id: string, g: { baslik: string; aciklama: string; slug?: string; sehir?: Sehir; yer?: string | null }): boolean => {
+export const paketMetniDuzenle = (ben: Kisi, id: string, g: { baslik: string; aciklama: string; vurgu?: MetinVurgusu[]; aciklamaVurgu?: MetinVurgusu[]; slug?: string; sehir?: Sehir; yer?: string | null }): boolean => {
   const d = getir();
   const p = d.paketler.find((x) => x.id === id);
   if (!p || !g.baslik.trim() || !paketMetniDuzenlenebilir(ben, d, p)) return false;
   // Slug her zaman büyük harf (kullanıcı).
   const slug = g.slug === undefined ? p.slug : g.slug.trim().toLocaleUpperCase("en") || undefined;
   const sehir = g.sehir ?? p.sehir;
+  const bicim = { vurgu: vurguYaz(p.baslik, p.vurgu, g.baslik.trim(), g.vurgu), aciklamaVurgu: vurguYaz(p.aciklama ?? "", p.aciklamaVurgu, g.aciklama, g.aciklamaVurgu) };
   // null: elle yer kalktı (şehir yazılır); undefined: değişmedi.
   const yer = g.yer === undefined ? p.yer : g.yer?.trim() || undefined;
-  if (p.baslik === g.baslik.trim() && (p.aciklama ?? "") === g.aciklama && p.slug === slug && p.sehir === sehir && p.yer === yer) return true;
-  kaydet(paketGuncelle(d, id, (x) => ({ ...x, baslik: g.baslik.trim(), aciklama: g.aciklama, slug, sehir, yer, guncelleme: simdi() })));
+  if (p.baslik === g.baslik.trim() && (p.aciklama ?? "") === g.aciklama && p.slug === slug && p.sehir === sehir && p.yer === yer && JSON.stringify([p.vurgu ?? [], p.aciklamaVurgu ?? []]) === JSON.stringify([bicim.vurgu ?? [], bicim.aciklamaVurgu ?? []])) return true;
+  kaydet(paketGuncelle(d, id, (x) => ({ ...x, baslik: g.baslik.trim(), aciklama: g.aciklama, ...bicim, slug, sehir, yer, guncelleme: simdi() })));
   return true;
 };
 

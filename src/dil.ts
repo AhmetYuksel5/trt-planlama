@@ -895,6 +895,8 @@ const M = {
   kayitliHareketEkle: m("Kayıtlı hareketten seç", "اختيار من الحركات المسجلة", "Pick an existing one"),
   postaSablon: m("Şablon", "قالب", "Template"),
   pbBicim: m("Biçim", "التنسيق", "Formatting"),
+  mvKirmizi: m("Kırmızı yazı", "نص أحمر", "Red text"),
+  mvSari: m("Sarı fosforlu", "تظليل أصفر", "Yellow highlight"),
   pbKalin: m("Kalın", "غامق", "Bold"),
   pbItalik: m("İtalik", "مائل", "Italic"),
   pbAlti: m("Altı çizili", "تسطير", "Underline"),

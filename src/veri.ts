@@ -1,3 +1,4 @@
+import type { MetinVurgusu } from "./metinVurgu";
 import type { TakvimAdayi } from "./takvimBotu";
 import { asamaIziIsle } from "./asamaIzi";
 import type { UretimSablonu, UretimYolu } from "./uretim";
@@ -523,6 +524,8 @@ export interface Gelisme {
   planBaslikId?: string;
   yer?: string;
   metin: string;
+  /** Metnin kalın, kırmızı, sarı yerleri (metinVurgu.ts). */
+  vurgu?: MetinVurgusu[];
   kaynakTuru: KaynakTuru;
   kaynakAdi: string;
   tarih: string;
@@ -1504,6 +1507,9 @@ export interface Paket {
   kararNotu?: string;
   ekTalep?: string;
   aciklama: string;
+  /** Strap'in (`vurgu`) ve açıklamanın biçimleri (metinVurgu.ts). */
+  vurgu?: MetinVurgusu[];
+  aciklamaVurgu?: MetinVurgusu[];
   tur: IcerikTuru;
   bicim?: Bicim;
   teslim?: string;
@@ -1758,6 +1764,9 @@ export interface HaftalikKalem {
   baslik?: string;
   yer?: string;
   metin: string;
+  /** Metnin ve Strap'in biçimleri (metinVurgu.ts); Next Day'e gelişmeyle ve paketle geçer. */
+  vurgu?: MetinVurgusu[];
+  strapVurgu?: MetinVurgusu[];
   tur: IcerikTuru;
   /** Çıktıdaki biçim satırı: PKG + LIVE. */
   bicimler: Bicim[];
