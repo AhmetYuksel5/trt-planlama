@@ -85,6 +85,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const dg = p.locator("[data-aylik-gundeme]").first();
     const olayId = await dg.getAttribute("data-aylik-gundeme");
     await dg.click();
+    await p.click("[data-aylik-onayla]");
     await p.waitForTimeout(300);
     d = await veri();
     const h2 = d.haftalik.find((h) => h.id === hedef.id);

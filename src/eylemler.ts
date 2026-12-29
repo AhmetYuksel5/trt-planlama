@@ -53,7 +53,7 @@ import { demoHaberleri, type Haber } from "./gundem";
 import { KURAL_SURUMU, adayTemizligi, haberAdaylari, yeniAdaylar } from "./takvimBotu";
 import { ozelGunPlanDisi, ozelGunPlani, ozelGunProgrami, ozelOnayli, ozelPaketAsamasi, yayinGunleri } from "./ozel";
 import { dahaTamAd, kartLatinAdi } from "./postaKisileri";
-import { olayAyi, olayBaglantilari, olayHareketleri, olayKalemGunleri, olaydanKalem, olaydanOzele } from "./aylik";
+import { olayAyi, olayBaglantilari, olayHareketleri, olayKalemGunleri, olaydanKalem, olaydanOzele, AYLIK_ALANLAR, alanAyni, alaniAl, haricSuz, uclu, type AylikAlan, type AylikParca, type OlayKalemi } from "./aylik";
 import { dmAnahtari, dmYazabilir } from "./dogrudanMesaj";
 import { yeniAnilanlar } from "./bahsetme";
 import {
@@ -9193,15 +9193,16 @@ const olayinAyiKilitli = (d: Durum, olayId?: string) => !!olayId && d.aylik.some
 export const aylikOlayKaydet = (ben: Kisi, g: AylikOlayGirdisi): string | null => {
   if (!aylikDuzenler(ben) || !g.baslik.trim() || !g.tarih) return null;
   if (ayKilitli(getir(), olayAyi(g.tarih)) || olayinAyiKilitli(getir(), g.id)) return null;
+  const eski = aylikOlayBul(getir(), g.id);
   const [y, id] = aylikOlayYaz(getir(), ben, g);
   // Yazılmadıysa (kayıt eşitlenmedi, izleme) pencere kapanıp yazılanlar gitmesin.
-  return kaydet(aylikKalemleriEsitle(y, id)) ? id : null;
+  return kaydet(aylikKalemleriEsitle(y, id, eski)) ? id : null;
 };
 
 export const aylikOlaySil = (ben: Kisi, olayId: string) => {
   const d = getir();
   if (!aylikDuzenler(ben) || !d.aylik.some((a) => a.olaylar?.some((o) => o.id === olayId)) || olayinAyiKilitli(d, olayId)) return false;
-  kaydet(aylikKalemleriEsitle({ ...d, aylik: d.aylik.map((a) => (a.olaylar?.some((o) => o.id === olayId) ? { ...a, olaylar: a.olaylar.filter((o) => o.id !== olayId) } : a)) }, olayId));
+  kaydet(aylikKalemleriEsitle({ ...d, aylik: d.aylik.map((a) => (a.olaylar?.some((o) => o.id === olayId) ? { ...a, olaylar: a.olaylar.filter((o) => o.id !== olayId) } : a)) }, olayId, aylikOlayBul(d, olayId)));
   return true;
 };
 
@@ -9307,54 +9308,129 @@ export const planSorumlusuAta = (ben: Kisi, tur: "aylik" | "yillik", donem: stri
 };
 
 /*
- * Aylık olayı haftanın gündemine kalem olarak alır: kesin değil, Weekly'de
- * karar bekleyen kalem (yeniden değerlendirilir). Yer, açıklama, biçimler,
- * strap (ilk PKG satırı), muhabir (ya da TBC) ve not olaydan; kalem olayı gösterir.
+ * Aylık olayı haftanın gündemine kalem olarak alır (kullanıcı: sormadan her güne aynı kalemi açıyor, dosyasız
+ * bırakıyordu): seçilen her güne, seçilen dosyanın altına ayrı kalem; istenmeyen parça (PKG, canlı, ekip) girmez.
+ * Olay gündemdeyse seçilen yeni günler eklenir. Karar Weekly'de; kesinleşmiş haftada kalemKaydet'in kuralı.
  */
-export const aylikOlayiGundemeEkle = (ben: Kisi, haftaId: string, olayId: string): string | null => {
+export interface AylikGundemSecimi {
+  gunler: string[];
+  baslikId?: string;
+  yeniBaslik?: string;
+  haric?: AylikParca[];
+}
+export const aylikOlayiGundemeEkle = (ben: Kisi, haftaId: string, olayId: string, g: AylikGundemSecimi): boolean => {
+  let d = getir();
+  const h = haftaBul(d, haftaId);
+  const olay = aylikOlayBul(d, olayId);
+  if (!h || !olay || !haftalikDuzenler(ben, h)) return false;
+  const dolu = new Set(h.kalemler.filter((k) => k.aylikOlayId === olayId).map((k) => k.aylikGun ?? k.tarih));
+  const gunler = olayKalemGunleri(olay, h.baslangic, haftaSonu(h.baslangic)).filter((x) => g.gunler.includes(x) && !dolu.has(x));
+  if (!gunler.length) return false;
+  let baslikId = g.baslikId || undefined;
+  if (!baslikId && g.yeniBaslik?.trim()) {
+    if (!yapabilir(ben, "baslikYonet")) return false;
+    [baslikId, d] = dosyaAc(d, g.yeniBaslik);
+  }
+  d = haftayaDosya(d, haftaId, baslikId);
+  const once = new Set(h.kalemler.map((k) => k.id));
+  d = aylikKalemleriEsitle(d, olayId, undefined, { haftaId, gunler, baslikId, haric: g.haric });
+  if (h.aylikAlinmayan?.includes(olayId)) d = haftaGuncelle(d, haftaId, (x) => ({ ...x, aylikAlinmayan: bosIse(x.aylikAlinmayan!.filter((y) => y !== olayId)) }));
+  for (const k of haftaBul(d, haftaId)!.kalemler.filter((x) => !once.has(x.id))) {
+    const karar = kalemKesin(h, k) ? kendiligindenKarar(k) : null;
+    if (karar) d = sonradanKarar(kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, karar })), ben, haftaId, k.id);
+  }
+  return kaydet(hareketYaz(d, { kisiId: ben.id, tip: "aylikGundemeAlindi", haftaId, veri: { baslik: olay.baslik } }));
+};
+
+/** "Bu hafta alınmayacak" ve geri alınması: yalnız listede yeri değişir, aylıktaki olaya dokunulmaz. */
+export const aylikHaftaDisi = (ben: Kisi, haftaId: string, olayId: string, disi: boolean): boolean => {
   const d = getir();
   const h = haftaBul(d, haftaId);
-  const olay = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === olayId);
-  if (!h || !olay || !haftalikDuzenler(ben, h) || h.kalemler.some((k) => k.aylikOlayId === olayId)) return null;
-  if (!olayKalemGunleri(olay, h.baslangic, haftaSonu(h.baslangic)).length) return null;
-  // Gündeme alınan olay eşitlemenin kapsamına girer: kalemler (gün gün) ve görevlendirmenin hareketi.
-  const y = aylikKalemleriEsitle(d, olayId, [haftaId]);
-  kaydet(y);
-  return haftaBul(y, haftaId)?.kalemler.find((k) => k.aylikOlayId === olayId)?.id ?? null;
+  const olay = aylikOlayBul(d, olayId);
+  if (!h || !olay || !haftalikDuzenler(ben, h) || (disi && h.kalemler.some((k) => k.aylikOlayId === olayId)) || !!h.aylikAlinmayan?.includes(olayId) === disi) return false;
+  const y = haftaGuncelle(d, haftaId, (x) => ({ ...x, aylikAlinmayan: bosIse(disi ? ekle(x.aylikAlinmayan ?? [], olayId) : cikar(x.aylikAlinmayan ?? [], olayId)) }));
+  return kaydet(hareketYaz(y, { kisiId: ben.id, tip: "aylikHaftaDisi", haftaId, veri: { baslik: olay.baslik, ...(disi ? {} : { geri: "1" }) } }));
 };
+
+const aylikOlayBul = (d: Pick<Durum, "aylik">, olayId?: string): AylikOlay | undefined => d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === olayId);
+const olayGunleri = (o: AylikOlay, h: HaftalikPlan) => olayKalemGunleri(o, h.baslangic, haftaSonu(h.baslangic));
+/** Olayın o haftadaki bir gününün kalemi, istenmeyen parçalar düşmüş haliyle. */
+export const aylikKalemHali = (d: Durum, h: HaftalikPlan, o: AylikOlay, gun: string, haric?: readonly AylikParca[]): OlayKalemi =>
+  haricSuz(olaydanKalem(o, gun, olayGunleri(o, h).length, (e) => (e.kisiId ? kisiAr(kisiBul(d, e.kisiId)) : e.ad?.trim() ?? "")), haric);
+/* Metin ya da Strap değişince elle verilmiş renk ve kalın yeni metnin üstünde yerini korur. */
+const olayaldan = (k: HaftalikKalem, a: Partial<OlayKalemi>): HaftalikKalem => ({
+  ...k,
+  ...a,
+  ...("metin" in a && { vurgu: vurguYaz(k.metin, k.vurgu, a.metin!) }),
+  ...("paketBasligi" in a && { strapVurgu: vurguYaz(k.paketBasligi ?? "", k.strapVurgu, a.paketBasligi ?? "") }),
+});
 
 /*
  * Aylık olay Weekly'deki kalemlerine yansır (kullanıcı: aylıkta girilen bilgilerin haftalıkta
- * karşılığı olsun; önce gündeme alınırken bir kez kopyalanıyordu, sonraki değişiklik kalemde yoktu).
- * Olayın gündeme alındığı her haftada (`ekle` ile yeni hafta): haftaya düşen her güne bir kalem
- * (`aylik.ts → olayKalemGunleri`), alanları `olaydanKalem`'den; kararı, notları ve Next Day bağı
- * kalemde kalır. Günü düşen ya da olayı silinen kalem karar bekliyorsa kalkar, karar verilmişse
- * kalır. Next Day'e aktarılmış kalem (`aktarim`) olduğu gibi kalır: iş artık Next Day'de.
- * Görevlendirme ekipteki kayıtlı kişilere muhabir hareketi (`aylikOlayId`); olay gündemde değilse
- * ya da görevlendirme kalkınca hareket de gider.
+ * karşılığı olsun; sonra: Weekly'de yazdığım ezilmesin, sildiğim gün geri gelmesin). Olayın gündemde olduğu her
+ * haftada Planlama'nın dokunmadığı alanlar olaydan güncellenir (`aylik.ts → uclu`); dokunduğu alan kalır, aylıkta da
+ * değiştiyse "Aylık planla farklı" şeridinde bekler. Olaya sonradan eklenen gün kalem açar, seçilmemiş ya da silinmiş
+ * gün açmaz (`aylikGunler`). Günü düşen ya da olayı silinen kalem karar bekliyor ve dokunulmamışsa kalkar. Next Day'e
+ * aktarılmış ya da kilitli kalem olduğu gibi kalır. `eskiOlay`: kayıttan önceki hali, `aylikSon`'u olmayan eski kalemin
+ * neyinin elle yazıldığı ondan anlaşılır. Görevlendirme ekipteki kayıtlı kişilere muhabir hareketi (`aylikOlayId`);
+ * olay gündemde değilse, ekip istenmemişse ya da görevlendirme kalkınca hareket de gider.
  */
-const aylikKalemleriEsitle = (d: Durum, olayId: string, ekle: string[] = []): Durum => {
-  const olay = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === olayId);
-  const ekipAdi = (e: AylikOlay["ekip"][number]) => (e.kisiId ? kisiAr(kisiBul(d, e.kisiId)) : e.ad?.trim() ?? "");
-  let gundemde = false;
+const aylikKalemleriEsitle = (d: Durum, olayId: string, eskiOlay?: AylikOlay, secim?: { haftaId: string; gunler: string[]; baslikId?: string; haric?: AylikParca[] }): Durum => {
+  const olay = aylikOlayBul(d, olayId);
+  let ekipGundemde = false;
   for (const h of d.haftalik) {
-    if (!ekle.includes(h.id) && !h.kalemler.some((k) => k.aylikOlayId === olayId)) continue;
-    const gunler = olay ? olayKalemGunleri(olay, h.baslangic, haftaSonu(h.baslangic)) : [];
-    if (gunler.length) gundemde = true;
+    const benim = secim?.haftaId === h.id ? secim : undefined;
+    const varOlan = h.kalemler.filter((k) => k.aylikOlayId === olayId);
+    if (!benim && !varOlan.length) continue;
+    const gunler = olay ? olayGunleri(olay, h) : [];
+    const eskiGunler = eskiOlay ? olayGunleri(eskiOlay, h) : [];
     const kalemler: HaftalikKalem[] = [];
     for (const k of h.kalemler) {
       if (k.aylikOlayId !== olayId || k.aktarim || kalemKilitli(h, k)) { kalemler.push(k); continue; }
-      if (!olay || !k.tarih || !gunler.includes(k.tarih)) { if (k.karar !== "bekliyor") kalemler.push(k); continue; }
-      const a = olaydanKalem(olay, k.tarih, gunler.length, ekipAdi);
-      kalemler.push({ ...k, ...a, baslik: undefined, yer: a.yer, paketBasligi: a.paketBasligi, muhabirTbc: a.muhabirTbc, teams: a.teams, not: a.not });
+      const gun = k.aylikGun ?? k.tarih ?? "";
+      const son = k.aylikSon ?? (eskiOlay && eskiGunler.includes(gun) ? aylikKalemHali(d, h, eskiOlay, gun, k.aylikHaric) : undefined);
+      const tasindi = k.tarih !== gun || (!k.aylikSon && !!eskiOlay && !son);
+      if (!olay || !gunler.includes(gun)) {
+        const dokunuldu = tasindi || (!!son && AYLIK_ALANLAR.some((a) => !alanAyni(a, k, son)));
+        if (k.karar !== "bekliyor" || dokunuldu) kalemler.push(k.aylikSon || !son ? k : { ...k, aylikSon: son, aylikGun: gun });
+        continue;
+      }
+      if (!son && eskiOlay) { kalemler.push(k); continue; }
+      const a = aylikKalemHali(d, h, olay, gun, k.aylikHaric);
+      const y = uclu(k, son ?? a, a);
+      const yeni: HaftalikKalem = { ...olayaldan(k, y.alinan), aylikSon: y.son, aylikGun: gun, ...(!k.aylikSon && eskiOlay && { baslik: undefined }) };
+      kalemler.push(ayniMi(yeni, k) ? k : yeni);
     }
-    const bos = olay ? gunler.filter((g) => !h.kalemler.some((k) => k.aylikOlayId === olayId && k.tarih === g)) : [];
-    for (const g of bos) kalemler.push({ id: kimlik("hk"), tarih: g, ...olaydanKalem(olay!, g, gunler.length, ekipAdi), aylikOlayId: olayId, karar: "bekliyor" });
-    const ayni = kalemler.length === h.kalemler.length && kalemler.every((k, i) => k === h.kalemler[i]);
-    if (!ayni) d = haftaGuncelle(d, h.id, (x) => ({ ...x, kalemler }));
+    const satirsiz = !!olay && !olay.gunler.some((g) => g.satirlar.length && gunler.includes(g.tarih));
+    const kayit = h.aylikGunler?.[olayId];
+    // Kapsamı sonradan yazılan olayın günleri yeni sayılır: o güne dek yalnız olayın süresi biliniyordu.
+    const bilinen = kayit ? (kayit.satirsiz && !satirsiz ? [] : kayit.gunler) : eskiGunler;
+    const dolu = new Set(kalemler.filter((k) => k.aylikOlayId === olayId).map((k) => k.aylikGun ?? k.tarih));
+    const kardes = varOlan[0];
+    if (olay)
+      for (const g of gunler.filter((x) => !dolu.has(x) && (benim ? benim.gunler.includes(x) : !bilinen.includes(x)))) {
+        const haric = benim ? benim.haric : kardes?.aylikHaric;
+        const baslikId = benim ? benim.baslikId : kardes?.baslikId;
+        const a = aylikKalemHali(d, h, olay, g, haric);
+        kalemler.push({
+          id: kimlik("hk"), tarih: g, ...(baslikId && { baslikId }), ...a, aylikOlayId: olayId, aylikGun: g, aylikSon: a, ...(haric?.length && { aylikHaric: [...haric] }), karar: "bekliyor",
+          ...(kalemKesin(h, { tarih: g }) && { sonradan: true as const }),
+        });
+      }
+    const kalan = kalemler.filter((k) => k.aylikOlayId === olayId);
+    if (olay && kalan.some((k) => !k.aylikHaric?.includes("ekip"))) ekipGundemde = true;
+    const yeniKayit = olay && kalan.length ? { gunler: [...new Set([...(kayit?.gunler ?? []), ...gunler])].sort(), ...(satirsiz && { satirsiz: true as const }) } : undefined;
+    const ayni = kalemler.length === h.kalemler.length && kalemler.every((k, i) => k === h.kalemler[i]) && ayniMi(kayit, yeniKayit);
+    if (ayni) continue;
+    d = haftaGuncelle(d, h.id, (x) => {
+      const m = { ...(x.aylikGunler ?? {}) };
+      if (yeniKayit) m[olayId] = yeniKayit;
+      else delete m[olayId];
+      return { ...x, kalemler, aylikGunler: Object.keys(m).length ? m : undefined };
+    });
   }
   // Görevlendirme → muhabir hareketi (yalnız gündemdeki olayın).
-  const istenen = olay && gundemde ? olayHareketleri(olay) : [];
+  const istenen = olay && ekipGundemde ? olayHareketleri(olay) : [];
   const eskiler = d.gorevlendirmeler.filter((g) => g.aylikOlayId === olayId);
   const kalkan = eskiler.filter((g) => !istenen.some((x) => x.kisiId === g.kisiId)).map((g) => g.id);
   if (kalkan.length) {
@@ -9375,40 +9451,33 @@ const aylikKalemleriEsitle = (d: Durum, olayId: string, ekle: string[] = []): Du
 };
 
 /*
- * Aylık planla farkı (kullanıcı: aylık plan haftalık ve günlükle tamamen uyuşsun): Next Day'e geçmiş ya da
- * kesinleşmiş (kilitli) kalem eşitlemede dokunulmadan kalıyor; aylıkta sonradan değişen olay onda eski
- * haliyle duruyordu. Kalemin alanları olayın bugünkü haliyle (olaydanKalem) karşılaştırılır; geçmiş gün
- * sayılmaz. "gun": kalemin günü olayın bu haftadaki günlerinde yok (olay kaydı ya da gün değişti).
+ * Aylık planla farkı (kullanıcı: aylık plan haftalık ve günlükle tamamen uyuşsun): kendiliğinden yazılamayan fark.
+ * Next Day'e geçmiş ya da kesinleşmiş kalem eşitlemede dokunulmadan kalır; öbüründe Planlama'nın yazdığı alan aylıkta da
+ * değişmişse. Olaydan en son alınan hal (`aylikSon`) biliniyorsa yalnız aylıkta değişen alan fark sayılır: Planlama'nın
+ * kendi düzeltmesi fark değildir. Geçmiş gün sayılmaz. "gun": kalemin olay günü artık olayda yok.
  */
-export type AylikFarkAlani = "metin" | "yer" | "paket" | "bicim" | "muhabir" | "ekip" | "not" | "gun";
+export type AylikFarkAlani = AylikAlan | "gun";
 export interface AylikFark {
   alanlar: AylikFarkAlani[];
   olaySilindi?: true;
+  /** Olayın bugünkü hali (gün ve silinme farkında yok). */
+  hal?: OlayKalemi;
 }
-const olayAdlari = (d: Durum) => ({
-  ekipAdi: (e: AylikOlay["ekip"][number]) => (e.kisiId ? kisiAr(kisiBul(d, e.kisiId)) : e.ad?.trim() ?? ""),
-});
 const ayniMi = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const aylikKilitli = (h: HaftalikPlan, k: HaftalikKalem) => !!k.aktarim || kalemKilitli(h, k);
 export const aylikKalemFarki = (d: Durum, h: HaftalikPlan, k: HaftalikKalem): AylikFark | null => {
-  if (!k.aylikOlayId || !k.tarih || k.tarih < bugun() || !(k.aktarim || kalemKilitli(h, k))) return null;
-  const olay = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === k.aylikOlayId);
+  if (!k.aylikOlayId || !k.tarih || k.tarih < bugun() || !(aylikKilitli(h, k) || k.aylikSon)) return null;
+  const olay = aylikOlayBul(d, k.aylikOlayId);
   if (!olay) return { alanlar: [], olaySilindi: true };
-  const gunler = olayKalemGunleri(olay, h.baslangic, haftaSonu(h.baslangic));
-  if (!gunler.includes(k.tarih)) return { alanlar: ["gun"] };
-  const { ekipAdi } = olayAdlari(d);
-  const a = olaydanKalem(olay, k.tarih, gunler.length, ekipAdi);
-  const alanlar: AylikFarkAlani[] = [];
-  if (!ayniMi(a.metin, k.metin)) alanlar.push("metin");
-  if (!ayniMi(a.yer, k.yer)) alanlar.push("yer");
-  if (!ayniMi(a.paketBasligi, k.paketBasligi)) alanlar.push("paket");
-  if (!ayniMi([...a.bicimler].sort(), [...k.bicimler].sort())) alanlar.push("bicim");
-  if (!ayniMi([...a.muhabirler].sort(), [...k.muhabirler].sort()) || !!a.muhabirTbc !== !!k.muhabirTbc) alanlar.push("muhabir");
-  if (!ayniMi(a.teams, k.teams?.length ? k.teams : undefined)) alanlar.push("ekip");
-  if (!ayniMi(a.not, k.not)) alanlar.push("not");
-  return alanlar.length ? { alanlar } : null;
+  const gun = k.aylikGun ?? k.tarih;
+  if (!olayGunleri(olay, h).includes(gun)) return { alanlar: ["gun"] };
+  const hal = aylikKalemHali(d, h, olay, gun, k.aylikHaric);
+  const alanlar = AYLIK_ALANLAR.filter((a) => !alanAyni(a, k, hal) && (!k.aylikSon || !alanAyni(a, k.aylikSon, hal)));
+  return alanlar.length ? { alanlar, hal } : null;
 };
-/* Kendiliğinden uygulanmayan fark: gün ve muhabir görev demek, biçim paketi ya da canlıyı açar/kapatır; Planlama elle yapar. */
+/* Aktarılmış kalemde uygulanmayan fark: gün ve muhabir görev demek, biçim paketi ya da canlıyı açar/kapatır; Planlama elle yapar. */
 export const ELLE_FARKLAR: AylikFarkAlani[] = ["gun", "muhabir", "bicim"];
+export const elleFarklar = (h: HaftalikPlan, k: HaftalikKalem, f: AylikFark) => (aylikKilitli(h, k) ? f.alanlar.filter((a) => ELLE_FARKLAR.includes(a)) : f.alanlar.filter((a) => a === "gun"));
 
 /*
  * Aylıktakini uygula: kalemin metni, yeri, Strap'i, ekibi ve notu olayın bugünkü haline; Next Day'e geçmişse
@@ -9425,18 +9494,30 @@ export const aylikFarkiniUygula = (ben: Kisi, haftaId: string, kalemId: string):
   return true;
 };
 
+/** "Benimki kalsın": kalem değişmez, aylıktaki bu hal görülmüş sayılır; aylıkta yeniden değişirse fark yine çıkar. */
+export const aylikFarkiKalsin = (ben: Kisi, haftaId: string, kalemId: string): boolean => {
+  const d = getir();
+  const h = haftaBul(d, haftaId);
+  const k = h?.kalemler.find((x) => x.id === kalemId);
+  const hal = h && k && haftalikDuzenler(ben, h) ? aylikKalemFarki(d, h, k)?.hal : undefined;
+  if (!h || !k || !hal) return false;
+  const y = kalemGuncelle(d, haftaId, kalemId, (x) => ({ ...x, aylikSon: hal, aylikGun: x.aylikGun ?? x.tarih }));
+  return kaydet(hareketYaz(y, { kisiId: ben.id, tip: "aylikFarkUygulandi", haftaId, veri: { baslik: aylikOlayBul(d, k.aylikOlayId)?.baslik ?? "", kalem: kalemId, kalsin: "1" } }));
+};
+
 /* Saf çekirdek: farkı yazar (yetki ve hareket çağıranda). Uygulanamayan farkta null. */
 const aylikFarkiYaz = (d: Durum, haftaId: string, kalemId: string): { d: Durum; baslik: string } | null => {
   const h = haftaBul(d, haftaId);
   const k = h?.kalemler.find((x) => x.id === kalemId);
   if (!h || !k) return null;
   const fark = aylikKalemFarki(d, h, k);
-  if (!fark || fark.olaySilindi || fark.alanlar.includes("gun")) return null;
-  const olay = d.aylik.flatMap((a) => a.olaylar ?? []).find((o) => o.id === k.aylikOlayId)!;
-  const gunler = olayKalemGunleri(olay, h.baslangic, haftaSonu(h.baslangic));
-  const { ekipAdi } = olayAdlari(d);
-  const a = olaydanKalem(olay, k.tarih!, gunler.length, ekipAdi);
-  const yeni: HaftalikKalem = { ...k, metin: a.metin, yer: a.yer, paketBasligi: a.paketBasligi, teams: a.teams, not: a.not };
+  if (!fark?.hal) return null;
+  const elle = elleFarklar(h, k, fark);
+  const alinacak = fark.alanlar.filter((a): a is AylikAlan => a !== "gun" && !elle.includes(a));
+  if (!alinacak.length) return null;
+  const olay = aylikOlayBul(d, k.aylikOlayId)!;
+  const alinan = alinacak.reduce<Partial<OlayKalemi>>((y, a) => ({ ...y, ...alaniAl(a, fark.hal!) }), {});
+  const yeni: HaftalikKalem = { ...olayaldan(k, alinan), ...(k.aylikSon && { aylikSon: { ...k.aylikSon, ...alinan } }) };
   d = kalemGuncelle(d, haftaId, k.id, () => yeni);
   const eskiGelisme = satir(k.baslik?.trim(), k.metin.trim());
   d = {
@@ -9483,7 +9564,7 @@ export const aylikBicimFarklariniEsitle = (): number => {
   for (const h of d.haftalik)
     for (const k of h.kalemler) {
       const f = aylikKalemFarki(d, haftaBul(d, h.id) ?? h, k);
-      if (!f || f.olaySilindi || !f.alanlar.length || f.alanlar.some((a) => a !== "ekip" && a !== "not")) continue;
+      if (!f?.hal || !aylikKilitli(h, k) || f.alanlar.some((a) => (a !== "ekip" && a !== "not") || (!!k.aylikSon && !alanAyni(a, k, k.aylikSon)))) continue;
       const sonuc = aylikFarkiYaz(d, h.id, k.id);
       if (sonuc) {
         d = sonuc.d;

@@ -70,9 +70,16 @@
     formda başlangıç ve bitişin yanında; yer, başlangıç, bitiş ve DATE TBC tek satırda dört kolon
     (`.ay-tarih-satiri`, dar ekranda iki). Listede, çıktıda ("(DATE TBC)"), Weekly'nin "Aylık plandan"
     bölümünde, Özel yayın önerisinde ve Weekly kaleminin notunda yazar. Test `testler/aylik-tbc.cjs`.
-  - Weekly'de "Aylık plandan" bölümü (`haftayaDusenler`): haftayla kesişen
-    olaylar, "Gündeme ekle" karar bekleyen kalem açar (`aylikOlayiGundemeEkle`,
-    `HaftalikKalem.aylikOlayId`); toplantıda yeniden değerlendirilir.
+  - Weekly'de "Aylık plandan" bölümü (`haftalik/Ayliktan.tsx`, `haftayaDusenler`; kullanıcı, 29.12.2026: üstüne basınca
+    aylıktaki ayrıntılar görünsün, aktarma sağlıklı olsun): haftayla kesişen olaylar; önce karar bekleyenler, sonra
+    gündemdekiler (günleriyle), altta kapalı "Bu hafta alınmayacak" (`HaftalikPlan.aylikAlinmayan`, `aylikHaftaDisi`, geri
+    alınır). Aylık plan onaylı değilse yazar. Satıra basınca olayın çıktıdaki kaydı pencerede (`aylik/OlayBelgesi.tsx`,
+    çıktıyla tek kaynak; görevlendirme günleri ve basılan bağlantılar), "Aylıkta aç" (`#/aylik/<plan>/<olay>`). Ayrıntıyı
+    aylığı görebilen ya da haftayı düzenleyen açar. Kalemde "Aylık" çipi (`AyligiAc`) aynı pencereyi açar.
+  - "Gündeme ekle" o pencerede (`aylikOlayiGundemeEkle`): günler (kapsamı yazılmış günler, yoksa yalnız ilk gün işaretli),
+    dosya (haftanınkiler, dosyasız, yeni), PKG / Canlı / Ekip (istenmeyen `HaftalikKalem.aylikHaric`; ekip istenmezse
+    muhabir hareketi de açılmaz). Her gün ayrı kalem (kullanıcı onayladı: Next Day'e gün gün geçer). Gündemdeki olaya
+    pencereden gün eklenir. Test `testler/aylik-haftaya.cjs`.
   - Olayın Weekly karşılığı (kullanıcı: aylıkta girilen bilgilerin haftalıkta karşılığı
     olsun, aylıkta değişen haftalığa da yansısın; `aylik.ts → olayKalemGunleri`,
     `olaydanKalem`, `olayHareketleri`): kapsam satırı olan her gün ayrı kalem, satırsız
@@ -86,21 +93,23 @@
     görevlendirme. Görevlendirme ekipteki kayıtlı kişilere onaylı muhabir hareketi
     (`Gorevlendirme.aylikOlayId`). ECONOMY türlü kalem kesinleşince Ekonomi masasının paketi
     olur, Next Day'e girmez (masalar.md).
-  - Eşitleme (`eylemler.ts → aylikKalemleriEsitle`; olay kaydı, silme ve gündeme ekleme):
-    olayın gündeme alındığı haftalarda kalemler olaydan yeniden yazılır (Weekly'de elle
-    yapılan içerik değişikliği ezilir; karar, karar notu, ek talep kalır), yeni güne kalem
-    açılır; günü düşen ya da olayı silinen kalem karar bekliyorsa kalkar, kararlıysa kalır.
-    Next Day'e aktarılmış ya da kilitli kalem olduğu gibi kalır. Olay gündemde değilse ya da
-    görevlendirme kalkınca hareket de gider. Test `testler/aylik-weekly.cjs`.
+  - Eşitleme (`eylemler.ts → aylikKalemleriEsitle`; olay kaydı, silme ve gündeme ekleme): Planlama'nın Weekly'de yazdığı
+    ezilmez (kullanıcı). Kalem olaydan en son alınan hali taşır (`aylikSon`); ondan farklı alan elle yazılmıştır ve kalır,
+    öbürleri olaydan güncellenir (`aylik.ts → uclu`). Kalemin olay günü ayrı tutulur (`aylikGun`): başka güne taşınan kalem
+    izlenir. Olaya sonradan eklenen gün kalem açar; seçilmemiş ya da silinmiş gün açmaz (`HaftalikPlan.aylikGunler`). Günü
+    düşen ya da olayı silinen kalem karar bekliyor ve dokunulmamışsa kalkar. `aylikSon`'u olmayan eski kalemde neyin elle
+    yazıldığı olayın kayıttan önceki halinden anlaşılır. Next Day'e aktarılmış ya da kilitli kalem olduğu gibi kalır. Olay
+    gündemde değilse ya da görevlendirme kalkınca hareket de gider. Test `testler/aylik-weekly.cjs`, `aylik-haftaya.cjs`.
   - Aylık planla farklı (kullanıcı: aktarılmış ya da kesinleşmiş kalem aylıktaki değişikliği
-    almıyordu): bugün ve sonrasındaki böyle kalem olayın bugünkü haliyle karşılaştırılır
+    almıyordu; Weekly'de elle yazılan alan aylıkta da değişince de burada bekler, iki hal yan yana, "Benimki kalsın" farkı
+    kapatır, `aylikFarkiKalsin`; yalnız Weekly'de değişen alan fark değil): bugün ve sonrasındaki böyle kalem olayın bugünkü haliyle karşılaştırılır
     (`eylemler.ts → aylikKalemFarki`: metin, yer, Strap, biçim, muhabir, ekip, not, gün; olay
     silindiyse bilgi). Weekly'nin her görünümünün üstünde "Aylık planla farklı" şeridi
     (`haftalik/AylikFark.tsx`, `data-hf-aylik-fark`); "Aylıktakini uygula"
     (`aylikFarkiniUygula`, hareket `aylikFarkUygulandi`) kalemin metnini, yerini, Strap'ini,
     ekibini ve notunu yazar; Next Day'deki gelişme (metin, yer, Teams) ve paket (Strap,
     açıklama) yalnız elle değiştirilmemişse (değeri kalemden geçtiği gibiyse) güncellenir.
-    Gün, muhabir ve biçim elle (`ELLE_FARKLAR`: görev ve paket/canlı açar). Farkı yalnız ekip ve
+    Next Day'e geçmişte gün, muhabir ve biçim elle (`ELLE_FARKLAR`: görev ve paket/canlı açar). Farkı yalnız ekip ve
     not olan kalem sistemin açılış işinde sessizce yazılır (`aylikBicimFarklariniEsitle`; ekip
     Teams'e geçince eski kalemler yalnız biçimden "farklı" görünüyordu). Kalemin notu Next Day
     gelişmesine geçer (`Gelisme.not`, nextday.md). Test `testler/aylik-uyum.cjs`.

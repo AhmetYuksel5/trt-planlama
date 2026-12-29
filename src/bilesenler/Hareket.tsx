@@ -94,6 +94,8 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   oneriPlandakineBaglandi: "hrOneriPlandakineBaglandi",
   aylikOlayKaydedildi: "hrAylikOlay",
   aylikFarkUygulandi: "hrAylikFark",
+  aylikGundemeAlindi: "hrAylikGundeme",
+  aylikHaftaDisi: "hrAylikHaftaDisi",
   aylikOnaylandi: "hrAylikOnaylandi",
   aylikHazirligaAlindi: "hrAylikHazirliga",
   yillikOlayKaydedildi: "hrYillikOlay",
@@ -218,6 +220,8 @@ const PLAN_TURU_ADI: Record<BaglantiTuru, Anahtar> = { nextday: "nextday", hafta
 /* Aynı tip pakette ve planda farklı cümle istiyor: plan devri bir kez, paketin üretime girişi her pakette. */
 const sablonSec = (h: Hareket): Anahtar => {
   if (h.tip === "planaMuhabirEklendi" && h.veri?.notDurumu) return h.veri.notDurumu === "kalkti" ? "hrMuhabirNotuKalkti" : "hrMuhabirNotu";
+  if (h.tip === "aylikFarkUygulandi" && h.veri?.kalsin) return "hrAylikFarkKalsin";
+  if (h.tip === "aylikHaftaDisi" && h.veri?.geri) return "hrAylikHaftaGeri";
   if (h.tip === "planDevralindi" && h.paketId) return "hrPaketDevralindi";
   if (h.tip === "paketOnaylandi" && h.veri?.hatirlatma) return "hrPaketHatirlatma";
   if (h.tip === "paketOnaylandi" && h.veri?.toplanti) return "hrPaketToplantidaOnay";

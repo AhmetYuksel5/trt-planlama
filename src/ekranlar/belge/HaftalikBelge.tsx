@@ -2,6 +2,7 @@ import { vardiyaYaz } from "../../tarih";
 import { haftaCanliGelismesi, kalemMuhabirSaati, teamAnahtari, type BagTuru } from "../../planBag";
 import { GelismeBagDugmesi } from "../nextday/Kutular";
 import { OneriyiAc } from "../oneri/OneriyiAc";
+import { AyligiAc } from "../haftalik/Ayliktan";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { BOS, OzelBelgesi, OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
 import { ozelGunPlani, ozelGunProgrami, ozelIcerikleri, ozelNafizeleri, ozelPlanda, yayinGunleri } from "../../ozel";
@@ -151,7 +152,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
       ozellik={{ ...haftaSuruklenir("kalem", k.id, !!duzen && !!ben), ...(paketli ? {} : ({ "data-bag-gelisme": k.id } as object)) }}
       serit={
         !asil ? (
-          duzen && ben && <SatirSeridi duzenle={() => duzen.ac({ tur: "kalem", mevcut: k })} ek={<>{pkgDugme}<OneriyiAc oneriId={k.oneriId} kisa /><YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} /></>} />
+          duzen && ben && <SatirSeridi duzenle={() => duzen.ac({ tur: "kalem", mevcut: k })} ek={<>{pkgDugme}<OneriyiAc oneriId={k.oneriId} kisa /><AyligiAc hafta={hafta} kalem={k} kisa /><YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} /></>} />
         ) : !duzen && d?.ben && notYazar ? (
           <SatirSeridi ek={<IkonDugme ikon={<MessageSquarePlus size={15} />} etiket={t(notAdi(k))} onClick={() => setNotAcik(true)} />} />
         ) : (
@@ -168,7 +169,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
                 {!paketli && <GelismeBagDugmesi bag={kalemBagDuzeni(ben, hafta, k, true)} id={k.id} />}
                 {pkgDugme}
                 {/* Öneriden gelen kalem: Next Day'in belge görünümündeki gibi 💡. */}
-                <OneriyiAc oneriId={k.oneriId} kisa />
+                <OneriyiAc oneriId={k.oneriId} kisa /><AyligiAc hafta={hafta} kalem={k} kisa />
                 <YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} />
                 <KararRozeti kalem={k} />
                 {duzen.karar &&

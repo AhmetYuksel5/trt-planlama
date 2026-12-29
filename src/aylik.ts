@@ -32,6 +32,9 @@ export interface HaftayaDusen {
   /** Olayın bu haftadaki ilk günü: gündeme bu günle girer. */
   gun: string;
   kalemId?: string;
+  /** Kalemi olan günleri. */
+  kalemGunleri: string[];
+  alinmaz: boolean;
 }
 export const haftayaDusenler = (d: Durum, h: HaftalikPlan): HaftayaDusen[] => {
   const bas = h.baslangic;
@@ -43,7 +46,8 @@ export const haftayaDusenler = (d: Durum, h: HaftalikPlan): HaftayaDusen[] => {
       const kesisir = olay.tarih <= bit && olaySonu(olay) >= bas;
       if (!kesisir && !ici.length) continue;
       const gun = ici[0] ?? (olay.tarih >= bas ? olay.tarih : bas);
-      l.push({ plan, olay, gun, kalemId: h.kalemler.find((k) => k.aylikOlayId === olay.id)?.id });
+      const kalemler = h.kalemler.filter((k) => k.aylikOlayId === olay.id);
+      l.push({ plan, olay, gun, kalemId: kalemler[0]?.id, kalemGunleri: kalemler.map((k) => k.aylikGun ?? k.tarih ?? ""), alinmaz: !kalemler.length && !!h.aylikAlinmayan?.includes(olay.id) });
     }
   return l.sort((a, b) => a.gun.localeCompare(b.gun));
 };
@@ -234,6 +238,54 @@ export function olaydanKalem(o: AylikOlay, gun: string, gunSayisi: number, ekipA
     ...(notlar.length && { not: notlar.join("\n") }),
   };
 }
+
+/* Gündeme alırken seçilen parçalar: istenmeyen, olayda dursa da kaleme hiç girmez. */
+export const AYLIK_PARCALAR = ["pkg", "canli", "ekip"] as const;
+export type AylikParca = (typeof AYLIK_PARCALAR)[number];
+export const olayParcalari = (a: OlayKalemi): AylikParca[] =>
+  AYLIK_PARCALAR.filter((x) => (x === "pkg" ? a.bicimler.some((b) => b !== "canli") : x === "canli" ? a.bicimler.includes("canli") : a.muhabirler.length > 0 || !!a.muhabirTbc || !!a.teams?.length));
+export const haricSuz = (a: OlayKalemi, haric: readonly AylikParca[] = []): OlayKalemi => {
+  if (!haric.length) return a;
+  const y: OlayKalemi = { ...a, bicimler: a.bicimler.filter((b) => !haric.includes(b === "canli" ? "canli" : "pkg")) };
+  if (haric.includes("pkg")) delete y.paketBasligi;
+  if (haric.includes("ekip")) {
+    y.muhabirler = [];
+    delete y.muhabirTbc;
+    delete y.teams;
+  }
+  return y;
+};
+
+/* Kalemle olayın karşılaştırılan alanları; boş metin ile olmayan alan aynı sayılır (form boşu siler). */
+export type AylikAlan = "metin" | "yer" | "paket" | "bicim" | "muhabir" | "ekip" | "not";
+export const AYLIK_ALANLAR: AylikAlan[] = ["metin", "yer", "paket", "bicim", "muhabir", "ekip", "not"];
+const DEGER: Record<AylikAlan, (x: OlayKalemi) => unknown> = {
+  metin: (x) => x.metin.trim(),
+  yer: (x) => x.yer?.trim() ?? "",
+  paket: (x) => x.paketBasligi?.trim() ?? "",
+  bicim: (x) => [...x.bicimler].sort(),
+  muhabir: (x) => [[...x.muhabirler].sort(), !!x.muhabirTbc],
+  ekip: (x) => x.teams ?? [],
+  not: (x) => x.not?.trim() ?? "",
+};
+export const alanAyni = (alan: AylikAlan, a: OlayKalemi, b: OlayKalemi) => JSON.stringify(DEGER[alan](a)) === JSON.stringify(DEGER[alan](b));
+export const alaniAl = (alan: AylikAlan, a: OlayKalemi): Partial<OlayKalemi> =>
+  alan === "metin" ? { metin: a.metin } : alan === "yer" ? { yer: a.yer } : alan === "paket" ? { paketBasligi: a.paketBasligi } : alan === "bicim" ? { bicimler: a.bicimler } : alan === "muhabir" ? { muhabirler: a.muhabirler, muhabirTbc: a.muhabirTbc } : alan === "ekip" ? { teams: a.teams } : { not: a.not };
+
+/*
+ * Kalem (k), olaydan en son alınan hal (son) ve olayın bugünkü hali (a): Planlama'nın dokunmadığı alan olaydan gelir;
+ * dokunduğu alan kalır. Aynı alan aylıkta da değiştiyse `son` o alanda eski kalır, fark oradan görünür.
+ */
+export const uclu = (k: OlayKalemi, son: OlayKalemi, a: OlayKalemi): { alinan: Partial<OlayKalemi>; son: OlayKalemi } => {
+  let alinan: Partial<OlayKalemi> = k.tur === son.tur ? { tur: a.tur } : {};
+  let yeniSon: OlayKalemi = { ...a };
+  for (const alan of AYLIK_ALANLAR) {
+    if (alanAyni(alan, k, son)) {
+      if (!alanAyni(alan, k, a)) alinan = { ...alinan, ...alaniAl(alan, a) };
+    } else if (!alanAyni(alan, k, a) && !alanAyni(alan, son, a)) yeniSon = { ...yeniSon, ...alaniAl(alan, son) };
+  }
+  return { alinan, son: yeniSon };
+};
 
 /* Olayın görevlendirmesi muhabir hareketi olur: ekipteki her kayıtlı kişiye, gidişten dönüşe. */
 export const olayHareketleri = (o: AylikOlay): { kisiId: string; baslangic: string; bitis: string }[] => {

@@ -2,6 +2,7 @@ import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { useTasarimDili } from "../../tasarimSecimi";
 import { ModernHaftalik } from "./Modern";
 import { AylikFarklar } from "./AylikFark";
+import { AyliktanBolumu } from "./Ayliktan";
 import { BekleyenListesi } from "../../bilesenler/BekleyenListesi";
 import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { useSekmeAdi } from "../../sekmeAdi";
@@ -18,12 +19,11 @@ import { PlanBasiKalibi, adimlariKur } from "../../bilesenler/PlanBasi";
 import { Suspense, lazy, useState, type ReactNode } from "react";
 import { ozelPlanda } from "../../ozel";
 import { HareketGecmisi } from "../../bilesenler/Hareket";
-import { Bos, Icerik, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
+import { Bos, Icerik, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { aralikYaz, gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { HAFTA_DURUM_ADI } from "../../etiketler";
 import {
   anaKonuKaydet,
-  aylikOlayiGundemeEkle,
   anaKonuSil,
   anaKonuTasi,
   haftalikDurum,
@@ -33,7 +33,6 @@ import {
 import { etiketUret } from "../../eposta";
 import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kalemAdi, kararBekleyenler, nextDayeGider, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
 import { bugun } from "../../tarih";
-import { haftayaDusenler } from "../../aylik";
 import { HaftaOzelBolumu, GunOzelIcerikleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { HAFTA_DURUMLARI, ozelIcerikMi, paketBicimi, sahaGorevi, useVeri, type AnaKonu, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
@@ -345,44 +344,6 @@ export function OzelYayinBolumu({ hafta }: { hafta: HaftalikPlan }) {
       <article className="cikti hf" dir={ciktiYonu()} lang={ciktiDili()}>
         <HaftaOzelBolumu bas={bas} bit={bit} />
       </article>
-    </Bolum>
-  );
-}
-
-/*
- * Aylık plandan bu haftaya düşen olaylar: kesin değil, gündeme alınınca
- * karar bekleyen kalem olur ve toplantıda yeniden değerlendirilir.
- */
-export function AyliktanBolumu({ ben, hafta, ekleyebilir }: { ben: Kisi; hafta: HaftalikPlan; ekleyebilir: boolean }) {
-  const { t, dil } = useDil();
-  const l = haftayaDusenler(useVeri(), hafta);
-  if (!l.length) return null;
-  return (
-    <Bolum no="▤" baslik={t("ayAylikPlandan")} ek={String(l.length)}>
-      <ul className="liste" data-aylik-plandan>
-        {l.map(({ olay, kalemId }) => (
-          <li key={olay.id}>
-            <div className="ad">
-              <b>
-                <Icerik blok>{[olay.yer, olay.baslik].filter(Boolean).join(" / ")}</Icerik>
-              </b>
-              <small>
-                {olay.bitis && olay.bitis > olay.tarih ? aralikYaz(olay.tarih, olay.bitis, dil) : tarihYaz(olay.tarih, dil)}
-                {olay.tarihTbc && " · DATE TBC"}
-              </small>
-            </div>
-            {kalemId ? (
-              <Rozet ton="iyi">{t("ayGundemde")}</Rozet>
-            ) : (
-              ekleyebilir && (
-                <button className="dugme dugme-ikincil dugme-kucuk" data-aylik-gundeme={olay.id} onClick={() => aylikOlayiGundemeEkle(ben, hafta.id, olay.id) && bildir(t("bAyGundemeAlindi"))}>
-                  {t("gundemeEkle")}
-                </button>
-              )
-            )}
-          </li>
-        ))}
-      </ul>
     </Bolum>
   );
 }

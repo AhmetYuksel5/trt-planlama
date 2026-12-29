@@ -502,7 +502,7 @@ export default function App() {
         break;
       }
       case "aylik":
-        icerik = <Aylik ben={ben} planId={yol.id} />;
+        icerik = <Aylik key={yol.alt ?? ""} ben={ben} planId={yol.id} olayId={yol.alt} />;
         break;
       case "yillik":
         icerik = <Yillik ben={ben} planId={yol.id} />;

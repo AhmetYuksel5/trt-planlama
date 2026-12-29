@@ -7813,3 +7813,16 @@ html .wh .manset .wh-ozet { font-size: 1.1rem; -webkit-line-clamp: 5; }
 .asistan-kaynaklar ul { margin: 0; padding-inline-start: 1.2em; }
 .asistan-kaynaklar li { margin-block: var(--ara-1); }
 @media (max-width: 720px) { .asistan-kaynaklar summary, .asistan-kaynaklar a { min-block-size: 44px; } .asistan-kaynaklar a { display: inline-flex; align-items: center; } }
+
+/* Weekly › Aylık plandan: satırın kendisi ayrıntıyı açar; pencerede aylığın kendi kaydı, altında gündeme alma. */
+.ayliktan-ac { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; flex: 1; min-inline-size: 0; min-block-size: 44px; }
+.ayliktan-ac:hover b { color: var(--vurgu); }
+.ayliktan-islem { display: flex; flex-wrap: wrap; gap: var(--ara-2); align-items: center; }
+.cikti.ay-olay-belge { padding: 0; margin: 0; max-inline-size: none; box-shadow: none; background: none; color: inherit; }
+.cikti.ay-olay-belge .ay-bant, .cikti.ay-olay-belge .ay-sari { color: #111; }
+.ayliktan-gunler { display: flex; flex-wrap: wrap; gap: var(--ara-1) var(--ara-4); border: 0; margin: 0; padding: 0; }
+.ayliktan-gunler legend { font-weight: 600; padding: 0; margin-block-end: var(--ara-1); }
+.ayliktan-gunler label { min-block-size: 44px; display: inline-flex; align-items: center; gap: var(--ara-2); }
+.aylik-fark-alan { display: grid; gap: 2px; margin-block-start: var(--ara-1); }
+.aylik-fark-alan > span { display: grid; grid-template-columns: max-content 1fr; gap: var(--ara-2); }
+.ay-olay-belge a { color: var(--vurgu); text-decoration: underline; }

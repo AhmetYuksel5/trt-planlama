@@ -1823,6 +1823,12 @@ export interface HaftalikKalem {
   oneriId?: string;
   /** Aylık plandan gündeme alındıysa o olay: aylıkta "gündemde" görünsün, ikinci kez alınmasın. */
   aylikOlayId?: string;
+  /** Kalemin karşıladığı olay günü: kalem başka güne taşınsa da eşitleme onu tanır, eski gününe yenisini açmaz. */
+  aylikGun?: string;
+  /** Olaydan en son alınan hal: kalemde bundan farklı alan Planlama'nın kendi yazdığıdır, eşitleme ezmez (aylik.ts → uclu). */
+  aylikSon?: import("./aylik").OlayKalemi;
+  /** Gündeme alınırken istenmeyenler. */
+  aylikHaric?: import("./aylik").AylikParca[];
   karar: Karar;
   onInceleme?: OnInceleme;
   /** Kabul edilip aktarılınca: Next Day planı ve doğan paket. */
@@ -1923,6 +1929,10 @@ export interface HaftalikPlan {
    * kalsın): kesinleşme gündeme alınmamış açık önerileri reddederken bunlara dokunmaz.
    */
   acikKalanlar?: string[];
+  /** Aylık olay → gündeme alınırken görülen günleri: seçilmeyen ya da silinen gün eşitlemede geri gelmez. */
+  aylikGunler?: Record<string, { gunler: string[]; satirsiz?: true }>;
+  /** Bu hafta alınmayacak aylık olaylar (kullanıcı: "almıyoruz" denebilsin). */
+  aylikAlinmayan?: string[];
   olusturan: string;
   olusturma: string;
 }
@@ -2602,6 +2612,8 @@ export const HAREKET_TIPLERI = [
   "oneriPlandakineBaglandi",
   "aylikOlayKaydedildi",
   "aylikFarkUygulandi",
+  "aylikGundemeAlindi",
+  "aylikHaftaDisi",
   "aylikOnaylandi",
   "aylikHazirligaAlindi",
   "yillikOlayKaydedildi",

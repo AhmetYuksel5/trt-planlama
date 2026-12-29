@@ -3,13 +3,12 @@ import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { Calendar, CalendarCheck, CalendarFold, Check, ChevronLeft, ChevronRight, ClipboardCopy, FileDown, Plus, Printer, Trash2, Undo2 } from "lucide-react";
 import { useAdimDurumu } from "../../yol";
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Bos, Icerik, Kart, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { wordIndir } from "../../bilesenler/indir";
 import { aralikYaz, metin, tarihYaz, useDil } from "../../dil";
 import { ETIKET_KODU, GOREV_KODU, IS_KODU, SATIR_KODU, aylikGorevAdi, ekipGruplari, gorevKumeleri, gorevler, isKodlari, kapsamOzeti, olayBaglantilari, olayIsleri, olayKategorileri, olaylar, olaySonu } from "../../aylik";
 import { EkipSatirDuzeni, OZEL_MUHABIR_GOREVI, bosEkipSatiri, ekipHazirGorevler, ekipSatiriAc, ekipSatiriKisileri, type EkipSatiri } from "../OzelEkip";
-import { kisiAr } from "../../etiketler";
 import { aylikDurum, aylikDuzenler, aylikKilitliPlan, aylikOlayKaydet, aylikOlaySil, yillikOlayiAyligaAl, type AylikOlayGirdisi } from "../../eylemler";
 import { PlanSorumlusu } from "../../bilesenler/PlanSorumlusu";
 import { ayinYillikAdaylari, yillikTarihYaz } from "../../yillik";
@@ -17,6 +16,7 @@ import { ayEkle, aySonu, bugun, gunEkle } from "../../tarih";
 import { AYLIK_EKIP_GOREVLERI, AYLIK_GOREV_TURLERI, AYLIK_ISLERI, AYLIK_KATEGORILERI, AYLIK_SATIR_TURLERI, kisiBul, useVeri, type AylikEkip, type AylikGorevTuru, type AylikGun, type AylikIsi, type AylikOlay, type AylikPlan, type Durum, type Kisi } from "../../veri";
 import { planAdimiYapabilir } from "../../yetki";
 import { AdimYetkilileri } from "../organizasyon/PlanYetkileri";
+import { OlayBelgesi, ekipYazilari, gunYaz } from "./OlayBelgesi";
 import { TakvimdenListe } from "../takvim/Planlarda";
 import { PlanBasiKalibi, adimlariKur } from "../../bilesenler/PlanBasi";
 
@@ -31,13 +31,21 @@ import { PlanBasiKalibi, adimlariKur } from "../../bilesenler/PlanBasi";
  */
 type Form = { olay?: AylikOlay; yeni?: Partial<AylikOlayGirdisi> };
 
-export function Aylik({ ben, planId }: { ben: Kisi; planId?: string }) {
+export function Aylik({ ben, planId, olayId }: { ben: Kisi; planId?: string; olayId?: string }) {
   const { t, dil } = useDil();
   const v = useVeri();
   const buAy = bugun().slice(0, 7);
   const [ay, setAy] = useState(() => v.aylik.find((a) => a.id === planId)?.ay ?? buAy);
   const [gorunum, setGorunum] = useAdimDurumu<"plan" | "cikti">("aylik:gorunum", "plan");
-  const [form, setForm] = useState<Form | null>(null);
+  // Weekly'den "Aylıkta aç": olay düzenlenebiliyorsa penceresiyle, onaylı ayda satırına kaydırılarak açılır.
+  const [form, setForm] = useState<Form | null>(() => {
+    const p = v.aylik.find((a) => a.id === planId);
+    const olay = olayId && p?.durum !== "onayli" && aylikDuzenler(ben) ? p?.olaylar?.find((o) => o.id === olayId) : undefined;
+    return olay ? { olay } : null;
+  });
+  useEffect(() => {
+    if (olayId) document.querySelector(`[data-ay-olay="${CSS.escape(olayId)}"]`)?.scrollIntoView({ block: "center" });
+  }, [olayId]);
   const belge = useRef<HTMLElement>(null);
   const plan = v.aylik.find((a) => a.ay === ay);
   const bas = ay + "-01";
@@ -297,11 +305,6 @@ function BelgeAraclari({ belge, ay }: { belge: RefObject<HTMLElement | null>; ay
 
 const ayAdiAr = (ay: string) => tarihYaz(ay + "-01", ciktiDili(), "ay");
 const ayBasligi = (ay: string) => `${metin("ayCiktiBaslik", ciktiDili())} ${ayAdiAr(ay)}`;
-const gunYaz = (bas: string, bit?: string) => (bit && bit > bas ? aralikYaz(bas, bit, ciktiDili()) : tarihYaz(bas, ciktiDili(), "uzun"));
-const ekipAdi = (d: Durum, e: AylikEkip) => (e.tbc ? "TBC" : e.ad || kisiAr(kisiBul(d, e.kisiId ?? "")) || "TBC");
-/* Belgenin ekip satırları görev başına tek satır (özel yayının belgesindeki gibi); birden çok muhabirde çoğul ad. */
-const ekipYazilari = (d: Durum, o: AylikOlay): string[] =>
-  ekipGruplari(o.ekip).map((g) => `${g.gorev === "muhabir" && g.kisiler.length > 1 ? ct(OZEL_MUHABIR_GOREVI) : aylikGorevAdi(g.gorev)} : ${g.kisiler.map((e) => ekipAdi(d, e)).join(virgul())}`);
 const AYRAC = "—----------------";
 
 /*
@@ -314,15 +317,6 @@ const AYRAC = "—----------------";
 export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum; belgeRef?: RefObject<HTMLElement | null> }) {
   const ol = olaylar(plan);
   const ana = ol.filter((o) => o.anaKapsam);
-  const kodlar = (o: AylikOlay) =>
-    olayKategorileri(o).length > 0 && (
-      <>
-        {" "}
-        <span className="ay-kirmizi" dir="ltr">
-          {olayKategorileri(o).map((e) => ETIKET_KODU[e]).join(" / ")}
-        </span>
-      </>
-    );
   return (
     <article ref={belgeRef} className="cikti ay-belge" dir={ciktiYonu()} lang={ciktiDili()}>
       <h1>{ayBasligi(plan.ay)}</h1>
@@ -343,85 +337,12 @@ export function AylikBelgesi({ plan, d, belgeRef }: { plan: AylikPlan; d: Durum;
       )}
       <section>
         <h2>**{metin("ayCiktiOlaylar", ciktiDili()).replace("{ay}", ayAdiAr(plan.ay))} :</h2>
-        {ol.map((o) => {
-          const kapsam = o.gunler.filter((g) => g.satirlar.length);
-          return (
-            <div key={o.id} className="ay-kayit" data-ay-belge-olay={o.id}>
-              <p className="ay-bant">
-                -{o.tur === "gun" && `${metin("ayUlusGun", ciktiDili())} / `}
-                {[o.yer, o.baslik].filter(Boolean).join(" / ")}
-                {kodlar(o)}
-              </p>
-              <p>
-                <span className="ay-sari">
-                  {gunYaz(o.tarih, o.bitis)}
-                  {o.tarihTbc && " (DATE TBC)"}
-                </span>
-              </p>
-              {o.aciklama && <p>{o.aciklama}</p>}
-              {o.onem && <p>** {o.onem}</p>}
-              {kapsam.length > 0 && (
-                <>
-                  <p>
-                    <b className="ay-alti-cizili">{metin("ayKapsamBolum", ciktiDili())}:</b>
-                  </p>
-                  {(o.kapsamBas || o.kapsamBit) && (
-                    <p>
-                      <b>{metin("ayKapsamSuresi", ciktiDili())}:</b> {gunYaz(o.kapsamBas ?? o.tarih, o.kapsamBit)}
-                    </p>
-                  )}
-                  {kapsam.map((g) => (
-                    <div key={g.tarih}>
-                      <p>
-                        <span className="ay-sari">{tarihYaz(g.tarih, ciktiDili(), "kisa")}</span>
-                      </p>
-                      {g.satirlar.map((s) => (
-                        <p key={s.id}>
-                          <b dir="ltr">{[SATIR_KODU[s.tur], s.tbc && "TBC"].filter(Boolean).join(" ")}</b>
-                          {SATIR_KODU[s.tur] || s.tbc ? " / " : ""}
-                          {s.metin}
-                        </p>
-                      ))}
-                    </div>
-                  ))}
-                </>
-              )}
-              {(o.ekip.length > 0 || olayIsleri(o).length > 0) && (
-                <>
-                  <p>
-                    <b className="ay-alti-cizili">{metin("ayEkipBolum", ciktiDili())}:</b>
-                  </p>
-                  {ekipYazilari(d, o).map((x) => (
-                    <p key={x}>{x}</p>
-                  ))}
-                  {olayIsleri(o).length > 0 && (
-                    <p data-ay-belge-isler>
-                      <b dir="ltr">{isKodlari(o).join(" / ")}</b>
-                    </p>
-                  )}
-                </>
-              )}
-              {/* Kullanıcı: bağlantılar başlığın yanında değil, altında satır satır. */}
-              {olayBaglantilari(o).length > 0 && (
-                <>
-                  <p>{metin("ayBaglanti", ciktiDili())} :</p>
-                  {olayBaglantilari(o).map((b) => (
-                    // Adres Latin harfli: kullanıcı sola yaslı istedi; dir Word'de de hizayı veriyor.
-                    <p key={b} className="ay-baglanti" dir="ltr">
-                      {b}
-                    </p>
-                  ))}
-                </>
-              )}
-              {o.not && (
-                <p>
-                  <b>{metin("ayNotBolum", ciktiDili())} //</b> {o.not}
-                </p>
-              )}
-              <p className="ay-ayrac">{AYRAC}</p>
-            </div>
-          );
-        })}
+        {ol.map((o) => (
+          <div key={o.id} className="ay-kayit" data-ay-belge-olay={o.id}>
+            <OlayBelgesi o={o} d={d} />
+            <p className="ay-ayrac">{AYRAC}</p>
+          </div>
+        ))}
       </section>
       {gorevKumeleri(plan).map((k) => (
         <section key={k.tur ?? "eski"} data-ay-gorev-tablosu={k.tur ?? ""}>

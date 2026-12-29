@@ -45,6 +45,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/haftalik/" + s.hafta);
   await p.evaluate(() => document.querySelector("[data-aylik-plandan]")?.closest("details")?.setAttribute("open", ""));
   await p.locator('[data-aylik-gundeme="ao-w"]').click();
+  // Kapsamsız olayda yalnız ilk gün işaretli gelir; burada bütün günler alınır.
+  for (const g of await p.locator("[data-aylik-gun]").all()) await g.check();
+  await p.locator("[data-aylik-onayla]").click();
   await p.waitForTimeout(400);
   let d = await veri();
   let kl = d.haftalik.find((h) => h.id === s.hafta).kalemler.filter((k) => k.aylikOlayId === "ao-w");

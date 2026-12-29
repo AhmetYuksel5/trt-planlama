@@ -1,4 +1,5 @@
 import { OneriyiAc } from "../oneri/OneriyiAc";
+import { AyligiAc } from "./Ayliktan";
 import { ciktiDili } from "../../ornekDili";
 import { BicimliMetin, GelismeSonu } from "../../bilesenler/BicimliMetin";
 import { ArrowRightLeft, Ban, CalendarClock, Check, CircleCheck, Eye, Hourglass, House, MessageSquarePlus, Package, Pencil, Trash2, Undo2, X } from "lucide-react";
@@ -637,6 +638,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
             <KalemTeslimGunu kalem={kalem} />
             {/* Öneriden gelen kalem: Next Day'deki gibi simge, pencere plan ekranının üstünde (sayfa değişmez). */}
             {oneri && !satirda && <OneriyiAc oneriId={oneri.id} />}
+            {!satirda && <AyligiAc hafta={hafta} kalem={kalem} />}
           </small>
           {!(satirda && !kalemPaketli(kalem)) && kalemNotu}
           <KararNotlari kalem={kalem} gelisme={!kararli} />
@@ -651,6 +653,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
           {/* Kabul edilen paketin görev postası kartından (kullanıcı: toplantıdan önce de gönderilebilsin). */}
           <KalemPostaDugmesi hafta={hafta} kalem={kalem} />
           {satirda && oneri && <OneriyiAc oneriId={oneri.id} kisa />}
+          {satirda && <AyligiAc hafta={hafta} kalem={kalem} kisa />}
           {bag && duzenler && <GelismeBagDugmesi bag={bag} id={kalem.id} />}
           {pkgEkle && duzenler && (
             <span data-gelisme-pkg-ekle={kalem.id}>

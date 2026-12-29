@@ -114,6 +114,7 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await gir("pl1", "#/haftalik/" + h.id);
   await p.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((x) => (x.open = true)));
   await p.click('[data-aylik-gundeme="ao-zirve"]');
+  await p.click("[data-aylik-onayla]");
   await p.waitForTimeout(500);
   const kalemler = (await veri()).haftalik.find((x) => x.id === h.id).kalemler.filter((k) => k.aylikOlayId === "ao-zirve");
   ok(kalemler.length === 2 && new Set(kalemler.map((k) => k.tarih)).size === 2, "iki kapsam günü iki kalem");

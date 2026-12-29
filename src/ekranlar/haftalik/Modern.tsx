@@ -17,7 +17,7 @@ import { AcikPencere, gunCanlilari, gunNafizeleri, type Acik as CnAcik } from ".
 import { useDosyaPenceresi } from "./Dosya";
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
 import { GelismeCikar, KalemFormu, KararNotlari, KararNotuFormu, KararSecici, gelismeCikarabilir, kalemBagDuzeni, notAdi } from "./Kalem";
-import { AnaDosyalar, AyliktanBolumu, GelenOneriler, GundemeEkle, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
+import { AnaDosyalar, GelenOneriler, GundemeEkle, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
 import { gunOzelGruplari, gunOzelNafizeleri, gunOzelPaketleri, gunOzelPaketYeri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
@@ -28,6 +28,7 @@ import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "./haftaSurukle";
 import { BolumAcik } from "../nextday/Bolumler";
 import { useTelefon } from "../takvim/ortak";
 import { OneriyiAc } from "../oneri/OneriyiAc";
+import { AyliktanBolumu, AyligiAc } from "./Ayliktan";
 import { haftaninOnerisi, oneriYeri } from "../../oneriPlanlari";
 
 /*
@@ -340,9 +341,10 @@ function MhDosya({
               </span>
               <KararNotlari kalem={k} />
               {/* Öneriden gelen PKG: diğer görünümlerdeki çip (kullanıcı: Modern'de de görünsün). */}
-              {k.oneriId && (
+              {(k.oneriId || k.aylikOlayId) && (
                 <span className="mh-oneri">
                   <OneriyiAc oneriId={k.oneriId} />
+                  <AyligiAc hafta={hafta} kalem={k} />
                 </span>
               )}
             </>,
@@ -386,9 +388,10 @@ function MhDosya({
               {!kararAlir(k) && k.karar === "ret" && <KararRozeti kalem={k} />}
               {!kararAlir(k) ? <KararNotlari kalem={k} gelisme /> : !kalemPaketli(k) && <span className="mh-karar">{karar && <KararSecici ben={ben} hafta={hafta} kalem={k} adli={telefon} />}</span>}
               {kararAlir(k) && !kalemPaketli(k) && <KararNotlari kalem={k} />}
-              {k.oneriId && (
+              {(k.oneriId || k.aylikOlayId) && (
                 <span className="mh-oneri">
                   <OneriyiAc oneriId={k.oneriId} />
+                  <AyligiAc hafta={hafta} kalem={k} />
                 </span>
               )}
             </>,
