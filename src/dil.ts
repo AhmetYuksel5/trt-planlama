@@ -1887,6 +1887,7 @@ const M = {
   hrPlanaMuhabirEklendi: m("{kisi}, {muhabir} adlı muhabiri {tarih} planının «{baslik}» başlığına ekledi", "أضاف {kisi} المراسل {muhabir} إلى عنوان «{baslik}» في خطة {tarih}", "{kisi} added {muhabir} to “{baslik}” in the {tarih} plan"),
   hrMuhabirNotu: m("{kisi}, {tarih} planındaki «{baslik}» başlığı için {muhabir} adlı muhabire not yazdı", "كتب {kisi} ملاحظة للمراسل {muhabir} حول عنوان «{baslik}» في خطة {tarih}", "{kisi} wrote {muhabir} a note on “{baslik}” in the {tarih} plan"),
   hrMuhabirNotuKalkti: m("{kisi}, {tarih} planındaki «{baslik}» başlığında {muhabir} için yazılan notu kaldırdı", "أزال {kisi} ملاحظة المراسل {muhabir} حول عنوان «{baslik}» في خطة {tarih}", "{kisi} removed {muhabir}'s note on “{baslik}” in the {tarih} plan"),
+  oneriGitmedi: m("Öneri gönderilemedi, yazdıklarınız formda duruyor", "تعذّر إرسال الاقتراح، ما كتبته محفوظ في النموذج", "The pitch was not sent, your text is still in the form"),
   mnGitti: m("Muhabire gönderildi", "أُرسلت إلى المراسل", "Sent to the reporter"),
   mnOnayda: m("Plan onaylanınca gidecek", "ستُرسل عند اعتماد الخطة", "Goes out when the plan is approved"),
   mnKaydedince: m("Henüz gitmedi, kaydedince gidecek", "لم تُرسل بعد، ستُرسل عند الحفظ", "Not sent yet, goes out when saved"),

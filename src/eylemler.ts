@@ -240,6 +240,7 @@ import { newsdeskteMi,
   newsdeskGorusYazabilir,
   profilDuzenler,
   sayfaGorebilir,
+  oneriGonderebilir,
   takipEkleyebilir,
   fikraGonderebilir,
   talimatVerebilir,
@@ -548,7 +549,7 @@ const oneriTeslimi = (d: Durum, oneriId: string | undefined): Partial<Paket> => 
 export const oneriGonder = (ben: Kisi, g: OneriGirdisi): string | null => {
   // Gündem takibini kullanan (tam yönetici ya da paylaştığı) hangi birimde olursa olsun muhabir dışı
   // kaynaktan öneri girer: gündemdeki fırsat öneriye çevriliyor.
-  if (!(yapabilir(ben, "oneriGonder") || (gundemGorebilir(getir(), ben) && !g.muhabirId && g.kaynakTuru && g.kaynakTuru !== "muhabir")) || (!g.hafta && !g.hedefTarih)) return null;
+  if (!(oneriGonderebilir(ben) || (gundemGorebilir(getir(), ben) && !g.muhabirId && g.kaynakTuru && g.kaynakTuru !== "muhabir")) || (!g.hafta && !g.hedefTarih)) return null;
   // İç muhabir de kendi önerisini kendi adına açar (muhabir ekranı).
   const muhabir = muhabirEkraniMi(ben);
   const takip = g.bicim === TAKIP_BICIMI;
@@ -646,7 +647,8 @@ export const oneriGonder = (ben: Kisi, g: OneriGirdisi): string | null => {
   const yazildi = kaydet(hareketYaz(d, { kisiId: ben.id, tip: takip ? "takipEklendi" : "oneriGeldi", oneriId: id, veri }));
   // Yeni öneri öbür cihazlara bildirim olarak (bildirim.ts; genel anahtar kapalıysa kapı göndermez). Takip değil.
   if (yazildi && !takip) oneriBildir({ id, baslik: oneri.paketBasligi || oneri.haberBasligi, kaynak: (muhabirId && kisiAr(kisiBul(d, muhabirId))) || oneri.kaynakAdi || "" });
-  return id;
+  // Yazılmadıysa kimlik dönmez: form "gönderildi" deyip kapanmasın, metin yerinde kalsın.
+  return yazildi ? id : null;
 };
 
 /*

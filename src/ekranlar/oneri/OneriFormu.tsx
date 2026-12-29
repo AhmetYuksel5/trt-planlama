@@ -471,7 +471,7 @@ export function ElleOneriFormu({
     } else if (id) {
       bildir(t("bOneriKaydedildi"));
       kaydet(id, hemen);
-    }
+    } else bildir(t("oneriGitmedi"));
   };
   return (
     <div className="form form-kutu ara-alt-2 elle-oneri">

@@ -1,3 +1,4 @@
+import { useEsitYazis } from "../../bilesenler/esitYazis";
 import { muhabirEkraniMi } from "../../yapi";
 import { GeriBag } from "../../bilesenler/GeriBag";
 import { ONERI_ETIKETLERI, esCiftleri, takibinOnerisi, oneriEtiketleri, oneriPlanGunu, oneriSonGunu, type OneriEtiketi } from "../../oneriPlanlari";
@@ -408,8 +409,13 @@ export function YeniOneri({ ben, haftalik = false, fikraId }: { ben: Kisi; hafta
     a?.scrollIntoView({ block: "center" });
     a?.focus({ preventScroll: true });
   };
+  // Kayıt eşitlenmemişse eşitlenince gider (esitYazis.ts); olmazsa neden sessizce kaldığı söylenir, metin formda durur.
+  const { bekliyor, calistir } = useEsitYazis();
   const gonder = () => {
     if (!gecerli || !confirm(t("eminMisin"))) return;
+    calistir(yolla);
+  };
+  const yolla = () => {
     const id = oneriGonder(ben, { ...oneriFormuGirdisi(f), ...zaman });
     if (id && fikra) fikraCevapla(ben, fikra.id, f.bicim === TAKIP_BICIMI ? "takip" : "oneri", id);
     if (id && f.bicim === TAKIP_BICIMI) {
@@ -420,7 +426,7 @@ export function YeniOneri({ ben, haftalik = false, fikraId }: { ben: Kisi; hafta
     } else if (id) {
       bildir(t(muhabir ? "bOneriGonderildi" : "bOneriKaydedildi"));
       yerineGit(`oneriler/${id}`);
-    }
+    } else bildir(t("oneriGitmedi"));
   };
   return (
     <>
@@ -452,8 +458,8 @@ export function YeniOneri({ ben, haftalik = false, fikraId }: { ben: Kisi; hafta
             <a className="dugme dugme-ikincil" href="#/oneriler">
               {t("iptal")}
             </a>
-            <button className="dugme" onClick={() => (gecerli ? gonder() : eksigeGit())} aria-disabled={!gecerli || undefined} data-oneri-gonder>
-              <Send size={16} className="yon" /> {t(muhabir ? "gonder" : "kaydet")}
+            <button className="dugme" onClick={() => (gecerli ? gonder() : eksigeGit())} aria-disabled={!gecerli || undefined} disabled={bekliyor} data-oneri-gonder>
+              <Send size={16} className="yon" /> {t(bekliyor ? "esitleninceYazilacak" : muhabir ? "gonder" : "kaydet")}
             </button>
           </div>
         </div>

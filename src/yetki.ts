@@ -494,6 +494,12 @@ export const oneriDuzeltmeyeGider = (k: Kisi | undefined, o: Oneri): boolean =>
   ["yeni", "degerlendiriliyor", "sonra"].includes(o.durum);
 
 /*
+ * Kendi adına öneri gönderen: dış muhabir ve iç muhabir (kullanıcı: iç muhabir formu doldurup gönderiyor, öneri hiçbir
+ * yere gitmiyordu; izin birime bakıyor, iç muhabirin birimi Newsdesk ya da Program). Planlama başkasının adına girer.
+ */
+export const oneriGonderebilir = (k: Kisi | undefined): boolean => yapabilir(k, "oneriGonder") || (!!k && !k.pasif && muhabirEkraniMi(k));
+
+/*
  * Muhabire doğrudan haber önermek: Planlama (onun "gibi" çalışan birim de) ve tam yönetici. Ayarlar'daki birim
  * seçimi kalktı (kullanıcı: havada kalıyordu); masalar muhabirle görev talebiyle çalışıyor.
  */
@@ -781,6 +787,8 @@ export const bildirimAni = (k: Kisi, h: Hareket, d: Durum): string | null => {
   const kime = h.veri?.kime ? h.veri.kime.split(",") : [];
   if (kime.includes(k.id)) return h.zaman;
   if (k.birim === "muhabir") return !kime.length && muhabirBildirimi(k, h, d) ? h.zaman : null;
+  // İç muhabir de kendi önerisinin ve paketinin sonucunu duyar; birimine düşenler ayrıca aşağıda.
+  if (!kime.length && muhabirEkraniMi(k) && muhabirBildirimi(k, h, d)) return h.zaman;
   // "Gibi" çalışan birim (örnek aldığı yerleşik birim) ve kademedeki müdür de: işi yapabiliyor ama birime düşen bildirimi almıyordu.
   // Birden çok birim virgülle (yazışma: Planlama ve masa).
   const sahipler = h.veri?.sahip ? h.veri.sahip.split(",") : [];
@@ -1357,7 +1365,7 @@ export const postaGorebilir = (k: Kisi | undefined): boolean => !!k && !kisitliK
 export const fikraGonderebilir = (k: Kisi | undefined): boolean => !!k && !k.pasif && !kisitliKisi(k) && (!!k.hesapYoneticisi || yapabilir(k, "oneriDegerlendir"));
 
 export const takipEkleyebilir = (k: Kisi | undefined): boolean =>
-  !!k && k.birim === "muhabir" && !k.hesapsiz;
+  !!k && muhabirEkraniMi(k) && !k.hesapsiz;
 
 /*
  * Dil denetmeni sistemde tek iş görüyor: sırası gelen metni düzeltip

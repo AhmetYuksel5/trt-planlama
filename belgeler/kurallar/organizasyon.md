@@ -141,7 +141,9 @@
   ekranı (kutucuklar, Yapılacaklar), muhabirin menüsü, alt çubuğu, Önerilerim, Takiplerim, Haberlerim,
   kısayolları; sayfa izni Yapılacaklar, Önerilerim, Takiplerim. Yalnız ekran: kısıtlı okuma ve
   yetkiler dış muhabirin (`birim === "muhabir"`), iç muhabir personel olarak okur. Kendi önerisini
-  kendi adına açar (`oneriEkle`). Test `testler/ic-muhabir-ekrani.cjs`.
+  kendi adına açar (`yetki.ts → oneriGonderebilir`; önce izin birime baktığı için öneri sessizce
+  gitmiyordu), takip de açar (`takipEkleyebilir`), önerisinin sonucu ziline düşer. Gönderilemeyen
+  öneri formda kalır, neden söylenir. Test `testler/ic-muhabir-oneri.cjs`, `testler/ic-muhabir-ekrani.cjs`.
 
 ### Kişi formları
 
