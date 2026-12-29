@@ -5,6 +5,7 @@ import { BaglantiliMetin } from "../../bilesenler/BaglantiliMetin";
 import { KisiCipi } from "../../bilesenler/KisiCipi";
 import { Bos, Icerik, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { TransferKartlari } from "../../bilesenler/TransferKarti";
+import { WaVideolari } from "../../bilesenler/WaVideo";
 import { YzKisalt } from "../../bilesenler/YzKisalt";
 import { gecenSure, saatYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { gelismeKaydet } from "../../eylemler";
@@ -13,7 +14,7 @@ import { imza } from "../../gundem";
 import { bugun, gunEkle, yerelGun } from "../../tarih";
 import { baslikBul, getir, useVeri, type Durum, type Kisi, type Ulke } from "../../veri";
 import { WA_TEMALARI, haberPlanda, ilgiliHaberler, onSayfa, planMetniHazir, uyanBaslik, type HaberAyrimi, type HaberParcasi, type WaHaberi, type WaTema } from "../../waHaber";
-import { maskeliNumara, numaraAnahtari, type WaTur, type WhatsAppMesaji } from "../../whatsapp";
+import { maskeliNumara, numaraAnahtari, waVideosu, type WaTur, type WhatsAppMesaji } from "../../whatsapp";
 import { planIcerikDuzenler, yapabilir } from "../../yetki";
 import { git, useAdimDurumu, useGeriKapatir } from "../../yol";
 import { OneriyeCevir } from "../Gundem";
@@ -228,6 +229,7 @@ function Medyalar({ medyalar, kisiler }: { medyalar: WhatsAppMesaji[]; kisiler: 
                 {MEDYA_IKONU[m.tur]} <bdi>{k ? ad(k) : m.ad || maskeliNumara(m.numara)}</bdi> <time>{gecenSure(m.zaman)}</time> {m.sohbetAdi && <bdi>{m.sohbetAdi}</bdi>}
               </span>
               {(m.metin || m.dosyaAdi) && <Icerik blok>{m.metin || m.dosyaAdi}</Icerik>}
+              <WaVideolari idler={[waVideosu(m)]} ad={m.metin || m.sohbetAdi || ""} />
               {m.metin && <TransferKartlari metin={m.metin} zaman={m.zaman} />}
             </li>
           );
@@ -331,12 +333,13 @@ function Parca({ ben, p, kisi, o }: { ben: Kisi; p: HaberParcasi; kisi?: Kisi; o
           {p.mesajlar
             .filter((m) => MEDYA_IKONU[m.tur])
             .map((m) => (
-              <span key={m.id} className="wh-medya">
+              <span key={m.id} className="wh-medya" hidden={!!waVideosu(m)}>
                 {MEDYA_IKONU[m.tur]} {m.dosyaAdi ? <bdi>{m.dosyaAdi}</bdi> : t(m.tur === "foto" ? "waTurFoto" : m.tur === "video" ? "waTurVideo" : "waTurBelge")}
               </span>
             ))}
         </span>
       )}
+      <WaVideolari idler={p.mesajlar.map(waVideosu)} ad={p.baslik} />
       {ham.trim() && <TransferKartlari metin={ham} zaman={p.zaman} />}
     </li>
   );

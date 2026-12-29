@@ -24,7 +24,7 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   gelmiyordu; 7.2.0'dan sonraki yamalarda grubun şifre anahtarı düşünce yeniden isteme düzeltmesi var) temel alındı: log güvenliği (oturum anahtarı
   log'a düşmez), Node 22.12 denetimi, LID çözme, bağlantı ve QR akışı, tek kopya kilidi, canlı mesaj bekçisi,
   geçmiş telafi, `.bat`/`.vbs`/`.ps1` (yalnız ASCII) aynen. Değişen çıkış: Drive'a dosya ve .txt yerine
-  Firestore (`whatsapp/cikis.js`), medya indirilmez (tür ve açıklama), grup listesi ve nabız
+  Firestore (`whatsapp/cikis.js`), medyadan yalnız izlenen gruptaki video iner (aşağıda, Videolar), öbürünün tür ve açıklaması yazılır, grup listesi ve nabız
   `ayar/whatsappDurum`'da, saklama silmesi 6 saatte bir. Grup listesi (kullanıcı: bağlı ama gruplar gelmedi): toplu istek
   (`groupFetchAllParticipating`) alınamaz ya da boş gelirse 2, 5, 10, 20, sonra 30 dk arayla yeniden; yedek yol
   olarak mesajı gelen grup adı öğrenilince listeye girer (30 sn toplanıp nabızla yazılır). Toplu liste en çok 10 dakikada bir (`GRUP_EN_SIK`; kullanıcı log'u: istek kendi `groups.update` olayını yayıyor, olayda yeniden istemek 3-4 sn'lik döngü kurup WhatsApp'tan "rate-overlimit" alıyordu): `groups.update`'te yalnız gelen ad işlenir, `groups.upsert`'te liste ertelenerek istenir. Telafi yalnız izlenen gruplarda istenir; geriye 1 gün, sabit (kullanıcı: eski mesajları istemiyor, son bir günün mesajları yeter; ayar.json'daki `telafiGun` yok sayılır).
@@ -51,13 +51,30 @@ almadığı için ofis bilgisayarındaki bot; kurumun deneyimli kurulum belgesin
   verilir. Bu bulut oturumu o Mac'e bağlanamıyor (Remote Control listesinde yok); kullanıcı komutu kendisi çalıştırıp
   ekranın fotoğrafını gönderir.
 - Güncelleme tek komutla, her adım ekrana yazılarak (kullanıcı: adım adım komutlarda nerede takıldığı belli olmuyordu):
-  `cd ~/wa-bot`, `./durdur.sh`, `bot.js cikis.js package.json`'ı depodan `curl` ile indir, sürüm satırı
+  `cd ~/wa-bot`, `./durdur.sh`, `bot.js cikis.js video.js package.json`'ı depodan `curl` ile indir, sürüm satırı
   (`grep -c 'teshis' bot.js` ve `package.json`'daki baileys), `npm install --no-fund --no-audit`, `node --check bot.js`,
   `./baslat-hizmet.sh`, 90 sn bekle, log süzgeçle (`Grup listesi|HAZIR|BEKLE|HATA|DIKKAT|UYARI`, son 12 satır).
   `ayar.json` ve `auth` dokunulmaz. Doğrulama deneme mesajıyla değil (kullanıcı: gruba bir şey yazılmasın): bot yeniden
   başlayınca izlenen grupların son 1 günü telafiyle gelir, WhatsApp sayfasında bakılır.
 - 18 Aralık güncellemesi Mac'te yapılmadan kaldı (eski kod "gruplar gelmiyor"un sebebiydi); 21 Aralık'ta aynı komut
   7.2.2 ile yeniden verildi.
+
+## Videolar (Drive)
+
+- Kullanıcı kararı (29 Aralık 2026): izlenen gruptan gelen video kurumun Drive'ına, bağlantıyı bilen açabilsin, 30 gün
+  saklansın; muhabir hatlarında ve Dünya masasında basınca oynasın. Kurulum ve arıza `belgeler/whatsapp-video.md`.
+- Yalnız grup, yalnız gelen (bizim gönderdiğimiz değil), en çok 500 MB; özel sohbetten ve "tek seferlik" gönderilenden
+  alınmaz. Fotoğraf ve ses inmez. `WaAyar.videoAdresi` boşsa hiçbir şey inmez.
+- `whatsapp/video.js` (Baileys'siz, sınanır): önce `videolar/`a iner, betikten yükleme adresi alınır, dosya doğrudan
+  Google'a gider, sonra mesaj kaydına `drive` kimliği yazılır (`cikis.js → videoYaz`), yerel kopya silinir. Olmazsa 10
+  dakikada bir yeniden, 3 günde bırakılır; yüklenmiş dosya ikinci kez yüklenmez (`video-bitti.json`).
+- `whatsapp/drive-betigi.gs` kurumun hesabında: yalnız bot hesabını kabul eder (oturum Google'da doğrulanır, kimlik
+  `ayar/whatsapp.botUid` ile karşılaştırılır), yalnız kendi klasöründeki dosyayı paylaşıma açar, her gece süresi dolan gün
+  klasörünü kalıcı siler. Botun bilgisayarında Google anahtarı yok. Bot yalnız `script.google.com` adresine belge gönderir.
+- Ekranda `bilesenler/WaVideo.tsx`: haberin penceresi, habersiz dosyalar, mesaj akışı, Dünya masasındaki olay kartı
+  (`haritaKaynak.ts → Haber.videolar`). Botun durumu Ayarlar'da adresin altında (`WaNabiz.video`).
+- Test `testler/whatsapp-video.mjs` (bot ve betik birlikte, sahte Google), `testler/wa-video.cjs` (ekran),
+  `testler/whatsapp-bot.mjs` (kayda yazış, emülatör). Gerçek WhatsApp ve Drive ile buradan denenemiyor.
 
 ## Kaynakta süzgeç (bot)
 

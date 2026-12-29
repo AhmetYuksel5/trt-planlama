@@ -2,7 +2,7 @@ import type { Haber, Olay } from "./gundem";
 import type { HaritaOlayi } from "./harita";
 import { kisiAdiDilde, type Dil } from "./dil";
 import { ULKE_USTU, haberParcalari } from "./waHaber";
-import { numaraAnahtari, type WhatsAppMesaji } from "./whatsapp";
+import { numaraAnahtari, waVideosu, type WhatsAppMesaji } from "./whatsapp";
 import { sehirUlkesi } from "./etiketler";
 import type { Kisi, Ulke } from "./veri";
 
@@ -25,7 +25,8 @@ export const hatHaberleri = (l: WhatsAppMesaji[], kisiler: Map<string, Kisi>, di
   });
   return haberParcalari(muhabirden).parcalar.map((p) => {
     const k = kisiler.get(numaraAnahtari(p.numara));
-    return { baslik: p.baslik, ozet: p.govde || undefined, baglanti: ONEK + p.id, zaman: p.zaman, kaynakId: `wa-${p.numara}`, kaynak: k ? kisiAdiDilde(k.ad, dil) : p.ad || p.sohbetAdi || "WhatsApp" };
+    const videolar = p.mesajlar.map(waVideosu).filter((x) => !!x) as string[];
+    return { ...(videolar.length && { videolar }), baslik: p.baslik, ozet: p.govde || undefined, baglanti: ONEK + p.id, zaman: p.zaman, kaynakId: `wa-${p.numara}`, kaynak: k ? kisiAdiDilde(k.ad, dil) : p.ad || p.sohbetAdi || "WhatsApp" };
   });
 };
 

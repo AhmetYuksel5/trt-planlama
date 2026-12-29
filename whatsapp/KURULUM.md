@@ -22,7 +22,8 @@ Kodun tek kaynağı depodaki `whatsapp/` klasörü; değişiklik orada yapılır
 **Yapmaz:**
 - **Mesaj göndermez, cevap vermez, okundu bilgisi göndermez, çevrimiçi görünmez.** Resmî olmayan istemciden mesaj
   göndermek hesabın kapatılma riskini artırır. Gönderme özelliği EKLEME.
-- Foto, video, belge **indirmez**; yalnız türünü ve açıklamasını yazar (yer harcamaz).
+- Foto ve belge **indirmez**; yalnız türünü ve açıklamasını yazar. Video yalnız izlenen gruptan ve Ayarlar'da Drive
+  adresi girilmişse iner, kurumun Drive'ına yüklenince bilgisayardan silinir (`belgeler/whatsapp-video.md`).
 - Durum paylaşımlarını, yayın listelerini, kanalları, çıkartma ve tepkileri işlemez.
 
 ## 2. Başlamadan önce

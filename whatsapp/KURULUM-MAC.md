@@ -6,7 +6,8 @@ programdır; yalnız başlatma ve durdurma betikleri Mac'e göre: `.bat`/`.vbs`/
 launchd. **Kodu "iyileştirmeye" çalışma.** Kodun tek kaynağı depodaki `whatsapp/` klasörü.
 
 Botun ne yapıp ne yapmadığı, bot hesabı ve telefon hazırlığı `KURULUM.md`'nin 1. ve 2. bölümleriyle aynı:
-salt okur, mesaj göndermez, okundu bilgisi göndermez, çevrimiçi görünmez, medya indirmez.
+salt okur, mesaj göndermez, okundu bilgisi göndermez, çevrimiçi görünmez. Medyadan yalnız izlenen gruptaki videoyu indirir, o da Ayarlar'da Drive adresi girilmişse
+(`belgeler/whatsapp-video.md`).
 
 ## 1. Güvenlik kuralları (zorunlu)
 

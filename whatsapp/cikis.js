@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const { initializeApp } = require('firebase/app');
 const { getAuth, signInWithEmailAndPassword, connectAuthEmulator } = require('firebase/auth');
 const {
-  initializeFirestore, connectFirestoreEmulator, doc, setDoc, onSnapshot, serverTimestamp,
+  initializeFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, onSnapshot, serverTimestamp,
   collection, query, where, getDocs, writeBatch, limit, Timestamp,
 } = require('firebase/firestore');
 
@@ -18,6 +18,9 @@ const VARSAYILAN_FIREBASE = {
   projectId: 'planners-flow-2026',
   appId: '1:293900578655:web:7bde04c1c93d314f1990ea',
 };
+
+// Uygulamadaki ayni desen (src/whatsapp.ts → videoAdresiGecerli); kurum hesabinda adres /a/macros/<alan>/ ile geliyor.
+const BETIK_ADRESI = /^https:\/\/script\.google\.com\/(a\/)?macros\/([\w.-]+\/)?s\/[\w-]+\/exec$/;
 
 const digits = (s) => String(s || '').replace(/\D/g, '');
 // Uygulamayla ayni ozet (src/whatsapp.ts → numaraOzeti): son 10 hane, "wa:" onekli SHA-256, ilk 16 hane.
@@ -51,7 +54,7 @@ async function baglan(ayar, log) {
   await signInWithEmailAndPassword(auth, String(ayar.eposta || ''), String(ayar.sifre || ''));
 
   // Tam yoneticinin ayari: izlenen gruplar, kapsam, kayitli numara ozetleri, saklama suresi. Canli dinlenir.
-  const durum = { gruplar: {}, numaralar: new Set(), saklamaGun: 30, geldi: false };
+  const durum = { gruplar: {}, numaralar: new Set(), saklamaGun: 30, videoAdresi: '', hatlar: [], geldi: false };
   let hazir;
   const ilk = new Promise((r) => (hazir = r));
   onSnapshot(doc(db, 'ayar', 'whatsapp'), (s) => {
@@ -59,6 +62,9 @@ async function baglan(ayar, log) {
     durum.gruplar = d.gruplar || {};
     durum.numaralar = new Set(Array.isArray(d.numaralar) ? d.numaralar : []);
     durum.saklamaGun = Math.max(1, Number(d.saklamaGun || 30));
+    // Yalniz Google'in Apps Script adresi: ayara yanlislikla baska adres girilirse oturum belgesi oraya gitmesin.
+    durum.videoAdresi = BETIK_ADRESI.test(String(d.videoAdresi || '')) ? d.videoAdresi : '';
+    durum.hatlar = Array.isArray(d.hatlar) ? d.hatlar : [];
     if (!durum.geldi) { durum.geldi = true; hazir(); }
   }, (e) => log('[HATA] Grup ayari okunamadi (bot hesabi tanimli mi?):', (e && e.code) || e));
 
@@ -88,9 +94,26 @@ async function baglan(ayar, log) {
     if (m.giden) kayit.giden = true;
     if (m.metin) kayit.metin = String(m.metin).slice(0, 8000);
     if (m.dosyaAdi) kayit.dosyaAdi = String(m.dosyaAdi).slice(0, 200);
+    if (m.drive) kayit.drive = m.drive;
     await setDoc(doc(db, 'whatsappMesajlari', belgeKimligi(m.sohbet, m.id)), { j: JSON.stringify(kayit), z: serverTimestamp() });
     return true;
   }
+
+  /*
+   * Video Drive'a yuklenince kimligi mesajin kaydina. Kayit yeniden okunur: arada numarasi duzeltilmis olabilir
+   * (lidKayitlariniDuzelt). Zaman yenilenir ki acik ekranlar degisikligi alsin (yalniz yeni kayit okunuyor).
+   */
+  async function videoYaz(id, drive) {
+    const ref = doc(db, 'whatsappMesajlari', id);
+    const s = await getDoc(ref);
+    if (!s.exists()) return false;
+    const kayit = Object.assign(JSON.parse(s.data().j), { drive });
+    await setDoc(ref, { j: JSON.stringify(kayit), z: serverTimestamp() });
+    return true;
+  }
+  // Drive'daki klasor: mesajin hatti (Ayarlar > WhatsApp), hatta degilse grubun adi.
+  const videoKlasoru = (m) => { const h = durum.hatlar.find((x) => x && Array.isArray(x.gruplar) && x.gruplar.includes(m.sohbet)); return (h && h.ad) || m.sohbetAdi || 'Diger'; };
+  const belge = () => auth.currentUser.getIdToken();
 
   /*
    * Numarasi cozulemeden (LID) yazilmis mesajlar (kullanici: muhabirlerin cogu eslesmiyordu; bot uye numaralarini
@@ -142,7 +165,7 @@ async function baglan(ayar, log) {
   }
 
   // db yalniz deneme icin (testler/whatsapp-bot.mjs: kuralin bota ne yazdirdigi).
-  return { ilk, izinli, mesajYaz, durumYaz, eskileriSil, lidKayitlariniDuzelt, durum, db };
+  return { ilk, izinli, mesajYaz, videoYaz, videoKlasoru, belge, durumYaz, eskileriSil, lidKayitlariniDuzelt, durum, db };
 }
 
 module.exports = { baglan, numaraOzeti, belgeKimligi, digits };

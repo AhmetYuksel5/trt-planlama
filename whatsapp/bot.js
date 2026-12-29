@@ -1,11 +1,12 @@
 // WHATSAPP BOTU (Baileys, tarayicisiz) — Plannersflow uyarlamasi.
 // Kaynak: baska bir kurumda aylardir calisan "WhatsApp Kayit Botu" (kurulum belgesi); baglanti, oturum, LID cozme,
 // telafi, bekci ve tek kopya kilidi oradan AYNEN alindi (her satiri yasanmis bir arizanin duzeltmesi). Degisen yalniz
-// cikis: Drive'a dosya ve .txt yerine Firestore (cikis.js), kaynakta grup ve numara suzgeci, medya INDIRILMEZ (yalniz
-// turu ve aciklamasi), grup listesi ve nabiz Firestore'da (ayar/whatsappDurum).
+// cikis: Drive'a dosya ve .txt yerine Firestore (cikis.js), kaynakta grup ve numara suzgeci, medyadan yalniz
+// izlenen gruptaki video iner, kurumun Drive'ina gider (video.js; Ayarlar > WhatsApp'ta adres girilmisse), obur medyanin
+// turu ve aciklamasi, grup listesi ve nabiz Firestore'da (ayar/whatsappDurum).
 // Bot SALT OKUR: mesaj gondermez, okundu bilgisi gondermez, cevrimici gorunmez.
 // Ayarlar: bu klasordeki ayar.json (ayar.ornek.json'dan). Kod tek kaynak: depodaki whatsapp/ klasoru.
-const BOT_SURUM = '2026-12-21d-pf';
+const BOT_SURUM = '2026-12-29-pf';
 const fs = require('fs');
 const path = require('path');
 
@@ -49,6 +50,7 @@ const B = require('baileys');
 const makeWASocket = B.default || B.makeWASocket;
 const { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = B;
 const cikis = require('./cikis');
+const { videoKur } = require('./video');
 
 // ---------------- AYARLAR (ayar.json) ----------------
 const AYAR_DOSYA = path.join(__dirname, 'ayar.json');
@@ -189,15 +191,24 @@ function grubuListeyeEkle(id, ad, uye){
 
 // ---------------- MESAJ → KAYIT ----------------
 // Uygulamanin turleri (src/whatsapp.ts → WaTur). Cikartma, tepki, protokol mesaji kaydedilmez.
+// Drive'a gidecek video; "tek seferlik" gonderilen ALINMAZ (gonderen kalici olmasini istemedi).
+function tekSeferlik(msg){
+  for (let i = 0; i < 4 && msg; i++) {
+    if (msg.viewOnceMessage || msg.viewOnceMessageV2 || msg.viewOnceMessageV2Extension) return true;
+    msg = (msg.ephemeralMessage && msg.ephemeralMessage.message) || (msg.documentWithCaptionMessage && msg.documentWithCaptionMessage.message) || null;
+  }
+  return false;
+}
+function videoBilgisi(m, x){ return tekSeferlik(m.message) || x.viewOnce ? null : { mime: x.mimetype || 'video/mp4', boyut: Number(String(x.fileLength || 0)) || 0 }; }
 function mesajTuru(m){
   const msg = mesajAc(m && m.message); if (!msg) return null;
   if (msg.protocolMessage || msg.reactionMessage || msg.stickerMessage || (msg.senderKeyDistributionMessage && Object.keys(msg).length === 1)) return null;
   if (msg.conversation) return { tur: 'metin', metin: msg.conversation };
   if (msg.extendedTextMessage) return msg.extendedTextMessage.text ? { tur: 'metin', metin: msg.extendedTextMessage.text } : null;
   if (msg.imageMessage) return { tur: 'foto', metin: msg.imageMessage.caption };
-  if (msg.videoMessage) return { tur: 'video', metin: msg.videoMessage.caption };
+  if (msg.videoMessage) return { tur: 'video', metin: msg.videoMessage.caption, video: videoBilgisi(m, msg.videoMessage) };
   if (msg.audioMessage) return { tur: 'ses' };
-  if (msg.documentMessage) return { tur: 'belge', dosyaAdi: msg.documentMessage.fileName || 'dosya', metin: msg.documentMessage.caption };
+  if (msg.documentMessage) return { tur: 'belge', dosyaAdi: msg.documentMessage.fileName || 'dosya', metin: msg.documentMessage.caption, video: /^video\//i.test(String(msg.documentMessage.mimetype || '')) ? videoBilgisi(m, msg.documentMessage) : null };
   if (msg.locationMessage) return { tur: 'konum', metin: (msg.locationMessage.name ? msg.locationMessage.name + ' ' : '') + 'https://maps.google.com/?q=' + msg.locationMessage.degreesLatitude + ',' + msg.locationMessage.degreesLongitude };
   if (msg.liveLocationMessage) return { tur: 'konum' };
   if (msg.contactMessage) return { tur: 'kisi', metin: msg.contactMessage.displayName || '' };
@@ -209,6 +220,10 @@ function mesajTuru(m){
 }
 
 let depo = null;   // cikis.baglan sonucu
+let video = null;  // video.js: Drive'a gidenler
+const sessiz = P({ level: 'silent' });
+// Telefonda duran videonun adresi eskimisse WhatsApp'tan yenisi istenir (yalniz kendi telefonumuza gider).
+const videoIndir = (m) => B.downloadMediaMessage(m, 'stream', {}, { logger: sessiz, reuploadRequest: sock.updateMediaMessage });
 const islenen = new Set();
 // Teshis (kullanici: ozel mesaj geliyor, grup gelmiyor): grupta cozulemeyen ya da izlenmedigi icin atlanan mesaj
 // log'a duser; ayni grup icin saatte bir satir. Icerik ve grup adi yazilmaz, yalniz grup kimliginin son 4 hanesi.
@@ -240,9 +255,12 @@ async function mesajIsle(m){
     sohbetAdi: grup ? await grupAdi(sohbet) : '',
     tur: t.tur, metin: t.metin || '', dosyaAdi: t.dosyaAdi || '',
   };
+  const belgeId = cikis.belgeKimligi(sohbet, k.id);
+  if (t.video && video) kayit.drive = video.bilinen(belgeId);
   try {
     const yazildi = await depo.mesajYaz(kayit);
     islenen.add(k.id); if (islenen.size > 5000) islenen.clear();
+    if (yazildi && t.video && video) video.ekle(belgeId, m, kayit, t.video);
     if (!yazildi && grup) teshis('atla:' + sohbet, '   [UYARI] Grup mesaji suzgecte kaldi (grup izlenmiyor ya da gonderen kayitli degil), grup ••' + sohbet.split('@')[0].slice(-4));
     if (yazildi) log('-> Kaydedildi:', grup ? '[' + kayit.sohbetAdi + ']' : '[ozel]', kayit.tur, '••' + digits(kayit.numara).slice(-4));
   } catch(e){ log('[HATA] Mesaj yazilamadi:', (e && e.code) || (e && e.message) || e); }
@@ -304,7 +322,7 @@ const nabiz = { durum: 'baslatiliyor', kopukBas: new Date().toISOString(), oturu
 function nabizYaz(){
   if (!depo) return;
   depo.durumYaz({ ts: new Date().toISOString(), durum: nabiz.durum, kopukBas: nabiz.durum === 'kopuk' ? nabiz.kopukBas : '',
-    oturum: nabiz.oturum, surum: BOT_SURUM, sonCanli: nabiz.sonCanli, canli: nabiz.canli }, gruplar)
+    oturum: nabiz.oturum, surum: BOT_SURUM, sonCanli: nabiz.sonCanli, canli: nabiz.canli, video: video ? video.nabiz() : undefined }, gruplar)
     .catch(e => log('[HATA] Nabiz yazilamadi:', (e && e.code) || (e && e.message) || e));
 }
 function nabizDurum(d, oturum){
@@ -565,5 +583,8 @@ let girisUyarildi = false;
     if (!girisUyarildi) { girisUyarildi = true; log('[BEKLE] Firestore\'a girilemedi (internet, eposta/sifre ya da bot hesabi):', (e && e.code) || (e && e.message) || e, '— 60 sn arayla tekrar.'); }
     setTimeout(basla, 60000); return;
   }
-  kilitAl(); nabizYaz(); saklamaTur(); baslat();
+  kilitAl();
+  video = videoKur({ klasor: __dirname, depo, indir: videoIndir, log });
+  video.tekrarDene(); setInterval(() => video.tekrarDene(), 10 * 60000);
+  nabizYaz(); saklamaTur(); baslat();
 })();

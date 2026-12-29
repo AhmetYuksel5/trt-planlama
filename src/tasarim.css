@@ -7826,3 +7826,12 @@ html .wh .manset .wh-ozet { font-size: 1.1rem; -webkit-line-clamp: 5; }
 .aylik-fark-alan { display: grid; gap: 2px; margin-block-start: var(--ara-1); }
 .aylik-fark-alan > span { display: grid; grid-template-columns: max-content 1fr; gap: var(--ara-2); }
 .ay-olay-belge a { color: var(--vurgu); text-decoration: underline; }
+
+/* WhatsApp'tan Drive'a inen videolar (WaVideo.tsx). */
+.wa-videolar { display: flex; flex-wrap: wrap; gap: var(--ara-2); margin-block: var(--ara-2); }
+.wa-video { position: relative; appearance: none; border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: #111; padding: 0; inline-size: 160px; block-size: 90px; overflow: hidden; cursor: pointer; }
+.wa-video img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.wa-video img[hidden] { display: none; }
+.wa-video > span { position: absolute; inset: 0; margin: auto; inline-size: 40px; block-size: 40px; border-radius: 50%; display: grid; place-items: center; background: rgb(0 0 0 / .6); color: #fff; }
+.pencere .drive-cerceve { aspect-ratio: 16 / 9; block-size: auto; max-block-size: 70vh; }
+.wh-medya[hidden] { display: none; }

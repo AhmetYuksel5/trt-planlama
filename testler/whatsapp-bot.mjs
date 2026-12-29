@@ -35,6 +35,8 @@ await env.withSecurityRulesDisabled(async (c) => {
     // Eski uygulamanın bıraktığı muhabir listesi: bota yetki vermez.
     muhabirler: { [numaraOzeti(KAYITLI)]: { id: "mu7", ulke: "suriye" } },
     muhabirIdleri: ["mu7"],
+    videoAdresi: "https://kotu.example/exec",
+    hatlar: [{ id: "h1", ad: "السودان", gruplar: ["g1@g.us"] }],
   });
   await setDoc(doc(db, "whatsappMesajlari", "eski"), { j: "{}", z: Timestamp.fromMillis(Date.now() - 40 * 86400000) });
 });
@@ -80,6 +82,16 @@ await env.withSecurityRulesDisabled(async (c) => {
   const s = await getDoc(doc(c.firestore(), "ayar", "whatsappDurum"));
   ok(JSON.parse(s.data().j).gruplar.length === 600, "600 grubun listesi yazıldı");
 });
+
+// Video Drive'a gidince kimliği kayda; kaydın öbür alanları durur, olmayan mesaja yazılmaz.
+const v1 = belgeKimligi("g1@g.us", "a1");
+ok((await depo.videoYaz(v1, "DriveKimligi_1")) === true && (await depo.videoYaz("yok", "DriveKimligi_1")) === false, "video kimliği yazıldı");
+await env.withSecurityRulesDisabled(async (c) => {
+  const x = JSON.parse((await getDoc(doc(c.firestore(), "whatsappMesajlari", v1))).data().j);
+  ok(x.drive === "DriveKimligi_1" && x.metin === "خبر a1", "mesajın kaydı bozulmadı");
+});
+ok(depo.durum.videoAdresi === "" && depo.durum.hatlar.length === 1 && depo.videoKlasoru({ sohbet: "g1@g.us", sohbetAdi: "x" }) === "السودان" && depo.videoKlasoru({ sohbet: "g2@g.us", sohbetAdi: "مجموعة" }) === "مجموعة", "Google dışı adres yok sayılır; klasör hattın ya da grubun adı");
+ok((await depo.belge()).length > 100, "betiğe gidecek oturum belgesi");
 
 ok((await depo.eskileriSil()) === 1, "saklama süresi dolan silindi");
 await env.withSecurityRulesDisabled(async (c) => {

@@ -5,7 +5,7 @@ import { gecenSure, useDil, type Anahtar } from "../dil";
 import { GERCEK } from "../kip";
 import { kimlik, useVeri } from "../veri";
 import { useWaDurum, waAyarOku, waAyarYaz, waBotHesabiOlustur, waNumaralariEsitle } from "../waVeri";
-import { nabizUyarisi, type GrupKapsami, type WaAyar, type WaHat } from "../whatsapp";
+import { nabizUyarisi, videoAdresiGecerli, type GrupKapsami, type WaAyar, type WaHat, type WaNabiz } from "../whatsapp";
 
 /*
  * Ayarlar › WhatsApp (yalnız tam yönetici; kural da ayar/whatsapp'ı yalnız ona yazdırıyor). Bot hesabı,
@@ -24,6 +24,7 @@ export function WhatsAppAyari() {
   const [yeniHesap, setYeniHesap] = useState<{ eposta: string; sifre: string } | null>(null);
   const [mesgul, setMesgul] = useState(false);
   const [yeniHat, setYeniHat] = useState("");
+  const [adres, setAdres] = useState<string | null>(null);
 
   useEffect(() => {
     let iptal = false;
@@ -196,6 +197,30 @@ export function WhatsAppAyari() {
           </form>
         </div>
 
+        <div data-wa-video-ayar>
+          <label>
+            {t("waVideoAdres")}
+            <input dir="ltr" value={adres ?? ayar.videoAdresi ?? ""} onChange={(e) => setAdres(e.target.value)} placeholder="https://script.google.com/…/exec" data-wa-video-adres />
+          </label>
+          <div className="dugmeler ara-ust-2">
+            <button
+              type="button"
+              className="dugme dugme-ikincil"
+              disabled={adres === null || adres.trim() === (ayar.videoAdresi ?? "")}
+              onClick={() => {
+                const a = (adres ?? "").trim();
+                if (a && !videoAdresiGecerli(a)) return bildir(t("grAdresHatali"));
+                void yaz({ videoAdresi: a });
+                setAdres(null);
+              }}
+              data-wa-video-kaydet
+            >
+              {t("kaydet")}
+            </button>
+            {ayar.videoAdresi && <VideoDurumu n={durum?.nabiz} />}
+          </div>
+        </div>
+
         <label>
           {t("waSaklama")}
           <select className="girdi" value={ayar.saklamaGun} onChange={(e) => void yaz({ saklamaGun: Number(e.target.value) })} data-wa-saklama>
@@ -211,5 +236,19 @@ export function WhatsAppAyari() {
         </small>
       </div>
     </Kart>
+  );
+}
+
+/* Botun son yüklemesi: kurulumda "geliyor mu" diye bilgisayara bakılmasın. */
+function VideoDurumu({ n }: { n?: WaNabiz }) {
+  const { t } = useDil();
+  const x = n?.video;
+  const hata = !!x?.hata;
+  const yazi = !x?.acik ? t("waVideoBekle") : x.hata === "paylasim" ? t("waVideoPaylasim") : hata ? t("waVideoHata", { h: x.hata! }) : x.son ? t("waVideoSon", { t: gecenSure(x.son) }) : t("waVideoAcik");
+  return (
+    <small className={hata ? "uyari-yazi" : "soluk"} data-wa-video-durum>
+      {yazi}
+      {!!x?.bekleyen && ` · ${t("waVideoSirada", { n: x.bekleyen })}`}
+    </small>
   );
 }

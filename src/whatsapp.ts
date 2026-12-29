@@ -37,6 +37,8 @@ export interface WhatsAppMesaji {
   metin?: string;
   /** Belgenin adı. */
   dosyaAdi?: string;
+  /** İzlenen gruptan gelen videonun kurumun Drive'ındaki kimliği; bot yükleyince yazar (whatsapp/video.js). */
+  drive?: string;
 }
 
 /* Bot ayarı (ayar/whatsapp; yalnız tam yönetici yazar, bot okur). */
@@ -56,7 +58,15 @@ export interface WaAyar {
   muhabirler?: Record<string, unknown>;
   /** Muhabir hatları (Filistin, Sudan…): izlenen grupları konuya göre toplar; bot okumaz. */
   hatlar?: WaHat[];
+  /** Videoların Drive'a gittiği Apps Script adresi (whatsapp/drive-betigi.gs); boşsa bot video indirmez. */
+  videoAdresi?: string;
 }
+
+/* Kurum hesabında adres "/a/macros/<alan>/" ile geliyor. Bot aynı deseni arar (whatsapp/cikis.js). */
+export const videoAdresiGecerli = (a: string) => /^https:\/\/script\.google\.com\/(a\/)?macros\/([\w.-]+\/)?s\/[\w-]+\/exec$/.test(a);
+
+/* Oynatılabilir video: kimlik çerçevenin adresine giriyor, yalnız Drive kimliği biçimindeyse. */
+export const waVideosu = (m: Pick<WhatsAppMesaji, "drive">): string | undefined => (m.drive && /^[\w-]{10,200}$/.test(m.drive) ? m.drive : undefined);
 
 /*
  * Muhabir hattı (kullanıcı: seçilen grupları muhabir masası gibi bir bağlantıda topla, konuya göre; muhabir
@@ -101,6 +111,8 @@ export interface WaNabiz {
   /** "yok": bot kendini yeniledi, yine canlı mesaj gelmiyor. */
   canli?: "" | "yok";
   surum?: string;
+  /** Drive'a giden videolar: `hata` son yüklemenin nedeni; "paylasim": yüklendi ama kurum dışarı paylaşımı kapatmış. */
+  video?: { acik?: boolean; bekleyen?: number; hata?: string; son?: string };
 }
 export interface WaDurum {
   nabiz?: WaNabiz;

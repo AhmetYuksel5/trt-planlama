@@ -80,6 +80,7 @@ import { ArananIsareti, BOLGELER, DugumIsareti, KumeIsareti, UlkeIsareti, Yakinl
 import { HAT_ADRESI, gundemHali, hatHaberleri, hatUlkesi, hattanHaber, hattanMi } from "../../haritaKaynak";
 import { mekanAra, olayMekani } from "../../sahneYeri";
 import { useWaMesajlari } from "../../waVeri";
+import { WaVideolari } from "../../bilesenler/WaVideo";
 import { numaraHaritasi } from "../../whatsapp";
 
 /*
@@ -1164,6 +1165,8 @@ function OlayPaneli({
         <h3>
           {t("hrKaynaklar").replace("{n}", String(o.olay.kaynaklar.length))}
         </h3>
+        {/* Olayı yazan muhabirlerin videoları listede altıncıdan sonra da kalsa görünür. */}
+        <WaVideolari idler={o.olay.haberler.flatMap((h) => h.videolar ?? [])} ad={o.olay.baslik} />
         <ul className="hr-kaynaklar">
           {o.olay.haberler.slice(0, 6).map((h) => (
             <li key={h.baglanti}>

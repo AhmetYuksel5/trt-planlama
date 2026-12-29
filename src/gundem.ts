@@ -1059,6 +1059,8 @@ export interface Haber {
   kaynak: string;
   /** Haberin fotoğrafı (kapı akıştan okur, yalnız https): Dünya masası ve toplantı sahnesi. */
   gorsel?: string;
+  /** Muhabir hattından gelen haberin videoları (Drive kimliği; haritaKaynak.ts). */
+  videolar?: string[];
 }
 
 export interface Olay {

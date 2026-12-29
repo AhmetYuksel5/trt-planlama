@@ -1,3 +1,4 @@
+import { WaVideolari } from "../bilesenler/WaVideo";
 import { AlertTriangle, CheckCheck, FileText, Image, Loader2, MapPin, MessageCircle, Mic, Radio, Search, UserRound, Video } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BaglantiliMetin } from "../bilesenler/BaglantiliMetin";
@@ -8,7 +9,7 @@ import { GERCEK } from "../kip";
 import { bugun, gunEkle, yerelGun } from "../tarih";
 import { useVeri, type Kisi } from "../veri";
 import { useWaDurum, useWaMesajlari, waAyarOku } from "../waVeri";
-import { WA_TURLERI, maskeliNumara, nabizUyarisi, numaraAnahtari, numaraHaritasi, waSuz, type NabizUyarisi, type WaAyar, type WaTur, type WhatsAppMesaji } from "../whatsapp";
+import { WA_TURLERI, maskeliNumara, waVideosu, nabizUyarisi, numaraAnahtari, numaraHaritasi, waSuz, type NabizUyarisi, type WaAyar, type WaTur, type WhatsAppMesaji } from "../whatsapp";
 import { useAdimDurumu } from "../yol";
 import { SayfaBasi } from "./ana/Planlama";
 import { haberAra, waHaberleri } from "../waHaber";
@@ -253,6 +254,7 @@ function MesajSatiri({ m, kisi, kisiGizli = false }: { m: WhatsAppMesaji; kisi?:
             </Icerik>
           </p>
         )}
+        <WaVideolari idler={[waVideosu(m)]} ad={m.metin || m.sohbetAdi || ""} />
         {m.metin && <TransferKartlari metin={m.metin} zaman={m.zaman} />}
       </div>
     </article>
