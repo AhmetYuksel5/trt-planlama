@@ -35,6 +35,8 @@ export interface MasaOzellikleri {
   dugumAc: (d: Dugum) => void;
   olayAc: (o: HaritaOlayi) => void;
   ulkeAc: (u: Ulke) => void;
+  /** Olayın yeri düzeltilirken: haritaya dokunulan nokta (ülke kartı açılmaz). */
+  noktaSec?: (k: Konum, iso?: string) => void;
   simdi: number;
 }
 
@@ -136,6 +138,7 @@ export function DugumIsareti({ d, secili, taraf, simdi, ac }: { d: Dugum; secili
       {enAgir ? (
         <>
           {simdi - Date.parse(enAgir.olay.son) < SON_DAKIKA && <circle r={r} className={`hr-nabiz ${enAgir.derece}`} />}
+          {d.yer.cap && <circle r={r + 6} strokeWidth={1.4} strokeDasharray="2 3" className="hr-yaklasik-halka" data-hr-yaklasik />}
           {planda && <circle r={r + 4} strokeWidth={2} className="hr-plan-halka" />}
           {/* Yaşlanan olay solar: bir günden, üç günden, bir haftadan eski. */}
           <g className={`hr-olay-g yas-${yas}`} data-hr-yas={yas} data-hr-tur={enAgir.tur}>

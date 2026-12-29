@@ -26,6 +26,15 @@
 - Yapay zeka (`belgeler/yapay-zeka.md`): Cloudflare Workers'ta yapay zeka
   kapısı (`worker/`, `yz.plannersflow.net`); veritabanı Firebase'de kalıyor.
 
+### Haritada haberin yeri
+
+- `haritaYer` (harita.md › Yerin okunması): kendi ucu `/harita-yer`. Ayarı hiç yazılmamışken de açık (kullanıcı onayladı):
+  ilk etkin Claude sağlayıcısı, modeli `claude-haiku-5-5`, günde 1000 haber (`ayar.ts → HARITA_VARSAYILAN`; ekrandaki
+  karşılığı `YapayZeka.tsx → varsayilan`). Model sağlayıcınınkinden ayrı seçilir (küçük, orta, büyük).
+- Sınır kişi başına değil kurum toplamı ve haber sayısıyla. Sayaç önbellekte, KV'ye onda bir yazılır (KV günde 1000 yazma,
+  bir dakika eski değer). Çağrıdan önce artar. Kısıtlı kişiye kapalı.
+- "Örnek mesajlarla dene": 18 kurgusal mesaj eski ve yeni yöntemle yan yana, hiçbir şey saklanmaz; kayıtlı modelle.
+
 ### **Kapı
 
 - **Kapı (`worker/`):**

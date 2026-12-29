@@ -25,9 +25,11 @@ import {
   Tent,
   CloudLightning,
   CircleDot,
+  MapPin,
+  MapPinOff,
   type LucideIcon,
 } from "lucide-react";
-import { Bos, Icerik } from "../../bilesenler/Parcalar";
+import { Bos, Icerik, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { KisiCipi } from "../../bilesenler/KisiCipi";
 import { FikraGonderPenceresi } from "../../bilesenler/Fikra";
 import { saatYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
@@ -65,7 +67,7 @@ import { gorunenFaaliyetler } from "../../takvim";
 import { ajandaListesi } from "../../ajanda";
 import { GERCEK } from "../../kip";
 import { useVeri, type Kisi, type Ulke } from "../../veri";
-import { fikraGonderebilir, gundemGorebilir, sayfaGorebilir } from "../../yetki";
+import { fikraGonderebilir, gundemGorebilir, haritaYeriDuzeltebilir, sayfaGorebilir } from "../../yetki";
 import { SayfaBasi } from "../ana/Planlama";
 import {
   bizdeki,
@@ -79,6 +81,8 @@ import { GENISLIK, aralikKutusu, ulkeSiniri, ulkeYollari, yansit, type Kutu, typ
 import { ArananIsareti, BOLGELER, DugumIsareti, KumeIsareti, UlkeIsareti, YakinlikDugmeleri, adlariYerlestir, firsatlar, kumeKutusu, kumele, sicakIsolar, type Bolge, type Hedef, type MasaOzellikleri } from "./isaretler";
 import { HAT_ADRESI, gundemHali, hatHaberleri, hatUlkesi, hattanHaber, hattanMi } from "../../haritaKaynak";
 import { mekanAra, olayMekani } from "../../sahneYeri";
+import { ogretilebilir, type OkunanOlay } from "../../haritaYeri";
+import { haritaYeriDuzelt, haritaYeriGeriAl, useHaritaYerleri } from "../../haritaYerVeri";
 import { useWaMesajlari } from "../../waVeri";
 import { WaVideolari } from "../../bilesenler/WaVideo";
 import { numaraHaritasi } from "../../whatsapp";
@@ -203,13 +207,15 @@ export default function Harita({ ben }: { ben: Kisi }) {
   );
   const muhabirler = useMemo(() => haritaMuhabirleri(v, b), [v, b]);
   const isler = useMemo(() => haritaIsleri(v, b, aralik), [v, b, aralik]);
+  // Haberden okunan yer (haritaYerVeri.ts); okunmamış olayda ad listesi.
+  const { coz, acik: okunuyor } = useHaritaYerleri(v, olaylar, hatlar, kisiler, simdi, saat);
   const yalinOlaylar = useMemo(
-    () => haritaOlaylari(v, olaylar, simdi, saat, muhabirler, isler, (o) => bizdeki(v, o), hatUlkesi(kisiler)),
-    [v, olaylar, simdi, saat, muhabirler, isler, kisiler],
+    () => haritaOlaylari(v, olaylar, simdi, saat, muhabirler, isler, (o) => bizdeki(v, o), hatUlkesi(kisiler), coz, (o) => o.haberler.some(hattanHaber)),
+    [v, olaylar, simdi, saat, muhabirler, isler, kisiler, coz],
   );
   // Listede olmayan mekân ("ملعب …", "قرية …") bulundukça nokta oraya geçer.
   const [mekanlar, setMekanlar] = useState<Record<string, Yer>>({});
-  const aranacak = yalinOlaylar.filter((o) => !o.yer?.icinde).slice(0, MEKAN_ARAMA).map((o) => o.olay.id).join("|");
+  const aranacak = yalinOlaylar.filter((o) => !o.yer?.icinde && !coz(o.olay) && !(okunuyor && hattanMi(o))).slice(0, MEKAN_ARAMA).map((o) => o.olay.id).join("|");
   useEffect(() => {
     let iptal = false;
     void (async () => {
@@ -224,7 +230,7 @@ export default function Harita({ ben }: { ben: Kisi }) {
       iptal = true;
     };
   }, [aranacak]);
-  const gOlaylar = useMemo(() => yalinOlaylar.map((o) => (mekanlar[o.olay.id] ? { ...o, yer: mekanlar[o.olay.id] } : o)), [yalinOlaylar, mekanlar]);
+  const gOlaylar = useMemo(() => yalinOlaylar.map((o) => (mekanlar[o.olay.id] && !coz(o.olay) ? { ...o, yer: mekanlar[o.olay.id] } : o)), [yalinOlaylar, mekanlar, coz]);
   const dug = useMemo(
     () =>
       dugumler(
@@ -242,9 +248,18 @@ export default function Harita({ ben }: { ben: Kisi }) {
     )
     .sort((a, b) => b.olay.son.localeCompare(a.olay.son))[0];
 
+  const [yeniYer, setYeniYer] = useState<YeniYer | null>(null);
+  const capKutusu = (y: Yer): Hedef => {
+    const la = y.cap! / 111.3;
+    const lo = la / Math.max(0.2, Math.cos((y.konum[1] * Math.PI) / 180));
+    return { kutu: [y.konum[0] - lo, y.konum[1] - la, y.konum[0] + lo, y.konum[1] + la], enYakin: 12 };
+  };
   const olayAc = (o: HaritaOlayi) => {
     setSecim({ tur: "olay", id: o.olay.id });
-    kamera.current({ nokta: o.yer?.konum ?? ULKE_HARITA[o.ulke].orta, yakinlik: !o.yer ? 4.8 : o.yer.icinde ? 14.4 : 10.5 });
+    setYeniYer(null);
+    if (o.yer?.cap) return kamera.current(capKutusu(o.yer));
+    if (!o.yer && !o.ulke) return;
+    kamera.current({ nokta: o.yer?.konum ?? ULKE_HARITA[o.ulke!].orta, yakinlik: !o.yer ? 4.8 : o.yer.icinde ? 14.4 : 10.5 });
   };
   // Ülke kartı: harita ülkenin (en büyük parçasının) sınırlarına yakınlaşır.
   const ulkeAc = (u: Ulke) => {
@@ -253,6 +268,7 @@ export default function Harita({ ben }: { ben: Kisi }) {
   };
   const dugumAc = (d: Dugum) => {
     setSecim({ tur: "dugum", anahtar: d.yer.anahtar });
+    if (d.yer.cap) return kamera.current(capKutusu(d.yer));
     kamera.current({ nokta: d.yer.konum, yakinlik: d.yer.yaklasik ? 5 : d.yer.icinde ? 14.4 : 10.5 });
   };
   const yereGit = (y: YerSonucu | { ad: string; konum: Konum }) => {
@@ -280,7 +296,14 @@ export default function Harita({ ben }: { ben: Kisi }) {
         o={secOlay}
         ben={ben}
         simdi={simdi}
-        geri={() => setSecim(null)}
+        geri={() => {
+          setYeniYer(null);
+          setSecim(null);
+        }}
+        okunan={coz(secOlay.olay)}
+        yeniYer={yeniYer}
+        setYeniYer={setYeniYer}
+        yereGit={(k) => kamera.current({ nokta: k, yakinlik: 12 })}
       />
     );
   else if (secDugum)
@@ -459,7 +482,8 @@ export default function Harita({ ben }: { ben: Kisi }) {
                 muhabirGoster={katman.muhabir}
                 secili={secim?.tur === "dugum" ? secim.anahtar : secOlay?.yer?.anahtar}
                 seciliUlke={secim?.tur === "ulke" ? secim.ulke : undefined}
-                aranan={aranan}
+                aranan={yeniYer?.konum ? { konum: yeniYer.konum, ad: yeniYer.ad } : aranan}
+                noktaSec={secOlay && yeniYer ? (k, iso) => setYeniYer({ ...yeniYer, konum: k, ulke: iso ? ISO_ULKE.get(iso) : undefined }) : undefined}
                 dugumAc={dugumAc}
                 olayAc={olayAc}
                 ulkeAc={ulkeAc}
@@ -527,6 +551,10 @@ function HaritaAlani(p: MasaOzellikleri) {
         <span>
           <i className="hr-l-muhabir" />
           {t("hrLejantMuhabir")}
+        </span>
+        <span>
+          <i className="hr-l-yaklasik" />
+          {t("hrLejantYaklasik")}
         </span>
         <span>
           <i className="hr-l-firsat" />
@@ -855,7 +883,8 @@ function OlaySatiri({ o, ac }: { o: HaritaOlayi; ac: () => void }) {
           <TurSimgesi tur={o.tur} size={13} />
           {t(`hrTur_${o.tur}`)} ·{" "}
           {t("hrKaynak").replace("{n}", String(o.olay.kaynaklar.length))}
-          {!o.yer && ` · ${t("hrUlkeDuzeyi")}`}
+          {!o.yer && ` · ${t(o.ulke ? "hrUlkeDuzeyi" : "hrBelirsiz")}`}
+          {o.yer?.cap && ` · ${t("hrLejantYaklasik")}`}
           {o.yer && (o.yer.icinde || !arapcaMi(o.olay.baslik)) && (
             <>
               {" · "}
@@ -884,16 +913,17 @@ function OlayListesi({
   ac: (o: HaritaOlayi) => void;
 }) {
   const { t } = useDil();
-  const [suz, setSuz] = useState<OlayTuru | "firsat" | "hat" | "">("");
+  const [suz, setSuz] = useState<OlayTuru | "firsat" | "hat" | "belirsiz" | "">("");
   const haber = olaylar.reduce((a, o) => a + o.olay.haberler.length, 0);
   const turler = OLAY_TURLERI
     .map((x) => [x, olaylar.filter((o) => o.tur === x).length] as const)
     .filter(([, n]) => n);
   const firsat = olaylar.filter((o) => o.kapsam === "firsat").length;
   const gor = olaylar.filter(
-    (o) => !suz || (suz === "firsat" ? o.kapsam === "firsat" : suz === "hat" ? hattanMi(o) : o.tur === suz),
+    (o) => !suz || (suz === "firsat" ? o.kapsam === "firsat" : suz === "hat" ? hattanMi(o) : suz === "belirsiz" ? !o.yer : o.tur === suz),
   );
   const hattan = olaylar.filter(hattanMi).length;
+  const belirsiz = olaylar.filter((o) => !o.yer).length;
   return (
     <>
       <div className="hr-liste-basi">
@@ -919,6 +949,11 @@ function OlayListesi({
           {hattan > 0 && (
             <button className={suz === "hat" ? "acik" : ""} onClick={() => setSuz(suz === "hat" ? "" : "hat")} data-hr-suz="hat">
               <MessageCircle size={13} aria-hidden /> {t("hrKatHatlar")} <em>{hattan}</em>
+            </button>
+          )}
+          {belirsiz > 0 && (
+            <button className={suz === "belirsiz" ? "acik" : ""} onClick={() => setSuz(suz === "belirsiz" ? "" : "belirsiz")} data-hr-suz="belirsiz">
+              <MapPinOff size={13} aria-hidden /> {t("hrBelirsiz")} <em>{belirsiz}</em>
             </button>
           )}
           {firsat > 0 && (
@@ -1044,7 +1079,8 @@ function DugumPaneli({
         baslik={<Icerik blok>{d.yer.ad.ar}</Icerik>}
         alt={
           <>
-            {t(ulkeAdi(d.yer.ulke))}
+            {d.yer.ulke && t(ulkeAdi(d.yer.ulke))}
+            {d.yer.cap && <span>{t("hrCevresi").replace("{n}", String(d.yer.cap))}</span>}
             {d.yer.yaklasik && ` · ${t("hrYaklasik")}`}
           </>
         }
@@ -1107,11 +1143,19 @@ function OlayPaneli({
   ben,
   simdi,
   geri,
+  okunan,
+  yeniYer,
+  setYeniYer,
+  yereGit,
 }: {
   o: HaritaOlayi;
   ben: Kisi;
   simdi: number;
   geri: () => void;
+  okunan?: OkunanOlay;
+  yeniYer: YeniYer | null;
+  setYeniYer: (y: YeniYer | null) => void;
+  yereGit: (k: Konum) => void;
 }) {
   const { t, dil } = useDil();
   const [oku, setOku] = useState(false);
@@ -1137,10 +1181,20 @@ function OlayPaneli({
           </>
         }
       />
-      <p className="hr-yer-satiri">
-        {t(!o.yer ? "hrYerUlke" : o.yer.icinde ? "hrYerMekan" : "hrYerMetinden")} ·{" "}
-        <Icerik>{!o.yer ? t(ulkeAdi(o.ulke)) : o.yer.icinde ? `${o.yer.icinde.ad.ar} / ${o.yer.ad.ar}` : o.yer.ad.ar}</Icerik>
+      <p className="hr-yer-satiri" data-hr-yer-satiri>
+        {okunan?.elle
+          ? t("hrYerElle")
+          : o.yer?.cap
+            ? t("hrCevresi").replace("{n}", String(o.yer.cap))
+            : t(o.yer ? (o.yer.icinde ? "hrYerMekan" : "hrYerMetinden") : o.ulke ? "hrYerUlke" : "hrBelirsiz")}
+        {(o.yer || o.ulke) && (
+          <>
+            {" · "}
+            <Icerik>{!o.yer ? t(ulkeAdi(o.ulke!)) : o.yer.icinde ? `${o.yer.icinde.ad.ar} / ${o.yer.ad.ar}` : o.yer.ad.ar}</Icerik>
+          </>
+        )}
       </p>
+      {haritaYeriDuzeltebilir(ben) && <YerDuzelt o={o} ben={ben} okunan={okunan} yeni={yeniYer} setYeni={setYeniYer} yereGit={yereGit} />}
       {gorsel && <HaberGorseli adres={gorsel} />}
       {gidis.some(Boolean) && (
       <section>
@@ -1254,6 +1308,79 @@ function OlayPaneli({
   );
 }
 
+interface YeniYer {
+  ad: string;
+  konum?: Konum;
+  ulke?: Ulke;
+  /** "Bu ad hep burada" kutusu. */
+  hep: boolean;
+}
+/*
+ * Olayın yerini elle koymak (kullanıcı: yanlış yeri düzelteyim, sistem öğrensin). Ad öğretmek yalnız adın yeri
+ * bulunamamışken önseçili: "Ramallah" okunmuş haberi köye taşımak bütün Ramallah haberlerini köye götürmesin.
+ */
+function YerDuzelt({ o, ben, okunan, yeni, setYeni, yereGit }: { o: HaritaOlayi; ben: Kisi; okunan?: OkunanOlay; yeni: YeniYer | null; setYeni: (y: YeniYer | null) => void; yereGit: (k: Konum) => void }) {
+  const { t } = useDil();
+  const [yazilan, setYazilan] = useState(false);
+  const ad = ogretilebilir(okunan?.okunan) ? okunan.okunan : undefined;
+  const adi = ad?.ar ?? ad?.en ?? "";
+  const bitir = (r: boolean) => {
+    bildir(t(r ? "hrYerKaydedildi" : "hrYerKaydedilemedi"));
+    if (r) setYeni(null);
+  };
+  if (!yeni)
+    return (
+      <div className="hr-yer-duzelt">
+        <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => (setYazilan(false), setYeni({ ad: adi, hep: !!ad && !okunan?.elle && (!o.yer || !!o.yer.cap) }))} data-hr-yer-duzelt>
+          <MapPin size={15} /> {t(o.yer ? "hrYeriDuzelt" : "hrYeriKoy")}
+        </button>
+        {okunan?.elle && (
+          <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => void haritaYeriGeriAl(ben, o.olay, ad).then(bitir)} data-hr-yer-geri>
+            {t("geriAl")}
+          </button>
+        )}
+      </div>
+    );
+  const gecerli = !!yeni.konum && !!yeni.ad.trim();
+  return (
+    <form
+      className="hr-yer-duzelt acik"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (gecerli) void haritaYeriDuzelt(ben, o.olay, { konum: yeni.konum!, ad: yeni.ad, ulke: yeni.ulke }, yeni.hep ? ad : undefined).then(bitir);
+      }}
+      data-hr-yer-formu
+    >
+      <YerArama
+        ipucu={t("hrYerSec")}
+        git={(y) => {
+          setYeni({ ...yeni, konum: y.konum, ulke: y.ulke, ...(!yazilan && { ad: typeof y.ad === "string" ? y.ad : y.ad.ar }) });
+          yereGit(y.konum);
+        }}
+        temizle={() => {}}
+      />
+      <label>
+        {t("hrYerAdi")}
+        <input {...icerikAlani} value={yeni.ad} maxLength={80} onChange={(e) => (setYazilan(true), setYeni({ ...yeni, ad: e.target.value }))} data-hr-yer-adi />
+      </label>
+      {ad && (
+        <label className="secim">
+          <input type="checkbox" checked={yeni.hep} onChange={(e) => setYeni({ ...yeni, hep: e.target.checked })} data-hr-yer-hep />
+          <span>{t("hrYerHep").replace("{ad}", adi)}</span>
+        </label>
+      )}
+      <div>
+        <button type="submit" className="dugme dugme-kucuk" aria-disabled={!gecerli} data-hr-yer-kaydet>
+          {t("kaydet")}
+        </button>
+        <button type="button" className="dugme dugme-sade dugme-kucuk" onClick={() => setYeni(null)}>
+          {t("iptal")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 /*
  * Haberin fotoğrafı (kapı akıştan okur): yalnız https; yüklenemezse yer kaplamaz. Yönlendiren adres
  * gönderilmez (bazı siteler başka kökenden gelen resmi geri çeviriyor).
@@ -1326,9 +1453,9 @@ function YaklasanListesi({ l, ac }: { l: YaklasanOlay[]; ac: (y: YaklasanOlay) =
 /* --- Ülke: seçici ve kart --- */
 
 /** Haritada bir şeyi olan ülkeler, olay sayısına göre (seçicide). */
-const ulkeSayilari = (olaylar: HaritaOlayi[], yaklasan: YaklasanOlay[], muhabir: Ulke[], is: Ulke[]): [Ulke, number][] => {
+const ulkeSayilari = (olaylar: HaritaOlayi[], yaklasan: YaklasanOlay[], muhabir: (Ulke | undefined)[], is: (Ulke | undefined)[]): [Ulke, number][] => {
   const m = new Map<Ulke, number>();
-  for (const o of olaylar) m.set(o.ulke, (m.get(o.ulke) ?? 0) + 1);
+  for (const o of olaylar) if (o.ulke) m.set(o.ulke, (m.get(o.ulke) ?? 0) + 1);
   for (const u of [...yaklasan.map((y) => y.ulke), ...muhabir, ...is]) if (u && !m.has(u)) m.set(u, 0);
   return [...m].sort((a, b) => b[1] - a[1]);
 };
@@ -1450,23 +1577,26 @@ function UlkeKarti({
 }
 
 /* Yer arama: listedekiler yazarken çıkar, listede olmayan Enter ile haritada aranır (yalnız yazılan ad gider). */
-function YerArama({ git, temizle }: { git: (y: YerSonucu | { ad: string; konum: Konum }) => void; temizle: () => void }) {
+type BulunanYer = YerSonucu | { ad: string; konum: Konum; ulke?: Ulke };
+function YerArama({ git, temizle, ipucu }: { git: (y: BulunanYer) => void; temizle: () => void; ipucu?: string }) {
   const { t, dil } = useDil();
   const v = useVeri();
   const [q, setQ] = useState("");
   const [acik, setAcik] = useState(false);
   const [durum, setDurum] = useState<"" | "ariyor" | "yok">("");
   const sonuc = useMemo(() => yerAra(q, v), [q, v.sehirler]);
-  const sec = (y: YerSonucu | { ad: string; konum: Konum }) => {
+  const sec = (y: BulunanYer) => {
     setQ(typeof y.ad === "string" ? y.ad : y.ad[dil]);
     setAcik(false);
     git(y);
   };
+  // Düzeltme formunun içinde de duruyor: iç içe form olmasın diye kutu form değil, Enter elle dinlenir.
   return (
-    <form
+    <div
       className="hr-yer-ara"
       role="search"
-      onSubmit={(e) => {
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
         e.preventDefault();
         if (sonuc[0]) return sec(sonuc[0]);
         if (q.trim().length < 2) return;
@@ -1484,8 +1614,8 @@ function YerArama({ git, temizle }: { git: (y: YerSonucu | { ad: string; konum: 
         type="search"
         dir="auto"
         value={q}
-        placeholder={t("hrYerAra")}
-        aria-label={t("hrYerAra")}
+        placeholder={ipucu ?? t("hrYerAra")}
+        aria-label={ipucu ?? t("hrYerAra")}
         enterKeyHint="search"
         onFocus={() => setAcik(true)}
         onChange={(e) => {
@@ -1513,6 +1643,6 @@ function YerArama({ git, temizle }: { git: (y: YerSonucu | { ad: string; konum: 
           {!sonuc.length && durum && <li className="hr-yer-bos">{t(durum === "yok" ? "hrYerYok" : "hrYerAraniyor")}</li>}
         </ul>
       )}
-    </form>
+    </div>
   );
 }

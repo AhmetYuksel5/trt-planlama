@@ -1,5 +1,6 @@
 import { icerir, normal } from "./gundem";
-import { ULKE_HARITA, km, mekanBul, metinTuru, metinYeri, ulkeYeri, type HaritaOlayi, type Konum, type SahneOgesi, type Yer } from "./harita";
+import { iso2Ulkesi, type BulunanKonum, type OkunanYer } from "./haritaYeri";
+import { ULKE_HARITA, adliYer, km, mekanBul, metinTuru, metinYeri, ulkeYeri, type HaritaOlayi, type Konum, type SahneOgesi, type Yer } from "./harita";
 import type { Durum, Ulke } from "./veri";
 import { metin } from "./dil";
 
@@ -58,6 +59,8 @@ interface Bulunan {
   konum: Konum;
   ad: string;
   en?: string;
+  /** Ülkesi (ISO, iki harf); yalnız adres istenen aramada. */
+  iso?: string;
 }
 const ANAHTAR = "trt-planlama-sahne-yer";
 const ARAMA = "https://nominatim.openstreetmap.org/search";
@@ -79,8 +82,25 @@ interface NominatimYeri {
   lon: string;
   name?: string;
   category?: string;
+  address?: { country_code?: string };
+  /** güney, kuzey, batı, doğu */
+  boundingbox?: string[];
   namedetails?: Record<string, string> | null;
 }
+
+/* Tek istek, sıradan ve saniyede bir (kullanım kuralı). Ağ hatasında null. */
+const sor = (q: Record<string, string>): Promise<NominatimYeri[] | null> => {
+  const is = sira.then(async () => {
+    try {
+      const r = await fetch(`${ARAMA}?${new URLSearchParams({ format: "jsonv2", limit: "3", namedetails: "1", "accept-language": "ar", ...q })}`, { signal: AbortSignal.timeout(6000) });
+      return r.ok ? ((await r.json()) as NominatimYeri[]) : null;
+    } catch {
+      return null;
+    }
+  });
+  sira = is.then(() => new Promise((t) => setTimeout(t, 1100)));
+  return is;
+};
 
 /* Bir ad aranır; `uygun` sonucu süzer. Ağ hatası saklanmaz (sonra yeniden denenir), "yok" saklanır. */
 const ara = (anahtar: string, q: Record<string, string>, uygun: (y: NominatimYeri) => boolean): Promise<Bulunan | null> => {
@@ -88,27 +108,21 @@ const ara = (anahtar: string, q: Record<string, string>, uygun: (y: NominatimYer
   if (anahtar in o) return Promise.resolve(o[anahtar]);
   const var_ = suren.get(anahtar);
   if (var_) return var_;
-  const is = sira.then(async () => {
+  const is = sor(q).then((l) => {
+    suren.delete(anahtar);
+    if (!l) return null;
+    const y = l.find(uygun);
+    const iso = y?.address?.country_code;
+    const b = y ? { konum: [+y.lon, +y.lat] as Konum, ad: y.namedetails?.["name:ar"] ?? y.name ?? q.q, ...(y.namedetails?.["name:en"] && { en: y.namedetails["name:en"] }), ...(iso && { iso }) } : null;
+    o[anahtar] = b;
     try {
-      const r = await fetch(`${ARAMA}?${new URLSearchParams({ format: "jsonv2", limit: "3", namedetails: "1", "accept-language": "ar", ...q })}`, { signal: AbortSignal.timeout(6000) });
-      if (!r.ok) return null;
-      const y = ((await r.json()) as NominatimYeri[]).find(uygun);
-      const b = y ? { konum: [+y.lon, +y.lat] as Konum, ad: y.namedetails?.["name:ar"] ?? y.name ?? q.q, ...(y.namedetails?.["name:en"] && { en: y.namedetails["name:en"] }) } : null;
-      o[anahtar] = b;
-      try {
-        localStorage.setItem(ANAHTAR, JSON.stringify(o));
-      } catch {
-        /* dolu ya da kapalı depolama: aramayı bozmasın */
-      }
-      return b;
+      localStorage.setItem(ANAHTAR, JSON.stringify(o));
     } catch {
-      return null;
-    } finally {
-      suren.delete(anahtar);
+      /* dolu ya da kapalı depolama: aramayı bozmasın */
     }
+    return b;
   });
   suren.set(anahtar, is);
-  sira = is.then(() => new Promise((t) => setTimeout(t, 1100)));
   return is;
 };
 
@@ -145,7 +159,7 @@ export const olayMekani = async (o: HaritaOlayi): Promise<Yer | undefined> => {
         const b = await sehirdeAra(aday, o.yer.konum);
         if (b) return { anahtar: `n:${b.konum.map((x) => x.toFixed(3)).join(",")}`, ad: { ar: b.ad, tr: b.ad, en: b.en ?? b.ad }, konum: b.konum, ulke: o.ulke, icinde: o.yer };
       }
-    } else if (!o.yer) {
+    } else if (!o.yer && o.ulke) {
       const koy = koyAdi(baslik);
       const ulke = metin(`u_${o.ulke}`, "en");
       const b = koy && (await ara(`k:${o.ulke}:${normal(koy)}`, { q: `${koy}, ${ulke}`, featureType: "settlement" }, (y) => icerir(normal(`${y.name ?? ""} ${Object.values(y.namedetails ?? {}).join(" ")}`), normal(koy))));
@@ -156,16 +170,76 @@ export const olayMekani = async (o: HaritaOlayi): Promise<Yer | undefined> => {
 };
 
 /** Haritadaki arama kutusu: yazılan ad, dünyanın her yerinde. */
-export const mekanAra = async (q: string): Promise<{ ad: string; konum: Konum } | null> => {
-  const b = await ara(`a:${normal(q)}`, { q }, () => true);
-  return b && { ad: b.ad, konum: b.konum };
+export const mekanAra = async (q: string): Promise<{ ad: string; konum: Konum; ulke?: Ulke } | null> => {
+  const b = await ara(`a2:${normal(q)}`, { q, addressdetails: "1" }, () => true);
+  return b && { ad: b.ad, konum: b.konum, ulke: iso2Ulkesi(b.iso) };
+};
+
+/* --- Haberden okunan yerin konumu (haritaYeri.ts) --- */
+
+/* Latin yazımda sesli harf ve ek oynuyor ("Ayta ash Shab", "Aita al-Shaab"): sessizlerin iskeletine bakılır. */
+const iskelet = (x: string) => x.toLowerCase().normalize("NFKD").replace(/\b(?:al|el|ash|esh|as|es|an|en|ad|ed|ar|er|at|et)\b[-\s]*/g, "").replace(/[^a-z]/g, "").replace(/[aeiouyhw]/g, "").replace(/(.)\1+/g, "$1").replace(/q/g, "k");
+const adiTutar = (y: NominatimYeri, ad: string) => {
+  const adlar = [y.name ?? "", ...Object.values(y.namedetails ?? {})];
+  if (/[\u0600-\u06ff]/.test(ad)) {
+    // "ال" eki yazılıp yazılmayabilir.
+    const soz = normal(ad).split(" ").filter((w) => w.length > 1).map((w) => w.replace(/^ال/, ""));
+    return adlar.some((a) => { const n = ` ${normal(a)} `; return soz.every((w) => n.includes(` ${w} `) || n.includes(` ال${w} `)); });
+  }
+  const i = iskelet(ad);
+  return i.length > 1 && adlar.some((a) => /[a-z]/i.test(a) && iskelet(a).includes(i));
+};
+const EN_AZ_CAP = 12;
+const kutuCapi = (y: NominatimYeri) => {
+  const [g, k, b, d] = (y.boundingbox ?? []).map(Number);
+  return [g, k, b, d].every(Number.isFinite) ? km([b, g], [d, k]) / 2 : 0;
+};
+const sikistir = (n: number, en: number, cok: number) => Math.round(Math.min(cok, Math.max(en, n)));
+
+/**
+ * Okunan adın konumu: ülkesinde aranır, aynı adlı birkaç yer varsa şehrine ya da bölgesine en yakını. Bulunamazsa
+ * şehrinin (o da yoksa bölgesinin) çevresi, geniş daireyle. null: servis yanıt vermedi, sonra yeniden aransın.
+ */
+export const okunanKonumu = async (o: OkunanYer): Promise<BulunanKonum | null> => {
+  // Kudüs ve çevresi OpenStreetMap'te iki kodla geçiyor.
+  const ulke: Record<string, string> = o.iso ? { countrycodes: o.iso === "PS" || o.iso === "IL" ? "ps,il" : o.iso.toLowerCase() } : {};
+  if (o.tur === "ulke") {
+    const l = await sor({ q: new Intl.DisplayNames("en", { type: "region" }).of(o.iso!) ?? o.iso!, featureType: "country" });
+    return l && (l[0] ? { k: [+l[0].lon, +l[0].lat], cap: sikistir(kutuCapi(l[0]), 80, 300) } : {});
+  }
+  let merkez: { k: Konum; sinir: number; cap: number } | undefined;
+  if (o.sehir && normal(o.sehir) !== normal(o.en ?? "")) {
+    const y = adliYer([o.sehir], iso2Ulkesi(o.iso), !!o.iso);
+    const l = y ? undefined : await sor({ q: o.sehir, ...ulke, featureType: "settlement" });
+    if (l === null) return null;
+    const k = y?.konum ?? (l?.[0] && ([+l[0].lon, +l[0].lat] as Konum));
+    if (k) merkez = { k, sinir: o.tur === "mekan" || o.tur === "mahalle" ? 45 : 90, cap: EN_AZ_CAP };
+  }
+  if (!merkez && o.bolge && normal(o.bolge) !== normal(o.en ?? "")) {
+    const l = await sor({ q: o.bolge, ...ulke });
+    if (!l) return null;
+    const b = l.find((y) => y.category === "boundary" || y.category === "place");
+    if (b) merkez = { k: [+b.lon, +b.lat], sinir: Math.max(60, kutuCapi(b) * 1.3), cap: sikistir(kutuCapi(b), 25, 200) };
+  }
+  const yakin: Record<string, string> = merkez ? { viewbox: [merkez.k[0] - 1, merkez.k[1] + 1, merkez.k[0] + 1, merkez.k[1] - 1].map((n) => n.toFixed(2)).join(",") } : {};
+  for (const ad of [...new Set([o.ar, o.en].filter((x): x is string => !!x))]) {
+    const l = await sor({ q: ad, ...ulke, ...yakin, limit: "8" });
+    if (!l) return null;
+    const uygun = l
+      .filter((y) => adiTutar(y, ad) && (o.tur === "mekan" || y.category === "place" || y.category === "boundary" || (o.tur === "bolge" && y.category === "natural")))
+      .map((y) => ({ y, k: [+y.lon, +y.lat] as Konum, uzak: merkez ? km(merkez.k, [+y.lon, +y.lat]) : 0 }))
+      .filter((x) => !merkez || x.uzak <= merkez.sinir)
+      .sort((a, b) => a.uzak - b.uzak);
+    if (uygun[0]) return { k: uygun[0].k, ...(o.tur === "bolge" && { cap: sikistir(kutuCapi(uygun[0].y), 15, 300) }) };
+  }
+  return merkez ? { k: merkez.k, cap: merkez.cap } : {};
 };
 
 /** Kayıttan bilinen odak: hemen gösterilir, arama beklenmez. */
 export const kayittakiOdak = (o: SahneOgesi): Odak | undefined => {
   const y = o.yer;
   if (!y) return undefined;
-  return { konum: y.konum, duzey: y.yaklasik ? "ulke" : BOLGELER.has(y.anahtar) ? "bolge" : "sehir", ad: y.ad.ar, en: y.yaklasik ? undefined : y.ad.en, ulkeEn: metin(`u_${y.ulke}`, "en"), iso: ULKE_HARITA[y.ulke].iso };
+  return { konum: y.konum, duzey: y.yaklasik ? "ulke" : BOLGELER.has(y.anahtar) ? "bolge" : "sehir", ad: y.ad.ar, en: y.yaklasik ? undefined : y.ad.en, ...(y.ulke && { ulkeEn: metin(`u_${y.ulke}`, "en"), iso: ULKE_HARITA[y.ulke].iso }) };
 };
 
 /* Yazılan yerin içindeki ülke adı ("جنوب لبنان" → Lübnan). */
@@ -194,7 +268,7 @@ export const odakBul = async (o: SahneOgesi, d: Pick<Durum, "sehirler">): Promis
           ? { konum: ulkeYeri(u).konum, duzey: "ulke", ad: metin(`u_${u}`, "ar"), iso: ULKE_HARITA[u].iso }
           : undefined;
     }
-  } else if (o.yer?.sehir && o.yer.yaklasik) {
+  } else if (o.yer?.sehir && o.yer.yaklasik && o.yer.ulke) {
     const { ad, ulke } = o.yer;
     const b = await ara(`s:${ulke}:${normal(ad.ar)}`, { q: `${ad.en}, ${metin(`u_${ulke}`, "en")}`, featureType: "city" }, () => true);
     if (b) odak = { konum: b.konum, duzey: "sehir", ad: ad.ar, en: b.en ?? ad.en, ulkeEn: odak?.ulkeEn, iso: odak?.iso };

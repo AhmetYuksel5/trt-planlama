@@ -32,6 +32,8 @@ export interface OzellikAyari {
   /** Boşsa bütün birimler. */
   birimler: string[];
   gunlukSinir: number;
+  /** Sağlayıcınınkinden ayrı model (haritaYer: basit ve çok sayıda iş, küçük model yetiyor). */
+  model?: string;
   /** Yöneticinin kendi yönergesi (biçim, üslup); varsayılan yönergenin arkasına ekleniyor. */
   yonerge?: string;
   /** Haber değeri ölçütleri; boşsa varsayılan liste (ozellikler.ts). */
@@ -46,11 +48,20 @@ export interface Ayar {
 }
 
 /* Programın bildiği özellikler; yeni özellik buraya ve ozellikler.ts'e girer. */
-export const OZELLIKLER = ["kisalt", "bicimle", "haberDegeri", "takipMetni", "asistan", "imla", "arapcaAd", "duzelt"] as const;
+export const OZELLIKLER = ["kisalt", "bicimle", "haberDegeri", "takipMetni", "asistan", "imla", "arapcaAd", "duzelt", "haritaYer"] as const;
 export type Ozellik = (typeof OZELLIKLER)[number];
 
 export const VARSAYILAN_SINIR = 50;
 export const EN_UZUN_YONERGE = 6000;
+
+/*
+ * Haritada yer okuma (harita-yer.ts): kullanıcı açık gelmesini, küçük modeli ve günde 1000 haber sınırını
+ * onayladı; ayarda satırı yokken de böyle çalışır. Sınır burada kişi başına değil, bütün kurumun toplamı.
+ * Ayar yazılmadan yalnız Claude sağlayıcısıyla açılır: öbürlerinde modelin ücreti bilinmiyor.
+ */
+export const HARITA_MODELI = "claude-haiku-5-5";
+export const HARITA_VARSAYILAN: OzellikAyari = { acik: true, birimler: [], gunlukSinir: 1000 };
+export const ozellikAyari = (a: Ayar, ozellik: string): OzellikAyari | undefined => a.ozellikler[ozellik] ?? (ozellik === "haritaYer" ? HARITA_VARSAYILAN : undefined);
 export const bosAyar = (): Ayar => ({ saglayicilar: [], ozellikler: {} });
 
 /** Tarayıcıya giden hal: anahtarın yalnız var olduğu ve son dört hanesi. */
@@ -124,6 +135,8 @@ export const ayarBirlestir = (eski: Ayar, gelen: unknown): { ayar: Ayar } | { ha
       birimler: Array.isArray(o.birimler) ? [...new Set(o.birimler.filter((b): b is string => typeof b === "string").map((b) => b.slice(0, 60)))].slice(0, 50) : [],
       gunlukSinir: Number.isFinite(sinir) && sinir >= 0 ? Math.min(sinir, 10000) : VARSAYILAN_SINIR,
     };
+    const ozModel = metin(o.model, 100);
+    if (ozModel && ad === "haritaYer") ozellikler[ad].model = ozModel;
     const yonerge = metin(o.yonerge, EN_UZUN_YONERGE);
     if (yonerge) ozellikler[ad].yonerge = yonerge;
     const kriterler = Array.isArray(o.kriterler) ? o.kriterler.map((k) => metin(k, 200)).filter(Boolean).slice(0, 20) : [];
@@ -139,9 +152,14 @@ export const ayarBirlestir = (eski: Ayar, gelen: unknown): { ayar: Ayar } | { ha
 
 /** Özelliği bu kişi kullanabilir mi: açık, sağlayıcısı etkin ve anahtarlı, birimi listede (tam yönetici her zaman). */
 export const ozellikSaglayicisi = (a: Ayar, ozellik: string, birim: string, yonetici: boolean): Saglayici | null => {
-  const o = a.ozellikler[ozellik];
+  const o = ozellikAyari(a, ozellik);
   if (!o?.acik) return null;
   if (!yonetici && o.birimler.length && !o.birimler.includes(birim)) return null;
+  if (ozellik === "haritaYer") {
+    const uygun = a.saglayicilar.filter((x) => x.aktif && x.anahtar);
+    const h = o.saglayici ? uygun.find((x) => x.id === o.saglayici) : (uygun.find((x) => x.tur === "anthropic") ?? (a.ozellikler[ozellik] ? uygun[0] : undefined));
+    return h ? { ...h, model: h.tur === "anthropic" ? (o.model ?? HARITA_MODELI) : h.model } : null;
+  }
   const s = a.saglayicilar.find((x) => x.id === o.saglayici) ?? a.saglayicilar.find((x) => x.aktif && x.anahtar);
   return s && s.aktif && s.anahtar ? s : null;
 };

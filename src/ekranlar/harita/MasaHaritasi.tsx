@@ -29,7 +29,14 @@ const yay = (a: Konum, b: Konum): Konum[] => {
   });
 };
 
-export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, secili, seciliUlke, aranan, dugumAc, olayAc, ulkeAc, simdi, cokus }: MasaOzellikleri & { cokus: () => void }) {
+/* Yeri kesin olmayan olayın çevresi: gerçek uzaklıkta daire. */
+const daire = ([lo, la]: Konum, kmCap: number): Konum[] =>
+  Array.from({ length: 49 }, (_, i) => {
+    const a = (i / 48) * 2 * Math.PI;
+    return [lo + ((kmCap / 111.3) * Math.cos(a)) / Math.max(0.2, Math.cos((la * Math.PI) / 180)), la + (kmCap / 111.3) * Math.sin(a)] as Konum;
+  });
+
+export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, secili, seciliUlke, aranan, dugumAc, olayAc, ulkeAc, noktaSec, simdi, cokus }: MasaOzellikleri & { cokus: () => void }) {
   const kap = useRef<HTMLDivElement>(null);
   const isaretler = useRef<SVGSVGElement>(null);
   const [harita, setHarita] = useState<GlHarita | null>(null);
@@ -37,6 +44,8 @@ export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, seci
   const [durak, setDurak] = useState(0);
   const ulkeAcRef = useRef(ulkeAc);
   ulkeAcRef.current = ulkeAc;
+  const noktaRef = useRef(noktaSec);
+  noktaRef.current = noktaSec;
   const basildi = useRef<[number, number]>([0, 0]);
 
   useEffect(() => {
@@ -69,6 +78,9 @@ export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, seci
           layout: { "text-field": ["get", "ad"], "text-font": ["Noto Sans Arabic, sans-serif"], "text-size": ["interpolate", ["linear"], ["zoom"], 2.6, 11, 6, 17], "text-padding": 10, "text-offset": [0, 1.3] },
           paint: { "text-color": RENK.yazi, "text-halo-color": RENK.deniz, "text-halo-width": 1.2, "text-opacity": 0.75 },
         });
+        g.addSource("yaklasik", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        g.addLayer({ id: "yaklasik", type: "fill", source: "yaklasik", paint: { "fill-color": "#84adff", "fill-opacity": 0.1 } });
+        g.addLayer({ id: "yaklasik-kenar", type: "line", source: "yaklasik", paint: { "line-color": "#84adff", "line-width": 1.2, "line-opacity": 0.7, "line-dasharray": [3, 3] } });
         g.addSource("firsat", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         g.addLayer({ id: "firsat", type: "line", source: "firsat", paint: { "line-color": "#fdb022", "line-width": 1.5, "line-dasharray": [3, 2.5] } });
         setHarita(g);
@@ -76,8 +88,10 @@ export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, seci
     });
     // Ülkeye basınca ülke kartı; işarete basılan ya da sokak ölçeğindeki tık ülke seçmez.
     g.on("click", (e) => {
+      const iso = String(g.queryRenderedFeatures(e.point, { layers: g.getLayer("ulkeler") ? ["ulkeler"] : [] })[0]?.properties.iso ?? "");
+      if (noktaRef.current) return noktaRef.current([e.lngLat.lng, e.lngLat.lat], iso || undefined);
       if ((e.originalEvent.target as Element | null)?.closest?.("[role=button]") || g.getZoom() > ULKE_TIKLAMA) return;
-      const u = ISO_ULKE.get(String(g.queryRenderedFeatures(e.point, { layers: g.getLayer("ulkeler") ? ["ulkeler"] : [] })[0]?.properties.iso ?? ""));
+      const u = ISO_ULKE.get(iso);
       if (u) ulkeAcRef.current(u);
     });
     return () => {
@@ -121,6 +135,11 @@ export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, seci
     if (!harita) return;
     const s = sicakIsolar(olaylar);
     for (const n of [1, 2] as const) harita.setFilter(`sicak${n}`, isoda([...s].filter(([, x]) => x === n).map(([i]) => i)));
+    const caplar = new Map(olaylar.flatMap((o) => (o.yer?.cap ? [[o.yer.anahtar, o.yer]] : [])));
+    (harita.getSource("yaklasik") as GeoJSONSource).setData({
+      type: "FeatureCollection",
+      features: [...caplar.values()].map((y) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [daire(y.konum, y.cap!)] } })),
+    });
     (harita.getSource("firsat") as GeoJSONSource).setData({
       type: "FeatureCollection",
       features: muhabirGoster ? firsatlar(olaylar).map((f) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: yay(f.a, f.b) } })) : [],
@@ -192,7 +211,7 @@ export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, seci
             width={W}
             height={H}
             onPointerDownCapture={(e) => (basildi.current = [e.clientX, e.clientY])}
-            onClickCapture={(e) => surukledi(e) && e.stopPropagation()}
+            onClickCapture={(e) => (surukledi(e) || noktaSec) && e.stopPropagation()}
             data-hr-svg
           >
             {zoom < 7 &&

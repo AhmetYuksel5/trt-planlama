@@ -17,7 +17,7 @@ import { demoDuzelt, demoImla, type ImlaOnerisi } from "./imla";
  * "Haber değeri" metinden türeyen sabit bir sonuç; ayar kaydedilmiyor.
  */
 
-export const YZ_OZELLIKLERI = ["kisalt", "bicimle", "haberDegeri", "takipMetni", "asistan", "imla", "arapcaAd", "duzelt"] as const;
+export const YZ_OZELLIKLERI = ["kisalt", "bicimle", "haberDegeri", "takipMetni", "asistan", "imla", "arapcaAd", "duzelt", "haritaYer"] as const;
 export type YzOzellik = (typeof YZ_OZELLIKLERI)[number];
 
 export type SaglayiciTuru = "anthropic" | "openai";
@@ -40,6 +40,8 @@ export interface YzOzellikAyari {
   saglayici?: string;
   birimler: string[];
   gunlukSinir: number;
+  /** Sağlayıcınınkinden ayrı model (haritaYer). */
+  model?: string;
   /** Yöneticinin kendi yönergesi; kapıdaki varsayılan yönergenin arkasına ekleniyor. */
   yonerge?: string;
   /** Haber değeri ölçütleri; boşsa varsayılanlar (dil.ts → yzVarsayilanKriterler). */
@@ -212,6 +214,8 @@ interface Girdiler {
   /** `dil`: gerekçeler isteyenin arayüz dilinde; `kriterler` yalnız demoda (kapı kendi ayarından okuyor). */
   haberDegeri: YzOneriGirdisi & { dil: string; kriterler?: string[] };
   asistan: never;
+  // Haritanın yer okuması da kendi ucundan (haritaYerVeri.ts).
+  haritaYer: never;
   /** Planın metin satırları; kimliği tarayıcının (imla.ts → imlaSatirlari). */
   imla: { satirlar: { id: string; metin: string }[] };
   /** Latin tam ad ve kayıttaki Arapça kısa ad (kapıda ozellikler.ts → arapcaAd). */
@@ -226,6 +230,7 @@ interface Sonuclar {
   haberDegeri: YzDegerSonucu;
   // Asistan tek seferlik çağrı değil, kendi ucundan (asistan/motor.ts).
   asistan: never;
+  haritaYer: never;
   imla: { duzeltmeler: ImlaOnerisi[] };
   arapcaAd: string;
   duzelt: string;

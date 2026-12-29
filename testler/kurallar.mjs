@@ -276,6 +276,12 @@ await t("muhabir yeni fikra açamaz", false, setDoc(doc(db("mu"), "fikralar", "f
 await t("muhabir fikrayı başkasına aktaramaz", false, setDoc(doc(db("mu"), "fikralar", "fk1"), { ...fk("fk1", "mu"), m: ["mu2"] }));
 
 
+// Haritada okunan yerler (haritaYerVeri.ts): haber merkezi ortak okur, yazar; muhabir hattının yerini görmez.
+await t("personel haritada yer yazar", true, setDoc(doc(db("pl"), "haritaYerleri", "g-2026-12-29"), { v: { x1: "{}" } }, { merge: true }));
+await t("başka personel okur", true, getDoc(doc(db("adm"), "haritaYerleri", "g-2026-12-29")));
+await t("muhabir haritanın yerlerini okuyamaz", false, getDoc(doc(db("mu"), "haritaYerleri", "g-2026-12-29")));
+await t("muhabir haritada yer yazamaz", false, setDoc(doc(db("mu"), "haritaYerleri", "elle"), { a: { x: "{}" } }, { merge: true }));
+
 // WhatsApp: bot kişi kaydı olmayan ayrı hesap; kimliği ayar/whatsapp'ta (tam yönetici yazar).
 await t("personel bot kimliğini yazamaz", false, setDoc(doc(db("pl"), "ayar", "whatsapp"), { botUid: "pl" }));
 await t("tam yönetici bot kimliğini yazar", true, setDoc(doc(db("adm"), "ayar", "whatsapp"), { botUid: "bot", gruplar: {}, numaralar: [] }));

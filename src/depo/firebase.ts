@@ -1058,6 +1058,18 @@ export const olcumDeposu: OlcumDeposu = {
   },
 };
 
+/* --- Haritada okunan yerler (haritaYerVeri.ts) --- */
+
+/* Harita açılınca okunur, açılışta dinlenmez: haritayı açmayan kimse bu belgeler için okuma harcamasın. */
+export const haritaBelgesiOku = async (id: string): Promise<Record<string, unknown>> => {
+  const s = await getDoc(doc(db, "haritaYerleri", id));
+  okumaSay("haritaYerleri", 1);
+  return s.exists() ? s.data() : {};
+};
+/* Birleştirerek: aynı anda başka tarayıcının yazdığı satırlar durur. */
+export const haritaBelgesiYaz = (id: string, alanlar: Record<string, Record<string, string>>) => setDoc(doc(db, "haritaYerleri", id), alanlar, { merge: true });
+export const haritaBelgesiSil = (id: string) => deleteDoc(doc(db, "haritaYerleri", id));
+
 /* --- Karakutu (karakutu.ts) --- */
 
 /*

@@ -76,6 +76,8 @@ export const istekKur = (ozellik: Ozellik, girdi: unknown, ayar?: OzellikAyari):
   switch (ozellik) {
     // Asistan kendi ucundan (/asistan, asistan.ts); tek seferlik çağrı değil.
     case "asistan":
+    // Haritanın yer okuması da kendi ucundan (/harita-yer): sınırı haber sayısıyla, kurum toplamında.
+    case "haritaYer":
       return null;
     /*
      * Plan satırı "YER / gelişme" biçiminde; muhabirin uzun açıklaması o

@@ -5,6 +5,7 @@ import { useDil, type Anahtar } from "../dil";
 import { GERCEK } from "../kip";
 import { birimAdi, kisiBirimleri } from "../yapi";
 import { YZ_OZELLIKLERI, useYz, yzAyarOku, yzHataMetni, yzModeller, yzAyarYaz, yzSaglayiciDene, type SaglayiciTuru, type YzAyar, type YzOzellik, type YzOzellikAyari, type YzSaglayici } from "../yz";
+import HaritaDenemesi from "./harita/YerDenemesi";
 import { FormAlt } from "./nextday/Formlar";
 
 /*
@@ -15,9 +16,16 @@ import { FormAlt } from "./nextday/Formlar";
  */
 
 
-const OZELLIK_ADI: Record<YzOzellik, Anahtar> = { kisalt: "yzKisalt", bicimle: "yzBicimle", haberDegeri: "yzHaberDegeri", takipMetni: "yzTakipMetni", asistan: "asistan", imla: "yzImla", arapcaAd: "yzArapcaAd", duzelt: "yzDuzelt" };
+const OZELLIK_ADI: Record<YzOzellik, Anahtar> = { kisalt: "yzKisalt", bicimle: "yzBicimle", haberDegeri: "yzHaberDegeri", takipMetni: "yzTakipMetni", asistan: "asistan", imla: "yzImla", arapcaAd: "yzArapcaAd", duzelt: "yzDuzelt", haritaYer: "yzHaritaYer" };
 const TUR_ADI: Record<SaglayiciTuru, Anahtar> = { anthropic: "yzTurClaude", openai: "yzTurOpenai" };
 const VARSAYILAN_OZELLIK: YzOzellikAyari = { acik: false, birimler: [], gunlukSinir: 50 };
+/* Kapıdaki varsayılanla aynı (worker/src/ayar.ts → HARITA_VARSAYILAN): ayarı hiç yazılmamış özellik açık. */
+const varsayilan = (o: YzOzellik): YzOzellikAyari => (o === "haritaYer" ? { acik: true, birimler: [], gunlukSinir: 1000 } : VARSAYILAN_OZELLIK);
+const HARITA_MODELLERI = [
+  ["claude-haiku-5-5", "yzModelKucuk"],
+  ["claude-sonnet-5-6", "yzModelOrta"],
+  ["claude-opus-5-6", "yzModelBuyuk"],
+] as const;
 
 export function YapayZekaAyari() {
   const { t } = useDil();
@@ -133,7 +141,7 @@ export function YapayZekaAyari() {
               <OzellikSatiri
                 key={o}
                 ozellik={o}
-                deger={ozellikler[o] ?? VARSAYILAN_OZELLIK}
+                deger={ozellikler[o] ?? varsayilan(o)}
                 saglayicilar={ayar.saglayicilar}
                 kullanim={ayar.kullanim?.[o] ?? 0}
                 degistir={(v) => setOzellikler({ ...ozellikler, [o]: v })}
@@ -201,7 +209,7 @@ function OzellikSatiri({
           </select>
         </label>
         <label>
-          {t("yzGunlukSinir")}
+          {t(ozellik === "haritaYer" ? "yzGunlukHaber" : "yzGunlukSinir")}
           <input type="number" min={0} max={10000} value={deger.gunlukSinir} onChange={(e) => degistir({ ...deger, gunlukSinir: Math.max(0, Number(e.target.value) || 0) })} data-yz-ozellik-sinir />
         </label>
       </div>
@@ -223,6 +231,21 @@ function OzellikSatiri({
         {t("yzYonerge")}
         <textarea dir="auto" rows={4} value={deger.yonerge ?? ""} onChange={(e) => degistir({ ...deger, yonerge: e.target.value })} data-yz-yonerge />
       </label>
+      {ozellik === "haritaYer" && (
+        <>
+          <label>
+            {t("yzModel")}
+            <select value={deger.model ?? HARITA_MODELLERI[0][0]} onChange={(e) => degistir({ ...deger, model: e.target.value })} data-yz-harita-model>
+              {HARITA_MODELLERI.map(([m, ad]) => (
+                <option key={m} value={m}>
+                  {t(ad)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <HaritaDenemesi />
+        </>
+      )}
       {ozellik === "takipMetni" && (
         <label>
           {t("yzAlanlar")}

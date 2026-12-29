@@ -1224,6 +1224,9 @@ export const sayfaGorebilir = (k: Kisi | undefined, sayfa: string): boolean =>
             !!SAYFA_IZNI[sayfa]?.includes(izinBirimi(k.birim)) ||
             (!!k.hesapYoneticisi && !k.pasif && ISLEYIS_SAYFALARI.has(sayfa)));
 
+/** Dünya masasında olayın yerini düzeltmek: masayı görebilen herkes (düzeltme herkeste geçer, geri alınır). */
+export const haritaYeriDuzeltebilir = (k: Kisi | undefined): boolean => sayfaGorebilir(k, "harita");
+
 /* Muhabir hareketini ekler, düzeltir, siler: sayfayı gören (muhabir değil) ve tam yönetici. */
 export const hareketDuzenleyebilir = (k: Kisi | undefined): boolean =>
   !!k && !k.pasif && k.birim !== "muhabir" && (!!k.hesapYoneticisi || sayfaGorebilir(k, "hareketler"));

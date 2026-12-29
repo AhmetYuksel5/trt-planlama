@@ -57,6 +57,29 @@
 - Panelde yerin nereden bilindiği: mekân, şehir ya da ülke düzeyi. "YER /" yazısında mekânın değil şehrinin adı
   (`yerSehri`).
 
+## Yerin okunması (haberden, yapay zekâyla)
+
+- Kullanıcı: muhabir "şurada bir olay oldu" deyince haritada tam orada görünsün; küçük modelle, günde en çok 1000 haber.
+- Model yalnız adı okur (`worker/src/harita-yer.ts`, `/harita-yer`, en çok 10 haber): tür, Arapça ve İngilizce ad, şehir,
+  bölge, ülke. Koordinat istenmez, uydurma nokta gerçek sanılır. Konum önce hazır listeden (`harita.ts → adliYer`, ülkesi
+  tutmalı), sonra OpenStreetMap'ten (`sahneYeri.ts → okunanKonumu`): aynı adlılardan şehrine ya da bölgesine yakın olan;
+  hiçbiri uymuyorsa şehrinin ya da bölgesinin çevresi (`Yer.cap`, km): haritada geniş daire, listede "Yer yaklaşık".
+- Kurallar `src/haritaYeri.ts` (saf), iş ve saklama `src/haritaYerVeri.ts`. Sıra: elle konan → okunan → ad listesi
+  (`olayYeri`, okunmamışsa ya da özellik kapalıysa). Okuma "yer yok" dediyse ad listesine dönülmez.
+- Her hat haberi bir kez okunur; gündemden yalnız yeri listede bulunamayan ağır ve gelişen olayın son haberi. Metin olay
+  arşivinin kırptığı özetten değil hattın kendisinden (yer çoğu kez ikinci cümlede). Telefon ve e-posta gitmez
+  (`kisiselsiz`); muhabirin şehri yalnız aynı adlı yerleri ayırmak için gider.
+- Sonuç herkes için Firestore `haritaYerleri`: `g-<gün>` (v okunan, e elle; anahtar haberin özeti, metin saklanmaz),
+  `k-<ay>` (ad → konum), `elle` (öğretilen adlar). Yalnız harita açılınca okunur, dinlenmez. Gün belgesi 40 günde silinir.
+  Belge okunamadıysa kapıya sorulmaz: aynı haber yeniden ücretlenirdi. Demoda tarayıcıda; okuma yalnız testte
+  (`window.__haritaYerModeli`).
+- Elle düzeltme olay panelinde (`YerDuzelt`): yer aranır ya da haritaya dokunulur. "Bu ad hep burada" yalnız adın yeri
+  bulunamamışken önseçili: Ramallah okunmuş haberi köye taşımak bütün Ramallah haberlerini oraya götürmesin. Geri alınır.
+- Yeri hiç bilinmeyen hat haberi listede "Yeri belirsiz" (gündeminki eskisi gibi haritaya girmez). Kayıtta olmayan ülkedeki
+  olayda `ulke` boş; nokta konur, ülke kartı yok.
+- Ayar: Ayarlar › Yapay zeka › "Haritada haberin yeri" (yapay-zeka.md). Testler `testler/harita-yer.cjs`,
+  `testler/harita-yer-gercek.mjs` (emülatör).
+
 ## Katmanlar (açılıp kapanır, seçim tarayıcıda `trt-planlama-harita`)
 
 1. **Olaylar** (yalnız gündemi görebilene: `gundemGorebilir`; görmeyenin
