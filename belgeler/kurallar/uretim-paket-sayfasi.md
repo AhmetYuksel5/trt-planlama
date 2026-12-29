@@ -12,6 +12,7 @@
 - Newsdesk
 - Muhabir askıda kalmasın
 - Biten paket şeridi
+- Kapanan paketin sözü tek yerden
 - Sade paket sayfası
 - Görevlendirme kartı
 - Paket sayfasının başı
@@ -326,15 +327,32 @@
   eskiye, aşağı doğru; kullanıcı, önce Aktif'te yakından uzağaydı), muhabire, aşamaya (gruplu),
   başlığa, son değişene. Tablo kalktı. Test `testler/bitmis-paket.cjs`.
 
+## Kapanan paketin sözü tek yerden
+
+- Kullanıcı: paket görünümleri standart olsun, fazlalık ve karmaşa kalmasın (üç ajanla incelendi, taslağı onayladı).
+  Kapanmış paketin (tamamlandı ya da iptal, `kapandiMi`) adı, tonu, günü ve sebebi yalnız `paketSonucu.ts →
+  paketKapanisi`: rozet, kart, şerit ve sayfa onu okur, kendi sözünü yazmaz (yayınlanmış haber kartta "Üretimde",
+  yayınlanmamışı şeritte "Yayınlandı" görünüyordu). Sonuçlar: Yayınlandı, Yayına hazırlanıyor (muhabire "Teslim alındı"),
+  Stokta, Hazır (özel yayın içeriği), Yayın bekliyor, Newsdesk reddetti, Haber düştü, Muhabir yapamadı, Yapılmadı (türsüz
+  eski kayıt), Ertelendi → gün, Reddedildi, Başka muhabire verildi, İptal edildi.
+- Sayfa: sonuç ve günü imzada, sebep başlığın altında (`data-pk-sebep`); künyede yukarıda yazan biçim, tür ve yayın
+  yinelenmez, yapılmayan pakette teslim yok. İptal, ret ve devir de aynı sade sayfa ve yapım dosyası (altı boş aşama
+  kutusu çıkıyordu). Yapım dosyası (`BitmisPaket.tsx → YapimAsamalari`): yapılmayan pakette yalnız geçilmiş aşamalar,
+  künyede yalnız aşamada adı geçmeyen roller; video sayfada, klip kodu yalnız sayfada oynamıyorsa.
+- Yapılmayan paketin günü her yerde kapandığı gün (`bitmisTarihi`). Şerit rengi: yayınlanan yeşil, bekleyen turuncu,
+  stoktaki gri, reddedilen ve yapılmayan kırmızı.
+- Biten paketin bağlantısı kart penceresini atlar, doğrudan sayfa (`kartAtlanir`; kullanıcı onayladı): kartta yapılacak iş
+  yok, video ve metin bir tık ötede kalıyordu. Süren pakette, stokta ya da özel yayınını bekleyende kart açılır.
+  Test `testler/kapanis-tek-dil.cjs`.
+
 ## Sade paket sayfası
 
 - Biten paketin sayfası haber öğesi (kullanıcı, üç tur taslaktan sonra: kartta çok düğme var; paket
   ortaya çıktıktan sonra yapım aşamalarının fiili işlevi kalmıyor, ortaya çıkanın temiz çıktısı olsun,
   süreç ana ekranda olmasın; "ajans haber öğesi" taslağı seçildi; `ekranlar/PaketOgesi.tsx`): kod satırı
-  (biçim · tür · şehir · gün · süre), imza (muhabir bir kez, sonuç: Yayınlandı/Stokta/Yayın bekliyor/
-  Yapılmadı), Arapça başlık, video (`Videolar.tsx → PaketOynaticisi`, yerinde oynar), metin senaryo
+  (biçim · tür · şehir · süre), imza (muhabir bir kez, sonuç ve günü), Arapça başlık, video (`Videolar.tsx → PaketOynaticisi`, yerinde oynar), metin senaryo
   düzeninde (`PaketMetniKarti sade`: parça etiketi, okuma süresi, parça kopyala, "Tümünü kopyala"), künye
-  (aynı kişinin rolleri tek satır `birlesikKunye`, muhabir imzada; teslim, yayın, slug (video değil;
+  (aynı kişinin rolleri tek satır `birlesikKunye`, muhabir imzada; teslim, slug (video değil;
   kullanıcı: video yukarıda görünüyor, slug paketin yayındaki adı, video silinse de onunla ulaşılıyor), "Yapım dosyası ·
   n aşama · süre · iade" özeti `yapimOzeti`, süre/iade `bitmisGorunum`'e göre). Telefonda video, metin,
   künye; masaüstünde (961+) başlık boydan, solda video ve künye, sağda metin. Düğme yok; sağ üstte yalnız
@@ -366,7 +384,7 @@
   youtubeMu`. Videolar'da, paket sayfasında, salonda çıkmaz, oynatılmaz; video kutusuna girilince uyarı
   ve düğme kapalı, video aşamasını geçirmez. Kayıttaki eski bağlantı silinmez, yalnız gösterilmez.
 - Yapım dosyası (`#/paketler/<id>/yapim`; bildirimin aşama kutusu bağlantısı da buraya düşer): ürüne
-  geri bağlantı, muhabir çipi, işlemler, görev künyesi, yapım aşamaları (`PaketSeridi sayfada`) ve tam
+  geri bağlantı, muhabir çipi, işlemler, görev künyesi, yapım aşamaları (`YapimAsamalari`) ve tam
   künye, karar düğmeleri (geri alma, stoka dönüş, Newsdesk reddi, yapılmadı), Newsdesk notları,
   gönderilen dosyalar, yazışma, ek masraf, hareket geçmişi. Metin yalnız ürün sayfasında.
 - Süren paketin ana ekranı da haber öğesi (kullanıcı: standart kart her yerde, süren pakette de):

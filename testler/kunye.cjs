@@ -45,11 +45,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   for (const r of ["gorevlendiren", "onaylayan"]) ok((await rol("[data-kunye]", r).count()) === 1, `künyede ${r} satırı`);
   ok((await rol("[data-kunye]", "muhabir").count()) === 0 && (await p.locator(".pk-imza .pk-muhabir").count()) === 1, "muhabir imzada, künyede tekrar yok");
   await gir("pl1", `#/paketler/${pk.id}/yapim`);
-  for (const r of ["gorevlendiren", "muhabir", "onaylayan"]) ok((await rol("[data-kunye]", r).count()) === 1, `yapım dosyasının künyesinde ${r} satırı`);
+// Aşamanın yanında adı geçen rol künyede yinelenmez (kullanıcı onayladı); ikisi birlikte kimseyi düşürmez.
+  ok((await rol("[data-kunye]", "onaylayan").count()) === 1 && (await rol("[data-kunye]", "muhabir").count()) === 0, "yapım dosyasının künyesinde yalnız aşamada geçmeyen roller");
   ok((await rol("[data-kunye]", "metin").count()) === 0, "boş rol (metin düzelten) çizilmiyor");
-  const adlar = await p.locator("[data-kunye]").innerText();
+  const adlar = await p.locator("[data-bitmis-ic]").innerText();
   const kisi = (id) => p.evaluate((i) => JSON.parse(localStorage.getItem("trt-planlama-v25")).kisiler.find((k) => k.id === i).ad, id).then((a) => a.tr || a.ar);
-  ok(adlar.includes(await kisi("pl1")) && adlar.includes(await kisi("yo3")), "satırlarda kişinin kendi adı (birim değil)");
+  ok(adlar.includes(await kisi("pl1")) && adlar.includes(await kisi("yo3")) && adlar.split(await kisi("mu2")).length === 2, "satırlarda kişinin kendi adı (birim değil)");
 
   // 3. Muhabir kendi paketinin künyesini görüyor
   await gir("mu2", `#/paketler/${pk.id}`);

@@ -368,7 +368,7 @@ export function MuhabirHaberlerim({ ben }: { ben: Kisi }) {
                   {l.map((x) =>
                     x.p ? (
                       <div key={x.p.id} data-haber={x.p.id}>
-                        <PaketSeridi ben={ben} paket={x.p} />
+                        <PaketSeridi paket={x.p} />
                       </div>
                     ) : (
                       <div key={x.g!.id} className="haber-ulaysot" data-haber-ulaysot={x.g!.id}>

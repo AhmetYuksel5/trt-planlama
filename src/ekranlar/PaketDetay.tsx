@@ -40,8 +40,9 @@ import { AsamaKutulari } from "../bilesenler/AsamaKutulari";
 import { MasrafKarti, PaketMetniKarti } from "../bilesenler/PaketMetni";
 import { konuKatilimcisi, konuMesajlari, paketKonusu } from "../mesajlasma";
 import { IsYazismasi } from "./oneri/Yazisma";
-import { PaketSeridi } from "../bilesenler/BitmisPaket";
-import { bitmisMi, surenPaketGunu } from "../bitmisPaket";
+import { YapimAsamalari } from "../bilesenler/BitmisPaket";
+import { surenPaketGunu } from "../bitmisPaket";
+import { kapandiMi } from "../paketSonucu";
 import { PaketOgesi } from "./PaketOgesi";
 import { donenTikla } from "../yol";
 
@@ -69,7 +70,7 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
    * Paketin ana ekranı haber öğesi (PaketOgesi; kullanıcı: biten pakette başladı, süren pakette de aynı
    * kart): süreç "Yapım dosyası"nda (`#/paketler/<id>/yapim`) ya da bildirimin götürdüğü aşama kutusunda.
    */
-  const bitti = bitmisMi(paket);
+  const bitti = kapandiMi(paket);
   if (!kutu) return <PaketOgesi ben={ben} paket={paket} />;
 
   return (
@@ -150,11 +151,11 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
         </p>
       )}
       {/* Muhabirin şeridi: sıra kimde, ne zamandan beri, sonra ne var (kullanıcı: muhabir askıda kalıyordu). */}
-      {ben.id === paket.muhabirId && !bitmisMi(paket) && <MuhabirDurumSeridi paket={paket} />}
+      {ben.id === paket.muhabirId && !bitti && <MuhabirDurumSeridi paket={paket} />}
       {/* Biten paket: aşama kutuları yerine yapım aşamalarının ince özeti; kalan işlem (geri alma, masa kararı) altında. */}
-      {bitmisMi(paket) ? (
+      {bitti ? (
         <>
-          <PaketSeridi ben={ben} paket={paket} sayfada />
+          <YapimAsamalari ben={ben} paket={paket} />
           <YapilmadiSatiri ben={ben} paket={paket} />
           <EylemKarti ben={ben} paket={paket} />
         </>

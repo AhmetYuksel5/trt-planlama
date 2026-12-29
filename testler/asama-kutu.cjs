@@ -120,9 +120,8 @@ const { chromium } = require(process.env.PW);
   }
   if (ids.iptal) {
     await git("#/paketler/" + ids.iptal + "/yapim");
-    ok((await p.locator(".asama-kutulari.iptal").count()) === 1 && (await p.locator("[data-asama-kutu].acik").count()) === 0, "iptal pakette kutu açık değil");
-    await p.locator("[data-asama-kutu] button").first().evaluate((e) => e.click());
-    ok((await p.locator("[data-asama-kutu].acik").count()) === 0, "iptal pakette kutu açılmıyor");
+    // Kapanan paket süren paketin düzeninde değil (kapanis-tek-dil.cjs): boş aşama kutusu çizilmez.
+    ok((await p.locator("[data-asama-kutu]").count()) === 0 && (await p.locator("[data-pk-yapim]").count()) === 1, "iptal pakette aşama kutusu yok, sade yapım dosyası");
   }
 
 

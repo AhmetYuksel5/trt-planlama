@@ -135,11 +135,11 @@ export function Paketler({ ben, sayfa, acilis = "gorevli" }: { ben: Kisi; sayfa:
                 <h3 className="oneri-gun-basi">
                   {t(g === "son7" ? "arSon7" : "arDahaEski")} <em>{l.length}</em>
                 </h3>
-                <PaketListesi ben={ben} paketler={[...l]} sira={sira} artan={false} />
+                <PaketListesi paketler={[...l]} sira={sira} artan={false} />
               </section>
             ))
         ) : (
-          <PaketListesi ben={ben} paketler={liste} sira={sira} artan={false} />
+          <PaketListesi paketler={liste} sira={sira} artan={false} />
         )}
       </Kart>
     </>
@@ -179,7 +179,7 @@ export function SonucBekleyenler({ ben }: { ben: Kisi }) {
                 <div className="bp-liste">
                   {l.map((p) => (
                     <div key={p.id} className="sonuc-satiri" data-sonuc-satiri={p.id}>
-                      <PaketSeridi ben={ben} paket={p} />
+                      <PaketSeridi paket={p} />
                       {kullanimGorur && <SonGiris v={v} kisiId={p.muhabirId} b={B} />}
                       <PaketSonucDugmeleri ben={ben} paket={p} kucuk />
                     </div>
