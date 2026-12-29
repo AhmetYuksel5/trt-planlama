@@ -216,6 +216,8 @@ import { newsdeskteMi,
   oneriSilebilir,
   baskaMuhabireVerebilir,
   paketIsaretleyebilir,
+  uretimdeErteleyebilir,
+  uretimdeYapilmadiDiyebilir,
   paketIsaretOnaylayabilir,
   uretimiKapatabilir,
   oneriGeriCekebilir,
@@ -5645,6 +5647,10 @@ export const paketMetniDuzenle = (ben: Kisi, id: string, g: { baslik: string; ac
  * pakette saat kalır, günü yenisi olur (ikisi ayrı gün göstermesin). Haber
  * muhabire, masanın takibindeyse masaya; önceki gün hareketin `kaynak`'ında.
  */
+const yeniTeslimGunu = (x: Paket, tarih: string) => ({
+  sonTarih: tarih,
+  ...(x.teslim ? { teslim: girdidenIso(`${tarih}T${yerelGirdi(x.teslim).slice(11, 16)}`) } : {}),
+});
 export const paketTeslimGunu = (ben: Kisi, id: string, tarih: string): boolean => {
   const d = getir();
   const p = paketBul(d, id);
@@ -5652,8 +5658,9 @@ export const paketTeslimGunu = (ben: Kisi, id: string, tarih: string): boolean =
   if (p.sonTarih === tarih) return true;
   const yd = paketGuncelle(d, id, (x) => ({
     ...x,
-    sonTarih: tarih,
-    ...(x.teslim ? { teslim: girdidenIso(`${tarih}T${yerelGirdi(x.teslim).slice(11, 16)}`) } : {}),
+    ...yeniTeslimGunu(x, tarih),
+    // Ertelenmiş paketin günü yeniden değişti: rozet eski günü göstermesin.
+    ...(x.ertelendi && { ertelendi: { ...x.ertelendi, gun: tarih } }),
     guncelleme: simdi(),
   }));
   kaydet(
@@ -5787,14 +5794,19 @@ export const paketDurum = (ben: Kisi, id: string, yeni: "degerlendiriliyor" | "o
  * karar listesine dönmesin diye arşive gider. Muhabire ve masaya bildirim, sebep notta.
  */
 export const paketIptalEt = (ben: Kisi, id: string, sebep = "") => {
-  let d = getir();
+  const d = getir();
   const p = paketBul(d, id);
   if (!p || !paketIptalEdilebilir(ben, d, p)) return false;
-  const z = simdi();
   const s = sebep.trim();
+  return surenPaketiKapat(ben, d, p, { iptal: { kisiId: ben.id, zaman: simdi(), ...(s && { sebep: s }) } }, s ? { not: s } : {});
+};
+
+const surenPaketiKapat = (ben: Kisi, d: Durum, p: Paket, iz: Pick<Paket, "iptal" | "yapilmadi">, veri: Record<string, string>) => {
+  const id = p.id;
+  const z = simdi();
   d = paketGuncelle(d, id, (x) => {
     const { isaret: _i, ...kalan } = x;
-    return { ...kalan, durum: "iptal" as const, adim: undefined, iptal: { kisiId: ben.id, zaman: z, ...(s && { sebep: s }) }, guncelleme: z };
+    return { ...kalan, durum: "iptal" as const, adim: undefined, ...iz, guncelleme: z };
   });
   if (d.planlar.some((pl) => pl.hazirPaketler.includes(id))) d = { ...d, planlar: d.planlar.map((pl) => (pl.hazirPaketler.includes(id) ? { ...pl, hazirPaketler: pl.hazirPaketler.filter((x) => x !== id) } : pl)) };
   const o = p.oneriId ? oneriBul(d, p.oneriId) : undefined;
@@ -5810,7 +5822,35 @@ export const paketIptalEt = (ben: Kisi, id: string, sebep = "") => {
       tip: "paketIptal",
       paketId: id,
       planId: p.planId,
-      veri: { ...(kime && { kime }), ...(p.masaTakibi && { sahip: p.masaTakibi }), ...(s && { not: s }) },
+      veri: { ...(kime && { kime }), ...(p.masaTakibi && { sahip: p.masaTakibi }), ...veri },
+    }),
+  );
+  return true;
+};
+
+/*
+ * Üretimdeki paketin yapılmadığı (kullanıcı: "yapılmadı, ertelendi vesaire işaretleyebiliyor muyum"). Haber düştü ve
+ * muhabir yapamadı paketi iptaldeki gibi kapatır, ama "yapılmadı" iziyle: muhabir raporu türüne bakar. Ertelenen paket
+ * kapanmaz: üretimde gelen metin ve notlar yeni günde de geçerli; onaylı paketteki gibi yeni paket açılsa kaybolurdu.
+ */
+export const uretimdekiPaketSonucu = (ben: Kisi, id: string, neden: YapilmamaNedeni, sebep = "", gun?: string) => {
+  const d = getir();
+  const p = paketBul(d, id);
+  if (!p || !uretimdeYapilmadiDiyebilir(ben, d, p)) return false;
+  const s = sebep.trim();
+  const z = simdi();
+  if (neden !== "ertelendi")
+    return surenPaketiKapat(ben, d, p, { yapilmadi: { sebep: s, zaman: z, kisiId: ben.id, onaylayan: ben.id, neden } }, { yapilmadi: neden, ...(s && { not: s }) });
+  if (!uretimdeErteleyebilir(ben, d, p) || !gun || !gecerliGun(gun) || gun <= bugun()) return false;
+  const yeni = paketGuncelle(d, id, (x) => ({ ...x, ...yeniTeslimGunu(x, gun), ertelendi: { gun, kisiId: ben.id, zaman: z, ...(s && { sebep: s }) }, guncelleme: z }));
+  const kime = p.muhabirId && !p.muhabirTbc ? p.muhabirId : "";
+  kaydet(
+    hareketYaz(yeni, {
+      kisiId: ben.id,
+      tip: "paketTeslimGunu",
+      paketId: id,
+      planId: p.planId,
+      veri: { tarih: gun, ertelendi: "1", ...(s && { not: s }), ...(kime && { kime }), ...(p.masaTakibi && { sahip: p.masaTakibi }) },
     }),
   );
   return true;

@@ -228,6 +228,8 @@ const sablonSec = (h: Hareket): Anahtar => {
   if (h.tip === "paketOnaylandi" && h.veri?.hafta) return "hrPaketHaftalikOnay";
   if (h.tip === "cagriHazirlandi" && h.veri?.hafta) return "hrHaftalikCagri";
   if (h.tip === "tamamlandi" && h.veri?.stok) return "hrStoga";
+  if (h.tip === "paketIptal" && h.veri?.yapilmadi) return h.veri.yapilmadi === "haber" ? "hrPaketHaberDustu" : "hrPaketYapilamadi";
+  if (h.tip === "paketTeslimGunu" && h.veri?.ertelendi) return "hrPaketErtelendi";
   if (h.tip === "paketIptal" && h.veri?.not) return "hrPaketIptalSebep";
   if (h.tip === "oneriGeldi" && h.veri?.elle) return "hrOneriGirildi";
   if (h.tip === "oneriPlanaEklendi" && h.veri?.takip) return "hrOneriTakibeAlindi";

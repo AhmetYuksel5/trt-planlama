@@ -94,7 +94,7 @@ export function PaketSonucDugmeleri({ ben, paket: p, kucuk = false }: { ben: Kis
 const NEDEN_ADI = { haber: "ynHaber", muhabir: "ynMuhabir", ertelendi: "ynErtelendi" } as const;
 
 /* "Ertelendi" yalnız işaretlerken (yeni gün sorulur); kapanmış paketin türü sonradan ertelemeye çevrilmez. */
-function NedenSecimi({ neden, sec, erteleme = false }: { neden: YapilmamaNedeni | null; sec: (n: YapilmamaNedeni) => void; erteleme?: boolean }) {
+export function NedenSecimi({ neden, sec, erteleme = false }: { neden: YapilmamaNedeni | null; sec: (n: YapilmamaNedeni) => void; erteleme?: boolean }) {
   const { t } = useDil();
   return (
     <div className="dugmeler" role="radiogroup" aria-label={t("ynNeden")} data-yapilmama-nedeni>

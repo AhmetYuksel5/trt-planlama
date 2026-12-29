@@ -114,9 +114,15 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
             <PaketIslemleri ben={ben} paket={paket} />
           </p>
           <GorevKunyesi p={paket} />
-          {!paket.planId && !paket.ozelId && !paket.gorev && (paket.durum === "onaylandi" || paket.durum === "uretimde") && (
+          {/* Planlı paketin günü plandan; ertelenince ayrıldığı için o da burada yazar. */}
+          {((!paket.planId && !paket.ozelId && !paket.gorev) || !!paket.ertelendi) && (paket.durum === "onaylandi" || paket.durum === "uretimde") && (
             <div className="paket-teslim">
               <TeslimSatiri ben={ben} p={paket} gun={surenPaketGunu(v, paket)} dugmesiz />
+              {paket.ertelendi?.sebep && (
+                <span dir="auto" className="sonuk" data-erteleme-sebebi>
+                  {paket.ertelendi.sebep}
+                </span>
+              )}
             </div>
           )}
           <OzelBag paket={paket} />

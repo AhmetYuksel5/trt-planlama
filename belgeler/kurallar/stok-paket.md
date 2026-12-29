@@ -487,6 +487,18 @@ sekme: Günlük ve Stok ve programlar (günsüz kalemler; `data-takdir-sekme`). 
   gün" (uyarı rengi), türü sonradan değiştirilmez. Muhabir raporu yalnız "muhabir yapamadı"yı
   (ve türsüz eskiyi) yapılmayan sayar (`muhabirRaporu.ts`). Test `testler/erteleme.cjs`.
 
+### Üretimdeki pakette yapılmadı, ertelendi
+
+- Kullanıcı: üretimdeki pakette "yapılmadı, ertelendi" seçeneği yoktu (işaret yalnız onaylı pakette). İşlemler ›
+  "Yapılmadı / Ertelendi" (`PaketIslemleri.tsx → YapilmadiPenceresi`, `eylemler.ts → uretimdekiPaketSonucu`, yetki
+  `uretimdeYapilmadiDiyebilir`: iptal edebilen; ertelemek `uretimdeErteleyebilir`: ileri tarihe görev verebilen). Sebep
+  isteğe bağlı, ayrıca onay beklemez.
+- "Haber düştü" ve "Muhabir yapamadı" iptaldeki gibi kapatır (`surenPaketiKapat`), ama `yapilmadi` iziyle: Arşiv'de
+  yapılmayan, raporda yalnız "muhabir yapamadı" sayılır.
+- "Ertelendi" burada paketi kapatmaz (onaylı pakettekinden farkı): metin ve notlar durur, `sonTarih` yeni gün olur
+  (planlı pakette de planın gününün önüne geçer), rozet "Ertelendi → gün" (`Paket.ertelendi`). Teslim günü sonradan değişirse
+  rozet de. Muhabire bildirim. Test `testler/uretim-yapilmadi.cjs`.
+
 ### Sonuç saklanmaz
 
 - Sonuç saklanmaz (`paketSonucu.ts`): onay bekleyen, yapılan, yapılmayan,

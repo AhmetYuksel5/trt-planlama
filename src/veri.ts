@@ -1642,6 +1642,11 @@ export interface Paket {
   /** Onaylanmış "yapılmadı": Yapılmayan paketler listesinde sebebiyle. */
   yapilmadi?: { sebep: string; zaman: string; kisiId: string; onaylayan: string; neden?: YapilmamaNedeni; ertelemeGunu?: string };
   /*
+   * Üretimdeyken ertelendi (kullanıcı: "yapılmadı, ertelendi diye işaretleyebiliyor muyum"): paket kapanmaz, gelen
+   * metin ve notlar durur; yeni gün `sonTarih`'te, rozet buradan (eylemler.ts → uretimdekiPaketSonucu).
+   */
+  ertelendi?: { gun: string; kisiId: string; zaman: string; sebep?: string };
+  /*
    * Elle iptal (kullanıcı: paket her aşamada iptal edilebilsin, sebep isteğe
    * bağlı; iptal edilen arşive kalksın): kim, ne zaman, neden. Paket sayfasında
    * satır, Paketler'in arşivinde "iptal" sonucu (eylemler.ts → paketIptalEt).

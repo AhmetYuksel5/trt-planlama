@@ -1,16 +1,19 @@
-import { Ban, CircleHelp, ClipboardCheck, CalendarClock, ChevronDown, Mail, MailCheck, SlidersHorizontal, UserRoundPen, VideoOff } from "lucide-react";
+import { Ban, CircleHelp, CircleSlash, ClipboardCheck, CalendarClock, ChevronDown, Mail, MailCheck, SlidersHorizontal, UserRoundPen, VideoOff } from "lucide-react";
 import { useState } from "react";
 import { surenPaketGunu } from "../bitmisPaket";
 import { saatYaz, tarihYaz, useDil } from "../dil";
 import { paketTbcMi } from "../etiketler";
 import { adimKoyabilir, talimatAdimlari, talimatListesi } from "../talimat";
-import { paketIptalEt, paketTbcYaz, talimatAdimEkle, videoYanlisPaket, yanlisVideoAdaylari } from "../eylemler";
-import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
-import { paketGorebilir, paketIptalEdilebilir, paketMuhabirAtayabilir, paketTbcDegisebilir, teslimGunuBelirleyebilir, yapabilir } from "../yetki";
+import { paketIptalEt, paketTbcYaz, talimatAdimEkle, uretimdekiPaketSonucu, videoYanlisPaket, yanlisVideoAdaylari } from "../eylemler";
+import { kisiBul, useVeri, type Kisi, type Paket, type YapilmamaNedeni } from "../veri";
+import { paketGorebilir, paketIptalEdilebilir, paketMuhabirAtayabilir, paketTbcDegisebilir, teslimGunuBelirleyebilir, uretimdeErteleyebilir, uretimdeYapilmadiDiyebilir, yapabilir } from "../yetki";
 import { useGorevPostasi } from "./GorevlendirmeKarti";
 import { IslemMenusu } from "./IslemMenusu";
 import { MuhabirAtaPenceresi } from "./NewsdeskIslemleri";
 import { Icerik, NotKutu, Pencere, bildir } from "./Parcalar";
+import { NedenSecimi } from "./PaketSonucu";
+import { TarihGirdisi } from "./TarihSaat";
+import { bugun, gunEkle } from "../tarih";
 import { TeslimGunuPenceresi } from "./TeslimGunu";
 
 /*
@@ -22,7 +25,7 @@ import { TeslimGunuPenceresi } from "./TeslimGunu";
  * sayfasının künyesinin altında, Yapım dosyası'nın yanında (kullanıcı: aynı şey iki yerde olmasın; her
  * pakette standart).
  */
-type Acik = "muhabir" | "teslim" | "video" | "iptal" | "talimat" | null;
+type Acik = "muhabir" | "teslim" | "video" | "iptal" | "talimat" | "yapilmadi" | null;
 
 export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const { t } = useDil();
@@ -35,6 +38,7 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const teslimVar = !paket.planId && !paket.ozelId && !paket.gorev && (paket.durum === "onaylandi" || paket.durum === "uretimde");
   const teslim = teslimVar && teslimGunuBelirleyebilir(ben, paket);
   const iptal = paketIptalEdilebilir(ben, v, paket);
+  const yapilmadi = uretimdeYapilmadiDiyebilir(ben, v, paket);
   // Yanlış pakete yazılmış video (kullanıcı: postadan otomatik yazıldı, planlamacı kaldırabilsin); paket sayfasında düğme yok, menüde.
   const videoYanlis = !!paket.video?.trim() && yapabilir(ben, "paketGorevVer") && paketGorebilir(ben, paket, v);
   // Süren talimatı olan kişi yaptığı paketi oradan bağlar (kullanıcı: planlamacı yaptıklarını talimata bağlayabilsin).
@@ -97,6 +101,11 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
             {iptal && (
               <>
                 <hr />
+                {yapilmadi && (
+                  <button type="button" role="menuitem" className="acilir-satir" onClick={() => setAcik("yapilmadi")} data-paket-yapilmadi-ac>
+                    <CircleSlash size={16} /> {t("piYapilmadi")}
+                  </button>
+                )}
                 <button type="button" role="menuitem" className="acilir-satir kotu-yazi" onClick={() => setAcik("iptal")} data-paket-iptal-ac>
                   <Ban size={16} /> {t("piIptal")}
                 </button>
@@ -108,6 +117,7 @@ export function PaketIslemleri({ ben, paket }: { ben: Kisi; paket: Paket }) {
       {acik === "muhabir" && <MuhabirAtaPenceresi ben={ben} paket={paket} kapat={kapat} />}
       {acik === "teslim" && <TeslimGunuPenceresi ben={ben} p={paket} gun={surenPaketGunu(v, paket)} kapat={kapat} />}
       {acik === "iptal" && <IptalPenceresi ben={ben} paket={paket} kapat={kapat} />}
+      {acik === "yapilmadi" && <YapilmadiPenceresi ben={ben} paket={paket} kapat={kapat} />}
       {acik === "video" && <VideoYanlisPenceresi ben={ben} paket={paket} kapat={kapat} />}
       {acik === "talimat" && (
         <Pencere baslik={t("tlTalimataBagla")} alt={<Icerik>{paket.baslik}</Icerik>} kapat={kapat}>
@@ -168,6 +178,49 @@ function VideoYanlisPenceresi({ ben, paket, kapat }: { ben: Kisi; paket: Paket; 
           </label>
         ))}
       </fieldset>
+    </Pencere>
+  );
+}
+
+/* Üretimdeki paketin yapılmadığı: haber düştü, muhabir yapamadı (paket kapanır) ya da ertelendi (açık kalır, günü değişir). */
+function YapilmadiPenceresi({ ben, paket, kapat }: { ben: Kisi; paket: Paket; kapat: () => void }) {
+  const { t } = useDil();
+  const v = useVeri();
+  const [neden, setNeden] = useState<YapilmamaNedeni | null>(null);
+  const [gun, setGun] = useState("");
+  const [sebep, setSebep] = useState("");
+  const ertele = neden === "ertelendi";
+  const gecerli = !!neden && (!ertele || gun > bugun());
+  const uygula = () => {
+    if (!neden || !gecerli || (!ertele && !confirm(t("piYapilmadiOnay")))) return;
+    if (uretimdekiPaketSonucu(ben, paket.id, neden, sebep, ertele ? gun : undefined)) {
+      bildir(t(ertele ? "piErtelendi" : "piYapilmadiKaydedildi"));
+      kapat();
+    }
+  };
+  return (
+    <Pencere baslik={t("piYapilmadi")} alt={<Icerik>{paket.baslik}</Icerik>} kapat={kapat}>
+      <div className="form" data-paket-yapilmadi-penceresi>
+        <NedenSecimi neden={neden} sec={setNeden} erteleme={uretimdeErteleyebilir(ben, v, paket)} />
+        {ertele && (
+          <label>
+            {t("ynErtelemeGunu")}
+            <TarihGirdisi value={gun} min={gunEkle(bugun(), 1)} onChange={(e) => setGun(e.target.value)} data-erteleme-gunu />
+          </label>
+        )}
+        <label>
+          {t("piIptalSebep")}
+          <textarea dir="auto" rows={2} value={sebep} onChange={(e) => setSebep(e.target.value)} data-paket-yapilmadi-sebep />
+        </label>
+        <div className="form-alt">
+          <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={kapat}>
+            {t("piVazgec")}
+          </button>
+          <button type="button" className={`dugme dugme-kucuk${ertele ? "" : " dugme-kotu"}`} onClick={uygula} disabled={!gecerli} data-paket-yapilmadi-uygula>
+            {t(ertele ? "piErtele" : "piYapilmadiKapat")}
+          </button>
+        </div>
+      </div>
     </Pencere>
   );
 }

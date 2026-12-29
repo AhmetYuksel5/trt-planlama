@@ -6,7 +6,7 @@ import { icerikYonu, ornekDili } from "../ornekDili";
 import { ArrowRight, CalendarRange, Check, ChevronDown, Construction, Flag, Inbox, Info, Lock, PenLine, X } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { SADE_ASAMA_ADI, adimAdi, type UretimAdimi, geciktiMi, paketYolu, sadeAkis, sadeSira, stokDurumu } from "../akis";
-import { useDil, type Anahtar } from "../dil";
+import { tarihYaz, useDil, type Anahtar } from "../dil";
 import { BICIM_ACIKLAMA, BICIM_ADI, INHOUSE, PAKET_DURUM_ADI, STOK_DURUM_ADI, STOK_DURUM_TONU, TBC, TUR_ADI } from "../etiketler";
 import type { OneriBicimi, IcerikTuru, Kisi, Oneri, Paket } from "../veri";
 import { pencereAdimi } from "../yol";
@@ -429,10 +429,16 @@ const PAKET_DURUM_TONU: Record<Paket["durum"], string> = {
 
 /** Paketin durum etiketi; üretimdeyse hangi adımda, stok paketiyse stokta mı yayınlandı mı olduğunu da söylüyor. */
 export function PaketDurumRozeti({ paket }: { paket: Paket }) {
-  const { t } = useDil();
+  const { t, dil } = useDil();
   const ben = useBen();
   if (paket.durum === "uretimde" && paket.adim) {
-    return <Rozet ton={geciktiMi(paket) ? "kotu" : "vurgu"}>{adimAdi(paket.adim as UretimAdimi, paket)}</Rozet>;
+    const asama = <Rozet ton={geciktiMi(paket) ? "kotu" : "vurgu"}>{adimAdi(paket.adim as UretimAdimi, paket)}</Rozet>;
+    if (!paket.ertelendi) return asama;
+    return (
+      <>
+        {asama} <Rozet ton="uyari">{`${t("ynErtelendi")} → ${tarihYaz(paket.ertelendi.gun, dil, "kisa")}`}</Rozet>
+      </>
+    );
   }
   if (paket.durum === "iptal" && paket.reddedildi) return <Rozet ton="kotu">{t("pdReddedildi")}</Rozet>;
   if (paket.newsdeskRed) return <Rozet ton="kotu">{t("nkRedRozet")}</Rozet>;

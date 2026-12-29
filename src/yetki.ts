@@ -717,6 +717,12 @@ export const paketIptalEdilebilir = (k: Kisi | undefined, d: Pick<Durum, "planla
   !paketReddedilebilir(k, p) &&
   (paketKararVerebilir(k, d, p) || !!k.hesapYoneticisi || (!!p.masaTakibi && masaUyesi(k, p.masaTakibi)));
 
+/*
+ * Üretimdeki paketin "yapılmadı"sı (kullanıcı): işaret yolu yalnız onaylı pakette, üretime girince kalkıyordu.
+ * İptal edebilen söyler; ertelemek yeni teslim günü vermek olduğu için ileri tarihe görev verebilenin.
+ */
+export const uretimdeYapilmadiDiyebilir = (k: Kisi | undefined, d: Pick<Durum, "planlar">, p: Paket): boolean => p.durum === "uretimde" && !eskiOzelPaket(p) && paketIptalEdilebilir(k, d, p);
+export const uretimdeErteleyebilir = (k: Kisi | undefined, d: Pick<Durum, "planlar">, p: Paket): boolean => uretimdeYapilmadiDiyebilir(k, d, p) && ileriGorevVerebilir(k);
 
 /** Programlar'ın programlarını açar, düzenler, kaldırır; içeriği bölüme aktarır. */
 export const programDuzenler = (k: Kisi | undefined): boolean => !!k && masaUyesi(k, "program");
