@@ -15,8 +15,8 @@ import { kisiBul, useVeri, type Kisi, type Paket } from "../veri";
 import { muhabirEkraniMi } from "../yapi";
 import { paketVideosu } from "../vitrin";
 import { GeriBag } from "../bilesenler/GeriBag";
-import { Icerik, PaketDurumRozeti, Rozet } from "../bilesenler/Parcalar";
-import { bitmisMi } from "../bitmisPaket";
+import { Icerik, PaketDurumRozeti, Rozet, sonucAdi } from "../bilesenler/Parcalar";
+import { kapandiMi, paketKapanisi, type Kapanis } from "../paketSonucu";
 import { geciktiMi } from "../akis";
 import { PaketMetniKarti } from "../bilesenler/PaketMetni";
 import { PaketIslemleri } from "../bilesenler/PaketIslemleri";
@@ -43,9 +43,10 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const zaman = (z: string) => `${tarihYaz(yerelGun(z), dil, "kisa")} ${saatYaz(z, dil)}`;
   // Süren paket (kullanıcı: süren pakette de aynı kart): tarih teslim günü, imzada aşama, başlığın altında
   // durum şeridi ve Yapım dosyası düğmesi (üretimin işleri orada; bildirim aşama kutusuna doğrudan götürür).
-  const suren = !bitmisMi(paket);
+  const suren = !kapandiMi(paket);
+  const son = paketKapanisi(paket);
   const gun = suren ? (paket.sonTarih ?? paket.teslim?.slice(0, 10)) : bitmisTarihi(paket);
-  const kod = [paket.bicim && t(BICIM_ADI(paket.bicim)), t(TUR_ADI[paket.tur]), sehirAdi(paket.sehir, dil, v), gun && tarihYaz(gun, dil, "kisa"), paket.sure].filter(Boolean);
+  const kod = [paket.bicim && t(BICIM_ADI(paket.bicim)), t(TUR_ADI[paket.tur]), sehirAdi(paket.sehir, dil, v), !son?.gun && gun && tarihYaz(gun, dil, "kisa"), paket.sure].filter(Boolean);
   const ozet = yapimOzeti(ben, paket, t);
   return (
     <article className="pk-oge" data-pk-oge={paket.id}>
@@ -65,11 +66,16 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
         </p>
         <p className="pk-imza">
           {muhabirId && <bdi className="pk-muhabir">{ad(kisiBul(v, muhabirId))}</bdi>}
-          {suren ? <PaketDurumRozeti paket={paket} /> : <Sonuc paket={paket} />}
+          {son ? <Sonuc ben={ben} k={son} /> : <PaketDurumRozeti paket={paket} />}
         </p>
         <h1 className="pk-baslik">
           <Icerik blok>{paket.baslik}</Icerik>
         </h1>
+        {son?.sebep && (
+          <p className={`pk-sebep ${son.ton}`} data-pk-sebep>
+            <Icerik blok>{son.sebep}</Icerik>
+          </p>
+        )}
       </header>
 
       {suren && (
@@ -111,19 +117,14 @@ export function PaketOgesi({ ben, paket }: { ben: Kisi; paket: Paket }) {
           <section className="pk-kunye-bolum">
             <h2 className="pk-bolum-adi">{t("knBaslik")}</h2>
             <dl className="pk-kunye" data-kunye>
-              <Satir ad={t("pkTurBicim")}>{[t(TUR_ADI[paket.tur]), paket.bicim && t(BICIM_ADI(paket.bicim))].filter(Boolean).join(" · ")}</Satir>
+              {/* Biçim, tür ve sonuç yukarıda yazıyor; künyede yinelenmez (kullanıcı onayladı). */}
               {birlesikKunye(paketKunyesi(v, paket), muhabirId).map((s) => (
                 <div key={s.roller.join()} className="pk-kunye-satir" data-kunye-rol={s.roller[0]}>
                   <dt>{[...new Set(s.roller.map((r) => t(ROL_ADI[r])))].join(", ")}</dt>
                   <dd>{s.ad ? <bdi>{s.ad}</bdi> : s.kisiler.map((k) => <bdi key={k}>{ad(kisiBul(v, k))}</bdi>)}</dd>
                 </div>
               ))}
-              {(paket.muhabirTeslimi ?? paket.teslim) && <Satir ad={t("teslim")}>{zaman((paket.muhabirTeslimi ?? paket.teslim)!)}</Satir>}
-              {!suren && (
-                <Satir ad={t("pkYayin")}>
-                  <Sonuc paket={paket} uzun />
-                </Satir>
-              )}
+              {paket.durum !== "iptal" && (paket.muhabirTeslimi ?? paket.teslim) && <Satir ad={t("teslim")}>{zaman((paket.muhabirTeslimi ?? paket.teslim)!)}</Satir>}
               {/*
                * Künyede video değil slug (kullanıcı: video yukarıda zaten görünüyor; slug paketin yayındaki adı,
                * video silinse de sistemde ona slug ile ulaşılıyor).
@@ -269,36 +270,13 @@ function Satir({ ad, veri, children }: { ad: string; veri?: string; children: Re
   );
 }
 
-/* Paketin sonucu: yayın (günüyle), stok, yayın bekliyor ya da yapılmadı (sebebiyle). */
-function Sonuc({ paket: p, uzun = false }: { paket: Paket; uzun?: boolean }) {
+/* Paketin sonucu ve günü (paketSonucu.ts → paketKapanisi); sebebi başlığın altında. */
+function Sonuc({ ben, k }: { ben: Kisi; k: Kapanis }) {
   const { t, dil } = useDil();
-  if (p.durum === "iptal")
-    return (
-      <span className="pk-sonuc kotu" data-pk-sonuc="yapilmadi">
-        {t("yapilmadi")}
-        {uzun && p.yapilmadi?.sebep && (
-          <>
-            {" · "}
-            <span dir="auto">{p.yapilmadi.sebep}</span>
-          </>
-        )}
-      </span>
-    );
-  if (p.yayinlandi)
-    return (
-      <span className="pk-sonuc iyi" data-pk-sonuc="yayin">
-        {t("sdYayinlandi")} · {tarihYaz(p.yayinlandi.tarih.slice(0, 10), dil, "kisa")}
-      </span>
-    );
-  if (p.stok)
-    return (
-      <span className="pk-sonuc" data-pk-sonuc="stok">
-        {t("sdStokta")}
-      </span>
-    );
   return (
-    <span className="pk-sonuc" data-pk-sonuc="bekliyor">
-      {t("pkYayinBekliyor")}
+    <span className={`pk-sonuc ${k.ton}`} data-pk-sonuc={k.tur}>
+      {sonucAdi(t, k, ben)}
+      {k.gun && `${k.tur === "ertelendi" ? " → " : " · "}${tarihYaz(k.gun, dil, "kisa")}`}
     </span>
   );
 }

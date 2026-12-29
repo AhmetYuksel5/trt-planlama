@@ -7,7 +7,7 @@ import { bugun, gunEkle } from "../tarih";
 import { paketIsaretKarar, paketIsaretle, yapilmamaNedeni } from "../eylemler";
 import { kisiBul, useVeri, type Kisi, type Paket, type YapilmamaNedeni } from "../veri";
 import { paketIsaretOnaylayabilir, paketIsaretleyebilir } from "../yetki";
-import { Icerik, Kart, Rozet, bildir } from "./Parcalar";
+import { Icerik, Kart, PaketDurumRozeti, Rozet, bildir } from "./Parcalar";
 
 /*
  * Paketin sonucu: muhabir "Yapıldı" ya da sebebiyle "Yapılmadı" der, yetkili
@@ -112,7 +112,7 @@ export function NedenSecimi({ neden, sec, erteleme = false }: { neden: Yapilmama
  * onay yetkilisi türü değiştirir (bugünkü iptal ziyaret gibi yanlış türle kapanan).
  */
 export function YapilmadiSatiri({ ben, paket: p }: { ben: Kisi; paket: Paket }) {
-  const { t, ad, dil } = useDil();
+  const { t, ad } = useDil();
   const v = useVeri();
   const [acik, setAcik] = useState(false);
   const y = p.yapilmadi;
@@ -121,7 +121,7 @@ export function YapilmadiSatiri({ ben, paket: p }: { ben: Kisi; paket: Paket }) 
   return (
     <div className="kart" data-yapilmadi-satiri={y.neden ?? "muhabir"}>
       <div className="dugmeler">
-        <Rozet ton={y.neden === "ertelendi" ? "uyari" : "kotu"}>{y.neden === "ertelendi" ? `${t("ynErtelendi")}${y.ertelemeGunu ? ` → ${tarihYaz(y.ertelemeGunu, dil, "kisa")}` : ""}` : t(y.neden === "haber" ? "ynHaber" : "yapilmadi")}</Rozet>
+        <PaketDurumRozeti paket={p} />
         <span dir="auto">{y.sebep}</span>
         <small className="sonuk">{ad(kisiBul(v, y.kisiId))}</small>
         {yetkili && !acik && y.neden !== "ertelendi" && (

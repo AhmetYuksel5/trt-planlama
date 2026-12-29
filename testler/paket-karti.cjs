@@ -21,15 +21,17 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
 
   // 1. Planlamacı: üretim panosundan pakete tıklayınca sayfa değil kart.
   await gir("pl1", "#/uretim");
-  const bag = p.locator("a[href='#/paketler/p-elyazma']:visible").first();
+  // Süren paket: bitenin bağlantısı artık doğrudan sayfaya (kapanis-tek-dil.cjs).
+  const SUREN = await p.evaluate(() => { const d = JSON.parse(localStorage.getItem("trt-planlama-v25")); return [...document.querySelectorAll("a[href^='#/paketler/']")].filter((a) => a.offsetParent && !a.closest("[data-dogrudan]")).map((a) => a.getAttribute("href").split("/")[2]).find((id) => d.paketler.some((x) => x.id === id && x.durum === "uretimde" && !x.ozelId)); });
+  const bag = p.locator(`a[href='#/paketler/${SUREN}']:visible`).first();
   ok((await bag.count()) === 1, "panoda paket bağlantısı");
   await bag.click(); await p.waitForTimeout(500);
-  const kart = p.locator('[data-paket-karti-pencere="p-elyazma"]');
+  const kart = p.locator(`[data-paket-karti-pencere="${SUREN}"]`);
   ok((await kart.count()) === 1 && (await hash()) === "#/uretim", "kart açıldı, sayfa değişmedi");
-  ok((await kart.locator("a[href='#/paketler/p-elyazma']").count()) === 1, "kartta pakete tek bağlantı (kutu), başlık bağlantı değil");
+  ok((await kart.locator(`a[href='#/paketler/${SUREN}']`).count()) === 1, "kartta pakete tek bağlantı (kutu), başlık bağlantı değil");
   ok((await kart.locator("[data-ozel-metni]").count()) <= 1, "kalem en çok bir");
   await kart.locator("[data-paket-sayfasi]").click(); await p.waitForTimeout(800);
-  ok((await hash()) === "#/paketler/p-elyazma" && (await p.locator("[data-paket-karti-pencere]").count()) === 0, "kutu paketin sayfasına götürdü, kart kapandı");
+  ok((await hash()) === "#/paketler/" + SUREN && (await p.locator("[data-paket-karti-pencere]").count()) === 0, "kutu paketin sayfasına götürdü, kart kapandı");
   ok((await p.locator("[data-kunye] [data-pk-yapim-ozet]").count()) === 1 && (await p.locator("[data-kunye] [data-gorevlendirme-ac]").count()) === 1, "sayfada Yapım dosyası ve Görev künyede");
   // Paketin sayfasındayken kendi bağlantısı kart açmaz.
 
@@ -59,7 +61,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   for (const dil of ["tr", "ar"]) {
     await p.setViewportSize({ width: 390, height: 844 });
     await gir("pl1", "#/uretim", dil);
-    await p.locator("a[href='#/paketler/p-elyazma']").first().evaluate((a) => a.click());
+    await p.locator(`a[href='#/paketler/${SUREN}']`).first().evaluate((a) => a.click());
     await p.waitForTimeout(500);
     const r = await p.evaluate(() => ({ t: Math.max(document.documentElement.scrollWidth, innerWidth) - 390, h: document.querySelector("[data-paket-karti-pencere] [data-paket-sayfasi]")?.getBoundingClientRect().height ?? 0 }));
     ok(r.t <= 0, `${dil}: 390 px taşma ${r.t}`);

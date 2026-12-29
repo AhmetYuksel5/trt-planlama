@@ -1,18 +1,18 @@
-import { MetinKutusu } from "./MetinKutusu";
 import { ChevronRight, Lock, Undo2, Mail } from "lucide-react";
-import { useState } from "react";
 import { BICIM_KODU } from "../etiketler";
-import { bitmisGorunum, paketGunu, paketSeritTuru, type SeritTuru } from "../bitmisPaket";
-import { durakBul, gorunenSahip } from "../akis";
+import { bitmisGorunum, paketGunu, paketSeritTuru } from "../bitmisPaket";
+import { paketKapanisi } from "../paketSonucu";
+import { paketVideosu } from "../vitrin";
+import { durakBul } from "../akis";
 import { saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
 import { paketKunyesi } from "../kunye";
 import { yerelGun } from "../tarih";
 import { kisiBul, useVeri, type Kisi, type KunyeRolu, type Paket } from "../veri";
 import { birimAdi } from "../yapi";
 import { SON_KUTU, TUR_ROLLERI, listeKur, sureYazisi } from "./AsamaKutulari";
-import { HarekeliMetin } from "./Hareke";
 import { KunyeListesi } from "./Kunye";
-import { Icerik } from "./Parcalar";
+import { Icerik, sonucAdi } from "./Parcalar";
+import { useBen } from "../oturum";
 
 /*
  * Paketin şeridi (kullanıcı: paketler dağınık durmasın, yalnız başlık, tarih ve
@@ -20,19 +20,20 @@ import { Icerik } from "./Parcalar";
  * paket simgesi kargo kutusu gibi duruyordu), başlık, muhabir, tarih ve altında ince aşama
  * çizgisi. Basınca paketin sayfası açılır (kullanıcı: aşağı açılan aşamalar tekrardı, sayfada
  * aşamalara giden yol zaten var; `data-dogrudan`: planlamacıda da kart penceresi araya girmez). Aşama çizgisi dilden bağımsız sağdan başlar: içerik Arapça,
- * Türkçede soldan başlayınca ters okunuyordu. Paket sayfasında yalnız içi (`sayfada`).
+ * Türkçede soldan başlayınca ters okunuyordu.
  */
-export function PaketSeridi({ ben, paket, sayfada = false }: { ben: Kisi; paket: Paket; sayfada?: boolean }) {
+export function PaketSeridi({ paket }: { paket: Paket }) {
   const { ad, dil, t } = useDil();
   const v = useVeri();
-  if (sayfada) return <PaketIci ben={ben} paket={paket} sayfada />;
+  const ben = useBen();
+  const son = paketKapanisi(paket);
   const tur = paketSeritTuru(paket);
   const bicim = BICIM_KODU[paket.bicim ?? "pkg"] ?? "PKG";
   const cizgi = paket.durum === "iptal" ? [] : listeKur(paket).filter((a) => !SON_KUTU.has(a.id) && a.id !== "gfx");
   return (
     <div className={`bp-serit ${tur}`} data-bitmis-serit={paket.id} data-paket-serit={paket.id} data-serit-tur={tur}>
       <a className="bp-bas" href={`#/paketler/${paket.id}`} data-dogrudan>
-        <span className={`bp-ikon ${tur}${uzunluk(bicim)}`} title={t(SERIT_ADI[tur])} lang="en" data-bp-bicim>
+        <span className={`bp-ikon ${tur}${uzunluk(bicim)}`} title={son ? sonucAdi(t, son, ben) : t("aktif")} lang="en" data-bp-bicim>
           {bicim}
         </span>
         <span className="bp-baslik">
@@ -61,13 +62,14 @@ const uzunluk = (ad: string) => {
   return enUzun > 7 ? " cok-uzun" : enUzun > 5 ? " uzun" : "";
 };
 
-const SERIT_ADI: Record<SeritTuru, Anahtar> = { yayin: "sdYayinlandi", stok: "sdStokta", yapilmadi: "psYapilmayan", aktif: "aktif", iptal: "pdIptal" };
-
-function PaketIci({ ben, paket, sayfada = false }: { ben: Kisi; paket: Paket; sayfada?: boolean }) {
+/*
+ * Kapanmış paketin yapım aşamaları, yapım dosyasında (PaketDetay). Paketin sayfasında yazan (video, metin) ve aşamanın
+ * yanında adı geçen kişi yinelenmez (kullanıcı: tekrar ve karmaşa olmasın).
+ */
+export function YapimAsamalari({ ben, paket }: { ben: Kisi; paket: Paket }) {
   const { ad, dil, t } = useDil();
   const v = useVeri();
   const g = bitmisGorunum(ben);
-  const [metin, setMetin] = useState(false);
   const kunye = paketKunyesi(v, paket);
   const satirlar = listeKur(paket)
     .filter((a) => !SON_KUTU.has(a.id))
@@ -79,26 +81,26 @@ function PaketIci({ ben, paket, sayfada = false }: { ben: Kisi; paket: Paket; sa
       const zaman = izler.map((k) => k.zaman).filter(Boolean).sort().at(-1);
       return { a, kisiler, zaman, iz: paket.asamaIzi?.[a.id] };
     })
-    // İptal pakette yalnız iz bırakan aşamalar; süren pakette hepsi (sıradakiler sönük).
-    .filter((s) => paket.durum !== "iptal" || s.kisiler.length || s.iz);
-  const sahip = gorunenSahip(paket);
-  // Biten pakette her aşama geçmiş; süren pakette şimdiki ve sıradakiler ayrı görünür.
-  const hal = (d: string) => (paket.durum === "tamamlandi" || paket.durum === "iptal" || d === "gecti" ? "" : d ? "simdi" : "gelecek");
+    // Yapılmayan pakette yalnız geçilmiş aşamalar: görevlendirilen muhabirin adı aşamayı yapılmış göstermesin.
+    .filter((s) => paket.durum !== "iptal" || s.zaman || s.iz);
+  const yazilan = new Set(satirlar.filter((s) => s.kisiler.length).flatMap((s) => TUR_ROLLERI[durakBul(paket, s.a.id)?.tur ?? s.a.id] ?? []));
+  const kalan = kunye.filter((s) => !yazilan.has(s.rol as KunyeRolu) && (s.ad || s.kisiler.some((k) => k.kisiId !== paket.muhabirId || s.rol !== "muhabir")));
+  const klip = !paketVideosu(v, paket)?.oge && paket.klipKodu;
   const notlar = g.not ? (v.asamaNotlari ?? []).filter((n) => n.paketId === paket.id) : [];
+  // İptal edilmiş, hiçbir aşaması geçmemiş paket: boş kutu çizilmez.
+  if (!satirlar.length && !kalan.length && !notlar.length && !klip) return null;
   return (
-    <div className={`bp-ic${sayfada ? " sayfada" : ""}`} data-bitmis-ic={paket.id}>
-      {sayfada && <h2 className="bp-ic-baslik">{t("bpYapim")}</h2>}
+    <div className="bp-ic sayfada" data-bitmis-ic={paket.id}>
+      <h2 className="bp-ic-baslik">{t("bpYapim")}</h2>
       <ol className="bp-cizgi">
         {satirlar.map(({ a, kisiler, zaman, iz }) => {
           const sure = g.sure(a.masa) && iz;
           return (
-            <li key={a.id} className={[a.id === "gfx" ? "yan" : "", hal(a.durum)].filter(Boolean).join(" ")} data-bp-asama={a.id} data-bp-durum={hal(a.durum) || "gecti"}>
+            <li key={a.id} className={a.id === "gfx" ? "yan" : ""} data-bp-asama={a.id} data-bp-durum="gecti">
               <span className="bp-i" aria-hidden="true" />
               <span className="bp-ad">{a.ad}</span>
               <span className="bp-yapan">
                 {(() => {
-                  // Yapan kişi varsa adı ve birimi; yoksa birim bir kez (şimdiki aşamada işin kimde olduğu).
-                  const h = hal(a.durum);
                   // Postayla kendiliğinden geçen aşama: yapan "Posta yoluyla · otomatik" (kimseye sayılmaz).
                   const posta = paket.postaIle?.[a.id];
                   if (posta)
@@ -108,12 +110,12 @@ function PaketIci({ ben, paket, sayfada = false }: { ben: Kisi; paket: Paket; sa
                         {posta.kimden && <small> · <bdi>{posta.kimden}</bdi></small>}
                       </span>
                     );
-                  const kisi = h === "simdi" ? (sahip === "muhabir" && paket.muhabirId ? [paket.muhabirId] : []) : h === "gelecek" ? [] : kisiler;
-                  const birim = h === "simdi" && sahip && sahip !== "muhabir" ? sahip : a.masa;
-                  if (kisi.length)
+                  // Yapan kişi varsa adı ve birimi; yoksa birim bir kez.
+                  const birim = a.masa;
+                  if (kisiler.length)
                     return (
                       <>
-                        {kisi.map((k) => ad(kisiBul(v, k))).join(" · ")}
+                        {kisiler.map((k) => ad(kisiBul(v, k))).join(" · ")}
                         {birim && <small> · {birimAdi(birim)}</small>}
                       </>
                     );
@@ -151,46 +153,21 @@ function PaketIci({ ben, paket, sayfada = false }: { ben: Kisi; paket: Paket; sa
             )
           );
         })()}
-      {g.cikti && ((paket.metin && !sayfada) || paket.video || paket.klipKodu) && (
+      {/* Videosu sayfada oynamayan pakette klip kodu yalnız burada. */}
+      {g.cikti && klip && (
         <div className="bp-ciktilar">
-          {/* Sayfada metin kendi kartında, sırasıyla (PaketMetniKarti). */}
-          {paket.metin && !sayfada && (
-            <button type="button" className="dugme dugme-ikincil dugme-kucuk" aria-expanded={metin} onClick={() => setMetin(!metin)} data-bp-metin>
-              {t("bpSonMetin")}
-            </button>
-          )}
-          {paket.video && (
-            <a className="dugme dugme-ikincil dugme-kucuk" href={paket.video} target="_blank" rel="noreferrer">
-              {t("videoBaglantisi")} ↗
-            </a>
-          )}
-          {paket.klipKodu && (
-            <span className="bp-kod" dir="ltr" title={t("klipKodu")}>
-              {paket.klipKodu}
-            </span>
-          )}
+          <span className="bp-kod" dir="ltr" title={t("klipKodu")}>
+            {klip}
+          </span>
         </div>
-      )}
-      {g.cikti && metin && paket.metin && (
-        <MetinKutusu metin={paket.metin}>
-          <Icerik blok>
-            <HarekeliMetin metin={paket.metin} />
-          </Icerik>
-        </MetinKutusu>
       )}
       {notlar.map((n) => (
         <p key={n.id} className="bp-not" data-bp-not>
           <Lock size={12} aria-hidden="true" /> <b>{ad(kisiBul(v, n.kisiId))}</b> <span dir="auto">{n.metin}</span>
         </p>
       ))}
-      {/* Sayfada bütün künye de (öneren, görevlendiren, onaylayan): çizgi yalnız aşamaların yapanı. */}
-      {sayfada && <KunyeListesi satirlar={kunye} />}
-      {/* Açıkça "Sayfayı aç": şerit zaten paketin bilgisi, standart kart araya girmez (PaketKartiPenceresi). */}
-      {!sayfada && (
-        <a className="bp-sayfa" href={`#/paketler/${paket.id}`} data-dogrudan>
-          {t("bpSayfayiAc")} <ChevronRight size={14} className="yon" />
-        </a>
-      )}
+      {/* Aşamalarda adı geçmeyen roller (öneren, görevlendiren, onaylayan). */}
+      <KunyeListesi satirlar={kalan} />
     </div>
   );
 }
@@ -211,18 +188,18 @@ export const PAKET_SIRALARI: { id: PaketSirasi; ad: Anahtar }[] = [
  * eskiye, aşağı doğru (kullanıcı; önce Aktif'te yakından uzağaydı);
  * `artan` eskiden yeniye isteyen yer için.
  */
-export function PaketListesi({ ben, paketler, sira, artan }: { ben: Kisi; paketler: Paket[]; sira: PaketSirasi; artan: boolean }) {
+export function PaketListesi({ paketler, sira, artan }: { paketler: Paket[]; sira: PaketSirasi; artan: boolean }) {
   const { ad, dil, t } = useDil();
   const v = useVeri();
   const gun = (p: Paket) => paketGunu(v, p);
   const gunSirasi = (a: Paket, b: Paket) => (artan ? gun(a).localeCompare(gun(b)) : gun(b).localeCompare(gun(a)));
   const asamaAdi = (p: Paket) => {
     const tur = paketSeritTuru(p);
-    if (tur !== "aktif") return t(SERIT_ADI[tur]);
+    if (tur !== "aktif") return t(paketKapanisi(p)!.ad);
     return listeKur(p).find((a) => a.durum === "simdi" || a.durum === "gecikti")?.ad ?? t("aktif");
   };
   const muhabirAdi = (p: Paket) => (p.muhabirId || p.hazirlayanId ? ad(kisiBul(v, p.muhabirId ?? p.hazirlayanId)) : t("psMuhabirsiz"));
-  const satirlar = (l: Paket[]) => l.map((p) => <PaketSeridi key={p.id} ben={ben} paket={p} />);
+  const satirlar = (l: Paket[]) => l.map((p) => <PaketSeridi key={p.id} paket={p} />);
 
   if (sira === "baslik" || sira === "yeni") {
     const l = [...paketler].sort((a, b) => (sira === "baslik" ? a.baslik.localeCompare(b.baslik, "ar") : b.guncelleme.localeCompare(a.guncelleme)));

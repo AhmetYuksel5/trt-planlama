@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDil } from "../dil";
 import { ozelIcerikMi, useVeri, type Kisi } from "../veri";
 import { paketKartiylaAcar } from "../yetki";
+import { kartAtlanir } from "../paketSonucu";
 import { Pencere } from "../bilesenler/Parcalar";
 import { OzelMetniDugmesi, StokKarti } from "./StokSayfasi";
 import { OzelIcerikKarti } from "./OzelYayin";
@@ -12,7 +13,7 @@ import { OzelIcerikKarti } from "./OzelYayin";
  * Yirmiyi aşkın ekrandaki paket bağlantısı (`#/paketler/<id>`) tek tek değiştirilmedi: tıklama belgede
  * yakalanıyor, böylece yeni eklenen ekran da kendiliğinden standarda uyar. Yakalanmayanlar: kartın kendi
  * "Paket sayfası" kutusu (`data-dogrudan`), alt sayfalar (yapım dosyası), değiştirici tuşla ya da orta
- * tıkla açılan, zaten paketin sayfasındayken tıklanan ve kendi işini yapıp yönlendirmeyi kesen bağlantı.
+ * tıkla açılan, zaten paketin sayfasındayken tıklanan ve kendi işini yapıp yönlendirmeyi kesen bağlantı; biten paketin bağlantısı (kartAtlanir) doğrudan sayfaya.
  */
 export function PaketKartiPenceresi({ ben }: { ben: Kisi }) {
   const { t } = useDil();
@@ -29,14 +30,16 @@ export function PaketKartiPenceresi({ ben }: { ben: Kisi }) {
       const a = (e.target as Element | null)?.closest?.("a[href]");
       if (!a || a.closest("[data-dogrudan]") || a.getAttribute("target")) return;
       const m = /^#\/paketler\/([^/?#]+)$/.exec(a.getAttribute("href") ?? "");
-      if (!m || !vr.current.paketler.some((x) => x.id === decodeURIComponent(m[1]))) return;
+      const hedef = m && vr.current.paketler.find((x) => x.id === decodeURIComponent(m[1]));
+      if (!m || !hedef || kartAtlanir(hedef)) return;
       if (location.hash.startsWith(`#/paketler/${m[1]}`)) return;
       e.preventDefault();
       setId(decodeURIComponent(m[1]));
     };
     const g = (e: Event) => {
       const pid = (e as CustomEvent<string>).detail;
-      if (!vr.current.paketler.some((x) => x.id === pid) || location.hash.startsWith(`#/paketler/${pid}`)) return;
+      const hedef = vr.current.paketler.find((x) => x.id === pid);
+      if (!hedef || kartAtlanir(hedef) || location.hash.startsWith(`#/paketler/${pid}`)) return;
       e.preventDefault();
       setId(pid);
     };

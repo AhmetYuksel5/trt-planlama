@@ -6,6 +6,7 @@ import { icerikYonu, ornekDili } from "../ornekDili";
 import { ArrowRight, CalendarRange, Check, ChevronDown, Construction, Flag, Inbox, Info, Lock, PenLine, X } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { SADE_ASAMA_ADI, adimAdi, type UretimAdimi, geciktiMi, paketYolu, sadeAkis, sadeSira, stokDurumu } from "../akis";
+import { paketKapanisi, type Kapanis } from "../paketSonucu";
 import { tarihYaz, useDil, type Anahtar } from "../dil";
 import { BICIM_ACIKLAMA, BICIM_ADI, INHOUSE, PAKET_DURUM_ADI, STOK_DURUM_ADI, STOK_DURUM_TONU, TBC, TUR_ADI } from "../etiketler";
 import type { OneriBicimi, IcerikTuru, Kisi, Oneri, Paket } from "../veri";
@@ -427,6 +428,9 @@ const PAKET_DURUM_TONU: Record<Paket["durum"], string> = {
   iptal: "kotu",
 };
 
+/** Kapanışın adı; teslim alınmış, yayına hazırlanan paket iç aşama, muhabire "Teslim alındı" (kullanıcı). */
+export const sonucAdi = (t: (k: Anahtar) => string, k: Kapanis, ben?: Kisi | null) => t(k.tur === "hazirlaniyor" && ben && muhabirEkraniMi(ben) ? "thTeslimAlindi" : k.ad);
+
 /** Paketin durum etiketi; üretimdeyse hangi adımda, stok paketiyse stokta mı yayınlandı mı olduğunu da söylüyor. */
 export function PaketDurumRozeti({ paket }: { paket: Paket }) {
   const { t, dil } = useDil();
@@ -440,11 +444,18 @@ export function PaketDurumRozeti({ paket }: { paket: Paket }) {
       </>
     );
   }
-  if (paket.durum === "iptal" && paket.reddedildi) return <Rozet ton="kotu">{t("pdReddedildi")}</Rozet>;
+  const son = paketKapanisi(paket);
+  // Sonradan eklenen yapılmış paket her listede ayrı görünsün: akıştan geçmiş tamamlanmış paketle karışmasın.
+  if (son && paket.sonradan && !paket.newsdeskRed && !paket.hazirlaniyor && paket.durum === "tamamlandi") return <Rozet ton="cizgi">{t("ypRozet")}</Rozet>;
+  if (son)
+    return (
+      <Rozet ton={son.tur === "hazirlaniyor" && ben && muhabirEkraniMi(ben) ? "iyi" : son.ton}>
+        {paket.yapimTbc && paket.yapilmadi && `${TBC} · `}
+        {sonucAdi(t, son, ben)}
+        {son.tur === "ertelendi" && son.gun && ` → ${tarihYaz(son.gun, dil, "kisa")}`}
+      </Rozet>
+    );
   if (paket.newsdeskRed) return <Rozet ton="kotu">{t("nkRedRozet")}</Rozet>;
-  if (paket.durum === "iptal" && paket.devredildi) return <Rozet>{t("pdDevredildi")}</Rozet>;
-  if (paket.durum === "iptal" && paket.yapilmadi && paket.yapimTbc) return <Rozet>{`${TBC} · ${t("yapilmadi")}`}</Rozet>;
-  if (paket.durum === "iptal" && paket.yapilmadi) return paket.yapilmadi.neden === "ertelendi" ? <Rozet ton="uyari">{t("ynErtelendi")}</Rozet> : <Rozet ton="kotu">{t(paket.yapilmadi.neden === "haber" ? "ynHaber" : "yapilmadi")}</Rozet>;
   if (paket.yapimTbc && (paket.durum === "taslak" || paket.durum === "degerlendiriliyor"))
     return (
       <Rozet ton="uyari" title={t("yapimTbcAdi")}>
@@ -452,12 +463,8 @@ export function PaketDurumRozeti({ paket }: { paket: Paket }) {
       </Rozet>
     );
   if (paket.isaret && paket.durum === "onaylandi") return <Rozet ton="uyari">{t("isaretOnayBekliyor")}</Rozet>;
-  // Teslim alınmış, yayına hazırlanan paket: iç aşama, muhabire "Teslim alındı" (kullanıcı).
-  if (paket.durum === "tamamlandi" && paket.hazirlaniyor) return <Rozet ton={(!!ben && muhabirEkraniMi(ben)) ? "iyi" : "uyari"}>{t((!!ben && muhabirEkraniMi(ben)) ? "thTeslimAlindi" : "thHazirlaniyor")}</Rozet>;
-  // Sonradan eklenen yapılmış paket her listede ayrı görünsün: akıştan geçmiş tamamlanmış paketle karışmasın.
-  if (paket.sonradan && paket.durum === "tamamlandi") return <Rozet ton="cizgi">{t("ypRozet")}</Rozet>;
   const stok = stokDurumu(paket);
-  if (stok === "stokta" || stok === "yayinlandi" || stok === "bekliyor") return <Rozet ton={STOK_DURUM_TONU[stok]}>{t(STOK_DURUM_ADI[stok])}</Rozet>;
+  if (stok === "bekliyor") return <Rozet ton={STOK_DURUM_TONU[stok]}>{t(STOK_DURUM_ADI[stok])}</Rozet>;
   return <Rozet ton={PAKET_DURUM_TONU[paket.durum]}>{t(PAKET_DURUM_ADI[paket.durum])}</Rozet>;
 }
 

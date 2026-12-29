@@ -1,4 +1,4 @@
-import { stokDurumu } from "./akis";
+import { kapandiMi, paketKapanisi } from "./paketSonucu";
 import { yerelGun } from "./tarih";
 import type { BirimId, Durum, Kisi, Paket } from "./veri";
 import { izinBirimi } from "./yapi";
@@ -15,10 +15,11 @@ import { asamaNotuGorur, kisitliKisi, muhasebeciMi, yonetimdeMi } from "./yetki"
 export const bitmisMi = (p: Paket): boolean => p.durum === "tamamlandi" || (p.durum === "iptal" && !!p.yapilmadi);
 
 export type BitmisSonuc = "yayin" | "stok" | "yapilmadi";
-export const bitmisSonuc = (p: Paket): BitmisSonuc => (p.durum === "iptal" ? "yapilmadi" : stokDurumu(p) === "stokta" ? "stok" : "yayin");
 
+/* Yapılmayan paketin günü kapandığı gün: teslim ya da son değişiklik günü sonucun yanındaki günle tutmuyordu. */
+const kapanisZamani = (p: Paket) => (p.yapilmadi ?? p.reddedildi ?? p.devredildi ?? p.iptal)?.zaman.slice(0, 10);
 /* Şeritteki tarih: yayınlandığı gün, yoksa yayın saati, teslim ya da son değişiklik. */
-export const bitmisTarihi = (p: Paket): string => (p.yayinlandi?.tarih ?? p.yayin ?? p.muhabirTeslimi ?? p.guncelleme).slice(0, 10);
+export const bitmisTarihi = (p: Paket): string => (p.durum === "iptal" && kapanisZamani(p)) || (p.yayinlandi?.tarih ?? p.yayin ?? p.muhabirTeslimi ?? p.guncelleme).slice(0, 10);
 
 export interface BitmisGorunum {
   /** Aşamanın süresi ve geri gönderme sayısı bu masada görünür mü. */
@@ -46,9 +47,14 @@ export const bitmisGorunum = (k: Kisi): BitmisGorunum => {
   };
 };
 
-/** Şeridin türü: biten paketin sonucu, süren ya da iptal (reddedilen, devredilen). */
-export type SeritTuru = BitmisSonuc | "aktif" | "iptal";
-export const paketSeritTuru = (p: Paket): SeritTuru => (bitmisMi(p) ? bitmisSonuc(p) : p.durum === "iptal" ? "iptal" : "aktif");
+/** Şeridin rengi: süren, biten paketin sonucu ya da iptal (reddedilen, devredilen); adı paketKapanisi'ndan. */
+export type SeritTuru = BitmisSonuc | "bekliyor" | "red" | "aktif" | "iptal";
+export const paketSeritTuru = (p: Paket): SeritTuru => {
+  const k = paketKapanisi(p);
+  if (!k) return "aktif";
+  if (p.durum === "iptal") return bitmisMi(p) ? "yapilmadi" : "iptal";
+  return k.tur === "yayinlandi" ? "yayin" : k.tur === "newsdeskRed" ? "red" : k.tur === "stokta" || k.tur === "hazir" ? "stok" : "bekliyor";
+};
 
 /*
  * Süren paketin teslim günü: son gün (stok ve feature teslim günü, plansız
@@ -63,4 +69,4 @@ export const surenPaketGunu = (d: Pick<Durum, "planlar">, p: Paket): string | un
 /** Şeritte görünen gün: biten pakette bittiği gün, sürende teslim günü, yoksa planın günü. */
 export const paketGunu = (d: Pick<Durum, "planlar">, p: Paket): string =>
   // Kısıtlı muhabir planı okuyamıyor: plan bulunamazsa paketin plan günü kopyası (Paket.planGunu).
-  bitmisMi(p) ? bitmisTarihi(p) : (p.sonTarih ?? d.planlar.find((x) => x.id === p.planId)?.tarih ?? p.planGunu ?? p.guncelleme).slice(0, 10);
+  kapandiMi(p) ? bitmisTarihi(p) : (p.sonTarih ?? d.planlar.find((x) => x.id === p.planId)?.tarih ?? p.planGunu ?? p.guncelleme).slice(0, 10);

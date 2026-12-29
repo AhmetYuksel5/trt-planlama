@@ -4454,6 +4454,8 @@ dialog.pencere[data-yeni-acildi] > .pencere-govde { pointer-events: none; }
 .bp-serit { direction: rtl; --bp-renk: var(--vurgu); border: 1px solid var(--cizgi); border-inline-start: 4px solid var(--bp-renk); border-radius: var(--yaricap); background: var(--yuzey); overflow: hidden; }
 .bp-serit.yayin { --bp-renk: var(--iyi); }
 .bp-serit.stok { --bp-renk: var(--sonuk); }
+.bp-serit.bekliyor { --bp-renk: var(--uyari); }
+.bp-serit.red { --bp-renk: var(--kotu); }
 .bp-serit.yapilmadi, .bp-serit.iptal { --bp-renk: var(--kotu); }
 .bp-serit.iptal .bp-baslik { color: var(--sonuk); text-decoration: line-through; }
 .bp-bas { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 60px minmax(0, 1fr) auto 16px; column-gap: var(--ara-3); row-gap: 6px; align-items: center; inline-size: 100%; min-block-size: 48px; padding: var(--ara-2) var(--ara-3); cursor: pointer; }
@@ -4995,6 +4997,8 @@ html.yeni-tasarim.yesil .asistan-bas svg:first-child { color: var(--marka-yesil)
 html.yeni-tasarim.yesil .bp-serit { --bp-renk: var(--bilgi); }
 html.yeni-tasarim.yesil .bp-serit.yayin { --bp-renk: var(--iyi); }
 html.yeni-tasarim.yesil .bp-serit.stok { --bp-renk: var(--sonuk); }
+html.yeni-tasarim.yesil .bp-serit.bekliyor { --bp-renk: var(--uyari); }
+html.yeni-tasarim.yesil .bp-serit.red { --bp-renk: var(--kotu); }
 html.yeni-tasarim.yesil .bp-serit:is(.yapilmadi, .iptal) { --bp-renk: var(--kotu); }
 html.yeni-tasarim.yesil :is(.bp-bar i.gecti, .oy-serit i.oy-gecti, .oneri-yolu li.oy-gecti::before) { background: color-mix(in srgb, var(--petrol) 60%, transparent); }
 html.yeni-tasarim.yesil :is(.bp-bar i.simdi, .oy-serit i.oy-simdi, .oneri-yolu li.oy-simdi::before) { background: var(--bilgi); }
@@ -6561,6 +6565,9 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .pk-sonuc { color: var(--sonuk); }
 .pk-sonuc.iyi { color: var(--iyi); }
 .pk-sonuc.kotu { color: var(--kotu); }
+.pk-sonuc.uyari { color: var(--uyari); }
+.pk-sebep { margin: var(--ara-2) 0 var(--ara-4); padding: 10px 14px; border-radius: var(--yaricap); background: var(--kotu-sis, #fef3f2); color: var(--kotu); font-size: 16px; }
+.pk-sebep.uyari { background: var(--uyari-sis, #fef0c7); color: var(--uyari); }
 .pk-baslik { margin: var(--ara-4) 0 var(--ara-4); font-size: 26px; line-height: 1.5; font-weight: 700; color: var(--murekkep); }
 .pk-oge .yayin-hazirligi { margin-block-end: var(--ara-4); }
 .pk-govde { display: flex; flex-direction: column; gap: var(--ara-5); }

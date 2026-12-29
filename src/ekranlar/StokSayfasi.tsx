@@ -4,10 +4,11 @@ import { Archive, CalendarRange, Check, MailCheck, Send, ChevronLeft, ChevronRig
 import { MesajRozeti } from "../bilesenler/MesajRozeti";
 import { useState, type ReactNode } from "react";
 import { asamaListesi, geciktiMi, gorunenSahip, stokDurumu } from "../akis";
+import { kapandiMi } from "../paketSonucu";
 import { sozcuklerUyar } from "../arama";
 import { KisiIletisim } from "../bilesenler/KisiCipi";
 import { GorevTalepleri, GorevlendirDugmesi, SartliPaketler } from "../bilesenler/PaketGorevi";
-import { Bos, HaftalikRozeti, Icerik, InhouseEtiketi, Kart, Pencere, Rozet, Tumu, bildir } from "../bilesenler/Parcalar";
+import { Bos, HaftalikRozeti, Icerik, InhouseEtiketi, Kart, PaketDurumRozeti, Pencere, Rozet, Tumu, bildir } from "../bilesenler/Parcalar";
 import { TeslimSatiri } from "../bilesenler/TeslimGunu";
 import { UretimeAlDugmesi } from "../bilesenler/UretimBalonu";
 import type { PostaSablonu } from "./posta/Posta";
@@ -319,8 +320,8 @@ function StokRozeti({ p }: { p: Paket }) {
   const { t, ad } = useDil();
   const v = useVeri();
   const s = stokDurumu(p);
-  if (p.durum === "iptal") return <Rozet ton="kotu">{t(p.yapilmadi ? "skYapilmayan" : "pdIptal")}</Rozet>;
-  if (s === "yayinlandi") return <Rozet ton="iyi">{t("sdYayinlandi")}</Rozet>;
+  // Kapanan paketin sözü her ekranda aynı (paketSonucu.ts); stokta bekleyende ayrıca kaç gündür beklediği.
+  if (kapandiMi(p) && s !== "stokta") return <PaketDurumRozeti paket={p} />;
   // Özel yayın içeriği stok paketi değil, kendi planına bağlı (kullanıcı: "stoka girdi" yanıltıyordu): bitince hazır.
   if (s === "stokta" && ozelIcerikMi(p)) {
     const n = stoktaGun(p, bugun());
