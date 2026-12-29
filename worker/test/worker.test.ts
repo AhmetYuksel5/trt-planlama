@@ -200,7 +200,7 @@ test("kısalt: Claude'a SDK ile gider, birim süzgeci ve günlük sınır işler
   await t.cagir("/ayar", "yon", AYAR, "PUT");
   // Newsdesk listede değil
   const nd = await (await t.cagir("/durum", "nd")).json();
-  assert.deepEqual(nd.ozellikler, {});
+  assert.deepEqual(Object.keys(nd.ozellikler), ["haritaYer"], "yalnız ayarsız açık gelen");
   assert.equal((await t.cagir("/calistir", "nd", { ozellik: "kisalt", girdi: { metin: "نص" } })).status, 403);
   const durum = await (await t.cagir("/durum", "pl")).json();
   assert.deepEqual(durum.ozellikler.kisalt, { sinir: 2, kalan: 2 });
@@ -649,4 +649,44 @@ test("aktarım: muhabir yalnız kendi paketinin videosunu önizler; paket okumas
   t.onbellekDeposu.clear();
   assert.equal(await durum("mb", { adres: WT, paket: "p1" }), 403, "günlük sınır doldu");
   assert.equal(await durum("pl", { adres: WT }), 200);
+});
+
+const yerYaniti = (l: unknown[]) => ({ durum: 200, govde: { id: "m1", type: "message", role: "assistant", model: "x", content: [{ type: "thinking", thinking: "", signature: "s" }, { type: "text", text: "```json\n" + JSON.stringify({ places: l }) + "\n```" }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } } });
+
+test("harita: ayarsız açık, küçük modelle; yer ayıklanır, bozuk satır null", async () => {
+  const t = kur();
+  assert.equal((await t.cagir("/harita-yer", "pl", { haberler: [{ metin: "خبر" }] })).status, 403, "sağlayıcı yokken kapalı");
+  await t.cagir("/ayar", "yon", AYAR, "PUT");
+  t.saglayiciYaniti(yerYaniti([
+    { i: 0, kind: "town", name_ar: "عيتا الشعب", name_en: "Ayta ash Shab", region_en: "Nabatieh", country: "lb" },
+    { i: 1, kind: "none" },
+    { i: 2, kind: "town", country: "LB" },
+    { i: 9, kind: "town", name_ar: "x" },
+  ]));
+  const r = await t.cagir("/harita-yer", "pl", { haberler: [{ metin: "قصف على عيتا الشعب", muhabir: "Beyrut" }, { metin: "بيان عام" }, { metin: "بلدة" }] });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { yerler: [{ tur: "yerlesim", ar: "عيتا الشعب", en: "Ayta ash Shab", bolge: "Nabatieh", iso: "LB" }, { tur: "yok" }, null], kalan: 997 });
+  const i = t.istekler.at(-1)!;
+  assert.equal(i.govde.model, "claude-haiku-5-5");
+  assert.equal(i.govde.output_config.effort, "low");
+  assert.equal(i.govde.fallbacks, undefined);
+  assert.equal(((await (await t.cagir("/durum", "pl")).json()) as any).ozellikler.haritaYer.kalan, 997);
+  assert.equal(((await (await t.cagir("/ayar", "yon")).json()) as any).kullanim.haritaYer, 3);
+  assert.equal((await t.cagir("/harita-yer", "pl", { haberler: Array(11).fill({ metin: "x" }) })).status, 400, "en çok 10");
+});
+
+test("harita: sınır kurumun toplamı; model ayardan; kapatılınca ve muhabire kapalı", async () => {
+  const t = kur();
+  const ayarla = (o: object) => t.cagir("/ayar", "yon", { ...AYAR, ozellikler: { haritaYer: { acik: true, birimler: [], gunlukSinir: 3, ...o } } }, "PUT");
+  await ayarla({ model: "claude-sonnet-5-6" });
+  t.saglayiciYaniti(yerYaniti([{ i: 0, kind: "country", country: "SD" }]));
+  const iki = { haberler: [{ metin: "أ" }, { metin: "ب" }] };
+  assert.equal((await t.cagir("/harita-yer", "pl", iki)).status, 200);
+  assert.equal(t.istekler.at(-1)!.govde.model, "claude-sonnet-5-6");
+  assert.equal((await t.cagir("/harita-yer", "nd", iki)).status, 429, "başka kişi de aynı toplamda");
+  await ayarla({ acik: false });
+  assert.equal((await t.cagir("/harita-yer", "pl", { haberler: [{ metin: "أ" }] })).status, 403);
+  await ayarla({ gunlukSinir: 100 });
+  t.saglayiciYaniti({ durum: 200, govde: { id: "m", type: "message", role: "assistant", model: "x", content: [{ type: "text", text: "لا أعرف" }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } } });
+  assert.equal((await t.cagir("/harita-yer", "pl", { haberler: [{ metin: "أ" }] })).status, 502);
 });

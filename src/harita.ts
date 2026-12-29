@@ -116,7 +116,8 @@ export interface Yer {
   anahtar: string;
   ad: { ar: string; tr: string; en: string };
   konum: Konum;
-  ulke: Ulke;
+  /** Yok: olay kayıtta olmayan bir ülkede (haberden okunan yer). */
+  ulke?: Ulke;
   /** Kayıttaki şehir (muhabirin ve işin yeri) ise kimliği. */
   sehir?: Sehir;
   /** Konum ülkenin ortasından (kayda eklenen şehrin konumu yok). */
@@ -371,7 +372,8 @@ export interface HaritaOlayi {
   olay: Olay;
   /** Ülke düzeyinde olayda yok: nokta konmaz, ülke boyanır. */
   yer?: Yer;
-  ulke: Ulke;
+  /** Yer de ülke de yoksa olay haritada değil, listede "Yeri belirsiz"dir. */
+  ulke?: Ulke;
   derece: Derece;
   tur: OlayTuru;
   kapsam: Kapsam;

@@ -1,8 +1,9 @@
 import { oylariOku, oyYaz } from "./anket.ts";
 import { aboneCikar, aboneEkle, aboneleriOku, telefonAcik, tercihAyikla, tercihYaz, ayarOku as bildirimAyarOku, ayarYaz as bildirimAyarYaz, denemeYuku, gonder as bildirimGonder, kisiOlayiMi, kisiOlayYuku, mesajYuku, pushAdresiUygun, type KisiAdi, vapidAl, yeniOneriYuku } from "./bildirim.ts";
-import { ayarBirlestir, bosAyar, gorunur, OZELLIKLER, ozellikSaglayicisi, type Ayar, type Ozellik } from "./ayar.ts";
+import { ayarBirlestir, bosAyar, gorunur, OZELLIKLER, ozellikAyari, ozellikSaglayicisi, type Ayar, type Ozellik } from "./ayar.ts";
 import { googleAnahtarlari, oturumuDogrula, type AnahtarBul, type Kimlik } from "./dogrula.ts";
 import { aramaSonucu, istekKur, sonucCoz } from "./ozellikler.ts";
+import { haritaHaberleri, haritaIstegi, yerleriCoz } from "./harita-yer.ts";
 import { makaleCoz, yonlendirmeCoz, type Makale } from "./makale.ts";
 import { aktarimBaglantisi, aktarimBilgisi, aktarimParcasi, paketteAktarimVar, parcaGecerli } from "./aktarim.ts";
 import { akisAdresiGecerli, akisCoz, telegramCoz, telegramKanali, type AkisOgesi } from "./rss.ts";
@@ -19,6 +20,7 @@ import { bosPostaAyar, bosPostaKimlik, postaAyarBirlestir, postaGorunur, postaKi
  * yalnız sağlayıcı anahtarını saklıyor ve isteği iletiyor:
  *   GET  /durum      kişinin kullanabildiği özellikler ve bugün kalan hakkı
  *   POST /calistir   {ozellik, girdi} → {sonuc, kalan}; sonuç kısaltmada metin, öbürlerinde alanlı nesne
+ *   POST /harita-yer {haberler: [{metin, muhabir}]} (en çok 10) → {yerler: [yer|null], kalan}; kısıtlı kişiye kapalı
  *   GET  /ayar       (tam yönetici) ayar, anahtarsız; bugünkü kullanım
  *   PUT  /ayar       (tam yönetici) ayarı yaz
  *   POST /dene       (tam yönetici) {saglayici} kısa deneme çağrısı
@@ -224,6 +226,18 @@ const toplamAnahtari = (g: string, o: string) => `toplam:${g}:${o}`;
 const sayiOku = async (env: Env, k: string) => Number((await env.YZ.get(k)) ?? 0) || 0;
 const IKI_GUN = 2 * 86400;
 
+/*
+ * Haritada okunan haber sayısı, bütün kurumun: asıl sayaç önbellekte. KV bir dakikaya kadar eski değeri verir
+ * (art arda gelen paketler sınırı hiç görmezdi) ve ücretsiz planda günde 1000 yazma var; oraya onda bir yazılır.
+ */
+const haritaSayaci = async (env: Env, d: Bagimlilik, g: string) =>
+  Math.max(Number((await d.onbellek?.get(toplamAnahtari(g, "haritaYer")).catch(() => null)) ?? 0) || 0, await sayiOku(env, toplamAnahtari(g, "haritaYer")));
+const haritaSay = async (env: Env, d: Bagimlilik, g: string, eski: number, ek: number) => {
+  const k = toplamAnahtari(g, "haritaYer");
+  await d.onbellek?.put(k, String(eski + ek), IKI_GUN).catch(() => {});
+  if (!d.onbellek || Math.floor((eski + ek) / 10) > Math.floor(eski / 10)) await env.YZ.put(k, String(eski + ek), { expirationTtl: 30 * 86400 });
+};
+
 /* Okunamazsa nedeni metin olarak döner (Firestore'un durumu ve iletisi): kişi neden tanınmadığını görsün. */
 const kisiOku = async (belge: string, kimlik: Kimlik, env: Env, d: Bagimlilik): Promise<Kisi | string> => {
   const kok = d.firestoreKoku ?? "https://firestore.googleapis.com";
@@ -388,6 +402,12 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
     const ozellikler: Record<string, { kalan: number; sinir: number }> = {};
     for (const o of OZELLIKLER) {
       if (!ozellikSaglayicisi(ayar, o, kisi.birim, kisi.yonetici)) continue;
+      if (o === "haritaYer") {
+        if (kisi.kisitli) continue;
+        const sinir = ozellikAyari(ayar, o)!.gunlukSinir;
+        ozellikler[o] = { sinir, kalan: Math.max(0, sinir - (await haritaSayaci(env, d, bugun))) };
+        continue;
+      }
       const sinir = ayar.ozellikler[o].gunlukSinir;
       ozellikler[o] = { sinir, kalan: Math.max(0, sinir - (await sayiOku(env, kullanimAnahtari(bugun, kisi.kimlik.uid, o)))) };
     }
@@ -416,6 +436,23 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
     const tAnahtar = toplamAnahtari(bugun, ozellik);
     await env.YZ.put(tAnahtar, String((await sayiOku(env, tAnahtar)) + 1), { expirationTtl: 30 * 86400 });
     return yanit({ sonuc, kalan: Math.max(0, sinir - kullanilan - 1) });
+  }
+
+  /* Haberin yeri (harita-yer.ts). Sayaç çağrıdan önce artar: yanıtı bozuk gelen çağrı da ücretli. */
+  if (req.method === "POST" && yol === "/harita-yer") {
+    if (kisi.kisitli) return yanit({ hata: "kapali" }, 403);
+    const saglayici = ozellikSaglayicisi(ayar, "haritaYer", kisi.birim, kisi.yonetici);
+    if (!saglayici) return yanit({ hata: "kapali" }, 403);
+    const l = haritaHaberleri(await req.json().catch(() => null));
+    if (!l) return yanit({ hata: "girdi" }, 400);
+    const o = ozellikAyari(ayar, "haritaYer")!;
+    const n = await haritaSayaci(env, d, bugun);
+    if (n + l.length > o.gunlukSinir) return yanit({ hata: "gunlukSinir", kalan: Math.max(0, o.gunlukSinir - n) }, 429);
+    await haritaSay(env, d, bugun, n, l.length);
+    const s = await cagir(saglayici, haritaIstegi(l, o.yonerge), d.fetch);
+    if (!s.tamam) return yanit({ hata: s.hata, ...(kisi.yonetici && s.ayrinti ? { ayrinti: s.ayrinti } : {}) }, 502);
+    const yerler = yerleriCoz(s.metin, l.length);
+    return yerler ? yanit({ yerler, kalan: Math.max(0, o.gunlukSinir - n - l.length) }) : yanit({ hata: "bos" }, 502);
   }
 
   /*
@@ -896,7 +933,7 @@ const isleIc = async (req: Request, env: Env, d: Bagimlilik, yanit: (g: unknown,
     if (!kisi.yonetici) return yanit({ hata: "yetki" }, 403);
     if (req.method === "GET" && yol === "/ayar") {
       const kullanim: Record<string, number> = {};
-      for (const o of OZELLIKLER) kullanim[o] = await sayiOku(env, toplamAnahtari(bugun, o));
+      for (const o of OZELLIKLER) kullanim[o] = o === "haritaYer" ? await haritaSayaci(env, d, bugun) : await sayiOku(env, toplamAnahtari(bugun, o));
       return yanit({ ...gorunur(ayar), kullanim });
     }
     if (req.method === "PUT" && yol === "/ayar") {
