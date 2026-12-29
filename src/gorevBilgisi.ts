@@ -42,8 +42,8 @@ export const gorevBilgisi = (d: Durum, p: Paket): GorevBilgisi => {
   const plan = planBul(d, p.planId);
   const pb = plan?.basliklar.find((b) => b.id === p.planBaslikId);
   // Planı okuyamayan (muhabir) için onaya giden hareket: başlığın adı ve not orada.
-  const hareket = [...d.hareketler]
-    .reverse()
+  // Hareketler yeniden eskiye: ilk bulunan son giden, not sonradan değişmiş olabilir.
+  const hareket = d.hareketler
     .find((h) => h.tip === "planaMuhabirEklendi" && h.planId === p.planId && h.veri?.pb === p.planBaslikId && (!p.muhabirId || h.veri?.kime === p.muhabirId));
   const planNotu = dolu(pb?.muhabirler.find((m) => m.kisiId === p.muhabirId)?.not) ?? dolu(hareket?.veri?.not as string | undefined);
   const oneri = oneriBul(d, p.oneriId);

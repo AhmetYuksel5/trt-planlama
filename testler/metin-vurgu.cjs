@@ -48,7 +48,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   let d = await oku();
   const kv = d.gelismeler.find((x) => x.id === "g-v").vurgu;
   ok(JSON.stringify(kv.map((x) => [x.t, x.m]).sort()) === JSON.stringify([["kalin", "أول"], ["kirmizi", "أول"], ["sari", "سطر ثان عاجل"]].sort()), "biçimler kayıtta: " + JSON.stringify(kv));
-  const bicim = (l) => l.locator("[data-vurgu]").evaluateAll((e) => e.map((x) => [x.textContent, x.dataset.vurgu, getComputedStyle(x).color, getComputedStyle(x).backgroundColor]));
+  const bicim = (l) => l.locator("[data-vurgu]").evaluateAll((e) => e.map((x) => [x.textContent, x.dataset.vurgu, getComputedStyle(x).color, (getComputedStyle(x).backgroundImage.match(/rgba?\([^)]*\)/) ?? [getComputedStyle(x).backgroundColor])[0]]));
   let bl = await bicim(g);
   ok(bl.some((x) => x[0] === "أول" && x[1] === "kalin kirmizi" && x[2] === "rgb(192, 0, 0)") && bl.some((x) => x[0] === "سطر ثان عاجل" && x[3] === "rgb(255, 255, 0)"), "planda renkli " + JSON.stringify(bl));
 

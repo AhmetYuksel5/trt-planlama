@@ -25,9 +25,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await p.goto("about:blank");
     await p.goto(B + hedef);
     await p.waitForTimeout(1200);
-    // Ekran: haber başlığının üstü bir gövde satırı (14,5px × 1,15), eski 1,30 satır değil.
+    // Ekran: haber başlığının üstü bir gövde satırı (16px × 1,5), eski 1,30 satır değil.
     const ust = await p.locator("article.cikti h3").first().evaluate((x) => parseFloat(getComputedStyle(x).marginTop)).catch(() => NaN);
-    ok(Math.abs(ust - 14.5 * 1.15) < 0.6, `${ad}: ekranda başlık üstü bir satır (${ust}px)`);
+    ok(Math.abs(ust - 16 * 1.5) < 0.6, `${ad}: ekranda başlık üstü bir satır (${ust}px)`);
     // E-posta kopyası.
     await p.getByRole("button", { name: "E-posta için kopyala" }).click();
     await p.waitForTimeout(400);

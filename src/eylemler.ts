@@ -192,7 +192,7 @@ import {
 import { serbestBelgeBul, serbestBelgeKimligi, serbestVarlikKimligi } from "./serbestBelge";
 import type { Islem as SerbestIslem } from "./serbestBag";
 import type { HaftaIslemi } from "./serbestHaftaBag";
-import {
+import { newsdeskteMi,
   adimYapabilir,
   parcaYapabilir,
   uretimYoluBelirleyebilir,
@@ -3623,6 +3623,16 @@ export const yarinPlaniniAc = (): string | null => {
  * Takiplerim'de görünüyor. Onay geri alınıp yeniden verilirse aynı başlık,
  * aynı notla ikinci kez gitmiyor.
  */
+const planaEklendiYaz = (d: Durum, ben: Kisi, plan: NextDayPlan, pbId: string, kisiId: string, not: string, notDurumu?: "yeni" | "kalkti"): Durum => {
+  const pb = plan.basliklar.find((b) => b.id === pbId);
+  if (!pb) return d;
+  return hareketYaz(d, { kisiId: ben.id, tip: "planaMuhabirEklendi", planId: plan.id, veri: { kime: kisiId, muhabir: kisiId, tarih: plan.tarih, baslik: baslikBul(d, pb.baslikId)?.ad ?? "", pb: pbId, ...(not ? { not } : {}), ...(notDurumu ? { notDurumu } : {}) } });
+};
+/** Muhabire bu başlık için giden son not; hiç gitmediyse null. */
+export const gidenMuhabirNotu = (d: Durum, planId: string, pbId: string, kisiId: string): string | null => {
+  const h = d.hareketler.find((x) => x.tip === "planaMuhabirEklendi" && x.planId === planId && x.veri?.pb === pbId && x.veri?.kime === kisiId);
+  return h ? (h.veri?.not ?? "") : null;
+};
 const planMuhabirBildirimleri = (d: Durum, planId: string, ben: Kisi): Durum => {
   const plan = planBul(d, planId);
   if (!plan) return d;
@@ -3633,10 +3643,8 @@ const planMuhabirBildirimleri = (d: Durum, planId: string, ben: Kisi): Durum => 
       for (const m of gelismeMuhabirleri(g)) if (!gidecek.has(`${pb.id}|${m.kisiId}`)) gidecek.set(`${pb.id}|${m.kisiId}`, { kisiId: m.kisiId, pbId: pb.id, not: "" });
   }
   for (const x of gidecek.values()) {
-    const gitti = d.hareketler.some((h) => h.tip === "planaMuhabirEklendi" && h.planId === planId && h.veri?.pb === x.pbId && h.veri?.kime === x.kisiId && (h.veri?.not ?? "") === x.not);
-    if (gitti || x.kisiId === ben.id) continue;
-    const pb = plan.basliklar.find((b) => b.id === x.pbId)!;
-    d = hareketYaz(d, { kisiId: ben.id, tip: "planaMuhabirEklendi", planId, veri: { kime: x.kisiId, muhabir: x.kisiId, tarih: plan.tarih, baslik: baslikBul(d, pb.baslikId)?.ad ?? "", pb: x.pbId, ...(x.not ? { not: x.not } : {}) } });
+    if (gidenMuhabirNotu(d, planId, x.pbId, x.kisiId) === x.not || x.kisiId === ben.id) continue;
+    d = planaEklendiYaz(d, ben, plan, x.pbId, x.kisiId, x.not);
   }
   return d;
 };
@@ -4604,6 +4612,10 @@ export const planMuhabirGuncelle = (ben: Kisi, planId: string, pbId: string, kis
     pbGuncelle(p, pbId, (m) => (m.some((x) => x.kisiId === kisiId) ? m.map((x) => (x.kisiId === kisiId ? { ...x, ...g, onceki: undefined, devir: undefined } : x)) : bagli ? [...m, { ...bagli, ...g }] : m)),
   );
   if ("yer" in g || "saat" in g) yd = gelismelerdenMuhabir(yd, pbId, kisiId, (m) => gmTemiz({ ...m, ...("yer" in g && { yer: g.yer }), ...("saat" in g && { saat: g.saat }) }));
+  // Onaylı planda not hemen gider (kullanıcı): onayla giden bildirim bir kez çalışıyor, sonradan yazılan not planda kalıyordu.
+  const not = g.not?.trim() ?? "";
+  const eskiNot = plan.basliklar.find((b) => b.id === pbId)?.muhabirler.find((m) => m.kisiId === kisiId)?.not?.trim() ?? "";
+  if ("not" in g && (not !== eskiNot || (!!not && gidenMuhabirNotu(d, planId, pbId, kisiId) !== not)) && newsdeskteMi(plan) && kisiId !== ben.id) yd = planaEklendiYaz(yd, ben, plan, pbId, kisiId, not, not ? "yeni" : "kalkti");
   kaydet(yd);
   return true;
 };

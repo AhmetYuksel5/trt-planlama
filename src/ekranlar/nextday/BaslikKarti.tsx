@@ -13,15 +13,15 @@ import { Avatar, HaftalikRozeti, Icerik, OncelikRozeti, PaketDurumRozeti, Pencer
 import { PaketNotlari } from "../../bilesenler/PaketNotlari";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
 import { PaylasMenusu } from "../../bilesenler/Paylas";
-import { gecenSure, saatYaz, useDil } from "../../dil";
+import { gecenSure, saatYaz, useDil, type Anahtar } from "../../dil";
 import { postadakiMukaddimeler, postadakiSluglar, postaTaramaAcik } from "../../postaVideo";
-import { gelismeKaydet, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, paketMetniDuzenlenebilir, paketSil, paketTbcYaz, paketStogaAl, paketStogaAlinabilir, planMuhabirTbc, planBaslikLive, planBaslikCikar, planBaslikTasi, planBaslikYerine, planMuhabir, planMuhabirGuncelle } from "../../eylemler";
+import { gidenMuhabirNotu, gelismeKaydet, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, paketMetniDuzenlenebilir, paketSil, paketTbcYaz, paketStogaAl, paketStogaAlinabilir, planMuhabirTbc, planBaslikLive, planBaslikCikar, planBaslikTasi, planBaslikYerine, planMuhabir, planMuhabirGuncelle } from "../../eylemler";
 import { TBC, bicimEki, paketNotEki, kisiAr, paketMuhabirYeri, paketYeri, satir, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
 import { useBen } from "../../oturum";
 import { vardiyaYaz } from "../../tarih";
 import { useYz } from "../../yz";
-import { baslikBul, kisiBul, ozelIcerikMi, useVeri, type Kisi, type NextDayPlan, type Paket, type PlanBasligi, type Sehir } from "../../veri";
-import { paketSilinebilir, paketTbcDegisebilir, postaGorebilir, yapabilir } from "../../yetki";
+import { baslikBul, getir, kisiBul, ozelIcerikMi, useVeri, type Durum, type Kisi, type NextDayPlan, type Paket, type PlanBasligi, type Sehir } from "../../veri";
+import { newsdeskteMi, paketSilinebilir, paketTbcDegisebilir, postaGorebilir, yapabilir } from "../../yetki";
 import { BagEtiketi, BaglaDugmesi, ProgramKutusu, TeamsKutusu, planBagi } from "./Kutular";
 import { CanliListesi, EkleDugmesi, GelismeListesi, IkonDugme, OncekiDugmesi, oncekiSinif } from "./Bolumler";
 import { BaslikAdiPenceresi, BaslikaKatPenceresi, BaslikOnerileri, PaketKararDugmeleri, PaketOneriBagi, SonGelismelerPenceresi, baslikOnerileri } from "./SatirIslemleri";
@@ -366,8 +366,9 @@ export default function BaslikKarti({
       <Pencere baslik={t("muhabireNot")} alt={kisiAr(kisiBul(v, notKisi))} kapat={() => setNotKisi(null)}>
         <MuhabirNotuFormu
           ilk={muhabirler.find((m) => m.kisiId === notKisi)?.not ?? ""}
+          durum={((not) => (not ? t(notDurumu(v, plan, pb.id, notKisi, not)) : undefined))(muhabirler.find((m) => m.kisiId === notKisi)?.not)}
           kaydet={(not) => {
-            planMuhabirGuncelle(ben, plan.id, pb.id, notKisi, { not: not.trim() || undefined });
+            if (planMuhabirGuncelle(ben, plan.id, pb.id, notKisi, { not: not.trim() || undefined }) && not.trim()) bildir(t(notDurumu(getir(), plan, pb.id, notKisi, not)));
             setNotKisi(null);
           }}
           kapat={() => setNotKisi(null)}
@@ -494,12 +495,16 @@ export function PaketMetniFormu({ ben, paket: p, kapat }: { ben: Kisi; paket: Pa
 }
 
 /* Planlamacının muhabire notu: neyi takip edeceği, işiyle ilgili; plan onaylanınca muhabire gider. */
-export function MuhabirNotuFormu({ ilk, kaydet, kapat }: { ilk: string; kaydet: (not: string) => void; kapat: () => void }) {
+/* Notun nerede olduğu: planlamacı "gitti mi" diye sormasın. Onaylı planda kaydedilen not o an gider. */
+const notDurumu = (d: Durum, plan: NextDayPlan, pbId: string, kisiId: string, not: string): Anahtar =>
+  kisiBul(d, kisiId)?.hesapsiz ? "mnHesapsiz" : gidenMuhabirNotu(d, plan.id, pbId, kisiId) === not.trim() ? "mnGitti" : newsdeskteMi(plan) ? "mnKaydedince" : "mnOnayda";
+export function MuhabirNotuFormu({ ilk, durum, kaydet, kapat }: { ilk: string; durum?: string; kaydet: (not: string) => void; kapat: () => void }) {
   const { t } = useDil();
   const [not, setNot] = useState(ilk);
   return (
     <div className="form">
       <textarea dir="auto" value={not} onChange={(e) => setNot(e.target.value)} aria-label={t("muhabireNot")} data-muhabir-not-metni autoFocus />
+      {durum && <small className="sonuk" data-muhabir-not-durum>{durum}</small>}
       <div className="form-alt">
         <button type="button" className="dugme dugme-ikincil" onClick={kapat}>
           {t("iptal")}

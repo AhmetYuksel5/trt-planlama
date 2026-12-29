@@ -773,7 +773,9 @@
   açılıyordu): öneri penceresinin "Plana eklendi" satırı ve plan etiketi düz yazı
   (`sayfaGorebilir`), bildirim Takiplerim'e, öbür plan bildirimleri ana sayfaya
   (`Hareket.tsx → useHareketKonusu`). Onay geri alınıp yeniden verilince aynı başlık aynı
-  notla ikinci kez gitmez; not değiştiyse yenisi gider.
+  notla ikinci kez gitmez; not değiştiyse yenisi gider. Onaylı planda yazılan, değişen ya da
+  kaldırılan not kaydedildiği an gider (kullanıcı, 29.12.2026; `planMuhabirGuncelle`,
+  `veri.notDurumu`); pencerede notun durumu yazar (gönderildi, onaylanınca gidecek, hesabı yok).
 
 ### Muhabirin plandaki yeri her yerde değişir
 
@@ -975,8 +977,11 @@
     değil, birer boş satırla; önce 1,30 satırdı). Word dosyasında ve e-posta
     kopyasında başlığın (h2, h3, h4) önüne gerçek boş paragraf girer, başlığın
     üst boşluğu yok (`indir.ts → bosSatirlaAyir`; belgenin ilk satırında
-    değil); ekranda ve baskıda bir gövde satırı (`--cikti-bos`, 14,5px ×
-    1,15). Satırlar arasına başka boşluk girmez. Test `testler/bos-satir.cjs`.
+    değil); ekranda ve baskıda bir gövde satırı (`--cikti-bos`, 16px × 1,5: Word
+    1,15'i yazı tipinin kendi satırıyla çarpar, CSS puntoyla; CSS'te 1,15 satırları
+    üst üste bindiriyordu). Ekranda ve baskıda Arapça Noto Sans Arabic, Latin ve rakam
+    Calibri (kullanıcı: noktalar karışıyor, yazılar birbirine giriyor; Calibri'nin
+    Arapçası küçük puntoda birleşiyor); Word ve e-posta Calibri. Test `testler/cikti-okunur.cjs`. Satırlar arasına başka boşluk girmez. Test `testler/bos-satir.cjs`.
 
 - Gelişmeye ULAY+SOT (kullanıcı: başlıklı paket değil, gelişmenin kendisi; `Gelisme.ulaySot`):
   gelişme formunda saatin yanında kutu (`data-gelisme-ulaysot`). Planda, belgede ve çıktıda metnin

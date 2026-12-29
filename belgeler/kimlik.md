@@ -93,7 +93,8 @@ Bunlar düzeltilecek; yeni işte tekrarlanmaz.
 - Arapça başlık: **Noto Kufi Arabic**; Arapça metin: **Noto Naskh Arabic**,
   satır aralığı 1,7.
 - Ölçek (tam puntolar): 12 · 13 · 15 · 17 · 20 · 28.
-- Çıktı ve Word belgesi kurumun kendi yazı tipiyle kalır (Calibri).
+- Word belgesi ve e-posta kurumun kendi yazı tipiyle kalır (Calibri); ekrandaki ve baskıdaki çıktıda Arapça
+  Noto Sans Arabic (küçük puntoda noktalar karışmasın), Latin Calibri.
 
 ### Yüzey ve boşluk
 
