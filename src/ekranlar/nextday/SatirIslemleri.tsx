@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Icerik, Pencere, bildir, icerikAlani, talimatOnce } from "../../bilesenler/Parcalar";
 import { tbcKesinlestir } from "../../bilesenler/GorevlendirmeKarti";
 import { OneriAvatari, OneriKaynagi } from "../../bilesenler/Tablolar";
+import { PaylasMenusu } from "../../bilesenler/Paylas";
 import { YzSonGelismeler, kaynakAdlari } from "../../bilesenler/YzTakip";
 import { useDil } from "../../dil";
 import { baslikDuzenle, canliSonuc, gelismeKaydet, oneriPlandakineBagla, paketDurum, paketReddet, planBaslikBirlestir } from "../../eylemler";
@@ -231,5 +232,24 @@ export function BaslikAdiPenceresi({ ben, pb, kapat }: { ben: Kisi; pb: PlanBasl
         <FormAlt kapat={kapat} devre={!ad.trim()} kaydet={() => baslikDuzenle(ben, pb.baslikId, { ad: ad.trim() }) !== false && kapat()} />
       </div>
     </Pencere>
+  );
+}
+
+/* Başlığın gelişmeleri, paketleri ve canlıları tek metin: WhatsApp, posta, PDF, pano. Kartta ve belgenin şeridinde. */
+export function BaslikPaylas({ pb }: { pb: PlanBasligi }) {
+  const v = useVeri();
+  return (
+    <PaylasMenusu
+      dugmeSinifi="dugme dugme-sade dugme-ikon"
+      dosyaAdi="baslik"
+      icerik={{
+        baslik: baslikBul(v, pb.baslikId)?.ad ?? "",
+        satirlar: [
+          ...v.gelismeler.filter((g) => g.planBaslikId === pb.id).map((g) => [g.yer, g.metin].filter(Boolean).join(" / ")),
+          ...v.paketler.filter((p) => p.planBaslikId === pb.id && p.durum !== "iptal").map((p) => `PKG: ${p.baslik}`),
+          ...v.canliYayinlar.filter((c) => c.planBaslikId === pb.id && !c.ozelId).map((c) => `LIVE: ${[c.konu, c.yer, c.saatGmt && `${c.saatGmt} GMT`].filter(Boolean).join(" · ")}`),
+        ],
+      }}
+    />
   );
 }

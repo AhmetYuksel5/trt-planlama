@@ -13,7 +13,7 @@ import { BelgeSatiri, SatirSeridi } from "../belge/Parcalar";
 import { EkleDugmesi, IkonDugme } from "../nextday/Bolumler";
 import { saatCoz, vardiyaYaz } from "../../tarih";
 import { CanliAlanlari, type CanliFormAlanlari } from "../nextday/Formlar";
-import { BagEtiketi, BaglaDugmesi, type BagDuzeni } from "../nextday/Kutular";
+import { BagEtiketi, Bagla, BaglaDugmesi, haftaBagi, type BagDuzeni } from "../nextday/Kutular";
 import { haftaSuruklenir } from "./haftaSurukle";
 import { GunSecici } from "./Kalem";
 import { NafizeFormu, YENI_DOSYA, nafizeBasligi, nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
@@ -244,7 +244,7 @@ export function GunCanliNafize({ h, tarih, duzen, klasik, dosya }: { h: Haftalik
       : []),
     ...nafizeSatirlari(v, nafizeGorunumu(n)),
   ];
-  const kayit = (id: string, aktarim: boolean, ac: () => void, satirlar: ReactNode[]) =>
+  const kayit = (id: string, aktarim: boolean, ac: () => void, satirlar: ReactNode[], ek?: ReactNode) =>
     klasik ? (
       <div key={id} className="kayit" data-hf-cn={id} data-aktarildi={aktarim || undefined}>
         <div className="kayit-bas">
@@ -264,7 +264,7 @@ export function GunCanliNafize({ h, tarih, duzen, klasik, dosya }: { h: Haftalik
         </div>
       </div>
     ) : (
-      <BelgeSatiri key={id} duzen={!!duzen && yazar && !aktarim} serit={<SatirSeridi duzenle={ac} cikar={() => sil(id)} />}>
+      <BelgeSatiri key={id} duzen={!!duzen && yazar && !aktarim} serit={<SatirSeridi duzenle={ac} ek={ek} cikar={() => sil(id)} />}>
         <div data-hf-cn={id}>
           {satirlar.map((x, i) => (
             <p key={i}>{x}</p>
@@ -285,7 +285,7 @@ export function GunCanliNafize({ h, tarih, duzen, klasik, dosya }: { h: Haftalik
   return (
     <div data-hf-gun-cn={tarih} data-hf-dosya-cn={dosya}>
       {canlilar.length > 0 && altBaslik(ct("مباشر"), "canli")}
-      {canlilar.map((c) => klasik ? <CanliSatiri key={c.id} ben={ben ?? undefined} h={h} c={c} duzenler={yazar} duzenle={() => setAcik({ tur: "canli", mevcut: c })} /> : kayit(c.id, !!c.aktarim, () => setAcik({ tur: "canli", mevcut: c }), [canliMetni(c)]))}
+      {canlilar.map((c) => klasik ? <CanliSatiri key={c.id} ben={ben ?? undefined} h={h} c={c} duzenler={yazar} duzenle={() => setAcik({ tur: "canli", mevcut: c })} /> : kayit(c.id, !!c.aktarim, () => setAcik({ tur: "canli", mevcut: c }), [canliMetni(c)], c.baslikId && yazar && <Bagla bag={haftaBagi(ben ?? undefined, h, tarih, c.baslikId, true)} tur="canli" id={c.id} ad={satir(c.yer, c.konu)} />))}
       {nafizeler.length > 0 && altBaslik(nafizeBasligi(nafizeler.length), "nafize")}
       {nafizeler.map((n) => kayit(n.id, !!n.aktarim, () => setAcik({ tur: "nafize", mevcut: n }), nafizeMetni(n).filter(Boolean) as ReactNode[]))}
       {acik && <AcikPencere h={h} tarih={tarih} acik={acik} kapat={() => setAcik(undefined)} />}

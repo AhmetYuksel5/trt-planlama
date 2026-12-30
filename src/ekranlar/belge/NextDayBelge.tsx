@@ -1,5 +1,6 @@
 import { bagsizMuhabirler, baslikGelismeleri, canliGelismesi, kutuMuhabirleri, teamAnahtari, type BagTuru } from "../../planBag";
-import { GelismeBagDugmesi, ProgramKutusu, TeamsKutusu, planBagi } from "../nextday/Kutular";
+import { BagEtiketi, Bagla, BaglaPenceresi, type BagOgesi, GelismeBagDugmesi, ProgramKutusu, TeamsKutusu, bagIdleri, planBagi } from "../nextday/Kutular";
+import { MuhabirKutusu, notDurumu } from "../nextday/MuhabirKutusu";
 import { OzelGunOzeti, ozelBasligininYayini } from "../OzelGunOzeti";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { BicimliMetin, GelismeSonu, VurguluMetin } from "../../bilesenler/BicimliMetin";
@@ -8,7 +9,7 @@ import { useYz } from "../../yz";
 import { gelismeMasaEtiketi } from "../../masaEtiketi";
 import { MasaEki } from "../nextday/MasaEki";
 import { NafizeBelgede, NafizeEkleDugmesi } from "../nextday/Nafize";
-import { BaslikOnerileriDugmesi, BaslikaKatPenceresi, CanliSonucDugmeleri, PaketKararDugmeleri, PaketOneriBagi, SonGelismelerPenceresi } from "../nextday/SatirIslemleri";
+import { BaslikPaylas, BaslikOnerileriDugmesi, BaslikaKatPenceresi, CanliSonucDugmeleri, PaketKararDugmeleri, PaketOneriBagi, SonGelismelerPenceresi } from "../nextday/SatirIslemleri";
 import { PaketMetniFormu } from "../nextday/BaslikKarti";
 import { OneridenAl } from "../nextday/Formlar";
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
@@ -26,7 +27,6 @@ import GeriAlDugmesi from "../../bilesenler/GeriAl";
 import { YzKisaltSerit } from "../../bilesenler/YzKisalt";
 import { Fragment, useRef, useState, type ReactNode, type Ref } from "react";
 import {
-  LiveKutusu,
   PaketDurumRozeti,
   Pencere,
   MuhabirParcasi,
@@ -55,6 +55,7 @@ import { vardiyaYaz } from "../../tarih";
 import {
   baslikBul,
   gelismeMuhabirleri,
+  getir,
   gelismeProgrami,
   kisiBul,
   ozelIcerikMi,
@@ -105,8 +106,6 @@ import {
   FormAlt,
   GelismeFormu,
   GorevlendirmeFormu,
-  MuhabirSecici,
-  TBC_SECIMI,
   PaketFormu,
 } from "../nextday/Formlar";
 import {
@@ -145,6 +144,7 @@ export type NdPencere =
   | { tur: "gelismeTasi"; gelisme: Gelisme }
   | { tur: "muhabirEkle"; pbId: string; sonra?: string }
   | { tur: "kutu"; pbId: string }
+  | { tur: "bagla"; pbId: string; oge: BagOgesi }
   | { tur: "muhabir"; pbId: string; kisiId: string }
   | { tur: "paket"; pbId: string; mevcut?: Paket; sonra?: string; gelismeId?: string }
   | { tur: "paketMetni"; paket: Paket }
@@ -193,6 +193,7 @@ function HizliEkle({
         ] as [Anahtar, NdPencere][])
       : []),
     ["canliEkle", { tur: "canli", pbId }],
+    ["teamsScheduleEkle", { tur: "kutu", pbId }],
     ...(takipAcik ? ([["yzTakipMetni", { tur: "sonGelismeler", pbId }]] as [Anahtar, NdPencere][]) : []),
   ];
   const ara = yazi.slice(1).trim().toLocaleLowerCase();
@@ -623,6 +624,16 @@ export function NextDayBelgesi({
   );
 
   const bagliCanlilar = (g: Gelisme) => canlilar.filter((x) => !x.ozelId && canliGelismesi([g], x) === g.id);
+  /* Gelişmeye bağlı satıra basınca kendi penceresi: başlıktayken düzenlenen satır bağlanınca kilitlenmiş görünmesin. */
+  const belgeDugmesi = (tikla: () => void, icerik: ReactNode) =>
+    op && ben ? (
+      <button type="button" className="belge-kisi" title={t("duzenle")} onClick={tikla}>
+        {icerik}
+      </button>
+    ) : (
+      icerik
+    );
+  const kutuDugmesi = (pbId: string | undefined, icerik: ReactNode) => (pbId ? belgeDugmesi(() => ac({ tur: "kutu", pbId }), icerik) : icerik);
   /* Gelişmenin altındaki bağlı satır: yalnız düzenlerken sarmalı, çıktı ve Word sade kalır. */
   const bagSatiri = (tur: BagTuru, id: string, g: Gelisme, pbId: string | undefined, icerik: ReactNode) =>
     op && ben ? (
@@ -634,8 +645,14 @@ export function NextDayBelgesi({
     );
   /* Başlığın gelişmeye bağlanmamış ekibi ve Schedule'u, muhabirlerinin altında (gelişmedekiyle aynı biçim). */
   const baslikEkibi = (pb: NextDayPlan["basliklar"][number]) => {
-    const satirEl = (tur: BagTuru, id: string, icerik: ReactNode) => (
-      <BelgeSatiri key={`${tur}${id}`} duzen={op} ozellik={suruklenir(tur, id, pb.id, op && !!ben)} serit={<SatirSeridi duzenle={() => ac({ tur: "kutu", pbId: pb.id })} />}>
+    const bag = planBagi(ben, v, plan, pb, op);
+    const satirEl = (tur: "team" | "program", id: string, ad: string, cikar: () => unknown, icerik: ReactNode) => (
+      <BelgeSatiri
+        key={`${tur}${id}`}
+        duzen={op}
+        ozellik={suruklenir(tur, id, pb.id, op && !!ben)}
+        serit={<SatirSeridi duzenle={() => ac({ tur: "kutu", pbId: pb.id })} ek={<Bagla bag={bag} tur={tur} id={id} ad={ad} ac={(oge) => ac({ tur: "bagla", pbId: pb.id, oge })} />} cikar={sil(cikar)} />}
+      >
         {icerik}
       </BelgeSatiri>
     );
@@ -646,9 +663,12 @@ export function NextDayBelgesi({
             <bdi>TEAMS</bdi>
           </p>
         )}
-        {(pb.teams ?? []).map((x) => satirEl("team", teamAnahtari(x), <Satir>{gelismeTeamAdlari({ teams: [x] }, v)[0]}</Satir>))}
+        {(pb.teams ?? []).map((x) => {
+          const [yazi] = gelismeTeamAdlari({ teams: [x] }, v);
+          return satirEl("team", teamAnahtari(x), yazi, () => bag.kutuYaz({ teams: (pb.teams ?? []).filter((y) => teamAnahtari(y) !== teamAnahtari(x)) }), <Satir>{yazi}</Satir>);
+        })}
         {gelismeProgrami(pb).length > 0 &&
-          satirEl("program", "program", <>
+          satirEl("program", "program", c("schedule"), () => bag.kutuYaz({ program: [] }), <>
             <p className="alt-baslik" data-baslik-schedule>
               <bdi>{c("schedule")}</bdi>
             </p>
@@ -783,7 +803,7 @@ export function NextDayBelgesi({
         {gelismeProgrami(g).length > 0 &&
           bagSatiri("program", "program", g, planBaslikId, <>
             <Satir>
-              <b data-schedule>{c("schedule")}</b>
+              <b data-schedule>{kutuDugmesi(planBaslikId, c("schedule"))}</b>
             </Satir>
             {gelismeProgrami(g).map((x, i) => (
               <Satir key={i} yer={x.saat || undefined}>
@@ -819,7 +839,7 @@ export function NextDayBelgesi({
             <b data-gelisme-teams>TEAMS</b>
           </Satir>
         )}
-        {(g.teams ?? []).map((x) => bagSatiri("team", teamAnahtari(x), g, planBaslikId, <Satir>{gelismeTeamAdlari({ teams: [x] }, v)[0]}</Satir>))}
+        {(g.teams ?? []).map((x) => bagSatiri("team", teamAnahtari(x), g, planBaslikId, <Satir>{kutuDugmesi(planBaslikId, gelismeTeamAdlari({ teams: [x] }, v)[0])}</Satir>))}
         {planBaslikId && bagliCanlilar(g).length > 0 && (
           <Satir>
             <b data-gelisme-live>LIVE</b>
@@ -829,7 +849,7 @@ export function NextDayBelgesi({
           bagliCanlilar(g).map((x) =>
             bagSatiri("canli", x.id, g, planBaslikId,
               <Satir yer={x.yer}>
-                <span data-baslik-canli>{x.konu}</span> / <b>{x.saatGmt ? vardiyaYaz(x.saatGmt) : "TBC"}</b>
+                {belgeDugmesi(() => ac({ tur: "canli", mevcut: x }), <span data-baslik-canli>{x.konu}</span>)} / <b>{x.saatGmt ? vardiyaYaz(x.saatGmt) : "TBC"}</b>
               </Satir>,
             ),
           )}
@@ -888,6 +908,371 @@ export function NextDayBelgesi({
     </section>
   );
 
+  /* Başlıklar bölümü: tek sütunda ve iki sütunda aynı (ayrı yazılınca bir düzende eksik kalıyordu). */
+  const olaylarBolumu = (plan.basliklar.length > 0 || ic) && (
+    <section>
+      <h2 className="kirmizi ortali">{c("ciktiOlaylar")}</h2>
+      {plan.basliklar.map((pb, i) => {
+        const gelismeler = v.gelismeler.filter(
+          (g) => g.planBaslikId === pb.id,
+        );
+        const pkg = paketler.filter(
+          (p) =>
+            p.planBaslikId === pb.id && !gelismeAltinda(p, gelismeler),
+        );
+        // Başlığa bağlı canlı yayın üstteki "مباشر"da ve başlığın altında da; okuyan haberle birlikte görsün.
+        // Özel yayının nafizesi LIVE satırında değil, özetinde yayının biçiminde (OzelGunOzeti; kullanıcı).
+        // Gelişmeye bağlanan muhabir ve canlı o gelişmenin altında; başlıkta tekrar etmez (planBag.ts).
+            const pbMuhabirler = bagsizMuhabirler(gelismeler, pb);
+            const pbCanli = canlilar.filter(
+              (x) => x.planBaslikId === pb.id && !x.ozelId && !canliGelismesi(gelismeler, x),
+            );
+        const pbOzelNafize = canlilar.some((x) => x.planBaslikId === pb.id && x.ozelId);
+        // Çıktıda boş başlık görünmüyor; belgede görünüyor ki içine eklenebilsin.
+        if (
+          !d &&
+          !gelismeler.length &&
+          !pb.muhabirler.length && !pb.teams?.length && !pb.program?.length &&
+          !pb.muhabirTbc &&
+          !pb.live &&
+          !pbCanli.length &&
+          !pbOzelNafize &&
+              // Özel yayının başlığı özetiyle (günün planı, ekip, SCHEDULE) dolu; boş sayılmaz.
+              !ozelBasligininYayini(v, plan, pb.id) &&
+          !pkg.length
+        )
+          return null;
+        const ad = baslikBul(v, pb.baslikId)?.ad ?? "";
+        const cikabilir = !pkg.length;
+        const bag = planBagi(ben, v, plan, pb, op);
+        return (
+          <div
+            key={pb.id}
+            className="cikti-baslik"
+            data-nd-baslik={pb.id}
+            {...paketHedefi(ben, pb.id, undefined, ic)}
+          >
+            <BelgeSatiri
+              duzen={ic}
+              ozellik={suruklenir("baslik", pb.id, pb.id, ic && !!ben)}
+              serit={
+                <SatirSeridi
+                  yukari={yukari(
+                    i,
+                    () =>
+                      ben && planBaslikTasi(ben, plan.id, pb.id, -1),
+                  )}
+                  asagi={asagi(
+                    i,
+                    plan.basliklar.length,
+                    () => ben && planBaslikTasi(ben, plan.id, pb.id, 1),
+                  )}
+                  ekle={() => ac({ tur: "baslikEkle", sonra: pb.id })}
+                  ekleEtiket={t("baslikEkle")} ek={ben && <BaslikSeritEki ben={ben} plan={plan} pb={pb} icerik={ic} />}
+                  cikar={() => {
+                    if (!ben) return;
+                    if (!cikabilir)
+                      return bildir(t("paketliBaslikCikmaz"));
+                    if (confirm(t("baslikCikarilsinMi")))
+                      planBaslikCikar(ben, plan.id, pb.id);
+                  }}
+                  cikarEtiket={t("plandanCikar")}
+                />
+              }
+            >
+              <h3>
+                {ic && ben && <BaslikTutamagi />}
+                {ic && ben && yapabilir(ben, "baslikYonet") ? (
+                  <YerindeMetin
+                    acik
+                    deger={ad}
+                    etiket={t("baslik")}
+                    kaydet={(x) =>
+                      x && baslikDuzenle(ben, pb.baslikId, { ad: x })
+                    }
+                  />
+                ) : (
+                  ad
+                )}
+              </h3>
+            </BelgeSatiri>
+            <OzelGunOzeti plan={plan} pbId={pb.id} duzen={d} />
+            {gelismeler.map((g, j) =>
+              gelismeSatiri(g, j, gelismeler, pb.id),
+            )}
+            <NafizeBelgede plan={plan} pbId={pb.id} duzen={ic} />
+            {pbMuhabirler.length > 0 && (
+              <>
+                <p className="alt-baslik">
+                  {c(
+                    pbMuhabirler.length > 1
+                      ? "ciktiMuhabirler"
+                      : "ciktiMuhabir",
+                  )}
+                </p>
+                {pbMuhabirler.map((m, j) => (
+                  <BelgeSatiri
+                    key={m.kisiId}
+                    duzen={ic}
+                    ozellik={suruklenir("muhabir", m.kisiId, pb.id, ic && !!ben)}
+                    onceki={m.onceki}
+                    serit={
+                      <SatirSeridi
+                        yukari={yukari(
+                          j,
+                          () =>
+                            ben &&
+                            planMuhabirTasi(
+                              ben,
+                              plan.id,
+                              pb.id,
+                              m.kisiId,
+                              -1,
+                            ),
+                        )}
+                        asagi={asagi(
+                          j,
+                          pbMuhabirler.length,
+                          () =>
+                            ben &&
+                            planMuhabirTasi(
+                              ben,
+                              plan.id,
+                              pb.id,
+                              m.kisiId,
+                              1,
+                            ),
+                        )}
+                        ekle={() =>
+                          ac({
+                            tur: "muhabirEkle",
+                            pbId: pb.id,
+                            sonra: m.kisiId,
+                          })
+                        }
+                        ekleEtiket={t("muhabirAta")}
+                        ek={op && <Bagla bag={bag} tur="muhabir" id={m.kisiId} ad={kisiAdi(m.kisiId)} ac={(oge) => ac({ tur: "bagla", pbId: pb.id, oge })} />}
+                        duzenle={() =>
+                          ac({
+                            tur: "muhabir",
+                            pbId: pb.id,
+                            kisiId: m.kisiId,
+                          })
+                        }
+                        onceki={
+                          m.onceki
+                            ? () =>
+                                ben &&
+                                oncekiOnayla(ben, plan.id, {
+                                  muhabir: [pb.id, m.kisiId],
+                                })
+                            : undefined
+                        }
+                        cikar={sil(
+                          () =>
+                            ben &&
+                            planMuhabir(
+                              ben,
+                              plan.id,
+                              pb.id,
+                              m.kisiId,
+                              false,
+                            ),
+                        )}
+                      />
+                    }
+                  >
+                    <Satir
+                      yer={
+                        ic ? (
+                          <YerindeMetin
+                            acik
+                            deger={m.yer ?? ""}
+                            goster={sehir(m.kisiId)}
+                            etiket={t("yer")}
+                            kaydet={(x) =>
+                              ben &&
+                              planMuhabirGuncelle(
+                                ben,
+                                plan.id,
+                                pb.id,
+                                m.kisiId,
+                                { yer: x || undefined },
+                              )
+                            }
+                          />
+                        ) : (
+                          m.yer || sehir(m.kisiId)
+                        )
+                      }
+                    >
+                      {kisiAdi(m.kisiId)}{" "}
+                      {m.saat && <b>{vardiyaYaz(m.saat)}</b>}
+                    </Satir>
+                  </BelgeSatiri>
+                ))}
+              </>
+            )}
+            {!pb.muhabirler.length && pb.muhabirTbc && (
+              <>
+                <p className="alt-baslik">{c("ciktiMuhabir")}</p>
+                <BelgeSatiri
+                  duzen={ic}
+                  serit={
+                    <SatirSeridi
+                      ekle={() =>
+                        ac({ tur: "muhabirEkle", pbId: pb.id })
+                      }
+                      ekleEtiket={t("muhabirAta")}
+                      cikar={() =>
+                        ben &&
+                        planMuhabirTbc(ben, plan.id, pb.id, false)
+                      }
+                    />
+                  }
+                >
+                  <Satir>
+                    <span data-tbc-satir>{TBC}</span>
+                  </Satir>
+                </BelgeSatiri>
+              </>
+            )}
+            {baslikEkibi(pb)}
+            {pbCanli.length > 0 && (
+              <>
+                <p className="alt-baslik">
+                  <bdi>LIVE</bdi>
+                </p>
+                {pbCanli.map((x, i) => (
+                  <BelgeSatiri
+                    key={x.id}
+                    duzen={op}
+                    ozellik={suruklenir("canli", x.id, x.planBaslikId, op && !!ben)}
+                    onceki={x.onceki}
+                    serit={
+                      <SatirSeridi
+                        yukari={yukari(i, canliKomsu(pbCanli, i, -1))}
+                        asagi={asagi(i, pbCanli.length, canliKomsu(pbCanli, i, 1))}
+                        duzenle={() => ac({ tur: "canli", mevcut: x })} ek={<>{!x.ozelId && <Bagla bag={bag} tur="canli" id={x.id} ad={x.konu} ac={(oge) => ac({ tur: "bagla", pbId: pb.id, oge })} />}<OneriyiAc oneriId={x.oneriId} kisa /><CanliSonucDugmeleri ben={ben} canli={x} /></>} onceki={x.onceki ? () => ben && oncekiOnayla(ben, plan.id, { canli: x.id }) : undefined}
+                        cikar={
+                          !x.oneriId ||
+                          (ben && yapabilir(ben, "oneriDegerlendir"))
+                            ? (x.ozelId ? undefined : sil(() => ben && canliSil(ben, x.id)))
+                            : undefined
+                        }
+                      />
+                    }
+                  >
+                    <Satir yer={x.yer}>
+                      <span data-baslik-canli>{x.konu}</span> / <b>{x.saatGmt ? vardiyaYaz(x.saatGmt) : "TBC"}</b>
+                    </Satir>
+                  </BelgeSatiri>
+                ))}
+              </>
+            )}
+            {pb.live && (
+              <BelgeSatiri
+                duzen={ic}
+                serit={
+                  <SatirSeridi
+                    cikar={() =>
+                      ben && planBaslikLive(ben, plan.id, pb.id, false)
+                    }
+                  />
+                }
+              >
+                <Satir>
+                  <b data-live-satir>LIVE</b>
+                </Satir>
+              </BelgeSatiri>
+            )}
+            {/* Kararı verilmemiş paket "PKG PROPOSAL", kabul edilen "PKG" altında (kurumun isteği). */}
+            {pkgGruplari(pkg).map(([ad, grup]) => (
+              <Fragment key={ad}>
+                <p className="alt-baslik" data-pkg-grubu={ad}>
+                  <bdi>{ad}</bdi>
+                </p>
+                {grup.map(paketSatiri(pb.id, grup))}
+              </Fragment>
+            ))}
+            {(ic || op) && (
+              <EkleCubugu>
+                {op && (
+                  <EkleDugmesi
+                    metin={t("gelismeEkle")}
+                    onClick={() =>
+                      ac({
+                        tur: "gelisme",
+                        planBaslikId: pb.id,
+                        sonra: gelismeler.at(-1)?.id,
+                      })
+                    }
+                  />
+                )}
+                {op && <OneridenAl plan={plan} planBaslikId={pb.id} />}
+                {op && takipAcik && (
+                  <span data-nd-son-gelismeler={pb.id}>
+                    <EkleDugmesi metin={t("yzTakipMetni")} onClick={() => ac({ tur: "sonGelismeler", pbId: pb.id })} />
+                  </span>
+                )}
+                {op && <EkleDugmesi metin={t("canliEkle")} onClick={() => ac({ tur: "canli", pbId: pb.id })} />}
+                <NafizeEkleDugmesi plan={plan} planBaslikId={pb.id} />
+                {op && <EkleDugmesi metin={t("teamsScheduleEkle")} onClick={() => ac({ tur: "kutu", pbId: pb.id })} />}
+                {ic && (
+                  <EkleDugmesi
+                    metin={t("muhabirAta")}
+                    onClick={() =>
+                      ac({
+                        tur: "muhabirEkle",
+                        pbId: pb.id,
+                        sonra: pb.muhabirler.at(-1)?.kisiId,
+                      })
+                    }
+                  />
+                )}
+                {ic && (
+                  <EkleDugmesi
+                    metin={t("paketOnerisiEkle")}
+                    onClick={() =>
+                      ac({
+                        tur: "paket",
+                        pbId: pb.id,
+                        sonra: pkg.at(-1)?.id,
+                      })
+                    }
+                  />
+                )}
+              </EkleCubugu>
+            )}
+            {duzen?.hizli && op && (
+              <HizliEkle
+                ben={duzen.ben}
+                plan={plan}
+                pbId={pb.id}
+                sonra={gelismeler.at(-1)?.id}
+                icerik={ic}
+                ac={ac}
+              />
+            )}
+          </div>
+        );
+      })}
+      {ic && (
+        <EkleCubugu>
+          <EkleDugmesi
+            metin={t("baslikEkle")}
+            onClick={() =>
+              ac({
+                tur: "baslikEkle",
+                sonra: plan.basliklar.at(-1)?.id,
+              })
+            }
+          />
+        </EkleCubugu>
+      )}
+    </section>
+  );
+
   return (
     <article
       className={`cikti${sutunlu ? " cikti-sutunlu" : ""}${baski ? ` baski-${baski}` : ""}`}
@@ -916,380 +1301,7 @@ export function NextDayBelgesi({
             <div className="nd-ana">
               {beklenenler.length > 0 && beklenenBolumu}
 
-              {(plan.basliklar.length > 0 || ic) && (
-                <section>
-                  <h2 className="kirmizi ortali">{c("ciktiOlaylar")}</h2>
-                  {plan.basliklar.map((pb, i) => {
-                    const gelismeler = v.gelismeler.filter(
-                      (g) => g.planBaslikId === pb.id,
-                    );
-                    const pkg = paketler.filter(
-                      (p) =>
-                        p.planBaslikId === pb.id &&
-                        !gelismeAltinda(p, gelismeler),
-                    );
-                    // Başlığa bağlı canlı yayın üstteki "مباشر"da ve başlığın altında da; okuyan haberle birlikte görsün.
-                    // Özel yayının nafizesi LIVE satırında değil, özetinde yayının biçiminde (OzelGunOzeti; kullanıcı).
-                    // Gelişmeye bağlanan muhabir ve canlı o gelişmenin altında; başlıkta tekrar etmez (planBag.ts).
-                    const pbMuhabirler = bagsizMuhabirler(gelismeler, pb);
-                    const pbCanli = canlilar.filter(
-                      (x) => x.planBaslikId === pb.id && !x.ozelId && !canliGelismesi(gelismeler, x),
-                    );
-                    const pbOzelNafize = canlilar.some((x) => x.planBaslikId === pb.id && x.ozelId);
-                    // Çıktıda boş başlık görünmüyor; belgede görünüyor ki içine eklenebilsin.
-                    if (
-                      !d &&
-                      !gelismeler.length &&
-                      !pb.muhabirler.length && !pb.teams?.length && !pb.program?.length &&
-                      !pb.muhabirTbc &&
-                      !pb.live &&
-                      !pbCanli.length &&
-                      !pbOzelNafize &&
-                      // Özel yayının başlığı özetiyle (günün planı, ekip, SCHEDULE) dolu; boş sayılmaz.
-                      !ozelBasligininYayini(v, plan, pb.id) &&
-                      !pkg.length
-                    )
-                      return null;
-                    const ad = baslikBul(v, pb.baslikId)?.ad ?? "";
-                    const cikabilir = !pkg.length;
-                    return (
-                      <div
-                        key={pb.id}
-                        className="cikti-baslik"
-                        data-nd-baslik={pb.id}
-                        {...paketHedefi(ben, pb.id, undefined, ic)}
-                      >
-                        <BelgeSatiri
-                          duzen={ic}
-                          ozellik={suruklenir("baslik", pb.id, pb.id, ic && !!ben)}
-                          serit={
-                            <SatirSeridi
-                              yukari={yukari(
-                                i,
-                                () =>
-                                  ben &&
-                                  planBaslikTasi(ben, plan.id, pb.id, -1),
-                              )}
-                              asagi={asagi(
-                                i,
-                                plan.basliklar.length,
-                                () =>
-                                  ben && planBaslikTasi(ben, plan.id, pb.id, 1),
-                              )}
-                              ekle={() =>
-                                ac({ tur: "baslikEkle", sonra: pb.id })
-                              }
-                              ekleEtiket={t("baslikEkle")} ek={ben && <BaslikSeritEki ben={ben} plan={plan} pb={pb} icerik={ic} />}
-                              cikar={() => {
-                                if (!ben) return;
-                                if (!cikabilir)
-                                  return bildir(t("paketliBaslikCikmaz"));
-                                if (confirm(t("baslikCikarilsinMi")))
-                                  planBaslikCikar(ben, plan.id, pb.id);
-                              }}
-                              cikarEtiket={t("plandanCikar")}
-                            />
-                          }
-                        >
-                          <h3>
-                            {ic && ben && <BaslikTutamagi />}
-                            {ic && ben && yapabilir(ben, "baslikYonet") ? (
-                              <YerindeMetin
-                                acik
-                                deger={ad}
-                                etiket={t("baslik")}
-                                kaydet={(x) =>
-                                  x &&
-                                  baslikDuzenle(ben, pb.baslikId, { ad: x })
-                                }
-                              />
-                            ) : (
-                              ad
-                            )}
-                          </h3>
-                        </BelgeSatiri>
-                        {/* Özel yayının başlığında Weekly'deki gibi "ŞEHİR / günün planı" ve ekip (kullanıcı). */}
-                        <OzelGunOzeti plan={plan} pbId={pb.id} duzen={d} />
-                        {gelismeler.map((g, j) =>
-                          gelismeSatiri(g, j, gelismeler, pb.id),
-                        )}
-                        <NafizeBelgede plan={plan} pbId={pb.id} duzen={ic} />
-                        {pbMuhabirler.length > 0 && (
-                          <>
-                            <p className="alt-baslik">
-                              {c(
-                                pbMuhabirler.length > 1
-                                  ? "ciktiMuhabirler"
-                                  : "ciktiMuhabir",
-                              )}
-                            </p>
-                            {pbMuhabirler.map((m, j) => (
-                              <BelgeSatiri
-                                key={m.kisiId}
-                                duzen={ic}
-                                ozellik={suruklenir("muhabir", m.kisiId, pb.id, ic && !!ben)}
-                                onceki={m.onceki}
-                                serit={
-                                  <SatirSeridi
-                                    yukari={yukari(
-                                      j,
-                                      () =>
-                                        ben &&
-                                        planMuhabirTasi(
-                                          ben,
-                                          plan.id,
-                                          pb.id,
-                                          m.kisiId,
-                                          -1,
-                                        ),
-                                    )}
-                                    asagi={asagi(
-                                      j,
-                                      pbMuhabirler.length,
-                                      () =>
-                                        ben &&
-                                        planMuhabirTasi(
-                                          ben,
-                                          plan.id,
-                                          pb.id,
-                                          m.kisiId,
-                                          1,
-                                        ),
-                                    )}
-                                    ekle={() =>
-                                      ac({
-                                        tur: "muhabirEkle",
-                                        pbId: pb.id,
-                                        sonra: m.kisiId,
-                                      })
-                                    }
-                                    ekleEtiket={t("muhabirAta")}
-                                    duzenle={() =>
-                                      ac({
-                                        tur: "muhabir",
-                                        pbId: pb.id,
-                                        kisiId: m.kisiId,
-                                      })
-                                    }
-                                    onceki={
-                                      m.onceki
-                                        ? () =>
-                                            ben &&
-                                            oncekiOnayla(ben, plan.id, {
-                                              muhabir: [pb.id, m.kisiId],
-                                            })
-                                        : undefined
-                                    }
-                                    cikar={sil(
-                                      () =>
-                                        ben &&
-                                        planMuhabir(
-                                          ben,
-                                          plan.id,
-                                          pb.id,
-                                          m.kisiId,
-                                          false,
-                                        ),
-                                    )}
-                                  />
-                                }
-                              >
-                                <Satir
-                                  yer={
-                                    ic ? (
-                                      <YerindeMetin
-                                        acik
-                                        deger={m.yer ?? ""}
-                                        goster={sehir(m.kisiId)}
-                                        etiket={t("yer")}
-                                        kaydet={(x) =>
-                                          ben &&
-                                          planMuhabirGuncelle(
-                                            ben,
-                                            plan.id,
-                                            pb.id,
-                                            m.kisiId,
-                                            { yer: x || undefined },
-                                          )
-                                        }
-                                      />
-                                    ) : (
-                                      m.yer || sehir(m.kisiId)
-                                    )
-                                  }
-                                >
-                                  {kisiAdi(m.kisiId)}{" "}
-                                  {m.saat && <b>{vardiyaYaz(m.saat)}</b>}
-                                </Satir>
-                              </BelgeSatiri>
-                            ))}
-                          </>
-                        )}
-                        {!pb.muhabirler.length && pb.muhabirTbc && (
-                          <>
-                            <p className="alt-baslik">{c("ciktiMuhabir")}</p>
-                            <BelgeSatiri
-                              duzen={ic}
-                              serit={
-                                <SatirSeridi
-                                  ekle={() =>
-                                    ac({ tur: "muhabirEkle", pbId: pb.id })
-                                  }
-                                  ekleEtiket={t("muhabirAta")}
-                                  cikar={() =>
-                                    ben &&
-                                    planMuhabirTbc(ben, plan.id, pb.id, false)
-                                  }
-                                />
-                              }
-                            >
-                              <Satir>
-                                <span data-tbc-satir>{TBC}</span>
-                              </Satir>
-                            </BelgeSatiri>
-                          </>
-                        )}
-                        {baslikEkibi(pb)}
-                        {pbCanli.length > 0 && (
-                          <>
-                            <p className="alt-baslik">
-                              <bdi>LIVE</bdi>
-                            </p>
-                            {pbCanli.map((x, i) => (
-                              <BelgeSatiri
-                                key={x.id}
-                                duzen={op}
-                                ozellik={suruklenir("canli", x.id, x.planBaslikId, op && !!ben)}
-                                onceki={x.onceki}
-                                serit={
-                                  <SatirSeridi
-                                    yukari={yukari(i, canliKomsu(pbCanli, i, -1))}
-                                    asagi={asagi(i, pbCanli.length, canliKomsu(pbCanli, i, 1))}
-                                    duzenle={() =>
-                                      ac({ tur: "canli", mevcut: x })
-                                    }
-                                    ek={<><OneriyiAc oneriId={x.oneriId} kisa /><CanliSonucDugmeleri ben={ben} canli={x} /></>}
-                                    onceki={x.onceki ? () => ben && oncekiOnayla(ben, plan.id, { canli: x.id }) : undefined}
-                                    cikar={
-                                      !x.oneriId ||
-                                      (ben &&
-                                        yapabilir(ben, "oneriDegerlendir"))
-                                        ? (x.ozelId ? undefined : sil(() => ben && canliSil(ben, x.id)))
-                                        : undefined
-                                    }
-                                  />
-                                }
-                              >
-                                <Satir yer={x.yer}>
-                                  <span data-baslik-canli>{x.konu}</span> / <b>{x.saatGmt ? vardiyaYaz(x.saatGmt) : "TBC"}</b>
-                                </Satir>
-                              </BelgeSatiri>
-                            ))}
-                          </>
-                        )}
-                        {pb.live && (
-                          <BelgeSatiri
-                            duzen={ic}
-                            serit={
-                              <SatirSeridi
-                                cikar={() =>
-                                  ben &&
-                                  planBaslikLive(ben, plan.id, pb.id, false)
-                                }
-                              />
-                            }
-                          >
-                            <Satir>
-                              <b data-live-satir>LIVE</b>
-                            </Satir>
-                          </BelgeSatiri>
-                        )}
-                        {/* Kararı verilmemiş paket "PKG PROPOSAL", kabul edilen "PKG" altında (kurumun isteği). */}
-                        {pkgGruplari(pkg).map(([ad, grup]) => (
-                          <Fragment key={ad}>
-                            <p className="alt-baslik" data-pkg-grubu={ad}>
-                              <bdi>{ad}</bdi>
-                            </p>
-                            {grup.map(paketSatiri(pb.id, grup))}
-                          </Fragment>
-                        ))}
-                        {(ic || op) && (
-                          <EkleCubugu>
-                            {op && (
-                              <EkleDugmesi
-                                metin={t("gelismeEkle")}
-                                onClick={() =>
-                                  ac({
-                                    tur: "gelisme",
-                                    planBaslikId: pb.id,
-                                    sonra: gelismeler.at(-1)?.id,
-                                  })
-                                }
-                              />
-                            )}
-                            {op && <OneridenAl plan={plan} planBaslikId={pb.id} />}
-                        {op && takipAcik && (
-                          <span data-nd-son-gelismeler={pb.id}>
-                            <EkleDugmesi metin={t("yzTakipMetni")} onClick={() => ac({ tur: "sonGelismeler", pbId: pb.id })} />
-                          </span>
-                        )}
-                            {op && <EkleDugmesi metin={t("canliEkle")} onClick={() => ac({ tur: "canli", pbId: pb.id })} />}
-<NafizeEkleDugmesi plan={plan} planBaslikId={pb.id} />
-{op && <EkleDugmesi metin={t("teamsScheduleEkle")} onClick={() => ac({ tur: "kutu", pbId: pb.id })} />}
-                            {ic && (
-                              <EkleDugmesi
-                                metin={t("muhabirAta")}
-                                onClick={() =>
-                                  ac({
-                                    tur: "muhabirEkle",
-                                    pbId: pb.id,
-                                    sonra: pb.muhabirler.at(-1)?.kisiId,
-                                  })
-                                }
-                              />
-                            )}
-                            {ic && (
-                              <EkleDugmesi
-                                metin={t("paketOnerisiEkle")}
-                                onClick={() =>
-                                  ac({
-                                    tur: "paket",
-                                    pbId: pb.id,
-                                    sonra: pkg.at(-1)?.id,
-                                  })
-                                }
-                              />
-                            )}
-                          </EkleCubugu>
-                        )}
-                        {duzen?.hizli && op && (
-                          <HizliEkle
-                            ben={duzen.ben}
-                            plan={plan}
-                            pbId={pb.id}
-                            sonra={gelismeler.at(-1)?.id}
-                            icerik={ic}
-                            ac={ac}
-                          />
-                        )}
-                      </div>
-                    );
-                  })}
-                  {ic && (
-                    <EkleCubugu>
-                      <EkleDugmesi
-                        metin={t("baslikEkle")}
-                        onClick={() =>
-                          ac({
-                            tur: "baslikEkle",
-                            sonra: plan.basliklar.at(-1)?.id,
-                          })
-                        }
-                      />
-                    </EkleCubugu>
-                  )}
-                </section>
-              )}
+              {olaylarBolumu}
             </div>
             <aside className="nd-yan">
               {(plan.ekip.length > 0 || ic) && (
@@ -1819,367 +1831,7 @@ export function NextDayBelgesi({
 
           {beklenenler.length > 0 && beklenenBolumu}
 
-          {(plan.basliklar.length > 0 || ic) && (
-            <section>
-              <h2 className="kirmizi ortali">{c("ciktiOlaylar")}</h2>
-              {plan.basliklar.map((pb, i) => {
-                const gelismeler = v.gelismeler.filter(
-                  (g) => g.planBaslikId === pb.id,
-                );
-                const pkg = paketler.filter(
-                  (p) =>
-                    p.planBaslikId === pb.id && !gelismeAltinda(p, gelismeler),
-                );
-                // Başlığa bağlı canlı yayın üstteki "مباشر"da ve başlığın altında da; okuyan haberle birlikte görsün.
-                // Özel yayının nafizesi LIVE satırında değil, özetinde yayının biçiminde (OzelGunOzeti; kullanıcı).
-                // Gelişmeye bağlanan muhabir ve canlı o gelişmenin altında; başlıkta tekrar etmez (planBag.ts).
-                    const pbMuhabirler = bagsizMuhabirler(gelismeler, pb);
-                    const pbCanli = canlilar.filter(
-                      (x) => x.planBaslikId === pb.id && !x.ozelId && !canliGelismesi(gelismeler, x),
-                    );
-                const pbOzelNafize = canlilar.some((x) => x.planBaslikId === pb.id && x.ozelId);
-                // Çıktıda boş başlık görünmüyor; belgede görünüyor ki içine eklenebilsin.
-                if (
-                  !d &&
-                  !gelismeler.length &&
-                  !pb.muhabirler.length && !pb.teams?.length && !pb.program?.length &&
-                  !pb.muhabirTbc &&
-                  !pb.live &&
-                  !pbCanli.length &&
-                  !pbOzelNafize &&
-                      // Özel yayının başlığı özetiyle (günün planı, ekip, SCHEDULE) dolu; boş sayılmaz.
-                      !ozelBasligininYayini(v, plan, pb.id) &&
-                  !pkg.length
-                )
-                  return null;
-                const ad = baslikBul(v, pb.baslikId)?.ad ?? "";
-                const cikabilir = !pkg.length;
-                return (
-                  <div
-                    key={pb.id}
-                    className="cikti-baslik"
-                    data-nd-baslik={pb.id}
-                    {...paketHedefi(ben, pb.id, undefined, ic)}
-                  >
-                    <BelgeSatiri
-                      duzen={ic}
-                      ozellik={suruklenir("baslik", pb.id, pb.id, ic && !!ben)}
-                      serit={
-                        <SatirSeridi
-                          yukari={yukari(
-                            i,
-                            () =>
-                              ben && planBaslikTasi(ben, plan.id, pb.id, -1),
-                          )}
-                          asagi={asagi(
-                            i,
-                            plan.basliklar.length,
-                            () => ben && planBaslikTasi(ben, plan.id, pb.id, 1),
-                          )}
-                          ekle={() => ac({ tur: "baslikEkle", sonra: pb.id })}
-                          ekleEtiket={t("baslikEkle")} ek={ben && <BaslikSeritEki ben={ben} plan={plan} pb={pb} icerik={ic} />}
-                          cikar={() => {
-                            if (!ben) return;
-                            if (!cikabilir)
-                              return bildir(t("paketliBaslikCikmaz"));
-                            if (confirm(t("baslikCikarilsinMi")))
-                              planBaslikCikar(ben, plan.id, pb.id);
-                          }}
-                          cikarEtiket={t("plandanCikar")}
-                        />
-                      }
-                    >
-                      <h3>
-                        {ic && ben && <BaslikTutamagi />}
-                        {ic && ben && yapabilir(ben, "baslikYonet") ? (
-                          <YerindeMetin
-                            acik
-                            deger={ad}
-                            etiket={t("baslik")}
-                            kaydet={(x) =>
-                              x && baslikDuzenle(ben, pb.baslikId, { ad: x })
-                            }
-                          />
-                        ) : (
-                          ad
-                        )}
-                      </h3>
-                    </BelgeSatiri>
-                    <OzelGunOzeti plan={plan} pbId={pb.id} duzen={d} />
-                    {gelismeler.map((g, j) =>
-                      gelismeSatiri(g, j, gelismeler, pb.id),
-                    )}
-                    <NafizeBelgede plan={plan} pbId={pb.id} duzen={ic} />
-                    {pbMuhabirler.length > 0 && (
-                      <>
-                        <p className="alt-baslik">
-                          {c(
-                            pbMuhabirler.length > 1
-                              ? "ciktiMuhabirler"
-                              : "ciktiMuhabir",
-                          )}
-                        </p>
-                        {pbMuhabirler.map((m, j) => (
-                          <BelgeSatiri
-                            key={m.kisiId}
-                            duzen={ic}
-                            ozellik={suruklenir("muhabir", m.kisiId, pb.id, ic && !!ben)}
-                            onceki={m.onceki}
-                            serit={
-                              <SatirSeridi
-                                yukari={yukari(
-                                  j,
-                                  () =>
-                                    ben &&
-                                    planMuhabirTasi(
-                                      ben,
-                                      plan.id,
-                                      pb.id,
-                                      m.kisiId,
-                                      -1,
-                                    ),
-                                )}
-                                asagi={asagi(
-                                  j,
-                                  pbMuhabirler.length,
-                                  () =>
-                                    ben &&
-                                    planMuhabirTasi(
-                                      ben,
-                                      plan.id,
-                                      pb.id,
-                                      m.kisiId,
-                                      1,
-                                    ),
-                                )}
-                                ekle={() =>
-                                  ac({
-                                    tur: "muhabirEkle",
-                                    pbId: pb.id,
-                                    sonra: m.kisiId,
-                                  })
-                                }
-                                ekleEtiket={t("muhabirAta")}
-                                duzenle={() =>
-                                  ac({
-                                    tur: "muhabir",
-                                    pbId: pb.id,
-                                    kisiId: m.kisiId,
-                                  })
-                                }
-                                onceki={
-                                  m.onceki
-                                    ? () =>
-                                        ben &&
-                                        oncekiOnayla(ben, plan.id, {
-                                          muhabir: [pb.id, m.kisiId],
-                                        })
-                                    : undefined
-                                }
-                                cikar={sil(
-                                  () =>
-                                    ben &&
-                                    planMuhabir(
-                                      ben,
-                                      plan.id,
-                                      pb.id,
-                                      m.kisiId,
-                                      false,
-                                    ),
-                                )}
-                              />
-                            }
-                          >
-                            <Satir
-                              yer={
-                                ic ? (
-                                  <YerindeMetin
-                                    acik
-                                    deger={m.yer ?? ""}
-                                    goster={sehir(m.kisiId)}
-                                    etiket={t("yer")}
-                                    kaydet={(x) =>
-                                      ben &&
-                                      planMuhabirGuncelle(
-                                        ben,
-                                        plan.id,
-                                        pb.id,
-                                        m.kisiId,
-                                        { yer: x || undefined },
-                                      )
-                                    }
-                                  />
-                                ) : (
-                                  m.yer || sehir(m.kisiId)
-                                )
-                              }
-                            >
-                              {kisiAdi(m.kisiId)}{" "}
-                              {m.saat && <b>{vardiyaYaz(m.saat)}</b>}
-                            </Satir>
-                          </BelgeSatiri>
-                        ))}
-                      </>
-                    )}
-                    {!pb.muhabirler.length && pb.muhabirTbc && (
-                      <>
-                        <p className="alt-baslik">{c("ciktiMuhabir")}</p>
-                        <BelgeSatiri
-                          duzen={ic}
-                          serit={
-                            <SatirSeridi
-                              ekle={() =>
-                                ac({ tur: "muhabirEkle", pbId: pb.id })
-                              }
-                              ekleEtiket={t("muhabirAta")}
-                              cikar={() =>
-                                ben &&
-                                planMuhabirTbc(ben, plan.id, pb.id, false)
-                              }
-                            />
-                          }
-                        >
-                          <Satir>
-                            <span data-tbc-satir>{TBC}</span>
-                          </Satir>
-                        </BelgeSatiri>
-                      </>
-                    )}
-                    {baslikEkibi(pb)}
-                    {pbCanli.length > 0 && (
-                      <>
-                        <p className="alt-baslik">
-                          <bdi>LIVE</bdi>
-                        </p>
-                        {pbCanli.map((x, i) => (
-                          <BelgeSatiri
-                            key={x.id}
-                            duzen={op}
-                            ozellik={suruklenir("canli", x.id, x.planBaslikId, op && !!ben)}
-                            onceki={x.onceki}
-                            serit={
-                              <SatirSeridi
-                                yukari={yukari(i, canliKomsu(pbCanli, i, -1))}
-                                asagi={asagi(i, pbCanli.length, canliKomsu(pbCanli, i, 1))}
-                                duzenle={() => ac({ tur: "canli", mevcut: x })} ek={<><OneriyiAc oneriId={x.oneriId} kisa /><CanliSonucDugmeleri ben={ben} canli={x} /></>} onceki={x.onceki ? () => ben && oncekiOnayla(ben, plan.id, { canli: x.id }) : undefined}
-                                cikar={
-                                  !x.oneriId ||
-                                  (ben && yapabilir(ben, "oneriDegerlendir"))
-                                    ? (x.ozelId ? undefined : sil(() => ben && canliSil(ben, x.id)))
-                                    : undefined
-                                }
-                              />
-                            }
-                          >
-                            <Satir yer={x.yer}>
-                              <span data-baslik-canli>{x.konu}</span> / <b>{x.saatGmt ? vardiyaYaz(x.saatGmt) : "TBC"}</b>
-                            </Satir>
-                          </BelgeSatiri>
-                        ))}
-                      </>
-                    )}
-                    {pb.live && (
-                      <BelgeSatiri
-                        duzen={ic}
-                        serit={
-                          <SatirSeridi
-                            cikar={() =>
-                              ben && planBaslikLive(ben, plan.id, pb.id, false)
-                            }
-                          />
-                        }
-                      >
-                        <Satir>
-                          <b data-live-satir>LIVE</b>
-                        </Satir>
-                      </BelgeSatiri>
-                    )}
-                    {/* Kararı verilmemiş paket "PKG PROPOSAL", kabul edilen "PKG" altında (kurumun isteği). */}
-                    {pkgGruplari(pkg).map(([ad, grup]) => (
-                      <Fragment key={ad}>
-                        <p className="alt-baslik" data-pkg-grubu={ad}>
-                          <bdi>{ad}</bdi>
-                        </p>
-                        {grup.map(paketSatiri(pb.id, grup))}
-                      </Fragment>
-                    ))}
-                    {(ic || op) && (
-                      <EkleCubugu>
-                        {op && (
-                          <EkleDugmesi
-                            metin={t("gelismeEkle")}
-                            onClick={() =>
-                              ac({
-                                tur: "gelisme",
-                                planBaslikId: pb.id,
-                                sonra: gelismeler.at(-1)?.id,
-                              })
-                            }
-                          />
-                        )}
-                        {op && <OneridenAl plan={plan} planBaslikId={pb.id} />}
-                        {op && takipAcik && (
-                          <span data-nd-son-gelismeler={pb.id}>
-                            <EkleDugmesi metin={t("yzTakipMetni")} onClick={() => ac({ tur: "sonGelismeler", pbId: pb.id })} />
-                          </span>
-                        )}
-                        {op && <EkleDugmesi metin={t("canliEkle")} onClick={() => ac({ tur: "canli", pbId: pb.id })} />}
-<NafizeEkleDugmesi plan={plan} planBaslikId={pb.id} />
-{op && <EkleDugmesi metin={t("teamsScheduleEkle")} onClick={() => ac({ tur: "kutu", pbId: pb.id })} />}
-                        {ic && (
-                          <EkleDugmesi
-                            metin={t("muhabirAta")}
-                            onClick={() =>
-                              ac({
-                                tur: "muhabirEkle",
-                                pbId: pb.id,
-                                sonra: pb.muhabirler.at(-1)?.kisiId,
-                              })
-                            }
-                          />
-                        )}
-                        {ic && (
-                          <EkleDugmesi
-                            metin={t("paketOnerisiEkle")}
-                            onClick={() =>
-                              ac({
-                                tur: "paket",
-                                pbId: pb.id,
-                                sonra: pkg.at(-1)?.id,
-                              })
-                            }
-                          />
-                        )}
-                      </EkleCubugu>
-                    )}
-                    {duzen?.hizli && op && (
-                      <HizliEkle
-                        ben={duzen.ben}
-                        plan={plan}
-                        pbId={pb.id}
-                        sonra={gelismeler.at(-1)?.id}
-                        icerik={ic}
-                        ac={ac}
-                      />
-                    )}
-                  </div>
-                );
-              })}
-              {ic && (
-                <EkleCubugu>
-                  <EkleDugmesi
-                    metin={t("baslikEkle")}
-                    onClick={() =>
-                      ac({
-                        tur: "baslikEkle",
-                        sonra: plan.basliklar.at(-1)?.id,
-                      })
-                    }
-                  />
-                </EkleCubugu>
-              )}
-            </section>
-          )}
+          {olaylarBolumu}
 
           {!takipSonda && takipBolumu}
         </>
@@ -2241,6 +1893,7 @@ function BaslikSeritEki({ ben, plan, pb, icerik }: { ben: Kisi; plan: NextDayPla
         </span>
       )}
       {icerik && takipAcik && <IkonDugme ikon={<Search size={15} />} etiket={t("yzTakipMetni")} onClick={() => setTakip(true)} />}
+      <BaslikPaylas pb={pb} />
       {kat && <BaslikaKatPenceresi ben={ben} plan={plan} pb={pb} kapat={() => setKat(false)} />}
       {takip && <SonGelismelerPenceresi ben={ben} plan={plan} pb={pb} kapat={() => setTakip(false)} />}
     </>
@@ -2379,9 +2032,16 @@ function MuhabirAyari({
     yer: m?.yer ?? "",
     not: m?.not ?? "",
   });
-  if (!m) return null;
+  if (!m || !pb) return null;
+  const bag = planBagi(ben, v, plan, pb, planOperasyonDuzenler(ben, plan));
   return (
     <div className="form">
+      {bag.gelismeler.length > 0 && (
+        <div className="satir muhabir-bagi" data-muhabir-bagi={kisiId}>
+          <Bagla bag={bag} tur="muhabir" id={kisiId} ad={kisiAr(kisiBul(v, kisiId))} yazili />
+          <BagEtiketi bag={bag} idler={bagIdleri(bag, "muhabir", kisiId)} />
+        </div>
+      )}
       <div className="satir">
         <label>
           {t("canliSaati")}
@@ -2408,17 +2068,21 @@ function MuhabirAyari({
           value={f.not}
           onChange={(e) => setF({ ...f, not: e.target.value })}
         />
+        {m.not && <small className="sonuk" data-muhabir-not-durum>{t(notDurumu(v, plan, pbId, kisiId, m.not))}</small>}
       </label>
       <FormAlt
         kapat={kapat}
-        kaydet={() =>
-          planMuhabirGuncelle(ben, plan.id, pbId, kisiId, {
-            saat: f.saat || undefined,
-            yer: f.yer.trim() || undefined,
-            not: f.not.trim() || undefined,
-          }) && kapat()
-        }
+        kaydet={() => {
+          const not = f.not.trim();
+          if (!planMuhabirGuncelle(ben, plan.id, pbId, kisiId, { saat: f.saat || undefined, yer: f.yer.trim() || undefined, not: not || undefined })) return;
+          if (not && not !== (m.not ?? "").trim()) bildir(t(notDurumu(getir(), plan, pbId, kisiId, not)));
+          kapat();
+        }}
       />
+      {/* Gelişmeye bağlı muhabirin başlıkta satırı yok: çıkarmanın yeri burası da. */}
+      <button type="button" className="dugme dugme-sade dugme-kucuk kotu-yazi" onClick={() => planMuhabir(ben, plan.id, pbId, kisiId, false) && kapat()} data-muhabir-cikar>
+        <Trash2 size={15} /> {t("cikar")}
+      </button>
     </div>
   );
 }
@@ -2531,23 +2195,26 @@ export function NdPencereIcerik({
           kapat={kapat}
         />,
       );
-    case "muhabirEkle":
+    case "muhabirEkle": {
+      // Plan ekranının muhabir kutusu, aynısı: atanan hemen listede, bağı, yeri, saati ve notuyla.
+      const pb = plan.basliklar.find((b) => b.id === p.pbId);
+      if (!pb) return null;
       return pencere(
         t("muhabirAta"),
-        <div className="form">
-          <MuhabirSecici
-            tbc={!plan.basliklar.find((b) => b.id === p.pbId)?.muhabirler.length}
-            deger={plan.basliklar.find((b) => b.id === p.pbId)?.muhabirTbc ? TBC_SECIMI : ""}
-            degistir={(id) =>
-              (id === TBC_SECIMI || !id ? planMuhabirTbc(ben, plan.id, p.pbId, !!id) : planMuhabir(ben, plan.id, p.pbId, id, true, p.sonra)) && kapat()
-            }
-          />
-          <LiveKutusu
-            secili={!!plan.basliklar.find((b) => b.id === p.pbId)?.live}
-            degistir={(x) => planBaslikLive(ben, plan.id, p.pbId, x) && kapat()}
-          />
-        </div>,
+        <>
+          <MuhabirKutusu plan={plan} pb={pb} icerik={planIcerikDuzenler(ben, plan)} bag={planBagi(ben, v, plan, pb, planOperasyonDuzenler(ben, plan))} pencerede sonra={p.sonra} />
+          <div className="form-alt">
+            <button type="button" className="dugme" onClick={kapat} data-muhabir-tamam>
+              {t("bagTamam")}
+            </button>
+          </div>
+        </>,
       );
+    }
+    case "bagla": {
+      const bag = planBagi(ben, v, plan, plan.basliklar.find((b) => b.id === p.pbId), true);
+      return <BaglaPenceresi bag={bag} {...p.oge} idler={bagIdleri(bag, p.oge.tur, p.oge.id)} kapat={kapat} />;
+    }
     case "kutu": {
       // Başlığın ekibi ve Schedule'u: plan ekranının kutuları (nextday/Kutular.tsx).
       const bag = planBagi(ben, v, plan, plan.basliklar.find((b) => b.id === p.pbId), true);

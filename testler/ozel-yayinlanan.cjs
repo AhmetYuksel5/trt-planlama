@@ -34,6 +34,8 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok((await p.locator('[data-ozel-yayinlananlar] .alan-etiket').innerText()).includes("1"), "bölüm başlığında sayı");
   const renk = await p.locator('[data-ozel-icerik="y-yayin"] > :first-child').evaluate((e) => getComputedStyle(e).borderInlineStartWidth);
   ok(renk === "4px", "yeşil kenar çizgisi: " + renk);
+  const kutu = await p.locator('[data-ozel-icerik="y-yayin"] .ozel-tablo-kutu').first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  ok(kutu === "rgba(0, 0, 0, 0)", "içteki kutu tonu örtmüyor: " + kutu);
   ok((await p.locator('[data-ozel-icerik="y-yayin"] .rozet-iyi', { hasText: "Yayınlandı ·" }).count()) === 1, "Yayınlandı rozeti");
   ok((await p.locator('[data-ozel-icerik="y-bekle"] .rozet-iyi', { hasText: "Yayınlandı ·" }).count()) === 0, "bekleyende rozet yok");
   for (const dil of ["tr", "ar"]) {

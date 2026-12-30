@@ -301,7 +301,7 @@ export function Pencere({
   /** Başlık içerik (Arapça): her arayüz dilinde sağa yaslı, kapatma solda. */
   icerikBasligi?: boolean;
 }) {
-  const { t } = useDil();
+  const { t, dil } = useDil();
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   // Geri tuşu pencereyi kapatsın (yol.ts → pencereAdimi); kapat her çizimde değişebilir, son hali çağrılır.
@@ -332,9 +332,10 @@ export function Pencere({
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
   };
   const doldurulan = () => !!ref.current!.querySelector(DOLDURULAN_ALAN);
+  // Belgenin içinden açılan pencere kağıdın yönünü (sağdan sola) almasın: yön her zaman arayüzün.
   // React close olayını üstteki pencerelere de iletiyor; içteki pencere kapanınca dıştaki kapanmasın.
   return (
-    <dialog ref={ref} className={`pencere${genis ? " genis" : ""}`} aria-labelledby={id} onClose={(e) => e.target === ref.current && kapat()} onClick={(e) => e.target === ref.current && disarida(e) && !doldurulan() && kapat()}>
+    <dialog ref={ref} lang={dil} dir={dil === "ar" ? "rtl" : "ltr"} className={`pencere${genis ? " genis" : ""}`} aria-labelledby={id} onClose={(e) => e.target === ref.current && kapat()} onClick={(e) => e.target === ref.current && disarida(e) && !doldurulan() && kapat()}>
       <header className={icerikBasligi ? "icerik-basi" : undefined}>
         <div>
           <h2 id={id}>{baslik}</h2>

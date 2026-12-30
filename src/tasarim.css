@@ -2977,7 +2977,9 @@ button.cip.ekip-oku { min-height: var(--dokunma); font: inherit; color: inherit;
 /* Özel yayının içerik kartı Stok kartının sarmalı: ızgaranın hücresi kartın kendisi. */
 .icerik-sarma { display: contents; }
 /* Yayınlanan özel yayın içeriği: yeşil ton ve kenar çizgisi; düzen aynı (OzelYayin.tsx → OzelIcerikKarti). */
-.icerik-sarma.yayinlandi > :first-child { background: color-mix(in srgb, var(--iyi) 9%, var(--yuzey)); border-inline-start: 4px solid var(--iyi); }
+.icerik-sarma.yayinlandi > :first-child { background: color-mix(in srgb, var(--iyi) 20%, var(--yuzey)); border-inline-start: 4px solid var(--iyi); }
+/* İçteki beyaz kutu tonu örtüyordu (kullanıcı: yayınlanan koyu tonda boyalı olsun ki görülsün). */
+.icerik-sarma.yayinlandi .ozel-tablo-kutu { background: transparent; border-color: color-mix(in srgb, var(--iyi) 40%, var(--yuzey)); }
 .ozel-yayinlananlar > .alan-etiket { color: var(--iyi); }
 /* Posta penceresinde gövdenin üstündeki şablon seçenekleri. */
 .posta-sablonlar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); }
@@ -6697,6 +6699,13 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .bagla-dugmesi { display: inline-grid; }
 .bagla-dugmesi button { display: grid; place-items: center; inline-size: 32px; block-size: 32px; border: 0; background: none; color: var(--silik); border-radius: 50%; cursor: pointer; }
 .bagla-dugmesi button:hover { background: var(--vurgu-sis); color: var(--vurgu); }
+/* Belgenin satırından açılan pencere kağıdın yazı tipini ve şeridin gizliyken kapalı tıklamasını almasın. */
+.cikti dialog.pencere { font-family: var(--yazi); font-size: var(--punto-orta); line-height: 1.5; text-align: start; pointer-events: auto; }
+.cikti dialog.pencere:lang(ar) { font-family: var(--yazi-arapca); }
+.muhabir-bagi { align-items: center; }
+/* Pencerede muhabirin adı kendi satırında: yer, saat ve düğmeler altında yan yana, "çıkar" tek başına alta düşmesin. */
+.pencere [data-bag-kutu="muhabir"] > .cipler > .cip { inline-size: 100%; }
+.pencere [data-bag-kutu="muhabir"] > .cipler > .cip > .icerik:not(.bag-etiketi) { flex: 1 0 calc(100% - 56px); }
 .cip button[data-bagla]:hover { background: var(--vurgu-sis); color: var(--vurgu); }
 /* Muhabirin satırı yer, saat ve bağıyla uzuyor: kutusunun dışına taşmasın, bağı altta kendi satırında. */
 [data-bag-kutu] .cip { flex-wrap: wrap; max-inline-size: 100%; border-radius: var(--yaricap); padding-inline: var(--ara-2); }

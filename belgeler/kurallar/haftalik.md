@@ -119,6 +119,11 @@
   `haftaSuruklenir` (`data-hf-sur`), yer `hfYer` (`data-hf-gun`, dosya grubunda
   `data-hf-dosya`, dosyasız ""), tek dinleyici `haftaSurukleKabi` (plan
   ekranında `.plan-surukle`, belgede `<article>`). Test `testler/hafta-surukle.cjs`.
+- Weekly belgesinde dosyanın kutuları da düzenlenir (kullanıcı: belge ile plan ekranı eşit; nextday.md, Belge
+  görünümü): muhabir, ekip, Schedule, LIVE ve TBC satırlarında şerit (`Dosya.tsx → DosyaBilgisi duzen`), dosyanın
+  altında ekleme çubuğu (`data-dosya-cubuk`), şeridinde sıra, çıkar ve Paylaş (`dosyaSirasi`, `DosyaPaylas`; kartla
+  ortak). Yalnız canlısı olan dosya düzenlerken başlığıyla durur. Next Day'e geçmiş dosyada kilitli. Dosyanın
+  muhabirinin saati belgede ve çıktıda da yazılır. Test `testler/belge-esit.cjs`.
 
 ### Kalemin dosyası merkezi başlık havuzundaki başlık
 

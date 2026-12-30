@@ -115,38 +115,64 @@ export function BagEtiketi({ bag, idler }: { bag: BagDuzeni; idler: string[] }) 
  * Sürüklemenin düğmeyle yapılanı (telefonda sürükleme yok): satırın bağlanacağı gelişme seçilir. Muhabir birden çok
  * gelişmeye bağlanır, öbürleri tek yerde durur.
  */
-export function BaglaDugmesi({ bag, tur, id, ad, idler }: { bag: BagDuzeni; tur: BagTuru; id: string; ad: string; idler: string[] }) {
+export function BaglaDugmesi({ bag, tur, id, ad, idler, yazili, ac }: { bag: BagDuzeni; tur: BagTuru; id: string; ad: string; idler: string[]; yazili?: boolean; ac?: (o: BagOgesi) => void }) {
   const { t } = useDil();
   const [acik, setAcik] = useState(false);
-  const gelismeler = bag.gelismeler.filter((g) => !g.kilitli);
-  if (!(tur === "muhabir" || tur === "canli" ? bag.duzenler : bag.kutuDuzenler) || !gelismeler.length) return null;
-  const degis = (gid: string, bagla: boolean) => {
-    if (tur === "muhabir") bag.tasi(tur, id, bagla ? undefined : gid, bagla ? gid : undefined);
-    else if (bag.tasi(tur, id, idler[0], bagla ? gid : undefined) && tur !== "canli") setAcik(false);
-  };
+  if (!baglanabilir(bag, tur)) return null;
   return (
     <>
-      <button type="button" onClick={() => setAcik(true)} aria-label={t("gelismeyeBagla")} title={t("gelismeyeBagla")} data-bagla={`${tur}:${id}`}>
-        <Link2 size={13} />
+      <button type="button" onClick={() => (ac ? ac({ tur, id, ad }) : setAcik(true))} aria-label={t("gelismeyeBagla")} title={t("gelismeyeBagla")} className={yazili ? "dugme dugme-ikincil dugme-kucuk" : undefined} data-bagla={`${tur}:${id}`}>
+        <Link2 size={yazili ? 15 : 13} /> {yazili && t("gelismeyeBagla")}
       </button>
-      {acik && (
-        <Pencere baslik={t("gelismeyeBagla")} alt={<Icerik>{ad}</Icerik>} kapat={() => setAcik(false)}>
-          <div className="form" data-bagla-penceresi>
-            {gelismeler.map((g) => (
-              <label key={g.id} className="secim">
-                <input type="checkbox" checked={idler.includes(g.id)} onChange={(e) => degis(g.id, e.target.checked)} data-bagla-gelisme={g.id} />
-                <Icerik>{g.ad}</Icerik>
-              </label>
-            ))}
-            <div className="form-alt">
-              <button type="button" className="dugme" onClick={() => setAcik(false)} data-bagla-tamam>
-                {t("bagTamam")}
-              </button>
-            </div>
-          </div>
-        </Pencere>
-      )}
+      {acik && <BaglaPenceresi bag={bag} tur={tur} id={id} ad={ad} idler={idler} kapat={() => setAcik(false)} />}
     </>
+  );
+}
+export type BagOgesi = { tur: BagTuru; id: string; ad: string };
+const baglanabilir = (bag: BagDuzeni, tur: BagTuru) => (tur === "muhabir" || tur === "canli" ? bag.duzenler : bag.kutuDuzenler) && bag.gelismeler.some((g) => !g.kilitli);
+
+export function BaglaPenceresi({ bag, tur, id, ad, idler, kapat }: BagOgesi & { bag: BagDuzeni; idler: string[]; kapat: () => void }) {
+  const { t } = useDil();
+  const degis = (gid: string, bagla: boolean) => {
+    if (tur === "muhabir") bag.tasi(tur, id, bagla ? undefined : gid, bagla ? gid : undefined);
+    else if (bag.tasi(tur, id, idler[0], bagla ? gid : undefined) && tur !== "canli") kapat();
+  };
+  return (
+    <Pencere baslik={t("gelismeyeBagla")} alt={<Icerik>{ad}</Icerik>} kapat={kapat}>
+      <div className="form" data-bagla-penceresi>
+        {bag.gelismeler
+          .filter((g) => !g.kilitli)
+          .map((g) => (
+            <label key={g.id} className="secim">
+              <input type="checkbox" checked={idler.includes(g.id)} onChange={(e) => degis(g.id, e.target.checked)} data-bagla-gelisme={g.id} />
+              <Icerik>{g.ad}</Icerik>
+            </label>
+          ))}
+        <div className="form-alt">
+          <button type="button" className="dugme" onClick={kapat} data-bagla-tamam>
+            {t("bagTamam")}
+          </button>
+        </div>
+      </div>
+    </Pencere>
+  );
+}
+
+/** Kutudaki kaydın bağlı olduğu gelişmeler. */
+export const bagIdleri = (bag: BagDuzeni, tur: BagTuru, id: string) =>
+  bag.gelismeler
+    .filter((g) => (tur === "muhabir" ? g.muhabirler.some((m) => m.kisiId === id) : tur === "team" ? !!g.teams?.some((x) => teamAnahtari(x) === id) : tur === "canli" ? bag.canlilar.some((c) => c.id === id && c.gelismeId === g.id) : false))
+    .map((g) => g.id);
+
+/*
+ * Belgenin satır şeridindeki "Gelişmeye bağla": plan ekranındaki kutu satırının düğmesi. `ac`: pencereyi belge açar;
+ * bağlanan satır gelişmenin altına geçince kendi içindeki pencere kapanıyor, ikinci gelişme seçilemiyordu.
+ */
+export function Bagla({ bag, tur, id, ad, yazili, ac }: BagOgesi & { bag: BagDuzeni; yazili?: boolean; ac?: (o: BagOgesi) => void }) {
+  return (
+    <span className={yazili ? "bagla-yazili" : "bagla-dugmesi"}>
+      <BaglaDugmesi bag={bag} tur={tur} id={id} ad={ad} idler={bagIdleri(bag, tur, id)} yazili={yazili} ac={ac} />
+    </span>
   );
 }
 

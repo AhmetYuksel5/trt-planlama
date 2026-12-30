@@ -21,14 +21,14 @@ import { MuhabirParcasi, Pencere } from "../../bilesenler/Parcalar";
 import { aralikYaz, ciktiGunu, metin, sureYaz, useDil, type Anahtar } from "../../dil";
 import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirParcasi, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
 import { NafizeBilgileri, nafizeBasligi } from "../nextday/Nafize";
-import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, kalemKarar, kalemKaydet, kalemSil, kalemTasi, type KalemGirdisi } from "../../eylemler";
+import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, haftaDosyasiKilitli, kalemKarar, kalemKaydet, kalemSil, kalemTasi, type KalemGirdisi } from "../../eylemler";
 import { gundemde, haftaGunleri, kararAlir, karariBekler, kalemKilitli, haftaSonu, kalemPaketParcalari, kalemMuhabirParcasi } from "../../haftalik";
 import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi, type Paket } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
 import { GelismeEkleri, KalemFormu, KararNotuFormu, KosulFormu, gelismeCikarSor, kalemBagDuzeni, kalemGirdisi, notAdi, yerOlay } from "../haftalik/Kalem";
 import { AnaKonuFormu } from "../haftalik/Plan";
 import { GelismeProgrami, IkonDugme, gelismeTeamAdlari } from "../nextday/Bolumler";
-import { DosyaAraclari, DosyaBilgisi, HizliKalem, useDosyaPenceresi } from "../haftalik/Dosya";
+import { DosyaAraclari, DosyaBilgisi, DosyaPaylas, HizliKalem, dosyaSirasi, useDosyaPenceresi } from "../haftalik/Dosya";
 import { YzKisaltSerit } from "../../bilesenler/YzKisalt";
 import { KararNotlari } from "../haftalik/Kalem";
 import { KalemPostaDugmesi, postaliyiBirakir } from "../haftalik/Takdir";
@@ -361,21 +361,24 @@ function Dosyalar({ liste, hafta, duzen, tarih, ozel }: { liste: HaftalikKalem[]
   for (const x of hafta.dosyaBilgileri ?? []) if (x.tarih === tarih && !gruplar.has(x.baslikId)) gruplar.set(x.baslikId, []);
   // Yalnız nafizesi olan dosya da açılır: nafize dosyanın altında.
   for (const n of gunNafizeleri(hafta, tarih)) if (n.baslikId && !gruplar.has(n.baslikId)) gruplar.set(n.baslikId, []);
+  // Yalnız canlısı olan dosya düzenlerken başlığıyla durur, içine eklenebilsin (plan ekranındaki gibi); çıktıda canlı günün "مباشر"ında.
+  if (duzen) for (const x of gunCanlilari(hafta, tarih)) if (x.baslikId && !gruplar.has(x.baslikId)) gruplar.set(x.baslikId, []);
+  const dosyaIdleri = [...gruplar.entries()].filter(([b, ks]) => b && ks.length).map(([b]) => b);
   const sirali = [...gruplar.entries()].sort(([a], [b]) => Number(!a) - Number(!b));
   return (
     <>
       {/* Özel yayın günün dosyalarından sonra, متابعات'tan önce (kullanıcı). */}
       {sirali.filter(([b]) => b).map(([baslikId, ks]) => (
-        <DosyaBolumu key={baslikId} baslikId={baslikId} ks={ks} hafta={hafta} duzen={duzen} tarih={tarih} />
+        <DosyaBolumu key={baslikId} baslikId={baslikId} ks={ks} hafta={hafta} duzen={duzen} tarih={tarih} sirali={dosyaIdleri} />
       ))}
       {ozel}
       {sirali.filter(([b]) => !b).map(([baslikId, ks]) => (
-        <DosyaBolumu key="-" baslikId={baslikId} ks={ks} hafta={hafta} duzen={duzen} tarih={tarih} />
+        <DosyaBolumu key="-" baslikId={baslikId} ks={ks} hafta={hafta} duzen={duzen} tarih={tarih} sirali={dosyaIdleri} />
       ))}
     </>
   );
 }
-function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; ks: HaftalikKalem[]; hafta: HaftalikPlan; duzen?: HfDuzen; tarih: string }) {
+function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih, sirali }: { sirali: string[]; baslikId: string; ks: HaftalikKalem[]; hafta: HaftalikPlan; duzen?: HfDuzen; tarih: string }) {
   const { t } = useDil();
   const v = useVeri();
   const ben = duzen?.ben;
@@ -385,6 +388,8 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
   // Next Day'in başlık modülü gibi: bağlı PKG'ler gelişmesinin altında,
   // bağsızlar dosyanın PKG bölümünde.
   const { gruplar, bagsiz } = dosyaDuzeni(ks);
+  const sira = ben && baslikId ? dosyaSirasi(t, ben, hafta, tarih, baslikId, sirali) : undefined;
+  const kilitli = haftaDosyasiKilitli(hafta, tarih, baslikId);
   return (
     <div className="cikti-baslik" {...hfYer(tarih, baslikId)}>
       {baslikId && (
@@ -394,14 +399,19 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
           serit={
             duzen && (
               <SatirSeridi
+                yukari={sira?.yukari ? () => sira.tasi(-1) : undefined}
+                asagi={sira?.asagi ? () => sira.tasi(1) : undefined}
                 ekle={() => duzen.ac({ tur: "kalem", tarih, dosya: baslikId, sonra: son, gelisme: true })}
                 ekleEtiket={t("gelismeEkle")}
+                cikar={sira?.cikar}
+                cikarEtiket={t("plandanCikar")}
                 ek={
                   <>
                     <span data-dosya-pkg-ekle>
                       <IkonDugme ikon={<Package size={15} />} etiket={t("dosyayaPkgEkle")} onClick={() => duzen.ac({ tur: "kalem", tarih, dosya: baslikId, sonra: son, pkg: true })} />
                     </span>
                     {ben && <DosyaAraclari ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} ac={acDosya} />}
+                    <DosyaPaylas hafta={hafta} tarih={tarih} baslikId={baslikId} />
                   </>
                 }
               />
@@ -435,7 +445,7 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
           </Fragment>
         ))}
       {baslikId && <GunCanliNafize h={hafta} tarih={tarih} duzen={!!duzen} dosya={baslikId} />}
-      {baslikId && <DosyaBilgisi hafta={hafta} tarih={tarih} baslikId={baslikId} belge />}
+      {baslikId && <DosyaBilgisi hafta={hafta} tarih={tarih} baslikId={baslikId} belge duzen={duzen && { ben: duzen.ben, ac: acDosya }} />}
       {baslikId &&
         pkgGruplari(bagsiz.map((k) => ({ k, durum: k.karar === "kabul" ? "onaylandi" : "taslak" }))).map(([ad, grup]) => (
           <Fragment key={ad}>
@@ -447,6 +457,37 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih }: { baslikId: string; 
             ))}
           </Fragment>
         ))}
+      {/* Next Day belgesindeki ekleme çubuğu: her kutu adıyla, şeridin simgelerinde aranmasın. */}
+      {duzen && ben && baslikId && (
+        <EkleCubugu>
+          <span data-dosya-cubuk="gelisme">
+            <EkleDugmesi metin={t("gelismeEkle")} onClick={() => duzen.ac({ tur: "kalem", tarih, dosya: baslikId, sonra: son, gelisme: true })} />
+          </span>
+          {!kilitli && (
+            <span data-dosya-cubuk="muhabir">
+              <EkleDugmesi metin={t("muhabirAta")} onClick={() => acDosya("muhabir")} />
+            </span>
+          )}
+          <span data-dosya-cubuk="pkg">
+            <EkleDugmesi metin={t("paketOnerisiEkle")} onClick={() => duzen.ac({ tur: "kalem", tarih, dosya: baslikId, sonra: son, pkg: true })} />
+          </span>
+          {tarih && (
+            <>
+              <span data-dosya-cubuk="canli">
+                <EkleDugmesi metin={t("canliEkle")} onClick={() => acDosya("canli")} />
+              </span>
+              <span data-dosya-cubuk="nafize">
+                <EkleDugmesi metin={t("nafizeEkle")} onClick={() => acDosya("nafize")} />
+              </span>
+            </>
+          )}
+          {!kilitli && (
+            <span data-dosya-cubuk="ekip">
+              <EkleDugmesi metin={t("teamsScheduleEkle")} onClick={() => acDosya("muhabir")} />
+            </span>
+          )}
+        </EkleCubugu>
+      )}
       {duzen && ben && <HizliKalem ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} sonra={son} kalemAc={(pkg) => duzen.ac({ tur: "kalem", tarih, dosya: baslikId || undefined, sonra: son, pkg, gelisme: !pkg && !!baslikId })} ac={acDosya} />}
       {pencere}
     </div>

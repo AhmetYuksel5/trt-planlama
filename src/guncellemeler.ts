@@ -17,6 +17,7 @@ export interface Guncelleme {
 const g = (tarih: string, kime: Guncelleme["kime"], tr: string, ar: string, en: string): Guncelleme => ({ tarih, kime, metin: { tr, ar, en } });
 
 export const GUNCELLEMELER: Guncelleme[] = [
+  g("2026-12-30", "planlama", "Belgede de muhabir, ekip, canlı gelişmeye bağlanıyor", "في المستند أيضًا يُربط المراسل والفريق والبث بالتطور", "Link reporters, teams and live in document view"),
   g("2026-12-30", "planlama", "Biten pakete basınca doğrudan sayfası açılıyor", "الضغط على التقرير المنجز يفتح صفحته مباشرة", "Finished packages open straight to their page"),
   g("2026-12-30", "planlama", "Üretimdeki pakete yapılmadı ya da ertelendi denebiliyor", "يمكن تعليم تقرير قيد الإنتاج: لم يُنجز أو أُجِّل", "Mark packages in production not done or postponed"),
   g("2026-12-29", "planlama", "Dünya masası haberin yerini okuyor, yanlışı düzeltiyorsunuz", "مكتب العالم يقرأ مكان الخبر، ويمكنكم تصحيح الخطأ", "World desk reads news places; you can fix them"),

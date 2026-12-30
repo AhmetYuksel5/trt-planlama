@@ -1,14 +1,16 @@
 import { dosyaBagsizMuhabirleri, teamAnahtari } from "../../planBag";
-import { ProgramKutusu, TeamsKutusu, haftaBagi } from "../nextday/Kutular";
+import { Bagla, BaglaPenceresi, ProgramKutusu, bagIdleri, type BagOgesi, haftaBagi } from "../nextday/Kutular";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { Combine, Lightbulb, Radio, Sparkles, UserPlus, Users } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { Icerik, LiveKutusu, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
+import { Fragment, useState, type ReactNode } from "react";
+import { Icerik, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
+import { PaylasMenusu } from "../../bilesenler/Paylas";
+import { vardiyaYaz } from "../../tarih";
 import { YzSonGelismeler, kaynakAdlari } from "../../bilesenler/YzTakip";
 import { OneriKaynagi } from "../../bilesenler/Tablolar";
 import { metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { TBC, kisiAr, muhabirUnvani, sehirAr } from "../../etiketler";
-import { haftaDosyaKat, haftaDosyaMuhabiri, haftaDosyasi, haftaDosyasiDegistir, haftaDosyasiKilitli, kalemKaydet } from "../../eylemler";
+import { dosyaSurukle, haftaDosyaCikar, haftaDosyaCikarilabilir, haftaDosyaKat, haftaDosyaMuhabiri, haftaDosyasi, haftaDosyasiDegistir, haftaDosyasiKilitli, kalemKaydet } from "../../eylemler";
 import { gundemde } from "../../haftalik";
 import { kalemPaketli } from "../../bilesenler/Haftalik";
 import { botTakibi, oneriHaftada, oneriYeri } from "../../oneriPlanlari";
@@ -16,8 +18,9 @@ import { oneriSekmesi } from "../../oneriSekmeleri";
 import { baslikBul, kisiBul, useVeri, type Durum, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
 import { haftalikDuzenler, yapabilir } from "../../yetki";
 import { GelismeProgrami, IkonDugme, gelismeTeamAdlari } from "../nextday/Bolumler";
-import { MuhabirSecici, TBC_SECIMI } from "../nextday/Formlar";
-import { DosyaCanliNafize } from "./CanliNafize";
+import { BelgeSatiri, SatirSeridi, onayla } from "../belge/Parcalar";
+import { DosyaCanliNafize, gunCanlilari } from "./CanliNafize";
+import { DosyaMuhabirleri, dosyaMuhabirleri } from "./DosyaMuhabirleri";
 import { GundemeEkle } from "./Plan";
 
 /*
@@ -45,7 +48,8 @@ function Satir({ belge, children, className, ...p }: { belge?: boolean; children
 }
 
 /* Dosyanın muhabirleri, TBC ve LIVE; Next Day başlığının satırları gibi. `belge`: kurumun kağıdı (p satırları). */
-export function DosyaBilgisi({ hafta, tarih, baslikId, belge }: { hafta: HaftalikPlan; tarih: string; baslikId: string; belge?: boolean }) {
+/* `duzen`: belgede satırlar Next Day'inkiler gibi düzenlenir (bağla, çıkar, sürükle, pencere); plana geçmiş dosyada yok. */
+export function DosyaBilgisi({ hafta, tarih, baslikId, belge, duzen }: { hafta: HaftalikPlan; tarih: string; baslikId: string; belge?: boolean; duzen?: { ben: Kisi; ac: (a: Acik) => void } }) {
   const v = useVeri();
   const { t } = useDil();
   const d = haftaDosyasi(hafta, tarih, baslikId);
@@ -59,8 +63,19 @@ export function DosyaBilgisi({ hafta, tarih, baslikId, belge }: { hafta: Haftali
     .flatMap((k) => k.muhabirler);
   // Gelişmeye bağlanan muhabir o gelişmenin altında yazılı (planBag.ts), burada tekrar etmez.
   const kendi = dosyaBagsizMuhabirleri(hafta, d);
-  const x = { ...d, muhabirler: [...kendi, ...[...new Set(kalemden)].filter((id) => !d.muhabirler.some((m) => m.kisiId === id)).map((kisiId) => ({ kisiId, yer: undefined as string | undefined, not: undefined as string | undefined }))] };
+  const x = { ...d, muhabirler: [...kendi, ...[...new Set(kalemden)].filter((id) => !d.muhabirler.some((m) => m.kisiId === id)).map((kisiId) => ({ kisiId, yer: undefined as string | undefined, saat: undefined as string | undefined, not: undefined as string | undefined }))] };
   if (!x.muhabirler.length && !(x.muhabirTbc && !d.muhabirler.length) && !x.live && !x.teams?.length && !x.program?.length) return null;
+  const acik = duzen && !haftaDosyasiKilitli(hafta, tarih, baslikId) ? duzen : undefined;
+  const bag = haftaBagi(acik?.ben, hafta, tarih, baslikId, !!acik);
+  const degis = (f: Parameters<typeof haftaDosyasiDegistir>[4]) => acik && haftaDosyasiDegistir(acik.ben, hafta.id, tarih, baslikId, f);
+  const satirEl = (tur: "muhabir" | "team" | "program", id: string, ad: string, cikar: () => unknown, icerik: ReactNode) =>
+    acik ? (
+      <BelgeSatiri key={`${tur}${id}`} duzen ozellik={bag.sur(tur, id)} serit={<SatirSeridi duzenle={() => acik.ac("muhabir")} ek={<Bagla bag={bag} tur={tur} id={id} ad={ad} ac={acik.ac} />} cikar={onayla(t("silinsinMi"), cikar)} />}>
+        {icerik}
+      </BelgeSatiri>
+    ) : (
+      <Fragment key={`${tur}${id}`}>{icerik}</Fragment>
+    );
   return (
     <div className={belge ? "dosya-bilgisi" : "kayit dosya-bilgisi"} data-dosya-bilgisi={baslikId}>
       {x.muhabirler.length > 0 && (
@@ -68,25 +83,33 @@ export function DosyaBilgisi({ hafta, tarih, baslikId, belge }: { hafta: Haftali
           <Satir belge={belge} className="alt-baslik" data-dosya-muhabir-unvani>
             <b>{muhabirUnvani(x.muhabirler.map((m) => kisiBul(v, m.kisiId)))}</b>
           </Satir>
-          {x.muhabirler.map((m) => (
-            <Satir belge={belge} key={m.kisiId} data-dosya-muhabir={m.kisiId}>
-              <b>{m.yer || sehirAr(kisiBul(v, m.kisiId)?.sehir)} / </b>
-              {kisiAr(kisiBul(v, m.kisiId))}
-              {/* Muhabire not çıktıya girmez (Next Day'deki gibi); ekranda sönük. */}
-              {!belge && m.not && (
-                <small className="sonuk" title={t("muhabireNot")}>
-                  {" "}
-                  ({m.not})
-                </small>
-              )}
-            </Satir>
-          ))}
+          {x.muhabirler.map((m) => {
+            const ad = kisiAr(kisiBul(v, m.kisiId));
+            const yazi = (
+              <Satir belge={belge} key={m.kisiId} data-dosya-muhabir={m.kisiId}>
+                <b>{m.yer || sehirAr(kisiBul(v, m.kisiId)?.sehir)} / </b>
+                {ad}
+                {m.saat && <b> {vardiyaYaz(m.saat)}</b>}
+                {/* Muhabire not çıktıya girmez (Next Day'deki gibi); ekranda sönük. */}
+                {!belge && m.not && (
+                  <small className="sonuk" title={t("muhabireNot")}>
+                    {" "}
+                    ({m.not})
+                  </small>
+                )}
+              </Satir>
+            );
+            // Paketten gelen muhabirin satırı pakette düzenlenir.
+            return kendi.some((k) => k.kisiId === m.kisiId) ? satirEl("muhabir", m.kisiId, ad, () => haftaDosyaMuhabiri(acik!.ben, hafta.id, tarih, baslikId, m.kisiId, null), yazi) : yazi;
+          })}
         </>
       )}
       {!x.muhabirler.length && !d.muhabirler.length && x.muhabirTbc && (
         <>
           <Satir belge={belge} className="alt-baslik">{c("ciktiMuhabir")}</Satir>
-          <Satir belge={belge} data-tbc-satir>{TBC}</Satir>
+          <BelgeSatiri duzen={!!acik} serit={<SatirSeridi ekle={() => acik?.ac("muhabir")} ekleEtiket={t("muhabirAta")} cikar={() => degis((y) => ({ ...y, muhabirTbc: undefined }))} />}>
+            <Satir belge={belge} data-tbc-satir>{TBC}</Satir>
+          </BelgeSatiri>
         </>
       )}
       {!!x.teams?.length && (
@@ -94,22 +117,25 @@ export function DosyaBilgisi({ hafta, tarih, baslikId, belge }: { hafta: Haftali
           <Satir belge={belge} className="alt-baslik" data-baslik-teams>
             <bdi>TEAMS</bdi>
           </Satir>
-          {x.teams.map((y) => (
-            <Satir belge={belge} key={teamAnahtari(y)}>{gelismeTeamAdlari({ teams: [y] }, v)[0]}</Satir>
-          ))}
+          {x.teams.map((y) => {
+            const [yazi] = gelismeTeamAdlari({ teams: [y] }, v);
+            return satirEl("team", teamAnahtari(y), yazi, () => bag.kutuYaz({ teams: (d.teams ?? []).filter((z) => teamAnahtari(z) !== teamAnahtari(y)) }), <Satir belge={belge}>{yazi}</Satir>);
+          })}
         </>
       )}
-      <GelismeProgrami g={x} />
+      {!!x.program?.length && satirEl("program", "program", c("schedule"), () => bag.kutuYaz({ program: [] }), <GelismeProgrami g={x} />)}
       {x.live && (
-        <Satir belge={belge}>
-          <b data-live-satir>LIVE</b>
-        </Satir>
+        <BelgeSatiri duzen={!!acik} serit={<SatirSeridi cikar={() => degis((y) => ({ ...y, live: undefined }))} />}>
+          <Satir belge={belge}>
+            <b data-live-satir>LIVE</b>
+          </Satir>
+        </BelgeSatiri>
       )}
     </div>
   );
 }
 
-type Acik = "muhabir" | "oneri" | "gelen" | "kat" | "son" | "canli" | "nafize";
+type Acik = "muhabir" | "oneri" | "gelen" | "kat" | "son" | "canli" | "nafize" | BagOgesi;
 
 /* Dosyanın açabileceği pencereler; araç düğmeleri ve hızlı ekleme satırının "/" menüsü aynı yeri açar. */
 export function useDosyaPenceresi(ben: Kisi | undefined, hafta: HaftalikPlan, tarih: string, baslikId: string): [(a: Acik) => void, ReactNode] {
@@ -117,7 +143,9 @@ export function useDosyaPenceresi(ben: Kisi | undefined, hafta: HaftalikPlan, ta
   const kapat = () => setAcik(null);
   if (!ben || !acik) return [setAcik, null];
   const el =
-    acik === "muhabir" ? (
+    typeof acik === "object" ? (
+      <DosyaBaglaPenceresi ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} oge={acik} kapat={kapat} />
+    ) : acik === "muhabir" ? (
       <DosyaMuhabirPenceresi ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} kapat={kapat} />
     ) : acik === "oneri" || acik === "gelen" ? (
       <DosyaOneriPenceresi ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} yalnizDosya={acik === "gelen"} kapat={kapat} />
@@ -129,6 +157,11 @@ export function useDosyaPenceresi(ben: Kisi | undefined, hafta: HaftalikPlan, ta
       <DosyaCanliNafize h={hafta} tarih={tarih} baslikId={baslikId} tur={acik} kapat={kapat} />
     );
   return [setAcik, el];
+}
+
+function DosyaBaglaPenceresi({ ben, hafta, tarih, baslikId, oge, kapat }: { ben: Kisi; hafta: HaftalikPlan; tarih: string; baslikId: string; oge: BagOgesi; kapat: () => void }) {
+  const bag = haftaBagi(ben, hafta, tarih, baslikId, true);
+  return <BaglaPenceresi bag={bag} {...oge} idler={bagIdleri(bag, oge.tur, oge.id)} kapat={kapat} />;
 }
 
 /* Dosyanın öneri adayları: bu haftaya düşen, karar bekleyen ve gündeme girmemiş öneriler ile takipler; önce bu dosyaya ya da bu güne gelenler. */
@@ -186,53 +219,69 @@ export function DosyaAraclari({ ben, hafta, tarih, baslikId, ac }: { ben: Kisi; 
   );
 }
 
-/* Dosyanın muhabirleri: yer ve muhabire not (Next Day'de plan onaylanınca muhabire gider), TBC, LIVE. */
+/* Dosyanın muhabir kutusu, ekibi, LIVE'ı ve Schedule'u: plan ekranının kartındakilerin aynısı, belgeden açılan pencerede. */
 function DosyaMuhabirPenceresi({ ben, hafta, tarih, baslikId, kapat }: { ben: Kisi; hafta: HaftalikPlan; tarih: string; baslikId: string; kapat: () => void }) {
-  const { t, ad } = useDil();
+  const { t } = useDil();
   const v = useVeri();
-  const x = haftaDosyasi(hafta, tarih, baslikId);
   const bag = haftaBagi(ben, hafta, tarih, baslikId, true);
-  const degis = (f: Parameters<typeof haftaDosyasiDegistir>[4]) => haftaDosyasiDegistir(ben, hafta.id, tarih, baslikId, f);
+  const konu = baslikBul(v, baslikId)?.ad ?? "";
+  const liste = hafta.kalemler.filter((k) => (k.tarih ?? "") === tarih && k.baslikId === baslikId);
   return (
-    <Pencere baslik={t("muhabirAta")} alt={<Icerik>{baslikBul(v, baslikId)?.ad}</Icerik>} kapat={kapat}>
-      <div className="form" data-dosya-muhabir-formu>
-        {x.muhabirler.map((m) => (
-          <div key={m.kisiId} className="satir" data-dosya-muhabir-satiri={m.kisiId}>
-            <span>{ad(kisiBul(v, m.kisiId))}</span>
-            <input
-              {...icerikAlani}
-              defaultValue={m.yer ?? ""}
-              placeholder={sehirAr(kisiBul(v, m.kisiId)?.sehir)}
-              aria-label={t("yer")}
-              data-dosya-muhabir-yer
-              onBlur={(e) => e.target.value.trim() !== (m.yer ?? "") && haftaDosyaMuhabiri(ben, hafta.id, tarih, baslikId, m.kisiId, { yer: e.target.value, not: m.not })}
-            />
-            <input
-              dir="auto"
-              defaultValue={m.not ?? ""}
-              placeholder={t("muhabireNot")}
-              aria-label={t("muhabireNot")}
-              data-dosya-muhabir-not
-              onBlur={(e) => e.target.value.trim() !== (m.not ?? "") && haftaDosyaMuhabiri(ben, hafta.id, tarih, baslikId, m.kisiId, { yer: m.yer, not: e.target.value })}
-            />
-            <button type="button" className="dugme dugme-ikincil dugme-kucuk" onClick={() => haftaDosyaMuhabiri(ben, hafta.id, tarih, baslikId, m.kisiId, null)} title={t("cikar")} aria-label={t("cikar")}>
-              ×
-            </button>
-          </div>
-        ))}
-        <div className="satir">
-          <MuhabirSecici
-            tbc={!x.muhabirler.length}
-            deger={x.muhabirTbc ? TBC_SECIMI : ""}
-            degistir={(id) => (id && id !== TBC_SECIMI ? haftaDosyaMuhabiri(ben, hafta.id, tarih, baslikId, id, {}) : degis((y) => ({ ...y, muhabirTbc: id ? true : undefined })))}
-            bosEtiket={t("muhabirAta")}
-          />
-          <LiveKutusu secili={!!x.live} degistir={(b) => degis((y) => ({ ...y, live: b ? true : undefined }))} />
-        </div>
-        <TeamsKutusu bag={bag} />
+    <Pencere baslik={t("muhabirAta")} alt={<Icerik>{konu}</Icerik>} kapat={kapat}>
+      <div data-dosya-muhabir-formu>
+        <DosyaMuhabirleri ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} muhabirler={dosyaMuhabirleri(bag, liste)} konu={konu} bag={bag} pencerede />
         <ProgramKutusu bag={bag} />
+        <div className="form-alt">
+          <button type="button" className="dugme" onClick={kapat} data-muhabir-tamam>
+            {t("bagTamam")}
+          </button>
+        </div>
       </div>
     </Pencere>
+  );
+}
+
+/* Dosyanın gün içindeki sırası ve plandan çıkarılması; kartta ve belgenin şeridinde aynı. Sıra dosyanın o gün ilk geçtiği
+ * kalemden; kalemsiz dosya (yalnız muhabir ya da canlı) sıralanmaz. */
+export const dosyaSirasi = (t: (k: Anahtar) => string, ben: Kisi, hafta: HaftalikPlan, tarih: string, baslikId: string, sirali: string[]) => {
+  const yer = sirali.indexOf(baslikId);
+  const cikabilir = haftaDosyaCikarilabilir(hafta, tarih, baslikId);
+  return {
+    yukari: yer > 0,
+    asagi: yer >= 0 && yer < sirali.length - 1,
+    tasi: (yon: -1 | 1) => {
+      const komsu = sirali[yer + yon];
+      if (yer < 0 || !komsu) return;
+      if (yon < 0) dosyaSurukle(ben, hafta.id, { tarih, baslikId }, { tarih, onceBaslikId: komsu });
+      else dosyaSurukle(ben, hafta.id, { tarih, baslikId: komsu }, { tarih, onceBaslikId: baslikId });
+    },
+    cikabilir,
+    cikar: () => {
+      if (!cikabilir) return bildir(t("paketliBaslikCikmaz"));
+      if (confirm(t("baslikCikarilsinMi"))) haftaDosyaCikar(ben, hafta.id, tarih, baslikId);
+    },
+  };
+};
+
+export function DosyaPaylas({ hafta, tarih, baslikId }: { hafta: HaftalikPlan; tarih: string; baslikId: string }) {
+  const v = useVeri();
+  return (
+    <PaylasMenusu
+      dugmeSinifi="dugme dugme-sade dugme-ikon"
+      dosyaAdi="dosya"
+      icerik={{
+        baslik: baslikBul(v, baslikId)?.ad ?? "",
+        satirlar: hafta.kalemler
+          .filter((k) => (k.tarih ?? "") === tarih && k.baslikId === baslikId && gundemde(k))
+          .flatMap((k) => [k.metin.trim() && [k.yer, k.metin].filter(Boolean).join(" / "), k.paketBasligi && `PKG: ${k.paketBasligi}`])
+          .filter((x): x is string => !!x)
+          .concat(
+            gunCanlilari(hafta, tarih)
+              .filter((c) => c.baslikId === baslikId)
+              .map((c) => `LIVE: ${[c.konu, c.yer, c.saat && `${c.saat} GMT`].filter(Boolean).join(" · ")}`),
+          ),
+      }}
+    />
   );
 }
 

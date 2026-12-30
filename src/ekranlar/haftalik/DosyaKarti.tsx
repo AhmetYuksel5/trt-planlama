@@ -1,26 +1,20 @@
-import { ArrowDown, ArrowUp, Combine, Lightbulb, Newspaper, Package, Pencil, Plus, Radio, Search, StickyNote, Trash2, Tv, Users, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Combine, Lightbulb, Newspaper, Package, Pencil, Plus, Radio, Search, Trash2, Tv, Users } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
-import { KisiCipi } from "../../bilesenler/KisiCipi";
-import { Avatar, Icerik, LiveKutusu, Pencere, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
-import { PaylasMenusu } from "../../bilesenler/Paylas";
-import { SaatGirdisi } from "../../bilesenler/TarihSaat";
+import { Icerik, Rozet } from "../../bilesenler/Parcalar";
 import { dosyaDuzeni, kalemPaketli } from "../../bilesenler/Haftalik";
 import { useDil } from "../../dil";
-import { TBC, kisiAr, satir, sehirAr } from "../../etiketler";
-import { dosyaSurukle, haftaDosyaCikar, haftaDosyaCikarilabilir, haftaDosyaMuhabiri, haftaDosyasi, haftaDosyasiDegistir, haftaDosyasiKilitli, kalemKaydet } from "../../eylemler";
+import { kalemKaydet } from "../../eylemler";
 import { gundemde } from "../../haftalik";
-import { vardiyaYaz } from "../../tarih";
-import { useYeniTasarim } from "../../tasarimSecimi";
-import { baslikBul, kisiBul, useVeri, type HaftalikKalem, type HaftalikPlan, type Kisi, type PlanMuhabiri } from "../../veri";
+import { baslikBul, useVeri, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler, yapabilir } from "../../yetki";
 import { useYz } from "../../yz";
-import { HizliGelisme, MuhabirNotuFormu } from "../nextday/BaslikKarti";
+import { HizliGelisme } from "../nextday/BaslikKarti";
 import { EkleDugmesi, IkonDugme } from "../nextday/Bolumler";
-import { MuhabirSecici, TBC_SECIMI } from "../nextday/Formlar";
 import { BaslikAdiPenceresi } from "../nextday/SatirIslemleri";
-import { BagEtiketi, BaglaDugmesi, ProgramKutusu, TeamsKutusu, haftaBagi, type BagDuzeni } from "../nextday/Kutular";
-import { DosyaGelenOneriler, dosyaAdaylari, useDosyaPenceresi } from "./Dosya";
+import { ProgramKutusu, haftaBagi } from "../nextday/Kutular";
+import { DosyaGelenOneriler, DosyaPaylas, dosyaAdaylari, dosyaSirasi, useDosyaPenceresi } from "./Dosya";
+import { DosyaMuhabirleri, dosyaMuhabirleri } from "./DosyaMuhabirleri";
 import { DosyaCanlilari, GunCanliNafize, gunCanlilari, gunNafizeleri } from "./CanliNafize";
 import { haftaSuruklenir, hfYer } from "./haftaSurukle";
 import { KalemFormu, KalemKarti } from "./Kalem";
@@ -104,21 +98,7 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
   );
   const gelismeFormu = (k: HaftalikKalem) => form === "pkg" && pkgGelismesi === k.id && kalemFormu(k.id);
 
-  // Sıra dosyanın o gün ilk geçtiği kalemden; kalemsiz dosya (yalnız muhabir ya da canlı) sıralanmaz.
-  const yer = sirali.indexOf(baslikId);
-  const tasi = (yon: -1 | 1) => {
-    const komsu = sirali[yer + yon];
-    if (yer < 0 || !komsu) return;
-    if (yon < 0) dosyaSurukle(ben, hafta.id, { tarih, baslikId }, { tarih, onceBaslikId: komsu });
-    else dosyaSurukle(ben, hafta.id, { tarih, baslikId: komsu }, { tarih, onceBaslikId: baslikId });
-  };
-  const yukari = yer > 0;
-  const asagi = yer >= 0 && yer < sirali.length - 1;
-  const cikabilir = haftaDosyaCikarilabilir(hafta, tarih, baslikId);
-  const cikar = () => {
-    if (!cikabilir) return bildir(t("paketliBaslikCikmaz"));
-    if (confirm(t("baslikCikarilsinMi"))) haftaDosyaCikar(ben, hafta.id, tarih, baslikId);
-  };
+  const { yukari, asagi, tasi, cikabilir, cikar } = dosyaSirasi(t, ben, hafta, tarih, baslikId, sirali);
 
   const sayaclar = [
     [Newspaper, liste.length - liste.filter(kalemPaketli).length, t("gelismeler")],
@@ -174,22 +154,7 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
                   <Trash2 size={16} /> {t("plandanCikar")}
                 </button>
               </IslemMenusu>
-              <PaylasMenusu
-                dugmeSinifi="dugme dugme-sade dugme-ikon"
-                dosyaAdi="dosya"
-                icerik={{
-                  baslik: ad ?? "",
-                  satirlar: liste
-                    .filter(gundemde)
-                    .flatMap((k) => [k.metin.trim() && [k.yer, k.metin].filter(Boolean).join(" / "), k.paketBasligi && `PKG: ${k.paketBasligi}`])
-                    .filter((x): x is string => !!x)
-                    .concat(
-                      gunCanlilari(hafta, tarih)
-                        .filter((c) => c.baslikId === baslikId)
-                        .map((c) => `LIVE: ${[c.konu, c.yer, c.saat && `${c.saat} GMT`].filter(Boolean).join(" · ")}`),
-                    ),
-                }}
-              />
+              <DosyaPaylas hafta={hafta} tarih={tarih} baslikId={baslikId} />
               <span className="telefonda-gizli baslik-sira-dugmeleri">
                 <IkonDugme ikon={<ArrowUp size={15} />} etiket={t("yukariTasi")} onClick={() => tasi(-1)} />
                 <IkonDugme ikon={<ArrowDown size={15} />} etiket={t("asagiTasi")} onClick={() => tasi(1)} />
@@ -310,126 +275,6 @@ function Sayaclar({ sayaclar, ek }: { sayaclar: readonly (readonly [typeof Users
         ))}
       {ek}
     </span>
-  );
-}
-
-type SatirMuhabiri = PlanMuhabiri & { kalemden?: true };
-/*
- * Dosyanın kutusundaki muhabirler (gelişmeye bağlananlar da, etiketiyle), sonra paketlerine eklenenler (kullanıcı:
- * başlıkta kim varsa orada yazılır), aynı kişi bir kez.
- */
-const dosyaMuhabirleri = (bag: BagDuzeni, liste: HaftalikKalem[]): SatirMuhabiri[] => {
-  if (!bag.kutu) return [];
-  const kendi = bag.kutu.muhabirler;
-  const kalemden = [...new Set(liste.filter((k) => gundemde(k) && k.karar !== "ret" && kalemPaketli(k)).flatMap((k) => k.muhabirler))].filter((id) => !kendi.some((m) => m.kisiId === id));
-  return [...kendi, ...kalemden.map((kisiId) => ({ kisiId, kalemden: true as const }))];
-};
-
-function DosyaMuhabirleri({ ben, hafta, tarih, baslikId, muhabirler, konu, bag }: { bag: BagDuzeni; ben: Kisi; hafta: HaftalikPlan; tarih: string; baslikId: string; muhabirler: SatirMuhabiri[]; konu: string }) {
-  const { t } = useDil();
-  const v = useVeri();
-  const yeni = useYeniTasarim();
-  const [ekle, setEkle] = useState(false);
-  const [notKisi, setNotKisi] = useState<string | null>(null);
-  const x = haftaDosyasi(hafta, tarih, baslikId);
-  // Next Day'e geçmiş dosyanın bilgisi kilitli: değişiklik oraya gitmezdi.
-  const icerik = haftalikDuzenler(ben, hafta) && !haftaDosyasiKilitli(hafta, tarih, baslikId);
-  const yaz = (m: PlanMuhabiri, g: Partial<Pick<PlanMuhabiri, "yer" | "saat" | "not">>) => haftaDosyaMuhabiri(ben, hafta.id, tarih, baslikId, m.kisiId, { yer: m.yer, saat: m.saat, not: m.not, ...g });
-  const degis = (f: Parameters<typeof haftaDosyasiDegistir>[4]) => haftaDosyasiDegistir(ben, hafta.id, tarih, baslikId, f);
-  return (
-    <section className="alt-alan" data-dosya-bilgisi={baslikId} data-bag-kutu="muhabir">
-      <h4 data-dosya-muhabir-unvani>
-        <Users size={14} /> {t("takipEdenMuhabirler")}
-      </h4>
-      <div className="cipler">
-        {muhabirler.map((m) => {
-          const k = kisiBul(v, m.kisiId);
-          const duzenlenir = icerik && !m.kalemden;
-          const bagi = bag.gelismeler.filter((g) => g.muhabirler.some((x) => x.kisiId === m.kisiId)).map((g) => g.id);
-          return (
-            <span key={m.kisiId} className="cip" data-dosya-muhabir={m.kisiId} {...(m.kalemden ? {} : bag.sur("muhabir", m.kisiId, undefined, true))}>
-              {yeni && k ? <KisiCipi ben={ben} kisi={k} konu={konu} sade /> : <Avatar kisi={k} boy="kucuk" />}
-              <Icerik>{satir(m.yer || sehirAr(k?.sehir), kisiAr(k) || "?")}</Icerik>
-              {duzenlenir ? (
-                <>
-                  <input
-                    key={m.yer ?? ""}
-                    className="girdi muhabir-yer-girdi"
-                    {...icerikAlani}
-                    defaultValue={m.yer ?? ""}
-                    placeholder={sehirAr(k?.sehir)}
-                    title={t("yer")}
-                    aria-label={t("yer")}
-                    data-dosya-muhabir-yer
-                    onBlur={(e) => e.target.value.trim() !== (m.yer ?? "") && yaz(m, { yer: e.target.value })}
-                  />
-                  <SaatGirdisi className="girdi vardiya-girdi" value={m.saat ?? ""} title={t("canliSaati")} aria-label={t("canliSaati")} onChange={(e) => yaz(m, { saat: e.target.value })} />
-                  <BagEtiketi bag={bag} idler={bagi} />
-                  <BaglaDugmesi bag={bag} tur="muhabir" id={m.kisiId} ad={kisiAr(k)} idler={bagi} />
-                  <button onClick={() => setNotKisi(m.kisiId)} aria-label={t("muhabireNot")} title={m.not ? `${t("muhabireNot")}: ${m.not}` : t("muhabireNot")} data-dosya-muhabir-not={m.not ? "dolu" : "bos"}>
-                    <StickyNote size={13} fill={m.not ? "currentColor" : "none"} />
-                  </button>
-                  <button onClick={() => haftaDosyaMuhabiri(ben, hafta.id, tarih, baslikId, m.kisiId, null)} aria-label={t("cikar")} title={t("cikar")}>
-                    <X size={13} />
-                  </button>
-                </>
-              ) : (
-                <>
-                  {m.saat && <Rozet>{vardiyaYaz(m.saat)}</Rozet>}
-                  <BagEtiketi bag={bag} idler={bagi} />
-                </>
-              )}
-            </span>
-          );
-        })}
-      </div>
-      {!muhabirler.length &&
-        (x.muhabirTbc ? (
-          <Rozet ton="uyari" title={t("tbcAdi")}>
-            {TBC}
-          </Rozet>
-        ) : (
-          <p className="bos-kucuk">{t("muhabirAtanmadi")}</p>
-        ))}
-      {x.live && !icerik && (
-        <Rozet ton="vurgu" title={t("liveAdi")}>
-          LIVE
-        </Rozet>
-      )}
-      {icerik &&
-        (ekle ? (
-          <div className="form ara-ust-2">
-            <MuhabirSecici
-              tbc={!muhabirler.length}
-              deger={x.muhabirTbc ? TBC_SECIMI : ""}
-              degistir={(id) => {
-                if (id === TBC_SECIMI || !id) degis((y) => ({ ...y, muhabirTbc: id ? true : undefined }));
-                else haftaDosyaMuhabiri(ben, hafta.id, tarih, baslikId, id, {});
-                setEkle(false);
-              }}
-            />
-          </div>
-        ) : (
-          <div className="ara-ust-2 muhabir-eylem" data-dosya-muhabir-ac>
-            <EkleDugmesi metin={t("muhabirAta")} onClick={() => setEkle(true)} />
-            <LiveKutusu secili={!!x.live} degistir={(b) => degis((y) => ({ ...y, live: b ? true : undefined }))} />
-          </div>
-        ))}
-      <TeamsKutusu bag={bag} />
-      {notKisi && (
-        <Pencere baslik={t("muhabireNot")} alt={kisiAr(kisiBul(v, notKisi))} kapat={() => setNotKisi(null)}>
-          <MuhabirNotuFormu
-            ilk={muhabirler.find((m) => m.kisiId === notKisi)?.not ?? ""}
-            kaydet={(not) => {
-              const m = muhabirler.find((y) => y.kisiId === notKisi);
-              if (m) yaz(m, { not });
-              setNotKisi(null);
-            }}
-            kapat={() => setNotKisi(null)}
-          />
-        </Pencere>
-      )}
-    </section>
   );
 }
 

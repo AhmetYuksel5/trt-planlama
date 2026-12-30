@@ -944,6 +944,16 @@
     kalemde de, `kalemGirdisi` ortak), görüşler ve teslim günü düzenlerken;
     klasikte kalem ve ana dosyada ✨. Yeni işlem iki yüzeye birden girer. Test
     `testler/belge-esit.cjs`.
+  - Kutular da aynı (kullanıcı: "ikisini de kullanan aynı imkânlara sahip olsun"). Muhabir kutusu tek bileşen
+    (`nextday/MuhabirKutusu.tsx`; Weekly `haftalik/DosyaMuhabirleri.tsx`): plan ekranının kartında ve belgenin
+    "Muhabir ata" penceresinde. Pencere atayınca kapanmaz: gelişmeye bağlı muhabir belgede başlıkta yazılmadığından
+    (çıktı kuralı) ekleme olmamış sanılıyordu; kutuda bağıyla görünür. Zaten kutudaki kişi yeniden seçilince uyarı,
+    kaydı değişmez (Weekly'de yeri, saati, notu siliniyordu). Muhabir, ekip, Schedule ve başlığın canlısının
+    şeridinde "Gelişmeye bağla" (`Kutular.tsx → Bagla`) ve çıkar; penceresini belge açar (`BaglaPenceresi`), satır
+    gelişmenin altına geçince kapanmasın. Gelişmeye bağlı satıra basınca kendi penceresi; muhabirinkinde bağ, notun
+    durumu ve çıkar. Başlığın şeridinde Paylaş (`BaslikPaylas`). Başlıklar bölümü tek yerde yazılı
+    (`olaylarBolumu`; tek ve iki sütunda aynı).
+  - Belgenin içinden açılan pencere kağıdın yönünü ve yazı tipini almaz: `Pencere` arayüzün `lang`/`dir`'ini taşır.
   - Satır `BelgeSatiri` + `SatirSeridi` (taşı, altına ekle, düzenle, bugün
     de geçerli, çıkar); yazılar `YerindeMetin`, seçimler plan ekranının
     formlarıyla `Pencere`de. Yeni satır türü eklenince hem belgeye hem

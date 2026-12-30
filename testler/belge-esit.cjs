@@ -107,6 +107,91 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.waitForTimeout(300);
   ok((await p.locator("dialog").count()) > 0, "karar notu penceresi açıldı");
 
+  // 4. Kutular belgede de plan ekranındaki gibi: muhabir ata, bağla, çıkar; ekip, Schedule, paylaş (kullanıcı).
+  await git("#/nextday/nd-yarin/belge");
+  const nd = async () => { const d = await veri(); return { pb: d.planlar.find((x) => x.id === "nd-yarin").basliklar.find((x) => x.id === kur.b1), g: d.gelismeler.filter((x) => x.planBaslikId === kur.b1), d }; };
+  const bolum = p.locator(`.belge-duzen [data-nd-baslik="${kur.b1}"]`).first();
+  const bekle = () => p.waitForTimeout(300);
+  await bolum.locator(".belge-ekle button", { hasText: "Muhabir ata" }).click(); await bekle();
+  const once = (await nd()).pb.muhabirler.map((m) => m.kisiId);
+  const sec = p.locator("dialog select").first();
+  const adaylar = (await sec.locator("option").evaluateAll((l) => l.map((o) => o.value))).filter((x) => /^mu/.test(x) && !once.includes(x));
+  await sec.selectOption(adaylar[0]); await bekle();
+  await sec.selectOption(adaylar[1]); await bekle();
+  let n = await nd();
+  ok(n.pb.muhabirler.length === once.length + 2, "belgede iki muhabir pencereyi kapatmadan atandı");
+  ok((await p.locator(`dialog [data-bagla="muhabir:${adaylar[0]}"]`).count()) === 1, "atanan muhabir pencerede görünüyor");
+  await sec.selectOption(adaylar[0]); await bekle();
+  ok((await p.locator("body").innerText()).includes("Bu muhabir zaten başlıkta"), "başlıktaki muhabir yeniden seçilince söyleniyor");
+  await p.locator(`dialog [data-bagla="muhabir:${adaylar[0]}"]`).click(); await bekle();
+  await p.locator("[data-bagla-gelisme]").first().check();
+  await p.locator("[data-bagla-tamam]").click(); await bekle();
+  n = await nd();
+  ok(n.g.some((x) => (x.muhabirler ?? []).some((m) => (m.kisiId ?? m) === adaylar[0])), "belgede muhabir gelişmeye bağlandı");
+  ok((await p.locator(`dialog [data-bag-kutu="muhabir"] [data-bag-etiketi]`).count()) >= 1, "bağlı muhabir pencerede etiketiyle duruyor");
+  await p.locator("[data-muhabir-tamam]").click(); await bekle();
+  // Satırın kendi şeridinden bağlama.
+  ok(await bas(`.belge-duzen .belge-satir[data-sur-id="${adaylar[1]}"] [data-bagla]`), "muhabir satırında Gelişmeye bağla"); await bekle();
+  await p.locator("[data-bagla-gelisme]").first().check(); await bekle();
+  n = await nd();
+  ok(n.g.some((x) => (x.muhabirler ?? []).some((m) => (m.kisiId ?? m) === adaylar[1])), "satırdan bağlandı");
+  // Bağlanan satır gelişmenin altına geçer, penceresi oradan açılır ve çıkarılır.
+  await git("#/nextday/nd-yarin/belge");
+  await p.locator(`.belge-duzen .bag-satiri[data-sur-id="${adaylar[1]}"] .belge-kisi`).first().click(); await bekle();
+  ok((await p.locator("dialog [data-muhabir-bagi]").count()) === 1, "bağlı muhabirin penceresinde bağ");
+  await p.locator("dialog [data-muhabir-cikar]").click(); await bekle();
+  n = await nd();
+  ok(!n.pb.muhabirler.some((m) => m.kisiId === adaylar[1]) && !n.g.some((x) => (x.muhabirler ?? []).some((m) => (m.kisiId ?? m) === adaylar[1])), "bağlı muhabir belgeden çıkarıldı");
+  await p.evaluate(([k, id]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const pb = d.planlar.find((x) => x.id === "nd-yarin").basliklar.find((x) => x.id === id);
+    pb.teams = [{ gorev: "تصوير", ad: "مصور تجريبي" }]; pb.program = [{ saat: "10:00", olay: "حدث" }];
+    localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
+  }, [K, kur.b1]);
+  await git("#/nextday/nd-yarin/belge");
+  for (const tur of ["team", "program", "canli"]) ok((await bolum.locator(`.belge-satir[data-sur="${tur}"] [data-bagla]`).count()) >= 1, `${tur} satırında Gelişmeye bağla`);
+  await bas(`.belge-duzen [data-nd-baslik="${kur.b1}"] .belge-satir[data-sur="team"] button`, "Çıkar"); await bekle();
+  ok(!(await nd()).pb.teams?.length, "ekip satırı belgeden çıktı");
+  ok((await bolum.locator("[data-paylas]").count()) >= 1, "başlığın şeridinde Paylaş");
+
+  // 5. Weekly belgesi: dosyanın kutuları da düzenlenir.
+  const hb = await p.evaluate((k) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const h = d.haftalik.find((x) => x.durum === "toplantida");
+    h.durum = "hazirlik";
+    const [X, Y] = d.basliklar.filter((x) => x.aktif).map((x) => x.id);
+    const kalem = (id, baslikId) => ({ id, tarih: h.baslangic, baslikId, metin: "تطور " + id, yer: "أنقرة", tur: "haber", bicimler: [], muhabirler: [], karar: "bekliyor" });
+    h.kalemler = [kalem("be-1", X), kalem("be-2", Y)];
+    h.canlilar = [{ id: "be-c", tarih: h.baslangic, baslikId: X, konu: "بث", yer: "أنقرة" }];
+    h.dosyaBilgileri = [{ tarih: h.baslangic, baslikId: X, muhabirler: [{ kisiId: "mu1", yer: "إزمير", not: "ملاحظة" }], teams: [{ gorev: "تصوير", ad: "مصور تجريبي" }], program: [{ saat: "10:00", olay: "حدث" }], live: true }];
+    localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem(k + "-iz", String(Date.now()));
+    return { id: h.id, X, Y };
+  }, K);
+  await git(`#/haftalik/${hb.id}/belge`);
+  const dosya = p.locator(`.belge-duzen .cikti-baslik[data-hf-dosya="${hb.X}"]`).first();
+  const hf = async () => { const h = (await veri()).haftalik.find((x) => x.id === hb.id); return { h, x: (h.dosyaBilgileri ?? []).find((y) => y.baslikId === hb.X) ?? { muhabirler: [] } }; };
+  ok((await dosya.locator("[data-dosya-cubuk]").count()) === 6, "dosyanın altında ekleme çubuğu");
+  for (const tur of ["muhabir", "team", "program"]) ok((await dosya.locator(`.belge-satir[data-hf-sur="${tur}"] [data-bagla]`).count()) === 1, `Weekly belgesinde ${tur} satırında bağla`);
+  await dosya.locator('[data-dosya-cubuk="muhabir"] button').click(); await bekle();
+  const hsec = p.locator("dialog select").first();
+  await hsec.selectOption("mu1"); await bekle();
+  let w = await hf();
+  ok(w.x.muhabirler[0].yer === "إزمير" && w.x.muhabirler[0].not === "ملاحظة", "var olan muhabiri yeniden seçmek yerini ve notunu silmedi");
+  await hsec.selectOption("mu2"); await bekle();
+  ok((await hf()).x.muhabirler.length === 2 && (await p.locator('dialog [data-dosya-muhabir="mu2"]').count()) === 1, "Weekly belgesinde muhabir atandı ve görünüyor");
+  ok((await p.locator("dialog[open]").first().evaluate((e) => getComputedStyle(e).direction)) === "ltr", "pencere arayüzün yönünde");
+  await p.locator("[data-muhabir-tamam]").click(); await bekle();
+  await bas(`.belge-duzen .belge-satir[data-hf-sur-id="mu2"] [data-bagla]`); await bekle();
+  await p.locator("[data-bagla-gelisme]").first().check(); await bekle();
+  ok((await hf()).h.kalemler.find((k) => k.id === "be-1").muhabirler.includes("mu2"), "Weekly belgesinde muhabir gelişmeye bağlandı");
+  await p.locator("[data-bagla-tamam]").click(); await bekle();
+  await bas(`.belge-duzen [data-hf-dosya="${hb.X}"] .belge-satir[data-hf-sur="team"] button`, "Çıkar"); await bekle();
+  ok(!(await hf()).x.teams?.length, "Weekly belgesinde ekip çıktı");
+  await bas(`.belge-duzen [data-hf-dosya="${hb.X}"] > .belge-satir button`, "Aşağı taşı"); await bekle();
+  ok((await hf()).h.kalemler.map((k) => k.id).join() === "be-2,be-1", "Weekly belgesinde dosya aşağı taşındı");
+  await p.setViewportSize({ width: 390, height: 844 });
+  for (const y of ["#/nextday/nd-yarin/belge", `#/haftalik/${hb.id}/belge`]) { await git(y); ok((await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, "390 px'te taşma yok: " + y); }
+
   ok(hatalar.length === 0, "sayfa hatası yok: " + hatalar.join(" | "));
   console.log(`\n${gec} geçti, ${kal} kaldı`);
   await b.close();
