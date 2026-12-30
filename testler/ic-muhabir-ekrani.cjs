@@ -31,11 +31,31 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator("[data-mb-kutu]").count()) >= 4, "Önerilerim muhabir ekranında");
   await git("#/paketler");
   ok((await p.locator("[data-haberlerim]").count()) === 1 || (await p.locator("main").innerText()).includes("Haberlerim"), "Haberlerim (muhabirin sayfası)");
+  // Planlar (kullanıcı: iç muhabir plan çıktılarını yöneticiler gibi görsün): okunur kağıt, düzenleme yok.
+  await git("#/");
+  ok((await p.locator('.menu a[href="#/planlar"]').count()) === 1 && (await p.locator('[data-mb-kutu="planlar"]').count()) === 1, "menüde ve kutucuklarda Planlar");
+  await git("#/planlar");
+  ok((await p.locator('[data-sl-kagit="yarin"] article.cikti').count()) === 1, "yarının planı kağıdıyla");
+  for (const [s, sec] of [["bugun", "article.cikti"], ["hafta", "article.cikti.hf"]]) {
+    await p.locator(`[data-sl-sekme="${s}"]`).click(); await p.waitForTimeout(500);
+    ok((await p.locator(`[data-sl-kagit="${s}"] ${sec}`).count()) === 1, `${s} sekmesinin kağıdı`);
+  }
+  await git("#/planlar");
+  ok((await p.locator("[data-sl-kagit] :is(button, input, textarea, .satir-seridi, .belge-ekle, [draggable=true], [contenteditable=true])").count()) === 0, "kağıtta düzenleme yok");
+  if (process.env.EKRAN) await p.screenshot({ path: `${process.env.EKRAN}/im.png` });
+  // Dış muhabirde yok: menüde, kutucukta, adresle.
+  await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "mu1"));
+  await git("#/");
+  ok((await p.locator('a[href="#/planlar"]').count()) === 0 && (await p.locator("[data-mb-kutu]").count()) === 5, "dış muhabirde Planlar yok");
+  await git("#/planlar");
+  ok((await p.locator("[data-sl-kagit]").count()) === 0, "dış muhabir adresle de açamıyor");
+  await p.evaluate((x) => localStorage.setItem("trt-planlama-oturum", x), id);
   await p.setViewportSize({ width: 390, height: 844 });
   for (const dil of ["tr", "ar"]) {
     await p.evaluate((x) => localStorage.setItem("trt-planlama-dil", x), dil);
-    for (const y of ["#/", "#/oneriler", "#/paketler"]) { await git(y); const t = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(t <= 0, `390 px ${dil} ${y}: ${t}`); }
+    for (const y of ["#/", "#/oneriler", "#/paketler", "#/planlar", "#/planlar/hafta"]) { await git(y); const t = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(t <= 0, `390 px ${dil} ${y}: ${t}`); }
   }
+  if (process.env.EKRAN) await p.screenshot({ path: `${process.env.EKRAN}/im390.png` });
   ok(hatalar.length === 0, "sayfa hatası yok " + hatalar.join(" | "));
   await b.close();
   console.log(`\n${gec} geçti, ${kal} kaldı`);

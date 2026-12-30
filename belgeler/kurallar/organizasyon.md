@@ -144,6 +144,11 @@
   kendi adına açar (`yetki.ts → oneriGonderebilir`; önce izin birime baktığı için öneri sessizce
   gitmiyordu), takip de açar (`takipEkleyebilir`), önerisinin sonucu ziline düşer. Gönderilemeyen
   öneri formda kalır, neden söylenir. Test `testler/ic-muhabir-oneri.cjs`, `testler/ic-muhabir-ekrani.cjs`.
+- İç muhabir planları okur (kullanıcı: plan çıktılarını yöneticiler gibi görsün): menüsünde ve kutucuklarında
+  "Planlar" (`#/planlar/<sekme>`, `ekranlar/PlanOkuma.tsx`): yarın, bugün, haftalık ve yaklaşan özel yayınlar,
+  kurumun kağıdıyla, son haliyle (taslak dahil), düzenleme yok. Yönetim salonunun Planlar'ı aynı bileşen. İzin
+  `sayfaGorebilir("planlar")` yalnız `icMuhabirMi`; dış muhabirde yok, kayıt ona sunucudan da verilmiyor. Test
+  `testler/ic-muhabir-ekrani.cjs`.
 
 ### Kişi formları
 

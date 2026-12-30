@@ -21,6 +21,7 @@ import {
   yerlesikBirim,
   type PlanAdimi,
   type Sorumlu,
+  icMuhabirMi,
   muhabirEkraniMi,
 } from "./yapi";
 import type { Anahtar } from "./dil";
@@ -1209,6 +1210,9 @@ export const sayfaGorebilir = (k: Kisi | undefined, sayfa: string): boolean =>
     : sayfa === "oneri-raporu"
     ? // Haftalık öneri raporu (oneriRaporu.ts): yönetici kapsamı olan ya da tam yönetici.
       !k.pasif && k.birim !== "muhabir" && (!!kapsam(k) || !!k.hesapYoneticisi)
+    : sayfa === "planlar"
+    ? // Planların okunur hali (PlanOkuma.tsx): iç muhabir; dış muhabire planların kaydı sunucudan da verilmiyor.
+      icMuhabirMi(k) && !k.pasif && !kisitliKisi(k)
     : sayfa === "yapilacaklar"
     ? // Muhabir ekranının sayfası: iç muhabir de (yapi.ts → muhabirEkraniMi).
       muhabirEkraniMi(k)

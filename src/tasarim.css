@@ -3979,6 +3979,7 @@ html.tablo-baskisi .tablo-baski { page: tablo; }
 .prg-k-yapilacaklar .prg-kutu-ik { background: var(--prg-sis); color: var(--prg); }
 .prg-k-takipler .prg-kutu-ik { background: var(--haftalik-sis); color: var(--haftalik); }
 .prg-k-paketler .prg-kutu-ik { background: var(--nextday-sis); color: var(--nextday); }
+.prg-k-planlar .prg-kutu-ik { background: color-mix(in srgb, var(--nextday) 12%, var(--yuzey)); color: var(--nextday); }
 .prg-k-saha .prg-kutu-ik { background: var(--yuzey-2); color: var(--sonuk); }
 .haber-gruplari { display: grid; gap: var(--ara-4); }
 .haber-gruplari > section { min-width: 0; }

@@ -1,3 +1,4 @@
+import { MuhabirPlanlari } from "./ekranlar/PlanOkuma";
 import { SonGuncellemeler } from "./bilesenler/SonGuncellemeler";
 import { muhabirEkraniMi } from "./yapi";
 import { Building } from "lucide-react";
@@ -519,6 +520,9 @@ export default function App() {
       case "dil":
         icerik = <DilIsiSayfasi anahtar={yol.id ?? ""} />;
         break;
+      case "planlar":
+        icerik = <MuhabirPlanlari sekme={yol.id} />;
+        break;
       case "yapilacaklar":
         icerik = <MuhabirYapilacaklar ben={ben} />;
         break;
@@ -681,8 +685,8 @@ export default function App() {
      * Muhabirin bölüm sayfaları masalardaki gibi kutucukların altında (kullanıcı: muhabir sayfası program birimi
      * gibi); kutucuklar telefonda bölüm sayfasında gizli. Kaydın kendi sayfası (öneri, paket) ve form değil.
      */
-    const bolum = sayfa as "yapilacaklar" | "oneriler" | "takipler" | "paketler" | "saha";
-    if (muhabirEkraniMi(ben) && ["yapilacaklar", "oneriler", "takipler", "paketler", "saha"].includes(sayfa) && (!yol.id || (sayfa === "oneriler" && yol.id === "arsiv")))
+    const bolum = sayfa as "yapilacaklar" | "oneriler" | "takipler" | "paketler" | "saha" | "planlar";
+    if (muhabirEkraniMi(ben) && (sayfa === "planlar" || (["yapilacaklar", "oneriler", "takipler", "paketler", "saha"].includes(sayfa) && (!yol.id || (sayfa === "oneriler" && yol.id === "arsiv")))))
       icerik = (
         <MuhabirCerceve ben={ben} bolum={bolum}>
           {icerik}

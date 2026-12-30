@@ -19,9 +19,7 @@ import { kisiBul, useVeri, type Kisi, type Paket } from "../../veri";
 import { birimAdi } from "../../yapi";
 import { isEkleyebilir, kapsam, talimatVerebilir } from "../../yetki";
 import { SalonPenceresi } from "../../bilesenler/SalonPenceresi";
-import { HaftalikBelgesi } from "../belge/HaftalikBelge";
-import { NextDayBelgesi } from "../belge/NextDayBelge";
-import { OzelBelgesi } from "../OzelCikti";
+import { PlanOkuma, okunanPlan } from "../PlanOkuma";
 import { TalimatVer, talimatDurumu } from "../YoneticiPaneli";
 import { YoneticiTakvimi } from "./YoneticiTakvimi";
 import { talimatDurumu as gorevTalimatDurumu, talimatSorumlulari, verdigimTalimatlar } from "../../talimat";
@@ -893,46 +891,17 @@ function AltBas({ ben, baslik }: { ben: Kisi; baslik: string }) {
 /* --- Planlar: kurumun belgesi, son haliyle --- */
 
 function Planlar({ ben, sekme }: { ben: Kisi; sekme?: string }) {
-  const { t, dil } = useDil();
+  const { t } = useDil();
   const v = useVeri();
   const { planli } = useKapsam(ben);
-  const B = bugun();
-  const ozeller = planli ? ozelKartlari(v, B, 3) : [];
-  const hafta = v.haftalik.find((h) => h.baslangic <= gunEkle(B, 7) && gunEkle(h.baslangic, 6) >= gunEkle(B, 7)) ?? v.haftalik.find((h) => h.baslangic <= B && gunEkle(h.baslangic, 6) >= B);
-  const sekmeler: { id: string; ad: ReactNode }[] = [
-    { id: "yarin", ad: t("yarin") },
-    { id: "bugun", ad: t("bugun") },
-    { id: "hafta", ad: t("haftalik") },
-    ...ozeller.map((o) => ({ id: `oz-${o.o.id}`, ad: <Icerik>{o.o.ad}</Icerik> })),
-  ];
-  const secili = sekmeler.some((s) => s.id === sekme) ? sekme! : "yarin";
-  const gun = secili === "bugun" ? B : gunEkle(B, 1);
-  const plan = secili === "yarin" || secili === "bugun" ? v.planlar.find((p) => p.tarih === gun) : undefined;
-  const ozel = secili.startsWith("oz-") ? v.ozel.find((o) => o.id === secili.slice(3)) : undefined;
+  const { plan, hafta, ozel } = okunanPlan(v, sekme);
   return (
     <>
       <AltBas ben={ben} baslik={t("slPlanlar")} />
       {planli ? (
         <>
-          <nav className="sl-sekmeler" aria-label={t("slPlanlar")}>
-            {sekmeler.map((s) => (
-              <a key={s.id} href={`#/salon/planlar/${s.id}`} className={s.id === secili ? "acik" : ""} aria-current={s.id === secili ? "page" : undefined} data-sl-sekme={s.id}>
-                {s.ad}
-              </a>
-            ))}
-          </nav>
-          <div className="sl-kagit" data-sl-kagit={secili}>
-            {plan ? (
-              <NextDayBelgesi plan={plan} />
-            ) : secili === "hafta" && hafta ? (
-              <HaftalikBelgesi hafta={hafta} />
-            ) : ozel ? (
-              <OzelBelgesi o={ozel} />
-            ) : (
-              <Bosluk metin={secili === "hafta" ? t("slHaftaYok") : t("slPlanYokGun", { gun: tarihYaz(gun, dil, "uzun") })} />
-            )}
-          </div>
-          {(plan || (secili === "hafta" && hafta) || ozel) && (
+          <PlanOkuma kok="salon/planlar" sekme={sekme} />
+          {(plan || hafta || ozel) && (
             <a className="sl-hepsi sl-kaynak" href={plan ? `#/nextday/${plan.id}` : ozel ? `#/ozel/${ozel.id}` : `#/haftalik/${hafta!.id}`}>
               {t("slPlaninKendisi")} <ArrowRight size={14} className="yon" aria-hidden="true" />
             </a>

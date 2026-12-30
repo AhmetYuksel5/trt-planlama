@@ -129,6 +129,8 @@ export const MENU: Grup[] = [
         say: (d, ben) => kararlariGetir(d, ben).oneri,
       },
       // Muhabirin paket görevleri gün gün (yapilacaklar.ts); sayı bugüne dek sırası onda olan iş.
+      // İç muhabirin okuduğu planlar (PlanOkuma.tsx).
+      { sayfa: "planlar", ad: "slPlanlar", kisa: "slPlanlar", ikon: CalendarDays },
       { sayfa: "yapilacaklar", ad: "mYapilacaklar", kisa: "kaYapilacaklar", ikon: ListTodo, say: (d, ben) => bugunkuYapilacakSayisi(d, ben) },
       // Gelen posta sohbeti: planlama kutusuna düşen postalar (yetki.ts → SAYFA_IZNI.posta).
       { sayfa: "posta", ad: "mPosta", kisa: "kaPosta", ikon: Mail, say: (d, ben) => okunmamisSayisi(d, ben.id) },
@@ -205,7 +207,7 @@ export const MENU: Grup[] = [
  * Önerilerim'in kendisi, ayrı madde değil; takvim muhabirde yok.
  */
 const ONERI_GONDER: Madde = { sayfa: "oneriler/yeni", ad: "mOneriGonder", kisa: "kaOneriGonder", ikon: Send };
-export const MUHABIR_MENUSU = ["oneriler/yeni", "yapilacaklar", "oneriler", "takipler", "paketler", "videolar", "saha"];
+export const MUHABIR_MENUSU = ["oneriler/yeni", "yapilacaklar", "oneriler", "takipler", "paketler", "videolar", "saha", "planlar"];
 export const MUHABIR_ALT = ["ayarlar"];
 export const muhabirMaddeleri = (ben: Kisi, sayfalar: string[]) =>
   sayfalar
@@ -226,6 +228,7 @@ export const muhabirMenusu = (ben: Kisi): Grup[] => {
     { ad: undefined, maddeler: [ana && { ...ana, say: undefined }, bul("oneriler/yeni")] },
     { ad: "mgIslerim" as Anahtar, maddeler: [bul("yapilacaklar"), bul("oneriler"), bul("takipler"), bul("mesajlar"), bul("anmalar"), bul("saha")] },
     { ad: "mgHaberlerimGrubu" as Anahtar, maddeler: [bul("paketler"), bul("videolar")] },
+    { ad: "mgYayinPlanlari" as Anahtar, maddeler: [bul("planlar")] },
   ]
     .map((g) => ({ ...g, maddeler: g.maddeler.filter((m): m is Madde => !!m) }))
     .filter((g) => g.maddeler.length > 0);

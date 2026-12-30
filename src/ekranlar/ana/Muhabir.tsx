@@ -5,7 +5,7 @@ import { AnildigimNotlar } from "../../bilesenler/Anma";
 import { MesajRozeti } from "../../bilesenler/MesajRozeti";
 import { PaketSeridi } from "../../bilesenler/BitmisPaket";
 import { PaketSonucDugmeleri } from "../../bilesenler/PaketSonucu";
-import { ArrowRight, Binoculars, CheckCircle, Lightbulb, ListTodo, MapPinned, Newspaper } from "lucide-react";
+import { ArrowRight, Binoculars, CalendarDays, CheckCircle, Lightbulb, ListTodo, MapPinned, Newspaper } from "lucide-react";
 import type { ReactNode } from "react";
 import { SADE_ASAMA_ADI, adimAdi, adimTuru, geciktiMi, paketYolu, sadeAkis, sadeSira, type UretimAdimi } from "../../akis";
 import { AsamaCubugu } from "../../bilesenler/Parcalar";
@@ -45,6 +45,7 @@ import {
   adimYapabilir,
   oneriGorebilir,
   paketGorebilir,
+  sayfaGorebilir,
   paketTamamlayabilir,
 } from "../../yetki";
 import { tamamlandiBildir } from "../../bilesenler/TamamlamaGeriAl";
@@ -394,15 +395,16 @@ const HABER_GRUP_ADI: Record<HaberGrubu, Anahtar> = { ay: "hbAylik", hafta: "hbH
 
 /* --- Muhabirin sayfası, masaların kalıbıyla (kullanıcı: "muhabir sayfasının tasarımı program birimi gibi") --- */
 
-type MuhabirBolum = "yapilacaklar" | "oneriler" | "takipler" | "paketler" | "saha";
-const MUHABIR_BOLUMLERI: MuhabirBolum[] = ["yapilacaklar", "oneriler", "takipler", "paketler", "saha"];
-const MB_ADI: Record<MuhabirBolum, Anahtar> = { yapilacaklar: "mYapilacaklar", oneriler: "mOnerilerim", takipler: "mTakiplerim", paketler: "haberlerim", saha: "mGorevlerim" };
+type MuhabirBolum = "yapilacaklar" | "oneriler" | "takipler" | "paketler" | "saha" | "planlar";
+const MUHABIR_BOLUMLERI: MuhabirBolum[] = ["yapilacaklar", "oneriler", "takipler", "paketler", "saha", "planlar"];
+const MB_ADI: Record<MuhabirBolum, Anahtar> = { yapilacaklar: "mYapilacaklar", oneriler: "mOnerilerim", takipler: "mTakiplerim", paketler: "haberlerim", saha: "mGorevlerim", planlar: "slPlanlar" };
 const MB_IKONU: Record<MuhabirBolum, ReactNode> = {
   yapilacaklar: <ListTodo size={20} />,
   oneriler: <Lightbulb size={20} />,
   takipler: <Binoculars size={20} />,
   paketler: <Newspaper size={20} />,
   saha: <MapPinned size={20} />,
+  planlar: <CalendarDays size={20} />,
 };
 
 /*
@@ -411,7 +413,9 @@ const MB_IKONU: Record<MuhabirBolum, ReactNode> = {
  * tekrarlıyor, `.bolumde`).
  */
 export function MuhabirCerceve({ ben, bolum, ana, children }: { ben: Kisi; bolum?: MuhabirBolum; ana?: boolean; children: ReactNode }) {
-  const { t } = useDil();
+  const { t, dil } = useDil();
+  // Planlar yalnız iç muhabirde (sayfa izni).
+  const bolumler = MUHABIR_BOLUMLERI.filter((b) => b !== "planlar" || sayfaGorebilir(ben, b));
   const v = useVeri();
   const B = bugun();
   const isler = muhabirYapilacaklari(v, ben, B);
@@ -427,11 +431,12 @@ export function MuhabirCerceve({ ben, bolum, ana, children }: { ben: Kisi; bolum
     takipler: { alt: t("ykTakipAlt", { n: takip }), say: 0 },
     paketler: { alt: t("ykHaberAlt", { n: haber }), say: 0 },
     saha: { alt: t("ykGorevAlt", { n: gorev }), say: 0 },
+    planlar: { alt: `${t("yarin")} · ${tarihYaz(gunEkle(B, 1), dil, "kisa")}`, say: 0 },
   };
   return (
     <div className={`prg-masa masa-muhabir${ana ? "" : " bolumde"}`} data-muhabir-sayfasi={bolum ?? "ana"}>
-      <div className="prg-kutular kutu-5" role="tablist">
-        {MUHABIR_BOLUMLERI.map((b) => (
+      <div className={`prg-kutular kutu-${bolumler.length}`} role="tablist">
+        {bolumler.map((b) => (
           <a key={b} href={`#/${b}`} role="tab" aria-selected={bolum === b} className={`prg-kutu prg-k-${b}${bolum === b ? " secili" : ""}`} data-mb-kutu={b}>
             <span className="prg-kutu-ik">{MB_IKONU[b]}</span>
             <b>{t(MB_ADI[b])}</b>
