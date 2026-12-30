@@ -968,6 +968,7 @@ const M = {
   gelismeyeBagla: m("Gelişmeye bağla", "ربط بتطور", "Link to a development"),
   gelismeBagla: m("Muhabir, Teams, Schedule ve canlı bağla", "ربط المراسلين والفريق والبرنامج والبث", "Link reporters, teams, schedule and live"),
   muhabirZatenVar: m("Bu muhabir zaten başlıkta", "هذا المراسل موجود بالفعل في الملف", "This reporter is already on the headline"),
+  planArsivSayi: m("{n} plan", "عدد الخطط: {n}", "Plans: {n}"),
   bagTamam: m("Tamam", "تم", "Done"),
   bagliGelisme: m("Bağlı gelişme", "التطور المرتبط", "Linked development"),
   teamsEkle: m("Teams ekle", "إضافة Teams", "Add teams"),

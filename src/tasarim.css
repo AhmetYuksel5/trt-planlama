@@ -7868,3 +7868,13 @@ html .wh .manset .wh-ozet { font-size: 1.1rem; -webkit-line-clamp: 5; }
 .wa-video > span { position: absolute; inset: 0; margin: auto; inline-size: 40px; block-size: 40px; border-radius: 50%; display: grid; place-items: center; background: rgb(0 0 0 / .6); color: #fff; }
 .pencere .drive-cerceve { aspect-ratio: 16 / 9; block-size: auto; max-block-size: 70vh; }
 .wh-medya[hidden] { display: none; }
+
+/* Next Day listesinde biten ay ve yıl tek satır (nextday/Liste.tsx); basınca altında açılır. */
+.plan-grubu > td { padding: 0 !important; }
+.plan-grubu button { display: flex; align-items: center; gap: var(--ara-2); inline-size: 100%; min-block-size: 48px; padding-inline: var(--ara-3); border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.plan-grubu button:hover { background: var(--yuzey-2); }
+.plan-grubu button > span { color: var(--silik); font-size: var(--punto-kucuk); }
+.plan-grubu button > svg { flex: none; color: var(--silik); transform: rotate(-90deg); transition: transform .15s; }
+[dir="rtl"] .plan-grubu button > svg { transform: rotate(90deg); }
+.plan-grubu button[aria-expanded="true"] > svg { transform: none; }
+.plan-grubu.ic button { padding-inline-start: calc(var(--ara-3) + 26px); }

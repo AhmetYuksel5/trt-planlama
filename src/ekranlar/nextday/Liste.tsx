@@ -1,30 +1,52 @@
 import { virgul } from "../../cikti";
-import { CalendarDays, Printer, Upload } from "lucide-react";
-import { useState } from "react";
+import { CalendarDays, ChevronDown, Printer, Upload } from "lucide-react";
+import { Fragment, useState } from "react";
 import { Bos, Icerik, Kart, Pencere, Rozet, bildir } from "../../bilesenler/Parcalar";
-import { tarihYaz, useDil } from "../../dil";
+import { ayAdi, tarihYaz, useDil } from "../../dil";
 import { PLAN_DURUM_ADI, PLAN_DURUM_TONU } from "../../etiketler";
 import { bugun, gunEkle } from "../../tarih";
 import { gecmisPlanlariYukle, kayipPlaniGeriGetir } from "../../eylemler";
 import { kayipPlanlar } from "../../kayipPlanlar";
 import { GERCEK } from "../../kip";
+import { planArsivi, type PlanAyi } from "../../planArsivi";
 import { arSade, gecmisDosyaOku, planTaslagi, type GecmisGun } from "../../planAktar";
-import { getir, useVeri, type Kisi } from "../../veri";
+import { getir, useVeri, type Kisi, type NextDayPlan } from "../../veri";
 import { hesapYetkisi, yapabilir } from "../../yetki";
-import { git } from "../../yol";
+import { git, useAdimDurumu } from "../../yol";
 import { SayfaBasi } from "../ana/Planlama";
 
 /**
  * Next Day plan listesi. Yeni plan açma düğmesi yok: planlar her gün
  * kesintisiz sürüyor, yarının planını sistem önceki planın şablonuyla
  * kendisi açıyor (eylemler.ts → yarinPlaniniAc). Liste yeniden eskiye;
- * yarının planı en üstte.
+ * yarının planı en üstte. Biten ay ve yıl tek satıra iner (planArsivi.ts).
  */
 export default function NextDayListe({ ben }: { ben: Kisi }) {
   const { t, dil } = useDil();
   const v = useVeri();
   const [yukle, setYukle] = useState(false);
-  const planlar = [...v.planlar].sort((a, b) => b.tarih.localeCompare(a.tarih));
+  const { guncel, aylar, yillar } = planArsivi(v.planlar, bugun());
+  // Açık aylar ve yıllar geri dönünce de açık: plana bakıp dönen aynı yerde bulsun.
+  const [acik, setAcik] = useAdimDurumu<string[]>("nextday:arsiv", []);
+  const satirlar = (l: NextDayPlan[]) => l.map((p) => <PlanSatiri key={p.id} p={p} />);
+  const grup = (id: string, ad: string, sayi: number, ic: boolean) => (
+    <tr className={`plan-grubu${ic ? " ic" : ""}`}>
+      <td colSpan={7}>
+        <button type="button" aria-expanded={acik.includes(id)} onClick={() => setAcik(acik.includes(id) ? acik.filter((x) => x !== id) : [...acik, id])} data-plan-grubu={id}>
+          <ChevronDown size={18} aria-hidden="true" />
+          <b>{ad}</b>
+          <span>{t("planArsivSayi", { n: sayi })}</span>
+        </button>
+      </td>
+    </tr>
+  );
+  const aySatirlari = (l: PlanAyi<NextDayPlan>[], ic: boolean) =>
+    l.map((a) => (
+      <Fragment key={a.ay}>
+        {grup(a.ay, ayAdi(`${a.ay}-01`, dil, "yil"), a.planlar.length, ic)}
+        {acik.includes(a.ay) && satirlar(a.planlar)}
+      </Fragment>
+    ));
   // Geçmiş planların tek seferlik yüklemesi: gerçek kipte, ekip adlarından kişi kaydı açabilen planlamacı.
   const yukleyebilir = GERCEK && yapabilir(ben, "planDuzenle") && hesapYetkisi(ben, "hesapsizKisi");
 
@@ -44,7 +66,7 @@ export default function NextDayListe({ ben }: { ben: Kisi }) {
       {yukle && <GecmisPenceresi ben={ben} kapat={() => setYukle(false)} />}
       <KayipPlanlar ben={ben} />
       <Kart baslik={t("planlar")} ikon={<CalendarDays size={18} />}>
-        {planlar.length === 0 ? (
+        {v.planlar.length === 0 ? (
           <Bos metin={t("planYok")} />
         ) : (
           <div className="tablo-sar">
@@ -61,50 +83,61 @@ export default function NextDayListe({ ben }: { ben: Kisi }) {
                 </tr>
               </thead>
               <tbody>
-                {planlar.map((p) => {
-                  const kaynak = v.planlar.find((x) => x.id === p.kopyaKaynagi);
-                  return (
-                    <tr key={p.id} className="tiklanir" onClick={() => git(`nextday/${p.id}`)}>
-                      <td className="birincil">
-                        <a className="kalin" href={`#/nextday/${p.id}`} onClick={(e) => e.stopPropagation()}>
-                          {tarihYaz(p.tarih, dil, "tam")}
-                        </a>
-                        {p.tarih === gunEkle(bugun(), 1) && (
-                          <>
-                            {" "}
-                            <Rozet ton="vurgu">{t("yarin")}</Rozet>
-                          </>
-                        )}
-                        {p.tarih === bugun() && (
-                          <>
-                            {" "}
-                            <Rozet ton="iyi">{t("bugun")}</Rozet>
-                          </>
-                        )}
-                      </td>
-                      <td data-etiket={t("durum")}>
-                        <Rozet ton={PLAN_DURUM_TONU[p.durum]}>{t(PLAN_DURUM_ADI[p.durum])}</Rozet>
-                      </td>
-                      <td data-etiket={t("basliklar")}>{p.basliklar.length}</td>
-                      <td data-etiket={t("paketOnerileri")}>{v.paketler.filter((x) => x.planId === p.id && x.durum !== "iptal").length}</td>
-                      <td data-etiket={t("ekip")}>{p.ekip.length}</td>
-                      <td className="sonuk" data-etiket={t("kopyaKaynagi")}>
-                        {kaynak ? tarihYaz(kaynak.tarih, dil, "kisa") : "—"}
-                      </td>
-                      <td className="dar eylem">
-                        <a className="dugme dugme-sade dugme-kucuk" href={`#/nextday/${p.id}/cikti`} onClick={(e) => e.stopPropagation()} title={t("ciktiOnizleme")}>
-                          <Printer size={15} /> {t("cikti")}
-                        </a>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {satirlar(guncel)}
+                {aySatirlari(aylar, false)}
+                {yillar.map((y) => (
+                  <Fragment key={y.yil}>
+                    {grup(y.yil, y.yil, y.sayi, false)}
+                    {acik.includes(y.yil) && aySatirlari(y.aylar, true)}
+                  </Fragment>
+                ))}
               </tbody>
             </table>
           </div>
         )}
       </Kart>
     </>
+  );
+}
+
+function PlanSatiri({ p }: { p: NextDayPlan }) {
+  const { t, dil } = useDil();
+  const v = useVeri();
+  const kaynak = v.planlar.find((x) => x.id === p.kopyaKaynagi);
+  return (
+    <tr key={p.id} className="tiklanir" onClick={() => git(`nextday/${p.id}`)}>
+      <td className="birincil">
+        <a className="kalin" href={`#/nextday/${p.id}`} onClick={(e) => e.stopPropagation()}>
+          {tarihYaz(p.tarih, dil, "tam")}
+        </a>
+        {p.tarih === gunEkle(bugun(), 1) && (
+          <>
+            {" "}
+            <Rozet ton="vurgu">{t("yarin")}</Rozet>
+          </>
+        )}
+        {p.tarih === bugun() && (
+          <>
+            {" "}
+            <Rozet ton="iyi">{t("bugun")}</Rozet>
+          </>
+        )}
+      </td>
+      <td data-etiket={t("durum")}>
+        <Rozet ton={PLAN_DURUM_TONU[p.durum]}>{t(PLAN_DURUM_ADI[p.durum])}</Rozet>
+      </td>
+      <td data-etiket={t("basliklar")}>{p.basliklar.length}</td>
+      <td data-etiket={t("paketOnerileri")}>{v.paketler.filter((x) => x.planId === p.id && x.durum !== "iptal").length}</td>
+      <td data-etiket={t("ekip")}>{p.ekip.length}</td>
+      <td className="sonuk" data-etiket={t("kopyaKaynagi")}>
+        {kaynak ? tarihYaz(kaynak.tarih, dil, "kisa") : "—"}
+      </td>
+      <td className="dar eylem">
+        <a className="dugme dugme-sade dugme-kucuk" href={`#/nextday/${p.id}/cikti`} onClick={(e) => e.stopPropagation()} title={t("ciktiOnizleme")}>
+          <Printer size={15} /> {t("cikti")}
+        </a>
+      </td>
+    </tr>
   );
 }
 
