@@ -1,3 +1,4 @@
+import { ozelYayinTarihi } from "../paketSonucu";
 import { ct, virgul } from "../cikti";
 import { ciktiDili, ciktiYonu } from "../ornekDili";
 import { SaatGirdisi, TarihGirdisi } from "../bilesenler/TarihSaat";
@@ -821,9 +822,14 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
       </div>
     );
   const paketKutusu = (p: (typeof paketler)[number]) => (
-    <a key={p.id} className="ozel-tablo-kutu ozel-tablo-paket" href={`#/paketler/${p.id}`} data-ozel-genel-paket={p.id}>
+    <a key={p.id} className={`ozel-tablo-kutu ozel-tablo-paket${p.yayinlandi ? " yayinlandi" : ""}`} href={`#/paketler/${p.id}`} data-ozel-genel-paket={p.id}>
       <span className="ozel-tablo-tur" dir={ciktiYonu()} lang={ciktiDili()}>
         <Package size={14} /> {[p.saat && `${p.saat}G`, !gun && p.gun && gunAy(p.gun, ciktiDili()), BICIM_KODU[p.bicim as Bicim] ?? p.bicim].filter(Boolean).join(" · ")}
+        {p.yayinlandi && (
+          <Rozet ton="iyi">
+            <Check size={12} /> {t("yayinlandi")}
+          </Rozet>
+        )}
       </span>
       <Icerik blok>{p.baslik}</Icerik>
       {p.kim && <Icerik blok className="sonuk-yazi">{p.kim}</Icerik>}
@@ -1117,7 +1123,7 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
             <b>{p.yayinSaati || t("oySaatsiz")}</b>
           </div>
           <div className="ozel-tablo-orta">
-            <a className="ozel-tablo-kutu ozel-tablo-paket" href={`#/paketler/${p.id}`} data-program-icerik={p.id}>
+            <a className={`ozel-tablo-kutu ozel-tablo-paket${ozelYayinTarihi(p) ? " yayinlandi" : ""}`} href={`#/paketler/${p.id}`} data-program-icerik={p.id}>
               <span className="ozel-tablo-tur">
                 <Package size={14} /> {t("oySaatPaket")} <PaketDurumRozeti paket={p} />
               </span>
@@ -1511,8 +1517,8 @@ function Paketler({ ben, o }: { ben: Kisi; o: OzelYayin }) {
    * Yayınlanan içerikler ayrı bölümde ve yeşil (kullanıcı: özel yayın sürerken yayınlandıkça oraya gitsin, renk
    * olarak fark edilsin, genel tasarım bozulmasın): bekleyenler yayın günlerine göre üstte, yayınlananlar altta.
    */
-  const yayinlananlar = icerikler.filter((p) => !!p.yayinlandi).sort((a, b) => (b.yayinlandi!.tarih ?? "").localeCompare(a.yayinlandi!.tarih ?? ""));
-  const bekleyenler = icerikler.filter((p) => !p.yayinlandi);
+  const yayinlananlar = icerikler.filter(ozelYayinTarihi).sort((a, b) => ozelYayinTarihi(b)!.localeCompare(ozelYayinTarihi(a)!));
+  const bekleyenler = icerikler.filter((p) => !ozelYayinTarihi(p));
   const gruplar: ["inhouse" | "dis", Anahtar][] = [
     ["inhouse", "oyInhouse"],
     ["dis", "oyDis"],
@@ -1620,6 +1626,7 @@ export function OzelIcerikKarti({ ben, p, satir }: { ben: Kisi; p: Paket; satir?
   const { t, dil } = useDil();
   const v = useVeri();
   const sablonlar = ozelGorevSablonlari(ben, v, p, t);
+  const yayinTarihi = ozelYayinTarihi(p);
   const geriAl = () => confirm(t("oyGorevGeriAlSoru")) && ozelIcerikGeriAl(ben, p.id) && bildir(t("oyGorevGeriAlindi"));
   const [gunAc, setGunAc] = useState(false);
   const acik = p.durum === "onaylandi" || p.durum === "uretimde";
@@ -1629,7 +1636,7 @@ export function OzelIcerikKarti({ ben, p, satir }: { ben: Kisi; p: Paket; satir?
     </span>
   );
   return (
-    <div className={`icerik-sarma${p.yayinlandi ? " yayinlandi" : ""}`} data-ozel-icerik={p.id}>
+    <div className={`icerik-sarma${yayinTarihi ? " yayinlandi" : ""}`} data-ozel-icerik={p.id}>
       <StokKarti
         ben={ben}
         p={p}
@@ -1638,9 +1645,9 @@ export function OzelIcerikKarti({ ben, p, satir }: { ben: Kisi; p: Paket; satir?
         sablonlar={sablonlar}
         ek={
           <>
-            {p.yayinlandi && (
+            {yayinTarihi && (
               <Rozet ton="iyi">
-                <Check size={12} /> {t("yayinlandi")} · {tarihYaz(p.yayinlandi.tarih, dil, "kisa")}
+                <Check size={12} /> {t("yayinlandi")} · {tarihYaz(yayinTarihi, dil, "kisa")}
               </Rozet>
             )}
             {posta}

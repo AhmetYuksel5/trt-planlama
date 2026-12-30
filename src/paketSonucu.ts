@@ -1,5 +1,6 @@
 import { stokDurumu } from "./akis";
 import type { Anahtar } from "./dil";
+import { bugun } from "./tarih";
 import { ozelIcerikMi, type Paket } from "./veri";
 
 /*
@@ -52,6 +53,14 @@ const KAPANIS: Record<KapanisTuru, [Anahtar, Kapanis["ton"]]> = {
   devredildi: ["pdDevredildi", ""],
   iptal: ["pdIptal", "kotu"],
 };
+/*
+ * Özel yayın içeriğinin yayınlandığı gün (kullanıcı: yayınlanan boyalı olsun). Yayın sürerken hazır içeriğin yayın günü
+ * geçince yayınlanmış sayılır; kayıttaki işaret ancak yayının son günü geçince konuyor (ozelYayinlananlariIsaretle).
+ * Saklanmaz: günü ileri alınan içerik kendiliğinden bekleyene döner.
+ */
+export const ozelYayinTarihi = (p: Paket): string | undefined =>
+  p.yayinlandi?.tarih ?? (ozelIcerikMi(p) && p.durum === "tamamlandi" && !p.newsdeskRed && !p.hazirlaniyor && p.yayinGunu && p.yayinGunu < bugun() ? p.yayinGunu : undefined);
+
 export const paketKapanisi = (p: Paket): Kapanis | undefined => {
   if (!kapandiMi(p)) return undefined;
   const yap = (tur: KapanisTuru, gun?: string, sebep?: string): Kapanis => ({ tur, ad: KAPANIS[tur][0], ton: KAPANIS[tur][1], ...(gun && { gun: gun.slice(0, 10) }), ...(sebep?.trim() && { sebep: sebep.trim() }) });
@@ -65,6 +74,8 @@ export const paketKapanisi = (p: Paket): Kapanis | undefined => {
   if (p.newsdeskRed) return yap("newsdeskRed", p.newsdeskRed.zaman);
   if (p.yayinlandi) return yap("yayinlandi", p.yayinlandi.tarih);
   if (p.hazirlaniyor) return yap("hazirlaniyor");
+  const ozelYayini = ozelYayinTarihi(p);
+  if (ozelYayini) return yap("yayinlandi", ozelYayini);
   if (ozelIcerikMi(p)) return yap("hazir", p.muhabirTeslimi);
   return stokDurumu(p) === "stokta" ? yap("stokta", p.muhabirTeslimi) : yap("bekliyor");
 };

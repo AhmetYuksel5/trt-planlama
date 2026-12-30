@@ -10745,7 +10745,7 @@ export const ozelYayinlananlariIsaretle = (): number => {
   for (const o of d.ozel) {
     if ((o.bitis ?? o.tarih) >= gun) continue;
     for (const p of d.paketler.filter((x) => x.ozelId === o.id && x.durum === "tamamlandi" && !x.yayinlandi)) {
-      d = paketGuncelle(d, p.id, (x) => ({ ...x, yayinlandi: { ozelId: o.id, tarih: o.bitis ?? o.tarih } }));
+      d = paketGuncelle(d, p.id, (x) => ({ ...x, yayinlandi: { ozelId: o.id, tarih: x.yayinGunu ?? o.bitis ?? o.tarih } }));
       n++;
     }
   }

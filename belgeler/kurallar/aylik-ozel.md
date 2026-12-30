@@ -429,7 +429,10 @@
   edilsin, genel tasarım bozulmasın): `yayinlandi`'si olan içerik yayın günü gruplarından çıkar, İçerikler'in
   altında "Yayınlanan içerikler · n" (`data-ozel-yayinlananlar`, en yeni yayın üstte). Kart aynı kart; yeşil
   ton ve kenar çizgisi (`.icerik-sarma.yayinlandi`; satırın bütünü, içteki kutu beyaz kalmaz: kullanıcı koyu ton istedi) ve "Yayınlandı · tarih" rozeti; Stok'un Special Coverage
-  kutusunda da aynı renk. Test `testler/ozel-yayinlanan.cjs`.
+  kutusunda da aynı renk. Yayın sürerken hazır içeriğin yayın günü geçince (ertesi gün) yayınlanmış sayılır
+  (`paketSonucu.ts → ozelYayinTarihi`; saklanmaz, günü ileri alınırsa bekleyene döner): işaret yalnız yayının son günü
+  geçince konduğundan süren yayında hiçbiri boyanmıyordu. Genel bakış ve gün tablosundaki paket kutusu da aynı tonda ve
+  "Yayınlandı" rozetli (`.ozel-tablo-kutu.yayinlandi`). Test `testler/ozel-yayinlanan.cjs`.
 - Üst kısım `PlanBasiKalibi` (`OzelYayin.tsx → OzelBasi`; `adimlar`sız, "Sıradaki" kartı
   çizilmez): yayının adı, ⋯ (Plana ekle, çıktı `data-ozel-cikti`, künyeyi düzenle, sil), künyede
   tarih ve plan durumu.

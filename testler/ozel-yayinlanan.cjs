@@ -16,22 +16,27 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   await p.goto(B);
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem("trt-planlama-dil", "tr"); localStorage.setItem("trt-planlama-oturum", "pl1"); });
   await git("#/ozel");
-  await p.evaluate(([k, bas, bit]) => {
+  await p.evaluate(([k, bas, bit, dun]) => {
     const d = JSON.parse(localStorage.getItem(k));
-    d.ozel.push({ id: "oz-yay", ad: "تغطية تجريبية", tarih: bas, bitis: bit, hazirlik: [], iz: [] });
+    d.ozel.push({ id: "oz-yay", ad: "تغطية تجريبية", tarih: dun, bitis: bit, hazirlik: [], iz: [] });
     const ornek = d.paketler.find((x) => x.muhabirId);
     const pk = (id, durum, gun, yayin) => ({ ...ornek, id, kod: id.toUpperCase(), baslik: "تقرير " + id, durum, ozelId: "oz-yay", gorev: {}, yayinGunu: gun, sonTarih: bas, planId: undefined, planBaslikId: undefined, oneriId: undefined, haftalikKalemId: undefined, adim: undefined, yayinlandi: yayin ? { ozelId: "oz-yay", tarih: bas } : undefined });
-    d.paketler.push(pk("y-bekle", "onaylandi", bas, false), pk("y-yayin", "tamamlandi", bas, true));
+    d.paketler.push(pk("y-bekle", "onaylandi", bas, false), pk("y-yayin", "tamamlandi", bas, true), pk("y-dun", "tamamlandi", dun, false), pk("y-bugun", "tamamlandi", bas, false), pk("y-gecikti", "onaylandi", dun, false));
     localStorage.setItem(k, JSON.stringify(d));
     localStorage.setItem(k + "-iz", String(Date.now()));
-  }, [K, yerel(0), yerel(2)]);
+  }, [K, yerel(0), yerel(2), yerel(-1)]);
   await git("#/ozel/oz-yay");
+  // Yayın sürerken günü geçen hazır içerik yayınlanmış sayılır; Genel bakış tablosunda da boyalı (kullanıcı).
+  const boyali = await p.locator("[data-ozel-genel-paket].yayinlandi").evaluateAll((l) => l.map((e) => e.getAttribute("data-ozel-genel-paket")).sort().join());
+  ok(boyali === "y-dun,y-yayin", "genel bakışta yayınlananlar boyalı: " + boyali);
+  const ton = (id) => p.locator(`[data-ozel-genel-paket="${id}"]`).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  ok((await ton("y-dun")) !== (await ton("y-bugun")), "boyalı ton bekleyeninkinden ayrı");
   await p.click('[data-ozel-sekme="icerik"]');
   await p.waitForTimeout(400);
   const gunde = await p.locator(`[data-ozel-icerikler] [data-ozel-icerik]`).evaluateAll((l) => l.map((e) => e.getAttribute("data-ozel-icerik")));
   ok(gunde.includes("y-bekle") && !gunde.includes("y-yayin"), "yayınlanan yayın günü grubunda değil: " + gunde.join(","));
   ok((await p.locator('[data-ozel-yayinlananlar] [data-ozel-icerik="y-yayin"]').count()) === 1, "Yayınlanan içerikler bölümünde");
-  ok((await p.locator('[data-ozel-yayinlananlar] .alan-etiket').innerText()).includes("1"), "bölüm başlığında sayı");
+  ok((await p.locator('[data-ozel-yayinlananlar] .alan-etiket').innerText()).includes("2"), "bölüm başlığında sayı");
   const renk = await p.locator('[data-ozel-icerik="y-yayin"] > :first-child').evaluate((e) => getComputedStyle(e).borderInlineStartWidth);
   ok(renk === "4px", "yeşil kenar çizgisi: " + renk);
   const kutu = await p.locator('[data-ozel-icerik="y-yayin"] .ozel-tablo-kutu').first().evaluate((e) => getComputedStyle(e).backgroundColor);

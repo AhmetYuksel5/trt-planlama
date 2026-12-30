@@ -1,5 +1,7 @@
 import { aylar, ct, virgul } from "../cikti";
 import { ciktiDili, ciktiYonu } from "../ornekDili";
+import { ozelYayinTarihi } from "../paketSonucu";
+import { bugun } from "../tarih";
 import { Fragment, useRef, type ReactNode, type RefObject } from "react";
 import { Expand, FileDown, Printer } from "lucide-react";
 import { Bos, Pencere } from "../bilesenler/Parcalar";
@@ -465,10 +467,10 @@ const ozelTarihAraligi = (o: OzelYayin) => {
 
 /* Belgedeki paket: yeni düzenin içeriği ve eski düzenin paket satırı aynı biçimde. */
 /* `hazir`: üretimi bitti (kullanıcı: Next Day gibi, bitmeyen التقارير المتوقعة, biten kendiliğinden التقارير الجاهزة). */
-export type BelgePaketi = { id: string; bicim: string; yer: string; baslik: string; kim?: string; gun?: string; saat?: string; hazir: boolean; klip?: string };
+export type BelgePaketi = { id: string; bicim: string; yer: string; baslik: string; kim?: string; gun?: string; saat?: string; hazir: boolean; yayinlandi?: boolean; klip?: string };
 
 export const ozelBelgePaketleri = (v: Durum, o: OzelYayin): BelgePaketi[] => [
-  ...ozelIcerikleri(v, o.id).map((p) => ({ id: p.id, bicim: p.bicim ?? "pkg", yer: paketYeri(p), baslik: p.baslik, kim: paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id))), gun: p.yayinGunu, saat: p.yayinSaati, hazir: p.durum === "tamamlandi", klip: p.klipKodu })),
+  ...ozelIcerikleri(v, o.id).map((p) => ({ id: p.id, bicim: p.bicim ?? "pkg", yer: paketYeri(p), baslik: p.baslik, kim: paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id))), gun: p.yayinGunu, saat: p.yayinSaati, hazir: p.durum === "tamamlandi", yayinlandi: !!ozelYayinTarihi(p), klip: p.klipKodu })),
   ...ozelPaketSatirlari(o, v).map((s) => {
     const yapan = kisiBul(v, s.muhabirId ?? s.paket?.hazirlayanId);
     return {
@@ -479,6 +481,7 @@ export const ozelBelgePaketleri = (v: Durum, o: OzelYayin): BelgePaketi[] => [
       kim: yapan ? kisiAr(yapan) : s.kaynak === "inhouse" ? metin("oyInhouse", ciktiDili()) : undefined,
       gun: s.sonTarih?.slice(0, 10),
       hazir: s.paket?.durum === "tamamlandi",
+      yayinlandi: s.paket?.durum === "tamamlandi" && (!!s.paket.yayinlandi || (!!s.sonTarih && s.sonTarih.slice(0, 10) < bugun())),
       klip: s.paket?.klipKodu,
     };
   }),
