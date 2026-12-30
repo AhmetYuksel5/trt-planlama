@@ -1,6 +1,6 @@
 import { virgul } from "../cikti";
 import { konuAnahtari, konuBasligi } from "../mesajlasma";
-import { birimAdi, gorevAdi } from "../yapi";
+import { birimAdi, gorevAdi, muhabirEkraniMi } from "../yapi";
 import { hareketKutusu } from "../akis";
 import { ArrowRight } from "lucide-react";
 import { ADIM_ADI, ASAMALAR, ASAMA_ADI, adimAdi, type UretimAdimi } from "../akis";
@@ -220,6 +220,8 @@ const PLAN_TURU_ADI: Record<BaglantiTuru, Anahtar> = { nextday: "nextday", hafta
 /* Aynı tip pakette ve planda farklı cümle istiyor: plan devri bir kez, paketin üretime girişi her pakette. */
 const sablonSec = (h: Hareket): Anahtar => {
   if (h.tip === "planaMuhabirEklendi" && h.veri?.notDurumu) return h.veri.notDurumu === "kalkti" ? "hrMuhabirNotuKalkti" : "hrMuhabirNotu";
+  // Gelişmeye bağlanan muhabire yalnız gelişmenin metni (kullanıcı); metin bildirimin konusunda.
+  if (h.tip === "planaMuhabirEklendi" && h.veri?.metin) return "hrPlanaGelismeEklendi";
   if (h.tip === "aylikFarkUygulandi" && h.veri?.kalsin) return "hrAylikFarkKalsin";
   if (h.tip === "aylikHaftaDisi" && h.veri?.geri) return "hrAylikHaftaGeri";
   if (h.tip === "planDevralindi" && h.paketId) return "hrPaketDevralindi";
@@ -324,7 +326,10 @@ export function useHareketKonusu() {
      * eklendin" bildirimine basınca "erişimin yok"a düşüyordu (kullanıcı):
      * başlık Takiplerim'in "Planda eklendiğin başlıklar"ında.
      */
-    if (h.tip === "planaMuhabirEklendi" && !sayfaGorebilir(ben, "nextday")) return { baslik: h.veri?.baslik || undefined, href: "#/takipler", ...(h.veri?.baslik ? {} : { metin: "" }) };
+    if (h.tip === "planaMuhabirEklendi" && (!sayfaGorebilir(ben, "nextday") || (!!ben && muhabirEkraniMi(ben) && h.veri?.kime === ben.id))) {
+      const konu = h.veri?.metin || h.veri?.baslik;
+      return { baslik: konu || undefined, href: "#/takipler", ...(konu ? {} : { metin: "" }) };
+    }
     // Notta anma: konu notun yazıldığı sayfa (özel yayın, paket, öneri, haftalık plan).
     // Haftalık öneri raporu: konu raporun kendisi, haftanın aralığıyla.
     if (h.tip === "oneriRaporuHazir" && h.veri?.yol) return { href: h.veri.yol, metin: h.veri.hafta ? aralikYaz(gunEkle(h.veri.hafta, -7), h.veri.hafta, dil) : "" };

@@ -773,7 +773,7 @@
   onaylanınca başlıktaki ve başlığın gelişmelerindeki her muhabire
   `planaMuhabirEklendi` hareketi (`eylemler.ts → planMuhabirBildirimleri`;
   `veri.kime`, başlığın adı ve not içinde: kısıtlı muhabir planı okuyamıyor);
-  zilde ve muhabirin Takiplerim'inde "Planda eklendiğin başlıklar"
+  zilde ve muhabirin Takiplerim'inde "Planda eklendiklerin"
   (`Takipler.tsx → PlandaEklendiklerim`; başlık başına son kayıt, en yenisi
   üstte, eklenişinden 7 gün sonra listeden düşer). Planı göremeyene (muhabir) başlık ve
   plan bağlantı değil (kullanıcı: "başlığa eklendi"deki başlığa basınca "erişimin yok"
@@ -783,6 +783,11 @@
   notla ikinci kez gitmez; not değiştiyse yenisi gider. Onaylı planda yazılan, değişen ya da
   kaldırılan not kaydedildiği an gider (kullanıcı, 29.12.2026; `planMuhabirGuncelle`,
   `veri.notDurumu`); pencerede notun durumu yazar (gönderildi, onaylanınca gidecek, hesabı yok).
+- Gelişmeye bağlı muhabire yalnız o gelişmenin metni gider (kullanıcı: eklendiği gelişmenin metni gönderilsin, yalnız
+  o): "YER / metin" hareketin içinde (`veri.metin`, `veri.gelisme` gidenlerin kimliği), zilde ve Takiplerim'de başlığın
+  adı yerine. Bağsız eklenen muhabire eskisi gibi başlığın adı. Not yine yanında. Onaylı planda gelişmeye sonradan
+  bağlanana o an gider (`baglananaMetin`); aynı gelişme ikinci kez gitmez, metin sonradan düzeltilince yenisi gitmez.
+  Test `testler/gelisme-metni.cjs`.
 
 ### Muhabirin plandaki yeri her yerde değişir
 

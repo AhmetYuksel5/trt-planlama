@@ -3622,15 +3622,38 @@ export const yarinPlaniniAc = (): string | null => {
  */
 /*
  * Plan onaylanınca planda başlığa (ya da başlığın gelişmesine) eklenen her
- * muhabire "şu başlığa eklendin" ve planlamacının notu gidiyor; muhabir
+ * muhabire bağlandığı gelişmenin metni (yalnız o, başlığın öbür gelişmeleri değil; bağlı değilse başlığın adı) ve
+ * planlamacının notu gidiyor; muhabir
  * planı okuyamıyor (kısıtlı), bilgi hareketin içinde taşınıyor ve
  * Takiplerim'de görünüyor. Onay geri alınıp yeniden verilirse aynı başlık,
  * aynı notla ikinci kez gitmiyor.
  */
+const muhabirGelismeleri = (d: Durum, pbId: string, kisiId: string) => baslikGelismeleri(d, pbId).filter((g) => gelismeMuhabirleri(g).some((m) => m.kisiId === kisiId));
+/* Muhabirin bağlı olduğu, metni henüz gitmemiş gelişme var mı. Metin eklenmeden önceki kayıtta (`gelisme` yok) gitmiş sayılır. */
+const gitmeyenGelismeVar = (d: Durum, planId: string, pbId: string, kisiId: string): boolean => {
+  const gidenler = d.hareketler.filter((x) => x.tip === "planaMuhabirEklendi" && x.planId === planId && x.veri?.pb === pbId && x.veri?.kime === kisiId);
+  if (gidenler.some((h) => h.veri?.gelisme === undefined)) return false;
+  const gitti = new Set(gidenler.flatMap((h) => h.veri!.gelisme!.split(",")));
+  return muhabirGelismeleri(d, pbId, kisiId).some((g) => !gitti.has(g.id));
+};
+/* Onaylı planda gelişmeye sonradan bağlanan muhabire metin o an gider (not gibi): onayın bildirimi bir kez çalışıyor. */
+const baglananaMetin = (once: Durum, d: Durum, ben: Kisi, planId: string, gelismeId: string): Durum => {
+  const plan = planBul(d, planId);
+  const g = d.gelismeler.find((x) => x.id === gelismeId);
+  const pbId = g?.planBaslikId;
+  if (!plan || !g || !pbId || !newsdeskteMi(plan)) return d;
+  const eski = new Set(gelismeMuhabirleri(once.gelismeler.find((x) => x.id === gelismeId) ?? { ...g, muhabirler: undefined }).map((m) => m.kisiId));
+  for (const { kisiId } of gelismeMuhabirleri(g))
+    if (!eski.has(kisiId) && kisiId !== ben.id && gitmeyenGelismeVar(d, planId, pbId, kisiId))
+      d = planaEklendiYaz(d, ben, plan, pbId, kisiId, plan.basliklar.find((b) => b.id === pbId)?.muhabirler.find((m) => m.kisiId === kisiId)?.not?.trim() ?? "");
+  return d;
+};
 const planaEklendiYaz = (d: Durum, ben: Kisi, plan: NextDayPlan, pbId: string, kisiId: string, not: string, notDurumu?: "yeni" | "kalkti"): Durum => {
   const pb = plan.basliklar.find((b) => b.id === pbId);
   if (!pb) return d;
-  return hareketYaz(d, { kisiId: ben.id, tip: "planaMuhabirEklendi", planId: plan.id, veri: { kime: kisiId, muhabir: kisiId, tarih: plan.tarih, baslik: baslikBul(d, pb.baslikId)?.ad ?? "", pb: pbId, ...(not ? { not } : {}), ...(notDurumu ? { notDurumu } : {}) } });
+  const bagli = muhabirGelismeleri(d, pbId, kisiId);
+  const metin = bagli.map((g) => [g.yer?.trim(), g.metin.trim()].filter(Boolean).join(" / ")).join("\n\n");
+  return hareketYaz(d, { kisiId: ben.id, tip: "planaMuhabirEklendi", planId: plan.id, veri: { gelisme: bagli.map((g) => g.id).join(","), ...(metin && { metin }), kime: kisiId, muhabir: kisiId, tarih: plan.tarih, baslik: baslikBul(d, pb.baslikId)?.ad ?? "", pb: pbId, ...(not ? { not } : {}), ...(notDurumu ? { notDurumu } : {}) } });
 };
 /** Muhabire bu başlık için giden son not; hiç gitmediyse null. */
 export const gidenMuhabirNotu = (d: Durum, planId: string, pbId: string, kisiId: string): string | null => {
@@ -3647,7 +3670,7 @@ const planMuhabirBildirimleri = (d: Durum, planId: string, ben: Kisi): Durum => 
       for (const m of gelismeMuhabirleri(g)) if (!gidecek.has(`${pb.id}|${m.kisiId}`)) gidecek.set(`${pb.id}|${m.kisiId}`, { kisiId: m.kisiId, pbId: pb.id, not: "" });
   }
   for (const x of gidecek.values()) {
-    if (gidenMuhabirNotu(d, planId, x.pbId, x.kisiId) === x.not || x.kisiId === ben.id) continue;
+    if (x.kisiId === ben.id || (gidenMuhabirNotu(d, planId, x.pbId, x.kisiId) === x.not && !gitmeyenGelismeVar(d, planId, x.pbId, x.kisiId))) continue;
     d = planaEklendiYaz(d, ben, plan, x.pbId, x.kisiId, x.not);
   }
   return d;
@@ -4634,7 +4657,8 @@ export interface BagYeri {
   gelismeId?: string;
 }
 export const planBagTasi = (ben: Kisi, planId: string, tur: BagTuru, id: string, kaynak: BagYeri, hedef: BagYeri) => {
-  let d = getir();
+  const once = getir();
+  let d = once;
   const plan = planBul(d, planId);
   if (!plan || !planOperasyonDuzenler(ben, plan)) return false;
   const gBul = (gid?: string) => (gid ? d.gelismeler.find((g) => g.id === gid && g.planId === planId) : undefined);
@@ -4682,13 +4706,15 @@ export const planBagTasi = (ben: Kisi, planId: string, tur: BagTuru, id: string,
     if (hg) gYaz(hg.id, (g) => ({ ...g, program: programKat(g.program, p) }));
     else pbYaz(pbId!, (b) => ({ ...b, program: programKat(b.program, p) }));
   }
+  if (tur === "muhabir" && hg) d = baglananaMetin(once, d, ben, planId, hg.id);
   kaydet(d);
   return true;
 };
 
 /** Gelişmenin bağlarının tek kayıtta yazılması ("Bağla" penceresi); çıkarılan ekip ve Schedule başlığın kutusuna döner. */
 export const gelismeBagYaz = (ben: Kisi, id: string, b: GelismeBagi) => {
-  let d = getir();
+  const once = getir();
+  let d = once;
   const g = d.gelismeler.find((x) => x.id === id);
   const plan = planBul(d, g?.planId);
   if (!g || !plan || !planOperasyonDuzenler(ben, plan)) return false;
@@ -4703,6 +4729,7 @@ export const gelismeBagYaz = (ben: Kisi, id: string, b: GelismeBagi) => {
       canliYayinlar: d.canliYayinlar.map((c) => (c.planId !== plan.id || c.planBaslikId !== pb.id || b.canlilar.includes(c.id) === (c.gelismeId === id) ? c : { ...c, gelismeId: b.canlilar.includes(c.id) ? id : undefined })),
     };
   }
+  d = baglananaMetin(once, d, ben, plan.id, id);
   kaydet(d);
   return true;
 };

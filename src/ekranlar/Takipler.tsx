@@ -4,7 +4,7 @@ import { TarihGirdisi } from "../bilesenler/TarihSaat";
 import { useEsitYazis } from "../bilesenler/esitYazis";
 import { Binoculars, Plus } from "lucide-react";
 import { Suspense, lazy, useState } from "react";
-import { Bos, Kart, bildir, icerikAlani } from "../bilesenler/Parcalar";
+import { Bos, Icerik, Kart, bildir, icerikAlani } from "../bilesenler/Parcalar";
 import { tarihYaz } from "../dil";
 import { metin, useDil } from "../dil";
 import { takipKaydet, takipOneriyeCevir } from "../eylemler";
@@ -275,7 +275,19 @@ function PlandaEklendiklerim({ ben }: { ben: Kisi }) {
     <Kart baslik={t("mtPlandakiler")} ek={String(liste.length)}>
       {liste.map((h) => (
         <div key={h.id} className="kayit" data-plana-eklendin>
+          {/* Gelişmeye bağlıysa yalnız onun metni; başlığın adı bağsız eklenende. */}
+          {h.veri?.metin ? (
+            <>
+              <b>{t("mtPlandaGelismen", { tarih: tarihYaz(h.veri?.tarih ?? "", dil, "kisa") })}</b>
+              {h.veri.metin.split("\n\n").map((x, i) => (
+                <Icerik key={i} blok>
+                  {x}
+                </Icerik>
+              ))}
+            </>
+          ) : (
           <b>{t("mtPlanaEklendin", { tarih: tarihYaz(h.veri?.tarih ?? "", dil, "kisa"), baslik: `\u2068${h.veri?.baslik ?? ""}\u2069` })}</b>
+          )}
           {h.veri?.not && <p dir="auto">{h.veri.not}</p>}
         </div>
       ))}
