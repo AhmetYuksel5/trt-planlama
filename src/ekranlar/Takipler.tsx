@@ -39,7 +39,8 @@ export default function Takipler({ ben, sekme, hatId }: { ben: Kisi; sekme?: str
   const muhabir = muhabirEkraniMi(ben);
   const [form, setForm] = useState(false);
   const v = useVeri();
-  const oneriler = takipOnerileri(ben, v);
+  // İç muhabir bütün önerileri okuyabildiği için başkalarınınki de çıkıyordu (kullanıcı: yalnız kendi takipleri).
+  const oneriler = takipOnerileri(ben, v).filter((o) => !muhabir || o.muhabirId === ben.id);
   const hatGorur = !muhabir && sayfaGorebilir(ben, "whatsapp");
   const hatlarda = hatGorur && sekme === "hatlar";
   const sekmeler = hatGorur && (

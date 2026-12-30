@@ -43,6 +43,18 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await git("#/planlar");
   ok((await p.locator("[data-sl-kagit] :is(button, input, textarea, .satir-seridi, .belge-ekle, [draggable=true], [contenteditable=true])").count()) === 0, "kağıtta düzenleme yok");
   if (process.env.EKRAN) await p.screenshot({ path: `${process.env.EKRAN}/im.png` });
+  // Takiplerim: yalnız kendi takibi (kullanıcı: başka muhabirlerinki de listeleniyordu).
+  const baska = await p.evaluate(([k, id]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const o = d.oneriler.find((x) => x.durum === "takip" && x.muhabirId && x.muhabirId !== id);
+    d.oneriler.push({ ...o, id: "tk-ic", muhabirId: id, haberBasligi: "متابعة خاصة بي", hedefTarih: undefined, bitisTarih: undefined, zaman: new Date().toISOString() });
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+    return !!o;
+  }, [K, id]);
+  await git("#/takipler");
+  const takipler = p.locator("[data-takip-onerileri] > div");
+  ok(baska && (await takipler.count()) === 1 && (await takipler.first().innerText()).includes("متابعة خاصة بي"), "Takiplerim'de yalnız kendi takibi: " + (await takipler.count()));
   // Dış muhabirde yok: menüde, kutucukta, adresle.
   await p.evaluate(() => localStorage.setItem("trt-planlama-oturum", "mu1"));
   await git("#/");
