@@ -222,6 +222,8 @@
     ayrıntılı tablo, öne çıkanlar, muhabir kartları), gözlemler; ekler: bütün
     öneriler gün gün, retler ve gerekçeleri, karar bekleyenler, en sonda bütün
     öneriler gönderildiği gibi. Karar süresi yok (kullanıcı: gereksiz).
+  - Öneri metninde boşluksuz uzun bağlantı olur: raporun ızgarası `minmax(0, 1fr)`, metin her yerden kırılır
+    (kullanıcı: telefonda sayfa ekrandan genişti). Salonun talimat listesi de öyle. Test `testler/rapor-uzun-metin.cjs`.
   - Sayfa izni `yetki.ts → sayfaGorebilir("oneri-raporu")`: kapsamı olan yönetici
     ya da tam yönetici; muhabir değil. Test `testler/oneri-raporu.cjs`.
   - Ekranda "kol" yazılmaz, "masa" (kullanıcı: kolu nereden çıkardın; kod adları `kol`

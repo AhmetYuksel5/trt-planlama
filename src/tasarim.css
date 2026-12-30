@@ -5632,7 +5632,7 @@ html.yeni-tasarim .salon-sayfasi .menu[class*="masa-"] { --masa-menu: var(--sl-a
   .sl-satir { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr) minmax(0, .7fr); }
   .sl-satir .sl-genis { display: none; }
   .sl-kagit { padding: 20px 14px; border-radius: 12px; }
-  .sl-talimatlar { flex-direction: column; }
+  .sl-talimatlar { flex-direction: column; align-items: stretch; overflow-wrap: anywhere; }
 }
 @media print {
   .sl-talimat, .sl-geri, .sl-sekmeler, .sl-kaynak { display: none !important; }
@@ -5735,6 +5735,10 @@ html.yeni-tasarim .menu .dg-gun:not(.bos):hover { background: var(--yuzey-2); co
 /* --- Haftalık öneri raporu (ekranlar/OneriRaporu.tsx) --- */
 .oneri-raporu { display: grid; gap: var(--ara-3); }
 .or-belge-baslik { display: none; }
+/* Öneride boşluksuz uzun bağlantı olabiliyor: telefonda bütün raporu o genişliğe açıyordu (kullanıcı). */
+[data-oneri-raporu] { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; min-inline-size: 0; }
+[data-oneri-raporu] > *, .or-ek-kutu > * { min-inline-size: 0; max-inline-size: 100%; }
+.or-ek-kutu > .tablo-sar { margin-inline: 0; }
 .or-bolum { font-size: var(--punto-buyuk); color: var(--lacivert); margin-block: var(--ara-4) 0; }
 /* Muhabir tablosu (telefonda da tablo): isim sütunu yapışık, veriler yana kayar; sayfa taşmaz, kutu kayar. */
 .or-matris-sar { margin-inline: 0; padding: 0; }
@@ -5780,7 +5784,7 @@ html.yeni-tasarim .kart.or-matris-sar, .kart.or-matris-sar { padding-inline: 0; 
 .or-isik-kotu { background: var(--kotu); }
 .or-isik-uyari { background: var(--uyari); }
 .or-isik-sari { background: var(--st-sari); }
-.or-iki { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--ara-3); }
+.or-iki { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--ara-3); }
 /*
  * Raporun yeni düzeni (tasarım ilkeleri sunumu): manşet ve tek şerit özet, açılır dikkat satırları,
  * basamak çubuklu yol, yatay sıralı çubuklar (ret nedenleri, kimden geldiği), beş sütunlu muhabir
@@ -5860,13 +5864,14 @@ details[open] > summary .or-ac { opacity: 0.6; }
 .or-cubuk-kap { background: var(--yuzey-2); border-radius: var(--yaricap); height: 18px; overflow: hidden; }
 .or-cubuk { display: block; height: 18px; background: var(--vurgu); border-radius: var(--yaricap); }
 .or-sutunlar { display: flex; align-items: flex-end; gap: var(--ara-2); min-height: 130px; }
-.or-sutunlar > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--punto-kucuk); color: var(--sonuk); }
+.or-sutunlar > div { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--punto-kucuk); color: var(--sonuk); }
 .or-sutun-cubuk { display: block; width: 100%; min-height: 2px; background: var(--vurgu); border-radius: var(--yaricap) var(--yaricap) 0 0; }
 .or-muhabir-kartlari { display: grid; gap: var(--ara-2); }
 .or-muhabir-karti summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: var(--ara-1); flex-wrap: wrap; }
 .or-gun-satiri td { background: var(--yuzey-2); }
-.or-tam { display: grid; gap: var(--ara-2); }
+.or-tam { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ara-2); }
 .or-tam-ust { display: flex; flex-wrap: wrap; gap: var(--ara-1); align-items: center; }
+.or-tam-ust .rozet { white-space: normal; max-inline-size: 100%; }
 .or-tam-govde { display: grid; grid-template-columns: max-content 1fr; gap: var(--ara-1) var(--ara-3); margin: 0; }
 .or-tam-govde dt { color: var(--sonuk); font-size: var(--punto-kucuk); font-weight: 600; }
 .or-tam-govde dd { margin: 0; }
