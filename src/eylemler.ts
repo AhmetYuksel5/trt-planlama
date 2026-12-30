@@ -15,6 +15,7 @@ import { adimAdi, adimTuru, paketAkisi, parcaliMi, parcalarHazir, akisDamgasi, d
 import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari, cagriyiBul, etiketBul, gondereniBul, postaKonuCekirdegi, yanittanOneriTaslagi, yeniMetin, type GelenEposta } from "./eposta";
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
+import { dosyaMasasi } from "./masaDosyasi";
 import { gundemde, kararAlir, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, paketIsi, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemMuhabiri, kalemOneriId, kalemPaketBekler } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
@@ -2194,7 +2195,7 @@ export const serbestHaftaEsitle = (ben: Kisi, haftaId: string, islemler: HaftaIs
   for (const x of islemler) {
     const h = haftaBul(d, haftaId)!;
     if (x.tur === "dosya") {
-      if (!d.basliklar.some((b) => b.id === x.baslikId)) {
+      if (!baslikBul(d, x.baslikId)) {
         if (!yapabilir(ben, "baslikYonet")) continue;
         d = { ...d, basliklar: [...d.basliklar, { id: x.baslikId, ad: x.ad.trim(), aktif: true }] };
       }
@@ -2580,7 +2581,7 @@ export const kalanlariKabulEt = (ben: Kisi, haftaId: string): number => {
  * görünüyordu. Metin yalnız başka hiçbir şey yoksa.
  */
 const kalemStrapi = (d: Durum, k: HaftalikKalem) =>
-  k.paketBasligi || oneriBul(d, k.oneriId)?.paketBasligi || (k.baslikId ? d.basliklar.find((b) => b.id === k.baslikId)?.ad : undefined) || k.baslik || undefined;
+  k.paketBasligi || oneriBul(d, k.oneriId)?.paketBasligi || (k.baslikId ? baslikBul(d, k.baslikId)?.ad : undefined) || k.baslik || undefined;
 /* Strap'siz "Paket iste": paketin başlığı TBC, Strap Next Day'de yazılır (dosya adı ya da metin Strap sanılmasın). */
 const strapBekleniyor = (d: Durum, k: HaftalikKalem) =>
   !!k.paketIstendi && !k.paketBasligi?.trim() && !oneriBul(d, k.oneriId)?.paketBasligi?.trim();
@@ -2901,8 +2902,9 @@ const kalemPlanBasligi = (d: Durum, plan: NextDayPlan, k: HaftalikKalem) => {
   const gelisme = d.gelismeler.find((g) => g.planId === plan.id && g.haftalikKalemId === k.id && g.planBaslikId);
   const guncel = planBul(d, plan.id) ?? plan;
   if (gelisme?.planBaslikId && guncel.basliklar.some((b) => b.id === gelisme.planBaslikId)) return gelisme.planBaslikId;
-  const baslikId = k.baslikId ?? oneriBul(d, k.oneriId)?.baslikId;
-  return baslikId ? guncel.basliklar.find((b) => b.baslikId === baslikId)?.id : undefined;
+  // Masanın dosyasındaki kalem (masaDosyasi.ts) eskiden önerisinin başlığıyla geçmiş olabilir: ikisine de bakılır.
+  const bul = (baslikId?: string) => (baslikId ? guncel.basliklar.find((b) => b.baslikId === baslikId)?.id : undefined);
+  return bul(k.baslikId) ?? (!k.baslikId || dosyaMasasi(k.baslikId) ? bul(oneriBul(d, k.oneriId)?.baslikId) : undefined);
 };
 
 /* Kalemden doğmuş ama başlığa bağlanamamış paket (bir önceki düzeltmenin açtıkları): kalemin başlığına bağlanır. */
@@ -4500,7 +4502,7 @@ export const planBaslikBirlestir = (ben: Kisi, planId: string, kaynakId: string,
     basliklar: p.basliklar.filter((b) => b.id !== kaynakId).map((b) => (b.id === hedefId ? { ...b, muhabirler, teams: teamKat(hedef.teams, kaynak.teams), program: programKat(hedef.program, kaynak.program) } : b)),
     ...(p.nafizeler && { nafizeler: p.nafizeler.map((n) => (n.planBaslikId === kaynakId ? { ...n, planBaslikId: hedefId } : n)) }),
   }));
-  const ad = (id: string) => d.basliklar.find((b) => b.id === id)?.ad ?? "";
+  const ad = (id: string) => baslikBul(d, id)?.ad ?? "";
   kaydet(hareketYaz(d, { kisiId: ben.id, tip: "baslikBirlestirildi", planId, veri: { katilan: ad(kaynak.baslikId), hedef: ad(hedef.baslikId), tarih: plan.tarih } }));
   return true;
 };
@@ -12050,7 +12052,7 @@ export const serbestPlanEsitle = (ben: Kisi, planId: string, islemler: SerbestIs
   for (const x of islemler) {
     if (x.tur === "baslik") {
       if (!icerik) continue;
-      if (!d.basliklar.some((b) => b.id === x.baslikId)) d = { ...d, basliklar: [...d.basliklar, { id: x.baslikId, ad: x.ad.trim(), aktif: true }] };
+      if (!baslikBul(d, x.baslikId)) d = { ...d, basliklar: [...d.basliklar, { id: x.baslikId, ad: x.ad.trim(), aktif: true }] };
       else d = { ...d, basliklar: d.basliklar.map((b) => (b.id === x.baslikId && !b.aktif ? { ...b, aktif: true } : b)) };
       d = planGuncelle(d, planId, (p) => (p.basliklar.some((b) => b.id === x.pbId || b.baslikId === x.baslikId) ? p : { ...p, basliklar: [...p.basliklar, { id: x.pbId, baslikId: x.baslikId, muhabirler: [] }] }));
     } else if (x.tur === "gelismeEkle") {

@@ -1,3 +1,4 @@
+import { dosyaMasasi } from "../../masaDosyasi";
 import { bagsizMuhabirler, baslikGelismeleri, canliGelismesi, kutuMuhabirleri, teamAnahtari, type BagTuru } from "../../planBag";
 import { BagEtiketi, Bagla, BaglaPenceresi, type BagOgesi, GelismeBagDugmesi, ProgramKutusu, TeamsKutusu, bagIdleri, planBagi } from "../nextday/Kutular";
 import { MuhabirKutusu, notDurumu } from "../nextday/MuhabirKutusu";
@@ -982,7 +983,7 @@ export function NextDayBelgesi({
             >
               <h3>
                 {ic && ben && <BaslikTutamagi />}
-                {ic && ben && yapabilir(ben, "baslikYonet") ? (
+                {ic && ben && !dosyaMasasi(pb.baslikId) && yapabilir(ben, "baslikYonet") ? (
                   <YerindeMetin
                     acik
                     deger={ad}

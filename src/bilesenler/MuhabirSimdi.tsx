@@ -34,7 +34,7 @@ export function IsSatiri({ is: x }: { is: DosyaIsi }) {
   return (
     <li data-md-is={x.oneri?.id ?? x.paket?.id}>
       <a href={href}>
-        <Icerik>{ad}</Icerik>
+        <Icerik blok>{ad}</Icerik>
       </a>
       <small className="sonuk">
         {x.yol ? `${t(yolAdimAnahtari(x.yol))} · ${gecenSure(x.yol.beri, dil)}` : t("oyMuhabirde")}

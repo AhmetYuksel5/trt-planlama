@@ -1,3 +1,4 @@
+import { dosyaMasasi } from "../../masaDosyasi";
 import { OneriyiAc } from "../oneri/OneriyiAc";
 import { AyligiAc } from "./Ayliktan";
 import { ciktiDili } from "../../ornekDili";
@@ -12,7 +13,7 @@ import { BICIM_ADI, TBC, kisiAr, muhabirUnvani, satir, sehirAdi, sehirAr, sehirL
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
 import { kalemKarar, kalemKararNotu, kalemKaydet, kalemSil, kalemSurukle, type KalemGirdisi } from "../../eylemler";
 import { gelismeninKalemi, kalemMuhabiri, gundemde, haftaGunleri, kararAlir, kalemIcerigiVar, kalemKilitli, haftaninDosyalari, teslimGunuSorulur, kalemPaketParcalari, kalemYapimTbc } from "../../haftalik";
-import { BICIMLER, baslikBul, kisiBul, oneriBul, paketBul, planBul, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
+import { BICIMLER, baslikBul, haftaDosyaSecenekleri, kisiBul, oneriBul, paketBul, planBul, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, sartGorur } from "../../yetki";
 import { useBen } from "../../oturum";
 import { GelismeProgrami, GelismeTeamSatirlari, IkonDugme } from "../nextday/Bolumler";
@@ -136,7 +137,7 @@ export function KalemFormu({
     yer: yerSehri ? "" : paketYeriYazisi,
     muhabirId: paketMuhabiri,
     aciklama: mevcut?.metin ?? ilk?.metin ?? "",
-    tur: mevcut?.tur ?? ilk?.tur ?? (tarih ? "haber" : "feature"),
+    tur: mevcut?.tur ?? ilk?.tur ?? dosyaMasasi(dosya) ?? (tarih ? "haber" : "feature"),
     bicim: mevcut?.bicimler.find((b) => b !== "canli") ?? "pkg",
     teslimGun: mevcut?.teslim ? yerelGirdi(mevcut.teslim).slice(0, 10) : (mevcut?.tarih ?? tarih ?? ""),
     teslimSaat: mevcut?.teslim ? yerelGirdi(mevcut.teslim).slice(11, 16) : "",
@@ -165,7 +166,7 @@ export function KalemFormu({
   };
   // Yalnız bu haftanın dosyaları: her hafta boş başlıyor, eski haftaların dosyaları önüne gelmiyor.
   const haftanin = new Set([...haftaninDosyalari(hafta), genel.baslikId]);
-  const dosyalar = v.basliklar.filter((b) => haftanin.has(b.id));
+  const dosyalar = haftaDosyaSecenekleri(v, haftanin);
   // Günsüz ("Stok ve programlar") kalem ve "PKG ekle" hep paket.
   const paketli = pkg || !genel.tarih || genel.paketIste;
   /*
@@ -447,7 +448,7 @@ function KalemTasiPenceresi({ ben, hafta, kalem, kapat }: { ben: Kisi; hafta: Ha
   const v = useVeri();
   const [gun, setGun] = useState(kalem.tarih ?? "");
   const [dosya, setDosya] = useState(kalem.baslikId ?? "");
-  const haftanin = haftaninDosyalari(hafta);
+  const haftanin = haftaDosyaSecenekleri(v, new Set(haftaninDosyalari(hafta)));
   return (
     <Pencere baslik={t("baskaBasligaTasi")} alt={<Icerik>{kalem.metin || kalem.paketBasligi || ""}</Icerik>} kapat={kapat}>
       <div className="form" data-kalem-tasi-penceresi={kalem.id}>
@@ -459,9 +460,9 @@ function KalemTasiPenceresi({ ben, hafta, kalem, kapat }: { ben: Kisi; hafta: Ha
           {t("hedefBaslik")}
           <select value={dosya} onChange={(e) => setDosya(e.target.value)} data-kalem-dosya>
             <option value="">{t("dosyasiz")}</option>
-            {haftanin.map((id) => (
-              <option key={id} value={id}>
-                {baslikBul(v, id)?.ad}
+            {haftanin.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.ad}
               </option>
             ))}
           </select>

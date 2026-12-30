@@ -23,7 +23,7 @@ import { baskaPlandaHazir, hazirSecilebilir } from "../../akis";
 import { useBen } from "../../oturum";
 import { vardiyaYaz, yerelGun } from "../../tarih";
 import { planCanliSirasi } from "../../beklenenSira";
-import { gelismeProgrami, kisiBul, ozelIcerikMi, paketBul, useVeri, type CanliYayin, type Durum, type EkipGoreviId, type Gelisme, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type PlanAdi } from "../../veri";
+import { baslikBul, gelismeProgrami, kisiBul, ozelIcerikMi, paketBul, useVeri, type CanliYayin, type Durum, type EkipGoreviId, type Gelisme, type Gorevlendirme, type Kisi, type NextDayPlan, type Paket, type PlanAdi } from "../../veri";
 import { OneriyiAc, useOneriSimgesi } from "../oneri/OneriyiAc";
 import { useTelefon } from "../takvim/ortak";
 import { NafizeEkleDugmesi } from "./Nafize";
@@ -824,7 +824,7 @@ export function BaslikaTasiPenceresi({ plan, gelisme: g, kapat }: { plan: NextDa
           <select value={hedef} onChange={(e) => setHedef(e.target.value)} data-tasi-hedef>
             {hedefler.map((b) => (
               <option key={b.id} value={b.id}>
-                {v.basliklar.find((x) => x.id === b.baslikId)?.ad}
+                {baslikBul(v, b.baslikId)?.ad}
               </option>
             ))}
             {g.planBaslikId && <option value="">{metin("takipler", ciktiDili())}</option>}

@@ -27,6 +27,10 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const soru = (id, birim) => ({ id: "ms-" + id, oneriId: id, birim, soran: "pl1", zaman: z, cevap: { kabul: true, kisiId: "sp1", zaman: z } });
     d.masaSorulari = [...(d.masaSorulari ?? []), soru("hm-spor", "spor"), soru("hm-eko", "ekonomi"), soru("hm-kalem", "spor"), soru("hm-stok", "spor")];
     h.kalemler = [{ id: "hmk", tarih: h.baslangic, oneriId: "hm-kalem", metin: "", paketBasligi: "تقرير في الأجندة", yer: "أنقرة", tur: "spor", bicimler: ["pkg"], muhabirler: [o.muhabirId], karar: "bekliyor" }];
+    // Günün Next Day planı hazır: kesinleşince gelişme oraya geçer.
+    const ornek = d.planlar[0];
+    d.planlar = d.planlar.filter((x) => x.tarih !== h.baslangic);
+    d.planlar.push({ ...ornek, id: "np-hm", tarih: h.baslangic, durum: "taslak", basliklar: [], nafizeler: [] });
     h.dosyaBilgileri = []; h.canlilar = []; h.nafizeler = [];
     localStorage.setItem(k, JSON.stringify(d));
     localStorage.setItem(k + "-iz", String(Date.now()));
@@ -59,8 +63,31 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await kart("spor").locator("[data-hafta-masa-paketi]", { hasText: "تقرير في الأجندة" }).count()) === 0, "kalemi olan paket iki kez yazılmaz");
   if (process.env.EKRAN) { await kart("ekonomi").scrollIntoViewIfNeeded(); await p.screenshot({ path: `${process.env.EKRAN}/hm-plan.png` }); }
 
+  // Öbür dosyalar gibi (kullanıcı): Gelişmeler, muhabir ve paket kutuları; paketin muhabiri kutuda kendiliğinden.
+  ok((await kart("spor").locator("[data-dosya-gelismeler]").count()) === 1 && (await kart("spor").locator("[data-dosya-bilgisi]").count()) === 1 && (await kart("spor").locator("[data-dosya-paketler]").count()) === 1, "Spor kartında gelişme, muhabir ve paket kutuları");
+  const paketMuhabiri = pk("hm-spor")[0].muhabirId;
+  ok((await kart("spor").locator(`[data-dosya-muhabir="${paketMuhabiri}"]`).count()) === 1, "görevli paketin muhabiri kutuda");
+  await kart("spor").locator("[data-dosya-gelisme-ekle] button").click();
+  await kart("spor").locator("[data-dosya-gelismeler] textarea").first().fill("مباراة القمة مساء اليوم");
+  await kart("spor").locator("[data-dosya-gelismeler] .form-alt button").last().click();
+  await p.waitForTimeout(500);
+  const baskaMuhabir = d.kisiler.find((x) => x.birim === "muhabir" && !x.pasif && x.id !== paketMuhabiri && x.id !== d.haftalik.find((h) => h.id === kur.hid).kalemler[0].muhabirler[0]).id;
+  await kart("spor").locator("[data-dosya-muhabir-ac] button").first().click();
+  await p.waitForTimeout(200);
+  await kart("spor").locator("[data-dosya-bilgisi] select").first().selectOption(baskaMuhabir);
+  await p.waitForTimeout(500);
+  const hk = (await oku()).haftalik.find((h) => h.id === kur.hid);
+  ok(hk.kalemler.some((k) => k.metin === "مباراة القمة مساء اليوم" && k.baslikId === "masa-spor" && k.tur === "haber"), "gelişme Spor dosyasına yazıldı");
+  ok(hk.dosyaBilgileri.some((x) => x.baslikId === "masa-spor" && x.muhabirler.some((m) => m.kisiId === baskaMuhabir)), "muhabir Spor dosyasına yazıldı");
+  if (process.env.EKRAN) { await kart("spor").scrollIntoViewIfNeeded(); await p.screenshot({ path: `${process.env.EKRAN}/hm-spor.png` }); }
+
   for (const y of ["belge", "cikti"]) {
     await git(`#/haftalik/${kur.hid}/${y}`);
+    const spor = await p.locator('.cikti:visible [data-hafta-masa="spor"]').first();
+    ok((await spor.innerText()).includes("مباراة القمة") && (await spor.locator(`[data-dosya-muhabir="${baskaMuhabir}"]`).count()) === 1, `${y}: gelişme ve muhabir`);
+    // Belge sayfasında baskı önizlemesi de var; tekrar yalnız çıktıda sayılır.
+    if (y === "cikti") ok((await p.locator('.cikti:visible [data-hafta-masa="spor"]').count()) === 1, "çıktıda başlık bir kez");
+    if (y === "belge") ok((await spor.locator('[data-dosya-cubuk="gelisme"]').count()) === 1 && (await spor.locator('[data-dosya-cubuk="muhabir"]').count()) === 1, "belgede ekleme çubuğu");
     const bolum = p.locator(`.cikti:visible [data-hafta-masa="spor"]`).first();
     const yazi = await bolum.innerText();
     ok(yazi.includes("تقرير رياضي") && yazi.includes("تقرير في الأجندة"), `${y}: Spor başlığı altında`);
@@ -93,6 +120,18 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(hafta.durum === "kesinlesti", "hafta kesinleşti: " + hafta.durum);
   const kalemPaketleri = d.paketler.filter((x) => x.haftalikKalemId === "hmk" || x.oneriId === "hm-kalem");
   ok(kalemPaketleri.length === 1 && hafta.kalemler[0]?.aktarim?.paketId === kalemPaketleri[0].id, "kesinleşince ikinci paket açılmadı: " + kalemPaketleri.length);
+  const plan = d.planlar.find((x) => x.tarih === kur.gun);
+  const gl = d.gelismeler.find((x) => x.metin === "مباراة القمة مساء اليوم");
+  if (plan) {
+    const pb = plan.basliklar.find((x) => x.baslikId === "masa-spor");
+    ok(!!gl && gl.planId === plan.id && gl.planBaslikId === pb?.id && pb.muhabirler.some((m) => m.kisiId === baskaMuhabir), "gelişme ve muhabir Next Day'de Spor başlığında");
+    await git("#/nextday/" + plan.id);
+    await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+    await p.waitForTimeout(300);
+    ok((await p.locator("main .baslik-karti", { hasText: "مباراة القمة" }).first().innerText()).includes("الرياضة"), "Next Day'de başlığın adı yazıyor");
+    await git("#/nextday/" + plan.id + "/cikti");
+    ok((await p.locator(".cikti:visible").first().innerText()).includes("الرياضة"), "Next Day çıktısında da");
+  } else ok(false, "Next Day planı açılmadı");
   await git("#/haftalik/" + kur.hid);
   ok((await kart("spor").count()) === 1, "kesinleşen haftada da başlık yerinde");
 

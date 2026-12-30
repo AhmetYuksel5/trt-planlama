@@ -1,3 +1,5 @@
+import { dosyaGorevPaketleri } from "../../haftaMasa";
+import { dosyaMasasi } from "../../masaDosyasi";
 import { dosyaBagsizMuhabirleri, teamAnahtari } from "../../planBag";
 import { Bagla, BaglaPenceresi, ProgramKutusu, bagIdleri, type BagOgesi, haftaBagi } from "../nextday/Kutular";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
@@ -60,7 +62,8 @@ export function DosyaBilgisi({ hafta, tarih, baslikId, belge, duzen }: { hafta: 
    */
   const kalemden = hafta.kalemler
     .filter((k) => (k.tarih ?? "") === tarih && k.baslikId === baslikId && gundemde(k) && k.karar !== "ret" && kalemPaketli(k))
-    .flatMap((k) => k.muhabirler);
+    .flatMap((k) => k.muhabirler)
+    .concat(dosyaGorevPaketleri(v, hafta, tarih, baslikId).flatMap((p) => p.muhabirId ?? []));
   // Gelişmeye bağlanan muhabir o gelişmenin altında yazılı (planBag.ts), burada tekrar etmez.
   const kendi = dosyaBagsizMuhabirleri(hafta, d);
   const x = { ...d, muhabirler: [...kendi, ...[...new Set(kalemden)].filter((id) => !d.muhabirler.some((m) => m.kisiId === id)).map((kisiId) => ({ kisiId, yer: undefined as string | undefined, saat: undefined as string | undefined, not: undefined as string | undefined }))] };
@@ -212,9 +215,11 @@ export function DosyaAraclari({ ben, hafta, tarih, baslikId, ac }: { ben: Kisi; 
       <span data-dosya-son-gelismeler>
         <IkonDugme ikon={<Sparkles size={15} />} etiket={t("yzTakipMetni")} onClick={() => ac("son")} />
       </span>
-      <span data-dosya-kat>
-        <IkonDugme ikon={<Combine size={15} />} etiket={t("baslikaKat")} onClick={() => ac("kat")} />
-      </span>
+      {!dosyaMasasi(baslikId) && (
+        <span data-dosya-kat>
+          <IkonDugme ikon={<Combine size={15} />} etiket={t("baslikaKat")} onClick={() => ac("kat")} />
+        </span>
+      )}
     </span>
   );
 }
@@ -229,7 +234,7 @@ function DosyaMuhabirPenceresi({ ben, hafta, tarih, baslikId, kapat }: { ben: Ki
   return (
     <Pencere baslik={t("muhabirAta")} alt={<Icerik>{konu}</Icerik>} kapat={kapat}>
       <div data-dosya-muhabir-formu>
-        <DosyaMuhabirleri ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} muhabirler={dosyaMuhabirleri(bag, liste)} konu={konu} bag={bag} pencerede />
+        <DosyaMuhabirleri ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} muhabirler={dosyaMuhabirleri(bag, liste, dosyaGorevPaketleri(v, hafta, tarih, baslikId))} konu={konu} bag={bag} pencerede />
         <ProgramKutusu bag={bag} />
         <div className="form-alt">
           <button type="button" className="dugme" onClick={kapat} data-muhabir-tamam>

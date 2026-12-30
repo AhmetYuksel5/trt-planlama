@@ -7,7 +7,7 @@ import { haftaCanliKaydet, haftaCanliNafizeSil, haftaNafizeKaydet, haftaNafizele
 import { kisiAr, satir } from "../../etiketler";
 import { haftaninDosyalari } from "../../haftalik";
 import { useBen } from "../../oturum";
-import { kisiBul, useVeri, type HaftaCanli, type HaftaNafize, type HaftalikPlan, type Kisi } from "../../veri";
+import { baslikBul, kisiBul, useVeri, type HaftaCanli, type HaftaNafize, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler } from "../../yetki";
 import { BelgeSatiri, SatirSeridi } from "../belge/Parcalar";
 import { EkleDugmesi, IkonDugme } from "../nextday/Bolumler";
@@ -28,7 +28,7 @@ export const gunNafizeleri = (h: HaftalikPlan, tarih: string) => (h.nafizeler ??
 
 function useDosyalar(h: HaftalikPlan) {
   const v = useVeri();
-  return haftaninDosyalari(h).map((id) => ({ id, ad: v.basliklar.find((b) => b.id === id)?.ad ?? "" }));
+  return haftaninDosyalari(h).map((id) => ({ id, ad: baslikBul(v, id)?.ad ?? "" }));
 }
 
 /*
@@ -225,7 +225,7 @@ export function GunCanliNafize({ h, tarih, duzen, klasik, dosya }: { h: Haftalik
   const nafizeler = gunNafizeleri(h, tarih).filter((n) => (dosya ? n.baslikId === dosya : !n.baslikId));
   if (!canlilar.length && !nafizeler.length) return null;
   const yazar = !!ben && haftalikDuzenler(ben, h);
-  const dosyaAdi = (id?: string) => (id ? v.basliklar.find((b) => b.id === id)?.ad ?? "" : "");
+  const dosyaAdi = (id?: string) => (id ? baslikBul(v, id)?.ad ?? "" : "");
   const sil = (id: string) => ben && confirm(t("silinsinMi")) && haftaCanliNafizeSil(ben, h.id, id);
   const canliMetni = (c: HaftaCanli) => (
     <>

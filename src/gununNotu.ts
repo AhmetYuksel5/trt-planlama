@@ -2,7 +2,7 @@ import { geciktiMi } from "./akis";
 import { oneriYapildi, oneriArsivde } from "./oneriPlanlari";
 import { gunEkle, gunFarki, yerelGun } from "./tarih";
 import { gorunenFaaliyetler, olusumBaglantilari, aralikOlusumlari, etkin } from "./takvim";
-import { masaPaketi, type Durum, type Kisi, type NextDayPlan } from "./veri";
+import { baslikBul, masaPaketi, type Durum, type Kisi, type NextDayPlan } from "./veri";
 
 /*
  * Günün notu (Planlama ana sayfası): kayıttan kurallarla çıkan uyarılar,
@@ -105,7 +105,7 @@ export function gununNotu(d: Durum, ben: Kisi, b: string, an = Date.now()): Gunu
       .map((pb) => ({ pb, gun: durganGun(d, plan, pb.baslikId, bas) }))
       .filter((x) => x.gun >= DURGUN_GUN)
       .sort((x, y) => y.gun - x.gun);
-    const ad = (id: string) => d.basliklar.find((h) => h.id === id)?.ad ?? "";
+    const ad = (id: string) => baslikBul(d, id)?.ad ?? "";
     ekle({ tur: "durganBaslik", ton: "uyari", yol: `#/nextday/${plan.id}`, gun: durgun[0]?.gun, liste: durgun.map((x) => ad(x.pb.baslikId)).filter(Boolean) });
   }
 

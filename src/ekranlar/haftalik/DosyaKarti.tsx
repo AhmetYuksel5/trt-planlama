@@ -1,3 +1,6 @@
+import { dosyaGorevPaketleri } from "../../haftaMasa";
+import { dosyaMasasi } from "../../masaDosyasi";
+import { MasaPaketKaydi } from "./GunMasa";
 import { ArrowDown, ArrowUp, Combine, Lightbulb, Newspaper, Package, Pencil, Plus, Radio, Search, Trash2, Tv, Users } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
@@ -50,7 +53,10 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
   const canliSayisi = baslikId ? gunCanlilari(hafta, tarih).filter((c) => c.baslikId === baslikId).length + gunNafizeleri(hafta, tarih).filter((n) => n.baslikId === baslikId).length : 0;
   // Kutular ayrı doldurulur, satırlar gelişmeye sürüklenip bağlanır (nextday/Kutular.tsx; Next Day'inkiyle aynı).
   const bag = haftaBagi(ben, hafta, tarih, baslikId, duzenler);
-  const muhabirler = dosyaMuhabirleri(bag, liste);
+  // Ekonomi ve Spor'un dosyasında o gün teslim edilecek görevli paketler de; muhabirleri kutuda (haftaMasa.ts).
+  const masa = dosyaMasasi(baslikId);
+  const gorevli = dosyaGorevPaketleri(v, hafta, tarih, baslikId);
+  const muhabirler = dosyaMuhabirleri(bag, liste, gorevli);
   const adaylar = dosyaAdaylari(v, hafta, tarih, baslikId);
   const degerlendirir = duzenler && yapabilir(ben, "oneriDegerlendir");
   const adaySayisi = adaylar.dosyanin.length + adaylar.gunun.length + adaylar.digerleri.length;
@@ -103,14 +109,14 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
   const sayaclar = [
     [Newspaper, liste.length - liste.filter(kalemPaketli).length, t("gelismeler")],
     [Users, muhabirler.length, t("muhabirler")],
-    [Package, liste.filter((k) => kalemPaketli(k) && gundemde(k)).length, t("mPaketler")],
+    [Package, liste.filter((k) => kalemPaketli(k) && gundemde(k)).length + gorevli.length, t("mPaketler")],
     [Radio, canliSayisi, t("canliYayinlar")],
   ] as const;
 
   return (
     <>
-      <details ref={kutu} className="baslik-karti dosya-grubu" {...hfYer(tarih, baslikId)} data-dosya-karti={baslikId}>
-        <summary {...haftaSuruklenir("dosya", `${tarih}|${baslikId}`, !!baslikId && duzenler)}>
+      <details ref={kutu} className="baslik-karti dosya-grubu" {...hfYer(tarih, baslikId)} data-dosya-karti={baslikId} {...(masa && { "data-hafta-masa": masa, "data-hafta-masa-gun": tarih })}>
+        <summary {...haftaSuruklenir("dosya", `${tarih}|${baslikId}`, !!baslikId && !masa && duzenler)}>
           <span className="sira">{sira + 1}</span>
           <h3>{baslikId ? <Icerik>{ad}</Icerik> : t("dosyasiz")}</h3>
           <Sayaclar sayaclar={sayaclar} ek={degerlendirir && baslikId && adaylar.dosyanin.length > 0 && <Rozet ton="vurgu">{t("yeniOneriSayisi", { n: adaylar.dosyanin.length })}</Rozet>} />
@@ -131,10 +137,12 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
                 >
                   <Package size={16} /> {t("dosyayaPkgEkle")}
                 </button>
-                <button type="button" role="menuitem" className="acilir-satir" onClick={() => ac("kat")} data-dosya-kat>
-                  <Combine size={16} /> {t("baslikaKat")}
-                </button>
-                {yapabilir(ben, "baslikYonet") && (
+                {!masa && (
+                  <button type="button" role="menuitem" className="acilir-satir" onClick={() => ac("kat")} data-dosya-kat>
+                    <Combine size={16} /> {t("baslikaKat")}
+                  </button>
+                )}
+                {!masa && yapabilir(ben, "baslikYonet") && (
                   <button type="button" role="menuitem" className="acilir-satir" onClick={() => setAdPenceresi(true)} data-dosya-adi-ac>
                     <Pencil size={16} /> {t("baslik")}
                   </button>
@@ -144,6 +152,8 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
                     <Search size={16} /> {t("yzTakipMetni")}
                   </button>
                 )}
+                {!masa && (
+                  <>
                 <button type="button" role="menuitem" className="acilir-satir telefon-satiri" disabled={!yukari} onClick={() => tasi(-1)} data-dosya-yukari>
                   <ArrowUp size={16} /> {t("yukariTasi")}
                 </button>
@@ -153,13 +163,15 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
                 <button type="button" role="menuitem" className="acilir-satir telefon-satiri kotu-yazi" onClick={cikar} data-dosya-cikar>
                   <Trash2 size={16} /> {t("plandanCikar")}
                 </button>
+                  </>
+                )}
               </IslemMenusu>
               <DosyaPaylas hafta={hafta} tarih={tarih} baslikId={baslikId} />
-              <span className="telefonda-gizli baslik-sira-dugmeleri">
+              {!masa && <span className="telefonda-gizli baslik-sira-dugmeleri">
                 <IkonDugme ikon={<ArrowUp size={15} />} etiket={t("yukariTasi")} onClick={() => tasi(-1)} />
                 <IkonDugme ikon={<ArrowDown size={15} />} etiket={t("asagiTasi")} onClick={() => tasi(1)} />
                 <IkonDugme ikon={<Trash2 size={15} />} etiket={cikabilir ? t("plandanCikar") : t("paketliBaslikCikmaz")} onClick={cikar} />
-              </span>
+              </span>}
             </span>
           )}
         </summary>
@@ -211,13 +223,16 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
             <h4>
               <Package size={14} /> {t("paketOnerileri")} (PKG)
             </h4>
-            {!paketler.length && form !== "pkg" && <p className="bos-kucuk">{t("paketOnerisiYok")}</p>}
+            {!paketler.length && !gorevli.length && form !== "pkg" && <p className="bos-kucuk">{t("paketOnerisiYok")}</p>}
             {paketler.map((k) => (
               <div key={k.id}>
                 {/* Kendi gelişmesi olan eski kalem de başka paket alır; bağlanınca gelişmelere geçer. */}
                 {kart(k, !!baslikId && duzen.gruplar.some((g) => g.gelisme.id === k.id))}
                 {gelismeFormu(k)}
               </div>
+            ))}
+            {gorevli.map((p) => (
+              <MasaPaketKaydi key={p.id} p={p} />
             ))}
             {duzenler &&
               (form === "pkg" && !pkgGelismesi ? (

@@ -596,12 +596,19 @@
 
 ## Gün gündeminde Ekonomi ve Spor başlıkları
 
-- Birim görüşünden sonra görevlendirilen Ekonomi ve Spor paketi (`oneriGorevlendir`, masanın takibinde) gün gün
-  gündemde teslim gününün altında, masanın adıyla kendi başlığında (kullanıcı: ne Stok'ta ne haftalıkta görünüyordu;
-  muhabirlerin o gün ne yaptığı bilinsin): plan ekranı (`haftalik/GunMasa.tsx → MasaKarti`), belge, çıktı, toplantı,
-  Modern, AP ve Serbest'in günün bloğu. Saklanmaz (`haftaMasa.ts → gunMasaPaketleri`): onaylı, üretimde ya da biten,
-  teslimi o gün; Next Day planına girmiş ve haftanın kaleminde olan paket ikinci kez yazılmaz. Dosyasız Ekonomi/Spor
-  kalemi de متابعات yerine bu başlıkta; dosyası seçilmiş kalem dosyasında kalır. Programlar yok. Takip masada.
+- Ekonomi ve Spor gün gün gündemde hazır iki dosya (`masaDosyasi.ts`, kimlik `masa-ekonomi`, `masa-spor`; kullanıcı:
+  paketin yanında gelişme ve muhabir de olsun): öbür dosyaların kartı, belge bölümü, çıktısı ve Modern kartı aynen
+  (gelişmeler, takip edecek muhabirler, paketler, canlı, nafize, Teams, Schedule). Başlık havuzunda kaydı yok, adını
+  `baslikBul` verir: başlık adı okuyan kod havuzda doğrudan aramaz. Öbür dosyalardan sonra, متابعات'tan önce;
+  adı, sırası değişmez, başka başlığa katılmaz. Dosya seçiminde her zaman var (`haftaDosyaSecenekleri`), boş gün
+  "Kalem ekle"den açılır.
+- Dosyasız Ekonomi/Spor kalemi kendi masasının dosyasına düşer (`masaDosyalariniIsle`: kayıt okunurken ve yazılırken;
+  eski kalem ayrıca yazılmaz); dosyası seçilmiş kalem dosyasında kalır. Buradaki gelişme haberdir: hafta kesinleşince
+  Next Day'e الاقتصاد / الرياضة başlığıyla, muhabiriyle geçer. Buradan açılan PKG'nin masası hazır gelir.
+- Birim görüşünden sonra görevlendirilen paket (`oneriGorevlendir`, masanın takibinde) teslim gününde bu dosyanın
+  paketlerinde, muhabiri dosyanın muhabir kutusunda (kullanıcı: ne Stok'ta ne haftalıkta görünüyordu). Saklanmaz
+  (`haftaMasa.ts → gunMasaPaketleri`): onaylı, üretimde ya da biten, teslimi o gün; Next Day planına girmiş ve haftanın
+  kaleminde olan ikinci kez yazılmaz. AP ve Serbest'in günün bloğunda yalnız bu paketler. Programlar yok. Takip masada.
 - Gündemdeki öneriye görev verilince paket kaleme bağlanır (`haftalikKalemId`), karar bekleyen kalem kabul olur:
   kesinleşince ikinci paket açılmaz. Bağsız eski görev paketi de kesinleşmede kalemin paketi sayılır
   (`goreviKalemeBagla`). Test `testler/haftalik-masa.cjs`.

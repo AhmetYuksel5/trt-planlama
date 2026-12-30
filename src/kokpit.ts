@@ -7,6 +7,7 @@ import { muhabirRaporu } from "./muhabirRaporu";
 import { ozelGecti, ozelIcerikleri, ozelNafizeleri, ozelPlanda } from "./ozel";
 import { paketGunu } from "./bitmisPaket";
 import { gunEkle, haftaBasi, yerelGun } from "./tarih";
+import { baslikBul } from "./veri";
 import type { CanliYayin, Durum, Gelisme, HaftalikKalem, NextDayPlan, OzelYayin, Paket, PlanBasligi } from "./veri";
 
 /* --- Planın başlıkları: başlık önce, ayrıntı seçince --- */
@@ -30,7 +31,7 @@ export const planBasliklari = (d: Durum, plan: NextDayPlan): BaslikOzeti[] =>
     const oz = pb.id.split("-oz-")[1];
     return {
       pb,
-      ad: d.basliklar.find((b) => b.id === pb.baslikId)?.ad ?? "",
+      ad: baslikBul(d, pb.baslikId)?.ad ?? "",
       gelismeler,
       paketler: d.paketler.filter((p) => p.planId === plan.id && p.planBaslikId === pb.id && p.durum !== "iptal"),
       canlilar,
@@ -52,7 +53,7 @@ export interface HaftaDosyaOzeti {
 export const haftaOzeti = (d: Durum, gun: string) => {
   const hafta = d.haftalik.find((h) => h.baslangic === haftaBasi(gun));
   if (!hafta) return undefined;
-  const ad = (id?: string) => d.basliklar.find((b) => b.id === id)?.ad ?? "";
+  const ad = (id?: string) => baslikBul(d, id)?.ad ?? "";
   const dosyalar = new Map<string, HaftaDosyaOzeti>();
   for (const k of hafta.kalemler) {
     if (!k.baslikId || k.karar === "ret") continue;

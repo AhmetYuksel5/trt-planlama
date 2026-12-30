@@ -6278,7 +6278,7 @@ html[data-icerik]:not([data-icerik="ar"]) :is(.st-bant, .st-izgara th, .st-izgar
 .ms-isler li:first-child { border-block-start: 0; }
 .ms-isler a { min-width: 0; overflow-wrap: anywhere; }
 .ms-tarih { color: var(--sonuk); font-size: var(--punto-kucuk); white-space: nowrap; }
-.ms-tur { font-size: var(--punto-mini); font-weight: 700; padding: 1px var(--ara-2); border-radius: var(--yaricap-hap); background: var(--prg-sis); color: var(--prg); white-space: nowrap; }
+.ms-tur { justify-self: start; font-size: var(--punto-mini); font-weight: 700; padding: 1px var(--ara-2); border-radius: var(--yaricap-hap); background: var(--prg-sis); color: var(--prg); white-space: nowrap; }
 .ms-tur-canli { background: var(--nextday-sis); color: var(--nextday); }
 .ms-tur-nafize { background: var(--haftalik-sis); color: var(--haftalik); }
 @media (max-width: 520px) { .ms-isler li { grid-template-columns: auto minmax(0, 1fr); } .ms-isler li > :last-child { grid-column: 1 / -1; } }

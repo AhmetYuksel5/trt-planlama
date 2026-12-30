@@ -231,7 +231,7 @@ function Bugun({ kisi }: { kisi: Kisi }) {
                 {elinde.map((x) => (
                   <li key={x.paket.id} data-md-is={x.paket.oneriId ?? x.paket.id} data-ms-elinde={x.grup}>
                     <a href={`#/paketler/${x.paket.id}`}>
-                      <Icerik>{x.paket.baslik}</Icerik>
+                      <Icerik blok>{x.paket.baslik}</Icerik>
                     </a>
                     <small className="ms-alt">
                       {teslimRozeti(x.grup, x.gun, x.gecikme)}
@@ -261,7 +261,7 @@ function Bugun({ kisi }: { kisi: Kisi }) {
               {f.planda.map((s, i) => (
                 <li key={i}>
                   <button type="button" className="md-bag" onClick={() => baslikaGit(s.plan.id, s.planBaslikId)} data-md-plan={s.plan.id}>
-                    <Icerik>{s.metin}</Icerik>
+                    <Icerik blok>{s.metin}</Icerik>
                   </button>
                   <small className="sonuk">
                     {t(PLAN_TURU[s.tur])} · {t("nextday")} {tarihYaz(s.plan.tarih, dil, "kisa")}
@@ -277,7 +277,7 @@ function Bugun({ kisi }: { kisi: Kisi }) {
               {f.takipler.map((o) => (
                 <li key={o.id}>
                   <a href={`#/oneriler/${o.id}`}>
-                    <Icerik>{o.haberBasligi}</Icerik>
+                    <Icerik blok>{o.haberBasligi}</Icerik>
                   </a>
                   <small className="sonuk">{gecenSure((o.satirlar ?? []).at(-1)?.zaman ?? o.zaman, dil)}</small>
                 </li>
@@ -345,10 +345,10 @@ function Isleri({ kisi }: { kisi: Kisi }) {
                   <span className={`ms-tur ms-tur-${x.tur}`}>{x.tur === "paket" ? t(BICIM_ADI(x.bicim as never)) : t(TUR_ADI[x.tur])}</span>
                   {x.tur === "paket" ? (
                     <a href={`#/paketler/${x.id}`}>
-                      <Icerik>{x.baslik}</Icerik>
+                      <Icerik blok>{x.baslik}</Icerik>
                     </a>
                   ) : (
-                    <Icerik>{x.baslik}</Icerik>
+                    <Icerik blok>{x.baslik}</Icerik>
                   )}
                 </li>
               ))}

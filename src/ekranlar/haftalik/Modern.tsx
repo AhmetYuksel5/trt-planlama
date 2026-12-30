@@ -1,6 +1,6 @@
 import { GelismeBagDugmesi } from "../nextday/Kutular";
 import { ct } from "../../cikti";
-import { CalendarRange, ChevronDown, History, Lightbulb, MessageSquare, NotebookPen, Pencil, Plane, Plus, Trash2, Tv, X } from "lucide-react";
+import { ExternalLink, CalendarRange, ChevronDown, History, Lightbulb, MessageSquare, NotebookPen, Pencil, Plane, Plus, Trash2, Tv, X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icerik, TbcliSatir, Pencere } from "../../bilesenler/Parcalar";
 import { KararRozeti, dosyaDuzeni, kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
@@ -10,7 +10,7 @@ import { gunAdi, kisaGunAdi, tarihYaz, useDil } from "../../dil";
 import { haftaCanliNafizeSil, kalemSil } from "../../eylemler";
 import { kisiAr, muhabirYeri, satir, sehirAr } from "../../etiketler";
 import { gundemde, haftaGunleri, kararAlir, haftaSonu, kalemKilitli, kalemPaketParcalari, kalemYapimTbc } from "../../haftalik";
-import { kisiBul, sahaGorevi, useVeri, type HaftaCanli, type HaftaNafize, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
+import { baslikBul, kisiBul, sahaGorevi, useVeri, type HaftaCanli, type HaftaNafize, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararVerebilir, toplantiNotuGorur, yapabilir } from "../../yetki";
 import { nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
 import { AcikPencere, gunCanlilari, gunNafizeleri, type Acik as CnAcik } from "./CanliNafize";
@@ -18,8 +18,9 @@ import { useDosyaPenceresi } from "./Dosya";
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
 import { GelismeCikar, KalemFormu, KararNotlari, KararNotuFormu, KararSecici, gelismeCikarabilir, kalemBagDuzeni, notAdi } from "./Kalem";
 import { AnaDosyalar, GelenOneriler, GundemeEkle, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
-import { gunMasalari, kalemMasasi } from "../../haftaMasa";
-import { MasaKarti } from "./GunMasa";
+import { dosyaGorevPaketleri, masaDosyalariylaSirala } from "../../haftaMasa";
+import { MasaPaketMetni } from "./GunMasa";
+import { dosyaMasasi } from "../../masaDosyasi";
 import { gunOzelGruplari, gunOzelNafizeleri, gunOzelPaketleri, gunOzelPaketYeri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
@@ -195,12 +196,13 @@ function MhGun({ ben, hafta, tarih }: { ben: Kisi; hafta: HaftalikPlan; tarih: s
   const v = useVeri();
   const [yeni, setYeni] = useState(false);
   const duzenler = haftalikDuzenler(ben, hafta);
-  const hepsi = hafta.kalemler.filter((k) => gundemde(k) && k.tarih === tarih);
-  const kalemler = hepsi.filter((k) => !kalemMasasi(k));
+  const kalemler = hafta.kalemler.filter((k) => gundemde(k) && k.tarih === tarih);
   // Dosyalar kalemlerin sırasıyla; dosyası olmayanlar (متابعات) en sonda.
-  const dosyalar = [...new Set(kalemler.map((k) => k.baslikId ?? ""))].sort((a, b) => Number(!a) - Number(!b));
+  const dosyalar = [...new Set(kalemler.map((k) => k.baslikId ?? ""))];
   // Kalemi olmayan ama nafizesi ya da canlısı olan dosya da kart olur.
   for (const x of [...gunNafizeleri(hafta, tarih), ...gunCanlilari(hafta, tarih)]) if (x.baslikId && !dosyalar.includes(x.baslikId)) dosyalar.unshift(x.baslikId);
+  // Ekonomi ve Spor öbür dosyalardan sonra, yalnız görevli paketi olan da (haftaMasa.ts).
+  const sirali = [...masaDosyalariylaSirala(v, hafta, tarih, dosyalar.filter(Boolean)), ...(dosyalar.includes("") ? [""] : [])];
   const dosyasizCanli = gunCanlilari(hafta, tarih).filter((c) => !c.baslikId);
   const dosyasizNafize = gunNafizeleri(hafta, tarih).filter((n) => !n.baslikId);
   return (
@@ -211,11 +213,8 @@ function MhGun({ ben, hafta, tarih }: { ben: Kisi; hafta: HaftalikPlan; tarih: s
       {gunOzelYayinlari(v, tarih).map((o) => (
         <MhOzel key={o.id} ozelId={o.id} tarih={tarih} />
       ))}
-      {dosyalar.map((b) => (
+      {sirali.map((b) => (
         <MhDosya key={b || "_"} ben={ben} hafta={hafta} tarih={tarih} baslikId={b} kalemler={kalemler.filter((k) => (k.baslikId ?? "") === b)} />
-      ))}
-      {gunMasalari(v, hafta, tarih, hepsi).map((m) => (
-        <MasaKarti key={m} ben={ben} hafta={hafta} tarih={tarih} masa={m} kalemler={hepsi} />
       ))}
       {(dosyasizCanli.length > 0 || dosyasizNafize.length > 0) && (
         <MhDosya ben={ben} hafta={hafta} tarih={tarih} baslikId="" kalemler={[]} canlilar={dosyasizCanli} nafizeler={dosyasizNafize} />
@@ -272,7 +271,7 @@ function MhDosya({
   const [acDosya, dosyaPenceresi] = useDosyaPenceresi(ben, hafta, tarih, baslikId);
   const duzenler = haftalikDuzenler(ben, hafta);
   const karar = kararVerebilir(ben, hafta);
-  const ad = baslikId ? (v.basliklar.find((b) => b.id === baslikId)?.ad ?? "") : ct("متابعات");
+  const ad = baslikId ? (baslikBul(v, baslikId)?.ad ?? "") : ct("متابعات");
   // Bağlı PKG'ler gelişmelerinin sırasıyla, bağsızlar sonda (Next Day başlık modülü gibi).
   const { gruplar, bagsiz } = dosyaDuzeni(kalemler);
   const gelismeler = gruplar.map((g) => g.gelisme);
@@ -285,6 +284,8 @@ function MhDosya({
   const muhabirler: { kisiId: string; yer?: string }[] = [];
   for (const m of dosyaBilgisi?.muhabirler ?? []) if (!muhabirler.some((x) => x.kisiId === m.kisiId)) muhabirler.push({ kisiId: m.kisiId, yer: m.yer });
   for (const k of gelismeler) for (const id of k.muhabirler) if (!muhabirler.some((x) => x.kisiId === id)) muhabirler.push({ kisiId: id, yer: k.muhabirYerleri?.[id] });
+  const gorevli = dosyaGorevPaketleri(v, hafta, tarih, baslikId);
+  for (const p of gorevli) if (p.muhabirId && !muhabirler.some((x) => x.kisiId === p.muhabirId)) muhabirler.push({ kisiId: p.muhabirId });
   const muhabirTbc = !muhabirler.length && (!!dosyaBilgisi?.muhabirTbc || gelismeler.some((k) => k.muhabirTbc));
   const muhabirVar = !!baslikId && (muhabirler.length > 0 || muhabirTbc);
   const son = kalemler[kalemler.length - 1]?.id;
@@ -366,12 +367,12 @@ function MhDosya({
     if (!nf.length) eksik.push({ metin: t("nafizeEkle"), ac: () => setCn({ tur: "nafize", dosya: baslikId || undefined }), veri: "data-mh-ekle-nafize" });
     if (!cl.length) eksik.push({ metin: t("mhCanliEkle"), ac: () => setCn({ tur: "canli", dosya: baslikId || undefined }), veri: "data-mh-ekle-canli" });
   }
-  const ozet = [gelismeler.length && `${gelismeler.length} ${t("mhGelisme")}`, paketler.length && `${paketler.length} PKG`, nf.length && `${nf.length} ${t("mhNafize")}`, cl.length && `${cl.length} LIVE`].filter(Boolean).join(" · ");
+  const ozet = [gelismeler.length && `${gelismeler.length} ${t("mhGelisme")}`, paketler.length + gorevli.length > 0 && `${paketler.length + gorevli.length} PKG`, nf.length && `${nf.length} ${t("mhNafize")}`, cl.length && `${cl.length} LIVE`].filter(Boolean).join(" · ");
   return (
-    <section className={`mh-dosya${telefon && !acik ? " kapali" : ""}`} data-mh-dosya={baslikId} data-mh-acik={acik ? "" : undefined} {...hfYer(tarih, baslikId)} ref={kartRef}>
+    <section className={`mh-dosya${telefon && !acik ? " kapali" : ""}`} data-mh-dosya={baslikId} data-hafta-masa={dosyaMasasi(baslikId)} data-mh-acik={acik ? "" : undefined} {...hfYer(tarih, baslikId)} ref={kartRef}>
       <div
         className="mh-dosya-adi"
-        {...haftaSuruklenir("dosya", `${tarih}|${baslikId}`, duzenler && !!baslikId)}
+        {...haftaSuruklenir("dosya", `${tarih}|${baslikId}`, duzenler && !!baslikId && !dosyaMasasi(baslikId))}
         {...(telefon ? { role: "button", tabIndex: 0, "aria-expanded": acik, onClick: () => setAcik(!acik), onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && setAcik(!acik) } : {})}
         data-mh-dosya-adi={baslikId}
       >
@@ -436,6 +437,7 @@ function MhDosya({
             duzenler && arti(t("muhabirAta"), () => acDosya("muhabir"), "data-mh-arti-muhabir"),
           )}
         {bagsiz.map((k, i) => pkgSatiri(k, i))}
+        {gorevli.map((p) => satirEl(`gp-${p.id}`, "PKG", "e-pkg", <MasaPaketMetni p={p} />, ikon(<ExternalLink size={15} />, t("paketiAc"), () => (location.hash = `#/paketler/${p.id}`)), { "data-hafta-masa-paketi": p.id }))}
         {nf.map((n, i) =>
           satirEl(
             `n-${n.id}`,

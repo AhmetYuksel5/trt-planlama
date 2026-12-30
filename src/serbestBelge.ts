@@ -1,4 +1,5 @@
 import { gunMasaPaketleri } from "./haftaMasa";
+import { dosyaMasasi } from "./masaDosyasi";
 import { bagsizMuhabirler, canliGelismesi, dosyaBagsizMuhabirleri } from "./planBag";
 import { ciktiGunu, metin } from "./dil";
 import { bicimSatiri, dosyaDuzeni, gundemde, haftaGunleri, kalemPaketli, kalemYapimTbc } from "./haftalik";
@@ -363,7 +364,7 @@ export const haftaIcerigi = (d: Durum, h: HaftalikPlan): { belge: PmDugum; kalem
   for (const g of haftaGunleri(h.baslangic)) {
     n.push(gunDugumu(g));
     const gunun = kalemler.filter((k) => k.tarih === g);
-    const dosyalar = [...new Set([...gunun.map((x) => x.baslikId ?? ""), ...(h.dosyaBilgileri ?? []).filter((x) => x.tarih === g).map((x) => x.baslikId), ...(h.nafizeler ?? []).filter((x) => x.tarih === g && x.baslikId).map((x) => x.baslikId!)])].filter(Boolean);
+    const dosyalar = [...new Set([...gunun.map((x) => x.baslikId ?? ""), ...(h.dosyaBilgileri ?? []).filter((x) => x.tarih === g).map((x) => x.baslikId), ...(h.nafizeler ?? []).filter((x) => x.tarih === g && x.baslikId).map((x) => x.baslikId!)])].filter(Boolean).sort((a, b) => Number(!!dosyaMasasi(a)) - Number(!!dosyaMasasi(b)));
     for (const dosya of dosyalar) n.push(...dosyaDugumleri(d, h, g, dosya, gunun.filter((x) => x.baslikId === dosya)));
     if (ozelliGun(d, h, g)) n.push(cipDugumu("hoz", g));
     const dosyasiz = gunun.filter((x) => !x.baslikId);

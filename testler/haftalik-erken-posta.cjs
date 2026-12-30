@@ -84,7 +84,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   for (const dil of ["tr", "ar"]) for (const tasarim of ["yeni", "modern"]) {
     await p.evaluate(([a, c]) => { localStorage.setItem("trt-planlama-dil", a); localStorage.setItem("trt-planlama-tasarim", c); }, [dil, tasarim]);
     await git("#/haftalik/" + ids.hid);
-    if (tasarim === "modern") for (const x of await p.locator("[data-mh-dosya]:not([data-mh-acik]) [data-mh-dosya-adi]").all()) await x.click();
+    if (tasarim === "modern") { const kapali = p.locator("[data-mh-dosya]:not([data-mh-acik]) [data-mh-dosya-adi]"); for (let i = await kapali.count(); i > 0; i--) await kapali.first().click(); }
     ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `390'da taşma yok (${dil}, ${tasarim})`);
     const z = await kart("kl-bagli").locator("[data-kalem-posta]").boundingBox();
     ok(!!z && z.width >= 44 && z.height >= 44, `zarf 44 piksel (${dil}, ${tasarim})`);

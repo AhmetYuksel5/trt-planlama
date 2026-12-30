@@ -34,7 +34,7 @@ import { etiketUret } from "../../eposta";
 import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kalemAdi, kararBekleyenler, nextDayeGider, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
 import { bugun } from "../../tarih";
 import { HaftaOzelBolumu, GunOzelIcerikleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
-import { HAFTA_DURUMLARI, ozelIcerikMi, paketBicimi, sahaGorevi, useVeri, type AnaKonu, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
+import { baslikBul, haftaDosyaSecenekleri, HAFTA_DURUMLARI, ozelIcerikMi, paketBicimi, sahaGorevi, useVeri, type AnaKonu, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { haftalikDuzenler, hareketDuzenleyebilir, kararVerebilir, planAdimiYapabilir, toplantiNotuGorur, yapabilir } from "../../yetki";
 import { AdimYetkilileri } from "../organizasyon/PlanYetkileri";
@@ -57,8 +57,8 @@ import { HaftalikTakdirPenceresi } from "./Takdir";
 import { HatirlatmaPenceresi } from "./Cagri";
 import { haftalikTakdirKalemleri, kalemBildirimi } from "../../takdir";
 import { ToplantiNotlari } from "./Toplanti";
-import { gunMasalari, kalemMasasi } from "../../haftaMasa";
-import { MasaKarti } from "./GunMasa";
+import { gunMasaPaketleri, masaDosyalariylaSirala } from "../../haftaMasa";
+import { dosyaMasasi } from "../../masaDosyasi";
 import { DosyaKarti, OzelYayinKarti } from "./DosyaKarti";
 import { GunCanliNafize, GunEkleDugmeleri, gunCanlilari, gunNafizeleri } from "./CanliNafize";
 import ApHafta from "./ApHafta";
@@ -419,13 +419,11 @@ export function GundemeEkle({ ben, hafta, oneri, kapat, stok, yer }: { ben: Kisi
           {t("dosya")}
           <select value={f.baslikId} onChange={(e) => setF({ ...f, baslikId: e.target.value })} data-ge-dosya>
             <option value="">{t("dosyasiz")}</option>
-            {v.basliklar
-              .filter((b) => haftanin.has(b.id))
-              .map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.ad}
-                </option>
-              ))}
+            {haftaDosyaSecenekleri(v, haftanin).map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.ad}
+              </option>
+            ))}
             <option value="yeni">+ {t("yeniDosya")}</option>
           </select>
         </label>
@@ -585,7 +583,7 @@ export function AnaKonuFormu({ ben, hafta, mevcut, sonra, kapat }: { ben: Kisi; 
       <YzKisalt metin={f.metin} degistir={(m) => setF((x) => ({ ...x, metin: m }))} />
       {/* Durum özeti çoğu zaman dosyanın son gelişmeleri: yapay zeka arayıp yazıyor, producer düzeltip kaydediyor. */}
       <YzSonGelismeler
-        baslik={yeni ? f.yeniBaslik : (v.basliklar.find((b) => b.id === f.baslikId)?.ad ?? "")}
+        baslik={yeni ? f.yeniBaslik : (baslikBul(v, f.baslikId)?.ad ?? "")}
         baslikId={yeni ? undefined : f.baslikId}
         ekleMetni={t("yzFormaYaz")}
         ekle={(s) => setF((x) => ({ ...x, metin: s.metin }))}
@@ -656,21 +654,18 @@ const dosyalaraGore = (kalemler: HaftalikKalem[]) => {
 function DosyaGruplari({ ben, hafta, kalemler, tarih, ozel }: { ben: Kisi; hafta: HaftalikPlan; kalemler: HaftalikKalem[]; tarih: string; ozel?: ReactNode }) {
   // Kalemi olmayan ama muhabiri, LIVE'ı, canlısı ya da nafizesi girilmiş dosya da görünür (Next Day'in boş başlığı gibi).
   const v = useVeri();
-  const gruplar = dosyalaraGore(kalemler.filter((k) => !kalemMasasi(k)));
-  const sirali = gruplar.map(([b]) => b).filter(Boolean);
+  const gruplar = dosyalaraGore(kalemler);
+  // Ekonomi ve Spor hep sonda (masaDosyasi.ts): sıraları değiştirilmez.
+  const sirali = gruplar.map(([b]) => b).filter((b) => b && !dosyaMasasi(b));
   for (const x of [...(hafta.dosyaBilgileri ?? []).filter((y) => y.tarih === tarih), ...gunCanlilari(hafta, tarih), ...gunNafizeleri(hafta, tarih)])
     if (x.baslikId && !gruplar.some(([b]) => b === x.baslikId)) gruplar.push([x.baslikId, []]);
   // Özel yayın dosyalardan sonra, dosyasızlardan (متابعات) önce (kullanıcı).
-  const dosyali = gruplar.filter(([b]) => b);
+  const dosyali = masaDosyalariylaSirala(v, hafta, tarih, gruplar.map(([b]) => b).filter(Boolean)).map((b): [string, HaftalikKalem[]] => gruplar.find(([x]) => x === b) ?? [b, []]);
   const dosyasiz = gruplar.find(([b]) => !b);
   const kart = (baslikId: string, liste: HaftalikKalem[], sira: number) => <DosyaKarti key={baslikId || "-"} ben={ben} hafta={hafta} tarih={tarih} baslikId={baslikId} liste={liste} sira={sira} sirali={sirali} />;
   return (
     <>
       {dosyali.map(([b, l], i) => kart(b, l, i))}
-      {/* Ekonomi ve Spor kendi başlığında: masanın kalemleri ve o gün teslim edilecek görevli paketleri (haftaMasa.ts). */}
-      {gunMasalari(v, hafta, tarih, kalemler).map((m) => (
-        <MasaKarti key={m} ben={ben} hafta={hafta} tarih={tarih} masa={m} kalemler={kalemler} />
-      ))}
       {ozel}
       {dosyasiz && kart("", dosyasiz[1], dosyali.length)}
     </>
@@ -711,7 +706,7 @@ function GunlukGundem({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
             <h3>
               {gunAdi(g, dil)} <span>{tarihYaz(g, dil, "uzun")}</span>
             </h3>
-            {kalemler.length === 0 && !gunCanlilari(hafta, g).length && !gunNafizeleri(hafta, g).length && !gunOzelYayinlari(v, g).length && !gunMasalari(v, hafta, g).length && !form?.startsWith(g) && <p className="bos-kucuk">{t("buGunKalemYok")}</p>}
+            {kalemler.length === 0 && !gunCanlilari(hafta, g).length && !gunNafizeleri(hafta, g).length && !gunOzelYayinlari(v, g).length && !gunMasaPaketleri(v, hafta, g).length && !form?.startsWith(g) && <p className="bos-kucuk">{t("buGunKalemYok")}</p>}
             <DosyaGruplari ben={ben} hafta={hafta} kalemler={kalemler} tarih={g} ozel={<GunOzelKutusu tarih={g} />} />
             <GunCanliNafize h={hafta} tarih={g} klasik />
             {duzenler &&

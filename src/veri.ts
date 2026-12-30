@@ -1,3 +1,4 @@
+import { HAFTA_MASALARI, masaDosyaId, masaDosyalariniIsle, masaDosyasi } from "./masaDosyasi";
 import type { MetinVurgusu } from "./metinVurgu";
 import type { TakvimAdayi } from "./takvimBotu";
 import { asamaIziIsle } from "./asamaIzi";
@@ -3208,7 +3209,7 @@ const simdi = (): Durum => {
   if (!durum) {
     kuruluyor = true;
     try {
-      durum = GERCEK ? bosDurum() : yukle(true);
+      durum = GERCEK ? bosDurum() : masaDosyalariniIsle(yukle(true));
     } finally {
       kuruluyor = false;
     }
@@ -3221,13 +3222,13 @@ const bildir = () => dinleyiciler.forEach((d) => d());
 /** Gerçek kip: depo bağlandı; bundan sonra kayıt dışarıdan (başka kişiden) de değişebilir. */
 export const uzakDepoyuTak = (d: UzakDepo, ilk: Durum) => {
   uzak = d;
-  durum = ilk;
+  durum = masaDosyalariniIsle(ilk);
   bildir();
 };
 
 /** Gerçek kip: Firestore'dan gelen değişiklik (başka kişi ya da bölme yazdı). */
 export const disaridanGeldi = (yeni: Durum) => {
-  durum = yeni;
+  durum = masaDosyalariniIsle(yeni);
   bildir();
 };
 
@@ -3237,7 +3238,7 @@ const tazele = () => {
   const yeni = izOku();
   if (yeni === iz) return false;
   iz = yeni;
-  durum = yukle(false);
+  durum = masaDosyalariniIsle(yukle(false));
   return true;
 };
 
@@ -3300,6 +3301,7 @@ export const kaydet = (yeni: Durum): boolean => {
   // Aşamanın süresi ve iadesi yazışta kendiliğinden (asamaIzi.ts): adımı değiştiren eylemler ona dokunmuyor.
   yeni = asamaIziIsle(eski, yeni);
   yeni = planGunuIsle(eski, yeni);
+  yeni = masaDosyalariniIsle(yeni);
   durum = yeni;
   for (const f of yazisDinleyicileri) f(eski, yeni);
   if (!GERCEK) yaz(yeni);
@@ -3343,7 +3345,12 @@ export const kimlik = (on: string) => `${on}${Date.now().toString(36)}${Math.ran
 /* --- Okuma yardımcıları --- */
 
 export const kisiBul = (d: Durum, id?: string) => d.kisiler.find((k) => k.id === id);
-export const baslikBul = (d: Durum, id?: string) => d.basliklar.find((b) => b.id === id);
+export const baslikBul = (d: Pick<Durum, "basliklar">, id?: string): Baslik | undefined => d.basliklar.find((b) => b.id === id) ?? masaDosyasi(id);
+/** Seçim listesi: verilen dosyalar ve haftalıkta her zaman seçilebilen Ekonomi ile Spor (havuzda kaydı yok). */
+export const haftaDosyaSecenekleri = (d: Pick<Durum, "basliklar">, idler: ReadonlySet<string | undefined>): Baslik[] => [
+  ...d.basliklar.filter((b) => idler.has(b.id)),
+  ...HAFTA_MASALARI.map((m) => masaDosyasi(masaDosyaId(m))!).filter((x) => !d.basliklar.some((b) => b.id === x.id)),
+];
 export const planBul = (d: Durum, id?: string) => d.planlar.find((p) => p.id === id);
 
 /** Tarihten önceki en yakın plan: yeni plan onun şablonuyla açılıyor. */

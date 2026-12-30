@@ -1,3 +1,4 @@
+import { dosyaMasasi } from "../../masaDosyasi";
 import { VurguluAlan } from "../../bilesenler/VurguluAlan";
 import { OzelGunOzeti } from "../OzelGunOzeti";
 import { ct } from "../../cikti";
@@ -157,7 +158,7 @@ export default function BaslikKarti({
               <button type="button" role="menuitem" className="acilir-satir" disabled={toplam < 2} onClick={() => setKatPenceresi(true)} data-baslika-kat>
                 <Combine size={16} /> {t("baslikaKat")}
               </button>
-              {ben && yapabilir(ben, "baslikYonet") && (
+              {ben && !dosyaMasasi(pb.baslikId) && yapabilir(ben, "baslikYonet") && (
                 <button type="button" role="menuitem" className="acilir-satir" onClick={() => setAdPenceresi(true)} data-baslik-adi-ac>
                   <Pencil size={16} /> {t("baslik")}
                 </button>

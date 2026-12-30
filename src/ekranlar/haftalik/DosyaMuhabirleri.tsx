@@ -10,7 +10,7 @@ import { haftaDosyaMuhabiri, haftaDosyasi, haftaDosyasiDegistir, haftaDosyasiKil
 import { gundemde } from "../../haftalik";
 import { useYeniTasarim } from "../../tasarimSecimi";
 import { vardiyaYaz } from "../../tarih";
-import { kisiBul, useVeri, type HaftalikKalem, type HaftalikPlan, type Kisi, type PlanMuhabiri } from "../../veri";
+import { kisiBul, useVeri, type HaftalikKalem, type HaftalikPlan, type Kisi, type Paket, type PlanMuhabiri } from "../../veri";
 import { haftalikDuzenler } from "../../yetki";
 import { EkleDugmesi } from "../nextday/Bolumler";
 import { MuhabirSecici, TBC_SECIMI } from "../nextday/Formlar";
@@ -22,10 +22,10 @@ type SatirMuhabiri = PlanMuhabiri & { kalemden?: true };
  * Dosyanın kutusundaki muhabirler (gelişmeye bağlananlar da, etiketiyle), sonra paketlerine eklenenler (kullanıcı:
  * başlıkta kim varsa orada yazılır), aynı kişi bir kez.
  */
-export const dosyaMuhabirleri = (bag: BagDuzeni, liste: HaftalikKalem[]): SatirMuhabiri[] => {
+export const dosyaMuhabirleri = (bag: BagDuzeni, liste: HaftalikKalem[], gorevli: Paket[] = []): SatirMuhabiri[] => {
   if (!bag.kutu) return [];
   const kendi = bag.kutu.muhabirler;
-  const kalemden = [...new Set(liste.filter((k) => gundemde(k) && k.karar !== "ret" && kalemPaketli(k)).flatMap((k) => k.muhabirler))].filter((id) => !kendi.some((m) => m.kisiId === id));
+  const kalemden = [...new Set([...liste.filter((k) => gundemde(k) && k.karar !== "ret" && kalemPaketli(k)).flatMap((k) => k.muhabirler), ...gorevli.flatMap((p) => p.muhabirId ?? [])])].filter((id) => !kendi.some((m) => m.kisiId === id));
   return [...kendi, ...kalemden.map((kisiId) => ({ kisiId, kalemden: true as const }))];
 };
 

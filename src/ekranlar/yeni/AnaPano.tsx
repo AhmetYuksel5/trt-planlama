@@ -20,7 +20,7 @@ import { kararlariGetir } from "../../planlamaKararlari";
 import { gorunenPostalar, okunmamisMi } from "../../postaOkuma";
 import { bugun, gunEkle } from "../../tarih";
 import { gorunenFaaliyetler, yaklasanlar } from "../../takvim";
-import { kisiBul, muhabirler, useVeri, type Kisi, type PostaMesaji } from "../../veri";
+import { baslikBul, kisiBul, muhabirler, useVeri, type Kisi, type PostaMesaji } from "../../veri";
 import { birimAdi } from "../../yapi";
 import { OneriAyrinti } from "../oneri/OneriGovde";
 import { SartDugmeleri } from "../../bilesenler/GorevlendirmeKarti";
@@ -284,7 +284,7 @@ function PlanlarSutunu({ ben }: { ben: Kisi }) {
             {basliklar.map((x) => (
               <li key={x.id}>
                 <a href={`#/nextday/${nd!.id}`}>
-                  <Icerik>{v.basliklar.find((y) => y.id === x.baslikId)?.ad ?? ""}</Icerik>
+                  <Icerik>{baslikBul(v, x.baslikId)?.ad ?? ""}</Icerik>
                 </a>
               </li>
             ))}

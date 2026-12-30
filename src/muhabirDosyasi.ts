@@ -2,7 +2,7 @@ import { botTakibi, oneriArsivde } from "./oneriPlanlari";
 import { oneriYolu, type OneriYolu } from "./oneriYolu";
 import { paketSonucu } from "./paketSonucu";
 import { bugun, gunEkle } from "./tarih";
-import { canliMuhabirleri, gelismeMuhabirleri, type Durum, type Gorevlendirme, type NextDayPlan, type Oneri, type Paket } from "./veri";
+import { baslikBul, canliMuhabirleri, gelismeMuhabirleri, type Durum, type Gorevlendirme, type NextDayPlan, type Oneri, type Paket } from "./veri";
 
 /*
  * Muhabirin dosyası (yeni mimari, 2. aşama): profilin başındaki "Şimdi".
@@ -63,7 +63,7 @@ export function muhabirDosyasi(d: Durum, kisiId: string, b: string = bugun()): M
   const gunler = new Set([b, gunEkle(b, 1)]);
   const planlar = d.planlar.filter((p) => gunler.has(p.tarih));
   const planda: PlandakiSatir[] = [];
-  const baslikAdi = (id?: string) => (id ? (d.basliklar.find((x) => x.id === id)?.ad ?? "") : "");
+  const baslikAdi = (id?: string) => (id ? (baslikBul(d, id)?.ad ?? "") : "");
   for (const plan of planlar) {
     for (const pb of plan.basliklar)
       if (pb.muhabirler.some((m) => m.kisiId === kisiId)) planda.push({ plan, planBaslikId: pb.id, tur: "baslik", metin: baslikAdi(pb.baslikId) });
