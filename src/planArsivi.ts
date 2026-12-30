@@ -1,5 +1,5 @@
 /*
- * Next Day plan listesinin arşivi (kullanıcı: her gün bir plan ekleniyor, liste kalabalıklaşmasın): içinde bulunulan ay
+ * Next Day ve Weekly listelerinin arşivi (kullanıcı: her gün bir plan ekleniyor, liste kalabalıklaşmasın): içinde bulunulan ay
  * gün gün, biten ay tek satır (açılınca günleri), biten yıl tek satır (açılınca ayları). Saf; sıra yeniden eskiye.
  */
 export interface PlanAyi<T> {
@@ -13,15 +13,15 @@ export interface PlanYili<T> {
   sayi: number;
 }
 
-export const planArsivi = <T extends { tarih: string }>(planlar: T[], bugun: string): { guncel: T[]; aylar: PlanAyi<T>[]; yillar: PlanYili<T>[] } => {
+export const planArsivi = <T>(planlar: T[], bugun: string, bas: (p: T) => string, bit: (p: T) => string = bas): { guncel: T[]; aylar: PlanAyi<T>[]; yillar: PlanYili<T>[] } => {
   const buAy = bugun.slice(0, 7);
   const buYil = bugun.slice(0, 4);
   const guncel: T[] = [];
   const aylar = new Map<string, T[]>();
-  for (const p of [...planlar].sort((a, b) => b.tarih.localeCompare(a.tarih))) {
-    const ay = p.tarih.slice(0, 7);
-    // Yarının planı ayın son gününde gelecek aya düşer: o da güncel.
-    if (ay >= buAy) guncel.push(p);
+  for (const p of [...planlar].sort((a, b) => bas(b).localeCompare(bas(a)))) {
+    const ay = bas(p).slice(0, 7);
+    // Yarının planı ayın son gününde gelecek aya düşer: o da güncel. İki aya yayılan hafta (26 Aralık - 1 Ocak) bitmeden katlanmaz.
+    if (bit(p).slice(0, 7) >= buAy) guncel.push(p);
     else aylar.set(ay, [...(aylar.get(ay) ?? []), p]);
   }
   const hepsi = [...aylar].map(([ay, l]) => ({ ay, planlar: l }));

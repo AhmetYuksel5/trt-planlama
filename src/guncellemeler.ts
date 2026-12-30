@@ -18,7 +18,7 @@ const g = (tarih: string, kime: Guncelleme["kime"], tr: string, ar: string, en: 
 
 export const GUNCELLEMELER: Guncelleme[] = [
   g("2026-12-30", "planlama", "İç muhabirler plan çıktılarını kendi menüsünden okuyor", "المراسلون الداخليون يقرؤون الخطط من قائمتهم", "In-house reporters read plan outputs from their menu"),
-  g("2026-12-30", "planlama", "Next Day listesinde biten ay ve yıl katlanıyor", "في قائمة Next Day تُطوى الأشهر والسنوات المنتهية", "Past months and years fold in Next Day list"),
+  g("2026-12-30", "planlama", "Plan listelerinde biten ay ve yıl katlanıyor", "في قوائم الخطط تُطوى الأشهر والسنوات المنتهية", "Past months and years fold in plan lists"),
   g("2026-12-30", "planlama", "Belgede de muhabir, ekip, canlı gelişmeye bağlanıyor", "في المستند أيضًا يُربط المراسل والفريق والبث بالتطور", "Link reporters, teams and live in document view"),
   g("2026-12-30", "planlama", "Biten pakete basınca doğrudan sayfası açılıyor", "الضغط على التقرير المنجز يفتح صفحته مباشرة", "Finished packages open straight to their page"),
   g("2026-12-30", "planlama", "Üretimdeki pakete yapılmadı ya da ertelendi denebiliyor", "يمكن تعليم تقرير قيد الإنتاج: لم يُنجز أو أُجِّل", "Mark packages in production not done or postponed"),

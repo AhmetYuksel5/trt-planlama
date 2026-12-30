@@ -1,4 +1,4 @@
-// Next Day listesi (kullanıcı): biten ay tek satır, basınca günleri; biten yıl tek satır, basınca ayları, ay basınca günleri.
+// Next Day ve Weekly listesi (kullanıcı): biten ay tek satır, basınca günleri; biten yıl tek satır, basınca ayları, ay basınca günleri.
 // Yıl dönümü sabit saatle denenir; açık satırlar plana girip dönünce de açık; 390 pikselde taşma yok (tr, ar).
 const { chromium } = require(process.env.PW || "playwright");
 const B = "http://localhost:4173/";
@@ -52,6 +52,31 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     ok((await p.locator('[data-plan-grubu="2025-12"]').boundingBox()).height >= 44, `dokunma alanı (${dil})`);
     if (process.env.EKRAN) await p.screenshot({ path: `${process.env.EKRAN}/pa-${dil}.png`, fullPage: true });
   }
+  // Weekly: aynı kural; iki aya yayılan hafta bitmeden katlanmaz.
+  await p.setViewportSize({ width: 1280, height: 900 });
+  await p.evaluate((k) => {
+    localStorage.setItem("trt-planlama-dil", "tr");
+    const d = JSON.parse(localStorage.getItem(k));
+    const o = d.haftalik[0];
+    d.haftalik = ["2026-12-26", "2026-12-19", "2026-11-28", "2026-11-07", "2025-12-20"].map((b) => ({ ...o, id: "ha-" + b, baslangic: b, durum: "kesinlesti", kalemler: [], dosyaBilgileri: [], canlilar: [], nafizeler: [], anaKonular: [] }));
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+  }, K);
+  const hafta = (t) => p.locator(`a.kalin[href="#/haftalik/ha-${t}"]`).count();
+  await git("#/haftalik");
+  ok((await gruplar()) === "2026-11,2025", "Weekly: biten ay ve yıl tek satır: " + (await gruplar()));
+  ok((await hafta("2026-12-19")) === 1 && (await hafta("2026-11-07")) === 0 && (await hafta("2026-11-28")) === 1, "Weekly: Aralık'a taşan Kasım haftası açık, biteni kapalı");
+  await p.click('[data-plan-grubu="2026-11"]');
+  ok((await hafta("2026-11-07")) === 1, "Weekly: aya basınca haftaları açıldı");
+  await p.click('[data-plan-grubu="2025"]');
+  await p.click('[data-plan-grubu="2025-12"]');
+  ok((await hafta("2025-12-20")) === 1, "Weekly: yıldan aya, aydan haftaya");
+  if (process.env.EKRAN) await p.screenshot({ path: `${process.env.EKRAN}/pa-hafta.png` });
+  await p.clock.setFixedTime(new Date("2027-01-01T10:00:00+03:00"));
+  await git("#/haftalik");
+  ok((await hafta("2026-12-26")) === 1 && (await hafta("2026-12-19")) === 0 && (await gruplar()) === "2026,2025", "Weekly: 1 Ocak'ta süren hafta açık, ötekiler yılın altında");
+  await p.setViewportSize({ width: 390, height: 844 });
+  ok((await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, "Weekly: 390 pikselde taşma yok");
   // Yıl döner: 2026'nın ayları da yılın altına girer.
   await p.setViewportSize({ width: 1280, height: 900 });
   await p.evaluate(() => localStorage.setItem("trt-planlama-dil", "tr"));

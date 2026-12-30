@@ -29,6 +29,11 @@
 -   Kesinleşince kabul edilen haber Next Day'e onaylı paket…
 -   Çıktı kurumun الأجندة الأسبوعية belgesini izler
 
+## Plan listesi
+
+- `#/haftalik` listesi Next Day'inki gibi arşivlenir (kullanıcı; nextday.md, Plan listesi; `ArsivSatirlari.tsx`): biten
+  ay ve yıl tek satır. Hafta başladığı ayın altında; iki aya yayılan hafta bittiği ay geçmeden katlanmaz.
+
 ## Serbest belge
 
 - Üçüncü görünüm "AP tasarım" (`data-hf-gorunum="ap"`, `haftalik/ApHafta.tsx`; ortak gövde ve düzen nextday.md ›

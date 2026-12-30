@@ -1,18 +1,18 @@
 import { virgul } from "../../cikti";
-import { CalendarDays, ChevronDown, Printer, Upload } from "lucide-react";
-import { Fragment, useState } from "react";
+import { CalendarDays, Printer, Upload } from "lucide-react";
+import { useState } from "react";
+import { ArsivSatirlari } from "../../bilesenler/ArsivSatirlari";
 import { Bos, Icerik, Kart, Pencere, Rozet, bildir } from "../../bilesenler/Parcalar";
-import { ayAdi, tarihYaz, useDil } from "../../dil";
+import { tarihYaz, useDil } from "../../dil";
 import { PLAN_DURUM_ADI, PLAN_DURUM_TONU } from "../../etiketler";
 import { bugun, gunEkle } from "../../tarih";
 import { gecmisPlanlariYukle, kayipPlaniGeriGetir } from "../../eylemler";
 import { kayipPlanlar } from "../../kayipPlanlar";
 import { GERCEK } from "../../kip";
-import { planArsivi, type PlanAyi } from "../../planArsivi";
 import { arSade, gecmisDosyaOku, planTaslagi, type GecmisGun } from "../../planAktar";
 import { getir, useVeri, type Kisi, type NextDayPlan } from "../../veri";
 import { hesapYetkisi, yapabilir } from "../../yetki";
-import { git, useAdimDurumu } from "../../yol";
+import { git } from "../../yol";
 import { SayfaBasi } from "../ana/Planlama";
 
 /**
@@ -22,31 +22,9 @@ import { SayfaBasi } from "../ana/Planlama";
  * yarının planı en üstte. Biten ay ve yıl tek satıra iner (planArsivi.ts).
  */
 export default function NextDayListe({ ben }: { ben: Kisi }) {
-  const { t, dil } = useDil();
+  const { t } = useDil();
   const v = useVeri();
   const [yukle, setYukle] = useState(false);
-  const { guncel, aylar, yillar } = planArsivi(v.planlar, bugun());
-  // Açık aylar ve yıllar geri dönünce de açık: plana bakıp dönen aynı yerde bulsun.
-  const [acik, setAcik] = useAdimDurumu<string[]>("nextday:arsiv", []);
-  const satirlar = (l: NextDayPlan[]) => l.map((p) => <PlanSatiri key={p.id} p={p} />);
-  const grup = (id: string, ad: string, sayi: number, ic: boolean) => (
-    <tr className={`plan-grubu${ic ? " ic" : ""}`}>
-      <td colSpan={7}>
-        <button type="button" aria-expanded={acik.includes(id)} onClick={() => setAcik(acik.includes(id) ? acik.filter((x) => x !== id) : [...acik, id])} data-plan-grubu={id}>
-          <ChevronDown size={18} aria-hidden="true" />
-          <b>{ad}</b>
-          <span>{t("planArsivSayi", { n: sayi })}</span>
-        </button>
-      </td>
-    </tr>
-  );
-  const aySatirlari = (l: PlanAyi<NextDayPlan>[], ic: boolean) =>
-    l.map((a) => (
-      <Fragment key={a.ay}>
-        {grup(a.ay, ayAdi(`${a.ay}-01`, dil, "yil"), a.planlar.length, ic)}
-        {acik.includes(a.ay) && satirlar(a.planlar)}
-      </Fragment>
-    ));
   // Geçmiş planların tek seferlik yüklemesi: gerçek kipte, ekip adlarından kişi kaydı açabilen planlamacı.
   const yukleyebilir = GERCEK && yapabilir(ben, "planDuzenle") && hesapYetkisi(ben, "hesapsizKisi");
 
@@ -83,14 +61,7 @@ export default function NextDayListe({ ben }: { ben: Kisi }) {
                 </tr>
               </thead>
               <tbody>
-                {satirlar(guncel)}
-                {aySatirlari(aylar, false)}
-                {yillar.map((y) => (
-                  <Fragment key={y.yil}>
-                    {grup(y.yil, y.yil, y.sayi, false)}
-                    {acik.includes(y.yil) && aySatirlari(y.aylar, true)}
-                  </Fragment>
-                ))}
+                <ArsivSatirlari kimlik="nextday" sutun={7} planlar={v.planlar} bas={(p) => p.tarih} satir={(p) => <PlanSatiri key={p.id} p={p} />} />
               </tbody>
             </table>
           </div>

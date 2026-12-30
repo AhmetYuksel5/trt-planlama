@@ -7870,7 +7870,7 @@ html .wh .manset .wh-ozet { font-size: 1.1rem; -webkit-line-clamp: 5; }
 .pencere .drive-cerceve { aspect-ratio: 16 / 9; block-size: auto; max-block-size: 70vh; }
 .wh-medya[hidden] { display: none; }
 
-/* Next Day listesinde biten ay ve yıl tek satır (nextday/Liste.tsx); basınca altında açılır. */
+/* Plan listelerinde biten ay ve yıl tek satır (ArsivSatirlari.tsx); basınca altında açılır. */
 .plan-grubu > td { padding: 0 !important; }
 .plan-grubu button { display: flex; align-items: center; gap: var(--ara-2); inline-size: 100%; min-block-size: 48px; padding-inline: var(--ara-3); border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .plan-grubu button:hover { background: var(--yuzey-2); }

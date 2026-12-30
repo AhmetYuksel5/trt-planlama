@@ -1,13 +1,14 @@
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { CalendarRange, FilePlus2, Printer } from "lucide-react";
 import { useState } from "react";
+import { ArsivSatirlari } from "../../bilesenler/ArsivSatirlari";
 import { Bos, Kart, Rozet, bildir } from "../../bilesenler/Parcalar";
 import { aralikYaz, tarihYaz, useDil } from "../../dil";
 import { HAFTA_DURUM_ADI, HAFTA_DURUM_TONU } from "../../etiketler";
 import { haftalikOlustur } from "../../eylemler";
 import { gundemde, haftaSonu, kararBekleyenler, kararKalemleri } from "../../haftalik";
 import { bugun, haftaBasi, planlananHafta } from "../../tarih";
-import { useVeri, type Kisi } from "../../veri";
+import { useVeri, type HaftalikPlan, type Kisi } from "../../veri";
 import { yapabilir } from "../../yetki";
 import { git } from "../../yol";
 import { HaftaKarti, SayfaBasi } from "../ana/Planlama";
@@ -28,7 +29,6 @@ export default function HaftalikListe({ ben }: { ben: Kisi }) {
   const v = useVeri();
   const [form, setForm] = useState(false);
   const [gun, setGun] = useState(planlananHafta(bugun()));
-  const haftalar = [...v.haftalik].sort((a, b) => b.baslangic.localeCompare(a.baslangic));
   const olusturabilir = yapabilir(ben, "haftalikDuzenle");
   const bas = haftaBasi(gun);
 
@@ -69,7 +69,7 @@ export default function HaftalikListe({ ben }: { ben: Kisi }) {
       <HaftaKarti d={v} />
 
       <Kart baslik={t("haftalikPlanlar")} ikon={<CalendarRange size={18} />}>
-        {haftalar.length === 0 ? (
+        {v.haftalik.length === 0 ? (
           <Bos metin={t("planYok")} />
         ) : (
           <div className="tablo-sar">
@@ -85,34 +85,7 @@ export default function HaftalikListe({ ben }: { ben: Kisi }) {
                 </tr>
               </thead>
               <tbody>
-                {haftalar.map((h) => {
-                  const gundem = h.kalemler.filter(gundemde);
-                  const planlanan = h.baslangic === planlananHafta(bugun());
-                  const buHafta = h.baslangic === haftaBasi(bugun());
-                  return (
-                    <tr key={h.id} className="tiklanir" onClick={() => git(`haftalik/${h.id}`)}>
-                      <td className="birincil">
-                        <a className="kalin" href={`#/haftalik/${h.id}`} onClick={(e) => e.stopPropagation()}>
-                          {aralikYaz(h.baslangic, haftaSonu(h.baslangic), dil)}
-                        </a>{" "}
-                        {planlanan && <Rozet ton="vurgu">{t("gelecekHafta")}</Rozet>}
-                        {buHafta && <Rozet ton="iyi">{t("buHafta")}</Rozet>}
-                        <small className="sonuk ince">{tarihYaz(h.baslangic, dil, "uzun")}</small>
-                      </td>
-                      <td data-etiket={t("durum")}>
-                        <Rozet ton={HAFTA_DURUM_TONU[h.durum]}>{t(HAFTA_DURUM_ADI[h.durum])}</Rozet>
-                      </td>
-                      <td data-etiket={t("gundemKalemi")}>{gundem.length}</td>
-                      <td data-etiket={t("kararBekleyen")}>{h.durum === "kesinlesti" ? "—" : kararBekleyenler(h).length}</td>
-                      <td data-etiket={t("krKabul")}>{kararKalemleri(h).filter((k) => k.karar === "kabul").length}</td>
-                      <td className="dar eylem">
-                        <a className="dugme dugme-sade dugme-kucuk" href={`#/haftalik/${h.id}/cikti`} onClick={(e) => e.stopPropagation()} title={t("ciktiOnizleme")}>
-                          <Printer size={15} /> {t("cikti")}
-                        </a>
-                      </td>
-                    </tr>
-                  );
-                })}
+                <ArsivSatirlari kimlik="haftalik" sutun={6} planlar={v.haftalik} bas={(h) => h.baslangic} bit={(h) => haftaSonu(h.baslangic)} satir={(h) => <HaftaSatiri key={h.id} h={h} />} />
               </tbody>
             </table>
           </div>
@@ -120,5 +93,35 @@ export default function HaftalikListe({ ben }: { ben: Kisi }) {
       </Kart>
 
     </>
+  );
+}
+
+function HaftaSatiri({ h }: { h: HaftalikPlan }) {
+  const { t, dil } = useDil();
+  const gundem = h.kalemler.filter(gundemde);
+  const planlanan = h.baslangic === planlananHafta(bugun());
+  const buHafta = h.baslangic === haftaBasi(bugun());
+  return (
+    <tr key={h.id} className="tiklanir" onClick={() => git(`haftalik/${h.id}`)}>
+      <td className="birincil">
+        <a className="kalin" href={`#/haftalik/${h.id}`} onClick={(e) => e.stopPropagation()}>
+          {aralikYaz(h.baslangic, haftaSonu(h.baslangic), dil)}
+        </a>{" "}
+        {planlanan && <Rozet ton="vurgu">{t("gelecekHafta")}</Rozet>}
+        {buHafta && <Rozet ton="iyi">{t("buHafta")}</Rozet>}
+        <small className="sonuk ince">{tarihYaz(h.baslangic, dil, "uzun")}</small>
+      </td>
+      <td data-etiket={t("durum")}>
+        <Rozet ton={HAFTA_DURUM_TONU[h.durum]}>{t(HAFTA_DURUM_ADI[h.durum])}</Rozet>
+      </td>
+      <td data-etiket={t("gundemKalemi")}>{gundem.length}</td>
+      <td data-etiket={t("kararBekleyen")}>{h.durum === "kesinlesti" ? "—" : kararBekleyenler(h).length}</td>
+      <td data-etiket={t("krKabul")}>{kararKalemleri(h).filter((k) => k.karar === "kabul").length}</td>
+      <td className="dar eylem">
+        <a className="dugme dugme-sade dugme-kucuk" href={`#/haftalik/${h.id}/cikti`} onClick={(e) => e.stopPropagation()} title={t("ciktiOnizleme")}>
+          <Printer size={15} /> {t("cikti")}
+        </a>
+      </td>
+    </tr>
   );
 }

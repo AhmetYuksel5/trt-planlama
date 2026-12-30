@@ -96,7 +96,7 @@
 
 - `#/nextday` listesi arşivlenir (kullanıcı: kalabalık olmasın, kolay aransın): içinde bulunulan ay gün gün, biten ay
   tek satır ("Kasım 2026", plan sayısı), basınca günleri; biten yıl tek satır, basınca ayları, aydan günleri
-  (`src/planArsivi.ts`, saf; `nextday/Liste.tsx`, `data-plan-grubu`). Ayın son günü açılan yarının planı güncel sayılır.
+  (`src/planArsivi.ts`, saf; `bilesenler/ArsivSatirlari.tsx`, `data-plan-grubu`; Weekly listesi de aynı). Ayın son günü açılan yarının planı güncel sayılır.
   Açık satırlar plandan geri dönünce açık kalır (`useAdimDurumu`). Test `testler/plan-arsivi.cjs`.
 
 ## Next Day'in iki görünümü
