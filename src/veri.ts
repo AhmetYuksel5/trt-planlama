@@ -1686,6 +1686,8 @@ export interface Paket {
    * sebebiyle "Yayınlanmadı" diye kapatıyor (masaTakibi.ts).
    */
   masaTakibi?: BirimId;
+  /** Planlamacı görevi verirken "Haber merkezi (stok)" seçti: birim "Uygundur" demiş olsa da masanın takibine geçmez. */
+  haberMerkezine?: true;
   /**
    * Haftalık planlamacının program/ekonomi/spor işi (haftalik.ts → planlamaciMasaIsi) şartlı kabulle
    * doğdu: şart onaylanınca görevi onaylayan verir ve paket masanın takibine geçer (paketDurum).

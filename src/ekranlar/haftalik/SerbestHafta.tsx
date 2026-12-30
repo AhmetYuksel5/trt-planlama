@@ -18,6 +18,8 @@ import { OneriAyrinti } from "../oneri/OneriGovde";
 import { useOneriSimgesi } from "../oneri/OneriyiAc";
 import { KAYIT_YENILE, KayitDugmesi, type KayitYazilari } from "../serbest/KayitDugmesi";
 import { PKG_YENILE, PaketSatiri as PaketSatiriUzantisi, type PaketYazilari } from "../nextday/SerbestPaket";
+import { HAFTA_MASALARI, gunMasaPaketleri } from "../../haftaMasa";
+import { MasaPaketSatirlari, masaBasligi } from "./GunMasa";
 import { GunOzelIcerikleri } from "../belge/HaftalikBelge";
 import { GunCanliNafize } from "./CanliNafize";
 import { CipUcu, Icerikli } from "../nextday/SerbestPlan";
@@ -424,7 +426,20 @@ function HareketBolumu({ hafta, temiz }: { hafta: HaftalikPlan; temiz?: boolean 
  * "tarih~dosya"), günün özel yayınları ("hoz", tarih). Düzenleme klasikteki gibi kendi penceresinde.
  */
 function HaftaBlogu({ tur, id, hafta, duzenler = false }: { tur: string; id: string; hafta: HaftalikPlan; duzenler?: boolean }) {
-  if (tur === "hoz") return <GunOzelIcerikleri tarih={id} />;
+  const v = useVeri();
+  if (tur === "hoz")
+    return (
+      <>
+        {/* Masanın kalemleri belgenin kendi satırlarında; burada yalnız görevli paketleri. */}
+        {HAFTA_MASALARI.filter((m) => gunMasaPaketleri(v, hafta, id, m).length).map((m) => (
+          <div key={m} className="cikti-baslik" data-hafta-masa={m}>
+            <h3>{masaBasligi(m)}</h3>
+            <MasaPaketSatirlari hafta={hafta} tarih={id} masa={m} />
+          </div>
+        ))}
+        <GunOzelIcerikleri tarih={id} />
+      </>
+    );
   const [tarih, dosya] = id.split("~");
   return <GunCanliNafize h={hafta} tarih={tarih} duzen={duzenler} dosya={dosya || undefined} />;
 }

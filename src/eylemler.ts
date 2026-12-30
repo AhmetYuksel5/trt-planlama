@@ -2822,7 +2822,15 @@ const kalemPaketAcar = (d: Durum, haftaId: string, k: HaftalikKalem) => {
  * açılınca doğuyordu, plan yalnız yarına açılıyor) paket planı olmadan, teslim günü kalemin günü olarak açılır:
  * muhabire o an görev ve bildirim. Plan açılınca aynı paket plana bağlanır (ikinci paket açılmaz).
  */
+/* Önerisinden ayrıca görevlendirilmiş (oneriGorevlendir) ama kaleme bağlanmamış eski görev paketi: kalemin paketi odur, ikincisi açılmasın. */
+const goreviKalemeBagla = (d: Durum, k: HaftalikKalem): Durum => {
+  const oid = kalemOneriId(d, k);
+  if (!oid || d.paketler.some((x) => x.haftalikKalemId === k.id && x.durum !== "iptal")) return d;
+  const p = d.paketler.find((x) => x.oneriId === oid && !!x.gorev && !x.haftalikKalemId && !x.planId && !x.ozelId && x.durum !== "iptal");
+  return p ? { ...d, paketler: d.paketler.map((x) => (x.id === p.id ? { ...x, haftalikKalemId: k.id } : x)) } : d;
+};
 const kalemPaketiAc = (d: Durum, kisiId: string, haftaId: string, k: HaftalikKalem, plan: NextDayPlan | undefined, pbId: string | undefined, gelismeId?: string): [Durum, string | undefined] => {
+  d = goreviKalemeBagla(d, k);
   const erken = d.paketler.find((x) => x.haftalikKalemId === k.id && !x.planId && x.durum !== "iptal");
   if (erken) {
     if (!plan) return [d, erken.id];
@@ -3159,7 +3167,9 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
    * açılmaz; iptal edilmişse yenisi kendi kimliğiyle.
    */
   const turetilen = `ph-${turet(haftaId, k.id)}`;
-  const onceki = d.paketler.find((x) => x.id === turetilen);
+  d = goreviKalemeBagla(d, k);
+  // Görevi öneriden verilmiş paket (kaleme bağlı) da kalemin paketi.
+  const onceki = d.paketler.find((x) => x.haftalikKalemId === k.id && !!x.gorev && !x.planId && x.durum !== "iptal") ?? d.paketler.find((x) => x.id === turetilen);
   if (onceki && onceki.durum !== "iptal") return oneriyePaketYaz(kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { paketId: onceki.id } })), k, onceki.id);
   let kod: string;
   [kod, d] = yeniKod(d);
@@ -5412,7 +5422,7 @@ export const masaGorevleriniTakibeAl = (): number => {
   const d = getir();
   const hedef = new Map<string, BirimId>();
   for (const p of d.paketler) {
-    if (p.masaTakibi || !p.gorev || p.planId || p.ozelId) continue;
+    if (p.masaTakibi || p.haberMerkezine || !p.gorev || p.planId || p.ozelId) continue;
     // Masanın "Uygundur" dediği öneriden ya da masanın görev talebinden doğan görev.
     const birim = (p.oneriId && kabulSoru(d, p.oneriId)?.birim) || p.gorevTalebi?.birim;
     if (birim && (SORU_MASALARI as readonly string[]).includes(birim)) hedef.set(p.id, birim);
@@ -6482,6 +6492,11 @@ export const oneriGorevlendir = (ben: Kisi, oneriId: string, tarih: string, masa
   });
   if (!k) return null;
   let [p, yeni] = k;
+  if (!hedef && s) {
+    const p0 = p;
+    p = { ...p0, haberMerkezine: true };
+    yeni = { ...yeni, paketler: yeni.paketler.map((x) => (x === p0 ? p : x)) };
+  }
   // Masanın takibine geçen paket Planlama'nın stoğuna, Next Day'in hazır paketlerine ve onay kuyruğuna girmez.
   if (hedef) {
     const p0 = p;
@@ -6490,6 +6505,13 @@ export const oneriGorevlendir = (ben: Kisi, oneriId: string, tarih: string, masa
     yeni = { ...yeni, paketler: yeni.paketler.map((x) => (x === p0 ? p : x)) };
   }
   d = { ...yeni, oneriler: yeni.oneriler.map((x) => (x.id === oneriId ? { ...x, durum: "planaEklendi" as const, paketId: p.id } : x)) };
+  // Öneri kesinleşmemiş haftalığın gündemindeyse görev o kalemindir: kabul edilmiş sayılır, kesinleşince ikinci paket açılmaz.
+  const kalemi = d.haftalik.flatMap((h) => h.kalemler.map((k) => ({ h, k }))).find(({ h, k }) => h.durum !== "kesinlesti" && k.oneriId === oneriId && k.karar !== "ret" && !k.aktarim && kararAlir(k));
+  if (kalemi) {
+    const { h, k } = kalemi;
+    d = { ...d, paketler: d.paketler.map((x) => (x.id === p.id ? { ...x, haftalikKalemId: k.id } : x)) };
+    if (k.karar === "bekliyor") d = kalemGuncelle(d, h.id, k.id, (x) => ({ ...x, karar: "kabul" }));
+  }
   // Muhabire görev, masaya "görevlendirildi" (sahip): ikisi de bu tek hareketten.
   d = hareketYaz(d, { kisiId: ben.id, tip: "paketGorevVerildi", paketId: p.id, oneriId, veri: { kime: o.muhabirId, muhabir: o.muhabirId, tarih, ...(hedef && { sahip: hedef }) } });
   kaydet(d);

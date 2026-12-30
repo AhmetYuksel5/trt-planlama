@@ -7,6 +7,8 @@ import { ozelGunPlani } from "../../ozel";
 import { bugun, gunEkle } from "../../tarih";
 import { baslikBul, kisiBul, useVeri, type Bicim, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler } from "../../yetki";
+import { HAFTA_MASALARI, gunMasaPaketleri } from "../../haftaMasa";
+import { masaBasligi } from "./GunMasa";
 import { gunOzelGruplari, gunOzelNafizeleri, gunOzelPaketleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { ApPlan, type ApKart, type ApOge, type ApTur } from "../ap/ApPlan";
 import { KalemFormu } from "./Kalem";
@@ -58,6 +60,22 @@ export default function ApHafta({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan
       };
     }),
   );
+  /* Ekonomi ve Spor'un o gün teslim edilecek görevli paketleri de kart (haftaMasa.ts); kalemleri zaten aşağıda. */
+  const masalar: ApKart[] = haftaGunleri(hafta.baslangic).flatMap((g) =>
+    HAFTA_MASALARI.flatMap((m): ApKart[] => {
+      const l = gunMasaPaketleri(v, hafta, g, m);
+      if (!l.length) return [];
+      return [{
+        id: `ms-${m}-${g}`,
+        gun: g,
+        baslik: masaBasligi(m),
+        oncelik: 2,
+        ogeler: l.map((p): ApOge => ({ tur: "pkg", baslik: [paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))].filter(Boolean).join(" / ") })),
+        gecmis: g < b,
+        adres,
+      }];
+    }),
+  );
   const kalemler: ApKart[] = hafta.kalemler
     .filter(gundemde)
     .map((k, sira) => ({ k, sira }))
@@ -85,7 +103,7 @@ export default function ApHafta({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan
         ...(duzenler && { duzenle: () => setForm(k.id) }),
       };
     });
-  const kartlar = [...kalemler, ...ozeller].sort((x, y) => (x.gun ?? "9").localeCompare(y.gun ?? "9"));
+  const kartlar = [...kalemler, ...masalar, ...ozeller].sort((x, y) => (x.gun ?? "9").localeCompare(y.gun ?? "9"));
   const kalem = hafta.kalemler.find((x) => x.id === form);
   return (
     <div className="ap-sayfa ap-haftalik-sayfa" data-ap-haftalik>

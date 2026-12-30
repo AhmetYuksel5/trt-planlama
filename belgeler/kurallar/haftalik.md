@@ -594,6 +594,18 @@
   (`HaftalikBelge.tsx → Dosyalar`). Belgede boş alan
   (yer, konu, not) satır kaplamaz; "Düzenle" penceresinden girilir.
 
+## Gün gündeminde Ekonomi ve Spor başlıkları
+
+- Birim görüşünden sonra görevlendirilen Ekonomi ve Spor paketi (`oneriGorevlendir`, masanın takibinde) gün gün
+  gündemde teslim gününün altında, masanın adıyla kendi başlığında (kullanıcı: ne Stok'ta ne haftalıkta görünüyordu;
+  muhabirlerin o gün ne yaptığı bilinsin): plan ekranı (`haftalik/GunMasa.tsx → MasaKarti`), belge, çıktı, toplantı,
+  Modern, AP ve Serbest'in günün bloğu. Saklanmaz (`haftaMasa.ts → gunMasaPaketleri`): onaylı, üretimde ya da biten,
+  teslimi o gün; Next Day planına girmiş ve haftanın kaleminde olan paket ikinci kez yazılmaz. Dosyasız Ekonomi/Spor
+  kalemi de متابعات yerine bu başlıkta; dosyası seçilmiş kalem dosyasında kalır. Programlar yok. Takip masada.
+- Gündemdeki öneriye görev verilince paket kaleme bağlanır (`haftalikKalemId`), karar bekleyen kalem kabul olur:
+  kesinleşince ikinci paket açılmaz. Bağsız eski görev paketi de kesinleşmede kalemin paketi sayılır
+  (`goreviKalemeBagla`). Test `testler/haftalik-masa.cjs`.
+
 ## Stok ve programlar Weekly'de yok, yalnız haber süzgeci
 
 - Stok ve programların planlaması Weekly'de yok (kullanıcı: o süreç tamamen Stok sayfasından yürür):

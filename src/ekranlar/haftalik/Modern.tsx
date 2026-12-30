@@ -18,6 +18,8 @@ import { useDosyaPenceresi } from "./Dosya";
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
 import { GelismeCikar, KalemFormu, KararNotlari, KararNotuFormu, KararSecici, gelismeCikarabilir, kalemBagDuzeni, notAdi } from "./Kalem";
 import { AnaDosyalar, GelenOneriler, GundemeEkle, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
+import { gunMasalari, kalemMasasi } from "../../haftaMasa";
+import { MasaKarti } from "./GunMasa";
 import { gunOzelGruplari, gunOzelNafizeleri, gunOzelPaketleri, gunOzelPaketYeri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
 import { ozelEkipMuhabirleri, ozelEkipSatirlari, ozelMuhabirSatiri } from "../OzelEkip";
@@ -193,7 +195,8 @@ function MhGun({ ben, hafta, tarih }: { ben: Kisi; hafta: HaftalikPlan; tarih: s
   const v = useVeri();
   const [yeni, setYeni] = useState(false);
   const duzenler = haftalikDuzenler(ben, hafta);
-  const kalemler = hafta.kalemler.filter((k) => gundemde(k) && k.tarih === tarih);
+  const hepsi = hafta.kalemler.filter((k) => gundemde(k) && k.tarih === tarih);
+  const kalemler = hepsi.filter((k) => !kalemMasasi(k));
   // Dosyalar kalemlerin sırasıyla; dosyası olmayanlar (متابعات) en sonda.
   const dosyalar = [...new Set(kalemler.map((k) => k.baslikId ?? ""))].sort((a, b) => Number(!a) - Number(!b));
   // Kalemi olmayan ama nafizesi ya da canlısı olan dosya da kart olur.
@@ -210,6 +213,9 @@ function MhGun({ ben, hafta, tarih }: { ben: Kisi; hafta: HaftalikPlan; tarih: s
       ))}
       {dosyalar.map((b) => (
         <MhDosya key={b || "_"} ben={ben} hafta={hafta} tarih={tarih} baslikId={b} kalemler={kalemler.filter((k) => (k.baslikId ?? "") === b)} />
+      ))}
+      {gunMasalari(v, hafta, tarih, hepsi).map((m) => (
+        <MasaKarti key={m} ben={ben} hafta={hafta} tarih={tarih} masa={m} kalemler={hepsi} />
       ))}
       {(dosyasizCanli.length > 0 || dosyasizNafize.length > 0) && (
         <MhDosya ben={ben} hafta={hafta} tarih={tarih} baslikId="" kalemler={[]} canlilar={dosyasizCanli} nafizeler={dosyasizNafize} />

@@ -29,6 +29,8 @@ import { GelismeEkleri, KalemFormu, KararNotuFormu, KosulFormu, gelismeCikarSor,
 import { AnaKonuFormu } from "../haftalik/Plan";
 import { GelismeProgrami, IkonDugme, gelismeTeamAdlari } from "../nextday/Bolumler";
 import { DosyaAraclari, DosyaBilgisi, DosyaPaylas, HizliKalem, dosyaSirasi, useDosyaPenceresi } from "../haftalik/Dosya";
+import { gunMasalari, kalemMasasi } from "../../haftaMasa";
+import { MasaPaketSatirlari, masaBasligi } from "../haftalik/GunMasa";
 import { YzKisaltSerit } from "../../bilesenler/YzKisalt";
 import { KararNotlari } from "../haftalik/Kalem";
 import { KalemPostaDugmesi, postaliyiBirakir } from "../haftalik/Takdir";
@@ -356,7 +358,8 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
  */
 function Dosyalar({ liste, hafta, duzen, tarih, ozel }: { liste: HaftalikKalem[]; hafta: HaftalikPlan; duzen?: HfDuzen; tarih: string; ozel?: ReactNode }) {
   const gruplar = new Map<string, HaftalikKalem[]>();
-  for (const k of liste) gruplar.set(k.baslikId ?? "", [...(gruplar.get(k.baslikId ?? "") ?? []), k]);
+  // Dosyasız Ekonomi ve Spor kalemi متابعات'ta değil masasının başlığında (haftaMasa.ts).
+  for (const k of liste.filter((x) => !kalemMasasi(x))) gruplar.set(k.baslikId ?? "", [...(gruplar.get(k.baslikId ?? "") ?? []), k]);
   // Kalemsiz ama muhabiri ya da LIVE'ı girilmiş dosya (Next Day'in boş başlığı gibi); toplantı ve çıktıda da.
   for (const x of hafta.dosyaBilgileri ?? []) if (x.tarih === tarih && !gruplar.has(x.baslikId)) gruplar.set(x.baslikId, []);
   // Yalnız nafizesi olan dosya da açılır: nafize dosyanın altında.
@@ -365,12 +368,25 @@ function Dosyalar({ liste, hafta, duzen, tarih, ozel }: { liste: HaftalikKalem[]
   if (duzen) for (const x of gunCanlilari(hafta, tarih)) if (x.baslikId && !gruplar.has(x.baslikId)) gruplar.set(x.baslikId, []);
   const dosyaIdleri = [...gruplar.entries()].filter(([b, ks]) => b && ks.length).map(([b]) => b);
   const sirali = [...gruplar.entries()].sort(([a], [b]) => Number(!a) - Number(!b));
+  const v = useVeri();
   return (
     <>
       {/* Özel yayın günün dosyalarından sonra, متابعات'tan önce (kullanıcı). */}
       {sirali.filter(([b]) => b).map(([baslikId, ks]) => (
         <DosyaBolumu key={baslikId} baslikId={baslikId} ks={ks} hafta={hafta} duzen={duzen} tarih={tarih} sirali={dosyaIdleri} />
       ))}
+      {gunMasalari(v, hafta, tarih, liste).map((m) => {
+        const ks = liste.filter((k) => kalemMasasi(k) === m);
+        return (
+          <div key={m} className="cikti-baslik hafta-masa" data-hafta-masa={m} {...hfYer(tarih, "")}>
+            <h3>{masaBasligi(m)}</h3>
+            {ks.map((k, i) => (
+              <Kalem key={k.id} k={k} hafta={hafta} duzen={duzen} ilk={i === 0} son={i === ks.length - 1} />
+            ))}
+            <MasaPaketSatirlari hafta={hafta} tarih={tarih} masa={m} ustEtiket={ks.length && kalemPaketli(ks[ks.length - 1]) ? kalemPkgEtiketi(ks[ks.length - 1]) : undefined} />
+          </div>
+        );
+      })}
       {ozel}
       {sirali.filter(([b]) => !b).map(([baslikId, ks]) => (
         <DosyaBolumu key="-" baslikId={baslikId} ks={ks} hafta={hafta} duzen={duzen} tarih={tarih} sirali={dosyaIdleri} />
@@ -654,7 +670,7 @@ export function HaftalikBelgesi({
    * geri alınabilsin). Önceden çıktı kesinleşince karar bekleyeni ve stok kolunu düşürüyordu.
    */
   const kalemler = toplanti ? hafta.kalemler.filter(gundemde) : hafta.kalemler.filter((k) => gundemde(k) && k.karar !== "ret");
-  const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length || gunOzelYayinlari(v, g).length);
+  const gunler = duzen ? haftaGunleri(bas) : haftaGunleri(bas).filter((g) => kalemler.some((k) => k.tarih === g) || gunCanlilari(hafta, g).length || gunNafizeleri(hafta, g).length || gunOzelYayinlari(v, g).length || gunMasalari(v, hafta, g).length);
 
   const hareketBolumu = (
     <>

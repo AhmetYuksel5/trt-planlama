@@ -57,6 +57,8 @@ import { HaftalikTakdirPenceresi } from "./Takdir";
 import { HatirlatmaPenceresi } from "./Cagri";
 import { haftalikTakdirKalemleri, kalemBildirimi } from "../../takdir";
 import { ToplantiNotlari } from "./Toplanti";
+import { gunMasalari, kalemMasasi } from "../../haftaMasa";
+import { MasaKarti } from "./GunMasa";
 import { DosyaKarti, OzelYayinKarti } from "./DosyaKarti";
 import { GunCanliNafize, GunEkleDugmeleri, gunCanlilari, gunNafizeleri } from "./CanliNafize";
 import ApHafta from "./ApHafta";
@@ -653,7 +655,8 @@ const dosyalaraGore = (kalemler: HaftalikKalem[]) => {
 /* Günün dosyaları: her biri Next Day'in başlık kartı (DosyaKarti.tsx). */
 function DosyaGruplari({ ben, hafta, kalemler, tarih, ozel }: { ben: Kisi; hafta: HaftalikPlan; kalemler: HaftalikKalem[]; tarih: string; ozel?: ReactNode }) {
   // Kalemi olmayan ama muhabiri, LIVE'ı, canlısı ya da nafizesi girilmiş dosya da görünür (Next Day'in boş başlığı gibi).
-  const gruplar = dosyalaraGore(kalemler);
+  const v = useVeri();
+  const gruplar = dosyalaraGore(kalemler.filter((k) => !kalemMasasi(k)));
   const sirali = gruplar.map(([b]) => b).filter(Boolean);
   for (const x of [...(hafta.dosyaBilgileri ?? []).filter((y) => y.tarih === tarih), ...gunCanlilari(hafta, tarih), ...gunNafizeleri(hafta, tarih)])
     if (x.baslikId && !gruplar.some(([b]) => b === x.baslikId)) gruplar.push([x.baslikId, []]);
@@ -664,6 +667,10 @@ function DosyaGruplari({ ben, hafta, kalemler, tarih, ozel }: { ben: Kisi; hafta
   return (
     <>
       {dosyali.map(([b, l], i) => kart(b, l, i))}
+      {/* Ekonomi ve Spor kendi başlığında: masanın kalemleri ve o gün teslim edilecek görevli paketleri (haftaMasa.ts). */}
+      {gunMasalari(v, hafta, tarih, kalemler).map((m) => (
+        <MasaKarti key={m} ben={ben} hafta={hafta} tarih={tarih} masa={m} kalemler={kalemler} />
+      ))}
       {ozel}
       {dosyasiz && kart("", dosyasiz[1], dosyali.length)}
     </>
@@ -704,7 +711,7 @@ function GunlukGundem({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }) {
             <h3>
               {gunAdi(g, dil)} <span>{tarihYaz(g, dil, "uzun")}</span>
             </h3>
-            {kalemler.length === 0 && !gunCanlilari(hafta, g).length && !gunNafizeleri(hafta, g).length && !gunOzelYayinlari(v, g).length && !form?.startsWith(g) && <p className="bos-kucuk">{t("buGunKalemYok")}</p>}
+            {kalemler.length === 0 && !gunCanlilari(hafta, g).length && !gunNafizeleri(hafta, g).length && !gunOzelYayinlari(v, g).length && !gunMasalari(v, hafta, g).length && !form?.startsWith(g) && <p className="bos-kucuk">{t("buGunKalemYok")}</p>}
             <DosyaGruplari ben={ben} hafta={hafta} kalemler={kalemler} tarih={g} ozel={<GunOzelKutusu tarih={g} />} />
             <GunCanliNafize h={hafta} tarih={g} klasik />
             {duzenler &&

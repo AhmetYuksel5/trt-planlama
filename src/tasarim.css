@@ -7879,3 +7879,7 @@ html .wh .manset .wh-ozet { font-size: 1.1rem; -webkit-line-clamp: 5; }
 [dir="rtl"] .plan-grubu button > svg { transform: rotate(90deg); }
 .plan-grubu button[aria-expanded="true"] > svg { transform: none; }
 .plan-grubu.ic button { padding-inline-start: calc(var(--ara-3) + 26px); }
+
+/* Haftalıkta masanın başlığı altındaki kalem masanın adını bir daha yazmaz (haftaMasa.ts). */
+.hafta-masa [data-kalem-masa] { display: none; }
+[data-hafta-masa] .kalem-satiri:has(> [data-kalem-masa]) { display: none; }

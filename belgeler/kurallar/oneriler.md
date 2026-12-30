@@ -876,7 +876,9 @@ plana eklenince gelişmenin kaynağı önerinin kaynağı olur.
   kolu masanın), masaya `paketGorevVerildi` (`sahip`). Masa sayfasının
   İçerikler'inde yeni ilk alan "Görevlendirilen" (`icerikDurumAlani →
   gorevli`: muhabire verilmiş, teslim bekleyen; sayfa dolu ilk alanla, önce bununla açılır), teslim
-  edilince "Yayına hazır". Birimin yanıtı beklenmez (kullanıcı: Ekonomi'ye sorulmuş, "görüş bekleniyor"daki öneriye görev verilemiyordu; `oneriGorevlendirebilir` açık soruda da): görev soruyu geçer, masa varsayılanı sorulan birim, rozet "görevlendirildi". Test `testler/masa-gorev.cjs`.
+  edilince "Yayına hazır". Birimin yanıtı beklenmez (kullanıcı: Ekonomi'ye sorulmuş, "görüş bekleniyor"daki öneriye görev verilemiyordu; `oneriGorevlendirebilir` açık soruda da): görev soruyu geçer, masa varsayılanı sorulan birim, rozet "görevlendirildi". "Haber merkezi (stok)" seçimi `Paket.haberMerkezine` ile yazılır: birim "Uygundur" demişse
+  açılış işi (`masaGorevleriniTakibeAl`) paketi masaya geri veriyordu. Ekonomi ve Spor'un paketi haftalığın gün
+  gündeminde de (haftalik.md). Test `testler/masa-gorev.cjs`.
 
 ### Paket masanın takibine geçer
 

@@ -1,3 +1,4 @@
+import { gunMasaPaketleri } from "./haftaMasa";
 import { bagsizMuhabirler, canliGelismesi, dosyaBagsizMuhabirleri } from "./planBag";
 import { ciktiGunu, metin } from "./dil";
 import { bicimSatiri, dosyaDuzeni, gundemde, haftaGunleri, kalemPaketli, kalemYapimTbc } from "./haftalik";
@@ -338,7 +339,8 @@ export const dosyaDugumleri = (d: Durum, h: HaftalikPlan, tarih: string, dosya: 
 };
 
 /* O gün plandaki bir özel yayının yayın günü mü. */
-const ozelliGun = (d: Durum, g: string) => !!d.ozel?.some((o) => ozelPlanda(o) && yayinGunleri(o, d).includes(g));
+/* Günün bloğu özel yayınları ve Ekonomi/Spor'un görevli paketlerini çizer (haftaMasa.ts). */
+const ozelliGun = (d: Durum, h: HaftalikPlan, g: string) => gunMasaPaketleri(d, h, g).length > 0 || !!d.ozel?.some((o) => ozelPlanda(o) && yayinGunleri(o, d).includes(g));
 
 /*
  * Weekly'nin ilk içeriği, klasik belgeyle birebir (kullanıcı): haftanın ana dosyaları (başlık ve durum özeti),
@@ -363,7 +365,7 @@ export const haftaIcerigi = (d: Durum, h: HaftalikPlan): { belge: PmDugum; kalem
     const gunun = kalemler.filter((k) => k.tarih === g);
     const dosyalar = [...new Set([...gunun.map((x) => x.baslikId ?? ""), ...(h.dosyaBilgileri ?? []).filter((x) => x.tarih === g).map((x) => x.baslikId), ...(h.nafizeler ?? []).filter((x) => x.tarih === g && x.baslikId).map((x) => x.baslikId!)])].filter(Boolean);
     for (const dosya of dosyalar) n.push(...dosyaDugumleri(d, h, g, dosya, gunun.filter((x) => x.baslikId === dosya)));
-    if (ozelliGun(d, g)) n.push(cipDugumu("hoz", g));
+    if (ozelliGun(d, h, g)) n.push(cipDugumu("hoz", g));
     const dosyasiz = gunun.filter((x) => !x.baslikId);
     if (dosyasiz.length) {
       n.push(baslikDugumu(haftaTakipBasligi()));
@@ -388,7 +390,7 @@ export const haftaKalemEkleri = (d: Durum, h: HaftalikPlan, alinan: ReadonlySet<
  * Belge açıldıktan sonra plana eklenen özel yayının günü (kullanıcı: gün gün planlanan paketler haftalıkta olmalı):
  * blok yalnız belge kurulurken konuyordu, sonradan planlanan yayın Serbest'te hiç çıkmıyordu.
  */
-export const haftaOzelEkleri = (d: Durum, h: HaftalikPlan, alinan: ReadonlySet<string>) => haftaGunleri(h.baslangic).filter((g) => !alinan.has(`hoz:${g}`) && ozelliGun(d, g));
+export const haftaOzelEkleri = (d: Durum, h: HaftalikPlan, alinan: ReadonlySet<string>) => haftaGunleri(h.baslangic).filter((g) => !alinan.has(`hoz:${g}`) && ozelliGun(d, h, g));
 
 /* Belgede olmayan kalemler (silinmiş ya da alınmamış): listede "Belgeye ekle". */
 export const haftaBelgedeOlmayanlar = (h: HaftalikPlan, cipler: { tur: CipTuru; kayitId: string }[]) =>
