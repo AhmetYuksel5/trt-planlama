@@ -1,3 +1,4 @@
+import { PaketYeriDugmesi } from "../bilesenler/PaketYeri";
 import { youtubeMu } from "../vitrin";
 import { ciktiDili } from "../ornekDili";
 import { TransferKartlari } from "../bilesenler/TransferKarti";
@@ -106,7 +107,7 @@ export default function PaketDetay({ ben, paket, kutu }: { ben: Kisi; paket: Pak
             <Icerik blok>{paket.baslik}</Icerik>
           </h1>
           <p>
-            <TurRozeti tur={paket.tur} /> {paket.bicim && <BicimRozeti bicim={paket.bicim} />} <PaketDurumRozeti paket={paket} />{" "}
+            <TurRozeti tur={paket.tur} /> {paket.bicim && <BicimRozeti bicim={paket.bicim} />} <PaketDurumRozeti paket={paket} /> <PaketYeriDugmesi ben={ben} p={paket} yazili />{" "}
             {geciktiMi(paket) && <Rozet ton="kotu">{t("gecikti")}</Rozet>} {paket.oncelikli && <OncelikRozeti />} {paket.haftalikKalemId && <HaftalikRozeti />}
           </p>
           {/* Muhabir adı kesilmeden; muhabir atama, görev, bildirim, teslim günü ve iptal tek "İşlemler" menüsünde. */}

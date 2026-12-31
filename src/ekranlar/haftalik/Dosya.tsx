@@ -1,4 +1,4 @@
-import { dosyaGorevPaketleri } from "../../haftaMasa";
+import { dosyaGorevPaketleri, gorevliMuhabirYeri } from "../../haftaMasa";
 import { dosyaMasasi } from "../../masaDosyasi";
 import { dosyaBagsizMuhabirleri, teamAnahtari } from "../../planBag";
 import { Bagla, BaglaPenceresi, ProgramKutusu, bagIdleri, type BagOgesi, haftaBagi } from "../nextday/Kutular";
@@ -12,7 +12,7 @@ import { YzSonGelismeler, kaynakAdlari } from "../../bilesenler/YzTakip";
 import { OneriKaynagi } from "../../bilesenler/Tablolar";
 import { metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { TBC, kisiAr, muhabirUnvani, sehirAr } from "../../etiketler";
-import { dosyaSurukle, haftaDosyaCikar, haftaDosyaCikarilabilir, haftaDosyaKat, haftaDosyaMuhabiri, haftaDosyasi, haftaDosyasiDegistir, haftaDosyasiKilitli, kalemKaydet } from "../../eylemler";
+import { dosyaSurukle, haftaDosyaCikar, haftaDosyaCikarilabilir, haftaDosyaKat, haftaDosyaMuhabiri, haftaDosyasi, haftaDosyasiDegistir, haftaDosyasiKilitli, haftaMuhabirSehri, kalemKaydet } from "../../eylemler";
 import { gundemde } from "../../haftalik";
 import { kalemPaketli } from "../../bilesenler/Haftalik";
 import { botTakibi, oneriHaftada, oneriYeri } from "../../oneriPlanlari";
@@ -20,7 +20,7 @@ import { oneriSekmesi } from "../../oneriSekmeleri";
 import { baslikBul, kisiBul, useVeri, type Durum, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
 import { haftalikDuzenler, yapabilir } from "../../yetki";
 import { GelismeProgrami, IkonDugme, gelismeTeamAdlari } from "../nextday/Bolumler";
-import { BelgeSatiri, SatirSeridi, onayla } from "../belge/Parcalar";
+import { BelgeSatiri, SatirSeridi, YerindeMetin, onayla } from "../belge/Parcalar";
 import { DosyaCanliNafize, gunCanlilari } from "./CanliNafize";
 import { DosyaMuhabirleri, dosyaMuhabirleri } from "./DosyaMuhabirleri";
 import { GundemeEkle } from "./Plan";
@@ -61,12 +61,13 @@ export function DosyaBilgisi({ hafta, tarih, baslikId, belge, duzen }: { hafta: 
    * muhabiri kendi altında المراسل ile zaten yazılı, burada tekrar etmez (kullanıcı: iki kez çıkıyordu).
    */
   const kalemden = hafta.kalemler
-    .filter((k) => (k.tarih ?? "") === tarih && k.baslikId === baslikId && gundemde(k) && k.karar !== "ret" && kalemPaketli(k))
-    .flatMap((k) => k.muhabirler)
-    .concat(dosyaGorevPaketleri(v, hafta, tarih, baslikId).flatMap((p) => p.muhabirId ?? []));
+    .filter((k) => (k.tarih ?? "") === tarih && k.baslikId === baslikId && gundemde(k) && k.karar !== "ret" && kalemPaketli(k));
+  const gorevli = dosyaGorevPaketleri(v, hafta, tarih, baslikId);
+  const paketten = [...kalemden.flatMap((k) => k.muhabirler), ...gorevli.flatMap((p) => p.muhabirId ?? [])];
+  const pakettekiYer = (id: string) => kalemden.map((k) => k.muhabirYerleri?.[id]).find(Boolean) ?? gorevliMuhabirYeri(gorevli, id);
   // Gelişmeye bağlanan muhabir o gelişmenin altında yazılı (planBag.ts), burada tekrar etmez.
   const kendi = dosyaBagsizMuhabirleri(hafta, d);
-  const x = { ...d, muhabirler: [...kendi, ...[...new Set(kalemden)].filter((id) => !d.muhabirler.some((m) => m.kisiId === id)).map((kisiId) => ({ kisiId, yer: undefined as string | undefined, saat: undefined as string | undefined, not: undefined as string | undefined }))] };
+  const x = { ...d, muhabirler: [...kendi, ...[...new Set(paketten)].filter((id) => !d.muhabirler.some((m) => m.kisiId === id)).map((kisiId) => ({ kisiId, yer: pakettekiYer(kisiId) as string | undefined, saat: undefined as string | undefined, not: undefined as string | undefined }))] };
   if (!x.muhabirler.length && !(x.muhabirTbc && !d.muhabirler.length) && !x.live && !x.teams?.length && !x.program?.length) return null;
   const acik = duzen && !haftaDosyasiKilitli(hafta, tarih, baslikId) ? duzen : undefined;
   const bag = haftaBagi(acik?.ben, hafta, tarih, baslikId, !!acik);
@@ -90,7 +91,14 @@ export function DosyaBilgisi({ hafta, tarih, baslikId, belge, duzen }: { hafta: 
             const ad = kisiAr(kisiBul(v, m.kisiId));
             const yazi = (
               <Satir belge={belge} key={m.kisiId} data-dosya-muhabir={m.kisiId}>
-                <b>{m.yer || sehirAr(kisiBul(v, m.kisiId)?.sehir)} / </b>
+                <b>
+                  {duzen ? (
+                    <YerindeMetin acik deger={m.yer ?? ""} goster={sehirAr(kisiBul(v, m.kisiId)?.sehir)} etiket={t("yer")} kaydet={(y) => haftaMuhabirSehri(duzen.ben, hafta.id, tarih, baslikId, m.kisiId, y)} />
+                  ) : (
+                    m.yer || sehirAr(kisiBul(v, m.kisiId)?.sehir)
+                  )}{" "}
+                  /{" "}
+                </b>
                 {ad}
                 {m.saat && <b> {vardiyaYaz(m.saat)}</b>}
                 {/* Muhabire not çıktıya girmez (Next Day'deki gibi); ekranda sönük. */}

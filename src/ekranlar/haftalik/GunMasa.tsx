@@ -1,10 +1,12 @@
+import { PaketYeriDugmesi } from "../../bilesenler/PaketYeri";
+import { useBen } from "../../oturum";
 import { ExternalLink } from "lucide-react";
 import { Fragment } from "react";
 import { Icerik, MuhabirParcasi, PaketDurumRozeti } from "../../bilesenler/Parcalar";
 import { BicimliMetin, VurguluMetin } from "../../bilesenler/BicimliMetin";
 import { useDil } from "../../dil";
 import { kisiAr, muhabirParcasi, muhabirUnvani, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
-import { gorevGelismeleri, gunMasaPaketleri, type GorevGelismesi } from "../../haftaMasa";
+import { gorevliMuhabirYeri, gorevGelismeleri, gunMasaPaketleri, type GorevGelismesi } from "../../haftaMasa";
 import { gundemde } from "../../haftalik";
 import { masaDosyaId, type HaftaMasasi } from "../../masaDosyasi";
 import { kisiBul, useVeri, type HaftalikPlan, type Paket } from "../../veri";
@@ -26,7 +28,7 @@ export function MasaPaketMetni({ p }: { p: Paket }) {
 /* "YER / gelişme": gündeme alınan önerinin satırıyla aynı (yer muhabirin şehri). */
 export function GorevGelismeMetni({ g }: { g: GorevGelismesi }) {
   const v = useVeri();
-  const yer = sehirAr(kisiBul(v, g.paket.muhabirId)?.sehir);
+  const yer = g.paket.inhouse ? sehirAr(kisiBul(v, g.paket.muhabirId)?.sehir) : paketYeri(g.paket);
   return (
     <>
       {yer && <b>{yer} / </b>}
@@ -99,7 +101,8 @@ export function MasaMuhabirleri({ hafta, tarih, masa }: { hafta: HaftalikPlan; t
     ...(hafta.dosyaBilgileri ?? []).filter((x) => x.tarih === tarih && x.baslikId === dosya).flatMap((x) => x.muhabirler.map((m) => m.kisiId)),
     ...hafta.kalemler.filter((k) => k.tarih === tarih && k.baslikId === dosya && gundemde(k) && k.karar !== "ret").flatMap((k) => k.muhabirler),
   ]);
-  const idler = [...new Set(gunMasaPaketleri(v, hafta, tarih, masa).flatMap((p) => p.muhabirId ?? []))].filter((x) => !yazili.has(x));
+  const gorevli = gunMasaPaketleri(v, hafta, tarih, masa);
+  const idler = [...new Set(gorevli.flatMap((p) => p.muhabirId ?? []))].filter((x) => !yazili.has(x));
   if (!idler.length) return null;
   return (
     <>
@@ -108,7 +111,7 @@ export function MasaMuhabirleri({ hafta, tarih, masa }: { hafta: HaftalikPlan; t
       </p>
       {idler.map((x) => (
         <p key={x} data-masa-muhabir={x}>
-          <b>{sehirAr(kisiBul(v, x)?.sehir)} / </b>
+          <b>{gorevliMuhabirYeri(gorevli, x) ?? sehirAr(kisiBul(v, x)?.sehir)} / </b>
           {kisiAr(kisiBul(v, x))}
         </p>
       ))}
@@ -119,6 +122,7 @@ export function MasaMuhabirleri({ hafta, tarih, masa }: { hafta: HaftalikPlan; t
 /** Dosya kartının Paketler kutusunda masanın görevli paketi: durumu ve "Paketi aç". */
 export function MasaPaketKaydi({ p }: { p: Paket }) {
   const { t } = useDil();
+  const ben = useBen();
   return (
     <div className="kayit" data-hafta-masa-paketi={p.id}>
       <div className="kayit-bas">
@@ -129,6 +133,7 @@ export function MasaPaketKaydi({ p }: { p: Paket }) {
           <PaketDurumRozeti paket={p} />
         </div>
         <div className="islemler">
+          <PaketYeriDugmesi ben={ben} p={p} />
           <IkonDugme ikon={<ExternalLink size={15} />} etiket={t("paketiAc")} onClick={() => (location.hash = `#/paketler/${p.id}`)} />
         </div>
       </div>

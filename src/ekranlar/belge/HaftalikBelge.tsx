@@ -21,7 +21,7 @@ import { MuhabirParcasi, Pencere } from "../../bilesenler/Parcalar";
 import { aralikYaz, ciktiGunu, metin, sureYaz, useDil, type Anahtar } from "../../dil";
 import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirParcasi, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
 import { NafizeBilgileri, nafizeBasligi } from "../nextday/Nafize";
-import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, haftaDosyasiKilitli, kalemKarar, kalemKaydet, kalemSil, kalemTasi, type KalemGirdisi } from "../../eylemler";
+import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, haftaDosyasiKilitli, haftaMuhabirSehri, kalemKarar, kalemKaydet, kalemSil, kalemTasi, type KalemGirdisi } from "../../eylemler";
 import { gundemde, haftaGunleri, kararAlir, karariBekler, kalemKilitli, haftaSonu, kalemPaketParcalari, kalemMuhabirParcasi } from "../../haftalik";
 import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi, type Paket } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
@@ -269,7 +269,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
                 bagSatiri(
                   "muhabir",
                   id,
-                  <Satir yer={k.muhabirYerleri?.[id] || sehirAr(kisiBul(v, id)?.sehir)}>
+                  <Satir yer={duzen && ben ? <YerindeMetin acik deger={k.muhabirYerleri?.[id] ?? ""} goster={sehirAr(kisiBul(v, id)?.sehir)} etiket={t("yer")} kaydet={(y) => haftaMuhabirSehri(ben, hafta.id, k.tarih ?? "", k.baslikId ?? "", id, y)} /> : k.muhabirYerleri?.[id] || sehirAr(kisiBul(v, id)?.sehir)}>
                     {kisiAdi(id)}
                     {!paketli && kalemMuhabirSaati(hafta, k, id) && <b> {vardiyaYaz(kalemMuhabirSaati(hafta, k, id)!)}</b>}
                   </Satir>,

@@ -794,6 +794,11 @@
 - Muhabirin plandaki yeri her yerde değişir: başlık muhabirinin çipinde yazı
   alanı (plan ekranı, çıkınca kaydedilir; belgede muhabir penceresinde),
   gelişme muhabirinde formda; boşsa muhabirin şehri.
+- Her yerde ve her hâlükârda (kullanıcı): haftalıkta paketten gelen muhabirde ve Next Day'e geçmiş, öbür alanları
+  kilitli dosyada da (`eylemler.ts → haftaMuhabirSehri`; aynı yeri gösteren paketin yeri ve geçtiği planın başlığı da
+  yazılır), her iki belgede satırın üstünde (`YerindeMetin`). Paketin "YER /"i iptal ve in-house dışında her aşamada:
+  belgede satırda, plan ekranında ve paket sayfasında 📍 düğmesi (`bilesenler/PaketYeri.tsx`, `paketYeriYaz`). Boş
+  bırakılınca kendi şehrine döner. Test `testler/haftalik-masa.cjs`.
 
 ### Ekip staffing postasından
 

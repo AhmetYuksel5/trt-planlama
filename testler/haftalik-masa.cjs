@@ -86,8 +86,31 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(hk.dosyaBilgileri.some((x) => x.baslikId === "masa-spor" && x.muhabirler.some((m) => m.kisiId === baskaMuhabir)), "muhabir Spor dosyasına yazıldı");
   if (process.env.EKRAN) { await kart("spor").scrollIntoViewIfNeeded(); await p.screenshot({ path: `${process.env.EKRAN}/hm-spor.png` }); }
 
+  // Muhabirin şehri her hâlükârda elle (kullanıcı): paketten gelende de; görevli paketin satırı ve gelişmesi onunla değişir.
+  const sehirYaz = async (m, kisi, yer) => { const g = kart(m).locator(`[data-dosya-muhabir="${kisi}"] [data-dosya-muhabir-yer]`); await g.fill(yer); await g.blur(); await p.waitForTimeout(400); };
+  await sehirYaz("program", pk("hm-prg")[0].muhabirId, "إزمير");
+  const prg = (await oku()).paketler.find((x) => x.oneriId === "hm-prg");
+  const prgYazi = await kart("program").innerText();
+  ok(prg.yer === "إزمير" && prgYazi.split("إزمير /").length >= 4, "paketten gelen muhabirin şehri değişti, paket ve gelişme satırı da");
+  await kart("program").locator("[data-paket-yeri]").click();
+  await p.fill("[data-paket-yeri-girdi]", "");
+  await p.click("[data-paket-yeri-kaydet]");
+  await p.waitForTimeout(300);
+  ok(!(await oku()).paketler.find((x) => x.oneriId === "hm-prg").yer, "boş bırakınca kendi şehrine döndü");
+  await sehirYaz("spor", baskaMuhabir, "طرابلس");
+
   for (const y of ["belge", "cikti"]) {
     await git(`#/haftalik/${kur.hid}/${y}`);
+    if (y === "belge") {
+      // Belgede satırın üstünde.
+      const hucre = p.locator('.cikti:visible [data-hafta-masa="ekonomi"] [data-dosya-muhabir] .yerinde').first();
+      await hucre.click();
+      await p.keyboard.press("Control+A");
+      await p.keyboard.type("أضنة");
+      await p.keyboard.press("Enter");
+      await p.waitForTimeout(400);
+      ok((await oku()).paketler.find((x) => x.oneriId === "hm-eko").yer === "أضنة", "belgede muhabirin şehri satırın üstünde değişti");
+    }
     const spor = await p.locator('.cikti:visible [data-hafta-masa="spor"]').first();
     ok((await spor.innerText()).includes("مباراة القمة") && (await spor.locator(`[data-dosya-muhabir="${baskaMuhabir}"]`).count()) === 1, `${y}: gelişme ve muhabir`);
     // Belge sayfasında baskı önizlemesi de var; tekrar yalnız çıktıda sayılır.
@@ -139,6 +162,22 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await git("#/nextday/" + plan.id + "/cikti");
     ok((await p.locator(".cikti:visible").first().innerText()).includes("الرياضة"), "Next Day çıktısında da");
   } else ok(false, "Next Day planı açılmadı");
+  // Next Day'e geçmiş dosyada öbür alanlar kilitli, şehir değişir ve plana da yazılır.
+  await git("#/haftalik/" + kur.hid);
+  await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+  await p.waitForTimeout(300);
+  await sehirYaz("spor", baskaMuhabir, "بنغازي");
+  d = await oku();
+  ok(d.planlar.find((x) => x.id === "np-hm").basliklar.find((x) => x.baslikId === "masa-spor").muhabirler.find((m) => m.kisiId === baskaMuhabir).yer === "بنغازي", "kilitli dosyada şehir değişti, Next Day'de de");
+  // Üretimdeki pakette paket sayfasından.
+  await p.evaluate(([k, id]) => { const x = JSON.parse(localStorage.getItem(k)); x.paketler.find((y) => y.id === id).durum = "uretimde"; localStorage.setItem(k, JSON.stringify(x)); localStorage.setItem(k + "-iz", String(Date.now())); }, [K, prg.id]);
+  await git("#/paketler/" + prg.id + "/uretim");
+  if (!(await p.locator("[data-paket-yeri]").count())) await git("#/paketler/" + prg.id);
+  await p.locator("[data-paket-yeri]").first().click();
+  await p.fill("[data-paket-yeri-girdi]", "قونية");
+  await p.click("[data-paket-yeri-kaydet]");
+  await p.waitForTimeout(300);
+  ok((await oku()).paketler.find((x) => x.id === prg.id).yer === "قونية", "üretimdeki paketin yeri paket sayfasından değişti");
   await git("#/haftalik/" + kur.hid);
   ok((await kart("spor").count()) === 1, "kesinleşen haftada da başlık yerinde");
 

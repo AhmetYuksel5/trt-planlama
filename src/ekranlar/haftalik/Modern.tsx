@@ -18,7 +18,7 @@ import { useDosyaPenceresi } from "./Dosya";
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
 import { GelismeCikar, KalemFormu, KararNotlari, KararNotuFormu, KararSecici, gelismeCikarabilir, kalemBagDuzeni, notAdi } from "./Kalem";
 import { AnaDosyalar, GelenOneriler, GundemeEkle, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
-import { dosyaGorevPaketleri, gorevGelismeleri, masaDosyalariylaSirala } from "../../haftaMasa";
+import { gorevliMuhabirYeri, dosyaGorevPaketleri, gorevGelismeleri, masaDosyalariylaSirala } from "../../haftaMasa";
 import { GorevGelismeMetni, MasaPaketMetni } from "./GunMasa";
 import { dosyaMasasi } from "../../masaDosyasi";
 import { gunOzelGruplari, gunOzelNafizeleri, gunOzelPaketleri, gunOzelPaketYeri, gunOzelYayinlari } from "../belge/HaftalikBelge";
@@ -286,7 +286,7 @@ function MhDosya({
   for (const k of gelismeler) for (const id of k.muhabirler) if (!muhabirler.some((x) => x.kisiId === id)) muhabirler.push({ kisiId: id, yer: k.muhabirYerleri?.[id] });
   const gorevli = dosyaGorevPaketleri(v, hafta, tarih, baslikId);
   const gorevGelisme = gorevGelismeleri(v, hafta, tarih, baslikId, gorevli);
-  for (const p of gorevli) if (p.muhabirId && !muhabirler.some((x) => x.kisiId === p.muhabirId)) muhabirler.push({ kisiId: p.muhabirId });
+  for (const p of gorevli) if (p.muhabirId && !muhabirler.some((x) => x.kisiId === p.muhabirId)) muhabirler.push({ kisiId: p.muhabirId, yer: gorevliMuhabirYeri(gorevli, p.muhabirId) });
   const muhabirTbc = !muhabirler.length && (!!dosyaBilgisi?.muhabirTbc || gelismeler.some((k) => k.muhabirTbc));
   const muhabirVar = !!baslikId && (muhabirler.length > 0 || muhabirTbc);
   const son = kalemler[kalemler.length - 1]?.id;

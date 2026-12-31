@@ -1,3 +1,4 @@
+import { PaketYeriDugmesi } from "../../bilesenler/PaketYeri";
 import { dosyaMasasi } from "../../masaDosyasi";
 import { VurguluAlan } from "../../bilesenler/VurguluAlan";
 import { OzelGunOzeti } from "../OzelGunOzeti";
@@ -458,6 +459,7 @@ export function PaketSatiri({ plan, planBaslikId, p, icerik, acik, ac }: { plan:
                     {paketMetniDuzenlenebilir(ben, v, p) && (
                       <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => ac(true)} />
                     )}
+                    {icerik && !["taslak", "degerlendiriliyor"].includes(p.durum) && !paketMetniDuzenlenebilir(ben, v, p) && <PaketYeriDugmesi ben={ben} p={p} />}
                     {/* Toplantıda paket başına karar: kabul muhabire görev, ret paketi iz olarak bırakır. */}
                     <PaketKararDugmeleri ben={ben} paket={p} />
                     {icerik && paketStogaAlinabilir(p) && (

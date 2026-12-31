@@ -114,6 +114,7 @@ const M = {
   kanal: m("Kanal", "القناة", "Channel"),
   konum: m("Konum", "الموقع", "Location"),
   yer: m("Yer", "المكان", "Place"),
+  sehriDegistir: m("Şehri değiştir", "تغيير المدينة", "Change city"),
   yerIpucu: m("Örn. Tahran, Güney Lübnan", "مثال: طهران، جنوب لبنان", "e.g. Tehran, South Lebanon"),
   birim: m("Birim", "الوحدة", "Unit"),
   gorev: m("Görev", "المسمى الوظيفي", "Role"),

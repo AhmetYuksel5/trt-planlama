@@ -1,3 +1,4 @@
+import { gorevliMuhabirYeri } from "../../haftaMasa";
 import { StickyNote, Users, X } from "lucide-react";
 import { useState } from "react";
 import { kalemPaketli } from "../../bilesenler/Haftalik";
@@ -6,7 +7,7 @@ import { Avatar, Icerik, LiveKutusu, Pencere, Rozet, bildir, icerikAlani } from 
 import { SaatGirdisi } from "../../bilesenler/TarihSaat";
 import { useDil } from "../../dil";
 import { TBC, kisiAr, satir, sehirAr } from "../../etiketler";
-import { haftaDosyaMuhabiri, haftaDosyasi, haftaDosyasiDegistir, haftaDosyasiKilitli } from "../../eylemler";
+import { haftaDosyaMuhabiri, haftaDosyasi, haftaDosyasiDegistir, haftaDosyasiKilitli, haftaMuhabirSehri } from "../../eylemler";
 import { gundemde } from "../../haftalik";
 import { useYeniTasarim } from "../../tasarimSecimi";
 import { vardiyaYaz } from "../../tarih";
@@ -25,8 +26,12 @@ type SatirMuhabiri = PlanMuhabiri & { kalemden?: true };
 export const dosyaMuhabirleri = (bag: BagDuzeni, liste: HaftalikKalem[], gorevli: Paket[] = []): SatirMuhabiri[] => {
   if (!bag.kutu) return [];
   const kendi = bag.kutu.muhabirler;
-  const kalemden = [...new Set([...liste.filter((k) => gundemde(k) && k.karar !== "ret" && kalemPaketli(k)).flatMap((k) => k.muhabirler), ...gorevli.flatMap((p) => p.muhabirId ?? [])])].filter((id) => !kendi.some((m) => m.kisiId === id));
-  return [...kendi, ...kalemden.map((kisiId) => ({ kisiId, kalemden: true as const }))];
+  const paketli = liste.filter((k) => gundemde(k) && k.karar !== "ret" && kalemPaketli(k));
+  const kalemden = [...new Set([...paketli.flatMap((k) => k.muhabirler), ...gorevli.flatMap((p) => p.muhabirId ?? [])])].filter((id) => !kendi.some((m) => m.kisiId === id));
+  return [...kendi, ...kalemden.map((kisiId) => {
+    const yer = paketli.map((k) => k.muhabirYerleri?.[kisiId]).find(Boolean) ?? gorevliMuhabirYeri(gorevli, kisiId);
+    return { kisiId, ...(yer && { yer }), kalemden: true as const };
+  })];
 };
 
 /* `pencerede`: belgenin "Muhabir ata" penceresi; seçici açık kalır, atanan hemen üstte görünür (nextday/MuhabirKutusu.tsx gibi). */
@@ -38,7 +43,9 @@ export function DosyaMuhabirleri({ ben, hafta, tarih, baslikId, muhabirler, konu
   const [notKisi, setNotKisi] = useState<string | null>(null);
   const x = haftaDosyasi(hafta, tarih, baslikId);
   // Next Day'e geçmiş dosyanın bilgisi kilitli: değişiklik oraya gitmezdi.
-  const icerik = haftalikDuzenler(ben, hafta) && !haftaDosyasiKilitli(hafta, tarih, baslikId);
+  // Şehir kilitliyken ve paketten gelende de değişir (kullanıcı: her hâlükârda).
+  const sehirAcik = haftalikDuzenler(ben, hafta);
+  const icerik = sehirAcik && !haftaDosyasiKilitli(hafta, tarih, baslikId);
   const yaz = (m: PlanMuhabiri, g: Partial<Pick<PlanMuhabiri, "yer" | "saat" | "not">>) => haftaDosyaMuhabiri(ben, hafta.id, tarih, baslikId, m.kisiId, { yer: m.yer, saat: m.saat, not: m.not, ...g });
   const degis = (f: Parameters<typeof haftaDosyasiDegistir>[4]) => haftaDosyasiDegistir(ben, hafta.id, tarih, baslikId, f);
   const live = <LiveKutusu secili={!!x.live} degistir={(b) => degis((y) => ({ ...y, live: b ? true : undefined }))} />;
@@ -56,8 +63,7 @@ export function DosyaMuhabirleri({ ben, hafta, tarih, baslikId, muhabirler, konu
             <span key={m.kisiId} className="cip" data-dosya-muhabir={m.kisiId} {...(m.kalemden ? {} : bag.sur("muhabir", m.kisiId, undefined, true))}>
               {yeni && k ? <KisiCipi ben={ben} kisi={k} konu={konu} sade /> : <Avatar kisi={k} boy="kucuk" />}
               <Icerik>{satir(m.yer || sehirAr(k?.sehir), kisiAr(k) || "?")}</Icerik>
-              {duzenlenir ? (
-                <>
+              {sehirAcik && (
                   <input
                     key={m.yer ?? ""}
                     className="girdi muhabir-yer-girdi"
@@ -67,8 +73,11 @@ export function DosyaMuhabirleri({ ben, hafta, tarih, baslikId, muhabirler, konu
                     title={t("yer")}
                     aria-label={t("yer")}
                     data-dosya-muhabir-yer
-                    onBlur={(e) => e.target.value.trim() !== (m.yer ?? "") && yaz(m, { yer: e.target.value })}
+                    onBlur={(e) => e.target.value.trim() !== (m.yer ?? "") && haftaMuhabirSehri(ben, hafta.id, tarih, baslikId, m.kisiId, e.target.value)}
                   />
+              )}
+              {duzenlenir ? (
+                <>
                   <SaatGirdisi className="girdi vardiya-girdi" value={m.saat ?? ""} title={t("canliSaati")} aria-label={t("canliSaati")} onChange={(e) => yaz(m, { saat: e.target.value })} />
                   <BagEtiketi bag={bag} idler={bagi} />
                   <BaglaDugmesi bag={bag} tur="muhabir" id={m.kisiId} ad={kisiAr(k)} idler={bagi} />

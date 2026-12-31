@@ -16,6 +16,7 @@ import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari,
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
 import { dosyaMasasi } from "./masaDosyasi";
+import { dosyaGorevPaketleri, gorevliMuhabirYeri } from "./haftaMasa";
 import { gundemde, kararAlir, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, paketIsi, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemMuhabiri, kalemOneriId, kalemPaketBekler } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
@@ -1868,6 +1869,44 @@ export const haftaDosyaMuhabiri = (ben: Kisi, haftaId: string, tarih: string, ba
     const y = dosyaYaz(h, yeni);
     return bagli.size && (!g || var_ || "yer" in g) ? { ...y, kalemler: y.kalemler.map((k) => (bagli.has(k.id) ? (g ? kalemMuhabirYeri(k, kisiId, m.yer) : kalemdenMuhabir(k, kisiId)) : k)) } : y;
   });
+/*
+ * Haftalıkta muhabirin şehri her hâlükârda değişir (kullanıcı): dosyanın kendi muhabirinde, paketten gelende (kalemin
+ * ya da masanın görevli paketinin) ve Next Day'e geçmiş, öbür alanları kilitli dosyada. Muhabirle aynı yeri gösteren
+ * paket satırı da değişir; paket bilerek başka yerdeyse onun yeri kalır. Geçmiş günün planındaki başlığa da yazılır.
+ */
+export const haftaMuhabirSehri = (ben: Kisi, haftaId: string, tarih: string, baslikId: string, kisiId: string, yazilan: string): boolean => {
+  let d = getir();
+  const h = haftaBul(d, haftaId);
+  if (!h || !haftalikDuzenler(ben, h)) return false;
+  const sehir = sehirAr(kisiBul(d, kisiId)?.sehir);
+  const yer = yazilan.trim() === sehir ? "" : yazilan.trim();
+  const dosya = haftaDosyasi(h, tarih, baslikId);
+  const kalemler = h.kalemler.filter((k) => (k.tarih ?? "") === tarih && (k.baslikId ?? "") === baslikId && k.muhabirler.includes(kisiId));
+  const gorevli = dosyaGorevPaketleri(d, h, tarih, baslikId).filter((p) => p.muhabirId === kisiId);
+  const kutuda = dosya.muhabirler.find((m) => m.kisiId === kisiId);
+  const eski = kutuda?.yer || kalemler.map((k) => k.muhabirYerleri?.[kisiId]).find(Boolean) || gorevliMuhabirYeri(gorevli, kisiId) || sehir;
+  if ((yer || sehir) === eski) return true;
+  const kalemIdleri = new Set(kalemler.map((k) => k.id));
+  d = haftaGuncelle(d, haftaId, (x) => {
+    const y = kutuda ? dosyaYaz(x, { ...dosya, muhabirler: dosya.muhabirler.map((m) => { if (m.kisiId !== kisiId) return m; const { yer: _y, ...r } = m; return { ...r, ...(yer && { yer }) }; }) }) : x;
+    return {
+      ...y,
+      kalemler: y.kalemler.map((k) => {
+        if (!kalemIdleri.has(k.id)) return k;
+        const z = kalemMuhabirYeri(k, kisiId, yer);
+        return kalemPaketli(k) && k.muhabirler[0] === kisiId && k.yer?.trim() === eski ? { ...z, yer: yer || sehir } : z;
+      }),
+    };
+  });
+  const dogan = new Set([...gorevli.map((p) => p.id), ...kalemler.flatMap((k) => k.aktarim?.paketId ?? [])]);
+  d = { ...d, paketler: d.paketler.map((p) => ((dogan.has(p.id) || (!!p.haftalikKalemId && kalemIdleri.has(p.haftalikKalemId))) && p.muhabirId === kisiId && !p.inhouse && (p.yer || sehirAr(p.sehir)) === eski ? paketeYer(p, yer || sehir) : p)) };
+  kaydet(d);
+  for (const planId of new Set(h.kalemler.filter((k) => (k.tarih ?? "") === tarih && (k.baslikId ?? "") === baslikId).flatMap((k) => k.aktarim?.planId ?? []))) {
+    const pb = planBul(d, planId)?.basliklar.find((b) => b.baslikId === baslikId);
+    if (pb) planMuhabirGuncelle(ben, planId, pb.id, kisiId, { yer: yer || undefined });
+  }
+  return true;
+};
 const dosyaYaz = (h: HaftalikPlan, yeni: HaftaDosyasi): HaftalikPlan => {
   const digerleri = (h.dosyaBilgileri ?? []).filter((x) => !(x.tarih === yeni.tarih && x.baslikId === yeni.baslikId));
   return { ...h, dosyaBilgileri: dosyaBos(yeni) ? digerleri : [...digerleri, yeni] };
@@ -5681,6 +5720,21 @@ export const paketMetniDuzenle = (ben: Kisi, id: string, g: { baslik: string; ac
   const yer = g.yer === undefined ? p.yer : g.yer?.trim() || undefined;
   if (p.baslik === g.baslik.trim() && (p.aciklama ?? "") === g.aciklama && p.slug === slug && p.sehir === sehir && p.yer === yer && JSON.stringify([p.vurgu ?? [], p.aciklamaVurgu ?? []]) === JSON.stringify([bicim.vurgu ?? [], bicim.aciklamaVurgu ?? []])) return true;
   kaydet(paketGuncelle(d, id, (x) => ({ ...x, baslik: g.baslik.trim(), aciklama: g.aciklama, ...bicim, slug, sehir, yer, guncelleme: simdi() })));
+  return true;
+};
+
+/* Paketin yeri her aşamada (kullanıcı: muhabirin şehri her hâlükârda elle değişsin): metin formu gibi onaya ve üretime bakmaz. */
+export const paketYeriDegisir = (ben: Kisi | undefined, p: Paket): boolean =>
+  !!ben && p.durum !== "iptal" && !p.inhouse && (yapabilir(ben, "planDuzenle") || yapabilir(ben, "haftalikDuzenle") || yapabilir(ben, "operasyon"));
+const paketeYer = (p: Paket, yer: string): Paket => {
+  const { yer: _y, ...x } = p;
+  return { ...x, ...(yer && yer !== sehirAr(p.sehir) && { yer }), guncelleme: simdi() };
+};
+export const paketYeriYaz = (ben: Kisi, id: string, yer: string): boolean => {
+  const d = getir();
+  const p = paketBul(d, id);
+  if (!p || !paketYeriDegisir(ben, p)) return false;
+  if ((paketeYer(p, yer.trim()).yer ?? "") !== (p.yer ?? "")) kaydet(paketGuncelle(d, id, (x) => paketeYer(x, yer.trim())));
   return true;
 };
 

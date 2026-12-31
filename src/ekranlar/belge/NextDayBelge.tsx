@@ -50,7 +50,9 @@ import {
   sehirAr,
   hareketTuruBelge,
 } from "../../etiketler";
-import { takdirBildirildi, baslikDuzenle, canliKaydet, canliSil, ekipCikar, ekipGuncelle, ekipKisiDegistir, gelismeKaydet, gelismeSil, gelismeTasi, gorevlendirmeMetni, hazirPaketCikar, hazirPaketTasi, oncekiOnayla, paketKaydet, paketSil, paketStogaAl, paketStogaAlinabilir, paketTasi, planBaslikCikar, planBaslikTasi, planGorevlendirmeCikar, planGorevlendirmeTasi, planMuhabir, planMuhabirGuncelle, planMuhabirTasi, planMuhabirTbc, planBaslikLive, paketMetniDuzenlenebilir, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, beklenenSiraKaydet, gelismeInhouse, canliSiraTasi } from "../../eylemler";
+import { takdirBildirildi, baslikDuzenle, canliKaydet, canliSil, ekipCikar, ekipGuncelle, ekipKisiDegistir, gelismeKaydet, gelismeSil, gelismeTasi, gorevlendirmeMetni, hazirPaketCikar, hazirPaketTasi, oncekiOnayla, paketKaydet, paketSil, paketStogaAl, paketStogaAlinabilir, paketTasi, planBaslikCikar, planBaslikTasi, planGorevlendirmeCikar, planGorevlendirmeTasi, planMuhabir, planMuhabirGuncelle, planMuhabirTasi, planMuhabirTbc, planBaslikLive, paketMetniDuzenlenebilir,
+  paketYeriDegisir,
+  paketYeriYaz, stokPaketiSil, stokPaketiSilinebilir, paketMetniDuzenle, beklenenSiraKaydet, gelismeInhouse, canliSiraTasi } from "../../eylemler";
 import { planBeklenenleri, planCanliSirasi } from "../../beklenenSira";
 import { vardiyaYaz } from "../../tarih";
 import {
@@ -388,6 +390,9 @@ export function NextDayBelgesi({
   const op = !!duzen?.operasyon;
   const d = !!duzen;
   const ac = (p: NdPencere) => duzen?.ac(p);
+  // Paketin yeri belgede de her aşamada satırın üstünde değişir (kullanıcı).
+  const paketYerHucresi = (p: Paket) =>
+    ic && ben && paketYeriDegisir(ben, p) ? <YerindeMetin acik deger={p.yer ?? ""} goster={paketYeri(p)} etiket={t("yer")} kaydet={(y) => paketYeriYaz(ben, p.id, y)} /> : paketYeri(p);
   const sil = (f: () => unknown) => onayla(t("silinsinMi"), f);
   // Ucta olan satırda ok yok: taşınacak komşu kalmadı.
   const yukari = (i: number, f: () => unknown) => (i > 0 ? f : undefined);
@@ -524,7 +529,7 @@ export function NextDayBelgesi({
                                   }
                                 >
                                   <ToplantiPaketi plan={plan} paket={p} toplanti={toplanti}>
-                                  <Satir yer={paketYeri(p)}>
+                                  <Satir yer={paketYerHucresi(p)}>
                                     {ic && acikPaket ? (
                                       <YerindeMetin
                                         acik
@@ -599,7 +604,7 @@ export function NextDayBelgesi({
               />
             }
           >
-            <Satir yer={paketYeri(p)}>
+            <Satir yer={paketYerHucresi(p)}>
               {ic && ben && (acikPaket || metinDuzenlenir) ? (
                 <YerindeMetin
                   acik
@@ -823,7 +828,7 @@ export function NextDayBelgesi({
         )}
         {gelismeMuhabirleri(g).map((m) =>
           bagSatiri("muhabir", m.kisiId, g, planBaslikId,
-            <Satir yer={m.yer || sehirAr(kisiBul(v, m.kisiId)?.sehir)}>
+            <Satir yer={ic && ben && planBaslikId ? <YerindeMetin acik deger={m.yer ?? ""} goster={sehir(m.kisiId)} etiket={t("yer")} kaydet={(y) => planMuhabirGuncelle(ben, plan.id, planBaslikId, m.kisiId, { yer: y || undefined })} /> : m.yer || sehir(m.kisiId)}>
               {ic && planBaslikId ? (
                 <button type="button" className="belge-kisi" title={t("duzenle")} onClick={() => ac({ tur: "muhabir", pbId: planBaslikId, kisiId: m.kisiId })}>
                   {kisiAdi(m.kisiId)}
@@ -889,7 +894,7 @@ export function NextDayBelgesi({
           duzen={ic}
           serit={<SatirSeridi ek={<PaketBaglantisi id={p.id} />} />}
         >
-          <Satir yer={paketYeri(p)}>
+          <Satir yer={paketYerHucresi(p)}>
             <VurguluMetin metin={p.baslik} vurgu={p.vurgu} />
             <MuhabirParcasi x={muhabirParcasi(p, kisiAdi)} />
             <MasaEki d={v} p={p} />
@@ -1547,7 +1552,7 @@ export function NextDayBelgesi({
                       }
                     >
                       <div className="cikti-paket">
-                        <Satir yer={paketYeri(h)}>
+                        <Satir yer={paketYerHucresi(h)}>
                           <VurguluMetin metin={h.baslik} vurgu={h.vurgu} /> / <b>{kisiAdi(h.muhabirId)}</b>
                           {paketNotEki(h) && (
                             <span data-paket-notu>{paketNotEki(h)}</span>
@@ -1804,7 +1809,7 @@ export function NextDayBelgesi({
                   }
                 >
                   <div className="cikti-paket">
-                    <Satir yer={paketYeri(h)}>
+                    <Satir yer={paketYerHucresi(h)}>
                       <VurguluMetin metin={h.baslik} vurgu={h.vurgu} /> / <b>{kisiAdi(h.muhabirId)}</b>
                       {paketNotEki(h) && (
                         <span data-paket-notu>{paketNotEki(h)}</span>

@@ -1,3 +1,4 @@
+import { paketYeri } from "./etiketler";
 import { kalemOneriId } from "./haftalik";
 import { HAFTA_MASALARI, dosyaMasasi, masaDosyaId, masada, type HaftaMasasi } from "./masaDosyasi";
 import type { BirimId, Durum, HaftalikPlan, Paket } from "./veri";
@@ -50,6 +51,12 @@ export const gorevGelismeleri = (d: Pick<Durum, "oneriler">, h: Pick<HaftalikPla
 export const dosyaGorevPaketleri = (d: Pick<Durum, "paketler" | "haftalik">, h: Pick<HaftalikPlan, "kalemler">, tarih: string, baslikId: string): Paket[] => {
   const m = dosyaMasasi(baslikId);
   return m ? gunMasaPaketleri(d, h, tarih, m) : [];
+};
+
+/** Görevli paketin muhabirinin yeri: pakette elle yazılan ya da seçilen şehir; kendi şehriyse undefined'a gerek yok, aynı yazılır. */
+export const gorevliMuhabirYeri = (paketler: Paket[], kisiId: string): string | undefined => {
+  const p = paketler.find((x) => x.muhabirId === kisiId && !x.inhouse);
+  return p && paketYeri(p);
 };
 
 /** Günün dosyaları: görevli paketi olan masanın dosyası da girer, masalar öbür dosyalardan sonra. */
