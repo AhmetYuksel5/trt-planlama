@@ -4837,8 +4837,16 @@ export const gelismeKaydet = (ben: Kisi, g: Omit<Gelisme, "id"> & { id?: string 
   if (!g.tarih) g = { ...g, tarih: new Date(`${plan.tarih}T00:00`).toISOString() };
   if (g.id) {
     // Yetki bu plana göre soruldu; kayıt başka planınsa (kilitli, devredilmiş plan) bu yoldan değişmesin.
-    if (d.gelismeler.find((x) => x.id === g.id)?.planId !== plan.id) return false;
-    kaydet({ ...d, gelismeler: d.gelismeler.map((x) => (x.id === g.id ? { ...x, ...g, id: x.id, vurgu: vurguYaz(x.metin, x.vurgu, g.metin, g.vurgu), onceki: undefined, devir: undefined } : x)) });
+    const eski = d.gelismeler.find((x) => x.id === g.id);
+    if (!eski || eski.planId !== plan.id) return false;
+    const yeni = { ...eski, ...g, id: eski.id, vurgu: vurguYaz(eski.metin, eski.vurgu, g.metin, g.vurgu), onceki: undefined, devir: undefined };
+    /*
+     * Plana öneriden giren paketin açıklaması gelişmenin kopyası: gelişme düzelince eski metin pakette kalıyor, hazır
+     * raporda o basılıyordu. Yalnız hâlâ aynı olan kopya güncellenir; elle yazılmış açıklama ve biten paket kalır.
+     */
+    const kopyasi = (p: Paket) => (p.gelismeId === eski.id || (!!p.haftalikKalemId && p.haftalikKalemId === eski.haftalikKalemId)) && p.planId === plan.id && p.durum !== "tamamlandi" && p.durum !== "iptal" && !!eski.metin.trim() && p.aciklama?.trim() === eski.metin.trim();
+    const paketler = eski.metin.trim() !== g.metin.trim() && d.paketler.some(kopyasi) ? d.paketler.map((p) => (kopyasi(p) ? { ...p, aciklama: g.metin, aciklamaVurgu: yeni.vurgu, guncelleme: simdi() } : p)) : d.paketler;
+    kaydet({ ...d, paketler, gelismeler: d.gelismeler.map((x) => (x.id === g.id ? yeni : x)) });
   } else {
     const id = kimlik("g");
     kaydet({ ...d, gelismeler: arkasina([...d.gelismeler, { ...g, id, vurgu: vurguYaz(g.metin, undefined, g.metin, g.vurgu) }], kimlikOf, id, sonra) });

@@ -1045,6 +1045,9 @@
 - Gelişme formunda gün varsayılan olarak ertesi gün (kullanıcı: Next Day'de ertesi günün planı yapılır):
   yarının planında planın günü, bugünün ya da geçmiş günün planında yarın (`Formlar.tsx`). Test
   `testler/gelisme-saat.cjs`.
+- Next Day'de gelişme ve paket ayrı kayıt; öneriden (ya da Weekly'den) giren paketin açıklaması gelişmenin kopyasıdır.
+  Gelişme düzelince aynı kalmış kopya da düzelir (`gelismeKaydet`), elle yazılan açıklama ve biten paket değişmez.
+  Test `testler/nextday-gelisme-yeri.cjs`.
 - Onaylı paketin yeri de düzeltilir (kullanıcı: önceden belirlenmiş paketin yeri değiştirilemiyordu):
   `BaslikKarti.tsx → PaketMetniFormu`'nda Strap ve açıklamanın yanında şehir listesi ve "Diğer" ile
   elle yer (`data-paket-metni-sehir`, `data-paket-metni-yer`); `paketMetniDuzenle` `sehir` ve `yer`'i
