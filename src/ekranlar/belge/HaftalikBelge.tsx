@@ -48,7 +48,7 @@ import { BelgeSatiri, CiktiAraclari, EkleCubugu, EkleDugmesi, SatirSeridi, Yerin
  * Kesinleşen planın çıktısında yalnız kabul ve bilgi kalemleri basılıyor;
  * kesinleşmeden önizleme karar bekleyenleri de basıyor, yoksa hazırlıkta
  * yapılan iş önizlemede hiç görünmüyordu. Yalnız kalemi olan günler görünüyor. Belgede yedi günün hepsi ve karar bekleyen kalemler de
- * var (soluk): plan hazırlıkta bütün kalemler bekliyor, kağıt boş kalmasın,
+ * var, kararlıyla aynı tonda (kullanıcı: onaylanmamış metin soluk olmasın); plan hazırlıkta bütün kalemler bekliyor, kağıt boş kalmasın,
  * toplantı kararı belgenin üzerinde verilebilsin. Reddedilen kalem ikisinde
  * de yok.
  */
@@ -151,7 +151,6 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
   return (
     <BelgeSatiri
       duzen={!!duzen}
-      soluk={bekliyor && !tsBag}
       ozellik={{ ...haftaSuruklenir("kalem", k.id, !!duzen && !!ben), ...(paketli ? {} : ({ "data-bag-gelisme": k.id } as object)) }}
       serit={
         !asil ? (

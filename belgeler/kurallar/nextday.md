@@ -992,7 +992,7 @@
     saha görevlendirmelerinden türer, belgede salt.
   - Yetki plan ekranıyla aynı (`planIcerikDuzenler`/`planOperasyonDuzenler`,
     `haftalikDuzenler`, toplantıda `kararVerebilir`). Haftalıkta belgede
-    yedi gün ve karar bekleyen kalem (soluk) de var; çıktıda yok.
+    yedi gün ve karar bekleyen kalem de var, kararlıyla aynı tonda (kullanıcı: onaylanmamış metin soluk olmasın).
   - Baskı, Word ve kopya ekranda görünmeyen temiz kopyadan (`.belge-temiz`);
     Word ortak (`bilesenler/indir.ts → wordIndir`), Next Day'de de var.
   - "E-posta için kopyala" (`CiktiAraclari`; Next Day, Weekly, Özel yayın):

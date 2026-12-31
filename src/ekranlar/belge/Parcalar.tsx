@@ -153,11 +153,11 @@ export function SatirSeridi({
 }
 
 /** Düzende satır ve şeridi bir arada; çıktıda yalnız satırın kendisi, sarıcı yok. */
-export function BelgeSatiri({ duzen, onceki, soluk, serit, ozellik, children }: { duzen: boolean; onceki?: boolean; soluk?: boolean; serit?: ReactNode; ozellik?: HTMLAttributes<HTMLDivElement>; children: ReactNode }) {
+export function BelgeSatiri({ duzen, onceki, serit, ozellik, children }: { duzen: boolean; onceki?: boolean; serit?: ReactNode; ozellik?: HTMLAttributes<HTMLDivElement>; children: ReactNode }) {
   const { t } = useDil();
   if (!duzen) return <>{children}</>;
   return (
-    <div {...ozellik} className={`belge-satir${onceki ? " onceki" : ""}${soluk ? " soluk" : ""}`} title={onceki ? t("oncekiGunden") : undefined}>
+    <div {...ozellik} className={`belge-satir${onceki ? " onceki" : ""}`} title={onceki ? t("oncekiGunden") : undefined}>
       {children}
       {serit}
     </div>
