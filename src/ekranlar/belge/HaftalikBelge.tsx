@@ -31,7 +31,7 @@ import { GelismeProgrami, IkonDugme, gelismeTeamAdlari } from "../nextday/Boluml
 import { DosyaAraclari, DosyaBilgisi, DosyaPaylas, HizliKalem, dosyaSirasi, useDosyaPenceresi } from "../haftalik/Dosya";
 import { gunMasaPaketleri, masaDosyalariylaSirala } from "../../haftaMasa";
 import { dosyaMasasi } from "../../masaDosyasi";
-import { MasaPaketSatirlari } from "../haftalik/GunMasa";
+import { MasaGelismeSatirlari, MasaPaketSatirlari } from "../haftalik/GunMasa";
 import { YzKisaltSerit } from "../../bilesenler/YzKisalt";
 import { KararNotlari } from "../haftalik/Kalem";
 import { KalemPostaDugmesi, postaliyiBirakir } from "../haftalik/Takdir";
@@ -450,6 +450,7 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih, sirali }: { sirali: st
             ))}
           </Fragment>
         ))}
+      {masa && <MasaGelismeSatirlari hafta={hafta} tarih={tarih} masa={masa} />}
       {baslikId && <GunCanliNafize h={hafta} tarih={tarih} duzen={!!duzen} dosya={baslikId} />}
       {baslikId && <DosyaBilgisi hafta={hafta} tarih={tarih} baslikId={baslikId} belge duzen={duzen && { ben: duzen.ben, ac: acDosya }} />}
       {baslikId &&

@@ -25,6 +25,27 @@ export const gunMasaPaketleri = (d: Pick<Durum, "paketler" | "haftalik">, h: Pic
   );
 };
 
+/*
+ * Görevli paketin gelişmesi dosyanın Gelişmeler'inde kendiliğinden (kullanıcı: önerinin gelişme kısmından alınsın).
+ * Kopyalanmaz, öneriden okunur: öneri düzeltilince burada da değişir. Önerisiz görevde görevin açıklaması. Dosyada elle
+ * yazılmış aynı metin ikinci kez çıkmaz.
+ */
+export interface GorevGelismesi {
+  paket: Paket;
+  metin: string;
+}
+export const gorevGelismeleri = (d: Pick<Durum, "oneriler">, h: Pick<HaftalikPlan, "kalemler">, tarih: string, baslikId: string, paketler: Paket[]): GorevGelismesi[] => {
+  const sade = (x: string) => x.replace(/\s+/g, " ").trim();
+  const gorulen = new Set(h.kalemler.filter((k) => k.tarih === tarih && k.baslikId === baslikId).map((k) => sade(k.metin)));
+  return paketler.flatMap((paket) => {
+    const oneri = paket.oneriId ? d.oneriler.find((o) => o.id === paket.oneriId) : undefined;
+    const metin = oneri?.gelisme.trim() || paket.aciklama.trim();
+    if (!metin || gorulen.has(sade(metin))) return [];
+    gorulen.add(sade(metin));
+    return [{ paket, metin }];
+  });
+};
+
 /** Dosya kartının görevli paketleri: yalnız masaların dosyasında. */
 export const dosyaGorevPaketleri = (d: Pick<Durum, "paketler" | "haftalik">, h: Pick<HaftalikPlan, "kalemler">, tarih: string, baslikId: string): Paket[] => {
   const m = dosyaMasasi(baslikId);

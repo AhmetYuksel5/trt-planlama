@@ -7,8 +7,8 @@ import { ozelGunPlani } from "../../ozel";
 import { bugun, gunEkle } from "../../tarih";
 import { baslikBul, kisiBul, useVeri, type Bicim, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler } from "../../yetki";
-import { gunMasaPaketleri } from "../../haftaMasa";
-import { HAFTA_MASALARI, masaBasligi } from "../../masaDosyasi";
+import { gorevGelismeleri, gunMasaPaketleri } from "../../haftaMasa";
+import { HAFTA_MASALARI, masaBasligi, masaDosyaId } from "../../masaDosyasi";
 import { gunOzelGruplari, gunOzelNafizeleri, gunOzelPaketleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { ApPlan, type ApKart, type ApOge, type ApTur } from "../ap/ApPlan";
 import { KalemFormu } from "./Kalem";
@@ -70,7 +70,7 @@ export default function ApHafta({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan
         gun: g,
         baslik: masaBasligi(m),
         oncelik: 2,
-        ogeler: l.map((p): ApOge => ({ tur: "pkg", baslik: [paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))].filter(Boolean).join(" / ") })),
+        ogeler: [...gorevGelismeleri(v, hafta, g, masaDosyaId(m), l).map((x): ApOge => ({ tur: "gelisme", baslik: x.metin })), ...l.map((p): ApOge => ({ tur: "pkg", baslik: [paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))].filter(Boolean).join(" / ") }))],
         gecmis: g < b,
         adres,
       }];

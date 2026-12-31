@@ -18,8 +18,8 @@ import { useDosyaPenceresi } from "./Dosya";
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
 import { GelismeCikar, KalemFormu, KararNotlari, KararNotuFormu, KararSecici, gelismeCikarabilir, kalemBagDuzeni, notAdi } from "./Kalem";
 import { AnaDosyalar, GelenOneriler, GundemeEkle, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
-import { dosyaGorevPaketleri, masaDosyalariylaSirala } from "../../haftaMasa";
-import { MasaPaketMetni } from "./GunMasa";
+import { dosyaGorevPaketleri, gorevGelismeleri, masaDosyalariylaSirala } from "../../haftaMasa";
+import { GorevGelismeMetni, MasaPaketMetni } from "./GunMasa";
 import { dosyaMasasi } from "../../masaDosyasi";
 import { gunOzelGruplari, gunOzelNafizeleri, gunOzelPaketleri, gunOzelPaketYeri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
@@ -285,6 +285,7 @@ function MhDosya({
   for (const m of dosyaBilgisi?.muhabirler ?? []) if (!muhabirler.some((x) => x.kisiId === m.kisiId)) muhabirler.push({ kisiId: m.kisiId, yer: m.yer });
   for (const k of gelismeler) for (const id of k.muhabirler) if (!muhabirler.some((x) => x.kisiId === id)) muhabirler.push({ kisiId: id, yer: k.muhabirYerleri?.[id] });
   const gorevli = dosyaGorevPaketleri(v, hafta, tarih, baslikId);
+  const gorevGelisme = gorevGelismeleri(v, hafta, tarih, baslikId, gorevli);
   for (const p of gorevli) if (p.muhabirId && !muhabirler.some((x) => x.kisiId === p.muhabirId)) muhabirler.push({ kisiId: p.muhabirId });
   const muhabirTbc = !muhabirler.length && (!!dosyaBilgisi?.muhabirTbc || gelismeler.some((k) => k.muhabirTbc));
   const muhabirVar = !!baslikId && (muhabirler.length > 0 || muhabirTbc);
@@ -367,7 +368,7 @@ function MhDosya({
     if (!nf.length) eksik.push({ metin: t("nafizeEkle"), ac: () => setCn({ tur: "nafize", dosya: baslikId || undefined }), veri: "data-mh-ekle-nafize" });
     if (!cl.length) eksik.push({ metin: t("mhCanliEkle"), ac: () => setCn({ tur: "canli", dosya: baslikId || undefined }), veri: "data-mh-ekle-canli" });
   }
-  const ozet = [gelismeler.length && `${gelismeler.length} ${t("mhGelisme")}`, paketler.length + gorevli.length > 0 && `${paketler.length + gorevli.length} PKG`, nf.length && `${nf.length} ${t("mhNafize")}`, cl.length && `${cl.length} LIVE`].filter(Boolean).join(" · ");
+  const ozet = [gelismeler.length + gorevGelisme.length > 0 && `${gelismeler.length + gorevGelisme.length} ${t("mhGelisme")}`, paketler.length + gorevli.length > 0 && `${paketler.length + gorevli.length} PKG`, nf.length && `${nf.length} ${t("mhNafize")}`, cl.length && `${cl.length} LIVE`].filter(Boolean).join(" · ");
   return (
     <section className={`mh-dosya${telefon && !acik ? " kapali" : ""}`} data-mh-dosya={baslikId} data-hafta-masa={dosyaMasasi(baslikId)} data-mh-acik={acik ? "" : undefined} {...hfYer(tarih, baslikId)} ref={kartRef}>
       <div
@@ -417,6 +418,7 @@ function MhDosya({
           // Gelişmenin kendi PKG'si (birleşik kalem) satırı zaten gelişme satırıdır.
           ...altinda.filter((p) => p.id !== k.id).map((p, j) => pkgSatiri(p, j + 1, k.id)),
         ])}
+        {gorevGelisme.map((g) => satirEl(`gg-${g.paket.id}`, t("mhGelisme"), "e-gel", <GorevGelismeMetni g={g} />, g.paket.oneriId && <OneriyiAc oneriId={g.paket.oneriId} />, { "data-masa-gelisme": g.paket.id }))}
         {muhabirVar &&
           satirEl(
             "m",

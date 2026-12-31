@@ -1,13 +1,14 @@
 import { ExternalLink } from "lucide-react";
 import { Fragment } from "react";
 import { Icerik, MuhabirParcasi, PaketDurumRozeti } from "../../bilesenler/Parcalar";
-import { VurguluMetin } from "../../bilesenler/BicimliMetin";
+import { BicimliMetin, VurguluMetin } from "../../bilesenler/BicimliMetin";
 import { useDil } from "../../dil";
 import { kisiAr, muhabirParcasi, muhabirUnvani, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
-import { gunMasaPaketleri } from "../../haftaMasa";
+import { gorevGelismeleri, gunMasaPaketleri, type GorevGelismesi } from "../../haftaMasa";
 import { gundemde } from "../../haftalik";
 import { masaDosyaId, type HaftaMasasi } from "../../masaDosyasi";
 import { kisiBul, useVeri, type HaftalikPlan, type Paket } from "../../veri";
+import { OneriyiAc } from "../oneri/OneriyiAc";
 import { IkonDugme } from "../nextday/Bolumler";
 
 /* "YER / Strap / muhabir": belgenin paket satırı. */
@@ -19,6 +20,47 @@ export function MasaPaketMetni({ p }: { p: Paket }) {
       <VurguluMetin metin={p.baslik} vurgu={p.vurgu} />
       <MuhabirParcasi x={muhabirParcasi(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))} />
     </>
+  );
+}
+
+/* "YER / gelişme": gündeme alınan önerinin satırıyla aynı (yer muhabirin şehri). */
+export function GorevGelismeMetni({ g }: { g: GorevGelismesi }) {
+  const v = useVeri();
+  const yer = sehirAr(kisiBul(v, g.paket.muhabirId)?.sehir);
+  return (
+    <>
+      {yer && <b>{yer} / </b>}
+      <BicimliMetin metin={g.metin} />
+    </>
+  );
+}
+export function MasaGelismeSatirlari({ hafta, tarih, masa }: { hafta: HaftalikPlan; tarih: string; masa: HaftaMasasi }) {
+  const v = useVeri();
+  return (
+    <>
+      {gorevGelismeleri(v, hafta, tarih, masaDosyaId(masa), gunMasaPaketleri(v, hafta, tarih, masa)).map((g) => (
+        <p key={g.paket.id} data-masa-gelisme={g.paket.id}>
+          <GorevGelismeMetni g={g} />
+        </p>
+      ))}
+    </>
+  );
+}
+/** Dosya kartının Gelişmeler kutusunda; düzenlemesi önerinin kendisinde. */
+export function MasaGelismeKaydi({ g }: { g: GorevGelismesi }) {
+  return (
+    <div className="kayit" data-masa-gelisme={g.paket.id}>
+      <div className="kayit-bas">
+        <div>
+          <Icerik blok className="kalem-satiri">
+            <GorevGelismeMetni g={g} />
+          </Icerik>
+        </div>
+        <div className="islemler">
+          <OneriyiAc oneriId={g.paket.oneriId} />
+        </div>
+      </div>
+    </div>
   );
 }
 

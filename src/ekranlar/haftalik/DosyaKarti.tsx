@@ -1,6 +1,6 @@
-import { dosyaGorevPaketleri } from "../../haftaMasa";
+import { dosyaGorevPaketleri, gorevGelismeleri } from "../../haftaMasa";
 import { dosyaMasasi } from "../../masaDosyasi";
-import { MasaPaketKaydi } from "./GunMasa";
+import { MasaGelismeKaydi, MasaPaketKaydi } from "./GunMasa";
 import { ArrowDown, ArrowUp, Combine, Lightbulb, Newspaper, Package, Pencil, Plus, Radio, Search, Trash2, Tv, Users } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { IslemMenusu } from "../../bilesenler/IslemMenusu";
@@ -56,6 +56,7 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
   // Ekonomi ve Spor'un dosyasında o gün teslim edilecek görevli paketler de; muhabirleri kutuda (haftaMasa.ts).
   const masa = dosyaMasasi(baslikId);
   const gorevli = dosyaGorevPaketleri(v, hafta, tarih, baslikId);
+  const gorevGelisme = gorevGelismeleri(v, hafta, tarih, baslikId, gorevli);
   const muhabirler = dosyaMuhabirleri(bag, liste, gorevli);
   const adaylar = dosyaAdaylari(v, hafta, tarih, baslikId);
   const degerlendirir = duzenler && yapabilir(ben, "oneriDegerlendir");
@@ -107,7 +108,7 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
   const { yukari, asagi, tasi, cikabilir, cikar } = dosyaSirasi(t, ben, hafta, tarih, baslikId, sirali);
 
   const sayaclar = [
-    [Newspaper, liste.length - liste.filter(kalemPaketli).length, t("gelismeler")],
+    [Newspaper, liste.length - liste.filter(kalemPaketli).length + gorevGelisme.length, t("gelismeler")],
     [Users, muhabirler.length, t("muhabirler")],
     [Package, liste.filter((k) => kalemPaketli(k) && gundemde(k)).length + gorevli.length, t("mPaketler")],
     [Radio, canliSayisi, t("canliYayinlar")],
@@ -181,7 +182,7 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
             <h4>
               <Newspaper size={14} /> {t("gelismeler")}
             </h4>
-            {!gruplar.length && !form && <p className="bos-kucuk">{t("gelismeYok")}</p>}
+            {!gruplar.length && !gorevGelisme.length && !form && <p className="bos-kucuk">{t("gelismeYok")}</p>}
             {gruplar.map(({ gelisme, paketler: altinda }) => (
               <div key={gelisme.id} className="gelisme-grubu" data-hf-gelisme-grubu={gelisme.id} {...(!kalemPaketli(gelisme) && { "data-bag-gelisme": gelisme.id })}>
                 {kart(gelisme, !!baslikId)}
@@ -196,6 +197,9 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
                   </div>
                 )}
               </div>
+            ))}
+            {gorevGelisme.map((g) => (
+              <MasaGelismeKaydi key={g.paket.id} g={g} />
             ))}
             {baslikId && <GunCanliNafize h={hafta} tarih={tarih} klasik dosya={baslikId} />}
             {duzenler &&
