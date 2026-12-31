@@ -785,6 +785,12 @@ export const masaOnerisiGizli = (o: Pick<Oneri, "masa" | "durum">): boolean =>
  * önerinin aynı adlı alanlarının karşılığı; sınırları `ONERI_SINIRI`.
  */
 export interface SahaPaketi {
+  /*
+   * Paketin kendi masası ve türü (kullanıcı: saha görevinde her paket için masa ve paket türü seçilebilsin):
+   * aynı sahadan bir paket habere, biri ekonomiye gidebilir. Yoksa önerininki.
+   */
+  tur?: IcerikTuru;
+  bicim?: Bicim;
   /** Paketin Strap'i (önerinin `paketBasligi`); "sonra" işaretliyse boş. */
   strap?: string;
   gelisme?: string;

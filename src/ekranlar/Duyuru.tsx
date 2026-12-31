@@ -9,7 +9,8 @@ import { kapiHatasi } from "../yz";
 import { useDil } from "../dil";
 import type { GidenEposta } from "../eposta";
 import { bugun } from "../tarih";
-import { muhabirler, useVeri } from "../veri";
+import { ulasilanMuhabir } from "../muhabirIletisim";
+import { kisiBul, muhabirler, useVeri } from "../veri";
 import { SayfaBasi } from "./ana/Planlama";
 import { AliciAlanlari, EpostaOnizleme, GonderDugmeleri, adresler, metinAr, sonKime } from "./oneri/Eposta";
 
@@ -29,12 +30,14 @@ export function Duyuru() {
   const [konu, setKonu] = useState(metinAr("duyuruKonusu"));
   const [govde, setGovde] = useState(metinAr("duyuruSablonu"));
   const eposta: GidenEposta = { kime, bcc: adresler(v, bcc), konu, govde };
+  // İki adresi olan bir muhabir: ekranda kişi, kapının sınırında adres sayılır.
+  const kisi = ulasilanMuhabir(bcc.map((id) => kisiBul(v, id)), eposta.bcc);
   const gonderen = planPostasi(v, "nextday", bugun()).gonderen;
   const [gidiyor, setGidiyor] = useState(false);
   const gonder = async () => {
     if (gidiyor || !konu.trim() || !govde.trim()) return;
     if (eposta.bcc.length + 2 > TOPLU_SINIR) return bildir(t("duyuruCokAlici", { n: TOPLU_SINIR }));
-    if (!confirm(t("duyuruOnay", { n: eposta.bcc.length }))) return;
+    if (!confirm(t("duyuruOnay", { n: kisi }))) return;
     setGidiyor(true);
     const r = GERCEK
       ? await postaGonder({ kime: kime.trim() ? [kime.trim()] : [], ...(gonderen ? { gonderen } : {}), bcc: eposta.bcc, konu: konu.trim(), metin: govde, html: govdeliHtml(govde, "") })
@@ -42,7 +45,7 @@ export function Duyuru() {
     setGidiyor(false);
     if ("hata" in r && r.hata === "gonderenYetki") return bildir(t("pgGonderenYetki", { adres: gonderen }));
     if ("hata" in r) return bildir(r.hata === "eksikKimlik" ? t("bPostaCekKimlikYok") : r.hata === "kapali" ? t("bPostaCekKapali") : kapiHatasi(r, t("bPostaGonderHata")));
-    bildir(t("duyuruGitti", { n: eposta.bcc.length }));
+    bildir(t("duyuruGitti", { n: kisi }));
   };
   return (
     <>
@@ -55,7 +58,7 @@ export function Duyuru() {
             {t("konu")}
             <input className="girdi" {...icerikAlani} value={konu} onChange={(e) => setKonu(e.target.value)} data-duyuru-konu />
           </label>
-          <EpostaOnizleme eposta={eposta} govde={govde} setGovde={setGovde} />
+          <EpostaOnizleme eposta={eposta} alici={kisi} govde={govde} setGovde={setGovde} />
           {gonderen && (
             <small className="soluk" data-duyuru-gonderen>
               {t("pgGonderen")}: <bdi dir="ltr">{gonderen}</bdi>

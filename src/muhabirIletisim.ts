@@ -8,6 +8,9 @@ import type { Durum, Kisi, KisiDurum, Oneri } from "./veri";
  * Saf, saklanmaz.
  */
 
+/* Kapının denetimiyle aynı (worker/src/oto-cagri.ts): tek bozuk adres otomatik çağrının bütün listesini geri çevirtir. */
+const ADRES = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
+
 /*
  * Muhabirin posta adresi: kurumsal, yoksa kişisel. Önce üç yerde üç kural
  * vardı (iş postası ve geri bildirim yalnız kurumsal, PKG geri bildirimi
@@ -17,11 +20,19 @@ export const muhabirAdresi = (k?: Pick<Kisi, "eposta" | "kurumEposta" | "kisisel
   (postaAdresi(k) || k?.kisiselEposta || "").trim().toLowerCase();
 
 /*
- * Görevlendirme postasının alıcıları (kullanıcı: iki adresi olan muhabire ikisine de): kurumsal ve
+ * Görevlendirmenin, çağrının ve hatırlatmanın alıcıları (kullanıcı: iki adresi olan muhabire ikisine de): kurumsal ve
  * kişisel, aynısı bir kez; ilki muhabirAdresi.
  */
 export const muhabirAdresleri = (k?: Pick<Kisi, "eposta" | "kurumEposta" | "kisiselEposta"> | null): string[] =>
-  [...new Set([muhabirAdresi(k), (k?.kisiselEposta ?? "").trim().toLowerCase()].filter((x) => x.includes("@")))];
+  [...new Set([muhabirAdresi(k), k?.kurumEposta, k?.kisiselEposta].map((x) => (x ?? "").trim().toLowerCase()).filter((x) => ADRES.test(x)))];
+
+/* Çağrı ve hatırlatmanın BCC'si: her muhabirin iki adresi, ortak adres bir kez. */
+export const muhabirlerinAdresleri = (l: (Kisi | undefined)[]): string[] => [...new Set(l.flatMap((k) => muhabirAdresleri(k)))];
+/** Gönderilen adreslerin ulaştığı muhabir sayısı: ekranda adres değil kişi sayılır. */
+export const ulasilanMuhabir = (l: (Kisi | undefined)[], giden: string[]): number => {
+  const g = new Set(giden);
+  return l.filter((k) => muhabirAdresleri(k).some((a) => g.has(a))).length;
+};
 
 /*
  * Bugünkü durum kayıttan: onaylı izin "izinli", sürmekte olan saha görevi

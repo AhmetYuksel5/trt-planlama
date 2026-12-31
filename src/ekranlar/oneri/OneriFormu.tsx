@@ -259,6 +259,7 @@ export function OneriAlanlari({ ben, f, setF, hedef }: { ben: Kisi; f: OneriForm
         <SahaKutusu
           acik={f.sahaGerekli}
           saha={f.saha}
+          ana={f}
           min={bugun()}
           // Ülke artık sorulmuyor (mekan elle): işaret kalkınca da öneri muhabirin ülkesinde.
           degistir={(acik, saha) => setF({ ...f, sahaGerekli: acik, saha })}

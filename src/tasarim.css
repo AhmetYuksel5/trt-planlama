@@ -7269,6 +7269,8 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .saha-secimi { min-block-size: 44px; font-weight: 600; }
 .saha-paketleri { display: grid; gap: var(--ara-2); margin: 0; padding: 0; list-style: none; }
 .saha-paketi { display: grid; gap: 6px; min-inline-size: 0; }
+.saha-paketi-tur { flex: none; font-size: var(--yazi-kucuk, 0.8125rem); color: var(--silik); }
+.saha-paketi-secimler select { min-block-size: 44px; }
 .saha-paketi-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); }
 .saha-paketi-ust .secim { min-block-size: 44px; }
 .saha-paketi-ust .dugme-ikon { margin-inline-start: auto; min-block-size: 44px; min-inline-size: 44px; }

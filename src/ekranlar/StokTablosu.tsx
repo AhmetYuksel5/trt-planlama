@@ -432,6 +432,7 @@ export function StokTablosu({ ben, hafta, hepsi, plan }: { ben: Kisi; hafta: str
                               {c === "strap" && s.sahaAlt && <SahaEtiketi />}
                               <span className={acik ? undefined : "st-kes"}>{deger}</span>
                               {c === "strap" && s.saha && <span className="st-saha soluk" data-st-saha>{s.saha}</span>}
+                              {c === "strap" && s.sahaAlt && <span className="st-saha soluk" data-st-saha-tur>{t(BICIM_ADI(s.sahaAlt.bicim))}</span>}
                             </Icerik>
                           )}
                         </td>
@@ -516,7 +517,7 @@ function TabloKartlari({
   sart: (s: TabloSatiri) => React.ReactNode;
   karar?: (s: TabloSatiri) => React.ReactNode;
 }) {
-  const { dil } = useDil();
+  const { t, dil } = useDil();
   return (
     <div className="st-kartlar">
       {satirlar.map((s, i) => {
@@ -531,6 +532,7 @@ function TabloKartlari({
                   <Icerik blok>
                     <SahaEtiketi />
                     {s.strap || "—"}
+                    <span className="st-saha soluk" data-st-saha-tur>{[jihaEkrani(s, dil), t(BICIM_ADI(s.sahaAlt.bicim))].filter(Boolean).join(" · ")}</span>
                   </Icerik>
                 </button>
                 <SahaIstekRozeti p={s.oneri?.saha?.paketler[s.sahaAlt.indeks]} />

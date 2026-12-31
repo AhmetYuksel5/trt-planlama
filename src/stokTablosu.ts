@@ -2,16 +2,16 @@ import { aylar, ct } from "./cikti";
 import { ciktiDili, ciktiYani, ciktiYonu } from "./ornekDili";
 import { stokDurumu } from "./akis";
 import { metin } from "./dil";
-import { INHOUSE, TUR_ADI, kisiAr, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
+import { BICIM_ADI, INHOUSE, TUR_ADI, kisiAr, sehirAr, sehirUlkesi, ulkeAdi } from "./etiketler";
 import { masaBirimleri, masaEtiketi } from "./masaEtiketi";
 import { oneriYapildi, devredenTeklif, gunlugeDuserMi, oneriHaftada, oneriPlanKaydi } from "./oneriPlanlari";
 import { stokArsivAlani, stokKolu, stokTeklifiMi, stoktaMi, uretimAlani } from "./stokSayfasi";
 import { paketinMasasi } from "./yetki";
 import { kalemYapimTbc, muhabirOnerisi, stokPlanDurumu } from "./haftalik";
 import { MASA_KOLLARI } from "./veri";
-import { sahaPaketiDolu } from "./saha";
+import { sahaPaketTuru, sahaPaketiDolu } from "./saha";
 import { bugun, gunEkle, haftaBasi, planlananHafta, yerelGun } from "./tarih";
-import { kisiBul, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Masraf, type Oneri, type Paket } from "./veri";
+import { kisiBul, type Bicim, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Masraf, type Oneri, type Paket, type SahaPaketi } from "./veri";
 
 /*
  * Rapor önerileri tablosu (kullanıcı: stok haberlerin sistemi kurumun Google
@@ -73,7 +73,7 @@ export interface TabloSatiri {
   sahaAdet?: number;
   /** Saha görevinin paket satırı: önerinin satırının (ana) altında, sıra numarasıyla; karar ve düzenleme anada. */
   /** sira ekrandaki numara (boş paket atlanır), indeks önerinin `saha.paketler` dizisindeki yeri (düzeltme ona yazılır). */
-  sahaAlt?: { ana: string; sira: number; indeks: number };
+  sahaAlt?: { ana: string; sira: number; indeks: number; tur: IcerikTuru; bicim: Bicim };
   /** Reddedilen saha paketi: tabloda soluk, yerinde; çıktıya girmez (ciktiSatirlari). */
   sahaRet?: boolean;
 }
@@ -216,9 +216,12 @@ const sahaMetni = (o?: Oneri) => {
   const km = s.uzaklikKm != null ? ` (${s.uzaklikKm} ${ct("كم")})` : "";
   const bas = `${ct("مهمة ميدانية")}: ${s.mekan.trim()}${km} · ${tabloTarihi(s.baslangic)} - ${tabloTarihi(s.bitis)}`;
   // Reddedilen paket görev postasına ve çıktıya girmez (kullanıcı: bazı paketler reddedilebilsin).
-  const paketler = s.paketler.filter((p) => !p.ret).map((p, i) => `${i + 1}- ${p.sonra ? `${ct("يُحدَّد لاحقًا")}${p.aciklama?.trim() ? `: ${p.aciklama.trim()}` : ""}` : (p.strap ?? "").trim()}`);
+  const paketler = s.paketler.filter((p) => !p.ret).map((p, i) => `${i + 1}- ${p.sonra ? `${ct("يُحدَّد لاحقًا")}${p.aciklama?.trim() ? `: ${p.aciklama.trim()}` : ""}` : (p.strap ?? "").trim()}${paketSecimi(p) && ` (${paketSecimi(p)})`}`);
   return [bas, ...paketler].join("\n");
 };
+
+/* Paketin yalnız kendisi için seçilmiş masası ve türü, çıktının dilinde. */
+const paketSecimi = (p: SahaPaketi) => [p.tur && (p.tur === "feature" ? "Feature" : metin(TUR_ADI[p.tur], ciktiDili())), p.bicim && metin(BICIM_ADI(p.bicim), ciktiDili())].filter(Boolean).join(" · ");
 
 /* Tabloda saha görevinin yalnız başı (paketler ayrı satır): "مهمة ميدانية: mekan (km) · tarihler". */
 const sahaBasi = (o?: Oneri) => sahaMetni(o).split("\n")[0];
@@ -229,7 +232,7 @@ const sahaBasi = (o?: Oneri) => sahaMetni(o).split("\n")[0];
  * işlemesiyle. Muhabir, yer ve yayın yeri önerininki; teslim saha başındaki tarih aralığında. Karar,
  * durum ve hücre düzeltmesi önerinin satırında (paket öneride kalıyor, oneriler.md › Saha görevi).
  */
-const sahaAltSatirlari = (ana: TabloSatiri): TabloSatiri[] =>
+const sahaAltSatirlari = (d: Durum, ana: TabloSatiri): TabloSatiri[] =>
   (ana.oneri?.saha?.paketler ?? [])
     .map((p, indeks) => ({ p, indeks }))
     .filter(({ p }) => sahaPaketiDolu(p))
@@ -242,7 +245,9 @@ const sahaAltSatirlari = (ana: TabloSatiri): TabloSatiri[] =>
     teslim: undefined,
     saha: "",
     sahaAdet: undefined,
-    sahaAlt: { ana: ana.id, sira: i + 1, indeks },
+    sahaAlt: { ana: ana.id, sira: i + 1, indeks, ...sahaPaketTuru(p, ana.oneri!) },
+    // Kendi masası seçilmiş paketin yayın yeri ve rengi o masanın; yoksa önerininki (programı dahil).
+    ...(p.tur && p.tur !== ana.oneri!.tur && paketYayinYeri(d, p.tur)),
     ...(p.ret && { sahaRet: true }),
     devir: undefined,
   }));
@@ -267,6 +272,12 @@ const jihaMetni = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined,
 
 const jihaKoldan = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, pk?: Paket) =>
   !(kesinProgram(o, pk) || o?.programAdaylari?.length) && !masaEtiketi(d, k?.tur ?? o?.tur ?? "haber", o?.id ?? k?.oneriId);
+
+/* Saha paketinin kendi masasının yayın yeri: önerinin programı ve masa kabulü bu pakete geçmez. */
+const paketYayinYeri = (d: Durum, tur: IcerikTuru): Pick<TabloSatiri, "jiha" | "renk" | "jihaTur"> => {
+  const k = { tur } as HaftalikKalem;
+  return { jiha: jihaMetni(d, undefined, k), renk: jihaRengi(d, undefined, k), jihaTur: jihaKoldan(d, undefined, k) ? tur : undefined };
+};
 
 const jihaRengi = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, pk?: Paket): TabloRengi => {
   const pid = kesinProgram(o, pk) ?? o?.programAdaylari?.[0];
@@ -392,7 +403,7 @@ export const tabloSatirlari = (d: Durum, hafta: string, hepsi = false): TabloSat
         a.strap.localeCompare(b.strap, "ar"),
     )
     .flatMap((x) => {
-      const alt = sahaAltSatirlari(x);
+      const alt = sahaAltSatirlari(d, x);
       return alt.length ? [{ ...x, saha: sahaBasi(x.oneri), sahaAdet: alt.length }, ...alt] : [x];
     });
 };

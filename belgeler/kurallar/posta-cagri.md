@@ -454,8 +454,9 @@
   (`worker/src/oto-cagri.ts → gununGondereni`); ilk sürümün tek göndereni
   (`uid`) okurken her günün göndereni olur (`otoCagriNormal`). "Bunu gönderme"
   (`atla`) kalktı, paket bırakılırken eski işaretler silinir.
-  Kime gönderenin grup adresi, muhabirler BCC'de (çağrı listesindeki, kurumsal
-  adresi olan); HTML gövde. Çağrı listesi (kullanıcı: çağrının BCC'si programdan
+  Kime gönderenin grup adresi, muhabirler BCC'de (çağrı listesindeki; kurumsal ve
+  kişisel adresi ikisi de, kullanıcı; `muhabirIletisim.ts → muhabirlerinAdresleri`, hatırlatma ve elle çağrı da; ekranda sayı
+  adresin değil muhabirin; adresler listede adın ipucunda); HTML gövde. Çağrı listesi (kullanıcı: çağrının BCC'si programdan
   güncellenebilsin; `veri.ts → cagriListesi`): etkin, izinde olmayan ve listeden
   çıkarılmamış muhabirler; çıkarılanlar `Durum.cagriDisi` (gerçek kipte genel ayar
   belgesinde, planlamacılara ortak; `eylemler.ts → cagriListesiKaydet`, `cagriHazirla`).

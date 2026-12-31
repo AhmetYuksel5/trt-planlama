@@ -1,5 +1,5 @@
 import { ciktiDili } from "./ornekDili";
-import { postaAdresi } from "./girisKodu";
+import { muhabirAdresleri, muhabirlerinAdresleri } from "./muhabirIletisim";
 import { ndYerTutuculari } from "./cagriSablonu";
 import { haftalikTablo, cagriGovdesi, cagriKonusu, etiketUret, govdeHtml, haftaAraligiAr, haftalikGovde, noktali } from "./eposta";
 import { gunAdi } from "./dil";
@@ -128,8 +128,9 @@ export const otoCagriKalemleri = (gun: string, grup: string, z: OtoZaman = VARSA
 
 /* BCC: çağrı listesindeki (izinde olmayan, listeden çıkarılmamış), adresi olan muhabirler; elle çağrının varsayılanıyla aynı. */
 export const otoBcc = (d: Durum) => {
-  const liste = cagriListesi(d).filter((k) => postaAdresi(k));
-  return { bcc: liste.map((k) => postaAdresi(k)), bccIdler: liste.map((k) => k.id) };
+  // İki adresi olana ikisine de, yalnız kişiseli olana ona (kullanıcı): önce yalnız kurumsala gidiyordu.
+  const liste = cagriListesi(d).filter((k) => muhabirAdresleri(k).length);
+  return { bcc: muhabirlerinAdresleri(liste), bccIdler: liste.map((k) => k.id) };
 };
 
 /* Kapıya bırakılan paket. Kayıtta çağrısı olan (elle gönderilmiş) etiket ikinci kez gitmesin. */
@@ -232,5 +233,5 @@ export const elleCagriGonder = async (ben: Kisi, tur: CagriTuru, ayar: Pick<OtoG
   otoCagrilariKaydet(ben, [{ etiket: kalem.etiket, tur, tarih: kalem.tarih, zaman: new Date().toISOString(), uid: ben.id, kime: grup, bccIdler, metin: kalem.metin, sonSaat: kalem.sonSaat, tamam: true }]);
   // Kapıdaki paket tazelenir: bu etiket "gönderildi"ye girer, otomatik ikinci kez göndermez.
   if (GERCEK) await otoPaketiBirak(ayar);
-  return { tamam, etiket: kalem.etiket };
+  return { tamam: bccIdler.length, etiket: kalem.etiket };
 };

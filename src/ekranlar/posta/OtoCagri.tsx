@@ -267,7 +267,7 @@ function ElleCagri({ d }: { d: OtoGorunum }) {
               </Icerik>
             </div>
             <small className="sonuk-yazi" data-ec-alici>
-              {t("ecAlici", { n: otoBcc(v).bcc.length })}
+              {t("ecAlici", { n: otoBcc(v).bccIdler.length })}
             </small>
             <Icerik blok className="ec-metin" data-ec-metin>
               {k.metin}

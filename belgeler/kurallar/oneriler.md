@@ -184,6 +184,12 @@ Telefonda paketler önerinin kartının altında küçük kartlar. Stok'un tekli
 saymaz. Görevlendirme postası (`kalemSatiri`) saha metnini numaralı paketleriyle tek hücrede tutar.
 Test `testler/oneri-saha.cjs`.
 
+Her saha paketinin kendi masası ve paket türü (kullanıcı; `SahaPaketi.tur`, `bicim`; `saha.ts → sahaPaketTuru`): formda,
+paketin düzenlemesinde ve "İşlemler" penceresinde (Stok'tan da; hemen kaydedilir) iki seçim; seçilmezse önerininki
+geçerli ve öneriyle birlikte değişir. Stok'ta paket satırının yayın yeri ve rengi kendi masasından (`paketYayinYeri`,
+önerinin programı geçmez), türü strap'in altında; görev postasında seçilen satırın sonunda parantezle. Paket yine
+öneride kalır, o masanın sayfasına ayrı iş olarak düşmez. Test `testler/saha-paket-turu.cjs`.
+
 Saha paketlerinin tek tek revizyonu (kullanıcı: saha görevinde gönderilen paketler tek tek düzeltilip
 güncellenemiyordu; revize edilsin, muhabire dönüp güncelleme istensin; planlamacı ekstra not iletsin, bazılarını
 reddetsin; bu paketlerin saha görevi etiketi olsun). Önerinin durumu ve plandaki ya da

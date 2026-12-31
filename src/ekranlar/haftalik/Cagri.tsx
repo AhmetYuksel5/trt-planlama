@@ -1,3 +1,4 @@
+import { ulasilanMuhabir } from "../../muhabirIletisim";
 import { ArrowLeft, BellRing, Inbox, Megaphone } from "lucide-react";
 import { useState } from "react";
 import { Icerik, Kart, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
@@ -65,7 +66,7 @@ export default function HaftalikCagri({ ben, hafta }: { ben: Kisi; hafta: Haftal
         <Kart>
           <div className="form">
             <AliciAlanlari kime={kime} setKime={kimeDegistir} bcc={bcc} setBcc={setBcc} />
-            <EpostaOnizleme eposta={eposta} govde={govde} setGovde={setGovde} />
+            <EpostaOnizleme eposta={eposta} alici={ulasilanMuhabir(bcc.map((id) => kisiBul(v, id)), eposta.bcc)} govde={govde} setGovde={setGovde} />
             <GonderDugmeleri eposta={eposta} dosyaAdi={`haftalik-cagri-${bas}.eml`} once={kaydet} />
           </div>
         </Kart>
@@ -91,11 +92,12 @@ export function HatirlatmaPenceresi({ ben, cagri, kapat }: { ben: Kisi; cagri: C
   const [not, setNot] = useState("");
   const [mesgul, setMesgul] = useState(false);
   const bcc = adresler(v, cagri.bcc);
+  const kisi = ulasilanMuhabir(cagri.bcc.map((id) => kisiBul(v, id)), bcc);
   const yanitlanan = cagriMesajKimligi(v.postaMesajlari ?? [], cagri.etiket);
   const konu = hatirlatmaKonusu(cagri);
 
   const gonder = async () => {
-    if (!bcc.length || !confirm(t("htOnay", { n: String(bcc.length) }))) return;
+    if (!bcc.length || !confirm(t("htOnay", { n: String(kisi) }))) return;
     setMesgul(true);
     const { tamam, hatalar } = await cagriHatirlatmasiGonder(ben, cagri, not);
     setMesgul(false);
@@ -117,7 +119,7 @@ export function HatirlatmaPenceresi({ ben, cagri, kapat }: { ben: Kisi; cagri: C
       }
     >
       <div className="form" data-hatirlatma>
-        <p className="sonuk">{bcc.length ? t("htAlici", { n: String(bcc.length) }) : t("htAliciYok")}</p>
+        <p className="sonuk">{bcc.length ? t("htAlici", { n: String(kisi) }) : t("htAliciYok")}</p>
         {GERCEK && !yanitlanan && <p className="sonuk" data-hatirlatma-bagsiz>{t("htBagsiz")}</p>}
         <label>
           {t("htNot")}

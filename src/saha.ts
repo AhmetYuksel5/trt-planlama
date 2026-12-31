@@ -1,4 +1,4 @@
-import { ONERI_SINIRI, masaOnerisiGizli, type Durum, type Gorevlendirme, type Oneri, type SahaPaketi, type SahaTalebi } from "./veri";
+import { BICIMLER, ONERI_SINIRI, SECILEN_TURLER, masaOnerisiGizli, type Bicim, type Durum, type Gorevlendirme, type IcerikTuru, type Oneri, type SahaPaketi, type SahaTalebi } from "./veri";
 
 /**
  * Saha görevi isteyen önerinin kuralları (saf; form, eylem ve görünüm aynısını okur). Kullanıcı: saha haberi
@@ -22,6 +22,17 @@ export const bosSaha = (baslangic = "", bitis = ""): SahaTalebi => ({
   baslangic,
   bitis,
   paketler: Array.from({ length: SAHA_EN_AZ_PAKET }, bosSahaPaketi),
+});
+
+/** Paketin masası ve türü: kendi seçimi, yoksa önerininki (takip önerisinin paketi PKG). */
+export const sahaPaketTuru = (p: SahaPaketi, o: Pick<Oneri, "tur" | "bicim">): { tur: IcerikTuru; bicim: Bicim } => ({
+  tur: p.tur ?? o.tur,
+  bicim: p.bicim ?? (BICIMLER.find((b) => b === o.bicim) ?? "pkg"),
+});
+/* Yalnız seçilebilen değerler yazılır; tanınmayan seçim önerininkine döner. */
+const secimler = (p: Pick<SahaPaketi, "tur" | "bicim">) => ({
+  ...(p.tur && SECILEN_TURLER.includes(p.tur) && { tur: p.tur }),
+  ...(p.bicim && (BICIMLER as readonly string[]).includes(p.bicim) && { bicim: p.bicim }),
 });
 
 /** Paket satırı dolu mu: Strap'i var ya da "daha sonra belirlenecek" ve açıklaması yazılmış. */
@@ -59,7 +70,7 @@ export const sahaTemiz = (s: SahaTalebi | undefined): SahaTalebi | null => {
     .slice(0, SAHA_EN_COK_PAKET)
     .map((p): SahaPaketi => {
       // Güncelleme isteği ve yanıtı formdan geçerken düşmesin (önerinin düzenleme formu da bu yoldan kaydediyor).
-      const iz = { ...(p.istek && { istek: p.istek }), ...(p.guncelleme && { guncelleme: p.guncelleme }), ...(p.notlar?.length && { notlar: p.notlar }), ...(p.ret && { ret: p.ret }) };
+      const iz = { ...secimler(p), ...(p.istek && { istek: p.istek }), ...(p.guncelleme && { guncelleme: p.guncelleme }), ...(p.notlar?.length && { notlar: p.notlar }), ...(p.ret && { ret: p.ret }) };
       if (p.sonra) return { sonra: true, aciklama: p.aciklama!.trim(), ...iz };
       const x: SahaPaketi = { strap: p.strap!.trim(), ...iz };
       for (const k of ["gelisme", "islemeFikri", "gorselIsleme", "aciklama"] as const) if (p[k]?.trim()) x[k] = p[k]!.trim();
@@ -96,7 +107,7 @@ export const sahaGorevlendirmesi = (d: Durum, o: Oneri, muhabirId: string | unde
 };
 
 /** Paketin tek başına düzeltilen metinleri (Stok hücresi, öneri sayfasındaki paket düzenleyicisi). */
-export type SahaPaketMetni = Partial<Pick<SahaPaketi, "strap" | "gelisme" | "islemeFikri" | "gorselIsleme">>;
+export type SahaPaketMetni = Partial<Pick<SahaPaketi, "strap" | "gelisme" | "islemeFikri" | "gorselIsleme" | "tur" | "bicim">>;
 
 /*
  * Tek paketin düzeltilmiş hali (kullanıcı: saha paketleri tek tek revize edilsin). Strap yazılırsa
@@ -104,7 +115,7 @@ export type SahaPaketMetni = Partial<Pick<SahaPaketi, "strap" | "gelisme" | "isl
  * yanıt alanlarına dokunulmaz (eylem kendisi yazar). Geçersizse null.
  */
 export const sahaPaketiYaz = (p: SahaPaketi, m: SahaPaketMetni): SahaPaketi | null => {
-  const x: SahaPaketi = { ...p };
+  const x: SahaPaketi = { ...p, ...secimler(m) };
   for (const k of ["strap", "gelisme", "islemeFikri", "gorselIsleme"] as const) {
     if (m[k] === undefined) continue;
     const v = m[k]!.trim();

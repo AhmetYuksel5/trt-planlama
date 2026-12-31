@@ -48,7 +48,7 @@ export function MasaOneriPenceresi({ ben, kapat }: { ben: Kisi; kapat: () => voi
     >
       <div className="form" data-masa-oneri-formu>
         {/* Saha görevi formun başında, ek masraf onun içinde (muhabirin formundaki gibi: SahaKutusu). */}
-        <SahaKutusu acik={saha.acik} saha={saha.s} min={bugun()} degistir={(acik, s) => setSaha({ acik, s })}>
+        <SahaKutusu acik={saha.acik} saha={saha.s} ana={{ tur: masa, bicim: f.bicim }} min={bugun()} degistir={(acik, s) => setSaha({ acik, s })}>
           <MasrafKalemleri l={f.masraflar} gun={sahaGunSayisi(saha.s)} degistir={(masraflar) => setF({ ...f, masraflar })} />
         </SahaKutusu>
         <div className="satir">

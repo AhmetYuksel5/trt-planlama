@@ -91,7 +91,7 @@ import { aylikGorevAdi, gorevKodu, isKodlari, olayBaglantilari, olaylar } from "
 import { ayaDuser, yilinOlaylari } from "../yillik";
 import { BICIM_ADI, HAREKET_TURU_ADI, IS_DURUM_ADI, KANAL_ADI, KARAR_ADI, KISI_DURUM_ADI, PAKET_DURUM_ADI, PLAN_DURUM_ADI, TUR_ADI, faaliyetTuruAdi, kisiAr, oncelikAdi, sehirAdi, sehirListesi, sehirUlkesi } from "../etiketler";
 import { etiketUret, hatirlatmaKonusu, postaKonuCekirdegi } from "../eposta";
-import { cagriHatirlatmasiGonder, hatirlatmaAlicilari } from "../hatirlatmaGonder";
+import { cagriHatirlatmasiGonder, hatirlatmaAlicilari, hatirlatmaKisiSayisi } from "../hatirlatmaGonder";
 import { isKisinin, isListesi } from "../gorevler";
 import { haftaninDosyalari, haftaSonu, kararAlir } from "../haftalik";
 import { GERCEK } from "../kip";
@@ -2152,7 +2152,7 @@ const YAZMA: Record<string, Yurutucu> = {
     return form({
       baslik: "asTCagriHatirlat",
       dugme: "asGonder",
-      ozet: ilk ? `${hatirlatmaKonusu(ilk)} · ${hatirlatmaAlicilari(ilk).length}` : undefined,
+      ozet: ilk ? `${hatirlatmaKonusu(ilk)} · ${hatirlatmaKisiSayisi(ilk)}` : undefined,
       alanlar: [A.secim("haftaId", "asAHafta", haftalar.map((x) => ({ deger: x.id, ad: haftaAdi(x) }))), A.yazi("not", "asANot")],
       degerler: { haftaId, not: s(g.not, 2000) },
       calistir: async (v) => {

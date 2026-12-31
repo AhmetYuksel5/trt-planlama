@@ -2,7 +2,7 @@ import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { TransferKartlari } from "../../bilesenler/TransferKarti";
 import { SaatGirdisi, TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
-import { postaAdresi } from "../../girisKodu";
+import { muhabirAdresleri, muhabirlerinAdresleri } from "../../muhabirIletisim";
 import { ClipboardCopy, Inbox, Link2, Loader2, Mail, MailCheck, MailMinus, MailQuestion, MailX, Megaphone, Paperclip, Scissors, Smartphone, Upload } from "lucide-react";
 import { GeriBag } from "../../bilesenler/GeriBag";
 import { useState, type DragEvent } from "react";
@@ -52,7 +52,7 @@ export const panoya = async (metin: string, t: (k: Anahtar) => string) => {
 
 /** Outlook'a ";" ile, telefona "," ile; ikisi de çoğu istemcide geçiyor, Outlook'un alışkanlığı ";". */
 export const adresler = (v: ReturnType<typeof useVeri>, kimlikler: string[]) =>
-  kimlikler.map((id) => postaAdresi(kisiBul(v, id))).filter((a): a is string => !!a);
+  muhabirlerinAdresleri(kimlikler.map((id) => kisiBul(v, id)));
 
 /**
  * Giden e-postayı açan düğmeler; açmak çağrıyı da kaydediyor ki yanıtlar
@@ -148,7 +148,7 @@ export function AliciAlanlari({ kime, setKime, bcc, setBcc, kalici = true }: { k
         {aliciAcik && (
           <fieldset className="secim-grubu ara-ust-2">
             {liste.map((k) => (
-              <label key={k.id} className="secim-cip">
+              <label key={k.id} className="secim-cip" title={muhabirAdresleri(k).join(", ")}>
                 <input type="checkbox" checked={bcc.includes(k.id)} onChange={() => setBcc(bcc.includes(k.id) ? bcc.filter((x) => x !== k.id) : [...bcc, k.id])} />
                 {ad(k)}
                 {k.durum === "izinli" && <Rozet>{t("kdIzinli")}</Rozet>}
@@ -178,11 +178,11 @@ export function CagriListesi() {
   return (
     <fieldset className="secim-grubu ara-ust-2" data-cagri-listesi disabled={!yetkili}>
       {liste.map((k) => (
-        <label key={k.id} className="secim-cip">
+        <label key={k.id} className="secim-cip" title={muhabirAdresleri(k).join(", ")}>
           <input type="checkbox" checked={!disi.has(k.id)} onChange={() => degistir(k.id)} data-cagri-listesi-kisi={k.id} />
           {ad(k)}
           {k.durum === "izinli" && <Rozet>{t("kdIzinli")}</Rozet>}
-          {!postaAdresi(k) && <Rozet>{t("kcAdresYok")}</Rozet>}
+          {!muhabirAdresleri(k).length && <Rozet>{t("kcAdresYok")}</Rozet>}
         </label>
       ))}
     </fieldset>
@@ -190,7 +190,7 @@ export function CagriListesi() {
 }
 
 /** Gönderilecek e-postanın önizlemesi; gövde düzenlenebilir, giden metin her zaman Arapça. */
-export function EpostaOnizleme({ eposta, govde, setGovde }: { eposta: GidenEposta; govde: string; setGovde: (g: string) => void }) {
+export function EpostaOnizleme({ eposta, alici, govde, setGovde }: { eposta: GidenEposta; /** Muhabir sayısı: iki adresi olan bir kişi sayılır. */ alici: number; govde: string; setGovde: (g: string) => void }) {
   const { t } = useDil();
   return (
     <div className="eposta-kutu">
@@ -198,7 +198,7 @@ export function EpostaOnizleme({ eposta, govde, setGovde }: { eposta: GidenEpost
         <span>
           {t("kime")}: <bdi>{eposta.kime}</bdi>
         </span>
-        <span>· BCC: {t("aliciSayisi", { n: eposta.bcc.length })}</span>
+        <span>· BCC: {t("aliciSayisi", { n: alici })}</span>
         <span>
           · {t("konu")}: <Icerik>{eposta.konu}</Icerik>
         </span>
@@ -294,7 +294,7 @@ export function Cagri({ ben, tarih }: { ben: Kisi; tarih?: string }) {
               </label>
             </div>
             <AliciAlanlari kime={kime} setKime={setKime} bcc={bcc} setBcc={setBcc} />
-            <EpostaOnizleme eposta={eposta} govde={govde} setGovde={setGovde} />
+            <EpostaOnizleme eposta={eposta} alici={bcc.filter((id) => muhabirAdresleri(kisiBul(v, id)).length).length} govde={govde} setGovde={setGovde} />
             <GonderDugmeleri eposta={eposta} dosyaAdi={`cagri-${hedef}.eml`} once={kaydet} />
           </div>
         </Kart>
@@ -532,7 +532,7 @@ export function Yanitlar({ ben, cagriId }: { ben: Kisi; cagriId?: string }) {
   const haftalik = !!cagri && cagriTuru(cagri) === "haftalik";
   const hatirlatma: GidenEposta | undefined = cagri && {
     kime: cagri.kime,
-    bcc: vermeyen.map((s) => postaAdresi(s.kisi)).filter(Boolean),
+    bcc: muhabirlerinAdresleri(vermeyen.map((s) => s.kisi)),
     konu: `${metinAr("hatirlatmaOnEki")}: ${cagriKonusu(cagri.tarih, cagriTuru(cagri))}`,
     govde: haftalik
       ? metinAr("hatirlatmaHaftalik", { aralik: haftaAraligiAr(cagri.tarih), adres: cagri.kime })
@@ -706,7 +706,7 @@ export function KisaOneriFormu({
   return (
     <div className="form form-kutu ara-ust-2">
       {!takipte && (
-        <SahaKutusu acik={f.sahaGerekli} saha={f.saha ?? undefined} degistir={(acik, saha) => setF({ ...f, sahaGerekli: acik, saha })}>
+        <SahaKutusu acik={f.sahaGerekli} saha={f.saha ?? undefined} ana={f} degistir={(acik, saha) => setF({ ...f, sahaGerekli: acik, saha })}>
           <MasrafKalemleri l={f.masraflar ?? []} gun={sahaGunSayisi(f.saha)} degistir={(masraflar) => setF({ ...f, masraflar })} />
         </SahaKutusu>
       )}
