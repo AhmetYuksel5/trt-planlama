@@ -557,3 +557,16 @@ export const oneriGeriHedefleri = (d: Durum, o: Oneri): OneriGeriHedefi[] => {
  */
 export const oneriBekleyenGorevPaketi = (d: Pick<Durum, "paketler">, o: Oneri): Paket | undefined =>
   d.paketler.find((p) => p.oneriId === o.id && !p.planId && !!p.gorev && !p.masaTakibi && p.durum !== "iptal");
+
+/*
+ * Haftanın değerlendirilmemiş önerileri (kullanıcı: hiçbir haber gözden ve değerlendirmeden kaçmasın): gündeme, plana ya da
+ * göreve girmemiş, reddedilmemiş her öneri. Kutucuk sayıları, toplantıya götürme ve kesinleştirme uyarısı aynı listeden.
+ * Türü bilinmeyen öneri de bir kutuya düşer (haber), listede görünmeyen kalmaz.
+ */
+export const ONERI_BOLUMLERI: readonly Oneri["tur"][] = ["haber", "feature", "ekonomi", "program", "spor", "ozel"];
+export const oneriBolumu = (o: Pick<Oneri, "tur">): Oneri["tur"] => (ONERI_BOLUMLERI.includes(o.tur) ? o.tur : "haber");
+export const oneriDegerlendirilmedi = (d: Durum, o: Oneri): boolean =>
+  !oneriYeri(d, o) && (["yeni", "degerlendiriliyor", "sonra", "duzeltme"] as Oneri["durum"][]).includes(o.durum) && !oneriYapildi(d, o);
+export const haftaninBekleyenleri = (d: Durum, h: HaftalikPlan): Oneri[] => d.oneriler.filter((o) => haftaninOnerisi(o, h) && oneriDegerlendirilmedi(d, o));
+/** [tür, öneriler]; boş tür yok. */
+export const bolumBolum = (l: Oneri[]): [Oneri["tur"], Oneri[]][] => ONERI_BOLUMLERI.map((x): [Oneri["tur"], Oneri[]] => [x, l.filter((o) => oneriBolumu(o) === x)]).filter(([, y]) => y.length > 0);

@@ -21,8 +21,8 @@ const { chromium } = require(process.env.PW);
     await p.locator("[data-gozden-ac]").click(); await p.waitForTimeout(400);
     const ozet = await p.locator("[data-gozden-ozet]").innerText();
     const kutu = p.locator("[data-acik-reddet] input");
-    const kutuVar = (await kutu.count()) === 1 && (await kutu.isChecked());
-    if (!acikKabul) await kutu.uncheck();
+    const kutuVar = (await kutu.count()) === 1 && !(await kutu.isChecked()); // İşaretsiz gelir: bakılmamış öneri topluca reddedilmesin (kullanıcı).
+    if (acikKabul) await kutu.check();
     await p.locator("[data-gozden-kesinlestir]").click(); await p.waitForTimeout(500);
     const s = await p.evaluate(() => { const d = JSON.parse(localStorage.getItem("trt-planlama-v25")); return d.oneriler.find((o) => o.id === "o-acik-test").durum; });
     const ok = /haber Next Day'e geçecek/.test(ozet) && kutuVar && s === (acikKabul ? "reddedildi" : "yeni");

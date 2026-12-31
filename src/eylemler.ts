@@ -3278,7 +3278,7 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
  * öneri reddedilmiş sayılıyor. Muhabire bildirim ayrı düğmeyle (geri dönüş).
  */
 // `acikReddet`: gündeme hiç alınmamış haftalık öneriler reddedilsin mi; hayırsa açık kalır, sonraki haftaya ya da Next Day'e gidebilir.
-export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = true) => {
+export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = false) => {
   let d = getir();
   const ilk = haftaBul(d, haftaId);
   // Kararı verilmemiş paketsiz gelişme kabul sayılır (kararGerekir): plana geçsin, kesinleşmeyi beklemesin.

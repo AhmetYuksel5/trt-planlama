@@ -1,3 +1,4 @@
+import { useAdimDurumu } from "../../yol";
 import { ciktiDili, ciktiYonu } from "../../ornekDili";
 import { useTasarimDili } from "../../tasarimSecimi";
 import { ModernHaftalik } from "./Modern";
@@ -8,8 +9,8 @@ import { BicimliMetin } from "../../bilesenler/BicimliMetin";
 import { useSekmeAdi } from "../../sekmeAdi";
 import { PlanGonderDugmesi } from "../../bilesenler/PlanGonder";
 import { GeriBag } from "../../bilesenler/GeriBag";
-import { haftaninOnerisi, oneriAraligi, oneriYeri } from "../../oneriPlanlari";
-import { Filter, SpellCheck } from "lucide-react";
+import { ONERI_BOLUMLERI, bolumBolum, haftaninBekleyenleri, oneriBolumu, oneriDegerlendirilmedi, haftaninOnerisi, oneriAraligi } from "../../oneriPlanlari";
+import { SpellCheck } from "lucide-react";
 import { ImlaPenceresi, useImlaAcik } from "../../bilesenler/YzImla";
 import { ArrowDown, ArrowUp, BellRing, Binoculars, Check, CheckCheck, FilePen, Inbox, MailCheck, Megaphone, Pencil, Presentation, Printer, Send, Trash2, Undo2 } from "lucide-react";
 import { PlanTakipleri, takipOnerileri } from "../Takipler";
@@ -21,7 +22,7 @@ import { ozelPlanda } from "../../ozel";
 import { HareketGecmisi } from "../../bilesenler/Hareket";
 import { Bos, Icerik, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { aralikYaz, gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
-import { HAFTA_DURUM_ADI } from "../../etiketler";
+import { HAFTA_DURUM_ADI, TUR_ADI } from "../../etiketler";
 import {
   anaKonuKaydet,
   anaKonuSil,
@@ -34,7 +35,7 @@ import { etiketUret } from "../../eposta";
 import { gundemde, haftaGunleri, haftaSonu, haftaninDosyalari, kalemAdi, kararBekleyenler, nextDayeGider, teslimGunuSorulur, topluKabulAdaylari } from "../../haftalik";
 import { bugun } from "../../tarih";
 import { HaftaOzelBolumu, GunOzelIcerikleri, gunOzelYayinlari } from "../belge/HaftalikBelge";
-import { baslikBul, haftaDosyaSecenekleri, HAFTA_DURUMLARI, ozelIcerikMi, paketBicimi, sahaGorevi, useVeri, type AnaKonu, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
+import { getir, baslikBul, haftaDosyaSecenekleri, HAFTA_DURUMLARI, ozelIcerikMi, paketBicimi, sahaGorevi, useVeri, type AnaKonu, type Gorevlendirme, type HaftalikKalem, type HaftalikPlan, type Kisi, type Oneri } from "../../veri";
 import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { haftalikDuzenler, hareketDuzenleyebilir, kararVerebilir, planAdimiYapabilir, toplantiNotuGorur, yapabilir } from "../../yetki";
 import { AdimYetkilileri } from "../organizasyon/PlanYetkileri";
@@ -230,7 +231,11 @@ export default function HaftalikPlanEkrani({ ben, hafta }: { ben: Kisi; hafta: H
         dugmeler={
           <>
             {hafta.durum === "hazirlik" && planAdimiYapabilir(ben, "hfToplanti") && (
-              <button type="button" className="dugme dugme-yumusak" onClick={() => durumDegistir("toplantida", "bHaftalikToplantida")}>
+              <button type="button" className="dugme dugme-yumusak" onClick={() => {
+                  // Değerlendirilmemiş öneri varken sorulur: toplantıya bakılmadan gidilmesin (kullanıcı).
+                  const l = haftaninBekleyenleri(v, hafta);
+                  if (!l.length || confirm(t("degerlendirilmediOnay", { n: l.length, dagilim: bolumBolum(l).map(([x, y]) => `${t(TUR_ADI[x])} ${y.length}`).join(" · ") }))) durumDegistir("toplantida", "bHaftalikToplantida");
+                }}>
                 <Send size={16} className="yon" /> {t("haftalikToplantiyaGotur")}
               </button>
             )}
@@ -447,15 +452,31 @@ export function GelenOneriler({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }
   const [gorunum, setGorunum] = useOneriGorunumu(ben);
   const [pencere, setPencere] = useState<PencereDurumu>(null);
   // Gündeme ya da Next Day'e giren öneri de listede kalıyor (en sonda, notuyla): ne geldiği ve ne olduğu bir arada.
-  const sonda = (o: Oneri) => (oneriYeri(v, o) ? 2 : o.durum === "reddedildi" ? 1 : 0);
-  // Yalnız haber önerileri (kullanıcı: tasarımı bozmayan bir süzgeç simgesi); tercih bu ekranda, kayıtta değil.
-  const [yalnizHaber, setYalnizHaber] = useState(false);
-  const oneriler = v.oneriler
-    .filter((o) => haftaninOnerisi(o, hafta) && (!yalnizHaber || o.tur === "haber"))
-    .sort((a, b) => sonda(a) - sonda(b) || b.zaman.localeCompare(a.zaman));
-  const bekleyen = oneriler.filter((o) => !sonda(o)).length;
+  const sonda = (o: Oneri) => (oneriDegerlendirilmedi(v, o) ? 0 : o.durum === "reddedildi" ? 1 : 2);
+  const hepsi = v.oneriler.filter((o) => haftaninOnerisi(o, hafta)).sort((a, b) => sonda(a) - sonda(b) || b.zaman.localeCompare(a.zaman));
+  const say = (l: Oneri[]) => l.filter((o) => !sonda(o)).length;
+  const bekleyen = say(hepsi);
+  /*
+   * Tür tür (kullanıcı: öneriler bir bütün hâlinde değil bölümlere ayrılmış gelsin): haftalığın haberi ile Stok'un ve
+   * masaların teklifleri tek listede karışıyordu. Haberle açılır; bekleyen haber yoksa
+   * bekleyeni olan ilk türle. Türü bilinmeyen de haberde: kutusuz öneri kalmaz (kullanıcı: hiçbiri gözden kaçmasın).
+   */
+  const turler = ONERI_BOLUMLERI.filter((x) => x !== "ozel" || hepsi.some((o) => oneriBolumu(o) === x));
+  const [secilen, setSecilen] = useAdimDurumu<Oneri["tur"]>(`hafta-oneri-turu:${hafta.id}`, () => bolumBolum(hepsi.filter((o) => !sonda(o)))[0]?.[0] ?? "haber");
+  const bolum = turler.includes(secilen) ? secilen : "haber";
+  const oneriler = hepsi.filter((o) => oneriBolumu(o) === bolum);
   return (
     <Bolum no="★" baslik={t("buHaftayaGelenOneriler")} ek={t("bekleyenSayisi", { n: bekleyen })}>
+      <div className="oneri-turleri ara-ust-2" role="tablist" aria-label={t("tur")}>
+        {turler.map((x) => {
+          const n = say(hepsi.filter((o) => oneriBolumu(o) === x));
+          return (
+            <button key={x} type="button" role="tab" aria-selected={x === bolum} className={x === bolum ? "secili" : ""} onClick={() => setSecilen(x)} data-hf-oneri-turu={x}>
+              {t(TUR_ADI[x])} <em className={n ? "" : "sifir"}>{n}</em>
+            </button>
+          );
+        })}
+      </div>
       {elle ? (
         <div className="ara-ust-2">
           <ElleOneriFormu
@@ -465,6 +486,9 @@ export function GelenOneriler({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }
             kapat={() => setElle(false)}
             kaydet={(id, hemen) => {
               setElle(false);
+              // Girilen öneri kendi türünün kutusunda görünsün.
+              const o = getir().oneriler.find((x) => x.id === id);
+              if (o) setSecilen(oneriBolumu(o));
               if (hemen) setPencere({ id, mod: "ekle" });
             }}
           />
@@ -473,17 +497,6 @@ export function GelenOneriler({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan }
         <div className="oneri-arac ara-ust-2 ara-alt-2">
           {yapabilir(ben, "oneriGonder") && <EkleDugmesi metin={t("oneriEkle")} onClick={() => setElle(true)} />}
           <span className="bosluk-esnek" />
-          <button
-            type="button"
-            className={`ikon-dugme${yalnizHaber ? " acik" : ""}`}
-            aria-pressed={yalnizHaber}
-            onClick={() => setYalnizHaber(!yalnizHaber)}
-            title={t("hfYalnizHaber")}
-            aria-label={t("hfYalnizHaber")}
-            data-hf-yalniz-haber
-          >
-            <Filter size={16} />
-          </button>
           <GorunumSecici deger={gorunum} degistir={setGorunum} />
         </div>
       )}

@@ -1,3 +1,5 @@
+import { bolumBolum, haftaninBekleyenleri } from "../../oneriPlanlari";
+import { TUR_ADI } from "../../etiketler";
 import { postaliyiBirakir } from "./Takdir";
 import { Check, ClipboardCopy } from "lucide-react";
 import { useState } from "react";
@@ -30,7 +32,9 @@ export function GozdenGecirme({ ben, hafta, kapat, stok, bitti }: { ben: Kisi; h
   // Pencere açıkken kayıt değişebiliyor (karar burada da değişiyor): haftanın taze hali.
   const h = v.haftalik.find((x) => x.id === hafta.id) ?? hafta;
   const oz = kesinlesmeOzeti(v, h, !!stok);
-  const [acikReddet, setAcikReddet] = useState(true);
+  const [acikReddet, setAcikReddet] = useState(false);
+  // Bakılmamış öneri adıyla görünür, kendiliğinden reddedilmez (kullanıcı: hiçbir haber değerlendirmeden kaçmasın).
+  const bakilmamis = stok ? [] : bolumBolum(haftaninBekleyenleri(v, h));
   const gundem = h.kalemler.filter((k) => gundemde(k) && !k.tarih === !!stok);
   const gunsuz = new Set(stok ? gunsuzHaberler(h).map((k) => k.id) : []);
   // Planlamacının program/ekonomi/spor işinde görev kesinleşmede gidiyor: muhabir ve teslim günü olmalı.
@@ -145,6 +149,29 @@ export function GozdenGecirme({ ben, hafta, kapat, stok, bitti }: { ben: Kisi; h
               <GozdenSatiri key={x.id} ben={ben} hafta={h} kalem={x} gunsuz={false} />
             ))}
           </ul>
+        </section>
+      )}
+      {bakilmamis.length > 0 && (
+        <section className="gozden-grup" data-gozden-oneriler>
+          <h3 className="uyari-yazi">
+            {t("degerlendirilmemisler")} · {bakilmamis.reduce((n, [, l]) => n + l.length, 0)}
+          </h3>
+          {bakilmamis.map(([x, l]) => (
+            <div key={x} data-gozden-oneri-turu={x}>
+              <b>
+                {t(TUR_ADI[x])} · {l.length}
+              </b>
+              <ul className="liste">
+                {l.map((o) => (
+                  <li key={o.id}>
+                    <a href={`#/oneriler/${o.id}`} data-gozden-oneri={o.id}>
+                      <Icerik blok>{o.paketBasligi || o.haberBasligi}</Icerik>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
       )}
       {oz.acik > 0 && (

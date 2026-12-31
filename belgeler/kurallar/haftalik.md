@@ -504,8 +504,8 @@
   göre gruplu, notları ve koşuluyla; karar burada da değişir (yeni şartlı
   kabul kalemin kartından); özet satırı (`kesinlesmeOzeti`: Next Day'e
   geçecek haber, açılacak paket, şartlı, reddedilecek öneri); "Tutanağı
-  kopyala" düz metin; gündeme alınmamış açık haftalık öneri varsa işaretli
-  kutu, kaldırılırsa açık kalır (`haftalikKesinlestir(…, acikReddet)`);
+  kopyala" düz metin; gündeme alınmamış açık haftalık öneri varsa bir
+  kutu, işaretsiz gelir ve işaretlenmezse açık kalır (`haftalikKesinlestir(…, acikReddet)`);
   "Planı kesinleştir" en altta. Weekly yalnız günü olan kalemleri kesinleştirir
   (günsüzler Stok sayfasında, stok-paket.md "Stok toplantısı"); stok teklifi
   (haber dışı, günsüz) Weekly'nin kesinleşmesinde açık kalır. Kesinleşince toplantıda reddedilen kalem
@@ -652,8 +652,13 @@
   bitisTarih) kalkar, `hafta`sı `teklifHaftasi` olur: Next Day adaylarından çıkar, o haftanın Stok
   tablosunda. Haftası geçen günsüz teklif de yukarıdaki gibi devreder (günü haftanın son günü sayılır).
   Test `testler/feature-stoga.cjs`.
-- Gelen önerilerde "Yalnız haber önerileri" süzgeci (`data-hf-yalniz-haber`, süzgeç
-  simgesi, görünüm seçicinin yanında; basılıyken vurgulu). Tercih ekranda, kayıtta değil.
+- "Bu haftaya gelen öneriler" tür tür (kullanıcı: bütün hâlinde değil, bölümlere ayrılmış): başta Haber, Feature,
+  Ekonomi, Program, Spor kutucukları (`data-hf-oneri-turu`, bekleyen sayısıyla), yalnız seçilenin önerileri. Haberle
+  açılır, bekleyen haber yoksa bekleyeni olan ilk tür; seçim adımda (`useAdimDurumu`). Başlıktaki sayı hepsinin.
+  Hiçbiri gözden ve değerlendirmeden kaçmaz (kullanıcı; `oneriPlanlari.ts → haftaninBekleyenleri`): bekleyen sayısı
+  her kutuda kırmızı, türü bilinmeyen Haber'de, görevlendirilmiş iş bekleyen sayılmaz; toplantıya götürürken tür tür
+  sayısıyla sorulur; kesinleştirme penceresinde adlarıyla listelenir ve toplu ret kutusu işaretsiz gelir. Elle girilen
+  öneri kendi türünü açar. Haber dışındakiler aynı anda Stok'un tablosunda; bir güne konunca oradan çıkar.
 
 - "Bu haftanın planı" şeridinde kalem tek satır, sağdan sola, uzunsa "…" ile
   kısalır (`.hafta li span` min-width 0, gün sütunu overflow hidden); tam metin `title`'da. Uzun başlık

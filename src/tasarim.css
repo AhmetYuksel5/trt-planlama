@@ -1828,6 +1828,16 @@ small.ince { display: block; font-weight: 500; font-size: var(--punto-mini); }
 
 /* --- Öneri kartları (plan ekranlarında gelen öneriler) --- */
 
+/* Haftaya gelen önerilerin tür kutucukları (haftalik/Plan.tsx → GelenOneriler): ad ve bekleyen sayısı. */
+.oneri-turleri { display: flex; flex-wrap: wrap; gap: var(--ara-2); }
+.oneri-turleri > button { display: inline-flex; align-items: center; gap: var(--ara-2); min-height: 40px; padding: 0 var(--ara-3); border: 1px solid var(--cizgi); border-radius: var(--yaricap-kart); background: var(--yuzey); color: var(--murekkep); font: inherit; font-weight: 600; cursor: pointer; }
+.oneri-turleri > button:hover { border-color: var(--silik); }
+.oneri-turleri > button.secili { border-color: var(--vurgu); background: var(--vurgu-sis); color: var(--vurgu); }
+.oneri-turleri em { min-width: 22px; padding: 0 6px; border-radius: var(--yaricap-hap); background: var(--yuzey-2); font-style: normal; font-size: var(--punto-kucuk); text-align: center; font-variant-numeric: tabular-nums; }
+/* Bekleyen sayısı her kutuda kırmızı: seçili olmayan türdeki öneri gözden kaçmasın (kullanıcı). */
+.oneri-turleri em:not(.sifir) { background: var(--kotu); color: #fff; }
+.oneri-turleri em.sifir { background: none; color: var(--silik); }
+@media (max-width: 760px) { .oneri-turleri > button { min-height: 44px; flex: 1 1 auto; justify-content: center; } }
 .oneri-arac { display: flex; align-items: center; gap: var(--ara-2); flex-wrap: wrap; }
 .gorunum-secici { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--yaricap); background: var(--yuzey-2); }
 .gorunum-secici .dugme { color: var(--sonuk); }
