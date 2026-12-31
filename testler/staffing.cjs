@@ -16,7 +16,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await p.evaluate((d) => { localStorage.setItem("trt-planlama-oturum", "pl2"); localStorage.setItem("trt-planlama-dil", d); }, dil);
     await p.goto("about:blank");
     await p.goto(B + "#/nextday/nd-yarin");
-    await p.waitForTimeout(800);
+    // Makine doluyken açılış 0,8 saniyeyi geçiyor: şerit gelene dek beklenir.
+    await p.locator("[data-staffing-seridi]").first().waitFor({ timeout: 8000 }).catch(() => {});
     ok((await p.locator("[data-staffing-seridi]").count()) === 1, `${dil}: yarının planında staffing şeridi`);
     // Postası olmayan eski demo kaydı (özellikten önce kurulmuş): açılış işi postayı ekliyor.
     await p.evaluate(() => {
