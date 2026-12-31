@@ -59,13 +59,13 @@ jobs:
           ARA: ${{ github.event.inputs.ara }}
           TARA: ${{ github.event.inputs.uygula == 'oku-tara' && '1' || '' }}
           DENETIM_EK: ${{ github.event.inputs.uygula == 'denetim-oneri' && 'oneriler,gelismeler,hareketler,planBasliklari' || github.event.inputs.uygula == 'denetim-plan' && 'planBasliklari,basliklar,gelismeler,haftalik,hareketler' || '' }}
-          DENETIM_YALNIZ: ${{ github.event.inputs.uygula == 'denetim-cagri' && 'cagrilar' || github.event.inputs.uygula == 'denetim-plan' && 'planlar' || '' }}
+          DENETIM_YALNIZ: ${{ github.event.inputs.uygula == 'denetim-cagri' && 'cagrilar' || github.event.inputs.uygula == 'denetim-plan' && 'planlar' || github.event.inputs.uygula == 'denetim-hafta' && 'paketler,oneriler,haftalik,masaSorulari' || '' }}
         run: |
           case "$UYGULA" in
             tani|tani2|tani3) node ".github/kurtarma/$UYGULA.mjs" ;;
             kasa|kasa-evet) node .github/kurtarma/kasa.mjs ;;
             oku|oku-tara) node .github/kurtarma/oku.mjs ;;
-            denetim|denetim-oneri|denetim-cagri|denetim-plan) node .github/kurtarma/denetim.mjs ;;
+            denetim|denetim-oneri|denetim-cagri|denetim-plan|denetim-hafta) node .github/kurtarma/denetim.mjs ;;
             onar-28aralik|onar-28aralik-evet) node .github/kurtarma/onar-28aralik.mjs ;;
             bayat) node .github/kurtarma/bayat.mjs ;;
             gunsuz) PAKET=pmwvujct9r0ol node .github/kurtarma/gunsuz.mjs ;;
