@@ -23,9 +23,9 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const o = d.oneriler.find((x) => x.muhabirId && ["yeni", "degerlendiriliyor"].includes(x.durum) && !x.takipTuru);
     const z = new Date().toISOString();
     const oneri = (id, tur, ad) => ({ ...o, id, tur, durum: "degerlendiriliyor", bicim: "pkg", haberBasligi: ad, paketBasligi: ad, gelisme: "نص", hedefTarih: h.baslangic, bitisTarih: undefined, haftaGunu: undefined, planId: undefined, paketId: undefined, baslikId: undefined, planTarihi: undefined, arsiv: undefined, saha: undefined, talimatVeren: undefined, zaman: z });
-    d.oneriler.push(oneri("hm-spor", "spor", "تقرير رياضي"), oneri("hm-eko", "ekonomi", "تقرير اقتصادي"), oneri("hm-kalem", "spor", "تقرير في الأجندة"), oneri("hm-stok", "spor", "تقرير للمخزون"));
+    d.oneriler.push(oneri("hm-spor", "spor", "تقرير رياضي"), oneri("hm-eko", "ekonomi", "تقرير اقتصادي"), oneri("hm-prg", "program", "تقرير برامجي"), oneri("hm-kalem", "spor", "تقرير في الأجندة"), oneri("hm-stok", "spor", "تقرير للمخزون"));
     const soru = (id, birim) => ({ id: "ms-" + id, oneriId: id, birim, soran: "pl1", zaman: z, cevap: { kabul: true, kisiId: "sp1", zaman: z } });
-    d.masaSorulari = [...(d.masaSorulari ?? []), soru("hm-spor", "spor"), soru("hm-eko", "ekonomi"), soru("hm-kalem", "spor"), soru("hm-stok", "spor")];
+    d.masaSorulari = [...(d.masaSorulari ?? []), soru("hm-spor", "spor"), soru("hm-eko", "ekonomi"), soru("hm-prg", "program"), soru("hm-kalem", "spor"), soru("hm-stok", "spor")];
     h.kalemler = [{ id: "hmk", tarih: h.baslangic, oneriId: "hm-kalem", metin: "", paketBasligi: "تقرير في الأجندة", yer: "أنقرة", tur: "spor", bicimler: ["pkg"], muhabirler: [o.muhabirId], karar: "bekliyor" }];
     // Günün Next Day planı hazır: kesinleşince gelişme oraya geçer.
     const ornek = d.planlar[0];
@@ -46,7 +46,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     await p.click("[data-oneri-gorev-formu] [data-oneri-gorevlendir]");
     await p.waitForTimeout(500);
   };
-  for (const id of ["hm-spor", "hm-eko", "hm-kalem"]) await gorevlendir(id);
+  for (const id of ["hm-spor", "hm-eko", "hm-prg", "hm-kalem"]) await gorevlendir(id);
   await gorevlendir("hm-stok", "");
   let d = await oku();
   const pk = (id) => d.paketler.filter((x) => x.oneriId === id);
@@ -60,6 +60,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   const sporYazi = await kart("spor").innerText();
   ok(sporYazi.includes("تقرير رياضي") && sporYazi.includes("تقرير في الأجندة") && !sporYazi.includes("تقرير اقتصادي"), "Spor'da görevli paket ve masanın kalemi");
   ok((await kart("ekonomi").innerText()).includes("تقرير اقتصادي"), "Ekonomi'de kendi paketi");
+  // Programlar masasının paketi de (kullanıcı: üç masaya görev verildi, haftalıkta yalnız biri göründü).
+  ok((await kart("program").count()) === 1 && (await kart("program").innerText()).includes("تقرير برامجي") && (await kart("program").locator("[data-dosya-gelismeler]").count()) === 1, "Programlar kartında kendi paketi");
   ok((await kart("spor").locator("[data-hafta-masa-paketi]", { hasText: "تقرير في الأجندة" }).count()) === 0, "kalemi olan paket iki kez yazılmaz");
   if (process.env.EKRAN) { await kart("ekonomi").scrollIntoViewIfNeeded(); await p.screenshot({ path: `${process.env.EKRAN}/hm-plan.png` }); }
 
@@ -92,6 +94,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     const yazi = await bolum.innerText();
     ok(yazi.includes("تقرير رياضي") && yazi.includes("تقرير في الأجندة"), `${y}: Spor başlığı altında`);
     ok((await p.locator('.cikti:visible [data-hafta-masa="ekonomi"]').first().innerText()).includes("تقرير اقتصادي"), `${y}: Ekonomi başlığı altında`);
+    ok((await p.locator('.cikti:visible [data-hafta-masa="program"]').first().innerText()).includes("تقرير برامجي"), `${y}: Programlar başlığı altında`);
     if (process.env.EKRAN && y === "cikti") { await bolum.scrollIntoViewIfNeeded(); await p.screenshot({ path: `${process.env.EKRAN}/hm-cikti.png` }); }
   }
 

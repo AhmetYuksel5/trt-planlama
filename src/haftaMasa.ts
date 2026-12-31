@@ -3,7 +3,7 @@ import { HAFTA_MASALARI, dosyaMasasi, masaDosyaId, masada, type HaftaMasasi } fr
 import type { BirimId, Durum, HaftalikPlan, Paket } from "./veri";
 
 /*
- * Haftalığın gün gündeminde Ekonomi ve Spor başlıkları (kullanıcı: birim görüşünden sonra görevlendirilen paket ne
+ * Haftalığın gün gündeminde Ekonomi, Spor ve Programlar başlıkları (kullanıcı: birim görüşünden sonra görevlendirilen paket ne
  * Stok'ta ne haftalıkta görünüyordu; gün gün gündemde kendi başlığının altında dursun, muhabirlerin o gün ne yaptığı
  * bilinsin). Paketler saklanmaz: teslim günü o güne düşenler kayıttan okunur, takibi masada kalır.
  */
@@ -25,13 +25,13 @@ export const gunMasaPaketleri = (d: Pick<Durum, "paketler" | "haftalik">, h: Pic
   );
 };
 
-/** Dosya kartının görevli paketleri: yalnız Ekonomi ve Spor'un dosyasında. */
+/** Dosya kartının görevli paketleri: yalnız masaların dosyasında. */
 export const dosyaGorevPaketleri = (d: Pick<Durum, "paketler" | "haftalik">, h: Pick<HaftalikPlan, "kalemler">, tarih: string, baslikId: string): Paket[] => {
   const m = dosyaMasasi(baslikId);
   return m ? gunMasaPaketleri(d, h, tarih, m) : [];
 };
 
-/** Günün dosyaları: görevli paketi olan masanın dosyası da girer, Ekonomi ve Spor öbür dosyalardan sonra. */
+/** Günün dosyaları: görevli paketi olan masanın dosyası da girer, masalar öbür dosyalardan sonra. */
 export const masaDosyalariylaSirala = (d: Pick<Durum, "paketler" | "haftalik">, h: Pick<HaftalikPlan, "kalemler">, tarih: string, idler: string[]): string[] => [
   ...idler.filter((x) => !dosyaMasasi(x)),
   ...HAFTA_MASALARI.filter((m) => idler.includes(masaDosyaId(m)) || gunMasaPaketleri(d, h, tarih, m).length > 0).map(masaDosyaId),

@@ -594,28 +594,31 @@
   (`HaftalikBelge.tsx → Dosyalar`). Belgede boş alan
   (yer, konu, not) satır kaplamaz; "Düzenle" penceresinden girilir.
 
-## Gün gündeminde Ekonomi ve Spor başlıkları
+## Gün gündeminde Ekonomi, Spor ve Programlar başlıkları
 
-- Ekonomi ve Spor gün gün gündemde hazır iki dosya (`masaDosyasi.ts`, kimlik `masa-ekonomi`, `masa-spor`; kullanıcı:
+- Ekonomi, Spor ve Programlar gün gün gündemde hazır dosya (`masaDosyasi.ts`, kimlik `masa-ekonomi`, `masa-spor`,
+  `masa-program`; kullanıcı:
   paketin yanında gelişme ve muhabir de olsun): öbür dosyaların kartı, belge bölümü, çıktısı ve Modern kartı aynen
   (gelişmeler, takip edecek muhabirler, paketler, canlı, nafize, Teams, Schedule). Başlık havuzunda kaydı yok, adını
   `baslikBul` verir: başlık adı okuyan kod havuzda doğrudan aramaz. Öbür dosyalardan sonra, متابعات'tan önce;
   adı, sırası değişmez, başka başlığa katılmaz. Dosya seçiminde her zaman var (`haftaDosyaSecenekleri`), boş gün
   "Kalem ekle"den açılır.
-- Dosyasız Ekonomi/Spor kalemi kendi masasının dosyasına düşer (`masaDosyalariniIsle`: kayıt okunurken ve yazılırken;
+- Dosyasız Ekonomi/Spor/Program kalemi kendi masasının dosyasına düşer (`masaDosyalariniIsle`: kayıt okunurken ve yazılırken;
   eski kalem ayrıca yazılmaz); dosyası seçilmiş kalem dosyasında kalır. Buradaki gelişme haberdir: hafta kesinleşince
-  Next Day'e الاقتصاد / الرياضة başlığıyla, muhabiriyle geçer. Buradan açılan PKG'nin masası hazır gelir.
+  Next Day'e الاقتصاد / الرياضة / البرامج başlığıyla, muhabiriyle geçer. Buradan açılan PKG'nin masası hazır gelir.
 - Birim görüşünden sonra görevlendirilen paket (`oneriGorevlendir`, masanın takibinde) teslim gününde bu dosyanın
   paketlerinde, muhabiri dosyanın muhabir kutusunda (kullanıcı: ne Stok'ta ne haftalıkta görünüyordu). Saklanmaz
   (`haftaMasa.ts → gunMasaPaketleri`): onaylı, üretimde ya da biten, teslimi o gün; Next Day planına girmiş ve haftanın
   kaleminde olan ikinci kez yazılmaz. AP'nin kartında yalnız bu paketler; Serbest'in
-  günün bloğunda paketler ve muhabirleri (`GunMasa.tsx → MasaMuhabirleri`). Programlar yok. Takip masada.
+  günün bloğunda paketler ve muhabirleri (`GunMasa.tsx → MasaMuhabirleri`). Programlar
+  masasının paketi de girer (kullanıcı: üç masaya görev verildi, haftalıkta yalnız Spor'unki göründü). Takip masada.
 - Gündemdeki öneriye görev verilince paket kaleme bağlanır (`haftalikKalemId`), karar bekleyen kalem kabul olur:
   kesinleşince ikinci paket açılmaz. Bağsız eski görev paketi de kesinleşmede kalemin paketi sayılır
   (`goreviKalemeBagla`). Test `testler/haftalik-masa.cjs`.
 
 ## Stok ve programlar Weekly'de yok, yalnız haber süzgeci
 
+- Günü belli, görevlendirilmiş program paketi gün gündemindedir (yukarıda); aşağıdaki günsüz teklifler ve planlaması içindir.
 - Stok ve programların planlaması Weekly'de yok (kullanıcı: o süreç tamamen Stok sayfasından yürür):
   plan ekranında, belgede, çıktıda ve toplantıda "Stok ve programlar" bölümü yok; kalem formunda ve
   "Gündeme ekle"de "Stok ve programlar" seçeneği yalnız Stok sayfasından açılınca (ya da eski günsüz

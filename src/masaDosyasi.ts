@@ -2,16 +2,18 @@ import { ciktiDili } from "./ornekDili";
 import type { Baslik, Durum, HaftalikPlan } from "./veri";
 
 /*
- * Haftalığın gün gündeminde Ekonomi ve Spor hazır iki dosya (kullanıcı: orada da gelişme ve muhabir olsun): kimliği
+ * Haftalığın gün gündeminde Ekonomi, Spor ve Programlar hazır dosya (kullanıcı: orada da gelişme ve muhabir olsun; Programlar
+ * dışarıda kalınca görevlendirilen paketlerden yalnız biri haftalıkta göründü): kimliği
  * sabit, başlık havuzunda kaydı yok (veri.ts → baslikBul adını buradan verir). Gelişme, muhabir, canlı ve paket öbür
  * dosyalardaki kayıtla (kalem ve HaftaDosyasi), ayrı bir yol açılmadan.
  */
-export const HAFTA_MASALARI = ["ekonomi", "spor"] as const;
+export const HAFTA_MASALARI = ["ekonomi", "spor", "program"] as const;
 export type HaftaMasasi = (typeof HAFTA_MASALARI)[number];
 
 const AD: Record<HaftaMasasi, Record<"ar" | "tr" | "en", string>> = {
   ekonomi: { ar: "الاقتصاد", tr: "Ekonomi", en: "Economy" },
   spor: { ar: "الرياضة", tr: "Spor", en: "Sports" },
+  program: { ar: "البرامج", tr: "Programlar", en: "Programs" },
 };
 export const masada = (x: string | undefined): HaftaMasasi | undefined => HAFTA_MASALARI.find((m) => m === x);
 export const masaDosyaId = (m: HaftaMasasi) => `masa-${m}`;
@@ -23,7 +25,7 @@ export const masaDosyasi = (id: string | undefined): Baslik | undefined => {
 };
 
 /*
- * Dosyasız Ekonomi/Spor kalemi masasının dosyasında; masanın dosyasındaki kalemin masası değişince dosyası da. Kayda
+ * Dosyasız masa kalemi masasının dosyasında; masanın dosyasındaki kalemin masası değişince dosyası da. Kayda
  * her girişte ve yazışta uygulanır (veri.ts): eski kalem tek tek yazılmadan yerini bulur. Günsüz kalem (Stok) ve dosyası
  * seçilmiş kalem olduğu gibi. Aynı hafta için aynı nesne döner, yoksa her görüntüde bütün haftalar değişmiş sayılırdı.
  */
