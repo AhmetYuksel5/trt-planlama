@@ -3,10 +3,10 @@ import { Loader2, RefreshCw, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { useDil } from "../../dil";
-import { ekipPostadanYaz } from "../../eylemler";
+import { ekipPostadanYaz, staffingSecimKaydet } from "../../eylemler";
 import { kartLatinAdi } from "../../postaKisileri";
 import { arapcaAdlariTamamla } from "../../arapcaAd";
-import { kayitlardanOneriler, kayitlariBirlestir, rotaKayitlari, rotaKimligi, staffingCoz, staffingPostasi, sunucuKayitlari, type StaffingOnerisi } from "../../staffing";
+import { kayitlardanOneriler, kayitlariBirlestir, rotaKayitlari, rotaKimligi, satirAnahtari, satirSecimi, staffingCoz, staffingPostasi, sunucuKayitlari, yazilacakUye, type StaffingOnerisi } from "../../staffing";
 import { vardiyaYaz } from "../../tarih";
 import { useVeri, type Kisi, type NextDayPlan } from "../../veri";
 import { ekipAdayi, ekipGorevAdi, ekipGorevListesi } from "../../yapi";
@@ -124,10 +124,16 @@ function StaffingPenceresi({ ben, plan, mesajId, rota, oneriler, kapat }: { ben:
    * değişince (ekip güncellenince, rota yeniden okununca) sıra kayıyor, seçim başka ada geçiyor ve o yanlış çift
    * (ad → başka kişi) öğreniliyordu (kullanıcı: isimler doğru eşleşmiyordu). Değişmeyen satır sistemin bulduğunu gösterir.
    */
-  const anahtar = (o: StaffingOnerisi) => `${o.gorev}|${o.ad}|${o.saat ?? ""}|${o.unvan}`;
-  const [degisen, setDegisen] = useState<Record<string, { kisi?: string; secili: boolean }>>({});
-  const kisi = oneriler.map((o) => (anahtar(o) in degisen ? degisen[anahtar(o)].kisi : o.kisiId));
-  const secili = oneriler.map((o) => (anahtar(o) in degisen ? degisen[anahtar(o)].secili : !!o.kisiId));
+  const anahtar = satirAnahtari;
+  // Seçim pencerede değil planda durur (kullanıcı: aynı gün yeniden çekince başa dönüyordu).
+  const secimler = oneriler.map((o) => satirSecimi(plan.staffingSecim, o, oneriler));
+  const sec = (i: number, g: { kisi?: string; secili: boolean }) => {
+    const { yazilan } = secimler[i] ?? {};
+    staffingSecimKaydet(ben, plan.id, { id: anahtar(oneriler[i]), ...(g.kisi && { kisi: g.kisi }), secili: g.secili, ...(yazilan && { yazilan }) });
+  };
+  const kisi = oneriler.map((o, i) => (secimler[i] ? secimler[i].kisi : o.kisiId));
+  const secili = oneriler.map((o, i) => (secimler[i] ? secimler[i].secili : !!o.kisiId));
+  const uyeler = oneriler.map((o, i) => (kisi[i] ? yazilacakUye(plan.ekip, o, kisi[i]!, secimler[i]) : undefined));
   const secenekler = useMemo(
     () => v.kisiler.filter((k) => !k.pasif && k.birim !== "muhabir").sort((a, b) => ad(a).localeCompare(ad(b))),
     [v.kisiler, ad],
@@ -151,7 +157,7 @@ function StaffingPenceresi({ ben, plan, mesajId, rota, oneriler, kapat }: { ben:
     const sirali = [...uyan.filter((k) => o.adaylar.includes(k.id)), ...uyan.filter((k) => !o.adaylar.includes(k.id))];
     return hepsi ? [...sirali, ...herkes.filter((k) => !sirali.includes(k))] : sirali;
   };
-  const yazilacak = oneriler.flatMap((o, i) => (secili[i] && kisi[i] ? [{ kisiId: kisi[i]!, gorev: o.gorev, vardiya: o.vardiya }] : []));
+  const yazilacak = oneriler.flatMap((_, i) => (secili[i] && uyeler[i] ? [uyeler[i]!] : []));
   // Elle seçilen ya da değiştirilen kişi öğrenilir; sistemin kendi bulduğu öğrenilmez (kural değişirse eskisi takılı kalmasın).
   // İşaretli her satırın seçimi kaydedilir (kullanıcı: yaptığım seçenekleri kaydet, bir dahakine kayıtlı çıkart);
   // sistemin bulup kişinin onayladığı da.
@@ -162,6 +168,7 @@ function StaffingPenceresi({ ben, plan, mesajId, rota, oneriler, kapat }: { ben:
   ];
 
   const yaz = () => {
+    const yazilanlar = oneriler.flatMap((o, i) => (secili[i] && kisi[i] ? [{ id: anahtar(o), kisi: kisi[i]!, secili: true, yazilan: { kisi: kisi[i]!, vardiya: o.vardiya } }] : []));
     const adlar = oneriler.flatMap((o, i) => (secili[i] && kisi[i] ? [{ ad: o.ad, kisiId: kisi[i]! }] : []));
     // Latin adı yazılacak kişiler (yazmadan önce): ardından Arapça tam ad yapay zekadan.
     const arapca = adlar.flatMap((x) => {
@@ -169,7 +176,7 @@ function StaffingPenceresi({ ben, plan, mesajId, rota, oneriler, kapat }: { ben:
       const l = k && kartLatinAdi(k, x.ad);
       return l && k ? [{ kisiId: k.id, latin: l, kisa: typeof k.ad === "string" ? k.ad : k.ad.ar }] : [];
     });
-    if (ekipPostadanYaz(ben, plan.id, mesajId, yazilacak, ogren, adlar)) bildir(t("stYazildi", { n: yazilacak.length }));
+    if (ekipPostadanYaz(ben, plan.id, mesajId, yazilacak, ogren, adlar, yazilanlar)) bildir(t("stYazildi", { n: yazilacak.length }));
     if (arapca.length) void arapcaAdlariTamamla(ben, arapca);
     kapat();
   };
@@ -202,8 +209,8 @@ function StaffingPenceresi({ ben, plan, mesajId, rota, oneriler, kapat }: { ben:
             {oneriler.map((o, i) =>
               o.gorev !== g ? null : (
                 <div key={i} className="staffing-satir" data-staffing-satir={i} data-eslesti={o.kisiId ? "1" : "0"} data-ogrenildi={o.ogrenildi ? "1" : undefined}>
-                  <input type="checkbox" checked={secili[i]} disabled={!kisi[i]} aria-label={o.ad} onChange={(e) => setDegisen((d) => ({ ...d, [anahtar(o)]: { kisi: kisi[i], secili: e.target.checked } }))} />
-                  <span className="staffing-saat">{vardiyaYaz(o.vardiya)}</span>
+                  <input type="checkbox" checked={secili[i]} disabled={!kisi[i]} aria-label={o.ad} onChange={(e) => sec(i, { kisi: kisi[i], secili: e.target.checked })} />
+                  <span className="staffing-saat">{vardiyaYaz(uyeler[i]?.vardiya || o.vardiya)}</span>
                   <span className="staffing-posta">
                     <bdi>{o.ad}</bdi>
                     <small className="sonuk">{o.unvan}</small>
@@ -218,7 +225,7 @@ function StaffingPenceresi({ ben, plan, mesajId, rota, oneriler, kapat }: { ben:
                         return;
                       }
                       const id = e.target.value || undefined;
-                      setDegisen((d) => ({ ...d, [anahtar(o)]: { kisi: id, secili: !!id } }));
+                      sec(i, { kisi: id, secili: !!id });
                     }}
                   >
                     <option value="">{o.kisiId ? t("stKisiSec") : t("stBulunamadi")}</option>

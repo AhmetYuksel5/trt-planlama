@@ -73,6 +73,60 @@ const SAHTE = () => {
   await p.keyboard.press("Escape");
   await p.waitForTimeout(300);
 
+  // 3b. Ayarlanan personel aynı gün başa dönmez (kullanıcı): işareti kaldırılan ve elle seçilen, pencere kapanıp yeniden çekilince aynen.
+  await p.evaluate((l) => localStorage.setItem("test-rota", JSON.stringify({ a: l[0][1], b: l[1][1] })), adlar);
+  const cek = async () => { await p.click("[data-rota-cek]"); await p.waitForTimeout(600); };
+  const yazdir = async () => { await p.click("[data-staffing-yaz]"); await p.waitForTimeout(500); };
+  const kutu = (a) => satir(a).locator("input[type=checkbox]");
+  const planim = async () => (await durum()).planlar.find((x) => x.id === "nd-yarin");
+  const ekipte = async (id) => (await planim()).ekip.some((e) => e.kisiId === id);
+  const [A, C] = adlar;
+  await cek();
+  await kutu(A[1]).uncheck();
+  await satir("Mahmoud Kurgusal").locator("select").selectOption("kurgu-benzer");
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(300);
+  await cek();
+  ok(!(await kutu(A[1]).isChecked()) && (await satir("Mahmoud Kurgusal").locator("select").inputValue()) === "kurgu-benzer" && (await kutu("Mahmoud Kurgusal").isChecked()), "yazmadan kapatınca da seçimler duruyor");
+  await yazdir();
+  ok(!(await ekipte(A[0])) && (await ekipte("kurgu-benzer")) && (await ekipte(C[0])), "işareti kaldırılan ekipten çıktı, seçilen girdi");
+
+  // Yazdıktan sonra ekipte elle düzeltilen saat ve elle eklenen kişi yeniden çekip yazınca kalır.
+  const eklenen = await p.evaluate(([k, c]) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const plan = d.planlar.find((x) => x.id === "nd-yarin");
+    const y = d.kisiler.find((x) => !x.pasif && x.birim !== "muhabir" && !plan.ekip.some((e) => e.kisiId === x.id) && !plan.staffingSecim.some((s) => s.kisi === x.id));
+    plan.ekip = [...plan.ekip.map((e) => (e.kisiId === c ? { ...e, vardiya: "11:11" } : e)), { kisiId: y.id, gorev: "yapimciSef", vardiya: "05:00" }];
+    localStorage.setItem(k, JSON.stringify(d));
+    localStorage.setItem(k + "-iz", String(Date.now()));
+    return y.id;
+  }, [K, C[0]]);
+  await git("#/nextday/nd-yarin");
+  await cek();
+  ok(!(await kutu(A[1]).isChecked()), "sayfa yenilenince de seçim duruyor");
+  await yazdir();
+  ok((await planim()).ekip.find((e) => e.kisiId === C[0])?.vardiya === "11:11" && (await ekipte(eklenen)) && !(await ekipte(A[0])), "elle düzeltilen saat ve elle eklenen kişi kaldı");
+
+  await cek();
+  await satir("Mahmoud Kurgusal").locator("select").selectOption("");
+  await yazdir();
+  ok(!(await ekipte("kurgu-benzer")), "boşaltılan seçim ekipten çıktı");
+
+  // Ekipten × ile çıkarılan yeniden çekince işaretli gelmez.
+  await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelectorAll("main details").forEach((x) => (x.open = true)));
+  await p.locator(`main [data-ekip-uye="${C[0]}"]`).first().click();
+  await p.locator("[data-ekip-penceresi] [data-ekip-cikar]").first().click();
+  await p.waitForTimeout(400);
+  ok(!(await ekipte(C[0])), "kişi ekipten çıkarıldı");
+  await cek();
+  ok(!(await kutu(C[1]).isChecked()), "ekipten çıkarılan kişi işaretsiz geldi");
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(300);
+  ok((await durum()).planlar.every((x) => x.id === "nd-yarin" || !x.staffingSecim), "seçim yalnız o günün planında");
+
   // 4. Rotada gün yoksa uyarı, önizleme yok.
   await p.evaluate(() => localStorage.removeItem("test-rota"));
   await p.click("[data-rota-cek]");

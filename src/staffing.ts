@@ -1,4 +1,4 @@
-import type { EkipGorevi, EkipUyesi, Kisi, PostaMesaji } from "./veri";
+import type { EkipGorevi, EkipUyesi, Kisi, PostaMesaji, StaffingSecimi } from "./veri";
 
 /*
  * Günlük "TRT Arabi News Staffing <gün> <17th Nov 2026>" postasından Next Day
@@ -394,10 +394,38 @@ export const rotaKimligi = (tarih: string, satirlar: [string, string, string][])
   return `rota-${tarih}-${(h >>> 0).toString(36)}`;
 };
 
-/** Ekibe yazış: postadaki görevlerin ekibi postadakiyle değişir, öbür görevler kalır. */
-export const staffingEkibi = (ekip: EkipUyesi[], yeni: EkipUyesi[]): EkipUyesi[] => {
+/*
+ * Günün seçimi planda saklanır (kullanıcı: rotadan alacağımız personeli ayarlıyoruz, aynı gün yeniden çekince başa
+ * dönüyor). Rotada saat değişince satırın kimliği de değişir: o görevde o ad tekse eski seçimi geçerli kalır.
+ */
+export const satirAnahtari = (o: Pick<StaffingOnerisi, "gorev" | "ad" | "saat" | "unvan">) => `${o.gorev}|${o.ad}|${o.saat ?? ""}|${o.unvan}`;
+export const satirSecimi = (secimler: StaffingSecimi[] | undefined, o: StaffingOnerisi, hepsi: StaffingOnerisi[]): StaffingSecimi | undefined => {
+  const tam = secimler?.find((s) => s.id === satirAnahtari(o));
+  if (tam || !secimler?.length) return tam;
+  const on = `${o.gorev}|${o.ad}|`;
+  if (hepsi.filter((x) => x.gorev === o.gorev && x.ad === o.ad).length !== 1) return undefined;
+  return [...secimler].reverse().find((s) => s.id.startsWith(on));
+};
+/* Yazılacak üye: ekipte elle düzeltilen görev ve saat kalır; saat rotada da değiştiyse rotanınki. */
+export const yazilacakUye = (ekip: EkipUyesi[], o: StaffingOnerisi, kisiId: string, s: StaffingSecimi | undefined): EkipUyesi => {
+  const m = s?.yazilan?.kisi === kisiId ? ekip.find((e) => e.kisiId === kisiId) : undefined;
+  return { kisiId, gorev: m?.gorev ?? o.gorev, vardiya: m && s!.yazilan!.vardiya === o.vardiya ? m.vardiya : o.vardiya };
+};
+/* Ekipte elle yapılan değişiklik seçime de işlenir: çıkarılan kişi yeniden çekince işaretli gelmesin. */
+export const secimIsle = (secimler: StaffingSecimi[] | undefined, kisiId: string, g: Partial<Pick<StaffingSecimi, "kisi" | "secili">>) =>
+  secimler?.some((s) => s.kisi === kisiId) ? { staffingSecim: secimler.map((s) => (s.kisi === kisiId ? { ...s, ...g, ...(g.kisi && s.yazilan && { yazilan: { ...s.yazilan, kisi: g.kisi } }) } : s)) } : {};
+
+/**
+ * Ekibe yazış: postadaki görevlerin ekibi postadakiyle değişir, öbür görevler kalır. O gün daha önce yazıldıysa
+ * (`secimler`te `yazilan`) sonradan elle eklenen kişi de kalır, işareti kaldırılan çıkar.
+ */
+export const staffingEkibi = (ekip: EkipUyesi[], yeni: EkipUyesi[], secimler: StaffingSecimi[] = []): EkipUyesi[] => {
   const gorevler = new Set(yeni.map((u) => u.gorev));
-  const kalan = ekip.filter((e) => !gorevler.has(e.gorev) && !yeni.some((u) => u.kisiId === e.kisiId));
+  const yazildi = secimler.some((s) => s.yazilan);
+  const bilinen = new Set(secimler.flatMap((s) => [s.kisi, s.yazilan?.kisi]));
+  const cikan = new Set(secimler.filter((s) => !s.secili && s.yazilan).map((s) => s.yazilan!.kisi));
+  const elle = (e: EkipUyesi) => yazildi && !e.onceki && !bilinen.has(e.kisiId);
+  const kalan = ekip.filter((e) => (!gorevler.has(e.gorev) || elle(e)) && !cikan.has(e.kisiId) && !yeni.some((u) => u.kisiId === e.kisiId));
   const tekil = yeni.filter((u, i) => yeni.findIndex((x) => x.kisiId === u.kisiId) === i);
   return [...kalan, ...tekil];
 };

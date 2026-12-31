@@ -438,6 +438,18 @@ export interface SerbestVarlik {
   zaman: string;
 }
 
+/**
+ * Önizlemedeki satırın seçimi (kullanıcı: ayarladığımız personel aynı gün içinde başa dönmesin). Kimliği satırın
+ * kendisi (görev, ad, saat, ünvan): dizi üç yönlü birleşir, iki planlamacının seçimi birbirini ezmez.
+ */
+export interface StaffingSecimi {
+  id: string;
+  kisi?: string;
+  secili: boolean;
+  /** Ekibe yazıldığı kişi ve vardiya; ekipteki farklıysa elle düzeltilmiştir. */
+  yazilan?: { kisi: string; vardiya: string };
+}
+
 export interface NextDayPlan {
   id: string;
   tarih: string;
@@ -457,6 +469,8 @@ export interface NextDayPlan {
   oncekiHareketler?: string[];
   /** Ekibi yazılan (ya da yoksayılan) staffing postası (staffing.ts); aynı posta için şerit yeniden çıkmasın, düzeltilmiş posta gelince çıksın. */
   staffingPosta?: string;
+  /** Rota/staffing önizlemesinde bu gün için yapılan seçimler (staffing.ts → satirSecimi); ertesi günün planına geçmez. */
+  staffingSecim?: StaffingSecimi[];
   /** Eski kayıtlarda: rotadan ekibin kendiliğinden yazıldığı son vakit (kendiliğinden yazım kalktı, okunmuyor). */
   rotaVakti?: string;
   /** Onaylanan planın son postayla gönderimi (planGonder.ts). */

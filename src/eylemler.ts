@@ -7,7 +7,7 @@ import { kisiyeBildir, mesajBildir, oneriBildir, telefonTercihiniKapiyaYaz, type
 import { HAFIZA_BOY, HAFIZA_EN_COK, hafizaMetni } from "./asistanHafizasi";
 import { telefonTercihi, type BildirimKanali, type TercihOlayi } from "./bildirimTercihi";
 import { girisAdi, postaAdresi } from "./girisKodu";
-import { SECIM_ONEKI, staffingEkibi, staffingOrnegi, staffingPostasi, staffingSecimAnahtari } from "./staffing";
+import { SECIM_ONEKI, secimIsle, staffingEkibi, staffingOrnegi, staffingPostasi, staffingSecimAnahtari } from "./staffing";
 import { adiylaBaslik } from "./baslikSecimi";
 import { kayipBasliklar, kayipMuhabirleri, type KayipGrup } from "./kayipKayitlar";
 import { turet } from "./turet";
@@ -112,6 +112,7 @@ import {
   type HaftaNafize,
   type HaftaDosyasi,
   type RotaProgrami,
+  type StaffingSecimi,
   type ProgramSatiri,
   type HaftalikPlan,
   type Kanal,
@@ -3759,7 +3760,7 @@ const cikar = <T>(liste: T[], x: T) => liste.filter((y) => y !== x);
 const bosIse = <T>(liste: T[]) => (liste.length ? liste : undefined);
 
 export const ekipEkle = (ben: Kisi, planId: string, uye: EkipUyesi) =>
-  planIcerik(ben, planId, (p) => (p.ekip.some((e) => e.kisiId === uye.kisiId) ? p : { ...p, ekip: [...p.ekip, uye] }));
+  planIcerik(ben, planId, (p) => (p.ekip.some((e) => e.kisiId === uye.kisiId) ? p : { ...p, ekip: [...p.ekip, uye], ...secimIsle(p.staffingSecim, uye.kisiId, { secili: true }) }));
 // Dokunulan kayıt artık bugünün kaydı: "önceki günden" işareti kalkıyor.
 export const ekipGuncelle = (ben: Kisi, planId: string, kisiId: string, g: Partial<Omit<EkipUyesi, "kisiId" | "onceki">>) =>
   planIcerik(ben, planId, (p) => ({ ...p, ekip: p.ekip.map((e) => (e.kisiId === kisiId ? { ...e, ...g, onceki: undefined } : e)) }));
@@ -3767,15 +3768,19 @@ export const ekipGuncelle = (ben: Kisi, planId: string, kisiId: string, g: Parti
 export const ekipKisiDegistir = (ben: Kisi, planId: string, eskiId: string, yeniId: string) =>
   eskiId !== yeniId &&
   planIcerik(ben, planId, (p) =>
-    p.ekip.some((e) => e.kisiId === yeniId) ? p : { ...p, ekip: p.ekip.map((e) => (e.kisiId === eskiId ? { ...e, kisiId: yeniId, onceki: undefined } : e)) },
+    p.ekip.some((e) => e.kisiId === yeniId) ? p : { ...p, ekip: p.ekip.map((e) => (e.kisiId === eskiId ? { ...e, kisiId: yeniId, onceki: undefined } : e)), ...secimIsle(p.staffingSecim, eskiId, { kisi: yeniId }) },
   );
+const secimleriKat = (eski: StaffingSecimi[] = [], yeni: StaffingSecimi[]) => [...eski.filter((s) => !yeni.some((y) => y.id === s.id)), ...yeni];
+/* Önizlemede yapılan seçim o an plana yazılır (kullanıcı: aynı gün başa dönmesin): pencere kapansa, başka planlamacı çekse de durur. */
+export const staffingSecimKaydet = (ben: Kisi, planId: string, secim: StaffingSecimi) =>
+  planIcerik(ben, planId, (p) => ({ ...p, staffingSecim: secimleriKat(p.staffingSecim, [secim]) }));
 /* Staffing postasından ekip (staffing.ts): postadaki görevlerin ekibi postadakiyle değişir; boş liste yalnız postayı yoksayar. */
 /*
  * Önizlemede elle seçilen kişi (`ogren`: postadaki ad → kişi) aynı yazışta
  * öğrenilir; o ad bir daha gelince tahmin yerine o kişi gelir.
  */
 /* `adlar`: ekibe yazılan kişinin rota/postadaki adı; kartın Latin adı ondan (postaKisileri.ts → kartLatinAdi). */
-export const ekipPostadanYaz = (ben: Kisi, planId: string, mesajId: string, uyeler: EkipUyesi[], ogren: { ad: string; kisiId: string }[] = [], adlar: { ad: string; kisiId: string }[] = []) => {
+export const ekipPostadanYaz = (ben: Kisi, planId: string, mesajId: string, uyeler: EkipUyesi[], ogren: { ad: string; kisiId: string }[] = [], adlar: { ad: string; kisiId: string }[] = [], yazilan: StaffingSecimi[] = []) => {
   let d = getir();
   const plan = planBul(d, planId);
   if (!plan || !planIcerikDuzenler(ben, plan)) return false;
@@ -3799,11 +3804,11 @@ export const ekipPostadanYaz = (ben: Kisi, planId: string, mesajId: string, uyel
   const yeniAdlar = new Map(adlar.flatMap((x) => { const k = d.kisiler.find((y) => y.id === x.kisiId); const l = k && kartLatinAdi(k, x.ad); return l ? [[x.kisiId, l] as const] : []; }));
   if (yeniAdlar.size) d = { ...d, kisiler: d.kisiler.map((k) => { const l = yeniAdlar.get(k.id); if (!l) return k; const a = typeof k.ad === "string" ? { ar: k.ad, tr: k.ad, en: k.ad } : k.ad; return { ...k, ad: { ...a, tr: l, en: l } }; }) };
   const temel = degisti ? { ...d, staffingEslesmeleri: eslesmeler } : d;
-  kaydet(planGuncelle(temel, planId, (p) => ({ ...p, ekip: uyeler.length ? staffingEkibi(p.ekip, uyeler) : p.ekip, staffingPosta: mesajId })));
+  kaydet(planGuncelle(temel, planId, (p) => ({ ...p, ekip: uyeler.length ? staffingEkibi(p.ekip, uyeler, p.staffingSecim) : p.ekip, staffingPosta: mesajId, ...(yazilan.length && { staffingSecim: secimleriKat(p.staffingSecim, yazilan) }) })));
   return true;
 };
 export const ekipCikar = (ben: Kisi, planId: string, kisiId: string) =>
-  planIcerik(ben, planId, (p) => ({ ...p, ekip: p.ekip.filter((e) => e.kisiId !== kisiId) }));
+  planIcerik(ben, planId, (p) => ({ ...p, ekip: p.ekip.filter((e) => e.kisiId !== kisiId), ...secimIsle(p.staffingSecim, kisiId, { secili: false }) }));
 export const planGorevlendirmeCikar = (ben: Kisi, planId: string, id: string) =>
   planIcerik(ben, planId, (p) => ({ ...p, gorevlendirmeler: cikar(p.gorevlendirmeler, id), oncekiHareketler: bosIse(cikar(p.oncekiHareketler ?? [], id)) }));
 export const planGorevlendirmeEkle = (ben: Kisi, planId: string, id: string) =>
