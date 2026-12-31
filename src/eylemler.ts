@@ -2540,12 +2540,24 @@ export const kalemKarar = (ben: Kisi, haftaId: string, kalemId: string, karar: K
  * (plan henüz yoksa açılınca çekilir, yarinPlaniniAc), öbürünün paketini
  * açar; ret kalemi plandan çıkarır, öneriyi gerekçesiyle reddeder.
  */
+/*
+ * Plandan kaldırılan önerinin muhabirine zil (kullanıcı: yalnız uygulama içinde; posta ve telefon bildirimi yok). Karar
+ * toplantıda değişebildiği için kesinleşince, sebebiyle. Zaten reddedilmiş öneri ikinci kez bildirilmez.
+ */
+const retleriBildir = (once: Durum, d: Durum, ben: Kisi, haftaId: string, kalemler: HaftalikKalem[]): Durum => {
+  for (const id of new Set(kalemler.filter((k) => k.karar === "ret" && k.oneriId).map((k) => k.oneriId!))) {
+    const o = oneriBul(d, id);
+    if (o?.durum !== "reddedildi" || !o.muhabirId || oneriBul(once, id)?.durum === "reddedildi") continue;
+    d = hareketYaz(d, { kisiId: ben.id, tip: "oneriReddedildi", oneriId: id, haftaId, ...(o.gerekce && { veri: { gerekce: o.gerekce } }) });
+  }
+  return d;
+};
 const sonradanKarar = (d: Durum, ben: Kisi, haftaId: string, kalemId: string): Durum => {
   const k = haftaBul(d, haftaId)?.kalemler.find((x) => x.id === kalemId);
   if (!k) return d;
   if (k.karar === "ret") {
     d = haftaGuncelle(d, haftaId, (x) => ({ ...x, kalemler: x.kalemler.filter((y) => y.id !== kalemId) }));
-    return k.oneriId ? { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, durum: "reddedildi", gerekce: k.kararNotu || k.onInceleme?.gerekce || o.gerekce, retNedeni: k.retNedeni ?? o.retNedeni } : o)) } : d;
+    return k.oneriId ? retleriBildir(d, { ...d, oneriler: d.oneriler.map((o) => (o.id === k.oneriId ? { ...o, durum: "reddedildi", gerekce: k.kararNotu || k.onInceleme?.gerekce || o.gerekce, retNedeni: k.retNedeni ?? o.retNedeni } : o)) }, ben, haftaId, [k]) : d;
   }
   if (!isDogurur(k)) return d;
   if (k.tur === "haber" && k.tarih) {
@@ -3345,6 +3357,7 @@ export const haftalikKesinlestir = (ben: Kisi, haftaId: string, acikReddet = fal
     }),
   };
   d = haftaninCanliNafizeleriniAktar(d, ben.id, haftaId);
+  d = retleriBildir(getir(), d, ben, haftaId, h.kalemler.filter((k) => !!k.tarih));
   kaydet(hareketYaz(d, { kisiId: ben.id, tip: "haftalikKesinlesti", haftaId, veri: { tarih: h.baslangic, ...(cikan ? { cikan: String(cikan) } : {}) } }));
   return true;
 };
@@ -3384,6 +3397,7 @@ export const stokKesinlestir = (ben: Kisi, haftaId: string) => {
       return isDogurur(k) ? { ...o, durum: "planaEklendi" } : o;
     }),
   };
+  d = retleriBildir(getir(), d, ben, haftaId, gunsuz);
   kaydet(hareketYaz(d, { kisiId: ben.id, tip: "stokKesinlesti", haftaId, veri: { tarih: h.baslangic } }));
   return true;
 };

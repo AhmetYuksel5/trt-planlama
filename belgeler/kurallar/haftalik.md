@@ -366,7 +366,9 @@
   bırakmak o günün planında (plan onayı kararsız paketi kabul sayar); günü
   olmayan kalemde plansız paket "Karar bekleyen"de. "Plandan kaldır" (`ret`,
   önce "Ret"): kesinleşince kalem gelişmesi ve paket önerisiyle plandan çıkar,
-  öneri reddedilir. Test `testler/haftalik-karar.cjs`.
+  öneri reddedilir ve muhabirine sebebiyle zil düşer (kullanıcı: yalnız uygulama içinde, posta ve telefon bildirimi yok;
+  Stok'ta ve kesinleşmiş haftada sonradan verilen rette de; `eylemler.ts → retleriBildir`, test
+  `testler/ret-bildirimi.cjs`). Test `testler/haftalik-karar.cjs`.
   Karar yalnız paket önerisinde gerekir (kullanıcı: paket önerisi olmayan gelişmenin onaylanmasına gerek yok;
   `haftalik.ts → kararGerekir`: Strap'li ve Live dışı biçimli, görevlendirme postası gitmiş ya da günsüz kalem):
   `kararBekleyenler` yalnız onları sayar; kararı verilmemiş paketsiz gelişme kesinleşirken kabul sayılır ve
