@@ -162,6 +162,8 @@ const SABLON: Record<HareketTipi, Anahtar> = {
   sahaPaketiDuzenlendi: "hrSahaPaketiDuzenlendi",
   sahaPaketNotu: "hrSahaPaketNotu",
   sahaPaketiReddedildi: "hrSahaPaketiReddedildi",
+  sahaPaketiKabulEdildi: "hrSahaPaketiKabulEdildi",
+  sahaPaketiKabulGeriAlindi: "hrSahaPaketiKabulGeriAlindi",
   sahaPaketiRetGeriAlindi: "hrSahaPaketiRetGeriAlindi",
   oneriYenidenGonderildi: "hrOneriYenidenGonderildi",
   profilGuncellendi: "hrProfil",

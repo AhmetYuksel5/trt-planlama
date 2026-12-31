@@ -86,7 +86,7 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.waitForTimeout(200);
   const pen = p.locator("[data-saha-paket-penceresi]");
   ok((await pen.count()) === 1, "işlem penceresi açıldı");
-  ok((await pen.locator("[data-saha-islem-sec]").count()) === 3, "üç işlem: güncelleme iste, not, reddet");
+  ok((await pen.locator("[data-saha-islem-sec]").count()) === 2 && (await pen.locator("[data-saha-kabul]").count()) === 1 && (await pen.locator("[data-saha-ret-ac]").count()) === 1, "üstte kabul ve ret, altta güncelleme iste ve not");
   ok(await pen.locator("[data-saha-islem-gonder]").isDisabled(), "notsuz istek gönderilmez");
   await pen.locator("[data-saha-islem-metin]").fill("أضف مقابلة مع مدير المدرسة");
   await pen.locator("[data-saha-islem-gonder]").click();
@@ -110,11 +110,27 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok(d.hareketler.some((h) => h.tip === "sahaPaketNotu" && h.oneriId === id), "hareket: not");
   // Reddet: paket 3 yerinde soluk, çıktıda yok.
   await p.locator(`[data-tablo-satir="o-${id}~3"] [data-st-saha-islem]`).click();
-  await pen.locator('[data-saha-islem-sec="ret"]').click();
-  ok(!(await pen.locator("[data-saha-islem-gonder]").isDisabled()), "ret gerekçesiz de olur");
-  await pen.locator("[data-saha-islem-metin]").fill("مكرر مع تقرير سابق");
-  await pen.locator("[data-saha-islem-gonder]").click();
+  // Önce kabul: hemen yazılır, geri alınır; ret kabulü kaldırır.
+  const kabulu = async () => (await veri()).oneriler.find((x) => x.id === id).saha.paketler[2];
+  await pen.locator("[data-saha-kabul]").click();
+  await p.waitForTimeout(250);
+  ok((await kabulu()).onay?.kisiId === "pl1" && (await pen.count()) === 1, "kabul hemen yazıldı, pencere açık");
+  ok((await veri()).hareketler.some((h) => h.tip === "sahaPaketiKabulEdildi" && h.oneriId === id && h.veri.sira === "3"), "hareket: kabul");
+  ok((await p.locator(`[data-tablo-satir="o-${id}~3"] [data-saha-onay-rozet]`).count()) === 1, "Stok satırında 'Kabul edildi'");
+  if (process.env.EKRAN) await p.screenshot({ path: `${process.env.EKRAN}/saha-kabul.png` });
+  await pen.locator("[data-saha-kabul]").click();
+  await p.waitForTimeout(250);
+  ok(!(await kabulu()).onay, "yeniden basınca kabul geri alındı");
+  await pen.locator("[data-saha-kabul]").click();
+  await p.waitForTimeout(250);
+  await pen.locator("[data-saha-ret-ac]").click();
+  ok(!(await pen.locator("[data-saha-ret-gonder]").isDisabled()), "ret gerekçesiz de olur");
+  await pen.locator("[data-saha-ret-metin]").fill("مكرر مع تقرير سابق");
+  await pen.locator("[data-saha-ret-gonder]").click();
   await p.waitForTimeout(300);
+  ok(!(await kabulu()).onay && !!(await kabulu()).ret, "ret kabulü kaldırdı");
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(250);
   d = await veri();
   o = d.oneriler.find((x) => x.id === id);
   ok(o.saha.paketler[2].ret?.gerekce === "مكرر مع تقرير سابق" && o.saha.paketler.length === 4 && o.durum === "yeni", "paket reddedildi, öneri ve öbür paketler yerinde");
@@ -169,9 +185,11 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   ok((await p.locator("[data-saha-duzenle]").count()) === 3 && (await p.locator("[data-saha-islem]").count()) === 4, "Planlama reddedilen dışında her paketi düzenler, hepsinde İşlemler");
   // Reddi geri al (öneri sayfasından), sonra istek ve isteği geri alma.
   await p.click('[data-saha-islem="3"]');
-  await p.click("[data-saha-paket-penceresi] [data-saha-ret-geri]");
+  await p.click("[data-saha-paket-penceresi] [data-saha-ret-ac]");
   await p.waitForTimeout(300);
   ok(!(await veri()).oneriler.find((x) => x.id === id).saha.paketler[2].ret, "ret geri alındı");
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(300);
   await p.click('[data-saha-islem="3"]');
   await p.fill("[data-saha-paket-penceresi] [data-saha-islem-metin]", "حدد موعد التصوير");
   await p.click("[data-saha-paket-penceresi] [data-saha-islem-gonder]");

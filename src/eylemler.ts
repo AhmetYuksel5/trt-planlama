@@ -8217,8 +8217,32 @@ export const sahaPaketiReddet = (ben: Kisi, oneriId: string, sira: number, gerek
   const p = o?.saha?.paketler[sira];
   if (!o || !p || p.ret || !sahaGuncellemeIsteyebilir(ben, o, d)) return false;
   const ret = { ...(gerekce.trim() && { gerekce: gerekce.trim().slice(0, 1000) }), kisiId: ben.id, zaman: simdi() };
-  kaydet(hareketYaz(sahaPaketiniDegistir(d, o, sira, ({ istek: _i, ...x }) => ({ ...x, ret })), { kisiId: ben.id, tip: "sahaPaketiReddedildi", oneriId, veri: { sira: String(sira + 1), strap: sahaPaketAdi(p), ...(ret.gerekce && { not: ret.gerekce }) } }));
+  kaydet(hareketYaz(sahaPaketiniDegistir(d, o, sira, ({ istek: _i, onay: _o, ...x }) => ({ ...x, ret })), { kisiId: ben.id, tip: "sahaPaketiReddedildi", oneriId, veri: { sira: String(sira + 1), strap: sahaPaketAdi(p), ...(ret.gerekce && { not: ret.gerekce }) } }));
   kisiyeBildir({ kime: o.muhabirId!, olay: "sahaRet", paketId: oneriId, metin: sahaPaketAdi(p), anahtar: `${oneriId}:ret:${sira}:${ret.zaman}` });
+  return true;
+};
+
+/*
+ * Saha paketinin kabulü (kullanıcı: ret gibi onay da olsun). Reddedilmişse ret kalkar; açık güncelleme isteği
+ * kalır (kabul edilen paketten de düzeltme beklenebilir). Öneri ve öbür paketler değişmez, geri alınabilir.
+ */
+export const sahaPaketiKabul = (ben: Kisi, oneriId: string, sira: number) => {
+  const d = getir();
+  const o = oneriBul(d, oneriId);
+  const p = o?.saha?.paketler[sira];
+  if (!o || !p || p.onay || !sahaGuncellemeIsteyebilir(ben, o, d)) return false;
+  const onay = { kisiId: ben.id, zaman: simdi() };
+  kaydet(hareketYaz(sahaPaketiniDegistir(d, o, sira, ({ ret: _r, ...x }) => ({ ...x, onay })), { kisiId: ben.id, tip: "sahaPaketiKabulEdildi", oneriId, veri: { sira: String(sira + 1), strap: sahaPaketAdi(p) } }));
+  kisiyeBildir({ kime: o.muhabirId!, olay: "sahaKabul", paketId: oneriId, metin: sahaPaketAdi(p), anahtar: `${oneriId}:kabul:${sira}:${onay.zaman}` });
+  return true;
+};
+
+export const sahaPaketiKabulGeriAl = (ben: Kisi, oneriId: string, sira: number) => {
+  const d = getir();
+  const o = oneriBul(d, oneriId);
+  const p = o?.saha?.paketler[sira];
+  if (!o || !p?.onay || !sahaGuncellemeIsteyebilir(ben, o, d)) return false;
+  kaydet(hareketYaz(sahaPaketiniDegistir(d, o, sira, ({ onay: _o, ...x }) => x), { kisiId: ben.id, tip: "sahaPaketiKabulGeriAlindi", oneriId, veri: { sira: String(sira + 1), strap: sahaPaketAdi(p) } }));
   return true;
 };
 

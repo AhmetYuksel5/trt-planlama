@@ -258,9 +258,15 @@ function SahaOzeti({ o }: { o: Oneri | undefined }) {
   const l = o?.saha?.paketler ?? [];
   const ret = l.filter((p) => p.ret).length;
   const istek = l.filter((p) => p.istek && !p.ret).length;
-  if (!ret && !istek) return null;
+  const onay = l.filter((p) => p.onay).length;
+  if (!ret && !istek && !onay) return null;
   return (
     <>
+      {onay > 0 && (
+        <span className="saha-rozet" data-saha-ozet-onay={onay}>
+          <Rozet ton="iyi">{t("sahaKabulSayisi", { n: onay })}</Rozet>
+        </span>
+      )}
       {ret > 0 && (
         <span className="saha-rozet" data-saha-ozet-ret={ret}>
           <Rozet ton="kotu">{t("sahaRetSayisi", { n: ret })}</Rozet>

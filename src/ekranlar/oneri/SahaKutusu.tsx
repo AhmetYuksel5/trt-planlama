@@ -8,7 +8,7 @@ import { BICIM_ADI, TUR_ADI } from "../../etiketler";
 import { BicimSecici } from "../nextday/Formlar";
 import { SAHA_EN_AZ_PAKET, SAHA_EN_COK_PAKET, bosSaha, bosSahaPaketi, sahaPaketTuru, sahaEksikleri, sahaPaketSayisi, sahaPaketiDolu, sahaPaketiSinirda, sahaPaketiYaz, type SahaEksigi, type SahaPaketMetni } from "../../saha";
 import { ONERI_SINIRI, SECILEN_TURLER, kisiBul, oneriBul, useVeri, type Bicim, type IcerikTuru, type Kisi, type Oneri, type SahaPaketi, type SahaTalebi } from "../../veri";
-import { sahaGuncellemeIste, sahaGuncellemeIstegiGeriAl, sahaPaketNotuEkle, sahaPaketiKaydet, sahaPaketiReddet, sahaPaketiRetGeriAl } from "../../eylemler";
+import { sahaGuncellemeIste, sahaGuncellemeIstegiGeriAl, sahaPaketNotuEkle, sahaPaketiKaydet, sahaPaketiKabul, sahaPaketiKabulGeriAl, sahaPaketiReddet, sahaPaketiRetGeriAl } from "../../eylemler";
 import { useBen } from "../../oturum";
 import { sahaGuncellemeIsteyebilir, sahaPaketiDuzenleyebilir } from "../../yetki";
 
@@ -341,11 +341,11 @@ function SahaPaketSatiri({
 }
 
 /*
- * Saha paketinin işlemleri tek pencerede (Stok'un paket satırı ve öneri sayfası): güncelleme iste (not
- * zorunlu), not ilet (bilgi, iş istemez), reddet (gerekçe isteğe bağlı). Reddedilmiş pakette yalnız "Reddi
- * geri al"; açık istekte "İsteği geri al".
+ * Saha paketinin işlemleri tek pencerede (Stok'un paket satırı ve öneri sayfası; kullanıcı: üstte kabul ve ret,
+ * masa ve türü planlamacı da belirlesin, muhabirden güncelleme istemek zorunlu değil, altta). Basılı karara
+ * yeniden basınca geri alınır. Ret gerekçesi isteğe bağlı olduğu için ayrı onay düğmesiyle; kabul hemen.
  */
-type SahaIslemi = "istek" | "not" | "ret";
+type SahaIslemi = "istek" | "not";
 export function SahaPaketPenceresi({ oneriId, sira, kapat }: { oneriId: string; sira: number; kapat: () => void }) {
   const { t } = useDil();
   const v = useVeri();
@@ -354,34 +354,47 @@ export function SahaPaketPenceresi({ oneriId, sira, kapat }: { oneriId: string; 
   const p = o?.saha?.paketler[sira];
   const [islem, setIslem] = useState<SahaIslemi>("istek");
   const [metin, setMetin] = useState("");
+  const [ret, setRet] = useState<string | null>(null);
   if (!o || !p || !ben) return null;
-  const sonuc = (b: boolean) => (b ? kapat() : bildir(t("sahaKaydedilemedi")));
-  const gonder = () =>
-    sonuc(islem === "istek" ? sahaGuncellemeIste(ben, o.id, [sira], metin) : islem === "not" ? sahaPaketNotuEkle(ben, o.id, sira, metin) : sahaPaketiReddet(ben, o.id, sira, metin));
+  const kaydedildi = (b: boolean) => b || (bildir(t("sahaKaydedilemedi")), false);
+  const gonder = () => kaydedildi(islem === "istek" ? sahaGuncellemeIste(ben, o.id, [sira], metin) : sahaPaketNotuEkle(ben, o.id, sira, metin)) && kapat();
+  const kabul = () => (setRet(null), kaydedildi(p.onay ? sahaPaketiKabulGeriAl(ben, o.id, sira) : sahaPaketiKabul(ben, o.id, sira)));
+  const reddet = () => (p.ret ? kaydedildi(sahaPaketiRetGeriAl(ben, o.id, sira)) : setRet(ret === null ? "" : null));
   const SEKMELER: [SahaIslemi, Anahtar][] = [
     ["istek", "sahaGuncellemeIste"],
     ["not", "sahaNotIlet"],
-    ["ret", "sahaReddet"],
   ];
-  const zorunlu = islem !== "ret";
   return (
     <Pencere baslik={`${t("sahaPaketNo", { n: sira + 1 })} · ${t("sahaIslemler")}`} kapat={kapat}>
       <div className="saha-istek-formu" data-saha-paket-penceresi>
         <Icerik blok>{p.sonra ? p.aciklama : p.strap}</Icerik>
-        {/* Stok'tan da değişsin: seçim hemen kaydedilir. */}
-        {sahaPaketiDuzenleyebilir(ben, o, sira, v) && <PaketSecimleri {...sahaPaketTuru(p, o)} degistir={(x) => sahaPaketiKaydet(ben, o.id, sira, x) || bildir(t("sahaKaydedilemedi"))} />}
-        {p.ret ? (
-          <>
-            <SahaIstekRozeti p={p} />
-            {p.ret.gerekce && <span dir="auto">{p.ret.gerekce}</span>}
+        <div className="saha-karar" role="group">
+          <button type="button" className={`dugme ${p.onay ? "saha-karar-kabul" : "dugme-ikincil"}`} aria-pressed={!!p.onay} onClick={kabul} data-saha-kabul>
+            <CircleCheck size={16} /> {t(p.onay ? "sahaKabulEdildi" : "sahaKabul")}
+          </button>
+          <button type="button" className={`dugme ${p.ret ? "saha-karar-ret" : "dugme-ikincil"}`} aria-pressed={!!p.ret} aria-expanded={p.ret ? undefined : ret !== null} onClick={reddet} data-saha-ret-ac>
+            <X size={16} /> {t(p.ret ? "sahaReddedildi" : "sahaReddet")}
+          </button>
+        </div>
+        {p.ret?.gerekce && <span dir="auto">{p.ret.gerekce}</span>}
+        {ret !== null && !p.ret && (
+          <div className="saha-istek-formu" data-saha-ret-formu>
+            <textarea dir="auto" rows={2} value={ret} onChange={(e) => setRet(e.target.value)} aria-label={t("sahaRetGerekce")} placeholder={t("sahaRetGerekce")} data-saha-ret-metin autoFocus />
             <div className="satir-dugmeler">
-              <button type="button" className="dugme" onClick={() => sonuc(sahaPaketiRetGeriAl(ben, o.id, sira))} data-saha-ret-geri>
-                <Undo2 size={16} /> {t("sahaRetGeriAl")}
+              <button type="button" className="dugme" onClick={() => kaydedildi(sahaPaketiReddet(ben, o.id, sira, ret)) && setRet(null)} data-saha-ret-gonder>
+                <X size={16} /> {t("sahaReddet")}
+              </button>
+              <button type="button" className="dugme dugme-sade" onClick={() => setRet(null)}>
+                {t("sahaVazgec")}
               </button>
             </div>
-          </>
-        ) : (
-          <>
+          </div>
+        )}
+        {/* Stok'tan da değişsin: seçim hemen kaydedilir. */}
+        {sahaPaketiDuzenleyebilir(ben, o, sira, v) && <PaketSecimleri {...sahaPaketTuru(p, o)} degistir={(x) => kaydedildi(sahaPaketiKaydet(ben, o.id, sira, x))} />}
+        {!p.ret && (
+          <section className="saha-istek-formu saha-muhabire" data-saha-muhabire>
+            <b>{t("sahaMuhabire")}</b>
             <div className="saha-islem-sekmeleri" role="tablist">
               {SEKMELER.map(([k, a]) => (
                 <button key={k} type="button" role="tab" aria-selected={islem === k} className={`dugme dugme-kucuk ${islem === k ? "" : "dugme-ikincil"}`} onClick={() => setIslem(k)} data-saha-islem-sec={k}>
@@ -395,34 +408,22 @@ export function SahaPaketPenceresi({ oneriId, sira, kapat }: { oneriId: string; 
                   <span dir="auto">{p.istek.not}</span>
                 </NotKutu>
                 <div className="satir-dugmeler">
-                  <button type="button" className="dugme dugme-sade" onClick={() => sonuc(sahaGuncellemeIstegiGeriAl(ben, o.id, sira))} data-saha-istek-geri>
+                  <button type="button" className="dugme dugme-sade" onClick={() => kaydedildi(sahaGuncellemeIstegiGeriAl(ben, o.id, sira)) && kapat()} data-saha-istek-geri>
                     <Undo2 size={16} /> {t("sahaIstegiGeriAl")}
                   </button>
                 </div>
               </>
             ) : (
               <>
-                <textarea
-                  dir="auto"
-                  rows={3}
-                  value={metin}
-                  onChange={(e) => setMetin(e.target.value)}
-                  aria-label={t(islem === "istek" ? "sahaIstekNotu" : islem === "not" ? "sahaNotMetni" : "sahaRetGerekce")}
-                  placeholder={t(islem === "istek" ? "sahaIstekNotu" : islem === "not" ? "sahaNotMetni" : "sahaRetGerekce")}
-                  data-saha-islem-metin
-                  autoFocus
-                />
+                <textarea dir="auto" rows={3} value={metin} onChange={(e) => setMetin(e.target.value)} aria-label={t(islem === "istek" ? "sahaIstekNotu" : "sahaNotMetni")} placeholder={t(islem === "istek" ? "sahaIstekNotu" : "sahaNotMetni")} data-saha-islem-metin />
                 <div className="satir-dugmeler">
-                  <button type="button" className="dugme" disabled={zorunlu && !metin.trim()} onClick={gonder} data-saha-islem-gonder>
-                    {islem === "ret" ? <X size={16} /> : <Send size={16} />} {t(islem === "ret" ? "sahaReddet" : "gonder")}
-                  </button>
-                  <button type="button" className="dugme dugme-sade" onClick={kapat}>
-                    {t("sahaVazgec")}
+                  <button type="button" className="dugme" disabled={!metin.trim()} onClick={gonder} data-saha-islem-gonder>
+                    <Send size={16} /> {t("gonder")}
                   </button>
                 </div>
               </>
             )}
-          </>
+          </section>
         )}
       </div>
     </Pencere>
@@ -441,7 +442,7 @@ export function SahaPaketTuru({ p, o }: { p: SahaPaketi; o?: Pick<Oneri, "tur" |
   ) : null;
 }
 
-/* Paketin durumu: reddedildi, güncelleme bekleniyor ya da muhabirin güncellediği gün. */
+/* Paketin durumu: kararı (kabul ya da ret) ve muhabirden beklenen ya da gelen güncelleme. */
 export function SahaIstekRozeti({ p }: { p: SahaPaketi | undefined }) {
   const { t, dil } = useDil();
   if (p?.ret)
@@ -450,19 +451,24 @@ export function SahaIstekRozeti({ p }: { p: SahaPaketi | undefined }) {
         <Rozet ton="kotu">{t("sahaReddedildi")}</Rozet>
       </span>
     );
-  if (p?.istek)
-    return (
-      <span className="saha-rozet" data-saha-istek-rozet>
-        <Rozet ton="uyari">{t("sahaIstekBekliyor")}</Rozet>
-      </span>
-    );
-  if (p?.guncelleme)
-    return (
-      <span className="saha-rozet" data-saha-guncellendi>
-        <Rozet ton="iyi">{t("sahaGuncellendi", { zaman: tarihYaz(p.guncelleme.zaman.slice(0, 10), dil, "kisa") })}</Rozet>
-      </span>
-    );
-  return null;
+  return (
+    <>
+      {p?.onay && (
+        <span className="saha-rozet" data-saha-onay-rozet>
+          <Rozet ton="iyi">{t("sahaKabulEdildi")}</Rozet>
+        </span>
+      )}
+      {p?.istek ? (
+        <span className="saha-rozet" data-saha-istek-rozet>
+          <Rozet ton="uyari">{t("sahaIstekBekliyor")}</Rozet>
+        </span>
+      ) : p?.guncelleme ? (
+        <span className="saha-rozet" data-saha-guncellendi>
+          <Rozet ton="iyi">{t("sahaGuncellendi", { zaman: tarihYaz(p.guncelleme.zaman.slice(0, 10), dil, "kisa") })}</Rozet>
+        </span>
+      ) : null}
+    </>
+  );
 }
 
 /* Saha paketinin etiketi (kullanıcı: bu paketler için saha görevi etiketi olsun): Stok satırı ve kartı, muhabirin listesi. */

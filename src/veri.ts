@@ -816,6 +816,8 @@ export interface SahaPaketi {
    * reddedilen tabloda soluk durur, çıktıya ve görev postasına girmez. Geri alınabilir.
    */
   ret?: { gerekce?: string; kisiId: string; zaman: string };
+  /** Paketin tek başına kabulü (kullanıcı: ret gibi onay da olsun); ret ile birlikte durmaz, geri alınabilir. */
+  onay?: { kisiId: string; zaman: string };
 }
 export interface SahaTalebi {
   mekan: string;
@@ -2778,6 +2780,8 @@ export const HAREKET_TIPLERI = [
   "sahaPaketiDuzenlendi",
   "sahaPaketNotu",
   "sahaPaketiReddedildi",
+  "sahaPaketiKabulEdildi",
+  "sahaPaketiKabulGeriAlindi",
   "sahaPaketiRetGeriAlindi",
   "oneriYenidenGonderildi",
   "talimatVerildi",

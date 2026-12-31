@@ -823,6 +823,8 @@ const MUHABIR_ONERI_BILDIRIMI: readonly HareketTipi[] = [
   "sahaPaketiDuzenlendi",
   "sahaPaketNotu",
   "sahaPaketiReddedildi",
+  "sahaPaketiKabulEdildi",
+  "sahaPaketiKabulGeriAlindi",
   "sahaPaketiRetGeriAlindi",
   "oneriMuhabireGonderildi",
   "oneriMuhabirAtandi",

@@ -204,6 +204,11 @@ Stok'taki yeri değişmez; yalnız `Oneri.saha.paketler[i]` değişir (kural kı
 - İşlemler tek pencerede (`SahaPaketPenceresi`; satır kalabalık olmasın): Stok'ta seçili önerinin paket
   satırında (telefonda paket kartında) "İşlemler", öneri sayfasında her pakette "Düzenle" ve "İşlemler".
   Yetki `sahaGuncellemeIsteyebilir` (muhabiri olan, reddedilmemiş, masanın gizli önerisi olmayan öneri).
+- Pencerenin düzeni (kullanıcı): üstte Kabul ve Reddet, altında paketin masası ve türü (planlamacı da belirler, hemen
+  kaydedilir), en altta isteğe bağlı "Muhabire": güncelleme iste ya da not ilet. Hiçbiri öbürünü zorunlu kılmaz.
+- "Kabul": `SahaPaketi.onay`, basınca hemen; yeniden basınca geri alınır, reddi kaldırır, açık güncelleme isteği
+  kalır. Stok satırında ve öneri sayfasında "Kabul edildi", muhabirin Önerilerim'inde "n paket kabul edildi";
+  hareket `sahaPaketiKabulEdildi` (zil), telefon `sahaKabul`. Paketi üretime almaz; o önerinin kararıyla.
 - "Güncelleme iste": not zorunlu. `SahaPaketi.istek` {not, kişi, an},
   hareket `sahaGuncellemeIstendi` (zil), telefon bildirimi `sahaGuncelle` (öneri sayfasını açar). Planlama
   isteği geri alabilir (`sahaGuncellemeIstegiGeriAl`). Stok'ta paket satırının durum hücresinde "Güncelleme
@@ -217,7 +222,7 @@ Stok'taki yeri değişmez; yalnız `Oneri.saha.paketler[i]` değişir (kural kı
 - "Reddet": gerekçe isteğe bağlı, `SahaPaketi.ret`; açık istek kapanır, paket düzenlenmez (önce ret geri alınır),
   öneri ve öbür paketler yerinde. Stok'ta satır yerinde soluk ve üstü çizili, "Reddedildi" (`TabloSatiri.sahaRet`);
   kopya, Excel, baskı (`ciktiSatirlari`; ortak masraf hücresi kalan paketlerle yayılır) ve görev postası
-  (`sahaMetni`) almaz. Hareket `sahaPaketiReddedildi`, telefon `sahaRet`; "Reddi geri al" (`sahaPaketiRetGeriAlindi`).
+  (`sahaMetni`) almaz. Hareket `sahaPaketiReddedildi`, telefon `sahaRet`; "Reddedildi"ye yeniden basınca geri alınır (`sahaPaketiRetGeriAlindi`).
 - Muhabirin Önerilerim'inde önerinin (plana girdiyse paketin) satırında "n paket reddedildi" ve "n paket
   güncelleme bekliyor" (kullanıcı: reddedilen paketi yalnız bildirimde ve önerinin sayfasında görüyordu;
   `Muhabir.tsx → SahaOzeti`); ayrıntı önerinin sayfasında.

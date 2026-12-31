@@ -7281,7 +7281,9 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .saha-paketleri { display: grid; gap: var(--ara-2); margin: 0; padding: 0; list-style: none; }
 .saha-paketi { display: grid; gap: 6px; min-inline-size: 0; }
 .saha-paketi-tur { flex: none; font-size: var(--yazi-kucuk, 0.8125rem); color: var(--silik); }
-.saha-paketi-secimler select { min-block-size: 44px; }
+.saha-paketi-secimler { display: flex; flex-wrap: wrap; gap: var(--ara-2); }
+.saha-paketi-secimler > label { display: grid; gap: 4px; flex: 1 1 11em; min-inline-size: 0; }
+.saha-paketi-secimler select { min-block-size: 44px; inline-size: 100%; }
 .saha-paketi-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); }
 .saha-paketi-ust .secim { min-block-size: 44px; }
 .saha-paketi-ust .dugme-ikon { margin-inline-start: auto; min-block-size: 44px; min-inline-size: 44px; }
@@ -7321,6 +7323,11 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .st-saha-ret [data-tablo-hucre="strap"] .st-kes, .st-saha-ret [data-tablo-hucre="strap"] > .icerik > span:last-child, .st-saha-ret .st-kart-bas .icerik { text-decoration: line-through; }
 .saha-goster-paketler > li.saha-ret > .saha-goster-satir .saha-goster-metin > .icerik { text-decoration: line-through; opacity: 0.6; }
 .saha-notlar { margin: 0; padding-inline-start: 1em; display: grid; gap: 2px; font-size: 0.9em; }
+.saha-karar { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ara-2); }
+.saha-karar .dugme { justify-content: center; min-block-size: 44px; }
+.saha-karar .dugme.saha-karar-kabul, .saha-karar .dugme.saha-karar-kabul:hover { background: var(--iyi); border-color: var(--iyi); color: #fff; }
+.saha-karar .dugme.saha-karar-ret, .saha-karar .dugme.saha-karar-ret:hover { background: var(--kotu); border-color: var(--kotu); color: #fff; }
+.saha-muhabire { border-block-start: 1px solid var(--cizgi); padding-block-start: var(--ara-3); margin-block-start: var(--ara-2); }
 .saha-islem-sekmeleri { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 760px) {
   .saha-islem-sekmeleri .dugme, [data-saha-paket-penceresi] .dugme { min-block-size: 44px; }
