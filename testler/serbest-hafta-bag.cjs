@@ -38,6 +38,9 @@ const kalem = (d, id) => d.haftalik.find((h) => h.id === HF).kalemler.find((k) =
     const l = [...document.querySelectorAll("[data-sb-hareketler] p")].map((x) => x.textContent.trim());
     for (const n of el.children) {
       if (n.matches(".sb-cip, [data-sb-cip]") || n.querySelector(".sb-cip-govde")) continue;
+      // Günün kayıttan çizilen bloğu (özel yayın, Ekonomi/Spor'un görevli paketleri) satır satır.
+      const satirlar = n.querySelectorAll('[data-sb-cip="hoz"] :is(h3, p)');
+      if (satirlar.length) { satirlar.forEach((x) => l.push(x.textContent.trim())); continue; }
       const k = n.cloneNode(true);
       k.querySelectorAll(".sb-pkg-uc, .rozet, [data-sb-pkg-ac], .sb-cip-uc, [data-plan-oneri], [data-sb-kaydet]").forEach((x) => x.remove());
       const t = k.textContent.trim();

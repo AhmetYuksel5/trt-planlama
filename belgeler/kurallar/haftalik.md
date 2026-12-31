@@ -608,7 +608,8 @@
 - Birim görüşünden sonra görevlendirilen paket (`oneriGorevlendir`, masanın takibinde) teslim gününde bu dosyanın
   paketlerinde, muhabiri dosyanın muhabir kutusunda (kullanıcı: ne Stok'ta ne haftalıkta görünüyordu). Saklanmaz
   (`haftaMasa.ts → gunMasaPaketleri`): onaylı, üretimde ya da biten, teslimi o gün; Next Day planına girmiş ve haftanın
-  kaleminde olan ikinci kez yazılmaz. AP ve Serbest'in günün bloğunda yalnız bu paketler. Programlar yok. Takip masada.
+  kaleminde olan ikinci kez yazılmaz. AP'nin kartında yalnız bu paketler; Serbest'in
+  günün bloğunda paketler ve muhabirleri (`GunMasa.tsx → MasaMuhabirleri`). Programlar yok. Takip masada.
 - Gündemdeki öneriye görev verilince paket kaleme bağlanır (`haftalikKalemId`), karar bekleyen kalem kabul olur:
   kesinleşince ikinci paket açılmaz. Bağsız eski görev paketi de kesinleşmede kalemin paketi sayılır
   (`goreviKalemeBagla`). Test `testler/haftalik-masa.cjs`.

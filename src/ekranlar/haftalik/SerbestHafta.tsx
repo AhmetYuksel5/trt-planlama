@@ -20,7 +20,7 @@ import { KAYIT_YENILE, KayitDugmesi, type KayitYazilari } from "../serbest/Kayit
 import { PKG_YENILE, PaketSatiri as PaketSatiriUzantisi, type PaketYazilari } from "../nextday/SerbestPaket";
 import { gunMasaPaketleri } from "../../haftaMasa";
 import { HAFTA_MASALARI, masaBasligi } from "../../masaDosyasi";
-import { MasaPaketSatirlari } from "./GunMasa";
+import { MasaMuhabirleri, MasaPaketSatirlari } from "./GunMasa";
 import { GunOzelIcerikleri } from "../belge/HaftalikBelge";
 import { GunCanliNafize } from "./CanliNafize";
 import { CipUcu, Icerikli } from "../nextday/SerbestPlan";
@@ -435,6 +435,7 @@ function HaftaBlogu({ tur, id, hafta, duzenler = false }: { tur: string; id: str
         {HAFTA_MASALARI.filter((m) => gunMasaPaketleri(v, hafta, id, m).length).map((m) => (
           <div key={m} className="cikti-baslik" data-hafta-masa={m}>
             <h3>{masaBasligi(m)}</h3>
+            <MasaMuhabirleri hafta={hafta} tarih={id} masa={m} />
             <MasaPaketSatirlari hafta={hafta} tarih={id} masa={m} />
           </div>
         ))}

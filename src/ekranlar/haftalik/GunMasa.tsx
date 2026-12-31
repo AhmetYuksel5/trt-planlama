@@ -3,9 +3,10 @@ import { Fragment } from "react";
 import { Icerik, MuhabirParcasi, PaketDurumRozeti } from "../../bilesenler/Parcalar";
 import { VurguluMetin } from "../../bilesenler/BicimliMetin";
 import { useDil } from "../../dil";
-import { kisiAr, muhabirParcasi, paketYeri, pkgGruplari } from "../../etiketler";
+import { kisiAr, muhabirParcasi, muhabirUnvani, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
 import { gunMasaPaketleri } from "../../haftaMasa";
-import type { HaftaMasasi } from "../../masaDosyasi";
+import { gundemde } from "../../haftalik";
+import { masaDosyaId, type HaftaMasasi } from "../../masaDosyasi";
 import { kisiBul, useVeri, type HaftalikPlan, type Paket } from "../../veri";
 import { IkonDugme } from "../nextday/Bolumler";
 
@@ -40,6 +41,34 @@ export function MasaPaketSatirlari({ hafta, tarih, masa, ustEtiket }: { hafta: H
             </p>
           ))}
         </Fragment>
+      ))}
+    </>
+  );
+}
+
+/*
+ * Serbest belgenin günün bloğunda görevli paketlerin muhabirleri, klasikteki المراسل satırları gibi. Belgenin kendi
+ * satırlarında yazılı olan (dosyanın ya da masanın kalemlerinin muhabiri) tekrar etmez.
+ */
+export function MasaMuhabirleri({ hafta, tarih, masa }: { hafta: HaftalikPlan; tarih: string; masa: HaftaMasasi }) {
+  const v = useVeri();
+  const dosya = masaDosyaId(masa);
+  const yazili = new Set([
+    ...(hafta.dosyaBilgileri ?? []).filter((x) => x.tarih === tarih && x.baslikId === dosya).flatMap((x) => x.muhabirler.map((m) => m.kisiId)),
+    ...hafta.kalemler.filter((k) => k.tarih === tarih && k.baslikId === dosya && gundemde(k) && k.karar !== "ret").flatMap((k) => k.muhabirler),
+  ]);
+  const idler = [...new Set(gunMasaPaketleri(v, hafta, tarih, masa).flatMap((p) => p.muhabirId ?? []))].filter((x) => !yazili.has(x));
+  if (!idler.length) return null;
+  return (
+    <>
+      <p className="alt-baslik">
+        <b>{muhabirUnvani(idler.map((x) => kisiBul(v, x)))}</b>
+      </p>
+      {idler.map((x) => (
+        <p key={x} data-masa-muhabir={x}>
+          <b>{sehirAr(kisiBul(v, x)?.sehir)} / </b>
+          {kisiAr(kisiBul(v, x))}
+        </p>
       ))}
     </>
   );
