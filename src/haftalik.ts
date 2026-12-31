@@ -220,6 +220,8 @@ export const tekMuhabir = (kutudaki: string[], bagli: string[]): string | undefi
 };
 /* Gelişme satırı olan kalem: paketsiz, ya da metni olan ve bir gelişmeye bağlanmamış paketli kalem (kendi gelişmesi). */
 export const gelismeKalemi = (k: HaftalikKalem) => !kalemPaketli(k) || ((!!k.metin.trim() || !!k.baslik) && !k.gelismeKalemId);
+/** Dosyadaki paketli kalemin kendi gelişmesi (öneriden gelen): her görünümde gelişme satırı ayrı, paketi ayrı çizilir. */
+export const gelismesiAyri = (k: HaftalikKalem) => !!k.baslikId && !!k.tarih && kalemPaketli(k) && gelismeKalemi(k);
 /*
  * Dosyanın düzeni Next Day'in başlığı gibi (kullanıcı): gelişmeler sırayla, her birinin altında paketleri
  * (kendi paketi ve ona bağlanan paket kalemleri); bağı olmayan paketler dosyanın PKG bölümünde. Bağ yalnız

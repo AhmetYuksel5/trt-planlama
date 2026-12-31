@@ -1493,6 +1493,11 @@ export interface Paket {
   yayinGunu?: string;
   /** Özel yayının içeriğinde yayın saati (GMT, "SS:DD"): günün saatli tablosunda o satırda (kullanıcı). */
   yayinSaati?: string;
+  /**
+   * Haftalıkta görevli paketin gelişmesine yapılan düzeltme (haftaMasa.ts → gorevGelismeleri); yoksa önerinin metni.
+   * Muhabirin önerisi değişmez. Boş metin: satır haftalıktan çıkarıldı.
+   */
+  haftaGelismesi?: { metin: string; vurgu?: MetinVurgusu[] };
   /** Listede olmayan yer ("Diğer"; muhabir başka yere gidip oradan yapıyor): Arapça, elle; çıktıda şehrin yerine. */
   yer?: string;
   muhabirId?: string;

@@ -1,3 +1,5 @@
+import { GelismeYuzuFormu, gorevGelismesiKaydet, kalemGelismesiYaz } from "./GelismeYuzu";
+import { gelismesiAyri } from "../../haftalik";
 import { GelismeBagDugmesi } from "../nextday/Kutular";
 import { ct } from "../../cikti";
 import { ExternalLink, CalendarRange, ChevronDown, History, Lightbulb, MessageSquare, NotebookPen, Pencil, Plane, Plus, Trash2, Tv, X } from "lucide-react";
@@ -16,10 +18,10 @@ import { nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
 import { AcikPencere, gunCanlilari, gunNafizeleri, type Acik as CnAcik } from "./CanliNafize";
 import { useDosyaPenceresi } from "./Dosya";
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
-import { GelismeCikar, KalemFormu, KararNotlari, KararNotuFormu, KararSecici, gelismeCikarabilir, kalemBagDuzeni, notAdi } from "./Kalem";
+import { GelismeCikar, KalemFormu, KararNotlari, KararNotuFormu, KararSecici, gelismeCikarabilir, kalemBagDuzeni, notAdi, yerOlay } from "./Kalem";
 import { AnaDosyalar, GelenOneriler, GundemeEkle, MuhabirHareketleri, OzelYayinBolumu, TakvimdenBolumu } from "./Plan";
-import { gorevliMuhabirYeri, dosyaGorevPaketleri, gorevGelismeleri, masaDosyalariylaSirala } from "../../haftaMasa";
-import { GorevGelismeMetni, MasaPaketMetni } from "./GunMasa";
+import { gorevliMuhabirYeri, dosyaGorevPaketleri, gorevGelismeleri, masaDosyalariylaSirala, type GorevGelismesi } from "../../haftaMasa";
+import { GorevGelismeMetni, MasaPaketMetni, gorevGelismeYeri } from "./GunMasa";
 import { dosyaMasasi } from "../../masaDosyasi";
 import { gunOzelGruplari, gunOzelNafizeleri, gunOzelPaketleri, gunOzelPaketYeri, gunOzelYayinlari } from "../belge/HaftalikBelge";
 import { OzelNafizeKaydi, OzelScheduleSatirlari } from "../OzelCikti";
@@ -231,7 +233,7 @@ function MhGun({ ben, hafta, tarih }: { ben: Kisi; hafta: HaftalikPlan; tarih: s
   );
 }
 
-type Form = { tur: "gelisme" } | { tur: "pkg"; gelisme?: string } | { tur: "duzen"; kalem: HaftalikKalem } | { tur: "not"; kalem: HaftalikKalem } | null;
+type Form = { tur: "gelisme" } | { tur: "pkg"; gelisme?: string } | { tur: "duzen"; kalem: HaftalikKalem } | { tur: "gelismeYuzu"; kalem: HaftalikKalem } | { tur: "gorevGelisme"; g: GorevGelismesi } | { tur: "not"; kalem: HaftalikKalem } | null;
 
 function MhDosya({
   ben,
@@ -300,7 +302,7 @@ function MhDosya({
       <Plus size={16} />
     </button>
   );
-  const kalemIslem = (k: HaftalikKalem, ekle?: ReactNode) =>
+  const kalemIslem = (k: HaftalikKalem, ekle?: ReactNode, yuz?: "gelisme") =>
     // Gelişme: kararı yok, notu ve "Plandan çıkar"ı var; karar verebilen de çıkarır.
     !kararAlir(k) ? (
       gelismeCikarabilir(ben, hafta, k) ? (
@@ -315,9 +317,11 @@ function MhDosya({
     ) : duzenler && !kalemKilitli(hafta, k) ? (
       <>
         {ekle}
-        {ikon(<Pencil size={15} />, t("duzenle"), () => setForm({ tur: "duzen", kalem: k }))}
+        {ikon(<Pencil size={15} />, t("duzenle"), () => setForm({ tur: yuz === "gelisme" && gelismesiAyri(k) ? "gelismeYuzu" : "duzen", kalem: k }))}
         {karar && ikon(<MessageSquare size={15} />, t("kararNotu"), () => setForm({ tur: "not", kalem: k }))}
-        {ikon(<Trash2 size={15} />, t("sil"), () => (k.takdirBildirimi ? postaliyiBirakir(k, t) : confirm(t("silinsinMi"))) && kalemSil(ben, hafta.id, k.id))}
+        {yuz === "gelisme" && gelismesiAyri(k)
+          ? ikon(<Trash2 size={15} />, t("cikar"), () => confirm(t("silinsinMi")) && kalemGelismesiYaz(ben, hafta, k, { yer: k.yer ?? "", metin: "" }))
+          : ikon(<Trash2 size={15} />, t("sil"), () => (k.takdirBildirimi ? postaliyiBirakir(k, t) : confirm(t("silinsinMi"))) && kalemSil(ben, hafta.id, k.id))}
       </>
     ) : null;
   // Telefonda satırın işlevleri yalnız dokunulan (etkin) satırda (kullanıcı: kartın yarısı düğmeydi).
@@ -411,6 +415,7 @@ function MhDosya({
                   {!kalemKilitli(hafta, k) && arti(t("gelismeyePkgEkle"), () => setForm({ tur: "pkg", gelisme: k.id }), "data-gelisme-pkg-ekle")}
                 </>
               ) : undefined,
+              "gelisme",
             ),
             { "data-kalem": k.id },
             haftaSuruklenir("kalem", k.id, duzenler && !kalemKilitli(hafta, k)),
@@ -418,7 +423,12 @@ function MhDosya({
           // Gelişmenin kendi PKG'si (birleşik kalem) satırı zaten gelişme satırıdır.
           ...altinda.filter((p) => p.id !== k.id).map((p, j) => pkgSatiri(p, j + 1, k.id)),
         ])}
-        {gorevGelisme.map((g) => satirEl(`gg-${g.paket.id}`, t("mhGelisme"), "e-gel", <GorevGelismeMetni g={g} />, g.paket.oneriId && <OneriyiAc oneriId={g.paket.oneriId} />, { "data-masa-gelisme": g.paket.id }))}
+        {gorevGelisme.map((g) => satirEl(`gg-${g.paket.id}`, t("mhGelisme"), "e-gel", <GorevGelismeMetni g={g} />, 
+          <>
+            <OneriyiAc oneriId={g.paket.oneriId} kisa />
+            {duzenler && ikon(<Pencil size={15} />, t("duzenle"), () => setForm({ tur: "gorevGelisme", g }))}
+            {duzenler && ikon(<Trash2 size={15} />, t("cikar"), () => confirm(t("silinsinMi")) && gorevGelismesiKaydet(ben, hafta, g, { yer: gorevGelismeYeri(v, g), metin: "" }))}
+          </>, { "data-masa-gelisme": g.paket.id }))}
         {muhabirVar &&
           satirEl(
             "m",
@@ -495,6 +505,10 @@ function MhDosya({
           <div className="mh-form" ref={formRef}>
             {form.tur === "not" ? (
               <KararNotuFormu ben={ben} hafta={hafta} kalem={form.kalem} kapat={() => setForm(null)} />
+            ) : form.tur === "gelismeYuzu" ? (
+              <GelismeYuzuFormu ilk={{ yer: yerOlay(form.kalem.yer, form.kalem.baslik), metin: form.kalem.metin, vurgu: form.kalem.vurgu }} kaydet={(x) => kalemGelismesiYaz(ben, hafta, form.kalem, x)} kapat={() => setForm(null)} />
+            ) : form.tur === "gorevGelisme" ? (
+              <GelismeYuzuFormu ilk={{ yer: gorevGelismeYeri(v, form.g), metin: form.g.metin, vurgu: form.g.vurgu }} kaydet={(x) => gorevGelismesiKaydet(ben, hafta, form.g, x)} kapat={() => setForm(null)} />
             ) : form.tur === "duzen" ? (
               <KalemFormu ben={ben} hafta={hafta} mevcut={form.kalem} kapat={() => setForm(null)} />
             ) : (

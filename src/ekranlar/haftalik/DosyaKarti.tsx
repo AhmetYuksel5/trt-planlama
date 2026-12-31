@@ -1,3 +1,6 @@
+import { GelismeYuzu, kalemGelismesiYaz } from "./GelismeYuzu";
+import { gelismesiAyri, kalemKilitli } from "../../haftalik";
+import { OneriyiAc } from "../oneri/OneriyiAc";
 import { dosyaGorevPaketleri, gorevGelismeleri } from "../../haftaMasa";
 import { dosyaMasasi } from "../../masaDosyasi";
 import { MasaGelismeKaydi, MasaPaketKaydi } from "./GunMasa";
@@ -20,7 +23,7 @@ import { DosyaGelenOneriler, DosyaPaylas, dosyaAdaylari, dosyaSirasi, useDosyaPe
 import { DosyaMuhabirleri, dosyaMuhabirleri } from "./DosyaMuhabirleri";
 import { DosyaCanlilari, GunCanliNafize, gunCanlilari, gunNafizeleri } from "./CanliNafize";
 import { haftaSuruklenir, hfYer } from "./haftaSurukle";
-import { KalemFormu, KalemKarti } from "./Kalem";
+import { KalemFormu, KalemKarti, yerOlay } from "./Kalem";
 
 /*
  * Günün dosyası Next Day'in başlık kartının aynısı (kullanıcı: haftalığın gün gün kısmı tamamen Next Day'deki
@@ -46,8 +49,8 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
    * bağlı paketleriyle (iki yerde aynı kart olmasın).
    */
   const duzen = dosyaDuzeni(liste);
-  const gruplar = duzen.gruplar.filter((g) => !kalemPaketli(g.gelisme) || g.paketler.length);
-  const bagsiz = duzen.bagsiz.filter((k) => !gruplar.some((g) => g.gelisme.id === k.id));
+  const gruplar = duzen.gruplar.filter((g) => gelismesiAyri(g.gelisme) || !kalemPaketli(g.gelisme) || g.paketler.length);
+  const bagsiz = duzen.bagsiz.filter((k) => gelismesiAyri(k) || !gruplar.some((g) => g.gelisme.id === k.id));
   // Kabul edilen paketler (PKG) önce, öneriler (PKG PROPOSAL) sonra: çıktıdaki sıra.
   const paketler = [...bagsiz.filter((k) => k.karar === "kabul"), ...bagsiz.filter((k) => k.karar !== "kabul")];
   const canliSayisi = baslikId ? gunCanlilari(hafta, tarih).filter((c) => c.baslikId === baslikId).length + gunNafizeleri(hafta, tarih).filter((n) => n.baslikId === baslikId).length : 0;
@@ -108,7 +111,7 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
   const { yukari, asagi, tasi, cikabilir, cikar } = dosyaSirasi(t, ben, hafta, tarih, baslikId, sirali);
 
   const sayaclar = [
-    [Newspaper, liste.length - liste.filter(kalemPaketli).length + gorevGelisme.length, t("gelismeler")],
+    [Newspaper, liste.length - liste.filter(kalemPaketli).length + liste.filter(gelismesiAyri).length + gorevGelisme.length, t("gelismeler")],
     [Users, muhabirler.length, t("muhabirler")],
     [Package, liste.filter((k) => kalemPaketli(k) && gundemde(k)).length + gorevli.length, t("mPaketler")],
     [Radio, canliSayisi, t("canliYayinlar")],
@@ -185,7 +188,33 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
             {!gruplar.length && !gorevGelisme.length && !form && <p className="bos-kucuk">{t("gelismeYok")}</p>}
             {gruplar.map(({ gelisme, paketler: altinda }) => (
               <div key={gelisme.id} className="gelisme-grubu" data-hf-gelisme-grubu={gelisme.id} {...(!kalemPaketli(gelisme) && { "data-bag-gelisme": gelisme.id })}>
-                {kart(gelisme, !!baslikId)}
+                {gelismesiAyri(gelisme) ? (
+                  <GelismeYuzu
+                    g={{ yer: yerOlay(gelisme.yer, gelisme.baslik), metin: gelisme.metin, vurgu: gelisme.vurgu }}
+                    duzenler={duzenler && !kalemKilitli(hafta, gelisme)}
+                    kaydet={(x) => kalemGelismesiYaz(ben, hafta, gelisme, x)}
+                    veri={{ "data-gelisme-yuzu": gelisme.id }}
+                    ek={
+                      <>
+                        <OneriyiAc oneriId={gelisme.oneriId} kisa />
+                        {duzenler && !kalemKilitli(hafta, gelisme) && (
+                          <span data-gelisme-pkg-ekle={gelisme.id}>
+                            <IkonDugme
+                              ikon={<Package size={15} />}
+                              etiket={t("gelismeyePkgEkle")}
+                              onClick={() => {
+                                setPkgGelismesi(gelisme.id);
+                                setForm("pkg");
+                              }}
+                            />
+                          </span>
+                        )}
+                      </>
+                    }
+                  />
+                ) : (
+                  kart(gelisme, !!baslikId)
+                )}
                 {(altinda.length > 0 || pkgGelismesi === gelisme.id) && (
                   <div className="gelisme-alti">
                     {altinda.map((x) => (
@@ -199,7 +228,7 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
               </div>
             ))}
             {gorevGelisme.map((g) => (
-              <MasaGelismeKaydi key={g.paket.id} g={g} />
+              <MasaGelismeKaydi key={g.paket.id} g={g} hafta={hafta} duzenler={duzenler} />
             ))}
             {baslikId && <GunCanliNafize h={hafta} tarih={tarih} klasik dosya={baslikId} />}
             {duzenler &&
@@ -231,12 +260,12 @@ export function DosyaKarti({ ben, hafta, tarih, baslikId, liste, sira, sirali }:
             {paketler.map((k) => (
               <div key={k.id}>
                 {/* Kendi gelişmesi olan eski kalem de başka paket alır; bağlanınca gelişmelere geçer. */}
-                {kart(k, !!baslikId && duzen.gruplar.some((g) => g.gelisme.id === k.id))}
-                {gelismeFormu(k)}
+                {kart(k, !gelismesiAyri(k) && !!baslikId && duzen.gruplar.some((g) => g.gelisme.id === k.id))}
+                {!gelismesiAyri(k) && gelismeFormu(k)}
               </div>
             ))}
             {gorevli.map((p) => (
-              <MasaPaketKaydi key={p.id} p={p} />
+              <MasaPaketKaydi key={p.id} p={p} hafta={duzenler ? hafta : undefined} />
             ))}
             {duzenler &&
               (form === "pkg" && !pkgGelismesi ? (

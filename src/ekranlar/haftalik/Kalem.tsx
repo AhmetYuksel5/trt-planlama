@@ -1,4 +1,5 @@
 import { dosyaMasasi } from "../../masaDosyasi";
+import { gelismesiAyri } from "../../haftalik";
 import { OneriyiAc } from "../oneri/OneriyiAc";
 import { AyligiAc } from "./Ayliktan";
 import { ciktiDili } from "../../ornekDili";
@@ -369,6 +370,7 @@ export function KalemFormu({
           degistir={paketDegistir}
           gelismeler={gelismeAdaylari.map((x) => ({ id: x.id, ad: (yerOlay(x.yer, x.baslik) ? `${yerOlay(x.yer, x.baslik)} / ` : "") + (x.metin || x.paketBasligi || "") }))}
           gelismeBelli={!!gelismeKalemId}
+          aciklamaGizli={!!mevcut && gelismesiAyri(mevcut)}
           ust={ust}
           // LIVE kalemde seçilmez (kullanıcı: iki yerde görünüyordu); dosyanın LIVE'ı ve "Canlı yayın ekle" var.
           bicimler={BICIMLER.filter((b) => b !== "canli")}
@@ -523,6 +525,8 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
   const oneri = oneriBul(v, kalem.oneriId);
   // Gelişmenin muhabiri, ekibi, Schedule'u ve canlısı kutulardan bağlanır (nextday/Kutular.tsx); dosyasızda pencereden yazılır.
   const bag = kalemPaketli(kalem) ? undefined : kalemBagDuzeni(ben, hafta, kalem, duzenler && !kisayol);
+  // Dosyadaki öneriden gelen kalemin gelişmesi Gelişmeler'de (GelismeYuzu.tsx); burada yalnız paketi.
+  const yalnizPkg = satirda && gelismesiAyri(kalem);
   if (duzenle) return <KalemFormu ben={ben} hafta={hafta} mevcut={kalem} kart={satirda} pkg={satirda && kalemPaketli(kalem)} kapat={() => setDuzenle(false)} />;
   const kalemNotu = kalem.not && (
     <p className="kalem-notu" dir="auto">
@@ -560,7 +564,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
               <b data-kalem-masa>{kalemMasaEtiketi(kalem, v)}</b>
             </Icerik>
           )}
-          {kalem.metin.trim() && (
+          {kalem.metin.trim() && !yalnizPkg && (
             <Icerik blok className="kalem-satiri">
               {kalem.yer && <b>{kalem.yer} / </b>}
               <BicimliMetin metin={kalem.metin} vurgu={kalem.vurgu} />
@@ -612,7 +616,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
           )}
           {!bag && <GelismeTeamSatirlari g={kalem} v={v} />}
           {/* Konu (olayın adı) belgedeki gibi altta, Next Day'in paket satırı gibi. */}
-          {kalem.baslik && (
+          {kalem.baslik && !yalnizPkg && (
             <Icerik blok className="kalem-satiri">
               {kalem.yer && <b>{kalem.yer} / </b>}
               {kalem.baslik}
@@ -664,7 +668,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
           {duzenler && (
             <>
               <IkonDugme ikon={<Pencil size={15} />} etiket={t("duzenle")} onClick={() => setDuzenle(true)} />
-              <YzKisaltSerit metin={kalem.metin} kaydet={(m) => kalemKaydet(ben, hafta.id, kalemGirdisi(kalem, { metin: m }))} />
+              {!yalnizPkg && <YzKisaltSerit metin={kalem.metin} kaydet={(m) => kalemKaydet(ben, hafta.id, kalemGirdisi(kalem, { metin: m }))} />}
               {satirda && !kararli && (
                 <span data-gelisme-inhouse-dugme={kalem.id}>
                   <IkonDugme ikon={<House size={15} />} etiket={t(kalem.inhouseTakip ? "gelismeInhouseKaldir" : "gelismeInhouseIsaretle")} basili={!!kalem.inhouseTakip} onClick={() => kalemKaydet(ben, hafta.id, kalemGirdisi(kalem, { inhouseTakip: !kalem.inhouseTakip }))} />
@@ -856,6 +860,8 @@ export const kalemGirdisi = (k: HaftalikKalem, g: Partial<KalemGirdisi>): KalemG
   metin: k.metin,
   tur: k.tur,
   bicimler: k.bicimler,
+  // Strap'siz paket isteği: verilmezse yerinde düzenlemede paket düşüyordu.
+  paketIstendi: k.paketIstendi,
   paketBasligi: k.paketBasligi,
   muhabirler: k.muhabirler,
   muhabirTbc: k.muhabirTbc,

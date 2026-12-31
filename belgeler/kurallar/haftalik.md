@@ -594,6 +594,13 @@
   (`HaftalikBelge.tsx → Dosyalar`). Belgede boş alan
   (yer, konu, not) satır kaplamaz; "Düzenle" penceresinden girilir.
 
+## Öneriden gelen kalemin gelişmesi ve paketi ayrı yüz
+
+- Öneriden gelen kalem tek kayıtta gelişme (`metin`) ve pakettir. Dosyadaysa her görünümde iki yüz (`haftalik.ts →
+  gelismesiAyri`; kullanıcı: belgede yazılan gelişme plan ekranında paketin açıklaması görünüyordu): gelişme
+  Gelişmeler'de kendi formuyla (`GelismeYuzu.tsx`, belgede ✎ ve Modern'de de), paket pakette; paket formunda açıklama
+  sorulmaz. Gelişmeyi çıkarmak paketi silmez. Test `testler/gelisme-yuzu.cjs`.
+
 ## Gün gündeminde Ekonomi, Spor ve Programlar başlıkları
 
 - Ekonomi, Spor ve Programlar gün gün gündemde hazır dosya (`masaDosyasi.ts`, kimlik `masa-ekonomi`, `masa-spor`,
@@ -607,8 +614,9 @@
   eski kalem ayrıca yazılmaz); dosyası seçilmiş kalem dosyasında kalır. Buradaki gelişme haberdir: hafta kesinleşince
   Next Day'e الاقتصاد / الرياضة / البرامج başlığıyla, muhabiriyle geçer. Buradan açılan PKG'nin masası hazır gelir.
 - Birim görüşünden sonra görevlendirilen paket (`oneriGorevlendir`, masanın takibinde) teslim gününde bu dosyanın
-  paketlerinde, önerisindeki gelişme metni Gelişmeler'de kendiliğinden (kullanıcı; `gorevGelismeleri`: kopyalanmaz,
-  öneriden okunur, önerisiz görevde açıklaması; aynısı elle yazılmışsa çıkmaz), muhabiri dosyanın muhabir kutusunda (kullanıcı: ne Stok'ta ne haftalıkta görünüyordu). Saklanmaz
+  paketlerinde, önerisindeki gelişme metni Gelişmeler'de kendiliğinden (kullanıcı; `gorevGelismeleri`: düzeltilmedikçe
+  öneriden okunur, önerisiz görevde açıklaması; haftalıkta düzenlenir ya da çıkarılır, düzeltme `Paket.haftaGelismesi`,
+  öneri değişmez, çıkarılan paket satırındaki düğmeyle geri gelir; aynısı elle yazılmışsa çıkmaz), muhabiri dosyanın muhabir kutusunda (kullanıcı: ne Stok'ta ne haftalıkta görünüyordu). Saklanmaz
   (`haftaMasa.ts → gunMasaPaketleri`): onaylı, üretimde ya da biten, teslimi o gün; Next Day planına girmiş ve haftanın
   kaleminde olan ikinci kez yazılmaz. AP'nin kartında yalnız bu paketler; Serbest'in
   günün bloğunda paketler ve muhabirleri (`GunMasa.tsx → MasaMuhabirleri`). Programlar

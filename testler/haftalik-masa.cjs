@@ -63,6 +63,20 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   // Paketin gelişmesi önerisinden kendiliğinden (kullanıcı).
   for (const [m, ad] of [["spor", "تقرير رياضي"], ["ekonomi", "تقرير اقتصادي"], ["program", "تقرير برامجي"]])
     ok((await kart(m).locator("[data-dosya-gelismeler] [data-masa-gelisme]", { hasText: "تطور مقترح " + ad }).count()) === 1, `${m}: önerinin gelişmesi Gelişmeler'de`);
+  // Kendiliğinden gelen gelişme düzenlenir (kullanıcı); öneri değişmez, çıkarılan geri gelir.
+  const pg = kart("program").locator("[data-masa-gelisme]");
+  await pg.getByRole("button", { name: "Düzenle" }).click();
+  await kart("program").locator("[data-gelisme-metni]").fill("تطور محرر للبرامج");
+  await kart("program").locator("[data-gelisme-yuzu-formu] .form-alt button").last().click();
+  await p.waitForTimeout(400);
+  let sd = await oku();
+  ok(sd.paketler.find((x) => x.oneriId === "hm-prg").haftaGelismesi?.metin === "تطور محرر للبرامج" && sd.oneriler.find((x) => x.id === "hm-prg").gelisme === "تطور مقترح تقرير برامجي" && (await pg.innerText()).includes("تطور محرر"), "otomatik gelişme düzenlendi, öneri aynı");
+  await pg.getByRole("button", { name: "Çıkar" }).click();
+  await p.waitForTimeout(300);
+  ok((await pg.count()) === 0, "gelişme satırdan çıkarıldı");
+  await kart("program").locator("[data-gorev-gelisme-geri] button").click();
+  await p.waitForTimeout(300);
+  ok((await pg.innerText()).includes("تطور مقترح تقرير برامجي"), "önerisindeki metinle geri geldi");
   // Programlar masasının paketi de (kullanıcı: üç masaya görev verildi, haftalıkta yalnız biri göründü).
   ok((await kart("program").count()) === 1 && (await kart("program").innerText()).includes("تقرير برامجي") && (await kart("program").locator("[data-dosya-gelismeler]").count()) === 1, "Programlar kartında kendi paketi");
   ok((await kart("spor").locator("[data-hafta-masa-paketi]", { hasText: "تقرير في الأجندة" }).count()) === 0, "kalemi olan paket iki kez yazılmaz");
@@ -110,6 +124,12 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
       await p.keyboard.press("Enter");
       await p.waitForTimeout(400);
       ok((await oku()).paketler.find((x) => x.oneriId === "hm-eko").yer === "أضنة", "belgede muhabirin şehri satırın üstünde değişti");
+      await p.locator('.cikti:visible [data-hafta-masa="ekonomi"] [data-masa-gelisme]', { hasText: "تقرير اقتصادي" }).first().locator(".yerinde").last().click();
+      await p.keyboard.press("Control+A");
+      await p.keyboard.type("تطور من المستند");
+      await p.locator(".cikti:visible h3").first().click();
+      await p.waitForTimeout(400);
+      ok((await oku()).paketler.find((x) => x.oneriId === "hm-eko").haftaGelismesi?.metin === "تطور من المستند", "belgede otomatik gelişme satırın üstünde düzenlendi");
     }
     const spor = await p.locator('.cikti:visible [data-hafta-masa="spor"]').first();
     ok((await spor.innerText()).includes("مباراة القمة") && (await spor.locator(`[data-dosya-muhabir="${baskaMuhabir}"]`).count()) === 1, `${y}: gelişme ve muhabir`);

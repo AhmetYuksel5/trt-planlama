@@ -16,7 +16,7 @@ import { ORNEK_PLANLAMA_ADRESI, bosYanitMi, postaMetniSadelestir, cagriKonulari,
 import { konuAnahtari, konuBasligi, konuKatilimcisi, mesajAlicilari, type MesajKonusu } from "./mesajlasma";
 import { imlaKimligi, sozcukDegistir, type ImlaOnerisi } from "./imla";
 import { dosyaMasasi } from "./masaDosyasi";
-import { dosyaGorevPaketleri, gorevliMuhabirYeri } from "./haftaMasa";
+import { dosyaGorevPaketleri, gorevAsilGelismesi, gorevliMuhabirYeri } from "./haftaMasa";
 import { gundemde, kararAlir, gunsuzHaberler, kalemKesin, stokKararBekleyenler, stokPlanDurumu, planlamaciEksikleri, planlamaciMasaIsi, haftaGunleri, isDogurur, kalemIcerigiVar, paketDogurur, paketIsi, haftaSonu, kalemAdi, kalemKilitli, kararBekleyenler, kendiligindenKarar, nextDayeGider, teslimGunuSorulur, kalemTeslimGunu, topluKabulAdaylari, kalemPaketli, gelismeKalemi, kalemMuhabiri, kalemOneriId, kalemPaketBekler } from "./haftalik";
 import { GERCEK, sunucuyaEsitMi } from "./kip";
 import { ajandaBirlestir, ajandaListesi } from "./ajanda";
@@ -2125,7 +2125,8 @@ export const masaYay = (d: Durum, oneriId: string | undefined, yeni: IcerikTuru,
 export const kalemKaydet = (ben: Kisi, haftaId: string, g: KalemGirdisi, sonra?: string): string | null => {
   let d = getir();
   const h = haftaBul(d, haftaId);
-  if (!h || !haftalikDuzenler(ben, h) || !kalemIcerigiVar(g)) return null;
+  // Strap'siz paketin gelişmesi çıkarılınca kalem paket isteği olarak kalır.
+  if (!h || !haftalikDuzenler(ben, h) || !(kalemIcerigiVar(g) || (g.id && g.paketIstendi && g.bicimler.some((b) => b !== "canli")))) return null;
   if (g.tarih && (g.tarih < h.baslangic || g.tarih > haftaSonu(h.baslangic))) return null;
   let baslikId = g.baslikId || undefined;
   if (!baslikId && g.yeniBaslik?.trim()) {
@@ -5735,6 +5736,24 @@ export const paketYeriYaz = (ben: Kisi, id: string, yer: string): boolean => {
   const p = paketBul(d, id);
   if (!p || !paketYeriDegisir(ben, p)) return false;
   if ((paketeYer(p, yer.trim()).yer ?? "") !== (p.yer ?? "")) kaydet(paketGuncelle(d, id, (x) => paketeYer(x, yer.trim())));
+  return true;
+};
+
+/*
+ * Haftalıkta görevli paketin gelişmesi düzeltilir ya da satırdan çıkarılır (kullanıcı: otomatik gelsin ama üzerinde
+ * düzenleme yapılabilsin). Önerinin metni muhabirindir, değişmez; onunla aynı yazılırsa düzeltme kalkar.
+ */
+export const gorevGelismesiYaz = (ben: Kisi, haftaId: string, paketId: string, g: { yer?: string; metin: string; vurgu?: MetinVurgusu[] } | null): boolean => {
+  const d = getir();
+  const h = haftaBul(d, haftaId);
+  const p = paketBul(d, paketId);
+  if (!h || !p || !haftalikDuzenler(ben, h)) return false;
+  const metin = g?.metin.trim() ?? "";
+  const vurgu = g && vurguYaz(p.haftaGelismesi?.metin ?? gorevAsilGelismesi(d, p), p.haftaGelismesi?.vurgu, metin, g.vurgu);
+  const asil = !g || (metin === gorevAsilGelismesi(d, p) && !vurgu?.length);
+  const yerli = g?.yer !== undefined && paketYeriDegisir(ben, p) ? paketeYer(p, g.yer.trim()) : p;
+  const { haftaGelismesi: _h, ...x } = yerli;
+  kaydet(paketGuncelle(d, paketId, () => ({ ...x, ...(!asil && { haftaGelismesi: { metin, ...(vurgu?.length && { vurgu }) } }), guncelleme: simdi() })));
   return true;
 };
 

@@ -1,3 +1,4 @@
+import { useBen } from "../../oturum";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { FilePlus2, Lock, Package } from "lucide-react";
 import { Bos, Pencere, bildir } from "../../bilesenler/Parcalar";
@@ -427,6 +428,7 @@ function HareketBolumu({ hafta, temiz }: { hafta: HaftalikPlan; temiz?: boolean 
  * "tarih~dosya"), günün özel yayınları ("hoz", tarih). Düzenleme klasikteki gibi kendi penceresinde.
  */
 function HaftaBlogu({ tur, id, hafta, duzenler = false }: { tur: string; id: string; hafta: HaftalikPlan; duzenler?: boolean }) {
+  const ben = useBen();
   const v = useVeri();
   if (tur === "hoz")
     return (
@@ -435,7 +437,7 @@ function HaftaBlogu({ tur, id, hafta, duzenler = false }: { tur: string; id: str
         {HAFTA_MASALARI.filter((m) => gunMasaPaketleri(v, hafta, id, m).length).map((m) => (
           <div key={m} className="cikti-baslik" data-hafta-masa={m}>
             <h3>{masaBasligi(m)}</h3>
-            <MasaGelismeSatirlari hafta={hafta} tarih={id} masa={m} />
+            <MasaGelismeSatirlari hafta={hafta} tarih={id} masa={m} duzenleyen={duzenler ? ben : undefined} />
             <MasaMuhabirleri hafta={hafta} tarih={id} masa={m} />
             <MasaPaketSatirlari hafta={hafta} tarih={id} masa={m} />
           </div>

@@ -1,3 +1,5 @@
+import { GelismeYuzuFormu, kalemGelismesiYaz } from "../haftalik/GelismeYuzu";
+import { gelismesiAyri } from "../../haftalik";
 import { vardiyaYaz } from "../../tarih";
 import { haftaCanliGelismesi, kalemMuhabirSaati, teamAnahtari, type BagTuru } from "../../planBag";
 import { GelismeBagDugmesi } from "../nextday/Kutular";
@@ -154,7 +156,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
       ozellik={{ ...haftaSuruklenir("kalem", k.id, !!duzen && !!ben), ...(paketli ? {} : ({ "data-bag-gelisme": k.id } as object)) }}
       serit={
         !asil ? (
-          duzen && ben && <SatirSeridi duzenle={() => duzen.ac({ tur: "kalem", mevcut: k })} ek={<>{pkgDugme}<OneriyiAc oneriId={k.oneriId} kisa /><AyligiAc hafta={hafta} kalem={k} kisa /><YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} /></>} />
+          duzen && ben && <SatirSeridi duzenle={() => duzen.ac({ tur: "kalem", mevcut: k, gelisme: true })} cikar={onayla(t("silinsinMi"), () => yaz({ metin: "", baslik: "" }))} ek={<>{pkgDugme}<OneriyiAc oneriId={k.oneriId} kisa /><AyligiAc hafta={hafta} kalem={k} kisa /><YzKisaltSerit metin={k.metin} kaydet={(m) => yaz({ metin: m })} /></>} />
         ) : !duzen && d?.ben && notYazar ? (
           <SatirSeridi ek={<IkonDugme ikon={<MessageSquarePlus size={15} />} etiket={t(notAdi(k))} onClick={() => setNotAcik(true)} />} />
         ) : (
@@ -449,7 +451,7 @@ function DosyaBolumu({ baslikId, ks, hafta, duzen, tarih, sirali }: { sirali: st
             ))}
           </Fragment>
         ))}
-      {masa && <MasaGelismeSatirlari hafta={hafta} tarih={tarih} masa={masa} />}
+      {masa && <MasaGelismeSatirlari hafta={hafta} tarih={tarih} masa={masa} duzenleyen={ben} />}
       {baslikId && <GunCanliNafize h={hafta} tarih={tarih} duzen={!!duzen} dosya={baslikId} />}
       {baslikId && <DosyaBilgisi hafta={hafta} tarih={tarih} baslikId={baslikId} belge duzen={duzen && { ben: duzen.ben, ac: acDosya }} />}
       {baslikId &&
@@ -835,8 +837,16 @@ function HfPencereIcerik({ ben, hafta, p, kapat }: { ben: Kisi; hafta: HaftalikP
         <AnaKonuFormu ben={ben} hafta={hafta} mevcut={p.mevcut} sonra={p.sonra} kapat={kapat} />
       </Pencere>
     );
+  const k = p.mevcut;
+  // Paketle aynı kayıttaki gelişmenin kalemi: yalnız gelişmenin formu, paketinki değil.
+  if (k && p.gelisme && gelismesiAyri(k))
+    return (
+      <Pencere baslik={t("duzenle")} kapat={kapat}>
+        <GelismeYuzuFormu ilk={{ yer: yerOlay(k.yer, k.baslik), metin: k.metin, vurgu: k.vurgu }} kaydet={(x) => kalemGelismesiYaz(ben, hafta, k, x)} kapat={kapat} />
+      </Pencere>
+    );
   return (
-    <Pencere baslik={t(p.mevcut ? "duzenle" : p.pkg ? "dosyayaPkgEkle" : "kalemEkle")} kapat={kapat}>
+    <Pencere baslik={t(p.mevcut ? "duzenle" : p.gelisme ? "gelismeEkle" : p.pkg ? "dosyayaPkgEkle" : "kalemEkle")} kapat={kapat}>
       <KalemFormu ben={ben} hafta={hafta} mevcut={p.mevcut} tarih={p.tarih} dosya={p.dosya} sonra={p.sonra} pkg={p.pkg} gelisme={p.gelisme} gelismeKalemId={p.gelismeKalemId} kapat={kapat} />
     </Pencere>
   );

@@ -816,6 +816,7 @@ export function PaketAlanlari({
   degistir,
   gelismeler,
   gelismeBelli = false,
+  aciklamaGizli = false,
   ust,
   ekMuhabirler,
   notAlani,
@@ -832,6 +833,8 @@ export function PaketAlanlari({
   gelismeler: { id: string; ad: string }[];
   /** Gelişmenin kendi "PKG ekle"sinden açıldı: yeri belli, ayrıntılar bu yüzden açılmaz. */
   gelismeBelli?: boolean;
+  /** Weekly'de metin kalemin gelişmesi: gelişme satırında düzenlenir, burada açıklama gibi sorulmaz. */
+  aciklamaGizli?: boolean;
   ust?: ReactNode;
   /** Weekly'nin birden çok muhabirli eski kalemi: öbürleri seçicinin altında. */
   ekMuhabirler?: ReactNode;
@@ -926,10 +929,12 @@ export function PaketAlanlari({
       )}
       <FormAyrintilari telefon={telefon} acik={!!(f.diger || f.aciklama || f.not || f.teslimSaat || f.yayin || f.slug || f.sahaGerekli || (f.gelismeId && !gelismeBelli))}>
         {telefon && <div className="satir">{ozellikAlanlari}</div>}
-      <label>
-        {t("kisaAciklama")}
-        <VurguluAlan deger={f.aciklama} vurgu={f.aciklamaVurgu} degistir={(aciklama, aciklamaVurgu) => degistir({ aciklama, aciklamaVurgu })} veri={{ "data-paket-aciklama": "" }} />
-      </label>
+      {!aciklamaGizli && (
+        <label>
+          {t("kisaAciklama")}
+          <VurguluAlan deger={f.aciklama} vurgu={f.aciklamaVurgu} degistir={(aciklama, aciklamaVurgu) => degistir({ aciklama, aciklamaVurgu })} veri={{ "data-paket-aciklama": "" }} />
+        </label>
+      )}
       {gelismeler.length > 0 && (
         <label>
           {t("paketinYeri")}

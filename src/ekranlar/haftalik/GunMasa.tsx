@@ -1,6 +1,10 @@
+import { gorevGelismesiYaz } from "../../eylemler";
+import { haftalikDuzenler } from "../../yetki";
+import { BelgeSatiri, SatirSeridi, YerindeMetin, onayla } from "../belge/Parcalar";
+import { GelismeYuzu, gorevGelismesiKaydet } from "./GelismeYuzu";
 import { PaketYeriDugmesi } from "../../bilesenler/PaketYeri";
 import { useBen } from "../../oturum";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Newspaper } from "lucide-react";
 import { Fragment } from "react";
 import { Icerik, MuhabirParcasi, PaketDurumRozeti } from "../../bilesenler/Parcalar";
 import { BicimliMetin, VurguluMetin } from "../../bilesenler/BicimliMetin";
@@ -9,7 +13,7 @@ import { kisiAr, muhabirParcasi, muhabirUnvani, paketYeri, pkgGruplari, sehirAr 
 import { gorevliMuhabirYeri, gorevGelismeleri, gunMasaPaketleri, type GorevGelismesi } from "../../haftaMasa";
 import { gundemde } from "../../haftalik";
 import { masaDosyaId, type HaftaMasasi } from "../../masaDosyasi";
-import { kisiBul, useVeri, type HaftalikPlan, type Paket } from "../../veri";
+import { kisiBul, useVeri, type Durum, type HaftalikPlan, type Kisi, type Paket } from "../../veri";
 import { OneriyiAc } from "../oneri/OneriyiAc";
 import { IkonDugme } from "../nextday/Bolumler";
 
@@ -26,43 +30,66 @@ export function MasaPaketMetni({ p }: { p: Paket }) {
 }
 
 /* "YER / gelişme": gündeme alınan önerinin satırıyla aynı (yer muhabirin şehri). */
+export const gorevGelismeYeri = (v: Durum, g: GorevGelismesi) => (g.paket.inhouse ? sehirAr(kisiBul(v, g.paket.muhabirId)?.sehir) : paketYeri(g.paket));
 export function GorevGelismeMetni({ g }: { g: GorevGelismesi }) {
   const v = useVeri();
-  const yer = g.paket.inhouse ? sehirAr(kisiBul(v, g.paket.muhabirId)?.sehir) : paketYeri(g.paket);
+  const yer = gorevGelismeYeri(v, g);
   return (
     <>
       {yer && <b>{yer} / </b>}
-      <BicimliMetin metin={g.metin} />
+      <BicimliMetin metin={g.metin} vurgu={g.vurgu} />
     </>
   );
 }
-export function MasaGelismeSatirlari({ hafta, tarih, masa }: { hafta: HaftalikPlan; tarih: string; masa: HaftaMasasi }) {
+/* `duzenleyen`: belgede yer ve metin satırın üstünde düzelir, satır çıkarılır; çıktıda verilmez. */
+export function MasaGelismeSatirlari({ hafta, tarih, masa, duzenleyen }: { hafta: HaftalikPlan; tarih: string; masa: HaftaMasasi; duzenleyen?: Kisi | null }) {
   const v = useVeri();
+  const { t } = useDil();
+  const ben = duzenleyen && haftalikDuzenler(duzenleyen, hafta) ? duzenleyen : undefined;
   return (
     <>
       {gorevGelismeleri(v, hafta, tarih, masaDosyaId(masa), gunMasaPaketleri(v, hafta, tarih, masa)).map((g) => (
-        <p key={g.paket.id} data-masa-gelisme={g.paket.id}>
-          <GorevGelismeMetni g={g} />
-        </p>
+        <BelgeSatiri
+          key={g.paket.id}
+          duzen={!!ben}
+          serit={
+            ben && (
+              <SatirSeridi
+                ek={<OneriyiAc oneriId={g.paket.oneriId} kisa />}
+                cikar={onayla(t("silinsinMi"), () => gorevGelismesiYaz(ben, hafta.id, g.paket.id, { metin: "" }))}
+              />
+            )
+          }
+        >
+          <p data-masa-gelisme={g.paket.id}>
+            {ben ? (
+              <>
+                <b>
+                  <YerindeMetin acik deger={gorevGelismeYeri(v, g)} etiket={t("yer")} kaydet={(yer) => gorevGelismesiYaz(ben, hafta.id, g.paket.id, { yer, metin: g.metin, vurgu: g.vurgu })} /> /{" "}
+                </b>
+                <YerindeMetin acik cokSatir bicimli vurgu={g.vurgu} deger={g.metin} etiket={t("gelismeMetni")} kaydet={(metin) => metin && gorevGelismesiYaz(ben, hafta.id, g.paket.id, { metin })} />
+              </>
+            ) : (
+              <GorevGelismeMetni g={g} />
+            )}
+          </p>
+        </BelgeSatiri>
       ))}
     </>
   );
 }
-/** Dosya kartının Gelişmeler kutusunda; düzenlemesi önerinin kendisinde. */
-export function MasaGelismeKaydi({ g }: { g: GorevGelismesi }) {
+/** Dosya kartının Gelişmeler kutusunda; düzeltmesi haftalığın, öneri değişmez. */
+export function MasaGelismeKaydi({ g, hafta, duzenler }: { g: GorevGelismesi; hafta: HaftalikPlan; duzenler: boolean }) {
+  const v = useVeri();
+  const ben = useBen();
   return (
-    <div className="kayit" data-masa-gelisme={g.paket.id}>
-      <div className="kayit-bas">
-        <div>
-          <Icerik blok className="kalem-satiri">
-            <GorevGelismeMetni g={g} />
-          </Icerik>
-        </div>
-        <div className="islemler">
-          <OneriyiAc oneriId={g.paket.oneriId} />
-        </div>
-      </div>
-    </div>
+    <GelismeYuzu
+      g={{ yer: gorevGelismeYeri(v, g), metin: g.metin, vurgu: g.vurgu }}
+      duzenler={duzenler && !!ben}
+      kaydet={(x) => ben && gorevGelismesiKaydet(ben, hafta, g, x)}
+      veri={{ "data-masa-gelisme": g.paket.id }}
+      ek={<OneriyiAc oneriId={g.paket.oneriId} kisa />}
+    />
   );
 }
 
@@ -120,7 +147,7 @@ export function MasaMuhabirleri({ hafta, tarih, masa }: { hafta: HaftalikPlan; t
 }
 
 /** Dosya kartının Paketler kutusunda masanın görevli paketi: durumu ve "Paketi aç". */
-export function MasaPaketKaydi({ p }: { p: Paket }) {
+export function MasaPaketKaydi({ p, hafta }: { p: Paket; hafta?: HaftalikPlan }) {
   const { t } = useDil();
   const ben = useBen();
   return (
@@ -133,6 +160,12 @@ export function MasaPaketKaydi({ p }: { p: Paket }) {
           <PaketDurumRozeti paket={p} />
         </div>
         <div className="islemler">
+          {/* Gelişmesi satırdan çıkarılmışsa önerisindeki metinle geri gelir. */}
+          {hafta && ben && p.haftaGelismesi && !p.haftaGelismesi.metin && (
+            <span data-gorev-gelisme-geri={p.id}>
+              <IkonDugme ikon={<Newspaper size={15} />} etiket={t("gelismeEkle")} onClick={() => gorevGelismesiYaz(ben, hafta.id, p.id, null)} />
+            </span>
+          )}
           <PaketYeriDugmesi ben={ben} p={p} />
           <IkonDugme ikon={<ExternalLink size={15} />} etiket={t("paketiAc")} onClick={() => (location.hash = `#/paketler/${p.id}`)} />
         </div>
