@@ -5,13 +5,13 @@ import { ct } from "../../cikti";
 import { ExternalLink, CalendarRange, ChevronDown, History, Lightbulb, MessageSquare, NotebookPen, Pencil, Plane, Plus, Trash2, Tv, X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icerik, TbcliSatir, Pencere } from "../../bilesenler/Parcalar";
-import { KararRozeti, dosyaDuzeni, kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
+import { BicimEki, KararRozeti, dosyaDuzeni, kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
 import { HareketGecmisi } from "../../bilesenler/Hareket";
 import { ToplantiNotlari } from "./Toplanti";
 import { gunAdi, kisaGunAdi, tarihYaz, useDil } from "../../dil";
 import { haftaCanliNafizeSil, kalemSil } from "../../eylemler";
-import { kisiAr, muhabirYeri, satir, sehirAr } from "../../etiketler";
-import { gundemde, haftaGunleri, kararAlir, haftaSonu, kalemKilitli, kalemPaketParcalari, kalemYapimTbc } from "../../haftalik";
+import { bicimEki, kisiAr, muhabirYeri, satir, sehirAr } from "../../etiketler";
+import { kalemBicimEki, gundemde, haftaGunleri, kararAlir, haftaSonu, kalemKilitli, kalemPaketParcalari, kalemYapimTbc } from "../../haftalik";
 import { baslikBul, kisiBul, sahaGorevi, useVeri, type HaftaCanli, type HaftaNafize, type HaftalikKalem, type HaftalikPlan, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararVerebilir, toplantiNotuGorur, yapabilir } from "../../yetki";
 import { nafizeGorunumu, nafizeSatirlari } from "../nextday/Nafize";
@@ -346,6 +346,7 @@ function MhDosya({
             "e-pkg",
             <>
               <TbcliSatir metin={satir(kalemPaketParcalari(v, k).yer, kalemStrapYazisi(k), k.muhabirler.length > 1 ? `${muhabirYeri(k.muhabirler.map((id) => kisiAr(kisiBul(v, id))))}${kalemYapimTbc(v, k) ? " TBC" : ""}` : kalemPaketParcalari(v, k).muhabir)} strap={kalemStrapYazisi(k)} vurgu={k.strapVurgu} tbc={kalemYapimTbc(v, k)} />
+              <BicimEki ek={kalemBicimEki(k)} />
               {/* Karar hazırlıkta da (diğer görünümlerdeki gibi); kabul edilenin görev postası yanında. */}
               <span className="mh-karar">
                 {karar && <KararSecici ben={ben} hafta={hafta} kalem={k} adli={telefon} />}
@@ -596,7 +597,10 @@ function MhOzel({ ozelId, tarih }: { ozelId: string; tarih: string }) {
           `p-${p.id}`,
           ad,
           "e-pkg",
-          satir(gunOzelPaketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))),
+          <>
+            {satir(gunOzelPaketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi)))}
+            {ad !== "VIDEOWALLS" && <BicimEki ek={bicimEki(p.bicim)} />}
+          </>,
           { "data-gun-ozel-pkg": p.id },
         ),
       );

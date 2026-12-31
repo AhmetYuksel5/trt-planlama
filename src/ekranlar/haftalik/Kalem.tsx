@@ -7,13 +7,13 @@ import { BicimliMetin, GelismeSonu } from "../../bilesenler/BicimliMetin";
 import { ArrowRightLeft, Ban, CalendarClock, Check, CircleCheck, Eye, Hourglass, House, MessageSquarePlus, Package, Pencil, Trash2, Undo2, X } from "lucide-react";
 import { AnmaGirdisi } from "../../bilesenler/Anma";
 import { useState, type ReactNode } from "react";
-import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, gelismeKalemi, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
+import { BicimEki, Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, kalemPaketli, gelismeKalemi, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
 import { Icerik, Pencere, Rozet, TbcliSatir, TurRozeti, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { gunAdi, metin, tarihYaz, useDil, type Anahtar } from "../../dil";
 import { BICIM_ADI, TBC, kisiAr, muhabirUnvani, satir, sehirAdi, sehirAr, sehirListesi } from "../../etiketler";
 import { KalemPostaDugmesi, postaliyiBirakir } from "./Takdir";
 import { kalemKarar, kalemKararNotu, kalemKaydet, kalemSil, kalemSurukle, type KalemGirdisi } from "../../eylemler";
-import { gelismeninKalemi, kalemMuhabiri, gundemde, haftaGunleri, kararAlir, kalemIcerigiVar, kalemKilitli, haftaninDosyalari, teslimGunuSorulur, kalemPaketParcalari, kalemYapimTbc } from "../../haftalik";
+import { kalemBicimEki, gelismeninKalemi, kalemMuhabiri, gundemde, haftaGunleri, kararAlir, kalemIcerigiVar, kalemKilitli, haftaninDosyalari, teslimGunuSorulur, kalemPaketParcalari, kalemYapimTbc } from "../../haftalik";
 import { BICIMLER, baslikBul, haftaDosyaSecenekleri, kisiBul, oneriBul, paketBul, planBul, useVeri, type Bicim, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, sartGorur } from "../../yetki";
 import { useBen } from "../../oturum";
@@ -580,6 +580,7 @@ export function KalemKarti({ ben, hafta, kalem, dosyaGoster = false, kisayol = f
                 {/* Next Day'in paket satırı gibi: bölüm paketlerin, durumu rozette (kullanıcı); önek yalnız karışık listede. */}
                 {!satirda && <b>{kalemPkgEtiketi(kalem)} · </b>}
                 <TbcliSatir metin={satir(kalemPaketParcalari(v, kalem).yer, kalemStrapYazisi(kalem), kalemPaketParcalari(v, kalem).muhabir)} strap={kalemStrapYazisi(kalem)} vurgu={kalem.strapVurgu} tbc={kalemYapimTbc(v, kalem)} />
+                <BicimEki ek={kalemBicimEki(kalem)} />
               </Icerik>
               {kalem.muhabirler.length > 1 && (
                 <>

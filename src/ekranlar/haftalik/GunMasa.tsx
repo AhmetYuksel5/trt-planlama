@@ -9,7 +9,8 @@ import { Fragment } from "react";
 import { Icerik, MuhabirParcasi, PaketDurumRozeti } from "../../bilesenler/Parcalar";
 import { BicimliMetin, VurguluMetin } from "../../bilesenler/BicimliMetin";
 import { useDil } from "../../dil";
-import { kisiAr, muhabirParcasi, muhabirUnvani, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
+import { BicimEki } from "../../bilesenler/Haftalik";
+import { bicimEki, kisiAr, muhabirParcasi, muhabirUnvani, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
 import { gorevliMuhabirYeri, gorevGelismeleri, gunMasaPaketleri, type GorevGelismesi } from "../../haftaMasa";
 import { gundemde } from "../../haftalik";
 import { masaDosyaId, type HaftaMasasi } from "../../masaDosyasi";
@@ -25,6 +26,7 @@ export function MasaPaketMetni({ p }: { p: Paket }) {
       <b>{paketYeri(p)} / </b>
       <VurguluMetin metin={p.baslik} vurgu={p.vurgu} />
       <MuhabirParcasi x={muhabirParcasi(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))} />
+      <BicimEki ek={bicimEki(p.bicim)} />
     </>
   );
 }

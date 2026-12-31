@@ -15,16 +15,16 @@ import { haftaSurukleKabi, haftaSuruklenir, hfYer } from "../haftalik/haftaSuruk
 import { Ban, CalendarClock, Check, Eye, Hourglass, MessageSquarePlus, Package, Printer } from "lucide-react";
 import GeriAlDugmesi from "../../bilesenler/GeriAl";
 import { Fragment, createContext, useContext, useRef, useState, type ReactNode, type Ref } from "react";
-import { Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, dosyaDuzeni, kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
+import { BicimEki, Gorusler, KalemTeslimGunu, KararRozeti, bicimSatiri, kalemMasaEtiketi, dosyaDuzeni, kalemPaketli, kalemPkgEtiketi, kalemStrapYazisi } from "../../bilesenler/Haftalik";
 import trtArabi from "../../varliklar/trt-arabi.svg";
 import trtArabiBeyaz from "../../varliklar/trt-arabi-beyaz.svg";
 import type { Baski } from "./Baski";
 import { MuhabirParcasi, Pencere } from "../../bilesenler/Parcalar";
 import { aralikYaz, ciktiGunu, metin, sureYaz, useDil, type Anahtar } from "../../dil";
-import { hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirParcasi, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
+import { bicimEki, hareketTuruBelge, TBC, kisiAr, muhabirUnvani, muhabirParcasi, paketYeri, pkgGruplari, sehirAr } from "../../etiketler";
 import { NafizeBilgileri, nafizeBasligi } from "../nextday/Nafize";
 import { anaKonuKaydet, anaKonuSil, anaKonuTasi, baslikDuzenle, haftaDosyasiKilitli, haftaMuhabirSehri, kalemKarar, kalemKaydet, kalemSil, kalemTasi, type KalemGirdisi } from "../../eylemler";
-import { gundemde, haftaGunleri, kararAlir, karariBekler, kalemKilitli, haftaSonu, kalemPaketParcalari, kalemMuhabirParcasi } from "../../haftalik";
+import { kalemBicimEki, gundemde, haftaGunleri, kararAlir, karariBekler, kalemKilitli, haftaSonu, kalemPaketParcalari, kalemMuhabirParcasi } from "../../haftalik";
 import { baslikBul, kisiBul, ozelIcerikMi, sahaGorevi, useVeri, type AnaKonu, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi, type Paket } from "../../veri";
 import { haftalikDuzenler, kararNotuYazabilir, kararVerebilir, yapabilir } from "../../yetki";
 import { GelismeEkleri, KalemFormu, KararNotuFormu, KosulFormu, gelismeCikarSor, kalemBagDuzeni, kalemGirdisi, notAdi, yerOlay } from "../haftalik/Kalem";
@@ -252,6 +252,7 @@ function Kalem({ k, hafta, duzen: d, ilk, son, parca }: { k: HaftalikKalem; haft
             <p data-kalem-pkg>
               {kalemPaketParcalari(v, k).yer} / <VurguluMetin metin={kalemStrapYazisi(k)} vurgu={k.strapVurgu} />
               <MuhabirParcasi x={kalemMuhabirParcasi(v, k)} />
+              <BicimEki ek={kalemBicimEki(k)} />
             </p>
           </>
         )}
@@ -584,6 +585,7 @@ export function GunOzelIcerikleri({ tarih, ozelId, klasik }: { tarih: string; oz
                   <Satir key={p.id} yer={gunOzelPaketYeri(p)}>
                     {p.baslik}
                     <MuhabirParcasi x={muhabirParcasi(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))} />
+                    {ad !== "VIDEOWALLS" && <BicimEki ek={bicimEki(p.bicim)} />}
                   </Satir>
                 ))}
               </Fragment>

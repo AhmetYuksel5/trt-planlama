@@ -64,6 +64,15 @@ export { bicimSatiri };
 export { kalemPaketli, gelismeKalemi, dosyaDuzeni } from "../haftalik";
 /* Paket satırının Strap'i: "Paket iste"de Strap henüz yoksa TBC (Next Day'deki paketin başlığı da). */
 export const kalemStrapYazisi = (k: HaftalikKalem) => k.paketBasligi?.trim() || TBC;
+/* Satırın sonundaki tür ("Long PKG", "Vox Pop"); PKG'de boş. Kalemin ya da paketin biçiminden. */
+export function BicimEki({ ek }: { ek: string }) {
+  return ek ? (
+    <b data-bicim-eki>
+      {" "}
+      <bdi>{ek}</bdi>
+    </b>
+  ) : null;
+}
 /* Kurumun terimi: kabul edilmemiş (bekleyen, şartlı, bilgi) paket "PKG PROPOSAL", Next Day'deki gibi (kullanıcı). */
 export const kalemPkgEtiketi = (k: HaftalikKalem) => (k.karar === "kabul" ? "PKG" : "PKG PROPOSAL");
 

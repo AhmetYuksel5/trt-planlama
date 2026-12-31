@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pencere } from "../../bilesenler/Parcalar";
 import { aralikYaz, useDil } from "../../dil";
-import { BICIM_ADI, kisiAr, paketMuhabirYeri, paketYeri } from "../../etiketler";
+import { BICIM_ADI, bicimEki, kisiAr, paketMuhabirYeri, paketYeri } from "../../etiketler";
 import { gundemde, haftaGunleri } from "../../haftalik";
 import { ozelGunPlani } from "../../ozel";
 import { bugun, gunEkle } from "../../tarih";
@@ -40,7 +40,7 @@ export default function ApHafta({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan
         ...paketler.flatMap(([ad, l]) =>
           l.map((p): ApOge => ({
             tur: "pkg",
-            ...(ad !== "PKG" && { ad }),
+            ...(ad !== "PKG" ? { ad } : bicimEki(p.bicim) && { ad: bicimEki(p.bicim) }),
             baslik: [paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))].filter(Boolean).join(" / "),
             saat: p.yayinSaati,
           })),
@@ -70,7 +70,7 @@ export default function ApHafta({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan
         gun: g,
         baslik: masaBasligi(m),
         oncelik: 2,
-        ogeler: [...gorevGelismeleri(v, hafta, g, masaDosyaId(m), l).map((x): ApOge => ({ tur: "gelisme", baslik: x.metin })), ...l.map((p): ApOge => ({ tur: "pkg", baslik: [paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))].filter(Boolean).join(" / ") }))],
+        ogeler: [...gorevGelismeleri(v, hafta, g, masaDosyaId(m), l).map((x): ApOge => ({ tur: "gelisme", baslik: x.metin })), ...l.map((p): ApOge => ({ tur: "pkg", ...(bicimEki(p.bicim) && { ad: bicimEki(p.bicim) }), baslik: [paketYeri(p), p.baslik, paketMuhabirYeri(p, (id) => kisiAr(kisiBul(v, id)), p.muhabirTbc || (!p.muhabirId && !p.muhabirAdi))].filter(Boolean).join(" / ") }))],
         gecmis: g < b,
         adres,
       }];
@@ -85,7 +85,7 @@ export default function ApHafta({ ben, hafta }: { ben: Kisi; hafta: HaftalikPlan
       const baslik = dosya || k.baslik || k.paketBasligi || k.metin;
       const ogeler: ApOge[] = [
         ...(k.metin.trim() ? [{ tur: "gelisme" as const, baslik: k.yer ? `${k.yer} / ${k.metin}` : k.metin, saat: k.saat }] : []),
-        ...k.bicimler.map((x): ApOge => ({ tur: turu(x), ...(turu(x) === "bicim" && { ad: t(BICIM_ADI(x as never)) }), baslik: turu(x) === "pkg" ? k.paketBasligi || k.metin : k.paketBasligi || baslik, saat: k.saat })),
+        ...k.bicimler.map((x): ApOge => ({ tur: turu(x), ...((turu(x) === "bicim" || x === "longPkg") && { ad: t(BICIM_ADI(x as never)) }), baslik: turu(x) === "pkg" ? k.paketBasligi || k.metin : k.paketBasligi || baslik, saat: k.saat })),
       ];
       const canli = k.bicimler.includes("canli");
       const pkg = k.bicimler.some((x) => turu(x) === "pkg") || !!k.paketIstendi;

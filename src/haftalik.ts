@@ -1,5 +1,5 @@
 import { oneriYapildi } from "./oneriPlanlari";
-import { BICIM_KODU, INHOUSE, TBC, kisiAr, muhabirParcasi, parcaMetni, satir, sehirAr } from "./etiketler";
+import { BICIM_KODU, bicimEki, INHOUSE, TBC, kisiAr, muhabirParcasi, parcaMetni, satir, sehirAr } from "./etiketler";
 import { gunEkle } from "./tarih";
 import { MASA_KOLLARI, kisiBul, type Durum, type HaftaDurum, type HaftalikKalem, type HaftalikPlan, type Oneri } from "./veri";
 
@@ -249,6 +249,11 @@ export const kalanBicimler = (k: HaftalikKalem) => {
   const i = k.bicimler.findIndex((b) => b !== "canli");
   return k.bicimler.filter((_, j) => j !== i);
 };
+/*
+ * PKG satırının sonundaki tür (kullanıcı: haftalıkta hangi tür seçilirse seçilsin metinde çıkmıyordu): yukarıdaki
+ * satırın "zaten yazılı" saydığı ilk biçim, PKG değilse Next Day'deki gibi kodla ("… / ad Long PKG").
+ */
+export const kalemBicimEki = (k: HaftalikKalem) => (kalemPaketli(k) ? bicimEki(k.bicimler.find((b) => b !== "canli")) : "");
 export const bicimSatiri = (k: HaftalikKalem) => kalanBicimler(k).map((b) => BICIM_KODU[b]).join(" + ");
 
 /*

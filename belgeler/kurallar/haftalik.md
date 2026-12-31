@@ -664,6 +664,10 @@
   kısalır (`.hafta li span` min-width 0, gün sütunu overflow hidden); tam metin `title`'da. Uzun başlık
   yan güne taşmaz.
 
+- Paketin türü PKG değilse satırın sonunda kalın kodla ("… / ad Long PKG"; kullanıcı: haftalıkta seçilen tür metinde
+  çıkmıyordu): belge, çıktı, Word, klasik, Modern, AP, serbest belge ve Ekonomi/Spor/Programlar ile özel yayın
+  paketleri (`haftalik.ts → kalemBicimEki`, `BicimEki`; Next Day'in `bicimEki` kuralı). Canlı bu ekte yok, kendi
+  satırında. Yazılmış serbest belge kendiliğinden değişmez. Test `testler/haftalik-tur.cjs`.
 - Metin biçimi Next Day gelişmesiyle aynı (`bilesenler/BicimliMetin.tsx`, nextday.md): ana dosyanın
   durum özeti ve gündem kaleminin metni plan ekranında, belgede ve çıktıda satır sonuyla, satır
   başından ilk boşluklu "/" işaretine kadar kalın. Test `testler/haftalik-bicim.cjs`.
