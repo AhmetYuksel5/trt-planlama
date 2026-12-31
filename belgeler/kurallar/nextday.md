@@ -931,6 +931,10 @@
   satırı gövdesinden ayrılmaz; ızgara içinde sütun kullanılmaz (Chrome sayfaya
   bölmüyor). Word ve "metni kopyala" her zaman kurumun düz kopyasından
   (`.word-kaynagi`, gizli). Bölümler `data-bolum` (ekip, hareket, canlı) ile seçilir.
+  Her sayfanın altında "n / toplam" (kullanıcı; bütün planlar ve tablolar için tek kural: `tasarim.css → @page
+  @bottom-center`, Chrome ve Edge; Safari ve Firefox desteklemiyor). Kenar boşluğu numaraya yer bıraksın diye sabit,
+  baskı tasarımının `@page`'i kendi boşluğunu yazar ve altta en az 10 mm bırakır. Word dosyasında altbilgi
+  (`indir.ts → WORD_ALTBILGI`, yalnız Word'ün okuduğu koşullu yorumda). Test `testler/baski-sayfa.cjs`.
   Baskılarda kurumun logosu TRT عربي (`varliklar/trt-arabi.svg`, manşette
   `trt-arabi-beyaz.svg`); kurum düzeninde ve Word'de yok. Test `testler/baski.cjs`.
   Weekly de aynı seçeneklerle (kullanıcı: Next Day'in çıktı seçenekleri

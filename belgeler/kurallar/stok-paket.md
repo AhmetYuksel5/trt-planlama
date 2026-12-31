@@ -310,7 +310,7 @@
   ve sekmeli düz metin; Google Tablolar bandı, renkleri alıyor), "Excel" (gerçek .xlsx,
   kitaplıksız yazıcı `xlsx.ts`: sıkıştırmasız zip, sağdan sola, bant birleşik, başlık
   sabit ve her sayfada, yatay A4; dosya adı Latin `muqtarahat-taqarir_<hafta>_<son>.xlsx`:
-  Arapça adı tarayıcı almıyor, uzantısız "download" iniyordu), "Yazdır" (temiz kopya,
+  Arapça adı tarayıcı almıyor, uzantısız "download" iniyordu), "Yazdır" (saha görevinin ortak masraf hücresi sayfa bölünmesini engellemez, görev satır arasından bölünür; temiz kopya,
   `html.tablo-baskisi`). Telefonda muhabire göre gruplu kartlar, açık kartta metinler ve
   düğmeler. Önerinin teslim tahmini (`Oneri.teslimTahmini`, مدة التسليم المتوقعة) formun
   zaman sorusundan, masraf sütunu (تكاليف إضافية) kalemli masraftan (eski kayıtta `ekMasraf`

@@ -60,11 +60,25 @@ const bosSatirli = (govde: string) => {
   return kok.innerHTML;
 };
 
+/*
+ * Word'de her sayfanın altında numara (kullanıcı). Altbilgi yalnız Word'ün okuduğu koşullu yorumda: başka program
+ * görmez, belgenin sonuna yazı düşmez. Word altbilgiyi gövdede de bıraktığı için sayfanın dışına itilen tabloda
+ * durur; görünüm "Yazdırma düzeni", yoksa HTML belge web düzeninde açılıp altbilgi görünmüyor.
+ */
+const WORD_SAYFA = `<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml>
+<style>
+@page plan { size: 595.3pt 841.9pt; margin: 72pt; mso-footer-margin: 30pt; mso-paper-source: 0; mso-footer: altbilgi; }
+div.plan { page: plan; }
+table#altbilgi-kabi { margin: 0 0 0 900in; width: 1px; height: 1px; }
+</style><![endif]-->`;
+const alan = (kod: string) => `<span style="mso-element:field-begin"></span><span style="mso-spacerun:yes"> </span>${kod}<span style="mso-spacerun:yes"> </span><span style="mso-element:field-separator"></span>1<span style="mso-element:field-end"></span>`;
+const WORD_ALTBILGI = `<!--[if gte mso 9]><table id="altbilgi-kabi" border="0" cellspacing="0" cellpadding="0"><tr><td><div style="mso-element:footer" id="altbilgi"><p dir="ltr" align="center" style="text-align:center;direction:ltr;font-size:9pt;color:#555555">${alan("PAGE")} / ${alan("NUMPAGES")}</p></div></td></tr></table><![endif]-->`;
+
 /** Belgenin HTML'inden Word (.doc) dosyası: her zaman Arapça ve sağdan sola. */
 /* Word dosyasının kendisi (indirilen ve planı gönderin eki aynı dosya). */
 export const wordBelgesi = (baslik: string, govde_: string) => {
   const govde = bosSatirli(govde_);
-  return "\uFEFF" + `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="${ciktiDili()}" dir="${ciktiYonu()}"><head><meta charset="utf-8"><title>${baslik}</title><style>${wordBicimi()}</style></head><body dir="${ciktiYonu()}" lang="${ciktiDili()}">${govde}</body></html>`;
+  return "\uFEFF" + `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="${ciktiDili()}" dir="${ciktiYonu()}"><head><meta charset="utf-8"><title>${baslik}</title><style>${wordBicimi()}</style>${WORD_SAYFA}</head><body dir="${ciktiYonu()}" lang="${ciktiDili()}"><div class="plan">${govde}${WORD_ALTBILGI}</div></body></html>`;
 };
 export const wordIndir = (ad: string, baslik: string, govde: string) => indir(ad, wordBelgesi(baslik, govde), "application/msword");
 

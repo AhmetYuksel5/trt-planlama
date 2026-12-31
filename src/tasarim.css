@@ -3987,7 +3987,18 @@ input.saat-girdisi:not(.vardiya-girdi) { max-inline-size: 7rem; }
   html.tablo-baskisi .tablo-baski table { inline-size: 100%; }
   html.tablo-baskisi .tablo-baski thead { display: table-header-group; }
   html.tablo-baskisi .tablo-baski tr { break-inside: avoid; }
+  /* Saha görevinin ortak masraf hücresi bütün paket satırlarını kaplıyor: satır bölünmesin deyince tarayıcı görevin
+     tamamını tek parça sayıp sonraki sayfaya atıyor, sayfa boş kalıyordu (kullanıcı). Bölünme paketlerin arasında. */
+  html.tablo-baskisi .tablo-baski tr:has(> td[rowspan]) { break-inside: auto; }
+  html.tablo-baskisi .tablo-baski tr > td:not([rowspan]) { break-inside: avoid; }
+  html.tablo-baskisi .tablo-baski td[rowspan] { vertical-align: top !important; }
   html.tablo-baskisi * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+/* Bütün planların ve tabloların baskısında her sayfanın altında numara (kullanıcı); sağdan sola belgede de "1 / 5". */
+@page {
+  /* Boşluk sabit: tarayıcıda kenar boşluğu kapalıyken numaraya yer kalmıyordu. */
+  margin: 12mm 12mm 14mm;
+  @bottom-center { content: counter(page) " / " counter(pages); font: 9pt Arial, sans-serif; color: #555555; direction: ltr; }
 }
 @page tablo { size: A4 landscape; margin: 10mm; }
 html.tablo-baskisi .tablo-baski { page: tablo; }
