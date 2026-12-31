@@ -10,7 +10,7 @@ import { SAHA_EN_AZ_PAKET, SAHA_EN_COK_PAKET, bosSaha, bosSahaPaketi, sahaPaketT
 import { ONERI_SINIRI, SECILEN_TURLER, kisiBul, oneriBul, useVeri, type Bicim, type IcerikTuru, type Kisi, type Oneri, type SahaPaketi, type SahaTalebi } from "../../veri";
 import { sahaGuncellemeIste, sahaGuncellemeIstegiGeriAl, sahaPaketNotuEkle, sahaPaketiKaydet, sahaPaketiKabul, sahaPaketiKabulGeriAl, sahaPaketiReddet, sahaPaketiRetGeriAl } from "../../eylemler";
 import { useBen } from "../../oturum";
-import { sahaGuncellemeIsteyebilir, sahaPaketiDuzenleyebilir } from "../../yetki";
+import { paketPlandanKaldirilir, sahaGuncellemeIsteyebilir, sahaPaketiDuzenleyebilir } from "../../yetki";
 
 /* Paketin masası ve türü (kullanıcı: her paket için seçilebilsin); seçilmemişte önerininki görünür. */
 function PaketSecimleri({ tur, bicim, degistir }: { tur: IcerikTuru; bicim: Bicim; degistir: (p: { tur?: IcerikTuru; bicim?: Bicim }) => void }) {
@@ -356,6 +356,9 @@ export function SahaPaketPenceresi({ oneriId, sira, kapat }: { oneriId: string; 
   const [metin, setMetin] = useState("");
   const [ret, setRet] = useState<string | null>(null);
   if (!o || !p || !ben) return null;
+  const is = p.paketId ? v.paketler.find((x) => x.id === p.paketId && x.durum !== "iptal") : undefined;
+  // İşi başlamış paketin kararı ve masası buradan değişmez; iş paketin sayfasından yürür.
+  const basladi = !!is && !paketPlandanKaldirilir(is);
   const kaydedildi = (b: boolean) => b || (bildir(t("sahaKaydedilemedi")), false);
   const gonder = () => kaydedildi(islem === "istek" ? sahaGuncellemeIste(ben, o.id, [sira], metin) : sahaPaketNotuEkle(ben, o.id, sira, metin)) && kapat();
   const kabul = () => (setRet(null), kaydedildi(p.onay ? sahaPaketiKabulGeriAl(ben, o.id, sira) : sahaPaketiKabul(ben, o.id, sira)));
@@ -369,14 +372,20 @@ export function SahaPaketPenceresi({ oneriId, sira, kapat }: { oneriId: string; 
       <div className="saha-istek-formu" data-saha-paket-penceresi>
         <Icerik blok>{p.sonra ? p.aciklama : p.strap}</Icerik>
         <div className="saha-karar" role="group">
-          <button type="button" className={`dugme ${p.onay ? "saha-karar-kabul" : "dugme-ikincil"}`} aria-pressed={!!p.onay} onClick={kabul} data-saha-kabul>
+          <button type="button" className={`dugme ${p.onay ? "saha-karar-kabul" : "dugme-ikincil"}`} aria-pressed={!!p.onay} disabled={basladi} onClick={kabul} data-saha-kabul>
             <CircleCheck size={16} /> {t(p.onay ? "sahaKabulEdildi" : "sahaKabul")}
           </button>
-          <button type="button" className={`dugme ${p.ret ? "saha-karar-ret" : "dugme-ikincil"}`} aria-pressed={!!p.ret} aria-expanded={p.ret ? undefined : ret !== null} onClick={reddet} data-saha-ret-ac>
+          <button type="button" className={`dugme ${p.ret ? "saha-karar-ret" : "dugme-ikincil"}`} aria-pressed={!!p.ret} aria-expanded={p.ret ? undefined : ret !== null} disabled={basladi} onClick={reddet} data-saha-ret-ac>
             <X size={16} /> {t(p.ret ? "sahaReddedildi" : "sahaReddet")}
           </button>
         </div>
         {p.ret?.gerekce && <span dir="auto">{p.ret.gerekce}</span>}
+        {/* Kabul edilen paketin açılmış işi (saha görevi kesinleşince). */}
+        {is && (
+          <a href={`#/paketler/${is.id}`} data-saha-isi={is.id}>
+            {is.kod}
+          </a>
+        )}
         {ret !== null && !p.ret && (
           <div className="saha-istek-formu" data-saha-ret-formu>
             <textarea dir="auto" rows={2} value={ret} onChange={(e) => setRet(e.target.value)} aria-label={t("sahaRetGerekce")} placeholder={t("sahaRetGerekce")} data-saha-ret-metin autoFocus />
@@ -391,7 +400,7 @@ export function SahaPaketPenceresi({ oneriId, sira, kapat }: { oneriId: string; 
           </div>
         )}
         {/* Stok'tan da değişsin: seçim hemen kaydedilir. */}
-        {sahaPaketiDuzenleyebilir(ben, o, sira, v) && <PaketSecimleri {...sahaPaketTuru(p, o)} degistir={(x) => kaydedildi(sahaPaketiKaydet(ben, o.id, sira, x))} />}
+        {!basladi && sahaPaketiDuzenleyebilir(ben, o, sira, v) && <PaketSecimleri {...sahaPaketTuru(p, o)} degistir={(x) => kaydedildi(sahaPaketiKaydet(ben, o.id, sira, x))} />}
         {!p.ret && (
           <section className="saha-istek-formu saha-muhabire" data-saha-muhabire>
             <b>{t("sahaMuhabire")}</b>

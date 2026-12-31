@@ -9,7 +9,7 @@ import { stokArsivAlani, stokKolu, stokTeklifiMi, stoktaMi, uretimAlani } from "
 import { paketinMasasi } from "./yetki";
 import { kalemYapimTbc, muhabirOnerisi, stokPlanDurumu } from "./haftalik";
 import { MASA_KOLLARI } from "./veri";
-import { sahaPaketTuru, sahaPaketiDolu } from "./saha";
+import { sahaIsleri, sahaKararsizi, sahaPaketTuru, sahaPaketiDolu } from "./saha";
 import { bugun, gunEkle, haftaBasi, planlananHafta, yerelGun } from "./tarih";
 import { kisiBul, type Bicim, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Masraf, type Oneri, type Paket, type SahaPaketi } from "./veri";
 
@@ -224,7 +224,7 @@ const sahaMetni = (o?: Oneri) => {
 const paketSecimi = (p: SahaPaketi) => [p.tur && (p.tur === "feature" ? "Feature" : metin(TUR_ADI[p.tur], ciktiDili())), p.bicim && metin(BICIM_ADI(p.bicim), ciktiDili())].filter(Boolean).join(" · ");
 
 /* Tabloda saha görevinin yalnız başı (paketler ayrı satır): "مهمة ميدانية: mekan (km) · tarihler". */
-const sahaBasi = (o?: Oneri) => sahaMetni(o).split("\n")[0];
+export const sahaBasi = (o?: Oneri) => sahaMetni(o).split("\n")[0];
 
 /*
  * Saha görevinin paketleri ayrı satırlar (kullanıcı: dört paket varsa dördü art arda görünsün; ek masraf
@@ -274,7 +274,7 @@ const jihaKoldan = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined
   !(kesinProgram(o, pk) || o?.programAdaylari?.length) && !masaEtiketi(d, k?.tur ?? o?.tur ?? "haber", o?.id ?? k?.oneriId);
 
 /* Saha paketinin kendi masasının yayın yeri: önerinin programı ve masa kabulü bu pakete geçmez. */
-const paketYayinYeri = (d: Durum, tur: IcerikTuru): Pick<TabloSatiri, "jiha" | "renk" | "jihaTur"> => {
+export const paketYayinYeri = (d: Durum, tur: IcerikTuru): Pick<TabloSatiri, "jiha" | "renk" | "jihaTur"> => {
   const k = { tur } as HaftalikKalem;
   return { jiha: jihaMetni(d, undefined, k), renk: jihaRengi(d, undefined, k), jihaTur: jihaKoldan(d, undefined, k) ? tur : undefined };
 };
@@ -293,7 +293,9 @@ const jihaRengi = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined,
 
 const satirKur = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, haftaId?: string, pk?: Paket): TabloSatiri => {
   const pid = k?.aktarim?.paketId ?? o?.paketId;
-  const p = pk ?? (pid ? d.paketler.find((x) => x.id === pid) : undefined);
+  // Ayrı işlere dönüşmüş saha görevinin satırı görevin kendisi: işlerin durumu ve teslimi paket satırlarında değil, kendi yerlerinde.
+  const bagli = pk ?? (pid ? d.paketler.find((x) => x.id === pid) : undefined);
+  const p = pk || !bagli?.sahaNo ? bagli : undefined;
   const muhabirId = k?.muhabirler[0] ?? o?.muhabirId ?? p?.muhabirId;
   const durum = durumBul(d, o, k, p);
   return {
@@ -431,6 +433,7 @@ export type GorevliYeri = (typeof GOREVLI_YERLERI)[number];
 export const gorevliYeri = (d: Durum, s: TabloSatiri): GorevliYeri | null => {
   const o = s.oneri;
   const canli = (x: Paket) => x.durum !== "iptal";
+  if (sahaIsleri(d, o?.id).some(canli) && sahaKararsizi(o)) return null;
   const p =
     s.paket && canli(s.paket)
       ? s.paket

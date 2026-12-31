@@ -1,4 +1,4 @@
-import { BICIMLER, ONERI_SINIRI, SECILEN_TURLER, masaOnerisiGizli, type Bicim, type Durum, type Gorevlendirme, type IcerikTuru, type Oneri, type SahaPaketi, type SahaTalebi } from "./veri";
+import { BICIMLER, ONERI_SINIRI, SECILEN_TURLER, masaOnerisiGizli, type Bicim, type Durum, type Gorevlendirme, type IcerikTuru, type Oneri, type Paket, type SahaPaketi, type SahaTalebi } from "./veri";
 
 /**
  * Saha görevi isteyen önerinin kuralları (saf; form, eylem ve görünüm aynısını okur). Kullanıcı: saha haberi
@@ -70,7 +70,7 @@ export const sahaTemiz = (s: SahaTalebi | undefined): SahaTalebi | null => {
     .slice(0, SAHA_EN_COK_PAKET)
     .map((p): SahaPaketi => {
       // Güncelleme isteği ve yanıtı formdan geçerken düşmesin (önerinin düzenleme formu da bu yoldan kaydediyor).
-      const iz = { ...secimler(p), ...(p.istek && { istek: p.istek }), ...(p.guncelleme && { guncelleme: p.guncelleme }), ...(p.notlar?.length && { notlar: p.notlar }), ...(p.ret && { ret: p.ret }), ...(p.onay && { onay: p.onay }) };
+      const iz = { ...secimler(p), ...(p.istek && { istek: p.istek }), ...(p.guncelleme && { guncelleme: p.guncelleme }), ...(p.notlar?.length && { notlar: p.notlar }), ...(p.ret && { ret: p.ret }), ...(p.onay && { onay: p.onay }), ...(p.paketId && { paketId: p.paketId }) };
       if (p.sonra) return { sonra: true, aciklama: p.aciklama!.trim(), ...iz };
       const x: SahaPaketi = { strap: p.strap!.trim(), ...iz };
       for (const k of ["gelisme", "islemeFikri", "gorselIsleme", "aciklama"] as const) if (p[k]?.trim()) x[k] = p[k]!.trim();
@@ -104,6 +104,26 @@ export const sahaGorevlendirmesi = (d: Durum, o: Oneri, muhabirId: string | unde
     durum: "talep",
     oneriId: o.id,
   };
+};
+
+/*
+ * Saha görevinin ayrı işlere dönüşmesi (kullanıcı): kabul edilen her paket kendi masası ve türüyle ayrı iş. Hiçbiri tek
+ * tek kabul edilmemiş görev eskisi gibi tek iş; tek işi açılmış ya da postası gitmiş eski göreve dokunulmaz.
+ */
+export const sahaIsleri = (d: Pick<Durum, "paketler">, oneriId: string | undefined): Paket[] =>
+  oneriId ? d.paketler.filter((p) => p.oneriId === oneriId && !!p.sahaNo).sort((a, b) => a.sahaNo! - b.sahaNo!) : [];
+const isiAcik = (d: Pick<Durum, "paketler">, p: SahaPaketi) => !!p.paketId && d.paketler.some((x) => x.id === p.paketId && x.durum !== "iptal");
+/** Kabul edilmiş, işi henüz açılmamış paketlerin sırası (0'dan). */
+export const acilacakSahaPaketleri = (d: Pick<Durum, "paketler">, o: Pick<Oneri, "id" | "saha"> | undefined): number[] =>
+  !o?.saha || d.paketler.some((p) => p.oneriId === o.id && !p.sahaNo && p.durum !== "iptal")
+    ? []
+    : o.saha.paketler.flatMap((p, i) => (p.onay && !p.ret && !isiAcik(d, p) ? [i] : []));
+/** Ayrılmış görevde kararı verilmemiş paket: işler Üretim'e geçse de görev Stok tablosunda kalır, gözden kaçmasın. */
+export const sahaKararsizi = (o: Pick<Oneri, "saha"> | undefined): boolean => !!o?.saha?.paketler.some((p) => sahaPaketiDolu(p) && !p.onay && !p.ret);
+/** Paketin işteki metinleri: başlığı, açıklaması, masası ve türü. */
+export const sahaIsAlanlari = (o: Oneri, i: number): Pick<Paket, "baslik" | "aciklama" | "tur" | "bicim"> => {
+  const p = o.saha!.paketler[i];
+  return { baslik: (p.strap || p.aciklama || "").trim(), aciklama: (p.gelisme || p.islemeFikri || p.strap || p.aciklama || "").trim(), ...sahaPaketTuru(p, o) };
 };
 
 /** Paketin tek başına düzeltilen metinleri (Stok hücresi, öneri sayfasındaki paket düzenleyicisi). */

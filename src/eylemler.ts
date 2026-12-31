@@ -305,7 +305,7 @@ import { programGunuMu } from "./programMasasi";
 import { ADIM_ROLU, hareketlerdenKunye, kunyeYaz } from "./kunye";
 import { baskasiUstlendi, parcaDevralabilir } from "./parcaUstlenme";
 import { URETIM_ASAMALARI, VARSAYILAN_URETIM_SABLONLARI, uretimAkisi, gecenAsamalar, gorevVerilmis, ilkDurak, yeniDurak, gfxAcik, gfxBekliyor, parcaDilSonrasi, parcaIlkAsama, type UretimParcalari, type UretimSablonu, type UretimYolHaritasi, type UretimYolu } from "./uretim";
-import { gunlukTutar, sahaGorevlendirmesi, sahaPaketiYaz, sahaTemiz, type SahaPaketMetni } from "./saha";
+import { acilacakSahaPaketleri, gunlukTutar, sahaGorevlendirmesi, sahaIsAlanlari, sahaIsleri, sahaPaketiYaz, sahaTemiz, type SahaPaketMetni } from "./saha";
 import type { SahaPaketi } from "./veri";
 import { planCanliSirasi, yerineTasi } from "./beklenenSira";
 import { ayaDuser, aylikKarsiligi, yillikOlaydanAylik } from "./yillik";
@@ -2111,7 +2111,8 @@ export const haftaDosyaKat = (ben: Kisi, haftaId: string, tarih: string, kaynak:
 export const masaYay = (d: Durum, oneriId: string | undefined, yeni: IcerikTuru, kalemHaric?: string): Durum => {
   if (!oneriId) return d;
   const o = oneriBul(d, oneriId);
-  const paketDegisir = (p: Paket) => p.oneriId === oneriId && p.tur !== yeni && p.tur !== "ozel" && (p.durum === "taslak" || p.durum === "degerlendiriliyor" || (p.durum === "onaylandi" && !p.gorev));
+  // Saha görevinin ayrı işi kendi masasını taşır, önerininkini izlemez.
+  const paketDegisir = (p: Paket) => p.oneriId === oneriId && !p.sahaNo && p.tur !== yeni && p.tur !== "ozel" && (p.durum === "taslak" || p.durum === "degerlendiriliyor" || (p.durum === "onaylandi" && !p.gorev));
   return {
     ...d,
     oneriler: o && o.tur !== yeni ? d.oneriler.map((x) => (x.id === oneriId ? { ...x, tur: yeni } : x)) : d.oneriler,
@@ -3202,6 +3203,24 @@ const haftaliktanAktar = (d: Durum, kisiId: string, haftaId: string, k: Haftalik
 
 /* Next Day'e gitmeyen kabul: plansız, onaylı paket; kolun sahibi (stok ekibi, Program) üretime alıyor. */
 const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem): Durum => {
+  const o = oneriBul(d, kalemOneriId(d, k));
+  const siralar = k.takdirBildirimi ? [] : acilacakSahaPaketleri(d, o);
+  // Kabul edilen saha paketlerinin işleri açılmışsa görevin tek paketi ayrıca açılmaz.
+  if (!siralar.length) return sahaIsleri(d, o?.id).length ? d : kalemdenPaket(d, ben, haftaId, k);
+  for (const i of siralar) {
+    const oneri = oneriBul(d, o!.id)!;
+    const x = sahaIsAlanlari(oneri, i);
+    const { slug: _s, paketIstendi: _p, vurgu: _v, strapVurgu: _sv, ...temel } = k;
+    d = kalemdenPaket(d, ben, haftaId, { ...temel, oneriId: oneri.id, paketBasligi: x.baslik, metin: x.aciklama, tur: x.tur, bicimler: [x.bicim ?? "pkg"], yer: oneri.saha!.mekan.trim() || k.yer }, i + 1);
+    d = sahaPaketiniDegistir(d, oneriBul(d, oneri.id)!, i, (p) => ({ ...p, paketId: oneriBul(d, oneri.id)!.paketId }));
+  }
+  // Kalemin ve önerinin gösterdiği paket görevin ilk işi.
+  const ilk = sahaIsleri(d, o!.id).find((p) => p.durum !== "iptal")!;
+  d = kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { paketId: ilk.id } }));
+  return { ...d, oneriler: d.oneriler.map((x) => (x.id === o!.id ? { ...x, paketId: ilk.id } : x)) };
+};
+/* `sahaNo`: saha görevinin ayrı işe dönüşen paketi (haftaliktanPaket). */
+const kalemdenPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem, sahaNo?: number): Durum => {
   const kim = kalemPaketMuhabiri(d, haftaId, k) ?? { tbc: !!k.muhabirTbc };
   const muhabirId = kim.muhabirId;
   /*
@@ -3209,10 +3228,10 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
    * belge yazılsın, iki paket doğmasın; Next Day yolu da böyle (kalemPaketiAc). Var olan açık paket yeniden
    * açılmaz; iptal edilmişse yenisi kendi kimliğiyle.
    */
-  const turetilen = `ph-${turet(haftaId, k.id)}`;
-  d = goreviKalemeBagla(d, k);
+  const turetilen = `ph-${turet(haftaId, sahaNo ? `${k.id}-s${sahaNo}` : k.id)}`;
+  if (!sahaNo) d = goreviKalemeBagla(d, k);
   // Görevi öneriden verilmiş paket (kaleme bağlı) da kalemin paketi.
-  const onceki = d.paketler.find((x) => x.haftalikKalemId === k.id && !!x.gorev && !x.planId && x.durum !== "iptal") ?? d.paketler.find((x) => x.id === turetilen);
+  const onceki = (!sahaNo && d.paketler.find((x) => x.haftalikKalemId === k.id && !!x.gorev && !x.planId && x.durum !== "iptal")) || d.paketler.find((x) => x.id === turetilen);
   if (onceki && onceki.durum !== "iptal") return oneriyePaketYaz(kalemGuncelle(d, haftaId, k.id, (x) => ({ ...x, aktarim: { paketId: onceki.id } })), k, onceki.id);
   let kod: string;
   [kod, d] = yeniKod(d);
@@ -3239,8 +3258,9 @@ const haftaliktanPaket = (d: Durum, ben: Kisi, haftaId: string, k: HaftalikKalem
     ...oneriTeslimi(d, kalemOneriId(d, k)),
     ...((k.teslimGunu ?? k.tarih ?? kalemTeslimGunu(d, k)) && { sonTarih: k.teslimGunu ?? k.tarih ?? kalemTeslimGunu(d, k) }),
     sahaGerekli: !!k.sahaGerekli,
-    // Masa kolları (ekonomi, program, spor) kendi birimine gidiyor; feature bitince stokta bekliyor. Günsüz haber buraya gelmez (gunsuzHaberler).
-    stok: !MASA_KOLLARI.includes(k.tur) && k.tur !== "haber" ? true : undefined,
+    // Masa kolları (ekonomi, program, spor) kendi birimine gidiyor; feature bitince stokta bekliyor. Günsüz haber buraya yalnız saha görevinden gelir (gunsuzHaberler): o da stokta takip edilir.
+    stok: !MASA_KOLLARI.includes(k.tur) && (k.tur !== "haber" || !!oneriBul(d, kalemOneriId(d, k))?.saha) ? true : undefined,
+    ...(sahaNo && { sahaNo }),
     oneriId: kalemOneriId(d, k),
     haftalikKalemId: k.id,
     ...oneriMasrafi(d, kalemOneriId(d, k)),
@@ -3350,7 +3370,7 @@ export const stokKesinlestir = (ben: Kisi, haftaId: string) => {
   let d = getir();
   const h = haftaBul(d, haftaId);
   if (!h || stokPlanDurumu(h) !== "toplantida" || !planAdimiYapabilir(ben, "hfKesinlestir")) return false;
-  if (stokKararBekleyenler(h).length || gunsuzHaberler(h).length || planlamaciEksikleri(d, h).some((k) => !k.tarih)) return false;
+  if (stokKararBekleyenler(h).length || gunsuzHaberler(h, d).length || planlamaciEksikleri(d, h).some((k) => !k.tarih)) return false;
   const gunsuz = h.kalemler.filter((k) => !k.tarih);
   d = haftaGuncelle(d, haftaId, (x) => ({ ...x, stokDurum: "kesinlesti", kalemler: x.kalemler.filter((k) => !!k.tarih || k.karar !== "ret") }));
   for (const k of gunsuz.filter((x) => gundemde(x) && paketDogurur(x))) d = haftaliktanPaket(d, ben, haftaId, k);
@@ -8117,7 +8137,7 @@ export const oneriDuzenle = (ben: Kisi, oneriId: string, g: YanitOneriGirdisi) =
     oneriler: d.oneriler.map((x) => (x.id === oneriId ? yeni : x)),
     gelismeler: d.gelismeler.map((x) => (x.oneriId === oneriId && !devralinmis(x.planId) && x.metin === metin(o, paketli) && metin(o, paketli) !== metin(yeni, paketli) ? { ...x, metin: metin(yeni, paketli) } : x)),
     paketler: d.paketler.map((p) => {
-      if (p.oneriId !== oneriId || devralinmis(p.planId)) return p;
+      if (p.oneriId !== oneriId || p.sahaNo || devralinmis(p.planId)) return p;
       const taslak = p.durum === "taslak" || p.durum === "degerlendiriliyor";
       if (!taslak && p.durum !== "onaylandi") return p;
       const yeniStrap = oneriPaketBasligi(yeni);
@@ -8136,6 +8156,7 @@ export const oneriDuzenle = (ben: Kisi, oneriId: string, g: YanitOneriGirdisi) =
   };
   // Masa değiştiyse Weekly/Stok kalemleri ve üretime girmemiş paket de (görevlendirme postası son masadan).
   if (yeni.tur !== o.tur) d = masaYay(d, oneriId, yeni.tur);
+  d = sahaIsleriniEsitle(d, oneriId);
   // Teklif düzeltilince muhabir haberdar: yapacağı iş değişti.
   kaydet(hareketYaz(d, { kisiId: ben.id, tip: "oneriDuzenlendi", oneriId, veri: { onceki: o.haberBasligi, ...(o.durum === "teklif" && o.muhabirId && { kime: o.muhabirId }) } }));
   return true;
@@ -8160,7 +8181,9 @@ export const sahaPaketiKaydet = (ben: Kisi, oneriId: string, sira: number, m: Sa
   const yeni = yanit ? { ...istegsiz, guncelleme: { kisiId: ben.id, zaman: simdi() } } : yazilan;
   if (!yanit && JSON.stringify(yeni) === JSON.stringify(eski)) return true;
   const saha = { ...o.saha, paketler: o.saha.paketler.map((x, i) => (i === sira ? yeni : x)) };
-  const yaz = { ...d, oneriler: d.oneriler.map((x) => (x.id === oneriId ? { ...x, saha } : x)) };
+  // İşi başlamış paketin masası ve türü buradan değişmez: akışı masaya bağlı, paketin sayfasından.
+  if ((yeni.tur !== eski.tur || yeni.bicim !== eski.bicim) && sahaIsi(d, eski) && !paketPlandanKaldirilir(sahaIsi(d, eski)!)) return false;
+  const yaz = sahaIsleriniEsitle({ ...d, oneriler: d.oneriler.map((x) => (x.id === oneriId ? { ...x, saha } : x)) }, oneriId);
   kaydet(hareketYaz(yaz, { kisiId: ben.id, tip: yanit ? "sahaPaketiGuncellendi" : "sahaPaketiDuzenlendi", oneriId, veri: { sira: String(sira + 1), strap: (yeni.strap ?? yeni.aciklama ?? "").slice(0, 120) } }));
   return true;
 };
@@ -8189,6 +8212,37 @@ const sahaPaketiniDegistir = (d: Durum, o: Oneri, sira: number, f: (p: SahaPaket
   ...d,
   oneriler: d.oneriler.map((x) => (x.id === o.id ? { ...x, saha: { ...o.saha!, paketler: o.saha!.paketler.map((p, i) => (i === sira ? f(p) : p)) } } : x)),
 });
+/* Saha paketinin açık işi. */
+const sahaIsi = (d: Durum, p: SahaPaketi) => (p.paketId ? d.paketler.find((x) => x.id === p.paketId && x.durum !== "iptal") : undefined);
+/* Önerideki saha paketi değişince üretime girmemiş işi de aynı metni, masayı ve türü taşır. */
+const sahaIsleriniEsitle = (d: Durum, oneriId: string): Durum => {
+  const o = oneriBul(d, oneriId);
+  if (!o?.saha?.paketler.some((p) => p.paketId)) return d;
+  const yerler = new Map(o.saha.paketler.flatMap((p, i) => (p.paketId ? [[p.paketId, i] as const] : [])));
+  return {
+    ...d,
+    paketler: d.paketler.map((p) => {
+      const i = yerler.get(p.id);
+      if (i === undefined || !paketPlandanKaldirilir(p)) return p;
+      const x = sahaIsAlanlari(o, i);
+      if (x.baslik === p.baslik && x.aciklama === p.aciklama && x.tur === p.tur && x.bicim === p.bicim) return p;
+      return { ...p, ...x, stok: MASA_KOLLARI.includes(x.tur) ? undefined : true, guncelleme: simdi() };
+    }),
+  };
+};
+/* Kesinleşmiş görevde sonradan kabul edilen paketin işi hemen açılır (kesinleşmeden önce kabul yalnız karar). */
+const kesinSahaIsiniAc = (d: Durum, ben: Kisi, oneriId: string): Durum => {
+  for (const h of d.haftalik) {
+    const k = h.kalemler.find((x) => x.oneriId === oneriId);
+    if (k) return kalemKesin(h, k) && gundemde(k) && paketDogurur(k) && acilacakSahaPaketleri(d, oneriBul(d, oneriId)).length ? haftaliktanPaket(d, ben, h.id, k) : d;
+  }
+  return d;
+};
+/* Kararı değişen paketin işi başlamadıysa iptal edilir; başladıysa null: karar paketin sayfasından. */
+const sahaIsiniGeriAl = (d: Durum, ben: Kisi, p: SahaPaketi): Durum | null => {
+  const is = sahaIsi(d, p);
+  return !is ? d : paketPlandanKaldirilir(is) ? gorevPaketiniIptal(d, ben.id, is) : null;
+};
 const sahaPaketAdi = (p: SahaPaketi) => (p.strap ?? p.aciklama ?? "").slice(0, 120);
 
 /*
@@ -8212,10 +8266,12 @@ export const sahaPaketNotuEkle = (ben: Kisi, oneriId: string, sira: number, meti
  * açık güncelleme isteği kapanır. Gerekçe isteğe bağlı. Geri alınabilir.
  */
 export const sahaPaketiReddet = (ben: Kisi, oneriId: string, sira: number, gerekce: string) => {
-  const d = getir();
-  const o = oneriBul(d, oneriId);
+  const ilk = getir();
+  const o = oneriBul(ilk, oneriId);
   const p = o?.saha?.paketler[sira];
-  if (!o || !p || p.ret || !sahaGuncellemeIsteyebilir(ben, o, d)) return false;
+  if (!o || !p || p.ret || !sahaGuncellemeIsteyebilir(ben, o, ilk)) return false;
+  const d = sahaIsiniGeriAl(ilk, ben, p);
+  if (!d) return false;
   const ret = { ...(gerekce.trim() && { gerekce: gerekce.trim().slice(0, 1000) }), kisiId: ben.id, zaman: simdi() };
   kaydet(hareketYaz(sahaPaketiniDegistir(d, o, sira, ({ istek: _i, onay: _o, ...x }) => ({ ...x, ret })), { kisiId: ben.id, tip: "sahaPaketiReddedildi", oneriId, veri: { sira: String(sira + 1), strap: sahaPaketAdi(p), ...(ret.gerekce && { not: ret.gerekce }) } }));
   kisiyeBildir({ kime: o.muhabirId!, olay: "sahaRet", paketId: oneriId, metin: sahaPaketAdi(p), anahtar: `${oneriId}:ret:${sira}:${ret.zaman}` });
@@ -8232,16 +8288,18 @@ export const sahaPaketiKabul = (ben: Kisi, oneriId: string, sira: number) => {
   const p = o?.saha?.paketler[sira];
   if (!o || !p || p.onay || !sahaGuncellemeIsteyebilir(ben, o, d)) return false;
   const onay = { kisiId: ben.id, zaman: simdi() };
-  kaydet(hareketYaz(sahaPaketiniDegistir(d, o, sira, ({ ret: _r, ...x }) => ({ ...x, onay })), { kisiId: ben.id, tip: "sahaPaketiKabulEdildi", oneriId, veri: { sira: String(sira + 1), strap: sahaPaketAdi(p) } }));
+  kaydet(hareketYaz(kesinSahaIsiniAc(sahaPaketiniDegistir(d, o, sira, ({ ret: _r, ...x }) => ({ ...x, onay })), ben, oneriId), { kisiId: ben.id, tip: "sahaPaketiKabulEdildi", oneriId, veri: { sira: String(sira + 1), strap: sahaPaketAdi(p) } }));
   kisiyeBildir({ kime: o.muhabirId!, olay: "sahaKabul", paketId: oneriId, metin: sahaPaketAdi(p), anahtar: `${oneriId}:kabul:${sira}:${onay.zaman}` });
   return true;
 };
 
 export const sahaPaketiKabulGeriAl = (ben: Kisi, oneriId: string, sira: number) => {
-  const d = getir();
-  const o = oneriBul(d, oneriId);
+  const ilk = getir();
+  const o = oneriBul(ilk, oneriId);
   const p = o?.saha?.paketler[sira];
-  if (!o || !p?.onay || !sahaGuncellemeIsteyebilir(ben, o, d)) return false;
+  if (!o || !p?.onay || !sahaGuncellemeIsteyebilir(ben, o, ilk)) return false;
+  const d = sahaIsiniGeriAl(ilk, ben, p);
+  if (!d) return false;
   kaydet(hareketYaz(sahaPaketiniDegistir(d, o, sira, ({ onay: _o, ...x }) => x), { kisiId: ben.id, tip: "sahaPaketiKabulGeriAlindi", oneriId, veri: { sira: String(sira + 1), strap: sahaPaketAdi(p) } }));
   return true;
 };

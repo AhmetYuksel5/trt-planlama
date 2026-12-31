@@ -61,7 +61,9 @@ export interface TakdirSatiri {
   muhabirId?: string;
   gitti?: { zaman: string };
   /** Gönderim anında en taze kayıttan kuruluyor. */
-  eposta: (d: Durum, gonderen: Kisi) => TakdirEpostasi;
+  eposta: (d: Durum, gonderen: Kisi, atif?: boolean) => TakdirEpostasi;
+  /** Aynı saha görevinin işleri: seçilenlerin ilki masrafı taşır, sonrakilerin önizlemesi atıflı (`atif`). */
+  grup?: string;
   isaretle: (ben: Kisi, e?: TakdirEpostasi) => boolean;
   /** Masa program, program belli değil: postanın CC'si ve metni için program sorulur (seçim öneriye yazılır). */
   programSec?: (ben: Kisi, programId: string) => boolean;
@@ -91,7 +93,7 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir", o
    * o postaya özel değişebilsin). Yalnız bu postaya; şablon değişmez. Gönderim ve izin metni bunu alır.
    */
   const [elle, setElle] = useState<Record<string, { konu?: string; metin?: string; icerik?: PostaBelgesi }>>({});
-  const postasi = (p: TakdirSatiri, d: Durum): TakdirEpostasi => ({ ...p.eposta(d, ben), ...elle[p.id] });
+  const postasi = (p: TakdirSatiri, d: Durum, atif = false): TakdirEpostasi => ({ ...p.eposta(d, ben, atif), ...elle[p.id] });
   /*
    * Tablodan düzeltince konu ve metin de kayıttan yenilenir. Elle düzeltilmiş metin yenilenmez, yalnız içindeki eski
    * bilgi (teslim günü, yayın yeri, strap) yenisiyle değişir: tabloda bir gün, metinde başka gün yazmasın.
@@ -167,7 +169,7 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir", o
       <ul className="liste takdir-listesi" data-takdir-listesi>
         {satirlar.map((p) => {
           const adres = adresi(p.muhabirId);
-          const e = acik === p.id ? postasi(p, v) : null;
+          const e = acik === p.id ? postasi(p, v, !!p.grup && !p.gitti && gidecek.some((x) => x.grup === p.grup && satirlar.indexOf(x) < satirlar.indexOf(p))) : null;
           // Gönderilmemiş ve yetkiliyse önizleme yazı alanı; şablondan gelen metin bu postaya özel değişir.
           const duzenlenir = yetkili && !p.gitti && !!adres && !mesgul;
           const yaz = (g: { konu?: string; metin?: string; icerik?: PostaBelgesi }) => setElle((x) => ({ ...x, [p.id]: { ...x[p.id], ...g } }));

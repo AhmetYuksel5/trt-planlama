@@ -36,7 +36,7 @@ export function GozdenGecirme({ ben, hafta, kapat, stok, bitti }: { ben: Kisi; h
   // Bakılmamış öneri adıyla görünür, kendiliğinden reddedilmez (kullanıcı: hiçbir haber değerlendirmeden kaçmasın).
   const bakilmamis = stok ? [] : bolumBolum(haftaninBekleyenleri(v, h));
   const gundem = h.kalemler.filter((k) => gundemde(k) && !k.tarih === !!stok);
-  const gunsuz = new Set(stok ? gunsuzHaberler(h).map((k) => k.id) : []);
+  const gunsuz = new Set(stok ? gunsuzHaberler(h, v).map((k) => k.id) : []);
   // Planlamacının program/ekonomi/spor işinde görev kesinleşmede gidiyor: muhabir ve teslim günü olmalı.
   const eksik = new Map(planlamaciEksikleri(v, h).filter((k) => !k.tarih === !!stok).map((k) => [k.id, !k.muhabirler.length ? "hfMuhabirYok" : "hfTeslimYok"] as const));
   // Stok'ta kararı bekleyen günsüz kalem kesinleşmeyi durdurur (stokKesinlestir). Pencere yalnız kararı verilmişleri

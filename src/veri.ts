@@ -816,6 +816,11 @@ export interface SahaPaketi {
    * reddedilen tabloda soluk durur, çıktıya ve görev postasına girmez. Geri alınabilir.
    */
   ret?: { gerekce?: string; kisiId: string; zaman: string };
+  /*
+   * Kabul edilen paketin kendi işi (kullanıcı: kabul edilen her saha paketi ayrı iş ve ayrı görevlendirme olsun):
+   * saha görevi Stok'ta kesinleşince açılan paketin kimliği.
+   */
+  paketId?: string;
   /** Paketin tek başına kabulü (kullanıcı: ret gibi onay da olsun); ret ile birlikte durmaz, geri alınabilir. */
   onay?: { kisiId: string; zaman: string };
 }
@@ -1452,6 +1457,11 @@ export interface AsamaNotu {
 export type YapilmamaNedeni = "haber" | "muhabir" | "ertelendi";
 
 export interface Paket {
+  /*
+   * Saha görevinin ayrı işe dönüşen paketi: önerinin `saha.paketler` listesindeki numarası (1'den). Aynı önerinin
+   * bu alanı taşıyan paketleri tek görevin işleri; masraf ortak, ilk giden görev postasında (takdir.ts → sahaGorevEpostasi).
+   */
+  sahaNo?: number;
   id: string;
   kod: string;
   planId?: string;

@@ -6,7 +6,8 @@ import { ciktiTarihi, metin } from "./dil";
 import { bicimEki, kisiAr, paketYeri, sehirAr, bilinenSehirUlkesi, ulkeAdi } from "./etiketler";
 import { postaKonuCekirdegi } from "./eposta";
 import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_SABLONU, adresler, planlamaAdresleri } from "./geriBildirim";
-import { aylar, kalemSatiri, masrafMetni, paketSatiri, postaTablosu, type TabloSatiri } from "./stokTablosu";
+import { sahaIsleri } from "./saha";
+import { aylar, kalemSatiri, masrafMetni, paketSatiri, paketYayinYeri, postaTablosu, sahaBasi, type TabloSatiri } from "./stokTablosu";
 import { paketinMasasi } from "./yetki";
 import { disMuhabirMi, icMuhabirMi } from "./yapi";
 import { baslikBul, kisiBul, oneriBul, planBul, type Durum, type GeriBildirimSablonu, type HaftalikKalem, type HaftalikPlan, type IcerikTuru, type Kisi, type Oneri, type Paket, type TakdirKolAyari, type TakdirKolu } from "./veri";
@@ -153,8 +154,8 @@ const NEWSDESK_ADRESI = /news[._-]?desk/i;
 export const ekonomiAdresleri = (d: Pick<Durum, "geriBildirimSablonlari">): string[] =>
   birlesik(...(d.geriBildirimSablonlari ?? []).filter((s) => GOREV_SABLONLARI.has(s.id)).map((s) => takdirKolAyari(s, "ekonomi")?.cc ?? "")).filter((a) => !NEWSDESK_ADRESI.test(a));
 /* Ekonomi işi: paketin kolu, masa takibi ya da önerisinin kolu (önerisi Ekonomi, paketi Feature olanın postası CC'siz gitmişti). */
-export const ekonomiPaketi = (d: Pick<Durum, "oneriler">, p: Pick<Paket, "tur" | "masaTakibi" | "oneriId">): boolean =>
-  p.tur === "ekonomi" || p.masaTakibi === "ekonomi" || oneriBul(d as Durum, p.oneriId)?.tur === "ekonomi";
+export const ekonomiPaketi = (d: Pick<Durum, "oneriler">, p: Pick<Paket, "tur" | "masaTakibi" | "oneriId" | "sahaNo">): boolean =>
+  p.tur === "ekonomi" || p.masaTakibi === "ekonomi" || (!p.sahaNo && oneriBul(d as Durum, p.oneriId)?.tur === "ekonomi");
 const ekonomiCcli = (d: Durum, e: TakdirEpostasi, ekonomi: boolean): TakdirEpostasi => {
   if (!ekonomi) return e;
   const zorunluCc = ekonomiAdresleri(d);
@@ -300,8 +301,12 @@ const postaKalemi = (h: HaftalikPlan, k: HaftalikKalem): HaftalikKalem => {
 };
 
 /** Postası gitti mi: kalemde ya da doğan pakette (Next Day'den gönderilmiş de olabilir). */
-export const kalemBildirimi = (d: Pick<Durum, "paketler">, k: HaftalikKalem) =>
-  k.takdirBildirimi ?? d.paketler.find((p) => p.haftalikKalemId === k.id && p.takdirBildirimi)?.takdirBildirimi;
+export const kalemBildirimi = (d: Pick<Durum, "paketler">, k: HaftalikKalem) => {
+  // Saha görevinin ayrı işlerinde her işin postası ayrı: hepsi gidince gitmiş sayılır.
+  const isler = d.paketler.filter((p) => p.haftalikKalemId === k.id && p.sahaNo && p.durum !== "iptal");
+  if (isler.length) return isler.every((p) => p.takdirBildirimi) ? isler.at(-1)!.takdirBildirimi : undefined;
+  return k.takdirBildirimi ?? d.paketler.find((p) => p.haftalikKalemId === k.id && p.takdirBildirimi)?.takdirBildirimi;
+};
 
 const kalemStrapi = (d: Durum, k: HaftalikKalem) =>
   k.paketBasligi || oneriBul(d, k.oneriId)?.paketBasligi || k.baslik || (k.baslikId ? baslikBul(d, k.baslikId)?.ad : undefined) || k.metin;
@@ -427,9 +432,9 @@ const gorevMasasi = (d: Pick<Durum, "oneriler">, p: Paket): "program" | "ekonomi
   if (ekonomiPaketi(d, p)) return "ekonomi";
   return p.tur === "spor" ? "spor" : undefined;
 };
-export const gorevPostasiTuru = (d: Pick<Durum, "oneriler">, p: Paket): GorevPostasiTuru => (p.ozelId && p.gorev ? "ozel" : gorevMasasi(d, p) ? "stok" : "takdir");
+export const gorevPostasiTuru = (d: Pick<Durum, "oneriler">, p: Paket): GorevPostasiTuru => (p.ozelId && p.gorev ? "ozel" : p.sahaNo || gorevMasasi(d, p) ? "stok" : "takdir");
 export const gorevPostasi = (d: Durum, p: Paket, gonderen?: Kisi): TakdirEpostasi => {
-  const e = gorevPostasiTuru(d, p) === "ozel" ? ozelGorevEpostasi(d, p, gonderen) : takdirEpostasi(d, p, gonderen);
+  const e = p.sahaNo ? sahaGorevEpostasi(d, p, gonderen) : gorevPostasiTuru(d, p) === "ozel" ? ozelGorevEpostasi(d, p, gonderen) : takdirEpostasi(d, p, gonderen);
   return { ...e, metin: gorusuYaz(e.metin, birimGorusu(d, p.oneriId)) };
 };
 
@@ -529,6 +534,29 @@ const masaGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi): TakdirEpostasi 
     ekonomiPaketi(d, p),
     { ...a, gun: plan ? a.gun : "", bicim: bicimEki(p.bicim), program: programAdi(d, p), masraf: paketMasrafi(d, p) },
   );
+};
+
+/*
+ * Saha görevinin ayrı işinin postası (kullanıcı: ek masraflar yalnız ilk giden postada ayrıntılı, öbürlerinde yalnız
+ * ilgili görevin kapsamında diye atıf). "İlk" sıraya göre değil gönderime göre: görevin başka işinin postası gitmediyse
+ * bu ilk. `atif`: aynı listede ondan önce gidecek işi olanın önizlemesi. Masraf önerinin, iş sayısınca çoğalmaz.
+ */
+export const sahaGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, atif = false): TakdirEpostasi => {
+  const o = oneriBul(d, p.oneriId);
+  const isler = sahaIsleri(d, p.oneriId);
+  const buan = p.takdirBildirimi?.zaman ?? "9";
+  const sonraki = atif || isler.some((x) => x.id !== p.id && !!x.takdirBildirimi && x.takdirBildirimi.zaman < buan);
+  const s = o?.saha?.paketler.find((x) => x.paketId === p.id);
+  const masraf = masrafMetni(o);
+  const adet = isler.filter((x) => x.durum !== "iptal").length;
+  const not = sonraki
+    ? masraf ? ct("هذا التقرير ضمن المهمة الميدانية المذكورة، وتكاليفها الإضافية مفصّلة في إيميل التكليف الأول.") : ct("هذا التقرير ضمن المهمة الميدانية المذكورة.")
+    : masraf && adet > 1 ? ct("التكاليف الإضافية أدناه للمهمة كاملة بجميع تقاريرها.") : "";
+  const a = alanlar(d, p, gonderen);
+  const pid = p.tur === "program" ? postaProgrami(o, p) : undefined;
+  const satir: TabloSatiri = { ...paketSatiri(d, p), ...paketYayinYeri(d, p.tur), strap: p.baslik, isleme: s?.islemeFikri?.trim() ?? "", gorsel: s?.gorselIsleme?.trim() ?? "", teslim: p.sonTarih ?? o?.teslimTahmini, saha: [sahaBasi(o), not].filter(Boolean).join("\n") };
+  // Yer görevin mekanı, saha satırında yazılı: ayrıca tekrarlanmaz.
+  return stokGorevi(d, satir, kisiBul(d, p.muhabirId), p.tur, pid, gonderen, stokGorevSablonu(d), ekonomiPaketi(d, p), { ...a, yer: "", gun: "", bicim: bicimEki(p.bicim), program: pid ? programAdlari(d, [pid]) : programAdi(d, p), masraf: sonraki ? "" : masraf });
 };
 
 /* Tablonun yerine geçen satırlar; boş olan yazılmaz, aynı metin (gelişme hem ayrıntı hem işleme) bir kez. */

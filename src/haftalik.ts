@@ -63,7 +63,9 @@ export const planlamaciMasaIsi = (d: Pick<Durum, "oneriler">, k: HaftalikKalem) 
  */
 export const planlamaciEksikleri = (d: Pick<Durum, "oneriler">, h: Pick<HaftalikPlan, "kalemler">) =>
   h.kalemler.filter((k) => gundemde(k) && kabulMu(k) && !k.yapimTbc && planlamaciMasaIsi(d, k) && ((!k.muhabirler.length && !k.inhouse) || (!k.tarih && !kalemTeslimGunu(d, k))));
-export const gunsuzHaberler = (h: Pick<HaftalikPlan, "kalemler">) => h.kalemler.filter((k) => k.tur === "haber" && !k.tarih && gundemde(k) && kabulMu(k));
+// Saha görevli öneri masası Haber de olsa Stok'tan verilir (kullanıcı): günü aranmaz, yoksa Stok toplantısı kesinleşmiyordu.
+export const gunsuzHaberler = (h: Pick<HaftalikPlan, "kalemler">, d: Pick<Durum, "oneriler">) =>
+  h.kalemler.filter((k) => k.tur === "haber" && !k.tarih && gundemde(k) && kabulMu(k) && !d.oneriler.some((o) => o.id === k.oneriId && !!o.saha));
 /* Kesinleşince plana ya da pakete dönüşen karar: kabul ve şartlıya ek paketsiz takip ve "Next Day'de karar ver". */
 export const isDogurur = (k: HaftalikKalem) => kabulMu(k) || k.karar === "bilgi" || k.karar === "nextday";
 /* Paket doğuran: paketsiz takip doğurmaz. */

@@ -187,8 +187,8 @@ Test `testler/oneri-saha.cjs`.
 Her saha paketinin kendi masası ve paket türü (kullanıcı; `SahaPaketi.tur`, `bicim`; `saha.ts → sahaPaketTuru`): formda,
 paketin düzenlemesinde ve "İşlemler" penceresinde (Stok'tan da; hemen kaydedilir) iki seçim; seçilmezse önerininki
 geçerli ve öneriyle birlikte değişir. Stok'ta paket satırının yayın yeri ve rengi kendi masasından (`paketYayinYeri`,
-önerinin programı geçmez), türü strap'in altında; görev postasında seçilen satırın sonunda parantezle. Paket yine
-öneride kalır, o masanın sayfasına ayrı iş olarak düşmez. Test `testler/saha-paket-turu.cjs`.
+önerinin programı geçmez), türü strap'in altında; görev postasında seçilen satırın sonunda parantezle. Kabul edilen
+paket görev kesinleşince o masada ayrı iş (aşağıda, Ayrı işler). Test `testler/saha-paket-turu.cjs`.
 
 Saha paketlerinin tek tek revizyonu (kullanıcı: saha görevinde gönderilen paketler tek tek düzeltilip
 güncellenemiyordu; revize edilsin, muhabire dönüp güncelleme istensin; planlamacı ekstra not iletsin, bazılarını
@@ -208,7 +208,19 @@ Stok'taki yeri değişmez; yalnız `Oneri.saha.paketler[i]` değişir (kural kı
   kaydedilir), en altta isteğe bağlı "Muhabire": güncelleme iste ya da not ilet. Hiçbiri öbürünü zorunlu kılmaz.
 - "Kabul": `SahaPaketi.onay`, basınca hemen; yeniden basınca geri alınır, reddi kaldırır, açık güncelleme isteği
   kalır. Stok satırında ve öneri sayfasında "Kabul edildi", muhabirin Önerilerim'inde "n paket kabul edildi";
-  hareket `sahaPaketiKabulEdildi` (zil), telefon `sahaKabul`. Paketi üretime almaz; o önerinin kararıyla.
+  hareket `sahaPaketiKabulEdildi` (zil), telefon `sahaKabul`. Görev kesinleşmeden yalnız karar.
+- Ayrı işler (kullanıcı: kabul edilen her saha paketi ayrı iş ve ayrı görevlendirme; `eylemler.ts → haftaliktanPaket`,
+  `saha.ts → sahaIsleri`): saha görevi Stok'ta kabul edilip kesinleşince her "Kabul edildi" paket kendi paketi olur
+  (`Paket.sahaNo`, `SahaPaketi.paketId`): başlığı, masası ve türü paketin, yeri mekan, muhabiri görevin; Haber de
+  olsa stokta takip edilir ve görev "günsüz haber" sayılmaz. Kesinleşmeden sonra kabul edilenin işi hemen açılır; kabul
+  geri alınır ya da reddedilirse başlamamış işi iptal olur, başlamışsa karar kilitli (paketin sayfasından). Paket düzeltilince
+  üretime girmemiş işi de değişir (`sahaIsleriniEsitle`); önerinin kendi masası ve strap'i işlere geçmez. Kararsız paket
+  varken görev Stok tablosunda kalır (`sahaKararsizi`). Tek tek kabul edilmiş paketi olmayan görev eskisi gibi tek iş,
+  tek posta; öyle açılmış eski göreve dokunulmaz.
+- Ayrı işin postası (`takdir.ts → sahaGorevEpostasi`; stok görevlendirmesinin şablonu, bilgi satırları): ek masraf yalnız
+  ilk giden postada kalem kalem, sonrakilerde "görevin kapsamında, masraf ilk postada" atfı. İlk, sıraya değil
+  gönderime göre; listede seçilenlerin ilkinin önizlemesi masraflı. Masraf kaydı da tek işte (`oneriMasrafi`).
+  Test `testler/saha-ayri-is.cjs`.
 - "Güncelleme iste": not zorunlu. `SahaPaketi.istek` {not, kişi, an},
   hareket `sahaGuncellemeIstendi` (zil), telefon bildirimi `sahaGuncelle` (öneri sayfasını açar). Planlama
   isteği geri alabilir (`sahaGuncellemeIstegiGeriAl`). Stok'ta paket satırının durum hücresinde "Güncelleme

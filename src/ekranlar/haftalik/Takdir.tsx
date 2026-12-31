@@ -3,14 +3,15 @@ import { useState } from "react";
 import { tbcKesinlestir } from "../../bilesenler/GorevlendirmeKarti";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { saatYaz, useDil, type Anahtar } from "../../dil";
-import { gorevTablosuDuzenlenir, gorevTablosuKaydet, haftalikTakdirBildirildi, kalemTbcKaldir, kalemProgramiSec, oneriProgramiSec } from "../../eylemler";
+import { acilacakSahaPaketleri, sahaIsleri } from "../../saha";
+import { gorevPostasiGitti, gorevTablosuDuzenlenir, gorevTablosuKaydet, haftalikTakdirBildirildi, kalemTbcKaldir, kalemProgramiSec, oneriProgramiSec } from "../../eylemler";
 import { kalemAdi, kalemYapimTbc } from "../../haftalik";
 import { GERCEK } from "../../kip";
 import { useBen } from "../../oturum";
 import { postaGonder } from "../../posta-kapi";
 import { muhabirAdresleri } from "../../muhabirIletisim";
-import { haftalikTakdirKalemleri, kalemBildirimi, kalemTakdirEpostasi, postaGovdesi, postaProgrami, ekonomiCcEksik, takdirAdresi, type TakdirEpostasi } from "../../takdir";
-import { getir, kisiBul, oneriBul, useVeri, type Durum, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi } from "../../veri";
+import { haftalikTakdirKalemleri, kalemBildirimi, kalemTakdirEpostasi, sahaGorevEpostasi, postaGovdesi, postaProgrami, ekonomiCcEksik, takdirAdresi, type TakdirEpostasi } from "../../takdir";
+import { getir, kisiBul, oneriBul, useVeri, type Durum, type HaftalikKalem, type HaftalikPlan, type Karar, type Kisi, type Paket } from "../../veri";
 import { yapabilir } from "../../yetki";
 import { TakdirListesi, type TakdirSatiri } from "../nextday/Takdir";
 
@@ -29,6 +30,17 @@ const programSecimi = (d: Durum, haftaId: string, k: HaftalikKalem): Pick<Takdir
   return { programSec: (ben, id) => (o ? oneriProgramiSec(ben, o.id, id) : kalemProgramiSec(ben, haftaId, k.id, id)) };
 };
 
+/* Saha görevinin ayrı işi: her işin postası ayrı, izi paketinde (kullanıcı); masraf ilk gidende (takdir.ts → sahaGorevEpostasi). */
+const sahaIsSatiri = (p: Paket): TakdirSatiri => ({
+  id: p.id,
+  baslik: p.baslik,
+  muhabirId: p.muhabirId,
+  gitti: p.takdirBildirimi,
+  grup: p.oneriId,
+  eposta: (d, gonderen, atif) => sahaGorevEpostasi(d, d.paketler.find((x) => x.id === p.id) ?? p, gonderen, atif),
+  isaretle: (b, e) => gorevPostasiGitti(b, p.id, e),
+});
+
 // `stok`: Stok sayfasından (kesinleştirmenin ardından) yalnız "Stok ve programlar" listesi. `yalniz`: tek kalemin
 // postası, önizlemesi açık (şartı yeni karşılanan iş; GorevPostasiPenceresi).
 export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok, yalniz }: { ben: Kisi; hafta: HaftalikPlan; kapat: () => void; stok?: boolean; yalniz?: string }) {
@@ -39,7 +51,10 @@ export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok, yalniz }: { b
   // günsüz paketleri stoka ve masalara; görev postaları toplantıdan sonra ayrı ayrı gönderiliyor.
   const gruplar = { gunluk: kalemler.filter((k) => k.tarih), stok: kalemler.filter((k) => !k.tarih) };
   const [sekme, setSekme] = useState<keyof typeof gruplar>(stok || (!gruplar.gunluk.length && gruplar.stok.length) ? "stok" : "gunluk");
-  const satirlar: TakdirSatiri[] = gruplar[sekme].map((k) => ({
+  const satirlar: TakdirSatiri[] = gruplar[sekme].flatMap((k): TakdirSatiri[] => {
+    const isler = sahaIsleri(v, k.oneriId).filter((p) => p.haftalikKalemId === k.id && p.durum !== "iptal");
+    if (isler.length) return isler.map((p) => sahaIsSatiri(p));
+    return [{
     id: k.id,
     baslik: k.paketBasligi || kalemAdi(k),
     muhabirId: k.muhabirler[0],
@@ -49,13 +64,14 @@ export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok, yalniz }: { b
     ...programSecimi(v, hafta.id, k),
     // Günsüz (stok) işin postasında tablo var: hücresinden düzeltilen, paketin kaydına yazılır.
     ...(!k.tarih && { yazici: { duzenlenir: (a) => gorevTablosuDuzenlenir(ben, hafta.id, k.id, a), kaydet: (a, x) => gorevTablosuKaydet(ben, hafta.id, k.id, a, x) } }),
-  }));
+    }];
+  });
   return (
     <Pencere baslik={t(yalniz ? "gpDugme" : "kabulEdilenPaketler")} kapat={kapat} genis>
       {!stok && <div className="sekmeler" role="tablist" aria-label={t("kabulEdilenPaketler")}>
         {(["gunluk", "stok"] as const).map((x) => (
           <button key={x} type="button" role="tab" aria-selected={sekme === x} className={sekme === x ? "acik" : ""} onClick={() => setSekme(x)} data-takdir-sekme={x}>
-            {t(x === "gunluk" ? "tkGunluk" : "stokVeProgramlar")} <em>{gruplar[x].length}</em>
+            {t(x === "gunluk" ? "tkGunluk" : "stokVeProgramlar")} <em>{gruplar[x].reduce((n, k) => n + (sahaIsleri(v, k.oneriId).filter((p) => p.haftalikKalemId === k.id && p.durum !== "iptal").length || 1), 0)}</em>
           </button>
         ))}
       </div>}
@@ -146,7 +162,9 @@ export function KalemPostaDugmesi({ hafta, kalem }: { hafta: HaftalikPlan; kalem
   const v = useVeri();
   const ben = useBen();
   const { t } = useDil();
-  const posta = haftalikTakdirKalemleri(hafta, v).find((k) => k.id === kalem.id);
+  // Ayrı işlere dönüşen (ya da dönüşecek) saha görevinde tek posta yok: her iş kendi satırından.
+  const ayri = sahaIsleri(v, kalem.oneriId).length > 0 || acilacakSahaPaketleri(v, oneriBul(v, kalem.oneriId)).length > 0;
+  const posta = ayri ? undefined : haftalikTakdirKalemleri(hafta, v).find((k) => k.id === kalem.id);
   // Kabul edilmiş TBC paket (kullanıcı: kesinleşince görev düşsün, posta hazır gelsin): postanın yerinde "Kesinleşti".
   if (ben && kalem.karar === "kabul" && kalemYapimTbc(v, kalem) && yapabilir(ben, "haftalikDuzenle"))
     return (
