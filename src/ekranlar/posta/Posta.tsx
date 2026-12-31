@@ -7,7 +7,7 @@ import { TransferKartlari } from "../../bilesenler/TransferKarti";
 import { postaAdresi } from "../../girisKodu";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
 import { kapiHatasi } from "../../yz";
-import { muhabirAdresi, type PostaYaniti } from "../../muhabirIletisim";
+import { muhabirAdresleri, type PostaYaniti } from "../../muhabirIletisim";
 import { ArrowLeft, CheckCheck, ChevronDown, ChevronUp, FileText, Film, ListChecks, Pencil, Loader2, Lock, Mail, MailOpen, MessageSquare, Plus, RefreshCw, Search, Send, Trash2, X } from "lucide-react";
 import { GOMULU, useAdimDurumu, useGeriKapatir } from "../../yol";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -896,7 +896,7 @@ export function IsPostasiPenceresi({ ben, kisi, konu, kapat, yanit, sablonlar, s
   }, []);
   const ilk = yanit
     ? { kime: [yanit.kime], konu: yanit.konu, ...(yanit.mesajKimligi && { yanitlanan: yanit.mesajKimligi }), ...(yanit.konuKimligi && { konuKimligi: yanit.konuKimligi }) }
-    : { kime: [muhabirAdresi(kisi)], konu };
+    : { kime: muhabirAdresleri(kisi), konu };
   return <YeniPosta ben={ben} grup={grup} kapat={kapat} acildi={() => undefined} ilk={ilk} sablonlar={sablonlar} secili={secili} />;
 }
 

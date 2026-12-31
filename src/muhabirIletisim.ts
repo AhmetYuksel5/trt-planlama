@@ -1,4 +1,4 @@
-import { postaAdresi } from "./girisKodu";
+import { girisAdi, postaAdresi } from "./girisKodu";
 import { botTakibi, oneriArsivde } from "./oneriPlanlari";
 import { bugun } from "./tarih";
 import type { Durum, Kisi, KisiDurum, Oneri } from "./veri";
@@ -12,19 +12,25 @@ import type { Durum, Kisi, KisiDurum, Oneri } from "./veri";
 const ADRES = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 
 /*
+ * "Düzenle"den yazılıp kişinin etkinleştirmesini bekleyen yeni adres (kod hesabının giriş adı değil): posta için adrestir
+ * (kullanıcı: adres eklendiği halde görev postası "e-posta yok" diyordu).
+ */
+const bekleyenAdres = (k?: Pick<Kisi, "yeniEposta"> | null): string => (girisAdi(k?.yeniEposta) ? "" : (k?.yeniEposta ?? ""));
+
+/*
  * Muhabirin posta adresi: kurumsal, yoksa kişisel. Önce üç yerde üç kural
  * vardı (iş postası ve geri bildirim yalnız kurumsal, PKG geri bildirimi
  * kişisele de düşüyordu); Excel'den gelen muhabirin çoğunda yalnız biri var.
  */
-export const muhabirAdresi = (k?: Pick<Kisi, "eposta" | "kurumEposta" | "kisiselEposta"> | null): string =>
-  (postaAdresi(k) || k?.kisiselEposta || "").trim().toLowerCase();
+export const muhabirAdresi = (k?: Pick<Kisi, "eposta" | "kurumEposta" | "kisiselEposta" | "yeniEposta"> | null): string =>
+  (postaAdresi(k) || k?.kisiselEposta || bekleyenAdres(k)).trim().toLowerCase();
 
 /*
  * Görevlendirmenin, çağrının ve hatırlatmanın alıcıları (kullanıcı: iki adresi olan muhabire ikisine de): kurumsal ve
  * kişisel, aynısı bir kez; ilki muhabirAdresi.
  */
-export const muhabirAdresleri = (k?: Pick<Kisi, "eposta" | "kurumEposta" | "kisiselEposta"> | null): string[] =>
-  [...new Set([muhabirAdresi(k), k?.kurumEposta, k?.kisiselEposta].map((x) => (x ?? "").trim().toLowerCase()).filter((x) => ADRES.test(x)))];
+export const muhabirAdresleri = (k?: Pick<Kisi, "eposta" | "kurumEposta" | "kisiselEposta" | "yeniEposta"> | null): string[] =>
+  [...new Set([muhabirAdresi(k), k?.kurumEposta, k?.kisiselEposta, bekleyenAdres(k)].map((x) => (x ?? "").trim().toLowerCase()).filter((x) => ADRES.test(x)))];
 
 /* Çağrı ve hatırlatmanın BCC'si: her muhabirin iki adresi, ortak adres bir kez. */
 export const muhabirlerinAdresleri = (l: (Kisi | undefined)[]): string[] => [...new Set(l.flatMap((k) => muhabirAdresleri(k)))];

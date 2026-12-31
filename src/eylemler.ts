@@ -7370,6 +7370,20 @@ export const kisiSehri = (ben: Kisi, kisiId: string, sehir: Sehir | YeniSehir): 
   return true;
 };
 
+/*
+ * Görev postasının ekranından muhabire adres ekleme (kullanıcı: adres eklenince o ekranda hemen görünsün). Kurum adresi
+ * alanına yazılır: giriş adresine dokunmaz, hesabı açık kişide de geçerli. Adres başkasınınsa yazılmaz.
+ */
+export const muhabirAdresiEkle = (ben: Kisi, kisiId: string, adres: string): "tamam" | "gecersiz" | "kayitli" | "yetkisiz" => {
+  const d = getir();
+  const k = kisiBul(d, kisiId);
+  const a = adres.trim().toLowerCase();
+  if (!k || !profilDuzenler(ben, k)) return "yetkisiz";
+  if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(a) || girisAdi(a)) return "gecersiz";
+  if (d.kisiler.some((x) => x.id !== kisiId && [x.eposta, x.kurumEposta, x.kisiselEposta].some((y) => y?.toLowerCase() === a))) return "kayitli";
+  return kaydet(hareketYaz({ ...d, kisiler: d.kisiler.map((x) => (x.id === kisiId ? { ...x, kurumEposta: a } : x)) }, { kisiId: ben.id, tip: "profilGuncellendi", veri: { muhabir: kisiId } })) ? "tamam" : "yetkisiz";
+};
+
 export const profilGuncelle = (ben: Kisi, kisiId: string, g: ProfilGirdisi, yeniSehir?: YeniSehir) => {
   let d = getir();
   const kisi = kisiBul(d, kisiId);
@@ -7390,7 +7404,12 @@ export const profilGuncelle = (ben: Kisi, kisiId: string, g: ProfilGirdisi, yeni
     delete temiz.eposta;
   }
   // Etkin hesapta `eposta` Firebase'deki giriş adresi: profilden değişirse kayıt hesaptan kopar. Değişimi "Düzenle"deki aktivasyon akışı (kisiEpostasi).
-  if (GERCEK && !kisi.hesapsiz && temiz.eposta !== undefined) delete temiz.eposta;
+  // Yazılan adres atılmaz, kurum adresi olur (kullanıcı: profile eklenen adres kayboluyor, görev postası "e-posta yok" diyordu).
+  if (GERCEK && !kisi.hesapsiz && temiz.eposta !== undefined) {
+    const yeni = temiz.eposta.trim().toLowerCase();
+    if (yeni !== (kisi.eposta ?? "").toLowerCase() || kisi.kurumEposta) temiz.kurumEposta = yeni === (kisi.eposta ?? "").toLowerCase() ? "" : yeni;
+    delete temiz.eposta;
+  }
   d = { ...d, kisiler: d.kisiler.map((k) => (k.id === kisiId ? yerUnvaniUygula({ ...k, ...temiz }) : k)) };
   kaydet(hareketYaz(d, { kisiId: ben.id, tip: "profilGuncellendi", veri: { muhabir: kisiId } }));
   return true;
@@ -8229,6 +8248,29 @@ const sahaIsleriniEsitle = (d: Durum, oneriId: string): Durum => {
       return { ...p, ...x, stok: MASA_KOLLARI.includes(x.tur) ? undefined : true, guncelleme: simdi() };
     }),
   };
+};
+/*
+ * Ayrı işin görev postasındaki tablodan düzeltme (öbür stok işlerindeki gibi, gorevTablosuKaydet): değer saha paketine
+ * yazılır, işi de değişir. Masraf görevin ortağı, burada değişmez. Posta gidince ya da iş başlayınca kapanır.
+ */
+const sahaTablosuPaketi = (d: Durum, ben: Kisi, paketId: string) => {
+  const is = paketBul(d, paketId);
+  const o = is?.sahaNo ? oneriBul(d, is.oneriId) : undefined;
+  const sira = o?.saha?.paketler.findIndex((p) => p.paketId === paketId) ?? -1;
+  return is && o && sira >= 0 && !is.takdirBildirimi && paketPlandanKaldirilir(is) && sahaPaketiDuzenleyebilir(ben, o, sira, d) ? { is, o, sira } : null;
+};
+export const sahaTablosuDuzenlenir = (ben: Kisi, paketId: string, alan: TabloAlani): boolean => {
+  const d = getir();
+  const x = sahaTablosuPaketi(d, ben, paketId);
+  if (!x || alan === "masraf") return false;
+  if (alan === "teslim") return teslimGunuBelirleyebilir(ben, x.is);
+  return alan !== "program" || (x.is.tur === "program" && (d.programlar ?? []).some((p) => !p.pasif));
+};
+export const sahaTablosuKaydet = (ben: Kisi, paketId: string, alan: TabloAlani, deger: string): boolean => {
+  if (!sahaTablosuDuzenlenir(ben, paketId, alan)) return false;
+  const x = sahaTablosuPaketi(getir(), ben, paketId)!;
+  if (alan === "teslim") return paketTeslimGunu(ben, paketId, deger.trim());
+  return sahaPaketiKaydet(ben, x.o.id, x.sira, alan === "strap" ? { strap: deger } : alan === "gorsel" ? { gorselIsleme: deger } : alan === "program" ? { programId: deger } : { islemeFikri: deger });
 };
 /* Kesinleşmiş görevde sonradan kabul edilen paketin işi hemen açılır (kesinleşmeden önce kabul yalnız karar). */
 const kesinSahaIsiniAc = (d: Durum, ben: Kisi, oneriId: string): Durum => {

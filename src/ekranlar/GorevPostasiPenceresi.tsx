@@ -24,6 +24,7 @@ export function GorevPostasiPenceresi({ ben }: { ben: Kisi }) {
   const kapat = () => setId(null);
   const hafta = p.haftalikKalemId ? v.haftalik.find((h) => h.kalemler.some((k) => k.id === p.haftalikKalemId)) : undefined;
   const kalem = hafta && yapabilir(ben, "haftalikDuzenle") ? haftalikTakdirKalemleri(hafta, v).find((k) => k.id === p.haftalikKalemId) : undefined;
+  if (hafta && kalem && p.sahaNo) return <HaftalikTakdirPenceresi key={p.id} ben={ben} hafta={hafta} stok yalniz={kalem.id} yalnizIs={p.id} kapat={kapat} />;
   if (hafta && kalem && !p.sahaNo && !kalem.tarih && kalem.muhabirler[0] === p.muhabirId) return <HaftalikTakdirPenceresi ben={ben} hafta={hafta} stok yalniz={kalem.id} kapat={kapat} />;
   return <PaketPostasi key={p.id} ben={ben} p={p} kapat={kapat} />;
 }

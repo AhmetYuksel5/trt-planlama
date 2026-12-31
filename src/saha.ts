@@ -29,8 +29,12 @@ export const sahaPaketTuru = (p: SahaPaketi, o: Pick<Oneri, "tur" | "bicim">): {
   tur: p.tur ?? o.tur,
   bicim: p.bicim ?? (BICIMLER.find((b) => b === o.bicim) ?? "pkg"),
 });
+/** Masası Programlar olan paketin programı: kendi seçimi, yoksa önerininki (kesin ya da tek adayı). */
+export const sahaProgrami = (p: SahaPaketi, o: Pick<Oneri, "tur" | "bicim" | "programId" | "programAdaylari">): string | undefined =>
+  sahaPaketTuru(p, o).tur !== "program" ? undefined : p.programId || o.programId || (o.programAdaylari?.length === 1 ? o.programAdaylari[0] : undefined);
 /* Yalnız seçilebilen değerler yazılır; tanınmayan seçim önerininkine döner. */
-const secimler = (p: Pick<SahaPaketi, "tur" | "bicim">) => ({
+const secimler = (p: Pick<SahaPaketi, "tur" | "bicim" | "programId">) => ({
+  ...(p.programId && { programId: p.programId }),
   ...(p.tur && SECILEN_TURLER.includes(p.tur) && { tur: p.tur }),
   ...(p.bicim && (BICIMLER as readonly string[]).includes(p.bicim) && { bicim: p.bicim }),
 });
@@ -127,7 +131,7 @@ export const sahaIsAlanlari = (o: Oneri, i: number): Pick<Paket, "baslik" | "aci
 };
 
 /** Paketin tek başına düzeltilen metinleri (Stok hücresi, öneri sayfasındaki paket düzenleyicisi). */
-export type SahaPaketMetni = Partial<Pick<SahaPaketi, "strap" | "gelisme" | "islemeFikri" | "gorselIsleme" | "tur" | "bicim">>;
+export type SahaPaketMetni = Partial<Pick<SahaPaketi, "strap" | "gelisme" | "islemeFikri" | "gorselIsleme" | "tur" | "bicim" | "programId">>;
 
 /*
  * Tek paketin düzeltilmiş hali (kullanıcı: saha paketleri tek tek revize edilsin). Strap yazılırsa
@@ -136,6 +140,7 @@ export type SahaPaketMetni = Partial<Pick<SahaPaketi, "strap" | "gelisme" | "isl
  */
 export const sahaPaketiYaz = (p: SahaPaketi, m: SahaPaketMetni): SahaPaketi | null => {
   const x: SahaPaketi = { ...p, ...secimler(m) };
+  if (m.programId === "") delete x.programId;
   for (const k of ["strap", "gelisme", "islemeFikri", "gorselIsleme"] as const) {
     if (m[k] === undefined) continue;
     const v = m[k]!.trim();

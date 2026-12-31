@@ -217,8 +217,11 @@ Stok'taki yeri değişmez; yalnız `Oneri.saha.paketler[i]` değişir (kural kı
   üretime girmemiş işi de değişir (`sahaIsleriniEsitle`); önerinin kendi masası ve strap'i işlere geçmez. Kararsız paket
   varken görev Stok tablosunda kalır (`sahaKararsizi`). Tek tek kabul edilmiş paketi olmayan görev eskisi gibi tek iş,
   tek posta; öyle açılmış eski göreve dokunulmaz.
-- Ayrı işin postası (`takdir.ts → sahaGorevEpostasi`; stok görevlendirmesinin şablonu, bilgi satırları): ek masraf yalnız
-  ilk giden postada kalem kalem, sonrakilerde "görevin kapsamında, masraf ilk postada" atfı. İlk, sıraya değil
+- Ayrı işin postası (`takdir.ts → sahaGorevEpostasi`; öbür stok görevlendirmeleri gibi tablolu, hücreleri düzeltilir ve pakete
+  yazılır, `sahaTablosuKaydet`; kullanıcı): CC paketin kendi masasından. Masası Programlar olan pakette program formda,
+  İşlemler'de, tabloda ya da postada seçilir (`SahaPaketi.programId`, `saha.ts → sahaProgrami`); CC, metin ve yayın yeri
+  o programın. Masraf hücresinde ek masraf yalnız ilk giden postada kalem kalem, sonrakilerde "görevin kapsamında,
+  masraf ilk postada" atfı. İlk, sıraya değil
   gönderime göre; listede seçilenlerin ilkinin önizlemesi masraflı. Masraf kaydı da tek işte (`oneriMasrafi`).
   Test `testler/saha-ayri-is.cjs`.
 - "Güncelleme iste": not zorunlu. `SahaPaketi.istek` {not, kişi, an},

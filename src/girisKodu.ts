@@ -91,4 +91,4 @@ export const kullaniciAdiOner = (latinAd: string, alinmis: Set<string>): string 
 
 /** Posta gönderilecek adres: kod hesabında sahte giriş adresi değil, kişinin kurum adresi. */
 export const postaAdresi = (k?: { eposta?: string; kurumEposta?: string } | null): string =>
-  (girisAdi(k?.eposta) ? (k?.kurumEposta ?? "") : (k?.eposta ?? "")).trim().toLowerCase();
+  (girisAdi(k?.eposta) ? (k?.kurumEposta ?? "") : k?.eposta?.trim() || k?.kurumEposta || "").trim().toLowerCase();

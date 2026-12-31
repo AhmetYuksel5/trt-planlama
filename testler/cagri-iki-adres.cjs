@@ -23,18 +23,21 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
       { eposta: "", kisiselEposta: "yalniz.kisisel@kurgu.example" },
       { eposta: "ayni@kurgu.example", kisiselEposta: "AYNI@kurgu.example" },
       { eposta: "bozuk@kurgu.example", kisiselEposta: "bozuk adres@x" },
+      // Hesabı açık kişide sonradan yazılan adres (kurum alanı) ve etkinleştirme bekleyen adres de adres.
+      { eposta: "", kisiselEposta: undefined, kurumEposta: "kurum@kurgu.example" },
+      { eposta: "", kisiselEposta: undefined, yeniEposta: "bekleyen@kurgu.example" },
     ];
-    l.slice(0, 4).forEach((x, i) => Object.assign(x, { kurumEposta: undefined }, ad[i]));
-    d.cagriDisi = l.slice(4).map((x) => x.id);
+    l.slice(0, 6).forEach((x, i) => Object.assign(x, { kurumEposta: undefined }, ad[i]));
+    d.cagriDisi = l.slice(6).map((x) => x.id);
     localStorage.setItem(k, JSON.stringify(d));
     localStorage.setItem(k + "-iz", String(Date.now()));
   }, K);
   await git("#/oneriler/cagri");
-  ok(/\b4\b/.test(await p.locator(".alan-etiket").first().innerText()), "alıcı sayısı muhabir sayısı (4)");
+  ok(/\b6\b/.test(await p.locator(".alan-etiket").first().innerText()), "alıcı sayısı muhabir sayısı (6)");
   await p.getByRole("button", { name: /BCC/ }).first().click();
   await p.waitForTimeout(300);
   const l = (await p.evaluate(() => navigator.clipboard.readText())).split(/[;,]\s*/).filter(Boolean).sort();
-  ok(l.join() === ["ayni@kurgu.example", "bozuk@kurgu.example", "iki.kisisel@kurgu.example", "iki@kurgu.example", "yalniz.kisisel@kurgu.example"].join(), "iki adres de BCC'de, aynısı bir kez, bozuk yok: " + l.join(" "));
+  ok(l.join() === ["ayni@kurgu.example", "bekleyen@kurgu.example", "bozuk@kurgu.example", "iki.kisisel@kurgu.example", "iki@kurgu.example", "kurum@kurgu.example", "yalniz.kisisel@kurgu.example"].join(), "iki adres de BCC'de, aynısı bir kez, bozuk yok: " + l.join(" "));
   ok(!hatalar.length, "sayfa hatası yok " + hatalar.join(" | "));
   console.log(`\n${gec} geçti, ${kal} kaldı`);
   await b.close();

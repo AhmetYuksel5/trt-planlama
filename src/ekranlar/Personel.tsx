@@ -382,7 +382,8 @@ export function ProfilFormu({ ben, kisi, kapat }: { ben: Kisi; kisi: Kisi; kapat
   const [f, setF] = useState<Required<Omit<ProfilGirdisi, "foto">>>({
     telefon: kisi.telefon,
     // Kod hesabında giriş adresi gösterilmiyor; alan kurum adresi (girisKodu.ts).
-    eposta: girisAdi(kisi.eposta) ? (kisi.kurumEposta ?? "") : kisi.eposta,
+    // Hesabı açık kişide de kurum adresi: giriş adresi buradan değişmez (profilGuncelle).
+    eposta: girisAdi(kisi.eposta) ? (kisi.kurumEposta ?? "") : (kisi.hesapsiz ? kisi.eposta || kisi.kurumEposta : kisi.kurumEposta || kisi.eposta) || "",
     kisiselEposta: kisi.kisiselEposta ?? "",
     irtibat: kisi.irtibat ?? "",
     kisaltma: kisi.kisaltma,
@@ -641,7 +642,7 @@ export function KisiDetay({ ben, kisi, bolum }: { ben: Kisi; kisi: Kisi; bolum?:
                 <Mail size={16} className="sonuk-yazi" />
                 <div className="ad">
                   <small>{t("kurumsalEposta")}</small>
-                  <b dir="ltr">{postaAdresi(kisi) || "—"}</b>
+                  <b dir="ltr">{kisi.kurumEposta || postaAdresi(kisi) || "—"}</b>
                 </div>
               </li>
               {kisi.kisiselEposta && (

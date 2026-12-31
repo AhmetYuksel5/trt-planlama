@@ -3,8 +3,8 @@ import { useState } from "react";
 import { tbcKesinlestir } from "../../bilesenler/GorevlendirmeKarti";
 import { Pencere, bildir } from "../../bilesenler/Parcalar";
 import { saatYaz, useDil, type Anahtar } from "../../dil";
-import { acilacakSahaPaketleri, sahaIsleri } from "../../saha";
-import { gorevPostasiGitti, gorevTablosuDuzenlenir, gorevTablosuKaydet, haftalikTakdirBildirildi, kalemTbcKaldir, kalemProgramiSec, oneriProgramiSec } from "../../eylemler";
+import { acilacakSahaPaketleri, sahaIsleri, sahaProgrami } from "../../saha";
+import { sahaPaketiKaydet, sahaTablosuDuzenlenir, sahaTablosuKaydet, gorevPostasiGitti, gorevTablosuDuzenlenir, gorevTablosuKaydet, haftalikTakdirBildirildi, kalemTbcKaldir, kalemProgramiSec, oneriProgramiSec } from "../../eylemler";
 import { kalemAdi, kalemYapimTbc } from "../../haftalik";
 import { GERCEK } from "../../kip";
 import { useBen } from "../../oturum";
@@ -31,7 +31,10 @@ const programSecimi = (d: Durum, haftaId: string, k: HaftalikKalem): Pick<Takdir
 };
 
 /* Saha görevinin ayrı işi: her işin postası ayrı, izi paketinde (kullanıcı); masraf ilk gidende (takdir.ts → sahaGorevEpostasi). */
-const sahaIsSatiri = (p: Paket): TakdirSatiri => ({
+const sahaIsSatiri = (d: Durum, ben: Kisi, p: Paket): TakdirSatiri => {
+  const o = oneriBul(d, p.oneriId);
+  const sira = o?.saha?.paketler.findIndex((x) => x.paketId === p.id) ?? -1;
+  return {
   id: p.id,
   baslik: p.baslik,
   muhabirId: p.muhabirId,
@@ -39,11 +42,15 @@ const sahaIsSatiri = (p: Paket): TakdirSatiri => ({
   grup: p.oneriId,
   eposta: (d, gonderen, atif) => sahaGorevEpostasi(d, d.paketler.find((x) => x.id === p.id) ?? p, gonderen, atif),
   isaretle: (b, e) => gorevPostasiGitti(b, p.id, e),
-});
+  // Masası Programlar ise hangi program (kullanıcı): seçim pakete yazılır, CC ve metin o programdan.
+  ...(p.tur === "program" && o && sira >= 0 && !sahaProgrami(o.saha!.paketler[sira], o) && (d.programlar ?? []).length && { programSec: (b: Kisi, id: string) => sahaPaketiKaydet(b, o.id, sira, { programId: id }) }),
+  yazici: { duzenlenir: (a) => sahaTablosuDuzenlenir(ben, p.id, a), kaydet: (a, x) => sahaTablosuKaydet(ben, p.id, a, x) },
+  };
+};
 
 // `stok`: Stok sayfasından (kesinleştirmenin ardından) yalnız "Stok ve programlar" listesi. `yalniz`: tek kalemin
 // postası, önizlemesi açık (şartı yeni karşılanan iş; GorevPostasiPenceresi).
-export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok, yalniz }: { ben: Kisi; hafta: HaftalikPlan; kapat: () => void; stok?: boolean; yalniz?: string }) {
+export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok, yalniz, yalnizIs }: { ben: Kisi; hafta: HaftalikPlan; kapat: () => void; stok?: boolean; yalniz?: string; /** Saha görevinin tek ayrı işi (paket). */ yalnizIs?: string }) {
   const { t } = useDil();
   const v = useVeri();
   const kalemler = haftalikTakdirKalemleri(hafta, v).filter((k) => !yalniz || k.id === yalniz).sort((a, b) => (a.tarih ?? "9").localeCompare(b.tarih ?? "9"));
@@ -53,7 +60,7 @@ export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok, yalniz }: { b
   const [sekme, setSekme] = useState<keyof typeof gruplar>(stok || (!gruplar.gunluk.length && gruplar.stok.length) ? "stok" : "gunluk");
   const satirlar: TakdirSatiri[] = gruplar[sekme].flatMap((k): TakdirSatiri[] => {
     const isler = sahaIsleri(v, k.oneriId).filter((p) => p.haftalikKalemId === k.id && p.durum !== "iptal");
-    if (isler.length) return isler.map((p) => sahaIsSatiri(p));
+    if (isler.length) return isler.filter((p) => !yalnizIs || p.id === yalnizIs).map((p) => sahaIsSatiri(v, ben, p));
     return [{
     id: k.id,
     baslik: k.paketBasligi || kalemAdi(k),
@@ -76,7 +83,7 @@ export function HaftalikTakdirPenceresi({ ben, hafta, kapat, stok, yalniz }: { b
         ))}
       </div>}
       {/* Seçim listenin ilk halinden kuruluyor; sekme değişince liste yeniden kurulsun. */}
-      <TakdirListesi key={sekme} ben={ben} satirlar={satirlar} yetkili={yapabilir(ben, "haftalikDuzenle")} sablonTuru={sekme === "stok" ? "stok" : "takdir"} onizle={yalniz} />
+      <TakdirListesi key={sekme} ben={ben} satirlar={satirlar} yetkili={yapabilir(ben, "haftalikDuzenle")} sablonTuru={sekme === "stok" ? "stok" : "takdir"} onizle={yalnizIs ?? yalniz} />
     </Pencere>
   );
 }

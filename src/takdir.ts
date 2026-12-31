@@ -6,7 +6,7 @@ import { ciktiTarihi, metin } from "./dil";
 import { bicimEki, kisiAr, paketYeri, sehirAr, bilinenSehirUlkesi, ulkeAdi } from "./etiketler";
 import { postaKonuCekirdegi } from "./eposta";
 import { OZEL_GOREV_SABLONU, PROGRAM_GOREV_SABLONU, STOK_GOREV_SABLONU, TAKDIR_SABLONU, adresler, planlamaAdresleri } from "./geriBildirim";
-import { sahaIsleri } from "./saha";
+import { sahaIsleri, sahaProgrami } from "./saha";
 import { aylar, kalemSatiri, masrafMetni, paketSatiri, paketYayinYeri, postaTablosu, sahaBasi, type TabloSatiri } from "./stokTablosu";
 import { paketinMasasi } from "./yetki";
 import { disMuhabirMi, icMuhabirMi } from "./yapi";
@@ -549,14 +549,26 @@ export const sahaGorevEpostasi = (d: Durum, p: Paket, gonderen?: Kisi, atif = fa
   const s = o?.saha?.paketler.find((x) => x.paketId === p.id);
   const masraf = masrafMetni(o);
   const adet = isler.filter((x) => x.durum !== "iptal").length;
-  const not = sonraki
-    ? masraf ? ct("هذا التقرير ضمن المهمة الميدانية المذكورة، وتكاليفها الإضافية مفصّلة في إيميل التكليف الأول.") : ct("هذا التقرير ضمن المهمة الميدانية المذكورة.")
-    : masraf && adet > 1 ? ct("التكاليف الإضافية أدناه للمهمة كاملة بجميع تقاريرها.") : "";
-  const a = alanlar(d, p, gonderen);
-  const pid = p.tur === "program" ? postaProgrami(o, p) : undefined;
-  const satir: TabloSatiri = { ...paketSatiri(d, p), ...paketYayinYeri(d, p.tur), strap: p.baslik, isleme: s?.islemeFikri?.trim() ?? "", gorsel: s?.gorselIsleme?.trim() ?? "", teslim: p.sonTarih ?? o?.teslimTahmini, saha: [sahaBasi(o), not].filter(Boolean).join("\n") };
-  // Yer görevin mekanı, saha satırında yazılı: ayrıca tekrarlanmaz.
-  return stokGorevi(d, satir, kisiBul(d, p.muhabirId), p.tur, pid, gonderen, stokGorevSablonu(d), ekonomiPaketi(d, p), { ...a, yer: "", gun: "", bicim: bicimEki(p.bicim), program: pid ? programAdlari(d, [pid]) : programAdi(d, p), masraf: sonraki ? "" : masraf });
+  const pid = s && o ? sahaProgrami(s, o) : undefined;
+  // Tablo öbür stok görevlendirmelerindeki gibi (kullanıcı): saha görevi ve türü başlığın altında, masraf hücresinde ya
+  // ayrıntı ya da atıf.
+  const kapsam = [p.bicim && p.bicim !== "pkg" && `${ct("نوع التقرير")}: ${bicimEki(p.bicim)}`, sahaBasi(o)].filter(Boolean).join("\n");
+  const hucre = sonraki
+    ? masraf ? ct("ضمن المهمة الميدانية المذكورة، والتكاليف مفصّلة في إيميل التكليف الأول") : ct("ضمن المهمة الميدانية المذكورة")
+    : masraf && adet > 1 ? `${masraf}\n(${ct("للمهمة كاملة بجميع تقاريرها")})` : masraf;
+  const satir: TabloSatiri = {
+    ...paketSatiri(d, p),
+    ...paketYayinYeri(d, p.tur, pid),
+    // Tablonun program hücresi paketin seçimiyle açılsın (PostaTablosu.tsx).
+    ...(o && { oneri: { ...o, programId: pid } }),
+    strap: p.baslik,
+    isleme: (s?.islemeFikri || s?.gelisme || "").trim(),
+    gorsel: s?.gorselIsleme?.trim() ?? "",
+    teslim: p.sonTarih ?? o?.teslimTahmini,
+    masraf: hucre,
+    saha: kapsam,
+  };
+  return stokGorevi(d, satir, kisiBul(d, p.muhabirId), p.tur, pid, gonderen, stokGorevSablonu(d), ekonomiPaketi(d, p));
 };
 
 /* Tablonun yerine geçen satırlar; boş olan yazılmaz, aynı metin (gelişme hem ayrıntı hem işleme) bir kez. */

@@ -6,15 +6,16 @@ import { TarihGirdisi } from "../../bilesenler/TarihSaat";
 import { tarihYaz, useDil, type Anahtar } from "../../dil";
 import { BICIM_ADI, TUR_ADI } from "../../etiketler";
 import { BicimSecici } from "../nextday/Formlar";
-import { SAHA_EN_AZ_PAKET, SAHA_EN_COK_PAKET, bosSaha, bosSahaPaketi, sahaPaketTuru, sahaEksikleri, sahaPaketSayisi, sahaPaketiDolu, sahaPaketiSinirda, sahaPaketiYaz, type SahaEksigi, type SahaPaketMetni } from "../../saha";
+import { SAHA_EN_AZ_PAKET, SAHA_EN_COK_PAKET, bosSaha, bosSahaPaketi, sahaPaketTuru, sahaProgrami, sahaEksikleri, sahaPaketSayisi, sahaPaketiDolu, sahaPaketiSinirda, sahaPaketiYaz, type SahaEksigi, type SahaPaketMetni } from "../../saha";
 import { ONERI_SINIRI, SECILEN_TURLER, kisiBul, oneriBul, useVeri, type Bicim, type IcerikTuru, type Kisi, type Oneri, type SahaPaketi, type SahaTalebi } from "../../veri";
 import { sahaGuncellemeIste, sahaGuncellemeIstegiGeriAl, sahaPaketNotuEkle, sahaPaketiKaydet, sahaPaketiKabul, sahaPaketiKabulGeriAl, sahaPaketiReddet, sahaPaketiRetGeriAl } from "../../eylemler";
 import { useBen } from "../../oturum";
 import { paketPlandanKaldirilir, sahaGuncellemeIsteyebilir, sahaPaketiDuzenleyebilir } from "../../yetki";
 
 /* Paketin masası ve türü (kullanıcı: her paket için seçilebilsin); seçilmemişte önerininki görünür. */
-function PaketSecimleri({ tur, bicim, degistir }: { tur: IcerikTuru; bicim: Bicim; degistir: (p: { tur?: IcerikTuru; bicim?: Bicim }) => void }) {
+function PaketSecimleri({ tur, bicim, programId, degistir }: { tur: IcerikTuru; bicim: Bicim; programId?: string; degistir: (p: { tur?: IcerikTuru; bicim?: Bicim; programId?: string }) => void }) {
   const { t } = useDil();
+  const programlar = (useVeri().programlar ?? []).filter((p) => !p.pasif || p.id === programId);
   return (
     <div className="satir saha-paketi-secimler" data-saha-secimler>
       <label>
@@ -27,6 +28,20 @@ function PaketSecimleri({ tur, bicim, degistir }: { tur: IcerikTuru; bicim: Bici
           ))}
         </select>
       </label>
+      {/* Hangi program (kullanıcı): yayın yeri ve görev postasının CC'si o programın. */}
+      {tur === "program" && programlar.length > 0 && (
+        <label>
+          {t(TUR_ADI.program)}
+          <select value={programId ?? ""} onChange={(e) => degistir({ programId: e.target.value })} data-saha-program>
+            <option value="">{t("seciniz")}</option>
+            {programlar.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.ad}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label data-saha-bicim>
         {t("haberTuru")}
         <BicimSecici deger={bicim} degistir={(b) => degistir({ bicim: b })} />
@@ -55,7 +70,7 @@ export function SahaKutusu({
   saha: SahaTalebi | undefined;
   degistir: (acik: boolean, saha: SahaTalebi) => void;
   /** Önerinin masası ve türü: paketinki seçilmemişse bunlar. */
-  ana: Pick<Oneri, "tur" | "bicim">;
+  ana: Pick<Oneri, "tur" | "bicim"> & { programId?: string; programAdaylari?: string[] };
   /** En erken gün (geçmişe görev açılmaz). */
   min?: string;
   /** Kutunun sonunda: ek masraflar (kullanıcı: saha görevinde masraf da burada, yukarıda doldurulsun). */
@@ -141,7 +156,7 @@ export function SahaKutusu({
                           </button>
                         )}
                       </div>
-                      <PaketSecimleri {...sahaPaketTuru(p, ana)} degistir={(x) => paket(i, x)} />
+                      <PaketSecimleri {...sahaPaketTuru(p, ana)} programId={sahaProgrami(p, ana)} degistir={(x) => paket(i, x)} />
                       {p.sonra ? (
                         <textarea dir="auto" rows={2} value={p.aciklama ?? ""} placeholder={t("sahaAciklama")} aria-label={t("sahaAciklama")} onChange={(e) => paket(i, { aciklama: e.target.value })} data-saha-aciklama />
                       ) : (
@@ -234,7 +249,7 @@ function SahaPaketSatiri({
   const duzenleyebilir = !!o && !!ben && sahaPaketiDuzenleyebilir(ben, o, i, v);
   const muhabirYaniti = !!o && !!ben && o.muhabirId === ben.id && !!p.istek;
   const [duzen, setDuzen] = useState<SahaPaketMetni | null>(null);
-  const ac = () => setDuzen({ strap: p.strap ?? "", gelisme: p.gelisme ?? "", islemeFikri: p.islemeFikri ?? "", gorselIsleme: p.gorselIsleme ?? "", tur: p.tur, bicim: p.bicim });
+  const ac = () => setDuzen({ strap: p.strap ?? "", gelisme: p.gelisme ?? "", islemeFikri: p.islemeFikri ?? "", gorselIsleme: p.gorselIsleme ?? "", tur: p.tur, bicim: p.bicim, programId: p.programId });
   const kaydet = () => {
     if (!o || !ben || !duzen) return;
     if (sahaPaketiKaydet(ben, o.id, i, duzen)) setDuzen(null);
@@ -315,7 +330,7 @@ function SahaPaketSatiri({
       )}
       {duzen && (
         <div className="saha-paketi-govde" data-saha-duzen={i + 1}>
-          <PaketSecimleri {...sahaPaketTuru({ ...p, ...duzen }, o!)} degistir={(x) => setDuzen({ ...duzen, ...x })} />
+          <PaketSecimleri {...sahaPaketTuru({ ...p, ...duzen }, o!)} programId={sahaProgrami({ ...p, ...duzen }, o!)} degistir={(x) => setDuzen({ ...duzen, ...x })} />
           <SayacliAlan etiket="ofStrap" deger={duzen.strap ?? ""} degistir={(x) => setDuzen({ ...duzen, strap: x })} sinir={ONERI_SINIRI.paketBasligi} satir={2} veri="saha-strap" />
           <SayacliAlan etiket="ofGelisme" deger={duzen.gelisme ?? ""} degistir={(x) => setDuzen({ ...duzen, gelisme: x })} sinir={ONERI_SINIRI.gelisme} satir={3} veri="saha-gelisme" />
           <SayacliAlan etiket="ofIsleme" deger={duzen.islemeFikri ?? ""} degistir={(x) => setDuzen({ ...duzen, islemeFikri: x })} sinir={ONERI_SINIRI.islemeFikri} satir={2} veri="saha-isleme" />
@@ -400,7 +415,7 @@ export function SahaPaketPenceresi({ oneriId, sira, kapat }: { oneriId: string; 
           </div>
         )}
         {/* Stok'tan da değişsin: seçim hemen kaydedilir. */}
-        {!basladi && sahaPaketiDuzenleyebilir(ben, o, sira, v) && <PaketSecimleri {...sahaPaketTuru(p, o)} degistir={(x) => kaydedildi(sahaPaketiKaydet(ben, o.id, sira, x))} />}
+        {!basladi && sahaPaketiDuzenleyebilir(ben, o, sira, v) && <PaketSecimleri {...sahaPaketTuru(p, o)} programId={sahaProgrami(p, o)} degistir={(x) => kaydedildi(sahaPaketiKaydet(ben, o.id, sira, x))} />}
         {!p.ret && (
           <section className="saha-istek-formu saha-muhabire" data-saha-muhabire>
             <b>{t("sahaMuhabire")}</b>

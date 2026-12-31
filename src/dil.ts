@@ -4175,6 +4175,7 @@ const M = {
   tkGitti: m("Gönderildi", "أُرسل", "Sent"),
   tkEkonomiCcYok: m("Ekonomi'nin CC adresi girilmemiş, posta gönderilmedi. Ayarlar › PKG geri bildirimi › Ekonomi", "لم يُدخل عنوان نسخة الاقتصاد، لم يُرسل البريد. الإعدادات › إشعار التكليف › الاقتصاد", "Economy CC address is missing, email not sent. Settings › PKG feedback › Economy"),
   postaEkonomiSabit: m("Ekonomi her zaman CC'de", "الاقتصاد دائماً في النسخة", "Economy is always in CC"),
+  adresGecersiz: m("Geçerli bir e-posta adresi yazın", "أدخل بريدًا إلكترونيًا صحيحًا", "Enter a valid email address"),
   tkAdresYok: m("E-posta adresi yok", "لا يوجد بريد إلكتروني", "No email address"),
   tkOnizle: m("Postayı göster", "عرض البريد", "Show email"),
   tkSablonaDon: m("Şablona dön", "العودة إلى القالب", "Back to template"),

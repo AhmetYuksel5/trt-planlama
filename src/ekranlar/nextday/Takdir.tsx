@@ -4,7 +4,8 @@ import { PostaTablosu, type HucreYazici } from "../PostaTablosu";
 import { ciktiDili } from "../../ornekDili";
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Loader2, Lock, MailCheck, Pencil, Send } from "lucide-react";
 import { YzDuzelt } from "../../bilesenler/YzDuzelt";
-import { useState } from "react";
+import { AdresEkle } from "../../bilesenler/AdresEkle";
+import { useEffect, useRef, useState } from "react";
 import { Bos, Icerik, Kart, Rozet, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { ciktiTarihi, saatYaz, tarihYaz, useDil } from "../../dil";
 import { oneriProgramiSec, takdirBildirildi } from "../../eylemler";
@@ -82,6 +83,16 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir", o
   const v = useVeri();
   const adresi = (muhabirId?: string) => takdirAdresi(kisiBul(v, muhabirId));
   const [secili, setSecili] = useState<Set<string>>(() => new Set(satirlar.filter((p) => !p.gitti && adresi(p.muhabirId)).map((p) => p.id)));
+  // Liste açıkken adresi eklenen muhabirin işi de seçili gelir (burada, başka sekmede ya da başkası eklemiş olsun).
+  const adressiz = satirlar.filter((p) => !p.gitti && !adresi(p.muhabirId)).map((p) => p.id).join(" ");
+  const oncekiAdressiz = useRef(adressiz);
+  useEffect(() => {
+    const simdi = new Set(adressiz.split(" "));
+    const gelen = oncekiAdressiz.current.split(" ").filter((id) => id && !simdi.has(id) && satirlar.some((p) => p.id === id && !p.gitti));
+    oncekiAdressiz.current = adressiz;
+    if (gelen.length) setSecili((s) => new Set([...s, ...gelen]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adressiz]);
   const [acik, setAcik] = useState<string | null>(onizle ?? null);
   const [mesgul, setMesgul] = useState(false);
   // Şablon gönderdiği ekranda düzenlenir (kullanıcı: Ayarlar'a gitmeden, varsayılanın üstüne);
@@ -145,7 +156,8 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir", o
       const g = postaGovdesi(e);
       const r = GERCEK ? await postaGonder({ kime: e.kime, cc: e.cc, bcc: e.bcc, konu: e.konu, metin: g.metin, ...(g.html && { html: g.html }) }) : { tamam: true as const };
       if (r.tamam) {
-        p.isaretle(ben, e);
+        // Kayda giden hali: tablolu postada tablonun metni de (paket sayfasındaki "gönderilen posta").
+        p.isaretle(ben, e.tablo ? { ...e, metin: g.metin } : e);
         tamam++;
       } else hatalar.push(`${muhabirAdi(p.muhabirId)}: ${r.ayrinti ?? r.hata}`);
     }
@@ -269,7 +281,7 @@ export function TakdirListesi({ ben, satirlar, yetkili, sablonTuru = "takdir", o
                   </Rozet>
                 </span>
               ) : !adres ? (
-                <Rozet ton="uyari">{t("tkAdresYok")}</Rozet>
+                kisiBul(v, p.muhabirId) ? <AdresEkle ben={ben} kisi={kisiBul(v, p.muhabirId)!} /> : <Rozet ton="uyari">{t("tkAdresYok")}</Rozet>
               ) : null}
               <button
                 type="button"

@@ -791,6 +791,8 @@ export interface SahaPaketi {
    */
   tur?: IcerikTuru;
   bicim?: Bicim;
+  /** Masası Programlar ise programı: yayın yeri, görev postasının metni ve CC'si o programın. */
+  programId?: string;
   /** Paketin Strap'i (önerinin `paketBasligi`); "sonra" işaretliyse boş. */
   strap?: string;
   gelisme?: string;

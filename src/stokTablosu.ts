@@ -9,7 +9,7 @@ import { stokArsivAlani, stokKolu, stokTeklifiMi, stoktaMi, uretimAlani } from "
 import { paketinMasasi } from "./yetki";
 import { kalemYapimTbc, muhabirOnerisi, stokPlanDurumu } from "./haftalik";
 import { MASA_KOLLARI } from "./veri";
-import { sahaIsleri, sahaKararsizi, sahaPaketTuru, sahaPaketiDolu } from "./saha";
+import { sahaIsleri, sahaKararsizi, sahaPaketTuru, sahaProgrami, sahaPaketiDolu } from "./saha";
 import { bugun, gunEkle, haftaBasi, planlananHafta, yerelGun } from "./tarih";
 import { kisiBul, type Bicim, type Durum, type HaftalikKalem, type IcerikTuru, type HaftalikPlan, type Masraf, type Oneri, type Paket, type SahaPaketi } from "./veri";
 
@@ -247,7 +247,7 @@ const sahaAltSatirlari = (d: Durum, ana: TabloSatiri): TabloSatiri[] =>
     sahaAdet: undefined,
     sahaAlt: { ana: ana.id, sira: i + 1, indeks, ...sahaPaketTuru(p, ana.oneri!) },
     // Kendi masası seçilmiş paketin yayın yeri ve rengi o masanın; yoksa önerininki (programı dahil).
-    ...(p.tur && p.tur !== ana.oneri!.tur && paketYayinYeri(d, p.tur)),
+    ...(((p.tur && p.tur !== ana.oneri!.tur) || p.programId) && paketYayinYeri(d, sahaPaketTuru(p, ana.oneri!).tur, sahaProgrami(p, ana.oneri!))),
     ...(p.ret && { sahaRet: true }),
     devir: undefined,
   }));
@@ -274,9 +274,10 @@ const jihaKoldan = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined
   !(kesinProgram(o, pk) || o?.programAdaylari?.length) && !masaEtiketi(d, k?.tur ?? o?.tur ?? "haber", o?.id ?? k?.oneriId);
 
 /* Saha paketinin kendi masasının yayın yeri: önerinin programı ve masa kabulü bu pakete geçmez. */
-export const paketYayinYeri = (d: Durum, tur: IcerikTuru): Pick<TabloSatiri, "jiha" | "renk" | "jihaTur"> => {
+export const paketYayinYeri = (d: Durum, tur: IcerikTuru, programId?: string): Pick<TabloSatiri, "jiha" | "renk" | "jihaTur"> => {
+  const o = programId ? ({ programId, tur } as Oneri) : undefined;
   const k = { tur } as HaftalikKalem;
-  return { jiha: jihaMetni(d, undefined, k), renk: jihaRengi(d, undefined, k), jihaTur: jihaKoldan(d, undefined, k) ? tur : undefined };
+  return { jiha: jihaMetni(d, o, k), renk: jihaRengi(d, o, k), jihaTur: jihaKoldan(d, o, k) ? tur : undefined };
 };
 
 const jihaRengi = (d: Durum, o: Oneri | undefined, k: HaftalikKalem | undefined, pk?: Paket): TabloRengi => {

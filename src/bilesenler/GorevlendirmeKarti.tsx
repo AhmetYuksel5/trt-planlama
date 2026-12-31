@@ -1,3 +1,4 @@
+import { AdresEkle } from "./AdresEkle";
 import { Check, X } from "lucide-react";
 import { Suspense, lazy, useState, type ReactNode } from "react";
 import { saatYaz, tarihYaz, useDil, type Anahtar } from "../dil";
@@ -141,20 +142,29 @@ export const gorevPostasiAc = (paketId: string) => dispatchEvent(new CustomEvent
  * gideceği, şablonu, izi ve penceresi. `bitti` verilirse pencere açık başlar, kapanınca haber verir.
  */
 export function useGorevPostasi(ben: Kisi, paket: Paket, bitti?: () => void) {
-  const { t, dil } = useDil();
+  const { t, ad, dil } = useDil();
   const v = useVeri();
   const [acik, setAcik] = useState(!!bitti);
   const muhabir = kisiBul(v, paket.muhabirId);
   const gorunur = !!muhabir && gorevPostasiGonderebilir(ben, paket);
   const adres = muhabir ? muhabirAdresi(muhabir) : "";
   const iz = paket.takdirBildirimi;
+  const [adresAc, setAdresAc] = useState(false);
+  // Saha görevinin ayrı işi tablolu postasıyla, listedeki pencerede (GorevPostasiPenceresi).
+  const gonderAc = () => (paket.sahaNo ? gorevPostasiAc(paket.id) : setAcik(true));
   const ac = () => {
-    if (!adres) return bildir(t("gpAdresYok"));
+    if (!adres) return setAdresAc(true);
     if (iz && !confirm(t("pgYenidenGonder"))) return;
-    setAcik(true);
+    gonderAc();
   };
   const ipucu = !adres ? t("gpAdresYok") : iz ? `${t("gpGitti")} · ${tarihYaz(iz.zaman, dil)} ${saatYaz(iz.zaman, dil)}` : undefined;
   let pencere: ReactNode = null;
+  if (gorunur && adresAc && muhabir)
+    pencere = (
+      <Pencere baslik={ad(muhabir)} kapat={() => setAdresAc(false)}>
+        <AdresEkle ben={ben} kisi={muhabir} eklendi={() => (setAdresAc(false), gonderAc())} />
+      </Pencere>
+    );
   if (gorunur && acik && muhabir) {
     const tur = gorevPostasiTuru(v, paket);
     const e = gorevPostasi(v, paket, ben);

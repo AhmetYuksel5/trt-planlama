@@ -34,6 +34,8 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
       saha: { mekan: "بلدة جبلية", uzaklikKm: 300, baslangic: g(1), bitis: g(4), paketler: [
         { strap: "تقرير رياضي", islemeFikri: "سوق البلدة", tur: "spor", onay }, { strap: "تقرير طويل", gelisme: "حياة السكان", tur: "feature", bicim: "longPkg", onay },
         { strap: "تقرير إخباري", onay }, { strap: "تقرير مرفوض", ret: { kisiId: "pl1", zaman: z } }, { strap: "تقرير بلا قرار" } ] } });
+    const prg = d.programlar.find((x) => !x.pasif).id;
+    d.geriBildirimSablonlari = [...(d.geriBildirimSablonlari ?? []).filter((x) => x.id !== "takdir-bildirimi"), { id: "takdir-bildirimi", ad: "PKG", konu: "{strap}", govde: "{strap}", cc: "", bcc: "", kollar: { spor: { cc: "spor@kurgu.example", bcc: "" }, program: { cc: "program@kurgu.example", bcc: "" } }, programlar: { [prg]: { cc: "prg@kurgu.example", bcc: "" } } }];
     localStorage.setItem(k, JSON.stringify(d));
     localStorage.setItem(k + "-iz", String(Date.now()));
   }, { k: K, hafta, ID });
@@ -64,10 +66,15 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
     return m;
   };
   const ATIF = "ضمن المهمة الميدانية المذكورة";
+  const satirTablo = async (id) => { const s = liste.locator(`[data-takdir-paket="${id}"]`); await s.locator("[data-takdir-onizle]").click(); await p.waitForTimeout(900); const r = { tablo: await s.locator("[data-takdir-tablo]").count(), jiha: await s.locator('[data-posta-hucre="jiha"]').innerText().catch(() => ""), cc: await s.locator("[data-takdir-onizleme-cc]").innerText().catch(() => ""), program: await s.locator("[data-takdir-program]").count() }; return { ...r, kapat: async () => { await s.locator("[data-takdir-onizle]").click(); await p.waitForTimeout(150); } }; };
   const m1 = await onizle(l[0].id), m2 = await onizle(l[1].id);
   ok(m1.includes("400") && m1.includes("80") && !m1.includes(ATIF), "ilk postada masraf kalem kalem");
   ok(m2.includes(ATIF) && !m2.includes("400"), "ikinci postada yalnız atıf");
   if (process.env.EKRAN) { await liste.locator(`[data-takdir-paket="${l[0].id}"] [data-takdir-onizle]`).click(); await p.waitForTimeout(800); await p.screenshot({ path: `${process.env.EKRAN}/ayri-1.png` }); await liste.locator(`[data-takdir-paket="${l[0].id}"] [data-takdir-onizle]`).click(); }
+  // Öbür stok postaları gibi tablolu; CC paketin masasından (kullanıcı).
+  const t1 = await satirTablo(l[0].id); await t1.kapat();
+  ok(t1.tablo === 1 && t1.jiha.includes("الرياضة"), "posta tablolu, yayın yeri paketin masası: " + t1.jiha);
+  ok(t1.cc.includes("spor@kurgu.example") && !t1.cc.includes("program@kurgu.example"), "CC paketin masasının: " + t1.cc);
   // Yalnız ikincisi seçilirse ilk giden o: masraf onda, sonrakilerde atıf (hangisi önce giderse).
   for (const i of [0, 2]) await liste.locator(`[data-takdir-paket="${l[i].id}"] [data-takdir-secim]`).uncheck();
   ok((await onizle(l[1].id)).includes("400"), "yalnız o seçilince masraf onda");
@@ -89,8 +96,25 @@ const ok = (k, m) => (k ? (gec++, console.log("✓ " + m)) : (kal++, console.log
   await p.locator("[data-saha-kabul]").click(); await p.waitForTimeout(400);
   l = await isler();
   ok(l.length === 4 && l[3].sahaNo === 5 && l[3].baslik === "تقرير بلا قرار" && !l[3].masraflar?.length, "sonradan kabul: işi hemen açıldı, masrafsız");
-  await p.locator("[data-saha-paket-penceresi] [data-saha-masa]").selectOption("ekonomi"); await p.waitForTimeout(300);
-  ok((await isler())[3].tur === "ekonomi", "masası değişince işi de değişti");
+  const pen = p.locator("[data-saha-paket-penceresi]");
+  await pen.locator("[data-saha-masa]").selectOption("program"); await p.waitForTimeout(300);
+  ok((await isler())[3].tur === "program", "masası değişince işi de değişti");
+  const [prg] = (await veri()).programlar.filter((x) => !x.pasif);
+  // Programlar'da hangi program: postada da pencerede de seçilir; CC ve yayın yeri o programın.
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  await p.locator("[data-stok-gorevlendirme]").click(); await p.waitForTimeout(500);
+  const t5 = await satirTablo(l[3].id);
+  ok(t5.program === 1, "program seçilmemişken postada soruluyor");
+  await liste.locator(`[data-takdir-paket="${l[3].id}"] [data-takdir-program] select`).selectOption(prg.id); await p.waitForTimeout(500);
+  await t5.kapat();
+  const t6 = await satirTablo(l[3].id); await t6.kapat();
+  ok(t6.jiha.includes(prg.ad) && t6.cc.includes("prg@kurgu.example") && (await saha())[4].programId === prg.id, `seçilen program postada: ${t6.jiha} · ${t6.cc}`);
+  if (process.env.EKRAN) { await liste.locator(`[data-takdir-paket="${l[3].id}"] [data-takdir-onizle]`).click(); await p.waitForTimeout(900); await p.screenshot({ path: `${process.env.EKRAN}/ayri-2.png` }); }
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  await s5.locator('[data-tablo-hucre="muhabir"]').click().catch(() => {});
+  await git("#/oneriler/" + ID);
+  await p.locator('[data-saha-islem="5"]').first().click(); await p.waitForTimeout(300);
+  ok((await pen.locator("[data-saha-program]").inputValue()) === prg.id, "pencerede de programı seçili");
   await p.locator("[data-saha-kabul]").click(); await p.waitForTimeout(300);
   ok((await isler())[3].durum === "iptal", "kabul geri alınınca işi iptal");
   await p.locator("[data-saha-kabul]").click(); await p.waitForTimeout(300);
