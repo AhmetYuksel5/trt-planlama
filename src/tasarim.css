@@ -112,6 +112,8 @@
   --iyi-sis: #dff3ea;
   --uyari: #b9650b;
   --uyari-sis: #fcefdc;
+  /* Bugün yayınlanacak: uyarı değil, uyarının kiremit tonu açılınca pembeye kaçıyordu. */
+  --bugun: #f28c1b;
   --kotu: #c0283a;
   --kotu-sis: #fce5e8;
 
@@ -2982,6 +2984,10 @@ button.cip.ekip-oku { min-height: var(--dokunma); font: inherit; color: inherit;
 /* Genel bakış ve gün tablosundaki paket kutusu: aynı ton. */
 .ozel-tablo-kutu.yayinlandi { background: color-mix(in srgb, var(--iyi) 20%, var(--yuzey)); border-color: color-mix(in srgb, var(--iyi) 40%, var(--yuzey)); border-inline-start-color: var(--iyi); }
 .icerik-sarma.yayinlandi .ozel-tablo-kutu { background: transparent; border-color: color-mix(in srgb, var(--iyi) 40%, var(--yuzey)); }
+/* Bugün yayınlanacak içerik hafif turuncu (kullanıcı); yayınlanınca yeşile döner (paketSonucu.ts → ozelFonSinifi). */
+.icerik-sarma.bugun-yayin > :first-child { background: color-mix(in srgb, var(--bugun) 18%, var(--yuzey)); border-inline-start: 4px solid var(--bugun); }
+.ozel-tablo-kutu.bugun-yayin { background: color-mix(in srgb, var(--bugun) 18%, var(--yuzey)); border-color: color-mix(in srgb, var(--bugun) 45%, var(--yuzey)); border-inline-start-color: var(--bugun); }
+.icerik-sarma.bugun-yayin .ozel-tablo-kutu { background: transparent; border-color: color-mix(in srgb, var(--bugun) 45%, var(--yuzey)); }
 .ozel-yayinlananlar > .alan-etiket { color: var(--iyi); }
 /* Posta penceresinde gövdenin üstündeki şablon seçenekleri. */
 .posta-sablonlar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ara-2); }

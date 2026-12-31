@@ -61,6 +61,9 @@ const KAPANIS: Record<KapanisTuru, [Anahtar, Kapanis["ton"]]> = {
 export const ozelYayinTarihi = (p: Paket): string | undefined =>
   p.yayinlandi?.tarih ?? (ozelIcerikMi(p) && p.durum === "tamamlandi" && !p.newsdeskRed && !p.hazirlaniyor && p.yayinGunu && p.yayinGunu < bugun() ? p.yayinGunu : undefined);
 
+/* Özel yayın paketi satırının fon sınıfı: yayınlanan yeşil, bugün yayınlanacak hafif turuncu (kullanıcı). */
+export const ozelFonSinifi = (yayinlandi: boolean, gun: string | undefined): string => (yayinlandi ? " yayinlandi" : gun?.slice(0, 10) === bugun() ? " bugun-yayin" : "");
+
 export const paketKapanisi = (p: Paket): Kapanis | undefined => {
   if (!kapandiMi(p)) return undefined;
   const yap = (tur: KapanisTuru, gun?: string, sebep?: string): Kapanis => ({ tur, ad: KAPANIS[tur][0], ton: KAPANIS[tur][1], ...(gun && { gun: gun.slice(0, 10) }), ...(sebep?.trim() && { sebep: sebep.trim() }) });

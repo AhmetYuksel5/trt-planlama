@@ -31,8 +31,16 @@ const ok = (k, m) => (k ? gec++ : (kal++, console.log("✗ " + m)));
   ok(boyali === "y-dun,y-yayin", "genel bakışta yayınlananlar boyalı: " + boyali);
   const ton = (id) => p.locator(`[data-ozel-genel-paket="${id}"]`).first().evaluate((e) => getComputedStyle(e).backgroundColor);
   ok((await ton("y-dun")) !== (await ton("y-bugun")), "boyalı ton bekleyeninkinden ayrı");
+  // Bugün yayınlanacaklar hafif turuncu (kullanıcı); yayınlanan ve günü geçen değil.
+  const bugunku = await p.locator("[data-ozel-genel-paket].bugun-yayin").evaluateAll((l) => l.map((e) => e.getAttribute("data-ozel-genel-paket")).sort().join());
+  ok(bugunku === "y-bekle,y-bugun", "genel bakışta bugünküler turuncu: " + bugunku);
+  ok(new Set([await ton("y-bugun"), await ton("y-dun"), await ton("y-gecikti")]).size === 3, "turuncu, yeşil ve sade ton ayrı");
+  if (process.env.EKRAN) await p.locator('[data-ozel-genel-paket="y-bugun"]').first().scrollIntoViewIfNeeded().then(() => p.screenshot({ path: `${process.env.EKRAN}/oz-genel.png` }));
   await p.click('[data-ozel-sekme="icerik"]');
   await p.waitForTimeout(400);
+  const bugunkuKart = await p.locator("[data-ozel-icerik].bugun-yayin").evaluateAll((l) => l.map((e) => e.getAttribute("data-ozel-icerik")).sort().join());
+  ok(bugunkuKart === "y-bekle,y-bugun", "İçerikler'de bugünküler turuncu: " + bugunkuKart);
+  if (process.env.EKRAN) await p.locator('[data-ozel-icerik="y-bugun"]').scrollIntoViewIfNeeded().then(() => p.screenshot({ path: `${process.env.EKRAN}/oz-icerik.png` }));
   const gunde = await p.locator(`[data-ozel-icerikler] [data-ozel-icerik]`).evaluateAll((l) => l.map((e) => e.getAttribute("data-ozel-icerik")));
   ok(gunde.includes("y-bekle") && !gunde.includes("y-yayin"), "yayınlanan yayın günü grubunda değil: " + gunde.join(","));
   ok((await p.locator('[data-ozel-yayinlananlar] [data-ozel-icerik="y-yayin"]').count()) === 1, "Yayınlanan içerikler bölümünde");

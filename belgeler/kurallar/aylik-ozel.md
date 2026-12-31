@@ -432,7 +432,8 @@
   kutusunda da aynı renk. Yayın sürerken hazır içeriğin yayın günü geçince (ertesi gün) yayınlanmış sayılır
   (`paketSonucu.ts → ozelYayinTarihi`; saklanmaz, günü ileri alınırsa bekleyene döner): işaret yalnız yayının son günü
   geçince konduğundan süren yayında hiçbiri boyanmıyordu. Genel bakış ve gün tablosundaki paket kutusu da aynı tonda ve
-  "Yayınlandı" rozetli (`.ozel-tablo-kutu.yayinlandi`). Test `testler/ozel-yayinlanan.cjs`.
+  "Yayınlandı" rozetli (`.ozel-tablo-kutu.yayinlandi`). Yayın günü bugün olup yayınlanmamış paket aynı yerlerde
+  hafif turuncu (kullanıcı; `ozelFonSinifi`, `.bugun-yayin`), yayınlanınca yeşil. Test `testler/ozel-yayinlanan.cjs`.
 - Üst kısım `PlanBasiKalibi` (`OzelYayin.tsx → OzelBasi`; `adimlar`sız, "Sıradaki" kartı
   çizilmez): yayının adı, ⋯ (Plana ekle, çıktı `data-ozel-cikti`, künyeyi düzenle, sil), künyede
   tarih ve plan durumu.

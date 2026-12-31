@@ -1,4 +1,4 @@
-import { ozelYayinTarihi } from "../paketSonucu";
+import { ozelFonSinifi, ozelYayinTarihi } from "../paketSonucu";
 import { ct, virgul } from "../cikti";
 import { ciktiDili, ciktiYonu } from "../ornekDili";
 import { SaatGirdisi, TarihGirdisi } from "../bilesenler/TarihSaat";
@@ -822,7 +822,7 @@ function GenelTablo({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun?: string }) 
       </div>
     );
   const paketKutusu = (p: (typeof paketler)[number]) => (
-    <a key={p.id} className={`ozel-tablo-kutu ozel-tablo-paket${p.yayinlandi ? " yayinlandi" : ""}`} href={`#/paketler/${p.id}`} data-ozel-genel-paket={p.id}>
+    <a key={p.id} className={`ozel-tablo-kutu ozel-tablo-paket${ozelFonSinifi(!!p.yayinlandi, p.gun)}`} href={`#/paketler/${p.id}`} data-ozel-genel-paket={p.id}>
       <span className="ozel-tablo-tur" dir={ciktiYonu()} lang={ciktiDili()}>
         <Package size={14} /> {[p.saat && `${p.saat}G`, !gun && p.gun && gunAy(p.gun, ciktiDili()), BICIM_KODU[p.bicim as Bicim] ?? p.bicim].filter(Boolean).join(" · ")}
         {p.yayinlandi && (
@@ -1123,7 +1123,7 @@ function GunTablosu({ ben, o, gun }: { ben: Kisi; o: OzelYayin; gun: string }) {
             <b>{p.yayinSaati || t("oySaatsiz")}</b>
           </div>
           <div className="ozel-tablo-orta">
-            <a className={`ozel-tablo-kutu ozel-tablo-paket${ozelYayinTarihi(p) ? " yayinlandi" : ""}`} href={`#/paketler/${p.id}`} data-program-icerik={p.id}>
+            <a className={`ozel-tablo-kutu ozel-tablo-paket${ozelFonSinifi(!!ozelYayinTarihi(p), p.yayinGunu)}`} href={`#/paketler/${p.id}`} data-program-icerik={p.id}>
               <span className="ozel-tablo-tur">
                 <Package size={14} /> {t("oySaatPaket")} <PaketDurumRozeti paket={p} />
               </span>
@@ -1636,7 +1636,7 @@ export function OzelIcerikKarti({ ben, p, satir }: { ben: Kisi; p: Paket; satir?
     </span>
   );
   return (
-    <div className={`icerik-sarma${yayinTarihi ? " yayinlandi" : ""}`} data-ozel-icerik={p.id}>
+    <div className={`icerik-sarma${ozelFonSinifi(!!yayinTarihi, p.yayinGunu)}`} data-ozel-icerik={p.id}>
       <StokKarti
         ben={ben}
         p={p}
