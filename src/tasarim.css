@@ -7074,6 +7074,39 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .sh-yan > * { flex: none; }
 .sh-kart { padding: 1.6em 1.8em; background: var(--sh-kart); border: 1px solid var(--sh-cizgi); border-radius: 8px; animation: sh-gel .45s ease-out; }
 @keyframes sh-gel { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+/* --- Dünya masası, telefon: harita üst çubuktan alt menüye, seçimler Süzgeç'te, liste çekmecede (harita.md, Telefon) --- */
+.hr-tel { position: fixed; inset-inline: 0; inset-block: var(--hr-tel-ust, 120px) calc(var(--alt-cubuk) + env(safe-area-inset-bottom)); z-index: 3; overflow: hidden; display: block; margin: 0; }
+.hr-tel .hr-harita-kap { position: absolute; inset: 0; block-size: auto; min-block-size: 0; display: flex; }
+.hr-tel .hr-yakinlik { display: none; }
+.hr-tel .hr-onayar { inset-block-start: 66px; inset-inline: 0; max-inline-size: none; padding-inline: 12px; gap: 6px; background: none; border: 0; border-radius: 0; }
+.hr-tel .hr-onayar button { background: var(--hr-ust); border: 1px solid var(--hr-ust-cizgi); border-radius: 999px; }
+.hr-tel .hr-harita > .hr-lejant-dugme { inset-block-start: 118px; }
+.hr-tel .hr-lejant { inset-block-start: 118px; max-block-size: calc(100% - 290px); }
+.hr-tel .hr-atif { inset-block-end: 154px; }
+.hr-tel-ust { position: absolute; inset-block-start: 10px; inset-inline: 12px; display: flex; gap: 8px; z-index: 2; }
+.hr-tel-ust .hr-yer-ara { flex: 1 1 0; border-color: transparent; border-radius: 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
+.hr-tel-ust .hr-yer-ara input { min-block-size: 42px; }
+.hr-tel-suzgec { flex: none; display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--yuzey); color: var(--hr-lacivert); box-shadow: 0 2px 10px rgba(0, 0, 0, .3); font: inherit; font-size: var(--punto-kucuk); font-weight: 600; cursor: pointer; }
+.hr-tel-suzgec em { font-style: normal; min-inline-size: 20px; padding: 0 5px; border-radius: 999px; background: var(--hr-lacivert); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
+.hr-tel .hr-cekmece { position: absolute; inset-inline: 0; inset-block-end: 0; z-index: 3; display: flex; flex-direction: column; block-size: var(--hr-cekmece, 150px); border: 0; border-radius: 18px 18px 0 0; background: var(--yuzey); box-shadow: 0 -6px 24px rgba(0, 0, 0, .28); overflow: hidden; transition: block-size .22s ease; }
+.hr-tel .hr-cekmece.tutuluyor { transition: none; }
+.hr-tutamak { flex: none; display: grid; place-items: center; block-size: 28px; margin-block-end: -6px; border: 0; background: none; touch-action: none; cursor: grab; position: relative; }
+/* Görünen çizgi ince, dokunma alanı 44 piksel. */
+.hr-tutamak::after { content: ""; position: absolute; inset-inline: 30%; inset-block: -8px; }
+.hr-tutamak i { inline-size: 40px; block-size: 4px; border-radius: 4px; background: #cbd2de; }
+.hr-cekmece-ic { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding-block-end: 76px; }
+.hr-tel .hr-suzgec { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+.hr-tel .hr-suzgec button { flex: none; }
+.hr-tel-secimler { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.hr-tel-secimler .hr-dilim { overflow-x: auto; scrollbar-width: none; }
+.hr-isaretler.hafif { overflow: visible; }
+.hr-isaretler.geziliyor { will-change: transform; }
+.hr-isaretler.hafif .hr-nabiz { animation-iteration-count: 3; }
+.hr-isaretler.hafif.geziliyor .hr-nabiz { animation: none; opacity: 0; }
+/* Asistan düğmesi listeyi örtmesin: çekmece kapalıyken üstünde, açıkken gizli. */
+body:has(.hr-tel [data-hr-cekmece="kapali"]) .asistan-ac { inset-block-end: calc(var(--alt-cubuk) + env(safe-area-inset-bottom) + 162px); }
+body:has(.hr-tel [data-hr-cekmece]:not([data-hr-cekmece="kapali"])) .asistan-ac { display: none; }
+@media (prefers-reduced-motion: reduce) { .hr-tel .hr-cekmece { transition: none; } }
 .sh-kod { display: flex; justify-content: space-between; margin: 0 0 .8em; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .8em; color: var(--sh-silik); }
 .sh-kod bdi { border: 1px solid var(--sh-cizgi); padding: .15em .5em; border-radius: 4px; color: #fff; }
 .sh-kart.bekliyor .sh-kod bdi { border-color: var(--sh-dikkat); color: var(--sh-dikkat); }

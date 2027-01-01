@@ -57,12 +57,14 @@ export const yeniHarita = (container: HTMLElement, secenek: Partial<MapOptions>)
 };
 
 /** Ülkeler, sonra sokaklar. `iptal` ekran kapanınca; sokak servisi cevap vermezse "yok" ve ülkeler kalır. */
-export const tabanKur = (g: GlHarita, o: { iptal: () => boolean; hazir: () => void; cokus: () => void; sokak: (x: "var" | "yok") => void }) => {
+/* Telefonda çizilmeyen ayrıntı (kullanıcı: telefonda takılıyordu): her karede en çok yer tutan, yer bulmaya yaramayan katmanlar. */
+const AGIR = new Set(["sokak-bina", "sokak-yesil", "sokak-park", "sokak-akarsu", "sokak-ray", "sokak-pist"]);
+export const tabanKur = (g: GlHarita, o: { hafif?: boolean; iptal: () => boolean; hazir: () => void; cokus: () => void; sokak: (x: "var" | "yok") => void }) => {
   const kur = async () => {
     try {
       const data = await ulkeGeojson();
       if (o.iptal()) return;
-      g.addSource("ulkeler", { type: "geojson", data });
+      g.addSource("ulkeler", { type: "geojson", data, ...(o.hafif && { tolerance: 1, buffer: 32, maxzoom: 8 }) });
       g.addLayer({ id: "ulkeler", type: "fill", source: "ulkeler", paint: { "fill-color": RENK.kara } });
       g.addLayer({ id: "ulke-vurgu", type: "fill", source: "ulkeler", filter: ["==", ["get", "iso"], ""], paint: { "fill-color": RENK.vurgu, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 6.5, 1, 8.5, 0] } });
       g.addLayer({ id: "ulke-sinir", type: "line", source: "ulkeler", paint: { "line-color": RENK.deniz, "line-width": 1 } });
@@ -76,7 +78,7 @@ export const tabanKur = (g: GlHarita, o: { iptal: () => boolean; hazir: () => vo
       const { tiles } = (await r.json()) as { tiles: string[] };
       if (o.iptal()) return;
       g.addSource("sokak", { type: "vector", tiles, maxzoom: 14 });
-      for (const k of sokakKatmanlari()) g.addLayer(k);
+      for (const k of sokakKatmanlari()) if (!o.hafif || !AGIR.has(k.id)) g.addLayer(k);
       o.sokak("var");
     } catch {
       if (!o.iptal()) o.sokak("yok");

@@ -11,6 +11,9 @@ import { MERKEZ, akisOlaylari, akisOzeti, akisYogunlugu, type AkisDurumu, type A
 import { bugun, haftaBasi } from "../../tarih";
 import { kisiBul, useVeri } from "../../veri";
 
+/* Telefonda küre 1,5 kat keskinlikte: tam keskinlikte her kare üç kat pikseldi (harita.md, Telefon). */
+const keskinlik = () => Math.min(window.devicePixelRatio || 1, innerWidth <= 760 ? 1.5 : 3);
+
 /*
  * Akan küre (belgeler/kurallar/harita.md › Akan küre): muhabirden İstanbul'a
  * gelen her video bir yay. Zaman kaydırıcısı günü ya da haftayı oynatır;
@@ -319,7 +322,7 @@ function KureTuvali({ olaylar, an, secili, sec, koyu = false }: { olaylar: AkisO
     const c = tuval.current;
     if (!el || !c) return;
     const boy = () => {
-      const r = window.devicePixelRatio || 1;
+      const r = keskinlik();
       durum.current.w = el.clientWidth;
       durum.current.h = el.clientHeight;
       c.width = Math.max(1, el.clientWidth * r);
@@ -338,7 +341,7 @@ function KureTuvali({ olaylar, an, secili, sec, koyu = false }: { olaylar: AkisO
         const d = durum.current;
         const { olaylar: l, an: simdiAn, secili: sec, koyu: k } = veri.current;
         const R = RENK[k ? "koyu" : "acik"];
-        const oran = window.devicePixelRatio || 1;
+        const oran = keskinlik();
         // Boşta İstanbul çevresinde hafif salınım (bölge hep görünür); sürüklenince durur.
         const salinim = azalt || d.surukle || zaman - d.son < 4000 ? 0 : Math.sin(zaman / 9000) * 0.05;
         d.lon += salinim;

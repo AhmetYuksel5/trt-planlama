@@ -18,6 +18,7 @@ import {
   X,
   Send,
   Layers,
+  SlidersHorizontal,
   Swords,
   Handshake,
   Megaphone,
@@ -29,7 +30,7 @@ import {
   MapPinOff,
   type LucideIcon,
 } from "lucide-react";
-import { Bos, Icerik, bildir, icerikAlani } from "../../bilesenler/Parcalar";
+import { Bos, Icerik, Pencere, bildir, icerikAlani } from "../../bilesenler/Parcalar";
 import { KisiCipi } from "../../bilesenler/KisiCipi";
 import { FikraGonderPenceresi } from "../../bilesenler/Fikra";
 import { saatYaz, tarihYaz, useDil, type Anahtar } from "../../dil";
@@ -77,8 +78,11 @@ import {
   useGundemHaberleri,
 } from "../Gundem";
 import Akis from "./Kure";
+import { AltListe, durakBoyu, type Durak } from "./AltListe";
+import { useTelefon } from "../takvim/ortak";
+import { useGeriKapatir } from "../../yol";
 import { GENISLIK, aralikKutusu, ulkeSiniri, ulkeYollari, yansit, type Kutu, type UlkeYolu } from "./cizim";
-import { ArananIsareti, BOLGELER, DugumIsareti, KumeIsareti, UlkeIsareti, YakinlikDugmeleri, adlariYerlestir, firsatlar, kumeKutusu, kumele, sicakIsolar, type Bolge, type Hedef, type MasaOzellikleri } from "./isaretler";
+import { ArananIsareti, BOLGELER, DugumIsareti, KumeIsareti, UlkeIsareti, YakinlikDugmeleri, adlariYerlestir, firsatlar, kumeKutusu, kumele, sicakIsolar, type Bolge, type Hedef, type MasaOzellikleri, type Ortu } from "./isaretler";
 import { HAT_ADRESI, gundemHali, hatHaberleri, hatUlkesi, hattanHaber, hattanMi } from "../../haritaKaynak";
 import { mekanAra, olayMekani } from "../../sahneYeri";
 import { ogretilebilir, type OkunanOlay } from "../../haritaYeri";
@@ -107,7 +111,7 @@ export function TurSimgesi({ tur, size = 14 }: { tur: OlayTuru; size?: number })
 
 /* Geçmiş penceresi: saat (24 saat, 3, 7, 30 gün); olaylar arşivden 30 güne kadar kalır. */
 const PENCERELER = [24, 72, 168, 720] as const;
-type Pencere = (typeof PENCERELER)[number];
+type GecmisSaati = (typeof PENCERELER)[number];
 
 /*
  * Dünya masası (belgeler/kurallar/harita.md): olay haritası ile günlük
@@ -123,18 +127,18 @@ type Secim =
   | null;
 
 const TERCIH = "trt-planlama-harita";
-const tercihOku = (): { katman: Katmanlar; aralik: Aralik; saat: Pencere } => {
+const tercihOku = (): { katman: Katmanlar; aralik: Aralik; saat: GecmisSaati } => {
   const v = {
     katman: { olay: true, hat: true, muhabir: true, plan: true, yaklasan: true },
     aralik: "bugun" as Aralik,
-    saat: 24 as Pencere,
+    saat: 24 as GecmisSaati,
   };
   try {
     const x = JSON.parse(localStorage.getItem(TERCIH) ?? "{}");
     return {
       katman: { ...v.katman, ...x.katman },
       aralik: ARALIKLAR.includes(x.aralik) ? x.aralik : v.aralik,
-      saat: (PENCERELER as readonly number[]).includes(x.saat) ? (x.saat as Pencere) : 24,
+      saat: (PENCERELER as readonly number[]).includes(x.saat) ? (x.saat as GecmisSaati) : 24,
     };
   } catch {
     return v;
@@ -172,7 +176,7 @@ export default function Harita({ ben }: { ben: Kisi }) {
   const ilk = useMemo(tercihOku, []);
   const [katman, setKatman] = useState<Katmanlar>(ilk.katman);
   const [aralik, setAralik] = useState<Aralik>(ilk.aralik);
-  const [saat, setSaat] = useState<Pencere>(ilk.saat);
+  const [saat, setSaat] = useState<GecmisSaati>(ilk.saat);
   useEffect(() => tercihYaz({ katman, aralik, saat }), [katman, aralik, saat]);
   const [secim, setSecim] = useState<Secim>(null);
   const [liste, setListe] = useState<"olay" | "masa" | "yaklasan">(
@@ -249,6 +253,39 @@ export default function Harita({ ben }: { ben: Kisi }) {
     .sort((a, b) => b.olay.son.localeCompare(a.olay.son))[0];
 
   const [yeniYer, setYeniYer] = useState<YeniYer | null>(null);
+
+  /*
+   * Telefon düzeni (kullanıcı: telefonda aşırı kullanışsız; görüntüsünü onayladı): harita üst çubuktan alt menüye
+   * kadar, seçimler "Süzgeç"te, liste alttan çekilen çekmecede. Seçilen yer çekmecenin üstünde kalan alanda ortalanır.
+   */
+  const telefon = useTelefon();
+  const [durak, setDurak] = useState<Durak>("kapali");
+  const [suzgec, setSuzgec] = useState(false);
+  const telKap = useRef<HTMLDivElement>(null);
+  const ortu = useRef<Ortu | null>(null);
+  const ortuYaz = (d: Durak) => (ortu.current = telefon ? { ust: 116, alt: durakBoyu(d === "tam" ? "yarim" : d, telKap.current?.clientHeight ?? 600) } : null);
+  ortuYaz(durak);
+  const secimAcildi = () => {
+    if (!telefon) return;
+    setDurak((d) => (d === "kapali" ? "yarim" : d));
+    ortuYaz("yarim");
+  };
+  const secimKapat = () => {
+    setYeniYer(null);
+    setSecim(null);
+  };
+  useGeriKapatir(telefon && !!secim, secimKapat);
+  // Üst çubuk ve demo şeridinin altından başlar; boyu dile ve kipe göre değişiyor.
+  useEffect(() => {
+    if (!telefon || gorunum !== "harita") return;
+    const l = [...document.querySelectorAll(".ust, .demo-serit")];
+    const olc = () => telKap.current?.style.setProperty("--hr-tel-ust", `${Math.max(0, ...l.map((e) => e.getBoundingClientRect().bottom))}px`);
+    scrollTo(0, 0);
+    olc();
+    const g = new ResizeObserver(olc);
+    l.forEach((e) => g.observe(e));
+    return () => g.disconnect();
+  }, [telefon, gorunum]);
   const capKutusu = (y: Yer): Hedef => {
     const la = y.cap! / 111.3;
     const lo = la / Math.max(0.2, Math.cos((y.konum[1] * Math.PI) / 180));
@@ -256,6 +293,7 @@ export default function Harita({ ben }: { ben: Kisi }) {
   };
   const olayAc = (o: HaritaOlayi) => {
     setSecim({ tur: "olay", id: o.olay.id });
+    secimAcildi();
     setYeniYer(null);
     if (o.yer?.cap) return kamera.current(capKutusu(o.yer));
     if (!o.yer && !o.ulke) return;
@@ -264,10 +302,12 @@ export default function Harita({ ben }: { ben: Kisi }) {
   // Ülke kartı: harita ülkenin (en büyük parçasının) sınırlarına yakınlaşır.
   const ulkeAc = (u: Ulke) => {
     setSecim({ tur: "ulke", ulke: u });
+    secimAcildi();
     void ulkeSiniri(ULKE_HARITA[u].iso).then((k) => kamera.current(k ? { kutu: k, enYakin: 8.5 } : { nokta: ULKE_HARITA[u].orta, yakinlik: 5 }));
   };
   const dugumAc = (d: Dugum) => {
     setSecim({ tur: "dugum", anahtar: d.yer.anahtar });
+    secimAcildi();
     if (d.yer.cap) return kamera.current(capKutusu(d.yer));
     kamera.current({ nokta: d.yer.konum, yakinlik: d.yer.yaklasik ? 5 : d.yer.icinde ? 14.4 : 10.5 });
   };
@@ -296,10 +336,7 @@ export default function Harita({ ben }: { ben: Kisi }) {
         o={secOlay}
         ben={ben}
         simdi={simdi}
-        geri={() => {
-          setYeniYer(null);
-          setSecim(null);
-        }}
+        geri={secimKapat}
         okunan={coz(secOlay.olay)}
         yeniYer={yeniYer}
         setYeniYer={setYeniYer}
@@ -385,27 +422,22 @@ export default function Harita({ ben }: { ben: Kisi }) {
     </button>
   );
 
-  return (
-    <div className="hr-sayfa" data-harita>
-      <SayfaBasi
-        ikon={<MapIcon size={26} />}
-        baslik={t("mHarita")}
-        sagUc={
-          <div className="hr-araclar">
+  const gorunumSec = (
             <div className="hr-dilim" role="group">
               {(["harita", "akis"] as const).map((g) => (
                 <button
                   key={g}
                   className={g === gorunum ? "acik" : ""}
                   aria-pressed={g === gorunum}
-                  onClick={() => setGorunum(g)}
+                  onClick={() => (setSuzgec(false), setGorunum(g))}
                   data-hr-gorunum={g}
                 >
                   {t(g === "harita" ? "hrGorunumHarita" : "hrGorunumAkis")}
                 </button>
               ))}
             </div>
-            {gorunum === "harita" && (
+  );
+  const aralikSec = (
               <div className="hr-dilim" role="group">
                 {ARALIKLAR.map((a) => (
                   <button
@@ -425,15 +457,8 @@ export default function Harita({ ben }: { ben: Kisi }) {
                   </button>
                 ))}
               </div>
-            )}
-          </div>
-        }
-      />
-      {gorunum === "akis" ? (
-        <Akis />
-      ) : (
-        <>
-          <div className="hr-cubuk">
+  );
+  const katmanSec = (
             <div className="hr-katmanlar">
               {gundemGorur && katDugme("olay", "hrKatOlaylar")}
               {hatGorur && katDugme("hat", "hrKatHatlar")}
@@ -441,7 +466,8 @@ export default function Harita({ ben }: { ben: Kisi }) {
               {katDugme("plan", "hrKatPlan")}
               {katDugme("yaklasan", "hrKatYaklasan")}
             </div>
-            {((gundemGorur && katman.olay) || (hatGorur && katman.hat)) && (
+  );
+  const saatSec = ((gundemGorur && katman.olay) || (hatGorur && katman.hat)) && (
               <div className="hr-dilim kucuk" role="group">
                 {PENCERELER.map((n) => (
                   <button
@@ -455,17 +481,15 @@ export default function Harita({ ben }: { ben: Kisi }) {
                   </button>
                 ))}
               </div>
-            )}
-            <YerArama git={yereGit} temizle={() => setAranan(undefined)} />
+            );
+  const ulkeSec = (ac: (u: Ulke) => void) => (
             <UlkeSecici
               secili={secim?.tur === "ulke" ? secim.ulke : undefined}
               ulkeler={ulkeSayilari(gOlaylar, yaklasan, katman.muhabir ? muhabirler.map((m) => m.yer.ulke) : [], katman.plan ? isler.map((i) => i.yer.ulke) : [])}
-              sec={ulkeAc}
+              sec={ac}
             />
-          </div>
-          <div className="hr-govde">
-            <div className="hr-harita-kap">
-              {sonDakika && (
+  );
+  const sonDakikaSeridi = sonDakika && (
                 <button
                   className="hr-sondakika"
                   onClick={() => olayAc(sonDakika)}
@@ -474,9 +498,12 @@ export default function Harita({ ben }: { ben: Kisi }) {
                   <b>{t("hrSonDakika")}</b>
                   <Icerik>{sonDakika.olay.baslik}</Icerik>
                 </button>
-              )}
+              );
+  const haritaAlani = (
               <HaritaAlani
                 kamera={kamera}
+                ortu={ortu}
+                telefon={telefon}
                 dug={dug}
                 olaylar={gOlaylar}
                 muhabirGoster={katman.muhabir}
@@ -489,6 +516,67 @@ export default function Harita({ ben }: { ben: Kisi }) {
                 ulkeAc={ulkeAc}
                 simdi={simdi}
               />
+  );
+
+  if (telefon && gorunum === "harita") {
+    // Varsayılandan ayrılan seçim sayısı düğmede: kapalı katman haritayı eksik göstermesin diye.
+    const farkli = Object.values(katman).filter((x) => !x).length + Number(aralik !== "bugun") + Number(saat !== 24);
+    return (
+      <div ref={telKap} className="hr-sayfa hr-tel" data-harita data-hr-tel>
+        <h1 className="gizli-metin">{t("mHarita")}</h1>
+        <div className="hr-harita-kap">{haritaAlani}</div>
+        <div className="hr-tel-ust">
+          <YerArama git={yereGit} temizle={() => setAranan(undefined)} />
+          <button type="button" className="hr-tel-suzgec" onClick={() => setSuzgec(true)} data-hr-suzgec-ac>
+            <SlidersHorizontal size={16} aria-hidden /> {t("hrSuzgec")}
+            {farkli > 0 && <em>{farkli}</em>}
+          </button>
+        </div>
+        <AltListe durak={durak} degistir={setDurak}>
+          {!secim && sonDakikaSeridi}
+          {panel}
+        </AltListe>
+        {suzgec && (
+          <Pencere baslik={t("hrSuzgec")} kapat={() => setSuzgec(false)}>
+            <div className="hr-sayfa hr-tel-secimler" data-hr-suzgec>
+              {gorunumSec}
+              {aralikSec}
+              {katmanSec}
+              {saatSec}
+              {ulkeSec((u) => (setSuzgec(false), ulkeAc(u)))}
+            </div>
+          </Pencere>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="hr-sayfa" data-harita>
+      <SayfaBasi
+        ikon={<MapIcon size={26} />}
+        baslik={t("mHarita")}
+        sagUc={
+          <div className="hr-araclar">
+            {gorunumSec}
+            {gorunum === "harita" && aralikSec}
+          </div>
+        }
+      />
+      {gorunum === "akis" ? (
+        <Akis />
+      ) : (
+        <>
+          <div className="hr-cubuk">
+            {katmanSec}
+            {saatSec}
+            <YerArama git={yereGit} temizle={() => setAranan(undefined)} />
+            {ulkeSec(ulkeAc)}
+          </div>
+          <div className="hr-govde">
+            <div className="hr-harita-kap">
+              {sonDakikaSeridi}
+              {haritaAlani}
             </div>
             <aside className="hr-yan">{panel}</aside>
           </div>

@@ -23,7 +23,15 @@ export const BOLGELER = {
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 export type Bolge = keyof typeof BOLGELER;
 
+/** Telefonda haritanın üstünü örten arama satırı ve çekmece (piksel): kamera kalan alanı ortalar. */
+export interface Ortu {
+  ust: number;
+  alt: number;
+}
 export interface MasaOzellikleri {
+  ortu?: React.MutableRefObject<Ortu | null>;
+  /** Hafif çizim: düşük keskinlik, az ayrıntı, gezerken durağan işaretler. */
+  telefon?: boolean;
   kamera: React.MutableRefObject<(h: Hedef) => void>;
   dug: Dugum[];
   olaylar: HaritaOlayi[];

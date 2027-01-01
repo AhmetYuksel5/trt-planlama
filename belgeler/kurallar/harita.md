@@ -43,6 +43,20 @@
 - Her işaretin 44 piksellik görünmez dokunma alanı var. Dokununca tarayıcının odak çerçevesi çizilmez
   (telefonda işaretin kutusunu siyah bir yumurtaya çevirip adı örtüyordu); klavyede ince mavi halka.
 
+## Telefon
+
+- Kullanıcı: telefonda aşırı kullanışsız ve takılıyor (ekranın yarıdan fazlası düğmeydi, harita küçük kalıyor, sayfayı
+  kaydıran parmak haritayı oynatıyordu). Görüntüsünü onayladığı düzen, 760 piksel ve altında (`Harita.tsx`, `.hr-tel`):
+  harita üst çubuktan alt menüye kadar; üstte "Yer ara" ve "Süzgeç" (görünüm, gün, katmanlar, saat, ülke; varsayılandan
+  ayrılan seçim sayısı düğmede), altında bölge düğmeleri; +/− yok (iki parmak, çift dokunuş). Sayfanın kendisi kaymaz.
+- Liste alttan çekilen çekmecede (`AltListe.tsx`): kapalı, yarım, tam; tutamak sürüklenir ya da basılır. Seçim çekmeceyi
+  yarıma açar, kamera örtülmeyen alanı ortalar (`Ortu`), geri tuşu önce seçimi kapatır. Asistan düğmesi çekmece
+  kapalıyken üstünde, açıkken gizli.
+- Hafif çizim (`telefon`, `tabanKur → hafif`): keskinlik en çok 1,5, bina, park, akarsu, ray, pist çizilmez, ülke sınırı
+  sadeleşir, nabız üç kez atar. Kaydırırken işaretler tek katman olarak taşınır, ölçek değişince tek tek. Küre de 1,5.
+  Dört kat yavaş işlemcide kare 83 ms'den 33 ms'ye indi. Yeni katman ya da sürekli canlandırma eklerken burada ölçülür.
+- Test `testler/harita-telefon.cjs`.
+
 ## Yer: şehrin hangi bölgesi
 
 - Kullanıcı: "bir gösteri şehrin hangi bölgesinde olduysa orada işaretlensin". `olayYeri` önce şehri bulur, sonra
@@ -180,7 +194,7 @@
 
 ## Liste ve paneller
 
-- Sağda (telefonda altta) iki sekme: Olay akışı (derece, ağırlık, yenilik
+- Sağda (telefonda çekmecede) iki sekme: Olay akışı (derece, ağırlık, yenilik
   sırası; tür süzgeci ve fırsat süzgeci) ve Şimdi ne oluyor (işi olan yerler,
   iş sayısına göre; başında muhabirler halleriyle).
 - Satır "YER / başlık" tek içerik parçası; başlık Arapça değilse yer alt

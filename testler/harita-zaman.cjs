@@ -105,6 +105,7 @@ const olaySayisi = (p) => p.locator("[data-hr-olay]").count();
   for (const dil of ["tr", "ar"]) {
     p = await ac(b, "yo3", { gen: 390, dil, saat: 720 });
     const t1 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    await p.click("[data-hr-suzgec-ac]"); // Telefonda ülke seçimi Süzgeç'te (harita-telefon.cjs).
     await p.selectOption("[data-hr-ulke-sec]", "irak");
     await p.waitForTimeout(900);
     const t2 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);

@@ -36,7 +36,7 @@ const daire = ([lo, la]: Konum, kmCap: number): Konum[] =>
     return [lo + ((kmCap / 111.3) * Math.cos(a)) / Math.max(0.2, Math.cos((la * Math.PI) / 180)), la + (kmCap / 111.3) * Math.sin(a)] as Konum;
   });
 
-export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, secili, seciliUlke, aranan, dugumAc, olayAc, ulkeAc, noktaSec, simdi, cokus }: MasaOzellikleri & { cokus: () => void }) {
+export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, secili, seciliUlke, aranan, dugumAc, olayAc, ulkeAc, noktaSec, simdi, cokus, ortu, telefon }: MasaOzellikleri & { cokus: () => void }) {
   const kap = useRef<HTMLDivElement>(null);
   const isaretler = useRef<SVGSVGElement>(null);
   const [harita, setHarita] = useState<GlHarita | null>(null);
@@ -52,7 +52,9 @@ export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, seci
     let g: GlHarita;
     let iptal = false;
     try {
-      g = yeniHarita(kap.current!, { dragRotate: false, pitchWithRotate: false, touchPitch: false, minZoom: 0.8, maxZoom: 17, bounds: BOLGELER.bolge as unknown as [number, number, number, number] });
+      g = yeniHarita(kap.current!, { dragRotate: false, pitchWithRotate: false, touchPitch: false, minZoom: 0.8, maxZoom: 17, bounds: BOLGELER.bolge as unknown as [number, number, number, number],
+        // Telefonda tam keskinlik (3 kat piksel) her kareyi üç kat uzatıyordu (kullanıcı: takılıyor); 1,5 yazıyı okunur tutar.
+        ...(telefon && { pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), fadeDuration: 0, maxTileCacheSize: 60, fitBoundsOptions: { padding: { top: ortu?.current?.ust ?? 0, bottom: ortu?.current?.alt ?? 0, left: 0, right: 0 } } }) });
     } catch {
       cokus();
       return;
@@ -62,6 +64,7 @@ export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, seci
     g.scrollZoom.setWheelZoomRate(1 / 260);
     kap.current!.querySelector("canvas")?.addEventListener("webglcontextlost", cokus);
     tabanKur(g, {
+      hafif: telefon,
       iptal: () => iptal,
       cokus,
       sokak: setSokak,
@@ -120,14 +123,16 @@ export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, seci
     const sakin = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const { clientWidth: W, clientHeight: H } = harita.getContainer();
     const pay = Math.min(70, W / 6, H / 6);
-    const c = "nokta" in h ? { center: h.nokta, zoom: Math.min(h.yakinlik, harita.getMaxZoom()) } : harita.cameraForBounds(h.kutu as unknown as [number, number, number, number], { padding: pay, maxZoom: Math.min(h.enYakin ?? 10, harita.getMaxZoom()) });
+    const o = ortu?.current ?? { ust: 0, alt: 0 };
+    const c = "nokta" in h ? { center: h.nokta, zoom: Math.min(h.yakinlik, harita.getMaxZoom()) } : harita.cameraForBounds(h.kutu as unknown as [number, number, number, number], { padding: o.alt ? { top: o.ust + 16, bottom: o.alt + 16, left: 24, right: 24 } : pay, maxZoom: Math.min(h.enYakin ?? 10, harita.getMaxZoom()) });
     if (!c?.center) return;
     const m = harita.getCenter();
     const [lo, la] = Array.isArray(c.center) ? c.center : [(c.center as { lng: number }).lng, (c.center as { lat: number }).lat];
     // Sunumun 6–7 saniyesi izleyene; masada çalışan beklemesin.
     const sure = sakin ? 0 : Math.min(1700, 600 + 260 * Math.log10(1 + km([m.lng, m.lat], [lo, la])));
-    if (sure) harita.flyTo({ ...c, duration: sure, curve: 1.3 });
-    else harita.jumpTo(c);
+    // Örtülmeyen alanın ortası (telefonda çekmecenin üstü); kutuda payı yukarıdaki padding veriyor.
+    const offset: [number, number] = "nokta" in h ? [0, (o.ust - o.alt) / 2] : [0, 0];
+    harita.flyTo({ ...c, offset, duration: sure, curve: 1.3 });
   };
 
   /* --- Ülkeler, fırsat çizgileri --- */
@@ -169,15 +174,46 @@ export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, seci
       son = harita.getZoom();
       setDurak((x) => x + 1);
     };
-    const oyna = () => {
-      yerlestir();
-      if (Math.abs(harita.getZoom() - son) > 0.7) dur();
+    /*
+     * Telefonda yalnız kaydırılırken işaretler tek parça taşınır (hazır çizilmiş katman, yeniden boyanmaz); ölçek
+     * değişince tek tek. Haritada döndürme ve eğme olmadığı için kayma bütün işaretlerde aynı.
+     */
+    const svg = isaretler.current;
+    let taban: { z: number; m: { lng: number; lat: number }; x: number; y: number } | null = null;
+    const basla = () => {
+      const m = harita.getCenter();
+      const p = harita.project(m);
+      taban = { z: harita.getZoom(), m, x: p.x, y: p.y };
+      svg?.classList.add("geziliyor");
     };
+    const oyna = () => {
+      if (telefon && svg && taban && Math.abs(harita.getZoom() - taban.z) < 0.001) {
+        const p = harita.project(taban.m);
+        svg.style.transform = `translate3d(${(p.x - taban.x).toFixed(1)}px, ${(p.y - taban.y).toFixed(1)}px, 0)`;
+        return;
+      }
+      if (svg && taban) {
+        svg.style.transform = "";
+        taban = null;
+      }
+      yerlestir();
+      if (Math.abs(harita.getZoom() - son) > (telefon ? 1.5 : 0.7)) dur();
+    };
+    const bitti = () => {
+      taban = null;
+      if (svg) {
+        svg.style.transform = "";
+        svg.classList.remove("geziliyor");
+      }
+      yerlestir();
+      dur();
+    };
+    if (telefon) harita.on("movestart", basla);
     harita.on("move", oyna);
-    harita.on("moveend", dur);
+    harita.on("moveend", bitti);
     harita.on("resize", dur);
-    return () => void (harita.off("move", oyna), harita.off("moveend", dur), harita.off("resize", dur));
-  }, [harita, yerlestir]);
+    return () => void (harita.off("move", oyna), harita.off("movestart", basla), harita.off("moveend", bitti), harita.off("resize", dur));
+  }, [harita, yerlestir, telefon]);
   useEffect(yerlestir);
 
   const kumeler = useMemo(() => {
@@ -207,7 +243,7 @@ export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, seci
         createPortal(
           <svg
             ref={isaretler}
-            className="hr-isaretler"
+            className={`hr-isaretler${telefon ? " hafif" : ""}`}
             width={W}
             height={H}
             onPointerDownCapture={(e) => (basildi.current = [e.clientX, e.clientY])}
