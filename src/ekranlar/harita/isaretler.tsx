@@ -32,6 +32,8 @@ export interface MasaOzellikleri {
   ortu?: React.MutableRefObject<Ortu | null>;
   /** Hafif çizim: düşük keskinlik, az ayrıntı, gezerken durağan işaretler. */
   telefon?: boolean;
+  /** Harita geziliyor: ağır hesap bekler (sakinVeri.ts). */
+  mesgul?: React.MutableRefObject<boolean>;
   kamera: React.MutableRefObject<(h: Hedef) => void>;
   dug: Dugum[];
   olaylar: HaritaOlayi[];

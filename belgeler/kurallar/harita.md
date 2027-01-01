@@ -55,7 +55,12 @@
 - Hafif çizim (`telefon`, `tabanKur → hafif`): keskinlik en çok 1,5, bina, park, akarsu, ray, pist çizilmez, ülke sınırı
   sadeleşir, nabız üç kez atar. Kaydırırken işaretler tek katman olarak taşınır, ölçek değişince tek tek. Küre de 1,5.
   Dört kat yavaş işlemcide kare 83 ms'den 33 ms'ye indi. Yeni katman ya da sürekli canlandırma eklerken burada ölçülür.
-- Test `testler/harita-telefon.cjs`.
+- Kilitlenme (kullanıcı: hâlâ takılıyor; 3000 haberle açılış 12,6 sn, her kayıt değişiminde 5–6 sn donuyordu): haberin
+  sınıfı, imzası, olayı ve yeri bir kez hesaplanıp saklanır (`gundem.ts → siniflandir, imza, olaylariKur`, `harita.ts →
+  olayYeri`); dönen `Olay` paylaşılır, üstüne yazılmaz. Harita kaydı `useSakinVeri`'den okur (`sakinVeri.ts`): okundu,
+  mesaj, hareket gibi alanlar (`ILGISIZ`) onu uyandırmaz, telefonda ilgili değişiklik de parmak kalkınca geçer. Ölçüm çok
+  haberle ve yavaş işlemciyle yapılır; demodaki on haberle bu görünmüyor.
+- Test `testler/harita-telefon.cjs`, `testler/harita-sakin.cjs`.
 
 ## Yer: şehrin hangi bölgesi
 

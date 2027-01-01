@@ -1037,7 +1037,8 @@ const arDeseni = (s: string) => {
 
 export const icerir = (metin: string, soz: string) => {
   const s = sozNormal(soz);
-  if (!LATIN.test(s)) return arDeseni(s).test(metin);
+  // Kök metinde yoksa desen de tutmaz: çoğu sözcük burada elenir (3000 haberde telefonu saniyelerce kilitliyordu).
+  if (!LATIN.test(s)) return metin.includes(s) && arDeseni(s).test(metin);
   let i = metin.indexOf(s);
   while (i >= 0) {
     if (i === 0 || !/[a-z0-9]/.test(metin[i - 1])) return true;
@@ -1152,7 +1153,17 @@ export const yayinciAnahtari = (ad: string) => {
 };
 
 /* Benzerlik için başlığın sözcükleri: kısa ve sık sözcükler çıkıyor, Arapçada "ال" atılıyor. */
-export const imza = (baslik: string) =>
+const ONBELLEK_SINIRI = 12_000;
+const imzaOnbellegi = new Map<string, Set<string>>();
+export const imza = (baslik: string): Set<string> => {
+  let s = imzaOnbellegi.get(baslik);
+  if (!s) {
+    if (imzaOnbellegi.size >= ONBELLEK_SINIRI) imzaOnbellegi.clear();
+    imzaOnbellegi.set(baslik, (s = imzaKur(baslik)));
+  }
+  return s;
+};
+const imzaKur = (baslik: string) =>
   new Set(
     normal(baslik.replace(/^#[^:\s]+:\s*/, ""))
       .split(/[^a-z0-9؀-ۿ]+/)
@@ -1176,7 +1187,19 @@ export const benzer = (a: Set<string>, b: Set<string>) => {
 const haricli = (k: Konu, m: string) => (k.haric ? k.haric.reduce((x, h) => x.split(sozNormal(h)).join(" "), m) : m);
 const kacSozcuk = (m: string, liste: string[]) => liste.filter((w) => icerir(m, w)).length;
 
-export const siniflandir = (baslik: string, ozet = "") => {
+/* Haberin sınıfı metninden çıkar, metin değişmez: bir kez hesaplanır. Harita ve gündem her yenilemede aynı binlerce haberi soruyor. */
+type Sinif = ReturnType<typeof siniflandirHesapla>;
+const sinifOnbellegi = new Map<string, Sinif>();
+export const siniflandir = (baslik: string, ozet = ""): Sinif => {
+  const a = `${baslik}\u0000${ozet}`;
+  let s = sinifOnbellegi.get(a);
+  if (!s) {
+    if (sinifOnbellegi.size >= ONBELLEK_SINIRI) sinifOnbellegi.clear();
+    sinifOnbellegi.set(a, (s = siniflandirHesapla(baslik, ozet)));
+  }
+  return s;
+};
+const siniflandirHesapla = (baslik: string, ozet: string) => {
   const b = normal(baslik);
   const o = normal(ozet);
   const konular: string[] = [];
@@ -1218,6 +1241,8 @@ const OLAY_PENCERESI = 36 * SAAT;
  * Haberleri olaylara toplar. Aynı olayı veren haberler (başlık sözcükleri
  * örtüşen, 36 saat içinde) tek olay; klasör ve bağ olayın bütün haberlerinden.
  */
+/* Haberleri değişmeyen olay aynı nesne kalır: yeni gelen tek haberde yüzlerce olayın ağırlığı yeniden hesaplanmasın. */
+const olayOnbellegi = new Map<string, Olay>();
 export const olaylariKur = (haberler: Haber[]): Olay[] => {
   const sirali = [...haberler].sort((a, b) => b.zaman.localeCompare(a.zaman));
   const gruplar: { imza: Set<string>; t: number; konular: string[]; haberler: Haber[] }[] = [];
@@ -1248,6 +1273,9 @@ export const olaylariKur = (haberler: Haber[]): Olay[] => {
     }
   }
   return gruplar.map(({ haberler: hs }) => {
+    const anahtar = hs.map((h) => `${h.baglanti}~${h.zaman}~${h.kaynak}~${h.baslik}~${h.ozet ?? ""}~${h.gorsel ?? ""}~${h.videolar?.length ?? 0}`).join("\u0000");
+    const hazir = olayOnbellegi.get(anahtar);
+    if (hazir) return hazir;
     const metin = hs.map((h) => `${h.baslik} ${h.ozet ?? ""}`).join(" ");
     /*
      * Etiket olayın haberlerinin en az %30'unda geçiyorsa olaya verilir:
@@ -1276,7 +1304,7 @@ export const olaylariKur = (haberler: Haber[]): Olay[] => {
     ).map((b) => b.id);
     const zamanlar = hs.map((h) => h.zaman).sort();
     // İlk haber olayın adı: en eski değil, en çok kaynağın verdiği olayın en yeni başlığı yeterince açık.
-    return {
+    const olay: Olay = {
       id: `ol-${hs[hs.length - 1].baglanti}`,
       baslik: hs[0].baslik,
       haberler: hs,
@@ -1293,6 +1321,9 @@ export const olaylariKur = (haberler: Haber[]): Olay[] => {
         (baglar.length ? 1 : 0),
       ileri: herhangi(m, ILERI),
     };
+    if (olayOnbellegi.size >= ONBELLEK_SINIRI) olayOnbellegi.clear();
+    olayOnbellegi.set(anahtar, olay);
+    return olay;
   });
 };
 

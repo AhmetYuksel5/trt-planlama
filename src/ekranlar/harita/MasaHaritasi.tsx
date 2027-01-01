@@ -36,7 +36,7 @@ const daire = ([lo, la]: Konum, kmCap: number): Konum[] =>
     return [lo + ((kmCap / 111.3) * Math.cos(a)) / Math.max(0.2, Math.cos((la * Math.PI) / 180)), la + (kmCap / 111.3) * Math.sin(a)] as Konum;
   });
 
-export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, secili, seciliUlke, aranan, dugumAc, olayAc, ulkeAc, noktaSec, simdi, cokus, ortu, telefon }: MasaOzellikleri & { cokus: () => void }) {
+export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, secili, seciliUlke, aranan, dugumAc, olayAc, ulkeAc, noktaSec, simdi, cokus, ortu, telefon, mesgul }: MasaOzellikleri & { cokus: () => void }) {
   const kap = useRef<HTMLDivElement>(null);
   const isaretler = useRef<SVGSVGElement>(null);
   const [harita, setHarita] = useState<GlHarita | null>(null);
@@ -185,6 +185,7 @@ export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, seci
       const p = harita.project(m);
       taban = { z: harita.getZoom(), m, x: p.x, y: p.y };
       svg?.classList.add("geziliyor");
+      if (mesgul) mesgul.current = true;
     };
     const oyna = () => {
       if (telefon && svg && taban && Math.abs(harita.getZoom() - taban.z) < 0.001) {
@@ -201,6 +202,7 @@ export default function MasaHaritasi({ kamera, dug, olaylar, muhabirGoster, seci
     };
     const bitti = () => {
       taban = null;
+      if (mesgul) mesgul.current = false;
       if (svg) {
         svg.style.transform = "";
         svg.classList.remove("geziliyor");

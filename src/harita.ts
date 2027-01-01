@@ -228,7 +228,22 @@ const yerinde = (m: string, ad: string) => {
   const i = m.indexOf(s);
   return i > 0 && /(?:^|\s)(?:في|in|at)\s+$/.test(m.slice(0, i).replace(/ال$/, "")) || (i > 0 && /(?:^|\s)ب$/.test(m.slice(0, i)));
 };
+/* Olayın yeri haberlerinden ve eklenen şehirlerden çıkar: aynı haberli olayda yeniden aranmaz (200 yer adı × her haber). */
+const yerOnbellegi = new WeakMap<object, Map<string, OlayYeri>>();
+const SEHIRSIZ = {};
 export const olayYeri = (o: Olay, d: Pick<Durum, "sehirler"> = {}): OlayYeri => {
+  const kok = d.sehirler ?? SEHIRSIZ;
+  let m = yerOnbellegi.get(kok);
+  if (!m) yerOnbellegi.set(kok, (m = new Map()));
+  const a = `${o.konular.join()}|${o.haberler.map((h) => `${h.baglanti}~${h.baslik.length}~${h.ozet?.length ?? 0}`).join("|")}`;
+  let y = m.get(a);
+  if (y === undefined) {
+    if (m.size > 4000) m.clear();
+    m.set(a, (y = olayYeriBul(o, d)));
+  }
+  return y;
+};
+const olayYeriBul = (o: Olay, d: Pick<Durum, "sehirler">): OlayYeri => {
   const basliklar = o.haberler.map((h) => normal(h.baslik));
   const ozetler = o.haberler.map((h) => normal(h.ozet ?? ""));
   const say = (metinler: string[]) => {

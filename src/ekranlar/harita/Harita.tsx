@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -78,6 +79,7 @@ import {
   useGundemHaberleri,
 } from "../Gundem";
 import Akis from "./Kure";
+import { useSakinVeri } from "./sakinVeri";
 import { AltListe, durakBoyu, type Durak } from "./AltListe";
 import { useTelefon } from "../takvim/ortak";
 import { useGeriKapatir } from "../../yol";
@@ -160,7 +162,9 @@ const MEKAN_ARAMA = 15;
 
 export default function Harita({ ben }: { ben: Kisi }) {
   const { t, dil } = useDil();
-  const v = useVeri();
+  const telefon = useTelefon();
+  const mesgul = useRef(false);
+  const v = useSakinVeri(useVeri(), telefon, mesgul);
   const gundemGorur = gundemGorebilir(v, ben);
   // Muhabir hatları ikinci kaynak: WhatsApp sayfasını görebilene (haritaKaynak.ts).
   const hatGorur = sayfaGorebilir(ben, "whatsapp");
@@ -258,7 +262,6 @@ export default function Harita({ ben }: { ben: Kisi }) {
    * Telefon düzeni (kullanıcı: telefonda aşırı kullanışsız; görüntüsünü onayladı): harita üst çubuktan alt menüye
    * kadar, seçimler "Süzgeç"te, liste alttan çekilen çekmecede. Seçilen yer çekmecenin üstünde kalan alanda ortalanır.
    */
-  const telefon = useTelefon();
   const [durak, setDurak] = useState<Durak>("kapali");
   const [suzgec, setSuzgec] = useState(false);
   const telKap = useRef<HTMLDivElement>(null);
@@ -504,6 +507,7 @@ export default function Harita({ ben }: { ben: Kisi }) {
                 kamera={kamera}
                 ortu={ortu}
                 telefon={telefon}
+                mesgul={mesgul}
                 dug={dug}
                 olaylar={gOlaylar}
                 muhabirGoster={katman.muhabir}
@@ -960,7 +964,9 @@ function OlayBasligi({ o, blok = true }: { o: HaritaOlayi; blok?: boolean }) {
 const olayZamani = (z: string, dil: Parameters<typeof saatYaz>[1]) =>
   Date.now() - Date.parse(z) < 20 * 3_600_000 ? saatYaz(z, dil) : `${tarihYaz(z.slice(0, 10), dil, "kisa")} ${saatYaz(z, dil)}`;
 
-function OlaySatiri({ o, ac }: { o: HaritaOlayi; ac: () => void }) {
+/* Olay aynıysa satır yeniden çizilmez: çekmece ve seçim her değiştiğinde yüzlerce satır baştan kuruluyordu. */
+const OlaySatiri = memo(OlaySatiriCiz, (a, b) => a.o === b.o);
+function OlaySatiriCiz({ o, ac }: { o: HaritaOlayi; ac: () => void }) {
   const { t, dil } = useDil();
   return (
     <li>
@@ -1676,6 +1682,8 @@ function YerArama({ git, temizle, ipucu }: { git: (y: BulunanYer) => void; temiz
   const sec = (y: BulunanYer) => {
     setQ(typeof y.ad === "string" ? y.ad : y.ad[dil]);
     setAcik(false);
+    // Telefonda klavye kapansın: bulunan yerin yarısını örtüyordu.
+    if (matchMedia("(pointer: coarse)").matches) (document.activeElement as HTMLElement | null)?.blur();
     git(y);
   };
   // Düzeltme formunun içinde de duruyor: iç içe form olmasın diye kutu form değil, Enter elle dinlenir.

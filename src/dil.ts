@@ -5901,8 +5901,10 @@ export const kisaGunAdi = (iso: string, d: Dil = dil) => new Intl.DateTimeFormat
 export const darGunAdi = (iso: string, d: Dil = dil) => (d === "ar" ? new Intl.DateTimeFormat(YEREL.ar, { weekday: "narrow" }).format(gunTarihi(iso)) : kisaGunAdi(iso, d));
 export const uzunGunAdi = (iso: string, d: Dil = dil) => new Intl.DateTimeFormat(YEREL[d], { weekday: "long" }).format(gunTarihi(iso));
 
+/* Biçimleyici kurmak pahalı, yüzlerce satırlı listede telefonu kilitliyordu: dil başına bir kez. */
+const saatBicimi: Partial<Record<Dil, Intl.DateTimeFormat>> = {};
 export const saatYaz = (isoZaman: string, d: Dil = dil) =>
-  new Intl.DateTimeFormat(YEREL[d], { hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(isoZaman));
+  (saatBicimi[d] ??= new Intl.DateTimeFormat(YEREL[d], { hour: "2-digit", minute: "2-digit", hour12: false })).format(new Date(isoZaman));
 
 /** Kurumun çıktısındaki gibi: "الجمعة 02 أكتوبر" (gün adı, iki haneli gün, ay). */
 export const ciktiTarihi = (iso: string, d: Dil = dil) => {

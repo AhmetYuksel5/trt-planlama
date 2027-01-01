@@ -7095,6 +7095,8 @@ button.sb-cip-govde:hover { text-decoration: underline; text-decoration-color: #
 .hr-tutamak::after { content: ""; position: absolute; inset-inline: 30%; inset-block: -8px; }
 .hr-tutamak i { inline-size: 40px; block-size: 4px; border-radius: 4px; background: #cbd2de; }
 .hr-cekmece-ic { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding-block-end: 76px; }
+/* Uzun olay listesi: görünmeyen satır çizilmez. */
+.hr-liste > li { content-visibility: auto; contain-intrinsic-size: auto 104px; }
 .hr-tel .hr-suzgec { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
 .hr-tel .hr-suzgec button { flex: none; }
 .hr-tel-secimler { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
