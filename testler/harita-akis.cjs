@@ -16,6 +16,8 @@ async function ac(b, { gen = 1440, dil = "tr" } = {}) {
   await p.goto("about:blank");
   await p.goto(B + "#/harita");
   await bekle(p, 1200);
+  // Telefonda görünüm seçimi Süzgeç'te (harita-telefon.cjs).
+  if (await p.locator("[data-hr-suzgec-ac]").count()) await p.click("[data-hr-suzgec-ac]");
   await p.locator("[data-hr-gorunum=akis]").click();
   await p.waitForSelector("[data-ak-kure='1']", { timeout: 15000 }).catch(() => {});
   await bekle(p, 800);
